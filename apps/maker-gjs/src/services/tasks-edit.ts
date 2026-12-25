@@ -61,9 +61,11 @@ export function taskTitle(task: Pick<TaskData, 'title'>, project: Pick<GameProje
 }
 
 /**
- * A task from its title alone: it gets a flag of its own, and is done once
- * that flag is set. The first one also switches tasks on, or no player would
- * ever see it. `null` when there is no title or no project.
+ * A task from its title alone. It waits for an item that is still to be
+ * chosen, because "bring me this" is what most tasks say, and it has a flag of
+ * its own for one that is done some other way. The first one also switches
+ * tasks on, or no player would ever see it. `null` when there is no title or
+ * no project.
  */
 export function createTask(
   store: TaskStore,
@@ -81,7 +83,7 @@ export function createTask(
   store.upsertTask({
     id: taskId,
     title: newText(words, textLanguages(data)),
-    doneWhen: { type: 'flag-is', flag, equals: true },
+    doneWhen: { type: 'has-item', itemId: '' },
   })
   if (turnedOn) store.setGameSystemEnabled(TASKS, true)
   return { taskId, turnedOn }

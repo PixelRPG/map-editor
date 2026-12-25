@@ -3,11 +3,13 @@ import Gdk from '@girs/gdk-4.0'
 import type Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 import { effectiveComponentRegistry, SaveRefusal } from '@pixelrpg/engine'
+import type Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { bindtextdomain, textdomain } from 'gettext'
 
 import packageStyle from '../../index.css'
 
+import { noteInput } from '../../utils/input-kind.ts'
 import type { ChromeStage } from './chrome-stages.ts'
 import { EditorPages } from './editor-pages.ts'
 import { pumpUntil, solidPaintable, solidPaintableRect } from './pixel-probe.ts'
@@ -518,7 +520,7 @@ export function probeSelectedAsks(): string[] {
 }
 
 /** What the camera is told the pick bar hides, at the phone floor. */
-export function probePickBanner(): { round: number; withNote: number; door: number; over: number } {
+export function probePickBanner(): { round: number; withNote: number; door: number; pills: number } {
   loadPackageStyles()
   const editor = new SceneEditor()
   const window = new Gtk.Window({ default_width: 360, default_height: 640, decorated: false })
@@ -527,15 +529,47 @@ export function probePickBanner(): { round: number; withNote: number; door: numb
   window.present()
   pumpUntil(() => editor.get_width() > 0, 'pick banner window')
   editor.setPicking('round')
-  const round = editor.pickBannerInset
+  const round = editor.topInset
   editor.setMissedStops(1)
-  const withNote = editor.pickBannerInset
+  const withNote = editor.topInset
   editor.setPicking('arrival')
-  const door = editor.pickBannerInset
+  const door = editor.topInset
   editor.setPicking(null)
-  const over = editor.pickBannerInset
+  const pills = editor.topInset
   window.destroy()
-  return { round, withNote, door, over }
+  return { round, withNote, door, pills }
+}
+
+/** The entries of the "⋯" over a map, and how many of them bring their own (empty) keys. */
+export function overflowMenu(finger: boolean, music: string): { entries: string[]; noKeys: number } {
+  noteInput(finger)
+  const editor = new SceneEditor()
+  editor.fullView = true
+  editor.setMusicName(music)
+  const entries: string[] = []
+  let noKeys = 0
+  const read = (model: Gio.MenuModel | null): void => {
+    for (let i = 0; model && i < model.get_n_items(); i++) {
+      const label = model.get_item_attribute_value(i, 'label', null)
+      if (label) entries.push(label.get_string()[0])
+      if (model.get_item_attribute_value(i, 'accel', null)?.get_string()[0] === '') noKeys++
+      read(model.get_item_link(i, 'section'))
+    }
+  }
+  read(editor._overflow_button.get_menu_model())
+  return { entries, noKeys }
+}
+
+/** How far Play moves up for a tip of `px` above the bar, and how far up it still is after it. */
+export function liftedPlay(layout: 'phone' | 'wide', px: number): number[] {
+  const editor = new SceneEditor()
+  editor.setLayout(layout)
+  const margin = () => editor.floatingPlay.get_margin_bottom()
+  const rest = margin()
+  const putBack = editor.liftPlay(px)
+  const lifted = margin()
+  putBack()
+  return [lifted - rest, margin() - rest]
 }
 
 /** The phone sheet's page height on the empty Selected page, beside the room the sheet at half height has. */

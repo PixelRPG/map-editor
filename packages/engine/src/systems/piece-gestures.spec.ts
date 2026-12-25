@@ -221,6 +221,43 @@ async function openMap(tool: EditorTool, change: (map: MapData) => void = () => 
 }
 
 export default async () => {
+  await describe('the bucket with more than one tile in the hand', async () => {
+    const click = (t: Awaited<ReturnType<typeof openMap>>, x: number, y: number) => {
+      t.press('mouse', x, y)
+      t.lift('mouse', x, y)
+    }
+
+    await it('repeats a block of the sheet from where one clicks, also when its first tile is empty', async () => {
+      const t = await openMap('fill', (map) => {
+        map.columns = 4
+        map.rows = 2
+        map.layers[0].sprites = []
+      })
+      t.session.activeStamp = { columns: 2, rows: 1, spriteIds: [0, 6] }
+      click(t, 1, 0)
+      expect(t.tiles('grass').sort()).toStrictEqual(['0,0:5', '0,1:5', '2,0:5', '2,1:5'])
+      expect(t.sent()).toBe(1)
+      t.history.undo()
+      expect(t.tiles('grass')).toStrictEqual([])
+    })
+
+    await it('repeats a piece of the map with all its layers, in the region that was clicked only', async () => {
+      const t = await openMap('eyedropper', (map) => {
+        map.columns = 6
+        map.rows = 2
+        map.layers[0].sprites?.push(...[0, 1].map((y) => ({ x: 3, y, spriteSetId: 'tiles', spriteId: 9 })))
+      })
+      t.drag('mouse', [1, 1], [2, 1])
+      t.session.activeTool = 'fill'
+      click(t, 4, 0)
+      const right = (layer: string) => t.tiles(layer).filter((tile) => Number(tile[0]) > 3)
+      expect(right('grass').sort()).toStrictEqual(['4,0:1', '4,1:1', '5,0:2', '5,1:2'])
+      expect(right('walls').sort()).toStrictEqual(['4,0:3', '4,1:3'])
+      expect(t.tiles('walls').length).toBe(3)
+      expect(t.sent()).toBe(1)
+    })
+  })
+
   await describe('a frame with the mouse', async () => {
     await it('takes what is in it with Pick, and the next click lays all of it', async () => {
       const t = await openMap('eyedropper')

@@ -36,8 +36,10 @@ import {
   GdkSpriteSetResource,
   mapCaption,
   mapSelectionFacts,
+  presentMusicPicker,
   promptRename,
   SignalScope,
+  soundDisplayName,
   type Tile,
   forInput,
   watchInput,
@@ -1122,7 +1124,11 @@ export class ApplicationWindow
     this._scene_editor_view.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
     this._projectStore.onFlagCreated = (flag) => this._showToast(_('Added flag “%s”').replace('%s', flag.name))
-    this._projectStore.on('map-music-changed', ({ mapId }) => this._atlas_view.refreshMusic(mapId))
+    this._projectStore.on('map-music-changed', ({ mapId }) => {
+      this._atlas_view.refreshMusic(mapId)
+      this._refreshMusicName()
+    })
+    this._projectStore.on('sounds-changed', () => this._refreshMusicName())
     // Both change what a mood row says: an area shows the mood of its map, and that moods are off.
     for (const event of ['map-mood-changed', 'game-systems-changed'] as const) {
       this._projectStore.on(event, () => {
@@ -1344,6 +1350,38 @@ export class ApplicationWindow
     const sceneId = this._scenes.currentSceneId
     if (!project || !sceneId) return
     this._scene_editor_view.setMaps(this._places.ordered(this._scenes.scenes), sceneId, project.resource)
+    this._refreshMusicName()
+  }
+
+  /** Which music the open map has, for the menu over it. */
+  private _refreshMusicName(): void {
+    const mapId = this._scenes.currentSceneId
+    if (!mapId) return
+    const id = this._projectStore.mapMusic(mapId)?.soundId ?? ''
+    const { sounds } = this._projectStore.refOptions()
+    this._scene_editor_view.setMusicName(soundDisplayName(sounds ?? [], id, _('Missing sound')))
+  }
+
+  /** `win.map-music`: the list of music for the open map, right over it. */
+  private _presentMapMusic(): void {
+    const mapId = this._scenes.currentSceneId
+    if (!mapId || this._router.currentView !== 'map') return
+    const current = this._projectStore.mapMusic(mapId)?.soundId ?? ''
+    presentMusicPicker(this, this._projectStore.refOptions(), current, (soundId) =>
+      this._chooseMapMusic(mapId, soundId),
+    )
+  }
+
+  /** Give a map its music, or none with an empty id, and offer the way back. */
+  private _chooseMapMusic(mapId: string, soundId: string): void {
+    const previous = this._projectStore.mapMusic(mapId)
+    const volume = previous?.volume
+    const music = soundId ? { soundId, ...(volume !== undefined ? { volume } : {}) } : null
+    if (!this._projectStore.setMapMusic(mapId, music)) return
+    this._showUndoToast(_('Music changed'), {
+      undo: () => void this._projectStore.setMapMusic(mapId, previous),
+      left: () => JSON.stringify(this._projectStore.mapMusic(mapId)),
+    })
   }
 
   /**
@@ -1445,16 +1483,7 @@ export class ApplicationWindow
       this._refreshMapActions()
     })
     this.signals.connect(this._atlas_view, 'map-music-changed', (_v: AtlasView, id: string, soundId: string) => {
-      const previous = this._projectStore.mapMusic(id)
-      const volume = previous?.volume
-      if (
-        this._projectStore.setMapMusic(id, soundId ? { soundId, ...(volume !== undefined ? { volume } : {}) } : null)
-      ) {
-        this._showUndoToast(_('Music changed'), {
-          undo: () => void this._projectStore.setMapMusic(id, previous),
-          left: () => JSON.stringify(this._projectStore.mapMusic(id)),
-        })
-      }
+      this._chooseMapMusic(id, soundId)
     })
     this.signals.connect(this._atlas_view, 'map-mood-changed', (_v: AtlasView, id: string, mood: string) => {
       const made = chooseMapMood(this._projectStore, id, isMapMood(mood) ? mood : null)
@@ -2058,6 +2087,7 @@ export class ApplicationWindow
       presentDuplicateMap: () => this._presentDuplicateMap(),
       confirmDeleteMap: () => this._confirmDeleteMap(),
       startHere: () => this._startMapHere(),
+      presentMapMusic: () => this._presentMapMusic(),
       mapSidebarOwner: this._atlas_view.sidebarSplit,
       toggleSidebar: () => {
         const view = this._router.currentView

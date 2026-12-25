@@ -3,7 +3,14 @@ import { PaintCellsCommand, type PaintedCell } from '../commands/paint-tile.comm
 import type { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { TerrainBounds } from '../resource/terrain.ts'
-import type { MapPiece, PieceLayer, PieceStamp, TileStamp } from '../resource/tile-stamp.ts'
+import {
+  isPieceStamp,
+  type MapPiece,
+  patternIndex,
+  type PieceLayer,
+  type PieceStamp,
+  type TileStamp,
+} from '../resource/tile-stamp.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { MapData } from '../types/data/index.ts'
 import { DEFAULT_LAYER_PLANE, LAYER_PLANES, type LayerData, type LayerPlane } from '../types/data/LayerData.ts'
@@ -12,6 +19,7 @@ import { isLayerDataVisible } from './layer-visibility.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
 import { findTileIdForSpriteInfo } from './sprite-info.resolver.ts'
 import { planTerrainEdit, terrainCatalogForMap } from './terrain-paint.service.ts'
+import { buildPatternFillCommand, resolvePatternFillRegion } from './tile-fill.service.ts'
 import { floorOnLayer, holesOnLayer } from './tile-holes.ts'
 import { findTileMapForLayer } from './tile-paint.service.ts'
 
@@ -180,11 +188,21 @@ function sheetsMissing(data: MapData, targets: readonly PieceTarget[]): string[]
   return [...new Set(used.map(({ spriteSetId }) => spriteSetId))].filter((id) => !known.has(id))
 }
 
+/** The cells one copy of `stamp` covers, row by row. */
+function cellsUnder({ columns, rows }: PieceStamp, origin: TilePoint): TilePoint[] {
+  return Array.from({ length: columns * rows }, (_, index) => ({
+    x: origin.x + (index % columns),
+    y: origin.y + Math.floor(index / columns),
+  }))
+}
+
 export interface LayPieceRequest {
   readonly scene: MapScene
   readonly stamp: PieceStamp
   /** Where the top left cell of the piece lands. */
   readonly origin: TilePoint
+  /** The cells to fill with the piece, over and over; absent = it is laid once. */
+  readonly region?: readonly TilePoint[]
   readonly bounds?: TerrainBounds
   readonly events: EventEmitter<EngineEventMap>
 }
@@ -194,7 +212,8 @@ export interface LayPieceRequest {
  * this map does not have is asked for first; when the host cannot bring it,
  * nothing is laid, because half a house is worse than none.
  */
-export function buildPieceCommand({ scene, stamp, origin, bounds, events }: LayPieceRequest): PaintCellsCommand | null {
+export function buildPieceCommand(request: LayPieceRequest): PaintCellsCommand | null {
+  const { scene, stamp, origin, region, bounds, events } = request
   const map = scene.mapResource
   if (!map?.mapData) return null
   const { targets, moved, closed } = fitPiece(map.mapData, stamp.piece)
@@ -208,16 +227,19 @@ export function buildPieceCommand({ scene, stamp, origin, bounds, events }: LayP
     }
   }
   const catalog = terrainCatalogForMap(map)
+  const where: readonly TilePoint[] = region ?? cellsUnder(stamp, origin)
   const cells = targets.flatMap((target): PaintedCell[] => {
     const { layerId } = target
     const editor = findTileMapForLayer(scene, layerId)?.editor
     if (!editor) return []
-    const intents = Array.from({ length: stamp.columns * stamp.rows }, (_, index) => ({
-      kind: 'stack' as const,
-      x: origin.x + (index % stamp.columns),
-      y: origin.y + Math.floor(index / stamp.columns),
-      sprites: stackAt(target, index),
-    })).filter(({ sprites }) => sprites.length > 0)
+    const intents = where
+      .map(({ x, y }) => ({
+        kind: 'stack' as const,
+        x,
+        y,
+        sprites: stackAt(target, patternIndex(stamp, origin, { x, y })),
+      }))
+      .filter(({ sprites }) => sprites.length > 0)
     const plan = planTerrainEdit({
       editor,
       layerId,
@@ -231,5 +253,27 @@ export function buildPieceCommand({ scene, stamp, origin, bounds, events }: LayP
   })
   events.emit(EngineEvent.PIECE_LAID, { mapId: map.mapData.id, moved, closed, sheetGone: false })
   const layerId = cells[0]?.layerId
-  return layerId ? new PaintCellsCommand({ layerId, label: { verb: 'stamp' }, cells }) : null
+  return layerId ? new PaintCellsCommand({ layerId, label: { verb: region ? 'fill' : 'stamp' }, cells }) : null
+}
+
+export interface PatternFillRequest {
+  readonly scene: MapScene
+  /** The layer that was clicked: it says how far the region goes. */
+  readonly editor: MapEditorComponent
+  readonly layerId: string
+  readonly origin: TilePoint
+  readonly bounds: TerrainBounds
+  readonly stamp: TileStamp
+  readonly events: EventEmitter<EngineEventMap>
+}
+
+/** The bucket with a piece or a block of the sheet in the hand: it repeats over the clicked region. */
+export function buildPatternFill(request: PatternFillRequest): PaintCellsCommand | null {
+  const { scene, editor, layerId, origin, bounds, stamp, events } = request
+  const at = { editor, bounds, layerId, originX: origin.x, originY: origin.y }
+  if (isPieceStamp(stamp)) {
+    const region = resolvePatternFillRegion(editor, bounds, layerId, origin.x, origin.y)
+    return buildPieceCommand({ scene, stamp, origin, region, bounds, events })
+  }
+  return scene.mapResource ? buildPatternFillCommand({ ...at, mapResource: scene.mapResource, stamp }) : null
 }

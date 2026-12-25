@@ -361,6 +361,10 @@ msgid "%s is in this session"
 msgstr ""
 
 #, javascript-format
+msgid "%s is making this game. Join in!"
+msgstr ""
+
+#, javascript-format
 msgid "%s is on this map right now."
 msgstr ""
 
@@ -2509,6 +2513,13 @@ msgstr ""
 msgid "Music changed"
 msgstr ""
 
+#, javascript-format
+msgid "Music: %s"
+msgstr ""
+
+msgid "Music: none yet"
+msgstr ""
+
 msgid "Mute"
 msgstr ""
 
@@ -2667,6 +2678,9 @@ msgid "No item yet. Choose one."
 msgstr ""
 
 msgid "No map yet"
+msgstr ""
+
+msgid "No music"
 msgstr ""
 
 msgid "No pictures yet"

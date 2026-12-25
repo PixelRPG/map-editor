@@ -1,7 +1,11 @@
 import Adw from '@girs/adw-1'
+import type Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 
+import { onInputChanged, usesFinger } from '../../utils/input-kind.ts'
+import { withoutKeys } from '../../utils/menu-keys.ts'
+import { SignalScope } from '../../utils/signal-scope.ts'
 import Template from './project-menu-button.blp'
 
 /**
@@ -27,6 +31,26 @@ export class ProjectMenuButton extends Adw.Bin {
       },
       ProjectMenuButton,
     )
+  }
+
+  private _menu: Gio.MenuModel | null = null
+  private readonly _signals = new SignalScope()
+
+  vfunc_map(): void {
+    super.vfunc_map()
+    this._menu ??= this._menu_button.get_menu_model()
+    this._signals.onEnd(onInputChanged(() => this._fitMenu()))
+    this._fitMenu()
+  }
+
+  vfunc_unmap(): void {
+    this._signals.disconnectAll()
+    super.vfunc_unmap()
+  }
+
+  /** Keys beside the entries only for somebody with a keyboard. */
+  private _fitMenu(): void {
+    if (this._menu) this._menu_button.set_menu_model(usesFinger(this) ? withoutKeys(this._menu) : this._menu)
   }
 }
 

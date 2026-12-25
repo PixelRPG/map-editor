@@ -12,6 +12,8 @@ export interface CoachStep {
   position: () => Gtk.PositionType
   /** Point at the centre of the target instead of its edge. */
   centre?: boolean
+  /** Move away what a bubble of this height would lie on; what it returns moves it back. */
+  makeRoom?: (bubblePx: number) => () => void
 }
 
 /** What has been shown already — owned by the app (GSettings), not by the widget. */
@@ -37,6 +39,7 @@ export class CoachMarks {
   /** The step of the tour on screen; `null` for none, and for one somebody asked for. */
   private _touring: CoachStep | null = null
   private _held = false
+  private _giveBack: (() => void) | null = null
 
   constructor(
     private readonly _root: Gtk.Widget,
@@ -109,6 +112,8 @@ export class CoachMarks {
     this._popover = null
     this._currentId = null
     this._touring = null
+    this._giveBack?.()
+    this._giveBack = null
     if (!popover) return
     popover.connect('closed', () => popover.unparent())
     popover.popdown()
@@ -128,12 +133,17 @@ export class CoachMarks {
   }
 
   private _show(step: CoachStep, target: Gtk.Widget): void {
-    this._popover = this._build(step, target)
+    const popover = this._build(step, target)
+    this._popover = popover
     this._currentId = step.id
     // Allocation settles after the map handler; popping up on idle
     // lets the arrow find its target on the first frame.
     GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-      this._popover?.popup()
+      // Another tip may have taken the place of this one by now.
+      if (popover !== this._popover) return GLib.SOURCE_REMOVE
+      popover.popup()
+      // A popover has no height before it is up.
+      this._giveBack = step.makeRoom?.(popover.measure(Gtk.Orientation.VERTICAL, -1)[1]) ?? null
       return GLib.SOURCE_REMOVE
     })
   }

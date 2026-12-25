@@ -45,7 +45,7 @@ const resources = new WeakMap<Scene, RowsResource>()
 /**
  * The answers of an `ask` step. The prompt rides the ordinary text box
  * (`DialogueSystem`, held open past its last page); this system draws the
- * rows above it and turns input into a pick.
+ * rows beside it and turns input into a pick.
  *
  * Rows appear once the prompt is fully shown. Up/down move the highlight,
  * confirm picks it, a tap on a row picks that row, cancel picks the

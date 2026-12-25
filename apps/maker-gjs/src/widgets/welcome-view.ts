@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { ngettext } from 'gettext'
@@ -12,6 +13,7 @@ import { buildWelcomeRecents } from '../services/welcome-model.ts'
 import type { GameMenuActions } from './game-menu-button.ts'
 import { buildNearbyGameRow } from './nearby-game-row.ts'
 import { buildRecentProjectRow } from './recent-project-row.ts'
+import { scrollToTop } from './scroll-to-top.ts'
 import { buildContinueCard, buildTemplateCard } from './welcome-cards.ts'
 import Template from './welcome-view.blp'
 
@@ -47,8 +49,8 @@ export interface WelcomeViewSignals extends Adw.Bin.SignalSignatures {
 
 /**
  * Welcome / home view — one scrolling column at every width
- * (REDESIGN § 4.1): hero, Continue card, Recent rows, "Start something new" cards,
- * then the *Play together* section.
+ * (REDESIGN § 4.1): hero, Continue card, the *Play together* section, Recent
+ * rows, then the "Start something new" cards.
  *
  * It used to be an `Adw.OverlaySplitView` whose 380 px recents sidebar
  * was REPARENTED inline below the hero on phone. The column reads the
@@ -61,6 +63,8 @@ export interface WelcomeViewSignals extends Adw.Bin.SignalSignatures {
  * own spec; this class only builds widgets for the answer.
  */
 export class WelcomeView extends Adw.Bin {
+  declare _scroller: Gtk.ScrolledWindow
+  declare _together_section: Gtk.Box
   declare _continue_slot: Adw.Bin
   declare _templates_wrap: Adw.WrapBox
   declare _open_button: Gtk.Button
@@ -86,6 +90,8 @@ export class WelcomeView extends Adw.Bin {
         GTypeName: 'WelcomeView',
         Template,
         InternalChildren: [
+          'scroller',
+          'together_section',
           'continue_slot',
           'templates_wrap',
           'open_button',
@@ -130,6 +136,18 @@ export class WelcomeView extends Adw.Bin {
   vfunc_map(): void {
     super.vfunc_map()
     this.signals.connect(this._open_button, 'clicked', () => this.emit('open-project'))
+    // On idle: the page's last focus comes back after this and pulls its card into view.
+    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+      if (this.get_mapped()) this._beginAtTop()
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
+  /** The title in sight, and the keyboard on the big card: the own game, else a new one, not on "Join". */
+  private _beginAtTop(): void {
+    const card = this._continue_slot.get_visible() ? this._continue_slot : this._templates_wrap
+    card.child_focus(Gtk.DirectionType.TAB_FORWARD)
+    scrollToTop(this._scroller)
   }
 
   vfunc_unmap(): void {

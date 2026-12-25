@@ -71,6 +71,11 @@ export function isPieceStamp(stamp: TileStamp | null | undefined): stamp is Piec
   return stamp?.piece !== undefined
 }
 
+/** Whether the bucket lays `stamp` over and over, and not one tile. */
+export function isPattern(stamp: TileStamp): boolean {
+  return isPieceStamp(stamp) || !isSingleTileStamp(stamp)
+}
+
 /** One tile a stamp writes, in map coordinates. */
 export interface TileStampCell {
   readonly tileX: number
@@ -106,7 +111,7 @@ export function makeTileStamp(spriteIds: readonly number[], columns: number): Ti
  * The stamp's top-left tile id, or `null` when it has none.
  *
  * This is what every surface that can only show ONE tile reads — the
- * context chip's swatch, the recent-tiles strip, the bucket fill. The
+ * context chip's swatch, the recent-tiles strip. The
  * anchor rather than "the first non-empty cell" so the answer is
  * stable while a stamp is being re-picked.
  */
@@ -118,6 +123,19 @@ export function stampAnchorId(stamp: TileStamp): number | null {
 /** Whether the stamp covers exactly one cell (the pencil's classic case). */
 export function isSingleTileStamp(stamp: TileStamp): boolean {
   return stamp.columns === 1 && stamp.rows === 1
+}
+
+/**
+ * Which tile of `stamp` lies at `cell` when the stamp repeats over and over,
+ * once with its top left at `origin`: an index into {@link TileStamp.spriteIds}.
+ */
+export function patternIndex(
+  { columns, rows }: Pick<TileStamp, 'columns' | 'rows'>,
+  origin: { readonly x: number; readonly y: number },
+  cell: { readonly x: number; readonly y: number },
+): number {
+  const wrap = (offset: number, size: number) => ((offset % size) + size) % size
+  return wrap(cell.y - origin.y, rows) * columns + wrap(cell.x - origin.x, columns)
 }
 
 /**

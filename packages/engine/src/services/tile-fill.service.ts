@@ -3,6 +3,7 @@ import type { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { TerrainAddress } from '../resource/terrain.ts'
 import { terrainFootprint } from '../resource/terrain.ts'
+import { patternIndex, type TileStamp } from '../resource/tile-stamp.ts'
 import { computeFloodFillRegion, type GridCell } from './flood-fill.ts'
 import { findSpriteInfoForTileId } from './sprite-info.resolver.ts'
 import {
@@ -112,6 +113,53 @@ export function buildTileFillCommand(
     previousSprites: snapshotPreviousSprites(editor, layerId, cell.x, cell.y),
   }))
   return new FillTileCommand({ layerId, spriteId, cells })
+}
+
+/**
+ * The region a bucket with a block of tiles or a piece of a map in the hand
+ * covers: all that hangs together and looks like the clicked cell. Unlike
+ * {@link resolveTileFillRegion} it never says "nothing to do": a block has no
+ * one tile to compare with.
+ */
+export function resolvePatternFillRegion(
+  editor: MapEditorComponent,
+  bounds: { columns: number; rows: number },
+  layerId: string,
+  originX: number,
+  originY: number,
+): GridCell[] {
+  const signatureAt = (x: number, y: number): string => layerSignature(snapshotPreviousSprites(editor, layerId, x, y))
+  return computeFloodFillRegion({ x: originX, y: originY }, bounds, signatureAt)
+}
+
+/**
+ * The bucket with a block of the sheet in the hand: the block repeats over the
+ * region, once with its top left at the clicked cell, where the pencil's ghost
+ * has it. One command; a gap in the block leaves what lies there. A piece of a
+ * map goes through `buildPieceCommand`, which knows its layers.
+ */
+export function buildPatternFillCommand(request: {
+  readonly editor: MapEditorComponent
+  readonly mapResource: MapResource
+  readonly bounds: { columns: number; rows: number }
+  readonly layerId: string
+  readonly originX: number
+  readonly originY: number
+  readonly stamp: TileStamp
+}): PaintCellsCommand | null {
+  const { editor, mapResource, bounds, layerId, originX, originY, stamp } = request
+  const origin = { x: originX, y: originY }
+  const intents = resolvePatternFillRegion(editor, bounds, layerId, originX, originY).flatMap(
+    ({ x, y }): TerrainPaintIntent[] => {
+      const sprite = findSpriteInfoForTileId(mapResource, stamp.spriteIds[patternIndex(stamp, origin, { x, y })] ?? 0)
+      return sprite ? [{ kind: 'tile', x, y, sprite }] : []
+    },
+  )
+  const catalog = terrainCatalogForMap(mapResource)
+  const hasHoles = holesOnLayer(mapResource, layerId)
+  const floor = floorOnLayer(mapResource, layerId)
+  const { cells } = planTerrainEdit({ editor, layerId, catalog, bounds, hasHoles, floor, intents })
+  return cells.length === 0 ? null : new PaintCellsCommand({ layerId, label: { verb: 'fill' }, cells })
 }
 
 /** What a bucket-fill with a terrain armed would cover, and where the brush can actually be put down. */

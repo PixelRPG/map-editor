@@ -44,6 +44,14 @@ export default async () => {
       expect(tasks.left.slice(before)).toStrictEqual(['lantern'])
     })
 
+    await it('offers an item first, and among the flags the task’s own', async () => {
+      expect(tasks.newTask()).toStrictEqual({
+        kinds: ['Has an item', 'A flag is'],
+        selected: 0,
+        flag: { type: 'flag-is', flag: 'crown-done', equals: true },
+      })
+    })
+
     await it('keeps the title it had when it is left empty', async () => {
       expect(tasks.emptyTitleAndClose()).toStrictEqual([])
     })

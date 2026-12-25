@@ -1,8 +1,8 @@
 import type { EventEmitter, TileMap } from 'excalibur'
 import { type Command, PlaceObjectCommand, RemoveObjectCommand } from '../commands/index.ts'
 import type { MapEditorComponent } from '../components/index.ts'
-import { isPieceStamp } from '../resource/tile-stamp.ts'
-import { buildPieceCommand } from '../services/map-piece.ts'
+import { isPattern, isPieceStamp } from '../resource/tile-stamp.ts'
+import { buildPatternFill, buildPieceCommand } from '../services/map-piece.ts'
 import { makePlacementId } from '../services/placement-id.ts'
 import { buildEraseCommand, buildTerrainPaintCommand } from '../services/terrain-paint.service.ts'
 import { buildTileFillCommand } from '../services/tile-fill.service.ts'
@@ -199,25 +199,27 @@ export class EditOperations {
   /**
    * Bucket-fill the contiguous region matching the origin tile, as one
    * atomic command. Additionally `false` when no positive fill sprite
-   * resolves (no erase-fill) or the region already shows it.
+   * resolves (no erase-fill) or the region already shows it. As with
+   * {@link paintTile}, leaving out `spriteId` means the brush in the hand,
+   * and a block or a piece fills over and over.
    */
   fillTile(request: TileEditRequest): boolean {
     const context = this.#resolveContext(request)
     if (!context) return false
     const { scene, target } = context
+    const { editor, layerId } = target
+    // Region bounds come from the persisted extent, like every other
+    // bounds reader — see `resolveMapBounds`.
+    const bounds = resolveMapBounds(scene.mapResource?.mapData, target.tileMap)
+    const { tileX: x, tileY: y } = request
+    const stamp = request.spriteId === undefined ? this.session.activeStamp : null
     const spriteId = this.#resolveSpriteId(request.spriteId)
-    if (!spriteId || spriteId <= 0) return false
-    const command = buildTileFillCommand(
-      target.editor,
-      scene.mapResource,
-      // Region bounds come from the persisted extent, like every other
-      // bounds reader — see `resolveMapBounds`.
-      resolveMapBounds(scene.mapResource?.mapData, target.tileMap),
-      target.layerId,
-      request.tileX,
-      request.tileY,
-      spriteId,
-    )
+    const command =
+      stamp && isPattern(stamp)
+        ? buildPatternFill({ scene, editor, layerId, origin: { x, y }, bounds, stamp, events: this.events })
+        : spriteId && spriteId > 0
+          ? buildTileFillCommand(editor, scene.mapResource, bounds, layerId, x, y, spriteId)
+          : null
     if (!command) return false
     this.execute(command, request.origin)
     this.#flash(target.tileMap, request)

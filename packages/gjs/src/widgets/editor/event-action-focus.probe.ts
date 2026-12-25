@@ -8,7 +8,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
-import { type ActionData, BUILT_IN_COMPONENT_SPECS } from '@pixelrpg/engine'
+import { type ActionData, BUILT_IN_COMPONENT_SPECS, type ComponentData } from '@pixelrpg/engine'
 import { ActionListSession, STEPS_BODY } from './action-list-path.model.ts'
 import { ComponentInspector } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
@@ -250,6 +250,22 @@ export function editFirstCardOfSign(): { first: string; stored: unknown } {
   const group = find(card, (w) => w instanceof Adw.PreferencesGroup) as Adw.PreferencesGroup
   card.emit('data-changed', JSON.stringify({ type: 'dialogue', lines: ['New'] }))
   return { first: group.get_title(), stored }
+}
+
+/** Press "Ask a question" beside the words of a thing with `more` components: every change the host hears of. */
+export function askBesideWords(...more: ComponentData[]): { offered: boolean; stored: ComponentData[][] } {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setEntity({ id: 'ada', name: 'Ada', components: [{ type: 'dialogue', lines: ['Hello'] }, ...more] })
+  const stored: ComponentData[][] = []
+  editor.connect('entity-changed', (_e, json) => {
+    stored.push(JSON.parse(json).components)
+  })
+  const words = find(editor, (w) => w instanceof ComponentInspector) as ComponentInspector
+  const row = find(words, (w) => w instanceof Adw.ButtonRow && w.title === 'Ask a question') as Adw.ButtonRow | null
+  row?.emit('activated')
+  settle()
+  return { offered: row !== null, stored }
 }
 
 /** What the card of a step that ends the list says (without `end`: "The game ends"), what the step behind it says, and where the link leads. */
