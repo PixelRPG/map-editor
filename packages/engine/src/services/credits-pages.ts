@@ -10,6 +10,7 @@ import { CREDIT_HEADINGS, MENU_WORDS } from './menu-words.ts'
  */
 
 export const ENDING_PAGE = 'ending'
+export const LAST_GAINS_PAGE = 'ending-gains'
 export const NEXT_ROW = 'next'
 export const LEAVE_ROW = 'leave'
 
@@ -26,6 +27,13 @@ const ENTRIES_PER_PAGE = 3
 const ROW_CHARS = 140
 /** An address or a licence is recognised by its beginning. */
 const DETAIL_CHARS = 90
+
+/** What the hero got right before the end: the line at the top that would have told it never comes. */
+export function lastGainsPage(gains: readonly LocalizedText[], name: string): MenuPage {
+  const rows = gains.map((label, i): MenuRow => ({ id: `gain-${i}`, label, kind: 'text' }))
+  rows.push({ id: NEXT_ROW, label: MENU_WORDS.next })
+  return { id: LAST_GAINS_PAGE, title: name, rows, cancel: NEXT_ROW, onward: NEXT_ROW, cursor: 0 }
+}
 
 /** What the author says at the end, and the name of the game. `more` = there are pages after it. */
 export function endingPage(text: string, name: string, more: boolean, leave: LocalizedText): MenuPage {

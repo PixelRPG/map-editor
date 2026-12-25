@@ -194,11 +194,13 @@ import snapshotPathsSuite from './sync/snapshot-paths.spec.js'
 import combatActionSuite from './systems/combat-action.spec.js'
 import walkersSuite from './systems/walkers.spec.js'
 import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
+import touchedInARunSuite from './engine/touched-in-a-run.spec.js'
 import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
 import fightInARunSuite from './engine/fight-in-a-run.spec.js'
 import heldInARunSuite from './engine/held-in-a-run.spec.js'
 import manyMapsInARunSuite from './engine/many-maps-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
+import givenOnceInARunSuite from './engine/given-once-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
 import talkingInARunSuite from './engine/talking-in-a-run.spec.js'
 import canTalkSuite from './entity/can-talk.spec.js'
@@ -235,6 +237,7 @@ import hudLayoutSuite from './services/hud-layout.spec.js'
 import actionWordSuite from './services/action-word.spec.js'
 import actionPromptSuite from './systems/action-prompt.system.spec.js'
 import attackHintSuite from './systems/attack-hint.system.spec.js'
+import walkHintSuite from './systems/walk-hint.system.spec.js'
 import syncSpriteSetsSuite from './resource/sync-sprite-sets.spec.js'
 import skipControlSuite from './systems/skip-control.system.spec.js'
 import touchControlSuite from './systems/touch-control.system.spec.js'
@@ -243,6 +246,7 @@ import saveMenuSystemSuite from './systems/save-menu.system.spec.js'
 import titleSystemSuite from './systems/title.system.spec.js'
 import endingSystemSuite from './systems/ending.system.spec.js'
 import creditsPagesSuite from './services/credits-pages.spec.js'
+import shownCreditsSuite from './services/shown-credits.spec.js'
 import gameOverSuite from './systems/game-over.system.spec.js'
 import runEndSuite from './systems/run-end.spec.js'
 import triggerSystemSuite from './systems/trigger.system.spec.js'
@@ -455,6 +459,7 @@ const PARTS = {
     shippedScenesSuite,
     hudChoicesSuite,
     attackHintSuite,
+    walkHintSuite,
     runEndSuite,
     triggerSystemSuite,
     hoverOverlaysSuite,
@@ -539,6 +544,7 @@ const PARTS = {
     combatActionSuite,
     edgeInARunSuite,
     defeatedInARunSuite,
+    givenOnceInARunSuite,
     swimSuite,
     engineDisposeSuite,
     graphicsRecoverySuite,
@@ -603,11 +609,13 @@ const PARTS = {
     touchControlSuite,
     saveMenuSystemSuite,
     creditsPagesSuite,
+    shownCreditsSuite,
     hoverOverlaysMapSuite,
     hoverInRunSuite,
     npcMovementSystemSuite,
     stateSystemSuite,
     enemiesInARunSuite,
+    touchedInARunSuite,
     friendInARunSuite,
     personUsagesSuite,
     talkingInARunSuite,

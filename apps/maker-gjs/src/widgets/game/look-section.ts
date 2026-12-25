@@ -347,6 +347,7 @@ export class LookSection extends Adw.Bin {
       tileSize: screen.tileSize,
       prompt: _('Talk'),
       attackHint: _('Press X to hit'),
+      walkHint: _('Walk with the arrow keys'),
       taskDone: _('Done: Find the lantern'),
       gained: _('You got 10 gold'),
     }

@@ -4,6 +4,7 @@ import { type LocalizedText, localeLabel } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import { ProjectField } from '../common/project-field.ts'
+import { TextRow } from '../common/text-row.ts'
 import { type TextLanguageState, textShown, textWritten } from './text-language.model.ts'
 
 /** A text row plus the ways to keep it in step with the editor's language. */
@@ -31,7 +32,7 @@ export function localizedEntryRow(options: {
   set: (next: LocalizedText) => unknown
 }): LocalizedEntryRow {
   const { state } = options
-  const row = new Adw.EntryRow({ title: options.title })
+  const row = new TextRow({ title: options.title })
   let toggle: Gtk.Button | null = null
   let { locale } = state
   // Words belong to the language they were typed in.

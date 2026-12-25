@@ -27,7 +27,9 @@ export const swimmingGameSystem: GameSystemSpec = {
   // Water that stays a wall is the same with it and without.
   reads: {
     tile: ({ solid, tileProperties }) =>
-      tileProperties?.swimmable === true || (tileProperties?.surface === 'water' && !solid),
+      tileProperties?.surface === 'water' && !solid && tileProperties.swimmable !== true,
+    // Without it this is a wall, which many an author wants.
+    asWell: { tile: ({ tileProperties }) => tileProperties?.swimmable === true },
   },
   runtime: (ctx) => [new SwimSystem(ctx.mapResource, ctx.events)],
 }

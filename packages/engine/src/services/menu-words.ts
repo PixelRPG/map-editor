@@ -77,6 +77,13 @@ export const MENU_WORDS = {
   reload: { en: 'Reload', de: 'Neu laden' },
   /** When the first enemy comes near. X is one of the keys of `isAttackPressed`. */
   attackKey: { en: 'Press X to hit', de: 'Drück X zum Zuschlagen' },
+  /** Until the first steps, while the stick waits on the screen. */
+  walkByFinger: {
+    en: 'Push the square with your finger to walk',
+    de: 'Schieb das Viereck mit dem Finger, dann läufst du',
+  },
+  /** The same for somebody with a keyboard. */
+  walkByKeys: { en: 'Walk with the arrow keys', de: 'Lauf mit den Pfeiltasten' },
 } as const satisfies Record<string, LocalizedText>
 
 /** How a task stands: under it on its page, and before its name in the line that tells of it. */

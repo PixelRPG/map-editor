@@ -374,3 +374,23 @@ export function focusAfterAdding(): string | null {
   window.destroy()
   return added
 }
+
+/** The switch on the card of a gift: what the title says and what is stored, as it comes, off, and on again. */
+export function giftOnlyTheFirstTime(): { title: string; once: unknown }[] {
+  Adw.init()
+  const editor = new EventActionListEditor()
+  let stored: { once?: unknown }[] = []
+  editor.connect('data-changed', (_editor, json) => {
+    stored = JSON.parse(json).actions
+  })
+  editor.setRefOptions({ items: [{ value: 'sword', label: 'Sword' }] })
+  editor.setData({ type: 'actions', actions: [{ id: 'g', type: 'give-item', itemId: 'sword', once: true }] } as never)
+  const row = find(editor, (w) => w instanceof Adw.ExpanderRow) as Adw.ExpanderRow
+  const toggle = find(row, (w) => w instanceof Adw.SwitchRow) as Adw.SwitchRow
+  const seen = [{ title: row.title, once: toggle.active as unknown }]
+  for (const on of [false, true]) {
+    toggle.set_active(on)
+    seen.push({ title: row.title, once: stored[0]?.once })
+  }
+  return seen
+}

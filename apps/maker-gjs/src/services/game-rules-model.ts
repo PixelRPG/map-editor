@@ -52,8 +52,10 @@ export interface GameRuleRow {
   adds: string[]
   /** How many more names {@link GameRuleRow.adds} left out. */
   addsMore: number
-  /** How much of the project would go dormant if this system were switched off. */
+  /** How much of the project belongs to this system. */
   usage: GameRuleUsage
+  /** How much of that would go dormant if it were switched off. */
+  stops: GameRuleUsage
 }
 
 /** How much of the project a system carries, as `gameSystemUses` finds it. */
@@ -126,6 +128,7 @@ export function buildGameRulesModel(input: GameRulesInput = {}): GameRulesModel 
       neededBy: enabledDependentsOf(spec.id, project, systems).map((s) => s.editor.label),
       ...addsOf(spec),
       usage: usageOf(gameSystemUses(spec, { ...input, project: project ?? {} })),
+      stops: usageOf(gameSystemUses(spec, { ...input, project: project ?? {} }, 'what-stops')),
     }
     if (spec.editor.base) model.alwaysOn.push(row)
     else model.switchable.push(row)

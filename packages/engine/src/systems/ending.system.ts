@@ -1,16 +1,29 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
+import { GainNewsComponent } from '../components/gain-news.component.ts'
 import { type GameEnding, GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { MenuStateComponent } from '../components/menu-state.component.ts'
-import { creditsPageId, creditsPages, ENDING_PAGE, endingPage, LEAVE_ROW, NEXT_ROW } from '../services/credits-pages.ts'
+import {
+  creditsPageId,
+  creditsPages,
+  ENDING_PAGE,
+  endingPage,
+  LAST_GAINS_PAGE,
+  lastGainsPage,
+  LEAVE_ROW,
+  NEXT_ROW,
+} from '../services/credits-pages.ts'
+import { gainWords } from '../services/gain-words.ts'
 import { openMenu, popMenuPage, pushMenuPage, topMenuPage, turnMenuPage } from '../services/menu-state.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { canLeaveRun, leaveRun, RunHome, runHome } from '../services/run-home.ts'
 import { holdEndedRun, RUN_OVER_QUIET_MS } from '../services/run-over.ts'
+import { NEWS_READ_MS } from '../services/player-busy.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { drawTitleBackdrop, eraseTitleBackdrop, type TitleBackdrop } from '../services/title-backdrop.ts'
 import { CREDITS_ROW, TITLE_PAGE } from '../services/title-menu.ts'
 import type { CreditEntry } from '../types/data/CreditEntry.ts'
-import type { LocalizedText } from '../types/data/LocalizedText.ts'
+import type { ItemDefinition } from '../types/data/items.ts'
+import type { LocalizedText, ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -19,7 +32,8 @@ const BLACK = '#000000'
 
 /**
  * The end of a story, and who made it. On `ENDING_REACHED` the picture goes
- * black and what is open closes; after a moment the pages begin, and the last
+ * black and what is open closes; after a moment the pages begin (first what the
+ * hero got just before, if nobody could read it yet), and the last
  * one leads out of the run. The title page opens the same credits.
  *
  * Nothing here writes a save. Out of the run is where quitting leads, or a new
@@ -40,6 +54,8 @@ export class EndingSystem extends System {
     /** What the project is called. */
     private readonly name = '',
     private readonly credits: readonly CreditEntry[] = [],
+    private readonly items: readonly ItemDefinition[] = [],
+    private readonly languages?: ProjectLanguages,
   ) {
     super()
   }
@@ -83,8 +99,21 @@ export class EndingSystem extends System {
     this.onUpdate()
     setTimeout(() => {
       if (this.scene !== scene || this.ending !== ending) return
-      openMenu(scene, endingPage(ending.text, this.name, this.credits.length > 0, this.wayOut(scene)))
+      const gains = this.untold(scene)
+      openMenu(scene, gains.length > 0 ? lastGainsPage(gains, this.name) : this.words(scene, ending))
     }, RUN_OVER_QUIET_MS)
+  }
+
+  private words(scene: Scene, { text }: GameEnding): MenuPage {
+    return endingPage(text, this.name, this.credits.length > 0, this.wayOut(scene))
+  }
+
+  /** What the hero got and no line has told: a chest that ends the game is empty before anybody knows what was in it. */
+  private untold(scene: Scene): LocalizedText[] {
+    const news = SessionState.get(scene, GainNewsComponent)
+    if (!news) return []
+    const isFirstRead = news.shownMs >= NEWS_READ_MS
+    return news.gains.slice(isFirstRead ? 1 : 0).map((gain) => gainWords(gain, this.items, this.languages))
   }
 
   private close(): void {
@@ -101,6 +130,10 @@ export class EndingSystem extends System {
     if (page === TITLE_PAGE && row === CREDITS_ROW) {
       const [first] = this.pages(scene)
       if (first) pushMenuPage(scene, first)
+      return
+    }
+    if (page === LAST_GAINS_PAGE) {
+      if (row === NEXT_ROW && this.ending) turnMenuPage(scene, this.words(scene, this.ending))
       return
     }
     const pages = this.pages(scene)

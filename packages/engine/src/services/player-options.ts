@@ -10,6 +10,10 @@ export interface PlayerOptionValues extends AudioSettingsValues {
   readonly gameLanguage: string
   /** The hand on the on-screen buttons. */
   readonly handed: TouchHand
+  /** They have walked with the stick on the screen: no game explains it to them again. */
+  readonly walksByFinger: boolean
+  /** The same for the arrow keys. */
+  readonly walksByKeys: boolean
 }
 
 /**
@@ -27,6 +31,8 @@ export const PLAYER_OPTION_DEFAULTS: PlayerOptionValues = {
   ...AUDIO_SETTING_DEFAULTS,
   gameLanguage: '',
   handed: 'right',
+  walksByFinger: false,
+  walksByKeys: false,
 }
 
 export function isTouchHand(value: unknown): value is TouchHand {
@@ -56,6 +62,8 @@ export const OPTION_STORAGE_KEYS: Readonly<Record<keyof PlayerOptionValues, stri
   cueVisible: 'pixelrpg.audio.sound-cue-visible',
   gameLanguage: 'pixelrpg.game-language',
   handed: 'pixelrpg.handed',
+  walksByFinger: 'pixelrpg.walks-by-finger',
+  walksByKeys: 'pixelrpg.walks-by-keys',
 }
 
 /** Forgets everything with the page or the app. */
@@ -103,6 +111,14 @@ export class StoragePlayerOptions implements PlayerOptions {
     return isTouchHand(raw) ? raw : PLAYER_OPTION_DEFAULTS.handed
   }
 
+  get walksByFinger(): boolean {
+    return this.flag('walksByFinger')
+  }
+
+  get walksByKeys(): boolean {
+    return this.flag('walksByKeys')
+  }
+
   set(values: Partial<PlayerOptionValues>): void {
     let changed = false
     for (const key of Object.keys(OPTION_STORAGE_KEYS) as (keyof PlayerOptionValues)[]) {
@@ -134,7 +150,7 @@ export class StoragePlayerOptions implements PlayerOptions {
     return raw === null || raw.trim() === '' ? fallback : clampUnit(Number(raw), fallback)
   }
 
-  private flag(key: 'muted' | 'cueVisible'): boolean {
+  private flag(key: 'muted' | 'cueVisible' | 'walksByFinger' | 'walksByKeys'): boolean {
     const raw = this.storage.getItem(OPTION_STORAGE_KEYS[key])
     return raw === 'true' || (raw !== 'false' && PLAYER_OPTION_DEFAULTS[key])
   }
