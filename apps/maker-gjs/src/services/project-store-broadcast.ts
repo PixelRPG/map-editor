@@ -41,7 +41,7 @@ import {
   type SpriteSetReference,
   type ProjectOp,
   type RecordCounts,
-  type ProjectMetaUpdateOp,
+  type ProjectMeta,
   type SkinPicturePayload,
   type SoundEntry,
   type SpriteSetAddPayload,
@@ -148,22 +148,22 @@ export function broadcastEntityRemove(session: ProjectOpSender | null, entityId:
 }
 
 /** Broadcast the project's player actor (`null` clears it). */
-export function broadcastPlayerSet(session: ProjectOpSender | null, playerActorId: string | null): void {
-  session?.sendProjectOp(({ peerId, seq }) => createPlayerSetOp({ peerId, seq, playerActorId }))
+export function broadcastPlayerSet(
+  session: ProjectOpSender | null,
+  playerActorId: string | null,
+  before?: string | null,
+): void {
+  session?.sendProjectOp(({ peerId, seq }) => createPlayerSetOp({ peerId, seq, playerActorId, before }))
 }
 
-/** Broadcast the project's whole name + properties bag; peers replace both wholesale. */
-export function broadcastProjectMeta(
-  session: ProjectOpSender | null,
-  name: string,
-  properties: ProjectMetaUpdateOp['payload']['properties'],
-): void {
-  session?.sendProjectOp(({ peerId, seq }) => createProjectMetaUpdateOp({ peerId, seq, name, properties }))
+/** Broadcast the project's name + properties; `before` is what the edit replaced, so peers keep their own changes. */
+export function broadcastProjectMeta(session: ProjectOpSender | null, meta: ProjectMeta, before?: ProjectMeta): void {
+  session?.sendProjectOp(({ peerId, seq }) => createProjectMetaUpdateOp({ peerId, seq, ...meta, before }))
 }
 
 /**
- * Broadcast the project's whole enabled-game-systems record; peers
- * replace it wholesale. Coarse + idempotent like `meta.update` — a peer
+ * Broadcast the project's enabled-game-systems record and the one
+ * `before`, so peers keep their own switches — a peer
  * that predates this kind ignores it and keeps editing as if the system
  * were off, which is the dormant behaviour, so nothing diverges beyond
  * "that peer sees fewer rows".
@@ -171,20 +171,24 @@ export function broadcastProjectMeta(
 export function broadcastGameSystems(
   session: ProjectOpSender | null,
   gameSystems: NonNullable<GameProjectData['gameSystems']>,
+  before?: NonNullable<GameProjectData['gameSystems']>,
 ): void {
-  session?.sendProjectOp(({ peerId, seq }) => createGameSystemsSetOp({ peerId, seq, gameSystems }))
+  session?.sendProjectOp(({ peerId, seq }) => createGameSystemsSetOp({ peerId, seq, gameSystems, before }))
 }
 
-/** Broadcast the project's whole languages block; peers validate and replace it. */
+/** Broadcast the project's languages and the block `before`; peers validate it and keep their own changes. */
 export function broadcastLanguages(
   session: ProjectOpSender | null,
   languages: ProjectLanguages,
   plainTextLanguage: string | undefined,
+  before?: ProjectLanguages,
 ): void {
-  session?.sendProjectOp(({ peerId, seq }) => createLanguagesSetOp({ peerId, seq, languages, plainTextLanguage }))
+  session?.sendProjectOp(({ peerId, seq }) =>
+    createLanguagesSetOp({ peerId, seq, languages, plainTextLanguage, before }),
+  )
 }
 
-/** Broadcast one section of the project's `ui`; peers validate and replace it. */
+/** Broadcast one section of the project's `ui`, with its `before`; peers validate it and keep their own changes. */
 export function broadcastUi(session: ProjectOpSender | null, edit: UiSetPayload): void {
   session?.sendProjectOp(({ peerId, seq }) => createUiSetOp({ peerId, seq, ...edit }))
 }
@@ -194,14 +198,18 @@ export function broadcastSkinPicture(session: ProjectSyncSession | null, path: s
   session?.sendSkinPicture({ path, imageBase64 })
 }
 
-/** Broadcast the project's whole sound bank; peers sanitise and replace it wholesale. */
-export function broadcastSounds(session: ProjectOpSender | null, sounds: SoundEntry[]): void {
-  session?.sendProjectOp(({ peerId, seq }) => createSoundsSetOp({ peerId, seq, sounds }))
+/** Broadcast the project's sound bank and the one `before`; peers sanitise it and keep their own changes. */
+export function broadcastSounds(session: ProjectOpSender | null, sounds: SoundEntry[], before?: SoundEntry[]): void {
+  session?.sendProjectOp(({ peerId, seq }) => createSoundsSetOp({ peerId, seq, sounds, before }))
 }
 
-/** Broadcast the project's whole credits list; peers replace it wholesale. */
-export function broadcastCredits(session: ProjectOpSender | null, credits: CreditEntry[]): void {
-  session?.sendProjectOp(({ peerId, seq }) => createCreditsSetOp({ peerId, seq, credits }))
+/** Broadcast the project's credits list and the one `before`; peers keep their own changes. */
+export function broadcastCredits(
+  session: ProjectOpSender | null,
+  credits: CreditEntry[],
+  before?: CreditEntry[],
+): void {
+  session?.sendProjectOp(({ peerId, seq }) => createCreditsSetOp({ peerId, seq, credits, before }))
 }
 
 /**
@@ -247,8 +255,8 @@ export function broadcastMapSpriteSets(
 }
 
 /** Broadcast the map the game starts on (`startup.initialMapId`). */
-export function broadcastStartupSet(session: ProjectOpSender | null, initialMapId: string): void {
-  session?.sendProjectOp(({ peerId, seq }) => createStartupSetOp({ peerId, seq, initialMapId }))
+export function broadcastStartupSet(session: ProjectOpSender | null, initialMapId: string, before?: string): void {
+  session?.sendProjectOp(({ peerId, seq }) => createStartupSetOp({ peerId, seq, initialMapId, before }))
 }
 
 /** Broadcast a sprite-set deletion; peers drop the reference and its files. */

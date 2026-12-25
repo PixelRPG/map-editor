@@ -1,13 +1,18 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type {
-  EntityDefinition,
-  GameProjectData,
-  ItemDefinition,
-  ProjectOp,
-  RoutineDefinition,
-  TaskData,
+import {
+  type CreditEntry,
+  type EntityDefinition,
+  type GameProjectData,
+  type ItemDefinition,
+  projectDigest,
+  type ProjectOp,
+  type RoutineDefinition,
+  type SoundEntry,
+  type TaskData,
 } from '@pixelrpg/engine'
 
+import { addLanguage, makeDefaultLanguage, removeLanguage } from './languages-edit.ts'
+import { editSkin } from './look-edit.ts'
 import { draftOfItem, type ItemDraft, saveItemForm } from './items-edit.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectSyncSession } from './project-store.ts'
@@ -31,6 +36,8 @@ const lamp: TaskData = {
   title: 'Light the lamp',
   doneWhen: { type: 'flag-is', flag: 'lit', equals: true },
 }
+const maya: CreditEntry = { id: 'maya', name: 'Maya', role: 'art' }
+const dog: SoundEntry = { id: 'dog', name: 'Dog', path: 'sounds/dog.ogg', kind: 'sfx' }
 
 const game = (): GameProjectData =>
   JSON.parse(
@@ -40,7 +47,10 @@ const game = (): GameProjectData =>
       name: 'Game',
       languages: { default: 'en', others: ['de'] },
       startup: { initialMapId: 'map-1' },
-      maps: [{ id: 'map-1', path: './maps/map-1.json', type: 'map' }],
+      maps: ['map-1', 'map-2', 'map-3'].map((id) => ({ id, path: `./maps/${id}.json`, type: 'map' })),
+      properties: { author: 'Us', version: '1' },
+      credits: [maya],
+      sounds: [dog],
       spriteSets: [],
       entityLibrary: [sign],
       items: [key],
@@ -73,6 +83,8 @@ class Person {
       isGuest,
       sendProjectOp: (build) => {
         const op = build({ peerId: isGuest ? 'guest' : 'host', seq: this.seq++ })
+        // The guest asks for the files the game names; there are none here.
+        if (op.kind.startsWith('__project/file.')) return
         this.other.arriving.push(version === 'old' ? asOld(op) : (JSON.parse(JSON.stringify(op)) as ProjectOp))
       },
       sendSpriteSetAdd() {},
@@ -125,6 +137,11 @@ const record = (data: GameProjectData) => [
   data.name,
   data.properties,
   data.credits,
+  data.sounds,
+  data.languages,
+  data.plainTextLanguage,
+  data.gameSystems,
+  data.ui,
 ]
 
 /** Both edit in the same moment, once with each of them as the host, and get each other's edit in either order. */
@@ -140,6 +157,7 @@ function crossed(one: Edit, two: Edit, look: Look): unknown[] {
       joins(guest.store)
       for (const person of hostFirst ? [host, guest] : [guest, host]) person.receive()
       expect(record(guest.data)).toStrictEqual(record(host.data))
+      expect(projectDigest(guest.data)).toBe(projectDigest(host.data))
       results.push(look(host.data))
     }
   }
@@ -147,6 +165,114 @@ function crossed(one: Edit, two: Edit, look: Look): unknown[] {
 }
 
 const always = (value: unknown) => [value, value, value, value]
+const nobody = () => {}
+
+/** The languages of the game after one step of the Languages page. */
+const languages =
+  (step: typeof addLanguage, code: string): Edit =>
+  (store) => {
+    const { default: first, others } = store.languages()
+    const next = step({ default: first, others }, code)
+    if (next) store.setLanguages(next)
+  }
+const credit =
+  (id: string): Edit =>
+  (store) =>
+    store.setCredits([...store.credits(), { ...maya, id }])
+const sound =
+  (id: string): Edit =>
+  (store) =>
+    store.setSounds([...store.sounds(), { ...dog, id, path: `sounds/${id}.ogg` }])
+const tint =
+  (colour: string): Edit =>
+  (store) =>
+    editSkin(store, (skin) => ({ ...skin, tint: colour }), nobody)
+const display =
+  (id: string): Edit =>
+  (store) =>
+    void store.setUi({ section: 'hud', value: { ...store.data?.ui?.hud, [id]: { hidden: true } } })
+
+/** Two settings of one block, and what the game says once both people have changed one each. */
+const SETTINGS: Record<string, [one: Edit, two: Edit, look: Look, both: unknown]> = {
+  'the name and the author': [
+    (store) => store.renameProject('Forest'),
+    (store) => store.editProjectProperties({ author: 'Mia' }),
+    ({ name, properties }) => [name, properties],
+    ['Forest', { author: 'Mia', version: '1', gameTitle: 'Forest' }],
+  ],
+  'the version and the description': [
+    (store) => store.editProjectProperties({ version: '2' }),
+    (store) => store.editProjectProperties({ description: 'Trees' }),
+    ({ properties }) => properties,
+    { author: 'Us', version: '2', description: 'Trees' },
+  ],
+  'two parts of one credit': [
+    (store) => store.setCredits([{ ...maya, name: 'Maya M.' }]),
+    (store) => store.setCredits([{ ...maya, license: 'CC0' }]),
+    ({ credits }) => credits,
+    [{ ...maya, name: 'Maya M.', license: 'CC0' }],
+  ],
+  'a credit that goes and one that comes': [
+    (store) => store.setCredits([]),
+    credit('tom'),
+    ({ credits }) => credits,
+    [{ ...maya, id: 'tom' }],
+  ],
+  'a credit that goes and the same one changed': [
+    (store) => store.setCredits([]),
+    (store) => store.setCredits([{ ...maya, license: 'CC0' }]),
+    ({ credits }) => credits,
+    [],
+  ],
+  'two new sounds': [
+    sound('cat'),
+    sound('owl'),
+    ({ sounds }) => sounds?.map(({ id }) => id).sort(),
+    ['cat', 'dog', 'owl'],
+  ],
+  'two new languages': [
+    languages(addLanguage, 'fr'),
+    languages(addLanguage, 'es'),
+    ({ languages }) => [languages?.default, languages?.others.toSorted()],
+    ['en', ['de', 'es', 'fr']],
+  ],
+  'a new language and another first one': [
+    languages(addLanguage, 'fr'),
+    languages(makeDefaultLanguage, 'de'),
+    ({ languages, plainTextLanguage }) => [languages?.default, languages?.others.toSorted(), plainTextLanguage],
+    ['de', ['en', 'fr'], 'en'],
+  ],
+  'a language that goes and one that comes': [
+    languages(removeLanguage, 'de'),
+    languages(addLanguage, 'fr'),
+    ({ languages }) => languages,
+    { default: 'en', others: ['fr'] },
+  ],
+  'a language that goes and becomes the first one': [
+    languages(removeLanguage, 'de'),
+    languages(makeDefaultLanguage, 'de'),
+    ({ languages }) => languages,
+    { default: 'de', others: ['en'] },
+  ],
+  'two rules': [
+    (store) => store.setGameSystemEnabled('tasks', true),
+    (store) => store.setGameSystemConfig('combat-action', 'heroGetsUp', true),
+    ({ gameSystems }) => gameSystems,
+    { tasks: { enabled: true }, 'combat-action': { enabled: false, config: { heroGetsUp: true } } },
+  ],
+  'the picture of the windows and their colour': [
+    (store) => editSkin(store, (skin) => ({ ...skin, base: 'night' }), nobody),
+    tint('#ff0000'),
+    ({ ui }) => ui,
+    { skin: { base: 'night', tint: '#ff0000' } },
+  ],
+  'two displays': [
+    display('health'),
+    display('gold'),
+    ({ ui }) => ui,
+    { hud: { health: { hidden: true }, gold: { hidden: true } } },
+  ],
+}
 
 export default async () => {
   await describe('two people edit the project in the same moment', async () => {
@@ -219,16 +345,12 @@ export default async () => {
       ])
     })
 
-    await it('agrees on two new items of one id, and on the lists that travel whole', async () => {
+    await it('agrees on two new items of one id, and on what comes into one list', async () => {
       const added =
         (price: number): Edit =>
         (store) =>
           void store.upsertItem({ ...key, id: 'gem', price })
       crossed(added(1), added(2), ({ items }) => items)
-      const credit =
-        (id: string): Edit =>
-        (store) =>
-          store.setCredits([...store.credits(), { id, name: id, role: 'art' }] as never)
       crossed(credit('a'), credit('b'), ({ credits }) => credits)
       const flag =
         (name: string): Edit =>
@@ -239,6 +361,20 @@ export default async () => {
         (store) => store.renameProject('Forest'),
         (store) => store.setPlayerActor('sign', 'cast'),
         ({ name, playerActorId }) => [name, playerActorId],
+      )
+    })
+
+    for (const [what, [one, two, look, both]] of Object.entries(SETTINGS)) {
+      await it(`keeps ${what}`, async () => {
+        expect(crossed(one, two, look)).toStrictEqual(always(both))
+      })
+    }
+
+    await it('has one colour, chosen by the guest', async () => {
+      const last = ['B', 'B', 'A', 'A']
+      const pick = (a: string, b: string) => last.map((who) => (who === 'A' ? a : b))
+      expect(crossed(tint('#111111'), tint('#222222'), ({ ui }) => ui?.skin?.tint)).toStrictEqual(
+        pick('#111111', '#222222'),
       )
     })
 
@@ -283,6 +419,12 @@ export default async () => {
         (store) => void store.removeEntity('sign', 'objects'),
         (store) => void store.upsertEntity({ ...sign, name: `${store.tasks().length}` }, 'objects'),
         (store) => void store.setPlayerActor('sign', 'cast'),
+        ...Object.values(SETTINGS).map(([one]) => one),
+        ...Object.values(SETTINGS).map(([, two]) => two),
+        (store) => store.setCredits(store.credits().slice(1)),
+        (store) => store.setSounds(store.sounds().slice(1)),
+        (store) => void store.renameProject(`Game ${store.credits().length}`),
+        tint('#00ff00'),
       ]
       // A fixed sequence of "random" numbers, so a failure comes back.
       let state = 7
@@ -290,9 +432,9 @@ export default async () => {
         state = (state * 48271) % 2147483647
         return state % below
       }
-      for (let round = 0; round < 150; round++) {
+      for (let round = 0; round < 400; round++) {
         const { host, guest } = pair()
-        for (let step = 0; step < 14; step++) {
+        for (let step = 0; step < 24; step++) {
           const person = next(2) ? host : guest
           if (next(2)) edits[next(edits.length)](person.store)
           else person.receive(1)
@@ -302,6 +444,7 @@ export default async () => {
           guest.receive()
         }
         expect(record(guest.data)).toStrictEqual(record(host.data))
+        expect(projectDigest(guest.data)).toBe(projectDigest(host.data))
       }
     })
   })

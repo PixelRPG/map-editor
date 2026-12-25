@@ -495,22 +495,21 @@ export default async () => {
       expect(session.sent.map((op) => op.kind)).toStrictEqual([PLAYER_SET_KIND, PLAYER_SET_KIND])
     })
 
-    await it('commitProjectMeta persists and broadcasts the whole name + properties bag', async () => {
+    await it('an edit of the properties persists and broadcasts them with what they were', async () => {
       const { store, io, data } = makeStore()
       const session = makeSession()
       store.setCollabSession(session)
-      data.name = 'Renamed Project'
-      data.properties = { author: 'someone' }
+      data.properties = { version: '1' }
 
-      store.commitProjectMeta()
+      store.editProjectProperties({ author: 'someone' })
 
       expect(io.writes).toHaveLength(1)
       expect(session.sent).toHaveLength(1)
       const op = session.sent[0]
       expect(op.kind).toBe(PROJECT_META_UPDATE_KIND)
       if (op.kind === PROJECT_META_UPDATE_KIND) {
-        expect(op.payload.name).toBe('Renamed Project')
-        expect(op.payload.properties.author).toBe('someone')
+        expect(op.payload.properties).toStrictEqual({ version: '1', author: 'someone' })
+        expect(op.payload.before).toStrictEqual({ name: data.name, properties: { version: '1' } })
       }
     })
 
@@ -778,7 +777,9 @@ export default async () => {
     await it('is one small operation, one write, and undone by setting the old list', async () => {
       const { mine } = two()
       expect(mine.store.setLanguages(german)).toBe(true)
-      expect(mine.session.sent.map((op) => op.payload)).toStrictEqual([{ languages: german, plainTextLanguage: 'en' }])
+      expect(mine.session.sent.map((op) => op.payload)).toStrictEqual([
+        { languages: german, before: english, plainTextLanguage: 'en' },
+      ])
       expect(mine.text()).toBe('Hi')
       expect(missingTextCount(mine.data, [], 'de')).toBe(1)
       expect(missingTextCount(mine.data, [], 'en')).toBe(0)
@@ -1213,7 +1214,7 @@ export default async () => {
       expect(GameProjectFormat.deserialize(io.writes[0].contents).ui).toStrictEqual({ skin: edit.value } as never)
       expect(session.sent).toHaveLength(1)
       expect(session.sent[0].kind).toBe(UI_SET_KIND)
-      expect((session.sent[0] as UiSetOp).payload).toStrictEqual(edit)
+      expect((session.sent[0] as UiSetOp).payload).toStrictEqual({ ...edit, before: null } as never)
       expect(seen).toStrictEqual([edit])
     })
 

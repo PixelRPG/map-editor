@@ -52,6 +52,29 @@ export default async () => {
       await rig.close()
     })
 
+    await it('stay the same when two settings are changed in the same moment', async () => {
+      const { rig, host, guest, digests } = await together()
+      host.renameProject('Forest')
+      guest.editProjectProperties({ author: 'Mia' })
+      host.setGameSystemEnabled('tasks', true)
+      guest.setGameSystemEnabled('swimming', true)
+      guest.setUi({ section: 'skin', value: { base: 'night' } })
+      host.setUi({ section: 'skin', value: { base: 'plain', tint: '#ff0000' } })
+      await wait(20)
+      for (const { resource } of [rig.host, rig.guest]) {
+        const { name, properties, gameSystems, ui } = resource?.data ?? {}
+        expect([name, properties?.author, gameSystems?.tasks, gameSystems?.swimming, ui?.skin]).toStrictEqual([
+          'Forest',
+          'Mia',
+          { enabled: true },
+          { enabled: true },
+          { base: 'night', tint: '#ff0000' },
+        ])
+      }
+      expect(digests()[0]).toBe(digests()[1])
+      await rig.close()
+    })
+
     await it('may lack an edit of the guest until the host has said it is there', async () => {
       for (const hasTime of [false, true]) {
         const { rig, guest } = await together()

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { editedLike } from './json-edit.ts'
+import { editedById, editedLike, type Overruled } from './json-edit.ts'
 
 const thing = (x: number, lines: string[], more: object[] = []) => ({
   x,
@@ -36,6 +36,25 @@ export default async () => {
 
     await it('takes a list as a whole once its positions mean something else', async () => {
       expect(editedLike(thing(1, ['new', 'a', 'b']), from, thing(1, ['A', 'b']))).toStrictEqual(thing(1, ['A', 'b']))
+    })
+
+    await it('says which values it won over, and only those', async () => {
+      const told: Overruled[] = []
+      editedLike({ a: 2, b: { c: 'x' }, d: 5 }, { a: 1, b: { c: 'o' }, d: 5 }, { a: 1, b: { c: 'y' }, d: 6 }, (one) =>
+        told.push(one),
+      )
+      expect(told).toStrictEqual([{ path: ['b', 'c'], was: 'x', next: 'y' }])
+    })
+
+    await it('knows the records of a list by their id', async () => {
+      const list = (...ids: string[]) => ids.map((id) => ({ id, name: id }))
+      const from = list('a', 'b')
+      const both = editedById(list('b', 'x'), from, [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, ...list('y')])
+      expect(both).toStrictEqual([{ id: 'b', name: 'B' }, ...list('y', 'x')])
+      expect(editedById(from, from, list('b'))).toStrictEqual(list('b'))
+      const mine: { id: string; path: string; licence?: string } = { id: 'n', path: '1', licence: 'l' }
+      const theirs = { id: 'n', path: '2' }
+      expect(editedById([mine], [], [theirs])).toStrictEqual([theirs])
     })
 
     await it('takes a key away', async () => {

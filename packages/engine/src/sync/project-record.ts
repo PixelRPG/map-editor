@@ -1,5 +1,5 @@
 import type { GameProjectData } from '../types/data/index.ts'
-import { sameJsonValue } from '../utils/json-edit.ts'
+import { type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
 import { fingerprint, stableText } from './map-digest.ts'
 import {
   applyCreditsSet,
@@ -94,47 +94,52 @@ export function isRecordOp(op: ProjectOp): op is RecordOp {
   return (KINDS as readonly string[]).includes(op.kind)
 }
 
-/** Do what `op` says to `data`. `false` when that changed nothing. */
-export function applyRecordOp(data: GameProjectData, op: RecordOp): boolean {
+/**
+ * Do what `op` says to `data`. `false` when that changed nothing. `tell` hears
+ * of each value of somebody else that the edit wrote over.
+ */
+export function applyRecordOp(data: GameProjectData, op: RecordOp, tell?: OnOverruled): boolean {
   switch (op.kind) {
     case ENTITY_UPSERT_KIND:
-      return applyEntityUpsert(data, op.payload.entity, op.payload.before) !== null
+      return applyEntityUpsert(data, op.payload.entity, op.payload.before, tell) !== null
     case ENTITY_REMOVE_KIND:
       applyEntityRemove(data, op.payload.entityId)
       return true
     case PLAYER_SET_KIND:
-      applyPlayerSet(data, op.payload.playerActorId)
+      applyPlayerSet(data, op.payload.playerActorId, op.payload.before, tell)
       return true
     case PROJECT_META_UPDATE_KIND:
-      applyProjectMetaUpdate(data, op.payload)
+      applyProjectMetaUpdate(data, op.payload, tell)
       return true
     case GAME_SYSTEMS_SET_KIND:
-      applyGameSystemsSet(data, op.payload.gameSystems)
+      applyGameSystemsSet(data, op.payload.gameSystems, op.payload.before, tell)
       return true
     case CREDITS_SET_KIND:
-      applyCreditsSet(data, op.payload.credits)
+      applyCreditsSet(data, op.payload.credits, op.payload.before, tell)
       return true
     case SOUNDS_SET_KIND:
-      applySoundsSet(data, op.payload.sounds)
+      applySoundsSet(data, op.payload.sounds, op.payload.before, tell)
       return true
-    case LANGUAGES_SET_KIND:
-      return applyLanguagesSet(data, op.payload.languages, op.payload.plainTextLanguage)
+    case LANGUAGES_SET_KIND: {
+      const { languages, plainTextLanguage, before } = op.payload
+      return applyLanguagesSet(data, languages, plainTextLanguage, before, tell)
+    }
     case UI_SET_KIND:
-      return applyUiSet(data, op.payload)
+      return applyUiSet(data, op.payload, tell)
     case FLAG_UPSERT_KIND:
-      return applyFlagUpsert(data, op.payload.flag, op.payload.before) !== null
+      return applyFlagUpsert(data, op.payload.flag, op.payload.before, tell) !== null
     case FLAG_REMOVE_KIND:
       return applyFlagRemove(data, op.payload.flagId)
     case ITEM_UPSERT_KIND:
-      return applyItemUpsert(data, op.payload.item, op.payload.before) !== null
+      return applyItemUpsert(data, op.payload.item, op.payload.before, tell) !== null
     case ITEM_REMOVE_KIND:
       return applyItemRemove(data, op.payload.itemId)
     case ROUTINE_UPSERT_KIND:
-      return applyRoutineUpsert(data, op.payload.routine, op.payload.before) !== null
+      return applyRoutineUpsert(data, op.payload.routine, op.payload.before, tell) !== null
     case ROUTINE_REMOVE_KIND:
       return applyRoutineRemove(data, op.payload.routineId)
     case TASK_UPSERT_KIND:
-      return applyTaskUpsert(data, op.payload.task, op.payload.before) !== null
+      return applyTaskUpsert(data, op.payload.task, op.payload.before, tell) !== null
     case TASK_REMOVE_KIND:
       return applyTaskRemove(data, op.payload.taskId)
     case TASK_ORDER_KIND:
@@ -213,11 +218,15 @@ export class RecordOrder {
     return this.isGuest ? op : { ...op, seen: this.count.peer }
   }
 
-  /** An edit of the peer: put it into `data` where it belongs. `false` when nothing changed. */
-  receive(data: GameProjectData, op: RecordOp): boolean {
+  /**
+   * An edit of the peer: put it into `data` where it belongs. `false` when
+   * nothing changed. `tell` hears of what it wrote over: only a host can lose
+   * something, because the guest's edit is the later one of the two.
+   */
+  receive(data: GameProjectData, op: RecordOp, tell?: OnOverruled): boolean {
     if (op.seq < this.start) return false
     this.count.peer = Math.max(this.count.peer, op.seq + 1)
-    if (!this.confirmed) return applyRecordOp(data, op)
+    if (!this.confirmed) return applyRecordOp(data, op, this.isGuest ? undefined : tell)
     if (op.seen === undefined) {
       // An older host does not say what it has seen, so all we can do is take edits as they come.
       this.confirmed = null

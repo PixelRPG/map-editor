@@ -27,6 +27,7 @@ import {
   applyMapRemove,
   applyMapRename,
   applyPlayerSet,
+  applyProjectMetaUpdate,
   applySpriteSetReference,
   applySpriteSetRemove,
   applySpriteSetUpdate,
@@ -112,6 +113,10 @@ import {
   PLAYER_SET_KIND,
   isRecordOp,
   projectDigest,
+  projectMetaOf,
+  type Properties,
+  type GameSystemSettings,
+  type SoundsSetOp,
   RecordOrder,
   type RecordOp,
 } from '@pixelrpg/engine'
@@ -531,7 +536,7 @@ export class ProjectStore {
   }
 
   /**
-   * Replace the project's languages: persist + broadcast a
+   * Change the project's languages: persist + broadcast a
    * `__project/languages.set` + notify. A malformed value is rejected
    * (returns `false`, nothing changes). Setting the value it replaced is
    * the undo: words keep their language either way.
@@ -539,9 +544,10 @@ export class ProjectStore {
   setLanguages(languages: ProjectLanguages): boolean {
     const data = this.data
     if (!data) return false
+    const { default: first, others } = this.languages()
     if (!applyLanguagesSet(data, languages)) return false
     this._persistProject()
-    broadcastLanguages(this._out, this.languages(), data.plainTextLanguage)
+    broadcastLanguages(this._out, this.languages(), data.plainTextLanguage, { default: first, others })
     this._events.emit('languages-changed', undefined)
     return true
   }
@@ -549,18 +555,23 @@ export class ProjectStore {
   /**
    * Replace one section of the project's `ui`, or clear it with `null`:
    * persist + broadcast a `__project/ui.set` + notify. A malformed value is
-   * rejected (returns `false`, nothing changes).
+   * rejected (returns `false`, nothing changes). With `before`, the state the
+   * edit began with, only what differs between the two is changed, which is
+   * how an undo takes back only its own part.
    */
   setUi(edit: UiSetPayload): boolean {
     const data = this.data
+    const { section } = edit
+    const before = structuredClone(data?.ui?.[section] ?? null)
     const pictureBefore = resolveUiSkin(data?.ui?.skin).image?.path
     if (!data || !applyUiSet(data, edit)) return false
+    const value = data.ui?.[section] ?? null
     this._persistProject()
     const picture = resolveUiSkin(data.ui?.skin).image?.path
     // Also when an undo brings it back: somebody who joined in between never got it.
     if (picture && picture !== pictureBefore) this._sendSkinPicture(picture)
-    broadcastUi(this._out, edit)
-    this._events.emit('ui-changed', edit)
+    broadcastUi(this._out, { section, value, before } as UiSetPayload)
+    this._events.emit('ui-changed', { section, value } as UiSetPayload)
     return true
   }
 
@@ -812,9 +823,10 @@ export class ProjectStore {
   setPlayerActor(playerActorId: string | null, source: EntityLibraryChangeSource): void {
     const data = this.data
     if (!data) return
+    const before = data.playerActorId ?? null
     applyPlayerSet(data, playerActorId)
     this._persistProject()
-    broadcastPlayerSet(this._out, playerActorId)
+    broadcastPlayerSet(this._out, playerActorId, before)
     this._events.emit('entity-library-changed', { source })
   }
 
@@ -824,28 +836,28 @@ export class ProjectStore {
 
   /** Give the game another name; `false` for an empty one, which the file does not take. */
   renameProject(name: string): boolean {
-    const data = this.data
-    if (!data || !name.trim()) return false
-    data.name = name
-    data.properties = { ...data.properties, gameTitle: name }
-    this.commitProjectMeta()
+    if (!this.data || !name.trim()) return false
+    this._setProjectMeta(name, { gameTitle: name })
     return true
   }
 
+  /** Change some of what the game says about itself (author, version, …); the rest stays. */
+  editProjectProperties(changes: Properties): void {
+    if (this.data) this._setProjectMeta(this.data.name, changes)
+  }
+
   /**
-   * Persist + broadcast the project's metadata (name + the whole
-   * `properties` bag) after the Data view edited it in place. Coarse
-   * broadcast so the receiver replaces wholesale (idempotent, mirrors
-   * `entity.upsert`). Local-only edits do NOT emit `project-meta-changed`
-   * — the editing view already shows the value; the event is for
-   * inbound peer updates.
+   * Persist + broadcast the project's name and properties. A local edit does
+   * NOT emit `project-meta-changed` — the editing view already shows the
+   * value; the event is for inbound peer updates.
    */
-  commitProjectMeta(): void {
+  private _setProjectMeta(name: string, changes: Properties): void {
     const data = this.data
     if (!data) return
+    const before = projectMetaOf(data)
+    applyProjectMetaUpdate(data, { name, properties: { ...before.properties, ...changes } })
     this._persistProject()
-    if (!data.properties) data.properties = {}
-    broadcastProjectMeta(this._out, data.name, data.properties)
+    broadcastProjectMeta(this._out, projectMetaOf(data), before)
   }
 
   // ────────────────────────────────────────────────────────────
@@ -897,13 +909,18 @@ export class ProjectStore {
     this.setGameSystems(withGameSystemConfig(data.gameSystems, id, key, value))
   }
 
-  /** Replace the whole record of game systems — what {@link setGameSystemEnabled} writes, and how its undo puts it back. */
-  setGameSystems(gameSystems: NonNullable<GameProjectData['gameSystems']>): void {
+  /**
+   * Put the record of game systems in place — what {@link setGameSystemEnabled}
+   * writes, and how its undo puts it back: with `from`, the record the undone
+   * step left, only what that step changed.
+   */
+  setGameSystems(gameSystems: GameSystemSettings, from?: GameSystemSettings): void {
     const data = this.data
     if (!data) return
-    applyGameSystemsSet(data, gameSystems)
+    const before = data.gameSystems ?? {}
+    applyGameSystemsSet(data, gameSystems, from)
     this._persistProject()
-    broadcastGameSystems(this._out, gameSystems)
+    broadcastGameSystems(this._out, data.gameSystems ?? {}, before)
     this._events.emit('game-systems-changed', undefined)
   }
 
@@ -920,9 +937,10 @@ export class ProjectStore {
   setCredits(credits: readonly CreditEntry[]): void {
     const data = this.data
     if (!data) return
+    const before = data.credits ?? []
     const stored = applyCreditsSet(data, credits)
     this._persistProject()
-    broadcastCredits(this._out, stored)
+    broadcastCredits(this._out, stored, before)
     this._events.emit('credits-changed', undefined)
   }
 
@@ -939,11 +957,11 @@ export class ProjectStore {
   setSounds(sounds: readonly SoundEntry[]): void {
     const data = this.data
     if (!data) return
-    const before = this._namedFiles()
+    const [filesBefore, before] = [this._namedFiles(), data.sounds ?? []]
     const stored = applySoundsSet(data, sounds)
-    for (const path of this._namedFiles().keys()) if (!before.has(path)) this._mayGive.add(path)
+    for (const path of this._namedFiles().keys()) if (!filesBefore.has(path)) this._mayGive.add(path)
     this._persistProject()
-    broadcastSounds(this._out, stored)
+    broadcastSounds(this._out, stored, before)
     this._events.emit('sounds-changed', undefined)
   }
 
@@ -1227,10 +1245,11 @@ export class ProjectStore {
    */
   setStartMap(mapId: string): boolean {
     const data = this.data
-    if (!data || data.startup?.initialMapId === mapId) return false
+    const before = data?.startup?.initialMapId
+    if (!data || before === mapId) return false
     if (!applyStartupSet(data, mapId)) return false
     this._persistProject()
-    broadcastStartupSet(this._out, mapId)
+    broadcastStartupSet(this._out, mapId, before)
     this._events.emit('maps-changed', { startupChanged: true })
     return true
   }
@@ -1277,12 +1296,17 @@ export class ProjectStore {
   /** An edit of the project record: things, items, routines, tasks, flags and the settings beside them. */
   private _applyRemoteRecord(data: GameProjectData, op: RecordOp): void {
     const filesBefore = op.kind === SOUNDS_SET_KIND ? this._namedFiles() : null
-    const taken =
-      op.kind === SOUNDS_SET_KIND ? { ...op, payload: { sounds: this._theirSounds(op.payload.sounds) } } : op
+    const taken = op.kind === SOUNDS_SET_KIND ? this._theirSoundsSet(op) : op
     if (!this._order.receive(data, taken)) return
     this._persistProject()
     this._emitRecordChange(data, op)
     if (filesBefore) this._files?.want([...this._namedFiles().keys()].filter((path) => !filesBefore.has(path)))
+  }
+
+  private _theirSoundsSet(op: SoundsSetOp): SoundsSetOp {
+    const { sounds, before } = op.payload
+    const payload = { sounds: this._theirSounds(sounds), ...(before ? { before: this._theirSounds(before) } : {}) }
+    return { ...op, payload }
   }
 
   private _emitRecordChange(data: GameProjectData, op: RecordOp): void {
