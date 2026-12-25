@@ -1,6 +1,7 @@
 import { EventEmitter } from 'excalibur'
 import { formatErrorMessage } from '../utils/format-error.ts'
 
+import { buildChunkEnvelopes, type ChunkEnvelope, ChunkReassembler } from './chunking.ts'
 import { DisconnectGrace } from './disconnect-grace.ts'
 import { peerLog } from './peer-debug.ts'
 import { PeerPulse } from './peer-pulse.ts'
@@ -51,6 +52,15 @@ const DEFAULT_DISCONNECT_GRACE_MS = 5_000
 const DEFAULT_PULSE_MS = 1_000
 /** The sign of life. Travels with the ops and stays in here. */
 const PULSE_KIND = '__pulse'
+
+/** One part of an op that is too big for a frame. Put together again in here, so nobody else sees it. */
+const PART_KIND = '__part'
+/**
+ * The longest op that travels in one frame, in UTF-16 units: three bytes each
+ * at most, which stays below the 64 KiB above which a frame is lost without a
+ * word (see `chunking.ts`). A big fill or a copied piece of a map is longer.
+ */
+const MAX_FRAME_LENGTH = 21_000
 
 /**
  * Owns the WebRTC peer-connection for one editor / game session.
@@ -103,6 +113,8 @@ export class PeerSession {
   private readonly pendingIce = new PendingIceBuffer()
   private readonly disconnectGrace: DisconnectGrace
   private readonly pulse: PeerPulse
+  private readonly parts = new ChunkReassembler<unknown>()
+  private bigOps = 0
 
   constructor(opts: PeerSessionOptions) {
     this.role = opts.role
@@ -229,6 +241,7 @@ export class PeerSession {
     this.closed = true
     this.disconnectGrace.cancel()
     this.pulse.stop()
+    this.parts.clear()
     this.linkDown = false
     this.quiet = false
     try {
@@ -282,7 +295,22 @@ export class PeerSession {
       this.role,
       `→ channel "${channel.label}" send ${kind} (len=${json.length}, kind=${(payload as { kind?: string })?.kind ?? '<no kind>'})`,
     )
-    channel.send(json)
+    if (kind === 'awareness' || json.length <= MAX_FRAME_LENGTH) {
+      channel.send(json)
+      return
+    }
+    // One after the other on an ordered channel, so ops keep their order too.
+    for (const part of buildChunkEnvelopes(`op-${++this.bigOps}`, json)) {
+      channel.send(JSON.stringify({ kind: PART_KIND, payload: part }))
+    }
+  }
+
+  /** The whole op once its last part is here, `null` before that. */
+  private joinPart(part: ChunkEnvelope): unknown {
+    const result = this.parts.accept(part)
+    if (result.status === 'done') return result.payload
+    if (result.status === 'error') this.events.emit('error', { error: new Error(`PeerSession: ${result.reason}`) })
+    return null
   }
 
   private wireChannel(channel: RTCDataChannel): void {
@@ -316,6 +344,10 @@ export class PeerSession {
         return
       }
       if ((parsed as { kind?: unknown } | null)?.kind === PULSE_KIND) return
+      if (channel.label === CHANNEL_OP && (parsed as { kind?: unknown } | null)?.kind === PART_KIND) {
+        parsed = this.joinPart((parsed as { payload: ChunkEnvelope }).payload)
+        if (parsed === null) return
+      }
       peerLog(
         this.role,
         `channel "${channel.label}" delivered (kind=${(parsed as { kind?: string })?.kind ?? '<no kind>'})`,

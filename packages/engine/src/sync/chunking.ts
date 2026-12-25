@@ -11,7 +11,8 @@ import { formatErrorMessage } from '../utils/format-error.ts'
  * Consumers: the snapshot-on-join path (`snapshot-exchange.ts`, fixed
  * transfer id — one transfer at a time per pending request) and the
  * `__project/spriteset.*.chunk` ops (`project-operations.ts`, keyed by
- * `transferId` so several transfers may interleave). Both previously
+ * `transferId` so several transfers may interleave), and `PeerSession`
+ * for any other op too long for one frame. The first two previously
  * had their own copy with DIVERGING validation; the hardened contract
  * (envelope validation, mid-stream `totalChunks` change = protocol
  * violation, duplicate-index tolerance, parse diagnostics) now lives

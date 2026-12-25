@@ -696,7 +696,7 @@ export class TileEditorSystem extends System {
   }
 
   private dragIntent(): DragIntent {
-    return (this.scene && SessionState.get(this.scene, DragIntentComponent)?.intent) ?? 'pan'
+    return this.scene ? (SessionState.get(this.scene, DragIntentComponent)?.intent ?? 'pan') : 'pan'
   }
 
   /** The tile of the map nearest to `screenPos`: a frame ends at the edge and does not stop there. */
