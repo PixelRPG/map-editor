@@ -457,7 +457,6 @@ export class NpcMovementSystem extends System {
   }
 }
 
-/** A move route let go of this person: decide afresh from the tile it left them on. */
 /** Whether the person has reached (or passed) the centre of the tile it is walking to. */
 function arrived(actor: Actor, walk: NpcWalkComponent): boolean {
   switch (walk.dir) {
