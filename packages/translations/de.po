@@ -5975,7 +5975,3 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
-
-#, fuzzy
-#~ msgid "This picture cannot be read. Try another one."
-#~ msgstr "Dieses Bild konnte nicht gelesen werden."
