@@ -2343,6 +2343,8 @@ export class ApplicationWindow
 
   /** A map's display name for a sentence about it, falling back to its id. */
   private _mapNameOf(mapId: string): string {
+    // It is asked on an open map, right after the door before this one was set.
+    if (this._atlasStale) this._rebuildAtlasWorld()
     return this._scenes.getScene(mapId)?.name ?? mapId
   }
 

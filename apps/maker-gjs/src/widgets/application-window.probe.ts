@@ -931,3 +931,35 @@ export function doorToNewMap(): { rows: string[]; answer: unknown } {
   window.destroy()
   return { rows: rows.map((row) => row.title), answer }
 }
+
+/** Place a door that leads nowhere on an open map; what the list of maps says of that map before and after. */
+export async function doorsSaidOfAMap(): Promise<{ before: string; after: string }> {
+  const { window, internals } = openWindow()
+  const parts = internals as unknown as {
+    _projects: { ctx: { adoptProject(p: unknown): void; setProject(p: unknown): void } }
+    _projectStore: { _events: { emit(name: string, event: { mapId: string }): void } }
+    _doorTargetOptions(): { id: string; subtitle: string }[]
+  }
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+  parts._projects.ctx.adoptProject(project)
+  parts._projects.ctx.setProject(project)
+  const [map] = [...project.resource.maps.values()]
+  const said = () => parts._doorTargetOptions().find(({ id }) => id === map.mapData.id)?.subtitle ?? ''
+  const before = said()
+  map.mapData.objectPlacements = [
+    ...(map.mapData.objectPlacements ?? []),
+    {
+      id: 'door-1',
+      layerId: map.mapData.layers[0].id,
+      tileX: 0,
+      tileY: 0,
+      inline: { id: 'door', name: 'Door', components: [{ type: 'teleport', targetMapId: '' }] },
+    },
+  ]
+  // Nothing of it goes into the template's file.
+  internals._mapPersistCtl.markEdited = () => {}
+  parts._projectStore._events.emit('closed-map-edited', { mapId: map.mapData.id })
+  const after = said()
+  window.destroy()
+  return { before, after }
+}

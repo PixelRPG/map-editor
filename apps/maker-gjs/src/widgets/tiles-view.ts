@@ -449,6 +449,13 @@ export class TilesView extends Adw.Bin {
     this._notifyActiveItem()
   }
 
+  /** Count again which maps use which sheet: a map came or went, the sheets are the same. */
+  refreshMapUsage(project: GameProjectResource | null): void {
+    if (!project) return
+    this._mapUsage = countMapUsers(project)
+    this._rebuildGallery()
+  }
+
   /** Select a tileset by id + show its detail (host / MCP entry). */
   focusTileset(id: string): void {
     this._selectTileset(id)

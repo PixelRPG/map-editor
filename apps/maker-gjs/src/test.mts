@@ -130,6 +130,7 @@ import sessionDiscoveryIndexSuite from './services/session-discovery-index.spec.
 import sessionOpenFlowSuite from './services/session-open-flow.spec.js'
 import sessionStateSuite from './services/session-state.spec.js'
 import starterPacksSuite from './services/starter-packs.spec.js'
+import tilesControllerSuite from './services/tiles-controller.spec.js'
 import tilesViewModelSuite from './services/tiles-view-model.spec.js'
 import roundDrawingSuite from './services/round-drawing.spec.js'
 import neverHappensSuite from './services/never-happens.spec.js'
@@ -266,6 +267,7 @@ run({
   themePreferenceSuite,
   textsPageModelSuite,
   thingCategoriesSuite,
+  tilesControllerSuite,
   tilesViewModelSuite,
   togetherModelSuite,
   uiTierSuite,

@@ -227,5 +227,11 @@ export default async () => {
       expect(rows).toStrictEqual(['New map'])
       expect(answer).toStrictEqual({ targetMapId: 'house', addDoorBack: true })
     })
+
+    await it('counts the door that was just placed when it asks where the next one goes', async () => {
+      const { before, after } = await probe.doorsSaidOfAMap()
+      expect(before).not.toContain('go nowhere')
+      expect(after).toContain('1 goes nowhere')
+    })
   })
 }
