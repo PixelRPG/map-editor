@@ -40,6 +40,7 @@ import { type CanvasBridge, createCanvasBridge, readFramebufferPng } from './can
 import { forwardEngineEvents } from './engine-events.ts'
 import { defaultFrameProbePath, installFrameProbe } from './frame-probe.ts'
 import { attachControlTouch } from './control-touch.ts'
+import { stampEventTimes } from './event-times.ts'
 import { attachLongPress } from './long-press.ts'
 import { attachMultiFingerTap } from './multi-finger-tap.ts'
 import { attachPinchZoom } from './pinch-zoom.ts'
@@ -1026,6 +1027,7 @@ export class Engine extends Adw.Bin {
       })
 
       try {
+        this._excaliburSubscriptions.push(stampEventTimes(widget, [window, canvas]))
         const engine = new ExcaliburEngine(canvas)
         this._excaliburSubscriptions.push(
           ...forwardEngineEvents(engine, this),

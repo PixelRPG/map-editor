@@ -224,10 +224,10 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void, op
       for (const system of systems()) system.onUpdate(16)
     },
     /** Whole frames of the scene, the way Excalibur steps it: a pause is decided there. */
-    frame(times = 1) {
+    frame(times = 1, elapsedMs = 16) {
       Object.assign(scene(), { input: { update() {}, pointers: receiver() }, _isInitialized: true })
       Object.assign(scene().camera, { _screen: excalibur.screen })
-      for (let i = 0; i < times; i++) scene().update(excalibur as unknown as ExcaliburEngine, 16)
+      for (let i = 0; i < times; i++) scene().update(excalibur as unknown as ExcaliburEngine, elapsedMs)
     },
     /** Run until the things that start by themselves have run, and say what the game then is. */
     observe() {

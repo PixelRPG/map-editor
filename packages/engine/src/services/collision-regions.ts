@@ -29,9 +29,9 @@ export const COLLISION_REGION_TILES = 16
 export const COLLISION_MARGIN_TILES = 4
 
 /**
- * Seconds of travel at the current velocity added to the margin. Matches
- * Excalibur's own cap on one frame's elapsed time (200 ms), so even a
- * clamped long frame cannot carry a body into an inactive region.
+ * Seconds of travel at the current velocity added to the margin: many times
+ * the longest step of a run (`LONGEST_STEP_MS`), so none carries a body into
+ * an inactive region.
  */
 export const COLLISION_LOOKAHEAD_S = 0.2
 

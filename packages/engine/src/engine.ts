@@ -99,6 +99,8 @@ import {
   wakePauseButton,
   watchTouch,
 } from './services/scene-touch.ts'
+import { steadyClock } from './services/frame-steps.ts'
+import { watchKeyTimes } from './services/key-times.ts'
 import { watchKeyboard } from './services/keyboard-seen.ts'
 import { RunHome, setRunHome } from './services/run-home.ts'
 import { topMenuPage } from './services/menu-state.ts'
@@ -305,6 +307,8 @@ export class Engine {
       enableCanvasTransparency: true,
       enableCanvasContextMenu: true,
     })
+    const keys = watchKeyTimes(this.excalibur)
+    steadyClock(this.excalibur, () => keys.forget())
     watchTouch(this.excalibur)
     watchKeyboard(this.excalibur)
 

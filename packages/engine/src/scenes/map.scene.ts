@@ -37,6 +37,7 @@ import { isRunPaused } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
+import { enterStep, stepsIn } from '../services/frame-steps.ts'
 import type { GameSystemRuntimeContext, GameSystemSpec } from '../game-systems/game-system-spec.ts'
 import {
   CameraControlSystem,
@@ -241,8 +242,22 @@ export class MapScene extends Scene {
    * all, but for those `paused-step.ts` lists. A map entered during a pause
    * gets one step without time first, which puts the hero on it; one behind the
    * title page does not, because nobody begins that run.
+   *
+   * A long frame of a run is several steps, see `services/frame-steps.ts`, also
+   * in a pause: its menu hears two short taps for two.
    */
   public override update(engine: ExcaliburEngine, elapsedMs: number): void {
+    const count = isRuntimeModeActive(this) ? stepsIn(elapsedMs) : 1
+    const wasPaused = isRunPaused(this)
+    for (let index = 0; index < count; index++) {
+      enterStep(engine, index, count)
+      this.step(engine, elapsedMs / count)
+      // The rest of the frame belongs to nobody once a step began or ended a pause, ended the run or left the map.
+      if (isRunPaused(this) !== wasPaused || !isRuntimeModeActive(this) || engine.currentScene !== this) return
+    }
+  }
+
+  private step(engine: ExcaliburEngine, elapsedMs: number): void {
     const paused = isRunPaused(this)
     if (paused && (this.stood || SessionState.get(this, TitleStateComponent))) {
       stepPausedScene(this, engine)
