@@ -1044,6 +1044,13 @@ Rules:
    `EngineController` slots a widget once, when it creates it, and
    `SceneEditor.setEngine` ignores the widget it already holds; opening
    another map only calls `loadMap`.
+5. **Final teardown must let go of everything.** Each opened map builds a
+   new engine, so whatever still holds the old one costs its whole game
+   each time. `_teardown` runs `Engine.dispose()` with the GL context
+   current and the canvas still in place (afterwards it crashes in GL),
+   then takes the canvas out of the document and its container and ends its
+   gestures with `releaseGestures`: a gesture whose handler uses the widget
+   it sits on is a ring GJS cannot collect.
 
 If the underlying engine pause-on-hide really IS desired (e.g. for
 battery), use `notify::mapped` to call a custom `pause()` / `resume()`

@@ -38,9 +38,11 @@ import triggerWhenProbeSuite from './widgets/editor/trigger-when.probe.spec.js'
 import zoneDialogProbeSuite from './widgets/editor/zone-dialog.probe.spec.js'
 import tileReachProbeSuite from './widgets/editor/tile-reach.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
+import releaseGesturesProbeSuite from './utils/release-gestures.probe.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
 run({
+  releaseGesturesProbeSuite,
   coachMarksProbeSuite,
   componentRowsProbeSuite,
   gdkSpritePaintableSuite,

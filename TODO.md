@@ -148,6 +148,22 @@ Conventions:
 - **No shipped game has the first steps yet** — the card, the store and the five tasks work for any project with `editorData.firstSteps` (`docs/concepts/editor-architecture.md`), but none in `games/` carries that mark: which game gets the sign, a chest in its Things and the mark is still to be decided. There is also no place in the editor to set the mark.
 - **Template thumbnail caching** — partially shipped: `MapPreview` keeps baked textures in a fingerprint-keyed LRU, so welcome re-shows paint instantly (a per-path entry serves first, then refreshes in the background). Still open: the background refresh re-parses each template project on every welcome show — skip the reload when the project file's mtime is unchanged. *owner: maker / gjs*
 
+## Upstream (Excalibur, file by hand)
+
+Found with 1.0.1, the newest release. Each keeps objects of an engine alive after `engine.dispose()`.
+
+- **`dispose()` leaves its `visibilitychange` listener on `document`** — `const e = new ex.Engine(o); e.dispose()`:
+  `BrowserEvents.clear()` is never called, and the listener holds the engine. `Engine.dispose()` in
+  `packages/engine` calls it itself; drop that line once fixed. *owner: external*
+- **`dispose()` leaves the keyboard's `blur` / `keyup` / `keydown` on `window`** — same reproduction. There
+  is no public way to remove them; we clear the keyboard's own handlers, so only a small `Keyboard` stays
+  per opened map. *owner: external*
+- **`dispose()` leaves `webglcontextlost` / `webglcontextrestored` on the canvas** — harmless as long as the
+  canvas goes too, as ours does. *owner: external*
+- **`dispose()` while a loader runs logs an error** — `e.start(loader); e.dispose()`: once loaded, `onAfterLoad`
+  reads the size of a canvas that is `null` by then ("Error loading resources … `this._canvas` is null").
+  Only a log line; it shows when a map is left while it opens. *owner: external*
+
 ## Cleanup / debt
 
 - **Repo guards — eleven scripts in `scripts/`, all CI-gated.** Each exists because the bug class it

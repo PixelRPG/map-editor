@@ -33,6 +33,7 @@ import {
   type ViewportInset,
 } from '@pixelrpg/engine'
 import { Color, EventEmitter, type Subscription, Vector } from 'excalibur'
+import { releaseGestures } from '../../utils/release-gestures.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { type CanvasBridge, createCanvasBridge, readFramebufferPng } from './canvas-bridge.ts'
 import { forwardEngineEvents } from './engine-events.ts'
@@ -972,7 +973,8 @@ export class Engine extends Adw.Bin {
       // SIGSEGV in TODO.md (confirmed via core-dump backtrace).
       // Idle-scheduling lets the first frames settle before focus moves.
       GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-        widget.grab_focus()
+        // An idle waits for as long as the engine draws, so the editor may be closed by now.
+        if (this._widget === widget) widget.grab_focus()
         return GLib.SOURCE_REMOVE
       })
       canvas.width = widget.get_allocated_width() || 800
@@ -1189,13 +1191,37 @@ export class Engine extends Adw.Bin {
       this._animationsHandlerId = 0
     }
 
-    try {
-      this._excalibur?.stop()
-    } catch {
-      // engine may not be started yet
-    }
-    this._excalibur?.events.clear()
+    this._disposeExcalibur()
     this._excalibur = null
+    this._releaseCanvas()
+  }
+
+  /** End the Excalibur engine. Without a realized canvas its GL calls would crash, so then it only stops. */
+  private _disposeExcalibur(): void {
+    const engine = this._excalibur
+    if (!engine) return
+    try {
+      if (this._widget?.get_realized()) {
+        if (this._widget instanceof WebGLBridge) this._widget.make_current()
+        engine.dispose()
+      } else {
+        void engine.stop()
+        engine.events.clear()
+      }
+    } catch (error) {
+      console.error(`[Engine] teardown failed: ${formatError(error)}`)
+    }
+  }
+
+  /** The canvas, its gestures and all it draws with go; the map of a closed editor stayed in memory with it. */
+  private _releaseCanvas(): void {
+    const widget = this._widget
+    if (!widget) return
+    this._widget = null
+    // fixed upstream in gjsify: the bridge takes its canvas out of the document itself
+    widget.canvas?.parentNode?.removeChild(widget.canvas)
+    this._canvasContainer.remove(widget)
+    releaseGestures(widget)
   }
 
   /**
