@@ -2630,6 +2630,10 @@ export default async () => {
   })
 
   await describe('the sheets of a copied piece', async () => {
+    if (!hasGLibPaths) {
+      await it.skip('needs GLib paths (GJS): come to the map, or stay away')
+      return
+    }
     const set = (sprites: number) => ({ data: { sprites: Array.from({ length: sprites }, (_, id) => ({ id })) } })
     const ref = (id: string) => ({ id, path: `../spritesets/${id}.json`, type: 'spriteset' as const, firstGid: 1 })
 
