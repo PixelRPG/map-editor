@@ -17,6 +17,8 @@ function nobodyText(question: PersonCondition['type']): string {
   switch (question) {
     case 'comes-along':
       return _('Nobody on your maps can walk yet. Put a person on a map first.')
+    case 'talked-to':
+      return _('Nobody on your maps says anything yet. Give somebody a text first.')
   }
 }
 

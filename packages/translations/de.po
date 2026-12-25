@@ -764,6 +764,9 @@ msgstr "Alle Klänge"
 msgid "All tiles become walls"
 msgstr "Alle Kacheln werden Wände"
 
+msgid "Already talked"
+msgstr "Schon geredet"
+
 #, javascript-format
 msgid "Also changes tiles of the brush %s"
 msgid_plural "Also changes tiles of the brushes %s"
@@ -2868,6 +2871,9 @@ msgstr "Es ist noch niemand gewählt."
 msgid "Nobody on your maps can walk yet. Put a person on a map first."
 msgstr "Auf deinen Karten kann noch niemand laufen. Setz zuerst eine Person auf eine Karte."
 
+msgid "Nobody on your maps says anything yet. Give somebody a text first."
+msgstr "Auf deinen Karten sagt noch niemand etwas. Gib zuerst jemandem einen Text."
+
 msgid "Nobody yet"
 msgstr "Noch niemand"
 
@@ -2915,6 +2921,10 @@ msgstr "Nicht gespeichert: Der Held hat keine Herzen mehr"
 
 msgid "Not sure. Do the lines fit the pictures?"
 msgstr "Nicht sicher. Passen die Linien zu den Bildern?"
+
+#, javascript-format
+msgid "Not talked to %1$s yet"
+msgstr "Noch nicht mit %1$s geredet"
 
 msgid "Not today"
 msgstr "Heute nicht"
@@ -4016,6 +4026,9 @@ msgstr "Dort baut schon jemand anderes mit. Versuch es später noch einmal."
 msgid "Somebody has built there since, so it stays."
 msgstr "Dort hat inzwischen jemand gebaut, darum bleibt es so."
 
+msgid "Somebody who is gone"
+msgstr "Jemand, den es nicht mehr gibt"
+
 msgid "Something else"
 msgstr "Etwas anderes"
 
@@ -4232,6 +4245,14 @@ msgstr "Nimmt ihn weg, auf %s"
 
 msgid "Talk"
 msgstr "Reden"
+
+#. Translators: a short condition, for example when a task is done; %1$s is the name of a person.
+#, javascript-format
+msgid "Talked to %1$s"
+msgstr "Mit %1$s geredet"
+
+msgid "Talked to somebody"
+msgstr "Mit jemandem geredet"
 
 msgid "Tall"
 msgstr "Hoch"
@@ -5156,6 +5177,14 @@ msgstr "Wenn die Spielfigur %2$s × %1$s hat"
 #, javascript-format
 msgid "When the player has item %1$s"
 msgstr "Wenn die Spielfigur den Gegenstand %1$s hat"
+
+#, javascript-format
+msgid "When the player has not talked to %1$s yet"
+msgstr "Wenn die Spielfigur noch nicht mit %1$s geredet hat"
+
+#, javascript-format
+msgid "When the player has talked to %1$s"
+msgstr "Wenn die Spielfigur mit %1$s geredet hat"
 
 #. Translators: a state card's condition. %1$s is a number flag, %2$s a comparison sign (≥, ≤, =, …), %3$s a number.
 #, javascript-format

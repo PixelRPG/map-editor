@@ -204,6 +204,20 @@ const memoryPlayersSuite = async () => {
       expect(me.wearing[1].name).toBe('Nothing yet')
       expect(me.wearing[0].options.map((o) => o.itemId)).toStrictEqual(['it-sword'])
     })
+    await it('names who comes along and whom the player talked to, each once', async () => {
+      const friend = { mapId: 'm', placementId: 'p', entityId: 'ann' }
+      const known = { ...player({}), friend, talkedTo: ['granny', 'ann', 'gone'] }
+      const names = new Map([
+        ['ann', 'Ann'],
+        ['granny', 'Granny'],
+      ])
+      const [me] = memoryPlayers(ITEMS, held(known), 'en', 'en', names)
+      expect(me.people.map(({ name, comesAlong, talked }) => [name, comesAlong, talked])).toStrictEqual([
+        ['Ann', true, true],
+        ['Granny', false, true],
+        [null, false, true],
+      ])
+    })
     await it('bag shape ignores quantities', async () => {
       const a = memoryPlayers(ITEMS, held(player({})), 'en', 'en')[0]
       const b = memoryPlayers(ITEMS, held(player({ 'it-potion': 3 })), 'en', 'en')[0]

@@ -157,6 +157,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('equipment-changed', () => ctx.heldChanged())
   engine.on('inventory-changed', () => ctx.heldChanged())
   engine.on('gold-changed', () => ctx.heldChanged())
+  engine.on('people-changed', () => ctx.heldChanged())
   engine.on('flag-set', ({ flag, value, thing }) => ctx.flagSet(flag, value, thing))
   engine.on('thing-triggered', ({ placementId }) => ctx.thingSetOff(placementId))
   engine.on('dialogue-closed', () => ctx.dialogueClosed())

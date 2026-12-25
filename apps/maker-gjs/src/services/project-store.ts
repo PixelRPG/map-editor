@@ -743,7 +743,7 @@ export class ProjectStore {
         this.flags(),
         itemChoices(resource?.data),
         this.routines(),
-        placementChoices(this.mapDatas(), this.entities()),
+        placementChoices(this.mapDatas(), this.entities(), this.data?.routines),
       ),
       ...friendsOption(resource?.data),
       languages: this.languages(),

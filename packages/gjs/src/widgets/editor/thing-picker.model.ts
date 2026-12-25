@@ -14,6 +14,8 @@ export interface ThingChoice {
   readonly tileY: number
   /** Whether a move route can walk it; absent where the editor cannot know. */
   readonly walks?: boolean
+  /** Whether the player can talk to it. */
+  readonly talks?: boolean
   /** It has a picture and nothing else, like a tuft of grass. */
   readonly scenery?: boolean
   /** What it is made from: who it is, wherever it stands. */

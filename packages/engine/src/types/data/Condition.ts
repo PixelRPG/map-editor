@@ -62,8 +62,17 @@ export interface ComesAlongCondition {
   equals?: boolean
 }
 
+/** The player has talked to somebody, or (`equals: false`) has not yet. */
+export interface TalkedToCondition {
+  type: 'talked-to'
+  /** The person, as in {@link ComesAlongCondition}: talking to them on one map counts for all. */
+  entityId: string
+  /** Absent = `true`. */
+  equals?: boolean
+}
+
 /** A condition about a person. */
-export type PersonCondition = ComesAlongCondition
+export type PersonCondition = ComesAlongCondition | TalkedToCondition
 
 /** One comparison: a typed leaf, or the original flag shorthand. */
 export type ConditionLeaf = FlagIsCondition | CounterCondition | HasItemCondition | PersonCondition | StateCondition
@@ -85,6 +94,8 @@ export interface ConditionState {
   gold: number
   /** Who comes along, by definition id; absent = nobody. */
   friends?: readonly string[]
+  /** Whom somebody has talked to, by definition id; absent = nobody. */
+  talkedTo?: readonly string[]
 }
 
 function hasOnlyKeys(v: Record<string, unknown>, keys: readonly string[]): boolean {
@@ -136,6 +147,7 @@ export function isConditionLeaf(value: unknown): value is ConditionLeaf {
         hasOnlyKeys(value, ['type', 'itemId', 'qty'])
       )
     case 'comes-along':
+    case 'talked-to':
       return (
         isFlagId(value.entityId) &&
         (value.equals === undefined || typeof value.equals === 'boolean') &&
@@ -202,6 +214,10 @@ function compare(actual: number, op: CounterOperator, expected: number): boolean
   }
 }
 
+function isAmong(people: readonly string[] | undefined, { entityId, equals = true }: PersonCondition): boolean {
+  return (people ?? []).includes(entityId) === equals
+}
+
 function leafHolds(leaf: ConditionLeaf, state: ConditionState): boolean {
   const l = leaf as unknown as Record<string, unknown>
   switch (l.type) {
@@ -210,10 +226,10 @@ function leafHolds(leaf: ConditionLeaf, state: ConditionState): boolean {
       const held = Object.hasOwn(state.bag, itemId) ? state.bag[itemId] : 0
       return typeof held === 'number' && held >= (qty ?? 1)
     }
-    case 'comes-along': {
-      const { entityId, equals } = leaf as ComesAlongCondition
-      return (state.friends ?? []).includes(entityId) === (equals ?? true)
-    }
+    case 'comes-along':
+      return isAmong(state.friends, leaf as PersonCondition)
+    case 'talked-to':
+      return isAmong(state.talkedTo, leaf as PersonCondition)
     case 'counter': {
       const actual = state.flags[(leaf as CounterCondition).flag]
       if (typeof actual !== 'number') return false

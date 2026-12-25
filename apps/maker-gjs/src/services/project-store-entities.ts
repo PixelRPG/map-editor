@@ -1,6 +1,7 @@
 import {
   basePlacementDefinition,
   type ComponentData,
+  definitionCanTalk,
   definitionCanWalk,
   resolvePlacementDefinition,
   type MapData,
@@ -54,6 +55,8 @@ export type PlacementOption = RefOption & {
   tileY: number
   /** Whether a move route can walk it; absent for a thing whose definition is gone. */
   walks?: boolean
+  /** Whether the player can talk to it; absent for a thing whose definition is gone. */
+  talks?: boolean
   /** It has a picture and does nothing. */
   scenery?: boolean
   /** The definition it is made from, which is who it is on every map. */
@@ -64,7 +67,11 @@ export type PlacementOption = RefOption & {
 }
 
 /** Every thing placed on the loaded maps, by the name it goes by there (`''` for one without a name). */
-export function placementChoices(maps: Iterable<MapData>, library: readonly EntityDefinition[]): PlacementOption[] {
+export function placementChoices(
+  maps: Iterable<MapData>,
+  library: readonly EntityDefinition[],
+  routines: readonly RoutineDefinition[] = [],
+): PlacementOption[] {
   return [...maps].flatMap((map) =>
     (map.objectPlacements ?? []).map((placement) => {
       const definition = resolvePlacementDefinition(placement, library)
@@ -79,6 +86,7 @@ export function placementChoices(maps: Iterable<MapData>, library: readonly Enti
         tileY: placement.tileY,
         ...(definition && {
           walks: definitionCanWalk(definition),
+          talks: definitionCanTalk(definition, routines),
           scenery: isScenery(definition),
           entityId: definition.id,
           ...(base !== definition.name.trim() && { entityName: base }),

@@ -20,8 +20,8 @@ import {
   changeConditionKind,
   conditionKindOf,
   defaultLeaf,
-  itemFirst,
   itemQty,
+  kindsForTask,
   LEAF_KINDS,
   type LeafKind,
   leafForFlag,
@@ -82,13 +82,13 @@ export class ConditionRows {
     this._rebuild()
   }
 
-  /** For a task: "has an item" is the first kind, and among the flags `ownFlag` is offered before all others. */
+  /** For a task: the kinds it mostly asks for come first, and among the flags `ownFlag` is offered before all others. */
   preferItem(ownFlag: string): void {
     this._ownFlag = ownFlag
   }
 
   private _kinds(kinds: readonly ConditionKind[]): readonly ConditionKind[] {
-    return this._ownFlag === null ? kinds : itemFirst(kinds)
+    return this._ownFlag === null ? kinds : kindsForTask(kinds)
   }
 
   /** The own flag in front: a kind that needs a flag starts with the first. */
@@ -234,8 +234,9 @@ export class ConditionRows {
       put(held)
     }
     const who = personPickerRow(this._refOptions, leaf.type, leaf.entityId, (entityId) => change({ entityId })).row
-    const yes = switchRow(_('Comes along'), leaf.equals !== false, (equals) => change({ equals }))
-    return this._refOptions.friendsOff ? [who, yes, friendsOffRow()] : [who, yes]
+    const yes = switchRow(yesText(leaf.type), leaf.equals !== false, (equals) => change({ equals }))
+    const needsFriends = leaf.type === 'comes-along' && this._refOptions.friendsOff
+    return needsFriends ? [who, yes, friendsOffRow()] : [who, yes]
   }
 
   private _addLeafRow(): Adw.ButtonRow {
@@ -245,5 +246,15 @@ export class ConditionRows {
       this._set(addLeaf(this._condition, defaultLeaf('flag-is', flag?.value ?? '', flag?.kind)), true)
     })
     return row
+  }
+}
+
+/** The switch below the person: on asks for the yes, off for the no. */
+function yesText(question: PersonCondition['type']): string {
+  switch (question) {
+    case 'comes-along':
+      return _('Comes along')
+    case 'talked-to':
+      return _('Already talked')
   }
 }

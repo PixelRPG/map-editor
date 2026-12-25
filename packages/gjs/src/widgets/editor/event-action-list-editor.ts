@@ -154,7 +154,7 @@ function shownOptions(options: ComponentRefOptions, actions: readonly ActionData
   const isNamed = (id?: string) => id !== undefined && named.includes(JSON.stringify(id))
   const placements = options.placements
     ?.filter((thing) => isNamed(thing.value) || isNamed(thing.entityId))
-    .map(({ tileX: _x, tileY: _y, scenery: _scenery, visual: _visual, ...shown }) => shown)
+    .map(({ tileX: _x, tileY: _y, scenery: _scenery, visual: _visual, talks: _talks, ...shown }) => shown)
   return JSON.stringify({ ...options, placements })
 }
 

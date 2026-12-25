@@ -9,12 +9,14 @@ import {
   type FlagValue,
   type GameProjectData,
   isPersonCondition,
+  type PersonCondition,
   peopleOf,
   placementOwner,
   resolveText,
 } from '@pixelrpg/engine'
 
 import { ownLists } from './own-lists.ts'
+import { placementChoices } from './project-store-entities.ts'
 import type { UsageOwnersInput } from './usage-owner.model.ts'
 
 /** A task the player can never finish. */
@@ -34,14 +36,14 @@ interface Reach {
   /** Number flags something counts up or down: they may get anywhere. */
   readonly counted: Set<string>
   readonly items: Set<string>
-  /** Who is asked to come along; `null` = it may be anybody. */
-  readonly friends: Set<string> | null
+  /** Whom each condition about people can be true for; `null` = it may be anybody. */
+  readonly people: Readonly<Record<PersonCondition['type'], ReadonlySet<string> | null>>
 }
 
 /**
  * Tasks whose "done when" nothing in the game can make true: no step sets the
- * flag, nobody gives, sells or drops the item, no step brings the person along. Only what is certain is named;
- * whether the hero ever gets to such a step is not asked. A task that asks for
+ * flag, nobody gives, sells or drops the item, no step brings the
+ * person along, or nowhere is somebody with a word to say. Only what is certain is named; whether the hero ever gets to such a step is not asked. A task that asks for
  * a flag, an item or a person that is gone has a row of its own (`lostTaskRefs`).
  */
 export function tasksNeverDone(input: TasksNeverDoneInput): TaskNeverDone[] {
@@ -54,7 +56,9 @@ export function tasksNeverDone(input: TasksNeverDoneInput): TaskNeverDone[] {
   const leafCan = (leaf: ConditionLeaf): boolean => {
     if ('itemId' in leaf) return !items.has(leaf.itemId) || reach.items.has(leaf.itemId)
     if (isPersonCondition(leaf)) {
-      return leaf.equals === false || !people.has(leaf.entityId) || (reach.friends?.has(leaf.entityId) ?? true)
+      return (
+        leaf.equals === false || !people.has(leaf.entityId) || (reach.people[leaf.type]?.has(leaf.entityId) ?? true)
+      )
     }
     const values = reach.values.get(leaf.flag)
     if (!values || reach.counted.has(leaf.flag)) return true
@@ -94,12 +98,18 @@ function friendsIn(input: TasksNeverDoneInput): Set<string> | null {
   return isAnybody ? null : friends
 }
 
+/** Everybody on a map who says something there. */
+function talkersIn({ project, maps }: TasksNeverDoneInput): Set<string> {
+  const things = placementChoices(maps, project.entityLibrary ?? [], project.routines)
+  return new Set(things.flatMap(({ talks, entityId }) => (talks && entityId ? [entityId] : [])))
+}
+
 function reachOf(input: TasksNeverDoneInput): Reach {
   const reach: Reach = {
     values: new Map((input.project.flags ?? []).map(({ id, initial }) => [id, new Set([initial])])),
     counted: new Set(),
     items: new Set(),
-    friends: friendsIn(input),
+    people: { 'comes-along': friendsIn(input), 'talked-to': talkersIn(input) },
   }
   const gives = (id: unknown): void => {
     if (typeof id === 'string') reach.items.add(id)

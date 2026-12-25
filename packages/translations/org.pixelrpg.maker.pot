@@ -765,6 +765,9 @@ msgstr ""
 msgid "All tiles become walls"
 msgstr ""
 
+msgid "Already talked"
+msgstr ""
+
 #, javascript-format
 msgid "Also changes tiles of the brush %s"
 msgid_plural "Also changes tiles of the brushes %s"
@@ -2868,6 +2871,9 @@ msgstr ""
 msgid "Nobody on your maps can walk yet. Put a person on a map first."
 msgstr ""
 
+msgid "Nobody on your maps says anything yet. Give somebody a text first."
+msgstr ""
+
 msgid "Nobody yet"
 msgstr ""
 
@@ -2914,6 +2920,10 @@ msgid "Not saved: the hero has no hearts left"
 msgstr ""
 
 msgid "Not sure. Do the lines fit the pictures?"
+msgstr ""
+
+#, javascript-format
+msgid "Not talked to %1$s yet"
 msgstr ""
 
 msgid "Not today"
@@ -4015,6 +4025,9 @@ msgstr ""
 msgid "Somebody has built there since, so it stays."
 msgstr ""
 
+msgid "Somebody who is gone"
+msgstr ""
+
 msgid "Something else"
 msgstr ""
 
@@ -4230,6 +4243,14 @@ msgid "Takes it, on %s"
 msgstr ""
 
 msgid "Talk"
+msgstr ""
+
+#. Translators: a short condition, for example when a task is done; %1$s is the name of a person.
+#, javascript-format
+msgid "Talked to %1$s"
+msgstr ""
+
+msgid "Talked to somebody"
 msgstr ""
 
 msgid "Tall"
@@ -5154,6 +5175,14 @@ msgstr ""
 #. Translators: a state card's condition. %1$s is the name of an item.
 #, javascript-format
 msgid "When the player has item %1$s"
+msgstr ""
+
+#, javascript-format
+msgid "When the player has not talked to %1$s yet"
+msgstr ""
+
+#, javascript-format
+msgid "When the player has talked to %1$s"
 msgstr ""
 
 #. Translators: a state card's condition. %1$s is a number flag, %2$s a comparison sign (≥, ≤, =, …), %3$s a number.

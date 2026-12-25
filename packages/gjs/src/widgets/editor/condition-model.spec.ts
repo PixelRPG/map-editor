@@ -9,7 +9,7 @@ import {
   conditionKindOf,
   conditionSummary,
   defaultLeaf,
-  itemFirst,
+  kindsForTask,
   leafForFlag,
   leafKindForFlag,
   leavesOf,
@@ -80,12 +80,13 @@ export default async () => {
       expect(changeConditionKind(leaf, 'has-item', FLAGS)).toStrictEqual({ type: 'has-item', itemId: '' })
     })
 
-    await it('can have "has an item" first, and loses no kind over it', async () => {
-      expect(itemFirst(CONDITION_KINDS)).toStrictEqual([
+    await it('has what a task mostly asks for first, and loses no kind over it', async () => {
+      expect(kindsForTask(CONDITION_KINDS)).toStrictEqual([
         'has-item',
         'flag-is',
         'counter',
         'comes-along',
+        'talked-to',
         'all',
         'any',
         'not',

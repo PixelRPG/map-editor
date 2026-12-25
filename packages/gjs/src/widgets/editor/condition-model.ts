@@ -22,13 +22,16 @@ import {
 export type ConditionKind = LeafKind | 'all' | 'any' | 'not'
 
 /** The kinds a group's rows can be; a group never holds a group. */
-export const LEAF_KINDS: readonly LeafKind[] = ['flag-is', 'counter', 'has-item', 'comes-along']
+export const LEAF_KINDS: readonly LeafKind[] = ['flag-is', 'counter', 'has-item', 'comes-along', 'talked-to']
 
 export const CONDITION_KINDS: readonly ConditionKind[] = [...LEAF_KINDS, 'all', 'any', 'not']
 
-/** `kinds` with "has an item" on top, for a place where people mostly ask for a thing to be brought. */
-export function itemFirst(kinds: readonly ConditionKind[]): readonly ConditionKind[] {
-  return ['has-item', ...kinds.filter((kind) => kind !== 'has-item')]
+/** What a task mostly asks for: something to bring, or somebody to visit. */
+const TASK_KINDS: readonly ConditionKind[] = ['has-item']
+
+/** `kinds` in the order a task offers them. */
+export function kindsForTask(kinds: readonly ConditionKind[]): readonly ConditionKind[] {
+  return [...TASK_KINDS, ...kinds.filter((kind) => !TASK_KINDS.includes(kind))]
 }
 
 export type LeafKind = 'flag-is' | 'counter' | 'has-item' | PersonCondition['type']
@@ -47,6 +50,8 @@ export interface ConditionText {
   hasItems(item: string, qty: number): string
   /** Somebody is with the hero, or is not: "Ann comes along". */
   comesAlong(who: string, yes: boolean): string
+  /** The player has talked to somebody, or has not yet: "Talked to Granny". */
+  talkedTo(who: string, yes: boolean): string
   all(parts: string[]): string
   any(parts: string[]): string
   not(part: string): string
@@ -68,6 +73,7 @@ export interface WhenText {
   hasItem(item: string): string
   hasItems(item: string, qty: number): string
   comesAlong(who: string, yes: boolean): string
+  talkedTo(who: string, yes: boolean): string
   /** `parts` are the leaf sentences without a leading "When", joined by the caller. */
   all(parts: string): string
   any(parts: string): string
@@ -83,6 +89,7 @@ export const ENGLISH_CONDITION_TEXT: ConditionText = {
   hasItem: (item) => `“${item}” is in the bag`,
   hasItems: (item, qty) => `${qty} × “${item}” in the bag`,
   comesAlong: (who, yes) => `${who} ${yes ? 'comes along' : 'does not come along'}`,
+  talkedTo: (who, yes) => (yes ? `Talked to ${who}` : `Not talked to ${who} yet`),
   all: (parts) => parts.join(' and '),
   any: (parts) => parts.join(' or '),
   not: (part) => `Not: ${part}`,
@@ -94,6 +101,7 @@ export const ENGLISH_CONDITION_TEXT: ConditionText = {
     hasItem: (item) => `When the player has item ${item}`,
     hasItems: (item, qty) => `When the player has ${qty} × ${item}`,
     comesAlong: (who, yes) => `When ${who} ${yes ? 'comes along' : 'does not come along'}`,
+    talkedTo: (who, yes) => `When the player has ${yes ? `talked to ${who}` : `not talked to ${who} yet`}`,
     all: (parts) => `When all of: ${parts}`,
     any: (parts) => `When any of: ${parts}`,
     not: (part) => `When not: ${part}`,
@@ -140,6 +148,7 @@ export function defaultLeaf(kind: LeafKind, flag = '', flagKind?: FlagKind): Con
     case 'has-item':
       return { type: 'has-item', itemId: '' }
     case 'comes-along':
+    case 'talked-to':
       return { type: kind, entityId: '' }
     default:
       return { type: 'flag-is', flag, equals: defaultEquals(flagKind) }
@@ -267,11 +276,13 @@ export function leafSummary(
 /** A leaf about a person, in the plain sentences or in the "When …" ones. */
 function personSentence(
   leaf: PersonCondition,
-  text: Pick<ConditionText, 'comesAlong'>,
+  text: Pick<ConditionText, 'comesAlong' | 'talkedTo'>,
   nobody: string,
   personLabel: (id: string) => string,
 ): string {
-  return text.comesAlong(leaf.entityId ? personLabel(leaf.entityId) : nobody, leaf.equals !== false)
+  const who = leaf.entityId ? personLabel(leaf.entityId) : nobody
+  const yes = leaf.equals !== false
+  return leaf.type === 'talked-to' ? text.talkedTo(who, yes) : text.comesAlong(who, yes)
 }
 
 /** The whole condition as one sentence; an absent condition is the caller's to word. */

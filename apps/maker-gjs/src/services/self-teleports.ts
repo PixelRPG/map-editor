@@ -62,6 +62,7 @@ export function selfTeleports(
         )
         const list = startingList(components)
         const written = writtenBy(list, routines)
+        if (components.some(({ type }) => type === 'dialogue')) written.add('talked-to')
         return { written, ends: run(list, { mapId, maps: ids, routines, written }, new Set()) }
       })
       const loops = variants.map(({ ends }) => ends.has('home'))
@@ -164,6 +165,7 @@ function writtenBy(list: readonly ActionData[], routines: Walk['routines']): Set
       if (action.type === 'set-flag' || action.type === 'change-counter') written.add(action.flag)
       if (action.type === 'give-item' || action.type === 'take-item') written.add(action.itemId)
       if (action.type === 'friend-join' || action.type === 'friend-leave') written.add('comes-along')
+      if (action.type === 'show-text' || action.type === 'ask') written.add('talked-to')
       if (action.type === 'call-routine' && !called.has(action.routineId)) {
         called.add(action.routineId)
         visit(routines.get(action.routineId) ?? [])

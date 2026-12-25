@@ -82,6 +82,15 @@ export default async () => {
       expect(found({ ...ann, equals: false }, {}, onMap())).toStrictEqual([])
     })
 
+    await it('names a talk with somebody who has nothing to say, or is nowhere', async () => {
+      const talk: Condition = { type: 'talked-to', entityId: 'x' }
+      const says = { type: 'dialogue', lines: ['Hello'] }
+      expect(found(talk, {}, onMap())).toStrictEqual(NEVER)
+      expect(found(talk, {}, onMap(says))).toStrictEqual([])
+      const entityLibrary = [{ id: 'x', name: 'X', components: [says] }]
+      expect(found(talk, { entityLibrary } as never)).toStrictEqual(NEVER)
+    })
+
     await it('leaves what is gone to its own row, and says nothing while tasks are off', async () => {
       expect(found({ type: 'flag-is', flag: 'gone' })).toStrictEqual([])
       expect(found({ type: 'has-item', itemId: '' })).toStrictEqual([])

@@ -21,7 +21,7 @@ export default async () => {
       at('p1', 'ann', '1'),
       at('p3', 'ann', '2', { label: 'Aunt Ann', entityName: 'ANN' }),
       at('p4', 'ann', '2'),
-      at('p5', 'sign', '1', { walks: false }),
+      at('p5', 'sign', '1', { walks: false, talks: true }),
       at('p6', '', '1'),
     ]
 
@@ -30,6 +30,7 @@ export default async () => {
         { value: 'ann', label: 'ANN', detail: 'Map 1, Map 2' },
         { value: 'ben', label: 'BEN', detail: 'Map 1' },
       ])
+      expect(personEntries(things, 'talked-to', '?')).toStrictEqual([{ value: 'sign', label: 'SIGN', detail: 'Map 1' }])
     })
 
     await it('calls them what the library does, and knows who is nowhere', async () => {

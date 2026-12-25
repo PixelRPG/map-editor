@@ -75,6 +75,10 @@ export default async () => {
       const alone = when({ type: 'comes-along', entityId: 'ann', equals: false }, [HOME])
       expect(found([alone])).toBe(false)
       expect(found([{ id: 'j', type: 'friend-join' }, alone])).toBeNull()
+      const stranger = when({ type: 'talked-to', entityId: 'd', equals: false }, [HOME])
+      expect(found([stranger])).toBe(false)
+      expect(found([{ id: 's', type: 'show-text', text: 'Hi' }, stranger])).toBeNull()
+      expect(found([stranger], { components: [{ type: 'dialogue', lines: ['Hi'] }] })).toBeNull()
     })
 
     await it('is silent when the list never gets there', async () => {

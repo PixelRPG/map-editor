@@ -151,18 +151,24 @@ export default async () => {
       }
     })
 
-    await it('asks who comes along, and who does not', async () => {
-      const along = { type: 'comes-along', entityId: 'ann' }
-      const alone = { ...along, equals: false }
-      const answers = (friends?: string[]) =>
-        [along, alone, { type: 'not', of: along }, { type: 'all', of: [{ flag: 'key' }, alone] }].map((condition) =>
-          evaluateCondition(condition, { ...state, friends }),
-        )
-      expect(answers(['ann'])).toStrictEqual([true, false, false, false])
-      expect(answers(['ben'])).toStrictEqual([false, true, true, true])
-      expect(answers()).toStrictEqual([false, true, true, true])
-      expect(isCondition({ ...along, equals: 'yes' })).toBe(false)
-      expect(isCondition({ ...along, extra: 1 })).toBe(false)
+    await it('asks about a person, for the yes and for the no', async () => {
+      for (const [type, list] of [
+        ['comes-along', 'friends'],
+        ['talked-to', 'talkedTo'],
+      ]) {
+        const ann = { type, entityId: 'ann' }
+        const not = { ...ann, equals: false }
+        const answers = (people?: string[]) =>
+          [ann, not, { type: 'not', of: ann }, { type: 'all', of: [{ flag: 'key' }, not] }].map((condition) =>
+            evaluateCondition(condition, { ...state, [list]: people }),
+          )
+        expect(answers(['ann'])).toStrictEqual([true, false, false, false])
+        expect(answers(['ben'])).toStrictEqual([false, true, true, true])
+        expect(answers()).toStrictEqual([false, true, true, true])
+        expect(isCondition({ ...ann, equals: 'yes' })).toBe(false)
+        expect(isCondition({ ...ann, extra: 1 })).toBe(false)
+        expect(isDraftCondition({ ...ann, entityId: '' })).toBe(true)
+      }
     })
 
     await it('allows one nesting level only', async () => {

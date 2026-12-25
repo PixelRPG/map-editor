@@ -20,6 +20,8 @@ export function conditionText(): ConditionText {
     hasItems: (item, qty) => fill(_('%2$s × “%1$s” in the bag'), item, qty),
     // Translators: a short condition; %1$s is the name of a person.
     comesAlong: (who, yes) => fill(yes ? _('%1$s comes along') : _('%1$s does not come along'), who),
+    // Translators: a short condition, for example when a task is done; %1$s is the name of a person.
+    talkedTo: (who, yes) => fill(yes ? _('Talked to %1$s') : _('Not talked to %1$s yet'), who),
     all: (parts) => parts.join(_(' and ')),
     any: (parts) => parts.join(_(' or ')),
     not: (part) => fill(_('Not: %1$s'), part),
@@ -37,6 +39,9 @@ export function conditionText(): ConditionText {
       hasItems: (item, qty) => fill(_('When the player has %2$s × %1$s'), item, qty),
       // Translators: a state card's condition. %1$s is the name of a person.
       comesAlong: (who, yes) => fill(yes ? _('When %1$s comes along') : _('When %1$s does not come along'), who),
+      // Translators: a state card's condition. %1$s is the name of a person.
+      talkedTo: (who, yes) =>
+        fill(yes ? _('When the player has talked to %1$s') : _('When the player has not talked to %1$s yet'), who),
       // Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; all must hold.
       all: (parts) => fill(_('When all of: %1$s'), parts),
       // Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; one must hold.
@@ -59,6 +64,8 @@ export function conditionKindLabel(kind: ConditionKind): string {
       return _('Has an item')
     case 'comes-along':
       return _('Somebody comes along')
+    case 'talked-to':
+      return _('Talked to somebody')
     case 'all':
       return _('All of these')
     case 'any':

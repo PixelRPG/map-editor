@@ -14,6 +14,7 @@ export interface PersonEntry {
 /** Whether asking `question` about somebody can ever be answered with "yes". */
 const FITS: Record<PersonCondition['type'], (thing: ThingChoice) => boolean> = {
   'comes-along': ({ walks }) => walks === true,
+  'talked-to': ({ talks }) => talks === true,
 }
 
 /** Who can be picked for `question`, by name. */
