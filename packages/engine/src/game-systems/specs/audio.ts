@@ -1,3 +1,4 @@
+import { tilePropertiesAt } from '../../services/tile-surface.ts'
 import { AudioSystem } from '../../systems/audio.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 import { N_ } from '../../utils/i18n.ts'
@@ -37,6 +38,7 @@ export const audioGameSystem: GameSystemSpec = {
   runtime: (ctx) => [
     new AudioSystem(ctx.events, ctx.sounds ?? [], ctx.audio, {
       map: () => ctx.mapResource.mapData,
+      ground: (tileX, tileY) => tilePropertiesAt(ctx.mapResource, tileX, tileY) as Record<string, unknown>,
       reducedMotion: ctx.reducedMotion,
       languages: ctx.languages,
       locale: ctx.locale,

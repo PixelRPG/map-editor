@@ -6,11 +6,14 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { EventEmitter, Scene } from 'excalibur'
+import { Entity, EventEmitter, Scene } from 'excalibur'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
-import { FOOTSTEP_VOLUME } from '../services/footstep-sound.ts'
+import { FigureComponent } from '../components/figure.component.ts'
+import { NpcWalkComponent } from '../components/npc-walk.component.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
+import { FOOTSTEP_VOLUME, PEOPLE_STEP_GAIN, PEOPLE_STEP_GAP_MS } from '../services/footstep-sound.ts'
 import { HIT_GAP_MS, HIT_VOLUME } from '../services/hit-sound.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
@@ -59,9 +62,11 @@ function rig(runtime = true, withBackend = true, more: SoundEntry[] = []) {
       options.push({ volume: o?.volume, pitch: o?.pitch })
     },
   }
-  const system = new AudioSystem(events, [CHEST, PICK, STEP, ...more], withBackend ? backend : undefined)
+  const system = new AudioSystem(events, [CHEST, PICK, STEP, ...more], withBackend ? backend : undefined, {
+    ground: () => ({ surface: 'grass' }),
+  })
   system.onInitialize(scene.world, scene)
-  return { events, system, played, options }
+  return { scene, events, system, played, options }
 }
 
 const FOREST: SoundEntry = {
@@ -227,6 +232,38 @@ export default async () => {
       expect(editor.played.length).toBe(0)
       const none = rig(true, false)
       none.events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 0, tileY: 0, properties: { surface: 'grass' } })
+    })
+
+    await it('hears people near the hero, quieter than them, and a line of friends as one', async () => {
+      const { scene, events, system, played, options } = rig()
+      const person = (tileX: number, walks = true) => {
+        const entity = new Entity()
+        entity.addComponent(new TileTransformComponent(tileX, 0, 'layer'))
+        const figure = new FigureComponent({} as FigureComponent['pictures'])
+        figure.moving = true
+        entity.addComponent(figure)
+        if (walks) entity.addComponent(new NpcWalkComponent(1, 0, 0, 0))
+        scene.world.add(entity)
+        return entity
+      }
+      const step = (entity: Entity) => {
+        played.length = options.length = 0
+        system.onUpdate(PEOPLE_STEP_GAP_MS)
+        events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: entity.id })
+        return options[0]?.volume ?? 0
+      }
+      const [near, far, away, enemy, put] = [person(1), person(3), person(9), person(1, false), person(1)]
+      const figure = put.get(FigureComponent)
+      figure.moving = false
+      expect(step(near)).toBe(0)
+      events.emit(EngineEvent.PLAYER_ARRIVED, { tileX: 0, tileY: 0 })
+      expect(step(near)).toBe(FOOTSTEP_VOLUME * PEOPLE_STEP_GAIN)
+      expect(step(far) > 0 && step(far) < step(near)).toBe(true)
+      expect([step(away), step(enemy), step(put)]).toStrictEqual([0, 0, 0])
+      step(near)
+      events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: far.id })
+      events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: near.id })
+      expect(played).toHaveLength(1)
     })
 
     await it('hears a hit, one swing that meets several once, and nothing without the sound', async () => {

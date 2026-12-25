@@ -1,8 +1,22 @@
-import { type EventEmitter, Logger, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import {
+  type Entity,
+  type EventEmitter,
+  Logger,
+  type Query,
+  type Scene,
+  System,
+  SystemType,
+  type World,
+} from 'excalibur'
 import { ActionRunComponent } from '../components/action-run.component.ts'
+import { CompanionComponent } from '../components/companion.component.ts'
+import { FigureComponent } from '../components/figure.component.ts'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
+import { MoveRouteComponent } from '../components/move-route.component.ts'
+import { NpcWalkComponent } from '../components/npc-walk.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import type { AudioPlayer, PlaySoundOptions } from '../services/audio-service.ts'
 import { MUSIC_CROSSFADE_MS, musicAt, planMusic } from '../services/music-plan.ts'
@@ -11,6 +25,8 @@ import {
   createFootstepVoice,
   FOOTSTEP_VOLUME,
   footstepJitterCents,
+  PEOPLE_STEP_GAP_MS,
+  peopleStepGain,
   resolveFootstep,
 } from '../services/footstep-sound.ts'
 import { HIT_GAP_MS, HIT_SOUND, HIT_VOLUME } from '../services/hit-sound.ts'
@@ -32,6 +48,8 @@ const MUSIC_STAY_MS = MUSIC_CROSSFADE_MS
 export interface AudioSystemOptions {
   /** The map of this scene as it is now: what somebody edits during a run is heard from the hero's next step on. */
   map?: () => Pick<MapData, 'music' | 'zones'>
+  /** What the ground of a tile says about itself. Absent = the steps of people are not heard. */
+  ground?: (tileX: number, tileY: number) => Readonly<Record<string, unknown>>
   /** True when animations are unwanted: a crossfade becomes a cut. */
   reducedMotion?: () => boolean
   /** The project's authored-text languages; a sound's caption is its bank `name` in the run language. */
@@ -50,8 +68,10 @@ export interface AudioSystemOptions {
  *
  * Footsteps: `WALKED_ONTO_TILE` resolves the tile's `footstepSound`, then its
  * `surface` (`services/footstep-sound.ts`). That event comes from
- * `WalkOnTileSystem`, which reads `PLAYER_TILE_CHANGED` — so only the hero
- * steps; NPC footsteps need a per-entity tile event (TODO.md).
+ * `WalkOnTileSystem`, which reads `PLAYER_TILE_CHANGED`: the hero's. People and
+ * friends are heard by `NPC_TILE_CHANGED`, only near the hero, quieter than
+ * they are, and one at a time ({@link peopleStepGain}). They have no caption:
+ * it would never leave the screen in a village.
  *
  * Music: `musicAt` says what belongs to the hero's tile, the music of a zone or
  * the map's, and `planMusic` compares that with what plays — keep, start, stop
@@ -80,6 +100,8 @@ export class AudioSystem extends System {
   private readonly hitOptions: PlaySoundOptions = { volume: HIT_VOLUME }
   /** How long no other hit is heard. */
   private hitQuietMs = 0
+  /** How long no other person's step is heard. */
+  private peopleQuietMs = 0
   private scene: Scene | null = null
   private runs: Query<typeof ActionRunComponent> | null = null
   private wasRuntime = false
@@ -127,6 +149,10 @@ export class AudioSystem extends System {
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ sound }) => this.request(sound)),
       this.events.on(EngineEvent.DAMAGE_DEALT, () => this.hit()),
       this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ properties }) => this.step(properties)),
+      this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId }) => {
+        const person = world.entityManager.getById(entityId)
+        if (person) this.stepOfPerson(person)
+      }),
       this.events.on(EngineEvent.PLAYER_ARRIVED, (tile) => {
         this.tile = tile
         this.stayMs = 0
@@ -149,6 +175,7 @@ export class AudioSystem extends System {
   public onUpdate(elapsed: number): void {
     this.updateCue(elapsed)
     if (this.hitQuietMs > 0) this.hitQuietMs -= elapsed
+    if (this.peopleQuietMs > 0) this.peopleQuietMs -= elapsed
     if (!this.audio?.startMusic || !this.scene) return
     const runtime = SessionState.get(this.scene, RuntimeModeComponent) !== null
     if (runtime !== this.wasRuntime) {
@@ -254,13 +281,34 @@ export class AudioSystem extends System {
     if (!SessionState.get(this.scene, RuntimeModeComponent)) return
     // A skipped walk enters all its tiles at once: that would be one loud bang.
     if (this.sceneIsSkipped()) return
-    if (!resolveFootstep(properties, this.voice)) return
+    const entry = this.playStep(this.audio, properties, 1)
+    if (entry) this.announce(entry)
+  }
+
+  /** Somebody else goes to their next tile. Whoever is only put somewhere makes no step, nor does an enemy or a pushed thing. */
+  private stepOfPerson(person: Entity): void {
+    const { ground } = this.options
+    if (!this.audio || !this.scene || !ground || !this.tile || this.peopleQuietMs > 0) return
+    const figure = person.get(FigureComponent)
+    const at = person.get(TileTransformComponent)
+    if (!at || !figure?.moving || !figure.pictures || !goesOnFoot(person)) return
+    const gain = peopleStepGain(Math.hypot(at.tileX - this.tile.tileX, at.tileY - this.tile.tileY))
+    if (gain <= 0 || !SessionState.get(this.scene, RuntimeModeComponent) || this.sceneIsSkipped()) return
+    if (this.playStep(this.audio, ground(at.tileX, at.tileY), gain)) this.peopleQuietMs = PEOPLE_STEP_GAP_MS
+  }
+
+  private playStep(
+    audio: AudioPlayer,
+    properties: Readonly<Record<string, unknown>>,
+    gain: number,
+  ): SoundEntry | undefined {
+    if (!resolveFootstep(properties, this.voice)) return undefined
     const entry = this.lookup(this.voice.sound)
-    if (!entry) return
-    this.stepOptions.volume = FOOTSTEP_VOLUME * this.voice.gain
+    if (!entry) return undefined
+    this.stepOptions.volume = FOOTSTEP_VOLUME * this.voice.gain * gain
     this.stepOptions.pitch = this.voice.cents + footstepJitterCents(this.steps++)
-    this.audio.play(entry, this.stepOptions)
-    this.announce(entry)
+    audio.play(entry, this.stepOptions)
+    return entry
   }
 
   /** Somebody was hit: heard where the bank has the sound for it, and once for a swing that meets several. */
@@ -302,4 +350,9 @@ export class AudioSystem extends System {
     this.audio.play(entry)
     this.announce(entry)
   }
+}
+
+/** People, friends, and whoever a scene walks. */
+function goesOnFoot(thing: Entity): boolean {
+  return thing.has(NpcWalkComponent) || thing.has(CompanionComponent) || thing.has(MoveRouteComponent)
 }
