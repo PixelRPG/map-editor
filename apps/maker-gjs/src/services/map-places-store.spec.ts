@@ -4,6 +4,14 @@ import { layerToOpen, type MapPlace, mapsByLastUse, parseMapPlaces, withMapPlace
 import { PlaceTracker } from './place-tracker.ts'
 
 const place = (mapId: string, x = 1): MapPlace => ({ mapId, x, y: 2, zoom: 2, layerId: 'ground' })
+const layer = (id: string, more: object = {}) => ({ id, visible: true, locked: false, ...more })
+const layers = [
+  layer('ground'),
+  layer('plants', { plane: 'hero' as const }),
+  layer('decor', { plane: 'hero' as const }),
+  layer('roof', { plane: 'overlay' as const }),
+  layer('hidden', { plane: 'hero' as const, visible: false }),
+]
 const view = (x: number) => ({ x, y: 0, zoom: 1 })
 
 export default async () => {
@@ -30,11 +38,22 @@ export default async () => {
       expect(ids).toStrictEqual(['cave', 'town', 'new'])
     })
 
-    await it('falls back to the first layer when the remembered one is gone', async () => {
-      const layers = [{ id: 'ground' }, { id: 'roof' }]
+    await it('opens the remembered layer while the map still has it', async () => {
       expect(layerToOpen(layers, 'roof')).toBe('roof')
-      expect(layerToOpen(layers, 'removed')).toBe('ground')
+      expect(layerToOpen(layers, 'hidden')).toBe('hidden')
       expect(layerToOpen([], 'roof')).toBe(null)
+    })
+
+    await it('starts at hero height, where new things belong, and there too when the layer is gone', async () => {
+      expect(layerToOpen(layers, null)).toBe('decor')
+      expect(layerToOpen(layers, 'removed')).toBe('decor')
+    })
+
+    await it('starts on no hidden or locked layer unless there is no other', async () => {
+      const [ground, , , roof, hidden] = layers
+      expect(layerToOpen([hidden, ground, roof], null)).toBe('ground')
+      expect(layerToOpen([{ ...ground, locked: true }, roof], null)).toBe('roof')
+      expect(layerToOpen([hidden], null)).toBe('hidden')
     })
   })
 

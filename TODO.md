@@ -44,7 +44,6 @@ Conventions:
   - **The first save of a hand-made map rewrites the whole file** — `MapFormat` orders tiles and keys its own way: about 150,000 changed lines for one new thing on `kokiri-forest`. Save every map in `games/` once, in a commit of its own. *owner: tooling*
   - **Escape ends the test run where a scene offers no skip** — in its first 1.5 s and on its last text. The rest of the scene does not run, so its flag is not set. *owner: maker*
   - **"Place on map" needs an open map** — it only says "Open a map first", also in a project with one map. *owner: maker*
-  - **The active layer goes back to the lowest one on every map open**, so new things land on Ground. *owner: maker*
   - **A map opens at its top-left corner**, not where the hero starts; a small one sits under the toolbar. *owner: maker*
   - **The Selected page starts in Full view** — `SelectedPage` defaults to it and the window pushes the tier only when it changes, so in Simple view it shows the advanced fields until the setting is switched once. *owner: maker*
   - **The picture dialog offers empty cells** — a tap on a see-through cell of a sheet makes the thing invisible (Undo brings it back). *owner: gjs*

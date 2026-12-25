@@ -1,5 +1,6 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
+import type { LayerDescriptor } from '@pixelrpg/gjs'
 
 import { writeJsonFile } from './file-io.ts'
 
@@ -69,9 +70,19 @@ export function mapsByLastUse<T extends { id: string }>(maps: readonly T[], plac
   return [...maps].sort((a, b) => (rank.get(a.id) ?? places.length) - (rank.get(b.id) ?? places.length))
 }
 
-/** The remembered layer if the map still has it, otherwise the first one. */
-export function layerToOpen(layers: readonly { id: string }[], remembered: string | null | undefined): string | null {
-  return (layers.find((layer) => layer.id === remembered) ?? layers[0])?.id ?? null
+type OpenableLayer = Pick<LayerDescriptor, 'id' | 'visible' | 'locked' | 'plane'>
+
+/**
+ * The remembered layer if the map still has it. Otherwise the topmost one at
+ * hero height: a thing placed there is walked around instead of over, and a
+ * tile painted there leaves the ground as it is. A hidden or locked layer is
+ * no place to start on.
+ */
+export function layerToOpen(layers: readonly OpenableLayer[], remembered: string | null | undefined): string | null {
+  const known = layers.find((layer) => layer.id === remembered)
+  if (known) return known.id
+  const usable = layers.filter(({ visible, locked }) => visible && !locked)
+  return (usable.findLast(({ plane }) => plane === 'hero') ?? usable[0] ?? layers[0])?.id ?? null
 }
 
 function readStore(): MapPlaceStore {
