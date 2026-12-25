@@ -1,3 +1,4 @@
+import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { MenuPage, MenuRow } from '../types/MenuPage.ts'
 import { OPTIONS_ROW, QUIT_ROW } from './menu-build.ts'
 import { MENU_WORDS } from './menu-words.ts'
@@ -16,7 +17,7 @@ export const CREDITS_ROW = 'credits'
 /** What the title page is drawn from. */
 export interface TitleMenuInput extends OfferedSaves {
   /** What the project is called. */
-  readonly name: string
+  readonly name: LocalizedText
   /** There is something to choose. */
   readonly options?: boolean
   /** The game says who made it. */

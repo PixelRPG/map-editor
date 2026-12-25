@@ -16,7 +16,9 @@ export function saveSlotText(save: MemorySave): string {
   else if (save.kind === 'damaged') lines.push(_('This save is damaged'))
   else {
     const time = savedTime(save.savedAt, uiLocale())
-    lines.push([save.mapName, playTimeText(save.playTimeMs)].filter(Boolean).join(' · '))
+    lines.push(
+      [resolveText(save.mapName, uiLocale(), uiLocale()), playTimeText(save.playTimeMs)].filter(Boolean).join(' · '),
+    )
     if (time) lines.push(resolveText(time, uiLocale(), 'en'))
     if (save.newer) lines.push(_('From a newer version'))
   }

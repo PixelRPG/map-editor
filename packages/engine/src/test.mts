@@ -68,6 +68,7 @@ import projectRecordSuite from './sync/project-record.spec.js'
 import itemOperationsSuite from './sync/item-operations.spec.js'
 import itemsSuite from './types/data/items.spec.js'
 import actionEndsSuite from './types/data/action-ends.spec.js'
+import nameTextSuite from './types/data/name-text.spec.js'
 import routinesSuite from './types/data/routines.spec.js'
 import routineOperationsSuite from './sync/routine-operations.spec.js'
 import taskSystemSuite from './systems/task.system.spec.js'
@@ -198,6 +199,7 @@ import walkersSuite from './systems/walkers.spec.js'
 import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
 import touchedInARunSuite from './engine/touched-in-a-run.spec.js'
 import cornersInARunSuite from './engine/corners-in-a-run.spec.js'
+import gamepadInARunSuite from './engine/gamepad-in-a-run.spec.js'
 import slowFramesInARunSuite from './engine/slow-frames-in-a-run.spec.js'
 import frameStepsSuite from './services/frame-steps.spec.js'
 import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
@@ -330,6 +332,7 @@ import writeTextSuite from './format/write-text.spec.js'
 import pixelScaleSuite from './utils/pixel-scale.spec.js'
 import jsonEditSuite from './utils/json-edit.spec.js'
 import playCameraSuite from './utils/play-camera.spec.js'
+import gamepadSuite from './utils/gamepad.spec.js'
 import playerInputSuite from './utils/player-input.spec.js'
 import spriteSetUtilsSuite from './utils/sprite-set.utils.spec.js'
 import subscriptionRegistrySuite from './utils/subscription-registry.spec.js'
@@ -358,6 +361,7 @@ const PARTS = {
     itemOperationsSuite,
     actionEndsSuite,
     routinesSuite,
+    nameTextSuite,
     taskOperationsSuite,
     mapMusicValidationSuite,
     mapMoodValidationSuite,
@@ -412,6 +416,7 @@ const PARTS = {
     sceneSkinSuite,
     jsonEditSuite,
     playCameraSuite,
+    gamepadSuite,
     playerInputSuite,
     zoomSuite,
     routeOverlaySystemSuite,
@@ -557,6 +562,7 @@ const PARTS = {
     moveRouteSystemSuite,
     combatActionSuite,
     cornersInARunSuite,
+    gamepadInARunSuite,
     slowFramesInARunSuite,
     frameStepsSuite,
     edgeInARunSuite,

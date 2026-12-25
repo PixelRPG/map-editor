@@ -15,6 +15,8 @@ import {
   type LocalizedText,
   missingTextCount,
   projectTexts,
+  textPlaces,
+  textAt,
   ROUTINE_REMOVE_KIND,
   createTaskRemoveOp,
   createTaskUpsertOp,
@@ -765,11 +767,16 @@ export default async () => {
     /** Two people in one game with a sign in English; `cross` hands each what the other sent meanwhile. */
     function two() {
       const people = [0, 1].map(() => {
-        const made = makeStore({ ...makeProjectData(), languages: english, entityLibrary: [sign('Hi')] })
+        const made = makeStore({
+          ...makeProjectData(),
+          languages: english,
+          properties: { 'gameTitle.de': 'Testprojekt' },
+          entityLibrary: [sign('Hi')],
+        })
         const session = makeSession()
         made.store.setCollabSession(session)
         const languages = () => made.store.languages()
-        const text = () => projectTexts(made.data)[0]
+        const text = () => textAt(made.data.entityLibrary?.[0], ['components', 0, 'lines', 0]) ?? ''
         const write = (locale: string, value: string) =>
           void made.store.upsertEntity(sign(withLocaleText(text(), locale, value, languages())), 'objects')
         return { ...made, session, text, write }
@@ -819,6 +826,42 @@ export default async () => {
         expect(theirs.data).toStrictEqual(mine.data)
         expect(missingTextCount(mine.data, [], 'en') + missingTextCount(mine.data, [], 'de')).toBe(0)
       }
+    })
+
+    await it('keeps the name of the game and of a map in the language each of two people wrote', async () => {
+      const { mine, theirs, cross } = two()
+      expect(mine.store.setMapName('map-1', { en: 'Mill', de: 'Mühle' })).toBe(true)
+      cross()
+      expect(mine.store.setGameName({ en: 'Test Project', de: 'Der Schatz' })).toBe(true)
+      expect(theirs.store.setGameName({ en: 'The treasure', de: 'Testprojekt' })).toBe(true)
+      mine.store.setMapName('map-1', { en: 'Mill', de: 'Alte Mühle' })
+      theirs.store.setMapName('map-1', { en: 'Tower', de: 'Mühle' })
+      cross()
+      expect(theirs.data).toStrictEqual(mine.data)
+      expect(projectTexts(mine.data).slice(0, 2)).toStrictEqual([
+        { en: 'The treasure', de: 'Der Schatz' },
+        { en: 'Tower', de: 'Alte Mühle' },
+      ])
+    })
+
+    await it('takes a typed name for the first language and keeps the other one', async () => {
+      const { mine, theirs, cross } = two()
+      mine.store.upsertEntity({ id: 'ann', name: 'Baker', components: [{ type: 'movement' }] }, 'objects')
+      mine.store.setMapName('map-1', { en: 'Mill', de: 'Mühle' })
+      mine.store.setLanguages(german)
+      const ann = mine.store.findEntity('ann')
+      if (ann) mine.store.upsertEntity({ ...ann, name: 'Bäcker' }, 'objects')
+      mine.store.renameMap('map-1', 'Alte Mühle')
+      mine.store.renameProject('Der Schatz')
+      cross()
+      expect(theirs.data).toStrictEqual(mine.data)
+      const names = textPlaces(theirs.data, []).filter(({ isName }) => isName)
+      expect(names.map(({ text }) => text)).toStrictEqual([
+        { en: 'Test Project', de: 'Der Schatz' },
+        { en: 'Mill', de: 'Alte Mühle' },
+        { en: 'Baker', de: 'Bäcker' },
+      ])
+      expect(theirs.store.findEntity('ann')?.name).toBe('Bäcker')
     })
 
     await it('names a new item in the first language', async () => {
@@ -2198,7 +2241,7 @@ export default async () => {
       const session = makeSession()
       store.setCollabSession(session)
 
-      store.applyRemoteProjectOp(createMapRenameOp({ peerId: 'peer', seq: 1, mapId: 'map-2', name: 'Cave' }))
+      store.applyRemoteProjectOp(createMapRenameOp({ peerId: 'peer', seq: 1, mapId: 'map-2', to: { name: 'Cave' } }))
       expect(data.maps?.[1].name).toBe('Cave')
       expect(live.name).toBe('Cave')
 

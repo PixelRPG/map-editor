@@ -64,6 +64,11 @@ export class RunFocusRig {
     )
   }
 
+  /** The key is let go again. */
+  keyUp(keyval: number): void {
+    for (const keys of this.controllers(Gtk.EventControllerKey)) keys.emit('key-released', keyval, 0, 0)
+  }
+
   showOther(other: boolean): void {
     this.stack.set_visible_child_name(other ? 'other' : 'editor')
     this.settle()

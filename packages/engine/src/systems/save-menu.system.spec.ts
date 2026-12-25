@@ -384,7 +384,7 @@ export default async () => {
       const { newer: _, ...header } = OLD
       const record = emptySaveRecord()
       record.players.local = { ...emptyPlayerRecord(), mapId: 'room', tileX: 1, tileY: 1 }
-      expect(await g.engine.loadSave({ ...header, savedAt, record }, '2')).toBe(null)
+      expect(await g.engine.loadSave({ ...header, mapName: 'Mill', savedAt, record }, '2')).toBe(null)
       await settled()
       const ask = () => {
         g.engine.pauseRun()

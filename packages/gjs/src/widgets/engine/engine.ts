@@ -34,6 +34,7 @@ import {
   type ViewportInset,
 } from '@pixelrpg/engine'
 import { Color, EventEmitter, type Subscription, Vector } from 'excalibur'
+import { gettext as _ } from 'gettext'
 import { releaseGestures } from '../../utils/release-gestures.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { type CanvasBridge, createCanvasBridge, readFramebufferPng } from './canvas-bridge.ts'
@@ -438,7 +439,7 @@ export class Engine extends Adw.Bin {
   /** Forward to `Engine.restart` — what ↺ Restart does. `false` when none began. */
   public async restart(): Promise<boolean> {
     const begun = (await this._excalibur?.restart()) ?? false
-    if (begun) this._playing = true
+    if (begun) this._setPlaying(true)
     return begun
   }
 
@@ -446,7 +447,7 @@ export class Engine extends Adw.Bin {
   public async loadSave(file: SaveFile, slotId?: SaveSlotId): Promise<SaveLoadFailure | null> {
     if (!this._excalibur) return SaveLoadFailure.NoProject
     const failure = await this._excalibur.loadSave(file, slotId)
-    if (failure === null) this._playing = true
+    if (failure === null) this._setPlaying(true)
     return failure
   }
 
@@ -454,7 +455,7 @@ export class Engine extends Adw.Bin {
   public async loadSlot(slotId: SaveSlotId): Promise<SaveLoadFailure | null> {
     if (!this._excalibur) return SaveLoadFailure.NoProject
     const failure = await this._excalibur.loadSlot(slotId)
-    if (failure === null) this._playing = true
+    if (failure === null) this._setPlaying(true)
     return failure
   }
 
@@ -474,7 +475,22 @@ export class Engine extends Adw.Bin {
   /** Forward to `Engine.setRuntimeMode` — toggles editor ↔ playtest. */
   public setRuntimeMode(active: boolean): void {
     this._excalibur?.setRuntimeMode(active)
-    this._playing = active
+    this._setPlaying(active)
+  }
+
+  private _setPlaying(playing: boolean): void {
+    this._playing = playing
+    this._describeCanvas()
+  }
+
+  /** What a screen reader says when the keys get to the canvas, and how one gets out again. */
+  private _describeCanvas(): void {
+    this._widget?.update_property(
+      [Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION],
+      this._playing
+        ? [_('Game'), _('Tab leads out of the game.')]
+        : [_('Map'), _('The arrow keys go from tile to tile, Enter uses the tool, Tab leads out of the map.')],
+    )
   }
 
   /** {@link PinchZoomHost.isPlaying}. */
@@ -956,8 +972,11 @@ export class Engine extends Adw.Bin {
     // hazards" for the full chain.
     const widget = createCanvasBridge(useFallback)
     widget.installGlobals()
+    // Without a role of its own a screen reader has no words for it.
+    widget.accessible_role = Gtk.AccessibleRole.APPLICATION
     this._canvasContainer.append(widget)
     this._widget = widget
+    this._describeCanvas()
 
     // Two fingers scale the map. One-finger drags stay with the camera
     // pan in `CameraControlSystem`; see `pinch-zoom.ts` for why the two

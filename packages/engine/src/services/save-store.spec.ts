@@ -3,7 +3,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { SaveDamage, type SaveFile, serializeSaveFile } from '../format/save-file.ts'
 import { emptySaveRecord, SAVE_RECORD_VERSION } from '../format/save-record.ts'
-import { mayRestoreOlder, parseSlot, SaveWrite, slotInfo, slotText, writeRefusal } from './save-store.ts'
+import { mayRestoreOlder, namedSlots, parseSlot, SaveWrite, slotInfo, slotText, writeRefusal } from './save-store.ts'
 
 const header = {
   projectId: 'game',
@@ -29,6 +29,17 @@ export default async () => {
         kind: 'ok',
         header: { ...header, newer: false },
       })
+    })
+
+    await it('calls the map as the game calls it now, in every language, and as the file does when it is gone', async () => {
+      const file = save()
+      file.record.players.ana = { mapId: 'cave' } as never
+      const slots = [await slotInfo('1', slot(file), none), await slotInfo('2', slot(save()), none)]
+      const now = { en: 'Deep cave', de: 'Tiefe Höhle' }
+      const names = (mapTitle: (id: string) => typeof now | undefined) =>
+        namedSlots(slots, { mapTitle }).map((one) => one.kind === 'ok' && one.header.mapName)
+      expect(names((id) => (id === 'cave' ? now : undefined))).toStrictEqual([now, 'Cave'])
+      expect(names(() => undefined)).toStrictEqual(['Cave', 'Cave'])
     })
 
     await it('says when a newer build wrote it, when it is empty and why it does not load', async () => {

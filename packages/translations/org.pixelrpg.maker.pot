@@ -1767,6 +1767,9 @@ msgstr ""
 msgid "Drag to resize, tap to cycle"
 msgstr ""
 
+msgid "Draw a line or a frame, or move a thing"
+msgstr ""
+
 msgid "Draw a shape…"
 msgstr ""
 
@@ -2080,6 +2083,9 @@ msgid "From a newer version"
 msgstr ""
 
 msgid "From the start"
+msgstr ""
+
+msgid "From tile to tile"
 msgstr ""
 
 msgid "Fruit apple apples vegetables"
@@ -2475,6 +2481,9 @@ msgstr ""
 msgid "Into slot %s"
 msgstr ""
 
+msgid "Into the map and out again"
+msgstr ""
+
 msgid "Inventory"
 msgstr ""
 
@@ -2826,6 +2835,9 @@ msgstr ""
 msgid "Make this small"
 msgstr ""
 
+msgid "Map"
+msgstr ""
+
 #, javascript-format
 msgid "Map %d"
 msgstr ""
@@ -2840,6 +2852,11 @@ msgid "Map not found"
 msgstr ""
 
 msgid "Map options"
+msgstr ""
+
+#. Translators: a map of the game, whose name follows; %s is that name.
+#, javascript-format
+msgid "Map “%s”"
 msgstr ""
 
 msgid "Maps"
@@ -3001,6 +3018,9 @@ msgid "My own game"
 msgstr ""
 
 msgid "Name"
+msgstr ""
+
+msgid "Name of the game"
 msgstr ""
 
 msgid "Name, like “Has the key”"
@@ -3472,6 +3492,9 @@ msgstr ""
 msgid "On the body"
 msgstr ""
 
+msgid "On the map"
+msgstr ""
+
 msgid "On this map"
 msgstr ""
 
@@ -3595,6 +3618,9 @@ msgid "Otherwise…"
 msgstr ""
 
 msgid "Otter"
+msgstr ""
+
+msgid "Out of the game to the buttons"
 msgstr ""
 
 #, javascript-format
@@ -4705,6 +4731,9 @@ msgstr ""
 msgid "Swords, spears and tools"
 msgstr ""
 
+msgid "Tab leads out of the game."
+msgstr ""
+
 msgid "Table tables desk"
 msgstr ""
 
@@ -4870,6 +4899,9 @@ msgid "That's you"
 msgstr ""
 
 msgid "The answer picked when the player backs out."
+msgstr ""
+
+msgid "The arrow keys go from tile to tile, Enter uses the tool, Tab leads out of the map."
 msgstr ""
 
 msgid "The basics every game has"
@@ -5510,6 +5542,9 @@ msgid "Use light letters"
 msgstr ""
 
 msgid "Use the default colours"
+msgstr ""
+
+msgid "Use the tool on this tile"
 msgstr ""
 
 msgid "Use this colour"

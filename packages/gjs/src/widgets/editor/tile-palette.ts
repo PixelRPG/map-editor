@@ -28,6 +28,8 @@ import Template from './tile-palette.blp'
  */
 const WRAP_MAX_CHILDREN = 64
 
+const TAP_KEYS: ReadonlySet<number> = new Set([Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space])
+
 /** Width of a swatch with its name below: four to a row in the side panel and on a 360 px phone. */
 const NAMED_WIDTH = 64
 
@@ -106,6 +108,8 @@ export class TilePalette extends Adw.Bin {
   /** Where the last sampled point of the stroke in progress was. */
   private _strokeAt: PalettePoint | null = null
   private _drag: Gtk.GestureDrag | null = null
+  private _keys: Gtk.EventControllerKey | null = null
+  private _isKeyDown = false
   private _signals = new SignalScope()
 
   static {
@@ -386,6 +390,13 @@ export class TilePalette extends Adw.Bin {
       this._selectedId = tile.id
       this.emit('tile-selected', tile.id)
     })
+    this._keys ??= this._addKeys()
+    this._signals.connect(this._keys, 'key-pressed', (_keys: Gtk.EventControllerKey, keyval: number) =>
+      this._onKey(keyval),
+    )
+    this._signals.connect(this._keys, 'key-released', () => {
+      this._isKeyDown = false
+    })
     const drag = this._ensureDragGesture()
     this._signals.connect(drag, 'drag-begin', (_g: Gtk.GestureDrag, x: number, y: number) =>
       this._onStrokeBegin(drag, x, y),
@@ -517,6 +528,27 @@ export class TilePalette extends Adw.Bin {
       const child = wanted.has(tile.id) ? this._flow.get_child_at_index(index) : null
       if (child) this._flow.select_child(child)
     }
+  }
+
+  /** Before the grid, which does nothing with Enter while it is painted on, and with Space only marks. */
+  private _addKeys(): Gtk.EventControllerKey {
+    const keys = new Gtk.EventControllerKey({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
+    this._flow.add_controller(keys)
+    return keys
+  }
+
+  /** Enter and Space on a tile are a tap on it: a stroke of one tile while the grid is painted on. */
+  private _onKey(keyval: number): boolean {
+    if (!TAP_KEYS.has(keyval)) return false
+    const child = this._flow.get_focus_child()
+    const tile = child instanceof Gtk.FlowBoxChild ? this._tiles[child.get_index()] : undefined
+    if (!child || !tile) return false
+    // Held down it is one tap, or a wall would come and go.
+    if (this._isKeyDown) return true
+    this._isKeyDown = true
+    if (this._paintMode) this.emit('tiles-painted', [tile.id])
+    else child.activate()
+    return true
   }
 
   /**

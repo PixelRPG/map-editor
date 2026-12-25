@@ -22,6 +22,7 @@ import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
 import { clearColour } from '../services/clear-colour.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
+import { gameNamed, nameText, textLanguages } from '../types/data/index.ts'
 import { pauseRun } from '../services/run-pause.ts'
 import { SaveLoadFailure, SavePlace, savedRunOf } from '../services/save-load.ts'
 import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
@@ -568,6 +569,7 @@ export class ProjectLoader {
     return {
       entityLibrary: projectData?.entityLibrary ?? [],
       languages: projectData?.languages,
+      plainTextLanguage: projectData?.plainTextLanguage,
       mapIds: projectData?.maps.map(({ id }) => id),
       findPlacement: (mapId, placementId) =>
         projectData?.maps.some(({ id }) => id === mapId)
@@ -606,10 +608,17 @@ export class ProjectLoader {
   private saveHost(): SaveHost | undefined {
     if (!this.taken) return undefined
     const { id: projectId, name: projectName, maps } = this.taken
+    const languages = textLanguages(this.taken)
+    const mapCalled = (mapId: string) => maps.find(({ id }) => id === mapId)
     return {
       projectId,
       projectName,
-      mapName: (mapId) => maps.find(({ id }) => id === mapId)?.name,
+      title: nameText(gameNamed(this.taken), languages),
+      mapName: (mapId) => mapCalled(mapId)?.name,
+      mapTitle: (mapId) => {
+        const map = mapCalled(mapId)
+        return map?.name === undefined ? undefined : nameText(map, languages)
+      },
       store: () => this.host.saveStore?.() ?? null,
       isGuest: () => this.host.isGuest?.() ?? false,
     }

@@ -55,13 +55,13 @@ export const WINDOW_SHORTCUTS: ReadonlyArray<readonly [string, readonly string[]
   ['win.set-tool::eraser', ['e']],
   ['win.set-tool::eyedropper', ['i']],
   ['win.set-tool::object', ['o']],
-  // The Zones page, with the keyboard on it: the canvas keeps Tab.
+  // The Zones page, with the keyboard on it.
   ['win.edit-zones::', ['z']],
   // A chord: every single letter near it is a tool.
   ['win.find-tiles', ['<Primary>f']],
-  // The first-steps card floats over the canvas, which keeps Tab.
+  // The first-steps card floats over the canvas.
   ['win.first-steps', ['h']],
-  // Out of the canvas, which keeps Tab, to the side panel and back.
+  // Out of the canvas to the side panel and back, past all the buttons between.
   ['win.next-pane', ['F6']],
   // Zoom, now that the readout is transient and the +/- buttons are gone.
   ['win.zoom-in', ['plus', 'equal']],
@@ -81,7 +81,7 @@ export function takenFromGame(action: string, running: boolean): boolean {
  * The shortcut reference, grouped the way a person looks one up — by
  * task, not by the module the action happens to live in.
  *
- * Titles live here, accelerators do NOT: each row names an action and
+ * Titles live here, accelerators do NOT: a row names an action and
  * {@link acceleratorFor} reads the keys back out of the two tables above,
  * so the dialog cannot tell the user a key the window does not bind.
  * A hand-written mirror is exactly the drift `check-blp-actions.mjs`
@@ -90,8 +90,16 @@ export function takenFromGame(action: string, running: boolean): boolean {
  */
 export interface ShortcutSection {
   title: string
-  items: ReadonlyArray<{ action: string; title: string }>
+  items: ReadonlyArray<ShortcutRow>
 }
+
+/**
+ * `keys` is for what no action has: the canvas answers those itself while it
+ * has the focus, see `MapKeys` and `RunFocus` in `@pixelrpg/gjs`.
+ */
+export type ShortcutRow =
+  | { readonly action: string; readonly title: string }
+  | { readonly keys: string; readonly title: string }
 
 export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
   {
@@ -114,6 +122,15 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
       { action: 'win.edit-zones::', title: N_('Zones') },
       { action: 'win.find-tiles', title: N_('Find tiles') },
       { action: 'win.delete-placement', title: N_('Delete the selected thing') },
+    ],
+  },
+  {
+    title: N_('On the map'),
+    items: [
+      { keys: 'Tab <Shift>Tab', title: N_('Into the map and out again') },
+      { keys: 'Left Right Up Down', title: N_('From tile to tile') },
+      { keys: 'Return space', title: N_('Use the tool on this tile') },
+      { keys: '<Shift>Left <Shift>Right', title: N_('Draw a line or a frame, or move a thing') },
     ],
   },
   {
@@ -146,6 +163,7 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
     items: [
       { action: 'win.play', title: N_('Play or stop') },
       { action: 'win.pause', title: N_('Pause a run or go on') },
+      { keys: 'Tab <Shift>Tab', title: N_('Out of the game to the buttons') },
       { action: 'win.share-session', title: N_('Together — share this project') },
     ],
   },
@@ -159,6 +177,11 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
 export function acceleratorFor(action: string): string | null {
   const row = WINDOW_SHORTCUTS.find(([name]) => name === action) ?? WINDOW_ACCELS.find(([name]) => name === action)
   return row?.[1][0] ?? null
+}
+
+/** The keys a row of the reference shows; `null` when its action has none. */
+export function keysOf(row: ShortcutRow): string | null {
+  return 'keys' in row ? row.keys : acceleratorFor(row.action)
 }
 
 /** Bind {@link WINDOW_ACCELS}; a no-op before the window has an application. */

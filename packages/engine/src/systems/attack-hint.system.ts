@@ -8,7 +8,7 @@ import { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
-import { keysAreNamed } from '../services/keyboard-seen.ts'
+import { playingHand } from '../services/keyboard-seen.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -17,7 +17,7 @@ import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
-/** The HUD slot that says which key hits. */
+/** The HUD slot that says which key or button hits. */
 export const ATTACK_HINT_SLOT = 'attack-hint'
 
 /** How close an enemy has to come, in tiles: as far as one notices the hero by itself. */
@@ -26,7 +26,7 @@ const NEAR_TILES = 4
 const GONE_TILES = 6
 
 /**
- * Says which key hits while an enemy is near, until the hero has swung once.
+ * Says which key or button hits while an enemy is near, until the hero has swung once.
  * After that it is quiet for the whole run, also behind a door
  * ({@link AttackFoundComponent}).
  *
@@ -82,13 +82,13 @@ export class AttackHintSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     if (!this.scene) return
     this.shown = this.isWanted(this.scene)
-    setHudSlot(this.scene, ATTACK_HINT_SLOT, this.shown ? this.line() : null)
+    setHudSlot(this.scene, ATTACK_HINT_SLOT, this.shown ? this.line(this.scene) : null)
   }
 
   private isWanted(scene: Scene): boolean {
     if (!SessionState.get(scene, RuntimeModeComponent) || SessionState.get(scene, AttackFoundComponent)) return false
     // Somebody talks, or a scene plays: nobody can swing now.
-    if (SessionState.get(scene, ControlLockComponent) || !keysAreNamed(scene.engine)) return false
+    if (SessionState.get(scene, ControlLockComponent) || playingHand(scene.engine) === 'finger') return false
     const hero = findPlayerActor(scene)
     return !!hero?.has(WeaponComponent) && this.isEnemyNear(hero)
   }
@@ -104,8 +104,9 @@ export class AttackHintSystem extends System {
     })
   }
 
-  private line(): string {
+  private line(scene: Scene): string {
     const fallback = effectiveLanguages(this.languages).default
-    return resolveText(MENU_WORDS.attackKey, this.locale ?? fallback, fallback)
+    const words = playingHand(scene.engine) === 'pad' ? MENU_WORDS.attackByPad : MENU_WORDS.attackKey
+    return resolveText(words, this.locale ?? fallback, fallback)
   }
 }

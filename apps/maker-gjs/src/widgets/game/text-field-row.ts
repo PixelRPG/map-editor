@@ -22,6 +22,9 @@ export interface TextFieldRowCallbacks {
 
 /** Whose text it is and where: "Keeper, Old mill". */
 export function textOwnerTitle({ owner }: TextRow): string {
+  if (owner.ownerKind === 'game') return _('Name of the game')
+  // Translators: a map of the game, whose name follows; %s is that name.
+  if (owner.ownerKind === 'map') return _('Map “%s”').replace('%s', () => owner.ownerName)
   // Translators: an item of the game, whose texts follow; %s is its name.
   const name = owner.ownerKind === 'item' ? _('Item “%s”').replace('%s', () => owner.ownerName) : usageTitle(owner)
   return owner.mapName && owner.mapName !== name ? `${name}, ${owner.mapName}` : name

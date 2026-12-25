@@ -39,6 +39,8 @@ import mapSelectionBarProbeSuite from './widgets/editor/map-selection-bar.probe.
 import moodPickerProbeSuite from './widgets/editor/mood-picker.probe.spec.js'
 import phoneChromeProbeSuite from './widgets/editor/phone-chrome.probe.spec.js'
 import runFocusProbeSuite from './widgets/editor/run-focus.probe.spec.js'
+import mapKeysProbeSuite from './widgets/editor/map-keys.probe.spec.js'
+import tilePaletteProbeSuite from './widgets/editor/tile-palette.probe.spec.js'
 import sceneEditorEngineProbeSuite from './widgets/editor/scene-editor-engine.probe.spec.js'
 import terrainDefineDialogProbeSuite from './widgets/tiles/terrain-define-dialog.probe.spec.js'
 import tileInspectorProbeSuite from './widgets/tiles/tile-inspector.probe.spec.js'
@@ -82,6 +84,8 @@ const PARTS = {
     brushFinderProbeSuite,
     tileReachProbeSuite,
     runFocusProbeSuite,
+    mapKeysProbeSuite,
+    tilePaletteProbeSuite,
     sceneEditorEngineProbeSuite,
     terrainDefineDialogProbeSuite,
     tileInspectorProbeSuite,

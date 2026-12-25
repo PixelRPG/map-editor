@@ -134,9 +134,25 @@ The third page of the Brush switch (Tiles · Things · Zones) lists the zones of
 
 - **The list follows the engine.** Which page of the switch shows and which row is checked are read off `ActiveZoneComponent`, so Pick, a delete, an undo and an armed tile move them like a tap does.
 - **Leaving ends zone editing.** Going to the Layers or Selected page, or choosing Tiles or Things, removes the component. A test run swaps the pages by itself and puts them back, so it does not count.
-- **A way in by key.** The canvas keeps Tab, so `Z` (`win.edit-zones`) opens the page with the focus on the armed row. The same action arms a zone by id over Control.
+- **A way in by key.** `Z` (`win.edit-zones`) opens the page with the focus on the armed row. The same action arms a zone by id over Control.
 - **The brush chip** names the zone and its colour while zones are drawn.
 - **Name, music and mood.** The "⋯" on a row opens one zone's dialog (`zone-dialog.ts`, a sheet on a phone). Music counts when picked ("Same as the map" takes the key away), a name on Enter or close, and only one that was typed there, so a peer's rename is not written over. "Delete zone" acts at once and the toast offers Undo. With the `audio` system off the music row is insensitive and says so. The mood row (`mood-picker-row.ts`, the same one as on a map in World) stays usable: it names what the zone has from its map ("Same as the map: Night"), and a mood with a colour switches `atmosphere` on (`services/mood-edit.ts`). Its list shows this very map once per mood, one drawing with the colour of `MOOD_COLOURS` over it.
+
+### The map by keyboard
+
+Somebody without a mouse or a finger builds the map with a **tile cursor**.
+
+| Key | What it does |
+|---|---|
+| Tab, Shift+Tab | into the map and out again, to Play and the side pages or to the header |
+| arrows | the cursor goes one tile; the view goes along, no further than it has to |
+| Enter, Space | a tap with the tool in the hand; held down it is still one |
+| Shift + arrows | the mouse button held down until Shift is let go: a line with Paint and Erase, a frame with Pick, a thing taken along with Select; with the other tools the cursor only moves |
+
+- **One path for both.** `KeyCursor` (`systems/key-cursor.ts`) names tiles, a pointer names places on the screen; `TileEditorSystem` turns both into a `TileHit`, and from there on everything is the same: guards, commands, one undo step for one line, what friends see. It goes by tiles because a place behind the chrome is still a place.
+- **`MapCursorComponent`** on the session singleton is where it is and whether it shows. It shows from the first key on and goes when a pointer moves or presses. It is never saved or sent; friends see it as the cursor everybody has (`TILE_HOVERED`).
+- **The keys are the host's.** `MapKeys` (`packages/gjs/src/widgets/editor/map-keys.ts`) listens in the window while the map has the focus and nobody plays, and asks `Engine.mapCursor`. In a run it is off, and `RunFocus` has the keys.
+- **A screen reader** hears where the cursor rests and what lies there ("3, 4: Water, Sign"), after a tap only what is there now. The word is the tile's own (`firstWord`), the picture is the topmost one shown (`Engine.whatLiesAt`). The canvas itself says how to get out.
 
 ### A stroke in progress
 

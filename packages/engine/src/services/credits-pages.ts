@@ -29,14 +29,14 @@ const ROW_CHARS = 140
 const DETAIL_CHARS = 90
 
 /** What the hero got right before the end: the line at the top that would have told it never comes. */
-export function lastGainsPage(gains: readonly LocalizedText[], name: string): MenuPage {
+export function lastGainsPage(gains: readonly LocalizedText[], name: LocalizedText): MenuPage {
   const rows = gains.map((label, i): MenuRow => ({ id: `gain-${i}`, label, kind: 'text' }))
   rows.push({ id: NEXT_ROW, label: MENU_WORDS.next })
   return { id: LAST_GAINS_PAGE, title: name, rows, cancel: NEXT_ROW, onward: NEXT_ROW, cursor: 0 }
 }
 
 /** What the author says at the end, and the name of the game. `more` = there are pages after it. */
-export function endingPage(text: string, name: string, more: boolean, leave: LocalizedText): MenuPage {
+export function endingPage(text: string, name: LocalizedText, more: boolean, leave: LocalizedText): MenuPage {
   const said = plainLines(text)
   const words = said ? chunks(said) : [MENU_WORDS.theEnd]
   const rows = words.map((label, i): MenuRow => ({ id: `text-${i}`, label, kind: 'text' }))

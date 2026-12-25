@@ -1,0 +1,51 @@
+/**
+ * A new game begins with one language, that of the app: nobody is told that
+ * words are missing in one they never asked for. What the starter says in its
+ * other languages comes back when somebody adds one of them.
+ */
+
+import {
+  type GameProjectData,
+  isTextMissing,
+  listedLocales,
+  ownText,
+  projectTexts,
+  textLanguages,
+  textPlaces,
+  withLocaleText,
+  withPlaceText,
+} from '@pixelrpg/engine'
+import { type TextsStore, writeTextAt } from './text-places.ts'
+
+/** Leave `project` with `locale` alone, or with its own first language where it has no such words. */
+export function speakOnly(project: GameProjectData, locale: string): void {
+  const before = textLanguages(project)
+  const listed = listedLocales(project.languages)
+  const only = listed.includes(locale) ? locale : listed[0]
+  const after = { default: only, others: [], plain: only }
+  for (const place of textPlaces(project)) {
+    const words = ownText(place.text, only, before)
+    if (place.owner.kind !== 'thing' || typeof place.text === 'string' || !words) continue
+    project.entityLibrary = project.entityLibrary?.map((entity) =>
+      entity.id === place.owner.id ? (withPlaceText(entity, place, words, after) ?? entity) : entity,
+    )
+  }
+  project.languages = { default: only, others: [] }
+  delete project.plainTextLanguage
+}
+
+/** Say in `locale` what still stands there as `starter` wrote it. Words somebody changed are theirs to translate. */
+export function giveStarterWords(store: TextsStore, starter: GameProjectData, locale: string): void {
+  const languages = textLanguages(store.data)
+  const theirs = textLanguages(starter)
+  const known = new Map<string | undefined, string | undefined>()
+  for (const text of projectTexts(starter)) {
+    const words = ownText(text, languages.default, theirs)
+    if (words) known.set(words, ownText(text, locale, theirs))
+  }
+  for (const place of store.data ? textPlaces(store.data, store.mapDatas()) : []) {
+    const words = known.get(ownText(place.text, languages.default, languages))
+    if (words && isTextMissing(place.text, locale, languages))
+      writeTextAt(store, place, withLocaleText(place.text, locale, words, languages))
+  }
+}

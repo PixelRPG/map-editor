@@ -38,6 +38,7 @@ import { type OpenStroke, setOpenStroke } from '../services/open-stroke.ts'
 import { BRUSH_SAMPLE_STEP, strokeSamples } from '../services/stroke-samples.ts'
 import { StrokeSession } from '../services/stroke-session.ts'
 import { HoverOverlays } from './hover-overlays.ts'
+import { KeyCursor } from './key-cursor.ts'
 import { PieceFraming } from './piece-framing.ts'
 import { EdgeDrag } from './edge-drag.ts'
 import { ThingDrag } from './thing-drag.ts'
@@ -177,6 +178,14 @@ export class TileEditorSystem extends System {
   private readonly edge = new EdgeDrag((area, below) => this.overlays.setFrame(area, below))
   private readonly drag = new ThingDrag((at) => this.showDraggedThing(at))
   private readonly subscriptions = new SubscriptionScope()
+  private readonly cursor = new KeyCursor({
+    isLive: () => this.isEditingLive(),
+    hover: (at) => this.hoverHit(at && this.hitAt(at)),
+    tap: (at) => this.tapAt(at),
+    begin: (at) => this.beginByKey(at),
+    reach: (at) => this.reachByKey(at),
+    finish: () => this.finishByKey(),
+  })
 
   /** What {@link EngineEvent.PLACEMENT_GRIP_CHANGED} said last. */
   private grip: PlacementGrip = 'none'
@@ -186,6 +195,8 @@ export class TileEditorSystem extends System {
 
   /** Where the mouse is on the canvas; `null` before it was there, and for a finger, which rests nowhere. */
   private pointerAt: Vector | null = null
+  /** Where the pointer moved to last, also after the keys took over. */
+  private lastMove: Vector | null = null
 
   /** What others may do with {@link stroke} — see `open-stroke.ts`. */
   private readonly openedStroke: OpenStroke = {
@@ -206,6 +217,7 @@ export class TileEditorSystem extends System {
 
     this.overlays.attach(scene, this.events)
     this.zones.attach(scene as MapScene, this.events)
+    this.cursor.attach(scene as MapScene)
 
     // Paint fires on the high-level `POINTER_TAP` from
     // `PointerGestureSystem`, NOT on raw `pointer.on('down')` — the
@@ -273,6 +285,11 @@ export class TileEditorSystem extends System {
         if (!this.pointerAt) this.overlays.setHover(null)
       }),
 
+      this.events.on(EngineEvent.MAP_CURSOR_KEY, (key) => {
+        if (key.kind === 'show' || key.kind === 'press' || key.kind === 'step') this.pointerAt = null
+        this.cursor.onKey(key)
+      }),
+
       this.events.on(EngineEvent.PLACEMENT_PUT_BACK_REQUESTED, () => {
         // The button is still down, and what it does from here on is nothing.
         if (this.drag.drop()) this.setDragIntent('spent')
@@ -293,7 +310,7 @@ export class TileEditorSystem extends System {
       if (this.drag.drop()) this.setDragIntent('spent')
       this.edge.drop()
       if (LAYING_TOOLS.includes(tool)) this.letGoOfThing()
-      if (this.pointerAt) this.hoverAt(this.pointerAt)
+      this.hoverAgain()
     }
     this.subscriptions.add(
       SessionState.subscribe(scene, ActiveToolComponent, toolChanged),
@@ -303,8 +320,8 @@ export class TileEditorSystem extends System {
       SessionState.subscribe(scene, ActiveTerrainComponent, brushChanged),
       SessionState.subscribe(scene, ActiveZoneComponent, brushChanged),
       // The ghost of the armed tool goes at once, not with the next move of the mouse.
-      SessionState.subscribe(scene, PendingStopsComponent, () => this.pointerAt && this.hoverAt(this.pointerAt)),
-      SessionState.subscribe(scene, PendingWayComponent, () => this.pointerAt && this.hoverAt(this.pointerAt)),
+      SessionState.subscribe(scene, PendingStopsComponent, () => this.hoverAgain()),
+      SessionState.subscribe(scene, PendingWayComponent, () => this.hoverAgain()),
     )
 
     // The hold itself is recognised by the host (see
@@ -323,7 +340,12 @@ export class TileEditorSystem extends System {
     // would be placed, with or without a button held).
     const pointer = this.engine.input.pointers.primary
     this.subscriptions.add(
+      pointer.on('down', () => this.cursor.hide()),
       pointer.on('move', (event) => {
+        // A mouse that lies still says so again when something moves below it.
+        if (this.lastMove?.equals(event.screenPos)) return
+        this.lastMove = vec(event.screenPos.x, event.screenPos.y)
+        this.cursor.hide()
         this.pointerAt = event.pointerType === PointerType.Touch ? null : vec(event.screenPos.x, event.screenPos.y)
         this.hoverAt(this.pointerAt ?? event.screenPos)
       }),
@@ -337,6 +359,7 @@ export class TileEditorSystem extends System {
       // No pointer has to move for a run to begin or end: a key does both.
       SessionState.subscribe(scene, EditorModeComponent, (editing) => {
         if (!editing) {
+          this.cursor.hide()
           this.frame.drop()
           if (this.drag.drop()) this.setDragIntent('spent')
           this.edge.drop()
@@ -358,10 +381,23 @@ export class TileEditorSystem extends System {
 
   /** Show what a click at `screenPos` would do; nothing while the tools are not live. */
   private hoverAt(screenPos: Vector): void {
-    const hit = this.isEditingLive() ? this.findTileUnderPointer(screenPos) : null
+    const free = this.hoverHit(this.isEditingLive() ? this.findTileUnderPointer(screenPos) : null)
+    if (this.drag.placementId) return
+    const movable = this.pointerAt && free && this.activeTool() === 'select' && this.movableThingAt(free.coords)
+    this.setGrip(movable || (this.pointerAt && this.isOnEdge(screenPos)) ? 'open' : 'none')
+  }
+
+  /** The same place again, whoever is there: the mouse or the keys. */
+  private hoverAgain(): void {
+    if (this.pointerAt) this.hoverAt(this.pointerAt)
+    else this.cursor.refresh()
+  }
+
+  /** Show what a tap on `hit` would do; the answer is `hit` where the tools have it to themselves. */
+  private hoverHit(hit: TileHit | null): TileHit | null {
     if (hit) this.applyHover(hit)
     // The ghost of a dragged thing stays on the map where the pointer leaves it.
-    if (this.drag.placementId) return
+    if (this.drag.placementId) return null
     const free = hit && !this.isTapSpokenFor() && !this.frame.isOpen ? hit : null
     // A click there takes the thing, so nothing else is shown; a stroke goes on below it.
     const onThing =
@@ -373,8 +409,7 @@ export class TileEditorSystem extends System {
         ? this.seenThingAt(free.coords)
         : null
     this.overlays.setHover(free && !onThing ? { tileMap: free.tileMap, coords: free.coords } : null)
-    const movable = this.pointerAt && free && this.activeTool() === 'select' && this.movableThingAt(free.coords)
-    this.setGrip(movable || (this.pointerAt && this.isOnEdge(screenPos)) ? 'open' : 'none')
+    return free
   }
 
   private setGrip(grip: PlacementGrip): void {
@@ -391,6 +426,7 @@ export class TileEditorSystem extends System {
     this.setGrip('none')
     this.overlays.detach()
     this.zones.detach()
+    this.cursor.detach()
     // `swapInScene` finished the stroke before the map was left. One begun
     // since then dies with the scene: a command now would count as an edit
     // of the next map.
@@ -666,7 +702,7 @@ export class TileEditorSystem extends System {
     this.setGrip(at ? 'closed' : 'none')
     const tileMap = this.findTileMapForPlane(this.resolveActivePlane())
     if (at && tileMap) this.overlays.setHover({ tileMap, coords: at })
-    else if (this.pointerAt) this.hoverAt(this.pointerAt)
+    else this.hoverAgain()
   }
 
   /** The ghost of the thing that is dragged, or that the next tap moves. */
@@ -820,11 +856,19 @@ export class TileEditorSystem extends System {
    * things it asks about off the session singleton.
    */
   private currentDragIntent(source: DragSource, screenPos: { x: number; y: number }): DragIntent {
+    const pressed = this.findTileUnderPointer(vec(screenPos.x, screenPos.y))
+    const intent = this.beginDrag(source, pressed, this.isOnEdge(screenPos))
+    const world = intent === 'edge' && this.scene && worldUnder(this.scene, vec(screenPos.x, screenPos.y))
+    if (world) this.edge.begin(this.scene as MapScene, world)
+    return intent
+  }
+
+  /** What a drag from `pressed` means, by pointer or by key. A thing or a frame is taken up here. */
+  private beginDrag(source: DragSource, pressed: TileHit | null, onEdge: boolean): DragIntent {
     const scene = this.scene as MapScene | undefined
     if (!scene || this.isTapSpokenFor()) return 'pan'
     const tool = SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select'
     const layerId = this.resolveLayerId(SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null)
-    const pressed = this.findTileUnderPointer(vec(screenPos.x, screenPos.y))
     const thing = pressed && this.movableThingAt(pressed.coords)
     const intent = resolveDragIntent({
       editing: this.isEditingLive(),
@@ -833,7 +877,7 @@ export class TileEditorSystem extends System {
       framing: this.frame.isOpen,
       zones: this.zones.active,
       onThing: thing !== null,
-      onEdge: this.isOnEdge(screenPos),
+      onEdge,
       piece: this.pieceInHand() !== null,
       blocked: this.zones.active ? !this.zones.canStroke(tool) : layerId === null || this.isLayerLocked(layerId),
     })
@@ -841,14 +885,40 @@ export class TileEditorSystem extends System {
       SessionState.unset(scene, PendingPlacementMoveComponent)
       this.drag.begin(thing)
     }
-    const world = intent === 'edge' && worldUnder(scene, vec(screenPos.x, screenPos.y))
-    if (world) this.edge.begin(scene, world)
     if (intent !== 'frame' || this.frame.isOpen) return intent
     // Beside the map there is nothing to put a frame around.
     if (!pressed) return 'pan'
     this.frame.begin(pressed.coords)
     this.overlays.setHover(null)
     return intent
+  }
+
+  private tapAt(at: TilePoint): void {
+    const hit = this.hitAt(at)
+    if (hit) this.applyClick(hit)
+  }
+
+  /** Shift goes down on a tile: what the mouse would begin there. */
+  private beginByKey(at: TilePoint): void {
+    const hit = this.hitAt(at)
+    const intent = this.beginDrag('mouse', hit, false)
+    this.setDragIntent(intent)
+    if (intent === 'stroke' && hit) this.openStroke({ x: 0, y: 0 }, [hit])
+  }
+
+  private reachByKey(at: TilePoint): void {
+    const hit = this.hitAt(at)
+    this.hoverHit(hit)
+    if (this.frame.isOpen) this.frame.reach(at)
+    else if (this.drag.placementId) this.drag.reach(at)
+    else if (this.stroke && hit) this.paintHits([hit])
+  }
+
+  private finishByKey(): void {
+    this.setDragIntent('pan')
+    this.commitStroke()
+    this.takeFrame()
+    this.dropThing()
   }
 
   private isOnEdge(screenPos: { x: number; y: number }): boolean {
@@ -939,7 +1009,7 @@ export class TileEditorSystem extends System {
    * this the cell the finger went down on would be the one cell a
    * stroke across it misses.
    */
-  private openStroke(screenPos: { x: number; y: number }): void {
+  private openStroke(screenPos: { x: number; y: number }, hits = this.hitsUnder([screenPos])): void {
     const scene = this.scene as MapScene | undefined
     if (!scene) return
     if (LAYING_TOOLS.includes(this.activeTool())) this.letGoOfThing()
@@ -956,7 +1026,7 @@ export class TileEditorSystem extends System {
       thingId: null,
     }
     setOpenStroke(scene, this.openedStroke)
-    this.paintStroke([screenPos])
+    this.paintHits(hits)
   }
 
   /**
@@ -983,37 +1053,38 @@ export class TileEditorSystem extends System {
   private extendStroke(screenPos: { x: number; y: number }): void {
     const stroke = this.stroke
     if (!stroke) return
-    this.paintStroke(strokeSamples(stroke.last, screenPos, stroke.step))
+    this.paintHits(this.hitsUnder(strokeSamples(stroke.last, screenPos, stroke.step)))
     stroke.last = { x: screenPos.x, y: screenPos.y }
   }
 
-  private paintStroke(points: readonly { x: number; y: number }[]): void {
+  private paintHits(hits: readonly TileHit[]): void {
     if (this.stroke?.layerId !== null) {
-      for (const point of points) this.paintStrokeAt(point)
+      for (const hit of hits) this.paintStrokeAt(hit)
       return
     }
     // All of a move at once, because the zone stroke is drawn anew each time.
-    const hits = points.map((point) => this.findTileUnderPointer(vec(point.x, point.y)))
-    this.zones.extendStroke(hits.flatMap((hit) => (hit ? [hit.coords] : [])))
+    this.zones.extendStroke(hits.map(({ coords }) => coords))
   }
 
   /**
-   * One sample of the stroke: paint the cell under it into the live
-   * preview, unless this stroke has been there already.
-   *
-   * A sample that lands off the map is skipped rather than ending the
-   * stroke — dragging out past the edge and back in is one stroke to
-   * the person doing it, and the cells on the way back still want
-   * paint.
+   * The tiles under these points. A point off the map is left out and does not
+   * end the stroke: dragging out past the edge and back in is one stroke to the
+   * person doing it.
    */
-  private paintStrokeAt(point: { x: number; y: number }): void {
+  private hitsUnder(points: readonly { x: number; y: number }[]): TileHit[] {
+    return points.flatMap(({ x, y }) => this.findTileUnderPointer(vec(x, y)) ?? [])
+  }
+
+  /**
+   * One sample of the stroke: paint its cell into the live preview,
+   * unless this stroke has been there already.
+   */
+  private paintStrokeAt(hit: TileHit): void {
     const stroke = this.stroke
     const scene = this.scene as MapScene | undefined
     if (!stroke?.layerId || !scene) return
     const tool = SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select'
     if (!isBrushTool(tool)) return
-    const hit = this.findTileUnderPointer(vec(point.x, point.y))
-    if (!hit) return
     if (!stroke.session) {
       // The undo label is fixed by the FIRST cell the stroke painted,
       // so the stack reads "Paint water" for the whole drag — naming it

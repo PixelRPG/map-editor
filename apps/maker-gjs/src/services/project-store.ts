@@ -144,6 +144,14 @@ import {
   RecordOrder,
   type RecordOp,
   type ResizeMapCommand,
+  gameNamed,
+  isLocalizedText,
+  type MapName,
+  type Named,
+  sameJsonValue,
+  withGameNames,
+  withNameText,
+  withTypedName,
 } from '@pixelrpg/engine'
 import type { NewPicture, SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { importedSound, soundChoices } from '@pixelrpg/gjs/sound-picker'
@@ -952,17 +960,26 @@ export class ProjectStore {
    * removed stays gone (`false`). That is also how an undo takes back only its
    * own part. The same holds for items, routines, tasks and flags below.
    */
-  upsertEntity(entity: EntityDefinition, source: EntityLibraryChangeSource, from?: EntityDefinition): boolean {
+  upsertEntity(edited: EntityDefinition, source: EntityLibraryChangeSource, from?: EntityDefinition): boolean {
     const data = this.data
     if (!data) return false
-    const previous = this.findEntity(entity.id)
+    const previous = this.findEntity(edited.id)
+    const entity = this._withTypedName(edited, previous)
     const stored = applyEntityUpsert(data, entity, from)
     if (!stored) return false
     this._persistProject()
     broadcastEntityUpsert(this._out, stored, startOf(previous, entity))
     this._events.emit('entity-library-changed', { source })
-    if (previous) speakersFollow(this, entity.id, previous.name)
+    if (previous) speakersFollow(this, previous)
     return true
+  }
+
+  /** Whoever edits a figure writes its name alone; which language that is counts once the first one changed. */
+  private _withTypedName(entity: EntityDefinition, previous: EntityDefinition | null): EntityDefinition {
+    const languages = this.languages()
+    const isTyped = entity.name !== previous?.name && sameJsonValue(entity.names, previous?.names)
+    if (languages.plain === languages.default || !isTyped) return entity
+    return withTypedName(entity, previous, entity.name, languages)
   }
 
   /**
@@ -1000,8 +1017,29 @@ export class ProjectStore {
   /** Give the game another name; `false` for an empty one, which the file does not take. */
   renameProject(name: string): boolean {
     if (!this.data || !name.trim()) return false
-    this._setProjectMeta(name, { gameTitle: name })
+    const now = gameNamed(this.data)
+    this._putGameName(withTypedName(now, now, name, this.languages()))
     return true
+  }
+
+  /** The name of the game in all its languages, as the page of a language writes it. */
+  setGameName(text: LocalizedText): boolean {
+    if (!this.data) return false
+    this._putGameName(withNameText(gameNamed(this.data), text, this.languages()))
+    this._events.emit('project-meta-changed', undefined)
+    return true
+  }
+
+  private _putGameName(named: Named): void {
+    const { name = '' } = named
+    const old = this.data?.properties ?? {}
+    // Another language alone is no edit of the name: a friend may be giving it a new one.
+    const next = withGameNames(name === this.data?.name ? old : { ...old, gameTitle: name }, named)
+    this._setProjectMeta(
+      name,
+      next,
+      Object.keys(old).filter((key) => !(key in next)),
+    )
   }
 
   /** Change some of what the game says about itself (author, version, …); the rest stays. */
@@ -1381,9 +1419,23 @@ export class ProjectStore {
     if (!(data.maps ?? []).some((m) => m.id === mapId)) return false
     if (this.mapDatas().find((m) => m.id === mapId)?.name === trimmed) return false
     const before = this._mapName(mapId)
-    this._putMapName(mapId, trimmed)
-    broadcastMapRename(this._out, mapId, trimmed, before)
+    this._setMapName(mapId, withTypedName({ ...before }, before ?? null, trimmed, this.languages()))
     return true
+  }
+
+  /** The name of a map in all its languages, as the page of a language writes it. */
+  setMapName(mapId: string, text: LocalizedText): boolean {
+    const before = this._mapName(mapId)
+    if (!before) return false
+    this._setMapName(mapId, withNameText(before, text, this.languages()))
+    return true
+  }
+
+  private _setMapName(mapId: string, { name = '', names }: Named): void {
+    const before = this._mapName(mapId)
+    const to = names ? { name, names } : { name }
+    this._putMapName(mapId, to)
+    broadcastMapRename(this._out, mapId, to, before)
   }
 
   /**
@@ -1762,7 +1814,7 @@ export class ProjectStore {
   private _putValue({ what, id }: ValueRef, value: unknown): boolean {
     switch (what) {
       case 'map-name':
-        return typeof value === 'string' && this._putMapName(id, value)
+        return this._putMapName(id, value as MapName)
       case 'map-music':
         return this._putMapMusic(id, value as MapMusic | null)
       case 'map-mood':
@@ -1778,18 +1830,23 @@ export class ProjectStore {
     }
   }
 
-  private _mapName(mapId: string): string | undefined {
+  private _mapName(mapId: string): Named | undefined {
     const reference = this.data?.maps?.find(({ id }) => id === mapId)
     // The project file may leave the name to the map.
-    return reference && (reference.name ?? this.mapDatas().find(({ id }) => id === mapId)?.name)
+    const name = reference && (reference.name ?? this.mapDatas().find(({ id }) => id === mapId)?.name)
+    return reference && { name, ...(reference.names && { names: reference.names }) }
   }
 
   /** The reference and the map itself both carry the name. */
-  private _putMapName(mapId: string, name: string): boolean {
+  private _putMapName(mapId: string, { name, names }: MapName): boolean {
     const data = this.data
+    if (typeof name !== 'string' || (names !== undefined && (!isLocalizedText(names) || typeof names === 'string')))
+      return false
     if (!data?.maps?.some(({ id }) => id === mapId)) return false
-    const renamed = applyMapRename(data, this.mapDatas(), { mapId, name })
-    if (renamed) this._persistMap(renamed)
+    // The file of the map holds the one string alone.
+    const isInMapFile = this.mapDatas().some((map) => map.id === mapId && map.name !== name)
+    const renamed = applyMapRename(data, this.mapDatas(), { mapId, name, names })
+    if (renamed && isInMapFile) this._persistMap(renamed)
     this._persistProject()
     this._events.emit('maps-changed', { renamed: mapId })
     return true
@@ -2652,7 +2709,7 @@ export class ProjectStore {
       this._events.emit('notice', { kind: 'map-save-failed' })
       return null
     }
-    const reference = mapReferenceFor(id, name, paths.referencePath)
+    const reference = withTypedName(mapReferenceFor(id, name, paths.referencePath), null, name, this.languages())
     applyMapCreate(data, reference)
     this._persistProject()
     broadcastMapCreate(this._session, reference, mapData)

@@ -39,3 +39,8 @@
 .toolbar.osd.floating-fab-frame button.suggested-action:checked {
   background-color: shade(@accent_bg_color, 0.94);
 }
+
+/* The ring the toolbar gives is white, for its dark ground, and this one has none. */
+.toolbar.osd.floating-fab-frame button.suggested-action:focus:focus-visible {
+  outline-color: @window_fg_color;
+}

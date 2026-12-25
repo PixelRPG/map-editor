@@ -296,6 +296,7 @@ export class TextsPage {
   }
 
   private appendRows(count: number): void {
+    if (count <= 0) return
     const from = this.rows.length
     for (const row of this.model.rows.slice(from, from + count)) this.appendRow(row)
   }
@@ -343,12 +344,15 @@ export class TextsPage {
     return { widget, label }
   }
 
+  /** The next text; among the missing ones the next that is still missing, from the top again after the last. */
   private focusRowAfter(at: number): void {
-    if (at + 1 >= this.rows.length) this.appendRows(ROWS_AT_ONCE)
-    this.rows
-      .slice(at + 1)
-      .find(({ row }) => !row.isGone)
-      ?.field.grab_focus()
+    const isNext = ({ isGone, words }: TextRow) => !isGone && (this.model.filter === 'all' || !words)
+    const { rows } = this.model
+    const later = rows.findIndex((row, place) => place > at && isNext(row))
+    const next = later < 0 && this.model.filter === 'missing' ? rows.findIndex(isNext) : later
+    if (next < 0) return
+    this.appendRows(next + 1 - this.rows.length)
+    this.rows[next].field.grab_focus()
   }
 
   // ── What the person looks at stays where it is ──

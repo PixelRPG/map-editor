@@ -102,6 +102,8 @@ export interface GameSystemRuntimeContext {
   readonly reducedMotion?: () => boolean
   /** The project's authored-text languages (absent = English only). */
   readonly languages?: ProjectLanguages
+  /** The language of its plain strings; absent = the first one. */
+  readonly plainTextLanguage?: string
   /** Language the running game shows text in; absent = project default. */
   readonly locale?: string
   /** The project's maps; absent = not known. */

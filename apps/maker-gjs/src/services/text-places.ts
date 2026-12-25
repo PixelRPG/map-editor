@@ -4,12 +4,16 @@ import {
   type ItemDefinition,
   type LocalizedText,
   type MapData,
+  nameText,
   type RoutineDefinition,
+  sameJsonValue,
   speakerNamed,
   type TaskData,
   type TextPlace,
+  speakerCalled,
+  textLanguages,
   textPlaces,
-  withTextAt,
+  withPlaceText,
 } from '@pixelrpg/engine'
 
 import type { PlacementChange } from './own-map-edit.ts'
@@ -26,16 +30,22 @@ export interface TextsStore {
   upsertRoutine(routine: RoutineDefinition): unknown
   tasks(): readonly TaskData[]
   upsertTask(task: TaskData): unknown
+  setGameName(text: LocalizedText): boolean
+  setMapName(mapId: string, text: LocalizedText): boolean
   changePlacement(mapId: string, placementId: string, change: PlacementChange): boolean
 }
 
 /** Write `text` where `place` says, in the library or on a map. `false` when no text is there any more. */
-export function writeTextAt(store: TextsStore, { owner, placement, path }: TextPlace, text: LocalizedText): boolean {
+export function writeTextAt(store: TextsStore, place: TextPlace, text: LocalizedText): boolean {
+  const { owner, placement } = place
+  const languages = textLanguages(store.data)
   if (placement) {
-    return store.changePlacement(placement.mapId, placement.placementId, (now) => withTextAt(now, path, text))
+    return store.changePlacement(placement.mapId, placement.placementId, (now) =>
+      withPlaceText(now, place, text, languages),
+    )
   }
   const put = <T extends object>(holder: T | null | undefined, upsert: (next: T) => unknown): boolean => {
-    const next = holder ? withTextAt(holder, path, text) : null
+    const next = holder ? withPlaceText(holder, place, text, languages) : null
     return next !== null && upsert(next) !== null
   }
   const byId = <T extends { id: string }>(list: readonly T[]) => list.find(({ id }) => id === owner.id)
@@ -48,22 +58,30 @@ export function writeTextAt(store: TextsStore, { owner, placement, path }: TextP
       return put(byId(store.routines()), (routine) => store.upsertRoutine(routine))
     case 'task':
       return put(byId(store.tasks()), (task) => store.upsertTask(task))
+    case 'game':
+      return store.setGameName(text)
+    case 'map':
+      return store.setMapName(owner.id, text)
     default:
       return false
   }
 }
 
 /**
- * Somebody of the library was called `before` until now: whoever speaks under
- * that name speaks under the new one, in the words a map keeps for itself, in
+ * Somebody of the library was `previous` until now: whoever speaks under
+ * that name speaks under the new one, in every language it changed in: in the
+ * words a map keeps for itself, in
  * scenes and in routines. A map can give its own name to a person, who then
  * keeps it there. When somebody else has the old name too, only the words of
  * the renamed one follow, for the others may be theirs.
  */
-export function speakersFollow(store: TextsStore, id: string, before: string): void {
+export function speakersFollow(store: TextsStore, previous: EntityDefinition): void {
   const { data } = store
-  const name = store.findEntity(id)?.name ?? ''
-  if (!data || !before || !name || before === name) return
+  const { id, name: before } = previous
+  const now = store.findEntity(id)
+  if (!data || !before || !now?.name || (before === now.name && sameJsonValue(previous.names, now.names))) return
+  const languages = textLanguages(data)
+  const [old, words] = [nameText(previous, languages), nameText(now, languages)]
   const maps = store.mapDatas()
   const isShared = data.entityLibrary?.some((other) => other.id !== id && other.name === before)
   const things = new Map(
@@ -74,7 +92,8 @@ export function speakersFollow(store: TextsStore, id: string, before: string): v
     const thing = place.placement && things.get(`${place.placement.mapId} ${place.placement.placementId}`)
     const isOwn = thing ? thing.defId === id : place.owner.kind === 'thing' && place.owner.id === id
     if (thing?.overrides?.name === before || (isShared && !isOwn)) continue
-    const speaker = speakerNamed(place.text, before, name)
+    const translated = speakerCalled(place.text, old, words, languages)
+    const speaker = before === now.name ? translated : speakerNamed(translated, before, now.name)
     if (speaker !== place.text) writeTextAt(store, place, speaker)
   }
 }

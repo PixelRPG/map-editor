@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
-import { acceleratorFor, SHORTCUT_SECTIONS } from '../actions/accels.ts'
+import { keysOf, SHORTCUT_SECTIONS } from '../actions/accels.ts'
 
 /**
  * The keyboard-shortcut reference behind `win.show-help-overlay`.
@@ -23,7 +23,7 @@ export function buildShortcutsDialog(): Adw.ShortcutsDialog {
   for (const section of SHORTCUT_SECTIONS) {
     const group = new Adw.ShortcutsSection({ title: _(section.title) })
     for (const item of section.items) {
-      const accelerator = acceleratorFor(item.action)
+      const accelerator = keysOf(item)
       if (!accelerator) continue
       group.add(new Adw.ShortcutsItem({ title: _(item.title), accelerator }))
     }

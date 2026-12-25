@@ -2,7 +2,7 @@ import { Actor, Color, type Engine, type ExcaliburGraphicsContext, Graphic, vec 
 import { zFor } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { enginePixelRatio } from './game-picture.ts'
-import type { PieceArea } from './map-piece.ts'
+import type { PieceArea, TilePoint } from './map-piece.ts'
 import { rasterNameTag } from './name-tag.ts'
 import { loadPixelFont, pixelFontReady } from './pixel-font.ts'
 import { getHostInset } from './ui-inset.ts'
@@ -35,7 +35,7 @@ export class PieceFrameGraphic extends Graphic {
 
   private labelAt(k: number): HTMLCanvasElement | null {
     if (this.label?.k !== k) {
-      const picture = pixelFontReady() ? rasterNameTag(this.text, LINE, k) : null
+      const picture = this.text && pixelFontReady() ? rasterNameTag(this.text, LINE, k) : null
       this.label = picture && { text: this.text, k, picture }
     }
     return this.label?.picture ?? null
@@ -89,6 +89,25 @@ export function createPieceFrameActor(): Actor {
   actor.graphics.anchor = vec(0, 0)
   actor.graphics.isVisible = false
   return actor
+}
+
+/** The tile the arrow keys are on: the frame of one tile, without its size. */
+export function createMapCursorActor(): Actor {
+  const actor = createPieceFrameActor()
+  actor.name = 'map-cursor'
+  return actor
+}
+
+export function refreshMapCursor(actor: Actor, scene: MapScene, at: TilePoint | null): void {
+  const map = scene.mapResource?.mapData
+  actor.graphics.isVisible = !!at && !!map
+  if (!at || !map) return
+  const { tileWidth: width, tileHeight: height } = map
+  const drawn = actor.graphics.current
+  if (drawn?.width !== width || drawn.height !== height) {
+    actor.graphics.use(new PieceFrameGraphic(scene.engine, '', false, { width, height }))
+  }
+  actor.pos = vec(at.x * width, at.y * height)
 }
 
 export function refreshPieceFrame(actor: Actor, scene: MapScene, area: PieceArea | null, below: boolean): void {

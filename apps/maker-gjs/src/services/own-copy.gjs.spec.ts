@@ -7,6 +7,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
+import { GameProjectFormat, missingTextCount, projectTexts } from '@pixelrpg/engine'
 import { saveFolderName } from './file-save-store.ts'
 import { creditNames, nameNewGame } from './new-game-names.ts'
 import { makeOwnCopy } from './own-copy.ts'
@@ -184,7 +185,7 @@ export default async () => {
     })
 
     await describe('a new game', async () => {
-      await it('speaks the app language first and carries no working names', async () => {
+      await it('speaks the app language alone and carries no working names', async () => {
         const dir = `${tempDir()}/My pond`
         await lifecycleOn(tempDir(), true, 'de').lifecycle.createIn(dir)
         const project = JSON.parse(read(`${dir}/game-project.json`))
@@ -198,9 +199,30 @@ export default async () => {
           JSON.parse(read(`${dir}/spritesets/scientist.json`)).name,
         ]
 
-        expect(project.languages).toStrictEqual({ default: 'de', others: ['en'] })
+        expect(project.languages).toStrictEqual({ default: 'de', others: [] })
+        expect(project.plainTextLanguage).toBeUndefined()
         expect(names).toStrictEqual(['My pond', 'My pond', 'My first map', 'My first map', 'Hero', 'Hero'])
       })
+    })
+
+    await describe('the languages of a new game', async () => {
+      for (const locale of ['en', 'de', 'fr']) {
+        await it(`leave nothing missing and nothing over in an app in ${locale}`, async () => {
+          const dir = `${tempDir()}/My pond`
+          await lifecycleOn(tempDir(), true, locale).lifecycle.createIn(dir)
+          const project = JSON.parse(read(`${dir}/game-project.json`))
+          const maps = [JSON.parse(read(`${dir}/maps/blank-scene.json`))]
+          const only = locale === 'de' ? 'de' : 'en'
+          expect(project.languages).toStrictEqual({ default: only, others: [] })
+          expect(missingTextCount(project, maps, only)).toBe(0)
+          expect(GameProjectFormat.unlistedLocales(project, maps)).toStrictEqual([])
+          expect(
+            projectTexts(project)
+              .join(' ')
+              .includes(only === 'de' ? 'Ich bin ein Schild' : 'I am a sign'),
+          ).toBe(true)
+        })
+      }
     })
 
     await describe('the id of a new game', async () => {

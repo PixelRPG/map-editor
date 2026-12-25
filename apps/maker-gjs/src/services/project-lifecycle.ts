@@ -7,7 +7,7 @@ import { chooseProjectFile, type WayOut } from './project-dialogs.ts'
 import { type LoadedProject, loadProjectAsAtlas, gameName } from './project-loader.ts'
 import { nextFreeGameDir } from './new-game-folder.ts'
 import { nameNewGame } from './new-game-names.ts'
-import { findOwnCopy, makeOwnCopy, speakFirst } from './own-copy.ts'
+import { findOwnCopy, makeOwnCopy, speakFirst, speakOneLanguage } from './own-copy.ts'
 import { documentsDir as defaultDocumentsDir, captionOf } from './own-game-files.ts'
 import { hasProjectFile, scaffoldProjectFrom } from './project-scaffold.ts'
 import { recordRecentProject } from './recent-projects.ts'
@@ -143,7 +143,7 @@ export class ProjectLifecycle {
       this.ctx.showToast(_('Could not create the project.'))
       return
     }
-    speakFirst(dir, this.locale())
+    speakOneLanguage(dir, this.locale())
     nameNewGame(dir)
     await this.load(GLib.build_filenamev([dir, 'game-project.json']), { openStartMap: true })
   }
