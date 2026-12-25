@@ -35,7 +35,7 @@ import {
 } from '../services/save-menu.ts'
 import type { MenuPage } from '../types/MenuPage.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
-import type { SaveHost, SaveSlotId, SaveSlotInfo } from '../services/save-store.ts'
+import { namedSlots, type SaveHost, type SaveSlotId, type SaveSlotInfo } from '../services/save-store.ts'
 import { effectiveLanguages, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -261,11 +261,11 @@ export class SaveMenuSystem extends System {
     const cards = this.cards()
     const store = host?.isGuest() ? null : host?.store()
     if (!scene || !cards) return
-    if (!store) return this.show()
+    if (!store || !host) return this.show()
     const reading = ++cards.reading
     let slots: SaveCardsComponent['slots'] = null
     try {
-      slots = await store.list()
+      slots = namedSlots(await store.list(), host)
     } catch (error) {
       this.logger.error('[SaveMenuSystem] the saves could not be read:', error)
     }

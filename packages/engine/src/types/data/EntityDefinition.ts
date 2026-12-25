@@ -67,8 +67,10 @@ export function isFlagValue(value: unknown): value is FlagValue {
 export interface EntityDefinition {
   /** Stable, project-unique id used by placements via `defId`. */
   id: string
-  /** Display name shown in the editor library / inspector. */
+  /** What it is called, in the editor and, for a figure, in the game. */
   name: string
+  /** The name in other languages; read both with `nameText`. */
+  names?: Readonly<Record<string, string>>
   /**
    * THE composition: typed, serialisable component data. Order is not
    * semantic. Each entry's `type` must be a registered component spec.

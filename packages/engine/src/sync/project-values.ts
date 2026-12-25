@@ -9,6 +9,8 @@ import {
   MAP_RENAME_KIND,
   MAP_SPRITESETS_SET_KIND,
   safeSheetReferences,
+  type MapName,
+  type MapRenameOp,
   type MapSpriteSetsSetOp,
   type ProjectOp,
   SPRITESET_UPDATE_KIND,
@@ -60,6 +62,7 @@ export function valueRefOf(op: ValueOp): ValueRef {
 
 /** The value as it was `before` the edit; nothing from a sender that does not say. */
 function beforeOf(op: ValueOp): unknown {
+  if (op.kind === MAP_RENAME_KIND) return { name: op.payload.before, names: op.payload.beforeNames }
   return op.payload.before
 }
 
@@ -67,7 +70,7 @@ function beforeOf(op: ValueOp): unknown {
 function edited(now: unknown, op: ValueOp, tell?: OnOverruled): unknown {
   switch (op.kind) {
     case MAP_RENAME_KIND:
-      return replaced('name', now, op.payload.before, op.payload.name, tell)
+      return renamed(now as Partial<MapName> | undefined, op.payload, tell)
     case MAP_MUSIC_SET_KIND:
       return replaced('music', now, op.payload.before, op.payload.music, tell)
     case MAP_MOOD_SET_KIND:
@@ -88,6 +91,18 @@ function edited(now: unknown, op: ValueOp, tell?: OnOverruled): unknown {
         tell,
       )
   }
+}
+
+/** The name of a map, each language by itself. An op without other languages, as of an older app, leaves them alone. */
+function renamed(
+  now: Partial<MapName> = {},
+  { name, names, before, beforeNames = {} }: MapRenameOp['payload'],
+  tell?: OnOverruled,
+): Partial<MapName> {
+  const from = { name: before, names: beforeNames }
+  const to = { name, names: names ?? beforeNames }
+  if (before === undefined) return { ...now, name, ...(names && { names }) }
+  return editedLike<Partial<MapName>>({ ...now, names: now.names ?? {} }, from, to, tell)
 }
 
 /** The sheets of a map, one by one: two people who each put one on it both keep theirs. */
@@ -176,6 +191,8 @@ export class ValueOrder {
 
 /** Without what each side has its own way of a sheet: where the picture is, and whose licence file is named. */
 function comparable({ what }: ValueRef, value: unknown): unknown {
+  // An older app knows no other languages of it, and is right about the rest.
+  if (what === 'map-name') return (value as Partial<MapName> | undefined)?.name ?? null
   if (what !== 'sheet' || !value) return value ?? null
   const { image: _image, properties: _properties, ...sheet } = value as SpriteSetData
   return sheet

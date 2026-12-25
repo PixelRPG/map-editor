@@ -352,6 +352,8 @@ never asks for `auto`, and passes `replace` only after the player was asked abou
 
 **The name of the map** in the header is the project's (`SaveHost.mapName`), since a rename changes the project
 and not the file of the map. A map without a name leaves it empty; its id is never shown.
+The file keeps one plain string; a card asks the project again for the map the hero stood on (`namedSlots`), so
+it speaks the language of the run, and falls back to the string when that map is gone.
 
 **The game saves by itself** into `auto`, never into a slot the player picks:
 

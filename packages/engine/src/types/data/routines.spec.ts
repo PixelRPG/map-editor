@@ -190,7 +190,7 @@ export default async () => {
           .get('gem')
           ?.map((u) => u.owner.id),
       ).toStrictEqual(['greet'])
-      expect(projectTexts(data)).toStrictEqual(['Hello'])
+      expect(projectTexts(data)).toStrictEqual(['P', 'Hello'])
     })
   })
 }

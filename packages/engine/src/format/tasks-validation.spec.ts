@@ -87,7 +87,7 @@ export default async () => {
       ] as const) {
         expect(usages.get(id)?.map((usage) => usage.owner)).toStrictEqual([owner] as never)
       }
-      expect(projectTexts(data)).toStrictEqual([lantern.title, lantern.note] as never)
+      expect(projectTexts(data)).toStrictEqual(['P', 'M', lantern.title, lantern.note] as never)
     })
   })
 }

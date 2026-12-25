@@ -48,7 +48,7 @@ export class TitleSystem extends System {
         build: (offer) =>
           titlePage({
             ...offer,
-            name: this.host?.projectName ?? '',
+            name: this.host?.title ?? '',
             options: optionRows(sceneOptions(scene, this.game)).length > 0,
             credits: (this.game.credits ?? []).length > 0,
             quit: canQuit(scene.engine),

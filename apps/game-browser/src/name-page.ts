@@ -1,4 +1,4 @@
-import { type Engine, EngineEvent, effectiveLanguages } from '@pixelrpg/engine'
+import { type Engine, EngineEvent, gameNamed, nameText, resolveText, textLanguages } from '@pixelrpg/engine'
 
 /** What the page is named after. */
 export type NamedEngine = Pick<Engine, 'events' | 'playLocale' | 'gameProjectResource'>
@@ -6,9 +6,11 @@ export type NamedEngine = Pick<Engine, 'events' | 'playLocale' | 'gameProjectRes
 /** Give the page the name of the loaded game, for the tab and the bookmark, and tell the browser which language is on it. */
 export function namePage(engine: NamedEngine, page: { title: string; documentElement: { lang: string } }): void {
   const project = engine.gameProjectResource?.data
-  if (project?.name) page.title = project.name
+  const languages = textLanguages(project)
   const speak = (): void => {
-    page.documentElement.lang = engine.playLocale ?? effectiveLanguages(project?.languages).default
+    const locale = engine.playLocale ?? languages.default
+    if (project?.name) page.title = resolveText(nameText(gameNamed(project), languages), locale, languages.default)
+    page.documentElement.lang = locale
   }
   speak()
   engine.events.on(EngineEvent.PLAYER_OPTIONS_CHANGED, speak)

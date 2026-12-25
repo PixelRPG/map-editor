@@ -8,7 +8,7 @@ import { openMenu, pushMenuPage, replaceMenuPage } from './menu-state.ts'
 import { chosenLocale, playerOptions } from './player-options.ts'
 import { cardPage, SAVE_DAMAGED_PAGE, saveChoiceOf } from './save-menu.ts'
 import { CONTINUE_GAME_ROW, LOOK_AGAIN_ROW, newestSave, repairableSlot } from './save-offer-menu.ts'
-import type { SaveHost, SaveSlotId, SaveSlotInfo } from './save-store.ts'
+import { namedSlots, type SaveHost, type SaveSlotId, type SaveSlotInfo } from './save-store.ts'
 
 /** A store that answers sooner is not worth a window saying "One moment". */
 const QUIET_MS = 250
@@ -95,13 +95,14 @@ export class SaveOfferPage {
   }
 
   private async read(offer: SaveOffer): Promise<void> {
-    const store = this.host?.isGuest() ? null : this.host?.store()
-    if (!store) return this.answer(offer, [])
+    const { host } = this
+    const store = host?.isGuest() ? null : host?.store()
+    if (!store || !host) return this.answer(offer, [])
     const waits = this.wait(offer)
     setTimeout(() => waits() && this.show(offer), QUIET_MS)
     let slots: SaveOffer['slots'] = null
     try {
-      slots = await store.list()
+      slots = namedSlots(await store.list(), host)
     } catch (error) {
       this.logger.error('[SaveOfferPage] the saves could not be read:', error)
     }

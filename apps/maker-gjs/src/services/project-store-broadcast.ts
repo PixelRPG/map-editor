@@ -18,6 +18,7 @@ import {
   createMapMusicSetOp,
   createMapSpriteSetsSetOp,
   createMapRenameOp,
+  type MapName,
   createPlayerSetOp,
   createProjectMetaUpdateOp,
   createSoundsSetOp,
@@ -232,10 +233,10 @@ export function broadcastMapCreate(
 export function broadcastMapRename(
   session: ProjectOpSender | null,
   mapId: string,
-  name: string,
-  before?: string,
+  to: MapName,
+  before?: Partial<MapName>,
 ): void {
-  session?.sendProjectOp(({ peerId, seq }) => createMapRenameOp({ peerId, seq, mapId, name, before }))
+  session?.sendProjectOp(({ peerId, seq }) => createMapRenameOp({ peerId, seq, mapId, to, before }))
 }
 
 /** Broadcast a map deletion; peers drop the reference and the map file. */

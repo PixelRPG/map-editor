@@ -8,6 +8,7 @@ import {
   gearSlot,
   ITEM_SLOTS,
   type ItemDefinition,
+  type LocalizedText,
   type PlayerRecord,
   resolveText,
   type SaveCardFailure,
@@ -164,7 +165,7 @@ export interface MemorySave {
   slotId: SaveSlotId
   /** `damaged` = something is there that does not load. */
   kind: SaveSlotInfo['kind']
-  mapName: string
+  mapName: LocalizedText
   playTimeMs: number
   savedAt: string | null
   /** Written by a newer version. It loads. */

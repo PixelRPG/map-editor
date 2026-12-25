@@ -2794,6 +2794,11 @@ msgstr ""
 msgid "Map options"
 msgstr ""
 
+#. Translators: a map of the game, whose name follows; %s is that name.
+#, javascript-format
+msgid "Map “%s”"
+msgstr ""
+
 msgid "Maps"
 msgstr ""
 
@@ -2956,6 +2961,9 @@ msgid "My own game"
 msgstr ""
 
 msgid "Name"
+msgstr ""
+
+msgid "Name of the game"
 msgstr ""
 
 msgid "Name, like “Has the key”"

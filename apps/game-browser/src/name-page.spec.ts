@@ -25,11 +25,15 @@ export default async () => {
     })
 
     await it('comes with the language of the game, and the one the player picks', async () => {
-      const { engine, tab } = page({ name: 'A', languages: { default: 'de', others: ['en'] } })
-      expect(tab.documentElement.lang).toBe('de')
+      const { engine, tab } = page({
+        name: 'Schatz',
+        properties: { 'gameTitle.en': 'Treasure' },
+        languages: { default: 'de', others: ['en'] },
+      })
+      expect([tab.documentElement.lang, tab.title]).toStrictEqual(['de', 'Schatz'])
       engine.playLocale = 'en'
       engine.events.emit(EngineEvent.PLAYER_OPTIONS_CHANGED, { key: 'gameLanguage' } as never)
-      expect(tab.documentElement.lang).toBe('en')
+      expect([tab.documentElement.lang, tab.title]).toStrictEqual(['en', 'Treasure'])
     })
   })
 }

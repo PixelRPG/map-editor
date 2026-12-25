@@ -10,6 +10,7 @@ import {
   createSoundsSetOp,
   createSpriteSetRemoveOp,
   createMapRenameOp,
+  type MapName,
   createStartupSetOp,
   createTaskUpsertOp,
 } from './project-operations.ts'
@@ -131,12 +132,30 @@ export default async () => {
 
     await it('looks at the values beside the record that were edited since the guest got its copy', async () => {
       const order = new RecordOrder(false)
-      const digest = (name: string) => order.digest(project(), () => name)
+      const digest = (name: string) => order.digest(project(), () => ({ name }))
       expect(digest('Cave')).toBe(digest('Forest'))
-      order.sent(createMapRenameOp({ peerId: 'host', seq: 0, mapId: 'm', name: 'Cave', before: 'Forest' }))
+      order.sent(
+        createMapRenameOp({ peerId: 'host', seq: 0, mapId: 'm', to: { name: 'Cave' }, before: { name: 'Forest' } }),
+      )
       expect(digest('Cave')).not.toBe(digest('Forest'))
       expect(order.shared()).toBe(1)
       expect(digest('Cave')).toBe(digest('Forest'))
+    })
+
+    await it('takes the name of a map language by language, and leaves the others to an older app', async () => {
+      const op = (to: MapName, before: MapName) => createMapRenameOp({ peerId: 'p', seq: 0, mapId: 'm', to, before })
+      const mill = { name: 'Mill', names: { de: 'Mühle' } }
+      const order = new RecordOrder(true)
+      order.open(project())
+      const french = { name: 'Mill', names: { de: 'Mühle', fr: 'Moulin' } }
+      expect(order.receiveValue(french, op({ name: 'Mill', names: { de: 'Alte Mühle' } }, mill))).toStrictEqual({
+        name: 'Mill',
+        names: { de: 'Alte Mühle', fr: 'Moulin' },
+      })
+      expect(order.receiveValue(mill, op({ name: 'Tower' }, { name: 'Mill' }))).toStrictEqual({
+        ...mill,
+        name: 'Tower',
+      })
     })
   })
 }

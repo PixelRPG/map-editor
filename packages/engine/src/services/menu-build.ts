@@ -126,7 +126,7 @@ export interface TeamHero {
 }
 
 /** Each hero this device plays and who comes along with them (by name, `''` for somebody without one), to be read. */
-export function teamPage(heroes: readonly TeamHero[], friend: string | null = null): MenuPage {
+export function teamPage(heroes: readonly TeamHero[], friend: LocalizedText | null = null): MenuPage {
   const rows = heroes.map(({ name, stats, worn }, i): MenuRow => {
     const details: MenuDetail[] = []
     if (stats) details.push({ icon: 'heart', text: healthAndLevel(stats.hp, stats.maxHp, stats.level) })

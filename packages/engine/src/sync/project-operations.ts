@@ -405,16 +405,22 @@ export interface MapCreateChunkOp {
   seq: number
 }
 
+/** What a map is called, as {@link MapReference} keeps it. */
+export type MapName = { name: string } & Pick<MapReference, 'names'>
+
 /**
  * Peer → peers: a map was renamed. Carries the whole new name, keyed by
  * the map's stable id — coarse + idempotent like the other `__project/*`
  * ops. The receiver renames BOTH the project-level {@link MapReference}
  * and the live {@link MapData} (the two names are denormalised copies);
  * the map's `path` is NOT derived from the name, so no file moves.
+ *
+ * `names`, the name in other languages, is there when it has some or had some.
+ * An older app reads `name` alone and does not learn of the others.
  */
 export interface MapRenameOp {
   kind: typeof MAP_RENAME_KIND
-  payload: { mapId: string; name: string; before?: string }
+  payload: { mapId: string; before?: string } & MapName & { beforeNames?: MapName['names'] }
   peerId: string
   seq: number
 }
@@ -1402,12 +1408,14 @@ export function createMapRenameOp(args: {
   peerId: string
   seq: number
   mapId: string
-  name: string
-  before?: string
+  to: MapName
+  before?: Partial<MapName>
 }): MapRenameOp {
+  const { mapId, to, before } = args
+  const names = to.names || before?.names ? { names: to.names ?? {}, beforeNames: before?.names ?? {} } : {}
   return {
     kind: MAP_RENAME_KIND,
-    payload: upsert({ mapId: args.mapId, name: args.name }, args.before),
+    payload: { ...upsert({ mapId, name: to.name }, before?.name), ...names },
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -1482,10 +1490,13 @@ export function applyMapCreate(data: GameProjectData, reference: MapReference): 
 export function applyMapRename(
   data: GameProjectData,
   maps: Iterable<MapData>,
-  payload: MapRenameOp['payload'],
+  payload: { mapId: string } & MapName,
 ): MapData | null {
   for (const reference of data.maps ?? []) {
-    if (reference.id === payload.mapId) reference.name = payload.name
+    if (reference.id !== payload.mapId) continue
+    reference.name = payload.name
+    if (payload.names && Object.keys(payload.names).length > 0) reference.names = { ...payload.names }
+    else delete reference.names
   }
   for (const map of maps) {
     if (map.id !== payload.mapId) continue

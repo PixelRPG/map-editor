@@ -18,6 +18,7 @@ export function usageTitle(owner: Pick<UsageOwnerRow, 'ownerKind' | 'ownerName'>
       return _('Task “%s”').replace('%s', () => owner.ownerName)
     case 'map':
     case 'area':
+    case 'game':
       return owner.ownerName
   }
 }

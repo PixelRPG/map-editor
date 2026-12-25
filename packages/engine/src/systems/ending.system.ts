@@ -52,7 +52,7 @@ export class EndingSystem extends System {
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
     /** What the project is called. */
-    private readonly name = '',
+    private readonly name: LocalizedText = '',
     private readonly credits: readonly CreditEntry[] = [],
     private readonly items: readonly ItemDefinition[] = [],
     private readonly languages?: ProjectLanguages,

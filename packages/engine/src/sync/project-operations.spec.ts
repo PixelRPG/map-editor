@@ -897,7 +897,7 @@ export default async () => {
     })
 
     await it('builds typed rename / remove / startup envelopes', async () => {
-      const rn = createMapRenameOp({ peerId: 'p1', seq: 1, mapId: 'cave', name: 'Deep Cave' })
+      const rn = createMapRenameOp({ peerId: 'p1', seq: 1, mapId: 'cave', to: { name: 'Deep Cave' } })
       expect(rn.kind).toBe(MAP_RENAME_KIND)
       expect(rn.payload).toStrictEqual({ mapId: 'cave', name: 'Deep Cave' })
       expect(isProjectOp(rn)).toBe(true)

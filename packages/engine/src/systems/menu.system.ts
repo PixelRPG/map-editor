@@ -95,7 +95,7 @@ import { shownTasks, taskStatuses } from '../services/task-list.ts'
 import { TITLE_PAGE } from '../services/title-menu.ts'
 import { onRect } from '../services/touch-layout.ts'
 import { getUiInset } from '../services/ui-inset.ts'
-import { effectiveLanguages, type ProjectLanguages } from '../types/data/LocalizedText.ts'
+import { effectiveLanguages, type LocalizedText, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage, type SpriteRef } from '../types/index.ts'
@@ -110,7 +110,7 @@ export interface MenuGame extends BagProject {
   readonly localPlayerId?: string
   /** A picture of the project's sheets, new for each caller. */
   readonly sprite?: (ref: SpriteRef) => Graphic | undefined
-  readonly heroName?: string
+  readonly heroName?: LocalizedText
   readonly tasks?: readonly TaskData[]
   /** Absent = it cannot be saved. */
   readonly saves?: SaveHost
@@ -485,7 +485,7 @@ function heroesOf({ scene, game, playerId }: MenuContext): TeamHero[] {
 }
 
 /** The name of who comes along, `null` for nobody. */
-function friendOf({ scene }: MenuContext): string | null {
+function friendOf({ scene }: MenuContext): LocalizedText | null {
   for (const entity of scene.world.entities) {
     const friend = entity.get(CompanionComponent)
     if (friend?.following) return friend.name
