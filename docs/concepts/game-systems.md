@@ -38,9 +38,9 @@ interface GameSystemSpec {
 
 ## Who uses a system: one answer
 
-`gameSystemUses(spec, { project, maps, spriteSets })` (`game-systems/uses.ts`) lists everything in a project that does nothing while a system is off, once per thing, placement, item, routine, task, map and area. Game › Rules ("Used by"), the question before switching off and the Checkup all ask it; `missedGameSystems` is the Checkup's half: systems that are off and used.
+`gameSystemUses(spec, { project, maps, spriteSets })` (`game-systems/uses.ts`) lists everything in a project that belongs to a system, once per thing, placement, item, routine, task, map and area. Game › Rules ("Used by") shows all of it. The question before switching off and the Checkup are about what does nothing while the system is off (`'what-stops'`); `missedGameSystems` is the Checkup's half: systems that are off and missed.
 
-It knows no system by name. A system owns its components already, and declares the rest in `reads`: its `actions` (looked for at any depth, in things, states, routines and item uses), and small tests for what it reads off other data (`component`: a pickup's sound; `task`; `place`: a map's or area's mood and music; `tile`: water, footsteps). `reads` is required, so a new system cannot leave it out, and `registry.spec.ts` fails unless **every action type is claimed by exactly one system** and every switchable system names something that is there for it.
+It knows no system by name. A system owns its components already, and declares the rest in `reads`: its `actions` (looked for at any depth, in things, states, routines and item uses), and small tests for what it reads off other data (`component`: a pickup's sound; `task`; `place`: a map's or area's mood and music; `tile`: water, footsteps). `reads.asWell` names what belongs to it too but goes on in its own way without it: a person who follows the hero ("Friends"), water that is a wall until one can swim. `reads` is required, so a new system cannot leave it out, and `registry.spec.ts` fails unless **every action type is claimed by exactly one system** and every switchable system names something that is there for it.
 
 ## Ownership: a component cannot exist without a system
 
@@ -248,7 +248,7 @@ Specs: `engine/figures-in-a-run.spec.ts`, `utils/gait.spec.ts`.
 
 `swimming` is switchable and owns no component: what is water is what the tile says (`TileProperties.surface`), read through `tilePropertiesAt` (`services/tile-surface.ts`), the lookup footsteps use too. `SwimSystem` puts `GroundEffectComponent { speedFactor, sunkPx }` on the hero while it stands on water. `PlayerSystem` multiplies its walking velocity by the factor and leaves the lowest `sunkPx` of its picture out ([Standing in the ground](entity-and-appearance-model.md#standing-in-the-ground)), without knowing why. The component has no `ComponentSpec`, so it is never saved or sent; each peer's own game decides it for its own hero.
 
-Water is often a wall (`solid: true`). A tile that also says `TileProperties.swimmable` is a wall only for someone who cannot swim: `SwimSystem` opens those tiles for the length of a run (`MapResource.setSwimming`), so the editor and a game with swimming switched off keep the wall. The blank starter's water is marked so. Choosing "wall" or "free" for a tile by hand drops the mark.
+Water is often a wall (`solid: true`). A tile that also says `TileProperties.swimmable` is a wall only for someone who cannot swim: `SwimSystem` opens those tiles for the length of a run (`MapResource.setSwimming`), so the editor and a game with swimming switched off keep the wall. The blank starter's water is marked so, and a new game starts with swimming off: a lake is a lake, and the hero stays on its shore. The maker says so once per person, when the first water is painted, with a button for the other way (`services/water-hint.ts`). Choosing "wall" or "free" for a tile by hand drops the mark.
 
 It is asked in two places. A step is `WALKED_ONTO_TILE`. An arrival has no step, so `PlayerSystem` emits `PLAYER_ARRIVED` when a run begins on a tile (start, restart, door, loaded save, "Play here"), before it reads the first input. Ending the run takes the component off.
 
@@ -328,7 +328,7 @@ declares `tasks`.
 
 ## A friend who comes along
 
-`companion` is switchable, off unless a project says so, and owns no component. Somebody the hero talks to comes along, also through doors, and goes home again ([the two actions](action-sequencer.md#a-friend)). Who may: whoever is placed on a map and has `movement` with a speed above 0. Who does is `PlayerRecord.friend` in the [save record](save-record.md#the-record), written by `CompanionSystem` alone. One friend at a time: a second one sends the first home.
+`companion` is switchable, off unless a project says so, and owns no component. Somebody the hero talks to comes along, also through doors, and goes home again ([the two actions](action-sequencer.md#a-friend)). Who may: whoever is placed on a map and has `movement` with a speed above 0. Who does is `PlayerRecord.friend` in the [save record](save-record.md#the-record), written by `CompanionSystem` alone. One friend at a time: a second one sends the first home. `npc-route` with `follow` is something else: any number of people, each on the map they were placed on. It ends at a door, and its card says so and names the action.
 
 - **It steps onto the tile the hero has just left** (`PLAYER_TILE_CHANGED.previous`). So it needs no way finder and meets no wall, and it cannot get stuck. It takes up to twice the hero's pace with tiles to catch up on, and cuts a loop short where the way passes by it again.
 - **It blocks nobody**, so a hero who turns back changes places with it. On one tile the hero is drawn in front.
@@ -380,7 +380,8 @@ offered while the system is off.
 
 The template enemy is made for a first fight: one heart of damage, two seconds between two hits
 (the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
-distance, but still in front of the hero, where it is seen and where a swing reaches it.
+distance, but still in front of the hero, where it is seen and where a swing reaches it. One that stands is a wall and
+holds the hero further off than that, so there it is enough to be against its tile (`isHeroAgainstTile`).
 
 **Enemies and the world.** `HostileAiSystem` walks in a straight line to its goal and finds no way
 around anything. It slides along what is in the way and lines itself up with a gap it stands half in

@@ -23,6 +23,7 @@ const DISPLAY_NAMES: Readonly<Record<string, () => string>> = {
   tasks: () => _('News about tasks'),
   gains: () => _('What the hero got'),
   'attack-hint': () => _('Fighting hint'),
+  'walk-hint': () => _('Walking hint'),
 }
 
 const PLACE_NAMES: Readonly<Record<HudAnchor, () => string>> = {

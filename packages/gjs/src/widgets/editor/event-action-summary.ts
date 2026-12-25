@@ -14,6 +14,8 @@ function fill(template: string, ...args: Array<string | number>): string {
  */
 export function summaryText(): SummaryText {
   return {
+    // Translators: %1$s is the title of an action ("Give 1× Sword"), which happens once and never again.
+    onlyOnce: (action) => fill(_('%1$s, only the first time'), action),
     showText: (text) => fill(_('Show text: %1$s'), text),
     teleport: (map, x, y) => fill(_('Go to %1$s (%2$s, %3$s)'), map, x, y),
     teleportNowhere: () => _('Go to another place: nowhere yet'),
@@ -98,17 +100,17 @@ export function actionSearchWords(type: ActionData['type']): string {
   switch (type) {
     // Translators: this and the next ones are never shown: words somebody may type to find an action, as many as you like, with spaces between them.
     case 'show-text':
-      return _('say talk speak words')
+      return _('say talk speak words tell sign')
     case 'ask':
       return _('choose answer yes no talk')
     case 'set-flag':
       return _('remember switch note')
     case 'give-item':
-      return _('get present reward')
+      return _('get present gift reward treasure chest')
     case 'take-item':
       return _('lose pay away')
     case 'teleport':
-      return _('door travel teleport map')
+      return _('door travel teleport map room house cave')
     case 'play-sfx':
       return _('noise tone')
     case 'change-counter':
@@ -116,7 +118,7 @@ export function actionSearchWords(type: ActionData['type']): string {
     case 'change-gold':
       return _('money coins pay')
     case 'heal':
-      return _('hearts life health')
+      return _('hearts life health eat drink')
     case 'equip':
       return _('wear put on sword')
     case 'unequip':
@@ -130,10 +132,11 @@ export function actionSearchWords(type: ActionData['type']): string {
     case 'move-route':
       return _('go run move step path')
     case 'friend-join':
+      return _('friend follow come with take along dog')
     case 'friend-leave':
-      return _('friend follow')
+      return _('friend follow leave stay send away')
     case 'end-game':
-      return _('credits win over')
+      return _('credits win over finish')
     case 'if':
       return _('when check flag condition')
     case 'repeat':

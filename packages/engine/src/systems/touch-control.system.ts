@@ -28,6 +28,7 @@ import { keyboardInUse } from '../services/keyboard-seen.ts'
 import { pixelFontReady } from '../services/pixel-font.ts'
 import { claimUi, deviceSurface, sceneSurface } from '../services/scene-ui.ts'
 import { toUiRect, type UiRect, uiSafeArea } from '../services/ui-anchor.ts'
+import { isStickExplained } from '../services/walk-hint.ts'
 import { uiScale } from '../utils/pixel-scale.ts'
 import {
   onRect,
@@ -40,6 +41,7 @@ import {
 import { rasterTouchButton, rasterTouchPiece, type TouchPicture } from '../services/touch-raster.ts'
 import {
   clampStickOrigin,
+  type StickPoint,
   STICK_BASE_PX,
   STICK_HIDE_DELAY_MS,
   STICK_KNOB_PX,
@@ -80,6 +82,8 @@ interface ControlsResource {
   readonly namedIn: string | null
   /** How long the stick has been without a thumb. */
   stickIdleMs: number
+  /** Whether the HUD slots make room for the stick, so that the words about it do not cover it. */
+  stickClaimed: boolean
 }
 
 const resources = new WeakMap<Scene, ControlsResource>()
@@ -180,7 +184,7 @@ export class TouchControlSystem extends System {
     }
     this.publish(scene, controls)
     this.presentPause(scene, layout, controls)
-    if (layout.stick) this.present(this.drawnFor(scene, layout), controls, elapsedMs)
+    if (layout.stick) this.present(scene, this.drawnFor(scene, layout), controls, elapsedMs)
     else this.hide(scene)
     controls.tapped.length = 0
   }
@@ -276,6 +280,7 @@ export class TouchControlSystem extends System {
       tags: namedIn === null ? [] : keyTags(scene, layout, skin, (text) => resolveText(text, namedIn, this.fallback())),
       namedIn,
       stickIdleMs: STICK_HIDE_DELAY_MS,
+      stickClaimed: false,
     }
     resource.base.element.graphics.opacity = STICK_BASE_OPACITY
     resources.set(scene, resource)
@@ -304,7 +309,7 @@ export class TouchControlSystem extends System {
     button.drawn.picture.frame.highlight = isHeld(controls, 'pause') ? 0 : -1
   }
 
-  private present(drawn: ControlsResource, controls: TouchControlsComponent, elapsedMs: number): void {
+  private present(scene: Scene, drawn: ControlsResource, controls: TouchControlsComponent, elapsedMs: number): void {
     for (const [verb, { element, picture }] of drawn.buttons) {
       element.graphics.isVisible = true
       picture.frame.highlight = isHeld(controls, verb) ? 0 : -1
@@ -314,9 +319,19 @@ export class TouchControlSystem extends System {
     // It stays a moment: a player correcting their grip lifts and lands
     // again within a few frames, and a stick that blinks reads as a glitch.
     drawn.stickIdleMs = stick ? 0 : drawn.stickIdleMs + elapsedMs
-    const shown = drawn.stickIdleMs < STICK_HIDE_DELAY_MS
+    const area = drawn.layout.stick
+    const explained = area !== null && isStickExplained(scene)
+    const shown = explained || drawn.stickIdleMs < STICK_HIDE_DELAY_MS
     drawn.base.element.graphics.isVisible = shown
     drawn.knob.element.graphics.isVisible = shown
+    if (area && explained !== drawn.stickClaimed) {
+      claimStick(scene, explained ? waitingStick(area) : null)
+      drawn.stickClaimed = explained
+    }
+    if (area && explained && !stick) {
+      const { x, y } = waitingStick(area)
+      for (const piece of [drawn.base, drawn.knob]) centre(piece, x, y, drawn.layout)
+    }
     if (!stick) return
     centre(drawn.base, stick.origin.x, stick.origin.y, drawn.layout)
     centre(drawn.knob, stick.origin.x + stick.knob.x, stick.origin.y + stick.knob.y, drawn.layout)
@@ -343,6 +358,7 @@ export class TouchControlSystem extends System {
     if (!drawn) return
     for (const element of elementsOf(drawn)) element.kill()
     for (const { verb } of drawn.layout.buttons) claimUi(scene, `key-${verb}`, null)
+    claimStick(scene, null)
     resources.delete(scene)
   }
 }
@@ -404,6 +420,28 @@ function claimPauseButton(scene: Scene): void {
   const k = uiScale(viewport)
   claimUi(scene, 'pause', toUiRect(rect, uiSafeArea(viewport, k, inset), k, ratio))
   claimed.set(scene, rect)
+}
+
+/** Low in its corner, where a thumb is anyway, and off the middle of the map. */
+function waitingStick(area: UiRect): StickPoint {
+  return clampStickOrigin({ x: area.x + area.width / 2, y: area.y + area.height }, area)
+}
+
+function claimStick(scene: Scene, middle: StickPoint | null): void {
+  const surface = middle && sceneSurface(scene)
+  if (!surface) {
+    claimUi(scene, 'stick', null)
+    return
+  }
+  const { viewport, inset, ratio } = surface
+  const k = uiScale(viewport)
+  const rect = {
+    x: middle.x - STICK_BASE_PX / 2,
+    y: middle.y - STICK_BASE_PX / 2,
+    width: STICK_BASE_PX,
+    height: STICK_BASE_PX,
+  }
+  claimUi(scene, 'stick', toUiRect(rect, uiSafeArea(viewport, k, inset), k, ratio))
 }
 
 function isHeld(controls: TouchControlsComponent, verb: TouchButton): boolean {

@@ -22,6 +22,10 @@ export default async () => {
       expect(probe.sectionAfterNameTap()).toBe('start')
     })
 
+    await it('says the new name on Info as soon as the game has it', async () => {
+      expect(probe.nameOnAboutAfterRename('Dragon Cave')).toStrictEqual(['Dragon Cave', 'Dragon Cave'])
+    })
+
     await it('keeps the switch under your finger when a friend turns on another rule', async () => {
       const seen = probe.flipWhileAFriendFlips('tasks', 'companion')
       expect(seen.stays).toBe(true)

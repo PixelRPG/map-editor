@@ -23,8 +23,8 @@ msgstr " und "
 msgid " or "
 msgstr " oder "
 
-#. Translators: a short condition; %1$s is the name of a person.
 #. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
+#. Translators: a short condition; %1$s is the name of a person.
 #, javascript-format
 msgid "%1$s comes along"
 msgstr "%1$s kommt mit"
@@ -57,6 +57,11 @@ msgstr "%1$s ↔ %2$s"
 #, javascript-format
 msgid "%1$s, at %2$s, %3$s"
 msgstr "%1$s, bei %2$s, %3$s"
+
+#. Translators: %1$s is the title of an action ("Give 1× Sword"), which happens once and never again.
+#, javascript-format
+msgid "%1$s, only the first time"
+msgstr "%1$s, nur beim ersten Mal"
 
 #. Translators: what a screen reader says for one picture: %1$s is the set, %2$s of %3$s the row, %4$s of %5$s the column.
 #, javascript-format
@@ -2070,7 +2075,7 @@ msgid "Hero"
 msgstr "Spielfigur"
 
 msgid "Hero height"
-msgstr "Höhe der Spielfigur"
+msgstr "Höhe der Figur"
 
 msgid "Hero · begins at the start of the map"
 msgstr "Spielfigur · beginnt am Start der Karte"
@@ -2350,8 +2355,8 @@ msgstr "Nur zum Aufbewahren"
 msgid "Keep open"
 msgstr "Offen lassen"
 
-msgid "Keeps close to your hero."
-msgstr "Bleibt in der Nähe deiner Spielfigur."
+msgid "Keeps close to your hero, but goes through no door. The action “Comes along” does both."
+msgstr "Bleibt in der Nähe deiner Spielfigur, geht aber durch keine Tür. Die Aktion „Kommt mit“ kann beides."
 
 msgid "Key"
 msgstr "Schlüssel"
@@ -5127,6 +5132,12 @@ msgstr "Durch Wände gehen"
 msgid "Walk up"
 msgstr "Nach oben gehen"
 
+msgid "Walk with the arrow keys"
+msgstr "Lauf mit den Pfeiltasten"
+
+msgid "Walking hint"
+msgstr "Hinweis zum Laufen"
+
 msgid "Walks around"
 msgstr "Läuft herum"
 
@@ -5147,6 +5158,12 @@ msgstr "Läuft herum"
 
 msgid "Water"
 msgstr "Wasser"
+
+msgid "Water stops your hero now."
+msgstr "Jetzt hält Wasser deine Spielfigur auf."
+
+msgid "Water stops your hero. You can change that in Game › Rules."
+msgstr "Wasser hält deine Spielfigur auf. Ändern kannst du das unter Spiel › Regeln."
 
 #. Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.
 msgid "Waypoints"
@@ -5476,6 +5493,9 @@ msgstr "Hier kann deine Spielfigur Dinge kaufen und verkaufen."
 msgid "Your hero can hit now."
 msgstr "Deine Spielfigur kann jetzt zuschlagen."
 
+msgid "Your hero can swim in water. You can change that in Game › Rules."
+msgstr "Deine Spielfigur kann im Wasser schwimmen. Ändern kannst du das unter Spiel › Regeln."
+
 msgid "Your hero cannot fight yet"
 msgstr "Deine Spielfigur kann noch nicht kämpfen"
 
@@ -5548,11 +5568,11 @@ msgstr "Kamera zeigen schauen"
 msgid "choose answer yes no talk"
 msgstr "wählen Auswahl Antwort ja nein reden"
 
-msgid "credits win over"
-msgstr "Abspann gewonnen Schluss vorbei Ende"
+msgid "credits win over finish"
+msgstr "Abspann gewinnen gewonnen Schluss vorbei Ende fertig"
 
-msgid "door travel teleport map"
-msgstr "tür reise teleport karte gehen"
+msgid "door travel teleport map room house cave"
+msgstr "tür reise teleport karte gehen Raum Haus Höhle"
 
 msgid "frame"
 msgstr "Frame"
@@ -5560,17 +5580,20 @@ msgstr "Frame"
 msgid "frames"
 msgstr "Frames"
 
-msgid "friend follow"
-msgstr "Freund folgen mitgehen"
+msgid "friend follow come with take along dog"
+msgstr "Freund folgen mitgehen mitkommen mitnehmen begleiten Hund"
 
-msgid "get present reward"
-msgstr "bekommen schenken Geschenk Belohnung"
+msgid "friend follow leave stay send away"
+msgstr "Freund folgen wegschicken dableiben bleiben zurück"
+
+msgid "get present gift reward treasure chest"
+msgstr "bekommen schenken Geschenk Belohnung Schatz Truhe"
 
 msgid "go run move step path"
 msgstr "laufen gehen bewegen Schritt Weg"
 
-msgid "hearts life health"
-msgstr "Herzen Leben gesund"
+msgid "hearts life health eat drink"
+msgstr "Herzen Leben gesund essen trinken"
 
 msgid "inventory items"
 msgstr "Tasche Inventar Gegenstände"
@@ -5623,8 +5646,8 @@ msgstr "auf Karten platziert"
 msgid "remember switch note"
 msgstr "merken Schalter Notiz"
 
-msgid "say talk speak words"
-msgstr "sagen reden sprechen Worte"
+msgid "say talk speak words tell sign"
+msgstr "sagen reden sprechen Worte erzählen Schild"
 
 msgid "somebody who is on no map"
 msgstr "jemand, der auf keiner Karte ist"

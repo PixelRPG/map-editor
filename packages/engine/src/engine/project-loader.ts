@@ -25,6 +25,7 @@ import { pauseRun } from '../services/run-pause.ts'
 import { SaveLoadFailure, SavePlace, savedRunOf } from '../services/save-load.ts'
 import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
 import type { SaveHost, SaveSlotId, SaveStore } from '../services/save-store.ts'
+import { type LoadedPictures, shownCredits } from '../services/shown-credits.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import {
   EngineEvent,
@@ -583,10 +584,18 @@ export class ProjectLoader {
       componentRegistry: effectiveComponentRegistry(projectData),
       tasks: projectData?.tasks,
       sounds: projectData?.sounds,
-      credits: projectData?.credits,
+      credits: projectData ? shownCredits(projectData, this.loadedPictures()) : undefined,
       audio: this.audioForwarder,
       reducedMotion: () => this.host.reducedMotion?.() ?? false,
       hud: () => this.resource?.data.ui?.hud,
+    }
+  }
+
+  private loadedPictures(): LoadedPictures {
+    const maps = [...(this.resource?.maps.values() ?? [])]
+    return {
+      maps: maps.flatMap(({ mapData }) => mapData ?? []),
+      sheet: (id) => this.resource?.spriteSets.get(id)?.data,
     }
   }
 

@@ -37,6 +37,19 @@ export function sectionAfterNameTap(): string {
   return view.section
 }
 
+/** Give the game another name on Start; report what About says then, and after the name was cleared. */
+export function nameOnAboutAfterRename(name: string): (string | null)[] {
+  Adw.init()
+  const view = new GameView()
+  view.bindCallbacks({ setProjectField: () => {}, tasks: {} } as unknown as Parameters<GameView['bindCallbacks']>[0])
+  return [name, ''].map((typed) => {
+    view._name_row.set_text(typed)
+    const text = view._name_row.get_delegate() as Gtk.Text
+    text.emit('activate')
+    return view._about_name_row.get_subtitle()
+  })
+}
+
 function rulesUnder(widget: Gtk.Widget, found: Gtk.Widget[] = []): Gtk.Widget[] {
   if (widget instanceof Adw.ExpanderRow || widget instanceof Adw.ComboRow) found.push(widget)
   else for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) rulesUnder(child, found)

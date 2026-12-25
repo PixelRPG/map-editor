@@ -48,6 +48,12 @@ export interface WorldRecord {
    * back, their list does not. Absent = none. Written only by `TriggerSystem`.
    */
   defeatedOnce?: string[]
+  /**
+   * The actions with `once` that ran: `<placement id>/<action id>`, with the
+   * routine between them where the action is a routine's. Absent = none.
+   * Written only by `EventActionSystem`.
+   */
+  doneOnce?: string[]
   /** Placement id → component data, for specs with `saved: 'world'`. Written only by `captureSnapshot`. */
   components: Record<string, SavedComponents>
 }
@@ -219,6 +225,7 @@ function worldRecordOf(value: unknown): WorldRecord {
     things: Object.fromEntries(entriesOf(raw.things).map(([id, values]) => [id, flagValuesOf(values)])),
     removedThings: idsOf(raw.removedThings),
     ...('defeatedOnce' in raw ? { defeatedOnce: idsOf(raw.defeatedOnce) } : {}),
+    ...('doneOnce' in raw ? { doneOnce: idsOf(raw.doneOnce) } : {}),
     components: Object.fromEntries(entriesOf(raw.components).map(([id, data]) => [id, savedComponentsOf(data)])),
   }
 }
