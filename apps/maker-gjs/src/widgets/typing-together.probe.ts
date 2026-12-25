@@ -156,7 +156,7 @@ interface Internals {
   _liveToasts: Set<Adw.Toast>
   _router: { setView(view: string): void }
   _scenes: { open(mapId: string, ready: () => void): void }
-  _game_view: { _routineRows: Map<string, Adw.ActionRow> }
+  _game_view: { _routineRows: { widget(id: string): Gtk.ListBoxRow | null } }
   _scene_editor_view: { openZones(): void; showSheetPage(name: string): void; _openZoneSettings(id: string): void }
   _atlas_view: { _atlas: { selectedId: string; emit(signal: 'scene-selected', id: string): void } }
 }
@@ -289,7 +289,7 @@ export async function together() {
       settle()
     },
     openRoutine(id: string) {
-      internals._game_view._routineRows.get(id)?.activate()
+      internals._game_view._routineRows.widget(id)?.activate()
       settle()
     },
     /** Open the room on both sides: the window's in the map editor, the friend's too. */

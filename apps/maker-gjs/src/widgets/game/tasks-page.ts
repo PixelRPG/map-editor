@@ -6,6 +6,7 @@ import { resolveText, type TaskData, type TextLanguages } from '@pixelrpg/engine
 import { type ComponentRefOptions, promptName } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
+import { type KeptRow, KeptRows } from './kept-rows.ts'
 import { presentTaskDialog, type TaskDialog, type TaskPageData } from './task-dialog.ts'
 
 /** What the Tasks section is shown. */
@@ -46,7 +47,11 @@ export class TasksPage extends Adw.Bin {
     description: _('Write down what there is to do. Players find the list in the pause menu.'),
   })
   private readonly _add = new Adw.ButtonRow({ title: _('Add a task'), startIconName: 'list-add-symbolic' })
-  private readonly _rows = new Map<string, Adw.ActionRow>()
+  private readonly _rows = new KeptRows<TaskData>(
+    () => this._list,
+    ({ id }) => id,
+    (task) => this._makeRow(task),
+  )
   private _model: TasksPageModel | null = null
   private _callbacks: TasksPageCallbacks | null = null
   private _dialog: TaskDialog | null = null
@@ -93,27 +98,25 @@ export class TasksPage extends Adw.Bin {
 
   setData(model: TasksPageModel | null): void {
     this._model = model
-    for (const row of this._rows.values()) this._list.remove(row)
-    this._rows.clear()
-    for (const task of model?.tasks ?? []) {
-      const { default: locale } = model?.languages ?? { default: 'en' }
-      const row = new Adw.ActionRow({
-        title: resolveText(task.title, locale, locale),
-        useMarkup: false,
-        titleLines: 2,
-        activatable: true,
-      })
-      row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
-      row.connect('activated', () => this.editTask(task.id))
-      this._list.append(row)
-      this._rows.set(task.id, row)
-    }
-    const some = this._rows.size > 0
+    this._rows.show(model?.tasks ?? [])
+    const some = (model?.tasks.length ?? 0) > 0
     this._list.set_visible(some)
     this._empty.set_visible(!some)
     this._off.set_visible(some && model?.isOn === false)
     this._add.set_sensitive(model !== null)
     this._followDialog()
+  }
+
+  private _makeRow(task: TaskData): KeptRow<TaskData> {
+    const widget = new Adw.ActionRow({ useMarkup: false, titleLines: 2, activatable: true })
+    widget.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
+    widget.connect('activated', () => this.editTask(task.id))
+    const show = ({ title }: TaskData) => {
+      const locale = this._model?.languages.default ?? 'en'
+      widget.set_title(resolveText(title, locale, locale))
+    }
+    show(task)
+    return { widget, show }
   }
 
   /** Open the page of one task; a task that is gone opens nothing. */
@@ -147,8 +150,7 @@ export class TasksPage extends Adw.Bin {
       if (this._model?.project === project) this._callbacks?.left(taskId)
       if (this._dialog !== open) return
       this._dialog = null
-      // The list was rebuilt behind the page, so the row that opened it is a new one.
-      this._rows.get(taskId)?.grab_focus()
+      this._rows.widget(taskId)?.grab_focus()
     })
   }
 
