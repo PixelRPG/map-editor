@@ -207,6 +207,7 @@ import canTalkSuite from './entity/can-talk.spec.js'
 import personUsagesSuite from './format/person-usages.spec.js'
 import heroOpacitySuite from './systems/hero-opacity.system.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
+import speakingFiguresSuite from './services/speaking-figures.spec.js'
 import talkPlaceSuite from './services/talk-place.spec.js'
 import askStateSuite from './services/ask-state.spec.js'
 import dialogueStateSuite from './services/dialogue-state.spec.js'
@@ -525,6 +526,7 @@ const PARTS = {
     projectSnapshotSuite,
     sessionControllerSuite,
     askStateSuite,
+    speakingFiguresSuite,
     talkPlaceSuite,
     heroOpacitySuite,
     uiInsetSuite,

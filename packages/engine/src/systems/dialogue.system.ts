@@ -13,6 +13,7 @@ import { ActionRunComponent } from '../components/action-run.component.ts'
 import { AskStateComponent } from '../components/ask-state.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
+import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { TalkPlaceComponent } from '../components/talk-place.component.ts'
 import { type DialogueFrame, DialogueGraphic } from '../services/dialogue-graphic.ts'
@@ -42,8 +43,10 @@ import { SKIN_ICON_SIZE } from '../services/skin-sheet.ts'
 import { type DrawnSkin, sceneSkin, skinWindow } from '../services/scene-skin.ts'
 import { pauseButtonRect } from '../services/scene-touch.ts'
 import { occupiedPixels, sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
+import { figuresCalled } from '../services/speaking-figures.ts'
 import { chooseTalkPlace, figuresOnScreen, isInTalk } from '../services/talk-place.ts'
 import { scaleRect } from '../services/ui-anchor.ts'
+import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -101,14 +104,17 @@ export class DialogueSystem extends System {
   private request = 0
   private runs: Query<typeof ActionRunComponent> | null = null
   private heroes: Query<typeof PlayerComponent> | null = null
+  private things: Query<typeof PlacementIdComponent> | null = null
 
   /**
    * @param reducedMotion when it answers `true` a page appears at once
    * instead of typing out.
+   * @param library who everybody on the map is, to find the one who speaks.
    */
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
     private readonly reducedMotion: () => boolean = () => false,
+    private readonly library: readonly EntityDefinition[] = [],
   ) {
     super()
   }
@@ -118,6 +124,7 @@ export class DialogueSystem extends System {
     this.scene = scene
     this.runs = world.queryManager.createQuery([ActionRunComponent])
     this.heroes = world.queryManager.createQuery([PlayerComponent])
+    this.things = world.queryManager.createQuery([PlacementIdComponent])
     // The box belongs to the run: Stop and Restart take it with them, unanswered.
     this.subscriptions.add(
       whenRunIsOver(scene, () => {
@@ -176,12 +183,12 @@ export class DialogueSystem extends System {
     if (!scene || !state || !box) return
     if (box.settling > 0) {
       box.settling -= 1
-      this.findPlace(scene, box.text, state.hold)
+      this.findPlace(scene, box, state.hold)
     }
     let geometry = sceneDialogueGeometry(scene)
     if (geometry && !sameSurface(geometry, box.geometry)) {
       box.settling = SETTLE_UPDATES
-      this.findPlace(scene, box.text, state.hold)
+      this.findPlace(scene, box, state.hold)
       geometry = sceneDialogueGeometry(scene)
     }
     if (!geometry) return
@@ -192,13 +199,14 @@ export class DialogueSystem extends System {
   }
 
   /**
-   * Put the talk where it leaves the hero and whoever they talk to in sight. The box of a
+   * Put the talk where it leaves the hero, whoever they talk to and whoever speaks in sight. The box of a
    * question is no higher than the question: its answers need the room.
    */
-  private findPlace(scene: Scene, text: string, isQuestion: boolean): void {
+  private findPlace(scene: Scene, { text, speaker }: Pick<BoxResource, 'text' | 'speaker'>, isQuestion: boolean): void {
     if (!scene.engine?.screen) return
     const ratio = scenePixelRatio(scene)
     const inTalk: Entity[] = (this.runs?.entities ?? []).filter(isInTalk)
+    const speaking = figuresCalled(speaker, this.things?.entities ?? [], this.library)
     const pause = pauseButtonRect(scene)
     const lines = isQuestion ? linesOf(text, sceneDialogueGeometry(scene)?.textWidth) : undefined
     const place = chooseTalkPlace({
@@ -206,7 +214,7 @@ export class DialogueSystem extends System {
         const geometry = sceneDialogueGeometry(scene, { ...at, lines })
         return geometry && hasRoomForAnswers(geometry) ? geometry : null
       },
-      figures: figuresOnScreen(scene, new Set([...(this.heroes?.entities ?? []), ...inTalk]), ratio),
+      figures: figuresOnScreen(scene, new Set([...(this.heroes?.entities ?? []), ...inTalk, ...speaking]), ratio),
       labels: SessionState.get(scene, AskStateComponent)?.labels ?? [],
       advance,
       keepOff: [...(pause ? [scaleRect(pause, ratio)] : []), ...occupiedPixels(scene)],
@@ -229,7 +237,7 @@ export class DialogueSystem extends System {
       return
     }
     this.teardown(scene)
-    this.findPlace(scene, text, hold)
+    this.findPlace(scene, { text, speaker }, hold)
     const geometry = sceneDialogueGeometry(scene)
     const pages = geometry
       ? layoutText(text, { maxWidth: geometry.textWidth, advance }).map((p) => p.lines)
