@@ -455,7 +455,7 @@ The project record is what `__project/*` edits change in the project file alone:
 - **The start map** is one value beside the record, for the maps have files of their own. The guest passes over a choice of the host that is older than its own (`RecordOrder.receiveStartMap`).
 - **A form that is open for longer** saves the difference between what it held when it was opened and what it holds now (`saveItemForm`).
 
-**An older app in the session.** Apps that send no names for tile edits cannot join any more (see [Tiles](#editor-operation-vocabulary)); this is what the record does for one that has the names and lacks a later field. The whole record is still in every edit, so an older app reads what it always did, and replaces its copy with it. What it sends has no `before` and counts whole: its edit can still wipe one that crossed it. An older host sends no `seen`; the guest then takes edits as they come, as before. An edit that would be above 48 KB with both states goes without `before`, because WebRTC drops messages above 64 KB without a word.
+**An older app in the session.** Apps that send no names for tile edits cannot join any more (see [Tiles](#editor-operation-vocabulary)); this is what the record does for one that has the names and lacks a later field. The whole record is still in every edit, so an older app reads what it always did, and replaces its copy with it. What it sends has no `before` and counts whole: its edit can still wipe one that crossed it. An older host sends no `seen`; the guest then takes edits as they come, as before. A big record travels with both states like any other: what does not fit into one message (64 KB) goes in parts (`PeerSession`).
 
 
 ### New ids in a shared game

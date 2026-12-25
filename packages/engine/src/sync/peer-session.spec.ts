@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import { createConnectedSessionPair, flushMicrotasks } from './in-memory-transport.ts'
 import { PeerSession } from './peer-session.ts'
+import { createEntityUpsertOp } from './project-operations.ts'
 import { CHANNEL_AWARENESS, CHANNEL_OP, type SignallingMessage, type SignallingTransport } from './types.ts'
 
 class InMemoryTransport implements SignallingTransport {
@@ -377,6 +378,19 @@ export default async () => {
       await flushMicrotasks()
       expect(heard.length).toBe(3)
       expect(heard).toStrictEqual(ops)
+      close()
+    })
+
+    await it('brings a thing of 200 KB across with what it was before', async () => {
+      const { host, joiner, close } = await createConnectedSessionPair()
+      const heard: unknown[] = []
+      joiner.events.on('op-received', ({ op }) => heard.push(op))
+      const before = { id: 'book', name: 'Book', components: [{ type: 'talk', lines: 'あ'.repeat(35_000) }] }
+      const op = createEntityUpsertOp({ peerId: 'p', seq: 0, entity: { ...before, name: 'Old book' }, before })
+      host.sendOp(op)
+      await flushMicrotasks()
+      expect(op.payload.before).toBeDefined()
+      expect(heard).toStrictEqual([op])
       close()
     })
 

@@ -61,22 +61,6 @@ export default async () => {
       expect(isRecordOp(createPlayerSetOp({ peerId: 'p', seq: 0, playerActorId: null }))).toBe(true)
       expect(isRecordOp(createSpriteSetRemoveOp({ peerId: 'p', seq: 0, spriteSetId: 's' }))).toBe(false)
     })
-
-    await it('leaves out what it was before when both would be too much for one message', async () => {
-      const long = { ...npc, name: 'x'.repeat(30_000) }
-      expect(createEntityUpsertOp({ peerId: 'p', seq: 0, entity: npc, before: npc }).payload.before).toBeDefined()
-      expect(createEntityUpsertOp({ peerId: 'p', seq: 0, entity: long, before: long }).payload.before).toBeUndefined()
-    })
-
-    await it('counts bytes, for a letter of another script takes two or three', async () => {
-      const both = (letter: string) => {
-        const entity = { ...npc, name: letter.repeat(12_000) }
-        return createEntityUpsertOp({ peerId: 'p', seq: 0, entity, before: entity })
-      }
-      expect(both('x').payload.before).toBeDefined()
-      expect(both('あ').payload.before).toBeUndefined()
-      expect(new TextEncoder().encode(JSON.stringify(both('я'))).length < 64 * 1024).toBe(true)
-    })
   })
 
   await describe('RecordOrder', async () => {

@@ -651,14 +651,9 @@ export function isProjectOp(rawOp: unknown): rawOp is ProjectOp {
   return typeof k === 'string' && k.startsWith(PROJECT_OP_PREFIX)
 }
 
-/** In bytes, with room for the rest of the op: WebRTC drops a message above 64 KiB without a word. */
-const MAX_UPSERT_BYTES = 48 * 1024
-
-/** The record with what it was before, unless both together would be too much for one message. */
+/** The record with what it was before. However big they are: `PeerSession` sends a long op in parts. */
 function upsert<P extends object, T>(record: P, before: T | undefined): P & { before?: T } {
-  if (before === undefined) return record
-  const both = { ...record, before }
-  return new TextEncoder().encode(JSON.stringify(both)).length > MAX_UPSERT_BYTES ? record : both
+  return before === undefined ? record : { ...record, before }
 }
 
 /**

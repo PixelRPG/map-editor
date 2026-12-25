@@ -349,6 +349,24 @@ export default async () => {
       ).toStrictEqual(always([{ ...lamp, title: 'Light it', note: 'at night' }]))
     })
 
+    await it('keeps two fields of a very big thing', async () => {
+      const lines = 'あ'.repeat(35_000)
+      const big = { ...sign, components: [...sign.components, { type: 'talk', lines }] }
+      const people = pair()
+      for (const { store } of [people.host, people.guest]) {
+        store.upsertEntity(big, 'objects')
+        store.upsertEntity({ ...big, name: 'Book' }, 'objects')
+      }
+      people.host.receive()
+      people.guest.receive()
+      people.host.store.upsertEntity({ ...big, name: 'Old book' }, 'objects')
+      people.guest.store.upsertEntity({ ...big, name: 'Book', editorData: { icon: 'book' } }, 'objects')
+      people.host.receive()
+      people.guest.receive()
+      for (const { data } of [people.host, people.guest])
+        expect(data.entityLibrary).toStrictEqual([{ ...big, name: 'Old book', editorData: { icon: 'book' } }])
+    })
+
     await it('ends with one value of the same field, the guest edit being the later one', async () => {
       const named =
         (name: string): Edit =>
