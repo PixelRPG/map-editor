@@ -2,6 +2,7 @@ import { Engine, EngineEvent, indexedDbSaveStore, type OptionStorage, StoragePla
 import { AudioContextFactory } from 'excalibur'
 import { creditFontOnTitle } from './font-credit.ts'
 import { waitForPicture } from './lost-graphics.ts'
+import { namePage } from './name-page.ts'
 import { pageAssetRoot } from './page-assets.ts'
 import { pauseWhenLeft } from './pause-when-left.ts'
 import { reportReducedMotion } from './reduced-motion.ts'
@@ -11,7 +12,7 @@ import { unlockAudioOnGesture } from './unlock-audio.ts'
 
 /**
  * Bootstraps the Excalibur engine against a <canvas id="game"> in index.html
- * and loads the zelda-like project as a demo. Keep this intentionally tiny —
+ * and opens the project in `game/`. Keep this intentionally tiny —
  * it exists to prove the engine runs without a GTK host.
  */
 async function main(): Promise<void> {
@@ -21,6 +22,8 @@ async function main(): Promise<void> {
   }
 
   const engine = new Engine(canvas)
+  // For the console and for `scripts/play-in-browser.mjs`: `pixelrpg.getRuntimeSnapshot()`.
+  Object.assign(window, { pixelrpg: engine })
   engine.events.on(EngineEvent.ERROR, ({ message, cause }) => {
     console.error('[game-browser] engine error:', message, cause)
   })
@@ -41,12 +44,10 @@ async function main(): Promise<void> {
 
   await engine.initialize()
 
-  // The `start` script serves the repo root, so index.html lives at
-  // /apps/game-browser/dist/ while the zelda-like assets live at
-  // /games/zelda-like/. Absolute path from origin avoids depending on
-  // how deep the HTML file is served from.
-  const projectPath = new URL('/games/zelda-like/game-project.json', window.location.origin).toString()
+  // The game lies beside the page, whatever address both are served from.
+  const projectPath = new URL('game/game-project.json', document.baseURI).href
   await engine.loadProject(projectPath)
+  namePage(engine, document)
   await engine.openGame()
 }
 

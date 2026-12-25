@@ -33,14 +33,17 @@ export function readMovementInput(kb: KeyboardLike): { dx: number; dy: number } 
   return { dx, dy }
 }
 
+/** What confirms and acts; the number pad has an Enter of its own. */
+const ACTION_KEYS = [Keys.Space, Keys.Enter, Keys.NumpadEnter] as const
+
 /** True when the held action keys (Space / Enter) form a "press" this frame. */
 export function isActionPressed(kb: KeyboardLike): boolean {
-  return kb.isHeld(Keys.Space) || kb.isHeld(Keys.Enter)
+  return ACTION_KEYS.some((key) => kb.isHeld(key))
 }
 
 /** A confirm tap this frame, even one already released (`wasPressed`). */
 export function isConfirmTapped(kb: KeyboardLike): boolean {
-  return isActionPressed(kb) || !!kb.wasPressed?.(Keys.Space) || !!kb.wasPressed?.(Keys.Enter)
+  return isActionPressed(kb) || ACTION_KEYS.some((key) => !!kb.wasPressed?.(key))
 }
 
 /** A cancel press this frame (Escape), even one already released. */

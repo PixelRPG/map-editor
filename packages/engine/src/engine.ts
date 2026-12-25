@@ -20,6 +20,7 @@ import {
   PausedComponent,
   TitleStateComponent,
   SaveCardsComponent,
+  MenuStateComponent,
 } from './components/index.ts'
 import { StatsComponent } from './components/stats.component.ts'
 import { StatsRuntimeComponent } from './components/stats-runtime.component.ts'
@@ -97,6 +98,7 @@ import {
 } from './services/scene-touch.ts'
 import { watchKeyboard } from './services/keyboard-seen.ts'
 import { RunHome, setRunHome } from './services/run-home.ts'
+import { topMenuPage } from './services/menu-state.ts'
 import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
 import { setCanQuit } from './services/host-quit.ts'
@@ -167,6 +169,8 @@ export interface RuntimeSnapshot extends SaveSnapshot {
   skipOffered: boolean
   /** The run stands still; a host's back gesture lets it go on. */
   paused: boolean
+  /** The menu page on screen, the title page included: its rows and which one a confirm picks. */
+  menu: { page: string; rows: string[]; cursor: number } | null
   /** What the open box says: its speaker and the text of the page on screen (null when closed). */
   dialogue: { speaker: string | null; text: string; page: number; pageCount: number } | null
   /** The open question: option count, highlighted row, rows visible and live, whether the player may back out. */
@@ -1601,6 +1605,8 @@ export class Engine {
     const box = SessionState.get(scene, DialogueStateComponent)
     const src = SessionState.get(scene, InputSourceComponent)
     const saves = SessionState.get(scene, SaveCardsComponent)
+    const openMenu = SessionState.get(scene, MenuStateComponent)
+    const menu = openMenu && topMenuPage(openMenu)
     const placementStates: Record<string, string | null> = {}
     for (const e of scene.world.entities) {
       const states = e.get(EntityStatesComponent)
@@ -1625,6 +1631,7 @@ export class Engine {
       dialogueOpen: box != null,
       skipOffered: SessionState.get(scene, SkipOfferComponent) != null,
       paused: isRunPaused(scene),
+      menu: menu ? { page: menu.id, rows: menu.rows.map(({ id }) => id), cursor: menu.cursor } : null,
       saves: saves?.slots ? { slots: saves.slots, failed: Object.fromEntries(saves.failures) } : null,
       dialogue: box
         ? {
