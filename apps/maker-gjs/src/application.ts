@@ -138,6 +138,10 @@ export class Application extends Adw.Application {
     // Pin the resource base path so a per-instance app-id doesn't move
     // where GTK auto-loads resources from (defaults to the app-id path).
     this.set_resource_base_path('/org/pixelrpg/maker')
+    // Before the start and not in `startup`: GTK adds the icon path of this app
+    // first and reads the icon theme in a thread of its own. A theme read before
+    // the icons are there stays without them until the app is closed.
+    this.initResources()
     this.onStartup = this.onStartup.bind(this)
     this.connect('startup', this.onStartup)
     this.connect('shutdown', () => {
@@ -149,7 +153,6 @@ export class Application extends Adw.Application {
   }
 
   protected onStartup(): void {
-    this.initResources()
     this.initStyles()
     // One Gio.Settings for every key; `null` (schema not found) makes
     // all three services fall back to in-memory values with a warning.
