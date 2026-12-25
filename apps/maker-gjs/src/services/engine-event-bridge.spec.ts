@@ -37,6 +37,7 @@ function wire() {
     arrivalPicked: ({ askId }) => toasts.push(`arrival:${askId}`),
     setLayerFlag: noop,
     refreshLayers: noop,
+    friendsWorkKept: noop,
     mapEdited: (mapId) => edited.push(mapId),
     activeZoneChanged: () => {},
     commandDone: (mapId, command, origin) => done.push(`${mapId}:${command.kind}:${origin ?? 'me'}`),

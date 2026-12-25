@@ -77,6 +77,36 @@ export function editedById<T extends { id: string }>(
   return [...wanted, ...now.filter(({ id }) => !of(to, id) && !of(from, id))]
 }
 
+/**
+ * Each value that is another one in `to` than in `from`. Lists are matched like
+ * in {@link editedLike} and {@link editedById}; one that cannot be is one value.
+ */
+export function differences(from: unknown, to: unknown, path: readonly string[] = []): Overruled[] {
+  if (sameJsonValue(from, to)) return []
+  if (isObject(from) && isObject(to)) {
+    return [...new Set([...Object.keys(from), ...Object.keys(to)])].flatMap((key) =>
+      differences(from[key], to[key], [...path, key]),
+    )
+  }
+  if (Array.isArray(from) && Array.isArray(to)) {
+    const key = [from, to].every(hasTypes) ? 'type' : [from, to].every(hasIds) ? 'id' : null
+    if (key) {
+      return from.flatMap((item) => {
+        const after = to.find((other) => other[key] === item[key])
+        return after ? differences(item, after, [...path, String(item[key])]) : []
+      })
+    }
+    if (from.length === to.length) {
+      return from.flatMap((item, i) => differences(item, to[i], [...path, String(i)]))
+    }
+  }
+  return [{ path, was: from, next: to }]
+}
+
+function hasIds(list: readonly unknown[]): boolean {
+  return list.every((item) => isObject(item) && typeof item.id === 'string')
+}
+
 function edited(now: unknown, from: unknown, to: unknown, way: Way): unknown {
   if (sameJsonValue(from, to)) return now
   if (isObject(now) && isObject(from) && isObject(to)) return editedObject(now, from, to, way)

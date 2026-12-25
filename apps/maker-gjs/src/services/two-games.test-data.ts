@@ -213,6 +213,8 @@ export interface Rig {
   smuggle(message: object): void
   /** Somebody else reaches the host's room. Answers whether they were let in. */
   knock(): boolean
+  /** The line from this side is slow: what it sends waits until the answer is called. */
+  hold(from: 'host' | 'guest'): () => void
   /** Join and wait until both are in. */
   join(): Promise<void>
   /** Ask to join, up to where the two would connect. */
@@ -336,6 +338,16 @@ export async function twoGames({ hangingRoom = false, steps = MAX_STEPS } = {}):
       for (const side of [host, guest]) for (const label of [CHANNEL_OP, CHANNEL_AWARENESS]) channel(side, label).open()
     },
     joinProblem: () => problem,
+    hold(from) {
+      const line = channel(from === 'host' ? host : guest, CHANNEL_OP)
+      const send = line.send
+      const waiting: Parameters<typeof send>[0][] = []
+      line.send = (message) => void waiting.push(message)
+      return () => {
+        line.send = send
+        for (const message of waiting) line.send(message)
+      }
+    },
     killHost() {
       for (const line of host.pc.channels) line.send = () => {}
       hostLine.cut()

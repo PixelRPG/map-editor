@@ -5,6 +5,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
 import {
+  type FriendsWork,
   type AgentMapData,
   ASSISTANT_PEER_ID,
   chosenLocale,
@@ -47,6 +48,8 @@ import {
   MapPreview,
   mapSelectionFacts,
   presentMusicPicker,
+  projectFieldAt,
+  isWritingOver,
   promptRename,
   returnTo,
   SignalScope,
@@ -109,6 +112,7 @@ import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
+import { keptSentence } from '../services/kept-sentence.ts'
 import { itemMissingToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
@@ -302,6 +306,10 @@ export type { SessionSnapshot }
 
 /** How much of a friend's text a message repeats: the field itself shows the rest. */
 const SHOWN_WORDS = 40
+
+function startOf(words: string): string {
+  return words.length > SHOWN_WORDS ? `${words.slice(0, SHOWN_WORDS).trimEnd()}…` : words
+}
 
 /**
  * Top-level window.
@@ -1152,6 +1160,7 @@ export class ApplicationWindow
       arrivalPicked: (request) => this._arrivals.arrivalPicked(request),
       setLayerFlag: (layerId, flag, value) => this._scene_editor_view.setLayerFlag(layerId, flag, value),
       refreshLayers: () => this._refreshLayers(),
+      friendsWorkKept: (work) => this._scene_editor_view.sayKept(this._keptText(work)),
       activeZoneChanged: () => this._scene_editor_view.refreshZones(),
       mapEdited: (mapId) => {
         this._scene_editor_view.refreshZones()
@@ -1358,6 +1367,7 @@ export class ApplicationWindow
       this._projectStore.on(event, () => this._undoToasts.refresh())
     }
     this._projectStore.on('notice', (notice) => this._showStoreNotice(notice))
+    this._projectStore.isWritingOver = isWritingOver
     // The Library's honesty banner is derived from content, so recompute
     // it whenever the content it reads can change: project swap, and any
     // entity edit from either lens or a peer.
@@ -2158,11 +2168,11 @@ export class ApplicationWindow
       undo: () => {
         if (this._arrivals.undoTap()) return
         const step = this._engineCtl.engine?.undo()
-        if (step) this._scene_editor_view.showHistoryStep('undo', step)
+        if (step) this._scene_editor_view.showHistoryStep('undo', step, this._keptText(step.kept))
       },
       redo: () => {
         const step = this._engineCtl.engine?.redo()
-        if (step) this._scene_editor_view.showHistoryStep('redo', step)
+        if (step) this._scene_editor_view.showHistoryStep('redo', step, this._keptText(step.kept))
       },
       createLayer: (plane) => this._createLayer(plane),
     })
@@ -3045,6 +3055,10 @@ export class ApplicationWindow
   /** Say what the store could not do, with the way to set it right. */
   private _showStoreNotice(notice: ProjectStoreNotice): void {
     if (notice.kind === 'sheet-deleted' && !this._isPaintingWith(notice.spriteSetId)) return
+    if (notice.kind === 'removed-under') {
+      this._sayGone(notice.name, notice.words, true)
+      return
+    }
     const text = this._noticeText(notice)
     if (notice.kind === 'entity-save-failed') {
       this._showNotice(text, { label: _('Open'), press: () => this._openEntity(notice.entityId) })
@@ -3060,9 +3074,20 @@ export class ApplicationWindow
     } else if (['files-left-out', 'sheet-deleted', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
       this._showNotice(text)
     } else if (notice.kind === 'overruled') {
-      if (notice.words) this._showNotice(text, this._copyButton(notice.words), 12)
+      const { words, takeMine } = notice
+      if (takeMine) this._showWrittenOver(this._writtenOverText(notice.theirs), takeMine)
+      else if (words) this._showNotice(text, this._copyButton(words), 12)
       else this._showNotice(text)
     } else this._showToast(text)
+  }
+
+  /** Not where the cursor still is in that field: the field says it itself, in a moment. */
+  private _showWrittenOver(text: string, takeMine: () => void): void {
+    GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+      const isSaid = projectFieldAt(this.get_focus())?.isTelling
+      if (!isSaid) this._showNotice(text, { label: _('Take mine'), press: takeMine }, 12)
+      return GLib.SOURCE_REMOVE
+    })
   }
 
   private _saveAgain(): void {
@@ -3081,7 +3106,7 @@ export class ApplicationWindow
   }
 
   /** Translate a {@link ProjectStoreNotice} into its user-facing toast text. */
-  private _noticeText(notice: ProjectStoreNotice): string {
+  private _noticeText(notice: Exclude<ProjectStoreNotice, { kind: 'removed-under' }>): string {
     switch (notice.kind) {
       case 'image-copy-failed':
         return _('Could not copy the image into the project')
@@ -3119,6 +3144,13 @@ export class ApplicationWindow
     }
   }
 
+  /** Why an undo or redo did nothing; empty when it did what it should. */
+  private _keptText(work: FriendsWork | undefined): string {
+    if (!work) return ''
+    const who = this._session.connectedCollab()?.peerName ?? _('somebody')
+    return keptSentence(work).replace('%s', () => who)
+  }
+
   private _overruledText({ words, theirs }: { words: string; theirs: string }): string {
     const who = this._session.connectedCollab()?.peerName ?? _('Somebody')
     const sentence = !words
@@ -3129,8 +3161,18 @@ export class ApplicationWindow
           _('%s wrote here at the same moment. Now it says “%s”.')
         : // Translators: two people wrote in one field at once; %s is the other person, who emptied it.
           _('%s emptied this at the same moment.')
-    const start = theirs.length > SHOWN_WORDS ? `${theirs.slice(0, SHOWN_WORDS).trimEnd()}…` : theirs
-    const parts = [who, start]
+    const parts = [who, startOf(theirs)]
+    return sentence.replace(/%s/g, () => parts.shift() ?? '')
+  }
+
+  /** The friend saw the words and wrote others: not in the same moment. */
+  private _writtenOverText(theirs: string): string {
+    const parts = [this._session.connectedCollab()?.peerName ?? _('Somebody'), startOf(theirs)]
+    const sentence = theirs
+      ? // Translators: the other person replaced words written here; first their name, then what is there now.
+        _('%s wrote over it. Now it says “%s”.')
+      : // Translators: the other person emptied a field with words written here; %s is their name.
+        _('%s emptied it.')
     return sentence.replace(/%s/g, () => parts.shift() ?? '')
   }
 
@@ -3362,7 +3404,18 @@ export class ApplicationWindow
     return toast
   }
 
+  /** The page that was open and the store may both say it of one thing: that is one message with all the words. */
   private _sayGone(name: string, words: string, byPeer: boolean): void {
+    const last = this._lastGone
+    const isSame = byPeer && last?.name === name && this._liveToasts.has(last.toast)
+    const all = isSame ? [...new Set([last.words, words])].filter(Boolean).join('\n') : words
+    if (isSame) last.toast.dismiss()
+    this._lastGone = { name, words: all, toast: this._goneNotice(name, all, byPeer) }
+  }
+
+  private _lastGone: { name: string; words: string; toast: Adw.Toast } | null = null
+
+  private _goneNotice(name: string, words: string, byPeer: boolean): Adw.Toast {
     const parts = byPeer ? [this._session.connectedCollab()?.peerName ?? _('Somebody'), name] : [name]
     const sentence = byPeer
       ? name
@@ -3374,12 +3427,11 @@ export class ApplicationWindow
         ? _('“%s” is gone.')
         : _('What you were writing in is gone.')
     const message = sentence.replace(/%s/g, () => parts.shift() ?? '')
-    if (!words) {
-      this._showNotice(message)
-      return
-    }
+    if (!words) return this._showNotice(message)
     // Until it is answered: these words are nowhere else.
-    this._showNotice(message, this._copyButton(words), 12).set_timeout(0)
+    const toast = this._showNotice(message, this._copyButton(words), 12)
+    toast.set_timeout(0)
+    return toast
   }
 
   private _copyButton(words: string): { label: string; press(): void } {

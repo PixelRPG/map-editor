@@ -393,6 +393,56 @@ export default async () => {
       })
     })
 
+    await it('gives back what was stored and what was typed in one message', async () => {
+      await shared(async (t) => {
+        const routine = PAGES['what is said']
+        await routine.open(t)
+        const text = await t.field(routine.row)
+        text.grab_focus()
+        text.set_text('A long story')
+        const mine = t.internals._projectStore
+        mine.upsertRoutine({ ...mine.routines()[0], name: 'Wave' })
+        // It is not there yet when the friend removes it.
+        t.friend.removeRoutine('greet')
+        await t.arrive()
+        expect(t.notices()).toStrictEqual([['Tom removed “Wave”.', 'Copy my words']])
+        t.pressNotice()
+        expect((await t.clipboard())?.split('\n').toSorted()).toStrictEqual(['A long story', 'Wave'])
+      })
+    })
+
+    await it('gives back the first name a thing of the map got, by that name', async () => {
+      await shared(async (t) => {
+        const line = PAGES['the name of a thing on the map']
+        await line.open(t)
+        const text = await t.field(line.row)
+        text.grab_focus()
+        text.set_text('Gate')
+        text.emit('activate')
+        expect(line.stored(t, 'me')).toBe('Gate')
+        line.remove(t)
+        await t.arrive()
+        expect(t.notices()).toStrictEqual([['Tom removed “Gate”.', 'Copy my words']])
+        t.pressNotice()
+        expect(await t.clipboard()).toBe('Gate')
+      })
+    })
+
+    await it('says who wrote over a name that was left already, and puts it back on a press', async () => {
+      await shared(async (t) => {
+        t.internals._projectStore.renameProject('Forest')
+        await t.arrive()
+        t.friend.isWritingOver = () => true
+        t.friend.renameProject('Meadow')
+        await t.arrive()
+        expect(t.notices().map(([, button]) => button)).toStrictEqual(['Take mine'])
+        t.pressNotice()
+        await t.arrive()
+        expect([t.data().name, t.friendsData().name]).toStrictEqual(['Forest', 'Forest'])
+        expect(t.notices()).toStrictEqual([])
+      })
+    })
+
     await it('Play has the words that are being typed', async () => {
       await shared(async (t) => {
         const line = PAGES['the name of a thing on the map']

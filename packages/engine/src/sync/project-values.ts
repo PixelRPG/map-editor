@@ -1,3 +1,4 @@
+import { withOwnPlaces } from '../services/sprite-info.resolver.ts'
 import type { SpriteSetData } from '../types/data/index.ts'
 import type { SpriteSetReference } from '../types/reference/SpriteSetReference.ts'
 import { editedById, editedLike, type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
@@ -64,7 +65,7 @@ function beforeOf(op: ValueOp): unknown {
 }
 
 /** What `now` becomes when `op` is done to it. */
-function edited(now: unknown, op: ValueOp, tell?: OnOverruled): unknown {
+export function editedValue(now: unknown, op: ValueOp, tell?: OnOverruled): unknown {
   switch (op.kind) {
     case MAP_RENAME_KIND:
       return replaced('name', now, op.payload.before, op.payload.name, tell)
@@ -93,7 +94,8 @@ function edited(now: unknown, op: ValueOp, tell?: OnOverruled): unknown {
 /** The sheets of a map, one by one: two people who each put one on it both keep theirs. */
 function withSheets(now: unknown, { spriteSets, before }: MapSpriteSetsSetOp['payload']): SpriteSetReference[] {
   const next = safeSheetReferences(spriteSets)
-  return before === undefined ? next : editedById(safeSheetReferences(now), safeSheetReferences(before), next)
+  if (before === undefined) return next
+  return withOwnPlaces(editedById(safeSheetReferences(now), safeSheetReferences(before), next))
 }
 
 function replaced(field: string, now: unknown, before: unknown, next: unknown, tell?: OnOverruled): unknown {
@@ -131,20 +133,20 @@ export class ValueOrder {
   /** An edit of the peer, `now` being the value as it is here. Answers what it has to be. */
   receive(now: unknown, op: ValueOp & { seen?: number }, tell?: OnOverruled): unknown {
     const key = this.touch(op)
-    if (!this.isGuest) return edited(now, op, tell)
+    if (!this.isGuest) return editedValue(now, op, tell)
     if (op.seen === undefined) this.open.clear()
     else this.confirm(op.seen)
     const open = this.open.get(key)
-    if (!open) return edited(now, op)
-    open.theirs = edited(open.theirs, op)
-    return open.own.reduce((value, own) => edited(value, own), open.theirs)
+    if (!open) return editedValue(now, op)
+    open.theirs = editedValue(open.theirs, op)
+    return open.own.reduce((value, own) => editedValue(value, own), open.theirs)
   }
 
   /** The host has all our edits below `seen`. */
   confirm(seen: number): void {
     for (const [key, open] of [...this.open]) {
       while (open.own.length > 0 && open.own[0].seq < seen)
-        open.theirs = edited(open.theirs, open.own.shift() as ValueOp)
+        open.theirs = editedValue(open.theirs, open.own.shift() as ValueOp)
       if (open.own.length === 0) this.open.delete(key)
     }
   }

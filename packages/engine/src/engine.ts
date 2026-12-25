@@ -350,7 +350,7 @@ export class Engine {
       currentMapId: () => this.currentMapId,
       closedMap: (mapId) => {
         this.releaseMap(mapId)
-        return this.gameProjectResource?.getMapResource(mapId) ?? null
+        return this.gameProjectResource?.getMapForData(mapId) ?? null
       },
     })
     this.layers = new LayerOperations(activeScene, (command, origin) => this.executeCommand(command, origin))
@@ -1464,6 +1464,11 @@ export class Engine {
   /** How this host keeps saves. A host that never says it cannot save. */
   setSaveStore(open: OpenSaveStore | null): void {
     this._openSaveStore = open
+  }
+
+  /** Whether a friend is here whose app keeps our work when they undo; ours does the same for them then. */
+  setFriendKeepsWork(keeps: boolean): void {
+    this.history.isWatched = keeps
   }
 
   private _isGuest = false

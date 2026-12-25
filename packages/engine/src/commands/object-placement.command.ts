@@ -1,8 +1,10 @@
 import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
+import { bringLayerBack, bringThingBack, forgetTaken, undoThing } from '../services/friends-work.ts'
 import { attachPlacement, detachPlacement } from '../services/placement-store.service.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
 import { editedLike, sameJsonValue } from '../utils/json-edit.ts'
+import { showPaintOf } from './paint-tile.command.ts'
 import type { Command, CommandFootprint } from './types.ts'
 
 /** Payload of {@link PlaceObjectCommand} / {@link RemoveObjectCommand}. */
@@ -18,6 +20,8 @@ export interface ObjectPlacementPayload {
    * and a remote revert converges to the same restored state.
    */
   replaced?: ObjectPlacement
+  /** Only in the undo of a new thing: what it was like then (`likeness`). When it is another one now, it stays. */
+  ifLike?: string
 }
 
 /**
@@ -50,21 +54,35 @@ export class PlaceObjectCommand implements Command<ObjectPlacementPayload> {
     // FIRST capture — overwriting it with our own placement would make a
     // later revert a no-op.
     const { placement } = this.payload
+    if (this.payload.replaced) for (const id of bringThingBack(scene, placement.id)) showPaintOf(scene, id)
     const existing = placementOn(scene, placement.id)
     if (existing && this.payload.replaced === undefined && !sameJsonValue(existing, placement)) {
       this.payload.replaced = existing
     }
     const { replaced } = this.payload
-    if (!replaced) attachPlacement(scene, placement)
-    else if (existing) attachPlacement(scene, editedLike(existing, replaced, placement))
+    if (!replaced) put(scene, placement)
+    else if (existing) put(scene, editedLike(existing, replaced, placement))
+  }
+
+  /** A thing that is still there stayed because a friend changed it, and it stays like that. */
+  reapply(scene: Scene): void {
+    if (!(scene instanceof MapScene)) return
+    const { placement, replaced } = this.payload
+    if (replaced || !placementOn(scene, placement.id)) this.apply(scene)
   }
 
   revert(scene: Scene): void {
     if (!(scene instanceof MapScene)) return
-    const { placement, replaced } = this.payload
+    const { placement, replaced, ifLike } = this.payload
+    const detach = () => detachPlacement(scene, placement.id)
+    if (!replaced) {
+      if (ifLike === undefined) detach()
+      else undoThing(scene, placement.id, ifLike, this, detach)
+      return
+    }
+    for (const id of bringThingBack(scene, placement.id)) showPaintOf(scene, id)
     const existing = placementOn(scene, placement.id)
-    if (!replaced) detachPlacement(scene, placement.id)
-    else if (existing) attachPlacement(scene, editedLike(existing, placement, replaced))
+    if (existing) put(scene, editedLike(existing, placement, replaced))
   }
 
   footprint(): CommandFootprint {
@@ -75,6 +93,13 @@ export class PlaceObjectCommand implements Command<ObjectPlacementPayload> {
 /** The one cell a placement occupies — the object's own tile. */
 function placementFootprint(placement: ObjectPlacement): CommandFootprint {
   return { layerId: placement.layerId, tiles: [{ tileX: placement.tileX, tileY: placement.tileY }] }
+}
+
+/** Put a thing on the map, and with it the layer it is on, should an undo have taken that away. */
+function put(scene: MapScene, placement: ObjectPlacement): void {
+  if (bringLayerBack(scene, placement.layerId, 'layer-filled')) showPaintOf(scene, placement.layerId)
+  attachPlacement(scene, placement)
+  forgetTaken(scene.mapResource.mapData, { thingId: placement.id })
 }
 
 function placementOn(scene: MapScene, id: string): ObjectPlacement | undefined {
@@ -100,7 +125,7 @@ export class RemoveObjectCommand implements Command<ObjectPlacementPayload> {
   }
 
   revert(scene: Scene): void {
-    if (scene instanceof MapScene) attachPlacement(scene, this.payload.placement)
+    if (scene instanceof MapScene) put(scene, this.payload.placement)
   }
 
   footprint(): CommandFootprint {

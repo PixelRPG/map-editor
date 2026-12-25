@@ -38,10 +38,28 @@ export default async () => {
       const theirs = 'Changed meanwhile: “Post”'
       const mine = 'Changed meanwhile. You wrote: “Mine”'
       const two = probe.wordsOfTwo
-      expect(two('Mine', 'typing', false)).toStrictEqual({ ...told, says: theirs, shown: 'Mine', stored: ['Mine'] })
-      expect(two('Mine', 'typing', true)).toStrictEqual({ ...told, says: theirs, shown: 'Post', stored: [] })
-      expect(two('Mine', 'enter', false)).toStrictEqual({ ...told, says: mine, shown: 'Post', stored: ['Mine'] })
-      expect(two('Mine', 'enter', true)).toStrictEqual({ ...told, says: mine, shown: 'Mine', stored: ['Mine', 'Mine'] })
+      expect(two('Mine', 'typing', false)).toStrictEqual({
+        ...told,
+        says: theirs,
+        shown: 'Mine',
+        stored: ['Mine'],
+        over: [true],
+      })
+      expect(two('Mine', 'typing', true)).toStrictEqual({ ...told, says: theirs, shown: 'Post', stored: [], over: [] })
+      expect(two('Mine', 'enter', false)).toStrictEqual({
+        ...told,
+        says: mine,
+        shown: 'Post',
+        stored: ['Mine'],
+        over: [false],
+      })
+      expect(two('Mine', 'enter', true)).toStrictEqual({
+        ...told,
+        says: mine,
+        shown: 'Mine',
+        stored: ['Mine', 'Mine'],
+        over: [false, true],
+      })
       expect(two('Post', 'typing', false).says).toBe(null)
     })
 

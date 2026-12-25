@@ -313,6 +313,11 @@ export class SelectedPage extends Adw.Bin {
     return this._placement
   }
 
+  /** What the thing is called now; `placement` has the name it was shown with. */
+  get nameNow(): string {
+    return this._edited?.name ?? ''
+  }
+
   /** The picture beside the name; an edit on this page changes it without a re-read of the whole page. */
   setPaintable(paintable: SelectedPlacementDescriptor['paintable']): void {
     this._sprite_image.set_from_paintable(paintable)

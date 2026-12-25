@@ -9,6 +9,7 @@ import {
   firstGidOfAdded,
   getSpriteGidSpan,
   nextFirstGid,
+  withOwnPlaces,
 } from './sprite-info.resolver.ts'
 
 function makeSpriteIndex(spriteIds: number[]): SpriteIndex {
@@ -177,6 +178,27 @@ export default async () => {
         const next = firstGidOfAdded('a', [ref('b', wanted + 5)], span(sizes))
         expect(next >= wanted + 0x10000 || next + 0x10000 <= wanted + 5).toBe(true)
       }
+    })
+  })
+
+  await describe('withOwnPlaces', async () => {
+    const PLACE = 0x10000
+
+    await it('gives two sheets of one place two, the same whatever the order', async () => {
+      const [a, b] = [ref('a', 3 * PLACE), ref('b', 3 * PLACE)]
+      expect(withOwnPlaces([a, b]).map((r) => r.firstGid)).toStrictEqual([3 * PLACE, 4 * PLACE])
+      expect(withOwnPlaces([b, a]).map((r) => r.firstGid)).toStrictEqual([4 * PLACE, 3 * PLACE])
+      const last = 0x7ffe * PLACE
+      expect(withOwnPlaces([ref('a', last), ref('b', last)]).map((r) => r.firstGid)).toStrictEqual([last, PLACE])
+    })
+
+    await it('comes to an end whatever a friend sends', async () => {
+      for (const first of [1e300, -PLACE, 0.5, PLACE + 0.5, 2 ** 53]) {
+        expect(withOwnPlaces([ref('a', first), ref('b', first)]).map((r) => r.firstGid)).toStrictEqual([first, first])
+      }
+      const many = Array.from({ length: 40_000 }, (_, i) => ref(`s${i}`, PLACE))
+      const places = withOwnPlaces(many).map((r) => r.firstGid)
+      expect(new Set(places).size).toBe(0x7ffe)
     })
   })
 

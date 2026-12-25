@@ -8,6 +8,8 @@ window#application-window {
  * (`scene-editor.css`), and puts the words after an undo above them.
  */
 toastoverlay.messages > toast {
+  /* A pill with one line. With five, on a phone, the round ends would cut the first and the last. */
+  border-radius: 24px;
   margin-bottom: 80px;
 }
 
