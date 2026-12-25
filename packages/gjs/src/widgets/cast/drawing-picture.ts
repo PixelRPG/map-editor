@@ -3,7 +3,7 @@ import GLib from '@girs/glib-2.0'
 import { shownCellSize } from '@pixelrpg/engine'
 
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
-import { visibleBox } from './drawing.model.ts'
+import { firstSpriteId, visibleBox } from './drawing.model.ts'
 import type { SheetPicture } from './sheet-profile.ts'
 import type { Area } from './sheet-view.ts'
 
@@ -36,8 +36,7 @@ export function textureOf({ data, width, height, stride = width * 4 }: SheetPict
 
 /** The first picture of a sheet as it stands in the game, `null` while it has none to look at. */
 export function standingFigure(sheet: GdkSpriteSetResource | null): StandingFigure | null {
-  const down = sheet?.data.characterAnimations?.find(({ id }) => id === 'idle-down')
-  const sprite = sheet?.getSprite(down?.frames[0]?.spriteId ?? 0)
+  const sprite = sheet?.getSprite(firstSpriteId(sheet.data))
   const texture = sprite?.sourceTexture
   if (!sheet || !sprite || !texture) return null
   const { x, y, width, height } = sprite

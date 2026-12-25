@@ -37,6 +37,7 @@ export interface CastDetailActions {
   setSpeed(tilesPerSec: number): void
   changeSheet(sheetId: string): void
   editAppearance(): void
+  importOwnPicture(): void
   placeOnMap(): void
   addAnimation(): void
   editAnimation(animId: string): void
@@ -147,6 +148,7 @@ export class CastDetailPane extends Adw.Bin {
       setSpeed: (tilesPerSec) => this._actions?.setSpeed(tilesPerSec),
       changeSheet: (sheetId) => this._actions?.changeSheet(sheetId),
       editAppearance: () => this._actions?.editAppearance(),
+      importOwnPicture: () => this._actions?.importOwnPicture(),
     })
     wireAnimationMatrix(
       this.signals,

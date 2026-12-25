@@ -31,6 +31,23 @@ export function presentSpriteSetImport(
   onImported: (result: SpriteSetImportResult) => void,
   sizes?: PictureSizes | null,
 ): void {
+  importDialog(kind, onImported, sizes).present(parent)
+}
+
+/** "Own picture…": the person chooses a file at once, then sees what becomes of it. */
+export function presentOwnPicture(
+  parent: Gtk.Widget,
+  onImported: (result: SpriteSetImportResult) => void,
+  sizes?: PictureSizes | null,
+): void {
+  importDialog('character', onImported, sizes).chooseFirst(parent)
+}
+
+function importDialog(
+  kind: SpriteSetKind,
+  onImported: (result: SpriteSetImportResult) => void,
+  sizes?: PictureSizes | null,
+): SpriteSetImportDialog {
   const dialog = new SpriteSetImportDialog()
   dialog.kind = kind
   void sizes?.hero().then((hero) => {
@@ -39,7 +56,7 @@ export function presentSpriteSetImport(
   dialog.connect('spriteset-imported', (_d: SpriteSetImportDialog, result: SpriteSetImportResult) => {
     onImported(result)
   })
-  dialog.present(parent)
+  return dialog
 }
 
 /** Ask for a tileset's new display name; resolves `null` when cancelled or blank. */

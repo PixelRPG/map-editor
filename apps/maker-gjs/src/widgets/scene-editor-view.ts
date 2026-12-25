@@ -253,6 +253,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   askOnMap: AskOnMap | null = null
   /** What a new layer's id has to carry, so that it is not a friend's (`ProjectStore.idMark`). */
   idMark: () => string | undefined = () => undefined
+  /** What the "Picture" row of a placed thing can do beyond the project's own pictures. */
+  pictureOptions: Pick<ComponentRefOptions, 'importPicture'> | null = null
   /** The sound bank and the preview / import hooks the sound pickers use. */
   soundOptions: (() => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound'>) | null = null
   /** Writes one flag into the running game; the window points it at the engine. */
@@ -1711,6 +1713,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       ...this._currentMapOption(),
       // Read live: the inspector keeps this function while the labels stay the same.
       pictureSheet: (id) => loadPictureSheet(this._refProject?.resource.spriteSets.get(id)),
+      ...(this.pictureOptions ?? {}),
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name) => this.itemCreator?.(name) ?? null,
       createRoutine: (name) => this.routineCreator?.(name) ?? null,

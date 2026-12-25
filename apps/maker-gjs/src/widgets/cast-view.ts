@@ -205,6 +205,12 @@ export class CastView extends Adw.Bin {
       setSpeed: (tilesPerSec) => this._withActiveCharacter((id) => this._onSetSpeedRequested?.(id, tilesPerSec)),
       changeSheet: (sheetId) => this._withActiveCharacter((id) => this._onChangeSheetRequested?.(id, sheetId)),
       editAppearance: () => this._editAppearance(),
+      importOwnPicture: () =>
+        this._withActiveCharacter((id) =>
+          this._onGetRefOptions?.().importPicture?.(this, ({ spriteSetId }) =>
+            this._onChangeSheetRequested?.(id, spriteSetId),
+          ),
+        ),
       placeOnMap: () => this._placeActiveOnMap(),
       addAnimation: () => this._presentAnimationDialog(null),
       editAnimation: (animId) => this._presentAnimationDialog(animId),

@@ -349,8 +349,15 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     }
   }
 
+  /** Ask for the file at once; the window opens when there is a picture to look at, and not at all when nobody chose one. */
+  chooseFirst(parent: Gtk.Widget): void {
+    // Whoever it is for is there already: no new figure comes of it.
+    this.set_title(_('Own picture'))
+    this._chooseImage(parent.get_root() as Gtk.Window | null, () => this.present(parent))
+  }
+
   /** Open a native file picker filtered to images; load the pick into a texture. */
-  private _chooseImage(): void {
+  private _chooseImage(parent = this.get_root() as Gtk.Window | null, onLoaded = () => {}): void {
     const title = this._kind === 'character' ? _('Choose appearance image') : _('Choose tileset image')
     const dialog = new Gtk.FileDialog({ title, modal: true })
     const filter = new Gtk.FileFilter()
@@ -363,12 +370,13 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     dialog.set_filters(filters)
     dialog.set_default_filter(filter)
 
-    const parent = this.get_root() as Gtk.Window | null
     dialog.open(parent, null, (_d, result) => {
       try {
         const file = dialog.open_finish(result)
         const path = file?.get_path()
-        if (path) this._loadImage(path)
+        if (!path) return
+        this._loadImage(path)
+        onLoaded()
       } catch (error) {
         if (error instanceof Error && !error.message.includes('Dismissed')) {
           console.warn('[SpriteSetImportDialog] file pick failed:', error)
@@ -413,7 +421,9 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     this._settings_column.set_visible(true)
     this._refresh()
     // The button that had the focus is gone: Enter now takes the guess.
-    if (first) this._import_button.grab_focus()
+    if (!first) return
+    this.set_focus(this._import_button)
+    this._import_button.grab_focus()
   }
 
   /** Guess what the picture is, and have it ready with and without its paper. */

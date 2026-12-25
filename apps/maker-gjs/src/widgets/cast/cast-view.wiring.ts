@@ -54,6 +54,7 @@ export interface CastInspectorActions {
   setSpeed(tilesPerSec: number): void
   changeSheet(sheetId: string): void
   editAppearance(): void
+  importOwnPicture(): void
 }
 
 export function wireCastInspector(scope: SignalScope, inspector: CastInspector, actions: CastInspectorActions): void {
@@ -68,6 +69,9 @@ export function wireCastInspector(scope: SignalScope, inspector: CastInspector, 
   })
   scope.connect(inspector, 'sheet-changed', (_i: CastInspector, sheetId: string) => {
     actions.changeSheet(sheetId)
+  })
+  scope.connect(inspector, 'own-picture-requested', () => {
+    actions.importOwnPicture()
   })
   scope.connect(inspector, 'edit-appearance-requested', () => {
     actions.editAppearance()

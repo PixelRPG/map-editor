@@ -32,6 +32,21 @@ export default async () => {
       expect(created).toStrictEqual({ template: 'npc', behaviour: 'still', figure: 'people-granny' })
     })
 
+    await it('takes a picture of your own for everything that is to be seen', async () => {
+      for (const template of ['npc', 'enemy', 'chest', 'door', 'item']) {
+        const { isAsked, isOwn } = probe.newThingWithOwnPicture(template, [])
+        expect([template, isAsked, isOwn]).toStrictEqual([template, true, true])
+      }
+      expect(probe.newThingWithOwnPicture('trigger', []).isAsked).toBe(false)
+      const beside = probe.newThingWithOwnPicture('npc', ['people-granny'])
+      expect(beside).toStrictEqual({ isAsked: true, figure: undefined, isOwn: true })
+    })
+
+    await it('lets you go back from your own picture to a figure', async () => {
+      const back = probe.newThingWithOwnPicture('npc', ['people-granny'], true)
+      expect(back).toStrictEqual({ isAsked: true, figure: 'people-granny', isOwn: false })
+    })
+
     await it('names a thing to pick up after the item it gives, unless somebody typed a name', async () => {
       expect(probe.newItemThing(1)).toStrictEqual({ name: 'Sword', itemId: 'sword' })
       expect(probe.newItemThing(1, 'Old sword')).toStrictEqual({ name: 'Old sword', itemId: 'sword' })

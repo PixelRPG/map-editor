@@ -178,6 +178,12 @@ export function shrunkPicture(picture: SheetPicture, edge = DRAWING_EDGE): Sheet
   return { data, width, height }
 }
 
+/** The picture of a sheet that stands for all of it: looking down where somebody walks, else the first. */
+export function firstSpriteId({ characterAnimations, sprites }: SpriteSetData): number {
+  const down = characterAnimations?.find(({ id }) => id === 'idle-down')
+  return down?.frames[0]?.spriteId ?? sprites[0]?.id ?? 0
+}
+
 // --- How large it stands ---------------------------------------------------
 
 /** The sizes to choose from, as so many heroes on top of each other. */

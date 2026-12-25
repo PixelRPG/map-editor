@@ -10,7 +10,7 @@ import {
   type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
 
-import { presentSpriteSetImport } from '../tiles/tiles-dialogs.ts'
+import { presentOwnPicture } from '../tiles/tiles-dialogs.ts'
 
 /**
  * Dialogs the Cast view presents. Each takes only the callbacks its dialog
@@ -42,7 +42,7 @@ export function presentNewCharacterDialog(parent: Gtk.Widget, actions: NewCharac
         if (choice) dialog.addSpriteSet(choice)
       })
     }
-    presentSpriteSetImport(parent, 'character', add, actions.pictureSizes())
+    presentOwnPicture(parent, add, actions.pictureSizes())
   })
   dialog.connect('character-created', (_d: NewCharacterDialog, draft: NewCharacterDraft) => {
     actions.createCharacter(draft)
