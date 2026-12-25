@@ -249,7 +249,7 @@ export default async () => {
   })
 
   await describe('the row "Load" of a pause', async () => {
-    const testRun = () => Object.assign(new StoreDouble(), { isForTestRun: true })
+    const testRun = () => Object.assign(new StoreDouble(), { isForTestRun: true, read: async () => null })
     const has = async (options: Parameters<typeof paused>[0]) =>
       (await paused(options)).page().rows.some(({ id }) => id === 'load')
 
