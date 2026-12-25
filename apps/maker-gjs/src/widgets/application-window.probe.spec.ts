@@ -131,6 +131,10 @@ export default async () => {
       expect(probe.closeInAStroke()).toStrictEqual({ mayClose: true, asked: false, saved: ['open', 'closed'] })
     })
 
+    await it('keeps, once, what is in the animation editor when the app is left', async () => {
+      expect(probe.closeOverAnimationEditor()).toStrictEqual({ mayClose: true, saved: ['Jump'] })
+    })
+
     await it('shows the newest word on the session, and a failed save beside it', async () => {
       expect(probe.noticesInARow()).toStrictEqual({ saving: true, session: 1 })
     })

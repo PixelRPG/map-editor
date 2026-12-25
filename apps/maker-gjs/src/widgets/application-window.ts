@@ -34,6 +34,7 @@ import {
   type SideChange,
 } from '@pixelrpg/engine'
 import {
+  AddAnimationDialog,
   animationTitle,
   type ActionMapAsk,
   type ActionMapQuestion,
@@ -1626,11 +1627,19 @@ export class ApplicationWindow
 
   /** Save, and say what could not be; `null` when nothing would be lost now. */
   saveOrTell(): string | null {
+    this._finishDialogs()
     this.saveEdits()
     const { unsaved } = this._projectStore
     if (unsaved) return this._noticeText(unsaved)
     const map = this._mapPersistCtl.unsaved
     return map ? this._mapNotSaved(map) : null
+  }
+
+  /** What a dialog keeps until it is closed goes into the project now. */
+  private _finishDialogs(): void {
+    const dialogs = this.get_dialogs()
+    const open = Array.from({ length: dialogs.get_n_items() }, (_, i) => dialogs.get_item(i))
+    for (const dialog of open) if (dialog instanceof AddAnimationDialog) dialog.finish()
   }
 
   /** Whether closing loses nothing. If it would, this asks, and "Close anyway" closes the window. */

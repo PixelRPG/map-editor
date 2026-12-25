@@ -142,7 +142,7 @@ export class Application extends Adw.Application {
     this.connect('startup', this.onStartup)
     this.connect('shutdown', () => {
       // Quitting ends the main loop without closing the windows first.
-      for (const window of this.get_windows()) if (window instanceof ApplicationWindow) window.saveEdits()
+      for (const window of this.get_windows()) if (window instanceof ApplicationWindow) window.saveOrTell()
       this.control?.unexport()
     })
     this.initActions()
