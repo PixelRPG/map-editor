@@ -42,6 +42,12 @@ export async function collectSheets(
   return ranges
 }
 
+/** The region of a whole map: whole pixels, so that its last tiles fill it to the edge. */
+export function wholeMap(mapWidth: number, mapHeight: number, scale: number): Graphene.Rect {
+  const edge = (length: number) => Math.max(1, Math.round(length * scale))
+  return new Graphene.Rect().init(0, 0, edge(mapWidth), edge(mapHeight))
+}
+
 /**
  * Rasterise `ops` into a texture. `background`, when given, fills the map
  * first; the widget's accent colour shows outside it.
@@ -68,9 +74,12 @@ export function renderOps(
   for (const op of ops) {
     const sprite = cutter.cut(op)
     if (!sprite) continue
-    const { x, y, w, h } = tileTarget(op, placement)
+    const tile = tileTarget(op, placement)
     // A sprite its picture cuts short covers only that part of the tile.
-    target.init(x, y, (w * sprite.get_width()) / op.sw, (h * sprite.get_height()) / op.sh)
+    const w = Math.round((tile.w * sprite.get_width()) / op.sw)
+    const h = Math.round((tile.h * sprite.get_height()) / op.sh)
+    if (w <= 0 || h <= 0) continue
+    target.init(tile.x, tile.y, w, h)
     snapshot.append_scaled_texture(sprite, Gsk.ScalingFilter.NEAREST, target)
   }
   const node = snapshot.to_node()

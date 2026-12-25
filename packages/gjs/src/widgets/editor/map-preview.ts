@@ -6,7 +6,7 @@ import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { GameProjectResource, type MapData, type MoodColour, mapPixelRect } from '@pixelrpg/engine'
 import { BakeCache, buildCacheKey } from './bake-cache.ts'
-import { type BakePlacement, collectSheets, renderOps } from './map-preview.bake.ts'
+import { type BakePlacement, collectSheets, renderOps, wholeMap } from './map-preview.bake.ts'
 import { pictureMap } from './map-preview.picture.ts'
 import { buildDrawOps, type DrawOp, type SheetRange } from './map-preview.ops.ts'
 import { fingerprintMapData, fitBakeScale, fitDestRect } from './map-preview.geometry.ts'
@@ -336,8 +336,7 @@ export class MapPreview extends Gtk.Widget {
     const renderer = this.get_native()?.get_renderer()
     if (!renderer || !this._source || !this._mapWidth || !this._mapHeight) return null
     const scale = fitBakeScale(this._mapWidth, this._mapHeight, BAKE_MAX_EDGE)
-    const region = new Graphene.Rect()
-    region.init(0, 0, this._mapWidth * scale, this._mapHeight * scale)
+    const region = wholeMap(this._mapWidth, this._mapHeight, scale)
     const ops = buildDrawOps(this._source.mapData, this._source.ranges)
     const { left, top } = mapPixelRect(this._source.mapData)
     return this._render(renderer, ops, { scale, offsetXMapPx: -left, offsetYMapPx: -top, region })
