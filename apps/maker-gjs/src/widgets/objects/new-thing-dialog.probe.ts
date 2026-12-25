@@ -9,6 +9,7 @@ import Gtk from '@girs/gtk-4.0'
 import type { SpriteSetImportResult } from '@pixelrpg/gjs'
 
 import { ENTITY_TEMPLATES, offeredTemplates } from '../../services/entity-templates.ts'
+import { BehaviourChoiceGroup } from './behaviour-choice.ts'
 import { FigureChoiceGroup } from './figure-choice.ts'
 import { type NewThingAnswers, type NewThingOptions, presentNewThingDialog } from './new-thing-dialog.ts'
 
@@ -172,24 +173,38 @@ export function newItemThing(item: number, typed?: string) {
   return made
 }
 
-/** The pick after a suggestion, after another, after a click on a third, and after one more suggestion. */
-export function figureThroughSuggestions(): (string | undefined)[] {
-  const cards = ['plum', 'corn', 'beetle'].map((id) => ({ id, label: id, picture: Gdk.Paintable.new_empty(16, 16) }))
-  const group = new FigureChoiceGroup({}, cards)
-  const picks: (string | undefined)[] = []
-  const suggest = (id: string) => {
-    group.suggest(id)
-    picks.push(group.getFigure())
+/** Open the card for an enemy, choose what it does by the number of its row, and create it: what comes out. */
+export function newEnemyThatDoes(row: number) {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.set_content(new Gtk.Box())
+  window.present()
+  let made: Pick<NewThingAnswers, 'behaviour' | 'figure'> | null = null
+  const options: NewThingOptions = {
+    templates: offeredTemplates().filter(({ id }) => id === 'enemy'),
+    existingNames: [],
+    keys: [],
+    items: [],
+    figuresOf: () =>
+      ['plum', 'corn', 'beetle'].map((id) => ({ id, label: id, picture: Gdk.Paintable.new_empty(16, 16) })),
   }
-  suggest('plum')
-  suggest('corn')
-  const last = find(group, (widget): widget is Gtk.ToggleButton => {
-    return widget instanceof Gtk.ToggleButton && widget.get_next_sibling() === null
+  presentNewThingDialog(window, options, (_template, { behaviour, figure }) => {
+    made = { behaviour, figure }
   })
-  last?.emit('clicked')
-  picks.push(group.getFigure())
-  suggest('plum')
-  return picks
+  const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
+  const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
+  const cell = grid?.get_child_at_index(0)
+  if (cell) grid?.emit('child-activated', cell)
+  const page = pages?.get_visible_page() ?? null
+  const choice = page && find(page, (widget) => widget instanceof BehaviourChoiceGroup)
+  const check = choice && find(choice, (w): w is Gtk.CheckButton => w instanceof Gtk.CheckButton && isInRow(w, row))
+  check?.set_active(true)
+  pressIn(page, 'Create')
+  window.destroy()
+  return made
+}
+
+function isInRow(widget: Gtk.Widget, row: number): boolean {
+  return (widget.get_ancestor(Gtk.ListBoxRow.$gtype) as Gtk.ListBoxRow | null)?.get_index() === row
 }
 
 function pressIn(root: Gtk.Widget | null, label: string): void {
