@@ -12,15 +12,12 @@
  */
 import { spawn } from 'node:child_process'
 import { closeSync, mkdirSync, openSync, readFileSync, rmSync } from 'node:fs'
-import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import { failureLines, passedTests } from './test-output.mjs'
-import { readParts } from './test-parts.mjs'
+import { readParts, runJobs } from './test-parts.mjs'
 
 const LOG_DIR = join('dist', 'test-logs')
-/** GitHub's runner has 4 cores; more processes only slow each one down. */
-const SIDE_BY_SIDE = Math.min(4, availableParallelism())
 
 const runtimes = process.argv[2] ? [process.argv[2]] : ['gjs', 'node']
 const parts = readParts(readFileSync(join('src', 'test.mts'), 'utf8'))
@@ -67,13 +64,8 @@ for (const runtime of runtimes) {
 rmSync(LOG_DIR, { recursive: true, force: true })
 mkdirSync(LOG_DIR, { recursive: true })
 
-const queue = runtimes.flatMap((runtime) => [...parts.keys()].map((part) => ({ runtime, part })))
-const results = []
-await Promise.all(
-  Array.from({ length: SIDE_BY_SIDE }, async () => {
-    for (let job = queue.shift(); job; job = queue.shift()) results.push(await runPart(job.runtime, job.part))
-  }),
-)
+const jobs = runtimes.flatMap((runtime) => [...parts.keys()].map((part) => ({ runtime, part })))
+const results = await runJobs(jobs, ({ runtime, part }) => runPart(runtime, part))
 results.sort((a, b) => a.name.localeCompare(b.name))
 
 const failed = results.filter((result) => !result.ok)

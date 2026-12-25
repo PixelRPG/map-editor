@@ -11,7 +11,7 @@
     "check": "gjsify run build:barrels && tsc && node scripts/check-widget-invariants.mjs",
     "test": "gjsify run test:logic && gjsify run test:display",
     "test:logic": "gjsify test",
-    "test:display": "gjsify test --runtime gjs --entry src/test.display.mts --outdir dist/display",
+    "test:display": "node ../../scripts/run-display-tests.mjs --here",
     "storybook": "gjsify storybook"
   },
   "gjsify": {
