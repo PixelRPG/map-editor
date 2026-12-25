@@ -157,10 +157,11 @@ export class Side {
     return data
   }
 
-  /** Painted cells of the top row, by column: what saving would write. */
-  row(mapId: string): Record<number, number> {
+  /** Painted cells of the top row of a layer, the first one by default: what saving would write. */
+  row(mapId: string, layerId?: string): Record<number, number> {
     this.collect()
-    const cells = this.map(mapId).layers[0].sprites ?? []
+    const { layers } = this.map(mapId)
+    const cells = (layers.find(({ id }) => id === layerId) ?? layers[0]).sprites ?? []
     return Object.fromEntries(cells.map(({ x, spriteId }) => [x, spriteId]))
   }
 

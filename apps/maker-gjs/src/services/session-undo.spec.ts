@@ -17,7 +17,7 @@ async function together(options?: { steps: number }): Promise<Rig> {
 
 /** What a stroke does: it knows what lay there before. */
 function draw(side: Side, columns: readonly number[], sprite: number, layerId = 'ground'): PaintCellsCommand {
-  const row = side.row('room')
+  const row = side.row('room', layerId)
   const cell = (id: number | undefined) => (id ? [{ spriteSetId: 'terrain', spriteId: id }] : [])
   const cells = columns.map((tileX) => ({
     tileX,
@@ -302,6 +302,58 @@ export default async () => {
     await it('ends equal in any order of strokes, undos and redos', async () => {
       // With so few steps, most strokes soon stay for good.
       for (const steps of [3, 200]) await anyOrder(await together({ steps }))
+    })
+
+    await it('puts two new layers in one order when both add one in the same moment', async () => {
+      const rig = await together()
+      rig.host.engine?.addLayer({ id: 'theirs', name: 'Layer 2', visible: true })
+      rig.guest.engine?.addLayer({ id: 'mine', name: 'Layer 2', visible: true })
+      await settle()
+      const order = (side: Side) => side.map('room').layers.map(({ id }) => id)
+      expect([order(rig.host), order(rig.guest)]).toStrictEqual(Array(2).fill(['ground', 'theirs', 'mine']))
+      await rig.close()
+    })
+
+    await it('ends with the same layers whatever both do to them at once', async () => {
+      const wrong: string[] = []
+      for (const start of [21, 22, 23, 24]) {
+        let seed = start
+        const pick = (below: number) => {
+          seed = (seed * 48271) % 2147483647
+          return seed % below
+        }
+        let made = 0
+        const act = (side: Side) => {
+          const { engine } = side
+          const { layers } = side.map('room')
+          const fresh = { id: `l${made++}`, name: 'Layer' }
+          if (layers.length === 0) return void engine?.addLayer({ ...fresh, visible: true })
+          const { id } = layers[pick(layers.length)]
+          const edits = [
+            () => engine?.addLayer({ ...fresh, visible: true }),
+            () => engine?.duplicateLayer(id, fresh),
+            () => engine?.removeLayer(id),
+            () => engine?.reorderLayer(id, pick(layers.length)),
+            () => engine?.setLayerPlane(id, (['ground', 'hero', 'overlay'] as const)[pick(3)], pick(layers.length)),
+            () => engine?.renameLayer(id, `Name ${pick(4)}`),
+            () => draw(side, [pick(4)], 1 + pick(3), id),
+            () => engine?.undo(),
+            () => engine?.redo(),
+          ]
+          edits[pick(edits.length)]()
+        }
+        const rig = await together()
+        for (let round = 0; round < 40; round++) {
+          for (let i = 0; i < 5; i++) {
+            act(pick(2) ? rig.host : rig.guest)
+            if (pick(4) === 0) await wait()
+          }
+          await wait(2)
+          if (rig.host.digest('room') !== rig.guest.digest('room')) wrong.push(`${start}, round ${round}`)
+        }
+        await rig.close()
+      }
+      expect(wrong).toStrictEqual([])
     })
   })
 }
