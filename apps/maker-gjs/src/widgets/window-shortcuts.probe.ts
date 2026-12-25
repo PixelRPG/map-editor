@@ -36,7 +36,13 @@ function shortcut(window: Gtk.Window, phase: Gtk.PropagationPhase, key: string):
  */
 export function press(
   key: string,
-  options: { phase: 'capture' | 'bubble'; focus: 'game' | 'beside' | 'text'; running?: boolean; times?: number },
+  options: {
+    phase: 'capture' | 'bubble'
+    focus: 'game' | 'beside' | 'text'
+    running?: boolean
+    times?: number
+    underDialog?: boolean
+  },
 ): string[] {
   // An application window on purpose: it is a `Gio.ActionGroup` as well.
   const window = new Adw.ApplicationWindow()
@@ -65,6 +71,7 @@ export function press(
 
   window.present()
   ;({ game, beside, text })[options.focus].grab_focus()
+  if (options.underDialog) new Adw.Dialog({ child: new Gtk.Button() }).present(window)
   settle()
   const phase = options.phase === 'capture' ? Gtk.PropagationPhase.CAPTURE : Gtk.PropagationPhase.BUBBLE
   const bound = shortcut(window, phase, key)
