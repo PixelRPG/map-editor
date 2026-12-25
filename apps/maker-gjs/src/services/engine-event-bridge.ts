@@ -1,4 +1,4 @@
-import type { Command, FlagValue } from '@pixelrpg/engine'
+import type { Command, EngineEvent, EngineEventMap, FlagValue } from '@pixelrpg/engine'
 import type { EngineController } from './engine-controller.ts'
 
 /** Where each engine event lands in the window's UI. */
@@ -23,6 +23,12 @@ export interface EngineEventBridgeContext {
    * never what the person meant.
    */
   adoptPickedTile(globalTileId: number, terrainId?: string): void
+  /** A frame was drawn on the map: arm what was in it as `adoptPickedTile` arms one tile. */
+  adoptPiece(taken: EngineEventMap[EngineEvent.PIECE_TAKEN]): void
+  /** Give the map these sheets now: the piece that needs them is laid when this returns. */
+  bringSheets(mapId: string, spriteSetIds: readonly string[]): void
+  /** A piece was laid; say what of it could not go where it was taken from. */
+  pieceLaid(laid: EngineEventMap[EngineEvent.PIECE_LAID]): void
   /**
    * Mirror a canvas selection into the inspector's Selected page. A hit
    * also reveals the inspector (project-wide policy in
@@ -124,6 +130,9 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('tile-clicked', () => ctx.afterFrame(() => ctx.tileTapped()))
   engine.on('undo-changed', ({ canUndo, canRedo }) => ctx.setHistoryEnabled(canUndo, canRedo))
   engine.on('tile-picked', ({ globalTileId, terrainId }) => ctx.adoptPickedTile(globalTileId, terrainId))
+  engine.on('piece-taken', (taken) => ctx.afterFrame(() => ctx.adoptPiece(taken)))
+  engine.on('piece-sheets-wanted', ({ mapId, spriteSetIds }) => ctx.bringSheets(mapId, spriteSetIds))
+  engine.on('piece-laid', (laid) => ctx.afterFrame(() => ctx.pieceLaid(laid)))
   engine.on('placement-selected', ({ placementId }) => ctx.selectPlacement(placementId))
   // A removal by tap, key, undo or a friend all end here; no event names it.
   engine.on('selection-changed', (ids) => {

@@ -502,6 +502,9 @@ msgstr ""
 msgid "A person who talks to your hero and can walk around."
 msgstr ""
 
+msgid "A piece cannot be bigger than this."
+msgstr ""
+
 msgid "A place on the map"
 msgstr ""
 
@@ -1359,6 +1362,9 @@ msgstr ""
 msgid "Drag from the centre outwards to place a circle."
 msgstr ""
 
+msgid "Drag over the map to copy a piece of it"
+msgstr ""
+
 msgid "Drag to mark tiles as walkable"
 msgstr ""
 
@@ -1868,7 +1874,7 @@ msgstr ""
 msgid "Hits take hearts away."
 msgstr ""
 
-msgid "Hold a tile, then slide to take more"
+msgid "Hold a tile, then slide to take more. On the map too."
 msgstr ""
 
 msgid "Holds"
@@ -2876,6 +2882,9 @@ msgstr ""
 msgid "One is gone from the bag afterwards."
 msgstr ""
 
+msgid "One layer is locked or hidden, so its part is missing."
+msgstr ""
+
 msgid "One picture"
 msgstr ""
 
@@ -3127,6 +3136,10 @@ msgid "Pictures"
 msgstr ""
 
 msgid "Pictures (PNG)"
+msgstr ""
+
+#, javascript-format
+msgid "Piece %s"
 msgstr ""
 
 msgid "Pieces"
@@ -3716,6 +3729,9 @@ msgstr ""
 msgid "Sign"
 msgstr ""
 
+msgid "Signs, doors and people stay where they are."
+msgstr ""
+
 msgid "Size"
 msgstr ""
 
@@ -4244,6 +4260,9 @@ msgstr ""
 msgid "There is no item “%s” any more."
 msgstr ""
 
+msgid "There is nothing here to take."
+msgstr ""
+
 msgid "There is nothing to point at yet."
 msgstr ""
 
@@ -4317,6 +4336,9 @@ msgstr ""
 msgid "This item is gone. Somebody removed it."
 msgstr ""
 
+msgid "This map has fewer layers. The rest went to the nearest one."
+msgstr ""
+
 msgid "This never happens: the list ends before it."
 msgstr ""
 
@@ -4327,6 +4349,9 @@ msgid "This picture does not fit"
 msgstr ""
 
 msgid "This piece is borrowed from another one. Tap the tile it should use."
+msgstr ""
+
+msgid "This piece needs a tileset that is not here any more."
 msgstr ""
 
 msgid "This place is outside the map. The game skips this step here."

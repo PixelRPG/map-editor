@@ -32,13 +32,13 @@ type UndoListener = (state: { canUndo: boolean; canRedo: boolean }) => void
 /** Hooks the gjs `Engine` widget owns; the rest ride its event emitter. */
 const WIDGET_OWNED_HOOKS = 'active-zone,pointer-tile,selection,undo,zoom'
 /**
- * TILE_PICKED, PLACEMENT_SELECTED, PLACEMENT_CONTEXT_REQUESTED,
+ * TILE_PICKED, the three PIECE events, PLACEMENT_SELECTED, PLACEMENT_CONTEXT_REQUESTED,
  * PLACEMENT_MOVE_REQUESTED, ROUND_STOP_REQUESTED, ARRIVAL_PICK_REQUESTED, TILE_CLICKED, LAYER_FLAG,
  * LAYER_LIST, PLACEMENTS, the three map-edit events, MAP_LOADED + the two runtime effects + TRIGGER_FIRED + EQUIPMENT_CHANGED + INVENTORY_CHANGED + GOLD_CHANGED + DIALOGUE_CLOSED + QUIT_REQUESTED + SAVE_SLOTS_READ + the two pointer
  * events the single `pointer-input` hook subscribes to (POINTER_TAP and
  * POINTER_DRAG_START — one hook, two subscriptions).
  */
-const EMITTER_HOOK_COUNT = 26
+const EMITTER_HOOK_COUNT = 29
 
 /**
  * Everything `ensureForMap` and the hook attachments touch on the gjs

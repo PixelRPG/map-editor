@@ -22,6 +22,9 @@ function wire() {
     setCursorTile: noop,
     setHistoryEnabled: noop,
     adoptPickedTile: noop,
+    adoptPiece: ({ things }) => toasts.push(`piece:${things}`),
+    bringSheets: (mapId, ids) => toasts.push(`sheets:${mapId}:${ids}`),
+    pieceLaid: ({ moved }) => toasts.push(`laid:${moved}`),
     selectPlacement: noop,
     selectionEmptied: () => toasts.push('emptied'),
     requestPlacementContext: noop,
@@ -78,6 +81,16 @@ export default () => {
       b.fire('gold-changed', { playerId: 'p', amount: -4, total: 6 })
       expect(b.toasts).toStrictEqual(['p:gold×10'])
       expect(b.held()).toBe(2)
+    })
+
+    it('has the sheets of a piece there before it is laid, and answers the rest after the frame', () => {
+      const b = wire()
+      b.fire('piece-taken', { stamp: null, things: 2, atLimit: false })
+      b.fire('piece-sheets-wanted', { mapId: 'm', spriteSetIds: ['town'] })
+      b.fire('piece-laid', { mapId: 'm', moved: ['overlay'], closed: false, sheetGone: false })
+      expect(b.toasts).toStrictEqual(['sheets:m:town'])
+      b.endFrame()
+      expect(b.toasts).toStrictEqual(['sheets:m:town', 'piece:2', 'laid:overlay'])
     })
 
     it('says after the frame that nothing is selected any more, and not while something is', () => {
