@@ -219,15 +219,17 @@ export default async () => {
       expect(reads(undefined, [cat])).toStrictEqual([])
     })
 
-    await it('in whom a player talked to, and adds nothing where a save is older', async () => {
-      const reads = (value: unknown) => {
-        const file = JSON.parse(JSON.stringify(save()))
-        file.record.players.ana.talkedTo = value
-        return read(file).record.players.ana
+    await it('in whom a player talked to and which tasks are done, and adds nothing where a save is older', async () => {
+      for (const key of ['talkedTo', 'doneTasks'] as const) {
+        const reads = (value: unknown) => {
+          const file = JSON.parse(JSON.stringify(save()))
+          file.record.players.ana[key] = value
+          return read(file).record.players.ana
+        }
+        expect(reads(['granny', 3, null, 'sign'])[key]).toStrictEqual(['granny', 'sign'])
+        expect(reads('granny')[key]).toStrictEqual([])
+        expect(key in read(save()).record.players.ana).toBe(false)
       }
-      expect(reads(['granny', 3, null, 'sign']).talkedTo).toStrictEqual(['granny', 'sign'])
-      expect(reads('granny').talkedTo).toStrictEqual([])
-      expect('talkedTo' in read(save()).record.players.ana).toBe(false)
     })
 
     await it('and a prototype key, at every depth', async () => {

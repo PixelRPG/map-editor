@@ -19,6 +19,12 @@ export function walksRound(components: readonly ComponentData[]): boolean {
   return components.find((c) => c.type === ROUTE)?.behavior === 'route'
 }
 
+/** Whether somebody made of `components` runs after the hero. An enemy that says nothing about it does. */
+export function chasesHero(components: readonly ComponentData[]): boolean {
+  const hostile = components.find((c) => c.type === 'hostile')
+  return hostile !== undefined && hostile.behaviour !== 'patrol' && hostile.behaviour !== 'stationary'
+}
+
 /** The stops in `components`, in the order they are walked. */
 export function roundStops(components: readonly ComponentData[]): NpcWaypoint[] {
   const waypoints = components.find((c) => c.type === ROUTE)?.waypoints

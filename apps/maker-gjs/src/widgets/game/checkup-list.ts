@@ -129,6 +129,23 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         title: _('Your hero cannot fight yet'),
         subtitle: _('Fighting is on, but your hero has nothing to hit with.'),
       }
+    case 'half-enemy':
+      return {
+        title:
+          fact.others === 0
+            ? _('“%s” cannot be beaten').replace('%s', () => fact.name)
+            : ngettext('“%s” and %d more cannot be beaten', '“%s” and %d more cannot be beaten', fact.others)
+                .replace('%d', String(fact.others))
+                .replace('%s', () => fact.name),
+        subtitle: _('Hits take no hearts away, however often your hero strikes.'),
+      }
+    case 'half-enemy-here': {
+      const how = _('Take “Enemy” away there and add it again.')
+      return {
+        title: _('“%s” cannot be beaten').replace('%s', () => fact.name),
+        subtitle: `${_('On the map “%s”.').replace('%s', () => fact.mapName)} ${how}`,
+      }
+    }
     case 'system-off': {
       const { firstUser, others } = fact
       const users =

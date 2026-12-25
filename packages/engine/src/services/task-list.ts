@@ -9,17 +9,27 @@ export type TaskStatus = 'hidden' | 'open' | 'done'
 /**
  * How each task stands for `playerId`, by task id. The bag is the player's
  * own, as for a question asked in a scene: the list is what THEY have to do.
+ *
+ * What was done once stays done (`PlayerRecord.doneTasks`), whatever became of
+ * the thing that did it: a ticket is brought to be given away. One of `known`
+ * can be done as well while it is not shown: "Bring the fish" that shows as long
+ * as one has the fish ends in the moment it is handed over.
  */
 export function taskStatuses(
   tasks: readonly TaskData[],
   record: GameSaveRecord | null | undefined,
   playerId: string,
+  known: ReadonlySet<string> = new Set(),
 ): Map<string, TaskStatus> {
   const state = runConditionState(record, null, playerId)
+  const wasDone = record?.players[playerId]?.doneTasks ?? []
   return new Map(
     tasks.map(({ id, showWhen, doneWhen }) => {
-      if (showWhen !== undefined && !evaluateCondition(showWhen, state)) return [id, 'hidden']
-      return [id, evaluateCondition(doneWhen, state) ? 'done' : 'open']
+      if (wasDone.includes(id)) return [id, 'done']
+      const isDone = evaluateCondition(doneWhen, state)
+      const isShown = showWhen === undefined || evaluateCondition(showWhen, state)
+      if (!isShown && !(isDone && known.has(id))) return [id, 'hidden']
+      return [id, isDone ? 'done' : 'open']
     }),
   )
 }

@@ -92,6 +92,7 @@ export class ReorderLayerCommand implements Command<ReorderLayerPayload> {
     if (!layer || !(scene instanceof MapScene)) return
     const tileMap = tileMapForPlane(scene, layer.plane ?? DEFAULT_LAYER_PLANE)
     if (tileMap) refreshAllTileGraphics(tileMap, scene.mapResource)
+    scene.mapResource.refreshBridges()
   }
 }
 
@@ -150,6 +151,7 @@ export class SetLayerPlaneCommand implements Command<SetLayerPlanePayload> {
       const tileMap = tileMapForPlane(scene, p)
       if (tileMap) refreshAllTileGraphics(tileMap, scene.mapResource)
     }
+    scene.mapResource.refreshBridges()
   }
 }
 

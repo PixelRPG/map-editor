@@ -51,7 +51,9 @@ export default async () => {
         choicesFor({ id: 'enemy', components: [{ type: 'hostile', behaviour: 'stationary', contactDamage }] })?.note
       expect([noteOf(), noteOf(2), noteOf(0)]).toStrictEqual(['Touching it hurts.', 'Touching it hurts.', undefined])
       for (const damage of [undefined, 2, 0]) {
-        const built = BUILT_IN_COMPONENT_SPECS.hostile.build({ type: 'hostile', contactDamage: damage }, {} as never)
+        const [built] = [
+          BUILT_IN_COMPONENT_SPECS.hostile.build({ type: 'hostile', contactDamage: damage }, {} as never),
+        ].flat()
         expect((built as unknown as { contactDamage: number }).contactDamage > 0).toBe(noteOf(damage) !== undefined)
       }
       const npc = ENTITY_TEMPLATES.find((t) => t.id === 'npc')

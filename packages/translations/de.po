@@ -2360,6 +2360,9 @@ msgstr "Trifft nur, was direkt neben dir ist, und schlägt schnell wieder zu"
 msgid "Hits take hearts away."
 msgstr "Treffer kosten Herzen."
 
+msgid "Hits take no hearts away, however often your hero strikes."
+msgstr "Treffer nehmen keine Herzen weg, so oft deine Spielfigur auch zuschlägt."
+
 msgid "Hold a tile, then slide to take more. On the map too."
 msgstr "Halte eine Kachel und zieh, um mehr zu nehmen. Auch auf der Karte."
 
@@ -2501,6 +2504,9 @@ msgstr "Ist"
 
 msgid "Is yes"
 msgstr "Ist Ja"
+
+msgid "It chases your hero and does not talk."
+msgstr "Es jagt deine Spielfigur und redet nicht."
 
 msgid "It goes to the autosave, never over a save the player made."
 msgstr "Das geht in den automatischen Spielstand, nie über einen selbst gespeicherten."
@@ -3422,6 +3428,9 @@ msgstr "Jetzt kann man deine Personen sehen."
 msgid "Now hide the key"
 msgstr "Schlüssel fehlt"
 
+msgid "Now your hero can beat them."
+msgstr "Jetzt kann deine Spielfigur sie besiegen."
+
 msgid "Nowhere"
 msgstr "Nirgends"
 
@@ -3495,6 +3504,10 @@ msgstr "Am Körper"
 
 msgid "On the map"
 msgstr "Auf der Karte"
+
+#, javascript-format
+msgid "On the map “%s”."
+msgstr "Auf der Karte „%s“."
 
 msgid "On this map"
 msgstr "Auf dieser Karte"
@@ -4762,6 +4775,9 @@ msgstr "Bild wegnehmen"
 
 msgid "Take this"
 msgstr "Das nehmen"
+
+msgid "Take “Enemy” away there and add it again."
+msgstr "Nimm „Gegner“ dort weg und füge es wieder hinzu."
 
 msgid "Takes it"
 msgstr "Nimmt ihn weg"
@@ -6315,6 +6331,12 @@ msgstr "„%1$s“ ist „%2$s“"
 msgid "“%s”"
 msgstr "„%s“"
 
+#, javascript-format
+msgid "“%s” and %d more cannot be beaten"
+msgid_plural "“%s” and %d more cannot be beaten"
+msgstr[0] "„%s“ und %d weitere Figur können nicht besiegt werden"
+msgstr[1] "„%s“ und %d weitere Figuren können nicht besiegt werden"
+
 #. Translators: %s is the name of a thing, a task or a map; %d counts how many more of any kind.
 #, javascript-format
 msgid "“%s” and %d more use it."
@@ -6329,6 +6351,10 @@ msgstr "„%s“ und alles darauf wird gelöscht."
 #, javascript-format
 msgid "“%s” and its image will be removed from the project."
 msgstr "„%s“ und das zugehörige Bild werden aus dem Projekt entfernt."
+
+#, javascript-format
+msgid "“%s” cannot be beaten"
+msgstr "„%s“ kann nicht besiegt werden"
 
 #, javascript-format
 msgid "“%s” could not be copied"

@@ -301,9 +301,9 @@ export class SelectedPage extends Adw.Bin {
   /** Leave out what another row of the page says, or what does nothing. */
   private _hideSaidFields(): void {
     if (!this._placement) return
-    const { definition, baseComponentTypes } = this._placement
+    const { baseComponentTypes } = this._placement
     // An enemy does what its own behaviour says; the one of its route says nothing.
-    const isEnemy = definition.components.some((c) => c.type === 'hostile')
+    const isEnemy = this._edited?.components.some((c) => c.type === 'hostile')
     const ofRoute = isEnemy ? ['npc-route.behavior'] : []
     this._editor.setHiddenFields([...ofRoute, ...fieldsOfGoesTo(baseComponentTypes, this._fullView)])
   }
@@ -383,6 +383,7 @@ export class SelectedPage extends Adw.Bin {
       return
     }
     this._edited = edited
+    this._hideSaidFields()
     this._unseen_row.set_visible(isUnseenWay(edited.components))
     this.emit('overrides-changed', this._placement.placementId, json)
   }

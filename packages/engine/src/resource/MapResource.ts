@@ -20,7 +20,13 @@ import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
 import { readingProjectFile } from './project-file.error.ts'
 import { foldShadowToLayerSprites } from './shadow-fold.ts'
 import { SpriteSetResource } from './SpriteSetResource.ts'
-import { type TileCollisionData, type TileCollisionRef, spriteCollisionRef, tileCollisionOf } from './tile-collision.ts'
+import {
+  type TileCollisionData,
+  type TileCollisionRef,
+  fromBridgeUp,
+  spriteCollisionRef,
+  tileCollisionOf,
+} from './tile-collision.ts'
 import { applyTileColliders } from './tile-collider.ts'
 import { buildPlaneTileMaps, collectInitialSprites, type InitialSprites } from './tilemap-builder.ts'
 
@@ -472,13 +478,24 @@ export class MapResource implements Loadable<TileMap> {
     }
   }
 
+  /** Re-apply what blocks wherever a bridge is painted, after the layers changed their order. */
+  refreshBridges(): void {
+    const bridges = new Set<string>()
+    for (const [setId, { data }] of this.spriteSetResources) {
+      for (const { id, tileProperties } of data?.sprites ?? [])
+        if (tileProperties?.carries) bridges.add(`${setId}:${id}`)
+    }
+    if (bridges.size > 0) this.refreshTileSolidsWhere((r) => bridges.has(`${r.spriteSetId}:${r.spriteId}`))
+  }
+
   /**
    * Recompute `tile.solid` and the tile's collision shapes on
    * `tilemap`'s tile from the live editor shadow state. Called by
    * `layer.manager.ts` after every paint / erase so collision tracks
    * edits in real time. The fold over the stacked sprites is the pure
    * {@link tileCollisionOf}: solidity unions, and a full-tile wall
-   * beats the partial shapes stacked with it.
+   * beats the partial shapes stacked with it. A tile of the hero's plane
+   * takes the ground below it along: it may have got or lost a bridge.
    */
   refreshTileSolidFromEditor(tilemap: TileMap, tile: Tile): void {
     const editor = tilemap.get(MapEditorComponent)
@@ -488,6 +505,32 @@ export class MapResource implements Loadable<TileMap> {
     if (!collision.solid && this.isSwimmableWall(editor, tile.x, tile.y)) this.swimOnly.add(tile)
     else this.swimOnly.delete(tile)
     applyTileColliders(tile, collision.colliders ?? [])
+    const ground = tilemap === this.tileMapsByPlane.get('hero') ? this.tileMapsByPlane.get('ground') : undefined
+    const below = ground?.get(MapEditorComponent)
+    if (!ground || !below || getSpritesAt(below, tile.x, tile.y).length === 0) return
+    const groundTile = ground.getTile(tile.x, tile.y)
+    if (groundTile) this.refreshTileSolidFromEditor(ground, groundTile)
+  }
+
+  /** What one can touch at a cell of a plane, the lowest first: nothing that lies under a bridge. */
+  private refsToTouch<T extends Pick<TileCollisionRef, 'carries'>>(
+    editor: MapEditorComponent,
+    tileX: number,
+    tileY: number,
+    toRef: (ref: TileSpriteRef) => T,
+  ): readonly T[] {
+    const refs = getSpritesAt(editor, tileX, tileY)
+    const hero = this.tileMapsByPlane.get('hero')?.get(MapEditorComponent)
+    if (hero && editor === this.tileMapsByPlane.get('ground')?.get(MapEditorComponent)) {
+      const above = getSpritesAt(hero, tileX, tileY)
+      if (above.some((r) => toRef(r).carries)) return []
+    }
+    const found = refs.map(toRef)
+    if (editor === this.tileMapsByPlane.get('overlay')?.get(MapEditorComponent)) {
+      return found.map((ref) => ({ ...ref, carries: false }))
+    }
+    if (!found.some(({ carries }) => carries)) return found
+    return fromBridgeUp(sortRefsByLayerOrder(refs, layerOrderIndex(this._mapData.layers)).map(toRef))
   }
 
   /**
@@ -511,9 +554,8 @@ export class MapResource implements Loadable<TileMap> {
     tileY: number,
     memo?: Map<string, TileCollisionRef>,
   ): TileCollisionData {
-    const refs = getSpritesAt(editor, tileX, tileY)
     return tileCollisionOf(
-      refs.map((r) => {
+      this.refsToTouch(editor, tileX, tileY, (r) => {
         if (!memo) return this.collisionRef(r.spriteSetId, r.spriteId, r.solid)
         const key = `${r.spriteSetId}:${r.spriteId}:${r.solid}`
         let ref = memo.get(key)
@@ -544,10 +586,11 @@ export class MapResource implements Loadable<TileMap> {
 
   private isSwimmableWall(editor: MapEditorComponent, tileX: number, tileY: number): boolean {
     if (!this.swimming) return false
-    return getSpritesAt(editor, tileX, tileY).some((r) => {
+    return this.refsToTouch(editor, tileX, tileY, (r) => {
       const definition = this.definitionOf(r.spriteSetId, r.spriteId)
-      return this.opensForSwimmer(definition, r.solid) && spriteCollisionRef(definition).solid
-    })
+      const { solid, carries } = spriteCollisionRef(definition)
+      return { carries, opens: this.opensForSwimmer(definition, r.solid) && solid }
+    }).some(({ opens }) => opens)
   }
 
   private definitionOf(spriteSetId: string, spriteId: number) {

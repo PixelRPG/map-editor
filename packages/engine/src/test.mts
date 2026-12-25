@@ -97,6 +97,7 @@ import terrainSuite from './resource/terrain.spec.js'
 import terrainDetectSuite from './resource/terrain-detect.spec.js'
 import terrainPresetsSuite from './resource/terrain-presets.spec.js'
 import terrainSampleSuite from './resource/terrain-sample.spec.js'
+import bridgeSuite from './resource/bridge.spec.js'
 import tileCollisionSuite from './resource/tile-collision.spec.js'
 import tileShapeDraftSuite from './resource/tile-shape-draft.spec.js'
 import tileStampSuite from './resource/tile-stamp.spec.js'
@@ -216,6 +217,7 @@ import clearWaySuite from './services/clear-way.spec.js'
 import roundCornerSuite from './services/round-corner.spec.js'
 import friendsInARunSuite from './engine/friends-in-a-run.spec.js'
 import talkingInARunSuite from './engine/talking-in-a-run.spec.js'
+import abilitiesSuite from './entity/abilities.spec.js'
 import canTalkSuite from './entity/can-talk.spec.js'
 import personUsagesSuite from './format/person-usages.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
@@ -368,6 +370,7 @@ const PARTS = {
     boundsDerivationSuite,
     mapBoundsSuite,
     terrainSampleSuite,
+    bridgeSuite,
     tileCollisionSuite,
     placementPickingSuite,
     spriteValidatorSuite,
@@ -646,6 +649,7 @@ const PARTS = {
     friendFightInARunSuite,
     personUsagesSuite,
     talkingInARunSuite,
+    abilitiesSuite,
     canTalkSuite,
     hitEffectSuite,
     lungeSuite,

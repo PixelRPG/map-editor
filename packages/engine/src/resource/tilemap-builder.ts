@@ -99,7 +99,7 @@ export function collectInitialSprites(
   const byPlane = new Map<LayerPlane, InitialSprites>()
   for (const plane of LAYER_PLANES) byPlane.set(plane, new Map())
 
-  // Only tiles something blocks on land here, so the map stays small
+  // Only tiles something blocks or carries on land here, so the map stays small
   // even on the ported worlds' six-figure grids. Folding is deferred
   // to the end because solidity and shapes are a union over every
   // layer's sprite at that coordinate, not a per-layer decision.
@@ -110,6 +110,16 @@ export function collectInitialSprites(
     const tileMap = tileMapsByPlane.get(plane)
     const initialSprites = byPlane.get(plane)
     if (tileMap && initialSprites) collectLayer(layer, tileMap, initialSprites, probe, blocking)
+  }
+
+  // A bridge on the hero's plane carries over what is painted on the ground plane.
+  const ground = tileMapsByPlane.get('ground')
+  const beside = tileMapsByPlane.get('hero')
+  for (const [tile, refs] of blocking) {
+    if (ground && tile.map === beside && refs.some(({ carries }) => carries)) {
+      const below = ground.getTile(tile.x, tile.y)
+      if (below) blocking.delete(below)
+    }
   }
 
   for (const [tile, refs] of blocking) {
@@ -148,8 +158,9 @@ function collectLayer(
     // position contributes solidity, and carries the union of those
     // sprites' shapes. Collected now, folded once per tile by the
     // caller.
-    const ref = probe(spriteData.spriteSetId, spriteData.spriteId, spriteData.solid)
-    if (ref.solid) {
+    const probed = probe(spriteData.spriteSetId, spriteData.spriteId, spriteData.solid)
+    const ref = layer.plane === 'overlay' ? { ...probed, carries: false } : probed
+    if (ref.solid || ref.carries) {
       const refs = blocking.get(tile)
       if (refs) refs.push(ref)
       else blocking.set(tile, [ref])

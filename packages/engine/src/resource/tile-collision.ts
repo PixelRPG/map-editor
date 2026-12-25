@@ -179,6 +179,8 @@ export function collisionPresetOf(
 export interface TileCollisionRef {
   solid: boolean
   colliders?: readonly ColliderShape[]
+  /** One walks on it, see `TileProperties.carries`. */
+  carries?: boolean
 }
 
 /**
@@ -193,7 +195,17 @@ export interface TileCollisionRef {
  * hero walks through, or miss something they bump into.
  */
 export function spriteCollisionRef(definition: SpriteDataSet | undefined, placementSolid?: boolean): TileCollisionRef {
-  return { solid: isSpriteRefSolid(definition, placementSolid), colliders: definition?.colliders }
+  return {
+    solid: isSpriteRefSolid(definition, placementSolid),
+    colliders: definition?.colliders,
+    ...(definition?.tileProperties?.carries && { carries: true }),
+  }
+}
+
+/** What of a cell one can touch: `refs`, the lowest first, from its topmost bridge on. */
+export function fromBridgeUp<T extends Pick<TileCollisionRef, 'carries'>>(refs: readonly T[]): readonly T[] {
+  const bridge = refs.findLastIndex(({ carries }) => carries)
+  return bridge > 0 ? refs.slice(bridge) : refs
 }
 
 /**
@@ -215,7 +227,9 @@ export function spriteSetCollisionRefs(sprites: readonly SpriteDataSet[] | undef
 }
 
 /**
- * Fold the sprites stacked on one tile into that tile's collision.
+ * Fold the sprites stacked on one tile, the lowest first, into that tile's collision.
+ *
+ * What lies under a bridge does not count ({@link fromBridgeUp}).
  *
  * Solidity is a union: one blocking sprite blocks the tile. Shapes are
  * a union too, and that is why a solid sprite *without* shapes wins
@@ -224,7 +238,7 @@ export function spriteSetCollisionRefs(sprites: readonly SpriteDataSet[] | undef
  * what Excalibur wants: a solid tile with no colliders uses its bounds.
  */
 export function tileCollisionOf(refs: readonly TileCollisionRef[]): TileCollisionData {
-  const solidRefs = refs.filter((ref) => ref.solid)
+  const solidRefs = fromBridgeUp(refs).filter((ref) => ref.solid)
   if (solidRefs.length === 0) return { solid: false, colliders: [] }
 
   const shapes: ColliderShape[] = []
