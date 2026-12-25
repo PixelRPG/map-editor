@@ -47,6 +47,22 @@ export function packToBring<T extends PackFiles>(
   return entries.find(({ pack }) => pack.pictures[templateId]) ?? null
 }
 
+/**
+ * `entries` without the pictures the project's own copy of a sheet lacks. A game
+ * keeps the sheet it was made with, so a picture drawn into the sheet later is
+ * an empty cell there, and what is drawn with it cannot be seen.
+ */
+export function withoutBlankPictures<T extends PackFiles>(
+  entries: readonly T[],
+  isBlank: (packId: string, spriteId: number) => boolean,
+): T[] {
+  return entries.map((entry) => {
+    const { id, pictures } = entry.pack
+    const drawn = Object.entries(pictures).filter(([, ids]) => !ids.some((sprite) => sprite && isBlank(id, sprite)))
+    return { ...entry, pack: { ...entry.pack, pictures: Object.fromEntries(drawn) } }
+  })
+}
+
 /** Copy the pack into the project. `null` when that failed. */
 export async function bringPack(store: PictureStore, { pack, descriptorPath }: PackFiles): Promise<BroughtPack | null> {
   const data = store.data
