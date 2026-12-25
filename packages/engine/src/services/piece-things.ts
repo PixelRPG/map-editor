@@ -6,6 +6,7 @@ import type { PieceThing } from '../resource/tile-stamp.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { EntityDefinition, MapData, ObjectPlacement } from '../types/data/index.ts'
 import { sameJsonValue } from '../utils/json-edit.ts'
+import { areObjectsVisible } from './editor-view.ts'
 import { isInBounds } from './map-bounds.ts'
 import { makePlacementId } from './placement-id.ts'
 import { startFlags } from './start-flag.ts'
@@ -20,8 +21,10 @@ interface Corner {
   readonly y: number
 }
 
-/** The things of `map` that can go into a piece. The start cannot: a map has one, and a copy would move it. */
-export function thingsToTake({ mapResource, entityLibrary = [] }: MapScene): ObjectPlacement[] {
+/** The things of the map that can go into a piece: none while they are hidden. The start cannot: a map has one, and a copy would move it. */
+export function thingsToTake(scene: MapScene): ObjectPlacement[] {
+  if (!areObjectsVisible(scene)) return []
+  const { mapResource, entityLibrary = [] } = scene
   const map = mapResource?.mapData
   const starts = new Set(startFlags(map, entityLibrary))
   return (map?.objectPlacements ?? []).filter((placement) => !starts.has(placement))

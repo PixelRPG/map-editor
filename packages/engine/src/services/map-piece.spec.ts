@@ -8,6 +8,7 @@ import { type Entity, EventEmitter } from 'excalibur'
 
 // First, so that the commands are there before the scene that needs them.
 import '../commands/index.ts'
+import { EditorViewModeComponent } from '../components/index.ts'
 import { CommandHistory } from '../engine/command-history.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
@@ -15,6 +16,7 @@ import { isPieceStamp, type PieceStamp } from '../resource/tile-stamp.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import type { LayerData, MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
 import {
   buildPieceCommand,
   fitPiece,
@@ -170,6 +172,12 @@ export default async () => {
     await it('takes nothing where nothing is', async () => {
       const map = await house()
       expect(takePiece(map.scene, { x: 2, y: 2, columns: 2, rows: 2 })).toStrictEqual({ stamp: null, things: 0 })
+    })
+
+    await it('leaves the things while nobody sees them', async () => {
+      const map = await house()
+      SessionState.set(map.scene, new EditorViewModeComponent(false, false, false))
+      expect(takePiece(map.scene, FRAME).things).toBe(0)
     })
 
     await it('leaves the start, for a map has one', async () => {
