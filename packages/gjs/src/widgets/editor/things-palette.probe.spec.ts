@@ -27,6 +27,17 @@ export default async () => {
       close()
     })
 
+    await it('has every name below its picture, and a long one makes no wider cell', async () => {
+      const { page, below, cellWidth, close } = probe.thingsPage()
+      expect([below(0), below(1)]).toStrictEqual(['Sign', 'House'])
+      const width = cellWidth()
+      page.setObjectBrushes([{ id: 'a', name: 'The very old merchant from beyond the mountains', color: 'brown' }])
+      expect(cellWidth()).toBe(width)
+      // Four in a row on a phone of 360 px.
+      expect(width * 4 + 3 * 6 <= 336).toBe(true)
+      close()
+    })
+
     await it('says nothing where there is no thing to choose', async () => {
       const { page, isShown, close } = probe.thingsPage()
       page.setObjectBrushes([])

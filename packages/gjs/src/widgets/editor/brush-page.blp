@@ -105,6 +105,16 @@ template $PixelRpgBrushPage : Adw.Bin {
               };
             }
 
+            // Beside the chips and not behind them: with many tilesets
+            // it would be out of sight at the end of the row.
+            Gtk.Button {
+              action-name: "win.add-tiles";
+              icon-name: "list-add-symbolic";
+              tooltip-text: _("More tiles for this map");
+              valign: center;
+              styles ["flat"]
+            }
+
             // The sheet's own copy of the View-menu item, where the
             // tiles are: "which of these can I not walk on?" is asked
             // while picking a tile, not from a menu two taps away. The
@@ -199,6 +209,15 @@ template $PixelRpgBrushPage : Adw.Bin {
                 styles ["suggested-action", "pill"]
               }
 
+              // Only when the game has sheets that this map lacks.
+              Gtk.Button other_sheets {
+                visible: false;
+                label: _("Pictures in this game");
+                action-name: "win.add-tiles";
+                halign: center;
+                styles ["pill"]
+              }
+
               $PixelRpgStarterPackShelf empty_shelf {}
             };
           }
@@ -212,8 +231,8 @@ template $PixelRpgBrushPage : Adw.Bin {
           orientation: vertical;
           spacing: 6;
 
-          // Two things can look the same, and a finger has no tooltip:
-          // the chosen one says its name here.
+          // The chosen one says its whole name here; below its picture a
+          // long one is cut.
           Gtk.Box {
             orientation: horizontal;
             spacing: 6;
@@ -240,6 +259,7 @@ template $PixelRpgBrushPage : Adw.Bin {
           // bottom bar in one homogeneous `Gtk.Stack`.
           $PixelRpgTilePalette object_palette {
             tile-size: 48;
+            show-names: true;
             wrap: true;
             wrap-cap: 6;
             aspect-mode: "contain";

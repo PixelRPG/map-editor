@@ -255,16 +255,16 @@ export interface MapMoodSetOp {
 }
 
 /**
- * Peer → peers: the sprite sets one map references changed (a starter
- * pack was put on the map). Carries the map's WHOLE reference list,
- * wholesale — the coarse, idempotent discipline of `systems.set`. The
- * receiver sanitises it ({@link applyMapSpriteSetsSet}); a set the peer
+ * Peer → peers: the sprite sets one map references changed (a sheet was put
+ * on the map, or taken off it again). Carries the map's WHOLE reference list
+ * and the one `before`, so that a sheet somebody else added meanwhile stays.
+ * The receiver sanitises it ({@link safeSheetReferences}); a set the peer
  * does not hold yet is still kept, because the chunked sprite-set add
  * may land after this op.
  */
 export interface MapSpriteSetsSetOp {
   kind: typeof MAP_SPRITESETS_SET_KIND
-  payload: { mapId: string; spriteSets: SpriteSetReference[] }
+  payload: { mapId: string; spriteSets: SpriteSetReference[]; before?: SpriteSetReference[] }
   peerId: string
   seq: number
 }
@@ -1335,22 +1335,40 @@ export function createMapSpriteSetsSetOp(args: {
   seq: number
   mapId: string
   spriteSets: readonly SpriteSetReference[]
+  before?: readonly SpriteSetReference[]
 }): MapSpriteSetsSetOp {
+  const copy = (refs: readonly SpriteSetReference[]) => refs.map((r) => ({ ...r }))
   return {
     kind: MAP_SPRITESETS_SET_KIND,
-    payload: { mapId: args.mapId, spriteSets: args.spriteSets.map((r) => ({ ...r })) },
+    payload: upsert(
+      { mapId: args.mapId, spriteSets: copy(args.spriteSets) },
+      args.before === undefined ? undefined : copy(args.before),
+    ),
     peerId: args.peerId,
     seq: args.seq,
   }
 }
 
 /**
+ * What a peer says a map's sheets are, without the entries that have a
+ * non-string id or path, a `path` that leaves the project, an id that is not a
+ * single safe segment, or a non-finite `firstGid`. Duplicates by id keep the first.
+ */
+export function safeSheetReferences(list: unknown): SpriteSetReference[] {
+  const refs = new Map<string, SpriteSetReference>()
+  for (const raw of Array.isArray(list) ? list : []) {
+    const r = raw as Partial<SpriteSetReference> | null
+    if (!r || !isPlainFilename(r.id) || !staysInProject(MAP_FOLDER, r.path)) continue
+    if (typeof r.firstGid !== 'number' || !Number.isFinite(r.firstGid) || refs.has(r.id)) continue
+    refs.set(r.id, { id: r.id, path: r.path, type: 'spriteset', firstGid: r.firstGid })
+  }
+  return [...refs.values()]
+}
+
+/**
  * Replace the sprite-set list of the map with the matching id IN PLACE
- * with the sanitised payload list (entries with a non-string id or path,
- * a `path` that leaves the project, an id that is not a
- * single safe segment, or a non-finite `firstGid`, are dropped; duplicates by id keep the
- * first). Idempotent. Returns the map so the caller can persist it, or
- * `null` when no map matches.
+ * with the {@link safeSheetReferences} of the payload. Idempotent. Returns the
+ * map so the caller can persist it, or `null` when no map matches.
  */
 export function applyMapSpriteSetsSet(
   maps: Iterable<MapData>,
@@ -1358,16 +1376,7 @@ export function applyMapSpriteSetsSet(
 ): MapData | null {
   for (const map of maps) {
     if (map.id !== payload.mapId) continue
-    const seen = new Set<string>()
-    const refs: SpriteSetReference[] = []
-    for (const raw of Array.isArray(payload.spriteSets) ? payload.spriteSets : []) {
-      const r = raw as Partial<SpriteSetReference> | null
-      if (!r || !isPlainFilename(r.id) || !staysInProject(MAP_FOLDER, r.path)) continue
-      if (typeof r.firstGid !== 'number' || !Number.isFinite(r.firstGid) || seen.has(r.id)) continue
-      seen.add(r.id)
-      refs.push({ id: r.id, path: r.path, type: 'spriteset', firstGid: r.firstGid })
-    }
-    map.spriteSets = refs
+    map.spriteSets = safeSheetReferences(payload.spriteSets)
     return map
   }
   return null

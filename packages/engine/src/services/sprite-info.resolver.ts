@@ -41,6 +41,37 @@ export function nextFirstGid(references: readonly SpriteSetReference[], spanOf: 
   return next
 }
 
+/** Room for one sheet: 65536 tiles, and as many such places below 2^31. */
+const SHEET_PLACE = 0x10000
+const SHEET_PLACES = 0x7fff
+
+/**
+ * The `firstGid` of a sheet that is put on a map which exists. Two people may
+ * each put one on the same map before they hear of each other, and a stroke
+ * travels as these numbers. So the place follows from the sheet's id alone, not
+ * from what is there already; only a place that is taken gives the next one.
+ */
+export function firstGidOfAdded(
+  id: string,
+  references: readonly SpriteSetReference[],
+  spanOf: (id: string) => number,
+): number {
+  const room = Math.max(SHEET_PLACE, spanOf(id))
+  const isTaken = (first: number) =>
+    references.some((ref) => {
+      const from = hasFirstGid(ref) ? ref.firstGid : 1
+      // One that is not loaded may be of any size.
+      return first < from + (spanOf(ref.id) || SHEET_PLACE) && from < first + room
+    })
+  let hash = 0
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0
+  for (let place = 0; place < SHEET_PLACES; place++) {
+    const first = (1 + ((hash + place) % (SHEET_PLACES - 1))) * SHEET_PLACE
+    if (!isTaken(first)) return first
+  }
+  return nextFirstGid(references, spanOf)
+}
+
 /**
  * Give every reference without a `firstGid` a free one, in place. Without it no
  * tile of the set can be painted on the map: maps made with "New map" were once
@@ -99,6 +130,13 @@ export function findSpriteInfoForTileId(
       }
     }
   }
+
+  // A sheet that is still on its way: the stroke is kept, and drawn when the sheet is here.
+  const waiting = mapData.spriteSets
+    .filter((ref: SpriteSetReference) => hasFirstGid(ref) && ref.firstGid <= tileId)
+    .reduce((a: SpriteSetReference | null, b: SpriteSetReference) => (a && a.firstGid > b.firstGid ? a : b), null)
+  if (waiting && !spriteSetResources.has(waiting.id))
+    return { spriteSetId: waiting.id, spriteId: tileId - waiting.firstGid }
 
   console.warn(`[SpriteInfoResolver] Could not find sprite info for tileId ${tileId} in any sprite set`)
   return null

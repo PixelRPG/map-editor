@@ -104,8 +104,9 @@ export class MapResource implements Loadable<TileMap> {
         this.spriteSetResources.set(spriteSetRef.id, resource)
         this.logger.debug(`Loaded sprite set: ${spriteSetRef.id} from ${fullPath}`)
       } catch (error) {
-        this.logger.error(`Failed to load sprite set ${spriteSetRef.id}: ${error}`)
-        throw error
+        // One sheet that is gone, because somebody deleted it, costs its own
+        // tiles only: a map that does not load takes the whole game with it.
+        this.logger.warn(`Failed to load sprite set ${spriteSetRef.id}: ${error}`)
       }
     }
 
@@ -276,6 +277,21 @@ export class MapResource implements Loadable<TileMap> {
       taken = true
     }
     return taken
+  }
+
+  /** Whether a tile of the sheet lies on the map right now, unsaved strokes included. */
+  hasTileOf(spriteSetId: string): boolean {
+    const isOf = (ref: { spriteSetId?: string }) => ref.spriteSetId === spriteSetId
+    if (this.tileMapsByPlane.size === 0)
+      return (this._mapData?.layers ?? []).some((layer) => (layer.sprites ?? []).some(isOf))
+    return [...this.tileMapsByPlane.values()].some((tileMap) =>
+      Object.values(tileMap.get(MapEditorComponent)?.sprites ?? {}).some((refs) => refs.some(isOf)),
+    )
+  }
+
+  /** The map no longer names this sheet. */
+  dropSpriteSet(spriteSetId: string): void {
+    this.spriteSetResources.delete(spriteSetId)
   }
 
   /**

@@ -260,13 +260,14 @@ export function broadcastMapMood(
   session?.sendProjectOp(({ peerId, seq }) => createMapMoodSetOp({ peerId, seq, mapId, mood, before }))
 }
 
-/** Broadcast one map's whole sprite-set list; peers replace it wholesale. */
+/** Broadcast one map's whole sprite-set list and the one `before`; peers keep the sheets they added meanwhile. */
 export function broadcastMapSpriteSets(
   session: ProjectOpSender | null,
   mapId: string,
   spriteSets: readonly SpriteSetReference[],
+  before: readonly SpriteSetReference[],
 ): void {
-  session?.sendProjectOp(({ peerId, seq }) => createMapSpriteSetsSetOp({ peerId, seq, mapId, spriteSets }))
+  session?.sendProjectOp(({ peerId, seq }) => createMapSpriteSetsSetOp({ peerId, seq, mapId, spriteSets, before }))
 }
 
 /** Broadcast the map the game starts on (`startup.initialMapId`). */

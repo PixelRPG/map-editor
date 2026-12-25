@@ -15,6 +15,8 @@ import {
   type ComponentRefOptions,
   enterPressesBlue,
   finishTyping,
+  type Picture,
+  pictureRow,
   whenShown,
 } from '@pixelrpg/gjs'
 import { gettext as _, pgettext } from 'gettext'
@@ -31,7 +33,6 @@ import { itemKindLabels } from './items-list.ts'
 
 const DIALOG_WIDTH = 420
 const PRICE_MAX = 999999
-const PICTURE_MAX = 99999
 
 /** The slot choices as the dialog says them: a plain name and one line under it. */
 function slotChoiceTexts(): Record<SlotChoice, { title: string; note: string }> {
@@ -53,12 +54,6 @@ function swingTexts(): Record<SwingId, { title: string; note: string }> {
       note: _('A spear hits things a step further away, but takes longer between swings'),
     },
   }
-}
-
-/** A sprite sheet the picture can come from. */
-export interface PictureSheet {
-  readonly id: string
-  readonly name: string
 }
 
 /** The item form while it is open. */
@@ -87,14 +82,13 @@ export function presentItemDialog(
     readonly title: string
     readonly draft: ItemDraft
     readonly saveLabel: string
-    readonly sheets: readonly PictureSheet[]
     readonly refOptions: ComponentRefOptions
     readonly fullView: boolean
   },
   onSave: (draft: ItemDraft) => boolean,
 ): ItemDialog {
   const draft: ItemDraft = { ...options.draft }
-  const sheets = options.sheets
+  let refOptions = options.refOptions
 
   const nameRow = new Adw.EntryRow({ title: _('Name'), text: draft.name, activatesDefault: true })
   const nameGroup = new Adw.PreferencesGroup()
@@ -175,21 +169,29 @@ export function presentItemDialog(
   showSwingNote()
   swingGroup.add(swingRow)
 
-  const pictureGroup = new Adw.PreferencesGroup({ title: _('Picture') })
-  const sheetRow = new Adw.ComboRow({
-    title: _('Drawn from'),
-    model: Gtk.StringList.new([_('(None)'), ...sheets.map((s) => s.name)]),
-    selected: Math.max(0, sheets.findIndex((s) => s.id === draft.spriteSetId) + 1),
+  const pictureGroup = new Adw.PreferencesGroup()
+  const noPicture = new Gtk.Button({
+    iconName: 'user-trash-symbolic',
+    tooltipText: _('Take the picture away'),
+    valign: Gtk.Align.CENTER,
   })
-  const pictureNumberRow = calmNumberRow(
-    new Adw.SpinRow({
-      title: _('Picture number'),
-      adjustment: new Gtk.Adjustment({ lower: 0, upper: PICTURE_MAX, stepIncrement: 1, value: draft.spriteId }),
-      digits: 0,
-    }),
-  )
-  pictureGroup.add(sheetRow)
-  pictureGroup.add(pictureNumberRow)
+  noPicture.add_css_class('flat')
+  const picture = pictureRow({
+    refOptions: () => refOptions,
+    setKey: 'spriteSetId',
+    fullView: options.fullView,
+    onPick: (pick) => showPicture(pick),
+  })
+  picture.row.add_suffix(noPicture)
+  const showPicture = ({ spriteSetId, spriteId }: Picture): void => {
+    draft.spriteSetId = spriteSetId
+    draft.spriteId = spriteId
+    noPicture.set_visible(spriteSetId !== '')
+    picture.show({ type: 'picture', spriteSetId, spriteId })
+  }
+  noPicture.connect('clicked', () => showPicture({ spriteSetId: '', spriteId: 0 }))
+  showPicture(draft)
+  pictureGroup.add(picture.row)
 
   const priceGroup = new Adw.PreferencesGroup()
   const priceRow = calmNumberRow(
@@ -273,9 +275,6 @@ export function presentItemDialog(
 
   const sync = (): void => {
     draft.name = nameRow.get_text()
-    const sheet = sheets[sheetRow.get_selected() - 1]
-    draft.spriteSetId = sheet?.id ?? ''
-    draft.spriteId = Math.round(pictureNumberRow.get_value())
     draft.price = Math.round(priceRow.get_value())
     draft.useConsumed = consumedRow.get_active()
     draft.attack = Math.round(attackRow.get_value())
@@ -288,7 +287,6 @@ export function presentItemDialog(
     slotGroup.set_visible(rows.slot)
     effectsGroup.set_visible(rows.effects)
     swingGroup.set_visible(rows.swing)
-    pictureNumberRow.set_visible(sheet !== undefined)
     save.set_sensitive(itemDraftComplete(draft) && !goneBanner.get_revealed())
   }
   const setGone = (gone: boolean): void => {
@@ -296,8 +294,6 @@ export function presentItemDialog(
     sync()
   }
   nameRow.connect('changed', sync)
-  sheetRow.connect('notify::selected', sync)
-  pictureNumberRow.connect('notify::value', sync)
   priceRow.connect('notify::value', sync)
   consumedRow.connect('notify::active', sync)
   for (const row of [attackRow, defenseRow, heartsRow]) row.connect('notify::value', sync)
@@ -318,7 +314,11 @@ export function presentItemDialog(
   dialog.present(parent)
   return {
     dialog,
-    setRefOptions: (refOptions) => useEditor.setRefOptions(refOptions),
+    setRefOptions: (next) => {
+      refOptions = next
+      showPicture(draft)
+      useEditor.setRefOptions(next)
+    },
     draft: () => {
       finishTyping(dialog)
       sync()

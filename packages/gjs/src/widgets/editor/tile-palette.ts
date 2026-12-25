@@ -3,6 +3,7 @@ import Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
+import Pango from '@girs/pango-1.0'
 import { type HatchSegment, type TileCollisionRef, wallHatchSegments } from '@pixelrpg/engine'
 
 import type { GdkSpriteSheet } from '../../sprite'
@@ -26,6 +27,9 @@ import Template from './tile-palette.blp'
  * tiles fit per row, so tiles never stretch to fill a wide window.
  */
 const WRAP_MAX_CHILDREN = 64
+
+/** Width of a swatch with its name below: four to a row in the side panel and on a 360 px phone. */
+const NAMED_WIDTH = 64
 
 /**
  * Descriptor for a single tile shown in {@link TilePalette}.
@@ -80,6 +84,7 @@ export class TilePalette extends Adw.Bin {
   private _wrap = false
   private _wrapCap = WRAP_MAX_CHILDREN
   private _dragSource = false
+  private _showNames = false
   /**
    * Aspect ratio (width / height) of the active sprite-sheet's
    * sprites — populated by `setFromSpriteSheet` from the first
@@ -178,6 +183,14 @@ export class TilePalette extends Adw.Bin {
             'drag-source',
             'Drag Source',
             'Whether swatches can be dragged out (carrying their tile id)',
+            GObject.ParamFlags.READWRITE,
+            false,
+          ),
+          // Two swatches can look the same, and a finger has no tooltip.
+          'show-names': GObject.ParamSpec.boolean(
+            'show-names',
+            'Show Names',
+            'Whether each swatch has its name written below it',
             GObject.ParamFlags.READWRITE,
             false,
           ),
@@ -308,6 +321,17 @@ export class TilePalette extends Adw.Bin {
     this.notify('drag-source')
     // Existing swatches need a rebuild so the DragSource controller is
     // added/removed (mirrors `aspectMode`).
+    if (this._tiles.length > 0) this.setTiles(this._tiles)
+  }
+
+  get showNames(): boolean {
+    return this._showNames ?? false
+  }
+
+  set showNames(value: boolean) {
+    if (this._showNames === value) return
+    this._showNames = value
+    this.notify('show-names')
     if (this._tiles.length > 0) this.setTiles(this._tiles)
   }
 
@@ -550,7 +574,9 @@ export class TilePalette extends Adw.Bin {
     const [w, h] = this._swatchDimensions()
     let child = this._flow.get_first_child() as Gtk.FlowBoxChild | null
     while (child) {
-      child.get_child()?.set_size_request(w, h)
+      const content = child.get_child()
+      const swatch = this._showNames ? content?.get_first_child() : content
+      swatch?.set_size_request(w, h)
       child = child.get_next_sibling() as Gtk.FlowBoxChild | null
     }
   }
@@ -569,7 +595,7 @@ export class TilePalette extends Adw.Bin {
       // A tooltip is read as a description at most: the swatch itself has no word.
       child.update_property([Gtk.AccessibleProperty.LABEL], [tile.name])
     }
-    child.set_child(swatch)
+    child.set_child(this._showNames ? named(swatch, tile.name ?? '') : swatch)
     if (this._dragSource) this._attachDragSource(child, tile, w, h)
     return child
   }
@@ -595,6 +621,26 @@ export class TilePalette extends Adw.Bin {
     source.connect('drag-end', () => this.emit('tile-drag-ended'))
     child.add_controller(source)
   }
+}
+
+/** The swatch over its name, which takes a second line before it is cut. */
+function named(swatch: Gtk.Widget, name: string): Gtk.Widget {
+  const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 2, widthRequest: NAMED_WIDTH })
+  swatch.set_halign(Gtk.Align.CENTER)
+  box.append(swatch)
+  const caption = new Gtk.Label({
+    label: name,
+    wrap: true,
+    wrapMode: Pango.WrapMode.WORD_CHAR,
+    lines: 2,
+    ellipsize: Pango.EllipsizeMode.END,
+    justify: Gtk.Justification.CENTER,
+    // As wide as the swatch: a long name must not make its column wider.
+    maxWidthChars: 1,
+  })
+  caption.add_css_class('caption')
+  box.append(caption)
+  return box
 }
 
 GObject.type_ensure(TilePalette.$gtype)
