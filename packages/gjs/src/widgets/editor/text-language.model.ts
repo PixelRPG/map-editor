@@ -63,6 +63,9 @@ export class TextLanguageState {
     return this.languages.default
   }
 
+  /** What `text` says in the language being written, else in the first one. */
+  readonly words = (text: LocalizedText | undefined): string => resolveText(text, this.locale, this.fallback)
+
   /** A choice made with {@link cycle} is kept until its language goes or another one comes first. */
   setLanguages(languages: TextLanguages | undefined): void {
     const before = this.languages.default

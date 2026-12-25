@@ -303,10 +303,10 @@ export function defaultAction(type: ActionData['type'], id: string, ownerWalks?:
   }
 }
 
-/** The text an editor row shows: the project default language (language picker UI is T6). */
-export function editableText(text: LocalizedText | undefined): string {
-  return resolveText(text, DEFAULT_LANGUAGES.default, DEFAULT_LANGUAGES.default)
-}
+/** An authored text as one string. An editor passes `TextLanguageState.words`, the language it writes in. */
+export type WordsOf = (text: LocalizedText | undefined) => string
+
+const PLAIN_WORDS: WordsOf = (text) => resolveText(text, DEFAULT_LANGUAGES.default, DEFAULT_LANGUAGES.default)
 
 /** A short, human summary of an action for the collapsed row title. */
 export function actionSummary(
@@ -320,11 +320,12 @@ export function actionSummary(
   routineLabel: (id: string) => string | null = (id) => id,
   /** `null` for a thing the maps no longer have. */
   placementLabel: (id: string) => string | null = (id) => id,
+  words: WordsOf = PLAIN_WORDS,
 ): string {
   switch (a.type) {
     case 'show-text': {
-      const shown = editableText(a.text) || '…'
-      const speaker = editableText(a.speaker)
+      const shown = words(a.text) || '…'
+      const speaker = words(a.speaker)
       return speaker ? `${speaker}: ${shown}` : text.showText(shown)
     }
     case 'teleport':
@@ -358,7 +359,7 @@ export function actionSummary(
     case 'unequip':
       return text.unequip(a.slot)
     case 'ask':
-      return text.ask(editableText(a.prompt) || '…', a.options.length)
+      return text.ask(words(a.prompt) || '…', a.options.length)
     case 'if':
       return text.ifBlock(ifCondition(a.condition, flagLabel, text.conditionText, itemLabel))
     case 'repeat':
@@ -396,7 +397,7 @@ export function actionSummary(
     case 'friend-leave':
       return text.friendGoesHome()
     case 'end-game':
-      return text.endGame(editableText(a.text))
+      return text.endGame(words(a.text))
     default:
       return text.newerAction()
   }

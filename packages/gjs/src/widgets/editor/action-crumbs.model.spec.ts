@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { type ActionData, BLOCK_MAX_DEPTH } from '@pixelrpg/engine'
+import { type ActionData, BLOCK_MAX_DEPTH, type LocalizedText } from '@pixelrpg/engine'
 import { type CrumbWords, fullTrail, pageCrumbs, shortTrail, TRAIL_BUDGET } from './action-crumbs.model.ts'
 import type { ActionPath } from './action-list-path.model.ts'
 
@@ -10,10 +10,11 @@ const words: CrumbWords = {
   eachTime: 'Each time',
   theWay: 'The way',
   answer: (index) => `Answer ${index + 1}`,
+  says: (text) => (typeof text === 'object' ? (text.de ?? '') : (text ?? '')),
   block: (action) => (action.type === 'ask' ? `Ask: ${String(action.prompt)}` : action.type),
 }
 
-function ask(yes: string): ActionData {
+function ask(yes: LocalizedText): ActionData {
   return {
     id: 'ask-1',
     type: 'ask',
@@ -34,6 +35,11 @@ const YES: ActionPath = [...EACH, { action: 'ask-1', body: 'o1' }]
 
 export default async () => {
   await describe('action-crumbs.model', async () => {
+    await it('calls the page of an answer by the words of the language being written', async () => {
+      const both = ask({ en: 'Yes', de: 'Ja' })
+      expect(pageCrumbs([both], [{ action: 'ask-1', body: 'o1' }], 'Sign', words)?.title).toBe('Ja')
+    })
+
     await it('ends a trail at the steps of a walk', async () => {
       const root: ActionData[] = [{ id: 'walk-1', type: 'move-route', target: 'this', steps: [] }]
       expect(pageCrumbs(root, [{ action: 'walk-1', body: 'steps' }], 'Guard', words)).toStrictEqual({
