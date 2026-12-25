@@ -103,7 +103,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
     id: 'teleport',
     label: N_('Teleport'),
     icon: 'mail-forward-symbolic',
-    description: N_('Step on it and your hero is somewhere else.'),
+    description: N_('Step on it and your hero is somewhere else. Players do not see it.'),
     components: [
       { type: 'trigger', on: 'walk-onto' },
       { type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 },

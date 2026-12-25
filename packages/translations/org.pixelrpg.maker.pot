@@ -3120,6 +3120,9 @@ msgstr ""
 msgid "Paint a kind of ground — the edges sort themselves out"
 msgstr ""
 
+msgid "Paint a path or a sign here to show it, or leave it a secret."
+msgstr ""
+
 msgid "Paint something on the ground"
 msgstr ""
 
@@ -3346,6 +3349,9 @@ msgid "Player character"
 msgstr ""
 
 msgid "Players do not see them."
+msgstr ""
+
+msgid "Players do not see this way"
 msgstr ""
 
 msgid "Plays nothing. Your volumes stay as they are."
@@ -4000,7 +4006,7 @@ msgstr ""
 msgid "Steady"
 msgstr ""
 
-msgid "Step on it and your hero is somewhere else."
+msgid "Step on it and your hero is somewhere else. Players do not see it."
 msgstr ""
 
 msgid "Stone"

@@ -3121,6 +3121,9 @@ msgstr "Malen"
 msgid "Paint a kind of ground — the edges sort themselves out"
 msgstr "Male eine Bodenart — die Kanten ergeben sich von selbst"
 
+msgid "Paint a path or a sign here to show it, or leave it a secret."
+msgstr "Mal hier einen Weg oder ein Schild hin, damit man ihn sieht, oder lass ihn geheim."
+
 msgid "Paint something on the ground"
 msgstr "Male etwas auf den Boden"
 
@@ -3348,6 +3351,9 @@ msgstr "Spielfigur"
 
 msgid "Players do not see them."
 msgstr "Wer spielt, sieht sie nicht."
+
+msgid "Players do not see this way"
+msgstr "Spieler sehen diesen Weg nicht"
 
 msgid "Plays nothing. Your volumes stay as they are."
 msgstr "Es ist nichts zu hören. Deine Lautstärken bleiben, wie sie sind."
@@ -4001,8 +4007,8 @@ msgstr "Bleibt stehen"
 msgid "Steady"
 msgstr "Gleichmäßig"
 
-msgid "Step on it and your hero is somewhere else."
-msgstr "Tritt darauf, und deine Spielfigur ist woanders."
+msgid "Step on it and your hero is somewhere else. Players do not see it."
+msgstr "Tritt darauf, und dein Held ist woanders. Spieler sehen es nicht."
 
 msgid "Stone"
 msgstr "Stein"

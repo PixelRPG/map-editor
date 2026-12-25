@@ -3,6 +3,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import {
   doorTargetState,
   type DoorSide,
+  isUnseenWay,
   type MapBounds,
   oppositeFacing,
   planDoorBack,
@@ -31,6 +32,23 @@ export default async function doorTargetModelSuite(): Promise<void> {
     await it('is null for a placement that is not a door', async () => {
       expect(readDoorTeleport([{ type: 'trigger', on: 'walk-onto' }])).toBe(null)
       expect(readDoorTeleport(undefined)).toBe(null)
+    })
+  })
+
+  await describe('isUnseenWay', async () => {
+    const step = { type: 'trigger', on: 'walk-onto' }
+    const way = { type: 'teleport', targetMapId: 'cave' }
+
+    await it('is a way one steps onto that has no picture', async () => {
+      expect(isUnseenWay([step, way])).toBe(true)
+      expect(isUnseenWay([step, way, { type: 'visual', spriteSetId: '', spriteId: 0 }])).toBe(true)
+    })
+
+    await it('is not one with a picture, one to press a key at, or no way at all', async () => {
+      expect(isUnseenWay([step, way, { type: 'visual', spriteSetId: 'tiles', spriteId: 3 }])).toBe(false)
+      expect(isUnseenWay([{ type: 'trigger', on: 'action-button' }, way])).toBe(false)
+      expect(isUnseenWay([step])).toBe(false)
+      expect(isUnseenWay(undefined)).toBe(false)
     })
   })
 
