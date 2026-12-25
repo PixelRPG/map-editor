@@ -1,5 +1,4 @@
 import Gio from '@girs/gio-2.0'
-import system from 'system'
 
 import { locateAppFiles } from './app-files.ts'
 
@@ -17,8 +16,11 @@ export const DATADIR = __DATADIR__
 export const BINDIR = __BINDIR__
 export const PKGDATADIR = __PKGDATADIR__
 
+/** Not an import of `system`: the specs that run on Node load this file too. */
+const programPath = globalThis.imports?.system.programPath
+
 /** The games, sounds and icons that come with the app. */
-export const APP_FILES = locateAppFiles(system.programPath, { app: PREFIX, data: PKGDATADIR }, (path) =>
+export const APP_FILES = locateAppFiles(programPath, { app: PREFIX, data: PKGDATADIR }, (path) =>
   Gio.File.new_for_path(path).query_exists(null),
 )
 

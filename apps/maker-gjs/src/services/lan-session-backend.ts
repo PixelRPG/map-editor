@@ -7,6 +7,7 @@ import { connectLanJoinerTransport, startLanHostServer } from './lan-signalling.
 import { connectRelaySignalling, defaultRelayUrl } from './relay-signalling.ts'
 import { announcer, roomPass } from './session-advertisement.ts'
 import type { HostingHandle, HostingOptions, SessionBackend } from './session-service.ts'
+import { systemAvahi } from './system-avahi.ts'
 
 const log = scopedLogger('lan-session-backend')
 
@@ -42,7 +43,7 @@ export class LanSessionBackend implements SessionBackend {
 
   startBrowsing(onEvent: (event: LanDiscoveryEvent) => void): void {
     if (this.browser) return
-    this.browser = new LanBrowser()
+    this.browser = new LanBrowser(systemAvahi)
     this.browser.start(onEvent)
   }
 
@@ -91,7 +92,7 @@ export class LanSessionBackend implements SessionBackend {
         `(Avahi-advertised port: ${server.address.port})`,
     )
 
-    const announced = announcer(opts, server.address.port, () => new LanPublisher())
+    const announced = announcer(opts, server.address.port, () => new LanPublisher(systemAvahi))
     try {
       announced.setVisible(opts.publishLocally ?? true)
     } catch (err) {

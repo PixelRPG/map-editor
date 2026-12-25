@@ -39,7 +39,7 @@ const PERMISSIONS = {
   '--socket=wayland': 'a window',
   '--socket=pulseaudio': 'sounds and music of a game',
   '--filesystem=home': 'games lie in a folder that somebody picks, as several files',
-  '--system-talk-name=org.freedesktop.Avahi': 'finding games nearby (avahi-bus.ts)',
+  '--system-talk-name=org.freedesktop.Avahi': 'finding games nearby (system-avahi.ts)',
 }
 const asked = ship.flatpak?.finishArgs ?? []
 for (const permission of Object.keys(PERMISSIONS)) {

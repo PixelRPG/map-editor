@@ -1,4 +1,4 @@
-import { type AvahiBus, AvahiError, systemAvahi } from './avahi-bus.ts'
+import { type AvahiBus, AvahiError } from './avahi-bus.ts'
 import { scopedLogger } from './collab-log.ts'
 import { type DiscoveredService, type LanDiscoveryEvent, parseFound } from './lan-discovery-parse.ts'
 import { SerialQueue } from './serial-queue.ts'
@@ -84,7 +84,7 @@ export class LanPublisher {
   private closed = false
 
   constructor(
-    private readonly bus: AvahiBus = systemAvahi,
+    private readonly bus: AvahiBus,
     private readonly serviceType = SERVICE_TYPE,
   ) {}
 
@@ -181,7 +181,7 @@ export class LanBrowser {
   private closed = false
 
   constructor(
-    private readonly bus: AvahiBus = systemAvahi,
+    private readonly bus: AvahiBus,
     private readonly serviceType = SERVICE_TYPE,
   ) {}
 

@@ -9,8 +9,8 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 
-import { systemAvahi } from './avahi-bus.ts'
 import { LanBrowser, type LanDiscoveryEvent, LanPublisher } from './lan-discovery.ts'
+import { systemAvahi } from './system-avahi.ts'
 
 const serviceType = () => `_pixelrpg${Math.floor(1000 + Math.random() * 9000)}._tcp`
 
