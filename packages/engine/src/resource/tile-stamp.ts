@@ -17,6 +17,7 @@
 import { isInBounds, type MapBounds } from '../services/map-bounds.ts'
 import type { TileSprite } from '../services/map-editor-shadow.service.ts'
 import type { LayerPlane } from '../types/data/LayerData.ts'
+import type { ObjectPlacement } from '../types/data/index.ts'
 
 /**
  * A piece taken from a map, all its layers with it. It names tiles by their
@@ -27,6 +28,20 @@ export interface MapPiece {
   readonly mapId: string
   /** From the lowest to the highest. */
   readonly layers: readonly PieceLayer[]
+  /** The signs, doors and people that stand in it. */
+  readonly things?: readonly PieceThing[]
+}
+
+/** A thing in a piece, as it stood on its map. */
+export interface PieceThing {
+  readonly layerId: string
+  readonly plane: LayerPlane
+  /** See {@link PieceLayer.level}. */
+  readonly level: number
+  /** Its cell, counted from the top left of the piece. */
+  readonly x: number
+  readonly y: number
+  readonly placement: ObjectPlacement
 }
 
 /** What a piece has of one layer. */

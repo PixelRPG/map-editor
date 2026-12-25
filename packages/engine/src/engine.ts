@@ -354,7 +354,7 @@ export class Engine {
       layers: this.layers,
       assistant: this.assistant,
       events: this.events,
-      execute: (command, origin) => this.executeCommand(command, origin),
+      execute: (command, origin, partOf) => this.history.execute(command, origin, partOf),
     })
 
     // Smooth camera-follow: ease the camera toward the follow target every

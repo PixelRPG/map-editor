@@ -1,4 +1,14 @@
-import { Actor, Color, GraphicsGroup, type Scene, type Sprite, type TileMap, Vector, vec } from 'excalibur'
+import {
+  Actor,
+  Color,
+  type Graphic,
+  GraphicsGroup,
+  type Scene,
+  type Sprite,
+  type TileMap,
+  Vector,
+  vec,
+} from 'excalibur'
 import {
   ActiveLayerComponent,
   ActiveTerrainComponent,
@@ -6,12 +16,15 @@ import {
   ActiveToolComponent,
   zFor,
 } from '../components/index.ts'
+import { resolvePlacementDefinition } from '../entity/data-access.ts'
+import { buildPlacementGraphic } from '../entity/placement-graphic.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { TerrainAddress } from '../resource/terrain.ts'
 import { terrainFootprintCells } from '../resource/terrain.ts'
 import { isPieceStamp, type PieceStamp, stampCellsAt } from '../resource/tile-stamp.ts'
 import { DEFAULT_LAYER_PLANE, type LayerPlane } from '../types/data/LayerData.ts'
+import type { EntityDefinition } from '../types/data/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { PLANE_TINT } from '../utils/plane-colour.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -106,7 +119,7 @@ export function refreshPencilPreview(actor: Actor, scene: Scene, hover: PencilPr
 
 /** What the ghost needs to draw: one offset sprite per cell the stroke would write. */
 interface PreviewBlock {
-  members: Array<{ offset: Vector; graphic: Sprite }>
+  members: Array<{ offset: Vector; graphic: Graphic }>
   /** The members drawn already, where they stay the same while the pointer moves. */
   group?: GraphicsGroup
 }
@@ -114,18 +127,26 @@ interface PreviewBlock {
 /** A piece looks the same wherever it hovers, and a big one has a thousand tiles: built once. */
 const drawnPieces = new WeakMap<Actor, { stamp: PieceStamp; layers: string; block: PreviewBlock }>()
 
+interface PieceInHand {
+  readonly stamp: PieceStamp
+  readonly map: MapResource
+  readonly library: readonly EntityDefinition[]
+}
+
 /** The piece the pencil lays, with the map it would land on. No layer has to be chosen or open for it. */
-function pieceInHand(scene: MapScene): { stamp: PieceStamp; map: MapResource } | null {
+function pieceInHand(scene: MapScene): PieceInHand | null {
   const stamp = SessionState.get(scene, ActiveTileComponent)?.stamp
   const map = scene.mapResource
   if (!map?.mapData || !isPieceStamp(stamp)) return null
-  return SessionState.get(scene, ActiveToolComponent)?.tool === 'pencil' ? { stamp, map } : null
+  return SessionState.get(scene, ActiveToolComponent)?.tool === 'pencil'
+    ? { stamp, map, library: scene.entityLibrary ?? [] }
+    : null
 }
 
 /** The piece as it would lie on this map, seen from above. */
 function pieceBlock(
   actor: Actor,
-  { stamp, map }: { stamp: PieceStamp; map: MapResource },
+  { stamp, map, library }: PieceInHand,
   { tileMap }: PencilPreviewHover,
 ): PreviewBlock | null {
   const { layers: here } = map.mapData
@@ -135,8 +156,8 @@ function pieceBlock(
   ])
   const drawn = drawnPieces.get(actor)
   if (drawn?.stamp === stamp && drawn.layers === layers) return drawn.block
-  const { targets } = fitPiece(map.mapData, stamp.piece)
-  const members = Array.from({ length: stamp.columns * stamp.rows }, (_, index) => {
+  const { targets, things } = fitPiece(map.mapData, stamp.piece)
+  const tiles = Array.from({ length: stamp.columns * stamp.rows }, (_, index) => {
     const offset = new Vector(
       (index % stamp.columns) * tileMap.tileWidth,
       Math.floor(index / stamp.columns) * tileMap.tileHeight,
@@ -146,6 +167,14 @@ function pieceBlock(
       targets.flatMap((target) => stackAt(target, index)),
     ).map((sprite) => ({ offset, graphic: ghostOf(sprite) }))
   }).flat()
+  const standing = things.flatMap(({ thing: { x, y, placement } }) => {
+    const def = resolvePlacementDefinition(placement, library)
+    if (!def) return []
+    const graphic = buildPlacementGraphic(def, map, tileMap.tileWidth, tileMap.tileHeight)
+    graphic.opacity = EDITOR_CONSTANTS.PAINT_PREVIEW_OPACITY
+    return [{ offset: new Vector(x * tileMap.tileWidth, y * tileMap.tileHeight), graphic }]
+  })
+  const members = [...tiles, ...standing]
   if (members.length === 0) return null
   const block = { members, group: new GraphicsGroup({ useAnchor: false, members }) }
   drawnPieces.set(actor, { stamp, layers, block })

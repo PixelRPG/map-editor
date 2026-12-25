@@ -29,6 +29,7 @@ import {
   type SaveSlotId,
   type SpriteSetData,
   tilePropertiesAt,
+  type TileStamp,
 } from '@pixelrpg/engine'
 import {
   type ActionMapAsk,
@@ -103,7 +104,7 @@ import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip } from '../services/library-chip.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
-import { laidWords, takenWords } from '../services/piece-words.ts'
+import { laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { itemMissingToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
@@ -1104,11 +1105,16 @@ export class ApplicationWindow
         this._paintWithPicked()
       },
       adoptPiece: (taken) => {
+        const { stamp } = taken
         const words = takenWords(taken)
-        if (words) this._showToast(words)
-        if (!taken.stamp) return
-        this._scene_editor_view.adoptPiece(taken.stamp)
-        this._paintWithPicked()
+        const bare = stamp && withoutThings(stamp)
+        const adopt = (piece: TileStamp, instead?: TileStamp) => {
+          this._scene_editor_view.adoptPiece(piece, instead)
+          this._paintWithPicked()
+        }
+        if (words && bare) this._offerWithoutThings(words, () => adopt(bare, stamp))
+        else if (words) this._showToast(words)
+        if (stamp) adopt(stamp)
       },
       bringSheets: (mapId, spriteSetIds) => {
         this._projectStore.attachSheets(mapId, spriteSetIds)
@@ -3205,6 +3211,17 @@ export class ApplicationWindow
     const toast = this._plainToast(message)
     this._addToast(toast)
     return toast
+  }
+
+  /** A piece of the map was taken with its things. Somebody who wants the ground alone says so here. */
+  private _offerWithoutThings(words: string, onChosen: () => void): void {
+    const toast = new Adw.Toast({ title: words, buttonLabel: _('Without things'), useMarkup: false })
+    this._wrapOnPhone(toast, words, 14)
+    toast.connect('button-clicked', () => {
+      toast.dismiss()
+      onChosen()
+    })
+    this._addToast(toast)
   }
 
   /** The name of the map and what to do there are said together, not one after the other. */

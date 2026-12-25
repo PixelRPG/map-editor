@@ -2110,7 +2110,9 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /** Make a piece somebody drew a frame around the brush, as {@link selectTileByGlobalId} does with one tile. */
-  adoptPiece(stamp: TileStamp): void {
+  adoptPiece(stamp: TileStamp, instead?: TileStamp): void {
+    const old = this._pieces.keyOf(instead)
+    if (old) this._recentBrushKeys = this._recentBrushKeys.filter((key) => key !== old)
     const key = this._pieces.keyOf(stamp) ?? this._pieces.add(stamp)
     this._armPiece(key)
     this._pieces.keep(this._recentBrushKeys)

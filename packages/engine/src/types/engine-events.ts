@@ -170,8 +170,7 @@ export interface EngineEventMap {
   /**
    * A frame drawn on the map has a piece of it in it. Like
    * {@link EngineEvent.TILE_PICKED} it only reports: the host arms the stamp.
-   * `things` counts the signs, doors and people in the frame, which are not
-   * taken; `atLimit` says that the frame ended before the pointer did.
+   * `things` counts the signs, doors and people in it; `atLimit` says that the frame ended before the pointer did.
    */
   [EngineEvent.PIECE_TAKEN]: { stamp: TileStamp | null; things: number; atLimit: boolean }
   /**
@@ -681,7 +680,8 @@ export interface EngineEventMap {
    *
    * `redo`: it was done before and taken back. `lift` puts back what it
    * changed, see `commands/lift.ts`. `abandoned`: undone steps that can no
-   * longer be done again, because this one took their place.
+   * longer be done again, because this one took their place. `partOf`: the
+   * step before that this one is undone together with.
    */
   [EngineEvent.COMMAND_EXECUTED]: {
     command: Command
@@ -690,6 +690,7 @@ export interface EngineEventMap {
     redo?: true
     lift?: Command
     abandoned?: readonly Command[]
+    partOf?: Command
   }
   /**
    * These tile edits can no longer be undone or done again here. A friend has

@@ -302,6 +302,12 @@ msgstr[0] "%d Ding"
 msgstr[1] "%d Dinge"
 
 #, javascript-format
+msgid "%d thing comes along."
+msgid_plural "%d things come along."
+msgstr[0] "%d Ding kommt mit."
+msgstr[1] "%d Dinge kommen mit."
+
+#, javascript-format
 msgid "%d thing goes"
 msgid_plural "%d things go"
 msgstr[0] "%d Ding verschwindet"
@@ -4129,9 +4135,6 @@ msgstr "Schild"
 msgid "Sign board"
 msgstr "Schild Tafel"
 
-msgid "Signs, doors and people stay where they are."
-msgstr "Schilder, Türen und Leute bleiben, wo sie sind."
-
 msgid "Size"
 msgstr "Größe"
 
@@ -5522,6 +5525,9 @@ msgstr "Bei einer festen Größe sehen alle gleich viel von der Karte, mit einem
 
 msgid "Without a text it says “The End”. Saved games stay as they are."
 msgstr "Ohne Text steht dort „Ende“. Gespeicherte Spiele bleiben, wie sie sind."
+
+msgid "Without things"
+msgstr "Ohne Dinge"
 
 msgid "Wood"
 msgstr "Holz"

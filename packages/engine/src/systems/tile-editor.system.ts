@@ -44,7 +44,7 @@ import { ZoneEditing } from './zone-editing.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
 import { isLayerVisible } from '../services/layer-visibility.ts'
-import { buildPatternFill, buildPieceCommand, takePiece, type TilePoint } from '../services/map-piece.ts'
+import { buildPatternFill, layPiece, takePiece, type TilePoint } from '../services/map-piece.ts'
 import { pickTopmostPlacementAt } from '../services/placement-picking.ts'
 import { worldUnder } from '../services/play-camera.ts'
 import { makePlacementId } from '../services/placement-id.ts'
@@ -882,17 +882,13 @@ export class TileEditorSystem extends System {
     const scene = this.scene as MapScene | undefined
     const stamp = this.pieceInHand()
     if (!scene || !stamp) return
-    const command = buildPieceCommand({
-      scene,
-      stamp,
-      origin: coords,
-      bounds: resolveMapBounds(scene.mapResource?.mapData, tileMap),
-      events: this.events,
-    })
-    if (!command) return
-    this.dispatchCommand(command)
-    const tileId = stamp.spriteIds[0] ?? 0
-    this.events.emit(EngineEvent.TILE_PLACED, { coords, tileId, layerId: command.payload.layerId })
+    const bounds = resolveMapBounds(scene.mapResource?.mapData, tileMap)
+    const command = layPiece({ scene, stamp, origin: coords, bounds, events: this.events }, (part, partOf) =>
+      executeCommandOnScene(scene, this.events, part, undefined, partOf),
+    )
+    const layerId = command?.footprint?.()?.layerId
+    if (!layerId) return
+    this.events.emit(EngineEvent.TILE_PLACED, { coords, tileId: stamp.spriteIds[0] ?? 0, layerId })
   }
 
   /** Publish the intent for `CameraControlSystem` to read on each move. */

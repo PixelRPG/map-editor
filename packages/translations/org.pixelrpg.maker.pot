@@ -303,6 +303,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d thing comes along."
+msgid_plural "%d things come along."
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d thing goes"
 msgid_plural "%d things go"
 msgstr[0] ""
@@ -4128,9 +4134,6 @@ msgstr ""
 msgid "Sign board"
 msgstr ""
 
-msgid "Signs, doors and people stay where they are."
-msgstr ""
-
 msgid "Size"
 msgstr ""
 
@@ -5520,6 +5523,9 @@ msgid "With a fixed size every player sees the same part of the map, with a bord
 msgstr ""
 
 msgid "Without a text it says “The End”. Saved games stay as they are."
+msgstr ""
+
+msgid "Without things"
 msgstr ""
 
 msgid "Wood"
