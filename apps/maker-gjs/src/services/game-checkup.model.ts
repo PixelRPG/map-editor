@@ -24,6 +24,7 @@ import type { LostTaskRef } from './lost-task-refs.ts'
 import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
 import type { UnfinishedThing } from './unfinished-things.ts'
+import type { UsageOwnerRow } from './usage-owner.model.ts'
 import type { SystemOffButUsed } from './systems-off-but-used.ts'
 import type { TaskNeverDone } from './tasks-never-done.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
@@ -100,6 +101,7 @@ export type CheckupFact =
   /** Something in a thing is still to be chosen. `others` things have that, too. */
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
   /** A list goes on behind a step that takes the hero away or ends the game. `others` have that, too. */
+  | { readonly kind: 'asks-for-nobody'; readonly owner: UsageOwnerRow; readonly others: number }
   | { readonly kind: 'never-happens'; readonly owner: NeverHappens['owner']; readonly others: number }
   /** Somebody on a map should walk a round, and has no stops to walk to. */
   | { readonly kind: 'no-stops'; readonly name: string; readonly mapName: string }
@@ -201,6 +203,8 @@ export interface GameCheckupInput {
   readonly selfTeleports?: Iterable<SelfTeleport>
   /** Whose list has a step nothing ever reaches (`neverHappens`). */
   readonly neverHappens?: readonly NeverHappens[]
+  /** Lists and states that ask about somebody who is gone (`askForNobody`). */
+  readonly askForNobody?: readonly UsageOwnerRow[]
   /** Everybody with something still to choose (`unfinishedThings`), and where each is edited. */
   readonly unfinished?: readonly UnfinishedThing[]
 }
@@ -369,6 +373,12 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (unfinished) {
     const fact = { kind: 'unfinished', name: unfinished.name, others: others.length } as const
     hints.push({ id: 'unfinished', fact, severity: 'hint', link: unfinished.link })
+  }
+
+  const [asker, ...otherAskers] = input.askForNobody ?? []
+  if (asker) {
+    const fact = { kind: 'asks-for-nobody', owner: asker, others: otherAskers.length } as const
+    hints.push({ id: 'asks-for-nobody', fact, severity: 'hint', link: asker.link })
   }
 
   const [cutOff, ...othersCutOff] = input.neverHappens ?? []

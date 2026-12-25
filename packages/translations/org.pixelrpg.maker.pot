@@ -208,6 +208,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d more place is like that."
+msgid_plural "%d more places are like that."
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d more step"
 msgid_plural "%d more steps"
 msgstr[0] ""
@@ -477,6 +483,10 @@ msgstr ""
 #. Translators: the name of a flag that says a task is done; %s is the task's title.
 #, javascript-format
 msgid "%s: done"
+msgstr ""
+
+#, javascript-format
+msgid "%s: it asks for somebody who is gone"
 msgstr ""
 
 msgid "(None)"
@@ -3337,6 +3347,9 @@ msgstr ""
 msgid "Pick one for all tiles"
 msgstr ""
 
+msgid "Pick somebody else there."
+msgstr ""
+
 msgid "Pick your brush here"
 msgstr ""
 
@@ -4150,6 +4163,11 @@ msgid "Steady"
 msgstr ""
 
 msgid "Step on it and your hero is somewhere else. Players do not see it."
+msgstr ""
+
+#. Translators: %s is a list of tasks, things and routines with a condition about the person who is deleted.
+#, javascript-format
+msgid "Still asked for by: %s."
 msgstr ""
 
 msgid "Stone"

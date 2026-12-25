@@ -207,6 +207,12 @@ msgstr[0] "%d weitere Karte ist auch so."
 msgstr[1] "%d weitere Karten sind auch so."
 
 #, javascript-format
+msgid "%d more place is like that."
+msgid_plural "%d more places are like that."
+msgstr[0] "%d weitere Stelle ist auch so."
+msgstr[1] "%d weitere Stellen sind auch so."
+
+#, javascript-format
 msgid "%d more step"
 msgid_plural "%d more steps"
 msgstr[0] "%d weiterer Schritt"
@@ -477,6 +483,10 @@ msgstr "%s: Ein Teil davon passiert nie"
 #, javascript-format
 msgid "%s: done"
 msgstr "%s: erledigt"
+
+#, javascript-format
+msgid "%s: it asks for somebody who is gone"
+msgstr "%s: fragt nach jemandem, den es nicht mehr gibt"
 
 msgid "(None)"
 msgstr "(Keine)"
@@ -3338,6 +3348,9 @@ msgstr "Such dir aus, wie die Kästen mit Text aussehen."
 msgid "Pick one for all tiles"
 msgstr "Wähle eins für alle"
 
+msgid "Pick somebody else there."
+msgstr "Wähle dort jemand anderen."
+
 msgid "Pick your brush here"
 msgstr "Hier wählst du deinen Pinsel"
 
@@ -4152,6 +4165,11 @@ msgstr "Gleichmäßig"
 
 msgid "Step on it and your hero is somewhere else. Players do not see it."
 msgstr "Tritt darauf, und deine Spielfigur ist woanders. Spieler sehen es nicht."
+
+#. Translators: %s is a list of tasks, things and routines with a condition about the person who is deleted.
+#, javascript-format
+msgid "Still asked for by: %s."
+msgstr "Danach fragt noch: %s."
 
 msgid "Stone"
 msgstr "Stein"

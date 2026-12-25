@@ -90,7 +90,7 @@ import type { EditorDefaultsService } from '../services/editor-defaults.service.
 import { FirstSteps, type OpenStep } from '../services/first-steps.ts'
 import { loadFirstSteps, saveFirstSteps } from '../services/first-steps-store.ts'
 import { EngineController } from '../services/engine-controller.ts'
-import type { AnimationClearHost, EntityDeleteHost } from '../services/entity-deletion.ts'
+import type { AnimationClearHost, EntityDeleteHost, EntityUses } from '../services/entity-deletion.ts'
 import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
 import type { NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
@@ -148,7 +148,7 @@ import { installWindowShortcuts } from './window-shortcuts.ts'
 import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import {
   confirmMapDelete,
-  confirmPlacedThingDelete,
+  confirmUsedThingDelete,
   type NewMapRequest,
   presentMapDidNotOpen,
   presentNewMapDialog,
@@ -3170,8 +3170,8 @@ export class ApplicationWindow
   }
 
   /** {@link EntityDeleteHost} */
-  confirmEntityDelete(name: string, maps: readonly string[], onConfirmed: () => void): void {
-    confirmPlacedThingDelete(this, name, maps, onConfirmed)
+  confirmEntityDelete(name: string, uses: EntityUses, onConfirmed: () => void): void {
+    confirmUsedThingDelete(this, name, uses, onConfirmed)
   }
 
   /**
