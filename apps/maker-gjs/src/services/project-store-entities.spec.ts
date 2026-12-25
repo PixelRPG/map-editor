@@ -93,6 +93,19 @@ export default async () => {
       expect(choices.map((c) => c.walks)).toStrictEqual([true, false, undefined])
     })
 
+    await it('says which things are only there to look at', async () => {
+      const library = [
+        { id: 'grass', name: 'Grass', components: [{ type: 'visual' }] },
+        { id: 'rock', name: 'Rock', components: [{ type: 'visual' }, { type: 'collision' }] },
+        { id: 'sign', name: 'Sign', components: [{ type: 'visual' }, { type: 'dialogue' }] },
+        { id: 'lamp', name: 'Lamp', components: [{ type: 'visual' }], states: [{ id: 'lit', components: [] }] },
+      ] as unknown as Parameters<typeof placementChoices>[1]
+      const objectPlacements = library.map(({ id }) => ({ id, defId: id, tileX: 0, tileY: 0 }))
+      const maps = [{ id: 'town', objectPlacements }] as unknown as MapData[]
+      const scenery = placementChoices(maps, library).filter((c) => c.scenery)
+      expect(scenery.map((c) => c.value)).toStrictEqual(['grass', 'rock'])
+    })
+
     await it('lists project items by name in the default language', async () => {
       const data = {
         languages: { default: 'de', others: ['en'] },

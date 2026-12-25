@@ -12,6 +12,8 @@ export interface ThingChoice {
   readonly tileY: number
   /** Whether a move route can walk it; absent where the editor cannot know. */
   readonly walks?: boolean
+  /** It has a picture and nothing else, like a tuft of grass. */
+  readonly scenery?: boolean
 }
 
 /** One row of the picker: an action stores an id, so there is one row per id. */
@@ -20,10 +22,14 @@ export interface ThingEntry {
   readonly label: string
   /** Where it is: the map, and the place on it when the name alone does not tell two things apart. */
   readonly detail: string
+  /** The heading above it; only what is there to look at has one. */
+  readonly heading?: string
 }
 
 /** The words the entries are made of; the widget side translates them. */
 export interface ThingWords {
+  /** Above the things that only have a picture. */
+  readonly scenery: string
   readonly unnamed: string
   /** A thing told apart from another of the same name by where it stands. */
   at(mapName: string, tileX: number, tileY: number): string
@@ -44,6 +50,8 @@ export function isOnAnotherMap(things: readonly ThingChoice[], id: string, curre
 /**
  * The picker's rows: the current map's things first, then map by map, each map
  * sorted by name. A thing on several maps (a copy) is one row naming them all.
+ * What only has a picture comes last, under a heading: a map can hold hundreds
+ * of them, and hardly a scene is about one.
  */
 export function thingEntries(things: readonly ThingChoice[], words: ThingWords, currentMapId?: string): ThingEntry[] {
   const nameOf = (thing: ThingChoice) => thing.label || words.unnamed
@@ -51,7 +59,9 @@ export function thingEntries(things: readonly ThingChoice[], words: ThingWords, 
     (a, b) => Number(b === currentMapId) - Number(a === currentMapId),
   )
   const sorted = maps.flatMap((mapId) =>
-    things.filter((t) => t.mapId === mapId).sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
+    things
+      .filter((t) => t.mapId === mapId)
+      .sort((a, b) => nameOf(a).localeCompare(nameOf(b), undefined, { numeric: true })),
   )
   const namesakes = new Map<string, number>()
   const key = (thing: ThingChoice) => JSON.stringify([thing.mapId, nameOf(thing)])
@@ -66,7 +76,9 @@ export function thingEntries(things: readonly ThingChoice[], words: ThingWords, 
     }
     const detail =
       (namesakes.get(key(thing)) ?? 0) > 1 ? words.at(thing.mapName, thing.tileX, thing.tileY) : thing.mapName
-    entries.set(thing.value, { value: thing.value, label: nameOf(thing), detail })
+    const heading = thing.scenery ? { heading: words.scenery } : {}
+    entries.set(thing.value, { value: thing.value, label: nameOf(thing), detail, ...heading })
   }
-  return [...entries.values()]
+  const listed = [...entries.values()]
+  return [...listed.filter((entry) => !entry.heading), ...listed.filter((entry) => entry.heading)]
 }

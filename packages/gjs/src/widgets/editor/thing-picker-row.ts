@@ -5,6 +5,8 @@ import { findThing, type ThingWords, thingEntries } from './thing-picker.model.t
 
 const thingWords = (): ThingWords => ({
   unnamed: _('Thing without a name'),
+  // Translators: a heading in the list of things, above grass, stones and the like, which do nothing.
+  scenery: _('Only to look at'),
   // Translators: where a thing is, to tell two of the same name apart; %1$s is the map, %2$s and %3$s count tiles from the left and the top.
   at: (mapName, x, y) =>
     _('%1$s, at %2$s, %3$s').replace('%1$s', mapName).replace('%2$s', String(x)).replace('%3$s', String(y)),
