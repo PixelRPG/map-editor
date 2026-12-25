@@ -177,12 +177,18 @@ export default async () => {
       expect(page).toBeLessThanOrEqual(room)
     })
 
-    await it('says how much of the map the bar of a round hides, and nothing for another question', async () => {
+    await it('has Play out of the way of a tip above the bar, on a phone only', async () => {
+      expect(probe.liftedPlay('phone', 60)).toStrictEqual([60, 0])
+      expect(probe.liftedPlay('wide', 60)).toStrictEqual([0, 0])
+    })
+
+    await it('says how much of the map the bar at the top hides, and nothing where a door is asked for', async () => {
       const bar = probe.probePickBanner()
       expect(bar.round).toBeGreaterThan(44)
       expect(bar.withNote).toBeGreaterThan(bar.round)
       expect(bar.door).toBe(0)
-      expect(bar.over).toBe(0)
+      expect(bar.pills).toBeGreaterThan(44)
+      expect(bar.pills).toBeLessThan(80)
     })
   })
 }

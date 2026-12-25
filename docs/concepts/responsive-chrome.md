@@ -419,14 +419,24 @@ nothing is visible to aim at, so both return 0. The inset is **host
 state and never an operation**: a peer's sheet sits at its own detent,
 so pushing this onto the op-log would drag their camera around.
 
-**The bar of a round is the same inset at the top.** While a round is
-drawn, `SceneEditor.pickBannerInset` is the bar's measured height, and
+**The pills are the same inset at the top.** `SceneEditor.topInset` is
+their measured height, so a map that opens is not half behind them:
+`Engine.openAtPlacement` (pure half: `openingTarget`) centres a map that
+fits whole in what is left, and lets a bigger one begin at the lower edge
+of the pills when its hero starts in the top rows.
+
+**So is the bar of a round.** While a round is
+drawn, `topInset` is the height of that bar, and
 drawing starts with one `Engine.uncoverPlacement`: if the figure is
 behind the bar (or off the canvas), the camera centres it in what is
 left, at once. The map does not move again while somebody draws. When
 drawing ends it moves back, unless they have panned or zoomed. A door's
 question takes no inset: it has no thing to keep in view, and the editor
 camera pans past the map's edge.
+
+**The first tips keep off Play.** On a phone the brush tip stands above
+the bar, where Play rests; `SceneEditor.liftPlay` moves Play up by the
+height of the bubble until the tip goes (`CoachStep.makeRoom`).
 
 `pin-sidebar: true` is **load-bearing**: without it, libadwaita
 auto-resets `show-sidebar` to `false` as part of the

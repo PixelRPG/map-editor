@@ -419,7 +419,10 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.connect('follow-stopped', () => this.emit('follow-stopped'))
     this._editor.firstSteps.connect('help-requested', () => this.emit('first-steps-help'))
     this._editor.firstSteps.connect('folded-changed', (_c, folded: boolean) => this.emit('first-steps-folded', folded))
-    this._editor.connect('covered-areas-changed', () => this._pushCoveredAreas())
+    this._editor.connect('covered-areas-changed', () => {
+      this._pushCoveredAreas()
+      this._pushViewportInset()
+    })
     this._editor.connect('sheet-page-changed', () => {
       if (this.inspectorCollapsed) this._leaveZonesFor(this._editor.sheetPage)
     })
@@ -565,9 +568,9 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.setZoom(zoom)
   }
 
-  /** What the sheet and a round's bar hide of the map, for the camera. */
+  /** What the sheet and the bar at the top hide of the map, for the camera. */
   private _pushViewportInset(): void {
-    this._engine?.setViewportInset({ bottom: this._editor.bottomInset, top: this._editor.pickBannerInset })
+    this._engine?.setViewportInset({ bottom: this._editor.bottomInset, top: this._editor.topInset })
   }
 
   /**
@@ -597,6 +600,7 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /** What a run shows keeps off the pills the editor draws over the canvas. */
   private _pushCoveredAreas(): void {
+    this._pushViewportInset()
     this._engine?.setCoveredAreas(this._editor.coveredAreas)
   }
 
@@ -1359,6 +1363,7 @@ export class SceneEditorView extends ResponsiveEditorView {
           id: 'play',
           text: _('Press Play to try your game'),
           target: () => this._editor.floatingPlay,
+          makeRoom: (bubblePx) => this._editor.liftPlay(bubblePx),
           // On a phone Undo is beside Play.
           position: () => (this._editor.layout === 'phone' ? Gtk.PositionType.TOP : Gtk.PositionType.LEFT),
         },

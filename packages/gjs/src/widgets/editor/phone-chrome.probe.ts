@@ -518,7 +518,7 @@ export function probeSelectedAsks(): string[] {
 }
 
 /** What the camera is told the pick bar hides, at the phone floor. */
-export function probePickBanner(): { round: number; withNote: number; door: number; over: number } {
+export function probePickBanner(): { round: number; withNote: number; door: number; pills: number } {
   loadPackageStyles()
   const editor = new SceneEditor()
   const window = new Gtk.Window({ default_width: 360, default_height: 640, decorated: false })
@@ -527,15 +527,27 @@ export function probePickBanner(): { round: number; withNote: number; door: numb
   window.present()
   pumpUntil(() => editor.get_width() > 0, 'pick banner window')
   editor.setPicking('round')
-  const round = editor.pickBannerInset
+  const round = editor.topInset
   editor.setMissedStops(1)
-  const withNote = editor.pickBannerInset
+  const withNote = editor.topInset
   editor.setPicking('arrival')
-  const door = editor.pickBannerInset
+  const door = editor.topInset
   editor.setPicking(null)
-  const over = editor.pickBannerInset
+  const pills = editor.topInset
   window.destroy()
-  return { round, withNote, door, over }
+  return { round, withNote, door, pills }
+}
+
+/** How far Play moves up for a tip of `px` above the bar, and how far up it still is after it. */
+export function liftedPlay(layout: 'phone' | 'wide', px: number): number[] {
+  const editor = new SceneEditor()
+  editor.setLayout(layout)
+  const margin = () => editor.floatingPlay.get_margin_bottom()
+  const rest = margin()
+  const putBack = editor.liftPlay(px)
+  const lifted = margin()
+  putBack()
+  return [lifted - rest, margin() - rest]
 }
 
 /** The phone sheet's page height on the empty Selected page, beside the room the sheet at half height has. */

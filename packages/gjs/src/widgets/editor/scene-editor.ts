@@ -516,12 +516,14 @@ export class SceneEditor extends Adw.Bin {
   }
 
   /**
-   * Px of the map's top edge behind the bar of a round being drawn, 0 otherwise.
-   * Measured, not read from the allocation: the bar has had no frame yet when
-   * the camera asks. A door's question has no thing on the map to keep in view.
+   * Px of the map's top edge behind the bar there: that of a round being drawn,
+   * else the pills. Measured, not read from the allocation: the bar has had no
+   * frame yet when the camera asks. A door's question has no thing on the map to
+   * keep in view.
    */
-  get pickBannerInset(): number {
-    if (this._picking !== 'round') return 0
+  get topInset(): number {
+    if (this._picking === 'arrival') return 0
+    if (!this._picking) return this._context_handle.measure(Gtk.Orientation.VERTICAL, -1)[1]
     // Both measures include the margins.
     const [, natural] = this._pick_banner.measure(Gtk.Orientation.HORIZONTAL, -1)
     const room = this.get_width()
@@ -578,6 +580,17 @@ export class SceneEditor extends Adw.Bin {
 
   /** Where the context pill and the Play / Stop button lie on the canvas, in its pixels; none while unmapped. */
   get coveredAreas(): readonly UiRect[] {
+  /**
+   * Move Play up on a phone while a tip of `px` lies where it is, right above
+   * the docked bar. What this returns puts it back.
+   */
+  liftPlay(px: number): () => void {
+    if (this._layout !== 'phone') return () => {}
+    const rest = this._floating_play.get_margin_bottom()
+    this._floating_play.set_margin_bottom(rest + px)
+    return () => this._floating_play.set_margin_bottom(rest)
+  }
+
     return this._coveredAreas
   }
 

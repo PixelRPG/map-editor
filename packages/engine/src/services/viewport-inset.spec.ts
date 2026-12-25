@@ -12,6 +12,7 @@ import {
   EMPTY_VIEWPORT_INSET,
   insetCameraTarget,
   normalizeViewportInset,
+  openingTarget,
   uncoverTarget,
   type ViewportInset,
 } from './viewport-inset.ts'
@@ -54,6 +55,30 @@ export default async () => {
       for (const zoom of [0, -2, Number.NaN]) {
         expect(insetCameraTarget({ x: 0, y: 0 }, { bottom: 10, top: 0 }, zoom).y).toBe(5)
       }
+    })
+  })
+
+  await describe('openingTarget', async () => {
+    const view = { zoom: 2, resolution: { width: 360, height: 640 }, inset: normalizeViewportInset({ top: 60 }) }
+    /** Where the map's first and last row are on the canvas. */
+    const rows = (height: number, cameraY: number) => [0, height].map((y) => (y - cameraY) * view.zoom + 320)
+
+    await it('has a map that fits whole below the bar, wherever its hero starts', async () => {
+      const map = { width: 160, height: 272 }
+      const target = openingTarget({ x: 8, y: 264 }, map, view)
+      expect(target.x).toBe(80)
+      expect(rows(map.height, target.y)).toStrictEqual([78, 622])
+    })
+
+    await it('ends a bigger map at the bar when its hero starts at the top, and at the lower edge at the bottom', async () => {
+      const map = { width: 800, height: 800 }
+      expect(rows(map.height, openingTarget({ x: 400, y: 0 }, map, view).y)[0]).toBe(60)
+      expect(rows(map.height, openingTarget({ x: 400, y: 800 }, map, view).y)[1]).toBe(640)
+    })
+
+    await it('looks at a hero far from every edge', async () => {
+      const target = openingTarget({ x: 400, y: 400 }, { width: 800, height: 800 }, view)
+      expect(target).toStrictEqual({ x: 400, y: 385 })
     })
   })
 
