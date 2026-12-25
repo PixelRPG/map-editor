@@ -321,6 +321,15 @@ export default async function terrainPaintServiceSuite(): Promise<void> {
       )
     })
 
+    await it('lays a copied piece of path as it was, and the path beside it joins on', async () => {
+      const editor = makeEditor()
+      paint(editor, 'path', 1, 1)
+      const lone = { spriteSetId: SET, spriteId: tileFor(PATH, 0) }
+      commit(editor, plan(editor, [{ kind: 'stack', x: 2, y: 1, sprites: [GRASS, lone] }]))
+      expect(idsAt(editor, 2, 1)).toStrictEqual([GRASS.spriteId, lone.spriteId])
+      expect(idsAt(editor, 1, 1)).toStrictEqual([tileFor(PATH, 4)])
+    })
+
     await it('leaves tiles laid by hand alone when one beside them changes or goes', async () => {
       const editor = makeEditor()
       lay(editor, PLAIN_WATER.spriteId, [1, 2], [2, 2], [3, 2], [4, 2])

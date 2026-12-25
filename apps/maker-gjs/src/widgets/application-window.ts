@@ -20,6 +20,7 @@ import {
   isCharacterEntity,
   isLayerPlane,
   isMapMood,
+  isPieceStamp,
   type MapResource,
   resolvePlayerCharacter,
   type RuntimeSnapshot,
@@ -89,6 +90,7 @@ import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip } from '../services/library-chip.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
+import { laidWords, takenWords } from '../services/piece-words.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { declaredItemName } from '../services/run-toast-name.ts'
 import { PickupToasts } from '../services/pickup-toasts.ts'
@@ -191,6 +193,8 @@ export interface DebugStatus {
    * only inside its own sheet.
    */
   activeTerrain: { spriteSetId: string; terrainId: string } | null
+  /** How many tiles the brush covers, and whether they were taken from a map. */
+  activeStamp: { columns: number; rows: number; piece: boolean } | null
   activeLayer: string | null
   zoom: number | null
   canUndo: boolean
@@ -933,11 +937,21 @@ export class ApplicationWindow
         if (!terrainId || !this._scene_editor_view.selectTerrainBrush(terrainId)) {
           this._scene_editor_view.selectTileByGlobalId(globalTileId)
         }
-        this._actions?.tool.change_state(GLib.Variant.new_string('pencil'))
-        // The pick happens under the finger, nowhere near the badge; the
-        // pop is the only thing that says where the tile went.
-        this._scene_editor_view.popBrushBadge()
+        this._paintWithPicked()
       },
+      adoptPiece: (taken) => {
+        const words = takenWords(taken)
+        if (words) this._showToast(words)
+        if (!taken.stamp) return
+        this._scene_editor_view.adoptPiece(taken.stamp)
+        this._paintWithPicked()
+      },
+      bringSheets: (mapId, spriteSetIds) => {
+        this._projectStore.attachSheets(mapId, spriteSetIds)
+        const project = this._loadedProject
+        if (project) void this._scene_editor_view.refreshTilesets(project, mapId)
+      },
+      pieceLaid: ({ mapId, ...laid }) => this._sayHowLaid(mapId, laidWords(laid), laid.sheetGone),
       selectPlacement: (placementId) => {
         this._scene_editor_view.highlightPlacement(placementId)
         if (placementId) this._scene_editor_view.revealForSelection()
@@ -2739,6 +2753,22 @@ export class ApplicationWindow
     return toast
   }
 
+  private _paintWithPicked(): void {
+    this._actions?.tool.change_state(GLib.Variant.new_string('pencil'))
+    // The pick happens under the finger, nowhere near the badge; the
+    // pop is the only thing that says where the tile went.
+    this._scene_editor_view.popBrushBadge()
+  }
+
+  /** The map and the words said of a piece last, so ten houses in a row do not say them ten times. */
+  private _saidOfPiece = ''
+
+  private _sayHowLaid(mapId: string, words: string | null, always: boolean): void {
+    const said = `${mapId} ${words}`
+    if (words && (always || said !== this._saidOfPiece)) this._showToast(words)
+    this._saidOfPiece = said
+  }
+
   /** Plain text: messages carry names a person or a peer typed. */
   private _plainToast(title: string): Adw.Toast {
     const toast = new Adw.Toast({ title, timeout: 3, useMarkup: false })
@@ -3146,6 +3176,7 @@ export class ApplicationWindow
   getDebugStatus(): DebugStatus {
     const engine = this._engineCtl.engine
     const ex = engine?.excalibur ?? null
+    const stamp = ex?.getActiveStamp() ?? null
     const scenes = this._scenes.scenes
     return {
       view: this._router.currentView,
@@ -3168,6 +3199,7 @@ export class ApplicationWindow
       activeTool: ex?.getActiveTool() ?? null,
       activeTile: ex?.getActiveTile() ?? null,
       activeTerrain: ex?.getActiveTerrain() ?? null,
+      activeStamp: stamp ? { columns: stamp.columns, rows: stamp.rows, piece: isPieceStamp(stamp) } : null,
       activeLayer: ex?.getActiveLayer() ?? null,
       zoom: engine?.getCameraZoom() ?? null,
       canUndo: engine?.canUndo() ?? false,

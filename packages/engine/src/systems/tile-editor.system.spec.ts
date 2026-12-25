@@ -290,6 +290,7 @@ export default async () => {
         session: { activeLayer: LAYER, activeTile: null } as unknown as EditorSession,
         layers: { isLocked: () => false } as unknown as LayerOperations,
         assistant: { isPaused: () => false, isActive: () => false, flashTile: () => {} },
+        events: new EventEmitter<EngineEventMap>(),
         execute: (command) => {
           dispatched.push(command)
         },

@@ -29,6 +29,8 @@ import layerFlagCommandSuite from './commands/layer-flag.command.spec.js'
 import layerLifecycleCommandSuite from './commands/layer-lifecycle.command.spec.js'
 import layerOrderCommandSuite from './commands/layer-order.command.spec.js'
 import objectPlacementCommandSuite from './commands/object-placement.command.spec.js'
+import pieceGesturesSuite from './systems/piece-gestures.spec.js'
+import mapPieceSuite from './services/map-piece.spec.js'
 import paintTileCommandSuite from './commands/paint-tile.command.spec.js'
 import zoneCommandSuite from './commands/zone.command.spec.js'
 import footprintSuite from './commands/footprint.spec.js'
@@ -306,6 +308,8 @@ const PARTS = {
     editOperationsSuite,
     projectScreenLoaderSuite,
     loadSpriteSetsSuite,
+    pieceGesturesSuite,
+    mapPieceSuite,
     paintTileCommandSuite,
     objectPlacementCommandSuite,
     entityRegistrySuite,

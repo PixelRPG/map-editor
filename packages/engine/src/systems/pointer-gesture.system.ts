@@ -1,14 +1,17 @@
 import {
   type Engine,
   type EventEmitter,
+  PointerButton,
+  type PointerEvent,
   type PointerEventReceiver,
+  PointerType,
   type Scene,
   System,
   SystemType,
   type World,
 } from 'excalibur'
 import { PausedComponent, PointerGestureSessionComponent } from '../components/index.ts'
-import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { type DragSource, EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isOnTouchControl } from '../services/scene-touch.ts'
@@ -43,6 +46,8 @@ const DRAG_THRESHOLD_PX = 5
  *   pan would also paint at the press tile because the tools
  *   reacted on `down` before drag intent was known.
  *
+ *   The middle button makes none: it only ever moves the view.
+ *
  * - {@link EngineEvent.POINTER_DRAG_START} — drag confirmed. Carries
  *   the original press position (the drag anchor), not where the
  *   threshold was crossed, so pan / future rect-select tools can
@@ -54,7 +59,8 @@ const DRAG_THRESHOLD_PX = 5
  *   chains pan increments.
  *
  * - {@link EngineEvent.POINTER_DRAG_END} — pointer-up or
- *   pointer-cancel during a drag. Consumers should treat both the
+ *   pointer-cancel during a drag, and a cancel of a finger that was held
+ *   but did not move yet. Consumers should treat both the
  *   same: clean up drag-local state, no further deltas will arrive.
  *
  * The system intentionally does NOT swallow raw pointer events —
@@ -102,7 +108,7 @@ export class PointerGestureSystem extends System {
     const sessionFor = () => SessionState.get(scene, PointerGestureSessionComponent)
 
     const cancel = (session: PointerGestureSessionComponent) => {
-      if (session.dragging) {
+      if (session.dragging || session.source === 'held') {
         // A cancel says nothing about where; the last-known position
         // gives consumers a coherent end to clean up against.
         //
@@ -138,6 +144,12 @@ export class PointerGestureSystem extends System {
         session.lastX = event.screenPos.x
         session.lastY = event.screenPos.y
         session.dragging = false
+        session.source = sourceOf(event)
+      }),
+
+      events.on(EngineEvent.POINTER_LONG_PRESS, () => {
+        const session = sessionFor()
+        if (session && session.pressX !== null && !session.dragging) session.source = 'held'
       }),
 
       pointers.on('move', (event) => {
@@ -152,6 +164,7 @@ export class PointerGestureSystem extends System {
             session.dragging = true
             events.emit(EngineEvent.POINTER_DRAG_START, {
               screenPos: { x: session.pressX, y: session.pressY },
+              source: session.source,
             })
           }
         }
@@ -174,7 +187,7 @@ export class PointerGestureSystem extends System {
             screenPos: { x: event.screenPos.x, y: event.screenPos.y },
             cancelled: false,
           })
-        } else if (session.pressX !== null && session.pressY !== null) {
+        } else if (session.pressX !== null && session.pressY !== null && session.source !== 'middle') {
           // Tap fires at the ORIGINAL press position, not the release —
           // a sub-threshold finger wobble shouldn't shift which tile
           // gets painted.
@@ -211,4 +224,10 @@ function resetSession(session: PointerGestureSessionComponent): void {
   session.pressX = null
   session.pressY = null
   session.dragging = false
+  session.source = 'mouse'
+}
+
+function sourceOf({ pointerType, button }: PointerEvent): DragSource {
+  if (pointerType === PointerType.Touch) return 'finger'
+  return button === PointerButton.Middle ? 'middle' : 'mouse'
 }
