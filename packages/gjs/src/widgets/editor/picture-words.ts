@@ -142,11 +142,11 @@ export function pictureWords(tag: string): string {
 }
 
 /** More examples than this nobody reads, and on a phone they fill the page. */
-const EXAMPLES = 18
+export const MOST_EXAMPLES = 18
 
-/** One word for each kind of picture among `tags`, the first {@link EXAMPLES} in the order of the list. */
+/** One word for each kind of picture among `tags`, the first {@link MOST_EXAMPLES} in the order of the list. */
 export function picturesToLookFor(tags: ReadonlySet<string>): string[] {
   const parts = new Set([...tags].flatMap((tag) => tag.split('-')))
   const shown = Object.entries(WORDS()).filter(([part]) => parts.has(part))
-  return [...new Set(shown.map(([, words]) => words.split(' ')[0]))].slice(0, EXAMPLES)
+  return [...new Set(shown.map(([, words]) => words.split(' ')[0]))].slice(0, MOST_EXAMPLES)
 }

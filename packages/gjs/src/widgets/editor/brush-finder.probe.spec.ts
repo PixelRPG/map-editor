@@ -109,6 +109,16 @@ export default async () => {
       phone.close()
     })
 
+    await it('names the ground brushes where no tile has a name, whatever they are called', async () => {
+      const phone = probe.openPhone()
+      const grounds = [{ id: 'gravel', name: 'Gravel & <Sand>' }]
+      phone.page.setTilesets([{ id: 'outside', name: 'Outside', grounds }], 'outside')
+      phone.page.openFind()
+      phone.type('dragon')
+      expect(phone.hint()).toContain('Gravel &amp; &lt;Sand&gt;')
+      phone.close()
+    })
+
     await it('is not offered where no tile has a name', async () => {
       const phone = probe.openPhone()
       phone.page.setTilesets([{ id: 'outside', name: 'Outside' }], 'outside')

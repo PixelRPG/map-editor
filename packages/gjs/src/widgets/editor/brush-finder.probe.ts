@@ -1,5 +1,6 @@
 /** The widget half of `brush-finder.probe.spec.ts`, loaded lazily so the node test bundle never sees `gi://`. */
 
+import type Adw from '@girs/adw-1'
 import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 
@@ -115,6 +116,7 @@ export function openPhone() {
       pumpUntil(seen, 'the tree to come into view')
       return { below: at(outer).y, across: at(page._sheet_scroller).x, tile: rect?.height ?? 0 }
     },
+    hint: () => (finder.answer.get_first_child() as Adw.StatusPage).get_description() ?? '',
     /** Height of all that stands above the tiles, with the page at its start. */
     aboveTiles() {
       const above = (widget: Gtk.Widget) => {

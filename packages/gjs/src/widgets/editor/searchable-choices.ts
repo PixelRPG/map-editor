@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
@@ -46,7 +47,11 @@ export function nothingFound(examples: readonly string[]): Adw.StatusPage {
   return new Adw.StatusPage({
     iconName: 'system-search-symbolic',
     title: _('Nothing found'),
-    description: hint.replace('%s', () => examples.join(', ')),
+    // Markup, and a ground brush may be called "Gravel & Sand".
+    description: GLib.markup_escape_text(
+      hint.replace('%s', () => examples.join(', ')),
+      -1,
+    ),
   })
 }
 

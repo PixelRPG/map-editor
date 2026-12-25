@@ -15,7 +15,7 @@ import { BrushFinder } from './brush-finder.ts'
 import { DepthGlyph } from './depth-glyph.ts'
 import { GLYPH_SIZES } from './depth-glyph.geometry.ts'
 import { cellsFound, groundsCalled, type PictureSetData } from './picture-picker.model.ts'
-import { picturesToLookFor, pictureWords } from './picture-words.ts'
+import { MOST_EXAMPLES, picturesToLookFor, pictureWords } from './picture-words.ts'
 import { TARGET_PX } from './searchable-choices.ts'
 import { TerrainThumbnail } from './terrain-thumbnail.ts'
 import { StarterPackShelf, type StarterPackCard } from './starter-pack-shelf.ts'
@@ -441,7 +441,7 @@ export class BrushPage extends Adw.Bin {
     )
     const tags = this._tilesets.flatMap(({ pictures }) => pictures?.sprites.flatMap((s) => s.tags ?? []) ?? [])
     const names = this._tilesets.flatMap(({ grounds }) => grounds?.map(({ name }) => name) ?? [])
-    return { tilesets, examples: tags.length > 0 ? picturesToLookFor(new Set(tags)) : names }
+    return { tilesets, examples: tags.length > 0 ? picturesToLookFor(new Set(tags)) : names.slice(0, MOST_EXAMPLES) }
   }
 
   /** The first hit right below the field: a phone's keyboard covers the lower half. */
