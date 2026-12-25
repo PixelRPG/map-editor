@@ -5,7 +5,7 @@ import {
   parseRecentProjects,
   type RecentProject,
   settleRecents,
-  withCurrentNames,
+  withCurrentFacts,
 } from './recent-projects.ts'
 
 const recent = (path: string, overrides: Partial<RecentProject> = {}): RecentProject => ({
@@ -43,14 +43,22 @@ export default async () => {
     })
   })
 
-  await describe('withCurrentNames', async () => {
-    await it('calls a game what its file calls it now', async () => {
-      const names: Record<string, string> = { '/a/game-project.json': 'Dragon island' }
-      const entries = withCurrentNames(
-        [recent('/a/game-project.json', { name: 'New game' }), recent('/broken/game-project.json', { name: 'Forest' })],
-        (path) => names[path] ?? null,
+  await describe('withCurrentFacts', async () => {
+    await it('says of a game what its files say now, not what they said when it was opened', async () => {
+      const facts: Record<string, { name: string; sceneCount: number; changedAt: number }> = {
+        '/a/game-project.json': { name: 'Dragon island', sceneCount: 2, changedAt: 1_800_000_000_000 },
+      }
+      const entries = withCurrentFacts(
+        [
+          recent('/a/game-project.json', { name: 'New game', sceneCount: 1 }),
+          recent('/broken/game-project.json', { name: 'Forest', sceneCount: 3 }),
+        ],
+        (path) => facts[path] ?? null,
       )
-      expect(entries.map(({ name }) => name)).toStrictEqual(['Dragon island', 'Forest'])
+      expect(entries.map(({ name, sceneCount, changedAt }) => [name, sceneCount, changedAt])).toStrictEqual([
+        ['Dragon island', 2, 1_800_000_000_000],
+        ['Forest', 3, undefined],
+      ])
     })
   })
 

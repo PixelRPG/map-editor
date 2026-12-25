@@ -10,7 +10,7 @@ import { describe, expect, it, on } from '@gjsify/unit'
 import { emptySaveRecord, type SaveFile, SaveWrite } from '@pixelrpg/engine'
 import { FileSaveStore } from './file-save-store.ts'
 import { GameShelf } from './game-shelf.ts'
-import { binGame, gameCopyName, isOwnGame } from './own-game-files.ts'
+import { binGame, gameCopyName, isOwnGame, readGameFacts } from './own-game-files.ts'
 import type { RecentProject } from './recent-projects.ts'
 
 const exists = (path: string): boolean => GLib.file_test(path, GLib.FileTest.EXISTS)
@@ -76,6 +76,24 @@ function shelfWith(answers: { sure?: boolean; bin?: (path: string) => boolean } 
 
 export default async () => {
   await on('Gjs', async () => {
+    await describe('what the list of games says of one', async () => {
+      await it('counts the maps and takes the time of the last write, without opening the game', async () => {
+        const path = makeGame(`${GLib.dir_make_tmp('pixelrpg-facts-XXXXXX')}/Forest`, 'Forest')
+        const map = `${GLib.path_get_dirname(path)}/maps/two.json`
+        GLib.file_set_contents(map, '{"id":"two"}')
+        GLib.file_set_contents(
+          path,
+          JSON.stringify({ name: 'Forest', maps: [{ path: 'maps/one.json' }, { path: './maps/two.json' }] }),
+        )
+        const later = 2_000_000_000
+        Gio.File.new_for_path(map).set_attribute_uint64('time::modified', later, Gio.FileQueryInfoFlags.NONE, null)
+
+        expect(readGameFacts(path)).toStrictEqual({ name: 'Forest', sceneCount: 2, changedAt: later * 1000 })
+        GLib.file_set_contents(path, '{ broken')
+        expect(readGameFacts(path)).toBeNull()
+      })
+    })
+
     await describe('copying a game from the first screen', async () => {
       await it('makes a second whole game with a name of its own', async () => {
         const { shelf, documents, path, notices, listed, count } = shelfWith()

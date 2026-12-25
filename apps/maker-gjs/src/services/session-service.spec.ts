@@ -28,8 +28,7 @@ class MockTransport implements SignallingTransport {
 
 class MockBackend implements SessionBackend {
   public browsing = false
-  public hostingArgs: { roomId: string; gameName: () => string; hostDisplayName: string } | null =
-    null
+  public hostingArgs: { roomId: string; gameName: () => string; hostDisplayName: string } | null = null
   public lanConnectArgs: { host: string; port: number } | null = null
   public relayConnectArgs: { roomId: string; role: 'host' | 'joiner' } | null = null
   public browseListener: ((event: LanDiscoveryEvent) => void) | null = null
@@ -417,11 +416,7 @@ export default async () => {
   })
 
   await describe('SessionService — a game that is not in the list', async () => {
-    const HIDDEN = advertisementOf(
-      { roomId: 'ukiu8fi3', gameName: () => 'Demo', hostDisplayName: 'Mia' },
-      9999,
-      false,
-    )
+    const HIDDEN = advertisementOf({ roomId: 'ukiu8fi3', gameName: () => 'Demo', hostDisplayName: 'Mia' }, 9999, false)
     const hidden: LanDiscoveryEvent = {
       kind: 'resolved',
       service: { name: HIDDEN.name, port: 9999, host: 'a.local', address: '10.0.0.7', txt: { ...HIDDEN.txt } },

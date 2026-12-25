@@ -25,6 +25,7 @@ export declare const InternalChildren: [
   "search_entry",
   "sort_dropdown",
   "tilesets_gallery",
+  "starter_shelf",
   "appearances_gallery",
 ];
 
@@ -33,5 +34,6 @@ export interface Children {
   _search_entry: Gtk.SearchEntry;
   _sort_dropdown: Gtk.DropDown;
   _tilesets_gallery: GObject.Object;
+  _starter_shelf: GObject.Object;
   _appearances_gallery: GObject.Object;
 }

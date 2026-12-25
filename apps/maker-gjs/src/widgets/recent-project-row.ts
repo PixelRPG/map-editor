@@ -51,7 +51,9 @@ export function buildRecentProjectRow(
   if (recent.caption) parts.push(recent.caption)
   if (recent.sceneCount)
     parts.push(recent.sceneCount === 1 ? _('1 map') : _('%d maps').replace('%d', String(recent.sceneCount)))
-  if (recent.openedAt) parts.push(formatRelativeTime(recent.openedAt, Date.now(), TIME_WORDS))
+  // When it was last changed; the list itself stays in the order of opening.
+  const when = recent.changedAt || recent.openedAt
+  if (when) parts.push(formatRelativeTime(when, Date.now(), TIME_WORDS))
   const row = new Adw.ActionRow({
     // Names as they are: `&` and `<` are allowed, and a shared game's name is somebody else's.
     // Set before them, or they are read as markup once.
