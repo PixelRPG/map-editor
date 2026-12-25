@@ -85,7 +85,11 @@ export async function openSheet() {
     closeSheet: () => parts._sheet_close.emit('clicked'),
     done: () => parts._inspector._done_button.emit('clicked'),
     /** The page goes away, for Play or for another one. */
-    turnPage: () => window.set_child(null),
-    close: () => window.destroy(),
+    turnPage: () => pane.set_visible(false),
+    close() {
+      // A window that goes with the cursor in a field has it leave while the garbage is collected.
+      window.set_focus(null)
+      window.destroy()
+    },
   }
 }
