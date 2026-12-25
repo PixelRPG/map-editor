@@ -1,0 +1,153 @@
+import type { SpriteSetData } from '../types/data/index.ts'
+import { editedLike, type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
+import { stableText } from './map-digest.ts'
+import {
+  applySpriteSetUpdate,
+  MAP_MOOD_SET_KIND,
+  MAP_MUSIC_SET_KIND,
+  MAP_RENAME_KIND,
+  type ProjectOp,
+  SPRITESET_UPDATE_KIND,
+  STARTUP_SET_KIND,
+} from './project-operations.ts'
+
+const KINDS = [MAP_RENAME_KIND, MAP_MUSIC_SET_KIND, MAP_MOOD_SET_KIND, SPRITESET_UPDATE_KIND, STARTUP_SET_KIND] as const
+
+/** An edit of one value beside the project record: it lives in a file of its own, or points at one. */
+export type ValueOp = Extract<ProjectOp, { kind: (typeof KINDS)[number] }>
+
+/** Which value a {@link ValueOp} edits. `id` is the map's or the sheet's; the game has one start map. */
+export interface ValueRef {
+  readonly what: 'map-name' | 'map-music' | 'map-mood' | 'sheet' | 'start-map'
+  readonly id: string
+}
+
+export function isValueOp(op: ProjectOp): op is ValueOp {
+  return (KINDS as readonly string[]).includes(op.kind)
+}
+
+export function valueRefOf(op: ValueOp): ValueRef {
+  switch (op.kind) {
+    case MAP_RENAME_KIND:
+      return { what: 'map-name', id: op.payload.mapId }
+    case MAP_MUSIC_SET_KIND:
+      return { what: 'map-music', id: op.payload.mapId }
+    case MAP_MOOD_SET_KIND:
+      return { what: 'map-mood', id: op.payload.mapId }
+    case SPRITESET_UPDATE_KIND:
+      return { what: 'sheet', id: op.payload.data.id }
+    case STARTUP_SET_KIND:
+      return { what: 'start-map', id: '' }
+  }
+}
+
+/** The value as it was `before` the edit; nothing from a sender that does not say. */
+function beforeOf(op: ValueOp): unknown {
+  return op.payload.before
+}
+
+/** What `now` becomes when `op` is done to it. */
+function edited(now: unknown, op: ValueOp, tell?: OnOverruled): unknown {
+  switch (op.kind) {
+    case MAP_RENAME_KIND:
+      return replaced('name', now, op.payload.before, op.payload.name, tell)
+    case MAP_MUSIC_SET_KIND:
+      return replaced('music', now, op.payload.before, op.payload.music, tell)
+    case MAP_MOOD_SET_KIND:
+      return replaced('mood', now, op.payload.before, op.payload.mood, tell)
+    case SPRITESET_UPDATE_KIND:
+      return now ? applySpriteSetUpdate(now as SpriteSetData, op.payload, tell) : now
+    case STARTUP_SET_KIND:
+      return replaced('start', now, op.payload.before, op.payload.initialMapId, tell)
+  }
+}
+
+function replaced(field: string, now: unknown, before: unknown, next: unknown, tell?: OnOverruled): unknown {
+  if (before === undefined) return next
+  return editedLike<Record<string, unknown>>({ [field]: now }, { [field]: before }, { [field]: next }, tell)[field]
+}
+
+/** A value with edits of ours that the host has not confirmed. */
+interface Open {
+  /** The value as the host has it. */
+  theirs: unknown
+  own: ValueOp[]
+}
+
+/**
+ * Gives the edits of single values the order the host saw them in, as
+ * `RecordOrder` does for the record. A value is only kept twice while an edit
+ * of ours is on its way: before that and after it, both sides have the same.
+ */
+export class ValueOrder {
+  private readonly open = new Map<string, Open>()
+  private readonly edited = new Map<string, ValueRef>()
+
+  constructor(private readonly isGuest: boolean) {}
+
+  /** An edit of ours, already done here. */
+  sent(op: ValueOp): void {
+    const key = this.touch(op)
+    if (!this.isGuest) return
+    const open = this.open.get(key) ?? { theirs: beforeOf(op), own: [] }
+    open.own.push(op)
+    this.open.set(key, open)
+  }
+
+  /** An edit of the peer, `now` being the value as it is here. Answers what it has to be. */
+  receive(now: unknown, op: ValueOp & { seen?: number }, tell?: OnOverruled): unknown {
+    const key = this.touch(op)
+    if (!this.isGuest) return edited(now, op, tell)
+    if (op.seen === undefined) this.open.clear()
+    else this.confirm(op.seen)
+    const open = this.open.get(key)
+    if (!open) return edited(now, op)
+    open.theirs = edited(open.theirs, op)
+    return open.own.reduce((value, own) => edited(value, own), open.theirs)
+  }
+
+  /** The host has all our edits below `seen`. */
+  confirm(seen: number): void {
+    for (const [key, open] of [...this.open]) {
+      while (open.own.length > 0 && open.own[0].seq < seen)
+        open.theirs = edited(open.theirs, open.own.shift() as ValueOp)
+      if (open.own.length === 0) this.open.delete(key)
+    }
+  }
+
+  /** From here on both have the same values: the project was opened, or copied for the guest. */
+  restart(): void {
+    this.open.clear()
+    this.edited.clear()
+  }
+
+  /**
+   * What the edited values are, as text for a fingerprint. Only those that were
+   * edited: a map or a sheet nobody touched may still be loading on one side.
+   */
+  text(read: (ref: ValueRef) => unknown): string {
+    return [...this.edited]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([key, ref]) => `${key}:${stableText(comparable(ref, read(ref)))}`)
+      .join('\n')
+  }
+
+  private touch(op: ValueOp): string {
+    const ref = valueRefOf(op)
+    const key = `${ref.what}:${ref.id}`
+    this.edited.set(key, ref)
+    return key
+  }
+}
+
+/** Without what each side has its own way of a sheet: where the picture is, and whose licence file is named. */
+function comparable({ what }: ValueRef, value: unknown): unknown {
+  if (what !== 'sheet' || !value) return value ?? null
+  const { image: _image, properties: _properties, ...sheet } = value as SpriteSetData
+  return sheet
+}
+
+/** Whether an edit left a value as it was. */
+export function isSameValue(a: unknown, b: unknown): boolean {
+  return sameJsonValue(a ?? null, b ?? null)
+}

@@ -58,6 +58,25 @@ export default async () => {
       expect(engine.excalibur.currentScene.tileMaps.every(({ isActive }) => isActive)).toBe(true)
     })
 
+    await it('bring a removed layer back with its paint, whose id no new layer got', async () => {
+      const { engine } = await open()
+      await engine.loadMap('room')
+      engine.addLayer({ id: 'more', name: 'More', visible: true })
+      const cells = [{ tileX: 2, tileY: 0, sprites: [{ spriteSetId: 'tiles', spriteId: 1 }], previousSprites: [] }]
+      engine.executeCommand(new PaintCellsCommand({ layerId: 'more', cells }))
+      engine.removeLayer('more')
+      expect([...engine.usedLayerIds()]).toStrictEqual(['ground', 'more'])
+      engine.undo()
+      const map = engine.gameProjectResource?.getMapResource('room')
+      const columns = () => {
+        map?.syncShadowToMapData()
+        return map?.mapData.layers.find(({ id }) => id === 'more')?.sprites?.map(({ x }) => x)
+      }
+      expect(columns()).toStrictEqual([2])
+      engine.undo()
+      expect(columns()).toStrictEqual([])
+    })
+
     await it('are there again after a run through a door', async () => {
       const { engine } = await open()
       paint(engine, 1)
@@ -144,7 +163,7 @@ export default async () => {
     await it('brings back no tile of a sheet that was removed', async () => {
       const { engine, sent } = await without()
       engine.executeCommand(row([1], 'old'))
-      engine.executeCommand(row([1, 2], 'tiles', undefined))
+      engine.executeCommand(row([2], 'tiles'))
       const over = row([1], 'new', 'old')
       engine.executeCommand(over)
       expect(engine.stepByHand('undo')?.changed).toBe(false)

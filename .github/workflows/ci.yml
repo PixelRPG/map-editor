@@ -259,6 +259,11 @@ jobs:
         # packages. `gjsify upgrade --align` is the fix.
         run: gjsify upgrade --check
 
+      - name: Verify the types of every template are current
+        # Before the build, which writes them itself: whoever changed a `.blp` and did not
+        # commit its `.d.blp.ts` would leave the difference to everybody who builds next.
+        run: gjsify blueprint types --check packages apps
+
       - name: Type-check workspace
         run: gjsify foreach check -v -t
 

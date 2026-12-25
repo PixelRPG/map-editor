@@ -17,6 +17,7 @@
     "check:layer-visibility": "node scripts/check-layer-visibility.mjs",
     "check:mode-routes": "node scripts/check-mode-routes.mjs",
     "check:blp-actions": "node scripts/check-blp-actions.mjs",
+    "check:blp-types": "gjsify blueprint types --check packages apps",
     "check:signals": "node scripts/check-unemitted-signals.mjs",
     "check:orphan-components": "node scripts/check-orphan-components.mjs",
     "check:combat-boundary": "node scripts/check-combat-boundary.mjs",

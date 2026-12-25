@@ -32,7 +32,7 @@ Read from the code at `fcebb0b3`, not assumed.
   drag still pans (`drag-router.ts`, §6.3).
 - **Tile collision is per sprite, in the tileset.** `tile-collision.ts` presets, written
   in batches by `ProjectStore.setTileCollisions`, riding
-  `__project/spriteset.update.chunk`. The map reads it per cell through
+  `__project/spriteset.update`. The map reads it per cell through
   `MapResource.collisionAt`, which unions the stacked sprites.
 - **Sprites carry `name`, `tags`, `tileProperties.surface`.** No shipped tileset fills
   them.
@@ -382,7 +382,7 @@ page 1 lands here with an empty table.
 ### 5.5 Collab
 
 A terrain definition is tileset data: it rides the existing
-`__project/spriteset.update.chunk` through a new `ProjectStore.setTerrain` /
+`__project/spriteset.update` through a new `ProjectStore.setTerrain` /
 `removeTerrain` pair built on `_mutateSpriteTiles`' sibling for set-level fields. Like
 every sprite-set write it has no undo (TODO "Collision follow-ups" (a)); deleting a brush
 asks for confirmation and leaves the painted tiles on every map untouched.
@@ -575,7 +575,7 @@ draw has one surface and one wall flag: the row whose answer would change it nam
 brushes.
 
 `ProjectStore.setTerrain` puts the brush, the walk switch and the surface into one
-descriptor write: one persist, one `spriteset.update.chunk` to peers. A guest in a session
+descriptor write: one persist, one `spriteset.update` to peers. A guest in a session
 may do this like any other tile edit.
 
 ### 7.3 Layers and planes

@@ -1,6 +1,7 @@
 import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
 import type { LayerData } from '../types/data/index.ts'
+import { showPaintOf } from './paint-tile.command.ts'
 import type { Command } from './types.ts'
 
 /**
@@ -37,9 +38,15 @@ export class AddLayerCommand implements Command<AddLayerPayload> {
   }
 
   apply(scene: Scene): void {
+    // Done again, it may have been painted on.
+    if (this.add(scene)) showPaintOf(scene, this.payload.layer.id)
+  }
+
+  /** `false` when the layer is there already. */
+  private add(scene: Scene): boolean {
     const layers = layersOf(scene)
-    if (!layers) return
-    if (layers.some((l) => l.id === this.payload.layer.id)) return
+    if (!layers) return false
+    if (layers.some((l) => l.id === this.payload.layer.id)) return false
     const { index } = this.payload
     // A copy: the map's own layer is renamed and saved into later, and this
     // payload is the undo step that has to stay what it was.
@@ -49,6 +56,7 @@ export class AddLayerCommand implements Command<AddLayerPayload> {
     } else {
       layers.splice(index, 0, layer)
     }
+    return true
   }
 
   revert(scene: Scene): void {

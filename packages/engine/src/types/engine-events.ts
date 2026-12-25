@@ -106,6 +106,7 @@ export enum EngineEvent {
   POINTER_DRAG_END = 'pointer-drag-end',
   COMMAND_EXECUTED = 'command-executed',
   COMMAND_REVERTED = 'command-reverted',
+  EDITS_SETTLED = 'edits-settled',
   REMOTE_COMMAND_APPLIED = 'remote-command-applied',
   LAYER_FLAG_CHANGED = 'layer-flag-changed',
   LAYER_LIST_CHANGED = 'layer-list-changed',
@@ -661,10 +662,24 @@ export interface EngineEventMap {
    * `mapId` is the map the command changed. Set only for a part of a step
    * that can lie on another map; absent = the map on screen.
    *
-   * `redo`: it was done before and taken back. `lift` puts back what the
-   * tiles of an undo or redo covered.
+   * `redo`: it was done before and taken back. `lift` puts back what it
+   * changed, see `commands/lift.ts`. `abandoned`: undone steps that can no
+   * longer be done again, because this one took their place.
    */
-  [EngineEvent.COMMAND_EXECUTED]: { command: Command; origin?: string; mapId?: string; redo?: true; lift?: Command }
+  [EngineEvent.COMMAND_EXECUTED]: {
+    command: Command
+    origin?: string
+    mapId?: string
+    redo?: true
+    lift?: Command
+    abandoned?: readonly Command[]
+  }
+  /**
+   * These tile edits can no longer be undone or done again here. A friend has
+   * to hear of it, to forget them too. Comes before the `COMMAND_EXECUTED` of
+   * the edit that made it so.
+   */
+  [EngineEvent.EDITS_SETTLED]: { mapId: string; edits: readonly string[] }
   /**
    * Fired by `Engine.undo` after the local command reverts + cursor
    * decrement. The {@link SessionController} relays the command as

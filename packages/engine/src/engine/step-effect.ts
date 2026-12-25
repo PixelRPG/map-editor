@@ -3,6 +3,7 @@
 import type { Command } from '../commands/index.ts'
 import { PlaceObjectCommand, RemoveObjectCommand } from '../commands/object-placement.command.ts'
 import { TileCommand } from '../commands/paint-tile.command.ts'
+import { tileHistoryOf } from '../services/tile-history.ts'
 import type { MapData } from '../types/data/index.ts'
 import type { ProjectContent } from '../utils/edit-histories.ts'
 
@@ -11,8 +12,15 @@ import type { ProjectContent } from '../utils/edit-histories.ts'
  * tile of a removed sheet or a thing that is no longer in the library. Both
  * would be on the map and not to be seen. `null` when nothing is left.
  */
-export function stillPossible(command: Command, direction: 'redo' | 'revert', project: ProjectContent): Command | null {
-  if (command instanceof TileCommand) return command.withSheets((id) => project.hasSheet(id), direction)
+export function stillPossible(
+  command: Command,
+  direction: 'redo' | 'revert',
+  project: ProjectContent,
+  map: MapData | null | undefined,
+): Command | null {
+  if (command instanceof TileCommand) {
+    return command.withSheets((id) => project.hasSheet(id), direction, map ? tileHistoryOf(map) : null)
+  }
   const brings = direction === 'revert' ? RemoveObjectCommand : PlaceObjectCommand
   if (!(command instanceof brings)) return command
   // A changed thing is still there, so its kind is too.

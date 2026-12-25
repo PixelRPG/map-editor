@@ -54,6 +54,7 @@ export declare const InternalChildren: [
   "add_routine_row",
   "checkup_list",
   "checkup_clear",
+  "about_name_row",
   "author_row",
   "description_row",
   "version_row",
@@ -98,6 +99,7 @@ export interface Children {
   _add_routine_row: Adw.ButtonRow;
   _checkup_list: Gtk.ListBox;
   _checkup_clear: Adw.StatusPage;
+  _about_name_row: Adw.ActionRow;
   _author_row: Adw.EntryRow;
   _description_row: Adw.EntryRow;
   _version_row: Adw.EntryRow;

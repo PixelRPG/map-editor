@@ -4,7 +4,7 @@ import { isSkinFile, isSkinFilePath } from '../services/skin-file.ts'
 import { resolveUiSkin } from '../services/ui-skin.ts'
 import { projectPathFrom } from '../services/received-file.ts'
 import { isProjectRelativePath } from '../types/data/SoundEntry.ts'
-import type { SpriteSetData } from '../types/index.ts'
+import type { MapData, SpriteSetData } from '../types/index.ts'
 import { bytesToBase64 } from '../utils/base64.ts'
 import { loadBinaryFile } from '../utils/file.ts'
 import { getFilename } from '../utils/url.ts'
@@ -35,8 +35,8 @@ const fetched = (resource: GameProjectResource): ProjectFiles => ({
  * engine, so a host can be joined from any page. With one, the caller first
  * brings its painted tiles into the data (`Engine.releaseMap`).
  *
- * Read-only. The returned object holds references to the live data; copy
- * before mutating.
+ * Read-only. Maps and the record are copies of the moment it is called, the
+ * sheets are references to the live data; copy before mutating.
  */
 export async function captureProjectSnapshot(
   resource: GameProjectResource,
@@ -45,16 +45,18 @@ export async function captureProjectSnapshot(
   const project = resource.data
   // As it is now: what is edited while the files are read is sent as an edit of its own.
   const record = copyRecord(project)
+  const copies = new Map([...resource.maps].map(([id, { mapData }]) => [id, copyOfMap(mapData)]))
   // Loaded already, but what lies elsewhere on this disk is not the project's to give away.
   for (const { path } of [...project.maps, ...project.spriteSets]) {
     const inside = projectPathFrom('', path)
     if (!inside || !files.holds(inside)) throw new Error(`"${path}" is not in the project folder and stays here`)
   }
-  const maps: ProjectSnapshot['maps'] = []
-  for (const ref of project.maps) {
-    const mapResource = await resource.loadMap(ref.id)
-    maps.push({ path: ref.path, data: mapResource.mapData })
-  }
+  const maps = await Promise.all(
+    project.maps.map(async ({ id, path }) => ({
+      path,
+      data: copies.get(id) ?? copyOfMap((await resource.loadMap(id)).mapData),
+    })),
+  )
 
   const spriteSets: ProjectSnapshot['spriteSets'] = []
   for (const ref of project.spriteSets) {
@@ -69,6 +71,17 @@ export async function captureProjectSnapshot(
     maps,
     spriteSets,
     ...(skinPicture ? { skinPicture } : {}),
+  }
+}
+
+/** The map apart from what edits change in it. Tiles are replaced as whole lists, so those are safe to share. */
+function copyOfMap(map: MapData): MapData {
+  const { objectPlacements, zones } = map
+  return {
+    ...map,
+    layers: map.layers.map((layer) => ({ ...layer })),
+    ...(objectPlacements ? { objectPlacements: structuredClone(objectPlacements) } : {}),
+    ...(zones ? { zones: structuredClone(zones) } : {}),
   }
 }
 

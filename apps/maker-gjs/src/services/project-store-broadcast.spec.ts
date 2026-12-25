@@ -12,10 +12,10 @@ import {
   PROJECT_META_UPDATE_KIND,
   type ProjectOp,
   SPRITESET_REMOVE_KIND,
+  SPRITESET_UPDATE_KIND,
   type SkinPicturePayload,
   type SpriteSetAddPayload,
   type SpriteSetData,
-  type SpriteSetUpdatePayload,
   STARTUP_SET_KIND,
 } from '@pixelrpg/engine'
 
@@ -44,25 +44,20 @@ const mapData = { id: 'cave', name: 'Cave', columns: 20, rows: 14 } as unknown a
 function makeSession() {
   const ops: ProjectOp[] = []
   const adds: SpriteSetAddPayload[] = []
-  const updates: SpriteSetUpdatePayload[] = []
   const mapCreates: MapCreatePayload[] = []
   const session: ProjectSyncSession & {
     ops: ProjectOp[]
     adds: SpriteSetAddPayload[]
-    updates: SpriteSetUpdatePayload[]
     mapCreates: MapCreatePayload[]
   } = {
     ops,
     adds,
-    updates,
     mapCreates,
     sendProjectOp: (build) => ops.push(build({ peerId: 'local-peer', seq: ops.length })),
     sendSpriteSetAdd: (payload) => adds.push(payload),
-    sendSpriteSetUpdate: (payload) => updates.push(payload),
     sendMapCreate: (payload) => mapCreates.push(payload),
     onProjectOpReceived: null,
     onSpriteSetAddReceived: null,
-    onSpriteSetUpdateReceived: null,
     onMapCreateReceived: null,
     sendSkinPicture: () => {},
     sendMapEdit: () => {},
@@ -107,15 +102,16 @@ export default async () => {
       }
     })
 
-    await it('sends sprite sets on their own channels — add carries bytes, update does not', async () => {
+    await it('sends a new sheet with its picture, and an edit of it as an op without one', async () => {
       const session = makeSession()
       broadcastSpriteSetAdd(session, descriptor, 'AAAA')
-      broadcastSpriteSetUpdate(session, descriptor)
+      broadcastSpriteSetUpdate(session, descriptor, { ...descriptor, name: 'Before' })
 
-      expect(session.ops).toHaveLength(0)
       expect(session.adds[0].imageBase64).toBe('AAAA')
       expect(session.adds[0].data.id).toBe('tiles')
-      expect(session.updates[0].data.id).toBe('tiles')
+      const [update] = session.ops
+      if (update.kind === SPRITESET_UPDATE_KIND) expect(update.payload.before?.name).toBe('Before')
+      expect(session.ops.map(({ kind }) => kind)).toStrictEqual([SPRITESET_UPDATE_KIND])
     })
 
     await it('sends map edits — create on its own chunked channel, the rest as ops', async () => {
@@ -146,7 +142,7 @@ export default async () => {
       broadcastProjectMeta(null, { name: 'Renamed', properties: {} })
       broadcastSpriteSetRemove(null, 'tiles')
       broadcastSpriteSetAdd(null, descriptor, 'AAAA')
-      broadcastSpriteSetUpdate(null, descriptor)
+      broadcastSpriteSetUpdate(null, descriptor, descriptor)
       broadcastMapCreate(null, mapRef, mapData)
       broadcastMapRename(null, 'cave', 'Deep Cave')
       broadcastMapRemove(null, 'cave')
@@ -155,13 +151,12 @@ export default async () => {
   })
 
   await describe('bindProjectSinks', async () => {
-    await it('routes all five inbound channels at the applier', async () => {
+    await it('routes all four inbound channels at the applier', async () => {
       const session = makeSession()
       const seen: string[] = []
       bindProjectSinks(session, {
         projectOp: () => seen.push('op'),
         spriteSetAdd: () => seen.push('add'),
-        spriteSetUpdate: () => seen.push('update'),
         mapCreate: () => seen.push('map-create'),
         skinPicture: () => seen.push('picture'),
       })
@@ -169,17 +164,15 @@ export default async () => {
       session.onSkinPictureReceived?.({} as SkinPicturePayload)
       session.onProjectOpReceived?.({} as ProjectOp)
       session.onSpriteSetAddReceived?.({} as SpriteSetAddPayload)
-      session.onSpriteSetUpdateReceived?.({} as SpriteSetUpdatePayload)
       session.onMapCreateReceived?.({} as MapCreatePayload)
-      expect(seen).toStrictEqual(['picture', 'op', 'add', 'update', 'map-create'])
+      expect(seen).toStrictEqual(['picture', 'op', 'add', 'map-create'])
     })
 
-    await it('clears all five so the session buffers again', async () => {
+    await it('clears all four so the session buffers again', async () => {
       const session = makeSession()
       bindProjectSinks(session, {
         projectOp: () => {},
         spriteSetAdd: () => {},
-        spriteSetUpdate: () => {},
         mapCreate: () => {},
         skinPicture: () => {},
       })
@@ -187,7 +180,6 @@ export default async () => {
 
       expect(session.onProjectOpReceived).toBeNull()
       expect(session.onSpriteSetAddReceived).toBeNull()
-      expect(session.onSpriteSetUpdateReceived).toBeNull()
       expect(session.onMapCreateReceived).toBeNull()
       expect(session.onSkinPictureReceived).toBeNull()
     })

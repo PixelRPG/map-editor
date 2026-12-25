@@ -142,6 +142,10 @@ export interface Operation<K extends string = string, P = unknown> {
    * the way, so both end up with the host's order.
    */
   seen?: number
+  /** Name of a tile edit, the same when it is undone and done again. See `services/tile-history.ts`. */
+  edit?: string
+  /** Edits of the sender, by map, that nobody can undo or do again any more. Travels along with the next op. */
+  settled?: Readonly<Record<string, readonly string[]>>
 }
 
 /**

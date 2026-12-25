@@ -103,6 +103,7 @@ import editorViewFlagsSuite from './services/editor-view-flags.spec.js'
 import floodFillSuite from './services/flood-fill.spec.js'
 import layerFlagEventSuite from './services/layer-flag-event.spec.js'
 import layerOrderSuite from './services/layer-order.spec.js'
+import tileHistorySuite from './services/tile-history.spec.js'
 import tileChunksSuite from './services/tile-chunks.spec.js'
 import layerVisibilitySuite from './services/layer-visibility.spec.js'
 import historyRevealSuite from './services/history-reveal.spec.js'
@@ -558,6 +559,7 @@ const PARTS = {
     titleMenuSuite,
     pausedRunSuite,
     soundBankSuite,
+    tileHistorySuite,
     tileChunksSuite,
     inMemoryTransportSuite,
     opCategorySuite,

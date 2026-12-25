@@ -29,7 +29,10 @@
  *
  * Wire-protocol compatibility: every breaking change bumps
  * `version`. Receivers reject snapshots with an unknown version
- * so a future v2 host doesn't silently corrupt a v1 joiner.
+ * so a future host doesn't silently corrupt an older joiner. That holds for
+ * the edits after the copy too:
+ *
+ * 2: an undo of tiles names the edit it takes back (`Operation.edit`).
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
@@ -43,7 +46,7 @@ import type { SnapshotOpWatermark } from './op-watermark.ts'
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 1
+export const PROJECT_SNAPSHOT_VERSION = 2
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */

@@ -1,5 +1,6 @@
 import {
   defaultTerrainLayout,
+  markedId,
   isNormalisedTerrainMask,
   resolveTerrainTile,
   type TerrainLayout,
@@ -241,14 +242,15 @@ export function nextBrushName(taken: readonly string[], base: string): string {
   return base
 }
 
-/** A terrain id no other brush of the set has, derived from its name. */
-export function terrainIdFor(name: string, taken: readonly string[]): string {
-  const slug =
+/** A terrain id no other brush of the set has, derived from its name; `mark` as in the engine's `markedId`. */
+export function terrainIdFor(name: string, taken: readonly string[], mark?: string): string {
+  const base =
     name
       .trim()
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'terrain'
+  const slug = markedId(base, mark)
   const used = new Set(taken)
   if (!used.has(slug)) return slug
   for (let n = 2; n < 1000; n++) {

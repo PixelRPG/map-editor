@@ -20,6 +20,7 @@ export const TASKS = 'tasks'
 /** The slice of the `ProjectStore` tasks are edited through. */
 export interface TaskStore {
   readonly data: Pick<GameProjectData, 'gameSystems' | 'languages' | 'plainTextLanguage'> | null | undefined
+  idMark(): string | undefined
   tasks(): readonly TaskData[]
   flags(): readonly FlagData[]
   upsertTask(task: TaskData): unknown
@@ -76,7 +77,7 @@ export function createTask(
   const words = title.trim()
   if (!data || !words) return null
   const turnedOn = store.tasks().length === 0 && !tasksOn(data)
-  const taskId = newTaskId(store.tasks(), store.flags(), words)
+  const taskId = newTaskId(store.tasks(), store.flags(), words, store.idMark())
   const flag = taskFlagId(taskId)
   // The flag first: a peer must never hold a task whose flag is still on its way.
   store.upsertFlag({ id: flag, name: flagName(words), kind: 'yes-no', initial: false, scope: 'game' })
