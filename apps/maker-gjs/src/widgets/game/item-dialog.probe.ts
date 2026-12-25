@@ -93,7 +93,7 @@ export function firstLetterGoesTo(name: string): string | null {
   // The dialog's own word for it: the window's focus follows only with a drawn frame.
   let widget = form.dialog.get_focus()
   while (widget && !(widget instanceof Adw.EntryRow)) widget = widget.get_parent()
-  const title = widget?.title ?? null
+  const title = widget instanceof Adw.EntryRow ? widget.title : null
   form.dialog.force_close()
   window.destroy()
   return title

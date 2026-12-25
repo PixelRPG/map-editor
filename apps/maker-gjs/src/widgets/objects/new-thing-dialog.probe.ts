@@ -90,7 +90,10 @@ export function newPersonWithFigure(id: string) {
   const buttonOf = (label: string) => {
     if (!group) return null
     return find(group, (widget): widget is Gtk.ToggleButton => {
-      return widget instanceof Gtk.ToggleButton && !!find(widget, (w) => w instanceof Gtk.Label && w.label === label)
+      return (
+        widget instanceof Gtk.ToggleButton &&
+        !!find(widget, (w): w is Gtk.Label => w instanceof Gtk.Label && w.label === label)
+      )
     })
   }
   for (const figure of ['people-merchant', 'people-granny', 'people-child']) if (buttonOf(figure)) offered.push(figure)

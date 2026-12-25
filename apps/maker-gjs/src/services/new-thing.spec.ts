@@ -180,7 +180,8 @@ export default async () => {
 
   await describe('new thing — a chest and what is inside', async () => {
     const given = (data: GameProjectData) =>
-      (getComponentData(data.entityLibrary![0], 'actions') as { actions: { itemId?: string }[] }).actions[0].itemId
+      (getComponentData(data.entityLibrary![0], 'actions') as unknown as { actions: { itemId?: string }[] }).actions[0]
+        .itemId
 
     await it('holds the chosen item, a new one, or waits for it', async () => {
       const bell = { id: 'bell', name: 'Bell', kind: 'thing' as const }
@@ -253,7 +254,7 @@ export default async () => {
       const data = newGame()
       expect(freeKey(data, [])).toBe(undefined)
       data.items = [
-        { id: 'pie', name: 'Pie', kind: 'other' },
+        { id: 'pie', name: 'Pie', kind: 'thing' },
         { id: 'toms', name: "Tom's key", kind: 'key' },
       ]
       expect(freeKey(data, [])).toBe('toms')

@@ -70,7 +70,7 @@ export interface SheetResizeReport {
   dragged: number
 }
 
-/** Window heights, in turn: opened tall, shorter, taller than at first. Broadway, the display of CI, is 768 high. */
+/** Window heights, in turn: opened tall, shorter, taller than at first. */
 export const SHEET_WINDOW_HEIGHTS = [700, 500, 760] as const
 
 export function probeSheetResize(): SheetResizeReport {

@@ -55,6 +55,8 @@ export function renamed(options: { typed?: string; later?: ZoneSettings; soundOn
   const entry = find(handle.dialog, Adw.EntryRow)
   const music = find(handle.dialog, Adw.ActionRow)
   if (options.typed !== undefined) entry?.set_text(options.typed)
+  // The open dialog puts the cursor into the name, sooner or later; words under a cursor stay.
+  else window.set_focus(null)
   if (options.later) handle.update(options.later)
   const shown = entry?.get_text() ?? ''
   const musicSensitive = music?.get_sensitive() ?? false

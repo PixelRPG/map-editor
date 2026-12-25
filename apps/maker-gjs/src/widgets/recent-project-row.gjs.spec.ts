@@ -20,7 +20,10 @@ const entry = (more: Partial<RecentProjectEntry>): RecentProjectEntry => ({
 export default async () => {
   await on('Gjs', async () => {
     Gtk.init_check()
-    if (!Gdk.Display.get_default()) return
+    if (!Gdk.Display.get_default()) {
+      await it.skip('needs a display: a row of the recent games')
+      return
+    }
     Adw.init()
 
     await describe('a row of the recent games', async () => {

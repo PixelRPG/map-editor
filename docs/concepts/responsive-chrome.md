@@ -673,7 +673,7 @@ Three things about those numbers:
   (656 / 704 / 856 / 1136) was 8 px low again below `normal-2`, because
   both pill tables had been read 8 px short. The probe pins the UI font
   to GNOME's default, "Adwaita Sans 11", so the two rungs with text in
-  them read the same on a workstation, under Broadway and in CI. The
+  them read the same on a workstation and in CI. The
   numbers move whenever the pill gains or loses a control, and the probe
   is what notices: dropping the library toggle (step 2.1 — the library
   became a shell destination) took 42 px off the editing pill at every
@@ -1326,7 +1326,7 @@ on the scene the load then replaces and vanishes silently.
 | Chrome architecture as described (breakpoints, sidebars, OSD pills, engine-resize handling) — ships in `apps/maker-gjs` | **landed** (PRs #48–#64) |
 | Scene-editor chrome: two pills + Play FAB + transient zoom, the `stage` ladder, and the phone bottom sheet | **landed** |
 | Scene-editor thresholds re-measured against real pill widths, with `check-chrome-stages.mjs` holding the two declarations together | **landed** |
-| Phone bar + Brush sheet fit the 360 px floor; recent strip shows whole tiles; pill tables and ladder corrected by GTK measurement (`phone-chrome.probe.spec.ts`, run in CI under Broadway) | **landed** |
+| Phone bar + Brush sheet fit the 360 px floor; recent strip shows whole tiles; pill tables and ladder corrected by GTK measurement (`phone-chrome.probe.spec.ts`, run in CI on a headless labwc) | **landed** |
 | Two-finger pinch + pan on the canvas, whole-pixel zoom snap on release, stroke cancel by the second finger (REDESIGN § 9 steps 1.1 / 1.2) | **landed** |
 | Phone history pill: undo + redo as 44 px OSD buttons in the bottom-left corner, out of the context pill and out of "⋯"; two-finger tap undoes, three-finger tap redoes (REDESIGN § 9 step 1.3) | **landed** |
 | Long press on the canvas: a paint tool picks the tile under the finger and the brush badge pops; `select` / `object` open a placement menu (Edit · Copy · Delete) at the finger (REDESIGN § 9 step 1.4) | **landed** |

@@ -23,7 +23,7 @@ const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefine
 /**
  * The probe pins the UI font, so every rung — the icon-only ones and the
  * ones with "World", the brush sentence and the six verbs — reads the
- * same on a workstation, under Broadway and in CI; a rounding pixel or
+ * same on a workstation and in CI; a rounding pixel or
  * two is all that is allowed. A table LOWER than the widget is the
  * dangerous direction (it lets a rung in whose pills then overlap), but
  * with a pinned font there is no reason to allow slack in the other one.

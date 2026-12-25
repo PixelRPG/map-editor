@@ -146,12 +146,12 @@ function fill(data: GameProjectData, room: { objectPlacements?: ObjectPlacement[
 
 /** The window's private parts the probe needs. */
 interface Internals {
-  _projectStore: ProjectStore & { io: ProjectStoreIo }
+  _projectStore: Pick<ProjectStore, keyof ProjectStore> & { io: ProjectStoreIo }
   _session: { _svc: SessionService; _wireSession(state: SessionState): void }
   _projects: { ctx: { adoptProject(p: LoadedProject): void; setProject(p: LoadedProject | null): void } }
   _loadedProject: LoadedProject | null
   _mapPersistCtl: { flush(): void; markEdited(): void }
-  _engineCtl: { createEngine(): Engine; phase: string }
+  _engineCtl: { createEngine(): Engine; engine: object; phase: string }
   _sayGone(name: string, words: string, byPeer: boolean): void
   _liveToasts: Set<Adw.Toast>
   _router: { setView(view: string): void; currentView: string }
@@ -197,19 +197,6 @@ function readClipboard(window: Gtk.Window): Promise<string | null> {
 }
 
 /** Two people in one game, one of them at the window. */
-/** Whether a dialog gets as far as its content: a display without a client (CI) draws only the first frame of a window, and it never does. */
-export async function dialogsOpen(): Promise<boolean> {
-  const window = new Adw.ApplicationWindow({ defaultWidth: 1280, defaultHeight: 720, content: new Adw.Bin() })
-  const inside = new Gtk.Label()
-  window.present()
-  for (let i = 0; i < 10; i++) await arrive()
-  new Adw.Dialog({ child: inside }).present(window)
-  for (let i = 0; i < 40 && !inside.get_mapped(); i++) await arrive()
-  const isOpen = inside.get_mapped()
-  window.destroy()
-  return isOpen
-}
-
 export async function together() {
   const rig = await twoGames()
   const { host, guest } = rig
@@ -250,7 +237,6 @@ export async function together() {
   const loaded: LoadedProject = {
     projectPath: project.path,
     editHistories: new EditHistories(),
-    projectName: 'P',
     ...buildAtlasWorld(project),
     resource: project,
   }

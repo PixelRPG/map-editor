@@ -8,7 +8,8 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { GameProjectData } from '@pixelrpg/engine'
 
-import { type TextsStore, TextsPageModel } from '../../services/texts-page.model.ts'
+import type { TextsStore } from '../../services/text-places.ts'
+import { TextsPageModel } from '../../services/texts-page.model.ts'
 import { TextsPage } from './texts-page.ts'
 
 export { hasDisplay } from '../display.probe.ts'

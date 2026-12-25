@@ -39,7 +39,7 @@ export function toastCovers(
   loadPackageStyles()
   const settings = Gtk.Settings.get_default()
   const animated = settings?.gtk_enable_animations ?? true
-  // A toast slides in on the frame clock, which broadway without a client never ticks.
+  // A toast slides in on the frame clock; it is measured where it comes to rest.
   if (settings) settings.gtk_enable_animations = false
 
   const display = Gdk.Display.get_default()
