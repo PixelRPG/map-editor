@@ -84,5 +84,21 @@ export default async () => {
       expect([of('de'), of('en'), of('fr'), of('')]).toStrictEqual(['de', 'en', undefined, undefined])
       expect(chosenLocale({ gameLanguage: 'de' }, undefined)).toBe(undefined)
     })
+
+    await it('is the first of the device that the game has, until one is chosen', async () => {
+      const languages = { default: 'en', others: ['de', 'pt-BR'] }
+      const of = (...deviceLanguages: string[]) => chosenLocale({ gameLanguage: '', deviceLanguages }, languages)
+      expect([of('de-AT', 'en'), of('fr', 'de', 'en'), of('en-US', 'de')]).toStrictEqual(['de', 'de', 'en'])
+      expect([of('pt-PT'), of('fr'), of()]).toStrictEqual(['pt-BR', undefined, undefined])
+    })
+
+    await it('stays the chosen one on a device in another language, also after a reload', async () => {
+      const languages = { default: 'en', others: ['de'] }
+      const kept = store()
+      const s = new StoragePlayerOptions(kept, ['de-AT'])
+      expect(chosenLocale(s, languages)).toBe('de')
+      s.set({ gameLanguage: 'en' })
+      expect(chosenLocale(new StoragePlayerOptions(kept, ['de-AT']), languages)).toBe('en')
+    })
   })
 }

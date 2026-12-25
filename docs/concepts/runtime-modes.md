@@ -248,7 +248,7 @@ The bag, the team, the cards and the options begin with "Back" as their first ro
 
 **Sound:** the [music](#the-music-of-a-run) stands still and goes on where it stood, and the wait at the border of a zone stands still with it. A short effect that has begun rings out.
 
-**Leaving the window** pauses a run in the browser host only (`pause-when-left.ts`), and coming back does not end it: the player's hands are elsewhere, the player says when they are back. A test run in the maker goes on, since its author leaves the window to change something and look at the effect.
+**Leaving the window** pauses a run in the browser host only (`pause-when-left.ts`), and coming back does not end it: the player's hands are elsewhere, the player says when they are back. A page nobody sees is silent too (`quiet-when-hidden.ts`): it holds the whole sound, also a noise that would ring out. A test run in the maker goes on, since its author leaves the window to change something and look at the effect.
 
 **Losing the picture.** A browser can take the graphics context away, most often from a phone's page in the background. The engine then asks for it back, emits `GRAPHICS_LOST` and goes on without drawing; when it returns, `GraphicsRecoveryPlugin` makes it forget every uploaded texture, so the next frame uploads what it draws, and `GRAPHICS_RESTORED` follows. A crash of the browser's graphics process empties 2D canvases too, so whatever is drawn once and uploaded gets its context from `services/canvas-2d.ts`, which keeps it in ordinary memory. The browser host (`lost-graphics.ts`) pauses the run meanwhile, as when the player leaves. If the picture stays away for four seconds with the page in sight, the page says so in the language of the run and offers to reload. At that moment it asks for a save by itself, with the same rules as a `save-game` action: not during a scene, and never over a save of another run.
 
@@ -298,7 +298,7 @@ What a player sets for themselves, on this device: the language, the sound, the 
 
 | Value | |
 |---|---|
-| `gameLanguage` | a language code, empty for the project's default. One value for all games, like the volume: it says what this person reads. A game without that language shows its default (`chosenLocale`) and the choice stays for the next game |
+| `gameLanguage` | a language code, empty until the player chooses. One value for all games, like the volume: it says what this person reads. Without a choice, or in a game that does not have it, the first language of the device that the game has counts (`deviceLanguages`; `de-AT` finds `de`), then the game's default (`chosenLocale`). The choice stays for the next game. Only the browser host names the languages of the device, `navigator.languages`; a test run in the maker speaks the default, so the author sees what they wrote |
 | `master`, `music`, `effects`, `muted`, `cueVisible` | the gains, and the word shown for a noise |
 | `handed` | the hand with the buttons, see [On-screen controls](#on-screen-controls) |
 
@@ -325,6 +325,8 @@ Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engi
 ## The title page
 
 `Engine.openGame()` is how a real run of a game begins: the run is set up like a new game and held still behind a menu page. It is no scene of its own. `TitleStateComponent` on the session singleton says that it is there, `TitleSystem` draws the backdrop and says what begins, `services/title-menu.ts` has the page. Reading the saves and going on from one is `SaveOfferPage` (`services/save-offer.ts`), which the [end of a game](#the-end-of-a-game) shares.
+
+**Until it is there** the browser's `index.html` shows a page of its own in the colour of the title page, with three squares and the name of the game. It is in the HTML, because `main.js` is the longest wait; there is no bar, because nothing knows how far it is. A game that cannot begin (`gamefailed`: a project that is missing or broken, no map to begin on, `main.js` not there) says so in the same place, in English or German after the browser, with "Try again"; the reason is in the console. These few words are in `index.html` and not in `menu-words.ts`, since they have to be there without the engine. A browser without WebGL needs none: the game is then drawn on a 2D canvas.
 
 **Who calls it.** Today only `apps/game-browser`, the seed of the export. The window for a full run and the export itself do not exist yet; both have to call `openGame()`, and `Engine.setCanQuit` if they can end. A test run in the maker calls `restart` or `setRuntimeMode` and never sees the page.
 

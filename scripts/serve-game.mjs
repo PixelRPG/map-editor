@@ -33,20 +33,23 @@ function fileFor(path, folder) {
 
 /**
  * @param folder a folder with a `game-project.json`
- * @returns `url`, the paths asked for in vain so far in `missing`, and `close`
+ * @returns `url`, the paths asked for in vain so far in `missing`, `hold` a path
+ *   unanswered until what it returns is called, with `false` for a file that is not there, and `close`
  */
 export async function serveGame(folder, port = 0) {
   const project = resolve(folder)
   if (!existsSync(join(project, 'game-project.json'))) throw new Error(`No game-project.json in ${project}`)
   if (!existsSync(join(PAGE, 'main.js'))) throw new Error('Build first: gjsify workspace @pixelrpg/game-browser build')
   const missing = []
-  const server = createServer((request, response) => {
+  const held = new Map()
+  const server = createServer(async (request, response) => {
     let path = null
     try {
       path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
     } catch {
       // Not a path at all: answered like a file that is not there.
     }
+    if ((await held.get(path)) === false) return response.writeHead(404).end()
     const file = path && fileFor(path, project)
     if (!file || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
       missing.push(path ?? request.url)
@@ -62,6 +65,14 @@ export async function serveGame(folder, port = 0) {
   return {
     url: `http://127.0.0.1:${server.address().port}/`,
     missing,
+    hold(path) {
+      let release
+      held.set(path, new Promise((done) => (release = done)))
+      return (isThere = true) => {
+        held.delete(path)
+        release(isThere)
+      }
+    },
     close() {
       server.closeAllConnections()
       server.close()

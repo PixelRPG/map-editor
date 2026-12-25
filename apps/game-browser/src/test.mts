@@ -8,7 +8,18 @@ import fontCreditSuite from './font-credit.spec.js'
 import lostGraphicsSuite from './lost-graphics.spec.js'
 import namePageSuite from './name-page.spec.js'
 import pageAssetsSuite from './page-assets.spec.js'
+import quietWhenHiddenSuite from './quiet-when-hidden.spec.js'
+import tabPictureSuite from './tab-picture.spec.js'
 import touchscreenSuite from './touchscreen.spec.js'
 import unlockAudioSuite from './unlock-audio.spec.js'
 
-run({ fontCreditSuite, lostGraphicsSuite, namePageSuite, pageAssetsSuite, touchscreenSuite, unlockAudioSuite })
+run({
+  fontCreditSuite,
+  lostGraphicsSuite,
+  namePageSuite,
+  pageAssetsSuite,
+  quietWhenHiddenSuite,
+  tabPictureSuite,
+  touchscreenSuite,
+  unlockAudioSuite,
+})

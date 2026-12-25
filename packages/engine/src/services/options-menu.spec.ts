@@ -107,6 +107,14 @@ export default async () => {
       expect(marks('it')).toStrictEqual(marks(''))
     })
 
+    await it('marks the language of the device until one is chosen', async () => {
+      const german = { gameLanguage: '', deviceLanguages: ['de-AT'] }
+      const chosenRows = languagePage(german, TWO).rows.filter(({ details }) =>
+        details?.some(({ text }) => text === chosen),
+      )
+      expect(chosenRows.map(({ label }) => label)).toStrictEqual(['Deutsch'])
+    })
+
     await it('stands for a language by each row but the way back', async () => {
       const [back, , german] = languagePage(given(), TWO).rows
       expect(languageOfRow(back.id)).toBe(null)
