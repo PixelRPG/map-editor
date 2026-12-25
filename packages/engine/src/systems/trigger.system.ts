@@ -16,7 +16,8 @@ import {
 } from '../components/index.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { defeatListOf } from '../services/defeat-list.ts'
-import { adjacentTile, triggerAt } from '../services/trigger-at.ts'
+import { actionTargets } from '../services/action-target.ts'
+import { triggerAt } from '../services/trigger-at.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -42,8 +43,8 @@ type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponen
  *   `player-tile-changed` arrives.
  * - `walk-off` — fires on the **previous** tile when the same event
  *   arrives, before updating the tracked position.
- * - `action-button` — fires on the tile adjacent to the player in
- *   the facing direction when `player-action-pressed` arrives.
+ * - `action-button` — fires when `player-action-pressed` arrives: what the
+ *   player faces, else the nearest thing beside them ({@link actionTargets}).
  * - `auto` — fires without the player doing anything: once when a run
  *   begins on this map, and once each time a run enters it. It waits one
  *   frame, so the hero stands there and the map has been drawn. Several
@@ -112,9 +113,11 @@ export class TriggerSystem extends System {
         this.fireMatching(payload.tileX, payload.tileY, 'walk-onto')
       }),
 
-      this.events.on(EngineEvent.PLAYER_ACTION_PRESSED, ({ tileX, tileY, facing }) => {
-        const adj = adjacentTile(tileX, tileY, facing)
-        this.fireMatching(adj.tileX, adj.tileY, 'action-button')
+      this.events.on(EngineEvent.PLAYER_ACTION_PRESSED, (hero) => {
+        for (const entity of actionTargets(this.triggerQuery?.entities ?? [], hero)) {
+          const trigger = entity.get(TriggerComponent)
+          if (trigger) this.fire(entity, trigger, 'action-button')
+        }
       }),
     )
   }
