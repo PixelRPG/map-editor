@@ -1106,6 +1106,9 @@ msgstr "Inzwischen steht da: „%s“"
 msgid "Changed the look"
 msgstr "Aussehen geändert"
 
+msgid "Changed the title page"
+msgstr "Titelseite geändert"
+
 msgid "Changes it"
 msgstr "Ändert sie"
 
@@ -1210,6 +1213,9 @@ msgstr "Wähle oben ein anderes Set."
 
 msgid "Choose appearance image"
 msgstr "Bild für das Erscheinungsbild wählen"
+
+msgid "Choose one from your computer."
+msgstr "Wähle eins von deinem Computer."
 
 msgid "Choose one to preview it · ⋯ to edit pictures or clear."
 msgstr "Wähle eine für die Vorschau · ⋯ zum Bearbeiten der Bilder oder Leeren."
@@ -3504,6 +3510,9 @@ msgstr "Bild"
 msgid "Picture %d"
 msgstr "Bild %d"
 
+msgid "Picture of the title page"
+msgstr "Bild der Titelseite"
+
 msgid "Pictures"
 msgstr "Bilder"
 
@@ -4542,6 +4551,9 @@ msgstr "Die Verbindung zu %s ist abgebrochen. Du teilst weiter, mit demselben Co
 msgid "The copy is called “%s”"
 msgstr "Die Kopie heißt „%s“"
 
+msgid "The first thing players see. A test run begins without it."
+msgstr "Das sehen alle zuerst, die dein Spiel spielen. Beim Ausprobieren kommt sie nicht."
+
 msgid "The friend goes home"
 msgstr "Der Freund geht nach Hause"
 
@@ -4950,6 +4962,9 @@ msgstr "Die Tipps erscheinen bei deinem nächsten neuen Spiel"
 
 msgid "Title"
 msgstr "Titel"
+
+msgid "Title page"
+msgstr "Titelseite"
 
 msgid "Together"
 msgstr "Gemeinsam"
@@ -5945,3 +5960,7 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#, fuzzy
+#~ msgid "This picture cannot be read. Try another one."
+#~ msgstr "Dieses Bild konnte nicht gelesen werden."

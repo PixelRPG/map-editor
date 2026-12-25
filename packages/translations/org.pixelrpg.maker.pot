@@ -1107,6 +1107,9 @@ msgstr ""
 msgid "Changed the look"
 msgstr ""
 
+msgid "Changed the title page"
+msgstr ""
+
 msgid "Changes it"
 msgstr ""
 
@@ -1210,6 +1213,9 @@ msgid "Choose another set above."
 msgstr ""
 
 msgid "Choose appearance image"
+msgstr ""
+
+msgid "Choose one from your computer."
 msgstr ""
 
 msgid "Choose one to preview it · ⋯ to edit pictures or clear."
@@ -3503,6 +3509,9 @@ msgstr ""
 msgid "Picture %d"
 msgstr ""
 
+msgid "Picture of the title page"
+msgstr ""
+
 msgid "Pictures"
 msgstr ""
 
@@ -4541,6 +4550,9 @@ msgstr ""
 msgid "The copy is called “%s”"
 msgstr ""
 
+msgid "The first thing players see. A test run begins without it."
+msgstr ""
+
 msgid "The friend goes home"
 msgstr ""
 
@@ -4948,6 +4960,9 @@ msgid "Tips will show on your next new game"
 msgstr ""
 
 msgid "Title"
+msgstr ""
+
+msgid "Title page"
 msgstr ""
 
 msgid "Together"

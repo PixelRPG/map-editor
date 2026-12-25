@@ -3596,6 +3596,15 @@ export class ApplicationWindow
     this._showUndoToast(_('Changed the look'), offer)
   }
 
+  /** {@link GameHost} — the title page has another picture, or is switched on or off. */
+  reportTitleChanged(offer: UndoOffer): void {
+    this._showUndoToast(_('Changed the title page'), offer)
+  }
+
+  reportPictureUnreadable(): void {
+    this._showToast(_('This picture could not be read.'))
+  }
+
   chooseSkinFile(onChosen: (bytes: Uint8Array | null) => void): void {
     chooseSkinFile(this, onChosen)
   }

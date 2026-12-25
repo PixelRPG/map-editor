@@ -44,17 +44,27 @@ export function chooseProjectFile(parent: Gtk.Window, onChosen: (path: string) =
 
 /** Pick a PNG for the windows of the game. `onChosen` gets the bytes, or nothing when the file cannot be read. */
 export function chooseSkinFile(parent: Gtk.Window, onChosen: (bytes: Uint8Array | null) => void): void {
+  choosePictureFile(parent, _('Pictures (PNG)'), 'image/png', (path) => onChosen(readBinaryFile(path)))
+}
+
+/** Pick a picture file of the kind `mime`, which people read as `kind`. */
+export function choosePictureFile(
+  parent: Gtk.Window | null,
+  kind: string,
+  mime: string,
+  onChosen: (path: string) => void,
+): void {
   const dialog = new Gtk.FileDialog({ title: _('Choose a picture'), modal: true })
   const filter = new Gtk.FileFilter()
-  filter.set_name(_('Pictures (PNG)'))
-  filter.add_mime_type('image/png')
+  filter.set_name(kind)
+  filter.add_mime_type(mime)
   const filters = new Gio.ListStore({ item_type: Gtk.FileFilter.$gtype })
   filters.append(filter)
   dialog.set_filters(filters)
   dialog.open(parent, null, (_d, result) => {
     try {
       const path = dialog.open_finish(result)?.get_path()
-      if (path) onChosen(readBinaryFile(path))
+      if (path) onChosen(path)
     } catch (error) {
       warnUnlessDismissed('Choosing a picture failed', error)
     }
