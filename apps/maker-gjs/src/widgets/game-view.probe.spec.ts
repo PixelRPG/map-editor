@@ -31,8 +31,27 @@ export default async () => {
       expect(seen.open).toBe(false)
     })
 
-    await it('asks about empty hearts only while there is fighting', async () => {
-      expect(probe.heartsRowShows()).toStrictEqual([false, true, false])
+    await it('keeps the question about empty hearts in its place and greys it while nobody fights', async () => {
+      const [off, on, offAgain] = probe.heartsRow()
+      expect(on).toStrictEqual({ there: true, usable: true })
+      expect(off).toStrictEqual({ there: true, usable: false })
+      expect(offAgain).toStrictEqual(off)
+    })
+
+    await it('keeps what was put right in the Checkup in its place until the page is left', async () => {
+      const [swimming, sound] = ['Turn on “swimming”', 'Turn on “sound”']
+      expect(probe.checkupAcrossAFix()).toStrictEqual([[swimming, sound], [`${swimming} (done)`, sound], [sound]])
+    })
+
+    await it('leaves a map and an entry that did not open where they are, and drops them once they open', async () => {
+      const map = 'The map “Cave” did not open'
+      const [part, button] = ['“swimming” is switched off', 'Turn on “swimming”']
+      const entries = '1 thing in this game did not open'
+      expect(probe.checkupAroundWhatDidNotOpen()).toStrictEqual([
+        [map, part, button, entries],
+        [map, part, button, entries],
+        [part, button, entries],
+      ])
     })
 
     await it('lays a visited routine over the page, each once, and leads back', async () => {

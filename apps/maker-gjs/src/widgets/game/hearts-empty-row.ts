@@ -23,7 +23,7 @@ export class HeartsEmptyRow {
       titleLines: 0,
       subtitleLines: 0,
       useSubtitle: true,
-      visible: false,
+      sensitive: false,
       model: Gtk.StringList.new(CHOICES.map((choice) => words[choice])),
       selected: CHOICES.indexOf(this._current),
     })
@@ -35,9 +35,9 @@ export class HeartsEmptyRow {
     })
   }
 
-  /** What the project says; `null` hides the row. */
+  /** What the project says; `null` = nobody fights. The row stays then, greyed: rows that come and go move all below them. */
   show(current: HeartsEmpty | null): void {
-    this.widget.set_visible(current !== null)
+    this.widget.set_sensitive(current !== null)
     if (current === null) return
     this._current = current
     this.widget.set_selected(CHOICES.indexOf(current))

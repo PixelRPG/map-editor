@@ -1597,6 +1597,8 @@ export class ApplicationWindow
     for (const [widget, signal] of [
       [this._view_switcher_bar, 'notify::reveal'],
       [this._root_stack, 'notify::visible-child-name'],
+      [this._shell_stack, 'notify::visible-child-name'],
+      [this._atlas_view.mapBar, 'notify::revealed'],
     ] as const) {
       this.signals.connect(widget, signal, () => this._liftToasts())
     }
@@ -2079,6 +2081,8 @@ export class ApplicationWindow
         // Sampled at once, so what the run left is not taken for a later pan.
         this._places.save()
         if (playing) {
+          // What was said about the editor would lie over the game.
+          this._dismissToasts()
           this._firstSteps.runStarted()
           this._liveState.start()
           this._refreshAfterTick()
@@ -2949,11 +2953,17 @@ export class ApplicationWindow
     else if (indicator === 'reconnecting') this._connection_label.set_label(_('Reconnecting…'))
   }
 
-  /** On a phone the three destinations are tabs at the bottom, where a toast would lie. */
+  /** On a phone the three destinations are tabs at the bottom, and World has the bar of the picked map above them. */
   private _liftToasts(): void {
     const tabs = this._view_switcher_bar.reveal && this._root_stack.visibleChildName === 'shell'
-    if (tabs) this._toast_overlay.add_css_class('above-tabs')
-    else this._toast_overlay.remove_css_class('above-tabs')
+    const mapBar = tabs && this._shell_stack.visibleChildName === 'world' && this._atlas_view.mapBar.revealed
+    for (const [name, wanted] of [
+      ['above-tabs', tabs],
+      ['above-map-bar', mapBar],
+    ] as const) {
+      if (wanted) this._toast_overlay.add_css_class(name)
+      else this._toast_overlay.remove_css_class(name)
+    }
   }
 
   /**

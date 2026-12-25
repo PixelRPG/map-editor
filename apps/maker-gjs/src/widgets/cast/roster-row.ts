@@ -71,7 +71,7 @@ export class CastRosterRow extends Gtk.ListBoxRow {
     super()
     this.characterId = character.id
     this.characterName = character.name
-    this.roleLabel = character.kind === 'hero' ? _('Hero') : _('NPC')
+    this.roleLabel = character.kind === 'hero' ? _('Hero') : _('Person')
     this.player = character.isPlayer === true
     this._avatar.setCharacter(character, spriteSet)
   }

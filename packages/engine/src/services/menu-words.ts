@@ -22,6 +22,7 @@ export const MENU_WORDS = {
   quit: { en: 'Quit', de: 'Aufhören' },
   quitQuestion: { en: 'Stop playing?', de: 'Möchtest du aufhören?' },
   keepPlaying: { en: 'Keep playing', de: 'Weiterspielen' },
+  load: { en: 'Load', de: 'Laden' },
   saveFirst: { en: 'Save first', de: 'Erst speichern' },
   back: { en: 'Back', de: 'Zurück' },
   yourBag: { en: 'Your bag', de: 'Dein Beutel' },

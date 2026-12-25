@@ -329,6 +329,22 @@ export default async () => {
     })
   })
 
+  await describe('words between the buttons', async () => {
+    await it('do not take the cursor from a tap, a button does', async () => {
+      const g = await game()
+      const { rows, ...rest } = page('b', 3)
+      openMenu(g.scene, { ...rest, rows: rows.map((row, i) => (i === 1 ? { ...row, kind: 'text' } : row)) })
+      g.frame()
+      const tapOn = (row: string) => {
+        g.send('down', g.middleOf(row))
+        g.send('up', g.middleOf(row))
+        g.frame()
+        return g.cursor()
+      }
+      expect([tapOn('b-r1'), tapOn('b-r2')]).toStrictEqual([0, 2])
+    })
+  })
+
   await describe('a page that is there to be read', async () => {
     /** Texts, and the row that leads on below them. */
     const reading = (id: string, count: number): MenuPage => {

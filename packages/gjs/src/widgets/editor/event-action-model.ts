@@ -105,8 +105,8 @@ export interface SummaryText {
 
 export const ENGLISH_SUMMARY: SummaryText = {
   showText: (text) => `Show text: ${text}`,
-  teleport: (map, x, y) => `Teleport → ${map} (${x}, ${y})`,
-  teleportNowhere: () => 'Teleport: nowhere yet',
+  teleport: (map, x, y) => `Go to ${map} (${x}, ${y})`,
+  teleportNowhere: () => 'Go to another place: nowhere yet',
   giveItem: (qty, item) => `Give ${qty}× ${item}`,
   takeItem: (qty, item) => `Take ${qty}× ${item}`,
   changeGold: (amount) => `Change gold by ${amount > 0 ? '+' : ''}${amount}`,

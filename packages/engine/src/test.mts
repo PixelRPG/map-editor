@@ -16,6 +16,7 @@ import { run } from '@gjsify/unit'
 import editHistoriesSuite from './utils/edit-histories.spec.js'
 import stepsOfAMapSuite from './engine/steps-of-a-map.spec.js'
 import commandHistorySuite from './engine/command-history.spec.js'
+import startFlagSuite from './services/start-flag.spec.js'
 import editOperationsSuite from './engine/edit-operations.spec.js'
 import editorSessionSuite from './engine/editor-session.spec.js'
 import pointerSynthesisSuite from './engine/pointer-synthesis.spec.js'
@@ -320,6 +321,7 @@ import zoomSuite from './utils/zoom.spec.js'
 const PARTS = {
   first: {
     editOperationsSuite,
+    startFlagSuite,
     projectScreenLoaderSuite,
     loadSpriteSetsSuite,
     openWithMissingFilesSuite,

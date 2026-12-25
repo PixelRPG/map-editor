@@ -42,7 +42,7 @@ export class RulesList {
     this._rows.set(rule.id, row)
     this._group.add(row.widget)
     if (rule.id !== FIGHTING) return
-    // Below the switch it goes with, and only while that is on.
+    // Below the switch it goes with, greyed while that is off.
     this._heartsRow = new HeartsEmptyRow((choice) => this._callbacks.onHeartsEmpty(choice))
     this._group.add(this._heartsRow.widget)
   }

@@ -382,6 +382,10 @@ msgid "%s emptied this at the same moment."
 msgstr "%s hat das im selben Moment geleert."
 
 #, javascript-format
+msgid "%s has more than one start"
+msgstr "%s hat mehr als einen Start"
+
+#, javascript-format
 msgid "%s is gone, the connection broke. A copy of the game stays with you, on the start page."
 msgstr "%s ist weg, die Verbindung ist abgebrochen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
@@ -644,7 +648,7 @@ msgid "Above"
 msgstr "Darüber"
 
 msgid "Above the hero"
-msgstr "Über der Heldin oder dem Helden"
+msgstr "Über der Spielfigur"
 
 msgid "Action button"
 msgstr "Aktionstaste"
@@ -671,8 +675,8 @@ msgstr "%s hinzufügen"
 msgid "Add a door back"
 msgstr "Rücktür hinzufügen"
 
-msgid "Add a hero or an NPC to get started."
-msgstr "Füge eine Heldenfigur oder eine NPC hinzu, um loszulegen."
+msgid "Add a hero or a person to get started."
+msgstr "Füge eine Spielfigur oder eine Person hinzu, um loszulegen."
 
 msgid "Add a language"
 msgstr "Sprache hinzufügen"
@@ -840,7 +844,7 @@ msgid "Asks a question, and one is already open here"
 msgstr "Fragt etwas, und hier ist schon eine Frage offen"
 
 msgid "At hero height"
-msgstr "Auf Höhe der Heldenfigur"
+msgstr "Auf Höhe der Spielfigur"
 
 #, javascript-format
 msgid "At tile %s, %s"
@@ -893,6 +897,9 @@ msgstr "Käfer"
 msgid "Beetle figure, drawn for PixelRPG"
 msgstr "Käfer-Figur, gezeichnet für PixelRPG"
 
+msgid "Begins at the start of the map and goes where you send it."
+msgstr "Beginnt am Start der Karte und geht, wohin du sie schickst."
+
 msgid "Behavior"
 msgstr "Verhalten"
 
@@ -906,7 +913,7 @@ msgid "Below"
 msgstr "Darunter"
 
 msgid "Below the hero"
-msgstr "Unter der Heldenfigur"
+msgstr "Unter der Spielfigur"
 
 msgid "Better defence"
 msgstr "Bessere Abwehr"
@@ -924,7 +931,7 @@ msgid "Blocks movement"
 msgstr "Blockiert die Bewegung"
 
 msgid "Blocks the way until your hero has the key."
-msgstr "Versperrt den Weg, bis dein Held den Schlüssel hat."
+msgstr "Versperrt den Weg, bis deine Spielfigur den Schlüssel hat."
 
 msgid "Blue"
 msgstr "Blau"
@@ -978,7 +985,7 @@ msgid "Can be hit"
 msgstr "Kann getroffen werden"
 
 msgid "Can the hero walk here?"
-msgstr "Kann die Heldenfigur hier laufen?"
+msgstr "Kann die Spielfigur hier laufen?"
 
 msgid "Cancel"
 msgstr "Abbrechen"
@@ -1224,7 +1231,7 @@ msgid "Click to set or remove a stop."
 msgstr "Ein Klick setzt oder entfernt eine Station."
 
 msgid "Click where the hero arrives"
-msgstr "Klick dorthin, wo die Heldenfigur ankommt"
+msgstr "Klick dorthin, wo die Spielfigur ankommt"
 
 msgid "Click your chest"
 msgstr "Klick auf deine Truhe"
@@ -1542,10 +1549,10 @@ msgid "Draw its round"
 msgstr "Runde zeichnen"
 
 msgid "Draw maps, add heroes and doors, press Play."
-msgstr "Karten zeichnen, Helden und Türen hinzufügen, auf Spielen drücken."
+msgstr "Karten zeichnen, Spielfiguren und Türen hinzufügen, auf Spielen drücken."
 
 msgid "Draw the parts of this tile the hero bumps into."
-msgstr "Zeichne die Teile dieser Kachel, an die die Heldenfigur stößt."
+msgstr "Zeichne die Teile dieser Kachel, an die die Spielfigur stößt."
 
 msgid "Draw with"
 msgstr "Zeichnen mit"
@@ -1804,7 +1811,7 @@ msgid "Frame indices into the character's sprite-set. Required roles are marked 
 msgstr "Frame-Indizes im Sprite-Satz der Figur. Erforderliche Rollen sind mit einem Häkchen markiert."
 
 msgid "Free — the hero walks straight through"
-msgstr "Frei — die Heldenfigur läuft einfach hindurch"
+msgstr "Frei — die Spielfigur läuft einfach hindurch"
 
 msgid "Friends"
 msgstr "Freunde"
@@ -1892,8 +1899,18 @@ msgstr "Geh zurück und mach in der Bibliothek eine Truhe"
 msgid "Go on anyway"
 msgstr "Trotzdem weitermachen"
 
+#, javascript-format
+msgid "Go to %1$s (%2$s, %3$s)"
+msgstr "Gehe zu %1$s (%2$s, %3$s)"
+
 msgid "Go to another map"
 msgstr "Zu einer anderen Karte"
+
+msgid "Go to another place"
+msgstr "An einen anderen Ort"
+
+msgid "Go to another place: nowhere yet"
+msgstr "An einen anderen Ort: noch nirgendwohin"
 
 msgid "Go to the door"
 msgstr "Zur Tür gehen"
@@ -1979,10 +1996,10 @@ msgid "Has collision"
 msgstr "Hat Kollision"
 
 msgid "Hatch every tile the hero cannot walk through"
-msgstr "Jede Kachel schraffieren, durch die die Heldenfigur nicht laufen kann"
+msgstr "Jede Kachel schraffieren, durch die die Spielfigur nicht laufen kann"
 
 msgid "Hatch the tiles the hero cannot walk on"
-msgstr "Kacheln schraffieren, auf denen die Heldenfigur nicht laufen kann"
+msgstr "Kacheln schraffieren, auf denen die Spielfigur nicht laufen kann"
 
 msgid "Heal"
 msgstr "Heilen"
@@ -2002,6 +2019,9 @@ msgstr "Herz"
 msgid "Hearts"
 msgstr "Herzen"
 
+msgid "Hearts at the start"
+msgstr "Herzen am Anfang"
+
 msgid "Hearts, strength and growing stronger"
 msgstr "Herzen, Kraft und stärker werden"
 
@@ -2015,19 +2035,22 @@ msgid "Help"
 msgstr "Hilfe"
 
 msgid "Hero"
-msgstr "Heldenfigur"
+msgstr "Spielfigur"
 
 msgid "Hero height"
-msgstr "Heldenhöhe"
+msgstr "Höhe der Spielfigur"
 
-msgid "Hero · spawns at the map's player spawn-point"
-msgstr "Heldenfigur · erscheint am Spieler-Startpunkt der Karte"
+msgid "Hero · begins at the start of the map"
+msgstr "Spielfigur · beginnt am Start der Karte"
 
 msgid "Heroes"
-msgstr "Heldenfiguren"
+msgstr "Spielfiguren"
 
 msgid "Hidden"
 msgstr "Ausgeblendet"
+
+msgid "Hidden door"
+msgstr "Versteckte Tür"
 
 msgid "Hidden spot"
 msgstr "Versteckte Stelle"
@@ -2634,18 +2657,6 @@ msgstr "Meine erste Karte"
 msgid "My own game"
 msgstr "Mein eigenes Spiel"
 
-msgid "NPC"
-msgstr "NPC"
-
-msgid "NPC route"
-msgstr "NPC-Weg"
-
-msgid "NPC · placed on maps"
-msgstr "NPC · auf Karten platziert"
-
-msgid "NPCs"
-msgstr "NPCs"
-
 msgid "Name"
 msgstr "Name"
 
@@ -2761,7 +2772,7 @@ msgid "No colour"
 msgstr "Keine Farbe"
 
 msgid "No door goes there, so the hero cannot reach it."
-msgstr "Keine Tür führt dorthin, die Heldenfigur kann es also nicht erreichen."
+msgstr "Keine Tür führt dorthin, die Spielfigur kann es also nicht erreichen."
 
 msgid "No file chosen"
 msgstr "Keine Datei gewählt"
@@ -2782,7 +2793,7 @@ msgid "No graphics yet"
 msgstr "Noch keine Grafiken"
 
 msgid "No hero yet"
-msgstr "Noch keine Heldenfigur"
+msgstr "Noch keine Spielfigur"
 
 msgid "No item is picked yet."
 msgstr "Es ist noch kein Gegenstand gewählt."
@@ -2927,7 +2938,7 @@ msgid "Not saved: something is still going on in the game"
 msgstr "Nicht gespeichert: Im Spiel passiert gerade noch etwas"
 
 msgid "Not saved: the hero has no hearts left"
-msgstr "Nicht gespeichert: Der Held hat keine Herzen mehr"
+msgstr "Nicht gespeichert: Die Spielfigur hat keine Herzen mehr"
 
 msgid "Not sure. Do the lines fit the pictures?"
 msgstr "Nicht sicher. Passen die Linien zu den Bildern?"
@@ -3089,7 +3100,7 @@ msgstr "Auf %s. Es startet von selbst und führt zur selben Karte, wo es von Neu
 
 #, javascript-format
 msgid "On %s. The hero cannot get out there. Choose again where it leads."
-msgstr "Auf %s. Von dort kommt der Held nicht mehr weg. Wähle neu, wohin sie führt."
+msgstr "Auf %s. Von dort kommt die Spielfigur nicht mehr weg. Wähle neu, wohin sie führt."
 
 #, javascript-format
 msgid "On a touchscreen also: %s"
@@ -3309,6 +3320,12 @@ msgstr "Leute im selben WLAN sehen dein Spiel in ihrer Liste. Sonst brauchen sie
 msgid "People in the same Wi-Fi see your shared game in their list. Without this they need the code."
 msgstr "Leute im selben WLAN sehen dein geteiltes Spiel in ihrer Liste. Sonst brauchen sie den Code."
 
+msgid "Person"
+msgstr "Person"
+
+msgid "Person · stands where you put them"
+msgstr "Person · steht, wo du sie hinstellst"
+
 msgid "Phone"
 msgstr "Handy"
 
@@ -3473,17 +3490,14 @@ msgstr "Klang abspielen: %1$s"
 msgid "Play together"
 msgstr "Gemeinsam spielen"
 
-msgid "Player"
-msgstr "Spielfigur"
-
-msgid "Player character"
-msgstr "Spielfigur"
-
 msgid "Players do not see them."
 msgstr "Wer spielt, sieht sie nicht."
 
 msgid "Players do not see this way"
 msgstr "Spieler sehen diesen Weg nicht"
+
+msgid "Players find them in the pause menu."
+msgstr "Spieler finden sie im Pausenmenü."
 
 msgid "Plays nothing. Your volumes stay as they are."
 msgstr "Es ist nichts zu hören. Deine Lautstärken bleiben, wie sie sind."
@@ -3736,6 +3750,9 @@ msgstr "Roguelike/RPG pack von Kenney"
 msgid "Roofs, treetops, bridges you walk under"
 msgstr "Dächer, Baumkronen, Brücken, unter denen man hindurchläuft"
 
+msgid "Round to walk"
+msgstr "Runde"
+
 msgid "Routine"
 msgstr "Routine"
 
@@ -3948,8 +3965,8 @@ msgstr "Karten anzeigen"
 msgid "Show tips again"
 msgstr "Tipps wieder anzeigen"
 
-msgid "Show under Characters — edit its look, speed and player flag there."
-msgstr "Unter „Figuren“ anzeigen — dort bearbeitest du Aussehen, Tempo und Spielfigur-Markierung."
+msgid "Show under Characters — change its look and speed there."
+msgstr "Unter Figuren zeigen — dort änderst du Aussehen und Tempo."
 
 #. Also reachable from the tileset sheet (REDESIGN.md § 6.5); both
 #. drive `win.toggle-walls`, so the two controls cannot disagree.
@@ -4028,7 +4045,7 @@ msgid "Somebody comes along"
 msgstr "Jemand kommt mit"
 
 msgid "Somebody comes along with the hero"
-msgstr "Jemand kommt mit der Heldenfigur mit"
+msgstr "Jemand kommt mit der Spielfigur mit"
 
 msgid "Somebody could not get into your game. Try it once more."
 msgstr "Jemand kam nicht in dein Spiel. Versucht es noch einmal."
@@ -4055,13 +4072,13 @@ msgid "Something in this game did not open. “Checkup” on the Game page says 
 msgstr "Etwas in diesem Spiel ließ sich nicht öffnen. Was es ist, steht unter Spiel bei „Prüfung“."
 
 msgid "Something in your game brings the hero there. Change that first."
-msgstr "Etwas in deinem Spiel bringt die Heldenfigur dorthin. Ändere das zuerst."
+msgstr "Etwas in deinem Spiel bringt die Spielfigur dorthin. Ändere das zuerst."
 
 msgid "Something small that brings luck"
 msgstr "Etwas Kleines, das Glück bringt"
 
 msgid "Something stands behind the step that takes the hero away or ends the game."
-msgstr "Etwas steht hinter dem Schritt, der die Heldenfigur wegbringt oder das Spiel beendet."
+msgstr "Etwas steht hinter dem Schritt, der die Spielfigur wegbringt oder das Spiel beendet."
 
 msgid "Something you wear or hold"
 msgstr "Etwas, das du trägst oder hältst"
@@ -4083,18 +4100,6 @@ msgstr "In diesem Spiel ist der Ton aus"
 
 msgid "Spacing"
 msgstr "Abstand"
-
-msgid "Spawn id"
-msgstr "Startpunkt-Kennung"
-
-msgid "Spawn point"
-msgstr "Startpunkt"
-
-msgid "Spawns at the map's player spawn-point"
-msgstr "Erscheint am Spieler-Startpunkt der Karte"
-
-msgid "Spawns at the map's player spawn-point and obeys keyboard input."
-msgstr "Erscheint am Spieler-Startpunkt der Karte und reagiert auf Tastatureingaben."
 
 msgid "Speaker (optional)"
 msgstr "Sprecher (optional)"
@@ -4291,7 +4296,7 @@ msgid "Tap to set or remove a stop."
 msgstr "Tippen setzt oder entfernt eine Station."
 
 msgid "Tap where the hero arrives"
-msgstr "Tippe dorthin, wo die Heldenfigur ankommt"
+msgstr "Tippe dorthin, wo die Spielfigur ankommt"
 
 msgid "Tap your chest"
 msgstr "Tippe auf deine Truhe"
@@ -4323,21 +4328,14 @@ msgstr "Aufgaben sind jetzt eingeschaltet. Beim Spielen stehen sie im Pausenmen�
 msgid "Tasks are switched off"
 msgstr "Aufgaben sind ausgeschaltet"
 
+msgid "Tasks are switched on"
+msgstr "Aufgaben sind eingeschaltet"
+
 msgid "Teal carpet"
 msgstr "Türkiser Teppich"
 
 msgid "Teal rug"
 msgstr "Türkise Matte"
-
-msgid "Teleport"
-msgstr "Teleport"
-
-#, javascript-format
-msgid "Teleport → %1$s (%2$s, %3$s)"
-msgstr "Teleport → %1$s (%2$s, %3$s)"
-
-msgid "Teleport: nowhere yet"
-msgstr "Teleport: noch nirgendwohin"
 
 msgid "Template not found"
 msgstr "Vorlage nicht gefunden"
@@ -4365,6 +4363,9 @@ msgstr "Dieser Ordner enthält bereits ein Projekt."
 #. tap, not an error, so a toast is the whole response.
 msgid "That one cannot move there."
 msgstr "Das kann sich nicht dorthin bewegen."
+
+msgid "That's you"
+msgstr "Das bist du"
 
 msgid "The answer picked when the player backs out."
 msgstr "Diese Antwort wird gewählt, wenn du zurückgehst."
@@ -4432,20 +4433,20 @@ msgid "The game you have open is saved and closed first."
 msgstr "Das offene Spiel wird vorher gespeichert und geschlossen."
 
 msgid "The hero can walk on it"
-msgstr "Die Heldenfigur kann darauf laufen"
+msgstr "Die Spielfigur kann darauf laufen"
 
 msgid "The hero cannot go in"
-msgstr "Die Heldenfigur kommt nicht hinein"
+msgstr "Die Spielfigur kommt nicht hinein"
 
 #. Translators: goes on from "When the hearts are empty".
 msgid "The hero gets up again"
 msgstr "Die Spielfigur steht wieder auf"
 
 msgid "The hero starts there. Move the start first."
-msgstr "Dort startet die Heldenfigur. Verschiebe erst den Start."
+msgstr "Dort startet die Spielfigur. Verschiebe erst den Start."
 
 msgid "The hero swims in water"
-msgstr "Die Heldenfigur schwimmt im Wasser"
+msgstr "Die Spielfigur schwimmt im Wasser"
 
 msgid "The languages your game's words are written in."
 msgstr "Die Sprachen, in denen die Wörter deines Spiels geschrieben sind."
@@ -4461,7 +4462,7 @@ msgid "The map now has %s tiles"
 msgstr "Die Karte hat jetzt %s Kacheln"
 
 msgid "The map the hero wakes up on."
-msgstr "Die Karte, auf der die Heldenfigur aufwacht."
+msgstr "Die Karte, auf der die Spielfigur aufwacht."
 
 #, javascript-format
 msgid "The map “%s” could not be saved. Is its folder still there?"
@@ -4557,7 +4558,7 @@ msgid "There is no flag “%s” any more."
 msgstr "Die Flagge „%s“ gibt es nicht mehr."
 
 msgid "There is no free tile next to this door for the hero to come out on."
-msgstr "Neben dieser Tür ist kein freies Feld, auf dem der Held herauskommen kann."
+msgstr "Neben dieser Tür ist kein freies Feld, auf dem die Spielfigur herauskommen kann."
 
 #, javascript-format
 msgid "There is no item “%s” any more."
@@ -4603,7 +4604,7 @@ msgid "Things"
 msgstr "Dinge"
 
 msgid "Things are what your hero finds"
-msgstr "Dinge sind das, was deine Heldenfigur findet"
+msgstr "Dinge sind das, was deine Spielfigur findet"
 
 msgid "This app does not know this action"
 msgstr "Diese App kennt diese Aktion nicht"
@@ -5233,13 +5234,16 @@ msgid "Where does it go?"
 msgstr "Wohin gehört es?"
 
 msgid "Where does the hero arrive?"
-msgstr "Wo kommt die Heldenfigur an?"
+msgstr "Wo kommt die Spielfigur an?"
 
 msgid "Where is it?"
 msgstr "Wo ist es?"
 
 msgid "Where it is drawn"
 msgstr "Wo es gezeichnet wird"
+
+msgid "Where it leads"
+msgstr "Wohin es führt"
 
 msgid "Where should it go?"
 msgstr "Wo soll es hin?"
@@ -5270,6 +5274,9 @@ msgstr "Wer oder was"
 
 msgid "Who speaks"
 msgstr "Wer spricht"
+
+msgid "Who starts here"
+msgstr "Wer hier startet"
 
 msgid "Who walks"
 msgstr "Wer geht"
@@ -5345,6 +5352,9 @@ msgstr "Mit diesem Code machst du mit."
 msgid "You left. A copy of the game stays with you, on the start page."
 msgstr "Du bist gegangen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
+msgid "You play this one"
+msgstr "Du spielst diese Figur"
+
 #, javascript-format
 msgid "You see gaps on %s."
 msgstr "Lücken siehst du auf %s."
@@ -5400,6 +5410,9 @@ msgstr "Deine Spielfigur hebt es auf, wenn sie darüberläuft."
 msgid "Your hero reads what you wrote on it."
 msgstr "Deine Spielfigur liest, was du darauf geschrieben hast."
 
+msgid "Your hero uses only one of them. Delete the other one."
+msgstr "Deine Spielfigur nimmt nur einen davon. Lösche den anderen."
+
 msgid "Your name"
 msgstr "Dein Name"
 
@@ -5454,8 +5467,8 @@ msgstr "wählen Auswahl Antwort ja nein reden"
 msgid "credits win over"
 msgstr "Abspann gewonnen Schluss vorbei Ende"
 
-msgid "door travel go to map"
-msgstr "Tür reisen gehen Karte Ort"
+msgid "door travel teleport map"
+msgstr "tür reise teleport karte gehen"
 
 msgid "frame"
 msgstr "Frame"
@@ -5670,15 +5683,15 @@ msgstr "„%s“ ist ausgeschaltet"
 
 #, javascript-format
 msgid "“%s” may send the hero round and round"
-msgstr "„%s“ schickt die Heldenfigur vielleicht immer im Kreis"
+msgstr "„%s“ schickt die Spielfigur vielleicht immer im Kreis"
 
 #, javascript-format
 msgid "“%s” puts the hero into a wall"
-msgstr "„%s“ setzt den Helden in eine Wand"
+msgstr "„%s“ setzt die Spielfigur in eine Wand"
 
 #, javascript-format
 msgid "“%s” sends the hero round and round"
-msgstr "„%s“ schickt die Heldenfigur immer im Kreis"
+msgstr "„%s“ schickt die Spielfigur immer im Kreis"
 
 #, javascript-format
 msgid "“%s” uses it."
