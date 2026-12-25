@@ -15,4 +15,7 @@ export interface SpriteSetReference extends FileReference {
    * reference. Loading a map fills in a missing one (`fillMissingFirstGids`).
    */
   firstGid: number
+
+  /** Where a shipped game sorts it. A picture somebody imported has none, which tells the two apart (`shownCredits`). */
+  category?: string
 }

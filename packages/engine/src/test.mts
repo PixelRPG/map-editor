@@ -242,6 +242,7 @@ import saveMenuSystemSuite from './systems/save-menu.system.spec.js'
 import titleSystemSuite from './systems/title.system.spec.js'
 import endingSystemSuite from './systems/ending.system.spec.js'
 import creditsPagesSuite from './services/credits-pages.spec.js'
+import shownCreditsSuite from './services/shown-credits.spec.js'
 import gameOverSuite from './systems/game-over.system.spec.js'
 import runEndSuite from './systems/run-end.spec.js'
 import triggerSystemSuite from './systems/trigger.system.spec.js'
@@ -603,6 +604,7 @@ const PARTS = {
     touchControlSuite,
     saveMenuSystemSuite,
     creditsPagesSuite,
+    shownCreditsSuite,
     hoverOverlaysMapSuite,
     hoverInRunSuite,
     npcMovementSystemSuite,
