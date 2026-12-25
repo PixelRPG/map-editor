@@ -15,7 +15,16 @@ import { isSlotId, type SlotId } from './slots.ts'
  * small + JSON-serialisable — the runtime {@link EventActionSystem} maps
  * each entry onto an engine event.
  */
-export type ActionData =
+export type ActionData = ActionBody & {
+  /**
+   * Runs the first time the list gets to it, and is passed over from then on:
+   * a gift that is given once. Kept in the save for each thing on the map
+   * (`WorldRecord.doneOnce`); a list no thing owns (an item's use) does it every time.
+   */
+  once?: boolean
+}
+
+type ActionBody =
   | { id: string; type: 'show-text'; text: LocalizedText; speaker?: LocalizedText }
   /** Takes the hero to a tile of a map. `''` is a step nobody picked a map for yet: it loads and does nothing. */
   | { id: string; type: 'teleport'; targetMapId: string; targetTileX: number; targetTileY: number; facing?: string }
@@ -287,6 +296,7 @@ export function isActionData(value: unknown): value is ActionData {
   if (value == null || typeof value !== 'object') return false
   const a = value as Record<string, unknown>
   if (typeof a.id !== 'string' || typeof a.type !== 'string') return false
+  if (a.once !== undefined && typeof a.once !== 'boolean') return false
   switch (a.type) {
     case 'show-text':
       return isLocalizedText(a.text) && (a.speaker === undefined || isLocalizedText(a.speaker))

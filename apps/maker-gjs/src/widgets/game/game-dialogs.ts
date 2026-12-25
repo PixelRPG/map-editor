@@ -165,7 +165,7 @@ export function confirmRuleSwitchOff(
 ): void {
   const dialog = new Adw.AlertDialog({
     heading: _('Turn off %s?').replace('%s', _(rule.label)),
-    body: `${_('Used by: %s.').replace('%s', describeUsage(rule.usage))} ${_('Nothing is deleted — their settings stay, and start working again the moment you turn this back on.')}`,
+    body: `${_('Used by: %s.').replace('%s', describeUsage(rule.stops))} ${_('Nothing is deleted — their settings stay, and start working again the moment you turn this back on.')}`,
   })
   dialog.add_response('cancel', _('Cancel'))
   dialog.add_response('turn-off', _('Turn off'))

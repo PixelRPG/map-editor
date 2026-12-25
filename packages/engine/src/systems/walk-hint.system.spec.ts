@@ -1,0 +1,91 @@
+/** How one walks: said until the first steps, for fingers and for keys, and to nobody twice. Really played, so it needs a canvas. */
+
+import { describe, expect, it } from '@gjsify/unit'
+import type { Engine as ExcaliburEngine } from 'excalibur'
+
+import { ControlLockComponent, type HudLine, HudStateComponent } from '../components/index.ts'
+import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
+import { noteKeyboard } from '../services/keyboard-seen.ts'
+import { MENU_WORDS } from '../services/menu-words.ts'
+import { loadPixelFont } from '../services/pixel-font.ts'
+import { type PlayerOptions, StoragePlayerOptions } from '../services/player-options.ts'
+import { noteTouch } from '../services/scene-touch.ts'
+import { WALK_HINT_SLOT } from '../services/walk-hint.ts'
+import { EngineEvent } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+
+const { walkByFinger, walkByKeys } = MENU_WORDS
+
+async function play(options: PlayerOptions, by: 'finger' | 'keys') {
+  const game = await open((maps) => {
+    for (const map of Object.values(maps)) map.objectPlacements = []
+  })
+  const { engine } = game
+  engine.setPlayerOptions(options)
+  game.data.languages = { default: 'en', others: ['de'] }
+  await loadPixelFont()
+  await engine.loadMap('room')
+  if (by === 'finger') noteTouch(engine.excalibur as unknown as ExcaliburEngine)
+  engine.setRuntimeMode(true)
+  const line = () => {
+    game.frame(2)
+    const value = SessionState.get(game.scene(), HudStateComponent)?.values.get(WALK_HINT_SLOT) as HudLine | undefined
+    const drawn = game.scene().entities.some(({ name, isActive }) => name === `hud-${WALK_HINT_SLOT}` && isActive)
+    // What is said has to be on the screen too.
+    expect(drawn).toBe(Boolean(value))
+    return value?.text ?? null
+  }
+  return {
+    ...game,
+    line,
+    step(times = 1) {
+      for (let i = 0; i < times; i++)
+        engine.events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: i, tileY: 0, properties: {} })
+      return line()
+    },
+  }
+}
+
+export default async () => {
+  await describe('how one walks', async () => {
+    if (!DOM_AVAILABLE) return
+
+    await it('is said until the first steps, and never again to the same person', async () => {
+      const options = new StoragePlayerOptions()
+      const game = await play(options, 'finger')
+      expect(game.line()).toBe(walkByFinger.en)
+      expect(game.step()).toBe(walkByFinger.en)
+      expect(game.step()).toBe(null)
+      expect([options.walksByFinger, options.walksByKeys]).toStrictEqual([true, false])
+      expect((await play(options, 'finger')).line()).toBe(null)
+    })
+
+    await it('names the arrow keys to somebody who has a keyboard, also after a finger', async () => {
+      const options = new StoragePlayerOptions()
+      const game = await play(options, 'keys')
+      expect(game.line()).toBe(walkByKeys.en)
+      expect(game.step(2)).toBe(null)
+      const other = await play(options, 'finger')
+      expect(other.line()).toBe(walkByFinger.en)
+      noteKeyboard(other.engine.excalibur as unknown as ExcaliburEngine)
+      expect(other.line()).toBe(null)
+    })
+
+    await it('waits while a scene has the hero, and counts none of its steps', async () => {
+      const options = new StoragePlayerOptions()
+      const game = await play(options, 'keys')
+      SessionState.set(game.scene(), new ControlLockComponent())
+      expect(game.line()).toBe(null)
+      game.step(5)
+      SessionState.unset(game.scene(), ControlLockComponent)
+      expect(game.line()).toBe(walkByKeys.en)
+      expect(options.walksByKeys).toBe(false)
+    })
+
+    await it('speaks the language of the run', async () => {
+      const game = await play(new StoragePlayerOptions(), 'keys')
+      game.engine.setPlayLocale('de')
+      expect(game.line()).toBe(walkByKeys.de)
+    })
+  })
+}

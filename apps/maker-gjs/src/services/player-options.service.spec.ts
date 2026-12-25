@@ -44,5 +44,15 @@ export default async () => {
       s.set({ gameLanguage: 'de', handed: 'left', volumeMaster: 0.4 })
       expect([s.gameLanguage, s.handed, s.volumeMaster, calls]).toStrictEqual(['de', 'left', 0.4, 3])
     })
+
+    await it('keeps that somebody can walk until the tips are to come again', async () => {
+      if (!hasGObject()) return
+      const PlayerOptionsService = await load()
+      const s = new PlayerOptionsService()
+      s.set({ walksByFinger: true, walksByKeys: true })
+      expect([s.walksByFinger, s.walksByKeys]).toStrictEqual([true, true])
+      s.forgetWalking()
+      expect([s.walksByFinger, s.walksByKeys]).toStrictEqual([false, false])
+    })
   })
 }

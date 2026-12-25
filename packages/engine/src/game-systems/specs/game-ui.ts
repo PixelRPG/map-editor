@@ -42,7 +42,7 @@ export const gameUiGameSystem: GameSystemSpec = {
       credits: ctx.credits,
     }),
     new GameOverSystem(ctx.events, ctx.saves, ctx.languages),
-    new EndingSystem(ctx.events, ctx.saves?.projectName, ctx.credits),
+    new EndingSystem(ctx.events, ctx.saves?.projectName, ctx.credits, ctx.items, ctx.languages),
     new SaveSystem(ctx.events, ctx.mapResource, ctx.componentRegistry, ctx.localPlayerId, ctx.saves),
   ],
 }

@@ -7,7 +7,7 @@
       "enabled": true
     },
     "swimming": {
-      "enabled": true
+      "enabled": false
     }
   },
   "sounds": [

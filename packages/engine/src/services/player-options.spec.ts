@@ -49,6 +49,15 @@ export default async () => {
       expect(s.cueVisible).toBe(true)
     })
 
+    await it('keeps that somebody can walk, by finger and by keys', async () => {
+      const kept = store()
+      const s = new StoragePlayerOptions(kept)
+      expect([s.walksByFinger, s.walksByKeys]).toStrictEqual([false, false])
+      s.set({ walksByFinger: true })
+      const next = new StoragePlayerOptions(kept)
+      expect([next.walksByFinger, next.walksByKeys]).toStrictEqual([true, false])
+    })
+
     await it('keeps the language and the hand, in memory where there is no store', async () => {
       const s = new StoragePlayerOptions()
       expect([s.gameLanguage, s.handed]).toStrictEqual(['', 'right'])

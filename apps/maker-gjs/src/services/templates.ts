@@ -50,11 +50,11 @@ export const TEMPLATE_CAPTION_MSGIDS: readonly string[] = [
 ]
 
 /**
- * Roguelike tile the New game opens with in hand: the middle of the red flower
- * bed, clearly not the plain floor. Every other piece of the bed brings some
- * of its stone wall along, and the wall cannot be walked over.
+ * Roguelike tile the New game opens with in hand: one red flower, clearly not
+ * the plain floor. The meadow shows around it; the pieces of the flower bed
+ * have a darker ground painted in, and each tap would leave a dark square.
  */
-export const NEW_GAME_BRUSH_TILE = 402
+export const NEW_GAME_BRUSH_TILE = 542
 
 /**
  * `kind` and the child-facing `caption` live in the template's own

@@ -3,8 +3,8 @@ import { type Gain, GainNewsComponent } from '../components/gain-news.component.
 import { LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import type { HudSlotValue } from '../components/hud-state.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { gainWords } from '../services/gain-words.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
-import { goldGained, itemGained, nowInUse } from '../services/menu-words.ts'
 import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
@@ -108,12 +108,9 @@ export class GainNewsSystem extends System {
     if (known === news.gains[0]) news.shownMs = 0
   }
 
-  private lineOf({ itemId, qty, isInUse }: Gain): HudSlotValue {
+  private lineOf(gain: Gain): HudSlotValue {
     const { default: fallback } = effectiveLanguages(this.languages)
-    const locale = this.locale ?? fallback
-    if (itemId === null) return { icon: 'coin', text: resolveText(goldGained(qty), locale, fallback) }
-    const item = this.items.find(({ id }) => id === itemId)
-    const name = resolveText(item?.name ?? itemId, locale, fallback)
-    return { text: resolveText(isInUse ? nowInUse(name) : itemGained(name, qty), locale, fallback) }
+    const text = resolveText(gainWords(gain, this.items, this.languages), this.locale ?? fallback, fallback)
+    return gain.itemId === null ? { icon: 'coin', text } : { text }
   }
 }

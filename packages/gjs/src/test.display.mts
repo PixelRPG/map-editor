@@ -29,6 +29,7 @@ import eventActionFocusProbeSuite from './widgets/editor/event-action-focus.prob
 import firstStepsCardProbeSuite from './widgets/editor/first-steps-card.probe.spec.js'
 import followBannerProbeSuite from './widgets/editor/follow-banner.probe.spec.js'
 import mapPreviewFilesSuite from './widgets/editor/map-preview.files.gjs.spec.js'
+import actionSearchSuite from './widgets/editor/event-action-summary.gjs.spec.js'
 import mapPreviewProbeSuite from './widgets/editor/map-preview.probe.spec.js'
 import mapSelectionBarProbeSuite from './widgets/editor/map-selection-bar.probe.spec.js'
 import moodPickerProbeSuite from './widgets/editor/mood-picker.probe.spec.js'
@@ -40,6 +41,7 @@ import tileInspectorProbeSuite from './widgets/tiles/tile-inspector.probe.spec.j
 import toastClearanceProbeSuite from './widgets/editor/toast-clearance.probe.spec.js'
 import routineVisitProbeSuite from './widgets/editor/routine-visit.probe.spec.js'
 import enterPressesProbeSuite from './widgets/common/enter-presses.probe.spec.js'
+import textRowProbeSuite from './widgets/common/text-row.probe.spec.js'
 import newActionFocusProbeSuite from './widgets/editor/new-action-focus.probe.spec.js'
 import picturePickerProbeSuite from './widgets/editor/picture-picker.probe.spec.js'
 import itemRowNewProbeSuite from './widgets/editor/item-row-new.probe.spec.js'
@@ -65,6 +67,7 @@ run({
   dialogsProbeSuite,
   numberRowProbeSuite,
   enterPressesProbeSuite,
+  textRowProbeSuite,
   projectFieldProbeSuite,
   rightInspectorProbeSuite,
   addAnimationDialogProbeSuite,
@@ -78,6 +81,7 @@ run({
   firstStepsCardProbeSuite,
   followBannerProbeSuite,
   mapPreviewFilesSuite,
+  actionSearchSuite,
   mapPreviewProbeSuite,
   mapSelectionBarProbeSuite,
   moodPickerProbeSuite,

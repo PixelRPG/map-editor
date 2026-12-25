@@ -43,7 +43,7 @@ export const BEHAVIOUR_CHOICES: readonly BehaviourChoice<NpcBehavior>[] = [
   {
     value: 'follow',
     title: N_('Follows the player'),
-    subtitle: N_('Keeps close to your hero.'),
+    subtitle: N_('Keeps close to your hero, but goes through no door. The action “Comes along” does both.'),
     icon: 'avatar-default-symbolic',
   },
 ]

@@ -101,7 +101,7 @@ class RuleRow {
     if (this._showing) return
     const enabled = this.widget.get_enable_expansion()
     this.widget.set_expanded(false)
-    if (enabled || isUnused(this._rule.usage)) {
+    if (enabled || isUnused(this._rule.stops)) {
       this._onSwitch(enabled)
       return
     }

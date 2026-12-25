@@ -181,5 +181,18 @@
         project and never shared with collaborators.
       </description>
     </key>
+    <key name="walks-by-finger" type="b">
+      <default>false</default>
+      <summary>Whether you have walked with the stick on the screen</summary>
+      <description>
+        A game says once how to walk with a finger. "Show tips again" in
+        Preferences takes it back. A fact about the person at the device.
+      </description>
+    </key>
+    <key name="walks-by-keys" type="b">
+      <default>false</default>
+      <summary>Whether you have walked with the arrow keys</summary>
+      <description>The same as "walks-by-finger", for a keyboard.</description>
+    </key>
   </schema>
 </schemalist>

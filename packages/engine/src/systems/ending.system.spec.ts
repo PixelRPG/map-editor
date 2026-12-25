@@ -227,6 +227,15 @@ export default async () => {
       expect(game.counted()).toBe(1)
     })
 
+    await it('says first what was in the chest that ends the game', async () => {
+      const game = await played()
+      await end(game, [{ type: 'give-item', itemId: 'apple', qty: 2 }, { type: 'change-gold', amount: 5 }, END])
+      expect(game.said()).toStrictEqual(['P', 'You got 2 × “Apple”', 'You got 5 gold', 'Next'])
+      expect(game.said('de')[1]).toBe('Du hast 2 × „Apple“ bekommen')
+      await game.pick('next')
+      expect(game.said()).toStrictEqual(['P', 'Home at last', 'Next', 'To the title screen'])
+    })
+
     await it('turns through who made it, the font last, and then out', async () => {
       const game = await played()
       await end(game)
