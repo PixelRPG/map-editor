@@ -144,6 +144,7 @@ import { ViewRouter } from '../services/view-router.ts'
 import { SWIMMING, WaterHint } from '../services/water-hint.ts'
 import Template from './application-window.blp'
 import type { AtlasView } from './atlas-view.ts'
+import { presentMapDialog } from './game/game-dialogs.ts'
 import { GameView } from './game-view.ts'
 import { LibraryView } from './library-view.ts'
 import { RecentProjectsDialog } from './recent-projects-dialog.ts'
@@ -3223,10 +3224,16 @@ export class ApplicationWindow
         })
         this._showToast(words.replace('%s', () => this._mapNameOf(mapId)))
       },
+      chooseMap: (mapIds, onChosen) => {
+        const maps = mapIds.map((id) => ({ id, name: this._mapNameOf(id) }))
+        const projectResource = this._projectStore.resource
+        const options = { title: _('On which map?'), maps, projectResource, currentMapId: mapIds[0] }
+        presentMapDialog(this, options, onChosen)
+      },
     })
   }
 
-  private _goToMapWith(id: string, take: Pick<PlaceOnMapContext, 'arm' | 'armOnOpened'>): void {
+  private _goToMapWith(id: string, take: Pick<PlaceOnMapContext, 'arm' | 'armOnOpened' | 'chooseMap'>): void {
     placeOnMap(
       {
         currentMapId: () => this._scenes.currentSceneId,

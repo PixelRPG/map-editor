@@ -54,16 +54,30 @@ export function presentStartMapDialog(
   },
   onChoose: (mapId: string) => void,
 ): void {
-  const group = new Adw.PreferencesGroup({ title: _('Start map') })
-  if (options.maps.length === 0) {
-    group.set_description(_('This project has no map yet.'))
-  } else {
-    group.set_description(_('The map the hero wakes up on.'))
-  }
+  const hasMaps = options.maps.length > 0
+  const description = hasMaps ? _('The map the hero wakes up on.') : _('This project has no map yet.')
+  presentMapDialog(parent, { ...options, title: _('Start map'), description }, onChoose)
+}
+
+/** The project's maps with their pictures; the keyboard is on the current one, so Enter takes it. */
+export function presentMapDialog(
+  parent: Gtk.Widget,
+  options: {
+    readonly title: string
+    readonly description?: string
+    readonly maps: readonly StartMapOption[]
+    readonly projectResource: GameProjectResource | null
+    readonly currentMapId: string | null
+  },
+  onChoose: (mapId: string) => void,
+): void {
+  const { title, description = '' } = options
+  // Alone it would only say the header again.
+  const group = new Adw.PreferencesGroup({ title: description && title, description })
   // Built before the rows so their handlers can close it — the rows go
   // into the group after it is already inside the page, which libadwaita
   // is happy with.
-  const dialog = pickerDialog(_('Start map'), group)
+  const dialog = pickerDialog(title, group)
   for (const map of options.maps) {
     const row = pickerRow(map.name, map.id === options.currentMapId)
     row.add_prefix(mapThumbnail(map.id, options.projectResource))
@@ -72,6 +86,7 @@ export function presentStartMapDialog(
       onChoose(map.id)
     })
     group.add(row)
+    if (map.id === options.currentMapId) dialog.set_focus(row)
   }
   dialog.present(parent)
 }
