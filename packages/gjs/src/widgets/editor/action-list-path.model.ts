@@ -1,4 +1,4 @@
-import type { ActionData, ComponentData, MoveStep } from '@pixelrpg/engine'
+import type { ActionData, ComponentData, LocalizedText, MoveStep } from '@pixelrpg/engine'
 
 /**
  * GTK-free half of the nested action lists: where a sub-list sits inside
@@ -73,6 +73,23 @@ export function resolveList(root: ActionData[], path: ActionPath, rootQuestions 
     list = next
   }
   return { list, place: { depth: path.length, questions } }
+}
+
+/**
+ * Who speaks in a text that is new in the list at `path`: whoever does in the
+ * texts beside it, else in those around the block it is in.
+ */
+export function speakerAt(root: ActionData[], path: ActionPath): LocalizedText | undefined {
+  for (let length = path.length; length >= 0; length--) {
+    const list = resolveList(root, path.slice(0, length))?.list ?? []
+    const inner = path[length]
+    const at = inner ? list.findIndex(({ id }) => id === inner.action) : list.length
+    // What is said before the block comes nearer to it than what is said after it.
+    for (const action of [...list.slice(0, at).reverse(), ...list.slice(at)]) {
+      if (action.type === 'show-text' && action.speaker) return action.speaker
+    }
+  }
+  return undefined
 }
 
 /** The steps of the walk `path` leads to, or `undefined` when it leads to none. */
@@ -180,6 +197,8 @@ export interface ActionListMember {
 export class ActionListSession {
   /** The name of the thing that "This thing" means here; empty where that is not known. */
   thingName = ''
+  /** Who says the thing's own words, where it has some. */
+  thingSpeaker: LocalizedText | undefined
   private readonly _root: ActionData[] = []
   private readonly _members = new Set<ActionListMember>()
 
@@ -210,6 +229,11 @@ export class ActionListSession {
   /** The steps of the walk at `path`, or `undefined` when there is none there. */
   resolveSteps(path: ActionPath): MoveStep[] | undefined {
     return resolveSteps(this._root, path, this.questions)
+  }
+
+  /** Who speaks in a new text at `path`. */
+  speakerAt(path: ActionPath): LocalizedText | undefined {
+    return speakerAt(this._root, path) ?? this.thingSpeaker
   }
 
   /** Whether a page at `path` still has something to show. */

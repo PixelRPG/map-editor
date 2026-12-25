@@ -99,6 +99,11 @@ export default async () => {
       expect('once' in newAction('give-item', 'g', { ...own, repeats: true })).toBe(false)
       expect('once' in newAction('give-item', 'g', { ...own, hasThing: false })).toBe(false)
       expect('once' in newAction('take-item', 'g', own)).toBe(false)
+      expect(newAction('show-text', 't', { ...own, speaker: 'Holm' })).toStrictEqual({
+        ...defaultAction('show-text', 't'),
+        speaker: 'Holm',
+      } as ActionData)
+      expect('speaker' in newAction('show-text', 't', own)).toBe(false)
       expect(ACTION_TYPES.filter(mayBeOnce).toSorted()).toStrictEqual(['change-gold', 'give-item', 'show-text'])
     })
 
