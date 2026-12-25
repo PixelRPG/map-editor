@@ -8,21 +8,10 @@ import {
   type MapBounds,
   type MapData,
   MAX_MAP_SIDE,
-  MIN_MAP_SIDE,
   mapLeft,
   mapTop,
   resolvePlacementDefinition,
 } from '@pixelrpg/engine'
-
-/** How many tiles a map gets on each side; below 0 it loses some there. */
-export interface SideChange {
-  readonly top: number
-  readonly bottom: number
-  readonly left: number
-  readonly right: number
-}
-
-export const NO_CHANGE: SideChange = { top: 0, bottom: 0, left: 0, right: 0 }
 
 /** What goes when a map is cut. */
 export interface CutLoss {
@@ -38,20 +27,6 @@ export type CutBlock =
   | { readonly kind: 'start' }
   /** `from`: the name of the map with the door; `null` for an item or a routine. */
   | { readonly kind: 'arrival'; readonly from: string | null }
-
-/** The edges of `map` after `change`. */
-export function boundsAfter(map: MapBounds, { top, bottom, left, right }: SideChange): MapBounds {
-  return {
-    columns: map.columns + left + right,
-    rows: map.rows + top + bottom,
-    origin: { x: mapLeft(map) - left, y: mapTop(map) - top },
-  }
-}
-
-/** The least and the most one side can change while the opposite one changes by `other`. */
-export function sideLimits(length: number, other: number): { lower: number; upper: number } {
-  return { lower: MIN_MAP_SIDE - length - other, upper: MAX_MAP_SIDE - length - other }
-}
 
 /**
  * What a cut of `map` takes and what forbids it. Reads the map once, so that

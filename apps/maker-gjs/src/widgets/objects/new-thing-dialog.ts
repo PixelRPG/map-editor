@@ -5,6 +5,8 @@ import {
   comboRow,
   type ComponentRefOptions,
   enterPressesBlue,
+  type ItemChoice,
+  itemPictureImage,
   promptNewItem,
   type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
@@ -49,7 +51,7 @@ export interface NewThingOptions {
   /** The project's keys, any of which may open a new gate. */
   readonly keys: readonly { value: string; label: string }[]
   /** Every item of the project, any of which a new thing to pick up may give or a chest may hold. */
-  readonly items: readonly { value: string; label: string }[]
+  readonly items: readonly ItemChoice[]
   /** The one of them that opens no gate yet. */
   readonly freeKey?: string
   /** What a new thing of a template can look like; nothing to choose for most. */
@@ -90,7 +92,7 @@ export function presentNewThingDialog(
     })
   const pageFor = (template: OfferedTemplate) =>
     asksWhatIsInside(template.id)
-      ? insidePage(template, options.items, (inside) => navigation.push(nameIt(template, inside)))
+      ? insidePage(template, options, (inside) => navigation.push(nameIt(template, inside)))
       : nameIt(template)
   navigation.add(only ? pageFor(only) : templatePage(options, (template) => navigation.push(pageFor(template))))
 
@@ -108,7 +110,7 @@ type Inside = Pick<NewThingAnswers, 'itemId' | 'newItem'> & { readonly label: st
 /** The page of a chest before its name: the row IS the choice. */
 function insidePage(
   template: OfferedTemplate,
-  items: NewThingOptions['items'],
+  { items, pictureSheet }: NewThingOptions,
   onPick: (inside?: Inside) => void,
 ): Adw.NavigationPage {
   const group = new Adw.PreferencesGroup({ title: _('What is inside?') })
@@ -119,8 +121,10 @@ function insidePage(
     })
   })
   group.add(add)
-  for (const { value, label } of items) {
+  const isPictured = items.some(({ picture }) => picture)
+  for (const { value, label, picture } of items) {
     const row = new Adw.ActionRow({ title: label, useMarkup: false, activatable: true })
+    if (isPictured) row.add_prefix(itemPictureImage(picture, pictureSheet))
     row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
     row.connect('activated', () => onPick({ itemId: value, label }))
     group.add(row)

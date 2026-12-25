@@ -303,6 +303,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d thing comes along."
+msgid_plural "%d things come along."
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d thing goes"
 msgid_plural "%d things go"
 msgstr[0] ""
@@ -3243,6 +3249,9 @@ msgstr ""
 msgid "Not today"
 msgstr ""
 
+msgid "Not used"
+msgstr ""
+
 msgid "Not used by any map"
 msgstr ""
 
@@ -3406,6 +3415,9 @@ msgid "On entering the map"
 msgstr ""
 
 msgid "On the body"
+msgstr ""
+
+msgid "On this map"
 msgstr ""
 
 msgid "On which map?"
@@ -4359,9 +4371,6 @@ msgstr ""
 msgid "Sign signs board"
 msgstr ""
 
-msgid "Signs, doors and people stay where they are."
-msgstr ""
-
 msgid "Sink washbasin"
 msgstr ""
 
@@ -4817,7 +4826,15 @@ msgstr ""
 msgid "The copy is called “%s”"
 msgstr ""
 
+#, javascript-format
+msgid "The eraser leaves “%s” there."
+msgstr ""
+
 msgid "The first thing players see. A test run begins without it."
+msgstr ""
+
+#. Translators: below the name of a sheet of tiles: the eraser puts a tile of it down.
+msgid "The floor of this map"
 msgstr ""
 
 msgid "The friend goes home"
@@ -5600,6 +5617,9 @@ msgstr ""
 msgid "What is it?"
 msgstr ""
 
+msgid "What is not used here can be removed. It stays in the game."
+msgstr ""
+
 msgid "What is there to do?"
 msgstr ""
 
@@ -5805,6 +5825,9 @@ msgid "With a fixed size every player sees the same part of the map, with a bord
 msgstr ""
 
 msgid "Without a text it says “The End”. Saved games stay as they are."
+msgstr ""
+
+msgid "Without things"
 msgstr ""
 
 msgid "Wood"
@@ -6199,6 +6222,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” is not finished yet"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” is off this map"
 msgstr ""
 
 #. Translators: %s is the name of a sheet of tiles that was just put on the open map.

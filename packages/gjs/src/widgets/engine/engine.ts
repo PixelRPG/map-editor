@@ -330,6 +330,11 @@ export class Engine extends Adw.Bin {
     this._pushInsets()
   }
 
+  /** Forward to `Engine.showTilesOf`. */
+  public showTilesOf(spriteSetId: string): string | null {
+    return this._excalibur?.showTilesOf(spriteSetId) ?? null
+  }
+
   /** Forward to `Engine.openAtPlacement`; `false` while the engine is not up. */
   public openAtPlacement(placementId: string): boolean {
     return this._excalibur?.openAtPlacement(placementId) ?? false

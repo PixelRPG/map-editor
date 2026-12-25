@@ -1,4 +1,5 @@
 import type { SaveLoadFailure, SavePlace } from '../services/save-load.ts'
+import type { SideChange } from '../services/map-bounds.ts'
 import type { SaveFailure } from '../services/save-refusal.ts'
 import type { SaveReplace, SaveSlotId } from '../services/save-store.ts'
 import type { Command, CommandDirection } from '../commands/types.ts'
@@ -32,6 +33,8 @@ export enum EngineEvent {
   PIECE_TAKEN = 'piece-taken',
   PIECE_SHEETS_WANTED = 'piece-sheets-wanted',
   PIECE_LAID = 'piece-laid',
+  THING_NOT_ERASED = 'thing-not-erased',
+  MAP_EDGE_DRAGGED = 'map-edge-dragged',
   PLACEMENT_SELECTED = 'placement-selected',
   PLACEMENT_CONTEXT_REQUESTED = 'placement-context-requested',
   PLACEMENT_MOVE_REQUESTED = 'placement-move-requested',
@@ -170,10 +173,11 @@ export interface EngineEventMap {
   /**
    * A frame drawn on the map has a piece of it in it. Like
    * {@link EngineEvent.TILE_PICKED} it only reports: the host arms the stamp.
-   * `things` counts the signs, doors and people in the frame, which are not
-   * taken; `atLimit` says that the frame ended before the pointer did.
+   * `things` counts the signs, doors and people in it; `atLimit` says that the frame ended before the pointer did.
    */
   [EngineEvent.PIECE_TAKEN]: { stamp: TileStamp | null; things: number; atLimit: boolean }
+  /** An edge of the map was let go somewhere else. It only reports: the host asks what may go and changes the size. */
+  [EngineEvent.MAP_EDGE_DRAGGED]: { change: SideChange }
   /**
    * A piece is about to be laid on a map that does not have these sheets. A
    * host that can gives them to the map before it returns.
@@ -186,6 +190,8 @@ export interface EngineEventMap {
    * project has a picture sheet of the piece no more. Mostly all is well.
    */
   [EngineEvent.PIECE_LAID]: { mapId: string; moved: readonly LayerPlane[]; closed: boolean; sheetGone: boolean }
+  /** The eraser went over a thing, which stays: it takes tiles. Once per stroke, for the first one it met. */
+  [EngineEvent.THING_NOT_ERASED]: { placementId: string }
   /**
    * Emitted by `TileEditorSystem` when the user clicks the canvas
    * with the `'select'` tool active. `placementId` is the stable id
@@ -681,7 +687,8 @@ export interface EngineEventMap {
    *
    * `redo`: it was done before and taken back. `lift` puts back what it
    * changed, see `commands/lift.ts`. `abandoned`: undone steps that can no
-   * longer be done again, because this one took their place.
+   * longer be done again, because this one took their place. `partOf`: the
+   * step before that this one is undone together with.
    */
   [EngineEvent.COMMAND_EXECUTED]: {
     command: Command
@@ -690,6 +697,7 @@ export interface EngineEventMap {
     redo?: true
     lift?: Command
     abandoned?: readonly Command[]
+    partOf?: Command
   }
   /**
    * These tile edits can no longer be undone or done again here. A friend has

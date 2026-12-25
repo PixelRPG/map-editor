@@ -150,6 +150,12 @@ async function openMap(tool: EditorTool, change: (map: MapData) => void = () => 
     session.activeTool = 'pencil'
   })
 
+  events.on(EngineEvent.MAP_EDGE_DRAGGED, ({ change }) => {
+    const sides = Object.entries(change).filter(([, tiles]) => tiles !== 0)
+    heard.push(sides.map(([side, tiles]) => `${side} ${tiles}`).join())
+  })
+  events.on(EngineEvent.THING_NOT_ERASED, ({ placementId }) => void heard.push(`${placementId} stays`))
+
   const edits = new EditOperations({
     activeScene: () => scene,
     session,
@@ -218,7 +224,10 @@ async function openMap(tool: EditorTool, change: (map: MapData) => void = () => 
     },
     panned: () => camera.x !== 0 || camera.y !== 0,
     framed: () =>
-      entities.find(({ name }) => name === 'piece-frame') as unknown as { graphics: { isVisible: boolean } },
+      entities.find(({ name }) => name === 'piece-frame') as unknown as {
+        pos: Vector
+        graphics: { isVisible: boolean; current: { width: number; height: number } }
+      },
     ghost: () => entities.find(({ name }) => name === 'tile-paint-preview') as Actor,
     tiles: (layerId: string) => {
       mapResource.syncShadowToMapData()
@@ -287,9 +296,13 @@ export default async () => {
 
     await it('counts the things in it, and says when nothing is there to take', async () => {
       const t = await openMap('eyedropper')
-      t.drag('mouse', [4, 0], [6, 3])
-      expect(t.heard).toStrictEqual(['nothing', '1 things'])
+      t.drag('mouse', [5, 0], [6, 3])
+      expect(t.heard).toStrictEqual(['nothing', '0 things'])
       expect(t.session.activeTool).toBe('eyedropper')
+      // The sign has no picture here, and its marker is drawn on a canvas.
+      if (typeof document === 'undefined') return
+      t.drag('mouse', [4, 0], [6, 3])
+      expect(t.heard).toStrictEqual(['nothing', '0 things', '3x4', '1 things'])
     })
 
     await it('ends at the edge of the map when the mouse goes on', async () => {
@@ -614,6 +627,93 @@ export default async () => {
       t.move('finger', 5, 3)
       t.press('finger', 1, 3, 1)
       expect(t.tiles('grass').length).toBe(2)
+    })
+  })
+
+  await describe('the eraser over a thing', async () => {
+    const stand = { id: 'tree', layerId: 'grass', tileX: 2, tileY: 1, defId: 'sign' }
+    const withTree = (map: MapData) => void map.objectPlacements?.push(stand)
+
+    await it('takes the tiles and says once a stroke that the thing stays', async () => {
+      const t = await openMap('eraser', withTree)
+      t.drag('mouse', [1, 1], [5, 1])
+      expect(t.tiles('grass')).toStrictEqual([])
+      expect(t.things()).toStrictEqual(['sign 4,1', 'tree 2,1'])
+      expect(t.heard).toStrictEqual(['tree stays'])
+    })
+
+    await it('says it of a tap too, also where no tile is, and nothing beside a thing', async () => {
+      const t = await openMap('eraser')
+      t.drag('mouse', [4, 1], [4, 1])
+      expect(t.heard).toStrictEqual(['sign stays'])
+      t.drag('mouse', [1, 1], [2, 1])
+      expect(t.heard).toStrictEqual(['sign stays'])
+    })
+
+    await it('is the only one that says it', async () => {
+      const t = await openMap('pencil', withTree)
+      t.drag('mouse', [1, 1], [5, 1])
+      expect(t.heard).toStrictEqual([])
+    })
+
+    await it('says nothing of a thing nobody can delete now', async () => {
+      const t = await openMap('eraser', (map) => {
+        map.layers.push({ id: 'shut', name: 'Shut', visible: true, locked: true, plane: 'hero', sprites: [] })
+        for (const thing of map.objectPlacements ?? []) thing.layerId = 'shut'
+      })
+      t.drag('mouse', [4, 1], [5, 1])
+      expect(t.heard).toStrictEqual([])
+    })
+  })
+
+  // Eight by four tiles, so the handles are beside 3.5, 1.5 and so on, less than a tile outside.
+  await describe('the edge of the map', async () => {
+    await it('makes it bigger or smaller by the tiles it is dragged, with a finger too', async () => {
+      if (!DOM_AVAILABLE) return
+      const t = await openMap('select')
+      t.drag('mouse', [8, 1.5], [11, 1.5])
+      t.drag('finger', [-1, 1.5], [2, 1.5])
+      t.drag('finger', [3.5, -1], [3.5, -3])
+      t.drag('mouse', [3.5, 4], [3.5, 2.8])
+      expect(t.heard).toStrictEqual(['right 3', 'left -3', 'top 2', 'bottom -1'])
+      expect([t.panned(), t.sent()]).toStrictEqual([false, 0])
+    })
+
+    await it('shows how big it gets, and at least one tile stays', async () => {
+      const t = await openMap('select')
+      t.press('mouse', -1, 1.5)
+      t.move('mouse', -3, 1.5)
+      const { graphics, pos } = t.framed()
+      const seen = () => [graphics.isVisible, pos.x / 16, graphics.current.width / 16, graphics.current.height / 16]
+      expect(seen()).toStrictEqual([true, -2, 10, 4])
+      t.move('mouse', 40, 1.5)
+      expect(t.framed().graphics.current.width).toBe(16)
+      t.lift('mouse', 40, 1.5)
+      expect(t.heard).toStrictEqual(['left -7'])
+      expect(graphics.isVisible).toBe(false)
+    })
+
+    await it('stays when it is put back, when a second finger comes, and with other tools', async () => {
+      const t = await openMap('select')
+      t.press('finger', 8, 1.5)
+      t.move('finger', 11, 1.5)
+      t.move('finger', 8, 1.5)
+      t.lift('finger', 8, 1.5)
+      t.press('finger', 8, 1.5)
+      t.move('finger', 11, 1.5)
+      t.press('finger', 1, 1, 1)
+      expect(t.heard).toStrictEqual([])
+      const fill = await openMap('fill')
+      fill.drag('mouse', [8, 1.5], [11, 1.5])
+      expect([fill.heard.length, fill.panned()]).toStrictEqual([0, true])
+    })
+
+    await it('has a hand for the mouse where it can be taken', async () => {
+      const t = await openMap('select')
+      t.move('mouse', 8, 1.5)
+      const on = t.grip()
+      t.move('mouse', 8, 3.5)
+      expect([on, t.grip()]).toStrictEqual(['open', 'none'])
     })
   })
 }

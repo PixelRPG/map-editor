@@ -1,5 +1,6 @@
 import type { EventEmitter } from 'excalibur'
 import { PaintCellsCommand, type PaintedCell } from '../commands/paint-tile.command.ts'
+import type { Command } from '../commands/types.ts'
 import type { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { TerrainBounds } from '../resource/terrain.ts'
@@ -9,6 +10,7 @@ import {
   patternIndex,
   type PieceLayer,
   type PieceStamp,
+  type PieceThing,
   type TileStamp,
 } from '../resource/tile-stamp.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
@@ -17,6 +19,7 @@ import { DEFAULT_LAYER_PLANE, LAYER_PLANES, type LayerData, type LayerPlane } fr
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { isLayerDataVisible } from './layer-visibility.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
+import { thingCommands, thingsToTake } from './piece-things.ts'
 import { findTileIdForSpriteInfo } from './sprite-info.resolver.ts'
 import { planTerrainEdit, terrainCatalogForMap } from './terrain-paint.service.ts'
 import { buildPatternFillCommand, resolvePatternFillRegion } from './tile-fill.service.ts'
@@ -62,7 +65,7 @@ export function pieceAreaBetween(from: TilePoint, to: TilePoint): PieceArea {
 export interface TakenPiece {
   /** `null` when no open layer has a tile in the frame. */
   readonly stamp: TileStamp | null
-  /** How many things to be seen stand in the frame. They stay where they are. */
+  /** How many signs, doors and people are in it. */
   readonly things: number
 }
 
@@ -71,12 +74,19 @@ export function takePiece(scene: MapScene, area: PieceArea): TakenPiece {
   const map = scene.mapResource
   const data = map?.mapData
   if (!map || !data) return { stamp: null, things: 0 }
-  const shown = new Set(data.layers.filter(isLayerDataVisible).map(({ id }) => id))
   const inside = (x: number, y: number) =>
     x >= area.x && y >= area.y && x < area.x + area.columns && y < area.y + area.rows
-  const things = (data.objectPlacements ?? []).filter(
-    ({ layerId, tileX, tileY }) => shown.has(layerId) && inside(tileX, tileY),
-  ).length
+  const standing = thingsToTake(scene).filter(({ tileX, tileY }) => inside(tileX, tileY))
+  const things = LAYER_PLANES.flatMap((plane) =>
+    layersOn(data, plane).flatMap((layer, level) =>
+      standing
+        .filter(({ layerId }) => layerId === layer.id && isOpen(layer))
+        .map((placement): PieceThing => {
+          const [x, y] = [placement.tileX - area.x, placement.tileY - area.y]
+          return { layerId: layer.id, plane, level, x, y, placement: structuredClone(placement) }
+        }),
+    ),
+  )
   const layers = LAYER_PLANES.flatMap((plane) =>
     layersOn(data, plane).flatMap((layer, level): PieceLayer[] => {
       const editor = isOpen(layer) ? findTileMapForLayer(scene, layer.id)?.editor : null
@@ -84,8 +94,9 @@ export function takePiece(scene: MapScene, area: PieceArea): TakenPiece {
       return cells.some((cell) => cell.length > 0) ? [{ layerId: layer.id, plane, level, cells }] : []
     }),
   )
-  if (layers.length === 0) return { stamp: null, things }
-  return { stamp: seenOn(map, { mapId: data.id, layers }, area), things }
+  if (layers.length === 0 && things.length === 0) return { stamp: null, things: 0 }
+  const piece = { mapId: data.id, layers, ...(things.length > 0 ? { things } : {}) }
+  return { stamp: seenOn(map, piece, area), things: things.length }
 }
 
 /** `stamp` with the global ids its tiles have on `map`; one that is no piece stays as it is. */
@@ -126,6 +137,8 @@ export interface PieceTarget {
 
 export interface PieceFit {
   readonly targets: readonly PieceTarget[]
+  /** The things of the piece, each with the layer it goes to. */
+  readonly things: readonly { readonly layerId: string; readonly thing: PieceThing }[]
   /** Planes of the piece this map has no layer for. Their parts went to the nearest plane it has. */
   readonly moved: readonly LayerPlane[]
   /** Whether a part is left out because its layer here is locked or hidden. */
@@ -139,8 +152,10 @@ const NEAREST: Readonly<Record<LayerPlane, readonly LayerPlane[]>> = {
   overlay: ['hero', 'ground'],
 }
 
+type PartPlace = Pick<PieceLayer, 'layerId' | 'plane' | 'level'>
+
 /** The layer of `data` a part of the piece belongs on. */
-function layerFor(data: MapData, piece: MapPiece, part: PieceLayer): LayerData | undefined {
+function layerFor(data: MapData, piece: MapPiece, part: PartPlace): LayerData | undefined {
   const own = piece.mapId === data.id ? data.layers.find(({ id }) => id === part.layerId) : undefined
   if (own) return own
   const same = layersOn(data, part.plane)
@@ -159,21 +174,30 @@ export function fitPiece(data: MapData, piece: MapPiece): PieceFit {
   const parts = new Map<LayerData, PieceLayer[]>()
   const moved = new Set<LayerPlane>()
   let closed = false
-  for (const part of piece.layers) {
+  /** The layer `part` is laid on, or `null` where it is left out. */
+  const openLayerFor = (part: PartPlace) => {
     const layer = layerFor(data, piece, part)
-    if (!layer) continue
+    if (!layer) return null
     if (!isOpen(layer)) {
       closed = true
-      continue
+      return null
     }
     if (layer.id !== part.layerId && (layer.plane ?? DEFAULT_LAYER_PLANE) !== part.plane) moved.add(part.plane)
-    parts.set(layer, [...(parts.get(layer) ?? []), part])
+    return layer
   }
+  for (const part of piece.layers) {
+    const layer = openLayerFor(part)
+    if (layer) parts.set(layer, [...(parts.get(layer) ?? []), part])
+  }
+  const things = (piece.things ?? []).flatMap((thing) => {
+    const layer = openLayerFor(thing)
+    return layer ? [{ layerId: layer.id, thing }] : []
+  })
   const targets = LAYER_PLANES.flatMap((plane) => layersOn(data, plane)).flatMap((layer): PieceTarget[] => {
     const own = parts.get(layer)
     return own ? [{ layerId: layer.id, plane: layer.plane ?? DEFAULT_LAYER_PLANE, parts: own }] : []
   })
-  return { targets, moved: [...moved], closed }
+  return { targets, things, moved: [...moved], closed }
 }
 
 /** The tiles `target` gets at one cell of the piece, the lowest first. */
@@ -208,7 +232,28 @@ export interface LayPieceRequest {
 }
 
 /**
- * The one command that lays a piece, `null` when it changes nothing. A sheet
+ * Lay a piece once, as one step: its things belong to the step of its tiles.
+ * Answers the first command, `null` when there was nothing to change.
+ */
+export function layPiece(
+  request: LayPieceRequest,
+  execute: (command: Command, partOf?: Command) => void,
+): Command | null {
+  const { scene, stamp, origin } = request
+  const tiles = buildPieceCommand(request)
+  const map = scene.mapResource?.mapData
+  if (!map) return null
+  const fit = fitPiece(map, stamp.piece)
+  if (sheetsMissing(map, fit.targets).length > 0) return null
+  const [first, ...rest] = [...(tiles ? [tiles] : []), ...thingCommands(scene, fit.things, origin)]
+  if (!first) return null
+  execute(first)
+  for (const command of rest) execute(command, first)
+  return first
+}
+
+/**
+ * The one command that lays the tiles of a piece, `null` when it changes nothing. A sheet
  * this map does not have is asked for first; when the host cannot bring it,
  * nothing is laid, because half a house is worse than none.
  */

@@ -7,6 +7,7 @@ import {
   ActiveToolComponent,
   ActiveZoneComponent,
 } from '../components/index.ts'
+import { createEdgeHandlesActor } from '../services/edge-handles.ts'
 import { createEraserPreviewActor, refreshEraserPreview } from '../services/eraser-preview.ts'
 import { createFillPreviewActor, refreshFillPreview } from '../services/fill-preview.ts'
 import { createObjectPreviewActor, drawThingGhost, refreshObjectPreview } from '../services/object-preview.ts'
@@ -74,6 +75,7 @@ export class HoverOverlays {
     scene.add(this.eraserActor)
     this.frameActor = createPieceFrameActor()
     scene.add(this.frameActor)
+    scene.add(createEdgeHandlesActor(scene as MapScene))
 
     // The pencil ghost and the fill region follow tool, armed brush —
     // tile or terrain — and target layer; the object ghost follows
@@ -141,7 +143,7 @@ export class HoverOverlays {
     this.refresh()
   }
 
-  /** Draw the frame of a piece being taken, or none with `null`. `below` is where its size stands. */
+  /** Draw the frame of a piece being taken, or of the map while its edge is dragged, or none with `null`. `below` is where its size stands. */
   setFrame(area: PieceArea | null, below: boolean): void {
     if (this.frameActor && this.scene) refreshPieceFrame(this.frameActor, this.scene as MapScene, area, below)
   }

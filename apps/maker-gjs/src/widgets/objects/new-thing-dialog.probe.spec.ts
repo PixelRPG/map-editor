@@ -25,6 +25,10 @@ export default async () => {
       expect(probe.newChest(null)).toBe('')
     })
 
+    await it('shows what the items for a chest look like', async () => {
+      expect(await probe.chestPictures()).toStrictEqual(['Bell: town 4', 'Rope: '])
+    })
+
     await it('suggests a figure until one is chosen', async () => {
       expect(probe.figureThroughSuggestions()).toStrictEqual(['plum', 'corn', 'beetle', 'beetle'])
     })

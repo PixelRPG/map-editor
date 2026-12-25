@@ -119,10 +119,10 @@ export class ObjectsController {
     // off must not be offered in the Add menu even though the spec exists.
     this.view.setComponentRegistry(this.store.componentRegistry())
     this.view.setTemplates(this._templates(this.store.data))
-    const { items = [], languages } = this.store.data
+    const { items = [], languages, entityLibrary } = this.store.data
     this.view.setItems(
-      itemChoices({ items, languages }),
-      itemChoices({ items: items.filter((item) => item.kind === 'key'), languages }),
+      itemChoices({ items, languages, entityLibrary }),
+      itemChoices({ items: items.filter((item) => item.kind === 'key'), languages, entityLibrary }),
       freeKey(this.store.data, this.store.mapDatas()),
     )
     this.view.setObjects(this._objects(), byPeer)

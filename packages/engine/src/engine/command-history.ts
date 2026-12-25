@@ -62,9 +62,13 @@ export class CommandHistory {
   ) {
     // The first to hear it, so everybody else finds the map with its steps.
     events.on(EngineEvent.MAP_LOADED, ({ mapId }) => this.showStepsOf(mapId))
-    events.on(EngineEvent.COMMAND_EXECUTED, ({ redo, abandoned = [] }) => {
+    events.on(EngineEvent.COMMAND_EXECUTED, ({ command, partOf, redo, abandoned = [] }) => {
       if (redo) return
       const here = this.maps.currentMapId()
+      if (partOf) {
+        if (here !== null) this.histories.join(partOf, { mapId: here, command })
+        return
+      }
       const left = here === null ? [] : abandoned.map((command) => ({ mapId: here, command }))
       this.settle([...left, ...this.histories.trim()])
     })
@@ -139,10 +143,10 @@ export class CommandHistory {
    * origin-agnostic — AI edits land on the host's stack so the human
    * can Ctrl+Z an AI mistake.
    */
-  execute(command: Command, origin?: string): void {
+  execute(command: Command, origin?: string, partOf?: Command): void {
     const scene = this.activeScene()
     if (!scene) return
-    executeCommandOnScene(scene, this.events, command, origin)
+    executeCommandOnScene(scene, this.events, command, origin, partOf)
   }
 
   /**

@@ -302,6 +302,12 @@ msgstr[0] "%d Ding"
 msgstr[1] "%d Dinge"
 
 #, javascript-format
+msgid "%d thing comes along."
+msgid_plural "%d things come along."
+msgstr[0] "%d Ding kommt mit."
+msgstr[1] "%d Dinge kommen mit."
+
+#, javascript-format
 msgid "%d thing goes"
 msgid_plural "%d things go"
 msgstr[0] "%d Ding verschwindet"
@@ -3243,6 +3249,9 @@ msgstr "Noch nicht mit %1$s geredet"
 msgid "Not today"
 msgstr "Heute nicht"
 
+msgid "Not used"
+msgstr "Nicht benutzt"
+
 msgid "Not used by any map"
 msgstr "Von keiner Karte verwendet"
 
@@ -3408,6 +3417,9 @@ msgstr "Beim Betreten der Karte"
 
 msgid "On the body"
 msgstr "Am Körper"
+
+msgid "On this map"
+msgstr "Auf dieser Karte"
 
 msgid "On which map?"
 msgstr "Auf welcher Karte?"
@@ -4360,9 +4372,6 @@ msgstr "Schild"
 msgid "Sign signs board"
 msgstr "Schild Schilder Tafel Wegweiser"
 
-msgid "Signs, doors and people stay where they are."
-msgstr "Schilder, Türen und Leute bleiben, wo sie sind."
-
 msgid "Sink washbasin"
 msgstr "Waschbecken Spüle Spülbecken"
 
@@ -4818,8 +4827,16 @@ msgstr "Die Verbindung zu %s ist abgebrochen. Du teilst weiter, mit demselben Co
 msgid "The copy is called “%s”"
 msgstr "Die Kopie heißt „%s“"
 
+#, javascript-format
+msgid "The eraser leaves “%s” there."
+msgstr "Der Radierer lässt „%s“ stehen."
+
 msgid "The first thing players see. A test run begins without it."
 msgstr "Das sehen alle zuerst, die dein Spiel spielen. Beim Ausprobieren kommt sie nicht."
+
+#. Translators: below the name of a sheet of tiles: the eraser puts a tile of it down.
+msgid "The floor of this map"
+msgstr "Der Boden dieser Karte"
 
 msgid "The friend goes home"
 msgstr "Der Freund geht nach Hause"
@@ -5601,6 +5618,9 @@ msgstr "Was ist drin?"
 msgid "What is it?"
 msgstr "Was ist das?"
 
+msgid "What is not used here can be removed. It stays in the game."
+msgstr "Was hier nicht benutzt wird, kannst du entfernen. Es bleibt im Spiel."
+
 msgid "What is there to do?"
 msgstr "Was gibt es zu tun?"
 
@@ -5807,6 +5827,9 @@ msgstr "Bei einer festen Größe sehen alle gleich viel von der Karte, mit einem
 
 msgid "Without a text it says “The End”. Saved games stay as they are."
 msgstr "Ohne Text steht dort „Ende“. Gespeicherte Spiele bleiben, wie sie sind."
+
+msgid "Without things"
+msgstr "Ohne Dinge"
 
 msgid "Wood"
 msgstr "Holz"
@@ -6201,6 +6224,10 @@ msgstr "„%s“ ist jetzt im Papierkorb"
 #, javascript-format
 msgid "“%s” is not finished yet"
 msgstr "„%s“ ist noch nicht fertig"
+
+#, javascript-format
+msgid "“%s” is off this map"
+msgstr "„%s“ ist nicht mehr auf dieser Karte"
 
 #. Translators: %s is the name of a sheet of tiles that was just put on the open map.
 #, javascript-format

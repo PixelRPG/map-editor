@@ -33,6 +33,7 @@ import {
   switchValueFor,
 } from './component-inspector.model.ts'
 import { localizedEntryRow } from './language-text-row.ts'
+import type { ItemChoice } from './item-picker.model.ts'
 import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
 import { pictureFieldOf, withPicture } from './picture-picker.model.ts'
 import type { Picture, PictureSetData } from './picture-picker.model.ts'
@@ -86,8 +87,8 @@ export interface ComponentRefOptions {
   languages?: TextLanguages
   /** The project's flags by name; the flag pickers of actions list these. */
   flags?: ReadonlyArray<{ value: string; label: string; kind?: FlagKind }>
-  /** The project's items by name; the item pickers list these. */
-  items?: ReadonlyArray<{ value: string; label: string }>
+  /** The project's items by name and picture; the item pickers list these. */
+  items?: ReadonlyArray<ItemChoice>
   /** The project's routines by name, with what the routine picker's rules read. */
   routines?: ReadonlyArray<RoutineChoice>
   /** Create a routine called `name` and return its id, or `null`. A function, like `createItem`. */

@@ -1,5 +1,5 @@
-import type { EngineEvent, EngineEventMap } from '@pixelrpg/engine'
-import { gettext as _ } from 'gettext'
+import { type EngineEvent, type EngineEventMap, isPieceStamp, type TileStamp } from '@pixelrpg/engine'
+import { gettext as _, ngettext } from 'gettext'
 
 type Taken = EngineEventMap[EngineEvent.PIECE_TAKEN]
 type Laid = EngineEventMap[EngineEvent.PIECE_LAID]
@@ -11,9 +11,17 @@ export function pieceName({ columns, rows }: { columns: number; rows: number }):
 
 /** What to say once a frame was drawn, `null` when all of it is in the hand. */
 export function takenWords({ stamp, things, atLimit }: Taken): string | null {
-  if (things > 0) return _('Signs, doors and people stay where they are.')
   if (!stamp) return _('There is nothing here to take.')
+  if (things > 0)
+    return ngettext('%d thing comes along.', '%d things come along.', things).replace('%d', String(things))
   return atLimit ? _('A piece cannot be bigger than this.') : null
+}
+
+/** The same piece without its signs, doors and people; `null` when nothing else is in it. */
+export function withoutThings(stamp: TileStamp): TileStamp | null {
+  if (!isPieceStamp(stamp) || !stamp.piece.things || stamp.piece.layers.length === 0) return null
+  const { things: _things, ...piece } = stamp.piece
+  return { ...stamp, piece }
 }
 
 /** What to say once a piece was laid, `null` when it lies as it was taken. */
