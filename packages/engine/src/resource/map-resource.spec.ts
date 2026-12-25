@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { MapResource } from './MapResource.ts'
+import type { MapData } from '../types/data/index.ts'
 import type { SpriteSetResource } from './SpriteSetResource.ts'
 
 export default async () => {
@@ -16,6 +17,43 @@ export default async () => {
       })
       expect(resource.getSpriteSetResource('scientist')).toBe(scientist)
       expect(resource.getSpriteSetResource('ghost')).toBe(undefined)
+    })
+  })
+
+  await describe('a map with a sheet that was deleted', async () => {
+    await it('loads, with the sheets that are there', async () => {
+      const ground = { data: { id: 'ground', sprites: [] } } as unknown as SpriteSetResource
+      const sprites = [{ x: 0, y: 0, spriteSetId: 'gone', spriteId: 0 }]
+      const mapData = {
+        version: '1.0.0',
+        id: 'cave',
+        name: 'Cave',
+        columns: 2,
+        rows: 2,
+        tileWidth: 16,
+        tileHeight: 16,
+        layers: [{ id: 'floor', name: 'Floor', type: 'tile', visible: true, plane: 'ground', sprites }],
+        spriteSets: ['gone', 'ground'].map((id) => ({
+          id,
+          path: `../spritesets/${id}.json`,
+          type: 'spriteset',
+          firstGid: 1,
+        })),
+      } as unknown as MapData
+      const map = new MapResource('/none/maps/cave.json', {
+        headless: true,
+        mapData,
+        preloadedSpriteSets: new Map([['ground', ground]]),
+      })
+      const failed = await map.load().then(
+        () => null,
+        (error: Error) => error.message,
+      )
+      expect(failed).toBe(null)
+      expect([...map.getAllSpriteSetResources().keys()]).toStrictEqual(['ground'])
+      expect([map.hasTileOf('gone'), map.hasTileOf('ground')]).toStrictEqual([true, false])
+      map.ensureTileMaps()
+      expect([map.hasTileOf('gone'), map.hasTileOf('ground')]).toStrictEqual([true, false])
     })
   })
 

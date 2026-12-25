@@ -35,6 +35,7 @@ import routineDialogProbeSuite from './widgets/game/routine-dialog.probe.spec.js
 import ruleUsageSuite from './widgets/game/rule-usage.spec.js'
 import tasksPageProbeSuite from './widgets/game/tasks-page.probe.spec.js'
 import textsPageProbeSuite from './widgets/game/texts-page.probe.spec.js'
+import addGraphicsDialogProbeSuite from './widgets/tiles/add-graphics-dialog.probe.spec.js'
 import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.spec.js'
 import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spec.js'
 import objectDescriptorsSuite from './widgets/scene-editor/object-descriptors.gjs.spec.js'
@@ -80,6 +81,7 @@ run({
   ruleUsageSuite,
   tasksPageProbeSuite,
   textsPageProbeSuite,
+  addGraphicsDialogProbeSuite,
   newThingDialogProbeSuite,
   firstStepsHelpSuite,
   rowContextMenuProbeSuite,

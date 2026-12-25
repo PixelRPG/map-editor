@@ -42,6 +42,7 @@ export declare const InternalChildren: [
   "sheet",
   "starter_shelf",
   "empty_state",
+  "other_sheets",
   "empty_shelf",
   "object_name",
   "object_palette",
@@ -70,6 +71,7 @@ export interface Children {
   _sheet: GObject.Object;
   _starter_shelf: GObject.Object;
   _empty_state: Adw.StatusPage;
+  _other_sheets: Gtk.Button;
   _empty_shelf: GObject.Object;
   _object_name: Gtk.Label;
   _object_palette: GObject.Object;

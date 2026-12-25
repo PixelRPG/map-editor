@@ -42,7 +42,7 @@ export interface ObjectsViewSignals extends Adw.Bin.SignalSignatures {
     templateId: string,
     name: string,
     behaviour: string,
-    keyItemId: string,
+    itemId: string,
     figure: string,
   ) => void
   'object-delete-requested': (defId: string) => void
@@ -83,6 +83,7 @@ export class ObjectsView extends Adw.Bin {
   askActionArrival: AskActionArrival | null = null
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
   private _keys: NewThingOptions['keys'] = []
+  private _items: NewThingOptions['items'] = []
   private _freeKey: NewThingOptions['freeKey']
   private _fullView = false
   /** The gallery's shared context menu, built on the first press. */
@@ -260,8 +261,9 @@ export class ObjectsView extends Adw.Bin {
     this._refreshDetail()
   }
 
-  /** The project's keys, for the question a new gate asks. */
-  setKeys(keys: NewThingOptions['keys'], freeKey: NewThingOptions['freeKey']): void {
+  /** The project's items and the keys among them, for the question a new gate or a new thing to pick up asks. */
+  setItems(items: NewThingOptions['items'], keys: NewThingOptions['keys'], freeKey: NewThingOptions['freeKey']): void {
+    this._items = items
     this._keys = keys
     this._freeKey = freeKey
   }
@@ -442,11 +444,12 @@ export class ObjectsView extends Adw.Bin {
         existingNames: this._objects.map((o) => o.name),
         pictureSheet: this._refOptions?.pictureSheet,
         keys: this._keys,
+        items: this._items,
         freeKey: this._freeKey,
         figuresOf: loadFigures,
       },
-      (templateId, { name = '', behaviour = '', keyItemId = '', figure = '' }) =>
-        this.emit('object-create-requested', templateId, name, behaviour, keyItemId, figure),
+      (templateId, { name = '', behaviour = '', itemId = '', figure = '' }) =>
+        this.emit('object-create-requested', templateId, name, behaviour, itemId, figure),
     )
   }
 }

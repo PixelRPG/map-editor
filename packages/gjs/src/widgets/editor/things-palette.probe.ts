@@ -1,7 +1,7 @@
 /** The widget half of `things-palette.probe.spec.ts`, loaded lazily so the node test bundle never sees `gi://`. */
 
 import Adw from '@girs/adw-1'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 
 import { BrushPage } from './brush-page.ts'
 
@@ -23,6 +23,12 @@ export function thingsPage() {
     says: () => name.label,
     isShown: () => name.visible,
     hover: (index: number) => flow.get_child_at_index(index)?.get_tooltip_text(),
+    below: (index: number) => {
+      const caption = flow.get_child_at_index(index)?.get_child()?.get_last_child()
+      return caption instanceof Gtk.Label ? caption.label : null
+    },
+    /** The least width of one cell, which decides how many stand in a row. */
+    cellWidth: () => flow.get_child_at_index(0)?.measure(Gtk.Orientation.HORIZONTAL, -1)[1] ?? 0,
     tap: (index: number) => palette.emit('tile-selected', index),
     close: () => window.destroy(),
   }

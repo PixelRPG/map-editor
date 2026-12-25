@@ -33,7 +33,7 @@ function open() {
   const io = { writeText: () => true, exists: () => false } as unknown as ProjectStoreIo
   const store = new ProjectStore(io)
   const lists: Record<'things' | 'cast', ComponentRefOptions> = { things: {}, cast: {} }
-  const quiet = { connect: () => 0, setTemplates() {}, setKeys() {}, setObjects() {}, setComponentRegistry() {} }
+  const quiet = { connect: () => 0, setTemplates() {}, setItems() {}, setObjects() {}, setComponentRegistry() {} }
   const things = { ...quiet, setRefOptions: (options: ComponentRefOptions) => (lists.things = options) }
   let ask = (): ComponentRefOptions => ({})
   const cast = {

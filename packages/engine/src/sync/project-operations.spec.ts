@@ -713,6 +713,17 @@ export default async () => {
       expect(m.spriteSets).toStrictEqual(refs)
     })
 
+    await it('says what the list was before, for whoever added a sheet meanwhile', async () => {
+      const { payload } = createMapSpriteSetsSetOp({
+        peerId: 'p1',
+        seq: 1,
+        mapId: 'm',
+        spriteSets: [ref('a', 1), ref('b', 9)],
+        before: [ref('a', 1)],
+      })
+      expect(payload.before).toStrictEqual([ref('a', 1)])
+    })
+
     await it('ignores an op for a map this peer lacks', async () => {
       expect(applyMapSpriteSetsSet([bare('m')], { mapId: 'nope', spriteSets: [] })).toBeNull()
     })
