@@ -138,9 +138,10 @@ export interface Operation<K extends string = string, P = unknown> {
    */
   mapId?: string
   /**
-   * Stamped by the host: how many of the guest's ops it had applied when it
-   * made this one. Tells the guest which of its own edits crossed this op on
-   * the way, so both end up with the host's order.
+   * How many ops of the other side the sender had applied when it made this
+   * one. The host's tells the guest which of its own edits crossed this op on
+   * the way, so both end up with the host's order. The guest's only serves
+   * `removedUnderOnMap`; an older guest does not say it.
    */
   seen?: number
   /** As in `ProjectOp`: the sender knowingly wrote over words of the other person. */

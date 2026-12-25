@@ -58,6 +58,7 @@ import {
   copyRecord,
   editedValue,
   effectiveComponentRegistry,
+  effectiveLanguages,
   projectHasSimpleViewHiddenContent,
   type EntityDefinition,
   type ImageReference,
@@ -124,6 +125,10 @@ import {
   type Command,
   type Overruled,
   withPayloadValue,
+  differences,
+  type LostEdit,
+  type LocalizedText,
+  removedUnder,
   writtenOver,
   writtenOverOnMap,
   type Properties,
@@ -473,6 +478,7 @@ export class ProjectStore {
             projectRecord: this._sharedRecord(this._project.resource.data),
             isWritingOver: () => this.isWritingOver(),
             mapWrittenOver: (mapId, command) => this._mapWrittenOver(mapId, command),
+            mapEditLost: (lost) => this._sayRemoved(lost),
           }
         : null,
     )
@@ -1502,6 +1508,7 @@ export class ProjectStore {
     this._persistProject()
     this._emitRecordChange(data, op)
     if (!lost.say()) this._writtenOver(op)
+    for (const one of removedUnder(op, this._order.unseenBy(op))) this._sayRemoved(one)
     if (filesBefore) this._files?.want([...this._namedFiles().keys()].filter((path) => !filesBefore.has(path)))
   }
 
@@ -1645,6 +1652,34 @@ export class ProjectStore {
     const theirs = copyRecord(data) as GameProjectData
     applyRecordOp(theirs, op)
     return projectDigest(theirs) === projectDigest(data)
+  }
+
+  /** The friend removed what was changed here before they could see it. */
+  private _sayRemoved({ what, changes }: LostEdit): void {
+    // The other way round, `was` is what was written here.
+    const words = changes
+      .flatMap(({ before, after }) => differences(after, before))
+      .filter(isAboutWords)
+      .map(({ was }) => String(was))
+    this._events.emit('notice', {
+      kind: 'removed-under',
+      name: this._nameOf(what),
+      words: [...new Set(words)].join('\n'),
+    })
+  }
+
+  /** What a person calls a record, or a thing, zone or layer of a map. */
+  private _nameOf(what: unknown): string {
+    const { name, title, overrides, inline, defId } = what as {
+      name?: LocalizedText
+      title?: LocalizedText
+      overrides?: { name?: string }
+      inline?: { name?: string }
+      defId?: string
+    }
+    const kind = this.entities().find(({ id }) => id === defId)
+    const { default: locale } = effectiveLanguages(this.data?.languages)
+    return resolveText(name ?? title ?? overrides?.name ?? inline?.name ?? kind?.name, locale, locale)
   }
 
   /** Do an edit that puts words back, here and at the friend's, who hears of it in turn. */

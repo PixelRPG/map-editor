@@ -22,6 +22,7 @@ import {
   chunkSkinPicture,
   chunkSpriteSetAdd,
   decodeOperation,
+  EditsUnderway,
   EditZoneCommand,
   editNameOf,
   EngineEvent,
@@ -35,11 +36,13 @@ import {
   mapDigest,
   OpChunkReassembler,
   type PeerRole,
+  type LostEdit,
   PlaceObjectCommand,
   PROJECT_CHECK_KIND,
   PeerSession,
   type ProjectFiles,
   RemoteCursorRenderer,
+  removedUnderOnMap,
   RenameLayerCommand,
   ResizeMapCommand,
   SESSION_END_KIND,
@@ -246,6 +249,7 @@ export class CollabSession {
   /** See `ProjectSyncSession`; the `ProjectStore` registers both. */
   isWritingOver: (() => boolean) | null = null
   onMapWrittenOver: ((mapId: string, command: Command) => void) | null = null
+  onMapEditLost: ((lost: LostEdit) => void) | null = null
 
   private maps: ClosedMaps | null = null
   private readonly projectOps: SinkBuffer<ProjectOp>
@@ -272,6 +276,7 @@ export class CollabSession {
   private readonly router: MapOpRouter
   private readonly unconfirmed = new UnconfirmedOps()
   private readonly written = new RecentWords()
+  private readonly underway = new EditsUnderway<Operation>()
   private readonly check: MapCheck
   /** The same for the project record, which has edits and counts of its own. */
   private readonly projectCheck: MapCheck
@@ -525,6 +530,8 @@ export class CollabSession {
     if (op.mapId) this.edited(op.mapId)
     const command = op.over && op.mapId ? decodeOperation(op)?.command : undefined
     if (op.mapId && command) this.onMapWrittenOver?.(op.mapId, command)
+    const lost = removedUnderOnMap(op, this.underway.unseenBy(op))
+    if (lost) this.onMapEditLost?.(lost)
   }
 
   /** The host is the one that asks, so a difference is found once and not twice. */
@@ -617,9 +624,9 @@ export class CollabSession {
   private stampEdit(op: Operation, lift?: Command): Operation {
     if (op.mapId) this.edited(op.mapId)
     if (WITH_WORDS.has(op.kind)) this.written.add(op.payload)
-    if (!this.isGuest) return { ...op, seen: this.peerSeq, ...this.overMark() }
-    this.unconfirmed.sent(op, lift)
-    return { ...op, ...this.overMark() }
+    this.underway.sent(op)
+    if (this.isGuest) this.unconfirmed.sent(op, lift)
+    return { ...op, seen: this.peerSeq, ...this.overMark() }
   }
 
   wroteOnMap(words: string): boolean {

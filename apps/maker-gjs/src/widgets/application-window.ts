@@ -3020,6 +3020,10 @@ export class ApplicationWindow
   /** Say what the store could not do, with the way to set it right. */
   private _showStoreNotice(notice: ProjectStoreNotice): void {
     if (notice.kind === 'sheet-deleted' && !this._isPaintingWith(notice.spriteSetId)) return
+    if (notice.kind === 'removed-under') {
+      this._sayGone(notice.name, notice.words, true)
+      return
+    }
     const text = this._noticeText(notice)
     if (notice.kind === 'entity-save-failed') {
       this._showNotice(text, { label: _('Open'), press: () => this._openEntity(notice.entityId) })
@@ -3067,7 +3071,7 @@ export class ApplicationWindow
   }
 
   /** Translate a {@link ProjectStoreNotice} into its user-facing toast text. */
-  private _noticeText(notice: ProjectStoreNotice): string {
+  private _noticeText(notice: Exclude<ProjectStoreNotice, { kind: 'removed-under' }>): string {
     switch (notice.kind) {
       case 'image-copy-failed':
         return _('Could not copy the image into the project')
@@ -3331,7 +3335,18 @@ export class ApplicationWindow
     return toast
   }
 
+  /** The page that was open and the store may both say it of one thing: that is one message with all the words. */
   private _sayGone(name: string, words: string, byPeer: boolean): void {
+    const last = this._lastGone
+    const isSame = byPeer && last?.name === name && this._liveToasts.has(last.toast)
+    const all = isSame ? [...new Set([last.words, words])].filter(Boolean).join('\n') : words
+    if (isSame) last.toast.dismiss()
+    this._lastGone = { name, words: all, toast: this._goneNotice(name, all, byPeer) }
+  }
+
+  private _lastGone: { name: string; words: string; toast: Adw.Toast } | null = null
+
+  private _goneNotice(name: string, words: string, byPeer: boolean): Adw.Toast {
     const parts = byPeer ? [this._session.connectedCollab()?.peerName ?? _('Somebody'), name] : [name]
     const sentence = byPeer
       ? name
@@ -3343,12 +3358,11 @@ export class ApplicationWindow
         ? _('“%s” is gone.')
         : _('What you were writing in is gone.')
     const message = sentence.replace(/%s/g, () => parts.shift() ?? '')
-    if (!words) {
-      this._showNotice(message)
-      return
-    }
+    if (!words) return this._showNotice(message)
     // Until it is answered: these words are nowhere else.
-    this._showNotice(message, this._copyButton(words), 12).set_timeout(0)
+    const toast = this._showNotice(message, this._copyButton(words), 12)
+    toast.set_timeout(0)
+    return toast
   }
 
   private _copyButton(words: string): { label: string; press(): void } {

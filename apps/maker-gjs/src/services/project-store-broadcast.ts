@@ -1,5 +1,6 @@
 import {
   type Command,
+  type LostEdit,
   type CommandDirection,
   type CreditEntry,
   createCreditsSetOp,
@@ -99,6 +100,8 @@ export interface ProjectSyncSession {
   wroteOnMap?(words: string): boolean
   /** The other person knowingly wrote over something on a map, see `Operation.over`. */
   onMapWrittenOver?: ((mapId: string, command: Command) => void) | null
+  /** The other person removed something on a map that was changed here in the same moment. */
+  onMapEditLost?: ((lost: LostEdit) => void) | null
 }
 
 /** The part of a session that carries small edits. */
@@ -126,6 +129,7 @@ export interface ProjectOpSinks {
   projectRecord?: SharedRecord
   isWritingOver?: () => boolean
   mapWrittenOver?: (mapId: string, command: Command) => void
+  mapEditLost?: (lost: LostEdit) => void
 }
 
 /**
@@ -140,6 +144,7 @@ export function bindProjectSinks(session: ProjectSyncSession, sinks: ProjectOpSi
   session.onProjectOpReceived = sinks?.projectOp ?? null
   session.onMapCreateReceived = sinks?.mapCreate ?? null
   session.onMapWrittenOver = sinks?.mapWrittenOver ?? null
+  session.onMapEditLost = sinks?.mapEditLost ?? null
   // Last: an edit may be for a map that one of the others brings.
   session.closedMaps = sinks?.closedMaps ?? null
   session.projectRecord = sinks?.projectRecord ?? null

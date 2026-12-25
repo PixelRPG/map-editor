@@ -56,6 +56,8 @@ export type ProjectStoreNotice =
    * where it is no text. `takeMine` puts the words back.
    */
   | { kind: 'overruled'; words: string; theirs: string; takeMine?: () => void }
+  /** The other person removed what was just changed here; `words`: the texts written in it. */
+  | { kind: 'removed-under'; name: string; words: string }
   | ProjectSaveNotice
   /** `tilesetId`: one can paint with it. */
   | { kind: 'sprite-set-imported'; name: string; tilesetId: string | null }

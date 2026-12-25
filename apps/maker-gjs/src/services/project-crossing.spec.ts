@@ -76,7 +76,7 @@ const game = (): GameProjectData =>
       items: [key],
       routines: [greet],
       tasks: [lamp],
-      flags: [{ id: 'lit', name: 'Lit', kind: 'yes-no', initial: false, scope: 'game' }],
+      flags: ['lit', 'dusk'].map((id) => ({ id, name: id, kind: 'yes-no', initial: false, scope: 'game' })),
     }),
   )
 
@@ -155,7 +155,8 @@ class Person {
       },
     } as unknown as LoadedProject)
     this.store.on('notice', (notice) => {
-      if (['overruled', 'sheet-kept', 'sheet-back', 'sheet-deleted'].includes(notice.kind)) this.notices.push(notice)
+      if (['overruled', 'removed-under', 'sheet-kept', 'sheet-back', 'sheet-deleted'].includes(notice.kind))
+        this.notices.push(notice)
     })
     this.store.setCollabSession(this.session)
   }
@@ -840,8 +841,10 @@ export default async () => {
         two(guest.store)
         host.receive()
         guest.receive()
-        expect(guest.notices).toStrictEqual([])
-        return host.notices
+        // One of them removes a credit the other one changes: that has a word of its own, further down.
+        const overruled = ({ notices }: Person) => notices.filter(({ kind }) => kind === 'overruled')
+        expect(overruled(guest)).toStrictEqual([])
+        return overruled(host)
       }
       const told = (words = '', theirs = '') => [{ kind: 'overruled', words, theirs }]
       const named =
@@ -873,6 +876,126 @@ export default async () => {
       guest.store.renameProject('Meadow')
       host.receive()
       expect([host.notices, guest.notices]).toStrictEqual([[], []])
+    })
+
+    /** By what is removed: an edit of it, the removal, and how it is named afterwards. */
+    const REMOVED: Record<string, [edit: Edit, remove: Edit, name: string, words: string]> = {
+      'a thing': [
+        (store) => void store.upsertEntity({ ...sign, name: 'Signpost' }, 'objects'),
+        (store) => void store.removeEntity('sign', 'objects'),
+        'Signpost',
+        'Signpost',
+      ],
+      'an item, by its other language': [
+        (store) => void store.upsertItem({ ...item(store), name: { en: 'Key', de: 'Haken' } }),
+        (store) => void store.removeItem(key.id),
+        'Key',
+        'Haken',
+      ],
+      'an item, by its price': [
+        (store) => void store.upsertItem({ ...item(store), price: 7 }),
+        (store) => void store.removeItem(key.id),
+        'Key',
+        '',
+      ],
+      'a flag': [
+        (store) => void store.upsertFlag({ ...store.flags()[1], name: 'Bright' }),
+        (store) => void store.removeFlag('dusk'),
+        'Bright',
+        'Bright',
+      ],
+      'a routine': [
+        (store) => void store.upsertRoutine({ ...store.routines()[0], name: 'Wave' }),
+        (store) => void store.removeRoutine(greet.id),
+        'Wave',
+        'Wave',
+      ],
+      'a task': [
+        (store) => void store.upsertTask({ ...store.tasks()[0], title: 'Find it' }),
+        (store) => void store.removeTask(lamp.id),
+        'Find it',
+        'Find it',
+      ],
+      'a credit': [
+        (store) => store.setCredits([{ ...maya, name: 'Maya M.' }]),
+        (store) => store.setCredits([]),
+        'Maya M.',
+        'Maya M.',
+      ],
+    }
+
+    for (const [what, [edit, remove, name, words]] of Object.entries(REMOVED)) {
+      await it(`tells who changed something that the friend removed in the same moment: ${what}`, async () => {
+        for (const editorIsHost of [true, false]) {
+          for (const editorFirst of [true, false]) {
+            const { host, guest } = pair()
+            const [editor, remover] = editorIsHost ? [host, guest] : [guest, host]
+            edit(editor.store)
+            remove(remover.store)
+            for (const one of editorFirst ? [editor, remover] : [remover, editor]) one.receive()
+            expect(editor.notices).toStrictEqual([{ kind: 'removed-under', name, words }])
+            expect(remover.notices).toStrictEqual([])
+            expect(record(guest.data)).toStrictEqual(record(host.data))
+            expect(guest.session.projectRecord?.digest()).toBe(host.session.projectRecord?.digest())
+          }
+        }
+      })
+    }
+
+    await it('says nothing where the friend saw the change, removed another thing, or both removed it', async () => {
+      const [edit, remove] = REMOVED['a thing']
+      const removeItem = REMOVED['an item, by its price'][1]
+      for (const editorIsHost of [true, false]) {
+        const quiet: [(editor: Person, remover: Person) => void][] = [
+          [(editor, remover) => (edit(editor.store), remover.receive(), remove(remover.store))],
+          [(editor, remover) => (edit(editor.store), removeItem(remover.store))],
+          [(editor, remover) => (edit(editor.store), remove(editor.store), remove(remover.store))],
+        ]
+        for (const [play] of quiet) {
+          const { host, guest } = pair()
+          const [editor, remover] = editorIsHost ? [host, guest] : [guest, host]
+          play(editor, remover)
+          host.receive()
+          guest.receive()
+          expect([host.notices, guest.notices]).toStrictEqual([[], []])
+          expect(record(guest.data)).toStrictEqual(record(host.data))
+        }
+      }
+    })
+
+    await it('gives back only the words of edits the friend had not seen, on a slow line too', async () => {
+      const [, remove] = REMOVED['a thing']
+      const named = (name: string) => (store: ProjectStore) => void store.upsertEntity({ ...sign, name }, 'objects')
+      for (const editorIsHost of [true, false]) {
+        const { host, guest } = pair()
+        const [editor, remover] = editorIsHost ? [host, guest] : [guest, host]
+        named('One')(editor.store)
+        named('Two')(editor.store)
+        named('Three')(editor.store)
+        // The rest is still on its way when they remove it.
+        remover.receive(1)
+        remove(remover.store)
+        editor.receive()
+        remover.receive()
+        expect(editor.notices).toStrictEqual([{ kind: 'removed-under', name: 'Three', words: 'Three' }])
+        expect(record(guest.data)).toStrictEqual(record(host.data))
+      }
+    })
+
+    await it('stays quiet beside an older app, and loses no more than before', async () => {
+      const [edit, remove] = REMOVED['a thing']
+      for (const [hostVersion, guestVersion] of [
+        ['old', 'new'],
+        ['new', 'old'],
+      ] as const) {
+        const { host, guest } = pair(hostVersion, guestVersion)
+        const [editor, remover] = hostVersion === 'new' ? [host, guest] : [guest, host]
+        edit(editor.store)
+        remove(remover.store)
+        editor.receive()
+        expect(editor.notices).toStrictEqual([])
+        expect(editor.data.entityLibrary).toStrictEqual([])
+      }
     })
 
     /** Both write one line: `one` leaves it first, `two` sees that and writes over it. */

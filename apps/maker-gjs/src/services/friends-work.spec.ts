@@ -1,5 +1,13 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { type Command, EngineEvent, type FriendsWork, PaintCellsCommand, writtenOverOnMap } from '@pixelrpg/engine'
+import {
+  type Command,
+  EngineEvent,
+  type FriendsWork,
+  type LostEdit,
+  PaintCellsCommand,
+  PlaceObjectCommand,
+  writtenOverOnMap,
+} from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
@@ -261,6 +269,57 @@ export default async () => {
         expect([rig.host.layerName('room'), rig.guest.layerName('room')]).toStrictEqual(['Grass', 'Grass'])
         expectSame(rig)
         await rig.close()
+      }
+    })
+
+    await it('tells who changed something on a map that the friend removed in the same moment', async () => {
+      const named = (side: Side, name: string) =>
+        void side.change('room', 'post', (one) => ({ ...one, overrides: { ...one.overrides, name } }))
+      /** What I do, what the friend removes, and what I hear: the changes, first to last. */
+      const cases: [string, (me: Side) => void, (friend: Side) => void, unknown[] | null][] = [
+        ['a thing', (me) => named(me, 'Gate'), (friend) => void friend.engine?.removeObject('post'), ['Gate']],
+        ['a thing on a layer', (me) => named(me, 'Gate'), (friend) => void friend.engine?.removeLayer('air'), ['Gate']],
+        ['a drawn layer', (me) => draw(me, 1, 2, 'air'), (friend) => void friend.engine?.removeLayer('air'), []],
+        [
+          'the name of a layer',
+          (me) => void me.engine?.renameLayer('air', 'Sky'),
+          (friend) => void friend.engine?.removeLayer('air'),
+          ['Sky'],
+        ],
+        ['another layer', (me) => draw(me, 1, 2, 'ground'), (friend) => void friend.engine?.removeLayer('air'), null],
+      ]
+      for (const who of ['host', 'guest'] as const) {
+        for (const [what, change, remove, changes] of cases) {
+          for (const slow of [null, 'host', 'guest'] as const) {
+            const { rig, me, friend } = await together(who)
+            me.engine?.addLayer({ id: 'air', name: 'Air', visible: true })
+            me.engine?.executeCommand(
+              new PlaceObjectCommand({ placement: { id: 'post', layerId: 'air', tileX: 1, tileY: 0, inline: STONE } }),
+            )
+            await settle()
+            const [lost, wrong]: LostEdit[][] = [[], []]
+            if (!me.session || !friend.session) throw new Error('no session')
+            me.session.onMapEditLost = (one) => lost.push(one)
+            friend.session.onMapEditLost = (one) => wrong.push(one)
+            const letGo = slow && rig.hold(slow)
+            change(me)
+            remove(friend)
+            await settle()
+            letGo?.()
+            await settle()
+            const heard = lost.flatMap((one) =>
+              one.changes.map(({ after }) => {
+                const { name, overrides } = after as { name?: string; overrides?: { name?: string } }
+                return overrides?.name ?? name
+              }),
+            )
+            const where = `${what}, ${who}, slow: ${slow}`
+            expect([where, lost.length, heard]).toStrictEqual([where, changes ? 1 : 0, changes ?? []])
+            expect(wrong).toStrictEqual([])
+            expectSame(rig)
+            await rig.close()
+          }
+        }
       }
     })
 
