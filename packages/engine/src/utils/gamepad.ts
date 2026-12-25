@@ -56,8 +56,8 @@ function leaning({ axes: [x = 0, y = 0] }: GamepadLike): { moveX: number; moveY:
 
 /**
  * What `state` means, without the buttons in `muted`. The lower of the four
- * buttons (A, cross) acts, the right one (B, circle) goes back and the left one
- * (X, square) hits: neither of the two a menu listens to.
+ * buttons (A, cross) acts, the right one (B, circle) goes back, and the left one
+ * (X, square) hits. A menu listens only to the first two, so taking a row never strikes.
  */
 export function gamepadIntent(state: GamepadState, muted?: ReadonlySet<number>): GamepadIntent {
   const isHeld = (button: number) => state.held.has(button) && !muted?.has(button)
