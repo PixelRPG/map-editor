@@ -36,6 +36,8 @@ export interface GdkSpritePaintableOptions {
    * tile swatch) to guarantee correct proportions there.
    */
   keepAspectRatio?: boolean
+  /** Draw the sprite turned round, left to right. */
+  mirrored?: boolean
 }
 
 export class GdkSpritePaintable extends GObject.Object implements Gdk.Paintable.Interface {
@@ -45,6 +47,7 @@ export class GdkSpritePaintable extends GObject.Object implements Gdk.Paintable.
   private _width: number
   private _height: number
   private _keepAspectRatio: boolean
+  private _mirrored: boolean
   /** Draws since construction — lets a spec prove a swap went through the paintable, not the widget. */
   contentChanges = 0
 
@@ -93,6 +96,7 @@ export class GdkSpritePaintable extends GObject.Object implements Gdk.Paintable.
     this._width = width
     this._height = height
     this._keepAspectRatio = options.keepAspectRatio ?? false
+    this._mirrored = options.mirrored ?? false
   }
 
   /**
@@ -103,14 +107,22 @@ export class GdkSpritePaintable extends GObject.Object implements Gdk.Paintable.
    * GJS toggle its wrapper down and schedule a full GC. An animated
    * preview doing that per frame stalled the app every ~10 s.
    */
-  setSource(texture: Gdk.Texture | null, x: number, y: number, width: number, height: number): void {
+  setSource(texture: Gdk.Texture | null, x: number, y: number, width: number, height: number, mirrored = false): void {
     const sizeChanged = width !== this._width || height !== this._height
-    if (texture === this._sourceTexture && x === this._x && y === this._y && !sizeChanged) return
+    if (
+      texture === this._sourceTexture &&
+      x === this._x &&
+      y === this._y &&
+      mirrored === this._mirrored &&
+      !sizeChanged
+    )
+      return
     this._sourceTexture = texture
     this._x = x
     this._y = y
     this._width = width
     this._height = height
+    this._mirrored = mirrored
     this.contentChanges++
     if (sizeChanged) this.invalidate_size()
     this.invalidate_contents()
@@ -205,6 +217,13 @@ export class GdkSpritePaintable extends GObject.Object implements Gdk.Paintable.
     snapshot.push_clip(clipRect)
 
     snapshot.save()
+    if (this._mirrored) {
+      // About the middle of the sprite, so it stays where it was.
+      const across = new Graphene.Point()
+      across.init(2 * renderX + renderWidth, 0)
+      snapshot.translate(across)
+      snapshot.scale(-1, 1)
+    }
 
     const scaleX = renderWidth / this._width
     const scaleY = renderHeight / this._height

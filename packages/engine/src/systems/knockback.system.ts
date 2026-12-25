@@ -1,4 +1,5 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { InvulnerableComponent } from '../components/invulnerable.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
@@ -82,6 +83,9 @@ export class KnockbackSystem extends System {
       this.events.on(EngineEvent.DAMAGE_DEALT, ({ targetId, sourceId }) => {
         const target = world.entityManager.getById(targetId) as Actor | undefined
         if (!target?.pos) return
+        const source = sourceId === undefined ? undefined : (world.entityManager.getById(sourceId) as Actor | undefined)
+        // A friend helps the hero: their hit must not push the enemy out of the way of the hero's, nor shield it.
+        if (source?.has(CompanionComponent)) return
         const nowMs = combatSession(scene).nowMs
 
         const grace = target.get(InvulnerableComponent)
@@ -93,7 +97,6 @@ export class KnockbackSystem extends System {
           } else target.addComponent(new InvulnerableUntilComponent(nowMs + grace.afterHitMs))
         }
 
-        const source = sourceId === undefined ? undefined : (world.entityManager.getById(sourceId) as Actor | undefined)
         if (!source?.pos) return
         const tileWidth = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
         const weapon = source.get(WeaponComponent)

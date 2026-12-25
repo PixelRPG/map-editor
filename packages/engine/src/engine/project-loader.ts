@@ -13,6 +13,7 @@ import {
   PausedComponent,
 } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
+import { friendsOf } from '../format/save-record.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
 import { GameProjectResource } from '../resource/GameProjectResource.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -396,7 +397,9 @@ export class ProjectLoader {
     if (this.host.isGuest?.()) return SaveLoadFailure.Guest
     const { record, mapId, isSavedMap, at } = savedRunOf(file, this.host.localPlayerId(), resource.data)
     const mapResource = await resource.loadMap(mapId)
-    await this.loadFriendsHome(resource, record.players[this.host.localPlayerId()]?.friend?.mapId)
+    const player = record.players[this.host.localPlayerId()]
+    const homes = new Set(player && friendsOf(player).map((friend) => friend.mapId))
+    for (const home of homes) await this.loadFriendsHome(resource, home)
     if (!isWanted()) return SaveLoadFailure.Stopped
 
     this.taken = structuredClone(resource.data)
@@ -427,8 +430,8 @@ export class ProjectLoader {
   }
 
   /** Who comes along is described on the map they live on. Without it the run goes on, and they stand at home. */
-  private async loadFriendsHome(resource: GameProjectResource, mapId: string | undefined): Promise<void> {
-    if (mapId === undefined || !resource.data.maps.some(({ id }) => id === mapId)) return
+  private async loadFriendsHome(resource: GameProjectResource, mapId: string): Promise<void> {
+    if (!resource.data.maps.some(({ id }) => id === mapId)) return
     await resource.loadMap(mapId).catch((error: unknown) => {
       this.logger.warn(`[Engine] the map of a friend could not be loaded:`, formatError(error))
     })

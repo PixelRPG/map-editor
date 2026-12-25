@@ -3,6 +3,7 @@ import {
   emptyPlayerRecord,
   emptySaveRecord,
   type FlagValues,
+  friendsOf,
   type GameSaveRecord,
   migrateSaveRecord,
   type PlayerRecord,
@@ -88,11 +89,11 @@ export function heldView(players: Readonly<Record<string, PlayerRecord>>): HeldV
     if (player.gold > gold) gold = player.gold
   }
   const all = Object.values(players)
-  return { bag, gold, friends: all.flatMap(friendsOf), talkedTo: all.flatMap(({ talkedTo = [] }) => talkedTo) }
+  return { bag, gold, friends: all.flatMap(friendIdsOf), talkedTo: all.flatMap(({ talkedTo = [] }) => talkedTo) }
 }
 
-function friendsOf({ friend }: PlayerRecord): string[] {
-  return friend ? [friend.entityId] : []
+function friendIdsOf(player: PlayerRecord): string[] {
+  return friendsOf(player).map(({ entityId }) => entityId)
 }
 
 /**
@@ -101,7 +102,7 @@ function friendsOf({ friend }: PlayerRecord): string[] {
  */
 export function playerHeldView(players: Readonly<Record<string, PlayerRecord>>, playerId: string): HeldView {
   const own = players[playerId]
-  return own ? { bag: own.bag, gold: own.gold, friends: friendsOf(own), talkedTo: own.talkedTo } : EMPTY_HELD
+  return own ? { bag: own.bag, gold: own.gold, friends: friendIdsOf(own), talkedTo: own.talkedTo } : EMPTY_HELD
 }
 
 /**
@@ -155,6 +156,7 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
           components: structuredClone(player.components),
           wentOff: [...player.wentOff],
           ...(player.friend && { friend: { ...player.friend } }),
+          ...(player.moreFriends && { moreFriends: player.moreFriends.map((friend) => ({ ...friend })) }),
           ...(player.talkedTo && { talkedTo: [...player.talkedTo] }),
         },
       ]),

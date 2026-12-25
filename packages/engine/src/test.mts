@@ -118,6 +118,7 @@ import peerEditFlashSuite from './services/peer-edit-flash.spec.js'
 import placementGeometrySuite from './services/placement-geometry.spec.js'
 import placementPickingSuite from './services/placement-picking.spec.js'
 import placementIdSuite from './services/placement-id.spec.js'
+import mirroredSideSuite from './utils/mirrored-side.spec.js'
 import playerCharacterSuite from './services/player-character.spec.js'
 import regionGeometrySuite from './services/region-geometry.spec.js'
 import regionGraphicSuite from './services/region-graphic.spec.js'
@@ -204,6 +205,9 @@ import manyMapsInARunSuite from './engine/many-maps-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
 import givenOnceInARunSuite from './engine/given-once-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
+import friendFightInARunSuite from './engine/friend-fight-in-a-run.spec.js'
+import clearWaySuite from './services/clear-way.spec.js'
+import friendsInARunSuite from './engine/friends-in-a-run.spec.js'
 import talkingInARunSuite from './engine/talking-in-a-run.spec.js'
 import canTalkSuite from './entity/can-talk.spec.js'
 import personUsagesSuite from './format/person-usages.spec.js'
@@ -506,6 +510,7 @@ const PARTS = {
     tileShapeDraftSuite,
     tileStampSuite,
     placementGeometrySuite,
+    mirroredSideSuite,
     playerCharacterSuite,
     regionGraphicSuite,
     spriteInfoResolverSuite,
@@ -621,6 +626,9 @@ const PARTS = {
     enemiesInARunSuite,
     touchedInARunSuite,
     friendInARunSuite,
+    friendsInARunSuite,
+    clearWaySuite,
+    friendFightInARunSuite,
     personUsagesSuite,
     talkingInARunSuite,
     canTalkSuite,

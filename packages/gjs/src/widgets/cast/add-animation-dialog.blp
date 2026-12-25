@@ -28,10 +28,7 @@ template $PixelRpgAddAnimationDialog : Adw.Dialog {
       child: Adw.ToolbarView {
         [top]
         Adw.HeaderBar {
-          show-start-title-buttons: false;
-          show-end-title-buttons: false;
-
-          // Between two buttons a phone leaves room for one word; "Nach
+          // Beside the button a phone leaves room for two words; "Nach
           // rechts gehen" is three. Two lines instead of an ellipsis.
           title-widget: Gtk.Label {
             label: bind edit_page.title;
@@ -42,18 +39,6 @@ template $PixelRpgAddAnimationDialog : Adw.Dialog {
             justify: center;
             styles ["heading"]
           };
-
-          [start]
-          Gtk.Button cancel_button {
-            label: _("Cancel");
-          }
-
-          [end]
-          Gtk.Button save_button {
-            sensitive: false;
-            label: _("Save");
-            styles ["suggested-action"]
-          }
         }
 
         content: Gtk.ScrolledWindow {
@@ -300,10 +285,7 @@ template $PixelRpgAddAnimationDialog : Adw.Dialog {
 
       child: Adw.ToolbarView {
         [top]
-        Adw.HeaderBar {
-          show-start-title-buttons: false;
-          show-end-title-buttons: false;
-        }
+        Adw.HeaderBar {}
 
         content: Gtk.ScrolledWindow {
           hscrollbar-policy: never;

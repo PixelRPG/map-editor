@@ -34,6 +34,11 @@ msgstr ""
 msgid "%1$s does not come along"
 msgstr ""
 
+#. Translators: the title of a goodbye; %1$s is a name or "This thing".
+#, javascript-format
+msgid "%1$s goes home"
+msgstr ""
+
 #. Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
 #, javascript-format
 msgid "%1$s walks"
@@ -790,6 +795,12 @@ msgstr ""
 msgid "All done! Now it's your turn."
 msgstr ""
 
+msgid "All friends"
+msgstr ""
+
+msgid "All friends go home"
+msgstr ""
+
 msgid "All layers on this map"
 msgstr ""
 
@@ -1190,6 +1201,10 @@ msgid "Changed the words of %d tile"
 msgid_plural "Changed the words of %d tiles"
 msgstr[0] ""
 msgstr[1] ""
+
+#, javascript-format
+msgid "Changed “%s”"
+msgstr ""
 
 msgid "Changes it"
 msgstr ""
@@ -2158,6 +2173,9 @@ msgstr ""
 msgid "Go to the door in “%s”"
 msgstr ""
 
+msgid "Goes for enemies near the hero. Nothing can hurt a friend."
+msgstr ""
+
 msgid "Goes from stop to stop. You draw them on the map."
 msgstr ""
 
@@ -2279,6 +2297,9 @@ msgid "Height"
 msgstr ""
 
 msgid "Help"
+msgstr ""
+
+msgid "Helps in a fight"
 msgstr ""
 
 msgid "Hero"
@@ -2766,6 +2787,12 @@ msgid "Make default"
 msgstr ""
 
 msgid "Make it happen"
+msgstr ""
+
+msgid "Make left from right"
+msgstr ""
+
+msgid "Make right from left"
 msgstr ""
 
 msgid "Make someone walk"
@@ -4442,6 +4469,9 @@ msgstr ""
 msgid "Somebody could not get into your game. Try it once more."
 msgstr ""
 
+msgid "Somebody else"
+msgstr ""
+
 msgid "Somebody else is building there already. Try again later."
 msgstr ""
 
@@ -4561,6 +4591,9 @@ msgid "Stats"
 msgstr ""
 
 msgid "Statue statues"
+msgstr ""
+
+msgid "Stays on its spot and does not run after anybody."
 msgstr ""
 
 msgid "Stays put"
@@ -4847,9 +4880,6 @@ msgstr ""
 
 #. Translators: below the name of a sheet of tiles: the eraser puts a tile of it down.
 msgid "The floor of this map"
-msgstr ""
-
-msgid "The friend goes home"
 msgstr ""
 
 msgid "The game could not be saved. Is its folder still there?"
@@ -5316,6 +5346,9 @@ msgid "Torch torches fire light"
 msgstr ""
 
 msgid "Touch damage"
+msgstr ""
+
+msgid "Touching it hurts."
 msgstr ""
 
 msgid "Towel towels"
@@ -5812,6 +5845,9 @@ msgstr ""
 msgid "Who comes along"
 msgstr ""
 
+msgid "Who goes home"
+msgstr ""
+
 msgid "Who or what"
 msgstr ""
 
@@ -5824,7 +5860,7 @@ msgstr ""
 msgid "Who walks"
 msgstr ""
 
-msgid "Whoever comes along stops here"
+msgid "Whoever goes home stops here"
 msgstr ""
 
 msgid "Width"

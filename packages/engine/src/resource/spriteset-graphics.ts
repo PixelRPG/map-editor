@@ -1,5 +1,6 @@
 import { Animation, type AnimationStrategy, type ImageSource, Logger, type Sprite, SpriteSheet } from 'excalibur'
 import type { AnimationData, SpriteDataSet, SpriteSetData } from '../types/index.ts'
+import { frameGraphic } from '../utils/character.ts'
 import { shownCellSize, spriteSheetSpacingOf } from '../utils/sprite-set.utils.ts'
 
 /**
@@ -148,7 +149,7 @@ function buildFrames(
       logger.warn(`Animation ${animation.id} references missing sprite ID ${frame.spriteId}`)
       continue
     }
-    frames.push({ graphic: sprite.clone(), duration: frame.duration })
+    frames.push({ graphic: frameGraphic(sprite, frame), duration: frame.duration })
   }
   return frames
 }

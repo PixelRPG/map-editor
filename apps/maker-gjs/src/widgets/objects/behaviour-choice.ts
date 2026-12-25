@@ -73,6 +73,11 @@ export class BehaviourChoiceGroup extends Adw.PreferencesGroup {
     }
   }
 
+  /** What holds whichever is picked, or nothing. */
+  setNote(note: string | undefined): void {
+    this.set_description(note ? _(note) : null)
+  }
+
   /** Show `behaviour` as picked, without reporting it back. */
   setBehaviour(behaviour: string): void {
     this._silent = true

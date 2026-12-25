@@ -12,7 +12,7 @@ import { cellAspectOf } from '../editor/tile-palette.geometry.ts'
 import { TilePalette } from '../editor/tile-palette.ts'
 import {
   type AnimationSpeed,
-  isAnimationNameValid,
+  freeAnimationName,
   MAX_FRAME_MS,
   MIN_FRAME_MS,
   reservedAnimationNames,
@@ -20,11 +20,11 @@ import {
 } from './add-animation-dialog.model.ts'
 import { AnimationDraft } from './animation-draft.ts'
 import { animationTitle } from './animation-title.ts'
+import { framePaintable } from './frame-paintable.ts'
 import { OnionSkinPreview } from './onion-skin-preview.ts'
 import { SequenceStrip } from './sequence-strip.ts'
 
 import Template from './add-animation-dialog.blp'
-import { enterPressesBlue } from '../common/enter-presses.ts'
 import { calmNumberRow } from '../common/number-row.ts'
 
 GObject.type_ensure(TilePalette.$gtype)
@@ -53,19 +53,18 @@ type SheetUse = 'add' | 'swap'
  * can be done with the selected one.
  *
  * All edits go through one {@link AnimationDraft}; after each of them the
- * dialog shows the draft again ({@link _refresh}). Nothing reaches the
- * project before Save, and Save says nothing when nothing changed: every
- * write is broadcast as the whole sheet, over whatever a peer just did.
+ * dialog shows the draft again ({@link _refresh}). However the dialog is
+ * closed, the draft is handed out then, once and only if it is new: every
+ * write is broadcast as the whole sheet, so not one per tap.
  *
- * Emits `animation-created` for a new custom animation and
- * `animation-edited` for one that was opened, an empty role included.
+ * Emits `animation-created` for a new custom animation with pictures and
+ * `animation-edited` for one that was opened, an empty role included;
+ * without frames it says that the last picture was taken out.
  */
 export class AddAnimationDialog extends Adw.Dialog {
   declare _split: Adw.NavigationSplitView
   declare _edit_page: Adw.NavigationPage
   declare _sheet_page: Adw.NavigationPage
-  declare _cancel_button: Gtk.Button
-  declare _save_button: Gtk.Button
   declare _name_group: Adw.PreferencesGroup
   declare _name_row: Adw.EntryRow
   declare _onion_preview: OnionSkinPreview
@@ -114,8 +113,6 @@ export class AddAnimationDialog extends Adw.Dialog {
           'split',
           'edit_page',
           'sheet_page',
-          'cancel_button',
-          'save_button',
           'name_group',
           'name_row',
           'onion_preview',
@@ -166,7 +163,6 @@ export class AddAnimationDialog extends Adw.Dialog {
 
   constructor() {
     super()
-    enterPressesBlue(this)
     calmNumberRow(this._duration_row)
     this._duration_adjustment.configure(MIN_FRAME_MS, MIN_FRAME_MS, MAX_FRAME_MS, 10, 100, 0)
     this._addUndoKey()
@@ -202,7 +198,7 @@ export class AddAnimationDialog extends Adw.Dialog {
     this.set_title(title)
     this._edit_page.set_title(title)
     this._name_group.set_visible(!isRole)
-    this._name_row.set_text(this._editingId ?? '')
+    this._name_row.set_text(this._name())
 
     this._sequence_strip.setSpriteSet(spriteSet)
     this._palette.tileSize = sheetTileSize(cellAspectOf(spriteSet?.spriteSheet?.sprites[0]))
@@ -215,7 +211,7 @@ export class AddAnimationDialog extends Adw.Dialog {
 
   vfunc_map(): void {
     super.vfunc_map?.()
-    this._wireHeader()
+    this._wireName()
     this._wireFigure()
     this._wireStrip()
     this._wireActions()
@@ -233,13 +229,12 @@ export class AddAnimationDialog extends Adw.Dialog {
 
   vfunc_closed(): void {
     this._stopTimer()
+    this._handOut()
     super.vfunc_closed?.()
   }
 
-  private _wireHeader(): void {
-    this._signals.connect(this._cancel_button, 'clicked', () => this.close())
-    this._signals.connect(this._save_button, 'clicked', () => this._save())
-    this._signals.connect(this._name_row, 'changed', () => this._syncValidity())
+  private _wireName(): void {
+    this._signals.connect(this._name_row, 'entry-activated', () => this.close())
   }
 
   private _wireFigure(): void {
@@ -363,9 +358,7 @@ export class AddAnimationDialog extends Adw.Dialog {
     this._syncing = true
     this._sequence_strip.setFrames(frames)
     this._sequence_strip.select(selected)
-    this._onion_preview.setFrames(
-      frames.map((f) => this._spriteSet?.getSprite(f.spriteId)?.createPaintable({ keepAspectRatio: true }) ?? null),
-    )
+    this._onion_preview.setFrames(frames.map((frame) => framePaintable(this._spriteSet, frame)))
     this._empty_hint.set_visible(!selectedFrame)
     this._action_grid.set_visible(selectedFrame !== null)
     this._undo_button.set_sensitive(this._draft.canUndo)
@@ -381,7 +374,6 @@ export class AddAnimationDialog extends Adw.Dialog {
     this._duration_adjustment.set_value(selectedFrame?.duration ?? MIN_FRAME_MS)
     this._same_time_row.set_sensitive(new Set(durations).size > 1)
     this._syncing = false
-    this._syncValidity()
     this._showSelected()
     this._show(this._shown < frames.length ? this._shown : 0)
     this._schedule()
@@ -435,23 +427,19 @@ export class AddAnimationDialog extends Adw.Dialog {
     this._timer = 0
   }
 
-  private _name(): string {
-    return this._name_row.get_text().trim()
+  /** `typed` as a name nobody has yet; with none typed the one it had, or one for a new animation. */
+  private _name(typed = ''): string {
+    const known = this._spriteSet?.data?.characterAnimations ?? this._character?.animations ?? []
+    const reserved = reservedAnimationNames(REQUIRED_ROLES, known, this._editingId)
+    return freeAnimationName(typed, this._editingId ?? _('New animation'), reserved)
   }
 
-  private _syncValidity(): void {
-    const reserved = reservedAnimationNames(REQUIRED_ROLES, this._character?.animations ?? [], this._editingId)
-    this._save_button.set_sensitive(isAnimationNameValid(this._name(), reserved, this._draft.frameCount))
-  }
-
-  private _save(): void {
-    const id = this._name()
-    if (this._draft.frameCount > 0 && this._draft.isChanged(id)) {
-      const animation = this._draft.build(id)
-      if (this._editingId !== null) this.emit('animation-edited', this._editingId, animation)
-      else this.emit('animation-created', animation)
-    }
-    this.close()
+  private _handOut(): void {
+    const id = this._name(this._name_row.get_text())
+    if (!this._draft.isChanged(id)) return
+    const animation = this._draft.build(id)
+    if (this._editingId !== null) this.emit('animation-edited', this._editingId, animation)
+    else if (this._draft.frameCount > 0) this.emit('animation-created', animation)
   }
 }
 

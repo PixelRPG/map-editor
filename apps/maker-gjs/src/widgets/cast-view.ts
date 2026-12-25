@@ -2,7 +2,13 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { CharacterAnimation, CharacterDefinition, ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
+import type {
+  CharacterAnimation,
+  CharacterDefinition,
+  ComponentSpecRegistry,
+  EntityDefinition,
+  MirrorSide,
+} from '@pixelrpg/engine'
 import {
   type ActionPlace,
   type ComponentRefOptions,
@@ -23,7 +29,6 @@ import {
   countSheetUsers,
   filterCharactersByRole,
   animationToOpen,
-  findAnimationToEdit,
   findCharacterById,
   findCharacterBySheet,
   type RoleFilter,
@@ -123,7 +128,8 @@ export class CastView extends Adw.Bin {
   // from the Sheets view). `sheetId` is the character's spriteSetId.
   private _onAddAnimation: ((sheetId: string, animation: CharacterAnimation) => void) | null = null
   private _onEditAnimation: ((sheetId: string, originalId: string, animation: CharacterAnimation) => void) | null = null
-  private _onClearAnimation: ((sheetId: string, animId: string, snapshot: CharacterAnimation) => void) | null = null
+  private _onMirrorSide: ((sheetId: string, side: MirrorSide) => void) | null = null
+  private _onClearAnimation: ((sheetId: string, animId: string) => void) | null = null
   /**
    * True while {@link _rebuildRoster} is restoring the selection
    * highlight. `Gtk.ListBox.select_row` emits `row-selected` exactly
@@ -215,6 +221,7 @@ export class CastView extends Adw.Bin {
       addAnimation: () => this._presentAnimationDialog(null),
       editAnimation: (animId) => this._presentAnimationDialog(animId),
       clearAnimation: (animId) => this._clearAnimation(animId),
+      mirrorSide: (side) => this._mirrorSide(side),
       entityChanged: (json) => this.emit('character-entity-changed', json),
     }
   }
@@ -309,7 +316,8 @@ export class CastView extends Adw.Bin {
     loadSpriteSetPreview: (id: string) => Promise<GdkSpriteSetResource | null>
     addAnimation: (sheetId: string, animation: CharacterAnimation) => void
     editAnimation: (sheetId: string, originalId: string, animation: CharacterAnimation) => void
-    clearAnimation: (sheetId: string, animId: string, snapshot: CharacterAnimation) => void
+    clearAnimation: (sheetId: string, animId: string) => void
+    mirrorSide: (sheetId: string, side: MirrorSide) => void
   }): void {
     this._onRenameRequested = callbacks.rename
     this._onSetPlayerRequested = callbacks.setPlayer
@@ -326,6 +334,7 @@ export class CastView extends Adw.Bin {
     this._onAddAnimation = callbacks.addAnimation
     this._onEditAnimation = callbacks.editAnimation
     this._onClearAnimation = callbacks.clearAnimation
+    this._onMirrorSide = callbacks.mirrorSide
   }
 
   /** `byPeer`: somebody else changed the library. */
@@ -382,7 +391,8 @@ export class CastView extends Adw.Bin {
     this._roster_list.set_visible(filtered.length > 0)
 
     for (const character of filtered) {
-      const row = new CastRosterRow(character, this._spriteSetsById.get(character.spriteSetId) ?? null)
+      const sheet = this._spriteSetsById.get(character.spriteSetId) ?? null
+      const row = new CastRosterRow(character, sheet, this._onGetCharacterEntity?.(character.id))
       this._rowMenu().attach(row, character.id, () => this._selectCharacter(character.id))
       this._roster_list.append(row)
       this._rows.set(character.id, row)
@@ -506,14 +516,15 @@ export class CastView extends Adw.Bin {
       detail.showEmpty()
       return
     }
+    const entity = this._onGetCharacterEntity?.(character.id) ?? null
     detail.showCharacter({
       character,
+      entity,
       spriteSet: this._activeSpriteSet(),
       sheets: this._sheets,
       appearanceUsage: countSheetUsers(this._characters, character.spriteSetId),
     })
 
-    const entity = this._onGetCharacterEntity?.(character.id) ?? null
     if (entity) {
       detail.setEntity(entity, this._refOptionsFor(entity.id), this._onGetComponentRegistry?.())
     }
@@ -548,16 +559,14 @@ export class CastView extends Adw.Bin {
     if (character) this.activate_action('win.place-character', GLib.Variant.new_string(character.id))
   }
 
-  /** Clear a cell; the snapshot rides along so the controller's toast can offer Undo. */
+  private _mirrorSide(side: MirrorSide): void {
+    const character = this._currentCharacter()
+    if (character) this._onMirrorSide?.(character.spriteSetId, side)
+  }
+
   private _clearAnimation(animId: string): void {
     const character = this._currentCharacter()
-    if (!character) return
-    const snapshot = findAnimationToEdit(
-      animId,
-      this._activeSpriteSet()?.data?.characterAnimations,
-      character.animations,
-    )
-    if (snapshot) this._onClearAnimation?.(character.spriteSetId, animId, snapshot)
+    if (character) this._onClearAnimation?.(character.spriteSetId, animId)
   }
 
   /**
@@ -581,7 +590,11 @@ export class CastView extends Adw.Bin {
       },
       {
         add: (animation) => this._onAddAnimation?.(sheetId, animation),
-        edit: (originalId, animation) => this._onEditAnimation?.(sheetId, originalId, animation),
+        edit: (originalId, animation) => {
+          // Without a picture it is an empty cell again.
+          if (animation.frames.length === 0) this._onClearAnimation?.(sheetId, originalId)
+          else this._onEditAnimation?.(sheetId, originalId, animation)
+        },
       },
     )
   }
