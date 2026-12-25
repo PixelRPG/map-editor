@@ -19,5 +19,12 @@ export default async () => {
       expect(said).toStrictEqual(['chose cave', 'opened cave'])
       expect(oneClickOpens).toBe(false)
     })
+
+    await it('keeps the open menu of a map while a friend works on the maps', async () => {
+      const { before, after, gone } = probe.menuWhileAFriendWorks()
+      expect(before).toBe(true)
+      expect(after).toStrictEqual({ open: true, isThere: true, titles: ['beach', 'meadow', 'Den'] })
+      expect(gone).toStrictEqual({ isThere: false, titles: ['meadow'] })
+    })
   })
 }

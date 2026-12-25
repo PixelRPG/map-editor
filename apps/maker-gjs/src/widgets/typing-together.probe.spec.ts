@@ -432,6 +432,20 @@ export default async () => {
       })
     })
 
+    await it('the row of a layer stays when the friend renames another', async () => {
+      await shared(async (t) => {
+        await t.openRoom()
+        t.internals._scene_editor_view.showSheetPage('layers')
+        t.settle()
+        const before = t.layerRows()
+        t.friendsEngine().renameLayer('ground', 'grass')
+        await t.arrive()
+        const now = t.layerRows()
+        expect(now.map(({ layerName }) => layerName).sort()).toStrictEqual(['grass', 'roof'])
+        expect(now.every((row) => before.includes(row))).toBe(true)
+      })
+    })
+
     if (hasDialogs)
       await it('names the flag of a task after its finished title', async () => {
         await shared(async (t) => {

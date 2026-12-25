@@ -18,6 +18,7 @@ import {
   type SampleTeleport,
   sceneTileSize,
   SignalScope,
+  signalsOf,
   type SoundPickerRow,
   soundPickerRow,
   finishTyping,
@@ -26,6 +27,7 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
+import { type KeptRow, KeptRows } from '../game/kept-rows.ts'
 import Template from './map-sidebar.blp'
 import {
   type MapDoorModel,
@@ -62,22 +64,27 @@ export interface MapSidebarSignals extends Adw.Bin.SignalSignatures {
  * corner rather than shrinking tiles below a pixel. `MapPreview` fits
  * the whole map on its own.
  */
-export function mapThumbnail(scene: SampleScene, project: GameProjectResource | null, sizePx: number): Gtk.Widget {
+export function mapThumbnail(scene: SampleScene, project: GameProjectResource | null, sizePx: number): Adw.Bin {
   const bin = new Adw.Bin({
     widthRequest: sizePx,
     heightRequest: sizePx,
     valign: Gtk.Align.CENTER,
     overflow: Gtk.Overflow.HIDDEN,
   })
+  drawThumbnail(bin, scene, project, sizePx)
+  return bin
+}
+
+/** Draw the map as it is now into a bin of {@link mapThumbnail}. */
+function drawThumbnail(bin: Adw.Bin, scene: SampleScene, project: GameProjectResource | null, sizePx: number): void {
   if (project?.maps.get(scene.id)) {
-    const preview = new MapPreview()
-    bin.child = preview
+    const preview = bin.child instanceof MapPreview ? bin.child : new MapPreview()
+    if (bin.child !== preview) bin.child = preview
     void preview.setFromResource(project, scene.id)
-    return bin
+    return
   }
   const { cols, rows } = sceneTileSize(scene)
   bin.child = new MiniMap({ rows: scene.rows, tilePx: previewTilePx(cols, rows, sizePx, sizePx) })
-  return bin
 }
 
 /**
@@ -111,6 +118,14 @@ export class MapSidebar extends Adw.Bin {
   private _peers: ReadonlyMap<string, readonly PeerMarker[]> = new Map()
   private _dots = new Map<string, PeerDots>()
   private _doorRows: Adw.ActionRow[] = []
+  /** The doors the rows were drawn from. */
+  private _doorsShown = ''
+  /** Kept: a friend's stroke must not close the menu of a row, or swallow a press on it. */
+  private readonly _mapRows = new KeptRows<MapRowModel>(
+    () => this._map_list,
+    ({ id }) => id,
+    (model) => this._buildRow(model),
+  )
   /** Guards `row-selected` while {@link _syncSelection} writes it. */
   private _suppress = false
 
@@ -205,38 +220,27 @@ export class MapSidebar extends Adw.Bin {
   }
 
   private _rebuild(): void {
-    let child = this._map_list.get_first_child()
-    while (child) {
-      const next = child.get_next_sibling()
-      this._map_list.remove(child)
-      child = next
-    }
-    this._dots.clear()
     this._rows = mapRows(this._scenes, this._teleports, this._startMapId)
-    for (const model of this._rows) {
-      const scene = this._scenes.find((s) => s.id === model.id)
-      if (scene) this._map_list.append(this._buildRow(model, scene))
-    }
+    for (const id of this._dots.keys()) if (rowIndexOf(this._rows, id) < 0) this._dots.delete(id)
+    this._mapRows.show(this._rows)
     this._syncSelection()
     this._refreshDetails()
   }
 
-  private _buildRow(model: MapRowModel, scene: SampleScene): Adw.ActionRow {
+  private _buildRow(first: MapRowModel): KeptRow<MapRowModel> {
+    const { id } = first
     const row = new Adw.ActionRow({
-      title: model.name,
-      subtitle: mapCaption(model.facts, { things: this._fullView }),
       // Map names are user data: a map called "Cliffs <of> Doom"
       // must read as itself, not vanish into a broken tag.
       useMarkup: false,
       activatable: true,
     })
-    row.add_prefix(mapThumbnail(scene, this._project, ROW_THUMB_PX))
-    if (model.isStart) {
-      row.add_suffix(new Gtk.Image({ iconName: 'starred-symbolic', tooltipText: _('The game starts on this map') }))
-    }
+    let thumbnail: Adw.Bin | null = null
+    const star = new Gtk.Image({ iconName: 'starred-symbolic', tooltipText: _('The game starts on this map') })
+    row.add_suffix(star)
     const dots = new PeerDots()
-    dots.setPeers([...(this._peers.get(model.id) ?? [])])
-    this._dots.set(model.id, dots)
+    dots.setPeers([...(this._peers.get(id) ?? [])])
+    this._dots.set(id, dots)
     row.add_suffix(dots)
     const menu = new Gtk.MenuButton({
       iconName: 'view-more-symbolic',
@@ -247,11 +251,21 @@ export class MapSidebar extends Adw.Bin {
     })
     // The verbs act on the selected map, so the row under the menu is
     // selected first.
-    menu.connect('notify::active', () => {
-      if (menu.active && this._selectedId !== model.id) this.emit('map-menu-requested', model.id)
+    signalsOf(row).connect(menu, 'notify::active', () => {
+      if (menu.active && this._selectedId !== id) this.emit('map-menu-requested', id)
     })
     row.add_suffix(menu)
-    return row
+    const show = (model: MapRowModel) => {
+      row.title = model.name
+      row.subtitle = mapCaption(model.facts, { things: this._fullView })
+      star.visible = model.isStart
+      const scene = this._scenes.find((s) => s.id === id)
+      if (!scene) return
+      if (thumbnail) drawThumbnail(thumbnail, scene, this._project, ROW_THUMB_PX)
+      else row.add_prefix((thumbnail = mapThumbnail(scene, this._project, ROW_THUMB_PX)))
+    }
+    show(first)
+    return { widget: row, show }
   }
 
   private _syncSelection(): void {
@@ -265,8 +279,6 @@ export class MapSidebar extends Adw.Bin {
   }
 
   private _refreshDetails(): void {
-    for (const row of this._doorRows) this._doors_group.remove(row)
-    this._doorRows = []
     const details = mapDetails(this._scenes, this._teleports, this._selectedId, (id) => {
       const data = this._project?.maps.get(id)?.mapData
       return data ? { width: data.tileWidth, height: data.tileHeight } : null
@@ -284,12 +296,17 @@ export class MapSidebar extends Adw.Bin {
     this._things_row.set_subtitle(String(things))
     this._refreshMusicRow(details.id)
     this._refreshMoodRow(details.id)
-    for (const door of details.doors) {
-      const row = this._buildDoorRow(door)
-      this._doors_group.add(row)
-      this._doorRows.push(row)
-    }
-    this._doors_group.set_visible(details.doors.length > 0)
+    this._refreshDoors(details.doors)
+  }
+
+  private _refreshDoors(doors: readonly MapDoorModel[]): void {
+    const shown = JSON.stringify(doors)
+    if (shown === this._doorsShown) return
+    this._doorsShown = shown
+    for (const row of this._doorRows) this._doors_group.remove(row)
+    this._doorRows = doors.map((door) => this._buildDoorRow(door))
+    for (const row of this._doorRows) this._doors_group.add(row)
+    this._doors_group.set_visible(doors.length > 0)
   }
 
   /** Re-read the music row after a change that did not come from it (Undo, a peer). */
