@@ -1,4 +1,12 @@
-import { type EventEmitter, type PointerEvent, type Scene, System, SystemType, type World } from 'excalibur'
+import {
+  type EventEmitter,
+  type Graphic,
+  type PointerEvent,
+  type Scene,
+  System,
+  SystemType,
+  type World,
+} from 'excalibur'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
@@ -90,7 +98,7 @@ import { getUiInset } from '../services/ui-inset.ts'
 import { effectiveLanguages, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
-import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
+import { EngineEvent, type EngineEventMap, type MenuPage, type SpriteRef } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -100,6 +108,8 @@ export interface MenuGame extends BagProject {
   readonly pages?: readonly PausePage[]
   readonly sounds?: readonly SoundEntry[]
   readonly localPlayerId?: string
+  /** A picture of the project's sheets, new for each caller. */
+  readonly sprite?: (ref: SpriteRef) => Graphic | undefined
   readonly heroName?: string
   readonly tasks?: readonly TaskData[]
   /** Absent = it cannot be saved. */
@@ -412,6 +422,7 @@ export class MenuSystem extends System {
       skin: sceneSkin(scene),
       locale: this.locale ?? fallback,
       fallback,
+      sprite: this.game.sprite,
     }
     const last = menu.drawn
     if (last && sameMenuDrawing(last.drawnFor, wanted)) return

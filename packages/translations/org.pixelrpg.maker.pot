@@ -3547,6 +3547,9 @@ msgstr ""
 msgid "Play together"
 msgstr ""
 
+msgid "Players can read it in their bag."
+msgstr ""
+
 msgid "Players do not see them."
 msgstr ""
 
@@ -5214,6 +5217,9 @@ msgid "What is there to do?"
 msgstr ""
 
 msgid "What is this area called?"
+msgstr ""
+
+msgid "What is written on it"
 msgstr ""
 
 msgid "What it does"

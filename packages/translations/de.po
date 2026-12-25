@@ -3548,6 +3548,9 @@ msgstr "Klang abspielen: %1$s"
 msgid "Play together"
 msgstr "Gemeinsam spielen"
 
+msgid "Players can read it in their bag."
+msgstr "Beim Spielen kann man es im Beutel lesen."
+
 msgid "Players do not see them."
 msgstr "Wer spielt, sieht sie nicht."
 
@@ -5216,6 +5219,9 @@ msgstr "Was gibt es zu tun?"
 
 msgid "What is this area called?"
 msgstr "Wie heißt dieser Bereich?"
+
+msgid "What is written on it"
+msgstr "Was darauf steht"
 
 msgid "What it does"
 msgstr "Was es macht"

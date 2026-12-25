@@ -28,6 +28,8 @@ export const gameUiGameSystem: GameSystemSpec = {
     new MenuSystem(ctx.events, ctx.languages, ctx.locale, {
       pages: ctx.pausePages,
       items: ctx.items,
+      library: ctx.entityLibrary,
+      sprite: ctx.sprite,
       sounds: ctx.sounds,
       tasks: ctx.tasks,
       localPlayerId: ctx.localPlayerId,

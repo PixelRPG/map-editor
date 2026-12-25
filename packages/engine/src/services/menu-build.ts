@@ -108,9 +108,9 @@ export function quitMenu(saving?: QuitSaving): MenuPage {
  * is always possible. A row for each thing, so an empty bag says so in one.
  */
 export function bagPage(things: readonly BagRow[], refusal: HeroRefusal | null): MenuPage {
-  const rows = things.map(({ id, label, kind }): MenuRow => {
-    if (kind === 'keep') return { id, label, kind: 'text' }
-    return refusal ? { id, label, disabled: USE_REFUSED[refusal] } : { id, label }
+  const rows = things.map(({ kind, ...row }): MenuRow => {
+    if (kind === 'keep') return { ...row, kind: 'text' }
+    return refusal ? { ...row, disabled: USE_REFUSED[refusal] } : row
   })
   if (rows.length === 0) rows.push({ id: 'empty', label: MENU_WORDS.bagEmpty, kind: 'text' })
   return withWayBack(BAG_PAGE, MENU_WORDS.yourBag, rows)

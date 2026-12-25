@@ -8,6 +8,8 @@ import {
   menuFirstDragged,
   menuFirstFor,
   MENU_ICON_GAP,
+  MENU_PICTURE_SIZE,
+  MENU_PICTURE_X,
   menuLayout,
   menuLineWidth,
   menuRowLines,
@@ -50,6 +52,17 @@ const inside = (inner: UiRect, outer: UiRect) =>
 
 export default async () => {
   await describe('menu layout', async () => {
+    await it('keeps the place of the pictures free of words, on every screen', async () => {
+      for (const viewport of SIZES) {
+        const words = { ...long(3), rows: [{ label: 'A very long name for a thing in a bag, longer than a line' }] }
+        const layout = lay({ viewport, ratio: 1 }, { ...words, hasPictures: true })
+        const widest = Math.max(...menuRowLines(layout.rows[0]).map((line) => menuLineWidth(line, pixelAdvance)))
+        const left = (layout.list.width / layout.k - widest) / 2
+        expect(left >= MENU_PICTURE_X + MENU_PICTURE_SIZE).toBe(true)
+        expect(layout.rows[0].height >= MENU_PICTURE_SIZE).toBe(true)
+      }
+    })
+
     await it('keeps a small page off what the host has in the corner of a low picture', async () => {
       const viewport = { x: 20, y: 0, width: 320, height: 180, k: 1 }
       const free = lay({ viewport, ratio: 1 }, paused('en')).window

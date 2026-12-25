@@ -200,8 +200,24 @@ export default async () => {
         ['bag-potion', 'Potion ×3', 'Potion ×3', 'use'],
         ['bag-rock', 'Rock', 'Rock', 'keep'],
       ])
+      expect(rows.some((row) => 'picture' in row)).toBe(false)
       expect(bagRows(project, record({}), 'ana')).toStrictEqual([])
       expect(bagRows(project, rec, 'nobody')).toStrictEqual([])
+    })
+
+    await it('have the picture of the item, or of the thing one picks it up as', async () => {
+      const icon = { spriteSetId: 'things', spriteId: 4 }
+      const library = ['shell', 'rock'].map((itemId, spriteId) => ({
+        id: `a-${itemId}`,
+        name: itemId,
+        components: [
+          { type: 'visual', spriteSetId: 'beach', spriteId },
+          { type: 'item', itemId },
+        ],
+      })) as never
+      const items = [SHELL, { ...ROCK, icon }, POTION]
+      const rows = bagRows({ items, library }, rec, 'ana')
+      expect(rows.map(({ picture }) => picture)).toStrictEqual([{ spriteSetId: 'beach', spriteId: 0 }, icon, undefined])
     })
 
     await it('run what the answers of the question run', async () => {

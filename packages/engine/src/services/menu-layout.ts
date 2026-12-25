@@ -14,6 +14,9 @@ export const MENU_ROW_GAP = 4
 export const MENU_ROW_PADDING_X = 20
 export const MENU_ROW_PADDING_Y = 8
 export const MENU_ROW_MIN_WIDTH = 112
+/** The square a row's picture stands in, and where it starts: right of the mark of the selected row. */
+export const MENU_PICTURE_SIZE = 16
+export const MENU_PICTURE_X = 14
 /** Between an icon and the words after it. */
 export const MENU_ICON_GAP = 3
 /** The arrows at a value, half as wide as high, and between them and it. */
@@ -28,6 +31,8 @@ export const MENU_ROW_MAX_WIDTH = 320
 /** A page in the player's language. */
 export interface MenuWords {
   readonly title?: string
+  /** Rows have a picture, so all of them keep its place free. */
+  readonly hasPictures?: boolean
   readonly rows: readonly {
     readonly label: string
     readonly value?: MenuLine['value']
@@ -93,15 +98,14 @@ export function menuLayout(request: MenuLayoutRequest, words: MenuWords, advance
   const titleHeight = title.length > 0 ? title.length * PIXEL_LINE_HEIGHT + MENU_TITLE_GAP : 0
   const chrome = { width: 2 * MENU_PADDING, height: 2 * MENU_PADDING + titleHeight }
 
-  const rows = layRows(words, rowRoom - 2 * MENU_ROW_PADDING_X, target, safe.height - chrome.height, advance)
+  // On both sides, so the words stay in the middle.
+  const paddingX = MENU_ROW_PADDING_X + (words.hasPictures ? MENU_PICTURE_SIZE : 0)
+  const rows = layRows(words, rowRoom - 2 * paddingX, target, safe.height - chrome.height, advance)
   const size = {
     width: Math.max(
       widest(title, advance),
       target,
-      Math.min(
-        rowRoom,
-        Math.max(MENU_ROW_MIN_WIDTH, widestLine(rows.flatMap(menuRowLines), advance) + 2 * MENU_ROW_PADDING_X),
-      ),
+      Math.min(rowRoom, Math.max(MENU_ROW_MIN_WIDTH, widestLine(rows.flatMap(menuRowLines), advance) + 2 * paddingX)),
     ),
     height: 0,
   }
