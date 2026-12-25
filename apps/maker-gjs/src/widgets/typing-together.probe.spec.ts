@@ -309,6 +309,8 @@ export default async () => {
           page.remove?.(t)
           await t.arrive()
           expect(t.gone.map(([, words]) => words)).toStrictEqual(['Theirs of us!?…'])
+          // Whoever types on reaches nothing: no button, and no field of another thing.
+          expect(t.keyboardIsOn()).toBe('nothing')
         })
       await t.close()
     })

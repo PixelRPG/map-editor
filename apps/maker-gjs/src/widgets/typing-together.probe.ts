@@ -334,6 +334,13 @@ export async function together() {
       }
       return false
     },
+    /** What a key would go to: 'nothing', or a word for the widget. */
+    keyboardIsOn(): string {
+      const focus = window.get_focus()
+      if (!focus) return 'nothing'
+      const row = focus.get_ancestor(Adw.PreferencesRow.$gtype) as Adw.PreferencesRow | null
+      return `${focus.constructor.name} ${row?.title ?? ''} ${focus.tooltipText ?? ''}`
+    },
     /** How often the app was told to quit. */
     quits: () => quits,
     closeDialog() {
