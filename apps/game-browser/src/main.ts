@@ -5,6 +5,7 @@ import { waitForPicture } from './lost-graphics.ts'
 import { namePage } from './name-page.ts'
 import { pageAssetRoot } from './page-assets.ts'
 import { pauseWhenLeft } from './pause-when-left.ts'
+import { quietWhenHidden } from './quiet-when-hidden.ts'
 import { reportReducedMotion } from './reduced-motion.ts'
 import { reportSafeArea } from './safe-area.ts'
 import { showHeroInTab } from './tab-picture.ts'
@@ -41,6 +42,7 @@ async function main(): Promise<void> {
   reportReducedMotion(engine)
   reportTouchscreen(engine, navigator)
   pauseWhenLeft(engine)
+  quietWhenHidden(document, () => AudioContextFactory.create())
   unlockAudioOnGesture(window, () => AudioContextFactory.create())
 
   await engine.initialize()
