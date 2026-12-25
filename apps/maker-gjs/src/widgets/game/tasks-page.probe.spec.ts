@@ -44,9 +44,9 @@ export default async () => {
       expect(tasks.left.slice(before)).toStrictEqual(['lantern'])
     })
 
-    await it('offers an item first, and among the flags the task’s own', async () => {
+    await it('offers an item first, then a talk, and among the flags the task’s own', async () => {
       expect(tasks.newTask()).toStrictEqual({
-        kinds: ['Has an item', 'A flag is'],
+        kinds: ['Has an item', 'Talked to somebody', 'A flag is'],
         selected: 0,
         flag: { type: 'flag-is', flag: 'crown-done', equals: true },
       })

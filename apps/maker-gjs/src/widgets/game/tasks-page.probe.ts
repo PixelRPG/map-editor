@@ -170,12 +170,12 @@ export function openTasks() {
       const names = kind?.get_model() as Gtk.StringList
       const kinds = Array.from({ length: names.get_n_items() }, (_v, i) => names.get_string(i))
       const [selected] = [kind?.get_selected()]
-      kind?.set_selected(1)
+      kind?.set_selected(kinds.indexOf('A flag is'))
       settle()
       dialog()?.force_close()
       settle()
       page.bindCallbacks(callbacks)
-      return { kinds: kinds.slice(0, 2), selected, flag: saved.at(-1)?.doneWhen }
+      return { kinds: kinds.slice(0, 3), selected, flag: saved.at(-1)?.doneWhen }
     },
     /** Whether the page of "lantern" says what to do next, when nothing in the game ticks off the tasks `neverDone`. */
     saysWhatToDoNext(neverDone: readonly string[]): boolean {
