@@ -4,6 +4,7 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { CharacterAnimation, SpriteSetData, SpriteSetKind } from '@pixelrpg/engine'
 
+import { pixelsOf } from './drawing-picture.ts'
 import type { SheetPicture } from './sheet-profile.ts'
 
 import { SpriteSetImportDialog, type SpriteSetImportResult } from './sprite-set-import-dialog.ts'
@@ -17,6 +18,7 @@ interface Inside {
   _collider_h_row: Adw.SpinRow
   _hand_row: Adw.ExpanderRow
   _size_row: Adw.ComboRow
+  _paper_row: Gtk.Widget & { goes: boolean; _switch: Gtk.Switch }
   _collision_group: Gtk.Widget
   _turn_button: Gtk.Button
   _settings_column: Gtk.Box
@@ -140,5 +142,33 @@ export function importDrawing(width: number, height: number, size?: number) {
     stored: stored ? [stored.get_width(), stored.get_height()] : null,
     worldHeight,
     roles: characterAnimations?.length,
+  }
+}
+
+/** A picture with white paper around it: is the paper asked about, and what goes into the project? */
+export function importOnPaper(kind: SpriteSetKind, { data, width, height }: SheetPicture, answer?: boolean) {
+  Adw.init()
+  const folder = GLib.Dir.make_tmp('sheet-XXXXXX')
+  const path = `${folder}/sheet.png`
+  const bytes = GLib.Bytes.new(Uint8Array.from(data))
+  Gdk.MemoryTexture.new(width, height, Gdk.MemoryFormat.R8G8B8A8, bytes, width * 4).save_to_png(path)
+  const dialog = new SpriteSetImportDialog()
+  dialog.kind = kind
+  dialog.vfunc_map()
+  const inside = dialog as unknown as Inside
+  inside._loadImage(path)
+  const [asks, goes] = [inside._paper_row.get_visible(), inside._paper_row.goes]
+  if (answer !== undefined) inside._paper_row._switch.set_active(answer)
+  const result = inside._buildResult()
+  dialog.vfunc_unmap()
+  GLib.unlink(path)
+  GLib.rmdir(folder)
+  const stored = result?.image && pixelsOf(Gdk.Texture.new_from_bytes(new GLib.Bytes(result.image)))
+  return {
+    asks,
+    goes,
+    cell: [result?.data.spriteWidth, result?.data.spriteHeight],
+    stored: stored ? [stored.width, stored.height] : null,
+    cornerIsClear: stored ? stored.data[3] === 0 : null,
   }
 }

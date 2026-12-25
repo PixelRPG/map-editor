@@ -31,7 +31,7 @@ export function isLargePicture(width: number, height: number): boolean {
 // --- One drawing, or a sheet of several pictures? --------------------------
 
 /** Of 255 per colour, summed: paper in a photo is never quite even. */
-const PAPER_TOLERANCE = 72
+export const PAPER_TOLERANCE = 72
 /** So much of the border has to be paper. A drawing may touch the edge. */
 const PAPER_SHARE = 0.9
 /** The search runs on this many squares along the longer edge. */
@@ -45,8 +45,13 @@ function differs(p: number, q: number): boolean {
   const [pa, qa] = [p >>> 24, q >>> 24]
   if (pa < 16 && qa < 16) return false
   if (Math.abs(pa - qa) > 64) return true
+  return colourDistance(p, q) > PAPER_TOLERANCE
+}
+
+/** How far apart two packed colours are, whatever their opacity: 0 to 765. */
+export function colourDistance(p: number, q: number): number {
   const channel = (shift: number) => Math.abs(((p >> shift) & 255) - ((q >> shift) & 255))
-  return channel(0) + channel(8) + channel(16) > PAPER_TOLERANCE
+  return channel(0) + channel(8) + channel(16)
 }
 
 /** The colour all four edges of the picture have, `null` when they have none in common. */

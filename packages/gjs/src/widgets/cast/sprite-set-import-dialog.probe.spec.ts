@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
+import type { SheetPicture } from './sheet-profile.ts'
 import { type Colour, figureSheet, tileSheet, withGaps } from './sheet-pictures.test-data.ts'
 
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
@@ -12,6 +13,19 @@ const STARTER = '../../games/blank-starter/spritesets/roguelike.png'
 const FIGURE = '../../games/blank-starter/spritesets/scientist.png'
 const TREE_HOUSE = '../../games/zelda-like/spritesets/tree-house.png'
 const WATER = '../../games/zelda-like/spritesets/water.png'
+
+/** `count` × `count` dark ovals with white paper around each. */
+function onPaper(width: number, height: number, count: number): SheetPicture {
+  const data = new Uint8Array(width * height * count * count * 4).fill(255)
+  for (let y = 0; y < height * count; y++) {
+    for (let x = 0; x < width * count; x++) {
+      const across = ((x % width) + 0.5 - width / 2) / (width * 0.3)
+      const down = ((y % height) + 0.5 - height / 2) / (height * 0.375)
+      if (across ** 2 + down ** 2 < 1) data.fill(60, (y * width * count + x) * 4, (y * width * count + x) * 4 + 3)
+    }
+  }
+  return { data, width: width * count, height: height * count }
+}
 
 export default async () => {
   await describe('import dialog: starts on the guess', async () => {
@@ -64,6 +78,24 @@ export default async () => {
       const own = { asksForSize: true, asksForCollision: false, grid: [1, 1], roles: 8, cell: [32, 40], stored: null }
       expect(probe.importDrawing(32, 40)).toStrictEqual({ ...own, worldHeight: undefined })
       expect(probe.importDrawing(32, 40, 3)).toStrictEqual({ ...own, worldHeight: 72 })
+    })
+
+    await it('takes the paper from a drawing, and leaves it when somebody says so', async () => {
+      const asked = { asks: true, goes: true }
+      // The oval is 24 × 36 px on a paper of 40 × 48 px, and stands on its feet.
+      const gone = { ...asked, cell: [24, 36], stored: [24, 36], cornerIsClear: true }
+      expect(probe.importOnPaper('character', onPaper(40, 48, 1))).toStrictEqual(gone)
+      const kept = { ...asked, cell: [40, 48], stored: null, cornerIsClear: null }
+      expect(probe.importOnPaper('character', onPaper(40, 48, 1), false)).toStrictEqual(kept)
+    })
+
+    await it('never takes it from tiles, and from a sheet only when somebody says so', async () => {
+      const sheet = onPaper(16, 24, 4)
+      const kept = { goes: false, stored: null, cornerIsClear: null }
+      expect(probe.importOnPaper('tileset', sheet)).toMatchObject({ ...kept, asks: false })
+      expect(probe.importOnPaper('character', sheet)).toMatchObject({ ...kept, asks: true })
+      const gone = { cell: [16, 24], stored: [64, 96], cornerIsClear: true }
+      expect(probe.importOnPaper('character', sheet, true)).toMatchObject(gone)
     })
 
     await it('is never wider than a phone, however large the picture', async () => {

@@ -4290,6 +4290,9 @@ msgstr ""
 msgid "Take mine"
 msgstr ""
 
+msgid "Take the paper away"
+msgstr ""
+
 msgid "Take the picture away"
 msgstr ""
 

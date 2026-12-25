@@ -4291,6 +4291,9 @@ msgstr "Gegenstand nehmen"
 msgid "Take mine"
 msgstr "Meins nehmen"
 
+msgid "Take the paper away"
+msgstr "Papier wegnehmen"
+
 msgid "Take the picture away"
 msgstr "Bild wegnehmen"
 
