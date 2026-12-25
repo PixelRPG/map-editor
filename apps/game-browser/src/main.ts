@@ -5,8 +5,10 @@ import { waitForPicture } from './lost-graphics.ts'
 import { namePage } from './name-page.ts'
 import { pageAssetRoot } from './page-assets.ts'
 import { pauseWhenLeft } from './pause-when-left.ts'
+import { quietWhenHidden } from './quiet-when-hidden.ts'
 import { reportReducedMotion } from './reduced-motion.ts'
 import { reportSafeArea } from './safe-area.ts'
+import { showHeroInTab } from './tab-picture.ts'
 import { reportTouchscreen } from './touchscreen.ts'
 import { unlockAudioOnGesture } from './unlock-audio.ts'
 
@@ -29,7 +31,7 @@ async function main(): Promise<void> {
   })
 
   // How the player plays is device config: localStorage here, GSettings in the maker.
-  const options = new StoragePlayerOptions(deviceStorage())
+  const options = new StoragePlayerOptions(deviceStorage(), navigator.languages)
   window.addEventListener('storage', () => options.refresh())
   engine.setPlayerOptions(options)
   engine.setSaveStore((projectId) => indexedDbSaveStore(projectId))
@@ -40,6 +42,7 @@ async function main(): Promise<void> {
   reportReducedMotion(engine)
   reportTouchscreen(engine, navigator)
   pauseWhenLeft(engine)
+  quietWhenHidden(document, () => AudioContextFactory.create())
   unlockAudioOnGesture(window, () => AudioContextFactory.create())
 
   await engine.initialize()
@@ -48,7 +51,15 @@ async function main(): Promise<void> {
   const projectPath = new URL('game/game-project.json', document.baseURI).href
   await engine.loadProject(projectPath)
   namePage(engine, document)
-  await engine.openGame()
+  if (!(await engine.openGame())) throw new Error('The project has no map to begin on')
+  await uncover()
+  showHeroInTab(engine, document)
+}
+
+/** Take the loading picture of index.html away, once the game has drawn what is behind it. */
+async function uncover(): Promise<void> {
+  for (let frame = 0; frame < 2; frame++) await new Promise((drawn) => requestAnimationFrame(drawn))
+  document.getElementById('wait')?.classList.add('gone')
 }
 
 function creditFontOnPage(engine: Engine): void {
@@ -62,7 +73,6 @@ function waitForPictureOnPage(engine: Engine, canvas: HTMLCanvasElement): void {
   const text = document.getElementById('lost-text')
   const button = document.getElementById('lost-reload')
   if (!box || !text || !button) return
-  button.addEventListener('click', () => window.location.reload())
   waitForPicture(engine, { canvas, box, text, button }, document)
 }
 
@@ -77,4 +87,6 @@ function deviceStorage(): OptionStorage | undefined {
 
 main().catch((err) => {
   console.error('[game-browser] bootstrap failed:', err)
+  // index.html says it, since it can do so without this file too.
+  window.dispatchEvent(new Event('gamefailed'))
 })

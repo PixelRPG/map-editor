@@ -14,7 +14,7 @@ const KEYS = {
   ArrowDown: { keyCode: 40 },
 }
 
-export async function openChrome(address, { width, height, touch = false, ratio = 1 }) {
+export async function openChrome(address, { width, height, touch = false, ratio = 1, languages = 'en-US,en' }) {
   const { url, close, pid } = await startBrowser(
     process.env.CHROME ?? 'google-chrome',
     'chrome',
@@ -24,6 +24,7 @@ export async function openChrome(address, { width, height, touch = false, ratio 
       '--disable-gpu',
       // WebGL without a graphics card.
       '--enable-unsafe-swiftshader',
+      `--accept-lang=${languages}`,
       '--remote-debugging-port=0',
       `--user-data-dir=${profile}`,
       'about:blank',
