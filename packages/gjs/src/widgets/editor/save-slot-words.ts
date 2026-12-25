@@ -1,6 +1,6 @@
-import GLib from '@girs/glib-2.0'
 import { resolveText, type SaveCardFailure, SaveRefusal, type SaveSlotId, savedTime } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
+import { uiLocale } from '../../utils/ui-locale.ts'
 import type { MemorySave, MemorySaves } from './game-memory.model.ts'
 
 /** What the Saves rows of the Game memory page say. */
@@ -51,10 +51,4 @@ function failureText(failure: SaveCardFailure): string {
     default:
       return _('Not saved')
   }
-}
-
-/** The language of the window, the way `Intl` writes it. */
-function uiLocale(): string {
-  const name = GLib.get_language_names()[0]?.split(/[.@]/)[0]
-  return !name || name === 'C' ? 'en' : name.replace('_', '-')
 }

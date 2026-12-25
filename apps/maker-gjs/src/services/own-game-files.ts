@@ -7,6 +7,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import type { GameProjectData } from '@pixelrpg/engine'
+import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { folderNameFor, GAMES_FOLDER, nextFreeGameDir } from './new-game-folder.ts'
 import { newProjectId } from './new-project-id.ts'
 import { removeTree, scaffoldProjectFrom } from './project-scaffold.ts'
@@ -137,7 +138,7 @@ function parseFacts(text: string, projectPath: string): Omit<ReadProject, 'state
       facts: {
         ...(typeof project.name === 'string' && project.name.trim() ? { name: project.name } : {}),
         ...(Array.isArray(project.maps) ? { sceneCount: project.maps.length } : {}),
-        caption: captionOf(project.properties, GLib.get_language_names()[0]?.split(/[_.@]/)[0] || 'en'),
+        caption: captionOf(project.properties, uiLanguage()),
       },
     }
   } catch {

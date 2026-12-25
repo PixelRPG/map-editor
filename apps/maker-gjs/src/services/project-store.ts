@@ -122,6 +122,7 @@ import {
 } from '@pixelrpg/engine'
 import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { importedSound, soundChoices } from '@pixelrpg/gjs/sound-picker'
+import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
 import { EVERY_TEMPLATE } from './entity-templates.ts'
 import { FileExchange } from './file-exchange.ts'
@@ -246,11 +247,6 @@ import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 export { uniqueIdFrom } from './project-store-sprite-sets.ts'
-
-/** The UI language code (`de`, `en`) the editor shows authored names and the game's words in. */
-export function uiLocale(): string {
-  return GLib.get_language_names()[0]?.split(/[_.@]/)[0] || 'en'
-}
 export type { ProjectStoreIo } from './project-store-persistence.ts'
 export type { ProjectSyncSession } from './project-store-broadcast.ts'
 export type { EntityLibraryChangeSource, ProjectStoreEvents, ProjectStoreNotice } from './project-store-events.ts'
@@ -621,7 +617,7 @@ export class ProjectStore {
   /** What a person knows a file of the project by. */
   private readonly _fileName = (path: string): string => {
     const sound = this.sounds().find((entry) => projectPathFrom('', entry.path) === path)
-    return sound ? resolveText(sound.name, uiLocale(), sound.id) : GLib.path_get_basename(path)
+    return sound ? resolveText(sound.name, uiLanguage(), sound.id) : GLib.path_get_basename(path)
   }
 
   /** The languages the game's own text is written in; English only when the project has no block. */
@@ -750,7 +746,7 @@ export class ProjectStore {
       createFlag: (name, kind, scope) => this.createFlag(name, kind, scope),
       createItem: (name) => this.createItem(name),
       createRoutine: (name) => this.createRoutine(name),
-      sounds: soundChoices(this.sounds(), undefined, uiLocale()),
+      sounds: soundChoices(this.sounds(), undefined, uiLanguage()),
       previewSound: (id) => this._soundPreview().play(id),
       stopSound: () => this._preview?.stop(),
       importSound: (kind, sourcePath) => this.importSound(kind, sourcePath),
