@@ -10,15 +10,14 @@ import { TARGET_PX } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import {
   cellOfSprite,
-  cellsCalled,
-  hasWord,
+  cellsFound,
   type Picture,
   type PictureSetData,
   shownSpriteId,
   spriteIdAtCell,
 } from './picture-picker.model.ts'
 import { picturesToLookFor, pictureWords } from './picture-words.ts'
-import { searchField } from './searchable-choices.ts'
+import { nothingFound, searchField } from './searchable-choices.ts'
 import { readSheetAlpha } from './sheet-alpha.ts'
 import { TileSheet } from './tile-sheet.ts'
 import { type SheetGrid, sheetGridOf, spanOfIndex } from './tile-sheet.geometry.ts'
@@ -29,6 +28,8 @@ const DIALOG_HEIGHT = 640
 export interface PicturePickerOptions {
   readonly sets: ReadonlyArray<{ value: string; label: string }>
   load(setId: string): Promise<GdkSpriteSetResource | null>
+  /** The set with the names the search goes by, where they are not all on the set itself. */
+  searched?(sheet: GdkSpriteSetResource): PictureSetData
   readonly current: { readonly setId: string; readonly data: ComponentData }
   /** Bring a picture file of one's own; without it there is no button for that. */
   readonly importPicture?: ComponentRefOptions['importPicture']
@@ -75,9 +76,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     title: _('This set has no pictures'),
     description: _('Choose another set above.'),
   })
-  const nothing = new Adw.StatusPage({ iconName: 'system-search-symbolic', title: _('Nothing found') })
   const stack = new Gtk.Stack()
-  stack.add_named(nothing, 'nothing')
   stack.add_named(scroller, 'sheet')
   stack.add_named(empty, 'empty')
   view.set_content(stack)
@@ -126,19 +125,18 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     mark()
   }
 
-  const tags = new Set(sheets.flatMap((s) => s?.data.sprites.flatMap((sprite) => sprite.tags ?? []) ?? []))
-  const search = tags.size > 0 ? searchField(dialog) : null
+  /** The sets as the search reads them. */
+  const searched = sheets.map((s) => s && (options.searched?.(s) ?? s.data))
+  const tags = new Set(searched.flatMap((s) => s?.sprites.flatMap((sprite) => sprite.tags ?? []) ?? []))
+  const search = tags.size > 0 ? searchField(() => dialog.close()) : null
 
-  /** The found cells of set `at`: all of them where the set itself is called so. */
+  /** The found cells of set `at`. */
   const foundIn = (at: number): Set<number> => {
     const typed = search?.get_text().trim() ?? ''
-    const data = sheets[at]?.data
+    const data = searched[at]
     if (!data || !typed) return new Set()
     const { label, value } = options.sets[at]
-    // A figure has a sheet of its own, whose pictures have no tags: its id says who it is.
-    if (label.toLocaleLowerCase().includes(typed.toLocaleLowerCase()) || hasWord(pictureWords(value), typed))
-      return new Set(data.sprites.map(({ row, col }) => row * data.columns + col))
-    return cellsCalled(data, typed, pictureWords)
+    return cellsFound({ id: value, label, data }, typed, pictureWords)
   }
 
   /** Show on the open set what was searched for, from its first picture on. */
@@ -160,9 +158,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   }
 
   if (search) {
-    // Translators: %s is a list of words, like "Tree, House, Water".
-    const hint = _('Not every picture has a name. You can look for: %s')
-    nothing.set_description(hint.replace('%s', () => picturesToLookFor(tags).join(', ')))
+    stack.add_named(nothingFound(picturesToLookFor(tags)), 'nothing')
     search.set_key_capture_widget(dialog)
     search.connect('search-changed', () => {
       const at = [home, ...sheets.keys()].find((set) => foundIn(set).size > 0) ?? home

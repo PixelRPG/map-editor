@@ -2136,6 +2136,9 @@ export class ApplicationWindow
       setViewTerrain: (terrainId) => this._scene_editor_view.selectTerrainBrush(terrainId),
       setSelectedPlacements: (ids) => this._engineCtl.engine?.setSelectedPlacements([...ids]),
       editZones: (zoneId) => (zoneId ? this._scene_editor_view.editZones(zoneId) : this._scene_editor_view.openZones()),
+      findTiles: () => {
+        if (this._router.currentView === 'map') this._scene_editor_view.openFind()
+      },
       highlightPlacement: (id) => this._scene_editor_view.highlightPlacement(id),
       revealInspector: () => this._scene_editor_view.revealForSelection(),
       // The view decides where "Selected" lives — phone sheet or wide

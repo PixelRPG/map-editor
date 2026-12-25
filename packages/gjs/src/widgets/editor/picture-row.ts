@@ -62,6 +62,7 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
     void presentPicturePicker(row, {
       sets: refOptions.appearances ?? refOptions.spriteSets ?? [],
       load: (id) => refOptions.pictureSheet?.(id) ?? Promise.resolve(null),
+      searched: refOptions.searchedPictures,
       current: { setId: setId(), data },
       importPicture: refOptions.importPicture,
       onPick: options.onPick,

@@ -7,9 +7,11 @@ import '@gjsify/dom-elements/register'
 import '@gjsify/webrtc/register'
 
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { ActiveZone } from '@pixelrpg/engine'
-import type { BrushMode, Engine } from '@pixelrpg/gjs'
+import type { BrushMode, BrushPage, Engine } from '@pixelrpg/gjs'
 // The barrel: it registers every type the view's template names.
 import { SceneEditorView } from './index.ts'
 
@@ -74,6 +76,29 @@ export function pagesAround(steps: ('take pencil' | 'thing chosen' | 'thing let 
     else internals._inspector.visiblePage = 'brush'
     return internals._inspector.visiblePage
   })
+}
+
+/** Whether a search for tiles is still on after going to `page`. */
+export function searchAndLeaveFor(page: string): boolean[] {
+  const { view, internals } = openView()
+  const brush = internals._pages.brush as unknown as BrushPage
+  brush.setTilesets([{ id: 'set', name: 'Set', grounds: [{ id: 'path', name: 'Path' }] }], 'set')
+  const grid = {
+    columns: 1,
+    rows: 1,
+    tileWidth: 16,
+    tileHeight: 16,
+    spacing: 0,
+    margin: 0,
+    imageWidth: 16,
+    imageHeight: 16,
+  }
+  const picture = Gdk.MemoryTexture.new(16, 16, Gdk.MemoryFormat.R8G8B8A8, new GLib.Bytes(new Uint8Array(1024)), 64)
+  brush.setSheet(picture, grid)
+  view.openFind()
+  const before = brush.isFinding
+  internals._inspector.visiblePage = page
+  return [before, brush.isFinding]
 }
 
 export function playAndStop(): string[] {
