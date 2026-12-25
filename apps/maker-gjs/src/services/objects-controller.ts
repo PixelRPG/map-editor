@@ -85,7 +85,7 @@ export class ObjectsController {
     // refresh inline exactly where the old behaviour did).
     store.on('entity-library-changed', ({ source }) => {
       // Our own edit needs no refill, but it may have renamed a thing an open card shows.
-      if (source !== 'objects') this.refresh()
+      if (source !== 'objects') this.refresh(source === 'remote')
       else this.view.setRefOptions(this._refOptions())
     })
   }
@@ -103,7 +103,7 @@ export class ObjectsController {
   }
 
   /** Push the current object list + project-scoped ref options into the view. */
-  refresh(): void {
+  refresh(byPeer = false): void {
     if (!this.store.data) {
       this.view.setObjects([])
       return
@@ -115,7 +115,7 @@ export class ObjectsController {
     this.view.setTemplates(this._templates(this.store.data))
     const { items = [], languages } = this.store.data
     this.view.setKeys(itemChoices({ items: items.filter((item) => item.kind === 'key'), languages }))
-    this.view.setObjects(this._objects())
+    this.view.setObjects(this._objects(), byPeer)
   }
 
   /** A `data-changed` JSON payload from the components editor → upsert. */
@@ -128,7 +128,9 @@ export class ObjectsController {
     }
     const before = this.store.findEntity(entity.id)
     const project = this.store.data
-    const stored = before && project ? withChosenItemPicture(before, entity, { project, packs: this._packs() }) : entity
+    // Somebody removed it meanwhile: storing would bring it back.
+    if (!before) return
+    const stored = project ? withChosenItemPicture(before, entity, { project, packs: this._packs() }) : entity
     this.store.upsertEntity(stored, 'objects')
     // The page still shows the picture it sent.
     if (stored !== entity) this.refresh()
@@ -214,6 +216,7 @@ export class ObjectsController {
     const existing = this._objects().find((e) => e.id === id)
     if (!existing) return
     this.store.upsertEntity({ ...existing, name }, 'objects')
+    this.refresh()
   }
 
   /**

@@ -44,8 +44,8 @@ export default async () => {
       expect(tasks.left.slice(before)).toStrictEqual(['lantern'])
     })
 
-    await it('goes back to the title it had when it is left empty', async () => {
-      expect(tasks.emptyTitleAndClose()).toBe('Finde die Laterne am Teich hinter dem alten Haus')
+    await it('keeps the title it had when it is left empty', async () => {
+      expect(tasks.emptyTitleAndClose()).toStrictEqual([])
     })
 
     await it('closes the page of a task that is deleted', async () => {

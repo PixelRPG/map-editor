@@ -127,7 +127,7 @@ export interface EngineControllerEvents {
    */
   'active-zone-changed': ActiveZone | null
   /** A thing was placed, changed or removed on the map, on any path. */
-  'placements-changed': undefined
+  'placements-changed': EngineEventMap[EngineEvent.PLACEMENTS_CHANGED]
   /**
    * A command changed the map: a stroke, a placed thing, a layer — done,
    * undone or redone here, or applied for a peer. Fired after the change
@@ -654,8 +654,8 @@ export class EngineController {
   private _attachPlacementsHook(): void {
     this._attachOnce('placements', (engine) => {
       this._hookSubs.push(
-        engine.events.on(EngineEvent.PLACEMENTS_CHANGED, () => {
-          this._events.emit('placements-changed', undefined)
+        engine.events.on(EngineEvent.PLACEMENTS_CHANGED, (payload) => {
+          this._events.emit('placements-changed', payload)
         }),
       )
       return true

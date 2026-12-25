@@ -112,7 +112,7 @@ export class CastController {
     // The detail's action lists name routines and offer them.
     store.on('routines-changed', () => void this.refresh())
     store.on('entity-library-changed', ({ source }) => {
-      if (source !== 'cast') void this.refresh()
+      if (source !== 'cast') void this.refresh(source === 'remote')
     })
   }
 
@@ -128,6 +128,8 @@ export class CastController {
    * friendly fields reflect any appearance / speed change made there.
    */
   upsertCharacterEntity(entity: EntityDefinition): void {
+    // Somebody removed it meanwhile: storing would bring it back.
+    if (!this.store.findEntity(entity.id)) return
     this.store.upsertEntity(entity, 'cast')
     void this.refresh()
   }
@@ -149,7 +151,7 @@ export class CastController {
    * character / sheet. Sheets are pushed BEFORE characters so the
    * character detail's sheet picker has the fresh list when it refreshes.
    */
-  async refresh(): Promise<void> {
+  async refresh(byPeer = false): Promise<void> {
     const resource = this.store.resource
     if (!resource) {
       this.view.setSheets([])
@@ -171,7 +173,8 @@ export class CastController {
     // gets the full list + shared preview map (it owns the gallery +
     // animation editor now, sharing the memoised cache).
     this.view.setSheets(sheets)
-    this.view.setCharacters(characters, spriteSetsById)
+    // Read again: a name may have changed while the pictures were loading.
+    this.view.setCharacters(listCharacterViewModels(this.store.data), spriteSetsById, byPeer)
     this._events.emit('appearances-changed', { sheets, spriteSetsById })
   }
 
@@ -181,6 +184,7 @@ export class CastController {
       this._mutate(id, (c) => {
         c.name = name
       })
+      void this.refresh()
     },
     setPlayer: (id: string, isPlayer: boolean) => this._setPlayer(id, isPlayer),
     // The "all components" disclosure needs the character's raw entity +

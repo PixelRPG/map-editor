@@ -26,6 +26,8 @@ import {
   SetLayerPlaneCommand,
   SetLayerVisibilityCommand,
 } from '../commands/index.ts'
+import { CommandHistory } from '../engine/command-history.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { executeCommandOnScene } from './command-dispatch.ts'
 import { layerFlagChange, layerListChange, placementsChange } from './layer-flag-event.ts'
@@ -147,6 +149,19 @@ export default async () => {
       const command = Object.assign(new PlaceObjectCommand({ placement }), { apply() {} })
       executeCommandOnScene(new Scene(), events, command)
       expect(placed).toStrictEqual(['p1'])
+    })
+
+    await it('says whether a friend did it', async () => {
+      const events = new EventEmitter<EngineEventMap>()
+      const said: boolean[] = []
+      events.on(EngineEvent.PLACEMENTS_CHANGED, ({ byPeer }) => void said.push(byPeer))
+      const placement = { id: 'p1', layerId: 'g', tileX: 1, tileY: 2, defId: 'chest' }
+      const command = Object.assign(new PlaceObjectCommand({ placement }), { apply() {}, revert() {} })
+      const history = new CommandHistory(() => new Scene() as MapScene, events)
+      history.execute(command)
+      history.applyRemote({ command, direction: 'apply' })
+      history.applyRemote({ command, direction: 'revert' })
+      expect(said).toStrictEqual([false, true, true])
     })
   })
 }

@@ -80,7 +80,7 @@ export function layerListChange(command: Command): LayerListChange | null {
  * `PLACEMENTS_CHANGED` payload, or `null` for any other command. A move and
  * a changed override are placements of the same id, so they count.
  */
-export function placementsChange(command: Command): EngineEventMap[EngineEvent.PLACEMENTS_CHANGED] | null {
+export function placementsChange(command: Command): { placementId: string } | null {
   if (command instanceof PlaceObjectCommand || command instanceof RemoveObjectCommand) {
     return { placementId: command.payload.placement.id }
   }
@@ -96,11 +96,12 @@ export function mirrorChange(
   events: EventEmitter<EngineEventMap>,
   command: Command,
   direction: CommandDirection,
+  byPeer = false,
 ): void {
   const flag = layerFlagChange(command, direction)
   if (flag) events.emit(EngineEvent.LAYER_FLAG_CHANGED, flag)
   const list = layerListChange(command)
   if (list) events.emit(EngineEvent.LAYER_LIST_CHANGED, list)
   const things = placementsChange(command)
-  if (things) events.emit(EngineEvent.PLACEMENTS_CHANGED, things)
+  if (things) events.emit(EngineEvent.PLACEMENTS_CHANGED, { ...things, byPeer })
 }

@@ -49,3 +49,23 @@ export function flagUsage(
 ): FlagUsage[] {
   return findFlagUsages(data, maps).get(flagId) ?? []
 }
+
+/** The slice of the `ProjectStore` flags are edited through. */
+export interface FlagStore {
+  flags(): readonly FlagData[]
+  upsertFlag(flag: FlagData, from?: FlagData): unknown
+}
+
+/**
+ * Give a flag another name. Everything that sets or reads it goes by its id, so
+ * nothing else changes. Two flags of one name would read as one: `'taken'`.
+ */
+export function renameFlag(store: FlagStore, flagId: string, typed: string): 'renamed' | 'taken' | 'unchanged' {
+  const name = typed.trim()
+  const flag = store.flags().find(({ id }) => id === flagId)
+  if (!flag || !name || flag.name === name) return 'unchanged'
+  const isTaken = store.flags().some((other) => other !== flag && other.name.toLowerCase() === name.toLowerCase())
+  if (isTaken) return 'taken'
+  store.upsertFlag({ ...flag, name }, flag)
+  return 'renamed'
+}

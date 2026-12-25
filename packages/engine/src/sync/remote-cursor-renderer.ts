@@ -3,6 +3,7 @@ import { Actor, Color, type Scene, Vector } from 'excalibur'
 import type { Engine } from '../engine.ts'
 import { NameTagGraphic } from '../services/name-tag-graphic.ts'
 import { createSelectionRing, findPlacementActor } from '../services/selection-highlight.ts'
+import { EngineEvent } from '../types/engine-events.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { type AwarenessManager, type AwarenessPeerState, DEFAULT_PEER_COLOR } from './awareness.ts'
 
@@ -66,6 +67,12 @@ export class RemoteCursorRenderer {
         return () => sub.close()
       })(),
     )
+    // A thing that was moved or changed has a new actor: the frame goes there.
+    const things = engine.events.on(EngineEvent.PLACEMENTS_CHANGED, () => {
+      const scene = this.engine.excalibur?.currentScene
+      if (scene) for (const peer of awareness.getPeers()) this.applyPeerSelection(scene, peer)
+    })
+    this.disposers.push(() => things.close())
   }
 
   /** Drop every actor + subscription. Idempotent. */
@@ -146,9 +153,9 @@ export class RemoteCursorRenderer {
       pool = new Map()
       this.selectionPools.set(peer.peerId, pool)
     }
-    // Drop rings for placements no longer selected.
+    // Drop rings for placements no longer selected, or no longer drawn by that actor.
     for (const [id, entry] of pool) {
-      if (!want.includes(id)) {
+      if (!want.includes(id) || !entry.target.isActive) {
         entry.ring.kill()
         pool.delete(id)
       }

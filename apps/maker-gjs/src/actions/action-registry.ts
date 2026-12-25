@@ -88,6 +88,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'open-recent-projects',
     'enable-game-system',
     'use-game-system',
+    'say-gone',
   ],
   zoom: ['zoom-in', 'zoom-out', 'zoom-reset', 'atlas-fit'],
   editing: [

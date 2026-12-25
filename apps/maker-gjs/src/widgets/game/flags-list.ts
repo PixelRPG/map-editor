@@ -42,7 +42,12 @@ function usageRow(usage: FlagUsageRow, onOpen: (link: CheckupLink) => void): Adw
  * that read or write it inside. A flag nothing uses says so and offers
  * its removal; a used one is refused by the store, which names this list.
  */
-export function buildFlagRow(row: FlagRow, onOpen: (link: CheckupLink) => void, onRemove: () => void): Adw.ExpanderRow {
+export function buildFlagRow(
+  row: FlagRow,
+  onOpen: (link: CheckupLink) => void,
+  onRemove: () => void,
+  onRename: () => void,
+): Adw.ExpanderRow {
   const expander = new Adw.ExpanderRow({
     title: row.name,
     subtitle: flagUsageSummary(row.usages.length),
@@ -51,6 +56,11 @@ export function buildFlagRow(row: FlagRow, onOpen: (link: CheckupLink) => void, 
     subtitleLines: 1,
   })
   for (const usage of row.usages) expander.add_row(usageRow(usage, onOpen))
+  if (row.isListed) {
+    const rename = new Adw.ButtonRow({ title: _('Rename flag') })
+    rename.connect('activated', onRename)
+    expander.add_row(rename)
+  }
   if (row.usages.length === 0) {
     const remove = new Adw.ButtonRow({ title: _('Remove flag') })
     remove.add_css_class('destructive-action')

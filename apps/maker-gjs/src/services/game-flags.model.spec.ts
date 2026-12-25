@@ -62,6 +62,8 @@ export default async () => {
     await it('keeps named flags first and appends unnamed used ids', async () => {
       const rows = buildFlagRows({ project, maps, characterIds: ['hero'] })
       expect(rows.map((r) => r.id)).toStrictEqual(['key', 'idle', 'spare', 'ghost'])
+      // Only a flag of the list has a name of its own to change.
+      expect(rows.map((r) => r.isListed)).toStrictEqual([true, true, true, false])
     })
 
     await it('leaves an unused flag with no usages', async () => {

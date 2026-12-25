@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { RoutineDefinition } from '@pixelrpg/engine'
-import { type ActionPlace, type ComponentRefOptions, whenShown } from '@pixelrpg/gjs'
+import { type ActionPlace, type ComponentRefOptions, ProjectField, sayGone, whenShown } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
@@ -26,47 +26,20 @@ export interface RoutineDialogCallbacks {
 /** A routine's page while it is open. */
 export interface RoutineDialog {
   readonly routineId: string
-  /** Close it as the person would: a name or note typed but not applied is stored. */
+  /** Close it as the person would: a name or note still being typed is stored. */
   close(): void
   /**
    * The routine or its project is gone: close and store nothing more, or
    * the page would write the routine back.
    */
   discard(): void
+  /** Somebody else removed the routine: say so, and close. */
+  gone(): void
   onClosed(handler: () => void): void
   /** The project changed, here or on a peer: show it without closing anything. */
   update(row: RoutineRow, refOptions: ComponentRefOptions): void
   /** Show the action at `place` open; `then` runs once it is on screen. */
   revealAction(place: ActionPlace, then: () => void): void
-}
-
-/** An entry row that stores on its apply button, and follows the project while nobody is editing it. */
-function liveEntry(title: string, value: string, apply: (text: string) => void) {
-  const row = new Adw.EntryRow({ title, text: value, showApplyButton: true })
-  let stored = value
-  const commit = () => {
-    const text = row.get_text().trim()
-    if (text === stored) return
-    stored = text
-    apply(text)
-  }
-  row.connect('apply', commit)
-  return {
-    row,
-    commit,
-    follow(next: string) {
-      if (next === stored) return
-      const untouched = row.get_text() === stored
-      stored = next
-      if (!untouched) return
-      const cursor = row.get_position()
-      // Off while writing, or the row offers to apply what the project already holds.
-      row.set_show_apply_button(false)
-      row.set_text(next)
-      row.set_show_apply_button(true)
-      row.set_position(cursor)
-    },
-  }
 }
 
 function usageRow(usage: RoutineUsageRow, open: (link: CheckupLink) => void): Adw.ActionRow {
@@ -126,17 +99,20 @@ export function presentRoutineDialog(
 
   const dialog = new Adw.Dialog({ title: initial.name, contentWidth: DIALOG_WIDTH, contentHeight: DIALOG_HEIGHT })
 
-  const name = liveEntry(_('Name'), initial.name, (text) => {
-    // A routine without a name could not be picked: keep the old one.
-    if (!text) return name.follow(current.name)
-    save({ name: text })
-    dialog.set_title(text)
-    editor.setOwnerName(text)
+  const nameRow = new Adw.EntryRow({ title: _('Name'), text: initial.name })
+  const name = new ProjectField(nameRow, {
+    isName: true,
+    write: (text) => {
+      save({ name: text })
+      dialog.set_title(text)
+      editor.setOwnerName(text)
+    },
   })
-  const note = liveEntry(_('Note (only you see it)'), initial.note, (text) => save({ note: text }))
+  const noteRow = new Adw.EntryRow({ title: _('Note (only you see it)'), text: initial.note })
+  const note = new ProjectField(noteRow, { write: (text) => save({ note: text.trim() }) })
   const nameGroup = new Adw.PreferencesGroup()
-  nameGroup.add(name.row)
-  nameGroup.add(note.row)
+  nameGroup.add(nameRow)
+  nameGroup.add(noteRow)
 
   const editor = actionListField({
     title: _('Actions'),
@@ -184,7 +160,6 @@ export function presentRoutineDialog(
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(new Adw.HeaderBar())
   dialog.set_child(new Adw.ToastOverlay({ child: view }))
-  // A name or note typed but not applied is meant: keep it.
   dialog.connect('closed', () => {
     name.commit()
     note.commit()
@@ -205,13 +180,18 @@ export function presentRoutineDialog(
       discarded = true
       dialog.force_close()
     },
+    gone() {
+      discarded = true
+      sayGone(dialog, current.name)
+      dialog.force_close()
+    },
     onClosed(handler) {
       dialog.connect('closed', handler)
     },
     update(row, options) {
       current = row
-      name.follow(row.name)
-      note.follow(row.note)
+      name.show(row.name)
+      note.show(row.note)
       dialog.set_title(row.name)
       editor.setOwnerName(row.name)
       editor.setRefOptions(options)

@@ -8,6 +8,7 @@ import { ConditionEditor } from './condition-editor.ts'
 import { type ConditionFlag, whenSentence } from './condition-model.ts'
 import { conditionText } from './condition-summary.ts'
 import { itemDisplayName } from './item-picker.model.ts'
+import { sayGone } from './keep-focus.ts'
 
 const DIALOG_WIDTH = 420
 const DIALOG_HEIGHT = 520
@@ -28,6 +29,8 @@ export interface StateCardSignals extends Adw.PreferencesGroup.SignalSignatures 
 export class StateCard extends Adw.PreferencesGroup {
   private _condition: Condition | undefined
   private _refOptions: ComponentRefOptions = {}
+  /** The open dialog, which follows what somebody else does to the condition. */
+  private _open: { dialog: Adw.Dialog; editor: ConditionEditor } | null = null
   private _row = new Adw.ActionRow({ titleLines: 0, useMarkup: false })
   private _badge = new Gtk.Label({
     label: _('Active now'),
@@ -69,7 +72,23 @@ export class StateCard extends Adw.PreferencesGroup {
 
   setRefOptions(options: ComponentRefOptions): void {
     this._refOptions = options
+    this._open?.editor.setRefOptions(options)
     this._refreshSentence()
+  }
+
+  /** Follow a change that was made elsewhere. A state gets or loses its condition only with a new card. */
+  setCondition(condition: Condition): void {
+    this._condition = condition
+    this._open?.editor.setCondition(condition)
+    this._refreshSentence()
+  }
+
+  /** The state is gone: say so if somebody has its dialog open, and close that. */
+  leave(): void {
+    if (!this._open) return
+    const { dialog } = this._open
+    sayGone(dialog, this.get_title(), undefined, false)
+    dialog.force_close()
   }
 
   /** Show or hide the "Active now" badge; the host calls this only during a run. */
@@ -112,6 +131,10 @@ export class StateCard extends Adw.PreferencesGroup {
       contentHeight: DIALOG_HEIGHT,
     })
     dialog.set_child(view)
+    this._open = { dialog, editor }
+    dialog.connect('closed', () => {
+      this._open = null
+    })
     dialog.present(this)
   }
 }

@@ -151,6 +151,7 @@ export function openTasks() {
     },
     /** Clear the title as a person would, then close the page. */
     emptyTitleAndClose() {
+      const before = saved.length
       page.editTask('lantern')
       settle()
       const title = all(Adw.EntryRow)[0]
@@ -159,7 +160,7 @@ export function openTasks() {
       settle()
       dialog()?.force_close()
       settle()
-      return saved.at(-1)?.title
+      return saved.slice(before).map((task) => task.title)
     },
     /** Delete it from under an open page: the page goes. */
     deleteWhileOpen() {

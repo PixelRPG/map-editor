@@ -44,18 +44,19 @@ export interface ReferencePickerOptions {
   readonly icon: string
 }
 
-/** Present the picker for one reference field. */
+/** Present the picker for one reference field; `mark` moves the tick when somebody else picks. */
 export function presentReferencePicker(
   parent: Gtk.Widget,
   options: ReferencePickerOptions,
   onChoose: (value: string) => void,
-): void {
+): { mark(value: string): void } {
   const dialog = new Adw.Dialog({
     title: options.title,
     contentWidth: DIALOG_WIDTH,
     contentHeight: DIALOG_HEIGHT,
   })
 
+  const ticks = new Map<string, Gtk.Widget>()
   const group = new Adw.PreferencesGroup()
   if (options.options.length === 0) {
     group.set_description(_('There is nothing to point at yet.'))
@@ -71,9 +72,9 @@ export function presentReferencePicker(
       activatable: true,
     })
     if (!isNone) row.add_prefix(thumbnail(options.icon))
-    if (option.value === options.selected) {
-      row.add_suffix(new Gtk.Image({ iconName: 'object-select-symbolic', valign: Gtk.Align.CENTER }))
-    }
+    const tick = new Gtk.Image({ iconName: 'object-select-symbolic', valign: Gtk.Align.CENTER })
+    row.add_suffix(tick)
+    ticks.set(option.value, tick)
     row.connect('activated', () => {
       dialog.close()
       onChoose(option.value)
@@ -87,7 +88,12 @@ export function presentReferencePicker(
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(new Adw.HeaderBar())
   dialog.set_child(view)
+  const mark = (value: string) => {
+    for (const [entry, tick] of ticks) tick.set_visible(entry === value)
+  }
+  mark(options.selected)
   dialog.present(parent)
+  return { mark }
 }
 
 function thumbnail(icon: string): Gtk.Widget {

@@ -11,6 +11,7 @@ import { run } from '@gjsify/unit'
 
 import gdkSpritePaintableSuite from './sprite/objects/GdkSpritePaintable.spec.js'
 import atlasCanvasProbeSuite from './widgets/editor/atlas-canvas.probe.spec.js'
+import projectFieldProbeSuite from './widgets/common/project-field.probe.spec.js'
 import numberRowProbeSuite from './widgets/common/number-row.probe.spec.js'
 import rightInspectorProbeSuite from './widgets/editor/right-inspector.probe.spec.js'
 import addAnimationDialogProbeSuite from './widgets/cast/add-animation-dialog.probe.spec.js'
@@ -48,6 +49,7 @@ run({
   gdkSpritePaintableSuite,
   atlasCanvasProbeSuite,
   numberRowProbeSuite,
+  projectFieldProbeSuite,
   rightInspectorProbeSuite,
   addAnimationDialogProbeSuite,
   spriteSetImportDialogProbeSuite,

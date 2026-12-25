@@ -41,7 +41,9 @@ import type { ActionPlace } from './action-list-path.model.ts'
 import { TextLanguageState } from './text-language.model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
-import { calmNumberRow } from '../common/number-row.ts'
+import { calmNumberRow, followNumber } from '../common/number-row.ts'
+import { ProjectField } from '../common/project-field.ts'
+import { rememberFocus } from './keep-focus.ts'
 
 /** A teleport action that wants to know where it goes. */
 export interface ActionArrivalAsk {
@@ -332,9 +334,11 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     else this._applyData()
   }
 
-  /** Which components the thing has that the project uses; see `FieldOption.needs`. Before {@link setSpec}. */
+  /** Which components the thing has that the project uses; see `FieldOption.needs`. */
   setPresentTypes(types: readonly string[]): void {
+    if (JSON.stringify(types) === JSON.stringify(this._present)) return
     this._present = [...types]
+    if (this._spec) this._rebuild()
   }
 
   private _applyData(): void {
@@ -353,6 +357,12 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   }
 
   private _rebuild(): void {
+    const restoreFocus = rememberFocus(this, () => this._trackedRows)
+    this._redraw()
+    restoreFocus()
+  }
+
+  private _redraw(): void {
     this._clearRows()
     this._rows = []
     this._showPicture = null
@@ -470,7 +480,13 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     return {
       field,
       get: () => (field.input === 'int' ? Math.round(row.get_value()) : row.get_value()),
-      set: (v) => row.set_value(spinValueFor(field, v)),
+      set: (v) =>
+        followNumber(row, () => {
+          const wasSilent = this._silent
+          this._silent = true
+          row.set_value(spinValueFor(field, v))
+          this._silent = wasSilent
+        }),
     }
   }
 
@@ -578,7 +594,9 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     row.add_prefix(thumbnail)
     row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
 
+    let picker: { mark(value: string): void } | null = null
     const render = () => {
+      picker?.mark(current)
       const match = options.find((o) => o.value === current)
       row.set_subtitle(match?.label ?? current)
       thumbnail.visible = current !== ''
@@ -586,7 +604,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     render()
 
     row.connect('activated', () => {
-      presentReferencePicker(this, { title: label, options, selected: current, icon }, (value) => {
+      picker = presentReferencePicker(this, { title: label, options, selected: current, icon }, (value) => {
         if (value === current) return
         current = value
         render()
@@ -659,18 +677,30 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   private _buildJsonRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
     const row = new Adw.EntryRow({ title: label })
     let last: unknown
-    row.connect('changed', () => {
+    const check = () => {
       const { value, ok } = readJson(row.get_text(), last)
-      last = value
       if (ok) row.remove_css_class('error')
       else row.add_css_class('error')
-      if (ok) onEdit()
+      return { value, ok }
+    }
+    row.connect('changed', check)
+    const input = new ProjectField(row, {
+      write: () => {
+        const { value, ok } = check()
+        if (!ok) return false
+        last = value
+        onEdit()
+        return true
+      },
     })
     this._appendRow(row)
     return {
       field,
       get: () => last,
-      set: (v) => row.set_text(v === undefined ? '' : JSON.stringify(v)),
+      set: (v) => {
+        last = v
+        input.show(v === undefined ? '' : JSON.stringify(v))
+      },
     }
   }
 
@@ -712,6 +742,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   private _buildTextListRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
     let lines: LocalizedText[] = []
     let dragFrom = -1
+    let built: Adw.EntryRow[] = []
     let disposers: Array<() => void> = []
     const heading = new Gtk.Label({ label, xalign: 0, cssClasses: ['heading'], marginTop: 18, marginBottom: 6 })
     const list = new Gtk.ListBox({ selectionMode: Gtk.SelectionMode.NONE, cssClasses: ['boxed-list'] })
@@ -793,7 +824,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
         list.remove(child)
         child = next
       }
-      const built = lines.map((_line, i) => buildLine(i))
+      built = lines.map((_line, i) => buildLine(i))
       for (const row of built) list.append(row)
       list.append(addRow)
       if (focus !== undefined) built[focus]?.grab_focus()
@@ -809,20 +840,38 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       set: (v) => {
         const next = Array.isArray(v) ? v.filter(isLocalizedText) : []
         if (JSON.stringify(next) === JSON.stringify(lines)) return
+        // By its words, so a line keeps the cursor when one above it comes or goes.
+        const isByPlace = next.length === lines.length
+        const keyOf = (row: Gtk.Widget) => {
+          const at = built.indexOf(row as Adw.EntryRow)
+          if (at < 0) return undefined
+          return isByPlace ? String(at) : JSON.stringify(lines[at])
+        }
+        const restoreFocus = rememberFocus(list, () => built, keyOf)
         lines = next
         render()
+        restoreFocus()
       },
     }
   }
 
   private _buildEntryRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
     const row = new Adw.EntryRow({ title: label })
-    row.connect('changed', onEdit)
+    let current = ''
+    const input = new ProjectField(row, {
+      write: (words) => {
+        current = words
+        onEdit()
+      },
+    })
     this._appendRow(row)
     return {
       field,
-      get: () => row.get_text() || undefined,
-      set: (v) => row.set_text(typeof v === 'string' ? v : ''),
+      get: () => current || undefined,
+      set: (v) => {
+        current = typeof v === 'string' ? v : ''
+        input.show(current)
+      },
     }
   }
 

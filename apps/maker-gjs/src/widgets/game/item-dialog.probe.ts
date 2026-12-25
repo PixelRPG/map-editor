@@ -70,3 +70,31 @@ export function savingAGoneItem() {
   window.destroy()
   return states
 }
+
+/** Open the form for a new item, or for "Key"; the title of the row the first letter goes into, if it is one. */
+export function firstLetterGoesTo(name: string): string | null {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 720 })
+  const host = new Adw.Bin()
+  window.set_content(host)
+  window.present()
+  const form = presentItemDialog(
+    host,
+    {
+      title: 'Add item',
+      draft: { ...EMPTY_ITEM_DRAFT, name },
+      saveLabel: 'Add',
+      sheets: [],
+      refOptions: {},
+      fullView: false,
+    },
+    () => true,
+  )
+  settle()
+  // The dialog's own word for it: the window's focus follows only with a drawn frame.
+  let widget = form.dialog.get_focus()
+  while (widget && !(widget instanceof Adw.EntryRow)) widget = widget.get_parent()
+  const title = widget?.title ?? null
+  form.dialog.force_close()
+  window.destroy()
+  return title
+}

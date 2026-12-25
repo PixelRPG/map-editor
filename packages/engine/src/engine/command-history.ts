@@ -130,7 +130,7 @@ export class CommandHistory {
     underStroke(scene, () => applyUnder(scene, edit, own))
     for (const { command, direction, origin } of [edit, ...own]) {
       this.events.emit(EngineEvent.REMOTE_COMMAND_APPLIED, { command, direction, origin })
-      mirrorChange(this.events, command, direction)
+      mirrorChange(this.events, command, direction, true)
     }
   }
 

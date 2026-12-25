@@ -20,6 +20,9 @@ import {
   SignalScope,
   type SoundPickerRow,
   soundPickerRow,
+  finishTyping,
+  ProjectField,
+  sayGone,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -144,6 +147,27 @@ export class MapSidebar extends Adw.Bin {
   declare connect_after: GObject.SignalMethods<this, MapSidebarSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, MapSidebarSignals>['emit']
 
+  private readonly _name: ProjectField
+  /** The map the name row is about. */
+  private _namedId: string | null = null
+  private _namedAs = ''
+
+  constructor() {
+    super()
+    this._name = new ProjectField(this._name_row, {
+      isName: true,
+      write: (name) => {
+        if (this._namedId) this.emit('map-renamed', this._namedId, name)
+      },
+    })
+  }
+
+  /** Store the name being typed; for a map that is gone by now, hand the words back. */
+  private _finishName(): void {
+    if (this._scenes.some(({ id }) => id === this._namedId)) finishTyping(this._name_row)
+    else if (this._name.isTouched) sayGone(this, this._namedAs, this._name_row.get_text(), false)
+  }
+
   /** The whole world changed (project load, map added, renamed, deleted). */
   setWorld(
     scenes: readonly SampleScene[],
@@ -155,6 +179,7 @@ export class MapSidebar extends Adw.Bin {
     this._teleports = teleports
     this._project = project
     this._startMapId = startMapId
+    if (!scenes.some(({ id }) => id === this._namedId)) this._finishName()
     this._rebuild()
   }
 
@@ -172,6 +197,8 @@ export class MapSidebar extends Adw.Bin {
 
   /** Mirror the canvas selection; `null` clears it. */
   setSelected(id: string | null): void {
+    // Words typed for the map shown until now are stored for that one.
+    if (id !== this._selectedId) this._finishName()
     this._selectedId = id
     this._syncSelection()
     this._refreshDetails()
@@ -246,7 +273,10 @@ export class MapSidebar extends Adw.Bin {
     })
     this._details_box.set_visible(details !== null)
     if (!details) return
-    if (this._name_row.get_text() !== details.name) this._name_row.set_text(details.name)
+    if (details.id === this._namedId) this._name.show(details.name)
+    else this._name.reset(details.name)
+    this._namedId = details.id
+    this._namedAs = details.name
     const { cols, rows, things } = details.facts
     this._size_row.set_subtitle(cols > 0 && rows > 0 ? `${cols} × ${rows}` : '–')
     const px = tileSizeText(details.tileSize)
@@ -357,17 +387,14 @@ export class MapSidebar extends Adw.Bin {
       const id = this._rows[row.get_index()]?.id
       if (id && id !== this._selectedId) this.emit('map-selected', id)
     })
-    this.signals.connect(this._name_row, 'apply', () => {
-      const id = this._selectedId
-      const name = this._name_row.get_text().trim()
-      if (id && name) this.emit('map-renamed', id, name)
-    })
     this.signals.connect(this._open_row, 'activated', () => {
       if (this._selectedId) this.emit('map-opened', this._selectedId)
     })
   }
 
   vfunc_unmap(): void {
+    // While somebody still listens.
+    finishTyping(this)
     this.signals.disconnectAll()
     super.vfunc_unmap()
   }

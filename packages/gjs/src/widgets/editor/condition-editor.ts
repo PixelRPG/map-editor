@@ -55,6 +55,7 @@ export class ConditionEditor extends Adw.PreferencesGroup {
 
   /** Populate from a stored condition; data that is no condition starts over as a blank flag row. */
   setCondition(condition: unknown): void {
+    if (JSON.stringify(condition) === JSON.stringify(this._conditionRows.condition)) return
     this._show(condition)
   }
 

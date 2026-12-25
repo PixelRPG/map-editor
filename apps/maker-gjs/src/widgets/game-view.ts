@@ -23,6 +23,9 @@ import {
   SignalScope,
   whenShown,
   calmNumberRow,
+  ProjectField,
+  followNumber,
+  promptRename,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
@@ -200,6 +203,8 @@ export interface GameViewCallbacks {
   setTestLocale: (locale: string | undefined) => void
   /** Remove one flag; the controller refuses a used one and tells the user why. */
   removeFlag: (flagId: string) => void
+  /** Give a flag another name; whatever uses it goes by its id. */
+  renameFlag: (flagId: string, name: string) => void
   /** Create or change an item from its form; `false` when nothing was stored: the item is gone. */
   saveItem: (form: ItemForm) => boolean
   /** The pickers' options for the item dialog's action list. */
@@ -272,6 +277,9 @@ export class GameView extends ResponsiveEditorView {
   // True while `setData` writes the row texts, so the `notify`/`apply`
   // handlers don't fire the edit callbacks back during a refresh.
   private _loading = false
+  private readonly _texts: Record<Exclude<GameProjectField, 'tileSize'>, ProjectField>
+  /** The path of the project the text rows show. */
+  private _shownPath: string | undefined
 
   static {
     GObject.registerClass(
@@ -339,6 +347,7 @@ export class GameView extends ResponsiveEditorView {
 
   constructor() {
     super()
+    this._texts = this._textFields()
     calmNumberRow(this._tilesize_row)
     applyShellSidebarWidth(this._split)
     // Plain connect, never disconnected: a host listening to its own
@@ -438,12 +447,6 @@ export class GameView extends ResponsiveEditorView {
   vfunc_map(): void {
     super.vfunc_map()
     whenShown(this, () => this._showKeptItemForm())
-    this.signals.connect(this._name_row, 'apply', () => this._emitField('name', this._name_row.get_text()))
-    this.signals.connect(this._author_row, 'apply', () => this._emitField('author', this._author_row.get_text()))
-    this.signals.connect(this._version_row, 'apply', () => this._emitField('version', this._version_row.get_text()))
-    this.signals.connect(this._description_row, 'apply', () =>
-      this._emitField('description', this._description_row.get_text()),
-    )
     this.signals.connect(this._tilesize_row, 'notify::value', () => {
       if (this._loading) return
       this._callbacks?.setProjectField('tileSize', String(Math.round(this._tilesize_row.get_value())))
@@ -484,9 +487,28 @@ export class GameView extends ResponsiveEditorView {
     super.vfunc_unmap()
   }
 
-  private _emitField(field: Exclude<GameProjectField, 'tileSize'>, value: string): void {
-    if (this._loading) return
-    this._callbacks?.setProjectField(field, value.trim())
+  private _textFields(): Record<Exclude<GameProjectField, 'tileSize'>, ProjectField> {
+    const field = (name: Exclude<GameProjectField, 'tileSize'>, row: Adw.EntryRow) =>
+      new ProjectField(row, {
+        isName: name === 'name',
+        write: (words) => this._callbacks?.setProjectField(name, words.trim()),
+      })
+    return {
+      name: field('name', this._name_row),
+      author: field('author', this._author_row),
+      version: field('version', this._version_row),
+      description: field('description', this._description_row),
+    }
+  }
+
+  /** Bring the text rows up to the project; those of another project start anew. */
+  private _showTexts(model: GameViewModel | null): void {
+    const isOther = model?.path !== this._shownPath
+    this._shownPath = model?.path
+    for (const key of ['name', 'author', 'version', 'description'] as const) {
+      if (isOther) this._texts[key].reset(model?.[key] ?? '')
+      else this._texts[key].show(model?.[key] ?? '')
+    }
   }
 
   bindCallbacks(callbacks: GameViewCallbacks): void {
@@ -498,12 +520,14 @@ export class GameView extends ResponsiveEditorView {
   setData(model: GameViewModel | null): void {
     this._model = model
     this._loading = true
-    this._name_row.set_text(model?.name ?? '')
+    this._showTexts(model)
     this._about_name_row.set_subtitle(model?.name ?? '')
-    this._author_row.set_text(model?.author ?? '')
-    this._version_row.set_text(model?.version ?? '')
-    this._description_row.set_text(model?.description ?? '')
-    this._tilesize_row.set_value(model?.tileSize ?? 16)
+    followNumber(this._tilesize_row, () => {
+      const wasLoading = this._loading
+      this._loading = true
+      this._tilesize_row.set_value(model?.tileSize ?? 16)
+      this._loading = wasLoading
+    })
     this._folder_row.set_subtitle(model?.path ?? '—')
     const playerOptions = model ? playerOptionsSubtitle(model.playerOptions) : ''
     this._player_options_row.set_subtitle(playerOptions)
@@ -771,6 +795,8 @@ export class GameView extends ResponsiveEditorView {
   private _routineDialog: RoutineDialog | null = null
   /** The project the open routine page belongs to; a copy of a project shares routine ids. */
   private _routineProject: string | null = null
+  /** The routine being removed here, so its page closes without a word. */
+  private _removingRoutine: string | null = null
   private _itemDialog: ItemDialog | null = null
   /** The item the open form is about, and what the form held when it was opened. */
   private _itemFormOf: Omit<ItemForm, 'draft'> = { id: null, opened: EMPTY_ITEM_DRAFT }
@@ -798,7 +824,9 @@ export class GameView extends ResponsiveEditorView {
     if (!callbacks) return
     if (open) {
       const row = openRoutineRow(open.routineId, this._routineProject, model)
+      const isSameProject = model !== null && this._routineProject === (model.projectResource?.path ?? null)
       if (row) open.update(row, this._routineRefOptions(open.routineId))
+      else if (isSameProject && this._removingRoutine !== open.routineId) open.gone()
       else open.discard()
     }
     if (this._textsProject === (model?.projectResource?.path ?? null)) this._textsPage?.update()
@@ -859,7 +887,11 @@ export class GameView extends ResponsiveEditorView {
     this._routineProject = this._model?.projectResource?.path ?? null
     const open = presentRoutineDialog(this, row, this._routineRefOptions(id), this.fullView, {
       save: (routine) => callbacks.saveRoutine(routine),
-      remove: () => callbacks.removeRoutine(id),
+      remove: () => {
+        this._removingRoutine = id
+        callbacks.removeRoutine(id)
+        this._removingRoutine = null
+      },
       open: (link) => this._activateLink(link),
     })
     this._routineDialog = open
@@ -908,6 +940,12 @@ export class GameView extends ResponsiveEditorView {
   // Flags
   // ────────────────────────────────────────────────────────────
 
+  private _renameFlag(row: FlagRow): void {
+    void promptRename(this, { heading: _('Rename flag'), current: row.name }).then((name) => {
+      if (name) this._callbacks?.renameFlag(row.id, name)
+    })
+  }
+
   /** Rebuild the Flags list: one expandable row per flag, its usages inside. */
   private _setFlags(rows: readonly FlagRow[]): void {
     let child = this._flags_list.get_first_child()
@@ -922,6 +960,7 @@ export class GameView extends ResponsiveEditorView {
           row,
           (link) => this._activateLink(link),
           () => this._callbacks?.removeFlag(row.id),
+          () => this._renameFlag(row),
         ),
       )
     }
@@ -1164,7 +1203,8 @@ export class GameView extends ResponsiveEditorView {
   private _removeLanguage(code: string): void {
     const language = this._model?.languages.find((l) => l.code === code)
     if (!language) return
-    const remove = () => this._changeLanguages(removeLanguage(this._currentLanguages(), code))
+    const change = () => this._changeLanguages(removeLanguage(this._currentLanguages(), code))
+    const remove = () => (this._textsPage ? this._textsPage.takeAway(change) : change())
     if (language.hasText) confirmLanguageRemoval(this, language.label, remove)
     else remove()
   }

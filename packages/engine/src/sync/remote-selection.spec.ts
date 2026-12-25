@@ -1,0 +1,59 @@
+/** The frame around what a friend has selected, on a map that is really played. */
+
+import { describe, expect, it } from '@gjsify/unit'
+import type { Actor } from 'excalibur'
+
+import { PlaceObjectCommand } from '../commands/index.ts'
+import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
+import { findPlacementActor } from '../services/selection-highlight.ts'
+import type { AwarenessManager } from './awareness.ts'
+import { RemoteCursorRenderer } from './remote-cursor-renderer.ts'
+
+/** Tom has the caller selected, and does nothing else. */
+const TOM = {
+  peerId: 'tom',
+  info: { displayName: 'Tom', color: '#3584e4' },
+  cursor: null,
+  selection: { placementIds: ['caller'] },
+}
+
+export default async () => {
+  await describe('the frame of a friend', async () => {
+    if (!DOM_AVAILABLE) return
+
+    await it('goes along when the thing is moved, by either of them', async () => {
+      const { engine, scene } = await open()
+      const tell = new Map<string, (peer: typeof TOM) => void>()
+      const awareness = {
+        on: (name: string, listener: (peer: typeof TOM) => void) => {
+          tell.set(name, listener)
+          return () => {}
+        },
+        getPeers: () => [TOM],
+      }
+      const renderer = new RemoteCursorRenderer(engine, awareness as unknown as AwarenessManager)
+      const pools = (renderer as unknown as { selectionPools: Map<string, Map<string, { target: Actor }>> })
+        .selectionPools
+      const framed = () => [...(pools.get('tom')?.values() ?? [])].map(({ target }) => target)
+      const caller = () => [findPlacementActor(scene(), 'caller')]
+      const at = (tileX: number) =>
+        new PlaceObjectCommand({ placement: { id: 'caller', layerId: 'ground', tileX, tileY: 2, defId: 'caller' } })
+
+      tell.get('peer-changed')?.(TOM)
+      const first = framed()
+      expect(first.length).toBe(1)
+      expect(first[0] === caller()[0]).toBe(true)
+
+      engine.executeCommand(at(3))
+      expect(framed().length).toBe(1)
+      expect(framed()[0] === first[0]).toBe(false)
+      expect(framed()[0] === caller()[0]).toBe(true)
+
+      const second = framed()[0]
+      engine.applyRemote({ command: at(4), direction: 'apply' })
+      expect(framed()[0] === second).toBe(false)
+      expect(framed()[0] === caller()[0]).toBe(true)
+      renderer.close()
+    })
+  })
+}

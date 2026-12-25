@@ -26,9 +26,16 @@ import {
 } from '../sync/project-operations.ts'
 import type { EntityDefinition, GameProjectData, MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import type { Command } from '../commands/index.ts'
+import { RemoteCursorRenderer } from '../sync/index.ts'
+import { AssistantPresenceController } from '../services/assistant-presence.ts'
 import { CommandHistory } from './command-history.ts'
+import { EditOperations } from './edit-operations.ts'
 import { EditorSession } from './editor-session.ts'
+import { LayerOperations } from './layer-operations.ts'
 import { ProjectLoader } from './project-loader.ts'
+import { ViewModeController } from './view-mode.controller.ts'
+import { ZoneOperations } from './zone-operations.ts'
 
 /** The hero's placeholder picture and the loader need a canvas; the Node leg has none, so it skips. */
 export const DOM_AVAILABLE = typeof document !== 'undefined'
@@ -169,12 +176,24 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void) {
     reducedMotion: () => (engine as unknown as { _reducedMotion?: boolean })._reducedMotion ?? false,
     isGuest: () => (engine as unknown as { _isGuest?: boolean })._isGuest ?? false,
   })
+  const session = new EditorSession(scene, events)
+  const assistant = new AssistantPresenceController({
+    host: { getActiveScene: scene, getCamera: () => null },
+    createRenderer: (awareness) => new RemoteCursorRenderer(engine, awareness),
+  })
+  const execute = (command: Command, origin?: string) => engine.executeCommand(command, origin)
+  const layers = new LayerOperations(scene, execute)
   Object.assign(engine, {
     events,
     excalibur,
     loader,
     history,
-    session: new EditorSession(scene, events),
+    session,
+    assistant,
+    layers,
+    zones: new ZoneOperations(scene, execute),
+    edits: new EditOperations({ activeScene: scene, session, layers, assistant, execute }),
+    viewMode: new ViewModeController(excalibur as unknown as ExcaliburEngine, scene, events),
     _backdropColor: Color.Transparent,
     _localPlayerId: 'local',
     _viewportInset: { top: 0, right: 0, bottom: 0, left: 0 },

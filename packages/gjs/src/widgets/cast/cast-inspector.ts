@@ -5,7 +5,8 @@ import type { CharacterAnimation, CharacterDefinition } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import Template from './cast-inspector.blp'
-import { calmNumberRow } from '../common/number-row.ts'
+import { calmNumberRow, followNumber } from '../common/number-row.ts'
+import { ProjectField } from '../common/project-field.ts'
 
 /** A sprite sheet the character can be assigned to. */
 export interface CastSheetChoice {
@@ -61,6 +62,9 @@ export class CastInspector extends Adw.Bin {
   /** Set during host-driven refresh so input changes don't loop back. */
   private _silentUpdate = false
   private _fullView = false
+  private _characterId = ''
+  private readonly _name: ProjectField
+  private readonly _sheetName: ProjectField
   private _sheetIds: string[] = []
   private _sheetModel = new Gtk.StringList()
 
@@ -116,6 +120,11 @@ export class CastInspector extends Adw.Bin {
 
   constructor() {
     super()
+    this._name = new ProjectField(this._name_row, { isName: true, write: (name) => this.emit('name-changed', name) })
+    this._sheetName = new ProjectField(this._sheet_name_row, {
+      isName: true,
+      write: (name) => this.emit('sheet-renamed', name),
+    })
     calmNumberRow(this._speed_row)
     calmNumberRow(this._duration_row)
     this._sheet_row.set_model(this._sheetModel)
@@ -156,12 +165,7 @@ export class CastInspector extends Adw.Bin {
 
   /** Populate the sheet-mode name field (sheet detail). */
   setSheetName(name: string): void {
-    this._silentUpdate = true
-    try {
-      this._sheet_name_row.set_text(name)
-    } finally {
-      this._silentUpdate = false
-    }
+    this._sheetName.show(name)
   }
 
   /** Populate the sheet picker + select the character's current sheet. */
@@ -169,11 +173,12 @@ export class CastInspector extends Adw.Bin {
     this._sheetIds = choices.map((c) => c.id)
     this._silentUpdate = true
     try {
-      this._sheetModel.splice(
-        0,
-        this._sheetModel.get_n_items(),
-        choices.map((c) => c.name),
-      )
+      const names = choices.map((c) => c.name)
+      const shown = names.map((_name, i) => this._sheetModel.get_string(i))
+      // New entries close the list somebody has open.
+      if (names.length !== this._sheetModel.get_n_items() || names.some((name, i) => name !== shown[i])) {
+        this._sheetModel.splice(0, this._sheetModel.get_n_items(), names)
+      }
       const idx = selectedId ? this._sheetIds.indexOf(selectedId) : -1
       if (idx >= 0) this._sheet_row.set_selected(idx)
     } finally {
@@ -185,17 +190,32 @@ export class CastInspector extends Adw.Bin {
     this._silentUpdate = true
     try {
       if (character) {
-        this._name_row.set_text(character.name)
+        this._showName(character.id, character.name)
         this._player_row.set_active(character.isPlayer === true)
-        this._speed_row.set_value(character.speedTilesPerSec ?? 6)
+        const speed = character.speedTilesPerSec ?? 6
+        followNumber(this._speed_row, () => this._quietly(() => this._speed_row.set_value(speed)))
       } else {
-        this._name_row.set_text('')
+        this._showName('', '')
         this._player_row.set_active(false)
         this._speed_row.set_value(6)
       }
     } finally {
       this._silentUpdate = false
     }
+  }
+
+  /** The name of another character comes in even where the cursor is; the old one's is stored by then. */
+  private _showName(id: string, name: string): void {
+    if (id === this._characterId) this._name.show(name)
+    else this._name.reset(name)
+    this._characterId = id
+  }
+
+  private _quietly(run: () => void): void {
+    const wasSilent = this._silentUpdate
+    this._silentUpdate = true
+    run()
+    this._silentUpdate = wasSilent
   }
 
   setAnimation(animation: CharacterAnimation | null): void {
@@ -218,10 +238,6 @@ export class CastInspector extends Adw.Bin {
   }
 
   private _wire(): void {
-    this._name_row.connect('changed', () => {
-      if (this._silentUpdate) return
-      this.emit('name-changed', this._name_row.get_text())
-    })
     this._player_row.connect('notify::active', () => {
       if (this._silentUpdate) return
       this.emit('player-changed', this._player_row.get_active())
@@ -238,12 +254,6 @@ export class CastInspector extends Adw.Bin {
     })
     this._edit_appearance_row.connect('activated', () => {
       this.emit('edit-appearance-requested')
-    })
-    // `apply` (button / Enter), not `changed` — commit the rename once
-    // rather than on every keystroke (each commit re-persists + refreshes).
-    this._sheet_name_row.connect('apply', () => {
-      if (this._silentUpdate) return
-      this.emit('sheet-renamed', this._sheet_name_row.get_text())
     })
     this._duration_row.connect('notify::value', () => {
       if (this._silentUpdate) return
