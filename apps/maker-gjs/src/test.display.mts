@@ -6,6 +6,7 @@ import '@pixelrpg/engine/node-test-globals'
 import GLib from '@girs/glib-2.0'
 import { run } from '@gjsify/unit'
 
+import applicationSuite from './application.gjs.spec.js'
 import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'
 import actionAskerSuite from './services/action-asker.gjs.spec.js'
 import animationChangesSuite from './services/animation-changes.gjs.spec.js'
@@ -66,6 +67,7 @@ import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 // on what another one left behind. Move suites when one part gets much slower.
 const PARTS = {
   window: {
+    applicationSuite,
     applicationWindowProbeSuite,
     scrollToTopProbeSuite,
     windowShortcutsProbeSuite,
