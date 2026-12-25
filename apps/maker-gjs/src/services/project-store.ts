@@ -1782,12 +1782,12 @@ export class ProjectStore {
    * select, or `null` if the copy/write failed. Broadcasts the set to
    * peers (chunked — carries the image bytes). `quiet` leaves it to the
    * caller to say how it went. `isPack` keeps the id: a pack is found by it,
-   * and two people who add the same one add the same thing. `isForMap`: the caller
-   * puts it on the open map and says that instead.
+   * and two people who add the same one add the same thing. `isShown`: what
+   * becomes of it is on screen at once, so only a failure is told.
    */
   async importSpriteSet(
     { data, sourcePath, image }: SpriteSetImportResult,
-    { quiet = false, isPack = false, isForMap = false }: { quiet?: boolean; isPack?: boolean; isForMap?: boolean } = {},
+    { quiet = false, isPack = false, isShown = false }: { quiet?: boolean; isPack?: boolean; isShown?: boolean } = {},
   ): Promise<SpriteSetChoice | null> {
     const notify = (notice: ProjectStoreNotice) => {
       if (!quiet) this._events.emit('notice', notice)
@@ -1826,7 +1826,7 @@ export class ProjectStore {
       if (bytes) broadcastSpriteSetAdd(this._session, finalData, GLib.base64_encode(asPng(bytes)))
     }
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
-    if (!isForMap)
+    if (!isShown)
       notify({
         kind: 'sprite-set-imported',
         name: finalData.name,

@@ -110,6 +110,17 @@ export default async () => {
       }
     })
 
+    await it('wears the picture somebody brought, shut and open', async () => {
+      const own = { spriteSetId: 'dragon-a1', ids: [0] } as const
+      const data = newGame()
+      createThing(makeStore(data).store, packs, 'chest', plain, { picture: own })
+      const chest = data.entityLibrary![0]
+      const open = chest.states?.[0].components?.find((c) => c.type === 'visual')
+      for (const look of [picture(data), open]) {
+        expect(look).toStrictEqual({ type: 'visual', spriteSetId: 'dragon-a1', spriteId: 0 })
+      }
+    })
+
     await it('leaves the picture empty in a project without the pack', async () => {
       const data = newGame(['other'])
       createThing(makeStore(data).store, packs, 'chest', plain)
@@ -136,6 +147,15 @@ export default async () => {
       createThing(makeStore(data).store, packs, 'item', plain, { name: 'Loud bell', itemId: 'bell' })
       expect(itemOf(data, 'Loud bell')).toStrictEqual({ gives: 'bell', look: 7 })
       expect(data.items.length).toBe(1)
+    })
+
+    await it('gives the chosen item, but looks like the picture somebody brought', async () => {
+      const icon = { spriteSetId: 'roguelike', spriteId: 7 }
+      const data = { ...newGame(), items: [{ id: 'bell', name: 'Bell', kind: 'thing' as const, icon }] }
+      const own = { spriteSetId: 'drawing-a1', ids: [0] } as const
+      createThing(makeStore(data).store, packs, 'item', plain, { name: 'Loud bell', itemId: 'bell', picture: own })
+      expect(itemOf(data, 'Loud bell')).toStrictEqual({ gives: 'bell', look: 0 })
+      expect(data.items[0].icon).toStrictEqual(icon)
     })
 
     await it('takes the item that has the name already, and makes no second one', async () => {

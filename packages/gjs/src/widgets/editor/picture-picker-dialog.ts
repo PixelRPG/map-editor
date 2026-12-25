@@ -7,6 +7,7 @@ import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
+import type { ComponentRefOptions } from './component-inspector.ts'
 import {
   cellOfSprite,
   type Picture,
@@ -25,6 +26,8 @@ export interface PicturePickerOptions {
   readonly sets: ReadonlyArray<{ value: string; label: string }>
   load(setId: string): Promise<GdkSpriteSetResource | null>
   readonly current: { readonly setId: string; readonly data: ComponentData }
+  /** Bring a picture file of one's own; without it there is no button for that. */
+  readonly importPicture?: ComponentRefOptions['importPicture']
   onPick(pick: Picture, sheet: GdkSpriteSetResource): void
 }
 
@@ -42,10 +45,12 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   dialog.set_child(view)
 
   if (options.sets.length === 0) {
-    view.set_content(noPictures(dialog))
+    view.set_content(noPictures(dialog, options))
     dialog.present(parent)
     return
   }
+
+  if (options.importPicture) view.add_top_bar(ownPictureButton(dialog, options))
 
   const chooser = new Gtk.DropDown({
     model: Gtk.StringList.new(options.sets.map((s) => s.label)),
@@ -160,8 +165,37 @@ function drawnCells(set: PictureSetData, texture: Gdk.Texture, grid: SheetGrid):
   return new Set(cells.filter((cell) => !alpha?.isBlank(cell)))
 }
 
+/** The way to a picture of one's own. It is the pick then, and the dialog closes. */
+function ownPictureButton(dialog: Adw.Dialog, options: PicturePickerOptions): Gtk.Button {
+  const button = new Gtk.Button({
+    label: _('Own picture…'),
+    heightRequest: TARGET_PX,
+    marginStart: 12,
+    marginEnd: 12,
+    marginBottom: 6,
+  })
+  button.connect('clicked', () => {
+    options.importPicture?.(dialog, (pick, sheet) => {
+      dialog.close()
+      options.onPick(pick, sheet)
+    })
+  })
+  return button
+}
+
 /** A project without pictures: what to do, and the way there. */
-function noPictures(dialog: Adw.Dialog): Gtk.Widget {
+function noPictures(dialog: Adw.Dialog, options: PicturePickerOptions): Gtk.Widget {
+  if (options.importPicture) {
+    const own = ownPictureButton(dialog, options)
+    own.set_halign(Gtk.Align.CENTER)
+    own.set_css_classes(['suggested-action', 'pill'])
+    return new Adw.StatusPage({
+      iconName: 'image-x-generic-symbolic',
+      title: _('No pictures yet'),
+      description: _('Bring one of your own.'),
+      child: own,
+    })
+  }
   const add = new Gtk.Button({
     label: _('Add pictures'),
     halign: Gtk.Align.CENTER,

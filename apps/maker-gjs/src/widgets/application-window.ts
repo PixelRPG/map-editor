@@ -165,6 +165,7 @@ import {
 import { type MapSizeAnswer, presentMapSizeDialog } from './world/map-size-dialog.ts'
 import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
 import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
+import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
@@ -1284,6 +1285,7 @@ export class ApplicationWindow
       return { sounds, previewSound, stopSound, importSound }
     }
     this._scene_editor_view.soundOptions = soundOptions
+    this._scene_editor_view.pictureOptions = { importPicture: pictureOptions(this._projectStore).importPicture }
     this._scene_editor_view.idMark = () => this._projectStore.idMark()
     this._atlas_view.soundOptions = soundOptions
     this._library_view.tilesView.pictureSizes = pictureSizes(this._projectStore)
@@ -2876,7 +2878,7 @@ export class ApplicationWindow
   /** Import a picture to paint this map with: it is on the map and in the hand at once. */
   private _importForMap(): void {
     presentSpriteSetImport(this, 'tileset', (result) => {
-      void this._projectStore.importSpriteSet(result, { isForMap: true }).then((sheet) => {
+      void this._projectStore.importSpriteSet(result, { isShown: true }).then((sheet) => {
         if (sheet) return this._paintWithSheet(sheet.id)
       })
     })

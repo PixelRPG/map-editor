@@ -3,20 +3,31 @@ import { type EntityDefinition, type GameProjectData, isCharacterEntity, renamed
 import {
   cellOfSprite,
   type ComponentRefOptions,
+  firstSpriteId,
   loadPictureSheet,
   readSheetAlpha,
   type SheetAlpha,
   sheetGridOf,
+  type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
+import type { NewThingAnswers } from '../widgets/objects/new-thing-dialog.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { withCastMembership } from './cast-membership.ts'
 import { deleteEntity, type EntityDeleteHost } from './entity-deletion.ts'
 import { type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
 import { withChosenItemPicture } from './item-picture.ts'
-import { createThing, freeKey, KEY_PICTURE, makesKey, type NewThingChoices, thingPicture } from './new-thing.ts'
+import {
+  createThing,
+  freeKey,
+  KEY_PICTURE,
+  makesKey,
+  type NewThingChoices,
+  type ThingPicture,
+  thingPicture,
+} from './new-thing.ts'
 import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
-import { pictureSizes } from './picture-sizes.ts'
+import { pictureOptions } from './picture-options.ts'
 import type { ProjectStore } from './project-store.ts'
 import { itemChoices } from './project-store-entities.ts'
 import { loadStarterPacks, type StarterPackEntry } from './starter-pack-catalog.ts'
@@ -57,15 +68,8 @@ export class ObjectsController {
     private readonly host: EntityDeleteHost & NewThingHost & FightingHost,
   ) {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
-    view.connect(
-      'object-create-requested',
-      (_v: ObjectsView, templateId: string, name: string, behaviour: string, itemId: string, figure: string) =>
-        this.createFromTemplate(templateId, {
-          name: name || undefined,
-          behaviour: behaviour || undefined,
-          itemId: itemId || undefined,
-          figure: figure || undefined,
-        }),
+    view.connect('object-create-requested', (_v: ObjectsView, templateId: string, answers: NewThingAnswers | null) =>
+      this.createFromTemplate(templateId, answers ?? undefined),
     )
     view.connect('object-delete-requested', (_v: ObjectsView, id: string) => this._deleteObject(id))
     view.connect('object-rename-requested', (_v: ObjectsView, id: string, name: string) => this._renameObject(id, name))
@@ -95,8 +99,7 @@ export class ObjectsController {
   private _refOptions(): ComponentRefOptions {
     return {
       ...this.store.refOptions(),
-      pictureSheet: (id) => loadPictureSheet(this.store.resource?.spriteSets.get(id)),
-      pictureSizes: pictureSizes(this.store),
+      ...pictureOptions(this.store),
     }
   }
 
@@ -149,18 +152,18 @@ export class ObjectsController {
    * thing" dialog, the empty state's tiles AND the `win.new-object`
    * action.
    *
-   * `choices` is what the dialog's second page settled on. It stays
+   * `answers` is what the dialog's second page settled on. It stays
    * optional: the one-tap paths (empty-state tile, action, MCP) never
    * ask, and then the thing is called after its template as it always was.
    *
    * In a project without the sheet its picture is on, that comes along first.
    */
-  createFromTemplate(templateId: string, choices?: NewThingChoices): void {
+  createFromTemplate(templateId: string, answers?: NewThingAnswers): void {
     const data = this.store.data
     // A second tap while the sheet is copied is the same tap.
     if (!data || this._bringing) return
     this._bringing = true
-    void this._createWithPictures(data, templateId, choices).finally(() => {
+    void this._createWithPictures(data, templateId, answers).finally(() => {
       this._bringing = false
     })
   }
@@ -170,15 +173,21 @@ export class ObjectsController {
   private async _createWithPictures(
     data: GameProjectData,
     templateId: string,
-    choices: NewThingChoices | undefined,
+    { ownPicture, ...answers }: NewThingAnswers = {},
   ): Promise<void> {
     const entries = await this._drawnPacks()
     const isOffered = offeredTemplates(data).some(({ id }) => id === templateId)
-    const wanted = !isOffered ? [] : makesKey(templateId, choices) ? [templateId, KEY_PICTURE] : [templateId]
     const brought: BroughtPack[] = []
+    const own = isOffered && ownPicture ? await this._bringOwn(ownPicture) : null
+    if (own) brought.push(own)
+    const choices: NewThingChoices = own ? { ...answers, picture: own.picture } : answers
+    const wanted = [
+      ...(isOffered && !own ? [templateId] : []),
+      ...(isOffered && makesKey(templateId, answers) ? [KEY_PICTURE] : []),
+    ]
     for (const kind of wanted) {
       if (this.store.data !== data) return
-      const entry = packToBring(entries, data, kind, choices?.figure)
+      const entry = packToBring(entries, data, kind, choices.figure)
       const pack = entry && (await bringPack(this.store, entry))
       if (pack) brought.push(pack)
       else if (entry && this.store.data === data) this.host.reportPictureFailed()
@@ -186,6 +195,22 @@ export class ObjectsController {
     if (this.store.data !== data) return
     const packs = entries.map(({ pack }) => pack)
     this._create(templateId, choices, packs, brought)
+  }
+
+  /** Put the picture somebody chose for a new thing into the project; without it the thing gets a usual one. */
+  private async _bringOwn(chosen: SpriteSetImportResult): Promise<(BroughtPack & { picture: ThingPicture }) | null> {
+    const data = this.store.data
+    const added = await this.store.importSpriteSet(chosen, { quiet: true })
+    if (!added) {
+      if (this.store.data === data) this.host.reportPictureFailed()
+      return null
+    }
+    return {
+      isOwn: true,
+      name: added.name,
+      picture: { spriteSetId: added.id, ids: [firstSpriteId(chosen.data)] },
+      undo: () => this.store.deleteSpriteSet(added.id) !== null,
+    }
   }
 
   /** The packs with only the pictures there are, also in this project's copy of a sheet. */
@@ -231,7 +256,9 @@ export class ObjectsController {
     if (created.keyThingId) this.host.reportGateMade(created.id, created.keyThingId, offer)
     if (created.fighting) this.host.reportFighting(created.fighting, _('New enemy'), offer)
     else if (created.turnedOn) this.host.reportSystemTurnedOn(_(created.turnedOn.editor.label), offer)
-    else if (brought[0] && !created.keyThingId) this.host.reportPictureBrought(brought[0].name, offer)
+    else if (brought[0] && !brought[0].isOwn && !created.keyThingId) {
+      this.host.reportPictureBrought(brought[0].name, offer)
+    }
   }
 
   private _isPlaced(id: string): boolean {

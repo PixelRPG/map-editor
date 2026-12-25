@@ -170,12 +170,13 @@ export class TilesView extends Adw.Bin {
    */
   private _autoSelected = false
 
+  /** Set by the window: who a drawing is compared with when it comes in. */
+  pictureSizes: PictureSizes | null = null
+
   // Appearance state. Sourced from the cast controller (the owner of
   // sprite-sheet data) via `setAppearances`, NOT from `setProject` — so
   // an animation edit re-renders cheaply off the controller's memoised
   // preview cache instead of re-wrapping every tileset.
-  /** Set by the window: who a drawing is compared with when it comes in. */
-  pictureSizes: PictureSizes | null = null
   private _appearances: SpriteSetChoice[] = []
   private _appearanceSetsById = new Map<string, GdkSpriteSetResource | null>()
   private _activeAppearanceId: string | null = null

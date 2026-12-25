@@ -26,6 +26,7 @@ export declare const InternalChildren: [
   "split_box",
   "picture_column",
   "first_choose_button",
+  "unreadable_label",
   "sheet_view",
   "summary_label",
   "doubt_label",
@@ -38,6 +39,7 @@ export declare const InternalChildren: [
   "name_row",
   "file_row",
   "choose_button",
+  "paper_row",
   "size_row",
   "hand_row",
   "width_row",
@@ -61,6 +63,7 @@ export interface Children {
   _split_box: Gtk.Box;
   _picture_column: Gtk.Box;
   _first_choose_button: Gtk.Button;
+  _unreadable_label: Gtk.Label;
   _sheet_view: GObject.Object;
   _summary_label: Gtk.Label;
   _doubt_label: Gtk.Label;
@@ -73,6 +76,7 @@ export interface Children {
   _name_row: Adw.EntryRow;
   _file_row: Adw.ActionRow;
   _choose_button: Gtk.Button;
+  _paper_row: GObject.Object;
   _size_row: GObject.Object;
   _hand_row: Adw.ExpanderRow;
   _width_row: Adw.SpinRow;

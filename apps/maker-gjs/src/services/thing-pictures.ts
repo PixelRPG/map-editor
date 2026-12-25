@@ -24,6 +24,8 @@ export type PictureStore = Pick<
 type PackFiles = Pick<StarterPackEntry, 'pack' | 'descriptorPath'>
 
 export interface BroughtPack {
+  /** The person chose it a moment ago, so nobody has to be told that it came along. */
+  readonly isOwn?: boolean
   readonly name: string
   /** Take the sheet out again. `false` when it stays, because something is drawn with it by now. */
   undo(): boolean

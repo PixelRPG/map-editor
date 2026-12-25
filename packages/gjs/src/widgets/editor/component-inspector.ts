@@ -33,6 +33,7 @@ import {
 import { localizedEntryRow } from './language-text-row.ts'
 import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
 import { pictureFieldOf, withPicture } from './picture-picker.model.ts'
+import type { Picture } from './picture-picker.model.ts'
 import { pictureRow } from './picture-row.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
 import type { RoutineChoice } from './routine-picker.model.ts'
@@ -73,6 +74,8 @@ export interface ComponentRefOptions {
   spriteSets?: ReadonlyArray<{ value: string; label: string }>
   /** The pictures of one set, for the "Picture" row. A function, like `createItem`. */
   pictureSheet?: (spriteSetId: string) => Promise<GdkSpriteSetResource | null>
+  /** Let the person choose a picture file of their own and put it into the project; nothing happens when they change their mind. */
+  importPicture?: (parent: Gtk.Widget, onImported: (pick: Picture, sheet: GdkSpriteSetResource) => void) => void
   /** How large those pictures stand in the game, for the row below it. */
   pictureSizes?: PictureSizes
   /** The project's languages; with 2+ every text row offers a language switch. */

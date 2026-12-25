@@ -63,6 +63,7 @@ import {
   withLocaleText,
   createSpriteSetUpdateOp,
   SPRITESET_UPDATE_KIND,
+  shownCredits,
 } from '@pixelrpg/engine'
 
 import { editSkin } from './look-edit.ts'
@@ -2789,6 +2790,22 @@ export default async () => {
       await store.importSpriteSet({ data, sourcePath: '/dragon.png', image: new Uint8Array(7) })
       await store.importSpriteSet({ data, sourcePath: '/dragon.png' })
       expect(seen).toStrictEqual(['7 bytes', '/dragon.png'])
+    })
+
+    await it('credit a picture of your own to you, or to nobody while you have not said your name', async () => {
+      const { store, data } = town()
+      store.setCollabSession(null)
+      const grid = { spriteWidth: 24, spriteHeight: 24, columns: 1, rows: 1, sprites: [{ id: 0, col: 0, row: 0 }] }
+      const dragon = { version: '1', id: 'dragon', name: 'Dragon', kind: 'character', ...grid } as SpriteSetData
+      const added = await store.importSpriteSet({ data: dragon, sourcePath: '/dragon.png' }, { isShown: true })
+      const visual = { type: 'visual', spriteSetId: added?.id, spriteId: 0 }
+      const creditsOf = (author: string) =>
+        shownCredits(
+          { ...data, entityLibrary: [{ id: 'enemy', name: 'Enemy', components: [visual] }], properties: { author } },
+          { maps: [], sheet: () => dragon },
+        ).map(({ id, name }) => `${id}: ${name}`)
+      expect(creditsOf('Mia')).toContain('own-pictures: Mia')
+      expect(creditsOf('').some((line) => /own-pictures|dragon/i.test(line))).toBe(false)
     })
 
     await it('go off the map again until somebody has painted with them', async () => {

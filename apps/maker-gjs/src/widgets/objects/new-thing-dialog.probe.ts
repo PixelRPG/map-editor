@@ -6,10 +6,11 @@
 import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
+import type { SpriteSetImportResult } from '@pixelrpg/gjs'
 
-import { ENTITY_TEMPLATES } from '../../services/entity-templates.ts'
+import { ENTITY_TEMPLATES, offeredTemplates } from '../../services/entity-templates.ts'
 import { FigureChoiceGroup } from './figure-choice.ts'
-import { presentNewThingDialog } from './new-thing-dialog.ts'
+import { type NewThingAnswers, type NewThingOptions, presentNewThingDialog } from './new-thing-dialog.ts'
 
 export { hasDisplay } from '../display.probe.ts'
 
@@ -99,6 +100,42 @@ export function newPersonWithFigure(id: string) {
   create?.emit('clicked')
   window.destroy()
   return { asked, offered, suggested, created }
+}
+
+/** Bring a picture of one's own for a new `templateId`, then Create; `null` where nobody is asked for one. */
+export function newThingWithOwnPicture(templateId: string, figures: readonly string[], back = false) {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.set_content(new Gtk.Box())
+  window.present()
+  const picture = { data: { id: 'dragon' }, sourcePath: '/nowhere.png' } as SpriteSetImportResult
+  let answers: NewThingAnswers | null = null
+  const options: NewThingOptions = {
+    templates: offeredTemplates().filter(({ id }) => id === templateId),
+    existingNames: [],
+    keys: [],
+    items: [],
+    figuresOf: () => figures.map((id) => ({ id, label: id, picture: Gdk.Paintable.new_empty(16, 16) })),
+    askOwnPicture: (_parent, onChosen) => onChosen(picture),
+  }
+  presentNewThingDialog(window, options, (_template, given) => {
+    answers = given
+  })
+  const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
+  const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
+  const cell = grid?.get_child_at_index(0)
+  if (cell) grid?.emit('child-activated', cell)
+  const page = pages?.get_visible_page()
+  const press = (label: string) => {
+    const button = page && find(page, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === label)
+    button?.emit('clicked')
+    return button !== null && button !== undefined
+  }
+  const isAsked = press('Own picture…')
+  if (back) (page && find(page, (w) => w instanceof Gtk.ToggleButton))?.set_active(true)
+  press('Create')
+  window.destroy()
+  const { figure, ownPicture } = (answers ?? {}) as NewThingAnswers
+  return { isAsked, figure, isOwn: ownPicture === picture }
 }
 
 /** Open the card for a thing to pick up and choose `item`, with or without a name typed before; what comes out. */

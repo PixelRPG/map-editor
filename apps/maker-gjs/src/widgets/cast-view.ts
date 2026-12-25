@@ -205,6 +205,12 @@ export class CastView extends Adw.Bin {
       setSpeed: (tilesPerSec) => this._withActiveCharacter((id) => this._onSetSpeedRequested?.(id, tilesPerSec)),
       changeSheet: (sheetId) => this._withActiveCharacter((id) => this._onChangeSheetRequested?.(id, sheetId)),
       editAppearance: () => this._editAppearance(),
+      importOwnPicture: () =>
+        this._withActiveCharacter((id) =>
+          this._onGetRefOptions?.().importPicture?.(this, ({ spriteSetId }) =>
+            this._onChangeSheetRequested?.(id, spriteSetId),
+          ),
+        ),
       placeOnMap: () => this._placeActiveOnMap(),
       addAnimation: () => this._presentAnimationDialog(null),
       editAnimation: (animId) => this._presentAnimationDialog(animId),
@@ -221,10 +227,10 @@ export class CastView extends Adw.Bin {
       { all: this._filter_all, heroes: this._filter_heroes, npcs: this._filter_npcs },
       (filter) => this._setFilter(filter),
     )
-    wireRosterSelection(this.signals, this._roster_list, (charId) => {
-      if (this._syncingSelection) return
-      this._selectCharacter(charId)
-    })
+    const select = (charId: string) => {
+      if (!this._syncingSelection) this._selectCharacter(charId)
+    }
+    wireRosterSelection(this.signals, this._roster_list, select, () => this.emit('detail-requested'))
   }
 
   vfunc_unmap(): void {

@@ -28,6 +28,7 @@ export declare const InternalChildren: [
   "speed_row",
   "looks_group",
   "sheet_row",
+  "own_picture_row",
   "size_row",
   "edit_appearance_row",
   "sheet_group",
@@ -45,6 +46,7 @@ export interface Children {
   _speed_row: Adw.SpinRow;
   _looks_group: Adw.PreferencesGroup;
   _sheet_row: Adw.ComboRow;
+  _own_picture_row: Adw.ButtonRow;
   _size_row: GObject.Object;
   _edit_appearance_row: Adw.ActionRow;
   _sheet_group: Adw.PreferencesGroup;

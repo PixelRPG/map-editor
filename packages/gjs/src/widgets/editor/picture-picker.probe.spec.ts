@@ -23,6 +23,11 @@ export default async () => {
       picker.close()
     })
 
+    await it('takes a picture of your own, also into a project without any', async () => {
+      expect(await probe.bringOwnPicture(1)).toStrictEqual(['dragon'])
+      expect(await probe.bringOwnPicture(0)).toStrictEqual(['dragon'])
+    })
+
     await it('goes from picture to picture with the arrow keys', async () => {
       const picker = await probe.openPicker()
       picker.right()
