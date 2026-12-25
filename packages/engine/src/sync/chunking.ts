@@ -39,6 +39,13 @@ export const MAX_TOTAL_CHUNKS = 4096
  */
 export const MAX_CONCURRENT_TRANSFERS = 64
 
+/** What a {@link ChunkReassembler} holds at most, whoever sends. */
+export interface ChunkLimits {
+  /** Chunks of one payload, and of all unfinished ones together. */
+  readonly maxChunks: number
+  readonly maxTransfers: number
+}
+
 /** One slice of a chunked JSON payload, addressed by transfer + index. */
 export interface ChunkEnvelope {
   /** Groups the slices of one logical payload (multi-transfer reassembly). */
@@ -85,6 +92,9 @@ export type ChunkAccept<T> =
  * - malformed envelope (non-integer / out-of-range index or total) →
  *   `error`, the transfer's partial state is dropped;
  * - `totalChunks` changing mid-stream → `error` (protocol violation);
+ * - a slice that is no text or longer than {@link CHUNK_SIZE_BYTES}, or more
+ *   unfinished slices than the limits allow → `error`, the transfer is dropped:
+ *   the sender decides all of it, so nothing here may grow without an end;
  * - duplicate index → ignored (`pending`) — an ordered+reliable
  *   channel shouldn't produce these, but be defensive;
  * - JSON parse failure on completion → `error` with diagnostics.
@@ -94,49 +104,65 @@ export type ChunkAccept<T> =
  */
 export class ChunkReassembler<T> {
   private readonly transfers = new Map<string, { chunks: Array<string | undefined>; total: number; received: number }>()
+  /** Slices held for all unfinished transfers together. */
+  private held = 0
+
+  constructor(
+    private readonly limits: ChunkLimits = { maxChunks: MAX_TOTAL_CHUNKS, maxTransfers: MAX_CONCURRENT_TRANSFERS },
+  ) {}
 
   /** Feed one envelope; see the class doc for the outcome contract. */
   accept(envelope: ChunkEnvelope): ChunkAccept<T> {
     const { transferId, chunkIndex, totalChunks, data } = envelope
+    const { maxChunks, maxTransfers } = this.limits
+    if (typeof data !== 'string' || data.length > CHUNK_SIZE_BYTES) {
+      this.drop(transferId)
+      return { status: 'error', reason: `invalid chunk envelope (no text of at most ${CHUNK_SIZE_BYTES})` }
+    }
     if (
       !Number.isInteger(totalChunks) ||
       totalChunks <= 0 ||
-      totalChunks > MAX_TOTAL_CHUNKS ||
+      totalChunks > maxChunks ||
       !Number.isInteger(chunkIndex) ||
       chunkIndex < 0 ||
       chunkIndex >= totalChunks
     ) {
-      this.transfers.delete(transferId)
+      this.drop(transferId)
       return {
         status: 'error',
-        reason: `invalid chunk envelope (chunkIndex=${chunkIndex}, totalChunks=${totalChunks}, cap=${MAX_TOTAL_CHUNKS})`,
+        reason: `invalid chunk envelope (chunkIndex=${chunkIndex}, totalChunks=${totalChunks}, cap=${maxChunks})`,
       }
     }
     let entry = this.transfers.get(transferId)
     if (!entry) {
       // Cap concurrent transfers so a peer can't open unbounded partial
       // buffers (each holds up to MAX_TOTAL_CHUNKS slices until completion).
-      if (this.transfers.size >= MAX_CONCURRENT_TRANSFERS) {
+      if (this.transfers.size >= maxTransfers) {
         return {
           status: 'error',
-          reason: `too many concurrent transfers (cap=${MAX_CONCURRENT_TRANSFERS})`,
+          reason: `too many concurrent transfers (cap=${maxTransfers})`,
         }
       }
       entry = { chunks: new Array<string | undefined>(totalChunks), total: totalChunks, received: 0 }
       this.transfers.set(transferId, entry)
     } else if (entry.total !== totalChunks) {
-      this.transfers.delete(transferId)
+      this.drop(transferId)
       return {
         status: 'error',
         reason: `chunk batch size changed mid-stream (saw totalChunks=${entry.total}, then ${totalChunks})`,
       }
     }
     if (entry.chunks[chunkIndex] !== undefined) return { status: 'pending' }
+    if (this.held >= maxChunks) {
+      this.drop(transferId)
+      return { status: 'error', reason: `too much unfinished (cap=${maxChunks} chunks)` }
+    }
     entry.chunks[chunkIndex] = data
     entry.received++
+    this.held++
     if (entry.received < entry.total) return { status: 'pending' }
 
-    this.transfers.delete(transferId)
+    this.drop(transferId)
     const json = entry.chunks.join('')
     try {
       return { status: 'done', payload: JSON.parse(json) as T }
@@ -151,5 +177,11 @@ export class ChunkReassembler<T> {
   /** Drop any partially-received transfers (e.g. on session close). */
   clear(): void {
     this.transfers.clear()
+    this.held = 0
+  }
+
+  private drop(transferId: string): void {
+    this.held -= this.transfers.get(transferId)?.received ?? 0
+    this.transfers.delete(transferId)
   }
 }

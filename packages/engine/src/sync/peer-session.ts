@@ -1,7 +1,7 @@
 import { EventEmitter } from 'excalibur'
 import { formatErrorMessage } from '../utils/format-error.ts'
 
-import { buildChunkEnvelopes, type ChunkEnvelope, ChunkReassembler } from './chunking.ts'
+import { buildChunkEnvelopes, type ChunkEnvelope, type ChunkLimits, ChunkReassembler } from './chunking.ts'
 import { DisconnectGrace } from './disconnect-grace.ts'
 import { peerLog } from './peer-debug.ts'
 import { PeerPulse } from './peer-pulse.ts'
@@ -61,6 +61,8 @@ const PART_KIND = '__part'
  * word (see `chunking.ts`). A big fill or a copied piece of a map is longer.
  */
 const MAX_FRAME_LENGTH = 21_000
+/** Big ops come one after the other, so one is open at a time: 8 Mi units, far more than a whole filled map. */
+const PART_LIMITS: ChunkLimits = { maxChunks: 512, maxTransfers: 1 }
 
 /**
  * Owns the WebRTC peer-connection for one editor / game session.
@@ -113,7 +115,7 @@ export class PeerSession {
   private readonly pendingIce = new PendingIceBuffer()
   private readonly disconnectGrace: DisconnectGrace
   private readonly pulse: PeerPulse
-  private readonly parts = new ChunkReassembler<unknown>()
+  private readonly parts = new ChunkReassembler<unknown>(PART_LIMITS)
   private bigOps = 0
 
   constructor(opts: PeerSessionOptions) {
@@ -299,14 +301,20 @@ export class PeerSession {
       channel.send(json)
       return
     }
+    const parts = buildChunkEnvelopes(`op-${++this.bigOps}`, json)
+    if (parts.length > PART_LIMITS.maxChunks) {
+      this.events.emit('error', { error: new Error(`PeerSession: op too big to send (${json.length})`) })
+      return
+    }
     // One after the other on an ordered channel, so ops keep their order too.
-    for (const part of buildChunkEnvelopes(`op-${++this.bigOps}`, json)) {
+    for (const part of parts) {
       channel.send(JSON.stringify({ kind: PART_KIND, payload: part }))
     }
   }
 
   /** The whole op once its last part is here, `null` before that. */
-  private joinPart(part: ChunkEnvelope): unknown {
+  private joinPart(part: ChunkEnvelope | undefined): unknown {
+    if (!part) return null
     const result = this.parts.accept(part)
     if (result.status === 'done') return result.payload
     if (result.status === 'error') this.events.emit('error', { error: new Error(`PeerSession: ${result.reason}`) })
@@ -345,7 +353,7 @@ export class PeerSession {
       }
       if ((parsed as { kind?: unknown } | null)?.kind === PULSE_KIND) return
       if (channel.label === CHANNEL_OP && (parsed as { kind?: unknown } | null)?.kind === PART_KIND) {
-        parsed = this.joinPart((parsed as { payload: ChunkEnvelope }).payload)
+        parsed = this.joinPart((parsed as { payload?: ChunkEnvelope }).payload)
         if (parsed === null) return
       }
       peerLog(
