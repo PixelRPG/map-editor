@@ -47,7 +47,8 @@ export const SNAPSHOT_CHUNK_KIND = '__session/snapshot-chunk'
 /** Joiner → host: "send me your current project state". */
 export interface SnapshotRequestOp {
   kind: typeof SNAPSHOT_REQUEST_KIND
-  payload: { roomId: string }
+  /** `keepsWork` as in `ProjectSnapshot`, about the guest's app. */
+  payload: { roomId: string; keepsWork?: true }
   peerId: string
   /** Per-peer monotonic sequence. Same shape as a normal Operation. */
   seq: number
@@ -178,7 +179,7 @@ export function isSessionProtocolOp(rawOp: unknown): rawOp is SessionProtocolOp 
 export function createSnapshotRequestOp(args: { peerId: string; seq: number; roomId: string }): SnapshotRequestOp {
   return {
     kind: SNAPSHOT_REQUEST_KIND,
-    payload: { roomId: args.roomId },
+    payload: { roomId: args.roomId, keepsWork: true },
     peerId: args.peerId,
     seq: args.seq,
   }

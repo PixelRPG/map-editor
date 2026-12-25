@@ -73,6 +73,40 @@ export function firstGidOfAdded(
 }
 
 /**
+ * Two sheets that two people put on a map in the same moment can have got the
+ * same place, about once in 32,766 times. The one whose id comes later in the
+ * alphabet moves on, so everybody who has the same sheets gets the same
+ * numbers. Painted tiles name their sheet and need no change.
+ */
+export function withOwnPlaces(references: readonly SpriteSetReference[]): SpriteSetReference[] {
+  const isPlace = (first: number) =>
+    Number.isInteger(first / SHEET_PLACE) && first >= SHEET_PLACE && first < SHEET_PLACES * SHEET_PLACE
+  const taken = new Set(references.map(({ firstGid }) => firstGid))
+  const seen = new Set<number>()
+  const moved = new Map<string, number>()
+  // The list can come from a friend's app, so all sheets together look at each place once and no more.
+  let looked = 0
+  const freeAfter = (first: number): number => {
+    while (looked < SHEET_PLACES) {
+      looked++
+      const place = (1 + ((first / SHEET_PLACE - 1 + looked) % (SHEET_PLACES - 1))) * SHEET_PLACE
+      if (!taken.has(place)) return place
+    }
+    return first
+  }
+  for (const { id, firstGid } of [...references].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    if (!isPlace(firstGid) || !seen.has(firstGid)) {
+      seen.add(firstGid)
+      continue
+    }
+    const place = freeAfter(firstGid)
+    taken.add(place)
+    moved.set(id, place)
+  }
+  return references.map((ref) => ({ ...ref, firstGid: moved.get(ref.id) ?? ref.firstGid }))
+}
+
+/**
  * Give every reference without a `firstGid` a free one, in place. Without it no
  * tile of the set can be painted on the map: maps made with "New map" were once
  * saved that way. The ids that are there stay, and the answer depends on the

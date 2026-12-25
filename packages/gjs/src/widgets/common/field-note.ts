@@ -29,6 +29,10 @@ export class FieldNote {
     this.say(quoted(_('Changed meanwhile. You wrote: “%s”'), mine), _('Take mine'), take)
   }
 
+  get isShown(): boolean {
+    return this.popover !== null
+  }
+
   hide(): void {
     const { popover } = this
     this.popover = null

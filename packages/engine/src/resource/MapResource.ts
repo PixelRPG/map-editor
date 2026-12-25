@@ -78,6 +78,13 @@ export class MapResource implements Loadable<TileMap> {
     this.logger.debug(`MapResource created with path: ${path}`)
   }
 
+  /** A map to be changed with {@link openForData} and not to be shown: it needs no file and no pictures. */
+  static ofData(mapData: MapData): MapResource {
+    const map = new MapResource('', { headless: true, mapData })
+    map._mapData = mapData
+    return map
+  }
+
   private async loadSpriteSets(): Promise<void> {
     const spriteSetRefs = this._mapData.spriteSets || []
 

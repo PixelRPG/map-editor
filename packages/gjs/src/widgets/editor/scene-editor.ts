@@ -816,6 +816,11 @@ export class SceneEditor extends Adw.Bin {
     this._undo_osd.say(sentence.replace('%s', _(msgid)))
   }
 
+  /** Say why an undo or redo left something as it is. */
+  sayKept(sentence: string): void {
+    this._undo_osd.say(sentence, UNDO_OSD_SENTENCE_MS)
+  }
+
   /** The tile under the pointer; `null, null` clears the caption. */
   setCursorTile(tileX: number | null, tileY: number | null): void {
     this.cursorText = tileX == null || tileY == null ? '' : `${tileX}, ${tileY}`

@@ -41,6 +41,7 @@ import {
   UI_SET_KIND,
 } from './project-operations.ts'
 import { isValueOp, type ValueOp, ValueOrder, type ValueRef } from './project-values.ts'
+import { EditsUnderway } from './removed-under.ts'
 
 /**
  * What two people edit in the project file without any side effect on other
@@ -189,6 +190,8 @@ export interface RecordCounts {
 export class RecordOrder {
   private confirmed: GameProjectData | null = null
   private unconfirmed: RecordOp[] = []
+  /** On the host's side too. */
+  private readonly underway = new EditsUnderway<RecordOp>()
   private readonly count: RecordCounts = { own: 0, peer: 0 }
   private start = 0
   private readonly values: ValueOrder
@@ -210,6 +213,7 @@ export class RecordOrder {
     this.count.peer = Math.max(this.count.peer, start)
     this.confirmed = this.isGuest && data ? asProject(copyRecord(data)) : null
     this.unconfirmed = []
+    this.underway.clear()
     this.values.restart()
   }
 
@@ -228,13 +232,19 @@ export class RecordOrder {
   sent(op: ProjectOp): ProjectOp {
     if (isRecordOp(op)) {
       this.count.own = op.seq + 1
+      this.underway.sent(copy(op))
       if (this.confirmed) this.unconfirmed.push(copy(op))
       if (this.unconfirmed.length > MAX_UNCONFIRMED) this.confirm(this.unconfirmed[0].seq + 1)
     } else if (isValueOp(op)) {
       this.count.own = op.seq + 1
       this.values.sent(copy(op))
     }
-    return this.isGuest ? op : { ...op, seen: this.count.peer }
+    return { ...op, seen: this.count.peer }
+  }
+
+  /** Our edits that the sender of `op` had not seen, oldest first. */
+  unseenBy(op: RecordOp): readonly RecordOp[] {
+    return this.underway.unseenBy(op)
   }
 
   /**

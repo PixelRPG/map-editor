@@ -596,10 +596,16 @@ export class SceneEditorView extends ResponsiveEditorView {
     else open.gone()
   }
 
-  /** After an undo or redo by hand: fix up the inspector and say what happened. */
-  showHistoryStep(direction: 'undo' | 'redo', step: HistoryStep): void {
+  /** After an undo or redo by hand: fix up the inspector and say what happened. `kept`: why nothing did. */
+  showHistoryStep(direction: 'undo' | 'redo', step: HistoryStep, kept?: string): void {
     this.refreshSelectedPlacement()
-    this._editor.showHistoryStep(direction, step)
+    if (kept) this.sayKept(kept)
+    else this._editor.showHistoryStep(direction, step)
+  }
+
+  /** Say why an undo or redo left something as it is. */
+  sayKept(sentence: string): void {
+    this._editor.sayKept(sentence)
   }
 
   /** The maps the name beside "‹" lists, in the order to show them. */
@@ -1370,7 +1376,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (this.hasSelection()) return
     const shown = this._pages.selected.placement
     if (shown && !this._mapData?.objectPlacements?.some(({ id }) => id === shown.placementId)) {
-      sayIfGone(this._pages.selected, shown.definition.name, this._touchedByPeer === shown.placementId)
+      sayIfGone(this._pages.selected, this._pages.selected.nameNow, this._touchedByPeer === shown.placementId)
     }
     this._syncSelectedObjectProps(null)
   }

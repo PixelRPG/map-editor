@@ -1,5 +1,6 @@
 import {
   type Command,
+  type LostEdit,
   type CommandDirection,
   type CreditEntry,
   createCreditsSetOp,
@@ -93,6 +94,14 @@ export interface ProjectSyncSession {
   readonly recordStart?: number
   /** The project record, to compare it with the other side's. */
   projectRecord?: SharedRecord | null
+  /** Whether an edit made now goes knowingly over words of the other person. */
+  isWritingOver?: (() => boolean) | null
+  /** Whether these words were lately written on a map here. */
+  wroteOnMap?(words: string): boolean
+  /** The other person knowingly wrote over something on a map, see `Operation.over`. */
+  onMapWrittenOver?: ((mapId: string, command: Command) => void) | null
+  /** The other person removed something on a map that was changed here in the same moment. */
+  onMapEditLost?: ((lost: LostEdit) => void) | null
 }
 
 /** The part of a session that carries small edits. */
@@ -118,6 +127,9 @@ export interface ProjectOpSinks {
   skinPicture: (payload: SkinPicturePayload) => void
   closedMaps?: ClosedMaps
   projectRecord?: SharedRecord
+  isWritingOver?: () => boolean
+  mapWrittenOver?: (mapId: string, command: Command) => void
+  mapEditLost?: (lost: LostEdit) => void
 }
 
 /**
@@ -131,9 +143,12 @@ export function bindProjectSinks(session: ProjectSyncSession, sinks: ProjectOpSi
   session.onSpriteSetAddReceived = sinks?.spriteSetAdd ?? null
   session.onProjectOpReceived = sinks?.projectOp ?? null
   session.onMapCreateReceived = sinks?.mapCreate ?? null
+  session.onMapWrittenOver = sinks?.mapWrittenOver ?? null
+  session.onMapEditLost = sinks?.mapEditLost ?? null
   // Last: an edit may be for a map that one of the others brings.
   session.closedMaps = sinks?.closedMaps ?? null
   session.projectRecord = sinks?.projectRecord ?? null
+  session.isWritingOver = sinks?.isWritingOver ?? null
 }
 
 /** Broadcast a created or edited entity definition; `before` is what the edit replaced, so peers keep their own changes. */

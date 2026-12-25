@@ -3,24 +3,37 @@
  * friend's edit goes in under it (`applyUnder`), and is done anew on top. That
  * is the name of a layer, the size of the map, and every change of the list of
  * layers: a place in it means something else once the friend moved, added or
- * removed one. `null` for
- * a command that asks nothing. Tiles are not lifted, their history knows what
- * lies where.
+ * removed one. A thing, too: an undo by the friend asks whether it was changed.
+ * `null` for a command that asks nothing. Tiles are not lifted, their history
+ * knows what lies where; only a layer that came back with a stroke is.
  */
 
 import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
+import { putThing, rememberTaken } from '../services/friends-work.ts'
 import { snapshotLayerContent } from '../services/layer-content.service.ts'
 import { DuplicateLayerCommand, RemoveLayerCommand } from './layer-content.command.ts'
 import { AddLayerCommand, RenameLayerCommand } from './layer-lifecycle.command.ts'
 import { ReorderLayerCommand, SetLayerPlaneCommand } from './layer-order.command.ts'
+import { PlaceObjectCommand, RemoveObjectCommand } from './object-placement.command.ts'
+import { paintsOnTaken, TileCommand } from './paint-tile.command.ts'
 import { liftResize, ResizeMapCommand } from './resize-map.command.ts'
 import type { Command } from './types.ts'
 
 /** Puts back what `command` is about to change, in whichever direction, as it is at this moment. */
 export function liftNow(scene: Scene, command: Command): Command | null {
   if (command instanceof RenameLayerCommand) return command.nameNow(scene)
-  if (!(scene instanceof MapScene)) return null
+  if (!(scene instanceof MapScene) || !scene.mapResource?.mapData) return null
+  if (command instanceof TileCommand && !paintsOnTaken(scene, command)) return null
+  const lift = liftWhatIs(scene, command)
+  const forget = rememberTaken(scene)
+  return as(command, (on) => {
+    lift?.apply(on)
+    forget()
+  })
+}
+
+function liftWhatIs(scene: MapScene, command: Command): Command | null {
   if (command instanceof ResizeMapCommand) return liftResize(scene, command)
   if (command instanceof AddLayerCommand) {
     const now = placeOf(scene, command.payload.layer.id)
@@ -40,11 +53,23 @@ export function liftNow(scene: Scene, command: Command): Command | null {
     const back = { layerId, plane, previousPlane: now.layer.plane, index, previousIndex: index }
     return inverse(new SetLayerPlaneCommand(back))
   }
+  if (command instanceof PlaceObjectCommand || command instanceof RemoveObjectCommand) {
+    const { id } = command.payload.placement
+    const now = scene.mapResource.mapData.objectPlacements?.find((thing) => thing.id === id)
+    return as(command, () => putThing(scene, id, now))
+  }
   return null
 }
 
 /** Puts back what was there when `command` was made. */
 export function liftOf(command: Command): Command | null {
+  if (command instanceof PlaceObjectCommand || command instanceof RemoveObjectCommand) {
+    const { placement, replaced } = command.payload
+    const before = command instanceof RemoveObjectCommand ? placement : replaced
+    return as(command, (scene) => {
+      if (scene instanceof MapScene) putThing(scene, placement.id, before)
+    })
+  }
   const asks =
     command instanceof RenameLayerCommand ||
     command instanceof AddLayerCommand ||
@@ -59,15 +84,13 @@ export function liftOf(command: Command): Command | null {
   return new RenameLayerCommand({ layerId, name: previousName, previousName: name })
 }
 
-/** Never leaves this app, so it needs no kind of its own. */
 function inverse(command: Command): Command {
-  return {
-    kind: command.kind,
-    label: command.label,
-    payload: command.payload,
-    apply: (scene) => command.revert(scene),
-    revert: (scene) => command.apply(scene),
-  }
+  return as(command, (scene) => command.revert(scene))
+}
+
+/** Never leaves this app and is never taken back, so it needs no kind of its own. */
+function as({ kind, label, payload }: Command, apply: (scene: Scene) => void): Command {
+  return { kind, label, payload, apply, revert: () => {} }
 }
 
 function placeOf({ mapResource }: MapScene, layerId: string) {
