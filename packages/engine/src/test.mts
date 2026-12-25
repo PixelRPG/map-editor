@@ -13,7 +13,6 @@ import { run } from '@gjsify/unit'
 // (`scripts/run-test-parts.mjs`): `@gjsify/unit` kills a run after 120 s, and
 // the whole suite under GJS takes about that long. Move suites between parts
 // when one gets much slower than the others.
-import mapBoundsSuite from './services/map-bounds.spec.js'
 import editHistoriesSuite from './utils/edit-histories.spec.js'
 import stepsOfAMapSuite from './engine/steps-of-a-map.spec.js'
 import commandHistorySuite from './engine/command-history.spec.js'
@@ -33,6 +32,8 @@ import objectPlacementCommandSuite from './commands/object-placement.command.spe
 import pieceGesturesSuite from './systems/piece-gestures.spec.js'
 import mapPieceSuite from './services/map-piece.spec.js'
 import paintTileCommandSuite from './commands/paint-tile.command.spec.js'
+import mapBoundsSuite from './services/map-bounds.spec.js'
+import resizeMapCommandSuite from './commands/resize-map.command.spec.js'
 import zoneCommandSuite from './commands/zone.command.spec.js'
 import footprintSuite from './commands/footprint.spec.js'
 import registrySuite from './commands/registry.spec.js'
@@ -313,6 +314,7 @@ const PARTS = {
     pieceGesturesSuite,
     mapPieceSuite,
     paintTileCommandSuite,
+    resizeMapCommandSuite,
     objectPlacementCommandSuite,
     entityRegistrySuite,
     gameSystemUsesSuite,

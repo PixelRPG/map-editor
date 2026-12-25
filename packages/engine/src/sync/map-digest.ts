@@ -1,11 +1,12 @@
 import { isLayerDataVisible } from '../services/layer-visibility.ts'
+import { boundsOf } from '../services/map-bounds.ts'
 import type { LayerData } from '../types/data/LayerData.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import type { MapData } from '../types/data/MapData.ts'
 
 /**
- * A short fingerprint of everything a command can change on a map: layers,
- * tiles, things and zones. Two people whose fingerprints differ see different
+ * A short fingerprint of everything a command can change on a map: its size,
+ * layers, tiles, things and zones. Two people whose fingerprints differ see different
  * maps. What travels as a `__project/*` op (name, music, mood, sprite
  * sets, atlas place) is left out, because it has its own order on the wire.
  *
@@ -14,6 +15,7 @@ import type { MapData } from '../types/data/MapData.ts'
  */
 export function mapDigest(map: MapData): string {
   const parts = [
+    stableText(boundsOf(map)),
     ...map.layers.map(layerText),
     ...byId(map.objectPlacements ?? []).map(stableText),
     ...byId(map.zones ?? []).map(stableText),

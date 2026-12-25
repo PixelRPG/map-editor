@@ -1150,6 +1150,17 @@ export class Engine {
     if (!active) this.loader.stopped()
     else if (!this.isRuntimeMode()) this.loader.started()
     this.switchRuntimeMode(active)
+    if (!active) for (const tell of this.atRunEnd?.splice(0) ?? []) tell()
+  }
+
+  private atRunEnd?: Array<() => void>
+
+  /** Resolves when the run that is on ends; `null` when none is. */
+  whenRunEnds(): Promise<void> | null {
+    if (!this.isRuntimeMode()) return null
+    this.atRunEnd ??= []
+    const waiting = this.atRunEnd
+    return new Promise((resolve) => waiting.push(resolve))
   }
 
   private switchRuntimeMode(active: boolean, withSound = true): void {

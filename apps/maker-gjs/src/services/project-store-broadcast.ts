@@ -1,5 +1,6 @@
 import {
   type Command,
+  CommandDirection,
   type CreditEntry,
   createCreditsSetOp,
   createEntityRemoveOp,
@@ -79,7 +80,7 @@ export interface ProjectSyncSession {
   sendMapCreate(payload: MapCreatePayload): void
   sendSkinPicture(payload: SkinPicturePayload): void
   /** An edit of ours on a map that no engine shows. */
-  sendMapEdit(mapId: string, command: Command): void
+  sendMapEdit(mapId: string, command: Command, direction?: CommandDirection): void
   onProjectOpReceived: ((op: ProjectOp) => void) | null
   onSpriteSetAddReceived: ((payload: SpriteSetAddPayload) => void) | null
   onMapCreateReceived: ((payload: MapCreatePayload) => void) | null

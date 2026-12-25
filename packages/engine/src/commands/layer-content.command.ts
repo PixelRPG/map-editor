@@ -117,6 +117,8 @@ function attachLayer(scene: Scene, payload: LayerContentPayload): boolean {
   const target = findTileMapForLayer(scene, payload.layer.id)
   if (target) {
     for (const sprite of payload.layer.sprites ?? []) {
+      // The map may have been cut since.
+      if (!target.tileMap.getTile(sprite.x, sprite.y)) continue
       const kept = getSpritesAt(target.editor, sprite.x, sprite.y, payload.layer.id)
       setSpritesAt(target.editor, sprite.x, sprite.y, payload.layer.id, [...kept, copyTileSprite(sprite)])
       refreshCell(scene, target.tileMap, sprite.x, sprite.y)

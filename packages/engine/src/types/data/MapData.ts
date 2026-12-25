@@ -1,3 +1,4 @@
+import { MAX_MAP_OFFSET } from '../../services/map-bounds.ts'
 import type { SpriteSetReference } from '../reference/index'
 import type { MapMood } from './MapMood'
 import type { LayerData, ObjectPlacement, Properties, ZoneData } from './index'
@@ -143,7 +144,8 @@ export interface MapData {
 export function mapOriginError(value: unknown): string | null {
   if (value == null || typeof value !== 'object' || Array.isArray(value)) return 'origin must be an object'
   const { x, y } = value as Record<string, unknown>
-  return Number.isInteger(x) && Number.isInteger(y) ? null : 'origin.x and origin.y must be whole numbers'
+  const isOffset = (value: unknown) => Number.isInteger(value) && Math.abs(value as number) <= MAX_MAP_OFFSET
+  return isOffset(x) && isOffset(y) ? null : `origin.x and origin.y must be whole numbers up to ${MAX_MAP_OFFSET}`
 }
 
 /** The tile that lies under everything on one layer of a map. */

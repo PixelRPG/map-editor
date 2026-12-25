@@ -14,6 +14,20 @@ export interface MapBounds {
   readonly origin?: { readonly x: number; readonly y: number }
 }
 
+/** The most and the fewest cells a side of a map can have. */
+export const MAX_MAP_SIDE = 512
+export const MIN_MAP_SIDE = 1
+
+/** How far from cell (0,0) a map can begin, on either side. Far more than anybody reaches by adding room. */
+export const MAX_MAP_OFFSET = 1_000_000
+
+/** Wherever a map can be: for cells of a map whose edges may have moved since. */
+export const ANY_MAP: MapBounds = {
+  columns: 2 * MAX_MAP_OFFSET + 1,
+  rows: 2 * MAX_MAP_OFFSET + 1,
+  origin: { x: -MAX_MAP_OFFSET, y: -MAX_MAP_OFFSET },
+}
+
 /** The first column. */
 export function mapLeft(bounds: MapBounds): number {
   return bounds.origin?.x ?? 0

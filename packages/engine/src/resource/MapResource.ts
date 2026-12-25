@@ -198,6 +198,19 @@ export class MapResource implements Loadable<TileMap> {
     this.tileMapsByPlane = new Map()
   }
 
+  /**
+   * Change the data and build the tilemaps anew from it, of the kind they were.
+   * `change` sees all that was painted. Take the old ones out of the scene first.
+   */
+  rebuildTileMaps(change: (map: MapData) => void): void {
+    const isForData = this.tileMapsByPlane.get(DEFAULT_LAYER_PLANE) instanceof DataTileMap
+    this.releaseTileMaps()
+    change(this._mapData)
+    this._collisionRevision++
+    if (isForData) this.openForData()
+    else this.ensureTileMaps()
+  }
+
   addToScene(scene: Scene): void {
     this.ensureTileMaps()
     for (const tileMap of this.tileMapsByPlane.values()) scene.add(tileMap)

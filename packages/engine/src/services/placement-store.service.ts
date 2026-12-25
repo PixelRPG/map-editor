@@ -1,7 +1,8 @@
 import { PendingPlacementMoveComponent, SelectedPlacementsComponent } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
-import type { ObjectPlacement } from '../types/data/index.ts'
+import type { MapData, ObjectPlacement } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { isInBounds, nearestInBounds } from './map-bounds.ts'
 
 /**
  * The one writer for `MapData.objectPlacements` + the live placement
@@ -22,11 +23,19 @@ export function attachPlacement(scene: MapScene, placement: ObjectPlacement): vo
   if (!mapData) return
   mapData.objectPlacements ??= []
   const list = mapData.objectPlacements
+  const placed = onMap(mapData, placement)
   const idx = list.findIndex((p) => p.id === placement.id)
-  if (idx >= 0) list[idx] = placement
-  else list.push(placement)
+  if (idx >= 0) list[idx] = placed
+  else list.push(placed)
   scene.despawnPlacement(placement.id) // avoid a duplicate if one already exists
-  scene.spawnPlacement(placement)
+  scene.spawnPlacement(placed)
+}
+
+/** An edit can be older than a cut of the map. Its thing goes to the nearest cell, or nobody could reach it. */
+function onMap(map: MapData, placement: ObjectPlacement): ObjectPlacement {
+  if (isInBounds(map, placement.tileX, placement.tileY)) return placement
+  const { x, y } = nearestInBounds(map, placement.tileX, placement.tileY)
+  return { ...placement, tileX: x, tileY: y }
 }
 
 /**
@@ -44,7 +53,7 @@ export function detachPlacement(scene: MapScene, placementId: string): void {
 }
 
 /** Selection and an armed move are this screen's, not the command's, so an undo does not bring them back. */
-function forgetPlacement(scene: MapScene, placementId: string): void {
+export function forgetPlacement(scene: MapScene, placementId: string): void {
   if (SessionState.get(scene, PendingPlacementMoveComponent)?.placementId === placementId) {
     SessionState.unset(scene, PendingPlacementMoveComponent)
   }

@@ -160,6 +160,8 @@ function placementsOf(scene: MapScene): ObjectPlacement[] {
  */
 function makeReplayScene(initial: ObjectPlacement[]): MapScene {
   const mapData = {
+    columns: 8,
+    rows: 8,
     layers: [{ id: TARGET_LAYER, name: 'Ground', visible: true }],
     objectPlacements: initial.map((placement) => ({ ...placement })),
   }
