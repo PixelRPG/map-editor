@@ -1,0 +1,83 @@
+/** Chrome through the DevTools protocol. `CHROME` names the program when it is not `google-chrome`. */
+import { connect, startBrowser } from './wire.mjs'
+
+const KEYS = {
+  Enter: { keyCode: 13, text: '\r' },
+  Escape: { keyCode: 27 },
+  Space: { key: ' ', keyCode: 32, text: ' ' },
+  ArrowLeft: { keyCode: 37 },
+  ArrowUp: { keyCode: 38 },
+  ArrowRight: { keyCode: 39 },
+  ArrowDown: { keyCode: 40 },
+}
+
+export async function openChrome(address, { width, height, touch = false, ratio = 1 }) {
+  const { url, close, pid } = await startBrowser(
+    process.env.CHROME ?? 'google-chrome',
+    'chrome',
+    (profile) => [
+      '--headless=new',
+      '--no-first-run',
+      '--disable-gpu',
+      // WebGL without a graphics card.
+      '--enable-unsafe-swiftshader',
+      '--remote-debugging-port=0',
+      `--user-data-dir=${profile}`,
+      'about:blank',
+    ],
+    /DevTools listening on (ws:\S+)/,
+  )
+  const errors = []
+  const send = await connect(url, ({ method, params }) => {
+    if (method === 'Runtime.exceptionThrown') {
+      const { text, exception } = params.exceptionDetails
+      errors.push(`${text} ${exception?.description ?? exception?.value ?? ''}`)
+    }
+    if (method === 'Runtime.consoleAPICalled' && ['error', 'assert'].includes(params.type))
+      errors.push(params.args.map((arg) => arg.description ?? arg.value).join(' '))
+    if (method === 'Log.entryAdded' && params.entry.level === 'error')
+      errors.push(`${params.entry.text} ${params.entry.url ?? ''}`)
+  })
+  const { targetInfos } = await send('Target.getTargets')
+  const { targetId } = targetInfos.find(({ type }) => type === 'page')
+  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
+  const page = (method, params) => send(method, params, { sessionId })
+  await Promise.all([page('Runtime.enable'), page('Log.enable'), page('Page.enable')])
+  await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: ratio, mobile: touch })
+  if (touch) await page('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+  await page('Page.navigate', { url: address })
+
+  const key = (type, code) => {
+    const { text, ...rest } = KEYS[code] ?? { key: code.slice(-1).toLowerCase(), keyCode: code.charCodeAt(3) }
+    return page('Input.dispatchKeyEvent', {
+      type,
+      code,
+      key: rest.key ?? code,
+      windowsVirtualKeyCode: rest.keyCode,
+      ...(type === 'keyDown' && text && { text }),
+    })
+  }
+  const finger = (type, ...points) => page('Input.dispatchTouchEvent', { type, touchPoints: points })
+  return {
+    name: 'Chrome',
+    pid,
+    errors,
+    close,
+    async evaluate(expression) {
+      const { result, exceptionDetails } = await page('Runtime.evaluate', {
+        expression,
+        awaitPromise: true,
+        returnByValue: true,
+      })
+      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
+      return result.value
+    },
+    keyDown: (code) => key('keyDown', code),
+    keyUp: (code) => key('keyUp', code),
+    fingerDown: (x, y) => finger('touchStart', { x, y }),
+    fingerMove: (x, y) => finger('touchMove', { x, y }),
+    fingerUp: () => finger('touchEnd'),
+    reload: () => page('Page.reload'),
+    shot: async () => Buffer.from((await page('Page.captureScreenshot')).data, 'base64'),
+  }
+}

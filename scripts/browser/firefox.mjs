@@ -1,0 +1,72 @@
+/** Firefox through WebDriver BiDi. `FIREFOX` names the program when it is not `firefox`. */
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { connect, startBrowser } from './wire.mjs'
+
+/** The code points WebDriver gives the keys that write nothing. */
+const KEYS = {
+  Enter: '\uE006',
+  Escape: '\uE00C',
+  Space: ' ',
+  ArrowLeft: '\uE012',
+  ArrowUp: '\uE013',
+  ArrowRight: '\uE014',
+  ArrowDown: '\uE015',
+}
+
+export async function openFirefox(address, { width, height, touch = false, ratio = 1 }) {
+  const { url, close, pid } = await startBrowser(
+    process.env.FIREFOX ?? 'firefox',
+    'firefox',
+    (profile) => {
+      writeFileSync(
+        join(profile, 'user.js'),
+        `user_pref('dom.w3c_touch_events.enabled', ${touch ? 1 : 0});
+user_pref('webgl.force-enabled', true);
+user_pref('datareporting.policy.dataSubmissionEnabled', false);
+user_pref('app.update.disabledForTesting', true);
+`,
+      )
+      return ['--headless', '--no-remote', '--profile', profile, '--remote-debugging-port=0', 'about:blank']
+    },
+    /WebDriver BiDi listening on (ws:\S+)/,
+  )
+  const errors = []
+  const send = await connect(`${url}/session`, ({ method, params }) => {
+    if (method === 'log.entryAdded' && params.level === 'error') errors.push(params.text)
+  })
+  await send('session.new', { capabilities: {} })
+  await send('session.subscribe', { events: ['log.entryAdded'] })
+  const { contexts } = await send('browsingContext.getTree')
+  const { context } = contexts[0]
+  await send('browsingContext.setViewport', { context, viewport: { width, height }, devicePixelRatio: ratio })
+  await send('browsingContext.navigate', { context, url: address, wait: 'none' })
+
+  const act = (source) => send('input.performActions', { context, actions: [source] })
+  const key = (type, code) =>
+    act({ type: 'key', id: 'keys', actions: [{ type, value: KEYS[code] ?? code.slice(-1).toLowerCase() }] })
+  const finger = (...actions) => act({ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions })
+  return {
+    name: 'Firefox',
+    pid,
+    errors,
+    close,
+    async evaluate(expression) {
+      // As JSON, since BiDi has a notation of its own for objects.
+      const answer = await send('script.evaluate', {
+        expression: `Promise.resolve(${expression}).then((value) => JSON.stringify(value))`,
+        target: { context },
+        awaitPromise: true,
+      })
+      if (answer.type === 'exception') throw new Error(answer.exceptionDetails.text)
+      return answer.result.type === 'string' ? JSON.parse(answer.result.value) : undefined
+    },
+    keyDown: (code) => key('keyDown', code),
+    keyUp: (code) => key('keyUp', code),
+    fingerDown: (x, y) => finger({ type: 'pointerMove', x, y }, { type: 'pointerDown', button: 0 }),
+    fingerMove: (x, y) => finger({ type: 'pointerMove', x, y }),
+    fingerUp: () => finger({ type: 'pointerUp', button: 0 }),
+    reload: () => send('browsingContext.reload', { context, wait: 'none' }),
+    shot: async () => Buffer.from((await send('browsingContext.captureScreenshot', { context })).data, 'base64'),
+  }
+}

@@ -582,3 +582,53 @@ jobs:
           export GI_TYPELIB_PATH
           export LD_LIBRARY_PATH="$GI_TYPELIB_PATH"
           dbus-run-session -- node scripts/smoke-open-map.mjs --runs 3
+
+  # The runner itself and no container: its image brings Chrome and Firefox, so
+  # neither costs an install, and nothing of GNOME is there to lean on.
+  browser:
+    name: play in a real browser (Chrome + Firefox)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash -e {0}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Install @gjsify/cli globally (pinned to the lockfile)
+        run: |
+          version=$(node -p "require('./gjsify-lock.json').packages['node_modules/@gjsify/cli'].version")
+          npm install -g "@gjsify/cli@${version}"
+
+      - name: Install dependencies (gjsify install --immutable)
+        run: gjsify install --immutable
+
+      - name: Bundle with the rolldown of the lockfile
+        run: *locked-rolldown
+
+      - name: Build the page
+        run: gjsify workspace @pixelrpg/game-browser build
+
+      - name: Start a game, play, save, reload, go on
+        run: |
+          google-chrome --version
+          firefox --version
+          node scripts/play-in-browser.mjs
+
+      - name: Run the specs that need a browser (layout, saves in IndexedDB)
+        run: |
+          gjsify workspace @pixelrpg/game-browser run test:browser
+          gjsify workspace @pixelrpg/engine run test:browser
+
+      - name: Keep what was on screen
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: played
+          path: apps/game-browser/dist/played/

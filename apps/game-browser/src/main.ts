@@ -22,6 +22,8 @@ async function main(): Promise<void> {
   }
 
   const engine = new Engine(canvas)
+  // For the console and for `scripts/play-in-browser.mjs`: `pixelrpg.getRuntimeSnapshot()`.
+  Object.assign(window, { pixelrpg: engine })
   engine.events.on(EngineEvent.ERROR, ({ message, cause }) => {
     console.error('[game-browser] engine error:', message, cause)
   })

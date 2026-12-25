@@ -15,12 +15,17 @@ Open the address it prints. Without a folder it is the example game (`gjsify wor
 
 The page always loads `game/game-project.json` beside itself. The server puts your folder there, and that is all a real web server has to do: the content of `dist/`, and the project folder in it as `game/`. The page is meant for `http://`; a browser does not let a page opened as a file read its neighbours.
 
+In the browser's console `pixelrpg` is the engine, and `pixelrpg.getRuntimeSnapshot()` tells where the hero is, what is said and which menu is open.
+
 - `build` runs `gjsify build --app browser` for `src/main.ts` into `dist/main.js`, then copies beside it `public/index.html`, the engine's fonts and built-in sounds (each with its licence) and the maker's icon as the favicon.
 
 ## Test
 
 - `test` needs a built `dist/`: it checks that every built-in sound is where the page asks for it.
+- `test:play` plays the example game on the built page in Chrome and in Firefox, each at 1280x720 with keys and at 360x640 with a finger: title, new game, a sign, a shop, the language, a door, save, reload, continue. It fails on any error in the console and on any file that is not there; the pictures are in `dist/played/`. `node scripts/play-in-browser.mjs firefox` runs one browser; `CHROME` and `FIREFOX` name the programs. Both get a throwaway profile.
 - `test:browser` runs, in a headless Chrome, the specs that need real layout: the canvas keeps the window's shape when a phone is turned.
+
+CI runs all three.
 
 ## How a game begins
 
