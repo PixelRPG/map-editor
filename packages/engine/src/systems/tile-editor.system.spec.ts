@@ -239,7 +239,7 @@ export default async () => {
       const scene = Object.create(MapScene.prototype) as MapScene
       Object.assign(scene, {
         mapResource,
-        entityLibrary: [{ id: 'npc', name: 'NPC' }],
+        entityLibrary: [{ id: 'npc', name: 'NPC', components: [] }],
         add(entity: Entity) {
           entities.push(entity)
         },
@@ -299,6 +299,20 @@ export default async () => {
       const payload = dispatched[0]?.payload as ObjectPlacementPayload | undefined
       return payload?.placement ?? null
     }
+
+    await it('both paths move the start of a map instead of placing a second one', async () => {
+      const withStart = () => {
+        const scene = makeScene()
+        const start = { id: 'npc', name: 'Start', components: [{ type: 'spawn-point' }] }
+        Object.assign(scene, { entityLibrary: [start] })
+        const first = { id: 'first', layerId: LAYER, tileX: 0, tileY: 0, defId: 'npc' }
+        Object.assign(scene.mapResource.mapData as object, { objectPlacements: [first] })
+        return scene
+      }
+      const moved = { id: 'first', layerId: LAYER, tileX: 2, tileY: 3, defId: 'npc' }
+      expect(stampViaPointer(withStart(), 2, 3)).toStrictEqual(moved)
+      expect(stampProgrammatically(withStart(), 2, 3)).toStrictEqual(moved)
+    })
 
     await it('both paths stamp the same layer, tile and definition', async () => {
       const pointer = stampViaPointer(makeScene(), 2, 3)

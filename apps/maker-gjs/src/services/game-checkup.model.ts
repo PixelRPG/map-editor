@@ -26,6 +26,7 @@ import type { NeverHappens } from './never-happens.ts'
 import type { UnfinishedThing } from './unfinished-things.ts'
 import type { SystemOffButUsed } from './systems-off-but-used.ts'
 import type { TaskNeverDone } from './tasks-never-done.ts'
+import type { StartTooMany } from './starts-too-many.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
 /** How a row reads: a blocker, a smell worth saying, or the all-clear. */
@@ -88,6 +89,8 @@ export type CheckupFact =
   | { readonly kind: 'never-happens'; readonly owner: NeverHappens['owner']; readonly others: number }
   /** Somebody on a map should walk a round, and has no stops to walk to. */
   | { readonly kind: 'no-stops'; readonly name: string; readonly mapName: string }
+  /** A second start on a map: the hero begins at the first. */
+  | { readonly kind: 'two-starts'; readonly mapName: string }
   /** A thing that starts by itself and sends the hero to its own map again. */
   | { readonly kind: 'round-and-round'; readonly name: string; readonly mapName: string; readonly certain: boolean }
   /** More of them than the group lists one by one. */
@@ -174,6 +177,8 @@ export interface GameCheckupInput {
   readonly unseenPeople?: number
   /** Who should walk a round and has no stops (`walkersWithoutStops`). */
   readonly withoutStops?: readonly WalkerWithoutStops[]
+  /** Maps with a second start, which does nothing (`startsTooMany`). */
+  readonly startsTooMany?: readonly StartTooMany[]
   /** Who sends the hero to the own map again and again (`selfTeleports`). */
   readonly selfTeleports?: Iterable<SelfTeleport>
   /** Whose list has a step nothing ever reaches (`neverHappens`). */
@@ -330,6 +335,16 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (cutOff) {
     const fact = { kind: 'never-happens', owner: cutOff.owner, others: othersCutOff.length } as const
     hints.push({ id: 'never-happens', fact, severity: 'hint', link: cutOff.link })
+  }
+
+  // A hint: the game runs, only not from where the second one stands.
+  for (const { mapId, placementId } of (input.startsTooMany ?? []).slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
+    hints.push({
+      id: `two-starts:${mapId}`,
+      fact: { kind: 'two-starts', mapName: names.get(mapId) ?? mapId },
+      severity: 'hint',
+      link: { action: 'win.focus-placement', target: [mapId, placementId] },
+    })
   }
 
   // A hint: they stand there, and nothing is broken.

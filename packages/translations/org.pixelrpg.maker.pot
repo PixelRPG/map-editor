@@ -342,6 +342,10 @@ msgid "%s emptied this at the same moment."
 msgstr ""
 
 #, javascript-format
+msgid "%s has more than one start"
+msgstr ""
+
+#, javascript-format
 msgid "%s is gone, the connection broke. A copy of the game stays with you, on the start page."
 msgstr ""
 
@@ -5152,6 +5156,9 @@ msgid "Your hero picks it up by walking onto it."
 msgstr ""
 
 msgid "Your hero reads what you wrote on it."
+msgstr ""
+
+msgid "Your hero uses only one of them. Delete the other one."
 msgstr ""
 
 msgid "Your name"

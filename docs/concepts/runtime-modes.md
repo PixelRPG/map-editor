@@ -82,6 +82,10 @@ standing on it (`startTile` in `services/start-tile.ts`). It follows from the ma
 "Play from the start", a friend and the browser player all begin on the same tile. The starters ship with a spawn point,
 which the editor draws as a flag.
 
+A map has **one** start, for every player: whoever joins begins there too. Placing or duplicating a second one
+moves the first, in one undo step (`asPlaced` in `services/start-flag.ts`). A map that has two all the same, from
+an older game or because two people placed one at the same moment, runs from the first, and the Checkup leads to the other.
+
 The map data stays untouched — ghost spawn is purely runtime state.
 
 ## Mode transitions

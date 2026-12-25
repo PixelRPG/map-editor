@@ -3,6 +3,7 @@ import { type Command, PlaceObjectCommand, RemoveObjectCommand } from '../comman
 import type { MapEditorComponent } from '../components/index.ts'
 import { isPattern, isPieceStamp } from '../resource/tile-stamp.ts'
 import { buildPatternFill, buildPieceCommand } from '../services/map-piece.ts'
+import { asPlaced } from '../services/start-flag.ts'
 import { makePlacementId } from '../services/placement-id.ts'
 import { buildEraseCommand, buildTerrainPaintCommand } from '../services/terrain-paint.service.ts'
 import { buildTileFillCommand } from '../services/tile-fill.service.ts'
@@ -259,7 +260,8 @@ export class EditOperations {
    * definition the placement carries itself (`inline`). Returns the new
    * placement's id, which only this method can know (`makePlacementId`
    * mixes in a counter and a random suffix), so a caller that has
-   * follow-up work on the object it just created can find it.
+   * follow-up work on the object it just created can find it. A second start
+   * moves the first ({@link asPlaced}), and this returns the id of that one.
    *
    * `null` when the guard chain refuses, neither `defId` nor `inline`
    * resolves to a definition, or the tile is off-map — an off-map
@@ -295,8 +297,9 @@ export class EditOperations {
       // same rule `duplicatePlacement` follows for the copy it makes.
       ...(inline ? { inline: { ...inline, id } } : { defId: defId ?? undefined }),
     }
-    this.execute(new PlaceObjectCommand({ placement }), request.origin)
-    return id
+    const payload = asPlaced(placement, scene.mapResource?.mapData, scene.entityLibrary)
+    this.execute(new PlaceObjectCommand(payload), request.origin)
+    return payload.placement.id
   }
 
   /**
@@ -386,8 +389,9 @@ export class EditOperations {
     // An inline definition's id is conventionally the placement's, so
     // the copy needs its own rather than a twin of the source's.
     if (placement.inline) placement.inline = { ...placement.inline, id: placement.id }
-    this.execute(new PlaceObjectCommand({ placement }), origin)
-    return placement.id
+    const payload = asPlaced(placement, mapData, scene?.entityLibrary ?? [])
+    this.execute(new PlaceObjectCommand(payload), origin)
+    return payload.placement.id
   }
 
   /**

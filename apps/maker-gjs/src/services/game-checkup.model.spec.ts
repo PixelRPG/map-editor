@@ -318,6 +318,19 @@ export default async () => {
       expect(factOf(many, 'more-no-stops').count).toBe(2)
     })
 
+    await it('names a map with a second start, and goes to the one that does nothing', async () => {
+      expect(
+        buildGameCheckup({ ...healthy, startsTooMany: [{ mapId: 'house', placementId: 'p1' }] }),
+      ).toStrictEqual([
+        {
+          id: 'two-starts:house',
+          fact: { kind: 'two-starts', mapName: "Link's Tree House" },
+          severity: 'hint',
+          link: { action: 'win.focus-placement', target: ['house', 'p1'] },
+        },
+      ])
+    })
+
     await it('has a line for a system that is off and used, and is not ready then', async () => {
       const link = { action: 'win.focus-placement', target: ['house', 'p0'] } as const
       const off = { systemId: 'companion', label: 'Friends', firstUser: 'Anna', others: 1 }

@@ -197,6 +197,11 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
+    case 'two-starts':
+      return {
+        title: _('%s has more than one start').replace('%s', () => fact.mapName),
+        subtitle: _('Your hero uses only one of them. Delete the other one.'),
+      }
     case 'no-stops':
       return {
         title: _('“%s” has no round to walk yet').replace('%s', () => fact.name),
