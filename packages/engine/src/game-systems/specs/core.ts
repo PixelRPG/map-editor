@@ -29,7 +29,9 @@ import { StateSystem } from '../../systems/state.system.ts'
 import { TeleportSystem } from '../../systems/teleport.system.ts'
 import { TouchControlSystem } from '../../systems/touch-control.system.ts'
 import { TriggerSystem } from '../../systems/trigger.system.ts'
+import { WalkHintSystem } from '../../systems/walk-hint.system.ts'
 import { WalkOnTileSystem } from '../../systems/walk-on-tile.system.ts'
+import { WALK_HINT_SLOT } from '../../services/walk-hint.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
 import { N_ } from '../../utils/i18n.ts'
 
@@ -86,7 +88,10 @@ export const coreGameSystem: GameSystemSpec = {
     ],
   },
   touchButtons: [{ verb: 'action', order: 10 }],
-  hud: [{ id: ACTION_PROMPT_SLOT, kind: 'prompt', icon: 'action', anchor: 'bottom', order: 0 }],
+  hud: [
+    { id: ACTION_PROMPT_SLOT, kind: 'prompt', icon: 'action', anchor: 'bottom', order: 0 },
+    { id: WALK_HINT_SLOT, kind: 'line', anchor: 'bottom', order: 2 },
+  ],
   runtime: (ctx) => [
     // Resolves states and rebuilds what they overlay BEFORE the collision
     // systems of the same frame read it (equal priority: insertion order).
@@ -136,6 +141,8 @@ export const coreGameSystem: GameSystemSpec = {
     new AskSystem(ctx.events),
     // After the three above: it offers to skip what they show this frame.
     new SkipControlSystem(ctx.events, ctx.languages, ctx.locale),
+    // After whatever opens a text: it waits while the player reads.
+    new WalkHintSystem(ctx.events, ctx.languages, ctx.locale),
     // FlagSystem writes the store `set-flag` actions target; StateSystem
     // (first in this list) reads it back. They share the session component
     // rather than an event, so no ordering agreement is needed between them.

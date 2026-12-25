@@ -234,6 +234,7 @@ import hudLayoutSuite from './services/hud-layout.spec.js'
 import actionWordSuite from './services/action-word.spec.js'
 import actionPromptSuite from './systems/action-prompt.system.spec.js'
 import attackHintSuite from './systems/attack-hint.system.spec.js'
+import walkHintSuite from './systems/walk-hint.system.spec.js'
 import syncSpriteSetsSuite from './resource/sync-sprite-sets.spec.js'
 import skipControlSuite from './systems/skip-control.system.spec.js'
 import touchControlSuite from './systems/touch-control.system.spec.js'
@@ -455,6 +456,7 @@ const PARTS = {
     shippedScenesSuite,
     hudChoicesSuite,
     attackHintSuite,
+    walkHintSuite,
     runEndSuite,
     triggerSystemSuite,
     hoverOverlaysSuite,

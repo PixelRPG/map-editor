@@ -2,18 +2,20 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type Engine, EventEmitter, PointerType, Scene, ScreenElement } from 'excalibur'
 
-import { ControlLockComponent, InputSourceComponent } from '../components/index.ts'
+import { ControlLockComponent, HudStateComponent, InputSourceComponent } from '../components/index.ts'
 import { combatActionGameSystem } from '../game-systems/specs/combat-action.ts'
 import { coreGameSystem } from '../game-systems/specs/core.ts'
 import { setPictureSize } from '../services/game-picture.ts'
+import { setHudSlot } from '../services/hud-slot.ts'
 import { noteKeyboard } from '../services/keyboard-seen.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
-import { scenePicture } from '../services/scene-ui.ts'
+import { claimedUi, scenePicture } from '../services/scene-ui.ts'
 import { setCoveredAreas } from '../services/covered-areas.ts'
 import { noteTouch, sceneTouchLayout } from '../services/scene-touch.ts'
 import type { UiRect } from '../services/ui-anchor.ts'
 import type { TouchVerb } from '../services/touch-layout.ts'
+import { WALK_HINT_SLOT } from '../services/walk-hint.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { InputSystem } from './input.system.ts'
@@ -122,6 +124,35 @@ export default async () => {
       send('down', 2, middle('action'))
       send('up', 0, STICK)
       expect(tick()).toStrictEqual({ ...NEUTRAL, actionHeld: true })
+    })
+
+    await it('shows the stick before it is used, while the player reads how one walks', async () => {
+      const { scene, send, tick, visible } = run()
+      const stick = ['touch-stick-base', 'touch-stick-knob']
+      tick()
+      expect(visible().filter((name) => stick.includes(name))).toStrictEqual([])
+      SessionState.set(scene, new HudStateComponent())
+      setHudSlot(scene, WALK_HINT_SLOT, { text: 'Push it' })
+      expect(tick()).toStrictEqual(NEUTRAL)
+      expect(visible().filter((name) => stick.includes(name))).toStrictEqual(stick)
+      // Whatever else is said on the screen keeps off it.
+      expect(claimedUi(scene).has('stick')).toBe(true)
+      // The finger does not have to hit it.
+      send('down', 0, STICK)
+      send('move', 0, { x: STICK.x + 40, y: STICK.y })
+      expect(tick().moveX).toBe(1)
+      setHudSlot(scene, WALK_HINT_SLOT, null)
+      tick()
+      expect(claimedUi(scene).has('stick')).toBe(false)
+    })
+
+    await it('does not wait with the stick while the words are about the keys', async () => {
+      const { scene, tick, visible } = run()
+      SessionState.set(scene, new HudStateComponent())
+      setHudSlot(scene, WALK_HINT_SLOT, { text: 'Press a key' })
+      noteKeyboard(scene.engine)
+      tick()
+      expect(visible()).not.toContain('touch-stick-base')
     })
 
     await it('lets go of a button its finger slides off, and takes it back', async () => {
