@@ -120,12 +120,20 @@ export default async () => {
         }))
           writeTextFile(`${games}/${dir}/game-project.json`, text)
         GLib.mkdir_with_parents(`${games}/folder/game-project.json`, 0o755)
+        // Holds for root as well, to whom nothing is forbidden: links that lead nowhere.
+        const link = (from: string) => Gio.File.new_for_path(from).make_symbolic_link(`${games}/gone`, null)
+        link(`${games}/a link`)
+        GLib.mkdir_with_parents(`${games}/half`, 0o755)
+        link(`${games}/half/game-project.json`)
+        expect(names(at)).toStrictEqual([])
+        expect(countAllGames(at)).toBe(0)
         const locked = `${games}/locked`
         game(locked, 'Locked')
         GLib.chmod(locked, 0)
         try {
-          expect(names(at)).toStrictEqual([])
-          expect(countAllGames(at)).toBe(0)
+          const allowed = GLib.file_test(`${locked}/game-project.json`, GLib.FileTest.EXISTS)
+          expect(names(at)).toStrictEqual(allowed ? ['Locked'] : [])
+          expect(countAllGames(at)).toBe(allowed ? 1 : 0)
         } finally {
           GLib.chmod(locked, 0o755)
         }
