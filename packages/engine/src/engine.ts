@@ -56,6 +56,9 @@ import type { SaveFile } from './format/save-file.ts'
 import { SaveLoadFailure } from './services/save-load.ts'
 import type { SaveCardFailure } from './services/save-menu.ts'
 import type { OpenSaveStore, SaveSlotId, SaveSlotInfo, SaveStore } from './services/save-store.ts'
+import { flashTiles } from './services/edit-flash.ts'
+import { tileToWorldCenter } from './services/tile-geometry.ts'
+import { findTileMapForLayer } from './services/tile-paint.service.ts'
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
 import { placementTileCentre } from './services/placement-geometry.ts'
 import { missedStopsOf } from './services/route-overlay.ts'
@@ -746,6 +749,30 @@ export class Engine {
     } catch {
       return false
     }
+  }
+
+  /**
+   * Point at the tiles of a sheet: the camera goes to the first if it is out of
+   * sight, and all of them are outlined for a moment. Returns the layer of the first, `null` when
+   * none lies on the open map.
+   */
+  showTilesOf(spriteSetId: string): string | null {
+    const scene = this.activeMapScene()
+    const tiles = scene?.mapResource.tilesOf(spriteSetId) ?? []
+    const [first] = tiles
+    const target = scene && first && findTileMapForLayer(scene, first.layerId)
+    if (!target) return null
+    const { tileMap } = target
+    const { x, y } = tileToWorldCenter(tileMap.pos, tileMap.tileWidth, tileMap.tileHeight, first.tileX, first.tileY)
+    const { camera } = scene
+    const aim = uncoverTarget(
+      { x, y },
+      { width: tileMap.tileWidth, height: tileMap.tileHeight },
+      { pos: camera.pos, zoom: camera.zoom, resolution: this.excalibur.screen.resolution, inset: this._viewportInset },
+    )
+    if (aim) camera.pos = new Vector(aim.x, aim.y)
+    flashTiles(scene, tileMap, tiles, Color.fromHex(EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR), 5000)
+    return first.layerId
   }
 
   /**

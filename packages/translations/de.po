@@ -3075,6 +3075,9 @@ msgstr "Noch nicht mit %1$s geredet"
 msgid "Not today"
 msgstr "Heute nicht"
 
+msgid "Not used"
+msgstr "Nicht benutzt"
+
 msgid "Not used by any map"
 msgstr "Von keiner Karte verwendet"
 
@@ -3240,6 +3243,9 @@ msgstr "Beim Betreten der Karte"
 
 msgid "On the body"
 msgstr "Am Körper"
+
+msgid "On this map"
+msgstr "Auf dieser Karte"
 
 msgid "On which map?"
 msgstr "Auf welcher Karte?"
@@ -3817,6 +3823,9 @@ msgstr "Ding entfernen"
 
 msgid "Remove this shape"
 msgstr "Diese Form entfernen"
+
+msgid "Remove what no tile here uses. It stays in the game."
+msgstr "Entferne, was hier keine Kachel braucht. Es bleibt im Spiel."
 
 #, javascript-format
 msgid "Removed flag “%s”"
@@ -4566,6 +4575,10 @@ msgstr "Der Radierer lässt „%s“ stehen."
 
 msgid "The first thing players see. A test run begins without it."
 msgstr "Das sehen alle zuerst, die dein Spiel spielen. Beim Ausprobieren kommt sie nicht."
+
+#. Translators: below the name of a sheet of tiles: the eraser puts a tile of it down.
+msgid "The floor of this map"
+msgstr "Der Boden dieser Karte"
 
 msgid "The friend goes home"
 msgstr "Der Freund geht nach Hause"
@@ -5923,6 +5936,10 @@ msgstr "„%s“ ist jetzt im Papierkorb"
 #, javascript-format
 msgid "“%s” is not finished yet"
 msgstr "„%s“ ist noch nicht fertig"
+
+#, javascript-format
+msgid "“%s” is off this map"
+msgstr "„%s“ ist nicht mehr auf dieser Karte"
 
 #. Translators: %s is the name of a sheet of tiles that was just put on the open map.
 #, javascript-format

@@ -3075,6 +3075,9 @@ msgstr ""
 msgid "Not today"
 msgstr ""
 
+msgid "Not used"
+msgstr ""
+
 msgid "Not used by any map"
 msgstr ""
 
@@ -3238,6 +3241,9 @@ msgid "On entering the map"
 msgstr ""
 
 msgid "On the body"
+msgstr ""
+
+msgid "On this map"
 msgstr ""
 
 msgid "On which map?"
@@ -3815,6 +3821,9 @@ msgid "Remove thing"
 msgstr ""
 
 msgid "Remove this shape"
+msgstr ""
+
+msgid "Remove what no tile here uses. It stays in the game."
 msgstr ""
 
 #, javascript-format
@@ -4564,6 +4573,10 @@ msgid "The eraser leaves “%s” there."
 msgstr ""
 
 msgid "The first thing players see. A test run begins without it."
+msgstr ""
+
+#. Translators: below the name of a sheet of tiles: the eraser puts a tile of it down.
+msgid "The floor of this map"
 msgstr ""
 
 msgid "The friend goes home"
@@ -5921,6 +5934,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” is not finished yet"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” is off this map"
 msgstr ""
 
 #. Translators: %s is the name of a sheet of tiles that was just put on the open map.

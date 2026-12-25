@@ -84,7 +84,7 @@ const maps = () =>
         mapData: draftMapData(id, id, { columns: 2, rows: 2 }, { x: 0, y: 0 }),
         takeSpriteSets: () => false,
         dropSpriteSet: () => {},
-        hasTileOf: () => false,
+        tilesOf: () => [],
       },
     ]),
   )

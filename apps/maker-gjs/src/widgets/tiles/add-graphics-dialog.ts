@@ -1,8 +1,10 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
+import Gtk from '@girs/gtk-4.0'
 import { type StarterPackCard, StarterPackShelf } from '@pixelrpg/gjs'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 
+import type { MapSheet } from '../../services/map-sheets.ts'
 import Template from './add-graphics-dialog.blp'
 
 GObject.type_ensure(StarterPackShelf.$gtype)
@@ -11,7 +13,17 @@ export interface AddGraphicsDialogSignals extends Adw.Dialog.SignalSignatures {
   'pack-selected': (packId: string) => void
   /** A sheet of the game that the open map does not have yet. */
   'sheet-selected': (spriteSetId: string) => void
+  /** A sheet the open map has and draws nothing with. */
+  'sheet-taken-off': (spriteSetId: string) => void
+  /** Somebody wants to see where the tiles of a sheet lie. */
+  'tiles-shown': (spriteSetId: string) => void
   'import-requested': () => void
+}
+
+function useText(tiles: number, isFloor: boolean): string {
+  if (tiles > 0) return ngettext('%d tile', '%d tiles', tiles).replace('%d', String(tiles))
+  // Translators: below the name of a sheet of tiles: the eraser puts a tile of it down.
+  return isFloor ? _('The floor of this map') : _('Not used')
 }
 
 /**
@@ -24,16 +36,19 @@ export class AddGraphicsDialog extends Adw.Dialog {
   declare _own_shelf: StarterPackShelf
   declare _shelf: StarterPackShelf
   declare _import_row: Adw.ButtonRow
+  declare _on_map_group: Adw.PreferencesGroup
 
   static {
     GObject.registerClass(
       {
         GTypeName: 'AddGraphicsDialog',
         Template,
-        InternalChildren: ['own_shelf', 'shelf', 'import_row'],
+        InternalChildren: ['own_shelf', 'shelf', 'import_row', 'on_map_group'],
         Signals: {
           'pack-selected': { param_types: [GObject.TYPE_STRING] },
           'sheet-selected': { param_types: [GObject.TYPE_STRING] },
+          'sheet-taken-off': { param_types: [GObject.TYPE_STRING] },
+          'tiles-shown': { param_types: [GObject.TYPE_STRING] },
           'import-requested': {},
         },
       },
@@ -62,12 +77,30 @@ export class AddGraphicsDialog extends Adw.Dialog {
     })
   }
 
-  /** Offer what the open map can still get: the game's own sheets, and packs to paint with. */
-  offerForMap(sheets: readonly StarterPackCard[], packs: readonly StarterPackCard[]): void {
+  /**
+   * Offer what the open map can still get: the game's own sheets, and packs to
+   * paint with. Below them the sheets it has.
+   */
+  offerForMap(sheets: readonly StarterPackCard[], packs: readonly StarterPackCard[], onMap: readonly MapSheet[]): void {
     this.set_title(_('More tiles'))
     this._own_shelf.setCards(sheets)
     this._shelf.lockAdded = false
     this._shelf.setCards(packs)
+    for (const sheet of onMap) this._on_map_group.add(this._sheetRow(sheet))
+    this._on_map_group.set_visible(onMap.length > 0)
+  }
+
+  private _sheetRow({ id, name, tiles, isFloor }: MapSheet): Adw.ActionRow {
+    const row = new Adw.ActionRow({ title: name, subtitle: useText(tiles, isFloor), useMarkup: false })
+    if (tiles === 0 && isFloor) return row
+    const signal = tiles > 0 ? 'tiles-shown' : 'sheet-taken-off'
+    const button = new Gtk.Button({ label: tiles > 0 ? _('Show me') : _('Remove'), valign: Gtk.Align.CENTER })
+    button.connect('clicked', () => {
+      this.emit(signal, id)
+      this.close()
+    })
+    row.add_suffix(button)
+    return row
   }
 
   /** The packs to offer; one the project already holds shows as added. */

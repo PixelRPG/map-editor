@@ -44,6 +44,12 @@ template $AddGraphicsDialog : Adw.Dialog {
               start-icon-name: "document-open-symbolic";
             }
           }
+
+          Adw.PreferencesGroup on_map_group {
+            title: _("On this map");
+            description: _("Remove what no tile here uses. It stays in the game.");
+            visible: false;
+          }
         };
       };
     };

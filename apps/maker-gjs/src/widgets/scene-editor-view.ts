@@ -2225,6 +2225,12 @@ export class SceneEditorView extends ResponsiveEditorView {
     return this._activeLayerId
   }
 
+  /** Go to the tiles of a sheet, on the layer where the first lies. */
+  showTilesOf(spriteSetId: string): void {
+    const layerId = this._engine?.showTilesOf(spriteSetId)
+    if (layerId) this._setActiveLayer(layerId)
+  }
+
   /** Make `layerId` the active layer — engine, top-bar chip and Layers page together. */
   selectLayer(layerId: string): void {
     this._setActiveLayer(layerId)

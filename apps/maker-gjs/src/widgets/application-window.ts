@@ -2880,11 +2880,24 @@ export class ApplicationWindow
     const project = this._loadedProject
     const mapId = this._scenes.currentSceneId
     if (!project || !mapId) return
-    void presentMoreTilesDialog(this, project, mapId, {
+    void presentMoreTilesDialog(this, project, mapId, this._projectStore.sheetsOfMap(mapId), {
       sheet: (id) => this.activateAction('win', 'add-tileset', id),
+      takeOff: (id) => this._takeSheetOffMap(mapId, id),
+      showTiles: (id) => this._scene_editor_view.showTilesOf(id),
       pack: (id) => this.activateAction('win', 'add-starter-pack', id),
       import: () => this._importForMap(),
     })
+  }
+
+  private _takeSheetOffMap(mapId: string, spriteSetId: string): void {
+    const name = this._projectStore.sheetsOfMap(mapId).find(({ id }) => id === spriteSetId)?.name
+    const offer = this._projectStore.takeSheetOffMap(mapId, spriteSetId)
+    // Translators: %s is the name of a sheet of tiles that was just taken off the open map.
+    if (offer)
+      this._showUndoToast(
+        _('“%s” is off this map').replace('%s', () => name ?? spriteSetId),
+        offer,
+      )
   }
 
   /** Import a picture to paint this map with: it is on the map and in the hand at once. */

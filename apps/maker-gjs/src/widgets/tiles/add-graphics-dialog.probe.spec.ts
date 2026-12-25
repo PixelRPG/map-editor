@@ -18,6 +18,14 @@ export default async () => {
       })
     })
 
+    await it('takes a sheet off the map, or leads to the tiles that keep it there', async () => {
+      const sheet = (id: string, tiles: number, isFloor = false) => ({ id, name: id, tiles, isFloor })
+      expect(probe.tapsForMap([], [sheet('grass', 12), sheet('boat', 0), sheet('stone', 0, true)])).toStrictEqual({
+        rows: ['grass: 12 tiles', 'boat: Not used', 'stone: The floor of this map'],
+        asked: ['pack pack', 'show grass', 'off boat'],
+      })
+    })
+
     await it('has no empty shelf when every sheet is on the map', async () => {
       expect(probe.tapsForMap([])).toStrictEqual({ isShelfShown: false, asked: ['pack pack'] })
     })
