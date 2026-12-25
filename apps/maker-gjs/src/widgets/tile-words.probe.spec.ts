@@ -1,0 +1,116 @@
+/** Somebody says what the tiles of a sheet are. Needs GTK and a display. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('the words of a tile', async () => {
+    const probe = isGjs ? await import('./tile-words.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: somebody says what a tile is')
+      return
+    }
+
+    await it('are shown in the language of the app and written on Enter', async () => {
+      const sheet = await probe.openSheet()
+      const [tree] = sheet.tagged('tree')
+      sheet.tap(tree)
+      expect(sheet.words()).toBe('Tree')
+      sheet.type('Tree, Hideout')
+      sheet.enter()
+      // “nature” only sorts: it is not shown, and not lost.
+      expect(sheet.saved).toStrictEqual([{ [tree]: ['nature', 'tree', 'Hideout'] }])
+      sheet.close()
+    })
+
+    await it('go to the tile they were typed for when the next one is picked', async () => {
+      const sheet = await probe.openSheet()
+      const [first, second] = sheet.tagged('tree')
+      sheet.tap(first)
+      sheet.type('Hideout')
+      sheet.tap(second)
+      await sheet.leave()
+      expect(sheet.saved).toStrictEqual([{ [first]: ['nature', 'Hideout'] }])
+      expect(sheet.words()).toBe('Tree')
+      sheet.close()
+    })
+
+    for (const way of ['closeSheet', 'leave', 'turnPage'] as const) {
+      await it(`are stored for one tile without Enter: ${way}`, async () => {
+        const sheet = await probe.openSheet()
+        const [tree] = sheet.tagged('tree')
+        sheet.tap(tree)
+        sheet.type('Hideout')
+        await sheet[way]()
+        expect(sheet.saved).toStrictEqual([{ [tree]: ['nature', 'Hideout'] }])
+        sheet.close()
+      })
+    }
+
+    await it('stay in the field while a friend changes the tile, and both count', async () => {
+      const sheet = await probe.openSheet()
+      const [tree] = sheet.tagged('tree')
+      sheet.tap(tree)
+      sheet.type('Tree, Hideout')
+      sheet.friendCalls(tree, ['nature', 'tree', 'Swing'])
+      expect(sheet.words()).toBe('Tree, Hideout')
+      await sheet.leave()
+      expect(sheet.saved).toStrictEqual([{ [tree]: ['nature', 'tree', 'Swing', 'Hideout'] }])
+      expect(sheet.words()).toBe('Tree, Swing, Hideout')
+      sheet.close()
+    })
+
+    await it('go to all collected tiles, and the next thing starts with none', async () => {
+      const sheet = await probe.openSheet()
+      const [first, second, third] = sheet.tagged('tree')
+      sheet.collect()
+      sheet.stroke([first, second])
+      sheet.stroke([third])
+      expect(sheet.lit()).toStrictEqual([first, second, third])
+      // The same tile again takes it out.
+      sheet.stroke([second])
+      expect(sheet.lit()).toStrictEqual([first, third])
+      expect(sheet.title()).toBe('2 tiles')
+      sheet.type('Hideout')
+      sheet.enter()
+      expect(sheet.saved).toStrictEqual([{ [first]: ['nature', 'Hideout'], [third]: ['nature', 'Hideout'] }])
+      expect(sheet.lit()).toStrictEqual([])
+      expect(sheet.words()).toBe('')
+      sheet.close()
+    })
+
+    await it('wait for a tile that was forgotten', async () => {
+      const sheet = await probe.openSheet()
+      const [first, second] = sheet.tagged('tree')
+      sheet.collect()
+      sheet.stroke([first])
+      sheet.type('Cave')
+      await sheet.leave()
+      sheet.stroke([second])
+      expect(sheet.words()).toBe('Cave')
+      expect(sheet.saved).toStrictEqual([])
+      sheet.done()
+      expect(sheet.saved).toStrictEqual([{ [first]: ['nature', 'Cave'], [second]: ['nature', 'Cave'] }])
+      expect(sheet.title()).toBe('No tile selected')
+      sheet.close()
+    })
+
+    for (const way of ['stop', 'paintWalls', 'closeSheet', 'turnPage', 'openOther', 'saveAll'] as const) {
+      await it(`are stored for collected tiles without Enter: ${way}`, async () => {
+        const sheet = await probe.openSheet()
+        const [first] = sheet.tagged('tree')
+        sheet.collect()
+        sheet.stroke([first])
+        sheet.type('Cave')
+        await sheet.leave()
+        expect(sheet.saved).toStrictEqual([])
+        sheet[way]()
+        // Saving, as a look into another window does, is no end: the tiles stay in hand.
+        if (way === 'saveAll') expect([sheet.words(), ...sheet.lit()]).toStrictEqual(['Cave', first])
+        expect(sheet.saved).toStrictEqual([{ [first]: ['nature', 'Cave'] }])
+        sheet.close()
+      })
+    }
+  })
+}

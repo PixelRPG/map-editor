@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
 
 import { cellsCalled, type PictureSetData } from './picture-picker.model.ts'
-import { picturesToLookFor, pictureWords } from './picture-words.ts'
+import { picturesToLookFor, pictureWords, sharedWords, SORTS, tagsWritten } from './picture-words.ts'
 
 type Finds = Readonly<Record<string, readonly [col: number, row: number]>>
 
@@ -67,9 +67,6 @@ const GERMAN: Finds = {
 const NOT_THERE = ['bread', 'sword', 'shovel', 'pickaxe', 'boots', 'heart']
 const NICHT_DA = ['Brot', 'Käse', 'Schwert', 'Hammer', 'Helm', 'Krone', 'Ring', 'Brunnen', 'Drache']
 
-/** Tags that only say what sort of thing it is. */
-const SORTS = ['terrain', 'nature', 'prop', 'building']
-
 /** The suites run in the folder of their package. */
 const read = (path: string) => new TextDecoder().decode(readFileSync(path))
 const sheet: PictureSetData = JSON.parse(read('../../games/blank-starter/spritesets/roguelike.json'))
@@ -120,6 +117,32 @@ export default async () => {
       const examples = picturesToLookFor(tags)
       expect(examples.length).toBe(18)
       expect(examples[0]).toBe('Tree')
+    })
+
+    await it('name the words of somebody first, and none that only sorts', async () => {
+      expect(picturesToLookFor(new Set(['tree', 'nature', 'Castle']))).toStrictEqual(['Castle', 'Tree'])
+    })
+
+    await it('show what all the tiles share', async () => {
+      expect(sharedWords([['tree', 'nature', 'Castle'], ['tree']])).toStrictEqual(['Tree'])
+      expect(sharedWords([['flower-red']])).toStrictEqual(['Flowers red'])
+      expect(sharedWords([['tree'], []])).toStrictEqual([])
+      expect(sharedWords([])).toStrictEqual([])
+    })
+
+    await it('are written with commas, and what was not on show stays', async () => {
+      expect(tagsWritten(['tree', 'nature'], ['Tree'], 'Tree, old  castle,,')).toStrictEqual([
+        'tree',
+        'nature',
+        'old castle',
+      ])
+      expect(tagsWritten(['tree', 'nature', 'Boat'], ['Tree'], '')).toStrictEqual(['nature', 'Boat'])
+      expect(tagsWritten(['flower-red'], ['Flowers red'], 'flowers red')).toStrictEqual(['flower-red'])
+      expect(tagsWritten(['Castle'], ['Castle'], 'castle, Castle')).toStrictEqual(['Castle'])
+    })
+
+    await it('take the tag of the list for a word of it, so every form finds the tile', async () => {
+      expect(tagsWritten([], [], 'tree, RED')).toStrictEqual(['tree', 'red'])
     })
   })
 }

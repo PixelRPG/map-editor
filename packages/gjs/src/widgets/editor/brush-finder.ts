@@ -1,8 +1,11 @@
 import Adw from '@girs/adw-1'
+import type Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
+import Pango from '@girs/pango-1.0'
 import { gettext as _ } from 'gettext'
 
-import { discardChildren } from '../../utils/discard.ts'
+import { discard, discardChildren } from '../../utils/discard.ts'
+import { usesFinger } from '../../utils/input-kind.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 import type { TilesetChipDescriptor } from './brush-page.ts'
 import { nothingFound, searchField, TARGET_PX } from './searchable-choices.ts'
@@ -16,6 +19,14 @@ export interface FinderPage {
   /** Go to another tileset of the map, where the word is found. */
   onGoTo(spriteSetId: string): void
 }
+
+/** A word that finds something on this map, and the first tile it finds. */
+export interface ExampleWord {
+  readonly word: string
+  readonly paintable: Gdk.Paintable | null
+}
+
+const EXAMPLE_PX = 32
 
 const THUMB = { width: 84, height: 60 } as const
 
@@ -47,6 +58,7 @@ export class BrushFinder {
   })
   private readonly _planesRow = new Gtk.Box({ spacing: 6 })
   private readonly _fieldRow = new Gtk.Box({ spacing: 6, visible: false })
+  private readonly _examplesRow = new Gtk.Box({ visible: false })
   private _focusBefore: Gtk.Widget | null = null
 
   constructor(
@@ -69,6 +81,7 @@ export class BrushFinder {
     this._fieldRow.append(this.field)
     this.head.append(this._planesRow)
     this.head.append(this._fieldRow)
+    this.head.append(this._examplesRow)
 
     leave.connect('clicked', () => this.close())
     this.field.connect('search-changed', () => this._page.onChanged())
@@ -127,6 +140,51 @@ export class BrushFinder {
       new Gtk.Label({ label: _('This is in another tileset of the map:'), wrap: true, xalign: 0, marginTop: 6 }),
     )
     for (const tileset of missing.tilesets) this.answer.append(this._wayTo(tileset))
+  }
+
+  /**
+   * Show words to tap while the field is empty, for somebody who cannot spell
+   * them yet; none hides the row. A word without the room to be read is left out.
+   */
+  setExamples(examples: readonly ExampleWord[]): void {
+    discardChildren(this._examplesRow)
+    let room = this.head.get_width() || Number.POSITIVE_INFINITY
+    for (const example of examples) {
+      const button = this._exampleButton(example)
+      this._examplesRow.append(button)
+      const [, wide] = button.measure(Gtk.Orientation.HORIZONTAL, -1)
+      if (wide <= room) room -= wide
+      else discard(this._examplesRow, button)
+    }
+    this._examplesRow.set_visible(this._examplesRow.get_first_child() !== null)
+  }
+
+  private _exampleButton({ word, paintable }: ExampleWord): Gtk.Widget {
+    const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 2 })
+    // An image and no picture: that one grows with the word below it.
+    const picture = new Gtk.Image({ pixelSize: EXAMPLE_PX })
+    if (paintable) picture.set_from_paintable(paintable)
+    box.append(picture)
+    box.append(new Gtk.Label({ label: word, ellipsize: Pango.EllipsizeMode.END, cssClasses: ['caption'] }))
+    // The field keeps the keys: the word appears where somebody would type it.
+    const button = new Gtk.Button({
+      child: box,
+      hexpand: true,
+      focusOnClick: false,
+      cssClasses: ['flat', 'example-word'],
+    })
+    button.update_property([Gtk.AccessibleProperty.LABEL], [word])
+    button.connect('clicked', () => this._takeExample(word))
+    return button
+  }
+
+  private _takeExample(word: string): void {
+    const byFinger = usesFinger(this.head)
+    // Whoever uses the keyboard goes on in the field; a finger needs the room the keys take.
+    if (byFinger) this.releaseKeys()
+    else this.field.grab_focus()
+    this.field.set_text(word)
+    this.field.set_position(-1)
   }
 
   private _wayTo(tileset: TilesetChipDescriptor): Gtk.Widget {

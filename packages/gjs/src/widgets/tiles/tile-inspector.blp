@@ -34,7 +34,30 @@ template $PixelRpgTileInspector : Adw.Bin {
     Gtk.Label title_label {
       label: _("No tile selected");
       halign: center;
+      wrap: true;
+      justify: center;
       styles ["title-4"]
+    }
+
+    // The search of the Brush page and of the picture dialog goes by these.
+    Adw.PreferencesGroup words_group {
+      Adw.EntryRow words_row {
+        title: _("What is this?");
+        sensitive: false;
+      }
+
+      // Only while somebody collects tiles: ends that.
+      Gtk.Button done_button {
+        label: _("Done");
+        halign: center;
+        margin-top: 12;
+        visible: false;
+
+        styles [
+          "suggested-action",
+          "pill",
+        ]
+      }
     }
 
     // Walls by picture, not by switch: the author picks the shape they

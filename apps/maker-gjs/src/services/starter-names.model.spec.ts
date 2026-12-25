@@ -25,6 +25,11 @@ export default async () => {
       expect(withTagsOf(own, starter).sprites[0].tags).toStrictEqual(['gate'])
     })
 
+    await it('leaves a cell without words when somebody took the last one away', async () => {
+      const own = set([{ id: 1, col: 1, row: 0, tags: [] }])
+      expect(withTagsOf(own, starter).sprites[0].tags).toStrictEqual([])
+    })
+
     await it('only fits a picture that is cut the same way', async () => {
       expect(isCutAlike(set([], { margin: 0 }), starter)).toBe(true)
       expect(isCutAlike(set([], { spacing: 1 }), starter)).toBe(false)

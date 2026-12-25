@@ -50,6 +50,14 @@ export interface TilesDetailActions {
   /** One Wall-brush stroke: the same preset on every tile it crossed. */
   setCollisions(tileIds: number[], preset: string): void
   setSurface(surface: string | null): void
+  /** Take the tiles of one stroke into the collection that gets a word, or out of it. */
+  collectTiles(tileIds: number[]): void
+  /** What is written for the selected tile, or for the collected ones, where `shown` stood before. */
+  setWords(text: string, shown: string): void
+  /** The collected tiles have their words: collect the next ones. */
+  nextCollection(): void
+  /** Collecting began or ended. */
+  setCollecting(collecting: boolean): void
   editAppearance(): void
   /** Open the Full-view shape editor on the selected tile. */
   editShape(): void
@@ -166,6 +174,9 @@ export class TilesDetailPane extends Adw.Bin {
         clearTileSelection: () => this._actions?.clearTileSelection(),
         setCollision: (preset) => this._actions?.setCollision(preset),
         setSurface: (surface) => this._actions?.setSurface(surface),
+        setWords: (text, shown) => this._actions?.setWords(text, shown),
+        nextCollection: () => this._actions?.nextCollection(),
+        stopCollecting: () => this.stopCollecting(),
         editShape: () => this._actions?.editShape(),
       },
     )
@@ -179,7 +190,8 @@ export class TilesDetailPane extends Adw.Bin {
     this.signals.connect(this._terrains_row, 'activated', () => this._actions?.editTerrains())
     this.signals.connect(this._palette, 'tiles-painted', (_p: TilePalette, tileIds: number[]) => {
       const preset = this._brushPreset()
-      if (preset) this._actions?.setCollisions(tileIds, preset)
+      if (this._isCollecting) this._actions?.collectTiles(tileIds)
+      else if (preset) this._actions?.setCollisions(tileIds, preset)
     })
     // The group's state survives an unmap; re-apply it so the palette
     // agrees with the visibly active toggle.
@@ -187,6 +199,8 @@ export class TilesDetailPane extends Adw.Bin {
   }
 
   vfunc_unmap(): void {
+    // While somebody still listens.
+    this.finishWords()
     this.signals.disconnectAll()
     super.vfunc_unmap()
   }
@@ -311,6 +325,26 @@ export class TilesDetailPane extends Adw.Bin {
     this._tile_sheet.set_reveal_child(reveal && this.inspectorCollapsed)
   }
 
+  /** Show the tiles collected for a word, on the grid and in the inspector. */
+  setCollected(sprites: readonly SpriteDataSet[]): void {
+    this._palette.markTiles(sprites.map(({ id }) => id))
+    this._inspector.setCollected(sprites)
+    this.revealTileSheet(true)
+  }
+
+  /** Store what was typed for the tiles in the inspector, see {@link TileInspector.finishWords}. */
+  finishWords(): void {
+    this._inspector.finishWords()
+  }
+
+  stopCollecting(): void {
+    if (this._isCollecting) this._brush_group.set_active_name('select')
+  }
+
+  private get _isCollecting(): boolean {
+    return this._brush_group.get_active_name() === 'words'
+  }
+
   /** The preset the Wall brush writes, or `null` while it is a picker. */
   private _brushPreset(): string | null {
     const name = this._brush_group.get_active_name()
@@ -325,7 +359,9 @@ export class TilesDetailPane extends Adw.Bin {
    */
   private _applyBrushMode(): void {
     const painting = this._brushPreset() !== null
-    this._palette.paintMode = painting
+    if (!this._isCollecting && this._palette.paintMode) this._palette.markTiles([])
+    this._palette.paintMode = painting || this._isCollecting
+    this._actions?.setCollecting(this._isCollecting)
     if (painting && !this._walls_toggle.get_active()) this._walls_toggle.activate()
   }
 

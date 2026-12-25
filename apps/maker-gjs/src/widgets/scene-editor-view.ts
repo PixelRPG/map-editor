@@ -16,7 +16,7 @@ import {
   type FlagScope,
   type LayerPlane,
   LOCAL_PLAYER_ID,
-  makeTileStamp,
+  isPieceStamp,
   type SaveSlotId,
   type SlotId,
   type MapData,
@@ -84,6 +84,7 @@ import {
 } from '@pixelrpg/gjs'
 import { type BrushMemory, storedBrushMemory } from '../services/recent-brushes-store.ts'
 import {
+  blockBrushKey,
   isPieceKey,
   terrainBrushKey,
   terrainIdOfBrushKey,
@@ -92,6 +93,7 @@ import {
 } from '../services/brush-keys.ts'
 import { type AskOnMap, withEntityMapAnswer } from '../services/action-asker.ts'
 import type { DoorInfo } from '../services/arrival-flow.ts'
+import { pieceName } from '../services/piece-words.ts'
 import { withChosenItemPicture } from '../services/item-picture.ts'
 import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import { RoundDrawing } from '../services/round-drawing.ts'
@@ -101,7 +103,7 @@ import type { OpenStep } from '../services/first-steps.ts'
 import { toLayerDescriptors } from '../services/layer-descriptors.ts'
 import { planeTarget } from '../services/layer-draft.ts'
 import { layerToOpen } from '../services/map-places-store.ts'
-import { searchedPictures } from '../services/starter-names.ts'
+import { type SearchedSet, searchedPictures } from '../services/starter-names.ts'
 import { loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import { sheetsNotOnMap } from '../services/map-sheets.ts'
 import { shelfModel } from '../services/starter-packs.ts'
@@ -111,6 +113,7 @@ import Template from './scene-editor-view.blp'
 import { FIRST_STEPS_MARK, firstStepsHelp } from './scene-editor/first-steps-help.ts'
 import { paintableFor } from './scene-editor/object-descriptors.ts'
 import { type HeldPiece, HeldPieces } from './scene-editor/held-pieces.ts'
+import { SheetBlocks } from './scene-editor/sheet-blocks.ts'
 import { mapAskOf } from './scene-editor/map-ask.model.ts'
 import { wireBrushPage, wireLayersPage, wireSelectedPage } from './scene-editor/inspector-wiring.ts'
 import {
@@ -230,6 +233,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _recentBrushKeys: string[] = []
   /** The pieces of a map among them. */
   private readonly _pieces = new HeldPieces()
+  /** The blocks of the loaded tileset. */
+  private _blocks: SheetBlocks | null = null
   /** Where the brushes of a tileset are kept between two visits. */
   brushMemory: BrushMemory = storedBrushMemory
   /** The project whose tileset is loaded, as {@link brushMemory} names it. */
@@ -430,6 +435,7 @@ export class SceneEditorView extends ResponsiveEditorView {
         this._armPiece(key)
         return
       }
+      if (this._armBlock(key)) return
       const tileId = tileIdOfBrushKey(key)
       if (tileId != null) this._setActiveTile(tileId)
     })
@@ -1829,6 +1835,7 @@ export class SceneEditorView extends ResponsiveEditorView {
         name: engineSet.data?.name ?? ref.id,
         sheet: gdkSet.imageTexture?.texture ?? null,
         pictures: searchedPictures(gdkSet),
+        tile: (cell) => gdkSet.spriteSheet?.sprites[cell]?.createPaintable() ?? null,
         grounds: gdkSet.data.terrains?.map(({ id, name }) => ({ id, name: terrainLabel(name ?? id) })),
       })
     }
@@ -1918,11 +1925,9 @@ export class SceneEditorView extends ResponsiveEditorView {
       this._tilesetProjectPath = project.projectPath
       const tiles = this._sheetToTiles(gdkSet.spriteSheet)
       this._tiles = tiles
-      this._pages.brush.setSheet(
-        texture,
-        sheetGridOf(layout, texture.get_width(), texture.get_height()),
-        spriteSetCollisionRefs(layout.sprites),
-      )
+      const grid = sheetGridOf(layout, texture.get_width(), texture.get_height())
+      this._blocks = new SheetBlocks(grid, tiles)
+      this._pages.brush.setSheet(texture, grid, spriteSetCollisionRefs(layout.sprites))
       this._pages.brush.selectTileset(spriteSetId)
       this._loadTerrains(layout.terrains ?? [], layout.spriteWidth)
       this._takeUpBrushes(project.projectPath, spriteSetId, keepPiece)
@@ -1953,7 +1958,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     }
     const terrainId = terrainIdOfBrushKey(newest)
     if (terrainId != null) this._setActiveTerrain(terrainId)
-    else this._setActiveTile(tileIdOfBrushKey(newest) ?? 0)
+    else if (!this._armBlock(newest)) this._setActiveTile(tileIdOfBrushKey(newest) ?? 0)
   }
 
   /** The key of the piece last taken up, if nothing else was since. */
@@ -1967,14 +1972,18 @@ export class SceneEditorView extends ResponsiveEditorView {
     const terrainId = terrainIdOfBrushKey(key)
     if (terrainId != null) return this._terrainChips.has(terrainId)
     if (isPieceKey(key)) return this._pieces.get(key) !== undefined
+    if (this._blocks?.spanOf(key)) return true
     const tileId = tileIdOfBrushKey(key)
     return tileId != null && this._tiles.some((tile) => tile.id === tileId)
   }
 
-  /** Put the brush just taken in front, and keep the list for the next visit. */
-  private _pushRecentBrush(key: string): void {
+  /** Put the brush just taken in front, `instead` of another one, and keep the list for the next visit. */
+  private _pushRecentBrush(key: string, instead?: string): void {
     const [newest] = this._recentBrushKeys
-    this._recentBrushKeys = pushRecent(this._recentBrushKeys, key)
+    this._recentBrushKeys = pushRecent(
+      this._recentBrushKeys.filter((kept) => kept !== instead),
+      key,
+    )
     if (key === newest || !this._tilesetProjectPath || !this._tilesetSpriteSetId) return
     this.brushMemory.save(
       this._tilesetProjectPath,
@@ -1996,6 +2005,11 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._pages.brush.setCollision(spriteSetCollisionRefs(sprites))
   }
 
+  /** What the tiles of a sheet are called was changed; the search goes by it at once. */
+  refreshTileWords(spriteSetId: string, sheet: SearchedSet): void {
+    this._pages.brush.setPictures(spriteSetId, searchedPictures(sheet))
+  }
+
   /**
    * Rebuild the Ground row after the sheet's terrains were defined,
    * edited or removed (in the Library, or by a peer) — same guard as
@@ -2015,9 +2029,10 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   private _sheetToTiles(sheet: GdkSpriteSheet): TileDescriptor[] {
+    const name = _('Tile %d')
     return sheet.sprites.map((sprite, idx) => ({
       id: idx,
-      name: `Tile ${idx}`,
+      name: name.replace('%d', String(idx)),
       paintable: sprite.createPaintable(),
     }))
   }
@@ -2119,23 +2134,37 @@ export class SceneEditorView extends ResponsiveEditorView {
    * Widen the brush from the tile {@link _setActiveTile} just armed to the
    * whole block the user dragged on the sheet.
    *
-   * Runs right after it, never instead of it, which is why there is no
-   * chip or recent-strip work here: both describe the stamp's ANCHOR, and
-   * the anchor is what the preceding call already stored. Sheet-local
-   * indices become global ids the same way a single tile does, except a
-   * hole (`-1`, a cell the span reaches past the sheet for) stays a hole
-   * — adding `firstGid` to it would address a real tile.
+   * Runs right after it, never instead of it: the strip then holds the
+   * whole block in the place of its first tile, also where that was used alone.
    */
-  private _setActiveStamp(pick: SheetStampPick): void {
-    const stamp = makeTileStamp(
-      pick.indices.map((id) => (id < 0 ? -1 : id + this._tilesetFirstGid)),
-      pick.span.columns,
-    )
-    if (!stamp) return
+  private _setActiveStamp({ span, indices }: SheetStampPick): void {
+    this._armBlock(blockBrushKey(span), tileBrushKey(indices[0]))
+  }
+
+  /** Take the block of `key` in the hand; `false` when it is none of the loaded sheet. */
+  private _armBlock(key: string, instead?: string): boolean {
+    const span = this._blocks?.spanOf(key)
+    const stamp = this._blocks?.stampOf(key, this._tilesetFirstGid)
+    if (!span || !stamp) return false
     this._engine?.setActiveStamp(stamp)
-    // Re-ring the sheet: `_setActiveTile`'s echo has just narrowed it to
-    // the anchor, and the brush is the whole block.
-    this._pages.brush.selectStamp(pick.span)
+    this._pages.brush.selectStamp(span)
+    this._pages.brush.selectTerrain(null)
+    this._pushRecentBrush(key, instead)
+    this._syncContextChip()
+    this._refreshRecentTiles()
+    return true
+  }
+
+  /** The armed block of the loaded sheet as the strip knows it, or `null`. */
+  private get _armedBlockKey(): string | null {
+    const stamp = this._engine?.excalibur?.getActiveStamp()
+    if (!stamp || isPieceStamp(stamp)) return null
+    const ids = stamp.spriteIds.join()
+    const isArmed = (key: string) => {
+      const held = this._blocks?.stampOf(key, this._tilesetFirstGid)
+      return held?.columns === stamp.columns && held.spriteIds.join() === ids
+    }
+    return this._recentBrushKeys.find(isArmed) ?? null
   }
 
   /** Make a piece somebody drew a frame around the brush, as {@link selectTileByGlobalId} does with one tile. */
@@ -2199,6 +2228,12 @@ export class SceneEditorView extends ResponsiveEditorView {
         brushes.push({ kind: 'tile', key, tile: { id: 0, name: piece.name, paintable: piece.picture } })
         continue
       }
+      const span = this._blocks?.spanOf(key)
+      if (span) {
+        const paintable = this._blocks?.pictureOf(key)
+        brushes.push({ kind: 'tile', key, tile: { id: 0, name: pieceName(span), paintable } })
+        continue
+      }
       const tileId = tileIdOfBrushKey(key)
       const tile = tileId == null ? undefined : byId.get(tileId)
       if (tile) brushes.push({ kind: 'tile', key, tile })
@@ -2212,6 +2247,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (this._activeZone) return null
     const piece = this._armedPieceKey
     if (piece !== null) return piece
+    const block = this._armedBlockKey
+    if (block !== null) return block
     const terrainId = this._activeTerrainId
     if (terrainId != null) return terrainBrushKey(terrainId)
     const index = this._activeTileIndex
@@ -2466,6 +2503,12 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (chip) {
       this._editor.brushBadge.tilePaintable = chip.tiles[TERRAIN_PREVIEW_CENTRE] ?? null
       this._editor.recentTiles.setActive(this._activeBrushKey)
+      return
+    }
+    const block = this._armedBlockKey
+    if (block !== null) {
+      this._editor.brushBadge.tilePaintable = this._blocks?.pictureOf(block) ?? null
+      this._editor.recentTiles.setActive(block)
       return
     }
     const index = this._activeTileIndex
