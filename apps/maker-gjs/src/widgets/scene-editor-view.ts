@@ -73,6 +73,7 @@ import {
   colourTexture,
   promptName,
   presentZoneDialog,
+  forInput,
   sayIfGone,
   type ZoneDialog,
   zoneRows,
@@ -1332,12 +1333,15 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /** One set of marks for the tips and for "Show me", so there is never more than one up. */
   private _marks(store: CoachStore): CoachMarks {
+    const editor = this._editor
     this._coachMarks ??= new CoachMarks(
       this._editor,
       [
         {
           id: 'paint',
-          text: _('Tap the map to paint'),
+          get text() {
+            return forInput(editor, { mouse: _('Click the map to paint'), finger: _('Tap the map to paint') })
+          },
           target: () => this._editor.canvasHolder,
           position: () => Gtk.PositionType.TOP,
           centre: true,

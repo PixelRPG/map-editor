@@ -39,6 +39,8 @@ import {
   promptRename,
   SignalScope,
   type Tile,
+  forInput,
+  watchInput,
   finishTyping,
   wayOutOfDoor,
 } from '@pixelrpg/gjs'
@@ -919,7 +921,12 @@ export class ApplicationWindow
       tileTapped: () => {
         if (!this._scene_editor_view.lacksThing) return
         this._scene_editor_view.offerThings()
-        this._showToast(_('First choose a thing, then tap the map'))
+        this._showToast(
+          forInput(this, {
+            mouse: _('First choose a thing, then click the map'),
+            finger: _('First choose a thing, then tap the map'),
+          }),
+        )
       },
       setZoom: (zoom) => this._scene_editor_view.setZoom(zoom),
       setCursorTile: (tileX, tileY) => this._scene_editor_view.setCursorTile(tileX, tileY),
@@ -2050,6 +2057,7 @@ export class ApplicationWindow
     })
 
     installWindowAccels(this.get_application())
+    watchInput(this)
     installWindowShortcuts(this, {
       performBack: (byEsc) => performBack(byEsc) !== 'none',
       togglePause: () => this._togglePause(),

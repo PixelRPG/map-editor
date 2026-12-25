@@ -123,7 +123,7 @@ export class ActionDirectionMatrix extends Adw.Bin {
     root.append(header)
 
     const hint = new Gtk.Label({
-      label: _('Tap to preview · ⋯ to edit pictures or clear.'),
+      label: _('Choose one to preview it · ⋯ to edit pictures or clear.'),
       halign: Gtk.Align.START,
       xalign: 0,
       // A longer translation must wrap, not widen the pane past a phone-width breakpoint bin.
