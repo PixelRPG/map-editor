@@ -10,11 +10,14 @@ import { TARGET_PX } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import {
   cellOfSprite,
+  cellsCalled,
   type Picture,
   type PictureSetData,
   shownSpriteId,
   spriteIdAtCell,
 } from './picture-picker.model.ts'
+import { picturesToLookFor, pictureWords } from './picture-words.ts'
+import { searchField } from './searchable-choices.ts'
 import { readSheetAlpha } from './sheet-alpha.ts'
 import { TileSheet } from './tile-sheet.ts'
 import { type SheetGrid, sheetGridOf, spanOfIndex } from './tile-sheet.geometry.ts'
@@ -33,7 +36,7 @@ export interface PicturePickerOptions {
 
 /**
  * Every picture of the project: the sets to choose between, the chosen one
- * drawn whole. A tap takes the picture and closes. A dialog, so a phone gets
+ * drawn whole. A search leaves what it found in colour. A tap takes the picture and closes. A dialog, so a phone gets
  * it as a bottom sheet (see `reference-picker.ts`).
  */
 export async function presentPicturePicker(parent: Gtk.Widget, options: PicturePickerOptions): Promise<void> {
@@ -71,7 +74,9 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     title: _('This set has no pictures'),
     description: _('Choose another set above.'),
   })
+  const nothing = new Adw.StatusPage({ iconName: 'edit-find-symbolic', title: _('Nothing found') })
   const stack = new Gtk.Stack()
+  stack.add_named(nothing, 'nothing')
   stack.add_named(scroller, 'sheet')
   stack.add_named(empty, 'empty')
   view.set_content(stack)
@@ -114,6 +119,60 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     if (chosen !== null) sheet.selectTile(chosen)
     scroller.get_hadjustment().set_value(0)
     scroller.get_vadjustment().set_value(0)
+    mark()
+  }
+
+  const tags = new Set(sheets.flatMap((s) => s?.data.sprites.flatMap((sprite) => sprite.tags ?? []) ?? []))
+  const search = tags.size > 0 ? searchField(dialog) : null
+
+  /** The found cells of set `at`: all of them where the set itself is called so. */
+  const foundIn = (at: number): Set<number> => {
+    const typed = search?.get_text().trim() ?? ''
+    const data = sheets[at]?.data
+    if (!data || !typed) return new Set()
+    const isSet = options.sets[at].label.toLocaleLowerCase().includes(typed.toLocaleLowerCase())
+    if (isSet) return new Set(data.sprites.map(({ row, col }) => row * data.columns + col))
+    return cellsCalled(data, typed, pictureWords)
+  }
+
+  /** Show on the open set what was searched for, from its first picture on. */
+  const mark = () => {
+    if (stack.get_visible_child_name() === 'empty') return
+    if (!search?.get_text().trim()) {
+      stack.set_visible_child_name('sheet')
+      sheet.setFound(null)
+      return
+    }
+    const found = foundIn(chooser.get_selected())
+    stack.set_visible_child_name(found.size > 0 ? 'sheet' : 'nothing')
+    if (found.size === 0) return
+    sheet.setFound(found)
+    const rect = rectOf(Math.min(...found))
+    if (!rect) return
+    scroller.get_hadjustment().set_value(rect.x - TARGET_PX)
+    scroller.get_vadjustment().set_value(rect.y - TARGET_PX)
+  }
+
+  if (search) {
+    // Translators: %s is a list of words, like "Tree, House, Water".
+    const hint = _('Not every picture has a name. You can look for: %s')
+    nothing.set_description(hint.replace('%s', () => picturesToLookFor(tags).join(', ')))
+    search.set_key_capture_widget(dialog)
+    search.connect('search-changed', () => {
+      const at = [chooser.get_selected(), ...sheets.keys()].find((set) => foundIn(set).size > 0)
+      if (at === undefined || at === chooser.get_selected()) mark()
+      else chooser.set_selected(at)
+    })
+    search.connect('activate', () => {
+      const found = foundIn(chooser.get_selected())
+      if (found.size === 0) return
+      sheet.selectTile(Math.min(...found))
+      sheet.grab_focus()
+    })
+    search.set_margin_start(12)
+    search.set_margin_end(12)
+    search.set_margin_bottom(6)
+    view.add_top_bar(search)
   }
 
   sheet.connect('tile-selected', (_s: TileSheet, cell: number) => {

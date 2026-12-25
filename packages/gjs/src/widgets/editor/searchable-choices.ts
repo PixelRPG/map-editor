@@ -23,6 +23,22 @@ export interface SearchableGroup {
   readonly stays?: boolean
 }
 
+/** The search field of `dialog`. */
+export function searchField(dialog: Adw.Dialog): Gtk.SearchEntry {
+  const entry = new Gtk.SearchEntry({
+    placeholderText: _('Search'),
+    heightRequest: TARGET_PX,
+    hexpand: true,
+    searchDelay: 0,
+  })
+  // The field takes Escape for itself: once to empty it, then to leave as from anywhere else.
+  entry.connect('stop-search', () => {
+    if (entry.get_text()) entry.set_text('')
+    else dialog.close()
+  })
+  return entry
+}
+
 /**
  * Put a search field above the choices of `dialog`, once there are enough of
  * them. Whoever has a keyboard types at once, and Enter takes the first hit;
@@ -41,12 +57,7 @@ export function addSearch(
   const nothing = new Adw.PreferencesGroup({ description: _('Nothing found'), visible: false })
   page.add(nothing)
 
-  const entry = new Gtk.SearchEntry({
-    placeholderText: _('Search'),
-    heightRequest: TARGET_PX,
-    hexpand: true,
-    searchDelay: 0,
-  })
+  const entry = searchField(dialog)
   const hits = () => rows.filter(({ row }) => row.get_visible())
   entry.connect('search-changed', () => {
     const typed = entry.get_text().trim().toLocaleLowerCase()
@@ -59,11 +70,6 @@ export function addSearch(
   entry.connect('activate', () => {
     const first = hits().find(({ row }) => row.get_sensitive())
     if (first && entry.get_text().trim()) first.row.activate()
-  })
-  // The field takes Escape for itself: once to empty it, then to leave as from anywhere else.
-  entry.connect('stop-search', () => {
-    if (entry.get_text()) entry.set_text('')
-    else dialog.close()
   })
   view.add_top_bar(new Adw.Clamp({ child: entry, marginStart: 12, marginEnd: 12, marginBottom: 6 }))
   dialog.set_focus(usesFinger(opener) ? rows[0].row : entry)

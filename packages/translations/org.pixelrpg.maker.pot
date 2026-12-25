@@ -1009,6 +1009,9 @@ msgstr ""
 msgid "Built with Excalibur.js running natively in GJS through gjsify's Web/DOM compatibility layer, and a GTK4/libadwaita UI."
 msgstr ""
 
+msgid "Bush hedge plant"
+msgstr ""
+
 msgid "Button"
 msgstr ""
 
@@ -1028,6 +1031,9 @@ msgid "Cancel"
 msgstr ""
 
 msgid "Cancel answer"
+msgstr ""
+
+msgid "Carpet rug"
 msgstr ""
 
 msgid "Cave"
@@ -1150,6 +1156,9 @@ msgid "Chest"
 msgstr ""
 
 msgid "Chest is open"
+msgstr ""
+
+msgid "Chest treasure box"
 msgstr ""
 
 msgid "Child"
@@ -1455,6 +1464,9 @@ msgstr ""
 msgid "Decide"
 msgstr ""
 
+msgid "Decide later"
+msgstr ""
+
 msgid "Default"
 msgstr ""
 
@@ -1557,6 +1569,9 @@ msgstr ""
 msgid "Door"
 msgstr ""
 
+msgid "Door gate"
+msgstr ""
+
 msgid "Door is open"
 msgstr ""
 
@@ -1631,6 +1646,9 @@ msgid "Each time"
 msgstr ""
 
 msgid "Earlier"
+msgstr ""
+
+msgid "Earth dirt ground"
 msgstr ""
 
 msgid "Edges"
@@ -1743,6 +1761,9 @@ msgstr ""
 msgid "Fast"
 msgstr ""
 
+msgid "Fence"
+msgstr ""
+
 msgid "Fight"
 msgstr ""
 
@@ -1812,10 +1833,16 @@ msgstr ""
 msgid "Floor"
 msgstr ""
 
+msgid "Floor ground"
+msgstr ""
+
 msgid "Floor tile"
 msgstr ""
 
 msgid "Floors, grass, water, paths"
+msgstr ""
+
+msgid "Flowers flower bed"
 msgstr ""
 
 msgid "Fog"
@@ -2024,6 +2051,9 @@ msgstr ""
 msgid "Grass"
 msgstr ""
 
+msgid "Grass meadow lawn"
+msgstr ""
+
 msgid "Green"
 msgstr ""
 
@@ -2126,6 +2156,9 @@ msgid "Hold a tile, then slide to take more. On the map too."
 msgstr ""
 
 msgid "Holds"
+msgstr ""
+
+msgid "House building wall roof window"
 msgstr ""
 
 msgid "How does it swing?"
@@ -2433,6 +2466,9 @@ msgid "Leave"
 msgstr ""
 
 msgid "Leave and join again. Then you both have the same game."
+msgstr ""
+
+msgid "Leaves"
 msgstr ""
 
 msgid "Left"
@@ -2774,6 +2810,9 @@ msgstr ""
 msgid "New item"
 msgstr ""
 
+msgid "New item…"
+msgstr ""
+
 msgid "New layer"
 msgstr ""
 
@@ -2986,6 +3025,11 @@ msgid "Not chosen yet"
 msgstr ""
 
 msgid "Not configured"
+msgstr ""
+
+#. Translators: %s is a list of words, like "Tree, House, Water".
+#, javascript-format
+msgid "Not every picture has a name. You can look for: %s"
 msgstr ""
 
 msgid "Not everything is saved"
@@ -3357,6 +3401,9 @@ msgstr ""
 msgid "Path"
 msgstr ""
 
+msgid "Path way road"
+msgstr ""
+
 msgid "Paths and areas"
 msgstr ""
 
@@ -3590,6 +3637,9 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Pool"
+msgstr ""
+
+msgid "Pool water"
 msgstr ""
 
 msgid "Position"
@@ -3830,6 +3880,9 @@ msgstr ""
 msgid "Rows"
 msgstr ""
 
+msgid "Rug carpet"
+msgstr ""
+
 msgid "Rules"
 msgstr ""
 
@@ -3862,6 +3915,9 @@ msgid "Same time for all pictures"
 msgstr ""
 
 msgid "Sand"
+msgstr ""
+
+msgid "Sand beach desert"
 msgstr ""
 
 msgid "Save"
@@ -4054,6 +4110,9 @@ msgstr ""
 msgid "Sign"
 msgstr ""
 
+msgid "Sign board"
+msgstr ""
+
 msgid "Signs, doors and people stay where they are."
 msgstr ""
 
@@ -4200,9 +4259,6 @@ msgstr ""
 msgid "Start here, then walk up to your chest"
 msgstr ""
 
-#. Built before the rows so their handlers can close it — the rows go
-#. into the group after it is already inside the page, which libadwaita
-#. is happy with.
 msgid "Start map"
 msgstr ""
 
@@ -4243,6 +4299,9 @@ msgid "Still asked for by: %s."
 msgstr ""
 
 msgid "Stone"
+msgstr ""
+
+msgid "Stone rock paving"
 msgstr ""
 
 msgid "Stop"
@@ -4933,6 +4992,10 @@ msgstr ""
 msgid "Touch damage"
 msgstr ""
 
+#. Translators: this and the next ones are words somebody may type to find pictures, as many as you like, with spaces between them. The first word is shown as an example of what one can look for.
+msgid "Tree forest fir"
+msgstr ""
+
 msgid "Try again"
 msgstr ""
 
@@ -5188,6 +5251,9 @@ msgstr ""
 msgid "Water"
 msgstr ""
 
+msgid "Water lake sea river"
+msgstr ""
+
 msgid "Water stops your hero now."
 msgstr ""
 
@@ -5217,6 +5283,9 @@ msgid "What does it look like?"
 msgstr ""
 
 msgid "What happens when you use it"
+msgstr ""
+
+msgid "What is inside?"
 msgstr ""
 
 msgid "What is it?"
@@ -5591,6 +5660,12 @@ msgstr ""
 msgid "at %d, %d"
 msgstr ""
 
+msgid "autumn"
+msgstr ""
+
+msgid "blue"
+msgstr ""
+
 msgid "camera show"
 msgstr ""
 
@@ -5619,6 +5694,9 @@ msgid "get present gift reward treasure chest"
 msgstr ""
 
 msgid "go run move step path"
+msgstr ""
+
+msgid "green"
 msgstr ""
 
 msgid "hearts life health eat drink"
@@ -5666,10 +5744,20 @@ msgstr[1] ""
 msgid "one screen"
 msgstr ""
 
+msgid "orange"
+msgstr ""
+
 msgid "pause time"
 msgstr ""
 
 msgid "placed on maps"
+msgstr ""
+
+msgid "purple"
+msgstr ""
+
+#. Translators: this and the next ones are colours somebody may type to find pictures; all the forms of the word help.
+msgid "red"
 msgstr ""
 
 msgid "remember switch note"
@@ -5682,6 +5770,9 @@ msgid "somebody who is on no map"
 msgstr ""
 
 msgid "take off"
+msgstr ""
+
+msgid "teal"
 msgstr ""
 
 #. Translators: goes into "Click where %s walks next."
@@ -5699,6 +5790,9 @@ msgid "wear put on sword"
 msgstr ""
 
 msgid "when check flag condition"
+msgstr ""
+
+msgid "white"
 msgstr ""
 
 msgid "who"
