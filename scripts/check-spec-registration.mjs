@@ -62,6 +62,8 @@ const SILENT_SKIP =
 
 /** The display-only entry a package may add beside `test.mts`. */
 const DISPLAY_ENTRY = 'test.display.mts'
+/** Runs that entry. */
+const DISPLAY_RUNNER = 'run-display-tests.mjs'
 
 /**
  * What one entry registers: spec path → binding name for every
@@ -104,9 +106,8 @@ for (const pkg of PACKAGES) {
     // The entry only exists once something runs it — `gjsify test`
     // alone never looks at it.
     const scripts = JSON.parse(readFileSync(join(ROOT, pkg, 'package.json'), 'utf8')).scripts ?? {}
-    const runsDisplay = Object.values(scripts).some((cmd) => String(cmd).includes(DISPLAY_ENTRY))
-    const testRunsIt =
-      String(scripts.test ?? '').includes('test:display') || String(scripts.test ?? '').includes(DISPLAY_ENTRY)
+    const runsDisplay = String(scripts['test:display'] ?? '').includes(DISPLAY_RUNNER)
+    const testRunsIt = String(scripts.test ?? '').includes('test:display')
     if (!runsDisplay || !testRunsIt) {
       console.error(
         `✗ [${pkg}] src/${DISPLAY_ENTRY} exists but the package's \`test\` script never runs it — its suites silently never run`,

@@ -25,6 +25,7 @@ import {
   RuntimeModeComponent,
   SpawnOverrideComponent,
   SpawnPointComponent,
+  StatsRuntimeComponent,
   MovementComponent,
   TileTransformComponent,
 } from '../components/index.ts'
@@ -47,6 +48,10 @@ import { type PlayView, readPlayView } from '../services/play-camera.ts'
 import { scenePicture } from '../services/scene-ui.ts'
 import { type SunkAnimation, sunkAnimation } from '../services/sunk-animation.ts'
 import { holdInsideEdge, isTileOpen } from '../services/tile-entry.ts'
+import { isRoomFor, tilesUnder } from '../services/foot-room.ts'
+import { actionWord } from '../services/action-word.ts'
+import { triggerAt } from '../services/trigger-at.ts'
+import { wayRoundCorner } from '../services/round-corner.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import {
@@ -164,7 +169,7 @@ export class PlayerSystem extends System {
     this.subscriptions.closeAll()
   }
 
-  public onUpdate(_elapsedMs: number): void {
+  public onUpdate(elapsedMs: number): void {
     const scene = this.scene
     const player = this.player
     const pc = this.playerComponent
@@ -197,7 +202,7 @@ export class PlayerSystem extends System {
     // velocity and facing, and only the matching picture is left to do here.
     const route = player.get(MoveRouteComponent)
     if (route) this.showRole(player, pc, route.walking)
-    else this.handleInput(player, pc, input)
+    else this.handleInput(player, pc, input, elapsedMs)
     this.emitTileChange(player, pc, session)
     this.emitFacingChange(pc, session)
     this.emitAction(pc, session, input)
@@ -488,7 +493,7 @@ export class PlayerSystem extends System {
    * Read input, write velocity, swap animation role on facing /
    * motion-state change.
    */
-  private handleInput(player: Actor, pc: PlayerActorComponent, input: InputSourceComponent): void {
+  private handleInput(player: Actor, pc: PlayerActorComponent, input: InputSourceComponent, elapsedMs: number): void {
     const dx = input.moveX
     const dy = input.moveY
     const moving = dx !== 0 || dy !== 0
@@ -496,9 +501,40 @@ export class PlayerSystem extends System {
     const speed = pc.speedPxPerSec * (player.get(GroundEffectComponent)?.speedFactor ?? 1)
     player.vel.x = dx * speed
     player.vel.y = dy * speed
+    if ((dx === 0) !== (dy === 0)) this.roundCorner(player, pc, speed, elapsedMs / 1000)
 
     if (moving) pc.facing = pickFacing(dx, dy, pc.facing)
     this.showRole(player, pc, moving)
+  }
+
+  /** Who is held against a corner goes to the side, past it, and on from there. */
+  private roundCorner(player: Actor, pc: PlayerActorComponent, speed: number, seconds: number): void {
+    const { pos, oldPos, vel } = player
+    const heading = { x: Math.sign(vel.x), y: Math.sign(vel.y) }
+    // Walls let go of who touches little of them, and slopes lead on by themselves.
+    const gone = (pos.x - oldPos.x) * heading.x + (pos.y - oldPos.y) * heading.y
+    if (seconds <= 0 || gone > (speed * seconds) / 4) return
+    const feet = { x: pos.x, y: pos.y + pc.footOffsetY, halfX: this.footHalf.x, halfY: this.footHalf.y }
+    const aside = wayRoundCorner(feet, heading, (box) => isRoomFor(this.mapResource, box))
+    const ahead = { ...feet, x: feet.x + heading.x, y: feet.y + heading.y }
+    if (aside === 0 || this.isMeantOn(tilesUnder(this.mapResource, ahead))) return
+    const pace = Math.sign(aside) * Math.min(speed, Math.abs(aside) / seconds)
+    vel.x = heading.x ? 0 : pace
+    vel.y = heading.x ? pace : 0
+  }
+
+  /** Whether something that answers the action button or has hit points stands there: whoever walks into it means it. */
+  private isMeantOn(tiles: readonly TileCoord[]): boolean {
+    const things = this.scene?.world.queryManager.createQuery([CollisionComponent, TileTransformComponent]).entities
+    return (things ?? []).some((thing) =>
+      tiles.some(({ tileX, tileY }) => {
+        const at = thing.get(TileTransformComponent)
+        if (at?.tileX !== tileX || at.tileY !== tileY) return false
+        return (
+          thing.has(StatsRuntimeComponent) || (triggerAt(thing, tileX, tileY, 'action-button') && actionWord(thing))
+        )
+      }),
+    )
   }
 
   /**

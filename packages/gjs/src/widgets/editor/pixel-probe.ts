@@ -1,3 +1,4 @@
+import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Graphene from '@girs/graphene-1.0'
@@ -41,7 +42,11 @@ let displayAvailable: boolean | null = null
 
 /** Whether a display is reachable — `false` headless (CI), `true` on a workstation. */
 export function hasDisplay(): boolean {
-  if (displayAvailable === null) displayAvailable = Gtk.init_check()
+  if (displayAvailable === null) {
+    displayAvailable = Gtk.init_check()
+    // Otherwise a template of libadwaita works only after another suite has started it.
+    if (displayAvailable) Adw.init()
+  }
   return displayAvailable
 }
 
