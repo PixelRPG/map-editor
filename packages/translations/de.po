@@ -23,8 +23,8 @@ msgstr " und "
 msgid " or "
 msgstr " oder "
 
-#. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #. Translators: a short condition; %1$s is the name of a person.
+#. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s comes along"
 msgstr "%1$s kommt mit"
@@ -826,6 +826,9 @@ msgstr "Animationen"
 msgid "Another display"
 msgstr "Eine andere Anzeige"
 
+msgid "Another picture…"
+msgstr "Anderes Bild …"
+
 msgid "Another thing"
 msgstr "Ein anderes Ding"
 
@@ -977,6 +980,9 @@ msgstr "Eckblöcke unten links"
 
 msgid "Bottom-right corner blocks"
 msgstr "Eckblöcke unten rechts"
+
+msgid "Bring one of your own."
+msgstr "Nimm ein eigenes."
 
 msgid "Brush"
 msgstr "Pinsel"
@@ -1187,6 +1193,9 @@ msgstr "Bild für das Erscheinungsbild wählen"
 msgid "Choose one to preview it · ⋯ to edit pictures or clear."
 msgstr "Wähle eine für die Vorschau · ⋯ zum Bearbeiten der Bilder oder Leeren."
 
+msgid "Choose one, or bring a picture of your own."
+msgstr "Wähle eins aus oder nimm ein eigenes Bild."
+
 msgid "Choose the tiles that already count as this ground — plain water next to a shore, say."
 msgstr "Wähle die Kacheln, die bereits als dieser Boden zählen — etwa einfaches Wasser neben einem Ufer."
 
@@ -1381,9 +1390,6 @@ msgstr "Der Klang konnte nicht ins Projekt kopiert werden"
 
 msgid "Could not create the project."
 msgstr "Das Projekt konnte nicht erstellt werden."
-
-msgid "Could not load image"
-msgstr "Bild konnte nicht geladen werden"
 
 msgid "Could not make your copy."
 msgstr "Die Kopie hat nicht geklappt."
@@ -2174,9 +2180,6 @@ msgstr "Impact Sounds von Kenney (Schritt, Stoß, Treffer)"
 
 msgid "Import"
 msgstr "Importieren"
-
-msgid "Import a new appearance"
-msgstr "Neues Erscheinungsbild importieren"
 
 msgid "Import a picture and cut it into tiles to paint with."
 msgstr "Importiere ein Bild und zerschneide es in Kacheln zum Malen."
@@ -3288,8 +3291,12 @@ msgstr "Eule"
 msgid "Own colour"
 msgstr "Eigene Farbe"
 
+#. Whoever it is for is there already: no new figure comes of it.
 msgid "Own picture"
 msgstr "Eigenes Bild"
+
+msgid "Own picture…"
+msgstr "Eigenes Bild …"
 
 msgid "Paint"
 msgstr "Malen"
@@ -3392,9 +3399,6 @@ msgstr "Wähle ein Ding auf dieser Karte, sonst überspringt das Spiel diesen We
 
 msgid "Pick a tile to edit its properties"
 msgstr "Wähle eine Kachel, um ihre Eigenschaften zu bearbeiten"
-
-msgid "Pick an existing appearance, or import a new image."
-msgstr "Wähle ein vorhandenes Erscheinungsbild oder importiere ein neues Bild."
 
 msgid "Pick another thing, or the game skips this step."
 msgstr "Wähle ein anderes Ding, sonst überspringt das Spiel diesen Schritt."
@@ -4296,6 +4300,9 @@ msgstr "Gegenstand nehmen"
 msgid "Take mine"
 msgstr "Meins nehmen"
 
+msgid "Take the paper away"
+msgstr "Papier wegnehmen"
+
 msgid "Take the picture away"
 msgstr "Bild wegnehmen"
 
@@ -4743,6 +4750,9 @@ msgstr "Diese Person gibt es nicht mehr. Wähle jemand anderen."
 
 msgid "This person is on no map"
 msgstr "Diese Person ist auf keiner Karte"
+
+msgid "This picture cannot be read here. Save it as PNG and choose it again."
+msgstr "Dieses Bild lässt sich hier nicht lesen. Speichere es als PNG und wähle es noch einmal."
 
 msgid "This picture could not be read."
 msgstr "Dieses Bild konnte nicht gelesen werden."

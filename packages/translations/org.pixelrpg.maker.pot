@@ -24,8 +24,8 @@ msgstr ""
 msgid " or "
 msgstr ""
 
-#. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #. Translators: a short condition; %1$s is the name of a person.
+#. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s comes along"
 msgstr ""
@@ -827,6 +827,9 @@ msgstr ""
 msgid "Another display"
 msgstr ""
 
+msgid "Another picture…"
+msgstr ""
+
 msgid "Another thing"
 msgstr ""
 
@@ -977,6 +980,9 @@ msgid "Bottom-left corner blocks"
 msgstr ""
 
 msgid "Bottom-right corner blocks"
+msgstr ""
+
+msgid "Bring one of your own."
 msgstr ""
 
 msgid "Brush"
@@ -1188,6 +1194,9 @@ msgstr ""
 msgid "Choose one to preview it · ⋯ to edit pictures or clear."
 msgstr ""
 
+msgid "Choose one, or bring a picture of your own."
+msgstr ""
+
 msgid "Choose the tiles that already count as this ground — plain water next to a shore, say."
 msgstr ""
 
@@ -1381,9 +1390,6 @@ msgid "Could not copy the sound into the project"
 msgstr ""
 
 msgid "Could not create the project."
-msgstr ""
-
-msgid "Could not load image"
 msgstr ""
 
 msgid "Could not make your copy."
@@ -2173,9 +2179,6 @@ msgid "Impact Sounds by Kenney (footstep, bump, hurt)"
 msgstr ""
 
 msgid "Import"
-msgstr ""
-
-msgid "Import a new appearance"
 msgstr ""
 
 msgid "Import a picture and cut it into tiles to paint with."
@@ -3287,7 +3290,11 @@ msgstr ""
 msgid "Own colour"
 msgstr ""
 
+#. Whoever it is for is there already: no new figure comes of it.
 msgid "Own picture"
+msgstr ""
+
+msgid "Own picture…"
 msgstr ""
 
 msgid "Paint"
@@ -3390,9 +3397,6 @@ msgid "Pick a thing on this map, or the game skips this walk here."
 msgstr ""
 
 msgid "Pick a tile to edit its properties"
-msgstr ""
-
-msgid "Pick an existing appearance, or import a new image."
 msgstr ""
 
 msgid "Pick another thing, or the game skips this step."
@@ -4295,6 +4299,9 @@ msgstr ""
 msgid "Take mine"
 msgstr ""
 
+msgid "Take the paper away"
+msgstr ""
+
 msgid "Take the picture away"
 msgstr ""
 
@@ -4741,6 +4748,9 @@ msgid "This person is gone. Pick somebody else."
 msgstr ""
 
 msgid "This person is on no map"
+msgstr ""
+
+msgid "This picture cannot be read here. Save it as PNG and choose it again."
 msgstr ""
 
 msgid "This picture could not be read."

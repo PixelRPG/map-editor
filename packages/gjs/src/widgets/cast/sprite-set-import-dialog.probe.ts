@@ -1,9 +1,11 @@
 import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
+import GdkPixbuf from '@girs/gdkpixbuf-2.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { CharacterAnimation, SpriteSetData, SpriteSetKind } from '@pixelrpg/engine'
+import { type CharacterAnimation, pngSize, type SpriteSetData, type SpriteSetKind } from '@pixelrpg/engine'
 
+import { pixelsOf } from './drawing-picture.ts'
 import type { SheetPicture } from './sheet-profile.ts'
 
 import { SpriteSetImportDialog, type SpriteSetImportResult } from './sprite-set-import-dialog.ts'
@@ -17,9 +19,11 @@ interface Inside {
   _collider_h_row: Adw.SpinRow
   _hand_row: Adw.ExpanderRow
   _size_row: Adw.ComboRow
+  _paper_row: Gtk.Widget & { goes: boolean; _switch: Gtk.Switch }
   _collision_group: Gtk.Widget
   _turn_button: Gtk.Button
   _settings_column: Gtk.Box
+  _unreadable_label: Gtk.Label
   _others_row: Gtk.Box
   _buildResult(): SpriteSetImportResult | null
 }
@@ -141,4 +145,66 @@ export function importDrawing(width: number, height: number, size?: number) {
     worldHeight,
     roles: characterAnimations?.length,
   }
+}
+
+/** A picture with white paper around it: is the paper asked about, and what goes into the project? */
+export function importOnPaper(kind: SpriteSetKind, { data, width, height }: SheetPicture, answer?: boolean) {
+  Adw.init()
+  const folder = GLib.Dir.make_tmp('sheet-XXXXXX')
+  const path = `${folder}/sheet.png`
+  const bytes = GLib.Bytes.new(Uint8Array.from(data))
+  Gdk.MemoryTexture.new(width, height, Gdk.MemoryFormat.R8G8B8A8, bytes, width * 4).save_to_png(path)
+  const dialog = new SpriteSetImportDialog()
+  dialog.kind = kind
+  dialog.vfunc_map()
+  const inside = dialog as unknown as Inside
+  inside._loadImage(path)
+  const [asks, goes] = [inside._paper_row.get_visible(), inside._paper_row.goes]
+  if (answer !== undefined) inside._paper_row._switch.set_active(answer)
+  const result = inside._buildResult()
+  dialog.vfunc_unmap()
+  GLib.unlink(path)
+  GLib.rmdir(folder)
+  const stored = result?.image && pixelsOf(Gdk.Texture.new_from_bytes(new GLib.Bytes(result.image)))
+  return {
+    asks,
+    goes,
+    cell: [result?.data.spriteWidth, result?.data.spriteHeight],
+    worldHeight: result?.data.worldHeight,
+    stored: stored ? [stored.width, stored.height] : null,
+    cornerIsClear: stored ? stored.data[3] === 0 : null,
+  }
+}
+
+/** "Turn me a quarter", as a phone writes it into a photo. */
+// biome-ignore format: a table of bytes
+const LYING_ON_ITS_SIDE = [
+  0xff, 0xe1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x49, 0x49, 0x2a, 0, 8, 0, 0, 0,
+  1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0,
+]
+
+/** A photo of 40 × 20 px that was taken upright, then a file that is no picture: what comes out after each. */
+export function importPhoto(kind: SpriteSetKind) {
+  Adw.init()
+  const folder = GLib.Dir.make_tmp('sheet-XXXXXX')
+  const [photo, nonsense] = [`${folder}/photo.jpg`, `${folder}/nonsense.webp`]
+  const pixbuf = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, false, 8, 40, 20) as GdkPixbuf.Pixbuf
+  pixbuf.fill(0x3366ccff)
+  const [, jpeg] = pixbuf.save_to_bufferv('jpeg', [], [])
+  GLib.file_set_contents(photo, Uint8Array.from([...jpeg.slice(0, 2), ...LYING_ON_ITS_SIDE, ...jpeg.slice(2)]))
+  GLib.file_set_contents(nonsense, 'no picture')
+  const dialog = new SpriteSetImportDialog()
+  dialog.kind = kind
+  dialog.vfunc_map()
+  const inside = dialog as unknown as Inside
+  const seen = [photo, nonsense].map((path) => {
+    inside._loadImage(path)
+    const result = inside._buildResult()
+    const size = result?.image ? pngSize(result.image) : null
+    return { png: size && [size.width, size.height], isUnreadable: inside._unreadable_label.get_visible() }
+  })
+  dialog.vfunc_unmap()
+  for (const path of [photo, nonsense]) GLib.unlink(path)
+  GLib.rmdir(folder)
+  return seen
 }

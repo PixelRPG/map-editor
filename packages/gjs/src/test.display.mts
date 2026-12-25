@@ -41,6 +41,7 @@ import routineVisitProbeSuite from './widgets/editor/routine-visit.probe.spec.js
 import enterPressesProbeSuite from './widgets/common/enter-presses.probe.spec.js'
 import textRowProbeSuite from './widgets/common/text-row.probe.spec.js'
 import newActionFocusProbeSuite from './widgets/editor/new-action-focus.probe.spec.js'
+import personPictureProbeSuite from './widgets/editor/person-picture.probe.spec.js'
 import picturePickerProbeSuite from './widgets/editor/picture-picker.probe.spec.js'
 import itemRowNewProbeSuite from './widgets/editor/item-row-new.probe.spec.js'
 import teleportRowProbeSuite from './widgets/editor/teleport-row.probe.spec.js'
@@ -90,6 +91,7 @@ run({
   toastClearanceProbeSuite,
   newActionFocusProbeSuite,
   routineVisitProbeSuite,
+  personPictureProbeSuite,
   picturePickerProbeSuite,
   itemRowNewProbeSuite,
   teleportRowProbeSuite,

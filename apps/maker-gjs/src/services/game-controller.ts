@@ -16,7 +16,7 @@ import {
 import { gettext as _ } from 'gettext'
 import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
-import { GdkSpriteSetResource, loadPictureSheet } from '@pixelrpg/gjs'
+import { GdkSpriteSetResource } from '@pixelrpg/gjs'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 
 import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts'
@@ -61,6 +61,7 @@ import { type ItemForm, type ItemRemoveHost, removeItemWithUndo, saveItemForm } 
 import { buildGameRulesModel, HeartsEmpty } from './game-rules-model.ts'
 import { collectAtlasTeleports } from './project-loader.ts'
 import { playerOptionsSummary } from './player-options-summary.model.ts'
+import { pictureOptions } from './picture-options.ts'
 import type { ProjectStore } from './project-store.ts'
 import { removeCreditWithUndo } from './credits-edit.ts'
 import { TextsPageModel } from './texts-page.model.ts'
@@ -159,7 +160,7 @@ export class GameController {
   ) {
     const refOptions = () => ({
       ...this.store.refOptions(),
-      pictureSheet: (id: string) => loadPictureSheet(this.store.resource?.spriteSets.get(id)),
+      ...pictureOptions(this.store),
     })
     view.bindCallbacks({
       setProjectField: (field, value) => this.setProjectField(field, value, host),

@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { comboRow, type ComponentRefOptions, enterPressesBlue } from '@pixelrpg/gjs'
+import { comboRow, type ComponentRefOptions, enterPressesBlue, type SpriteSetImportResult } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
 import { ITEM_TEMPLATE_ID, type NewThingChoices } from '../../services/new-thing.ts'
@@ -9,7 +9,7 @@ import { choicesFor } from '../../services/behaviour-choice.ts'
 import { figureFor } from '../../services/figures.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
-import { type FigureCard, FigureChoiceGroup } from './figure-choice.ts'
+import { type AskOwnPicture, type FigureCard, FigureChoiceGroup } from './figure-choice.ts'
 
 /**
  * The "New thing" dialog of REDESIGN.md § 6.6: page one a grid of
@@ -25,6 +25,11 @@ import { type FigureCard, FigureChoiceGroup } from './figure-choice.ts'
 /** Smallest size the dialog gets; the grid scrolls inside it. */
 const DIALOG_WIDTH = 440
 const DIALOG_HEIGHT = 480
+
+/** What the person settled on. The picture of their own is not in the project yet. */
+export interface NewThingAnswers extends Omit<NewThingChoices, 'picture'> {
+  readonly ownPicture?: SpriteSetImportResult
+}
 
 /** What the dialog needs to know about the project it creates into. */
 export interface NewThingOptions {
@@ -42,6 +47,8 @@ export interface NewThingOptions {
   readonly freeKey?: string
   /** What a new thing of a template can look like; nothing to choose for most. */
   readonly figuresOf?: (templateId: string) => readonly FigureCard[]
+  /** The way to a picture of one's own, for everything that is to be seen. */
+  readonly askOwnPicture?: AskOwnPicture
 }
 
 /**
@@ -54,7 +61,7 @@ export interface NewThingOptions {
 export function presentNewThingDialog(
   parent: Gtk.Widget,
   options: NewThingOptions,
-  onCreate: (templateId: string, choices: NewThingChoices) => void,
+  onCreate: (templateId: string, answers: NewThingAnswers) => void,
 ): void {
   const dialog = new Adw.Dialog({
     title: _('New thing'),
@@ -71,9 +78,9 @@ export function presentNewThingDialog(
       // template re-derives the suggested name instead of showing the
       // first template's.
       navigation.push(
-        namePage(template, options, (choices) => {
+        namePage(template, options, (answers) => {
           dialog.close()
-          onCreate(template.id, choices)
+          onCreate(template.id, answers)
         }),
       )
     }),
@@ -180,8 +187,8 @@ function templateImage(template: OfferedTemplate, pictureSheet: NewThingOptions[
 /** Page two: the name, opening on the suggestion for that template. */
 function namePage(
   template: OfferedTemplate,
-  { existingNames, keys, freeKey = '', items, figuresOf }: NewThingOptions,
-  onCreate: (choices: NewThingChoices) => void,
+  { existingNames, keys, freeKey = '', items, figuresOf, askOwnPicture }: NewThingOptions,
+  onCreate: (answers: NewThingAnswers) => void,
 ): Adw.NavigationPage {
   const suggestion = nextThingName(_(template.label), existingNames)
   const entry = new Adw.EntryRow({ title: _('Name'), text: suggestion })
@@ -220,7 +227,9 @@ function namePage(
 
   // Each behaviour brings its own look to mind, until the person picks one.
   const figures = figuresOf?.(template.id) ?? []
-  const figure = figures.length > 0 ? new FigureChoiceGroup({}, figures) : null
+  const isSeen = template.components.some(({ type }) => type === 'visual')
+  const askOwn = isSeen ? askOwnPicture : undefined
+  const figure = figures.length > 0 || askOwn ? new FigureChoiceGroup({}, figures, askOwn) : null
   if (offered) figure?.suggest(figureFor(offered.picked))
   choice?.connect('behaviour-changed', (_group, behaviour) => figure?.suggest(figureFor(behaviour)))
 
@@ -231,6 +240,7 @@ function namePage(
       behaviour: choice?.getBehaviour(),
       itemId,
       figure: figure?.getFigure(),
+      ownPicture: figure?.getOwnPicture(),
     })
   create.connect('clicked', commit)
   entry.connect('entry-activated', commit)

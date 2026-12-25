@@ -1,0 +1,28 @@
+import { type ComponentRefOptions, firstSpriteId, loadPictureSheet } from '@pixelrpg/gjs'
+
+import { presentOwnPicture } from '../widgets/tiles/tiles-dialogs.ts'
+import { pictureSizes } from './picture-sizes.ts'
+import type { ProjectStore } from './project-store.ts'
+
+type PictureOptions = Required<Pick<ComponentRefOptions, 'pictureSheet' | 'pictureSizes' | 'importPicture'>>
+
+/** What every page that asks "what does it look like" needs of the project's pictures. */
+export function pictureOptions(store: ProjectStore): PictureOptions {
+  const pictureSheet = (id: string) => loadPictureSheet(store.resource?.spriteSets.get(id))
+  const sizes = pictureSizes(store)
+  return {
+    pictureSheet,
+    pictureSizes: sizes,
+    importPicture(parent, onImported) {
+      const data = store.data
+      const add = async (result: Parameters<ProjectStore['importSpriteSet']>[0]) => {
+        // Only the picture: whoever it is for is there already, and nobody new is made of it.
+        const added = await store.importSpriteSet(result, { isShown: true })
+        const sheet = added && (await pictureSheet(added.id))
+        if (sheet && store.data === data)
+          onImported({ spriteSetId: added.id, spriteId: firstSpriteId(sheet.data) }, sheet)
+      }
+      presentOwnPicture(parent, (result) => void add(result), sizes)
+    },
+  }
+}

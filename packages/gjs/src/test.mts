@@ -19,6 +19,7 @@ import animationCellModelSuite from './widgets/cast/animation-cell.model.spec.js
 import animationDraftSuite from './widgets/cast/animation-draft.spec.js'
 import animationSequenceSuite from './widgets/cast/animation-sequence.spec.js'
 import characterAnimationSuite from './widgets/cast/character-animation.spec.js'
+import paperSuite from './widgets/cast/paper.model.spec.js'
 import drawingSuite from './widgets/cast/drawing.model.spec.js'
 import figureGuessSuite from './widgets/cast/figure-guess.spec.js'
 import naturalSizeSuite from './sprite/objects/natural-size.spec.js'
@@ -103,6 +104,7 @@ run({
   actionCrumbsModelSuite,
   actionListPathModelSuite,
   drawingSuite,
+  paperSuite,
   figureGuessSuite,
   flagPickerModelSuite,
   itemPickerModelSuite,
