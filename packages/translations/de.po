@@ -23,8 +23,8 @@ msgstr " und "
 msgid " or "
 msgstr " oder "
 
-#. Translators: a short condition; %1$s is the name of a person.
 #. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
+#. Translators: a short condition; %1$s is the name of a person.
 #, javascript-format
 msgid "%1$s comes along"
 msgstr "%1$s kommt mit"
@@ -5131,6 +5131,12 @@ msgstr "Durch Wände gehen"
 
 msgid "Walk up"
 msgstr "Nach oben gehen"
+
+msgid "Walk with the arrow keys"
+msgstr "Lauf mit den Pfeiltasten"
+
+msgid "Walking hint"
+msgstr "Hinweis zum Laufen"
 
 msgid "Walks around"
 msgstr "Läuft herum"

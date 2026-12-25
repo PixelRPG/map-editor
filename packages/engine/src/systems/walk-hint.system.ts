@@ -1,5 +1,6 @@
-import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
+import { type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { MovementComponent } from '../components/movement.component.ts'
+import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { keysAreNamed } from '../services/keyboard-seen.ts'
@@ -9,7 +10,6 @@ import { playerOptions } from '../services/player-options.ts'
 import { WALK_HINT_SLOT } from '../services/walk-hint.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { findPlayerActor } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -28,6 +28,8 @@ export class WalkHintSystem extends System {
 
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
+  /** A hero who can walk. */
+  private walkers: Query<typeof PlayerComponent | typeof MovementComponent> | null = null
   private steps = 0
 
   constructor(
@@ -46,6 +48,7 @@ export class WalkHintSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
+    this.walkers = world.queryManager.createQuery([PlayerComponent, MovementComponent])
     this.subscriptions.add(
       this.events.on(EngineEvent.WALKED_ONTO_TILE, () => {
         // In a scene somebody else leads the hero.
@@ -71,7 +74,7 @@ export class WalkHintSystem extends System {
 
   private isWanted(scene: Scene): boolean {
     if (!SessionState.get(scene, RuntimeModeComponent) || this.isKnown(scene) || isPlayerBusy(scene)) return false
-    return Boolean(findPlayerActor(scene)?.has(MovementComponent))
+    return Boolean(this.walkers?.entities.length)
   }
 
   private isKnown(scene: Scene): boolean {

@@ -74,9 +74,14 @@ export default async () => {
         rig(data)
           .model()
           .displays.map(({ id }) => id)
-      expect(ids({})).toStrictEqual(['health', 'gains', 'prompt'])
-      expect(ids({ gameSystems: FULL })).toStrictEqual(['health', 'gains', 'gold', 'prompt'])
-      expect(ids({ ui: { hud: { gold: { anchor: 'top' } } } })).toStrictEqual(['health', 'gains', 'prompt'])
+      expect(ids({})).toStrictEqual(['health', 'gains', 'prompt', 'walk-hint'])
+      expect(ids({ gameSystems: FULL })).toStrictEqual(['health', 'gains', 'gold', 'prompt', 'walk-hint'])
+      expect(ids({ ui: { hud: { gold: { anchor: 'top' } } } })).toStrictEqual([
+        'health',
+        'gains',
+        'prompt',
+        'walk-hint',
+      ])
     })
 
     await it('keeps a hidden display in the list and out of the preview', async () => {

@@ -45,6 +45,7 @@ export default async () => {
         'News about tasks',
         'Coins',
         'Action hint',
+        'Walking hint',
         'Fighting hint',
       ])
       expect(rows.width() <= 336).toBe(true)
@@ -59,6 +60,7 @@ export default async () => {
         ['News about tasks', 'Top middle', false],
         ['Coins', 'Bottom middle', false],
         ['Action hint', 'Bottom middle', false],
+        ['Walking hint', 'Bottom middle', false],
         ['Fighting hint', 'Bottom middle', false],
       ])
       expect(rows.reset().visible).toBe(true)
