@@ -13,8 +13,19 @@ export default async () => {
       return
     }
 
-    await it('shows the games of one’s own before the example', async () => {
-      expect(probe.order()).toStrictEqual(['continue', 'recent', 'new'])
+    await it('has the way into a friend’s game near the top, and the games of one’s own before the example', async () => {
+      expect(probe.order()).toStrictEqual(['continue', 'together', 'recent', 'new'])
+    })
+
+    await it('stands at its beginning after a game was open, the keyboard on the big card', async () => {
+      const { down, back, onBigCard } = probe.backFromGame()
+      expect(down).toBeGreaterThan(0)
+      expect(back).toBe(0)
+      expect(onBigCard).toBe(true)
+    })
+
+    await it('says of a game nearby who makes it, not a count', async () => {
+      expect(probe.nearbyRow('Ada $&')).toBe('Island: Ada $& is making this game. Join in!')
     })
 
     await it('offers every game a menu a finger finds, for a foreign folder only to leave the list', async () => {

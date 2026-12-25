@@ -360,6 +360,10 @@ msgid "%s is in this session"
 msgstr "%s ist in dieser Sitzung"
 
 #, javascript-format
+msgid "%s is making this game. Join in!"
+msgstr "%s baut gerade an diesem Spiel. Mach mit!"
+
+#, javascript-format
 msgid "%s is on this map right now."
 msgstr "%s ist gerade auf dieser Karte."
 
@@ -2502,10 +2506,6 @@ msgstr "Musik"
 msgid "Music changed"
 msgstr "Musik geändert"
 
-msgid "Mute"
-msgstr "Stumm"
-
-msgid "My first map"
 #, javascript-format
 msgid "Music: %s"
 msgstr "Musik: %s"
@@ -2513,6 +2513,10 @@ msgstr "Musik: %s"
 msgid "Music: none yet"
 msgstr "Musik: noch keine"
 
+msgid "Mute"
+msgstr "Stumm"
+
+msgid "My first map"
 msgstr "Meine erste Karte"
 
 msgid "My own game"
@@ -2669,13 +2673,13 @@ msgstr "Kein Gegenstand. Wähle einen."
 msgid "No map yet"
 msgstr "Noch keine Karte"
 
+msgid "No music"
+msgstr "Keine Musik"
+
 msgid "No pictures yet"
 msgstr "Noch keine Bilder"
 
 msgid "No pictures yet. Add one with +."
-msgid "No music"
-msgstr "Keine Musik"
-
 msgstr "Noch keine Bilder. Mit + fügst du eins hinzu."
 
 #. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
