@@ -31,6 +31,7 @@ import {
   tilePropertiesAt,
 } from '@pixelrpg/engine'
 import {
+  animationTitle,
   type ActionMapAsk,
   type ActionMapQuestion,
   type ActionPlace,
@@ -96,7 +97,7 @@ import type { EditorDefaultsService } from '../services/editor-defaults.service.
 import { FirstSteps, type OpenStep } from '../services/first-steps.ts'
 import { loadFirstSteps, saveFirstSteps } from '../services/first-steps-store.ts'
 import { EngineController } from '../services/engine-controller.ts'
-import type { AnimationClearHost, EntityDeleteHost, EntityUses } from '../services/entity-deletion.ts'
+import type { AnimationChange, AnimationChangeHost, EntityDeleteHost, EntityUses } from '../services/entity-deletion.ts'
 import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
 import type { NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
@@ -321,7 +322,7 @@ const SHOWN_WORDS = 40
  */
 export class ApplicationWindow
   extends Adw.ApplicationWindow
-  implements EntityDeleteHost, AnimationClearHost, NewThingHost, FightingHost
+  implements EntityDeleteHost, AnimationChangeHost, NewThingHost, FightingHost
 {
   declare _welcome_view: WelcomeView
   declare _atlas_view: AtlasView
@@ -3682,10 +3683,11 @@ export class ApplicationWindow
     )
   }
 
-  /** {@link AnimationClearHost} — a cell was emptied; Undo restores its pictures. */
-  reportAnimationCleared(animationId: string, offer: UndoOffer): void {
+  /** {@link AnimationChangeHost}: Undo restores the pictures of the animation. */
+  reportAnimationChange(change: AnimationChange, animationId: string, offer: UndoOffer): void {
+    const words = { added: _('Added “%s”'), changed: _('Changed “%s”'), cleared: _('Cleared “%s”') }
     this._showDeleted(
-      _('Cleared “%s”').replace('%s', () => animationId),
+      words[change].replace('%s', () => animationTitle(animationId)),
       offer,
     )
   }

@@ -20,7 +20,7 @@ export default async () => {
     const sprites = (run: { saved: { frames: { spriteId: number }[] } | null }) =>
       run.saved?.frames.map((frame) => frame.spriteId) ?? null
 
-    await it('saves nothing after taps on pictures alone', async () => {
+    await it('hands out nothing after taps on pictures alone', async () => {
       expect(probe.runDialog(walk(), [{ tap: 1 }, { tap: 1 }, { tap: 2 }]).saved).toBeNull()
     })
 
@@ -31,6 +31,12 @@ export default async () => {
       expect(sprites(probe.runDialog(walk(), [{ tap: 1 }, 'later']))).toStrictEqual([6, 8, 7])
       const timed = probe.runDialog(walk(), [{ tap: 1 }, 'longer', { tap: 2 }, 'shorter'])
       expect(timed.saved?.frames.map((frame) => frame.duration)).toStrictEqual([200, 250, 150])
+    })
+
+    await it('says so when the last picture is taken out, but not of one that never had any', async () => {
+      expect(sprites(probe.runDialog(walk(), ['remove', 'remove', 'remove']))).toStrictEqual([])
+      expect(probe.runDialog({ id: 'walk-up', frames: [] }, []).saved).toBeNull()
+      expect(probe.runDialog(undefined, []).saved).toBeNull()
     })
 
     await it('takes everything back with Undo', async () => {
@@ -53,20 +59,19 @@ export default async () => {
       const run = probe.runDialog({ id: 'walk-up', frames: [] }, [{ pick: 1, as: 'add' }])
       expect(run.title).toBe('Walk up')
       expect(run.nameShown).toBe(false)
-      expect(run.canSave).toBe(true)
       expect(run.saved).toStrictEqual({ id: 'walk-up', frames: [{ spriteId: 1, duration: 200 }] })
     })
 
     await it('has a name for a new animation, typed or not', async () => {
       const named = (options: { name?: string; known?: string[] }) => {
         const run = probe.runDialog(undefined, [{ pick: 1, as: 'add' }], options)
-        return [run.nameShown, run.canSave, run.saved?.id]
+        return [run.nameShown, run.saved?.id]
       }
-      expect(named({})).toStrictEqual([true, true, 'New animation'])
-      expect(named({ known: ['New animation'] })).toStrictEqual([true, true, 'New animation 2'])
-      expect(named({ name: '' })).toStrictEqual([true, true, 'New animation'])
-      expect(named({ name: 'walk-up' })).toStrictEqual([true, true, 'walk-up 2'])
-      expect(named({ name: 'Jump' })).toStrictEqual([true, true, 'Jump'])
+      expect(named({})).toStrictEqual([true, 'New animation'])
+      expect(named({ known: ['New animation'] })).toStrictEqual([true, 'New animation 2'])
+      expect(named({ name: '' })).toStrictEqual([true, 'New animation'])
+      expect(named({ name: 'walk-up' })).toStrictEqual([true, 'walk-up 2'])
+      expect(named({ name: 'Jump' })).toStrictEqual([true, 'Jump'])
     })
 
     await it('fits the row for the selected picture on a phone in German', async () => {

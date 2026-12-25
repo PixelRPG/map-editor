@@ -1112,6 +1112,10 @@ msgstr "Aussehen geändert"
 msgid "Changed the title page"
 msgstr "Titelseite geändert"
 
+#, javascript-format
+msgid "Changed “%s”"
+msgstr "„%s“ geändert"
+
 msgid "Changes it"
 msgstr "Ändert sie"
 

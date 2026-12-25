@@ -25,8 +25,7 @@ export type Step =
 export interface DialogRun {
   title: string
   nameShown: boolean
-  canSave: boolean
-  /** What Save handed out, `null` when it had nothing to say. */
+  /** What the dialog handed out when it closed, `null` when it had nothing to say. */
   saved: CharacterAnimation | null
   /** Whether the sheet is still open after the last step. */
   sheetOpen: boolean
@@ -54,7 +53,7 @@ function take(dialog: AddAnimationDialog, step: Step): void {
   }
 }
 
-/** Open the dialog on `animation`, take `steps`, press Save and tell what came of it. */
+/** Open the dialog on `animation`, take `steps`, close it and tell what came of it. */
 export function runDialog(
   animation: CharacterAnimation | undefined,
   steps: readonly Step[],
@@ -77,11 +76,11 @@ export function runDialog(
   const run = {
     title: dialog.get_title(),
     nameShown: dialog._name_group.get_visible(),
-    canSave: dialog._save_button.get_sensitive(),
     sheetOpen: dialog._split.get_show_content(),
   }
-  dialog._save_button.emit('clicked')
   dialog.vfunc_unmap()
+  // It was never presented, so `close()` would do nothing.
+  dialog.emit('closed')
   return { ...run, saved }
 }
 

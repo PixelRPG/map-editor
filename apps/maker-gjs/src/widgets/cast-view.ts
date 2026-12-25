@@ -23,7 +23,6 @@ import {
   countSheetUsers,
   filterCharactersByRole,
   animationToOpen,
-  findAnimationToEdit,
   findCharacterById,
   findCharacterBySheet,
   type RoleFilter,
@@ -123,7 +122,7 @@ export class CastView extends Adw.Bin {
   // from the Sheets view). `sheetId` is the character's spriteSetId.
   private _onAddAnimation: ((sheetId: string, animation: CharacterAnimation) => void) | null = null
   private _onEditAnimation: ((sheetId: string, originalId: string, animation: CharacterAnimation) => void) | null = null
-  private _onClearAnimation: ((sheetId: string, animId: string, snapshot: CharacterAnimation) => void) | null = null
+  private _onClearAnimation: ((sheetId: string, animId: string) => void) | null = null
   /**
    * True while {@link _rebuildRoster} is restoring the selection
    * highlight. `Gtk.ListBox.select_row` emits `row-selected` exactly
@@ -309,7 +308,7 @@ export class CastView extends Adw.Bin {
     loadSpriteSetPreview: (id: string) => Promise<GdkSpriteSetResource | null>
     addAnimation: (sheetId: string, animation: CharacterAnimation) => void
     editAnimation: (sheetId: string, originalId: string, animation: CharacterAnimation) => void
-    clearAnimation: (sheetId: string, animId: string, snapshot: CharacterAnimation) => void
+    clearAnimation: (sheetId: string, animId: string) => void
   }): void {
     this._onRenameRequested = callbacks.rename
     this._onSetPlayerRequested = callbacks.setPlayer
@@ -548,16 +547,9 @@ export class CastView extends Adw.Bin {
     if (character) this.activate_action('win.place-character', GLib.Variant.new_string(character.id))
   }
 
-  /** Clear a cell; the snapshot rides along so the controller's toast can offer Undo. */
   private _clearAnimation(animId: string): void {
     const character = this._currentCharacter()
-    if (!character) return
-    const snapshot = findAnimationToEdit(
-      animId,
-      this._activeSpriteSet()?.data?.characterAnimations,
-      character.animations,
-    )
-    if (snapshot) this._onClearAnimation?.(character.spriteSetId, animId, snapshot)
+    if (character) this._onClearAnimation?.(character.spriteSetId, animId)
   }
 
   /**
@@ -581,7 +573,11 @@ export class CastView extends Adw.Bin {
       },
       {
         add: (animation) => this._onAddAnimation?.(sheetId, animation),
-        edit: (originalId, animation) => this._onEditAnimation?.(sheetId, originalId, animation),
+        edit: (originalId, animation) => {
+          // Without a picture it is an empty cell again.
+          if (animation.frames.length === 0) this._onClearAnimation?.(sheetId, originalId)
+          else this._onEditAnimation?.(sheetId, originalId, animation)
+        },
       },
     )
   }

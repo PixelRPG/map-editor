@@ -7,6 +7,7 @@ import { run } from '@gjsify/unit'
 
 import newMapPaintingSuite from './services/new-map-painting.gjs.spec.js'
 import actionAskerSuite from './services/action-asker.gjs.spec.js'
+import animationChangesSuite from './services/animation-changes.gjs.spec.js'
 import arrivalFlowSuite from './services/arrival-flow.gjs.spec.js'
 import allGamesSuite from './services/all-games.gjs.spec.js'
 import gameShelfSuite from './services/game-shelf.gjs.spec.js'
@@ -57,6 +58,7 @@ import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 run({
   newMapPaintingSuite,
   actionAskerSuite,
+  animationChangesSuite,
   arrivalFlowSuite,
   choicesFollowSuite,
   coverKeySuite,

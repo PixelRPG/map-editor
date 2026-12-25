@@ -65,6 +65,24 @@ export function removeAnimation(anims: readonly CharacterAnimation[], animId: st
   return anims.filter((_, i) => i !== idx)
 }
 
+/** The names of the animations that differ between two lists of one sheet. */
+export function changedAnimations(
+  before: readonly CharacterAnimation[],
+  after: readonly CharacterAnimation[],
+): ReadonlySet<string> {
+  const text = (anims: readonly CharacterAnimation[], id: string) => JSON.stringify(anims.find((a) => a.id === id))
+  return new Set([...before, ...after].map(({ id }) => id).filter((id) => text(before, id) !== text(after, id)))
+}
+
+/** Put the animations called `ids` back as they were in `before`; what others did beside them stays. */
+export function restoreAnimations(
+  now: readonly CharacterAnimation[],
+  before: readonly CharacterAnimation[],
+  ids: ReadonlySet<string>,
+): CharacterAnimation[] {
+  return [...now.filter(({ id }) => !ids.has(id)), ...before.filter(({ id }) => ids.has(id))]
+}
+
 /** Set one uniform per-frame duration across a single animation ("apply to all frames"). */
 export function retimeAnimation(
   anims: readonly CharacterAnimation[],

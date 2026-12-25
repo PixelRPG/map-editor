@@ -4,9 +4,11 @@ import { type CharacterAnimation, REQUIRED_ROLES } from '@pixelrpg/engine'
 import {
   appendAnimation,
   applyAnimationEdit,
+  changedAnimations,
   isProtectedAnimation,
   removeAnimation,
   replaceAnimation,
+  restoreAnimations,
   retimeAnimation,
 } from './cast-controller-animations.ts'
 
@@ -90,6 +92,25 @@ export default async () => {
 
     await it('reports no change for an unknown id', async () => {
       expect(removeAnimation([anim('a')], 'nope')).toBeNull()
+    })
+  })
+
+  await describe('restoreAnimations', async () => {
+    const before = [anim('a'), anim('b'), anim('c')]
+    const undo = (after: CharacterAnimation[], now = after) =>
+      restoreAnimations(now, before, changedAnimations(before, after)).sort((a, b) => a.id.localeCompare(b.id))
+
+    await it('takes back an edit, a rename, a new one and one that is gone', async () => {
+      expect(undo([anim('a'), anim('b', [40]), anim('c')])).toStrictEqual(before)
+      expect(undo([anim('a'), anim('z'), anim('c')])).toStrictEqual(before)
+      expect(undo([...before, anim('d')])).toStrictEqual(before)
+      expect(undo([anim('a'), anim('c')])).toStrictEqual(before)
+    })
+
+    await it('leaves alone what somebody else did beside it', async () => {
+      const after = [anim('a'), anim('b', [40]), anim('c')]
+      const now = [anim('a', [70]), anim('b', [40]), anim('c'), anim('theirs')]
+      expect(undo(after, now)).toStrictEqual([anim('a', [70]), anim('b'), anim('c'), anim('theirs')])
     })
   })
 

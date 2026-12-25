@@ -15,13 +15,20 @@ import type { CastView } from '../widgets/cast-view.ts'
 import {
   appendAnimation,
   applyAnimationEdit,
+  changedAnimations,
   removeAnimation,
   replaceAnimation,
+  restoreAnimations,
   retimeAnimation,
 } from './cast-controller-animations.ts'
 import { PreviewCache } from './cast-controller-preview-cache.ts'
 import { listAssignableSpriteSets, listCharacterViewModels } from './cast-controller-view-model.ts'
-import { deleteEntity, type AnimationClearHost, type EntityDeleteHost } from './entity-deletion.ts'
+import {
+  deleteEntity,
+  type AnimationChange,
+  type AnimationChangeHost,
+  type EntityDeleteHost,
+} from './entity-deletion.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import { pictureOptions } from './picture-options.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -76,7 +83,7 @@ export class CastController {
   constructor(
     private readonly view: CastView,
     private readonly store: ProjectStore,
-    private readonly host: EntityDeleteHost & AnimationClearHost,
+    private readonly host: EntityDeleteHost & AnimationChangeHost,
   ) {
     view.bindCallbacks(this.callbacks)
     // Raw-entity edits from the cast detail's "all components" disclosure.
@@ -215,8 +222,7 @@ export class CastController {
     addAnimation: (sheetId: string, animation: CharacterAnimation) => this.addAnimation(sheetId, animation),
     editAnimation: (sheetId: string, originalId: string, animation: CharacterAnimation) =>
       this.editAnimation(sheetId, originalId, animation),
-    clearAnimation: (sheetId: string, animId: string, snapshot: CharacterAnimation) =>
-      this.clearAnimation(sheetId, animId, snapshot),
+    clearAnimation: (sheetId: string, animId: string) => this.clearAnimation(sheetId, animId),
   }
 
   /**
@@ -229,28 +235,39 @@ export class CastController {
     this._mutateSheetAnimations(sheetId, (anims) => retimeAnimation(anims, animId, durationMs))
   }
 
-  /** Append a new animation to a sheet (dialog-validated; defensive re-check here). */
+  /** Append a new animation to a sheet. */
   addAnimation(sheetId: string, animation: CharacterAnimation): void {
-    this._mutateSheetAnimations(sheetId, (anims) => appendAnimation(anims, animation))
+    this._offerUndo(sheetId, 'added', animation.id, (anims) => appendAnimation(anims, animation))
   }
 
   /** Replace `originalId`'s animation on a sheet (treats a lost original as an add). */
   editAnimation(sheetId: string, originalId: string, animation: CharacterAnimation): void {
-    this._mutateSheetAnimations(sheetId, (anims) => replaceAnimation(anims, originalId, animation))
+    this._offerUndo(sheetId, 'changed', animation.id, (anims) => replaceAnimation(anims, originalId, animation))
   }
 
   /**
    * Empty an animation cell: the entry leaves the sheet (a required role simply
-   * reads as unfilled, as on a fresh sheet). No confirmation — the toast's Undo
-   * puts `snapshot` back.
+   * reads as unfilled, as on a fresh sheet). No confirmation: the toast has Undo.
    */
-  clearAnimation(sheetId: string, animId: string, snapshot: CharacterAnimation): void {
-    this._mutateSheetAnimations(sheetId, (anims) => removeAnimation(anims, animId))
-    this.host.reportAnimationCleared(animId, {
-      undo: () => this.editAnimation(sheetId, animId, snapshot),
-      left: () =>
-        this.store.resource?.spriteSets.get(sheetId)?.data?.characterAnimations?.some(({ id }) => id === animId) ??
-        false,
+  clearAnimation(sheetId: string, animId: string): void {
+    this._offerUndo(sheetId, 'cleared', animId, (anims) => removeAnimation(anims, animId))
+  }
+
+  /** Change the animations of a sheet and offer the way back, which touches only those that changed. */
+  private _offerUndo(
+    sheetId: string,
+    change: AnimationChange,
+    animId: string,
+    edit: (anims: readonly CharacterAnimation[]) => CharacterAnimation[] | null,
+  ): void {
+    const now = () => this.store.resource?.spriteSets.get(sheetId)?.data?.characterAnimations ?? []
+    const before = now()
+    if (!this._mutateSheetAnimations(sheetId, edit)) return
+    const ids = changedAnimations(before, now())
+    // It may have got a number behind its name.
+    this.host.reportAnimationChange(change, now().find(({ id }) => ids.has(id))?.id ?? animId, {
+      undo: () => void this._mutateSheetAnimations(sheetId, (anims) => restoreAnimations(anims, before, ids)),
+      left: () => JSON.stringify(now().filter(({ id }) => ids.has(id))),
     })
   }
 
@@ -362,10 +379,11 @@ export class CastController {
   private _mutateSheetAnimations(
     spriteSetId: string,
     edit: (anims: readonly CharacterAnimation[]) => CharacterAnimation[] | null,
-  ): void {
+  ): boolean {
     const mutated = this.store.mutateSpriteSetData(spriteSetId, (draft) => applyAnimationEdit(draft, edit))
-    if (!mutated) return
+    if (!mutated) return false
     this._previews.evict(spriteSetId)
     void this.refresh()
+    return true
   }
 }
