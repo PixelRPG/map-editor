@@ -25,6 +25,10 @@ const WAY_MS = 60_000
 const SETTLE_MS = 450
 /** So many frames without a step, and something is in the way. */
 const STUCK_FRAMES = 15
+/** How far from the middle of a tile will do, in tiles. */
+const NEAR = 0.3
+/** The same once the way on is blocked: a hero 0.27 beside the middle of a tile hangs on the corner of a wall. */
+const NEARER = 0.2
 const WAYS = {
   left: ['ArrowLeft', -1, 0],
   right: ['ArrowRight', 1, 0],
@@ -206,14 +210,14 @@ const wayTo = (axis, sign) => Object.values(WAYS).find(([, dx, dy]) => (axis ===
  * some until the word to stop is there. So it is let go that much earlier, and
  * only flicked where the middle is nearer than that.
  */
-async function walk(page, hands, axis, to, end = Date.now() + WAY_MS) {
+async function walk(page, hands, axis, to, end = Date.now() + WAY_MS, near = NEAR) {
   const middle = to + 0.5
   let coast = 0
   for (let turn = 0; Date.now() < end; turn++) {
     const { feet, playerTile } = await look(page)
     const ahead = middle - feet[axis]
     // Near the middle, or the next way brushes what stands beside it; after some goes the tile will do.
-    if (playerTile[axis] === to && (Math.abs(ahead) < 0.3 || turn > 5)) return true
+    if (playerTile[axis] === to && (Math.abs(ahead) < near || turn > 5)) return true
     const sign = Math.sign(ahead)
     if (Math.abs(ahead) <= coast) {
       const way = wayTo(axis, sign)
@@ -235,13 +239,17 @@ async function walk(page, hands, axis, to, end = Date.now() + WAY_MS) {
 
 /**
  * Walk to a tile, one axis after the other, and the other one first where that
- * does not get there. A step too far may lead through a door, which ends the way.
+ * does not get there. Where one is blocked, the hero gets nearer to the middle
+ * on the other: it may hang on a corner. A step too far may lead through a door, which ends the way.
  */
 async function goTo(page, hands, x, y, end = Date.now() + WAY_MS) {
   const to = { x, y }
   const map = mapOf(await look(page))
+  let blocked = false
   for (let turn = 0; Date.now() < end; turn++) {
-    for (const axis of turn % 2 ? ['x', 'y'] : ['y', 'x']) await walk(page, hands, axis, to[axis], end)
+    for (const axis of turn % 2 ? ['x', 'y'] : ['y', 'x']) {
+      blocked = !(await walk(page, hands, axis, to[axis], end, blocked ? NEARER : NEAR))
+    }
     const run = await look(page)
     if (mapOf(run) !== map || (run.playerTile.x === x && run.playerTile.y === y)) return
   }

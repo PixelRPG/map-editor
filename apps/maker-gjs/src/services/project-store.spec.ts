@@ -1664,6 +1664,44 @@ export default async () => {
       expect(events).toStrictEqual(['tile-properties-changed'])
     })
 
+    await it('setTileTags names several tiles at once, and its Undo takes back only that', async () => {
+      if (!hasGLibPaths) return
+      const { store, io, session, engineSet, events } = makeStoreWithSpriteSet()
+
+      const offer = store.setTileTags(
+        'tiles',
+        new Map([
+          [0, ['tree', 'Castle']],
+          [1, ['Castle']],
+        ]),
+      )
+
+      expect(engineSet.data.sprites[0].tags).toStrictEqual(['tree', 'Castle'])
+      expect(engineSet.data.sprites[1].tags).toStrictEqual(['Castle'])
+      expect(io.writes).toHaveLength(1)
+      expect(session.sentSpriteSets).toHaveLength(1)
+      expect(events).toStrictEqual(['tile-properties-changed'])
+
+      store.setTileSurface('tiles', 0, 'grass')
+      offer?.undo()
+      expect('tags' in engineSet.data.sprites[0]).toBe(false)
+      expect(engineSet.data.sprites[0].tileProperties?.surface).toBe('grass')
+      expect(session.sentSpriteSets).toHaveLength(3)
+    })
+
+    await it('setTileTags offers no Undo over newer words, and none where nothing changed', async () => {
+      if (!hasGLibPaths) return
+      const { store, io } = makeStoreWithSpriteSet()
+      const offer = store.setTileTags('tiles', new Map([[0, ['Castle']]]))
+      const was = offer?.left()
+      store.setTileTags('tiles', new Map([[1, ['Boat']]]))
+      expect(offer?.left()).toBe(was)
+      store.setTileTags('tiles', new Map([[0, ['Tower']]]))
+      expect(offer?.left() === was).toBe(false)
+      expect(store.setTileTags('tiles', new Map([[0, ['Tower']]]))).toBe(null)
+      expect(io.writes).toHaveLength(3)
+    })
+
     await it('setTerrain writes the brush and every one of its tiles in ONE persist and ONE broadcast', async () => {
       if (!hasGLibPaths) return
       const { store, io, session, engineSet, events } = makeStoreWithSpriteSet()

@@ -4,9 +4,10 @@ import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import type { WeaponComponent } from '../components/weapon.component.ts'
-import type { FootPoint } from '../services/actor-tile.ts'
+import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { HALF_BOX } from '../services/foot-step.ts'
 import type { Facing } from '../types/data/index.ts'
+import { pickFacing } from './player-input.ts'
 import { SessionState } from './session-state.ts'
 
 /**
@@ -29,6 +30,13 @@ export function facingVector(facing: Facing): { x: number; y: number } {
     default:
       return { x: 1, y: 0 }
   }
+}
+
+/** The way `source` looks to have `target` in front of them, feet to feet. */
+export function facingToward(source: Actor, target: Actor): Facing {
+  const from = actorFoot(source)
+  const to = actorFoot(target)
+  return pickFacing(to.x - from.x, to.y - from.y, 'down')
 }
 
 /** Where one stands and looks, in world pixels. */

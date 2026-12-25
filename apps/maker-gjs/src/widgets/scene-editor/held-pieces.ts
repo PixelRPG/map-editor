@@ -96,7 +96,7 @@ export function pictureOf(
  * One picture of `node`, as big as a swatch: the strip grows with what is in
  * it. Tiles scaled down one by one would show a light line between them.
  */
-function swatchOf(node: Gsk.RenderNode, side: number): Gdk.Paintable | null {
+export function swatchOf(node: Gsk.RenderNode, side: number): Gdk.Paintable | null {
   const renderer = new Gsk.CairoRenderer()
   renderer.realize(null)
   const texture = renderer.render_texture(node, rect(side))

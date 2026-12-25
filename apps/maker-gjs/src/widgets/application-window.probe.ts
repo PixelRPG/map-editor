@@ -507,8 +507,10 @@ export async function pieceInHand() {
   return { taken, otherMap, tileset, again, saved: saved.flat().some((key) => key.startsWith('piece:')) }
 }
 
+const SHEET_COLUMNS = 57
+
 /** Open a map, take a brush, open the map again; report the brush in hand and the strip each time. */
-export async function brushAfterReopening(): Promise<{ hand: string | null; strip: string[] }[]> {
+export async function brushAfterReopening() {
   const { window, internals } = openWindow()
   const view = internals._scene_editor_view as unknown as {
     _engine: object | null
@@ -518,11 +520,13 @@ export async function brushAfterReopening(): Promise<{ hand: string | null; stri
     populateFromProject(project: object, sceneId: string): Promise<void>
     _setActiveTerrain(id: string): boolean
     _setActiveTile(id: number): void
+    _pages: { brush: { emit(signal: string, value: unknown): void; _sheet: { _selectedSpan: object | null } } }
+    _editor: { recentTiles: { emit(signal: 'brush-selected', key: string): void } }
   }
-  let hand: { tile: number | null; terrain: object | null } = { tile: null, terrain: null }
+  let hand: { tile: number | null; terrain: object | null; stamp?: TileStamp } = { tile: null, terrain: null }
   const excalibur = {
     getActiveTile: () => hand.tile,
-    getActiveStamp: () => null,
+    getActiveStamp: () => hand.stamp ?? null,
     getActiveTerrain: () => hand.terrain,
     getActiveLayer: () => null,
     getSelectedPlacements: () => [],
@@ -533,6 +537,7 @@ export async function brushAfterReopening(): Promise<{ hand: string | null; stri
       excalibur,
       getActiveZone: () => null,
       setActiveTile: (tile: number) => (hand = { tile, terrain: null }),
+      setActiveStamp: (stamp: TileStamp) => (hand = { tile: stamp.spriteIds[0], terrain: null, stamp }),
       setActiveTerrain: (terrain: object | null) => (hand = { tile: null, terrain }),
       setActiveLayer: () => {},
     },
@@ -555,9 +560,19 @@ export async function brushAfterReopening(): Promise<{ hand: string | null; stri
   const second = await reopen()
   view._setActiveTile(526)
   const third = await reopen()
+  // A tree, dragged out of the sheet: its first tile is told first.
+  const tree = { col: 12, row: 9, columns: 1, rows: 2 }
+  const at = tree.row * SHEET_COLUMNS + tree.col
+  view._pages.brush.emit('tile-selected', at)
+  view._pages.brush.emit('stamp-selected', { span: tree, indices: [at, at + SHEET_COLUMNS] })
+  const block = await reopen()
+  const ring = view._pages.brush._sheet._selectedSpan
+  view._setActiveTile(526)
+  view._editor.recentTiles.emit('brush-selected', block.strip[0])
+  const again = { hand: view._activeBrushKey, lays: hand.stamp?.spriteIds.map((id) => id - at) }
   Object.defineProperty(view, '_engine', { value: null })
   window.destroy()
-  return [first, second, third]
+  return { tiles: [first, second, third], block, ring, again }
 }
 
 /** Take a sheet for a map that is still opening; report the sheet in hand then, on opening it again, and once it is off the map. */

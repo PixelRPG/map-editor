@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import {
+  EnemyHeartsComponent,
   FriendFightComponent,
   InvulnerableUntilComponent,
   KnockbackComponent,
@@ -86,6 +87,17 @@ export default async () => {
       game.steer('down', 2)
       game.rest()
       expect([game.heroAt(), game.where('p-ann')]).toStrictEqual([[1, 4], [[1, 3]]])
+    })
+
+    await it('shows the hearts of the enemy for a moment after a hit', async () => {
+      const game = await fight({ hp: 3 })
+      const isShown = () => game.theDragon().has(EnemyHeartsComponent)
+      const seen: boolean[] = [isShown()]
+      for (let i = 0; i < 20 && game.hits.length === 0; i++) game.secs(0.1)
+      seen.push(isShown())
+      game.secs(1.6)
+      seen.push(isShown())
+      expect([game.hits.length, ...seen]).toStrictEqual([1, false, true, false])
     })
 
     await it('comes back to a hero who walks away', async () => {

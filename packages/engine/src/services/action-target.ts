@@ -20,7 +20,7 @@ export interface Stance {
  * with an enemy: they are often right in front, and a talk would stop the fight.
  */
 export function actionTargets(all: readonly Entity[], hero: Stance): readonly Entity[] {
-  const things = all.filter((thing) => !thing.get(CompanionComponent)?.post)
+  const things = all.filter((thing) => !isBusy(thing))
   const ahead = adjacentTile(hero.tileX, hero.tileY, hero.facing)
   const faced = things.filter((thing) => triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button'))
   // One list runs at a time: a friend on the same tile must not get in before what is there.
@@ -34,6 +34,11 @@ export function actionTargets(all: readonly Entity[], hero: Stance): readonly En
     least = distance
   }
   return nearest ? [...faced, nearest] : faced
+}
+
+/** Whether `thing` is a friend at an enemy, or on the way there. */
+export function isBusy(thing: Entity): boolean {
+  return Boolean(thing.get(CompanionComponent)?.post)
 }
 
 /** Whether `thing` goes where the hero goes, so that being beside it says nothing. */

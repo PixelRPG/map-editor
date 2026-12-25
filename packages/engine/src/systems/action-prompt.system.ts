@@ -16,7 +16,7 @@ import { PlayerSessionComponent } from '../components/player-session.component.t
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
-import { actionTargets, followsHero } from '../services/action-target.ts'
+import { actionTargets, followsHero, isBusy } from '../services/action-target.ts'
 import { actionWord } from '../services/action-word.ts'
 import { KEY_OF_VERB } from '../services/key-words.ts'
 import { keyboardInUse } from '../services/keyboard-seen.ts'
@@ -61,6 +61,8 @@ export class ActionPromptSystem extends System {
   private hero: Query<typeof PlayerComponent | typeof PlayerActorComponent> | null = null
   private walkedHero: Query<typeof PlayerComponent | typeof MoveRouteComponent> | null = null
   private stale = true
+  /** The friends who are busy with an enemy. One who begins from where they stand changes no tile. */
+  private busy: readonly Entity[] = []
 
   constructor(
     private readonly events: EventEmitter<EngineEventMap>,
@@ -119,10 +121,20 @@ export class ActionPromptSystem extends System {
   }
 
   public onUpdate(_elapsedMs: number): void {
-    if (!this.stale || !this.scene) return
+    if (!this.scene) return
+    this.lookForBusy()
+    if (!this.stale) return
     this.stale = false
     const found = this.wordInReach(this.scene)
     setHudSlot(this.scene, ACTION_PROMPT_SLOT, found?.word ?? null, found?.about)
+  }
+
+  private lookForBusy(): void {
+    let count = 0
+    for (const thing of this.things?.entities ?? [])
+      if (isBusy(thing) && this.busy[count++] !== thing) this.stale = true
+    if (count !== this.busy.length) this.stale = true
+    if (this.stale) this.busy = this.things?.entities.filter(isBusy) ?? []
   }
 
   private wordInReach(scene: Scene): { word: string; about: readonly Entity[] } | null {

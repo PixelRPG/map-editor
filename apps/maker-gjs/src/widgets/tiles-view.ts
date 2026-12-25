@@ -26,11 +26,13 @@ import {
   TerrainDefineDialog,
   type TerrainDraft,
   TileShapeDialog,
+  tagsWritten,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { countMapsBySheet, isUsed, type SheetUsers } from '../services/sheet-users.ts'
 import { loadShelfPacks } from '../services/starter-pack-catalog.ts'
+import { searchedPictures } from '../services/starter-names.ts'
 import { shelfModel } from '../services/starter-packs.ts'
 import {
   type ActiveTileset,
@@ -152,6 +154,8 @@ export class TilesView extends Adw.Bin {
    */
   private _active: ActiveTileset | null = null
   private _selectedSpriteId: number | null = null
+  /** The tiles somebody collects to say what they are, `null` while nobody does. */
+  private _collected: readonly number[] | null = null
   // Which kind the detail + the lit card currently reflect. Both
   // sections share one detail pane and a select→show interaction; this
   // tracks which one is showing so a re-hydrate keeps the right card lit
@@ -187,6 +191,7 @@ export class TilesView extends Adw.Bin {
   private _onCollisionsChanged: ((spriteSetId: string, spriteIds: number[], preset: string) => void) | null = null
   private _onShapesChanged: ((spriteSetId: string, spriteId: number, shapes: ColliderShape[]) => void) | null = null
   private _onSurfaceChanged: ((spriteSetId: string, spriteId: number, surface: string | null) => void) | null = null
+  private _onTagsChanged: ((spriteSetId: string, tags: ReadonlyMap<number, readonly string[]>) => void) | null = null
   /** What a new brush's id has to carry, so that it is not a friend's (`ProjectStore.idMark`). */
   idMark: () => string | undefined = () => undefined
   private _onTerrainSaved: ((spriteSetId: string, draft: TerrainDraft) => void) | null = null
@@ -289,6 +294,13 @@ export class TilesView extends Adw.Bin {
       setCollision: (preset) => this._applyCollision(preset),
       setCollisions: (tileIds, preset) => this._applyCollisions(tileIds, preset),
       setSurface: (surface) => this._applySurface(surface),
+      collectTiles: (tileIds) => this._collectTiles(tileIds),
+      setWords: (text, shown) => this._applyWords(text, shown.split(', ')),
+      nextCollection: () => {
+        this._collected = []
+        this._refreshInspector()
+      },
+      setCollecting: (collecting) => this._setCollecting(collecting),
       editAppearance: () => {
         if (this._activeAppearanceId) this._editAppearanceInCast(this._activeAppearanceId)
       },
@@ -361,6 +373,7 @@ export class TilesView extends Adw.Bin {
     setCollisions: (spriteSetId: string, spriteIds: number[], preset: string) => void
     setShapes: (spriteSetId: string, spriteId: number, shapes: ColliderShape[]) => void
     setSurface: (spriteSetId: string, spriteId: number, surface: string | null) => void
+    setTags: (spriteSetId: string, tags: ReadonlyMap<number, readonly string[]>) => void
     setTerrain: (spriteSetId: string, draft: TerrainDraft) => void
     removeTerrain: (spriteSetId: string, terrainId: string) => void
     sheetUsers: (spriteSetId: string) => SheetUsers
@@ -369,6 +382,7 @@ export class TilesView extends Adw.Bin {
     this._onCollisionsChanged = callbacks.setCollisions
     this._onShapesChanged = callbacks.setShapes
     this._onSurfaceChanged = callbacks.setSurface
+    this._onTagsChanged = callbacks.setTags
     this._onTerrainSaved = callbacks.setTerrain
     this._onTerrainDeleted = callbacks.removeTerrain
     this._sheetUsers = callbacks.sheetUsers
@@ -751,9 +765,15 @@ export class TilesView extends Adw.Bin {
    * — the newest selection owns the palette.
    */
   private async _syncPalette(id: string | null): Promise<void> {
-    if (this._active?.id !== id) this._selectedSpriteId = null
+    const isOther = this._active?.id !== id
+    if (isOther) {
+      this._detail?.finishWords()
+      this._selectedSpriteId = null
+      if (this._collected) this._collected = []
+    }
     // Grid not valid for this id until the load lands.
     this._active = id ? { id, palette: 'unavailable' } : null
+    if (isOther) this._refreshInspector()
     const { active, sheet } = await resolvePaletteTarget(id, async (setId) => {
       const entry = this._spriteSets.find((s) => s.id === setId)
       if (!entry || !(await ensureSpriteSetLoaded(entry))) return null
@@ -787,6 +807,7 @@ export class TilesView extends Adw.Bin {
     // just updates in place. A palette that isn't this set's own grid has
     // no tile to select (see `_syncPalette`).
     if (!editableTilesetId(this._active)) return
+    this._detail?.finishWords()
     this._selectedSpriteId = tileId
     this._refreshInspector()
     this._detail?.revealTileSheet(true)
@@ -794,19 +815,61 @@ export class TilesView extends Adw.Bin {
 
   /** The phone sheet's close button: slide it back down + drop the selection. */
   private _clearTileSelection(): void {
+    this._detail?.finishWords()
+    // Closing the sheet ends the collecting it is about.
+    this._detail?.stopCollecting()
     this._detail?.revealTileSheet(false)
     this._selectedSpriteId = null
     this._refreshInspector()
   }
 
+  private _setCollecting(collecting: boolean): void {
+    if (collecting === (this._collected !== null)) return
+    this._detail?.finishWords()
+    this._collected = collecting ? [] : null
+    this._selectedSpriteId = null
+    this._refreshInspector()
+    if (!collecting) this._detail?.revealTileSheet(false)
+  }
+
+  /** A stroke that starts on a collected tile takes tiles out, any other takes them in. */
+  private _collectTiles(tileIds: readonly number[]): void {
+    if (!editableTilesetId(this._active) || !this._collected) return
+    const others = this._collected.filter((id) => !tileIds.includes(id))
+    this._collected = this._collected.includes(tileIds[0]) ? others : [...others, ...tileIds]
+    this._refreshInspector()
+  }
+
+  /** The tiles the question "What is this?" is about, with the words the search knows. */
+  private _namedSprites(): SpriteDataSet[] {
+    const active = this._activeSpriteSet()
+    const data = active?.resource.data
+    if (!active || !data) return []
+    const wanted = new Set(this._collected ?? (this._selectedSpriteId === null ? [] : [this._selectedSpriteId]))
+    return searchedPictures({ data, path: active.resource.path }).sprites.filter(({ id }) => wanted.has(id))
+  }
+
+  private _applyWords(text: string, shown: readonly string[]): void {
+    // Not `_editableTilesetId`: the selection is of this set also while its grid loads again.
+    const id = this._active?.id
+    const sprites = this._namedSprites()
+    if (!id || sprites.length === 0) return
+    this._onTagsChanged?.(id, new Map(sprites.map((one) => [one.id, tagsWritten(one.tags ?? [], shown, text)])))
+    this._refreshInspector()
+  }
+
   private _refreshInspector(): void {
+    if (this._collected) {
+      this._detail?.setCollected(this._namedSprites())
+      return
+    }
     const active = this._activeSpriteSet()
     if (!active || this._selectedSpriteId == null) {
       this._detail?.setSprite(null, null)
       return
     }
     const data = active.resource.data
-    const def: SpriteDataSet | undefined = data?.sprites.find((s) => s.id === this._selectedSpriteId)
+    const [def] = this._namedSprites()
     const sprite = active.gdk?.getSprite(this._selectedSpriteId)
     // The sheet's grid decides which collision pictogram a stored shape
     // matches — a half-tile box is 8 px on a 16 px sheet, 16 on a 32 px one.
