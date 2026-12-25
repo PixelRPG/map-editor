@@ -37,6 +37,28 @@ export function enterOnFirstCard(): string | null {
   return title
 }
 
+/** Create a gate without touching anything, in a project that has Tom's key: the key it is opened by. */
+export function gateKey(freeKey?: string): string | undefined {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.set_content(new Gtk.Box())
+  window.present()
+  let key: string | undefined
+  const templates = ENTITY_TEMPLATES.filter(({ id }) => id === 'lock')
+  const keys = [{ value: 'toms', label: "Tom's key" }]
+  presentNewThingDialog(window, { templates, existingNames: [], keys, freeKey }, (_id, { keyItemId }) => {
+    key = keyItemId
+  })
+  const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
+  const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
+  const cell = grid?.get_child_at_index(0)
+  if (cell) grid?.emit('child-activated', cell)
+  const page = pages?.get_visible_page()
+  const create = page && find(page, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'Create')
+  create?.emit('clicked')
+  window.destroy()
+  return key
+}
+
 /** Open the card for a person, click the look `id` and Create: who was asked for looks, what was offered, what came out. */
 export function newPersonWithFigure(id: string) {
   const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })

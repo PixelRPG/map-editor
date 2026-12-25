@@ -237,7 +237,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
   },
   {
     id: 'trigger',
-    label: N_('Trigger'),
+    label: N_('Hidden spot'),
     icon: 'media-playback-start-symbolic',
     description: N_('Something happens when your hero walks here.'),
     components: [

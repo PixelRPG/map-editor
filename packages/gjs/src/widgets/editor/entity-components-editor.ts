@@ -3,10 +3,12 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import {
+  type ActionData,
   BUILT_IN_COMPONENT_SPECS,
   type ComponentData,
   type ComponentSpec,
   type ComponentSpecRegistry,
+  type Condition,
   type EntityDefinition,
   hiddenSettingsCount,
   isSimpleViewComponent,
@@ -31,6 +33,8 @@ import {
 } from './entity-components-editor.model.ts'
 import { finishTyping, takeTyping } from '../common/project-field.ts'
 import { sayGone } from './keep-focus.ts'
+import { defaultLeaf } from './condition-model.ts'
+import { type Words, wordsByCondition } from './other-words.model.ts'
 import { StateCard } from './state-card.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { ShopStockEditor } from './shop-stock-editor.ts'
@@ -359,7 +363,8 @@ export class EntityComponentsEditor extends Adw.Bin {
       if (row.editor) {
         this._editors.set(i, row.editor)
         if (row.editor instanceof ComponentInspector) row.editor.setPresentTypes(this._presentTypes())
-        if (held) row.editor.setData(comp)
+        // Read again: the line before may have stored words that were being typed.
+        if (held) row.editor.setData(this._components[i])
       }
       this._keep(key, row)
       if (comp.type === 'dialogue' && this._mayAddActions()) {
@@ -515,6 +520,38 @@ export class EntityComponentsEditor extends Adw.Bin {
   }
 
   /**
+   * "Say something else when…" beside the words: they move into the action
+   * list, which can ask first. It stands before what happened after them.
+   */
+  private _sayOtherWords(): void {
+    const spec = this._registry.actions
+    // What is being typed belongs to the words that move.
+    finishTyping(this)
+    const at = this._components.findIndex(({ type }) => type === 'dialogue')
+    if (!spec || at < 0) return
+    const words = this._components[at] as ComponentData & Words
+    const list = this._components.find(({ type }) => type === 'actions') ?? defaultComponentData(spec)
+    const actions = (list.actions ?? []) as ActionData[]
+    const block = wordsByCondition(words, actions, this._firstQuestion())
+    // On a map the thing keeps what its library entry has, so there the words are only emptied.
+    const left = this._nonRemovableTypes.includes('dialogue') ? [{ ...words, lines: [] }] : []
+    this._components.splice(at, 1, ...left)
+    const asking = { ...list, actions: [block, ...actions] }
+    const held = this._components.indexOf(list)
+    if (held < 0) this._components.push(asking)
+    else this._components[held] = asking
+    this._rebuild()
+    this._emitChange()
+    for (const editor of this._editors.values()) if (editor instanceof EventActionListEditor) editor.showNew(block.id)
+  }
+
+  /** A game with things to carry and nothing it remembers can only ask for a thing. */
+  private _firstQuestion(): Condition {
+    const { flags = [], items = [] } = this._refOptions
+    return defaultLeaf(flags.length === 0 && items.length > 0 ? 'has-item' : 'flag-is')
+  }
+
+  /**
    * An action list warns about a walk its own thing cannot take. That of an
    * enemy says when it runs: the trigger stands far below it, and nobody
    * expects "Give item" to wait for a victory.
@@ -536,6 +573,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     inspector.setPresentTypes(this._presentTypes())
     inspector.setSpec(spec)
     inspector.connect('question-requested', () => this._askQuestion())
+    inspector.connect('other-words-requested', () => this._sayOtherWords())
     return inspector
   }
 

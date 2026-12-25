@@ -1,3 +1,4 @@
+import { renamedThing } from '../format/rename-thing.ts'
 import type { CharacterDefinition, ComponentData, EntityDefinition, Facing } from '../types/data/index.ts'
 import { getComponentData } from './data-access.ts'
 
@@ -238,10 +239,10 @@ export function mergeCharacterIntoEntity(existing: EntityDefinition, char: Chara
   if (movementIdx >= 0) components[movementIdx] = movement
   else components.push(movement)
 
-  return {
+  const merged = {
     ...existing,
-    name: char.name,
     components,
     editorData: { ...existing.editorData, template: 'character', category: char.kind },
   }
+  return renamedThing(merged, char.name)
 }

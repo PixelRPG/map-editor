@@ -14,7 +14,7 @@ interface TriggerData extends ComponentData {
 export const triggerSpec: ComponentSpec = {
   type: 'trigger',
   system: 'core',
-  editor: { label: N_('Trigger'), icon: 'media-playback-start-symbolic', markerColor: '#66ffcc', basic: true },
+  editor: { label: N_('When it happens'), icon: 'media-playback-start-symbolic', markerColor: '#66ffcc', basic: true },
   fields: [
     {
       key: 'on',
@@ -30,12 +30,12 @@ export const triggerSpec: ComponentSpec = {
         { value: 'action-button', label: N_('Action button') },
         { value: 'auto', label: N_('On entering the map') },
         { value: 'defeated', label: N_('It is defeated'), needs: 'hostile' },
-        { value: 'none', label: N_('None (passive)') },
+        { value: 'none', label: N_('Never') },
       ],
     },
     {
       key: 'once',
-      label: N_('Fire once per visit'),
+      label: N_('Only once per visit'),
       input: 'bool',
       labelIf: { key: 'on', is: 'defeated', label: N_('Only the first time') },
     },

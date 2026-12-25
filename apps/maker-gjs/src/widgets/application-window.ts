@@ -1001,7 +1001,7 @@ export class ApplicationWindow
         if (byPeer) this._scene_editor_view.followPeerEdit(placementId)
         // The sign may be gone, or back.
         this._refreshFirstSteps()
-        this._scene_editor_view.refreshThingOptions()
+        this._projectStore.thingsChanged()
         this._remindOfKey()
         this._undoToasts.refresh()
       },
@@ -1128,7 +1128,6 @@ export class ApplicationWindow
         this._scene_editor_view.syncZoneDialog()
       })
     }
-    this._projectStore.on('flags-changed', () => this._scene_editor_view.refreshFlagOptions())
     this._scene_editor_view.itemCreator = (name) => this._projectStore.createItem(name)
     this._scene_editor_view.routineCreator = (name) => this._projectStore.createRoutine(name)
     const soundOptions = () => {
@@ -1142,12 +1141,10 @@ export class ApplicationWindow
     for (const view of [this._scene_editor_view, castView, objectsView, this._game_view]) {
       view.askActionArrival = (home, ask) => this._askWhereActionGoes(home, ask)
     }
-    this._projectStore.on('items-changed', () => this._scene_editor_view.refreshItemOptions())
-    this._projectStore.on('routines-changed', () => this._scene_editor_view.refreshRoutineOptions())
-    this._projectStore.on('sounds-changed', () => this._scene_editor_view.refreshItemOptions())
-    this._projectStore.on('game-systems-changed', () => this._scene_editor_view.refreshItemOptions())
-    // A thing goes by its library name unless it carries its own.
-    this._projectStore.on('entity-library-changed', () => this._scene_editor_view.refreshThingOptions())
+    this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
+    for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
+      this._projectStore.on(event, () => this._scene_editor_view.refreshRounds())
+    }
     this._projectStore.on('entity-library-changed', ({ source }) => {
       this._firstSteps.libraryChanged(source !== 'remote')
       this._refreshFirstSteps()
@@ -1261,8 +1258,8 @@ export class ApplicationWindow
     if (change.removed) project.editHistories.forget(change.removed)
     if (change.removed) this._mapRemoved(change.removed, change.byPeer === true)
     this._rebuildAtlasWorld()
-    // A picker says which map each thing is on.
-    this._scene_editor_view.refreshThingOptions()
+    // Only now what stands on an added map is known.
+    this._projectStore.thingsChanged()
     this._refreshMapActions()
   }
 
@@ -2320,14 +2317,18 @@ export class ApplicationWindow
    *
    * The door's own map is included: a staircase between two floors
    * authored as one map is a door to itself.
+   *
+   * Read from the maps as they are now: what World shows is only brought up
+   * to date there, and would count the doors as they were before this one.
    */
   private _doorTargetOptions(): DoorTargetMapOption[] {
     const project = this._loadedProject
     if (!project) return []
-    return project.scenes.map((scene) => ({
+    const { scenes, teleports } = buildAtlasWorld(project.resource)
+    return scenes.map((scene) => ({
       id: scene.id,
       name: scene.name,
-      subtitle: mapCaption(mapSelectionFacts(scene, project.teleports), { things: this._fullView }),
+      subtitle: mapCaption(mapSelectionFacts(scene, teleports), { things: this._fullView }),
     }))
   }
 
@@ -3006,7 +3007,7 @@ export class ApplicationWindow
   /** {@link NewThingHost} — picking a thing switched its game system on. */
   reportSystemTurnedOn(label: string, offer: UndoOffer): void {
     // Translators: %s is the name of a part of the game, such as "Shops and inns".
-    const text = _('Turned on: %s').replace('%s', label)
+    const text = _('New in your game: %s').replace('%s', label)
     // A toast's own title is one line and cuts off the name on a phone. A long natural width would fold Undo into "…".
     this._showUndoToast(text, offer).set_custom_title(
       new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars: 14 }),

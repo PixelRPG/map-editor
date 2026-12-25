@@ -220,6 +220,10 @@ export class CastDetailPane extends Adw.Bin {
     }
   }
 
+  setRefOptions(options: ComponentRefOptions): void {
+    this._advancedEditor.setRefOptions(options)
+  }
+
   /** Show the action at `place` open; `then` runs once it is on screen. */
   revealAction(place: ActionPlace, then: () => void): void {
     this._advancedEditor.revealAction(place, then)

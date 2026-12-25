@@ -10,7 +10,7 @@ import {
 
 import { choicesFor } from './behaviour-choice.ts'
 import { offeredTemplates } from './entity-templates.ts'
-import { createThing } from './new-thing.ts'
+import { createThing, freeKey } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
 import { parseStarterPacks } from './starter-packs.ts'
@@ -150,6 +150,18 @@ export default async () => {
       const created = createThing(makeStore(data).store, packs, 'lock', plain, { keyItemId: 'old' })!
       expect([created.keyThingId, data.items.length, data.entityLibrary?.length]).toStrictEqual([null, 1, 1])
       expect(JSON.stringify(data.entityLibrary)).toContain('"itemId":"old"')
+    })
+
+    await it('starts on a key that opens nothing yet, else on a new one', async () => {
+      const data = newGame()
+      expect(freeKey(data, [])).toBe(undefined)
+      data.items = [
+        { id: 'pie', name: 'Pie', kind: 'other' },
+        { id: 'toms', name: "Tom's key", kind: 'key' },
+      ]
+      expect(freeKey(data, [])).toBe('toms')
+      createThing(makeStore(data).store, packs, 'lock', plain, { keyItemId: 'toms' })
+      expect(freeKey(data, [])).toBe(undefined)
     })
 
     await it('takes all of it back with one Undo', async () => {

@@ -5,6 +5,7 @@ import Gtk from '@girs/gtk-4.0'
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 
 import Template from './new-character-dialog.blp'
+import { enterPressesBlue } from '../common/enter-presses.ts'
 import { calmNumberRow } from '../common/number-row.ts'
 
 /** A sprite set the user can assign to a character. */
@@ -101,6 +102,7 @@ export class NewCharacterDialog extends Adw.Dialog {
 
   constructor() {
     super()
+    enterPressesBlue(this)
     calmNumberRow(this._speed_row)
     this._spriteset_row.set_model(this._spriteSetModel)
     this._wire()

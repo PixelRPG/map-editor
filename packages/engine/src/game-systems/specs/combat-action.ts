@@ -81,7 +81,7 @@ export const combatActionGameSystem: GameSystemSpec = {
       id: 'weapon',
       label: N_('Weapon'),
       icon: 'edit-cut-symbolic',
-      description: N_('A sword or tool to pick up. Make it Gear for the hand, and holding it adds to attack.'),
+      description: N_('A sword or tool to pick up. In the hand it makes your hero stronger.'),
       components: [
         { type: 'visual', spriteSetId: '', spriteId: 0 },
         { type: 'item', itemId: '', qty: 1 },

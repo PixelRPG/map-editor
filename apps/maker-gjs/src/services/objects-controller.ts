@@ -1,5 +1,5 @@
 import { gettext as _ } from 'gettext'
-import { type EntityDefinition, type GameProjectData, isCharacterEntity } from '@pixelrpg/engine'
+import { type EntityDefinition, type GameProjectData, isCharacterEntity, renamedThing } from '@pixelrpg/engine'
 import {
   cellOfSprite,
   type ComponentRefOptions,
@@ -19,7 +19,7 @@ import {
 import { type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
 import { withChosenItemPicture } from './item-picture.ts'
-import { createThing, KEY_PICTURE, makesKey, type NewThingChoices, thingPicture } from './new-thing.ts'
+import { createThing, freeKey, KEY_PICTURE, makesKey, type NewThingChoices, thingPicture } from './new-thing.ts'
 import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
 import type { ProjectStore } from './project-store.ts'
 import { itemChoices } from './project-store-entities.ts'
@@ -78,22 +78,21 @@ export class ObjectsController {
     )
     store.on('project-changed', () => this.refresh())
     store.on('languages-changed', () => this.refresh())
-    store.on('flags-changed', () => this.refresh())
     store.on('items-changed', () => this.refresh())
-    store.on('routines-changed', () => this.refresh())
     store.on('game-systems-changed', () => this.refresh())
     store.on('sprite-sets-changed', () => {
       if (!store.data) return
-      this.view.setRefOptions(this._refOptions())
       this.view.setTemplates(this._templates(store.data))
     })
     // The other lens (Cast) or a peer edited the shared entityLibrary —
     // re-hydrate. Our own edits skip this (the mutation paths below
     // refresh inline exactly where the old behaviour did).
     store.on('entity-library-changed', ({ source }) => {
-      // Our own edit needs no refill, but it may have renamed a thing an open card shows.
+      // Our own edit needs no refill.
       if (source !== 'objects') this.refresh(source === 'remote')
-      else this.view.setRefOptions(this._refOptions())
+    })
+    store.onChoicesChanged(() => {
+      if (store.data) this.view.setRefOptions(this._refOptions())
     })
   }
 
@@ -121,7 +120,10 @@ export class ObjectsController {
     this.view.setComponentRegistry(this.store.componentRegistry())
     this.view.setTemplates(this._templates(this.store.data))
     const { items = [], languages } = this.store.data
-    this.view.setKeys(itemChoices({ items: items.filter((item) => item.kind === 'key'), languages }))
+    this.view.setKeys(
+      itemChoices({ items: items.filter((item) => item.kind === 'key'), languages }),
+      freeKey(this.store.data, this.store.mapDatas()),
+    )
     this.view.setObjects(this._objects(), byPeer)
   }
 
@@ -256,7 +258,7 @@ export class ObjectsController {
   private _renameObject(id: string, name: string): void {
     const existing = this._objects().find((e) => e.id === id)
     if (!existing) return
-    this.store.upsertEntity({ ...existing, name }, 'objects')
+    this.store.upsertEntity(renamedThing(existing, name), 'objects')
     this.refresh()
   }
 

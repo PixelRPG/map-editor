@@ -110,6 +110,24 @@ function standInMap(internals: Internals, newest: { step: object }): void {
   Object.defineProperty(internals._engineCtl, 'engine', { configurable: true, get: () => ({ excalibur }) })
 }
 
+/** What "Goes to" says about the map of a new door, before and after that door leads somewhere. */
+export async function doorCounts(): Promise<(string | undefined)[]> {
+  const { window } = openWindow()
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+  const view = window as unknown as { _doorTargetOptions(): { subtitle?: string }[] }
+  Object.defineProperty(window, '_loadedProject', { value: project })
+  const said = () => view._doorTargetOptions()[0].subtitle
+  const [map] = [...project.resource.maps.values()].map(({ mapData }) => mapData)
+  const door = { type: 'teleport', targetMapId: '', targetTileX: 1, targetTileY: 1 }
+  project.resource.data?.entityLibrary?.push({ id: 'way', name: 'Way', components: [door] })
+  map?.objectPlacements?.push({ id: 'p', defId: 'way', layerId: map.layers[0].id, tileX: 1, tileY: 1 })
+  const before = said()
+  door.targetMapId = map?.id ?? ''
+  const answer = [before, said()]
+  window.destroy()
+  return answer
+}
+
 /** Delete the map the person is on, or another one; report the page they land on and what they read. */
 export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page: string | null; text: string | null } {
   const { window, internals } = openWindow()
