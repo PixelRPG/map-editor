@@ -53,7 +53,7 @@ import { addLanguage, makeDefaultLanguage, removeLanguage } from '../services/la
 import { buildCheckupFixRow, buildCheckupRow } from './game/checkup-list.ts'
 import { CreditRow } from './game/credit-row.ts'
 import { FlagListRow } from './game/flags-list.ts'
-import { type ItemDialog, type PictureSheet, presentItemDialog } from './game/item-dialog.ts'
+import { type ItemDialog, presentItemDialog } from './game/item-dialog.ts'
 import type { Letters } from '../services/look-page.model.ts'
 import type { LookScreenEdit } from '../services/look-screen.model.ts'
 import type { LookScreen } from './game/look-screen.ts'
@@ -143,8 +143,6 @@ export interface GameViewModel {
   items: readonly ItemRow[]
   /** Every routine with the places that run it. */
   routines: readonly RoutineRow[]
-  /** The sprite sheets an item's picture can come from. */
-  itemSheets: readonly PictureSheet[]
 }
 
 /** One language of the game as the Languages section shows it. */
@@ -722,7 +720,6 @@ export class GameView extends ResponsiveEditorView {
         title: id ? _('Change item') : _('Add an item'),
         draft,
         saveLabel: id ? _('Save') : _('Add'),
-        sheets: this._model.itemSheets,
         refOptions: this._itemRefOptions(id, opened, () => form),
         fullView: this.fullView,
       },

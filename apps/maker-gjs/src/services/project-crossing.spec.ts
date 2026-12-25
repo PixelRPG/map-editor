@@ -78,7 +78,15 @@ const game = (): GameProjectData =>
 
 const maps = () =>
   new Map(
-    ['map-1', 'map-2'].map((id) => [id, { mapData: draftMapData(id, id, { columns: 2, rows: 2 }, { x: 0, y: 0 }) }]),
+    ['map-1', 'map-2'].map((id) => [
+      id,
+      {
+        mapData: draftMapData(id, id, { columns: 2, rows: 2 }, { x: 0, y: 0 }),
+        takeSpriteSets: () => false,
+        dropSpriteSet: () => {},
+        hasTileOf: () => false,
+      },
+    ]),
   )
 const tiles = () => ({
   data: {
@@ -162,6 +170,9 @@ class Person {
   }
 }
 
+/** A map is written to a path that GLib puts together; Node has none. */
+const hasGLibPaths = typeof (GLib as { path_get_dirname?: unknown }).path_get_dirname === 'function'
+
 /** Two people whose first map lists a sheet nobody draws with yet. */
 function sharedSheet(byGuest: boolean) {
   const picture = GLib.file_get_contents('../../games/zelda-like/spritesets/tree-house-cozy.png')[1]
@@ -175,7 +186,7 @@ function sharedSheet(byGuest: boolean) {
     data.spriteSets = [{ ...ref, path: './spritesets/tiles.json' }]
     theMap(store).spriteSets = [{ ...ref, path: '../spritesets/tiles.json' }]
     const map = store.resource?.maps.get('map-1')
-    if (map) Object.assign(map, { getAllSpriteSetResources: () => new Map() })
+    if (map) Object.assign(map, { dropSpriteSet() {}, takeSpriteSets() {} })
   }
   return byGuest ? { deleter: guest, user: host } : { deleter: host, user: guest }
 }
@@ -715,6 +726,36 @@ export default async () => {
         expect(crossed(one, two, look)).toStrictEqual(always(both))
       })
     }
+
+    await it('keeps both sheets that two people put on one map, each under its own numbers', async () => {
+      if (!hasGLibPaths) return
+      const sheets = ['castle', 'boat']
+      const put =
+        (id: string): Edit =>
+        (store) => {
+          for (const sheet of sheets) {
+            store.data?.spriteSets.push({
+              id: sheet,
+              path: `./spritesets/${sheet}.json`,
+              type: 'spriteset',
+              firstGid: 1,
+            })
+            store.resource?.spriteSets.set(sheet, tiles() as never)
+          }
+          store.putSheetOnMap('map-1', id)
+        }
+      for (const hostFirst of [true, false]) {
+        const { host, guest } = pair()
+        put('castle')(host.store)
+        put('boat')(guest.store)
+        for (const person of hostFirst ? [host, guest] : [guest, host]) person.receive()
+        const [here, there] = [host, guest].map(({ store }) => theMap(store).spriteSets ?? [])
+        expect(here).toStrictEqual(there)
+        expect(here.map(({ id }) => id).sort()).toStrictEqual(['boat', 'castle'])
+        expect(new Set(here.map(({ firstGid }) => firstGid)).size).toBe(2)
+        expect(guest.session.projectRecord?.digest()).toBe(host.session.projectRecord?.digest())
+      }
+    })
 
     await it('has one start map, first language and colour, chosen by the guest', async () => {
       const last = ['B', 'B', 'A', 'A']

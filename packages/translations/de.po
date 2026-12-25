@@ -23,26 +23,10 @@ msgstr " und "
 msgid " or "
 msgstr " oder "
 
-#, javascript-format
-msgid "%1$s %2$s %3$s"
-msgstr "%1$s %2$s %3$s"
-
 #. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s comes along"
 msgstr "%1$s kommt mit"
-
-#, javascript-format
-msgid "%1$s is No"
-msgstr "%1$s ist Nein"
-
-#, javascript-format
-msgid "%1$s is Yes"
-msgstr "%1$s ist Ja"
-
-#, javascript-format
-msgid "%1$s is “%2$s”"
-msgstr "%1$s ist „%2$s“"
 
 #. Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
 #, javascript-format
@@ -73,6 +57,11 @@ msgstr "%1$s, bei %2$s, %3$s"
 #, javascript-format
 msgid "%1$s, row %2$s of %3$s, column %4$s of %5$s"
 msgstr "%1$s, Zeile %2$s von %3$s, Spalte %4$s von %5$s"
+
+#. Translators: %1$s is the name of an item, %2$s how many are needed ("3 × “Coin” in the bag").
+#, javascript-format
+msgid "%2$s × “%1$s” in the bag"
+msgstr "%2$s × „%1$s“ im Beutel"
 
 #, javascript-format
 msgid "%d action"
@@ -538,11 +527,14 @@ msgstr "Einen Moment"
 msgid "A new key"
 msgstr "Ein neuer Schlüssel"
 
+msgid "A new one"
+msgstr "Ein neuer"
+
 msgid "A number"
 msgstr "Eine Zahl"
 
-msgid "A number compares"
-msgstr "Eine Zahl wird verglichen"
+msgid "A number is"
+msgstr "Eine Zahl ist"
 
 msgid "A person who talks to your hero and can walk around."
 msgstr "Eine Person, die mit deiner Spielfigur spricht und herumlaufen kann."
@@ -565,8 +557,8 @@ msgstr "Ein Speer trifft Dinge einen Schritt weiter weg, braucht aber länger zw
 msgid "A square patch and four corner pieces."
 msgstr "Ein quadratisches Feld und vier Eckteile."
 
-msgid "A sword or tool to pick up. Make it Gear for the hand, and holding it adds to attack."
-msgstr "Ein Schwert oder Werkzeug zum Aufheben. Als Ausrüstung für die Hand macht es den Angriff stärker."
+msgid "A sword or tool to pick up. In the hand it makes your hero stronger."
+msgstr "Ein Schwert oder Werkzeug zum Aufheben. In der Hand macht es deine Spielfigur stärker."
 
 msgid "A thing"
 msgstr "Ein Ding"
@@ -878,6 +870,9 @@ msgstr "Unter der Heldenfigur"
 
 msgid "Better defence"
 msgstr "Bessere Abwehr"
+
+msgid "Bigger tiles"
+msgstr "Größere Kacheln"
 
 msgid "Blank"
 msgstr "Leer"
@@ -1502,9 +1497,6 @@ msgstr "Zeichne die Teile dieser Kachel, an die die Heldenfigur stößt."
 msgid "Draw with"
 msgstr "Zeichnen mit"
 
-msgid "Drawn from"
-msgstr "Sprite-Satz"
-
 msgid "Drop chance"
 msgstr "Chance auf Beute"
 
@@ -1674,9 +1666,6 @@ msgstr "Suche den Kachelblock, in dem dein Boden gezeichnet ist, und wähle die 
 
 msgid "Find the lantern"
 msgstr "Finde die Laterne"
-
-msgid "Fire once per visit"
-msgstr "Pro Besuch nur einmal auslösen"
 
 msgid "First choose a thing, then click the map"
 msgstr "Wähle erst ein Ding, dann klick auf die Karte"
@@ -1921,20 +1910,11 @@ msgstr "Boden-Pinsel"
 msgid "Hand"
 msgstr "Hand"
 
-#. Translators: %1$s is the name of an item, %2$s how many are needed ("Has 3 × Coin").
-#, javascript-format
-msgid "Has %2$s × %1$s"
-msgstr "Hat %2$s × %1$s"
-
 msgid "Has an item"
 msgstr "Hat einen Gegenstand"
 
 msgid "Has collision"
 msgstr "Hat Kollision"
-
-#, javascript-format
-msgid "Has item %1$s"
-msgstr "Hat Gegenstand %1$s"
 
 msgid "Hatch every tile the hero cannot walk through"
 msgstr "Jede Kachel schraffieren, durch die die Heldenfigur nicht laufen kann"
@@ -1986,6 +1966,9 @@ msgstr "Heldenfiguren"
 
 msgid "Hidden"
 msgstr "Ausgeblendet"
+
+msgid "Hidden spot"
+msgstr "Versteckte Stelle"
 
 msgid "History"
 msgstr "Verlauf"
@@ -2041,7 +2024,7 @@ msgstr "Ruhe nach rechts"
 msgid "Idle up"
 msgstr "Ruhe nach oben"
 
-#. Translators: the title of a condition block; %1$s is a short condition ("Gate is Yes").
+#. Translators: the title of a condition block; %1$s is a short condition ("“Gate” is yes").
 #, javascript-format
 msgid "If %1$s"
 msgstr "Wenn: %1$s"
@@ -2534,6 +2517,9 @@ msgstr "Text geht weiter"
 msgid "More tiles"
 msgstr "Mehr Kacheln"
 
+msgid "More tiles for this map"
+msgstr "Mehr Kacheln für diese Karte"
+
 msgid "More ways to play"
 msgstr "Weitere Spielmöglichkeiten"
 
@@ -2620,6 +2606,9 @@ msgstr "Navigation"
 msgid "Needed by %s"
 msgstr "Benötigt von %s"
 
+msgid "Never"
+msgstr "Nie"
+
 msgid "New animation"
 msgstr "Neue Animation"
 
@@ -2640,6 +2629,11 @@ msgstr "Neue Flagge"
 
 msgid "New game"
 msgstr "Neues Spiel"
+
+#. Translators: %s is the name of a part of the game, such as "Shops and inns".
+#, javascript-format
+msgid "New in your game: %s"
+msgstr "Neu in deinem Spiel: %s"
 
 msgid "New item"
 msgstr "Neuer Gegenstand"
@@ -2831,9 +2825,6 @@ msgstr "Geräusche, wenn etwas passiert"
 msgid "None"
 msgstr "Keine"
 
-msgid "None (passive)"
-msgstr "Keine (passiv)"
-
 msgid "None of this"
 msgstr "Nichts davon"
 
@@ -2971,10 +2962,6 @@ msgstr "Jetzt kann man deine Personen sehen."
 msgid "Now hide the key"
 msgstr "Schlüssel fehlt"
 
-#, javascript-format
-msgid "Now using “%s”."
-msgstr "Du nutzt jetzt „%s“."
-
 msgid "Nowhere"
 msgstr "Nirgends"
 
@@ -3066,6 +3053,9 @@ msgstr "Nur wenn …"
 
 msgid "Only missing"
 msgstr "Nur fehlende"
+
+msgid "Only once per visit"
+msgstr "Nur einmal pro Besuch"
 
 msgid "Only one end could be removed"
 msgstr "Nur ein Ende konnte entfernt werden"
@@ -3178,6 +3168,9 @@ msgstr "Malen"
 msgid "Paint a kind of ground — the edges sort themselves out"
 msgstr "Male eine Bodenart — die Kanten ergeben sich von selbst"
 
+msgid "Paint a path or a sign here to show it, or leave it a secret."
+msgstr "Mal hier einen Weg oder ein Schild hin, damit man ihn sieht, oder lass ihn geheim."
+
 msgid "Paint something on the ground"
 msgstr "Male etwas auf den Boden"
 
@@ -3186,6 +3179,9 @@ msgstr "Male Boden, Wände und Wasser"
 
 msgid "Paint the middle of the boxes lighter or darker."
 msgstr "Mal die Mitte der Kästen heller oder dunkler."
+
+msgid "Paint with it"
+msgstr "Damit malen"
 
 #, javascript-format
 msgid "Paint with “%s”"
@@ -3299,14 +3295,14 @@ msgstr "Bild"
 msgid "Picture %d"
 msgstr "Bild %d"
 
-msgid "Picture number"
-msgstr "Bildnummer"
-
 msgid "Pictures"
 msgstr "Bilder"
 
 msgid "Pictures (PNG)"
 msgstr "Bilder (PNG)"
+
+msgid "Pictures in this game"
+msgstr "Bilder in diesem Spiel"
 
 #, javascript-format
 msgid "Piece %s"
@@ -3410,6 +3406,9 @@ msgstr "Spielfigur"
 
 msgid "Players do not see them."
 msgstr "Wer spielt, sieht sie nicht."
+
+msgid "Players do not see this way"
+msgstr "Spieler sehen diesen Weg nicht"
 
 msgid "Plays nothing. Your volumes stay as they are."
 msgstr "Es ist nichts zu hören. Deine Lautstärken bleiben, wie sie sind."
@@ -3737,6 +3736,10 @@ msgstr "Speichert, wenn diese Liste fertig ist"
 msgid "Say hello"
 msgstr "Hallo sagen"
 
+#. Translators: a button below what a person says; it asks when, and for the other words.
+msgid "Say something else when…"
+msgstr "Etwas anderes sagen, wenn …"
+
 msgid "Say which character the player is."
 msgstr "Lege fest, welche Figur die Spielerin oder der Spieler ist."
 
@@ -3774,9 +3777,6 @@ msgstr "Ausgewählte Animation"
 
 msgid "Selected map"
 msgstr "Ausgewählte Karte"
-
-msgid "Semantic metadata consumed by gameplay systems (audio, encounters, surface effects)."
-msgstr "Semantische Metadaten für Spielsysteme (Audio, Begegnungen, Oberflächeneffekte)."
 
 msgid "Set flag"
 msgstr "Flagge setzen"
@@ -3930,6 +3930,9 @@ msgstr "Langsam, aber weiter"
 msgid "Small"
 msgstr "Klein"
 
+msgid "Smaller tiles"
+msgstr "Kleinere Kacheln"
+
 msgid "Snow"
 msgstr "Schnee"
 
@@ -4066,8 +4069,8 @@ msgstr "Bleibt stehen"
 msgid "Steady"
 msgstr "Gleichmäßig"
 
-msgid "Step on it and your hero is somewhere else."
-msgstr "Tritt darauf, und deine Spielfigur ist woanders."
+msgid "Step on it and your hero is somewhere else. Players do not see it."
+msgstr "Tritt darauf, und deine Spielfigur ist woanders. Spieler sehen es nicht."
 
 msgid "Stone"
 msgstr "Stein"
@@ -4139,6 +4142,9 @@ msgstr "Nimm sie zuerst an diesen Stellen heraus:"
 
 msgid "Take item"
 msgstr "Gegenstand nehmen"
+
+msgid "Take the picture away"
+msgstr "Bild wegnehmen"
 
 msgid "Takes it"
 msgstr "Nimmt ihn weg"
@@ -4440,6 +4446,9 @@ msgstr "Es gibt noch nichts, worauf man zeigen könnte."
 msgid "These look like ground brushes. Switch off the ones you do not want."
 msgstr "Das sieht nach Boden-Pinseln aus. Schalte die aus, die du nicht möchtest."
 
+msgid "These pictures cannot be opened"
+msgstr "Diese Bilder lassen sich nicht öffnen"
+
 msgid "These two doors no longer lead anywhere"
 msgstr "Diese beiden Türen führen nirgendwohin mehr"
 
@@ -4685,9 +4694,6 @@ msgstr "Eckblöcke oben rechts"
 msgid "Touch damage"
 msgstr "Schaden bei Berührung"
 
-msgid "Trigger"
-msgstr "Auslöser"
-
 msgid "Try again"
 msgstr "Neu laden"
 
@@ -4726,11 +4732,6 @@ msgstr "Nach rechts schauen"
 #. Translators: a step of a walk: the walker turns to face up.
 msgid "Turn to look up"
 msgstr "Nach oben schauen"
-
-#. Translators: %s is the name of a part of the game, such as "Shops and inns".
-#, javascript-format
-msgid "Turned on: %s"
-msgstr "Eingeschaltet: %s"
 
 #. Translators: %s is the name of a part of the game, such as "Shops and inns".
 #, javascript-format
@@ -4993,11 +4994,17 @@ msgstr "Was man beim Spielen ändern kann"
 msgid "What should we call you?"
 msgstr "Wie sollen wir dich nennen?"
 
+msgid "What the hero got"
+msgstr "Was die Spielfigur bekommt"
+
 msgid "What the player sees at the edge of the screen."
 msgstr "Was am Rand des Bildschirms zu sehen ist."
 
 msgid "What the tile grid is set to when you open a map"
 msgstr "Wie das Kachelraster beim Öffnen einer Karte eingestellt ist"
+
+msgid "What this tile is made of. The game goes by it."
+msgstr "Woraus diese Kachel ist. Das Spiel richtet sich danach."
 
 msgid "What to do next"
 msgstr "Was als Nächstes zu tun ist"
@@ -5011,25 +5018,6 @@ msgstr "Das, worin du geschrieben hast, ist weg."
 msgid "When"
 msgstr "Wenn"
 
-#. Translators: a state card's condition. %1$s is a number flag, %2$s a comparison sign (≥, ≤, =, …), %3$s a number.
-#, javascript-format
-msgid "When %1$s %2$s %3$s"
-msgstr "Wenn %1$s %2$s %3$s"
-
-#, javascript-format
-msgid "When %1$s is No"
-msgstr "Wenn %1$s Nein ist"
-
-#. Translators: a state card's condition. %1$s is a flag name; "Yes" is the flag being switched on.
-#, javascript-format
-msgid "When %1$s is Yes"
-msgstr "Wenn %1$s Ja ist"
-
-#. Translators: a state card's condition. %1$s is a flag name, %2$s the word it must hold.
-#, javascript-format
-msgid "When %1$s is “%2$s”"
-msgstr "Wenn %1$s „%2$s“ ist"
-
 #. Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; all must hold.
 #, javascript-format
 msgid "When all of: %1$s"
@@ -5039,6 +5027,9 @@ msgstr "Wenn alles davon stimmt: %1$s"
 #, javascript-format
 msgid "When any of: %1$s"
 msgstr "Wenn eins davon stimmt: %1$s"
+
+msgid "When it happens"
+msgstr "Wann es passiert"
 
 #. Translators: a state card's condition. %1$s is a short condition that must NOT hold.
 #, javascript-format
@@ -5057,6 +5048,25 @@ msgstr "Wenn die Spielfigur %2$s × %1$s hat"
 #, javascript-format
 msgid "When the player has item %1$s"
 msgstr "Wenn die Spielfigur den Gegenstand %1$s hat"
+
+#. Translators: a state card's condition. %1$s is a number flag, %2$s a comparison sign (≥, ≤, =, …), %3$s a number.
+#, javascript-format
+msgid "When “%1$s” %2$s %3$s"
+msgstr "Wenn „%1$s“ %2$s %3$s"
+
+#, javascript-format
+msgid "When “%1$s” is no"
+msgstr "Wenn „%1$s“ Nein ist"
+
+#. Translators: a state card's condition. %1$s is a flag name; "yes" is the flag being switched on.
+#, javascript-format
+msgid "When “%1$s” is yes"
+msgstr "Wenn „%1$s“ Ja ist"
+
+#. Translators: a state card's condition. %1$s is a flag name, %2$s the word it must hold.
+#, javascript-format
+msgid "When “%1$s” is “%2$s”"
+msgstr "Wenn „%1$s“ „%2$s“ ist"
 
 msgid "When…"
 msgstr "Wann …"
@@ -5081,6 +5091,9 @@ msgstr "Wo soll es hin?"
 
 msgid "Where your hero starts on a map."
 msgstr "Hier fängt deine Spielfigur auf einer Karte an."
+
+msgid "Which item is it?"
+msgstr "Welcher Gegenstand ist es?"
 
 msgid "Which key opens it?"
 msgstr "Welcher Schlüssel?"
@@ -5165,19 +5178,8 @@ msgstr "Du bist dabei! Deine eigene Version bleibt: „%s“. Du findest sie auf
 msgid "You are not sharing any more."
 msgstr "Du teilst jetzt nicht mehr."
 
-#, javascript-format
-msgid "You got %d gold."
-msgstr "Du hast %d Gold bekommen."
-
-#, javascript-format
-msgid "You got %d × “%s”."
-msgstr "Du hast %d × „%s“ bekommen."
-
-#. Two sentences, not ngettext: xgettext requires both plural forms to
-#. take the same arguments, and "You got “x”." has no count to take.
-#, javascript-format
-msgid "You got “%s”."
-msgstr "Du hast „%s“ bekommen."
+msgid "You got 10 gold"
+msgstr "Du hast 10 Gold bekommen"
 
 msgid "You joined with this code."
 msgstr "Mit diesem Code machst du mit."
@@ -5395,6 +5397,26 @@ msgid "yesterday"
 msgstr "gestern"
 
 #, javascript-format
+msgid "“%1$s” %2$s %3$s"
+msgstr "„%1$s“ %2$s %3$s"
+
+#, javascript-format
+msgid "“%1$s” is in the bag"
+msgstr "„%1$s“ ist im Beutel"
+
+#, javascript-format
+msgid "“%1$s” is no"
+msgstr "„%1$s“ ist Nein"
+
+#, javascript-format
+msgid "“%1$s” is yes"
+msgstr "„%1$s“ ist Ja"
+
+#, javascript-format
+msgid "“%1$s” is “%2$s”"
+msgstr "„%1$s“ ist „%2$s“"
+
+#, javascript-format
 msgid "“%s”"
 msgstr "„%s“"
 
@@ -5452,6 +5474,11 @@ msgstr "„%s“ ist jetzt im Papierkorb"
 #, javascript-format
 msgid "“%s” is not finished yet"
 msgstr "„%s“ ist noch nicht fertig"
+
+#. Translators: %s is the name of a sheet of tiles that was just put on the open map.
+#, javascript-format
+msgid "“%s” is on this map now"
+msgstr "„%s“ ist jetzt auf dieser Karte"
 
 #, javascript-format
 msgid "“%s” is still in use"
@@ -5511,12 +5538,10 @@ msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
 
 #, javascript-format
-#~ msgid "It will also be gone from %s."
-#~ msgstr "Verschwindet dann auch von %s."
-
-#, javascript-format
-#~ msgid "“%s” is back. Your friend is using it."
-#~ msgstr "„%s“ ist wieder da. Es wird auf der anderen Seite benutzt."
+#~ msgid "%d door leads here and will stop working."
+#~ msgid_plural "%d doors lead here and will stop working."
+#~ msgstr[0] "%d Tür führt hierher und funktioniert dann nicht mehr."
+#~ msgstr[1] "%d Türen führen hierher und funktionieren dann nicht mehr."
 
 #, javascript-format
 #~ msgid "“%s” is still used in %d place(s) (characters or maps). Deleting it and its image may break them. This cannot be undone."
@@ -5525,3 +5550,98 @@ msgstr "✓ %d/%d Rollen belegt"
 #, javascript-format
 #~ msgid "“%s” will be removed from the project. Characters using it lose their look until reassigned. This cannot be undone."
 #~ msgstr "„%s“ wird aus dem Projekt entfernt. Figuren, die es verwenden, verlieren ihr Aussehen, bis ihnen ein neues zugewiesen wird. Das lässt sich nicht rückgängig machen."
+
+#, javascript-format
+#~ msgid "%1$s %2$s %3$s"
+#~ msgstr "%1$s %2$s %3$s"
+
+#, javascript-format
+#~ msgid "%1$s is No"
+#~ msgstr "%1$s ist Nein"
+
+#, javascript-format
+#~ msgid "%1$s is Yes"
+#~ msgstr "%1$s ist Ja"
+
+#, javascript-format
+#~ msgid "%1$s is “%2$s”"
+#~ msgstr "%1$s ist „%2$s“"
+
+#~ msgid "A number compares"
+#~ msgstr "Eine Zahl wird verglichen"
+
+#~ msgid "A sword or tool to pick up. Make it Gear for the hand, and holding it adds to attack."
+#~ msgstr "Ein Schwert oder Werkzeug zum Aufheben. Als Ausrüstung für die Hand macht es den Angriff stärker."
+
+#~ msgid "Drawn from"
+#~ msgstr "Sprite-Satz"
+
+#~ msgid "Fire once per visit"
+#~ msgstr "Pro Besuch nur einmal auslösen"
+
+#, javascript-format
+#~ msgid "Has %2$s × %1$s"
+#~ msgstr "Hat %2$s × %1$s"
+
+#, javascript-format
+#~ msgid "Has item %1$s"
+#~ msgstr "Hat Gegenstand %1$s"
+
+#~ msgid "None (passive)"
+#~ msgstr "Keine (passiv)"
+
+#, javascript-format
+#~ msgid "Now using “%s”."
+#~ msgstr "Du nutzt jetzt „%s“."
+
+#~ msgid "Picture number"
+#~ msgstr "Bildnummer"
+
+#~ msgid "Semantic metadata consumed by gameplay systems (audio, encounters, surface effects)."
+#~ msgstr "Semantische Metadaten für Spielsysteme (Audio, Begegnungen, Oberflächeneffekte)."
+
+#~ msgid "Step on it and your hero is somewhere else."
+#~ msgstr "Tritt darauf, und deine Spielfigur ist woanders."
+
+#~ msgid "Trigger"
+#~ msgstr "Auslöser"
+
+#, javascript-format
+#~ msgid "Turned on: %s"
+#~ msgstr "Eingeschaltet: %s"
+
+#, javascript-format
+#~ msgid "When %1$s %2$s %3$s"
+#~ msgstr "Wenn %1$s %2$s %3$s"
+
+#, javascript-format
+#~ msgid "When %1$s is No"
+#~ msgstr "Wenn %1$s Nein ist"
+
+#, javascript-format
+#~ msgid "When %1$s is Yes"
+#~ msgstr "Wenn %1$s Ja ist"
+
+#, javascript-format
+#~ msgid "When %1$s is “%2$s”"
+#~ msgstr "Wenn %1$s „%2$s“ ist"
+
+#, javascript-format
+#~ msgid "You got %d gold."
+#~ msgstr "Du hast %d Gold bekommen."
+
+#, javascript-format
+#~ msgid "You got %d × “%s”."
+#~ msgstr "Du hast %d × „%s“ bekommen."
+
+#, javascript-format
+#~ msgid "You got “%s”."
+#~ msgstr "Du hast „%s“ bekommen."
+
+#, javascript-format
+#~ msgid "It will also be gone from %s."
+#~ msgstr "Verschwindet dann auch von %s."
+
+#, javascript-format
+#~ msgid "“%s” is back. Your friend is using it."
+#~ msgstr "„%s“ ist wieder da. Es wird auf der anderen Seite benutzt."

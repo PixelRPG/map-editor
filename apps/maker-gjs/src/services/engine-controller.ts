@@ -20,7 +20,6 @@ type PlacementContextPayload = EngineEventMap[EngineEvent.PLACEMENT_CONTEXT_REQU
 type ArrivalPickPayload = EngineEventMap[EngineEvent.ARRIVAL_PICK_REQUESTED]
 type LayerFlagChangedPayload = EngineEventMap[EngineEvent.LAYER_FLAG_CHANGED]
 type LayerListChangedPayload = EngineEventMap[EngineEvent.LAYER_LIST_CHANGED]
-type ItemPickedUpPayload = EngineEventMap[EngineEvent.ITEM_PICKED_UP]
 type EquipmentChangedPayload = EngineEventMap[EngineEvent.EQUIPMENT_CHANGED]
 type FlagSetPayload = EngineEventMap[EngineEvent.FLAG_SET]
 type InventoryChangedPayload = EngineEventMap[EngineEvent.INVENTORY_CHANGED]
@@ -164,14 +163,6 @@ export interface EngineControllerEvents {
    * round — see `SceneNavigator.followEngineMap`.
    */
   'map-loaded': MapLoadedPayload
-  /**
-   * Runtime event-script effects (playtest). The engine's
-   * `EventActionSystem` emits these when a trigger fires; the host
-   * surfaces them as toasts today. Inventory (item pickup) and an audio
-   * layer (sfx) are future work — see TODO.md. `show-text` has its own
-   * in-game text box inside the engine and no host event.
-   */
-  'item-picked-up': ItemPickedUpPayload
   /** The local player set off a thing of the map in a run. */
   'thing-triggered': { placementId: string }
   'item-missing': EngineEventMap[EngineEvent.ITEM_MISSING]
@@ -734,10 +725,9 @@ export class EngineController {
   }
 
   /**
-   * Subscribe to the runtime event-script effects (`item-picked-up`,
-   * `flag-set`, plus `dialogue-closed`) the engine's
-   * `EventActionSystem` emits during playtest, re-emitting each as a
-   * typed controller event. One method covers all three (they share the
+   * Subscribe to what happens in a run (`flag-set`, `item-missing`, the
+   * bag, `dialogue-closed` and the like), re-emitting each as a
+   * typed controller event. One method covers all (they share the
    * same lifecycle + teardown); the host decides how to present them.
    */
   private _attachRuntimeEffectHooks(): void {
@@ -747,7 +737,6 @@ export class EngineController {
           const placementId = playerId ? null : engine.excalibur?.placementIdOf(entityId)
           if (placementId) this._events.emit('thing-triggered', { placementId })
         }),
-        engine.events.on(EngineEvent.ITEM_PICKED_UP, (payload) => this._events.emit('item-picked-up', payload)),
         engine.events.on(EngineEvent.ITEM_MISSING, (payload) => this._events.emit('item-missing', payload)),
         engine.events.on(EngineEvent.EQUIPMENT_CHANGED, (payload) => this._events.emit('equipment-changed', payload)),
         engine.events.on(EngineEvent.FLAG_SET, (payload) => this._events.emit('flag-set', payload)),

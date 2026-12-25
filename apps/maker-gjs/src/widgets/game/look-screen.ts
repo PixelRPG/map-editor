@@ -21,6 +21,7 @@ const DISPLAY_NAMES: Readonly<Record<string, () => string>> = {
   gold: () => _('Coins'),
   prompt: () => _('Action hint'),
   tasks: () => _('News about tasks'),
+  gains: () => _('What the hero got'),
   'attack-hint': () => _('Fighting hint'),
 }
 

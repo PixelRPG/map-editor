@@ -28,6 +28,7 @@ import {
 } from './sprite-set-import.model.ts'
 
 import Template from './sprite-set-import-dialog.blp'
+import { enterPressesBlue } from '../common/enter-presses.ts'
 import { calmNumberRow } from '../common/number-row.ts'
 
 // Referenced by name in the template — ensure the gtypes exist before it parses.
@@ -202,6 +203,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
 
   constructor() {
     super()
+    enterPressesBlue(this)
     calmNumberRow(this._width_row)
     calmNumberRow(this._height_row)
     calmNumberRow(this._spacing_row)

@@ -2,7 +2,6 @@ import { describe, expect, it } from '@gjsify/unit'
 import {
   type CharacterDefinition,
   characterToEntity,
-  type EntityDefinition,
   type GameProjectData,
   type MapData,
   type ObjectPlacement,
@@ -11,7 +10,7 @@ import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
 import { deleteEntity } from './entity-deletion.ts'
 import { createThing } from './new-thing.ts'
-import { takenMapIds, takenThingIds } from './placed-things.ts'
+import { takenThingIds } from './placed-things.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
@@ -118,15 +117,6 @@ export default async () => {
       map.objectPlacements?.push(place('a', { defId: made?.id }))
       expect(made?.left() === before).toBe(false)
     })
-  })
-
-  await it('a new map does not get the id a door still leads to', async () => {
-    const door = (targetMapId: string) => [{ type: 'teleport', targetMapId }]
-    const data = project({
-      entityLibrary: [{ id: 'd', name: 'D', components: door('cave') } as unknown as EntityDefinition],
-    })
-    const maps = [mapOf(place('a', { defId: 'd', overrides: { teleport: { targetMapId: 'attic' } } }))]
-    expect([...takenMapIds(data, maps)].sort()).toStrictEqual(['attic', 'beach', 'cave'])
   })
 
   await describe('deleting a person who stands on maps', async () => {

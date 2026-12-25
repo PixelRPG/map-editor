@@ -177,6 +177,10 @@ export default async () => {
       expect(probe.tipsUnderDialog()).toStrictEqual([true, false])
     })
 
+    await it('holds the tips back while the game is played', async () => {
+      expect(probe.tipsInRun()).toStrictEqual([true, false])
+    })
+
     await it('puts the first tips above the bar on a phone, off the tools and Undo', async () => {
       const [LEFT, , TOP, BOTTOM] = [0, 1, 2, 3]
       expect(probe.tipSides()).toStrictEqual({ phone: [TOP, TOP, TOP], wide: [TOP, BOTTOM, LEFT] })
@@ -189,6 +193,10 @@ export default async () => {
         { hand: 'terrain:path', strip: ['terrain:path', 'tile:541', 'tile:0'] },
         { hand: 'tile:526', strip: ['tile:526', 'terrain:path', 'tile:541'] },
       ])
+    })
+
+    await it('paints with the sheet taken while the map opens, until it is off the map', async () => {
+      expect(await probe.sheetTakenWhileTheMapOpens()).toStrictEqual(['plum', 'plum', 'roguelike'])
     })
 
     await it('keeps a piece of the map in hand on another map, and in the strip after that', async () => {
@@ -221,6 +229,13 @@ export default async () => {
 
     await it('takes the whole suggested name on the first tap only', async () => {
       expect(probe.nameTaps()).toStrictEqual([5, 0])
+    })
+
+    await it('counts the doors of a map as they are now', async () => {
+      const [before, after] = await probe.doorCounts()
+      expect(before).toContain('1 goes nowhere')
+      expect(after).toContain('1 door')
+      expect(after).not.toContain('nowhere')
     })
 
     await it('makes the map a door leads to on the way', async () => {

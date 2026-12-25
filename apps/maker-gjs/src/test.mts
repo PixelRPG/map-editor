@@ -27,9 +27,7 @@ import collabSessionSuite from './services/collab-session.spec.js'
 import collabSessionE2eSuite from './services/collab-session-e2e.spec.js'
 import engineControllerSuite from './services/engine-controller.spec.js'
 import engineEventBridgeSuite from './services/engine-event-bridge.spec.js'
-import pickupToastsSuite from './services/pickup-toasts.spec.js'
 import runToastQueueSuite from './services/run-toast-queue.spec.js'
-import runToastNameSuite from './services/run-toast-name.spec.js'
 import testRunSuite from './services/test-run.spec.js'
 import fileSaveStoreSuite from './services/file-save-store.gjs.spec.js'
 import serialQueueSuite from './services/serial-queue.spec.js'
@@ -132,6 +130,8 @@ import sessionDiscoveryIndexSuite from './services/session-discovery-index.spec.
 import sessionOpenFlowSuite from './services/session-open-flow.spec.js'
 import sessionStateSuite from './services/session-state.spec.js'
 import starterPacksSuite from './services/starter-packs.spec.js'
+import mapSheetsSuite from './services/map-sheets.spec.js'
+import tilesControllerSuite from './services/tiles-controller.spec.js'
 import tilesViewModelSuite from './services/tiles-view-model.spec.js'
 import roundDrawingSuite from './services/round-drawing.spec.js'
 import neverHappensSuite from './services/never-happens.spec.js'
@@ -188,9 +188,7 @@ run({
   languagesEditSuite,
   engineControllerSuite,
   engineEventBridgeSuite,
-  pickupToastsSuite,
   runToastQueueSuite,
-  runToastNameSuite,
   serialQueueSuite,
   castMembershipSuite,
   sceneNavigatorSuite,
@@ -270,6 +268,8 @@ run({
   themePreferenceSuite,
   textsPageModelSuite,
   thingCategoriesSuite,
+  mapSheetsSuite,
+  tilesControllerSuite,
   tilesViewModelSuite,
   togetherModelSuite,
   uiTierSuite,

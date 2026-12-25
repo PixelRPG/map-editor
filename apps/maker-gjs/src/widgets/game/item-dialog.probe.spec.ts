@@ -29,5 +29,13 @@ export default async () => {
       expect(probe.firstLetterGoesTo('')).toBe('Name')
       expect(probe.firstLetterGoesTo('Key')).toBe(null)
     })
+
+    await it('shows which picture the item has, and takes it away again', async () => {
+      expect(await probe.pictureOfItem()).toStrictEqual({
+        before: { says: 'Sword pictures', canTakeAway: true, asksForANumber: false },
+        after: { says: 'Not chosen yet', canTakeAway: false, asksForANumber: false },
+        saved: { spriteSetId: '', spriteId: 0 },
+      })
+    })
   })
 }

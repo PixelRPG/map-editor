@@ -7,6 +7,7 @@ import { type ColliderShape, shapeBounds, type TilePixelSize } from '@pixelrpg/e
 
 import type { GdkSprite } from '../../sprite/index.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
+import { enterPressesBlue } from '../common/enter-presses.ts'
 import { type ShapeTool, TileShapeCanvas } from './tile-shape-canvas.ts'
 
 import Template from './tile-shape-dialog.blp'
@@ -89,6 +90,7 @@ export class TileShapeDialog extends Adw.Dialog {
 
   constructor() {
     super()
+    enterPressesBlue(this)
     this._tool_group.active_name = 'rectangle'
   }
 

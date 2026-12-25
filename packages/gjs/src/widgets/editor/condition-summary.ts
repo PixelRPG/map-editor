@@ -12,23 +12,23 @@ function fill(template: string, ...args: Array<string | number>): string {
  */
 export function conditionText(): ConditionText {
   return {
-    flagIsYesNo: (flag, on) => fill(on ? _('%1$s is Yes') : _('%1$s is No'), flag),
-    flagIsText: (flag, value) => fill(_('%1$s is “%2$s”'), flag, value),
-    counter: (flag, op, value) => fill(_('%1$s %2$s %3$s'), flag, op, value),
-    hasItem: (item) => fill(_('Has item %1$s'), item),
-    // Translators: %1$s is the name of an item, %2$s how many are needed ("Has 3 × Coin").
-    hasItems: (item, qty) => fill(_('Has %2$s × %1$s'), item, qty),
+    flagIsYesNo: (flag, on) => fill(on ? _('“%1$s” is yes') : _('“%1$s” is no'), flag),
+    flagIsText: (flag, value) => fill(_('“%1$s” is “%2$s”'), flag, value),
+    counter: (flag, op, value) => fill(_('“%1$s” %2$s %3$s'), flag, op, value),
+    hasItem: (item) => fill(_('“%1$s” is in the bag'), item),
+    // Translators: %1$s is the name of an item, %2$s how many are needed ("3 × “Coin” in the bag").
+    hasItems: (item, qty) => fill(_('%2$s × “%1$s” in the bag'), item, qty),
     all: (parts) => parts.join(_(' and ')),
     any: (parts) => parts.join(_(' or ')),
     not: (part) => fill(_('Not: %1$s'), part),
     noFlag: _('…'),
     when: {
-      // Translators: a state card's condition. %1$s is a flag name; "Yes" is the flag being switched on.
-      flagIsYesNo: (flag, on) => fill(on ? _('When %1$s is Yes') : _('When %1$s is No'), flag),
+      // Translators: a state card's condition. %1$s is a flag name; "yes" is the flag being switched on.
+      flagIsYesNo: (flag, on) => fill(on ? _('When “%1$s” is yes') : _('When “%1$s” is no'), flag),
       // Translators: a state card's condition. %1$s is a flag name, %2$s the word it must hold.
-      flagIsText: (flag, value) => fill(_('When %1$s is “%2$s”'), flag, value),
+      flagIsText: (flag, value) => fill(_('When “%1$s” is “%2$s”'), flag, value),
       // Translators: a state card's condition. %1$s is a number flag, %2$s a comparison sign (≥, ≤, =, …), %3$s a number.
-      counter: (flag, op, value) => fill(_('When %1$s %2$s %3$s'), flag, op, value),
+      counter: (flag, op, value) => fill(_('When “%1$s” %2$s %3$s'), flag, op, value),
       // Translators: a state card's condition. %1$s is the name of an item.
       hasItem: (item) => fill(_('When the player has item %1$s'), item),
       // Translators: a state card's condition. %1$s is the name of an item, %2$s how many are needed.
@@ -50,7 +50,7 @@ export function conditionKindLabel(kind: ConditionKind): string {
     case 'flag-is':
       return _('A flag is')
     case 'counter':
-      return _('A number compares')
+      return _('A number is')
     case 'has-item':
       return _('Has an item')
     case 'all':

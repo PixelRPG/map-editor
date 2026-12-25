@@ -424,7 +424,7 @@ export class TilesView extends Adw.Bin {
 
     this._spriteSets = await loadTilesetEntries(project)
     this._refreshStarterShelf(project)
-    this._mapUsage = countMapsBySheet([...project.maps.values()].flatMap(({ mapData }) => (mapData ? [mapData] : [])))
+    this._countMaps(project)
 
     // Keep the active tileset if still present. Otherwise fall back to
     // the first one — but only when the OTHER section holds no selection
@@ -447,6 +447,17 @@ export class TilesView extends Adw.Bin {
     this._rebuildGallery()
     if (this._activeKind === 'tileset') this._refreshDetail()
     this._notifyActiveItem()
+  }
+
+  /** Count again which maps use which sheet: a map came or went, the sheets are the same. */
+  refreshMapUsage(project: GameProjectResource | null): void {
+    if (!project) return
+    this._countMaps(project)
+    this._rebuildGallery()
+  }
+
+  private _countMaps({ maps }: GameProjectResource): void {
+    this._mapUsage = countMapsBySheet([...maps.values()].flatMap(({ mapData }) => (mapData ? [mapData] : [])))
   }
 
   /** Select a tileset by id + show its detail (host / MCP entry). */

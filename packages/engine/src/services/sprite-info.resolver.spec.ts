@@ -6,6 +6,7 @@ import type { SpriteIndex } from '../types/SpriteIndex.ts'
 import {
   fillMissingFirstGids,
   findSpriteInfoForTileId,
+  firstGidOfAdded,
   getSpriteGidSpan,
   nextFirstGid,
 } from './sprite-info.resolver.ts'
@@ -61,6 +62,18 @@ export default async () => {
       const mapResource = makeMapResource({ spriteSetResources: new Map(), spriteSetRefs: [] })
       const result = await muteWarn(() => findSpriteInfoForTileId(mapResource, -1))
       expect(result).toBeNull()
+    })
+
+    await it('knows a tile of a sheet that is not loaded yet, and none of a loaded sheet that lacks it', async () => {
+      const mapResource = makeMapResource({
+        spriteSetResources: new Map([['terrain', makeSpriteIndex([0, 1])]]),
+        spriteSetRefs: [
+          { id: 'coming', firstGid: 1000 },
+          { id: 'terrain', firstGid: 1 },
+        ],
+      })
+      expect(findSpriteInfoForTileId(mapResource, 1007)).toStrictEqual({ spriteSetId: 'coming', spriteId: 7 })
+      expect(await muteWarn(() => findSpriteInfoForTileId(mapResource, 500))).toBeNull()
     })
 
     await it('resolves a tile id to its local sprite within the matching set', async () => {
@@ -142,6 +155,28 @@ export default async () => {
 
     await it('falls back to the running gid for a reference without one', async () => {
       expect(nextFirstGid([ref('a')], () => 3)).toBe(4)
+    })
+  })
+
+  await describe('firstGidOfAdded', async () => {
+    const span = (sizes: Record<string, number>) => (id: string) => sizes[id] ?? 0
+
+    await it('gives two sheets that two people add at once two places, and one sheet the same one', async () => {
+      const there = [ref('ground', 1)]
+      const spans = span({ ground: 2000 })
+      const mine = firstGidOfAdded('my-castle', there, spans)
+      const theirs = firstGidOfAdded('my-boat', there, spans)
+      expect(Math.abs(mine - theirs) >= 0x10000).toBe(true)
+      expect(firstGidOfAdded('my-castle', [ref('other', 1), ref('my-boat', theirs)], spans)).toBe(mine)
+      expect(mine < 2 ** 31).toBe(true)
+    })
+
+    await it('takes the next place when somebody has that one, of whatever size the sheet there is', async () => {
+      const wanted = firstGidOfAdded('a', [], span({}))
+      for (const sizes of [{ b: 10 }, {}] as Record<string, number>[]) {
+        const next = firstGidOfAdded('a', [ref('b', wanted + 5)], span(sizes))
+        expect(next >= wanted + 0x10000 || next + 0x10000 <= wanted + 5).toBe(true)
+      }
     })
   })
 

@@ -71,6 +71,7 @@ import taskListSuite from './services/task-list.spec.js'
 import tasksValidationSuite from './format/tasks-validation.spec.js'
 import taskOperationsSuite from './sync/task-operations.spec.js'
 import tasksInARunSuite from './engine/tasks-in-a-run.spec.js'
+import gainsInARunSuite from './engine/gains-in-a-run.spec.js'
 import objectSystemValidationSuite from './format/object-system-validation.spec.js'
 import mapMusicValidationSuite from './format/map-music-validation.spec.js'
 import mapMoodValidationSuite from './format/map-mood-validation.spec.js'
@@ -191,6 +192,8 @@ import walkersSuite from './systems/walkers.spec.js'
 import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
 import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
 import fightInARunSuite from './engine/fight-in-a-run.spec.js'
+import heldInARunSuite from './engine/held-in-a-run.spec.js'
+import manyMapsInARunSuite from './engine/many-maps-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
 import heroOpacitySuite from './systems/hero-opacity.system.spec.js'
@@ -297,6 +300,7 @@ import strokeInProgressSuite from './systems/stroke-in-progress.spec.js'
 import projectRunSuite from './engine/project-run.spec.js'
 import skinChangeSuite from './engine/skin-change.spec.js'
 import projectTextsSuite from './format/project-texts.spec.js'
+import renameThingSuite from './format/rename-thing.spec.js'
 import writeTextSuite from './format/write-text.spec.js'
 import pixelScaleSuite from './utils/pixel-scale.spec.js'
 import jsonEditSuite from './utils/json-edit.spec.js'
@@ -404,6 +408,7 @@ const PARTS = {
     itemsSuite,
     taskSystemSuite,
     tasksInARunSuite,
+    gainsInARunSuite,
     firstStepsMarkSuite,
     sampleLayersSuite,
     shadowFoldSuite,
@@ -444,6 +449,8 @@ const PARTS = {
     moveRouteSuite,
     stateOverlaySuite,
     fightInARunSuite,
+    heldInARunSuite,
+    manyMapsInARunSuite,
     swimmingInARunSuite,
     figuresInARunSuite,
     depthSortSystemSuite,
@@ -529,6 +536,7 @@ const PARTS = {
     pictureLayoutSuite,
     skinChangeSuite,
     projectTextsSuite,
+    renameThingSuite,
     writeTextSuite,
     spriteSetUtilsSuite,
     selectionHighlightSystemSuite,

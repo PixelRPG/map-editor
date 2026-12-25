@@ -210,6 +210,38 @@ export function cardAcrossProjectChange(change: 'flag' | 'other-off' | 'own-off'
   return result
 }
 
+/** Somebody is put on a map while a list is on screen: whether its card is the same one, and who its picker reads. */
+export function cardAcrossNewThing(): { kept: boolean; offered: number } {
+  Adw.init()
+  const editor = new EventActionListEditor()
+  editor.setData({
+    type: 'actions',
+    actions: [{ id: 'walk', type: 'move-route', target: 'placement', targetPlacementId: 'a', steps: [] }],
+  } as never)
+  const thing = (value: string) => ({ value, label: value, mapId: 'm', mapName: 'Map', tileX: 0, tileY: 0 })
+  editor.setRefOptions({ placements: [thing('a')] })
+  const window = new Adw.Window({ content: editor, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  settle()
+  const card = () => find(editor, (w) => w instanceof Adw.ExpanderRow)
+  const before = card()
+  editor.setRefOptions({ placements: [thing('a'), thing('b')] })
+  settle()
+  const kept = before !== null && card() === before
+  const picker = find(editor, (w) => w instanceof Adw.ActionRow && w.title === 'Thing') as Adw.ActionRow | null
+  picker?.activate()
+  settle()
+  let offered = 0
+  const count = (widget: Gtk.Widget) => {
+    if (widget instanceof Adw.ActionRow) offered++
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) count(child)
+  }
+  const dialog = window.get_visible_dialog()
+  if (dialog) count(dialog)
+  window.destroy()
+  return { kept, offered }
+}
+
 /** Type into one row of a component whose other fields were never set; what the inspector reports. */
 export function dataAfterEditingOneField(): unknown {
   Adw.init()

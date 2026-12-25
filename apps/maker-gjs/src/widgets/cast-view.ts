@@ -508,6 +508,12 @@ export class CastView extends Adw.Bin {
     }
   }
 
+  /** The project has other things to choose from: the open character's lists follow. */
+  refreshRefOptions(): void {
+    const id = this._currentCharacter()?.id
+    if (id) this._detail?.setRefOptions(this._refOptionsFor(id))
+  }
+
   private _refOptionsFor(id: string): ComponentRefOptions {
     return {
       ...this._onGetRefOptions?.(),

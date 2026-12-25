@@ -223,9 +223,9 @@ export default async () => {
       const itemLabel = (id: string) => (id === 'key' ? 'Key' : id)
       const titled = (action: ActionData) => actionSummary(action, mapLabel, flagLabel, ENGLISH_SUMMARY, itemLabel)
       const block = defaultAction('if', 'if-1') as IfAction
-      expect(titled(block)).toBe('If … is Yes')
-      expect(titled(setIfCondition(block, { flag: 'gate' }))).toBe('If Gate open is Yes')
-      expect(titled(setIfCondition(block, { type: 'has-item', itemId: 'key' }))).toBe('If Has item Key')
+      expect(titled(block)).toBe('If “…” is yes')
+      expect(titled(setIfCondition(block, { flag: 'gate' }))).toBe('If “Gate open” is yes')
+      expect(titled(setIfCondition(block, { type: 'has-item', itemId: 'key' }))).toBe('If “Key” is in the bag')
       expect(titled({ id: 'r', type: 'repeat', times: 3, actions: [] })).toBe('Repeat 3 times')
       expect(titled({ id: 'r', type: 'repeat', times: 1, actions: [] })).toBe('Repeat 1 time')
       expect(titled({ id: 's', type: 'stop' })).toBe('Stop here')

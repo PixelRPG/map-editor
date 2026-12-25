@@ -110,6 +110,24 @@ function standInMap(internals: Internals, newest: { step: object }): void {
   Object.defineProperty(internals._engineCtl, 'engine', { configurable: true, get: () => ({ excalibur }) })
 }
 
+/** What "Goes to" says about the map of a new door, before and after that door leads somewhere. */
+export async function doorCounts(): Promise<(string | undefined)[]> {
+  const { window } = openWindow()
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+  const view = window as unknown as { _doorTargetOptions(): { subtitle?: string }[] }
+  Object.defineProperty(window, '_loadedProject', { value: project })
+  const said = () => view._doorTargetOptions()[0].subtitle
+  const [map] = [...project.resource.maps.values()].map(({ mapData }) => mapData)
+  const door = { type: 'teleport', targetMapId: '', targetTileX: 1, targetTileY: 1 }
+  project.resource.data?.entityLibrary?.push({ id: 'way', name: 'Way', components: [door] })
+  map?.objectPlacements?.push({ id: 'p', defId: 'way', layerId: map.layers[0].id, tileX: 1, tileY: 1 })
+  const before = said()
+  door.targetMapId = map?.id ?? ''
+  const answer = [before, said()]
+  window.destroy()
+  return answer
+}
+
 /** Delete the map the person is on, or another one; report the page they land on and what they read. */
 export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page: string | null; text: string | null } {
   const { window, internals } = openWindow()
@@ -266,6 +284,21 @@ export function tipsUnderSheet(): boolean[] {
   return told
 }
 
+/** Begin a run while the tips are up, and end it; report what they are told. */
+export function tipsInRun(): boolean[] {
+  const { window } = openWindow()
+  const view = (window as unknown as { _scene_editor_view: unknown })._scene_editor_view as {
+    _coachMarks: object
+    setPlaying(playing: boolean): void
+  }
+  const told: boolean[] = []
+  view._coachMarks = { hold: (held: boolean) => told.push(held), visibleId: null }
+  view.setPlaying(true)
+  view.setPlaying(false)
+  window.destroy()
+  return told.filter((held, i) => held !== told[i - 1])
+}
+
 /** Open a dialog over the map while the tips run, and close it; report what they are told. */
 export function tipsUnderDialog(): boolean[] {
   const { window } = openWindow()
@@ -290,7 +323,7 @@ export function tipSides(): Record<'phone' | 'wide', Gtk.PositionType[]> {
     _editor: object
     _marks(store: object): { _steps: { position(): Gtk.PositionType }[] }
   }
-  const { _steps } = view._marks({ isSeen: () => true, markSeen: () => {} })
+  const { _steps } = view._marks({ isSeen: () => true, markSeen: () => {}, markUnseen: () => {} })
   const sides = (layout: string) => {
     Object.defineProperty(view._editor, 'layout', { configurable: true, get: () => layout })
     return _steps.map((step) => step.position())
@@ -422,6 +455,35 @@ export async function brushAfterReopening(): Promise<{ hand: string | null; stri
   Object.defineProperty(view, '_engine', { value: null })
   window.destroy()
   return [first, second, third]
+}
+
+/** Take a sheet for a map that is still opening; report the sheet in hand then, on opening it again, and once it is off the map. */
+export async function sheetTakenWhileTheMapOpens(): Promise<(string | null)[]> {
+  const { window, internals } = openWindow()
+  const view = internals._scene_editor_view as unknown as {
+    _tilesetSpriteSetId: string | null
+    brushMemory: BrushMemory
+    populateFromProject(project: object, sceneId: string): Promise<void>
+    refreshTilesets(project: object, sceneId: string): Promise<void>
+    showAddedTileset(project: object, sceneId: string, spriteSetId: string): Promise<void>
+  }
+  view.brushMemory = { load: () => [], save: () => {} }
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+  const map = project.resource.maps.get('blank-scene')?.mapData
+  if (!map) throw new Error('the blank starter has no map')
+  const refs = map.spriteSets ?? []
+  map.spriteSets = [...refs, { id: 'plum', firstGid: 65536 }]
+  const seen: (string | null)[] = []
+  const opening = view.populateFromProject(project, 'blank-scene')
+  await Promise.all([opening, view.showAddedTileset(project, 'blank-scene', 'plum')])
+  seen.push(view._tilesetSpriteSetId)
+  await view.populateFromProject(project, 'blank-scene')
+  seen.push(view._tilesetSpriteSetId)
+  map.spriteSets = refs
+  await view.refreshTilesets(project, 'blank-scene')
+  seen.push(view._tilesetSpriteSetId)
+  window.destroy()
+  return seen
 }
 
 /** Scroll the pages, show the same map and then another; report where the lists stand each time. */

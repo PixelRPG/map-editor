@@ -16,6 +16,8 @@ export interface HudGround {
   readonly fixed?: readonly UiRect[]
   /** The on-screen buttons: a slot moves off them by the shortest way. */
   readonly buttons?: readonly UiRect[]
+  /** By slot id, what on the map it speaks of: only that slot moves off it. */
+  readonly figures?: ReadonlyMap<string, readonly UiRect[]>
 }
 
 /** How wide a slot may be drawn. */
@@ -45,7 +47,7 @@ export function placeHudSlots(
     if (!size) continue
     const x = anchor === 'top' || anchor === 'bottom' ? 0 : MARGIN
     const y = clearOf(fixed, anchor, size, { x, y: depth.get(anchor) ?? MARGIN }, safe)
-    const at = placeUi(anchor, size, { x, y }, safe, taken)
+    const at = placeUi(anchor, size, { x, y }, safe, [...taken, ...(ground.figures?.get(id) ?? [])])
     places.set(id, at)
     taken.push(at)
     blocks.set(anchor, around(blocks.get(anchor) ?? at, at))

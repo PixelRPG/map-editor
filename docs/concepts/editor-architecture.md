@@ -319,6 +319,8 @@ Every way to another game asks the same question while the window stays: a file,
 
 A sprite set is two files, and the picture can be missing or broken while the JSON is fine. The sprite *definitions* (`SpriteSetResource.data.sprites`) then still say which tiles exist, so every question about a tile's identity is answered from them, never from the decoded graphics: painting, saving, undo and sync work as usual and only the drawing is empty. Asking the graphics instead is how a painted tile was once dropped while the save looked good.
 
+**Which sheets a map has.** The "+" beside the tileset chips (`win.add-tiles`, `more-tiles-dialog.ts`) offers every sheet of the game that the map lacks (`sheetsNotOnMap`), the starter packs, and an import that lands on this map. One tap puts a sheet on the map (`ProjectStore.putSheetOnMap`) and takes it in hand; the toast's Undo holds until a tile of it lies there. Tiles bigger or smaller than a square of the map are drawn in their own size, and the card says so. A sheet that was deleted stays in the map's list: the map loads without it, and its tiles show nothing.
+
 The maker's `MissingPictures` says which picture it is: a toast when the project opens and when a map with that sheet is opened, and a row in the Checkup. "Try again" (`win.retry-pictures`) reads the files again into the same resources, in the store's copy and in the engine's, and redraws the open map. It changes no project data, so nothing is broadcast.
 
 ### A file of the game that is gone or broken
@@ -350,7 +352,7 @@ Nothing a person deletes leaves cells, people or lists behind that point at noth
 | A zone, a thing on a map | A step of the map's undo stack; nothing refers to a zone. |
 | The music of a map | Only the choice is taken back. The sound bank has no Delete. |
 
-An id that something still names is not free (`services/placed-things.ts`): a new person with the id of a deleted one would stand where that one stood, with its words, and a door to a deleted map would lead into a new one. The id of a thing deleted here stays taken until the game is closed, because an undo on a map can bring one back to its place.
+An id that something still names is not free (`services/placed-things.ts`): a new person with the id of a deleted one would stand where that one stood, with its words. (A map is another matter: one made again under the old name gets its doors back.) The id of a thing deleted here stays taken until the game is closed, because an undo on a map can bring one back to its place.
 
 The id of a sheet whose file is missing is not free either: an imported picture gets another one, and room is left for the numbers of the missing tiles.
 

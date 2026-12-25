@@ -21,6 +21,7 @@ import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
 import longNameProbeSuite from './widgets/cast/long-name.probe.spec.js'
+import choicesFollowSuite from './services/choices-follow.gjs.spec.js'
 import coverKeySuite from './widgets/game/cover-key.gjs.spec.js'
 import gameViewProbeSuite from './widgets/game-view.probe.spec.js'
 import heartsEmptyRowProbeSuite from './widgets/game/hearts-empty-row.probe.spec.js'
@@ -33,6 +34,7 @@ import routineDialogProbeSuite from './widgets/game/routine-dialog.probe.spec.js
 import ruleUsageSuite from './widgets/game/rule-usage.spec.js'
 import tasksPageProbeSuite from './widgets/game/tasks-page.probe.spec.js'
 import textsPageProbeSuite from './widgets/game/texts-page.probe.spec.js'
+import addGraphicsDialogProbeSuite from './widgets/tiles/add-graphics-dialog.probe.spec.js'
 import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.spec.js'
 import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spec.js'
 import objectDescriptorsSuite from './widgets/scene-editor/object-descriptors.gjs.spec.js'
@@ -45,11 +47,13 @@ import rowContextMenuProbeSuite from './widgets/row-context-menu.probe.spec.js'
 import scrollToTopProbeSuite from './widgets/scroll-to-top.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
+import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 
 run({
   newMapPaintingSuite,
   actionAskerSuite,
   arrivalFlowSuite,
+  choicesFollowSuite,
   coverKeySuite,
   gameShelfSuite,
   joinControllerSuite,
@@ -75,12 +79,14 @@ run({
   ruleUsageSuite,
   tasksPageProbeSuite,
   textsPageProbeSuite,
+  addGraphicsDialogProbeSuite,
   newThingDialogProbeSuite,
   firstStepsHelpSuite,
   rowContextMenuProbeSuite,
   scrollToTopProbeSuite,
   welcomeViewProbeSuite,
   windowShortcutsProbeSuite,
+  mapSidebarProbeSuite,
   objectDescriptorsSuite,
   recentProjectRowSuite,
   preferencesDialogProbeSuite,

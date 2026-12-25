@@ -228,7 +228,7 @@ export class MapSidebar extends Adw.Bin {
       // Map names are user data: a map called "Cliffs <of> Doom"
       // must read as itself, not vanish into a broken tag.
       useMarkup: false,
-      activatable: false,
+      activatable: true,
     })
     row.add_prefix(mapThumbnail(scene, this._project, ROW_THUMB_PX))
     if (model.isStart) {
@@ -393,6 +393,11 @@ export class MapSidebar extends Adw.Bin {
       if (this._suppress || !row) return
       const id = this._rows[row.get_index()]?.id
       if (id && id !== this._selectedId) this.emit('map-selected', id)
+    })
+    // Enter or a double click; one click only chooses.
+    this.signals.connect(this._map_list, 'row-activated', (_l: Gtk.ListBox, row: Gtk.ListBoxRow) => {
+      const id = this._rows[row.get_index()]?.id
+      if (id) this.emit('map-opened', id)
     })
     this.signals.connect(this._open_row, 'activated', () => {
       if (this._selectedId) this.emit('map-opened', this._selectedId)

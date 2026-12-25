@@ -16,17 +16,17 @@ export default async () => {
       return
     }
 
-    await it('hears no swipe, and the wheel only with the focus', async () => {
+    await it('hears no swipe and no wheel, also with the focus', async () => {
       const result = probe.handlers()
       expect(result.swipes).toStrictEqual([false])
       expect(result.wheelAway).toStrictEqual([false])
-      expect(result.wheelFocused).toStrictEqual([true])
+      expect(result.wheelFocused).toStrictEqual([false])
     })
 
-    await it('keeps the wheel off a slider until it has the focus', async () => {
+    await it('keeps the wheel off a slider', async () => {
       const result = probe.sliderHandlers()
       expect(result.wheelAway).toStrictEqual([false])
-      expect(result.wheelFocused).toStrictEqual([true])
+      expect(result.wheelFocused).toStrictEqual([false])
     })
   })
 }

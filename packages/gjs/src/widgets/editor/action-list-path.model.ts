@@ -157,6 +157,8 @@ function adoptBodies(held: ActionData, next: ActionData): ActionData {
 export interface ActionListMember {
   /** `isWhole`: more than actions of the list changed, so every card is drawn again. */
   refresh(isWhole: boolean): void
+  /** A field was edited in another member: what a row says of the list behind it may be old. */
+  fieldChanged?(): void
 }
 
 /**
@@ -236,9 +238,14 @@ export class ActionListSession {
    * `origin` edited the value in place. The host hears about it once;
    * after a `structural` edit (an action added, moved or removed) the
    * other members redraw too, because their counts and titles changed.
+   * After an edit of a field they only say again what they quote of it.
    */
   changed(origin: ActionListMember, structural: boolean): void {
-    if (structural) for (const member of this._members) if (member !== origin) member.refresh(true)
+    for (const member of [...this._members]) {
+      if (member === origin) continue
+      if (structural) member.refresh(true)
+      else member.fieldChanged?.()
+    }
     this._onChange(this.value())
   }
 }

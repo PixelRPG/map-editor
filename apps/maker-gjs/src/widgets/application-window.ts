@@ -13,7 +13,6 @@ import {
   BUILT_IN_GAME_SYSTEMS,
   createMapEditorDataOp,
   effectiveGameSystems,
-  effectiveLanguages,
   type EntityDefinition,
   type EditorTool,
   floorSpriteIdOf,
@@ -98,9 +97,7 @@ import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { laidWords, takenWords } from '../services/piece-words.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
-import { declaredItemName } from '../services/run-toast-name.ts'
-import { PickupToasts } from '../services/pickup-toasts.ts'
-import { goldToastText, itemHeldToastText, itemMissingToastText, itemToastText } from '../services/run-toast-texts.ts'
+import { itemMissingToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
@@ -118,7 +115,7 @@ import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-cat
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
-import { placeOnMap } from '../services/place-on-map.ts'
+import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
 import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
@@ -145,6 +142,8 @@ import type { SceneEditorView } from './scene-editor-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
+import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
+import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
 import {
   confirmMapDelete,
   confirmPlacedThingDelete,
@@ -1021,7 +1020,7 @@ export class ApplicationWindow
         if (byPeer) this._scene_editor_view.followPeerEdit(placementId)
         // The sign may be gone, or back.
         this._refreshFirstSteps()
-        this._scene_editor_view.refreshThingOptions()
+        this._projectStore.thingsChanged()
         this._remindOfKey()
         this._undoToasts.refresh()
       },
@@ -1039,15 +1038,7 @@ export class ApplicationWindow
         // After Follow ended: the camera is the person's again.
         this._places.touch()
       },
-      itemPickedUp: (itemId, qty) => this._pickupToasts.picked(itemId, qty),
-      goldGained: (playerId, amount) => {
-        if (playerId === this._engineCtl.engine?.getRuntimeSnapshot()?.localPlayerId)
-          this._showRunToast(goldToastText(amount))
-      },
       itemMissing: () => this._showRunToast(itemMissingToastText()),
-      equipmentChanged: (itemId, auto) => {
-        if (itemId !== null && auto) this._pickupToasts.heldNow(itemId)
-      },
       dialogueClosed: () => this._runToasts.flush(),
       afterFrame: (then) => {
         GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
@@ -1156,7 +1147,6 @@ export class ApplicationWindow
         this._scene_editor_view.syncZoneDialog()
       })
     }
-    this._projectStore.on('flags-changed', () => this._scene_editor_view.refreshFlagOptions())
     this._scene_editor_view.itemCreator = (name) => this._projectStore.createItem(name)
     this._scene_editor_view.routineCreator = (name) => this._projectStore.createRoutine(name)
     const soundOptions = () => {
@@ -1170,12 +1160,10 @@ export class ApplicationWindow
     for (const view of [this._scene_editor_view, castView, objectsView, this._game_view]) {
       view.askActionArrival = (home, ask) => this._askWhereActionGoes(home, ask)
     }
-    this._projectStore.on('items-changed', () => this._scene_editor_view.refreshItemOptions())
-    this._projectStore.on('routines-changed', () => this._scene_editor_view.refreshRoutineOptions())
-    this._projectStore.on('sounds-changed', () => this._scene_editor_view.refreshItemOptions())
-    this._projectStore.on('game-systems-changed', () => this._scene_editor_view.refreshItemOptions())
-    // A thing goes by its library name unless it carries its own.
-    this._projectStore.on('entity-library-changed', () => this._scene_editor_view.refreshThingOptions())
+    this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
+    for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
+      this._projectStore.on(event, () => this._scene_editor_view.refreshRounds())
+    }
     this._projectStore.on('entity-library-changed', ({ source }) => {
       this._firstSteps.libraryChanged(source !== 'remote')
       this._refreshFirstSteps()
@@ -1196,8 +1184,8 @@ export class ApplicationWindow
     // An open map draws from sheets of its own: also what a peer sent, which comes after the thing it is for.
     this._projectStore.on('sprite-sets-changed', () => {
       this._engineCtl.engine?.spriteSetsChanged()
-      const [project, sceneId] = [this._loadedProject, this._scenes.currentSceneId]
-      if (project && sceneId) void this._scene_editor_view.dropGoneTilesets(project, sceneId)
+      const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
+      if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
     })
     // Whatever an Undo in a toast would write over, whoever changed it.
     for (const event of [
@@ -1300,8 +1288,8 @@ export class ApplicationWindow
     if (change.removed) project.editHistories.forget(change.removed)
     if (change.removed) this._mapRemoved(change.removed, change.byPeer === true)
     this._rebuildAtlasWorld()
-    // A picker says which map each thing is on.
-    this._scene_editor_view.refreshThingOptions()
+    // Only now what stands on an added map is known.
+    this._projectStore.thingsChanged()
     this._refreshMapActions()
   }
 
@@ -2087,7 +2075,12 @@ export class ApplicationWindow
       showToast,
       showGraphics: () => this._showLibrary('graphics'),
       presentAppearanceImport: () => library.tilesView.presentAppearanceImportDialog(),
-      presentTilesetImport: () => library.tilesView.presentTilesetImportDialog(),
+      presentTilesetImport: () => {
+        if (this._router.currentView === 'map') this._importForMap()
+        else library.tilesView.presentTilesetImportDialog()
+      },
+      presentMoreTiles: () => this._presentMoreTiles(),
+      paintWithSheet: (spriteSetId) => void this._paintWithSheet(spriteSetId),
       presentAddGraphics: () => library.tilesView.presentAddGraphicsDialog(),
       focusTileset: (id) => library.tilesView.focusTileset(id),
       focusAppearance: (id) => library.tilesView.focusAppearance(id),
@@ -2363,14 +2356,18 @@ export class ApplicationWindow
    *
    * The door's own map is included: a staircase between two floors
    * authored as one map is a door to itself.
+   *
+   * Read from the maps as they are now: what World shows is only brought up
+   * to date there, and would count the doors as they were before this one.
    */
   private _doorTargetOptions(): DoorTargetMapOption[] {
     const project = this._loadedProject
     if (!project) return []
-    return project.scenes.map((scene) => ({
+    const { scenes, teleports } = buildAtlasWorld(project.resource)
+    return scenes.map((scene) => ({
       id: scene.id,
       name: scene.name,
-      subtitle: mapCaption(mapSelectionFacts(scene, project.teleports), { things: this._fullView }),
+      subtitle: mapCaption(mapSelectionFacts(scene, teleports), { things: this._fullView }),
     }))
   }
 
@@ -2621,6 +2618,51 @@ export class ApplicationWindow
     void this._scene_editor_view.loadTileset(project, spriteSetId, ref?.firstGid ?? 1)
   }
 
+  /** `win.add-tiles` — what else the open map could be painted with. */
+  private _presentMoreTiles(): void {
+    const project = this._loadedProject
+    const mapId = this._scenes.currentSceneId
+    if (!project || !mapId) return
+    void presentMoreTilesDialog(this, project, mapId, {
+      sheet: (id) => this.activateAction('win', 'add-tileset', id),
+      pack: (id) => this.activateAction('win', 'add-starter-pack', id),
+      import: () => this._importForMap(),
+    })
+  }
+
+  /** Import a picture to paint this map with: it is on the map and in the hand at once. */
+  private _importForMap(): void {
+    presentSpriteSetImport(this, 'tileset', (result) => {
+      void this._projectStore.importSpriteSet(result, { isForMap: true }).then((sheet) => {
+        if (sheet) return this._paintWithSheet(sheet.id)
+      })
+    })
+  }
+
+  /**
+   * `win.add-tileset(id)` — put a sheet of the game on the open map, if it is
+   * not there yet, and paint with it.
+   */
+  private async _paintWithSheet(spriteSetId: string): Promise<void> {
+    const project = this._loadedProject
+    const mapId = this._scenes.currentSceneId
+    if (!project || !mapId) return
+    const offer = this._projectStore.putSheetOnMap(mapId, spriteSetId)
+    if (!this._projectStore.isSheetOnMap(mapId, spriteSetId)) {
+      this._showToast(_('These pictures cannot be opened'))
+      return
+    }
+    await this._scene_editor_view.showAddedTileset(project, mapId, spriteSetId)
+    if (!offer) return
+    const name = project.resource.spriteSets.get(spriteSetId)?.data?.name || spriteSetId
+    // Translators: %s is the name of a sheet of tiles that was just put on the open map.
+    const words = _('“%s” is on this map now')
+    this._showUndoToast(
+      words.replace('%s', () => name),
+      offer,
+    )
+  }
+
   /**
    * `win.add-starter-pack(id)` — put a starter pack on the open scene's
    * map and paint with it. The store does the copy, the credit and the
@@ -2721,6 +2763,13 @@ export class ApplicationWindow
       this._showNotice(text, { label: _('Open'), press: () => this._openEntity(notice.entityId) })
     } else if (notice.kind === 'project-save-failed') {
       this._showNotice(text, { label: _('Save'), press: () => this._saveAgain() })
+    } else if (notice.kind === 'sprite-set-imported' && notice.tilesetId) {
+      const id = notice.tilesetId
+      const paint = () => void this._paintWithSheet(id)
+      this._showNotice(text, {
+        label: _('Paint with it'),
+        press: () => this._goToMapWith(id, { arm: paint, armOnOpened: paint }),
+      })
     } else if (notice.kind === 'files-left-out' || notice.kind === 'sheet-kept' || notice.kind === 'sheet-back') {
       this._showNotice(text)
     } else if (notice.kind === 'overruled') {
@@ -2840,21 +2889,6 @@ export class ApplicationWindow
   private readonly _nameAsker = new NameAsker()
   private readonly _testRun = new TestRun(() => this._engineCtl.engine)
 
-  /** One toast per pickup; gear that equipped itself says so in the same sentence. */
-  private readonly _pickupToasts = new PickupToasts(
-    (itemId, qty, held) => {
-      const data = this._loadedProject?.resource.data
-      const fallback = effectiveLanguages(data?.languages).default
-      const name = declaredItemName(data?.items, itemId, this._playLocale() ?? fallback, fallback)
-      this._showRunToast(held ? itemHeldToastText(name, itemId) : itemToastText(name, itemId, qty))
-    },
-    (flush) =>
-      GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-        flush()
-        return GLib.SOURCE_REMOVE
-      }),
-  )
-
   private _showRunToast(message: string): void {
     this._runToasts.push(message, this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true)
   }
@@ -2869,6 +2903,23 @@ export class ApplicationWindow
   private _saysWhereItIs = false
 
   private _placeOnMap(defId: string): void {
+    this._goToMapWith(defId, {
+      arm: (id) => this.activateAction('win', 'set-object-brush', id),
+      armOnOpened: (id, mapId) => {
+        this._saysWhereItIs = true
+        this.activateAction('win', 'set-object-brush', id)
+        this._saysWhereItIs = false
+        const words = forInput(this, {
+          // Translators: %s is the name of the map that was just opened to put a thing on.
+          mouse: _('This is “%s”. Click where it should go.'),
+          finger: _('This is “%s”. Tap where it should go.'),
+        })
+        this._showToast(words.replace('%s', () => this._mapNameOf(mapId)))
+      },
+    })
+  }
+
+  private _goToMapWith(id: string, take: Pick<PlaceOnMapContext, 'arm' | 'armOnOpened'>): void {
     placeOnMap(
       {
         currentMapId: () => this._scenes.currentSceneId,
@@ -2878,21 +2929,10 @@ export class ApplicationWindow
             .map(({ id }) => ({ id, wasOpened: this._places.remembered(id) !== null })),
         startMapId: () => this._projectStore.startMapId(),
         openMap: (mapId, ready) => this._scenes.open(mapId, ready),
-        arm: (id) => this.activateAction('win', 'set-object-brush', id),
-        armOnOpened: (id, mapId) => {
-          this._saysWhereItIs = true
-          this.activateAction('win', 'set-object-brush', id)
-          this._saysWhereItIs = false
-          const words = forInput(this, {
-            // Translators: %s is the name of the map that was just opened to put a thing on.
-            mouse: _('This is “%s”. Click where it should go.'),
-            finger: _('This is “%s”. Tap where it should go.'),
-          })
-          this._showToast(words.replace('%s', () => this._mapNameOf(mapId)))
-        },
+        ...take,
         reportNoMap: () => this._showToast(_('Make a map first')),
       },
-      defId,
+      id,
     )
   }
 
@@ -3075,7 +3115,7 @@ export class ApplicationWindow
   /** {@link NewThingHost} — picking a thing switched its game system on. */
   reportSystemTurnedOn(label: string, offer: UndoOffer): void {
     // Translators: %s is the name of a part of the game, such as "Shops and inns".
-    const text = _('Turned on: %s').replace('%s', label)
+    const text = _('New in your game: %s').replace('%s', label)
     // A toast's own title is one line and cuts off the name on a phone. A long natural width would fold Undo into "…".
     this._showUndoToast(text, offer).set_custom_title(
       new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars: 14 }),

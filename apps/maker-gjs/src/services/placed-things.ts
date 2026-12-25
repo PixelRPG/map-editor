@@ -50,16 +50,3 @@ export function takenThingIds(project: GameProjectData, maps: readonly MapData[]
   const ids = [...entityLibrary.map(({ id }) => id), playerActorId, ...placed, ...unread]
   return new Set(ids.filter((id) => typeof id === 'string'))
 }
-
-/** The ids no new map may get: a door to a map that was deleted must not lead to the new one. */
-export function takenMapIds(project: GameProjectData, maps: readonly MapData[]): Set<string> {
-  const doors = [project.entityLibrary, project.routines, ...maps.map((map) => map.objectPlacements)]
-  return new Set([...project.maps.map(({ id }) => id), ...doors.flatMap(targetMaps)])
-}
-
-function targetMaps(value: unknown): string[] {
-  if (typeof value !== 'object' || value === null) return []
-  return Object.entries(value).flatMap(([key, inner]) =>
-    key === 'targetMapId' && typeof inner === 'string' ? [inner] : targetMaps(inner),
-  )
-}

@@ -299,6 +299,21 @@ export class MapResource implements Loadable<TileMap> {
     return taken
   }
 
+  /** Whether a tile of the sheet lies on the map right now, unsaved strokes included. */
+  hasTileOf(spriteSetId: string): boolean {
+    const isOf = (ref: { spriteSetId?: string }) => ref.spriteSetId === spriteSetId
+    if (this.tileMapsByPlane.size === 0)
+      return (this._mapData?.layers ?? []).some((layer) => (layer.sprites ?? []).some(isOf))
+    return [...this.tileMapsByPlane.values()].some((tileMap) =>
+      Object.values(tileMap.get(MapEditorComponent)?.sprites ?? {}).some((refs) => refs.some(isOf)),
+    )
+  }
+
+  /** The map no longer names this sheet. */
+  dropSpriteSet(spriteSetId: string): void {
+    this.spriteSetResources.delete(spriteSetId)
+  }
+
   /**
    * Look up a sprite-set resource by id: the map's own referenced sets
    * first, then the pre-loaded project-level sets. The fallback makes

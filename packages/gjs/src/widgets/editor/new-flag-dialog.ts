@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { FLAG_KINDS, FLAG_SCOPES, type FlagKind, type FlagScope } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { enterPressesBlue } from '../common/enter-presses.ts'
 import { comboRow } from '../common/preference-rows.ts'
 
 /** What the dialog hands back: the name typed, the kind picked and whose memory it is. */
@@ -110,6 +111,7 @@ export function promptNewFlag(parent: Gtk.Widget, fixedKind?: FlagKind): Promise
       body: _('A flag is something the game remembers. Give it a name and say what it holds.'),
       extraChild: box,
     })
+    enterPressesBlue(dialog)
     dialog.add_response('cancel', _('Cancel'))
     dialog.add_response('create', _('Create'))
     dialog.set_response_appearance('create', Adw.ResponseAppearance.SUGGESTED)

@@ -16,7 +16,7 @@ import {
 import { gettext as _ } from 'gettext'
 import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
-import { GdkSpriteSetResource } from '@pixelrpg/gjs'
+import { GdkSpriteSetResource, loadPictureSheet } from '@pixelrpg/gjs'
 
 import type { HeroOption, StartMapOption } from '../widgets/game/game-dialogs.ts'
 import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.ts'
@@ -62,7 +62,6 @@ import { type ProjectStore, uiLocale } from './project-store.ts'
 import { removeCreditWithUndo } from './credits-edit.ts'
 import { TextsPageModel } from './texts-page.model.ts'
 import type { UndoOffer } from './undo-toasts.ts'
-import { spriteSetLabel } from './figures.ts'
 
 const REBUILD_AFTER_MS = 150
 
@@ -194,7 +193,10 @@ export class GameController {
         if (renameFlag(this.store, flagId, name) === 'taken') host.reportFlagNameTaken(name)
       },
       saveItem: (form) => this._saveItem(form),
-      refOptions: () => this.store.refOptions(),
+      refOptions: () => ({
+        ...this.store.refOptions(),
+        pictureSheet: (id) => loadPictureSheet(this.store.resource?.spriteSets.get(id)),
+      }),
       removeItem: (itemId) => this._removeItem(itemId, host),
       tasks: {
         create: (title) => this._createTask(title, host),
@@ -270,9 +272,9 @@ export class GameController {
     store.on('sounds-changed', () => {
       if (this.store.project) this._rebuild()
     })
-    // Somebody changed a thing on a map nobody has open here: a missing text less.
+    // A thing on a map: a missing text less, somebody new who can walk.
     // A hidden page is rebuilt when it is shown again.
-    store.on('closed-map-edited', () => {
+    store.on('things-changed', () => {
       if (this.view.get_mapped()) this._rebuildSoon()
     })
     // New, changed or removed items.
@@ -498,7 +500,6 @@ export class GameController {
         languages: textLanguages(data),
         isOn: tasksOn(data),
       },
-      itemSheets: [...resource.spriteSets.entries()].map(([id, set]) => ({ id, name: spriteSetLabel(id, set.data) })),
     }
     this.view.setData(model)
     void this._loadItemIcons(resource, model.items)

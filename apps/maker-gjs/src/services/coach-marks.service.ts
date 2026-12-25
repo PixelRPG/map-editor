@@ -34,6 +34,10 @@ export class CoachMarksService implements CoachStore {
     this.write([...this.seen, id])
   }
 
+  markUnseen(id: string): void {
+    if (this.isSeen(id)) this.write(this.seen.filter((seen) => seen !== id))
+  }
+
   /** "Show tips again". */
   reset(): void {
     this.write([])

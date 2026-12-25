@@ -11,6 +11,7 @@ import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 export interface StarterPackCard {
   id: string
   name: string
+  /** One small line below the name; none when empty. */
   license: string
   /** `new`: a tap adds it · `attach`: a tap puts it on this map · `added`: already on this map. */
   state: 'new' | 'attach' | 'added'
@@ -41,6 +42,7 @@ interface CardWidgets {
  */
 export class StarterPackShelf extends Gtk.Box {
   private _flow: Gtk.FlowBox
+  private _heading: Gtk.Label
   private _cards = new Map<string, CardWidgets>()
   /** A pack already in the project is shown but cannot be tapped (the "Add graphics" choice). */
   lockAdded = false
@@ -49,6 +51,15 @@ export class StarterPackShelf extends Gtk.Box {
     GObject.registerClass(
       {
         GTypeName: 'PixelRpgStarterPackShelf',
+        Properties: {
+          heading: GObject.ParamSpec.string(
+            'heading',
+            'Heading',
+            'What the shelf is called; "Starter packs" when nothing else is said',
+            GObject.ParamFlags.READWRITE,
+            '',
+          ),
+        },
         Signals: { 'pack-selected': { param_types: [GObject.TYPE_STRING] } },
       },
       StarterPackShelf,
@@ -60,9 +71,9 @@ export class StarterPackShelf extends Gtk.Box {
 
   constructor() {
     super({ orientation: Gtk.Orientation.VERTICAL, spacing: 6, visible: false })
-    const heading = new Gtk.Label({ label: _('Starter packs'), halign: Gtk.Align.START })
-    heading.add_css_class('heading')
-    this.append(heading)
+    this._heading = new Gtk.Label({ label: _('Starter packs'), halign: Gtk.Align.START })
+    this._heading.add_css_class('heading')
+    this.append(this._heading)
     this._flow = new Gtk.FlowBox({
       selection_mode: Gtk.SelectionMode.NONE,
       homogeneous: true,
@@ -73,6 +84,14 @@ export class StarterPackShelf extends Gtk.Box {
       valign: Gtk.Align.START,
     })
     this.append(this._flow)
+  }
+
+  get heading(): string {
+    return this._heading?.get_label() ?? ''
+  }
+
+  set heading(value: string) {
+    if (value) this._heading?.set_label(value)
   }
 
   /** Replace the cards. An empty list hides the shelf. */
@@ -104,7 +123,12 @@ export class StarterPackShelf extends Gtk.Box {
 
     const name = new Gtk.Label({ label: card.name, ellipsize: Pango.EllipsizeMode.END, xalign: 0, hexpand: true })
     name.add_css_class('heading')
-    const license = new Gtk.Label({ label: card.license, xalign: 0, ellipsize: Pango.EllipsizeMode.END })
+    const license = new Gtk.Label({
+      label: card.license,
+      visible: card.license !== '',
+      xalign: 0,
+      ellipsize: Pango.EllipsizeMode.END,
+    })
     license.add_css_class('dim-label')
     license.add_css_class('caption')
     const text = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, hexpand: true })

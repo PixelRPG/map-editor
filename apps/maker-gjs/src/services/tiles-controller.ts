@@ -58,6 +58,9 @@ export class TilesController {
     store.on('sprite-sets-changed', () => {
       void this.view.setProject(this.store.resource)
     })
+    store.on('maps-changed', ({ added, removed }) => {
+      if (added || removed) this.view.refreshMapUsage(this.store.resource)
+    })
     // A brush defined here, or by a peer: only the Ground brushes row's
     // count changes, so re-reading it beats re-hydrating the whole view
     // (which would reload the sheet and drop the palette's selection).

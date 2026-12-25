@@ -15,6 +15,11 @@ export default async () => {
       expect(probe.enterOnFirstCard()).toBe('NPC')
     })
 
+    await it('opens a new gate with the key that waits for one', async () => {
+      expect(probe.gateKey('toms')).toBe('toms')
+      expect(probe.gateKey()).toBe('')
+    })
+
     await it('suggests a figure until one is chosen', async () => {
       expect(probe.figureThroughSuggestions()).toStrictEqual(['plum', 'corn', 'beetle', 'beetle'])
     })
@@ -25,6 +30,12 @@ export default async () => {
       expect(offered).toStrictEqual(['people-merchant', 'people-granny', 'people-child'])
       expect(suggested).toBe('people-merchant')
       expect(created).toStrictEqual({ template: 'npc', behaviour: 'still', figure: 'people-granny' })
+    })
+
+    await it('names a thing to pick up after the item it gives, unless somebody typed a name', async () => {
+      expect(probe.newItemThing(1)).toStrictEqual({ name: 'Sword', itemId: 'sword' })
+      expect(probe.newItemThing(1, 'Old sword')).toStrictEqual({ name: 'Old sword', itemId: 'sword' })
+      expect(probe.newItemThing(0, 'Shield')).toStrictEqual({ name: 'Shield', itemId: '' })
     })
   })
 }

@@ -1314,6 +1314,7 @@ on the scene the load then replaces and vanishes silently.
 | Keyboard access to the detents, and a stepwise Full → Half → Peek on back (REDESIGN § 5.2) | deferred, tracked in `TODO.md` |
 | The placement menu's "Goes to…" for doors, the *Selected* page's "Goes to" row and `win.door-target` — all three emit `door-target-requested`, and the §6.2 picker follows (REDESIGN § 5.5 / § 9 step 5.5) | **landed** |
 | `picking` as the third chrome stage: the pick banner is the only chrome a pick leaves, Cancel is a signal so the host can return the map they came from (REDESIGN § 6.2 / § 9 step 5.5) | **landed** |
+| A way out without a picture says so on the *Selected* page (`isUnseenWay` in `door-target.model.ts`): players do not see it, so paint a path or a sign, or leave it a secret. The Checkup says nothing, because it cannot tell a painted road from bare grass, nor a secret way from a forgotten one | **landed** |
 | A fifth pill for "Goes to" in the phone selection bar (REDESIGN § 5.4) — the row in the *Selected* page and the long-press menu carry it instead | deferred, tracked in `TODO.md` |
 | One-finger drag paints a stroke (REDESIGN § 5.5) | deferred, tracked in `TODO.md` |
 | On phone every inspector reveal lands on the sheet, never the editor's drawer (`_onShowInspectorChanged`) | **landed** |
