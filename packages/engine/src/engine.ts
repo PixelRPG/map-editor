@@ -433,6 +433,20 @@ export class Engine {
     this.setStatus(EngineStatus.READY)
   }
 
+  /**
+   * The end of this engine: a stopped one still listens on the canvas and keeps
+   * its scenes and textures. The host's graphics context has to be current.
+   */
+  dispose(): void {
+    void this.stop()
+    this.events.clear()
+    this.excalibur.dispose()
+    // Excalibur's `dispose` leaves its listeners on `document` and `window`: the first
+    // holds the whole engine, the second the keyboard, which holds who hears it.
+    this.excalibur.browser.clear()
+    this.excalibur.input.keyboard.events.clear()
+  }
+
   // ──────────────────────────────────────────────────────────────
   // Editor session state — tool, brushes, layer, selection
   // ──────────────────────────────────────────────────────────────
