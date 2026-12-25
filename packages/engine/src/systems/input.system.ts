@@ -14,17 +14,16 @@ import {
   isCancelPressed,
   isConfirmTapped,
   isPauseTapped,
-  type GamepadLike,
-  readGamepadMenu,
   type KeyboardLike,
   mergeInputIntents,
-  heldButtons,
   readMovementInput,
-  withoutButtons,
   withoutKeys,
 } from '../utils/player-input.ts'
+import { type GamepadState, gamepadIntent } from '../utils/gamepad.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { gamepadsNow } from '../services/gamepads.ts'
+import { noteGamepad } from '../services/keyboard-seen.ts'
 import { frameStep } from '../services/frame-steps.ts'
 import { keyTimes } from '../services/key-times.ts'
 import { isRunPaused } from '../services/run-pause.ts'
@@ -38,8 +37,8 @@ const NEUTRAL: InputIntent = { moveX: 0, moveY: 0, actionHeld: false, attackHeld
  * reads the component, never a device (transport-ready rule 3:
  * remote/replay/AI input sources write the same component).
  *
- * Two local producers exist: the host keyboard, polled here, and the
- * on-screen touch controls, which publish {@link TouchInputComponent}
+ * Three local producers exist: the host keyboard and the gamepads, polled here,
+ * and the on-screen touch controls, which publish {@link TouchInputComponent}
  * (`TouchControlSystem`). This system is the one
  * place they are combined, via the pure `mergeInputIntents` — so a
  * phone and a keyboard cannot each half-write the contract.
@@ -108,10 +107,12 @@ export class InputSystem extends System {
     // As they were in this step of the frame, or a tap is a whole long frame of walking, or nothing.
     if (devices.kb) devices.kb = keyTimes(scene.engine)?.during(devices.kb, frameStep(scene.engine)) ?? devices.kb
     const muted = this.stillMuted(scene, devices)
+    const pad = gamepadIntent(devices.pads, muted?.buttons)
+    if (devices.pads.held.size > 0) noteGamepad(scene.engine)
     const kb = devices.kb && withoutKeys(devices.kb, muted?.keys)
     const keyboard = kb ? this.readKeyboard(kb) : NEUTRAL
     const touch = SessionState.get(scene, TouchInputComponent)
-    const merged = mergeInputIntents(keyboard, touch)
+    const merged = mergeInputIntents(mergeInputIntents(keyboard, pad), touch)
     // A sequenced action list holds the controls (`ControlLockComponent`):
     // steering stops, everything else keeps ticking. Confirm still gets
     // through so the text box a locked list opened can be closed.
@@ -122,16 +123,15 @@ export class InputSystem extends System {
       isRunPaused(scene) ||
       (this.walkedHero?.entities.length ?? 0) > 0
     this.publish(input, locked ? NEUTRAL : merged)
-    const pad = readGamepadMenu(withoutButtons(devices.pad, muted?.buttons))
-    input.confirmHeld = merged.actionHeld || (kb ? isConfirmTapped(kb) : false) || pad.confirm
+    input.confirmHeld = merged.actionHeld || (kb ? isConfirmTapped(kb) : false)
     // Menus read the pre-lock movement: the lock silences steering, not choosing.
-    input.menuX = direction(merged.moveX) || pad.menuX
-    input.menuY = direction(merged.moveY) || pad.menuY
+    input.menuX = direction(merged.moveX)
+    input.menuY = direction(merged.moveY)
     const escapeHeld = kb ? isCancelPressed(kb) : false
-    input.cancelHeld = escapeHeld || pad.cancel
+    input.cancelHeld = escapeHeld || pad.cancelHeld
     // The key alone: B hurries a text along in many hands, and must not take a whole scene with it.
     input.skipHeld = escapeHeld
-    input.pauseHeld = (kb ? isPauseTapped(kb) : false) || pad.pause || (touch?.pauseHeld ?? false)
+    input.pauseHeld = (kb ? isPauseTapped(kb) : false) || pad.pauseHeld || (touch?.pauseHeld ?? false)
   }
 
   /** Nothing is held any more, menus included. */
@@ -146,18 +146,17 @@ export class InputSystem extends System {
   }
 
   private mute(scene: Scene): void {
-    const { kb, pad } = devicesOf(scene)
-    const muted = new MutedInputComponent(new Set(kb?.getKeys?.()), new Set(heldButtons(pad)))
+    const { kb, pads } = devicesOf(scene)
+    const muted = new MutedInputComponent(new Set(kb?.getKeys?.()), new Set(pads.held))
     if (muted.keys.size + muted.buttons.size > 0) SessionState.set(scene, muted)
   }
 
   /** What is still down of the muted input; the component goes with the last of it. */
-  private stillMuted(scene: Scene, { kb, pad }: Devices): MutedInputComponent | null {
+  private stillMuted(scene: Scene, { kb, pads }: Devices): MutedInputComponent | null {
     const muted = SessionState.get(scene, MutedInputComponent)
     if (!muted) return null
     for (const key of muted.keys) if (!kb?.isHeld(key)) muted.keys.delete(key)
-    const down = heldButtons(pad)
-    for (const button of muted.buttons) if (!down.includes(button)) muted.buttons.delete(button)
+    for (const button of muted.buttons) if (!pads.held.has(button)) muted.buttons.delete(button)
     if (muted.keys.size + muted.buttons.size > 0) return muted
     SessionState.unset(scene, MutedInputComponent)
     return null
@@ -186,12 +185,10 @@ const direction = (move: number): number => (Math.abs(move) > 0.5 ? Math.sign(mo
 
 interface Devices {
   kb?: KeyboardLike
-  readonly pad?: GamepadLike
+  readonly pads: GamepadState
 }
 
-function devicesOf(scene: Scene): Devices {
-  const input = (
-    scene.engine as { input?: { keyboard?: KeyboardLike; gamepads?: { at?: (i: number) => GamepadLike } } } | undefined
-  )?.input
-  return { kb: input?.keyboard, pad: input?.gamepads?.at?.(0) }
+function devicesOf({ engine }: Scene): Devices {
+  const input = (engine as { input?: { keyboard?: KeyboardLike } } | undefined)?.input
+  return { kb: input?.keyboard, pads: gamepadsNow(engine) }
 }

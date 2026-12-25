@@ -35,6 +35,8 @@ import {
 import { LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { BUILT_IN_GAME_SYSTEMS } from '../game-systems/registry.ts'
 import { MapResource } from '../resource/MapResource.ts'
+import { watchGamepads } from '../services/gamepads.ts'
+import { standInPad } from '../utils/gamepad.fixture.ts'
 import { enterFrame, enterStep, stepsIn } from '../services/frame-steps.ts'
 import { setPictureSize } from '../services/game-picture.ts'
 import { setCanQuit } from '../services/host-quit.ts'
@@ -165,7 +167,6 @@ async function game(actions: ActionData[] = [], { items, hero: components = [] }
         wasPressed: (key: Keys) => keys.has(key) && !downBefore.has(key),
         getKeys: () => [...keys],
       }),
-      gamepads: { at: () => ({ isButtonHeld: (button: Buttons) => buttons.has(button) }) },
     },
   } as unknown as Engine
   const map = {
@@ -198,6 +199,7 @@ async function game(actions: ActionData[] = [], { items, hero: components = [] }
     gameSystems: Object.values(BUILT_IN_GAME_SYSTEMS),
   })
   scene.engine = engine
+  watchGamepads(engine, () => [standInPad(buttons)])
   Object.assign(engine, { currentScene: scene })
   Object.assign(scene, { input: { update() {}, pointers: receiver() }, _isInitialized: true })
   scene.world.systemManager.initialize()

@@ -82,6 +82,8 @@ export const MENU_WORDS = {
   reload: { en: 'Reload', de: 'Neu laden' },
   /** When the first enemy comes near. X is one of the keys of `isAttackPressed`. */
   attackKey: { en: 'Press X to hit', de: 'Drück X zum Zuschlagen' },
+  /** The same with a gamepad. By its place, because every maker gives the button another name. */
+  attackByPad: { en: 'Hit with the left one of the four buttons', de: 'Schlag mit dem linken der vier Knöpfe zu' },
   /** Until the first steps, while the stick waits on the screen. */
   walkByFinger: {
     en: 'Push the square with your finger to walk',
@@ -89,6 +91,7 @@ export const MENU_WORDS = {
   },
   /** The same for somebody with a keyboard. */
   walkByKeys: { en: 'Walk with the arrow keys', de: 'Lauf mit den Pfeiltasten' },
+  walkByPad: { en: 'Walk with the left stick', de: 'Lauf mit dem linken Stick' },
 } as const satisfies Record<string, LocalizedText>
 
 /** How a task stands: under it on its page, and before its name in the line that tells of it. */
