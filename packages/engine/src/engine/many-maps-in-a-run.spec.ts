@@ -55,8 +55,9 @@ async function play() {
     name: 'Coat',
     kind: 'gear',
     slot: 'body',
-    modifiers: { defense: 0, maxHp: 1 },
+    modifiers: { maxHp: 1 },
   })
+  applyItemUpsert(game.data, { id: 'shield', name: 'Shield', kind: 'gear', slot: 'hand', modifiers: { defense: 2 } })
   applyGameSystemsSet(game.data, { 'combat-action': { enabled: true } })
   game.maps.room.objectPlacements = [place('spawn', 0)]
   game.maps.cave.objectPlacements = [place('spawn', 0), place('beet', 5)]
@@ -102,6 +103,23 @@ export default async () => {
       // One touch takes one heart, and then nothing hurts for a while.
       game.touch(10)
       expect([game.hp(), hits]).toStrictEqual([HEARTS - 1, [1]])
+    })
+
+    await it('lends no enemy the hearts or the defense of what the hero wears', async () => {
+      for (const [gear, own] of [
+        ['coat', { maxHp: 7, defense: 0 }],
+        ['shield', { maxHp: 6, defense: 2 }],
+      ] as const) {
+        const game = await play()
+        game.engine.setBagItem('local', gear, 1)
+        await game.door('cave')
+        const of = (one: Actor | undefined) => ({
+          maxHp: one?.get(StatsRuntimeComponent)?.maxHp,
+          defense: one?.get(StatsComponent)?.defense,
+        })
+        expect([gear, of(game.heroes()[0] as Actor)]).toStrictEqual([gear, own])
+        expect([gear, of(game.beet())]).toStrictEqual([gear, { maxHp: 3, defense: 0 }])
+      }
     })
 
     await it('leaves nobody listening on a map it has left, and counts gold and items once', async () => {
