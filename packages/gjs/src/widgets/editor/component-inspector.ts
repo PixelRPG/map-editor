@@ -38,6 +38,7 @@ import type { RoutineChoice } from './routine-picker.model.ts'
 import type { ThingChoice } from './thing-picker.model.ts'
 import { presentReferencePicker } from './reference-picker.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
+import type { MoveAction } from './move-route.model.ts'
 import { TextLanguageState } from './text-language.model.ts'
 import { ACTION_ICONS } from './event-action-model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
@@ -46,11 +47,19 @@ import { calmNumberRow, followNumber } from '../common/number-row.ts'
 import { ProjectField } from '../common/project-field.ts'
 import { rememberFocus } from './keep-focus.ts'
 
-/** A teleport action that wants to know where it goes. */
-export interface ActionArrivalAsk {
+/** What an action wants to be shown on a map. */
+export type ActionMapQuestion =
+  /** Where a teleport goes; `targetMapId` is the map it goes to so far. */
+  | { readonly kind: 'arrival'; readonly targetMapId: string | null }
+  /** Where the camera looks. */
+  | { readonly kind: 'look' }
+  /** The way of a walk: the last of `walks`, after the others in its list. `who` is `null` where nobody can say. */
+  | { readonly kind: 'way'; readonly walks: readonly MoveAction[]; readonly who: string | null }
+
+/** An action that asks for a map and taps on it. */
+export interface ActionMapAsk {
   readonly place: ActionPlace
-  /** The map it goes to so far. */
-  readonly targetMapId: string | null
+  readonly question: ActionMapQuestion
   /** Close the pages that are open above the list: the map to tap on comes next. */
   leave(): void
 }
@@ -75,11 +84,11 @@ export interface ComponentRefOptions {
   /** The things placed on the maps, by name; an action that looks at one picks from these. */
   placements?: ReadonlyArray<ThingChoice>
   /**
-   * Ask for a map and a tap on it, for the teleport action `ask` names; the
-   * host stores the answer and shows that action again. A function, like
-   * `createItem`. Without it a teleport is set in numbers.
+   * Ask for a map and taps on it, for the action `ask` names; the host stores
+   * the answer and shows that action again. A function, like `createItem`.
+   * Without it places are set in numbers and a way with arrows.
    */
-  pickArrival?: (ask: ActionArrivalAsk) => void
+  askOnMap?: (ask: ActionMapAsk) => void
   /** The map the edited lists are on, where the host knows it. */
   currentMap?: { readonly id: string; readonly columns: number; readonly rows: number }
   /** The game does not use friends, so nobody comes along; absent = it does, or the host cannot know. */

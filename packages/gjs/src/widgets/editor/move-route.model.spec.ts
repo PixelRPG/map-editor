@@ -1,7 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { MoveStep } from '@pixelrpg/engine'
+import { addMoveStep, type MoveStep } from '@pixelrpg/engine'
 import {
-  addMoveStep,
   duplicateMoveStep,
   type MoveAction,
   moveProblems,

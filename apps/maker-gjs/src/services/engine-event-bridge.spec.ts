@@ -31,6 +31,7 @@ function wire() {
     requestPlacementContext: (x, y) => toasts.push(`menu:${x},${y}`),
     placementMoved: (id) => toasts.push(`moved:${id}`),
     roundStopTapped: (id, done) => toasts.push(`stop:${id}:${done}`),
+    wayTapped: (askId, did) => toasts.push(`way:${askId}:${did}`),
     arrivalPicked: ({ askId }) => toasts.push(`arrival:${askId}`),
     setLayerFlag: noop,
     refreshLayers: noop,

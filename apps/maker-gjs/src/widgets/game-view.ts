@@ -32,7 +32,7 @@ import { gettext as _ } from 'gettext'
 import type { UnseenKind } from '../services/thing-pictures.ts'
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
-import type { AskActionArrival } from '../services/action-asker.ts'
+import type { AskOnMap } from '../services/action-asker.ts'
 import { coverKey } from './game/cover-key.ts'
 import { openRoutineRow, type RoutineRow } from '../services/game-routines.model.ts'
 import type { ItemRow } from '../services/game-items.model.ts'
@@ -737,14 +737,14 @@ export class GameView extends ResponsiveEditorView {
   private _itemRefOptions(id: string | null, opened: ItemDraft, form: () => ItemDialog | null): ComponentRefOptions {
     return {
       ...this._callbacks?.refOptions(),
-      pickArrival: (ask) => {
+      askOnMap: (ask) => {
         const open = form()
         if (!open) return
         const leave = () => {
           ask.leave()
           open.dialog.force_close()
         }
-        this.askActionArrival?.({ kind: 'item', id, draft: open.draft(), opened }, { ...ask, leave })
+        this.askOnMap?.({ kind: 'item', id, draft: open.draft(), opened }, { ...ask, leave })
       },
     }
   }
@@ -805,7 +805,7 @@ export class GameView extends ResponsiveEditorView {
   private _itemFormOf: Omit<ItemForm, 'draft'> = { id: null, opened: EMPTY_ITEM_DRAFT }
   private _keptItemForm: { form: ItemForm; place: ActionPlace; project: string | null } | null = null
   /** Set by the window: where a teleport in the list of an item or a routine goes. */
-  askActionArrival: AskActionArrival | null = null
+  askOnMap: AskOnMap | null = null
 
   private readonly _routineRows = new KeptRows<RoutineRow>(
     () => this._routines_list,
@@ -865,12 +865,12 @@ export class GameView extends ResponsiveEditorView {
     if (!mayLeave) return this._callbacks?.refOptions() ?? {}
     return {
       ...this._callbacks?.refOptions(),
-      pickArrival: (ask) => {
+      askOnMap: (ask) => {
         const leave = () => {
           ask.leave()
           this._closeRoutinePages()
         }
-        this.askActionArrival?.({ kind: 'routine', id }, { ...ask, leave })
+        this.askOnMap?.({ kind: 'routine', id }, { ...ask, leave })
       },
     }
   }

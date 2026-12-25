@@ -1,4 +1,4 @@
-import type { Command, EngineEvent, EngineEventMap, FlagValue } from '@pixelrpg/engine'
+import type { Command, EngineEvent, EngineEventMap, FlagValue, WayTap } from '@pixelrpg/engine'
 import type { EngineController } from './engine-controller.ts'
 
 /** Where each engine event lands in the window's UI. */
@@ -53,6 +53,8 @@ export interface EngineEventBridgeContext {
   placementMoved(placementId: string, moved: boolean): void
   /** A tap set a stop of the round that is being drawn, or took one away; not `done` when its layer is locked. */
   roundStopTapped(placementId: string, done: boolean): void
+  /** A tap while the way of a walk is drawn. */
+  wayTapped(askId: string, did: WayTap): void
   /**
    * A tap answered § 6.2's pick mode: `coords` on `targetMapId` is
    * where whoever asked as `askId` goes. The window hands it to
@@ -142,6 +144,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('round-stop-tapped', ({ placementId, done }) =>
     ctx.afterFrame(() => ctx.roundStopTapped(placementId, done)),
   )
+  engine.on('way-tapped', ({ askId, did }) => ctx.afterFrame(() => ctx.wayTapped(askId, did)))
   engine.on('arrival-picked', (request) => ctx.afterFrame(() => ctx.arrivalPicked(request)))
   engine.on('layer-flag-changed', ({ layerId, flag, value }) => ctx.setLayerFlag(layerId, flag, value))
   engine.on('layer-list-changed', () => ctx.refreshLayers())

@@ -804,16 +804,18 @@ Three consequences worth knowing:
   it would move the one instruction on screen.
 
 **Drawing a round uses the same stage and the same banner.**
-`SceneEditor.setPicking` takes what is asked for, `'arrival'` or
-`'round'`. For a round the banner says what a tap does, explains the
+`SceneEditor.setPicking` takes what is asked for: `'arrival'`, `'look'`,
+`'round'` or `'way'`. For a round the banner says what a tap does, explains the
 crosses while there are any, and carries Undo (the bar and the pill that
 hold it are away, and a drawing is many taps) beside *Done*. The tap goes
 on being a stop until the drawing ends: Done, back, another selection,
 another map, a run, or the thing itself going away
 (`services/round-drawing.ts` in the maker). The engine's half is
 `PendingStopsComponent`, next to the two pending components above; arming
-one takes off the others. Back presses the banner's button (`end-pick`)
-for both kinds, because on a phone it is all that is left to leave.
+one takes off the others. The way of a walk (`'way'`) has the same bar
+with Undo and *Done*, but its taps are a draft: see
+[`action-sequencer.md`](action-sequencer.md#drawing-the-way). Back presses the banner's button (`end-pick`)
+for all kinds, because on a phone it is all that is left to leave.
 
 The entry points of the door's pick are three and they converge on one road:
 `win.door-target`, the canvas placement menu's "Goes to…" (appended

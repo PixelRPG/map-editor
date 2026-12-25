@@ -105,6 +105,9 @@ import type { UiRect } from './services/ui-anchor.ts'
 import { setUiInset, type UiInset } from './services/ui-inset.ts'
 import { resolveUiScreen } from './services/ui-screen.ts'
 import type { WalkPreview } from './components/walk-preview.component.ts'
+import type { WayDraft } from './components/pending-way.component.ts'
+import { tapWay, undoWay, type WayTap, wayStart } from './services/way-drawing.ts'
+import { walkerIdOf } from './services/route-overlay.ts'
 import { EDITOR_CONSTANTS } from './utils/constants.ts'
 import { wholeMapZoom } from './utils/play-camera.ts'
 import { PlayCameraComponent } from './components/play-camera.component.ts'
@@ -598,6 +601,63 @@ export class Engine {
   /** Whose round is being drawn, or `null`. */
   getPendingStops(): string | null {
     return this.session.pendingStops
+  }
+
+  /**
+   * Draw the way of a walk on the active map: until `null` ends it, every tap
+   * on the canvas goes on to that tile and reaches no tool. The system emits
+   * `WAY_TILE_REQUESTED` and the host answers with {@link tapWay}. Nothing is
+   * written: the host reads the steps at the end and stores them.
+   */
+  armWay(draft: WayDraft | null): void {
+    this.session.pendingWay = draft
+  }
+
+  /** The way that is being drawn, or `null`. */
+  getPendingWay(): WayDraft | null {
+    return this.session.pendingWay
+  }
+
+  /** Who walks the way that is being drawn, if it is somebody on this map. */
+  getPendingWalker(): string | null {
+    const draft = this.session.pendingWay
+    return draft && walkerIdOf(draft.preview)
+  }
+
+  /** Go on to `(x, y)`; says what came of it, `null` when nothing is being drawn. */
+  tapWay(x: number, y: number): WayTap | null {
+    const scene = this.activeMapScene()
+    const draft = this.session.pendingWay
+    if (!scene || !draft) return null
+    const { draft: next, did } = tapWay(scene, scene.mapResource, draft, { tileX: x, tileY: y })
+    if (next !== draft) this.session.pendingWay = next
+    return did
+  }
+
+  /** Take the last piece of the way back; `false` when there is none. */
+  undoWay(): boolean {
+    const draft = this.session.pendingWay
+    const next = draft && this.shortenedWay(draft)
+    if (next) this.session.pendingWay = next
+    return !!next
+  }
+
+  /** Whether {@link undoWay} has something to take back. */
+  canUndoWay(): boolean {
+    const draft = this.session.pendingWay
+    return !!draft && this.shortenedWay(draft) !== null
+  }
+
+  /** The draft one step back. Without a start nothing is on the map, and nothing goes away unseen. */
+  private shortenedWay(draft: WayDraft): WayDraft | null {
+    return draft.before.length > 0 || this.hasWayStart() ? undoWay(draft) : null
+  }
+
+  /** Whether the way that is being drawn has a start: placed on the map, or tapped. */
+  hasWayStart(): boolean {
+    const scene = this.activeMapScene()
+    const draft = this.session.pendingWay
+    return !!scene && !!draft && wayStart(scene, scene.mapResource, draft) !== null
   }
 
   /** How many stops of `placementId`'s round it does not get to; they are the ones with a cross. */

@@ -6,7 +6,8 @@ import type { NpcWaypoint } from './npc-route.component.ts'
 export interface RouteOverlayEntry {
   /** Line pieces and markers; killed together. */
   actors: Actor[]
-  target: Actor
+  /** `null` for a way that is drawn for nobody on this map. */
+  target: Actor | null
   /**
    * What the pieces were built from; a different value means they are stale. A
    * patrol holds its waypoint array, a walk its path in text.

@@ -26,6 +26,7 @@ import {
   PendingArrivalPickComponent,
   PendingPlacementMoveComponent,
   PendingStopsComponent,
+  PendingWayComponent,
   SelectedPlacementsComponent,
   TileMapPlaneComponent,
 } from '../components/index.ts'
@@ -291,6 +292,7 @@ export class TileEditorSystem extends System {
       SessionState.subscribe(scene, ActiveZoneComponent, brushChanged),
       // The ghost of the armed tool goes at once, not with the next move of the mouse.
       SessionState.subscribe(scene, PendingStopsComponent, () => this.pointerAt && this.hoverAt(this.pointerAt)),
+      SessionState.subscribe(scene, PendingWayComponent, () => this.pointerAt && this.hoverAt(this.pointerAt)),
     )
 
     // The hold itself is recognised by the host (see
@@ -492,6 +494,7 @@ export class TileEditorSystem extends System {
     // decide it before anything reads `ActiveToolComponent`.
     if (this.consumePendingArrivalPick(scene, hit.coords)) return
     if (this.requestRoundStop(scene, hit.coords)) return
+    if (this.requestWayTile(scene, hit.coords)) return
     // Whatever tool is taken: a right click offers "Move" with all of them.
     if (this.consumePendingMove(hit.coords)) {
       this.emitTileClicked(hit)
@@ -1253,11 +1256,23 @@ export class TileEditorSystem extends System {
     return true
   }
 
+  /** If the way of a walk is being drawn, ask the host to go on to `coords`. It stays armed. */
+  private requestWayTile(scene: MapScene, coords: { x: number; y: number }): boolean {
+    const drawing = SessionState.get(scene, PendingWayComponent)
+    if (!drawing) return false
+    this.events.emit(EngineEvent.WAY_TILE_REQUESTED, { askId: drawing.draft.askId, coords })
+    return true
+  }
+
   /** Whether the next tap belongs to a question and not to the armed tool, which then neither draws nor shows a ghost. */
   private isTapSpokenFor(): boolean {
     const { scene } = this
     if (!scene) return false
-    return !!SessionState.get(scene, PendingArrivalPickComponent) || !!SessionState.get(scene, PendingStopsComponent)
+    return (
+      !!SessionState.get(scene, PendingArrivalPickComponent) ||
+      !!SessionState.get(scene, PendingStopsComponent) ||
+      !!SessionState.get(scene, PendingWayComponent)
+    )
   }
 
   /**

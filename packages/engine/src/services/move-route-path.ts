@@ -5,8 +5,8 @@
 
 import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/Facing.ts'
-import { MOVE_ROUTE_MAX_MS, type MoveStep } from '../types/data/move-route.ts'
-import { DIR_DX, DIR_DY, DIR_OF, stepToward } from '../utils/npc-walk.ts'
+import { MOVE_ROUTE_MAX_MS, MOVE_WALK_MAX_TILES, type MoveStep } from '../types/data/move-route.ts'
+import { DIR_DX, DIR_DY, DIR_OF, directionToward, FACING_OF, stepToward } from '../utils/npc-walk.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { isInsideEdge, isTileOpen } from './tile-entry.ts'
 
@@ -107,4 +107,61 @@ export function missedStops(
     if (tileX !== goal.tileX || tileY !== goal.tileY) missed.add(i % stops.length)
   }
   return missed
+}
+
+/**
+ * `steps` after one tap that adds `added`. One more tile in the direction of
+ * the last walk lengthens it, so five taps on "up" read as one walk of five.
+ */
+export function addMoveStep(steps: readonly MoveStep[], added: MoveStep): MoveStep[] {
+  const last = steps[steps.length - 1]
+  if (added.kind === 'walk' && last?.kind === 'walk' && last.dir === added.dir) {
+    const tiles = last.tiles + added.tiles
+    if (tiles <= MOVE_WALK_MAX_TILES) return [...steps.slice(0, -1), { ...last, tiles }]
+  }
+  return [...steps, added]
+}
+
+/**
+ * `steps` going on from `from` to `to` by the shortest way round what is in the
+ * way, with few turns; `null` when there is none. `canEnter` says which tiles
+ * are open, and has to end somewhere: at the edge of the map.
+ */
+export function withWayTo(
+  steps: readonly MoveStep[],
+  from: Readonly<TileCoord>,
+  to: Readonly<TileCoord>,
+  canEnter: (x: number, y: number) => boolean,
+): MoveStep[] | null {
+  const key = (x: number, y: number) => `${x},${y}`
+  if (!canEnter(to.tileX, to.tileY)) return null
+  // Outwards from the goal, so every tile knows how far it still is.
+  const left = new Map([[key(to.tileX, to.tileY), 0]])
+  const queue = [{ x: to.tileX, y: to.tileY }]
+  const start = key(from.tileX, from.tileY)
+  for (let i = 0; i < queue.length && !left.has(start); i++) {
+    const { x, y } = queue[i]
+    for (let dir = 0; dir < 4; dir++) {
+      const at = { x: x + DIR_DX[dir], y: y + DIR_DY[dir] }
+      const name = key(at.x, at.y)
+      if (left.has(name) || (name !== start && !canEnter(at.x, at.y))) continue
+      left.set(name, (left.get(key(x, y)) ?? 0) + 1)
+      queue.push(at)
+    }
+  }
+  const length = left.get(start)
+  if (length === undefined) return null
+  let way = [...steps]
+  let { tileX: x, tileY: y } = from
+  let heading = -1
+  for (let togo = length - 1; togo >= 0; togo--) {
+    // Straight on while that comes closer, else along the longer side first.
+    const longer = directionToward(to.tileX - x, to.tileY - y, false)
+    const closer = (dir: number) => dir >= 0 && left.get(key(x + DIR_DX[dir], y + DIR_DY[dir])) === togo
+    heading = [heading, longer, 0, 1, 2, 3].find(closer) ?? -1
+    way = addMoveStep(way, { kind: 'walk', dir: FACING_OF[heading], tiles: 1 })
+    x += DIR_DX[heading]
+    y += DIR_DY[heading]
+  }
+  return way
 }
