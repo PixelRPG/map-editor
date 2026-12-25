@@ -214,6 +214,14 @@ export class TileEditorSystem extends System {
         const hit = this.findTileUnderPointer(vec(screenPos.x, screenPos.y))
         if (hit) this.applyClick(hit)
       }),
+
+      // On the release, as a tap: pressed and moved, the right button moves the view.
+      this.events.on(EngineEvent.POINTER_RIGHT_TAP, ({ screenPos }) => {
+        if (!this.isEditingLive() || this.isTapSpokenFor()) return
+        const hit = this.findTileUnderPointer(vec(screenPos.x, screenPos.y))
+        const thing = hit && this.seenThingAt(hit.coords)
+        if (thing) this.openThingMenu(thing, hit.coords, screenPos, false)
+      }),
     )
 
     // The drag router (TERRAIN.md §6.3). Every drag start writes what
@@ -484,7 +492,7 @@ export class TileEditorSystem extends System {
     // decide it before anything reads `ActiveToolComponent`.
     if (this.consumePendingArrivalPick(scene, hit.coords)) return
     if (this.requestRoundStop(scene, hit.coords)) return
-    // Whatever tool is taken: the menu offers "Move" with all of them.
+    // Whatever tool is taken: a right click offers "Move" with all of them.
     if (this.consumePendingMove(hit.coords)) {
       this.emitTileClicked(hit)
       return
@@ -587,13 +595,14 @@ export class TileEditorSystem extends System {
     // the tap already does that, and a hold that finds nothing should
     // leave the map as the user left it.
     if (!picked) return !this.zones.active
-    this.selectPlacement(hit.coords, picked.id)
-    this.events.emit(EngineEvent.PLACEMENT_CONTEXT_REQUESTED, {
-      placementId: picked.id,
-      coords: hit.coords,
-      screenPos,
-    })
+    this.openThingMenu(picked, hit.coords, screenPos, true)
     return false
+  }
+
+  /** Select the thing and ask the host for its menu. */
+  private openThingMenu({ id }: ObjectPlacement, coords: TilePoint, screenPos: TilePoint, held: boolean): void {
+    this.selectPlacement(coords, id, true)
+    this.events.emit(EngineEvent.PLACEMENT_CONTEXT_REQUESTED, { placementId: id, coords, screenPos, held })
   }
 
   /**

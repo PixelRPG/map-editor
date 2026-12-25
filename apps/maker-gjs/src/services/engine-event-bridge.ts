@@ -140,7 +140,13 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('selection-changed', (ids) => {
     if (ids.length === 0) ctx.afterFrame(() => ctx.selectionEmptied())
   })
-  engine.on('placement-context', ({ screenPos }) => ctx.requestPlacementContext(screenPos.x, screenPos.y))
+  engine.on('placement-context', ({ screenPos, held }) => {
+    const open = () => ctx.requestPlacementContext(screenPos.x, screenPos.y)
+    // Under a finger at once: a menu that opens later keeps the canvas from
+    // hearing that the finger lifts, and every press after it goes nowhere.
+    if (held) open()
+    else ctx.afterFrame(open)
+  })
   // These come from a tap the engine reads while it draws a frame, and
   // the window answers by showing or hiding widgets, which GTK cannot take then.
   engine.on('placement-moved', ({ placementId, moved }) => ctx.afterFrame(() => ctx.placementMoved(placementId, moved)))

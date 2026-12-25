@@ -99,6 +99,7 @@ export enum EngineEvent {
   PLAY_SFX_REQUESTED = 'play-sfx-requested',
   ATTACK_SWUNG = 'attack-swung',
   POINTER_TAP = 'pointer-tap',
+  POINTER_RIGHT_TAP = 'pointer-right-tap',
   POINTER_LONG_PRESS = 'pointer-long-press',
   POINTER_DRAG_START = 'pointer-drag-start',
   POINTER_DRAG_MOVE = 'pointer-drag-move',
@@ -201,8 +202,9 @@ export interface EngineEventMap {
   }
   /**
    * Emitted by `TileEditorSystem` when a long press
-   * ({@link EngineEvent.POINTER_LONG_PRESS}) landed on an object
-   * placement — the touch equivalent of a right-click. The system has
+   * ({@link EngineEvent.POINTER_LONG_PRESS}) or a right click
+   * ({@link EngineEvent.POINTER_RIGHT_TAP}) landed on an object
+   * placement. The system has
    * already made that placement the selection (and emitted
    * {@link EngineEvent.PLACEMENT_SELECTED}); this event is the separate
    * "and now open a context menu for it" request, so a host without a
@@ -213,6 +215,8 @@ export interface EngineEventMap {
    * from `coords` without knowing the camera transform.
    */
   [EngineEvent.PLACEMENT_CONTEXT_REQUESTED]: {
+    /** A finger holds the thing and is still down; `false` for a right click. */
+    held: boolean
     placementId: string
     coords: { x: number; y: number }
     screenPos: { x: number; y: number }
@@ -589,6 +593,8 @@ export interface EngineEventMap {
    * sub-threshold finger wobble shifted the release slightly.
    */
   [EngineEvent.POINTER_TAP]: { screenPos: { x: number; y: number } }
+  /** The same with the right button of the mouse, outside a run. */
+  [EngineEvent.POINTER_RIGHT_TAP]: { screenPos: { x: number; y: number } }
   /**
    * "Press and hold" — the touch equivalent of a right-click, fed IN by
    * the host rather than derived here: `PointerGestureSystem` sees no

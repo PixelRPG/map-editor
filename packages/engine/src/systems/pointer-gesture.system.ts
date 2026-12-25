@@ -46,7 +46,9 @@ const DRAG_THRESHOLD_PX = 5
  *   pan would also paint at the press tile because the tools
  *   reacted on `down` before drag intent was known.
  *
- *   The middle button makes none: it only ever moves the view.
+ *   The middle button makes none: it only ever moves the view. While
+ *   editing the right one makes none either but
+ *   {@link EngineEvent.POINTER_RIGHT_TAP}, so that it never paints.
  *
  * - {@link EngineEvent.POINTER_DRAG_START} — drag confirmed. Carries
  *   the original press position (the drag anchor), not where the
@@ -134,7 +136,9 @@ export class PointerGestureSystem extends System {
         if (!session) return
         if (!isRuntimeModeActive(scene) && isAnotherDown(pointers, event.pointerId)) {
           cancel(session)
-          return
+          // A mouse makes no pinch. It takes over, also from a finger that a menu
+          // kept from being heard as it lifted.
+          if (event.pointerType !== PointerType.Mouse) return
         }
         const busy = session.pressX !== null && session.pointerId !== event.pointerId
         if (busy && pointers.isDown(session.pointerId)) return
@@ -199,7 +203,8 @@ export class PointerGestureSystem extends System {
           // Tap fires at the ORIGINAL press position, not the release —
           // a sub-threshold finger wobble shouldn't shift which tile
           // gets painted.
-          events.emit(EngineEvent.POINTER_TAP, {
+          const isMenu = session.source === 'right' && !isRuntimeModeActive(scene)
+          events.emit(isMenu ? EngineEvent.POINTER_RIGHT_TAP : EngineEvent.POINTER_TAP, {
             screenPos: { x: session.pressX, y: session.pressY },
           })
         }

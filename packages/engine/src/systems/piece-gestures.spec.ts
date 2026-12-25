@@ -131,7 +131,10 @@ async function openMap(tool: EditorTool, change: (map: MapData) => void = () => 
   // What the maker does with what was taken.
   const heard: string[] = []
   events.on(EngineEvent.TILE_PICKED, ({ localSpriteId }) => void heard.push(`tile ${localSpriteId}`))
-  events.on(EngineEvent.PLACEMENT_CONTEXT_REQUESTED, ({ placementId }) => void heard.push(`menu ${placementId}`))
+  events.on(
+    EngineEvent.PLACEMENT_CONTEXT_REQUESTED,
+    ({ placementId, held }) => void heard.push(`${held ? 'held ' : ''}menu ${placementId}`),
+  )
   events.on(EngineEvent.PIECE_TAKEN, ({ stamp, things, atLimit }) => {
     heard.push(stamp ? `${stamp.columns}x${stamp.rows}` : 'nothing', `${things} things`)
     if (atLimit) heard.push('at the limit')
@@ -150,6 +153,10 @@ async function openMap(tool: EditorTool, change: (map: MapData) => void = () => 
   })
   events.on(EngineEvent.PLACEMENT_MOVE_REQUESTED, ({ placementId, coords }) => {
     edits.movePlacement(placementId, coords.x, coords.y)
+  })
+  const opened: string[] = []
+  events.on(EngineEvent.PLACEMENT_SELECTED, ({ placementId, quiet }) => {
+    if (placementId && !quiet) opened.push(placementId)
   })
   let sent = 0
   events.on(EngineEvent.COMMAND_EXECUTED, () => void sent++)
@@ -193,6 +200,7 @@ async function openMap(tool: EditorTool, change: (map: MapData) => void = () => 
       lift(hand, ...to)
     },
     sent: () => sent,
+    opened,
     grip: () => grip,
     putBack: () => events.emit(EngineEvent.PLACEMENT_PUT_BACK_REQUESTED, {}),
     things: () => (mapData.objectPlacements ?? []).map(({ id, tileX, tileY }) => `${id} ${tileX},${tileY}`),
@@ -389,6 +397,37 @@ export default async () => {
       expect(both.session.selectedPlacements).toStrictEqual(['sign'])
     })
 
+    await it('is moved with the mouse after a finger that was never heard to lift', async () => {
+      const t = await openMap('select')
+      t.hold(4, 1)
+      t.press('mouse', 4, 1, 1)
+      t.move('mouse', 6, 1, 1)
+      t.lift('mouse', 6, 1, 1)
+      expect(t.sent()).toBe(1)
+    })
+
+    await it('opens its panel on a click, and not when it is moved or shows its menu', async () => {
+      const t = await openMap('select')
+      t.drag('mouse', [4, 1], [6, 1])
+      t.press('right', 6, 1)
+      t.lift('right', 6, 1)
+      expect(t.opened).toStrictEqual([])
+      t.press('mouse', 6, 1)
+      t.lift('mouse', 6, 1)
+      expect(t.opened).toStrictEqual(['sign'])
+    })
+
+    await it('shows its menu with a right click, with every tool, and empty ground none', async () => {
+      for (const tool of ['select', 'pencil', 'eraser', 'object'] as const) {
+        const t = await openMap(tool)
+        t.press('right', 4, 1)
+        t.lift('right', 4, 1)
+        t.press('right', 1, 2)
+        t.lift('right', 1, 2)
+        expect([t.heard, t.session.selectedPlacements, t.sent()]).toStrictEqual([['menu sign'], ['sign'], 0])
+      }
+    })
+
     await it('moves with the next click after "Move", whatever tool is taken, unless another is taken first', async () => {
       const t = await openMap('pencil')
       t.session.pendingPlacementMove = 'sign'
@@ -430,7 +469,7 @@ export default async () => {
       t.hold(4, 1)
       t.move('finger', 6, 1)
       t.lift('finger', 6, 1)
-      expect(t.heard).toStrictEqual(['menu sign'])
+      expect(t.heard).toStrictEqual(['held menu sign'])
       expect(t.panned()).toBe(true)
     })
 

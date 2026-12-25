@@ -409,7 +409,7 @@ export class SceneEditor extends Adw.Bin {
    * the engine holder and the engine widget all fill the overlay, so
    * the engine's screen origin is the overlay's.
    *
-   * Driven by a long press on a placement (`PLACEMENT_CONTEXT_REQUESTED`);
+   * Driven by a long press or a right click on a placement (`PLACEMENT_CONTEXT_REQUESTED`);
    * the menu's items act on the current selection, which the engine has
    * already pointed at that placement.
    */

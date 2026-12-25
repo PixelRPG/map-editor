@@ -795,6 +795,7 @@ statement of that exception.
 | Pick, dragged with a mouse | the same frame | the middle button moves the view, with every tool |
 | Drag with a piece of the map in the hand, Paint | the piece follows and is laid once, where it is let go | under a finger the preview is seen only this way |
 | Drag from a thing with a mouse, Select | the thing moves, one command on release | a ghost goes from tile to tile and stops at the edge. The selected one of a pile goes, else the topmost. Several selected: only the dragged one. Escape or another button puts it back. A thing on a locked layer pans. A finger always pans |
+| Right click on a placement, any tool | the menu of the long press | after a drag or this menu the panel stays shut. On empty ground: nothing |
 | Delete or Backspace, a thing selected | deletes it, with "Undo" in the toast | only while the map has the keyboard, never in a run |
 | Long press on a placement | select + context menu (`Gtk.PopoverMenu` at the finger) | Edit, Copy, Move, Delete; "Goes to… ›" for doors waits on the §6.2 picker |
 | Two-finger tap | undo | a transient OSD names it: "Undid: Paint" |
