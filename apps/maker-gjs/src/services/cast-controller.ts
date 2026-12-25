@@ -21,13 +21,7 @@ import {
 } from './cast-controller-animations.ts'
 import { PreviewCache } from './cast-controller-preview-cache.ts'
 import { listAssignableSpriteSets, listCharacterViewModels } from './cast-controller-view-model.ts'
-import {
-  captureEntityDeletion,
-  deletedEntityLabel,
-  type AnimationClearHost,
-  type EntityDeleteHost,
-  entityDeletionOffer,
-} from './entity-deletion.ts'
+import { deleteEntity, type AnimationClearHost, type EntityDeleteHost } from './entity-deletion.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 
@@ -290,8 +284,7 @@ export class CastController {
   private _createCharacter(draft: NewCharacterDraft): void {
     const data = this.store.data
     if (!data) return
-    const takenIds = new Set((data.entityLibrary ?? []).map((e) => e.id))
-    const id = uniqueIdFrom(draft.name, takenIds, 'item', this.store.idMark())
+    const id = uniqueIdFrom(draft.name, this.store.takenThingIds(), 'item', this.store.idMark())
     const character: CharacterDefinition = {
       id,
       name: draft.name,
@@ -311,19 +304,9 @@ export class CastController {
    * `__project/entity.remove` so peers drop it too (`applyEntityRemove`
    * also clears `playerActorId` if this was the player). The view
    * re-selects the first remaining character on refresh.
-   *
-   * There is no confirmation: the snapshot taken first makes the toast's
-   * Undo the way back (REDESIGN.md § 4.4).
    */
   private _deleteCharacter(id: string): void {
-    const deletion = captureEntityDeletion(this.store.entities(), id, this.store.data?.playerActorId)
-    if (!this.store.removeEntity(id, 'cast')) return
-    void this.refresh()
-    if (!deletion) return
-    this.host.reportEntityDeleted(
-      deletedEntityLabel(deletion),
-      entityDeletionOffer(this.store, 'cast', deletion, () => void this.refresh()),
-    )
+    deleteEntity(this.store, this.host, 'cast', id, () => void this.refresh())
   }
 
   /** Wrap a project sprite set as a GTK preview resource. */

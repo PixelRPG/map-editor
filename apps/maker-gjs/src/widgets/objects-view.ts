@@ -367,8 +367,8 @@ export class ObjectsView extends Adw.Bin {
   }
 
   /**
-   * Delete a thing, or the open one when no id is given. No confirmation
-   * dialog: the controller's toast carries the Undo, which is both less
+   * Delete a thing, or the open one when no id is given. Asked first only when
+   * it stands on a map: the controller's toast carries the Undo, which is both less
    * friction for the common case and a real way back from a mistake.
    * Public — the entry is `win.delete-thing`, so the detail's "⋯" and a
    * row's context menu share one path.

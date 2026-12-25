@@ -115,6 +115,7 @@ import layerDescriptorsSuite from './services/layer-descriptors.spec.js'
 import layerDraftSuite from './services/layer-draft.spec.js'
 import libraryChipSuite from './services/library-chip.spec.js'
 import firstEnemySuite from './services/first-enemy-in-a-run.spec.js'
+import placedThingsSuite from './services/placed-things.spec.js'
 import sheetUsersSuite from './services/sheet-users.spec.js'
 import thingPicturesSuite from './services/thing-pictures.spec.js'
 import unfinishedThingsSuite from './services/unfinished-things.spec.js'
@@ -245,6 +246,7 @@ run({
   fileExchangeSuite,
   fileIoSuite,
   projectStoreSuite,
+  placedThingsSuite,
   sheetUsersSuite,
   recentProjectsSuite,
   sharedCopiesSuite,

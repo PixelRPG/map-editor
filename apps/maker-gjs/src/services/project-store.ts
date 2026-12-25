@@ -125,7 +125,8 @@ import { EVERY_TEMPLATE } from './entity-templates.ts'
 import { FileExchange } from './file-exchange.ts'
 import { asPng } from './png-file.ts'
 import { SoundPreview } from './sound-preview.ts'
-import { changePlacement, type MapEditPorts, type PlacementChange } from './own-map-edit.ts'
+import { changePlacement, editMap, type MapEditPorts, type PlacementChange } from './own-map-edit.ts'
+import { type PlacedThing, placesOf, puttingBack, takenMapIds, takenThingIds, takingOff } from './placed-things.ts'
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
 import type { ItemEditResult, ItemRemoveResult } from './items-edit.ts'
@@ -354,6 +355,7 @@ export class ProjectStore {
     this._mayGive = new Set(this._namedFiles().keys())
     this._unsaved = null
     this._deletedSheets.clear()
+    this._deletedThings.clear()
     // Old maps named flags by text: loading them added flags to the project, which
     // must reach the file before a map is saved with ids alone.
     if (project?.resource.flagsMigrated || project?.resource.itemsMigrated) {
@@ -456,12 +458,43 @@ export class ProjectStore {
    * nothing was changed: the thing or its map is gone.
    */
   changePlacement(mapId: string, placementId: string, change: PlacementChange): boolean {
+    return changePlacement(this._mapEditPorts(), mapId, placementId, change)
+  }
+
+  private _mapEditPorts(): () => MapEditPorts | null {
     const resource = this.resource
-    const ports = () =>
+    return () =>
       resource && resource === this.resource
         ? { maps: this._closedMaps(resource), engine: this.liveEngine(), session: this._session }
         : null
-    return changePlacement(ports, mapId, placementId, change)
+  }
+
+  /** The names of the maps where the thing `entityId` stands. */
+  mapsWith(entityId: string): string[] {
+    const ids = new Set(placesOf(entityId, this.mapDatas()).map(({ mapId }) => mapId))
+    return this.mapDatas()
+      .filter(({ id }) => ids.has(id))
+      .map(({ id, name }) => name?.trim() || id)
+  }
+
+  /** Take the thing `entityId` off every map; the answer is what {@link putOnMaps} needs to bring it back. */
+  takeOffMaps(entityId: string): PlacedThing[] {
+    const places = placesOf(entityId, this.mapDatas())
+    for (const place of places) editMap(this._mapEditPorts(), place.mapId, takingOff(place))
+    return places
+  }
+
+  putOnMaps(places: readonly PlacedThing[]): void {
+    for (const place of places) editMap(this._mapEditPorts(), place.mapId, puttingBack(place))
+  }
+
+  /** The things deleted here. An undo on a map can still bring one back to its place there. */
+  private readonly _deletedThings = new Set<string>()
+
+  /** The ids a new thing must not get, see {@link takenThingIds}. */
+  takenThingIds(): Set<string> {
+    const taken = this.data ? takenThingIds(this.data, this.mapDatas()) : []
+    return new Set([...taken, ...this._deletedThings])
   }
 
   /** Gets and gives the sounds, licence texts and the title picture while a session is on. */
@@ -833,6 +866,7 @@ export class ProjectStore {
     const data = this.data
     if (!data || !findEntityById(data.entityLibrary ?? [], entityId)) return false
     applyEntityRemove(data, entityId)
+    this._deletedThings.add(entityId)
     this._persistProject()
     broadcastEntityRemove(this._out, entityId)
     this._events.emit('entity-library-changed', { source })
@@ -2089,8 +2123,7 @@ export class ProjectStore {
   private _commitNewMap(name: string, build: (id: string, slot: { x: number; y: number }) => MapData): string | null {
     const data = this.data
     if (!data) return null
-    const taken = new Set((data.maps ?? []).map((m) => m.id))
-    const id = uniqueMapId(name, taken, this.idMark())
+    const id = uniqueMapId(name, takenMapIds(data, this.mapDatas()), this.idMark())
     const paths = this._mapPaths(id)
     if (!paths) return null
     const mapData = build(id, freeAtlasSlot(buildAtlasScenes(this.mapDatas())))

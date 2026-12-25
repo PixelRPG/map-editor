@@ -47,6 +47,8 @@ export type NewThingStore = Pick<
   | 'removeItem'
   | 'upsertEntity'
   | 'removeEntity'
+  | 'takenThingIds'
+  | 'mapsWith'
 > &
   HeroKitStore
 
@@ -171,7 +173,7 @@ function makeKey(
     ...(picture ? { icon: { spriteSetId: picture.spriteSetId, spriteId: picture.ids[0] } } : {}),
   })
   if (!made) return null
-  const id = uniqueIdFrom(name, new Set(library.map((e) => e.id)), 'key', store.idMark())
+  const id = uniqueIdFrom(name, store.takenThingIds(), 'key', store.idMark())
   const thing = seedThing(id, template, name, picture)
   for (const component of thing.components) if (component.type === 'item') component.itemId = made.item.id
   store.upsertEntity(thing, 'objects')
@@ -205,8 +207,7 @@ export function createThing(
   const fighting: FightingReport | null = isEnemy ? readyForEnemy(store) : null
   const undoSystem = fighting?.undo ?? (turnedOn && !isEnemy ? turnSystemOn(store, turnedOn.id) : null)
   const key = makesKey(template.id, { keyItemId }) ? makeKey(store, data, packs, translate) : null
-  const taken = new Set((data.entityLibrary ?? []).map((e) => e.id))
-  const id = uniqueIdFrom(template.label, taken, 'object', store.idMark())
+  const id = uniqueIdFrom(template.label, store.takenThingIds(), 'object', store.idMark())
   const newFlags: FlagData[] = (template.flags ?? []).filter((flag) => !store.flags().some((f) => f.id === flag.id))
   for (const flag of newFlags) store.upsertFlag({ ...flag, name: translate(flag.name) })
   const picture = thingPicture(packs, data, template.id, figure)
@@ -224,7 +225,9 @@ export function createThing(
       if (store.data !== data) return null
       const made = (data.entityLibrary ?? []).filter((entity) => entity.id === id || entity.id === key?.thing.id)
       const switches = turnedOn && !isEnemy ? data.gameSystems?.[turnedOn.id] : fighting?.left()
-      return JSON.stringify([made, usersOf(system, data), switches])
+      // On a map it is work of its own by now, which the undo would leave without its thing.
+      const maps = made.map((entity) => store.mapsWith(entity.id))
+      return JSON.stringify([made, usersOf(system, data), switches, maps])
     },
     undo() {
       // The toast can outlive its project.

@@ -453,8 +453,8 @@ export class CastView extends Adw.Bin {
   }
 
   /**
-   * Delete a character, or the open one when no id is given. No
-   * confirmation dialog: the controller's toast carries the Undo, which
+   * Delete a character, or the open one when no id is given. Asked
+   * first only when it stands on a map: the controller's toast carries the Undo, which
    * is both less friction for the common case and a real way back from
    * a mistake. Public — the entry is `win.delete-character`, so the
    * detail's "⋯" and a row's context menu share one path.

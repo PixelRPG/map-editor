@@ -147,6 +147,7 @@ import { installWindowShortcuts } from './window-shortcuts.ts'
 import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import {
   confirmMapDelete,
+  confirmPlacedThingDelete,
   type NewMapRequest,
   presentMapDidNotOpen,
   presentNewMapDialog,
@@ -3026,6 +3027,11 @@ export class ApplicationWindow
       left: newest,
     }
     this._showUndoToast(message, offer, overlay)
+  }
+
+  /** {@link EntityDeleteHost} */
+  confirmEntityDelete(name: string, maps: readonly string[], onConfirmed: () => void): void {
+    confirmPlacedThingDelete(this, name, maps, onConfirmed)
   }
 
   /**

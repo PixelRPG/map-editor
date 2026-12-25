@@ -10,12 +10,7 @@ import {
 } from '@pixelrpg/gjs'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { withCastMembership } from './cast-membership.ts'
-import {
-  captureEntityDeletion,
-  deletedEntityLabel,
-  type EntityDeleteHost,
-  entityDeletionOffer,
-} from './entity-deletion.ts'
+import { deleteEntity, type EntityDeleteHost } from './entity-deletion.ts'
 import { type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
 import { withChosenItemPicture } from './item-picture.ts'
@@ -288,18 +283,7 @@ export class ObjectsController {
     this.refresh()
   }
 
-  /**
-   * Drop a library entry. Unconfirmed on purpose — the snapshot taken
-   * first turns the toast's Undo into the way back (REDESIGN.md § 4.4).
-   */
   private _deleteObject(id: string): void {
-    const deletion = captureEntityDeletion(this.store.entities(), id, this.store.data?.playerActorId)
-    if (!this.store.removeEntity(id, 'objects')) return
-    this.refresh()
-    if (!deletion) return
-    this.host.reportEntityDeleted(
-      deletedEntityLabel(deletion),
-      entityDeletionOffer(this.store, 'objects', deletion, () => this.refresh()),
-    )
+    deleteEntity(this.store, this.host, 'objects', id, () => this.refresh())
   }
 }

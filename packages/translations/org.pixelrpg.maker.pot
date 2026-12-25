@@ -1402,6 +1402,10 @@ msgstr ""
 msgid "Delete zone"
 msgstr ""
 
+#, javascript-format
+msgid "Delete “%s”?"
+msgstr ""
+
 #. A function, so that a `$` in the name stays a `$`.
 #, javascript-format
 msgid "Deleted “%s”"
@@ -1869,6 +1873,11 @@ msgid "Goes to…"
 msgstr ""
 
 msgid "Gold"
+msgstr ""
+
+#. Translators: %s is a list of maps.
+#, javascript-format
+msgid "Gone from these maps too: %s."
 msgstr ""
 
 msgid "Good first game"

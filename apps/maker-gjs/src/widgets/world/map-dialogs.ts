@@ -369,6 +369,21 @@ export function confirmMapDelete(parent: Gtk.Widget, map: MapToDelete, onConfirm
   })
 }
 
+/** Ask before a thing or person of the library is deleted that stands on `maps`. */
+export function confirmPlacedThingDelete(
+  parent: Gtk.Widget,
+  name: string,
+  maps: readonly string[],
+  onConfirmed: () => void,
+): void {
+  const heading = _('Delete “%s”?').replace('%s', () => name)
+  // Translators: %s is a list of maps.
+  const body = _('Gone from these maps too: %s.').replace('%s', () => nameList(maps))
+  void confirmDestructive(parent, { heading, body }).then((confirmed) => {
+    if (confirmed) onConfirmed()
+  })
+}
+
 /** Say that a map did not open, and why where it is known. `tryAgain` where another try can help. */
 export function presentMapDidNotOpen(
   parent: Gtk.Widget,

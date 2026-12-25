@@ -405,7 +405,10 @@ export default async () => {
       await shared(async (t) => {
         await PAGES['the name of a thing'].open(t)
         show(t, 'delete-thing', 'sign')
+        // It stands on a map, so the app asks first.
+        t.window.get_visible_dialog()?.emit('response', 'confirm')
         await t.arrive()
+        expect(entity(t, 'me', 'sign')).toBe(undefined)
         expect(t.gone).toStrictEqual([])
       })
     })
