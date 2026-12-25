@@ -6,6 +6,7 @@ import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
+import { framePaintable } from './frame-paintable.ts'
 
 import Template from './animation-list.blp'
 
@@ -261,16 +262,13 @@ export class AnimationList extends Adw.Bin {
     })
     const visible = Math.min(anim.frames.length, ROW_THUMBNAIL_CAP)
     for (let i = 0; i < visible; i++) {
-      const spriteId = anim.frames[i].spriteId
-      const sprite = this._spriteSet?.getSprite(spriteId) ?? null
-      const paintable = sprite?.createPaintable({ keepAspectRatio: true }) ?? null
       const picture = new Gtk.Picture({
         contentFit: Gtk.ContentFit.CONTAIN,
         canShrink: true,
         widthRequest: ROW_THUMBNAIL_SIZE,
         heightRequest: ROW_THUMBNAIL_SIZE,
       })
-      picture.set_paintable(paintable)
+      picture.set_paintable(framePaintable(this._spriteSet, anim.frames[i]))
       strip.append(picture)
     }
     if (anim.frames.length > ROW_THUMBNAIL_CAP) {

@@ -135,7 +135,10 @@ export interface EntityDeleteHost {
   reportEntityDeleted(name: string, offer: UndoOffer): void
 }
 
-/** The window's side of clearing an animation cell: a toast with Undo. */
-export interface AnimationClearHost {
-  reportAnimationCleared(animationId: string, offer: UndoOffer): void
+/** What a toast says about an animation. */
+export type AnimationChange = 'added' | 'changed' | 'cleared'
+
+/** The window's side of a change to an animation: a toast with Undo. */
+export interface AnimationChangeHost {
+  reportAnimationChange(change: AnimationChange, animationId: string, offer: UndoOffer): void
 }

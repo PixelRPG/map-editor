@@ -49,8 +49,6 @@ export declare const InternalChildren: [
   "duration_adjustment",
   "same_time_row",
   "onion_row",
-  "cancel_button",
-  "save_button",
   "sheet_page",
   "palette",
 ];
@@ -83,8 +81,6 @@ export interface Children {
   _duration_adjustment: Gtk.Adjustment;
   _same_time_row: Adw.ButtonRow;
   _onion_row: Adw.SwitchRow;
-  _cancel_button: Gtk.Button;
-  _save_button: Gtk.Button;
   _sheet_page: Adw.NavigationPage;
   _palette: GObject.Object;
 }

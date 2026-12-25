@@ -1184,6 +1184,10 @@ msgstr "Aussehen geändert"
 msgid "Changed the title page"
 msgstr "Titelseite geändert"
 
+#, javascript-format
+msgid "Changed “%s”"
+msgstr "„%s“ geändert"
+
 msgid "Changes it"
 msgstr "Ändert sie"
 
@@ -2758,6 +2762,12 @@ msgstr "Zum Standard machen"
 
 msgid "Make it happen"
 msgstr "Etwas bewirken"
+
+msgid "Make left from right"
+msgstr "Links aus rechts machen"
+
+msgid "Make right from left"
+msgstr "Rechts aus links machen"
 
 msgid "Make someone walk"
 msgstr "Jemanden laufen lassen"
@@ -4555,6 +4565,9 @@ msgstr "Werte"
 msgid "Statue statues"
 msgstr "Statue Statuen Denkmal"
 
+msgid "Stays on its spot and does not run after anybody."
+msgstr "Bleibt auf seinem Platz und läuft niemandem nach."
+
 msgid "Stays put"
 msgstr "Bleibt stehen"
 
@@ -5306,6 +5319,9 @@ msgstr "Fackel Fackeln Feuer Licht"
 
 msgid "Touch damage"
 msgstr "Schaden bei Berührung"
+
+msgid "Touching it hurts."
+msgstr "Berühren tut weh."
 
 msgid "Towel towels"
 msgstr "Handtuch Handtücher Tuch Tücher"

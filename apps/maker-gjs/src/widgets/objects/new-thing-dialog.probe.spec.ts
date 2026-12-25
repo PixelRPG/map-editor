@@ -29,8 +29,10 @@ export default async () => {
       expect(await probe.chestPictures()).toStrictEqual(['Bell: town 4', 'Rope: '])
     })
 
-    await it('suggests a figure until one is chosen', async () => {
-      expect(probe.figureThroughSuggestions()).toStrictEqual(['plum', 'corn', 'beetle', 'beetle'])
+    await it('keeps the look of a new enemy whatever it is to do', async () => {
+      expect(probe.newEnemyThatDoes(0)).toStrictEqual({ behaviour: 'chase', figure: 'plum' })
+      expect(probe.newEnemyThatDoes(1)).toStrictEqual({ behaviour: 'stationary', figure: 'plum' })
+      expect(probe.newEnemyThatDoes(2)).toStrictEqual({ behaviour: 'patrol', figure: 'plum' })
     })
 
     await it('lets a person choose how a new person looks', async () => {

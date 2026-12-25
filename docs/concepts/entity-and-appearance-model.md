@@ -36,7 +36,13 @@ Runtime   ECS                 definition+placement flatten into an Excalibur ent
 
 ### Layer 1 — Appearance
 
-An **Appearance** is today's `SpriteSetData { kind:'character' }` — image + grid + `characterAnimations` + the uniform body collision box — renamed and treated as a first-class library asset next to Tilesets. The Cast "Sprite sheet" editor already produces exactly this; it moves conceptually into the asset library instead of being a peer tab of Character. `CharacterAnimation` is `{ id, frames: AnimationFrame[], loop? }` — each frame carries its own `{ spriteId, duration }`, sharing the frame shape with the tile/object `AnimationData` (the animation editor tunes duration per picture, or all of them by one factor so their ratio stays). No file split for Layer 0 until two appearances genuinely share one image (YAGNI).
+An **Appearance** is today's `SpriteSetData { kind:'character' }` — image + grid + `characterAnimations` + the uniform body collision box — renamed and treated as a first-class library asset next to Tilesets. The Cast "Sprite sheet" editor already produces exactly this; it moves conceptually into the asset library instead of being a peer tab of Character. `CharacterAnimation` is `{ id, frames: AnimationFrame[], loop? }` — each frame carries its own `{ spriteId, duration, mirrored? }`, sharing the frame shape with the tile/object `AnimationData` (the animation editor tunes duration per picture, or all of them by one factor so their ratio stays). No file split for Layer 0 until two appearances genuinely share one image (YAGNI).
+
+**A side can be made from the other one** (`AnimationFrame.mirrored`, optional; landed). "Make left from right" on the page of a figure copies the frames of standing and walking and says of each that it is turned round (`utils/mirrored-side.ts`). No second picture is made: the game flips the sprite, the editor draws it flipped, and a picture that is added to such a side looks the same way.
+
+- **Offered while nobody has drawn that side** (`sidesToMirror`): it is empty, has the one picture an import puts everywhere, has the very pictures of the other side, or was mirrored before and the other side has changed since. One drawing is offered both ways, because only the person knows which way it looks.
+- **An older app** opens the game and shows the picture as it was drawn, so the figure looks the other way there. It keeps the field when it writes the sheet.
+- **Two people**: both animations go out in one write of the sheet and are merged one by one, like every edit of an animation. Undo puts back only those two.
 
 **How large a picture stands** (`SpriteSetData.worldHeight`, map pixels, optional; landed). One pixel of a sheet is one pixel of the map unless this says otherwise, so a game without the field looks as before. A drawing from a phone has a thousand pixels where a hero has 24, and is one figure all the same.
 

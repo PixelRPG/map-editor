@@ -1,9 +1,9 @@
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { CharacterDefinition } from '@pixelrpg/engine'
+import type { CharacterDefinition, EntityDefinition } from '@pixelrpg/engine'
 import { CharacterPreview, type GdkSpriteSetResource, type PeerMarker, PeerDots } from '@pixelrpg/gjs'
-import { gettext as _ } from 'gettext'
 
+import { characterRole } from './cast-detail.ts'
 import Template from './roster-row.blp'
 
 // Force registration so the blueprint's `$PixelRpgCharacterPreview` ref
@@ -67,11 +67,15 @@ export class CastRosterRow extends Gtk.ListBoxRow {
     )
   }
 
-  constructor(character: CharacterDefinition, spriteSet: GdkSpriteSetResource | null) {
+  constructor(
+    character: CharacterDefinition,
+    spriteSet: GdkSpriteSetResource | null,
+    entity?: EntityDefinition | null,
+  ) {
     super()
     this.characterId = character.id
     this.characterName = character.name
-    this.roleLabel = character.kind === 'hero' ? _('Hero') : _('Person')
+    this.roleLabel = characterRole(character, entity)
     this.player = character.isPlayer === true
     this._avatar.setCharacter(character, spriteSet)
   }

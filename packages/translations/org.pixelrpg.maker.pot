@@ -1185,6 +1185,10 @@ msgstr ""
 msgid "Changed the title page"
 msgstr ""
 
+#, javascript-format
+msgid "Changed “%s”"
+msgstr ""
+
 msgid "Changes it"
 msgstr ""
 
@@ -2757,6 +2761,12 @@ msgid "Make default"
 msgstr ""
 
 msgid "Make it happen"
+msgstr ""
+
+msgid "Make left from right"
+msgstr ""
+
+msgid "Make right from left"
 msgstr ""
 
 msgid "Make someone walk"
@@ -4554,6 +4564,9 @@ msgstr ""
 msgid "Statue statues"
 msgstr ""
 
+msgid "Stays on its spot and does not run after anybody."
+msgstr ""
+
 msgid "Stays put"
 msgstr ""
 
@@ -5304,6 +5317,9 @@ msgid "Torch torches fire light"
 msgstr ""
 
 msgid "Touch damage"
+msgstr ""
+
+msgid "Touching it hurts."
 msgstr ""
 
 msgid "Towel towels"
