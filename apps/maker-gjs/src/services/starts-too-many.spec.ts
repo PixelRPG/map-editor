@@ -6,7 +6,9 @@ import type { EntityDefinition, MapData } from '@pixelrpg/engine'
 import { startsTooMany } from './starts-too-many.ts'
 
 const project = {
-  entityLibrary: [{ id: 'start', name: 'Start', components: [{ type: 'spawn-point' }] }] as unknown as EntityDefinition[],
+  entityLibrary: [
+    { id: 'start', name: 'Start', components: [{ type: 'spawn-point' }] },
+  ] as unknown as EntityDefinition[],
 }
 const map = (id: string, starts: number): MapData =>
   ({

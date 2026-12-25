@@ -319,9 +319,7 @@ export default async () => {
     })
 
     await it('names a map with a second start, and goes to the one that does nothing', async () => {
-      expect(
-        buildGameCheckup({ ...healthy, startsTooMany: [{ mapId: 'house', placementId: 'p1' }] }),
-      ).toStrictEqual([
+      expect(buildGameCheckup({ ...healthy, startsTooMany: [{ mapId: 'house', placementId: 'p1' }] })).toStrictEqual([
         {
           id: 'two-starts:house',
           fact: { kind: 'two-starts', mapName: "Link's Tree House" },
