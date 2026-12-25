@@ -1,6 +1,7 @@
 /** Where "Show me" points. The widgets are stand-ins; the module itself needs GTK's enums. */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { noteInput } from '@pixelrpg/gjs'
 
 import type { FirstStepId } from '../../services/first-steps.model.ts'
 import type { HelpStage } from './first-steps-help.ts'
@@ -46,6 +47,8 @@ export default async () => {
       await it.skip('needs GJS: points at the next thing to press')
       return
     }
+    // The stand-ins have no display to ask for a touchscreen.
+    noteInput(false)
     const pointsAt = (step: FirstStepId, scene: Scene = {}) =>
       (module.firstStepsHelp(step, stageOf(scene))?.mark.target() as unknown as { name: string } | undefined)?.name
 
@@ -68,6 +71,14 @@ export default async () => {
     await it('leads to the paint tool, then to the map', async () => {
       expect(pointsAt('paint')).toBe('tool:pencil')
       expect(pointsAt('paint', { stage: { tool: 'pencil' } })).toBe('map')
+    })
+
+    await it('says click to a mouse and tap to a finger', async () => {
+      const words = () => module.firstStepsHelp('paint', stageOf({ stage: { tool: 'pencil' } }))?.mark.text
+      expect(words()).toBe('Click the map to paint')
+      noteInput(true)
+      expect(words()).toBe('Tap the map to paint')
+      noteInput(false)
     })
 
     await it('leads to a chest on the map with something in it', async () => {

@@ -137,7 +137,7 @@ export function presentNewMapDialog(
 ): void {
   const dialog = new Adw.AlertDialog({ heading: _('New map') })
 
-  const nameRow = new Adw.EntryRow({ title: _('Name'), text: options.suggestedName })
+  const nameRow = new Adw.EntryRow({ title: _('Name'), text: options.suggestedName, activatesDefault: true })
   selectOnFirstTap(nameRow)
   const nameGroup = new Adw.PreferencesGroup()
   nameGroup.add(nameRow)
@@ -316,6 +316,8 @@ export function presentNewMapDialog(
   dialog.set_response_appearance('create', Adw.ResponseAppearance.SUGGESTED)
   dialog.set_default_response('create')
   dialog.set_close_response('cancel')
+  // Enter on an empty name would close the dialog and make no map.
+  nameRow.connect('changed', () => dialog.set_response_enabled('create', nameRow.get_text().trim() !== ''))
   dialog.connect('response', (_d: Adw.AlertDialog, response: string) => {
     const name = nameRow.get_text().trim()
     if (response !== 'create' || !name) return

@@ -87,8 +87,8 @@ export interface EngineControllerEvents {
   /** The local selection set, however it changed: a tap, or the selected thing being removed. */
   'selection-changed': readonly string[]
   /**
-   * The engine's `PLACEMENT_CONTEXT_REQUESTED` event — a long press
-   * landed on a placement. It arrives right after the matching
+   * The engine's `PLACEMENT_CONTEXT_REQUESTED` event — a long press or
+   * a right click landed on a placement. It arrives right after the matching
    * `placement-selected`, so the host only has to open the context
    * menu at `screenPos`; the selection is already current.
    */

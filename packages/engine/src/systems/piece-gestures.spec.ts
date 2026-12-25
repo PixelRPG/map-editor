@@ -1,6 +1,6 @@
 /**
- * A piece of the map by hand: the frame of the mouse, the held finger, and
- * what still moves the view. From the pointer to the map, with the systems a
+ * A piece of the map or a thing by hand: the frame of the mouse, the held
+ * finger, the thing under the mouse, and what still moves the view. From the pointer to the map, with the systems a
  * map really has.
  */
 
@@ -23,7 +23,9 @@ import '../commands/index.ts'
 import type { EditorTool } from '../components/index.ts'
 import { EditorModeComponent } from '../components/index.ts'
 import { CommandHistory } from '../engine/command-history.ts'
+import { EditOperations } from '../engine/edit-operations.ts'
 import { EditorSession } from '../engine/editor-session.ts'
+import type { LayerOperations } from '../engine/layer-operations.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
@@ -44,10 +46,10 @@ class Picture extends Graphic {
 /** The border of the Select tool is drawn on a canvas. */
 const DOM_AVAILABLE = typeof document !== 'undefined'
 
-type Hand = 'mouse' | 'middle' | 'finger'
+type Hand = 'mouse' | 'middle' | 'right' | 'finger'
 
 /** Eight by four tiles: `ab` on the grass at 1,1 with `c` at hero height over `a`, and a sign at 4,1. */
-async function openMap(tool: EditorTool) {
+async function openMap(tool: EditorTool, change: (map: MapData) => void = () => {}) {
   const tile = (x: number, y: number, spriteId: number) => ({ x, y, spriteSetId: 'tiles', spriteId })
   const mapData = {
     id: 'field',
@@ -64,6 +66,7 @@ async function openMap(tool: EditorTool) {
       { id: 'walls', name: 'Walls', visible: true, plane: 'hero', sprites: [tile(1, 1, 3)] },
     ],
   } as unknown as MapData
+  change(mapData)
   const spriteSet = {
     data: { id: 'tiles', sprites: Array.from({ length: 10 }, (_, id) => ({ id })) },
     sprites: Array.from({ length: 10 }, () => new Picture({ width: 16, height: 16 })),
@@ -100,10 +103,14 @@ async function openMap(tool: EditorTool) {
     },
     camera,
     physics: { config: {} },
-    entityLibrary: [],
+    entityLibrary: ['sign', 'chest'].map((id) => ({ id, name: id, components: [] })),
     mapResource,
     add: (entity: Entity) => void entities.push(entity),
-    world: { entityManager: { entities }, clearSystems: () => {} },
+    world: {
+      entityManager: { entities },
+      remove: (entity: Entity) => void entities.splice(entities.indexOf(entity), 1),
+      clearSystems: () => {},
+    },
   })
   mapResource.addToScene(scene)
 
@@ -124,7 +131,10 @@ async function openMap(tool: EditorTool) {
   // What the maker does with what was taken.
   const heard: string[] = []
   events.on(EngineEvent.TILE_PICKED, ({ localSpriteId }) => void heard.push(`tile ${localSpriteId}`))
-  events.on(EngineEvent.PLACEMENT_CONTEXT_REQUESTED, ({ placementId }) => void heard.push(`menu ${placementId}`))
+  events.on(
+    EngineEvent.PLACEMENT_CONTEXT_REQUESTED,
+    ({ placementId, held }) => void heard.push(`${held ? 'held ' : ''}menu ${placementId}`),
+  )
   events.on(EngineEvent.PIECE_TAKEN, ({ stamp, things, atLimit }) => {
     heard.push(stamp ? `${stamp.columns}x${stamp.rows}` : 'nothing', `${things} things`)
     if (atLimit) heard.push('at the limit')
@@ -133,12 +143,34 @@ async function openMap(tool: EditorTool) {
     session.activeTool = 'pencil'
   })
 
+  const edits = new EditOperations({
+    activeScene: () => scene,
+    session,
+    layers: { isLocked: () => false } as unknown as LayerOperations,
+    assistant: { isPaused: () => false, isActive: () => false, flashTile: () => {} },
+    events,
+    execute: (command, origin) => history.execute(command, origin),
+  })
+  events.on(EngineEvent.PLACEMENT_MOVE_REQUESTED, ({ placementId, coords }) => {
+    edits.movePlacement(placementId, coords.x, coords.y)
+  })
+  const opened: string[] = []
+  events.on(EngineEvent.PLACEMENT_SELECTED, ({ placementId, quiet }) => {
+    if (placementId && !quiet) opened.push(placementId)
+  })
+  let sent = 0
+  events.on(EngineEvent.COMMAND_EXECUTED, () => void sent++)
+  let grip = 'none'
+  events.on(EngineEvent.PLACEMENT_GRIP_CHANGED, (now) => {
+    grip = now.grip
+  })
+
   const at = (x: number, y: number) => ({ x: x * 16 + 8, y: y * 16 + 8 })
   const event = (hand: Hand, x: number, y: number, pointerId = 0) => ({
     pointerId,
     screenPos: at(x, y),
     pointerType: hand === 'finger' ? PointerType.Touch : PointerType.Mouse,
-    button: hand === 'middle' ? PointerButton.Middle : PointerButton.Left,
+    button: { middle: PointerButton.Middle, right: PointerButton.Right }[hand as string] ?? PointerButton.Left,
   })
   const press = (hand: Hand, x: number, y: number, pointerId = 0) => {
     down.set(pointerId, true)
@@ -148,10 +180,11 @@ async function openMap(tool: EditorTool) {
     press('finger', x, y)
     events.emit(EngineEvent.POINTER_LONG_PRESS, { screenPos: at(x, y) })
   }
-  const move = (hand: Hand, x: number, y: number) => pointers.emit('move', event(hand, x, y) as never)
-  const lift = (hand: Hand, x: number, y: number) => {
-    down.set(0, false)
-    pointers.emit('up', event(hand, x, y) as never)
+  const move = (hand: Hand, x: number, y: number, pointerId = 0) =>
+    pointers.emit('move', event(hand, x, y, pointerId) as never)
+  const lift = (hand: Hand, x: number, y: number, pointerId = 0) => {
+    down.set(pointerId, false)
+    pointers.emit('up', event(hand, x, y, pointerId) as never)
   }
   return {
     session,
@@ -165,6 +198,15 @@ async function openMap(tool: EditorTool) {
       press(hand, ...from)
       move(hand, ...to)
       lift(hand, ...to)
+    },
+    sent: () => sent,
+    opened,
+    grip: () => grip,
+    putBack: () => events.emit(EngineEvent.PLACEMENT_PUT_BACK_REQUESTED, {}),
+    things: () => (mapData.objectPlacements ?? []).map(({ id, tileX, tileY }) => `${id} ${tileX},${tileY}`),
+    thingGhost: () => {
+      const { graphics, pos } = entities.find(({ name }) => name === 'object-place-preview') as Actor
+      return graphics.isVisible ? `${pos.x / 16},${pos.y / 16}` : null
     },
     panned: () => camera.x !== 0 || camera.y !== 0,
     framed: () =>
@@ -241,6 +283,165 @@ export default async () => {
     })
   })
 
+  await describe('a thing with the mouse', async () => {
+    if (!DOM_AVAILABLE) return
+    const chestOnTop = (map: MapData) =>
+      map.objectPlacements?.push({ id: 'chest', layerId: 'walls', tileX: 4, tileY: 1, defId: 'chest' })
+
+    await it('goes along as a ghost and lands on the release, as one step and one edit', async () => {
+      const t = await openMap('select')
+      t.move('mouse', 4, 1)
+      expect(t.grip()).toBe('open')
+      t.press('mouse', 4, 1)
+      t.move('mouse', 5, 2)
+      expect([t.thingGhost(), t.grip()]).toStrictEqual(['5,2', 'closed'])
+      t.move('mouse', 6, 3)
+      expect(t.thingGhost()).toBe('6,3')
+      expect([t.things(), t.sent(), t.session.selectedPlacements]).toStrictEqual([['sign 4,1'], 0, []])
+      t.lift('mouse', 6, 3)
+      expect([t.things(), t.sent(), t.session.selectedPlacements]).toStrictEqual([['sign 6,3'], 1, ['sign']])
+      expect([t.thingGhost(), t.panned()]).toStrictEqual([null, false])
+      t.history.undo()
+      expect(t.things()).toStrictEqual(['sign 4,1'])
+      expect(t.history.undo()).toBe(false)
+    })
+
+    await it('stays on the map when the mouse leaves it', async () => {
+      const t = await openMap('select')
+      t.press('mouse', 4, 1)
+      t.move('mouse', 30, -7)
+      expect(t.thingGhost()).toBe('7,0')
+      t.lift('mouse', 30, -7)
+      expect(t.things()).toStrictEqual(['sign 7,0'])
+    })
+
+    await it('is only selected when it comes back to its tile', async () => {
+      const t = await openMap('select')
+      t.press('mouse', 4, 1)
+      t.move('mouse', 6, 1)
+      t.move('mouse', 4, 1)
+      t.lift('mouse', 4, 1)
+      expect([t.things(), t.sent(), t.session.selectedPlacements]).toStrictEqual([['sign 4,1'], 0, ['sign']])
+    })
+
+    await it('goes back with Esc, and what the mouse does until the release is nothing', async () => {
+      const t = await openMap('select')
+      t.press('mouse', 4, 1)
+      t.move('mouse', 6, 1)
+      t.putBack()
+      expect(t.thingGhost()).toBe(null)
+      t.move('mouse', 7, 3)
+      t.lift('mouse', 7, 3)
+      expect([t.things(), t.sent(), t.panned()]).toStrictEqual([['sign 4,1'], 0, false])
+      t.drag('mouse', [1, 1], [3, 1])
+      expect(t.panned()).toBe(true)
+    })
+
+    await it('goes back with a second button, which opens no menu', async () => {
+      const t = await openMap('select')
+      t.press('mouse', 4, 1)
+      t.move('mouse', 6, 1)
+      t.press('right', 6, 1)
+      t.lift('right', 6, 1)
+      t.move('mouse', 7, 1)
+      t.lift('mouse', 7, 1)
+      expect([t.things(), t.heard, t.panned()]).toStrictEqual([['sign 4,1'], [], false])
+    })
+
+    await it('goes back when another tool is taken meanwhile', async () => {
+      const t = await openMap('select')
+      t.press('mouse', 4, 1)
+      t.move('mouse', 6, 1)
+      t.session.activeTool = 'pencil'
+      t.move('mouse', 7, 1)
+      t.lift('mouse', 7, 1)
+      expect([t.things(), t.sent()]).toStrictEqual([['sign 4,1'], 0])
+    })
+
+    await it('moves the view beside a thing, and with a finger, the middle and the right button on one', async () => {
+      const beside = await openMap('select')
+      beside.drag('mouse', [3, 1], [6, 1])
+      expect([beside.things(), beside.panned()]).toStrictEqual([['sign 4,1'], true])
+      for (const hand of ['finger', 'middle', 'right'] as const) {
+        const t = await openMap('select')
+        t.drag(hand, [4, 1], [6, 1])
+        expect([t.things(), t.panned()]).toStrictEqual([['sign 4,1'], true])
+      }
+    })
+
+    await it('moves the view on a thing that is locked or not to be seen', async () => {
+      for (const flag of [{ locked: true }, { visible: false }]) {
+        const t = await openMap('select', (map) => Object.assign(map.layers[0], flag))
+        t.move('mouse', 4, 1)
+        expect(t.grip()).toBe('none')
+        t.drag('mouse', [4, 1], [6, 1])
+        expect([t.things(), t.panned()]).toStrictEqual([['sign 4,1'], true])
+      }
+    })
+
+    await it('is the top one of a pile, or the selected one, and leaves other selected things alone', async () => {
+      const top = await openMap('select', chestOnTop)
+      top.drag('mouse', [4, 1], [6, 1])
+      expect(top.things().sort()).toStrictEqual(['chest 6,1', 'sign 4,1'])
+      const chosen = await openMap('select', chestOnTop)
+      chosen.session.selectedPlacements = ['sign']
+      chosen.drag('mouse', [4, 1], [6, 1])
+      expect(chosen.things().sort()).toStrictEqual(['chest 4,1', 'sign 6,1'])
+      const both = await openMap('select', (map) => {
+        chestOnTop(map)
+        Object.assign(map.objectPlacements?.[1] ?? {}, { tileX: 5 })
+      })
+      both.session.selectedPlacements = ['sign', 'chest']
+      both.drag('mouse', [4, 1], [4, 3])
+      expect(both.things().sort()).toStrictEqual(['chest 5,1', 'sign 4,3'])
+      expect(both.session.selectedPlacements).toStrictEqual(['sign'])
+    })
+
+    await it('is moved with the mouse after a finger that was never heard to lift', async () => {
+      const t = await openMap('select')
+      t.hold(4, 1)
+      t.press('mouse', 4, 1, 1)
+      t.move('mouse', 6, 1, 1)
+      t.lift('mouse', 6, 1, 1)
+      expect(t.sent()).toBe(1)
+    })
+
+    await it('opens its panel on a click, and not when it is moved or shows its menu', async () => {
+      const t = await openMap('select')
+      t.drag('mouse', [4, 1], [6, 1])
+      t.press('right', 6, 1)
+      t.lift('right', 6, 1)
+      expect(t.opened).toStrictEqual([])
+      t.press('mouse', 6, 1)
+      t.lift('mouse', 6, 1)
+      expect(t.opened).toStrictEqual(['sign'])
+    })
+
+    await it('shows its menu with a right click, with every tool, and empty ground none', async () => {
+      for (const tool of ['select', 'pencil', 'eraser', 'object'] as const) {
+        const t = await openMap(tool)
+        t.press('right', 4, 1)
+        t.lift('right', 4, 1)
+        t.press('right', 1, 2)
+        t.lift('right', 1, 2)
+        expect([t.heard, t.session.selectedPlacements, t.sent()]).toStrictEqual([['menu sign'], ['sign'], 0])
+      }
+    })
+
+    await it('moves with the next click after "Move", whatever tool is taken, unless another is taken first', async () => {
+      const t = await openMap('pencil')
+      t.session.pendingPlacementMove = 'sign'
+      t.move('mouse', 6, 2)
+      expect([t.thingGhost(), t.ghost().graphics.isVisible]).toStrictEqual(['6,2', false])
+      t.press('mouse', 6, 2)
+      t.lift('mouse', 6, 2)
+      expect([t.things(), t.tiles('grass')]).toStrictEqual([['sign 6,2'], ['1,1:1', '2,1:2']])
+      t.session.pendingPlacementMove = 'sign'
+      t.session.activeTool = 'select'
+      expect(t.session.pendingPlacementMove).toBe(null)
+    })
+  })
+
   await describe('a frame with the finger', async () => {
     await it('takes a piece after holding still, with whatever tool', async () => {
       for (const tool of ['select', 'pencil', 'eyedropper', 'eraser'] as const) {
@@ -268,7 +469,7 @@ export default async () => {
       t.hold(4, 1)
       t.move('finger', 6, 1)
       t.lift('finger', 6, 1)
-      expect(t.heard).toStrictEqual(['menu sign'])
+      expect(t.heard).toStrictEqual(['held menu sign'])
       expect(t.panned()).toBe(true)
     })
 

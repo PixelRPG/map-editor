@@ -6,6 +6,7 @@ import Pango from '@girs/pango-1.0'
 import { LAYER_PLANES, type LayerPlane, type TileCollisionRef } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
+import { forInput, onInputChanged } from '../../utils/input-kind.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 import { DepthGlyph } from './depth-glyph.ts'
@@ -246,8 +247,20 @@ export class BrushPage extends Adw.Bin {
     this._showMode()
   }
 
+  private _syncSheetHint(): void {
+    this._sheet_hint.set_label(
+      forInput(this, {
+        // Translators: "Pick" is the tool that takes tiles from the map.
+        mouse: _('Drag over tiles to take more. On the map with “Pick”.'),
+        finger: _('Hold a tile, then slide to take more. On the map too.'),
+      }),
+    )
+  }
+
   vfunc_map(): void {
     super.vfunc_map()
+    this._syncSheetHint()
+    this._stopHints = onInputChanged(() => this._syncSheetHint())
     this._signals.connect(this._sheet, 'tile-selected', (_s: TileSheet, tileId: number) =>
       this.emit('tile-selected', tileId),
     )
@@ -290,7 +303,11 @@ export class BrushPage extends Adw.Bin {
     }
   }
 
+  private _stopHints: (() => void) | null = null
+
   vfunc_unmap(): void {
+    this._stopHints?.()
+    this._stopHints = null
     this._signals.disconnectAll()
     super.vfunc_unmap()
   }

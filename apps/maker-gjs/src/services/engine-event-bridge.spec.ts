@@ -26,9 +26,9 @@ function wire() {
     adoptPiece: ({ things }) => toasts.push(`piece:${things}`),
     bringSheets: (mapId, ids) => toasts.push(`sheets:${mapId}:${ids}`),
     pieceLaid: ({ moved }) => toasts.push(`laid:${moved}`),
-    selectPlacement: noop,
+    selectPlacement: (id, quiet) => toasts.push(`selected:${id}:${quiet}`),
     selectionEmptied: () => toasts.push('emptied'),
-    requestPlacementContext: noop,
+    requestPlacementContext: (x, y) => toasts.push(`menu:${x},${y}`),
     placementMoved: (id) => toasts.push(`moved:${id}`),
     roundStopTapped: (id, done) => toasts.push(`stop:${id}:${done}`),
     arrivalPicked: ({ askId }) => toasts.push(`arrival:${askId}`),
@@ -105,6 +105,13 @@ export default () => {
       expect(b.toasts).toStrictEqual(['emptied'])
     })
 
+    it('says whether a selected thing may open the panel', () => {
+      const b = wire()
+      b.fire('placement-selected', { placementId: 'sign', quiet: false })
+      b.fire('placement-selected', { placementId: 'sign', quiet: true })
+      expect(b.toasts).toStrictEqual(['selected:sign:false', 'selected:sign:true'])
+    })
+
     it('refreshes live state on a flag change without a toast', () => {
       const b = wire()
       b.fire('flag-set', { flag: 'coins', value: 3 })
@@ -120,14 +127,20 @@ export default () => {
       b.fire('flag-set', { flag: 'coins', value: 3 })
       expect(b.held()).toBe(3)
     })
-    it('hands on a tap that moves a thing, sets a stop or points a door, once the frame is drawn', () => {
+    it('hands on a tap that opens a menu, moves a thing, sets a stop or points a door, once the frame is drawn', () => {
       const b = wire()
+      b.fire('placement-context', { placementId: 'sign', screenPos: { x: 3, y: 4 }, held: false })
       b.fire('placement-moved', { placementId: 'sign', moved: true })
       b.fire('round-stop-tapped', { placementId: 'guard', done: true })
       b.fire('arrival-picked', { askId: 'door' })
       expect(b.toasts).toStrictEqual([])
       b.endFrame()
-      expect(b.toasts).toStrictEqual(['moved:sign', 'stop:guard:true', 'arrival:door'])
+      expect(b.toasts).toStrictEqual(['menu:3,4', 'moved:sign', 'stop:guard:true', 'arrival:door'])
+    })
+    it('opens the menu under a held finger at once', () => {
+      const b = wire()
+      b.fire('placement-context', { placementId: 'sign', screenPos: { x: 3, y: 4 }, held: true })
+      expect(b.toasts).toStrictEqual(['menu:3,4'])
     })
     it('tells the window when the things on the map change, once the frame is drawn', () => {
       const b = wire()

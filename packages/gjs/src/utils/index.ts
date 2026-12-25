@@ -1,3 +1,4 @@
+export * from './input-kind.ts'
 export * from './discard.ts'
 export * from './release-gestures.ts'
 export * from './reparent.ts'

@@ -435,7 +435,8 @@ export class PlayerSystem extends System {
   }
 
   /**
-   * Give the camera back to the editor. It stays where the run left it, so
+   * Give the camera back to the editor. Back on the map the run began on,
+   * `CameraControlSystem` did it already. On any other it stays where the run left it, so
    * a run stopped in the middle of a scene first returns to the player —
    * nothing would bring it back afterwards. So does one in a fixed picture,
    * whose middle need not be the middle of the editor's view.

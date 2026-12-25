@@ -12,6 +12,8 @@ export interface WindowShortcutsHost {
   performBack(byEsc?: boolean): boolean
   /** Pause the run or go on with it; `false` when neither happened. */
   togglePause(): boolean
+  /** Delete the thing selected on the map; `false` when there is none to delete. */
+  deleteThing(): boolean
   /** The widget the game runs in. It keeps every key that reaches it. */
   game(): Gtk.Widget | null
   /** A test run is on. */
@@ -37,6 +39,9 @@ export function installWindowShortcuts(window: Gtk.Window, host: WindowShortcuts
     return !!game && !!focus && (focus === game || focus.is_ancestor(game))
   }
 
+  // Beside the map the key belongs to a text or a list, even where that has no use for it.
+  const del = () => !host.running() && (gameHasFocus() || !window.get_focus()) && host.deleteThing()
+
   const fromGame = new Gtk.ShortcutController()
   fromGame.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
   const fromEverywhere = new Gtk.ShortcutController()
@@ -47,7 +52,9 @@ export function installWindowShortcuts(window: Gtk.Window, host: WindowShortcuts
     // Not `window.activate_action`: a `Gtk.ApplicationWindow` is a
     // `Gio.ActionGroup` too, GJS picks that method, and it finds no `win.` name.
     for (const key of keys) {
-      const perform = { 'win.back': key === 'Escape' ? esc : back, 'win.pause': pause }[name]
+      const perform = { 'win.back': key === 'Escape' ? esc : back, 'win.pause': pause, 'win.delete-placement': del }[
+        name
+      ]
       const action = perform ? Gtk.CallbackAction.new(() => perform()) : Gtk.NamedAction.new(name)
       const trigger = Gtk.ShortcutTrigger.parse_string(key)
       if (!trigger) {

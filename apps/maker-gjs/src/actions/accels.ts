@@ -41,6 +41,8 @@ export const WINDOW_SHORTCUTS: ReadonlyArray<readonly [string, readonly string[]
   // Text fields have an undo of their own on the same chords.
   ['win.undo', ['<Primary>z']],
   ['win.redo', ['<Primary><Shift>z', '<Primary>y']],
+  // The selected thing on the map, and only while the map has the keys.
+  ['win.delete-placement', ['Delete', 'KP_Delete', 'BackSpace']],
   ['win.atlas-fit', ['0']],
   // Tool keys. The tool group carries verbs only at the widest rung and
   // is not shown at all at the narrowest (`STAGE_MIN_CANVAS_PX` in
@@ -108,6 +110,7 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
       { action: 'win.set-tool::eyedropper', title: N_('Pick') },
       { action: 'win.set-tool::object', title: N_('Place thing') },
       { action: 'win.edit-zones::', title: N_('Zones') },
+      { action: 'win.delete-placement', title: N_('Delete the selected thing') },
     ],
   },
   {

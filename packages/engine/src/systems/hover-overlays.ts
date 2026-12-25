@@ -9,12 +9,13 @@ import {
 } from '../components/index.ts'
 import { createEraserPreviewActor, refreshEraserPreview } from '../services/eraser-preview.ts'
 import { createFillPreviewActor, refreshFillPreview } from '../services/fill-preview.ts'
-import { createObjectPreviewActor, refreshObjectPreview } from '../services/object-preview.ts'
+import { createObjectPreviewActor, drawThingGhost, refreshObjectPreview } from '../services/object-preview.ts'
 import { createPencilPreviewActor, type PencilPreviewHover, refreshPencilPreview } from '../services/pencil-preview.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { PieceArea } from '../services/map-piece.ts'
 import { createPieceFrameActor, refreshPieceFrame } from '../services/piece-frame.ts'
 import { createSelectHoverBorderActor, refreshSelectHoverBorder } from '../services/select-hover-border.ts'
+import type { EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -47,6 +48,7 @@ export class HoverOverlays {
   private eraserActor: Actor | null = null
   private frameActor: Actor | null = null
   private hover: PencilPreviewHover | null = null
+  private thing: EntityDefinition | null = null
 
   /**
    * Add the overlay actors to `scene` and subscribe to the session
@@ -133,6 +135,12 @@ export class HoverOverlays {
     this.refresh()
   }
 
+  /** The thing the pointer moves: it is the ghost, whatever tool is taken; `null` for none. */
+  setThing(thing: EntityDefinition | null): void {
+    this.thing = thing
+    this.refresh()
+  }
+
   /** Draw the frame of a piece being taken, or none with `null`. `below` is where its size stands. */
   setFrame(area: PieceArea | null, below: boolean): void {
     if (this.frameActor && this.scene) refreshPieceFrame(this.frameActor, this.scene as MapScene, area, below)
@@ -147,8 +155,9 @@ export class HoverOverlays {
     this.refreshEraser()
   }
 
-  /** Where the ghosts of tiles and things go: nowhere while the tools work on zones. */
+  /** Where the ghosts of the tools go: nowhere while they work on zones, or a thing is being moved. */
   private get ghostHover(): PencilPreviewHover | null {
+    if (this.thing) return null
     return this.scene && SessionState.get(this.scene, ActiveZoneComponent) ? null : this.hover
   }
 
@@ -159,7 +168,8 @@ export class HoverOverlays {
 
   private refreshObject(): void {
     if (!this.objectActor || !this.scene) return
-    refreshObjectPreview(this.objectActor, this.scene, this.ghostHover)
+    if (this.thing) drawThingGhost(this.objectActor, this.scene, this.hover, this.thing)
+    else refreshObjectPreview(this.objectActor, this.scene, this.ghostHover)
   }
 
   private refreshSelectBorder(): void {
