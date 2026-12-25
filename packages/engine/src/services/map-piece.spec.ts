@@ -218,6 +218,11 @@ export default async () => {
       expect(map.tiles('walls')).toStrictEqual({ '0,0': [4], '1,0': [5] })
     })
 
+    await it('holds data only, nothing of the scene it was taken from, which is emptied', async () => {
+      const stamp = taken(await house())
+      expect(JSON.parse(JSON.stringify(stamp))).toStrictEqual(stamp)
+    })
+
     await it('puts what has no layer on the nearest one, and says so', async () => {
       const stamp = taken(await house())
       const map = await open('cave', [layerOf('floor', 'ground')])
