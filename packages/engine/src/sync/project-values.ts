@@ -1,3 +1,4 @@
+import { withOwnPlaces } from '../services/sprite-info.resolver.ts'
 import type { SpriteSetData } from '../types/data/index.ts'
 import type { SpriteSetReference } from '../types/reference/SpriteSetReference.ts'
 import { editedById, editedLike, type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
@@ -93,7 +94,8 @@ function edited(now: unknown, op: ValueOp, tell?: OnOverruled): unknown {
 /** The sheets of a map, one by one: two people who each put one on it both keep theirs. */
 function withSheets(now: unknown, { spriteSets, before }: MapSpriteSetsSetOp['payload']): SpriteSetReference[] {
   const next = safeSheetReferences(spriteSets)
-  return before === undefined ? next : editedById(safeSheetReferences(now), safeSheetReferences(before), next)
+  if (before === undefined) return next
+  return withOwnPlaces(editedById(safeSheetReferences(now), safeSheetReferences(before), next))
 }
 
 function replaced(field: string, now: unknown, before: unknown, next: unknown, tell?: OnOverruled): unknown {

@@ -7,6 +7,8 @@ import {
   type CreditEntry,
   type EntityDefinition,
   FakeRTCPeerConnection,
+  findSpriteInfoForTileId,
+  firstGidOfAdded,
   type GameProjectData,
   InMemoryTransport,
   type ItemDefinition,
@@ -773,6 +775,48 @@ export default async () => {
         expect(here.map(({ id }) => id).sort()).toStrictEqual(['boat', 'castle'])
         expect(new Set(here.map(({ firstGid }) => firstGid)).size).toBe(2)
         expect(guest.session.projectRecord?.digest()).toBe(host.session.projectRecord?.digest())
+      }
+    })
+
+    await it('shows a tile of each new sheet as what it was painted with, whoever hears of it first', async () => {
+      if (!hasGLibPaths) return
+      const room = 0x10000
+      // Two ids that ask for the same place, and two that do not.
+      const places = new Map<number, string>()
+      let twins: [string, string] | null = null
+      for (let i = 0; !twins; i++) {
+        const place = firstGidOfAdded(`sheet-${i}`, [], () => 0)
+        const other = places.get(place)
+        if (other) twins = [`sheet-${i}`, other]
+        else places.set(place, `sheet-${i}`)
+      }
+      for (const [mine, theirs] of [twins, [...twins].reverse(), ['castle', 'boat']]) {
+        for (const hostFirst of [true, false]) {
+          const { host, guest } = pair()
+          const sheets = [mine, theirs]
+          for (const [person, own] of [
+            [host, mine],
+            [guest, theirs],
+          ] as const) {
+            for (const id of sheets) {
+              person.store.data?.spriteSets.push({ id, path: `./${id}.json`, type: 'spriteset', firstGid: 1 })
+              person.store.resource?.spriteSets.set(id, tiles() as never)
+            }
+            person.store.putSheetOnMap('map-1', own)
+          }
+          for (const person of hostFirst ? [host, guest] : [guest, host]) person.receive()
+          const [here, there] = [host, guest].map(({ store }) => theMap(store).spriteSets ?? [])
+          expect(here).toStrictEqual(there)
+          expect(guest.session.projectRecord?.digest()).toBe(host.session.projectRecord?.digest())
+          const at = sheets.map((id) => here.find((ref) => ref.id === id)?.firstGid ?? 0)
+          expect(Math.abs(at[0] - at[1]) >= room && at.every((first) => first >= room)).toBe(true)
+          // A stroke travels as the number of the tile.
+          for (const { store } of [host, guest]) {
+            const map = { mapData: theMap(store), getAllSpriteSetResources: () => new Map() }
+            const named = at.map((first) => findSpriteInfoForTileId(map as never, first + 1))
+            expect(named).toStrictEqual(sheets.map((spriteSetId) => ({ spriteSetId, spriteId: 1 })))
+          }
+        }
       }
     })
 
