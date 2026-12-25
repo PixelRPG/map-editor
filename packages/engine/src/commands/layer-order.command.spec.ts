@@ -41,6 +41,7 @@ function makeScene(layers?: LayerData[]): Fixture {
     mapData: { columns: 4, rows: 4, layers: list },
     getSpriteSetResource: () => undefined,
     refreshTileSolidFromEditor: () => {},
+    refreshBridges: () => {},
     // biome-ignore lint/suspicious/noExplicitAny: test stub mirrors only the surface the commands exercise
   } as any as MapResource
 

@@ -97,6 +97,7 @@ import terrainSuite from './resource/terrain.spec.js'
 import terrainDetectSuite from './resource/terrain-detect.spec.js'
 import terrainPresetsSuite from './resource/terrain-presets.spec.js'
 import terrainSampleSuite from './resource/terrain-sample.spec.js'
+import bridgeSuite from './resource/bridge.spec.js'
 import tileCollisionSuite from './resource/tile-collision.spec.js'
 import tileShapeDraftSuite from './resource/tile-shape-draft.spec.js'
 import tileStampSuite from './resource/tile-stamp.spec.js'
@@ -369,6 +370,7 @@ const PARTS = {
     mapBoundsSuite,
     terrainSampleSuite,
     tileCollisionSuite,
+    bridgeSuite,
     placementPickingSuite,
     spriteValidatorSuite,
     strokeSamplesSuite,

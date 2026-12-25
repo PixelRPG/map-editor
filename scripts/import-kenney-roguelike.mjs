@@ -320,18 +320,41 @@ const SOLID = [
   [45, 23, 53, 24], // fences
   [54, 19, 56, 24], // rock and dirt piles
   ...BED_WALLS, // flower-bed rims
+  [32, 10, 37, 11], // crates
+  [41, 10, 43, 10], // thrones
+  [37, 9, 37, 9], // the other halves of the chests
+  [40, 10, 40, 11],
+  [51, 16, 52, 16], // stoves
+  [53, 19, 53, 22], // tree stumps and logs
 ]
 
 /**
- * Holes punched back out of {@link SOLID} — the doorway arches along
- * the bottom of the house block, which sit inside the house rect but
- * are the one place the player walks through it.
+ * Holes punched back out of {@link SOLID}: what one walks on or through.
+ * They carry over what they are painted on (`TileProperties.carries`),
+ * for a bridge lies over water and an open door in a wall.
  */
-const FREE = [
-  [17, 17, 19, 17],
+const WAYS = [
+  [17, 17, 19, 17], // the doorway arches of the houses
   [24, 17, 26, 17],
   [31, 17, 33, 17],
   [38, 17, 40, 17],
+  [37, 0, 37, 0], // open doors
+  [36, 1, 37, 2],
+  [37, 3, 37, 3],
+  [32, 4, 35, 4],
+  [37, 4, 37, 4],
+  [28, 8, 35, 8],
+  [45, 23, 45, 24], // open gates
+  [37, 8, 39, 8], // ladders
+  ...TAGS.stairs,
+]
+
+/** Bridges and piers: ways too, and of wood. */
+const BRIDGES = [[53, 12, 53, 14]]
+
+const FREE = [
+  ...WAYS,
+  ...BRIDGES,
   ...BED_FREE, // the flowers inside a bed
 ]
 
@@ -407,6 +430,11 @@ function buildSprites(image, terrains) {
   for (const rect of SOLID) for (const [col, row] of cellsOf(rect)) describe(idOf(col, row), { solid: true })
   for (const rect of FREE) {
     for (const [col, row] of cellsOf(rect)) delete sprites[idOf(col, row)].solid
+  }
+  for (const [col, row] of BRIDGES.flatMap(cellsOf)) surfaceOf(idOf(col, row), 'wood')
+  for (const [col, row] of [...WAYS, ...BRIDGES].flatMap(cellsOf)) {
+    const id = idOf(col, row)
+    if (!blank.has(id)) sprites[id].tileProperties = { ...sprites[id].tileProperties, carries: true }
   }
 
   for (const fill of FILLS) {
