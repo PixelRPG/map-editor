@@ -79,16 +79,27 @@ export function firstGidOfAdded(
  * numbers. Painted tiles name their sheet and need no change.
  */
 export function withOwnPlaces(references: readonly SpriteSetReference[]): SpriteSetReference[] {
+  const isPlace = (first: number) =>
+    Number.isInteger(first / SHEET_PLACE) && first >= SHEET_PLACE && first < SHEET_PLACES * SHEET_PLACE
   const taken = new Set(references.map(({ firstGid }) => firstGid))
-  const moved = new Map<string, number>()
   const seen = new Set<number>()
+  const moved = new Map<string, number>()
+  // The list can come from a friend's app, so all sheets together look at each place once and no more.
+  let looked = 0
+  const freeAfter = (first: number): number => {
+    while (looked < SHEET_PLACES) {
+      looked++
+      const place = (1 + ((first / SHEET_PLACE - 1 + looked) % (SHEET_PLACES - 1))) * SHEET_PLACE
+      if (!taken.has(place)) return place
+    }
+    return first
+  }
   for (const { id, firstGid } of [...references].sort((a, b) => (a.id < b.id ? -1 : 1))) {
-    if (firstGid < SHEET_PLACE || !seen.has(firstGid)) {
+    if (!isPlace(firstGid) || !seen.has(firstGid)) {
       seen.add(firstGid)
       continue
     }
-    let place = firstGid
-    while (taken.has(place)) place = place / SHEET_PLACE >= SHEET_PLACES - 1 ? SHEET_PLACE : place + SHEET_PLACE
+    const place = freeAfter(firstGid)
     taken.add(place)
     moved.set(id, place)
   }
