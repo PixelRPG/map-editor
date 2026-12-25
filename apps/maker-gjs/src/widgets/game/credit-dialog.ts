@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { CREDIT_ROLES, type CreditRole } from '@pixelrpg/engine'
-import { enterPressesBlue } from '@pixelrpg/gjs'
+import { enterPressesBlue, presentWithField } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { type CreditDraft, creditDraftProblems } from '../../services/credits-edit.ts'
@@ -124,6 +124,7 @@ export function presentCreditDialog(
   })
   sync()
 
-  dialog.present(parent)
+  if (draft.name) dialog.present(parent)
+  else presentWithField(dialog, nameRow, parent)
   return dialog
 }

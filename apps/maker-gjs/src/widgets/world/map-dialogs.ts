@@ -3,7 +3,7 @@ import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { MAX_MAP_SIDE, MIN_MAP_SIDE } from '@pixelrpg/engine'
-import { calmNumberRow, confirmDestructive, enterPressesBlue } from '@pixelrpg/gjs'
+import { calmNumberRow, confirmDestructive, enterPressesBlue, presentWithField } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { nameList } from '../name-list.ts'
 import type { EntityUses } from '../../services/entity-deletion.ts'
@@ -328,12 +328,7 @@ export function presentNewMapDialog(
     })
   })
 
-  // Where the keys go once it is open: a selection alone looks ready for
-  // typing and is not. Grabbing after `present` is too early, the row is not
-  // on screen yet and loses the focus again.
-  dialog.set_focus(nameRow.get_delegate() as unknown as Gtk.Widget)
-  dialog.present(parent)
-  nameRow.select_region(0, -1)
+  presentWithField(dialog, nameRow, parent)
 }
 
 export interface MapToDelete {

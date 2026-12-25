@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { FLAG_KINDS, FLAG_SCOPES, type FlagKind, type FlagScope } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { presentWithField } from '../common/present-with-field.ts'
 import { enterPressesBlue } from '../common/enter-presses.ts'
 import { comboRow } from '../common/preference-rows.ts'
 
@@ -123,7 +124,6 @@ export function promptNewFlag(parent: Gtk.Widget, fixedKind?: FlagKind): Promise
       const name = entry.get_text().trim()
       resolve(response === 'create' && name ? { name, kind, scope } : null)
     })
-    dialog.present(parent)
-    entry.grab_focus()
+    presentWithField(dialog, entry, parent)
   })
 }

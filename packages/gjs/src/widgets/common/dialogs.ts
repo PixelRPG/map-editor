@@ -2,6 +2,8 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
+import { presentWithField } from './present-with-field.ts'
+
 /** Options for {@link confirmDestructive}. */
 export interface ConfirmDestructiveOptions {
   /** Dialog heading, e.g. `_('Delete tileset?')`. */
@@ -73,6 +75,6 @@ export function promptRename(parent: Gtk.Widget, options: PromptRenameOptions): 
       const name = entry.get_text().trim()
       resolve(response === 'rename' && name ? name : null)
     })
-    dialog.present(parent)
+    presentWithField(dialog, entry, parent)
   })
 }

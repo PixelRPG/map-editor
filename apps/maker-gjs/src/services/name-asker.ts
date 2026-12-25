@@ -1,5 +1,6 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
+import { presentWithField } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { CollabIdentityService } from './collab-identity.service.ts'
@@ -27,7 +28,7 @@ export class NameAsker {
         if (response === 'ok') identity.displayName = row.get_text()
         resolve(response === 'ok')
       })
-      dialog.present(parent)
+      presentWithField(dialog, row, parent)
     })
   }
 }
