@@ -445,7 +445,7 @@ The project record is what `__project/*` edits change in the project file alone:
 
 Every text field that shows something of the project is a `ProjectField` (`packages/gjs/src/widgets/common/project-field.ts`); a new one must be one too.
 
-- **A field with the cursor in it is never written to from outside.** It catches up with the project once it is left, if nothing was typed.
+- **A field with the cursor in it is not written to from outside.** It catches up with the project once it is left, if nothing was typed. One exception: its own words were stored with Enter and the friend's count instead. They come into view at once, unless somebody typed on.
 - **Words are stored whole:** when the field is left, on Enter, on Play and before the app saves or closes. One edit is one undo step, and a friend never sees half a word.
 - **Both write in the same field:** who leaves it last wins, and both then see those words. An emptied name goes back to what the project has; an emptied text is empty for both.
 - **What a page shows is brought up to date, not drawn anew.** Where a row must be drawn again, `rememberFocus` moves the cursor and the words into the new one (`release` / `resume`).
