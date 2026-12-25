@@ -37,7 +37,7 @@ export class KeptRows<T> {
     const focus = this._list.get_root()?.get_focus() ?? null
     const place = this._placeOf(focus)
     this._drop(new Set(values.map(this._idOf)))
-    values.forEach((value, i) => this._put(value, i, values))
+    for (const [i, value] of values.entries()) this._put(value, i, values)
     if (focus && place >= 0) this._giveBack(focus, place, values.length)
   }
 
