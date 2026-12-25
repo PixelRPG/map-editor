@@ -221,6 +221,16 @@ jobs:
       - name: Install dependencies (gjsify install --immutable)
         run: gjsify install --immutable
 
+      - name: Bundle with the rolldown of the lockfile
+        # npm knows nothing of our lockfile: the global CLI above comes with the
+        # newest rolldown its range allows, and bundled other code here than
+        # anywhere else. #615 was red only here for that reason.
+        run: &locked-rolldown |
+          bundler="$(npm root -g)/@gjsify/cli/node_modules/rolldown"
+          rm -r "$bundler"
+          ln -s "$PWD/node_modules/rolldown" "$bundler"
+          node -p "'rolldown ' + require('$bundler/package.json').version"
+
       - name: Verify system dependencies (gjsify system-check)
         # Preflight: GJS, GTK4, libadwaita, libsoup3 and gobject-introspection
         # are checked by their TYPELIB (what an app actually loads), not by a
@@ -532,6 +542,9 @@ jobs:
 
       - name: Install dependencies (gjsify install --immutable)
         run: gjsify install --immutable
+
+      - name: Bundle with the rolldown of the lockfile
+        run: *locked-rolldown
 
       - name: Build workspace
         run: gjsify foreach build -v -t
