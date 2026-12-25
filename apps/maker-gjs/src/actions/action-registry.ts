@@ -68,6 +68,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'focus-placement',
     'open-scene-by-id',
     'select-scene',
+    'show-in-world',
     'dismiss-toasts',
     'retry-pictures',
     'dismiss-coach-mark',

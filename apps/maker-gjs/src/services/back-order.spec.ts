@@ -13,6 +13,7 @@ const idle: BackState = {
   picking: false,
   sheetOpen: false,
   hasSelection: false,
+  toolTaken: false,
   pushedPage: false,
 }
 
@@ -34,6 +35,7 @@ export default async () => {
         'end-pick',
         'collapse-sheet',
         'clear-selection',
+        'put-tool-away',
         'pop-page',
         'leave-map',
         'none',
@@ -100,6 +102,15 @@ export default async () => {
 
     await it('leaves the map last', async () => {
       expect(resolveBackStep(state({ inMap: true }))).toBe('leave-map')
+    })
+
+    await it('puts selection and tool away with Esc, and never leaves the map', async () => {
+      const taken = state({ inMap: true, hasSelection: true, toolTaken: true })
+      expect(resolveBackStep(taken, true)).toBe('clear-selection')
+      expect(resolveBackStep({ ...taken, hasSelection: false }, true)).toBe('put-tool-away')
+      expect(resolveBackStep(state({ inMap: true }), true)).toBe('none')
+      expect(resolveBackStep({ ...taken, hasSelection: false })).toBe('leave-map')
+      expect(resolveBackStep(state({ pushedPage: true }), true)).toBe('pop-page')
     })
 
     await it('pops a pushed Library or Game detail page', async () => {

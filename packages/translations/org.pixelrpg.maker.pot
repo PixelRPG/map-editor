@@ -146,6 +146,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d hole in the ground of “%s”"
+msgid_plural "%d holes in the ground of “%s”"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d hour"
 msgid_plural "%d hours"
 msgstr[0] ""
@@ -204,6 +210,12 @@ msgstr[1] ""
 #, javascript-format
 msgid "%d more map has no way in"
 msgid_plural "%d more maps have no way in"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%d more map is like that."
+msgid_plural "%d more maps are like that."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -402,6 +414,13 @@ msgstr ""
 #, javascript-format
 msgid "%s, chosen"
 msgstr ""
+
+#. Translators: %s is a language, like English; %d counts texts of the game.
+#, javascript-format
+msgid "%s: %d text is missing"
+msgid_plural "%s: %d texts are missing"
+msgstr[0] ""
+msgstr[1] ""
 
 #, javascript-format
 msgid "%s: a part of it never happens"
@@ -797,6 +816,9 @@ msgstr ""
 msgid "Beetle"
 msgstr ""
 
+msgid "Beetle figure, drawn for PixelRPG"
+msgstr ""
+
 msgid "Behavior"
 msgstr ""
 
@@ -996,6 +1018,9 @@ msgstr ""
 msgid "Child"
 msgstr ""
 
+msgid "Child figure, drawn for PixelRPG"
+msgstr ""
+
 msgid "Choose Paint here"
 msgstr ""
 
@@ -1166,6 +1191,9 @@ msgstr ""
 msgid "Corn"
 msgstr ""
 
+msgid "Corn figure, drawn for PixelRPG"
+msgstr ""
+
 msgid "Corner size"
 msgstr ""
 
@@ -1260,6 +1288,9 @@ msgid "Delete appearance"
 msgstr ""
 
 msgid "Delete appearance?"
+msgstr ""
+
+msgid "Delete game?"
 msgstr ""
 
 msgid "Delete layer"
@@ -1541,6 +1572,9 @@ msgstr ""
 msgid "Fire once per visit"
 msgstr ""
 
+msgid "First choose a thing, then tap the map"
+msgstr ""
+
 msgid "First steps"
 msgstr ""
 
@@ -1741,6 +1775,9 @@ msgstr ""
 msgid "Granny"
 msgstr ""
 
+msgid "Granny figure, drawn for PixelRPG"
+msgstr ""
+
 msgid "Graphics"
 msgstr ""
 
@@ -1907,6 +1944,9 @@ msgstr ""
 msgid "Images"
 msgstr ""
 
+msgid "Impact Sounds by Kenney (footstep, bump, hurt)"
+msgstr ""
+
 msgid "Import"
 msgstr ""
 
@@ -1947,6 +1987,9 @@ msgstr ""
 msgid "Inn"
 msgstr ""
 
+msgid "Interface Sounds by Kenney (confirm, cancel)"
+msgstr ""
+
 #, javascript-format
 msgid "Into slot %s"
 msgstr ""
@@ -1981,6 +2024,9 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "It is %s pixels large, but it has to be %t. Save the template and paint on it, then it fits."
+msgstr ""
+
+msgid "It is black there in the game. If you do not want that, paint over it."
 msgstr ""
 
 msgid "It is defeated"
@@ -2293,6 +2339,9 @@ msgstr ""
 msgid "Merchant"
 msgstr ""
 
+msgid "Merchant figure, drawn for PixelRPG"
+msgstr ""
+
 msgid "Mia"
 msgstr ""
 
@@ -2453,6 +2502,7 @@ msgstr ""
 msgid "New layer"
 msgstr ""
 
+#. The first door of a game is made before the house it leads to.
 msgid "New map"
 msgstr ""
 
@@ -2610,6 +2660,11 @@ msgstr ""
 msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr ""
 
+#. Translators: a task is something there is to do in the game; %s is its title.
+#, javascript-format
+msgid "Nobody can finish the task “%s”"
+msgstr ""
+
 msgid "Nobody can see them in the game."
 msgstr ""
 
@@ -2723,6 +2778,9 @@ msgid "Nothing happens yet. Add what this routine should do."
 msgstr ""
 
 msgid "Nothing here yet"
+msgstr ""
+
+msgid "Nothing in the game ticks it off yet. Choose when it is done."
 msgstr ""
 
 msgid "Nothing is deleted — their settings stay, and start working again the moment you turn this back on."
@@ -3193,6 +3251,9 @@ msgstr ""
 msgid "Plum"
 msgstr ""
 
+msgid "Plum figure, drawn for PixelRPG"
+msgstr ""
+
 msgid "Polygon"
 msgstr ""
 
@@ -3263,6 +3324,9 @@ msgid "Quick and close"
 msgstr ""
 
 msgid "Quit"
+msgstr ""
+
+msgid "RPG Audio by Kenney (door, chest, pick up)"
 msgstr ""
 
 msgid "Rabbit"
@@ -3339,6 +3403,9 @@ msgid "Remove flag"
 msgstr ""
 
 msgid "Remove from credits"
+msgstr ""
+
+msgid "Remove from this list"
 msgstr ""
 
 msgid "Remove item"
@@ -3418,6 +3485,9 @@ msgid "Right half blocks"
 msgstr ""
 
 msgid "Rocks, signs, things you walk around"
+msgstr ""
+
+msgid "Roguelike/RPG pack by Kenney"
 msgstr ""
 
 msgid "Roofs, treetops, bridges you walk under"
@@ -4023,6 +4093,10 @@ msgstr ""
 msgid "The basics every game has"
 msgstr ""
 
+#, javascript-format
+msgid "The bin does not work here. “%s” is still there."
+msgstr ""
+
 msgid "The camera comes back by itself when the scene ends."
 msgstr ""
 
@@ -4031,6 +4105,10 @@ msgstr ""
 
 #, javascript-format
 msgid "The connection to %s broke. You are still sharing, with the same code."
+msgstr ""
+
+#, javascript-format
+msgid "The copy is called “%s”"
 msgstr ""
 
 msgid "The friend goes home"
@@ -4057,6 +4135,9 @@ msgstr ""
 
 #, javascript-format
 msgid "The game now starts on “%s”"
+msgstr ""
+
+msgid "The game shows another language there."
 msgstr ""
 
 msgid "The game skips that part."
@@ -5072,6 +5153,10 @@ msgid "“%s” and its image will be removed from the project. This cannot be u
 msgstr ""
 
 #, javascript-format
+msgid "“%s” could not be copied"
+msgstr ""
+
+#, javascript-format
 msgid "“%s” could not be saved. Everything else is safe."
 msgstr ""
 
@@ -5084,6 +5169,10 @@ msgid "“%s” goes nowhere"
 msgstr ""
 
 #, javascript-format
+msgid "“%s” goes to the bin. You can get it back from there."
+msgstr ""
+
+#, javascript-format
 msgid "“%s” has no round to walk yet"
 msgstr ""
 
@@ -5093,6 +5182,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” is gone."
+msgstr ""
+
+#, javascript-format
+msgid "“%s” is in the bin now"
 msgstr ""
 
 #, javascript-format

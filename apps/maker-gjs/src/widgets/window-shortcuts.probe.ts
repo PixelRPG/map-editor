@@ -54,7 +54,7 @@ export function press(
   group.add_action(tool)
   window.insert_action_group('win', group)
   installWindowShortcuts(window, {
-    performBack: () => ran.push('back') > 0,
+    performBack: (byEsc) => ran.push(byEsc ? 'escape' : 'back') > 0,
     togglePause: () => ran.push('pause') > 0,
     game: () => game,
     running: () => options.running ?? false,

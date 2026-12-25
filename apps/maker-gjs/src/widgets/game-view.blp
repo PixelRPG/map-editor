@@ -704,6 +704,22 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                   Adw.PreferencesGroup {
                     title: _("About");
 
+                    // Shown here because it is looked for here; changed on Start.
+                    Adw.ActionRow about_name_row {
+                      title: _("Name");
+                      use-markup: false;
+                      activatable: true;
+
+                      styles [
+                        "property",
+                      ]
+
+                      [suffix]
+                      Gtk.Image {
+                        icon-name: "go-next-symbolic";
+                      }
+                    }
+
                     Adw.EntryRow author_row {
                       title: _("Author");
                     }

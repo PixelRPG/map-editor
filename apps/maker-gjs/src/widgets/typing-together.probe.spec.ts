@@ -338,6 +338,16 @@ export default async () => {
       })
     })
 
+    await it('Info shows the name the friend gave the game', async () => {
+      await shared(async (t) => {
+        section(t, 'about')
+        expect(t.rows('P').length).toBe(1)
+        t.friend.renameProject('Forest')
+        await t.arrive()
+        expect(t.rows('Forest').length).toBe(1)
+      })
+    })
+
     await it('an open list ticks what the friend picked', async () => {
       await shared(async (t) => {
         await PAGES['the name of a zone'].open(t)

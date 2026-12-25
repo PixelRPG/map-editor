@@ -71,6 +71,29 @@ template $WelcomeView : Adw.Bin {
             margin-bottom: 28;
           }
 
+          // Hidden until `setRecentProjects` finds something to show:
+          // the Continue card above already covers the common case of
+          // exactly one remembered project. Before the cards for a new
+          // game: one's own come first, not the example.
+          Gtk.Box recents_section {
+            orientation: vertical;
+            spacing: 10;
+            margin-bottom: 28;
+            visible: false;
+
+            Gtk.Label {
+              label: _("Recent");
+              halign: start;
+              xalign: 0;
+              styles ["caption-heading", "dim-label"]
+            }
+
+            Gtk.ListBox recents_list {
+              selection-mode: none;
+              styles ["boxed-list"]
+            }
+          }
+
           Gtk.Label {
             label: _("Start something new");
             halign: start;
@@ -93,28 +116,6 @@ template $WelcomeView : Adw.Bin {
             halign: start;
             margin-top: 12;
             styles ["flat"]
-          }
-
-          // Hidden until `setRecentProjects` finds something to show:
-          // the Continue card above already covers the common case of
-          // exactly one remembered project.
-          Gtk.Box recents_section {
-            orientation: vertical;
-            spacing: 10;
-            margin-top: 30;
-            visible: false;
-
-            Gtk.Label {
-              label: _("Recent");
-              halign: start;
-              xalign: 0;
-              styles ["caption-heading", "dim-label"]
-            }
-
-            Gtk.ListBox recents_list {
-              selection-mode: none;
-              styles ["boxed-list"]
-            }
           }
 
           Gtk.Box {

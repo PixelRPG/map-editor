@@ -1,5 +1,6 @@
 import { renameFlag } from './flags-edit.ts'
 import {
+  countGroundHoles,
   EDITOR_CONSTANTS,
   effectiveLanguages,
   hasTextIn,
@@ -36,6 +37,7 @@ import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
+import { tasksNeverDone } from './tasks-never-done.ts'
 import {
   createTask,
   dropLeftoverFlag,
@@ -443,6 +445,7 @@ export class GameController {
         ? props.defaultTileSize
         : EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
 
+    const languages = languageRows(data, maps)
     const doors = collectAtlasTeleports(maps, data.entityLibrary ?? [])
     const users = { project: data, maps, characterIds: characters.map((c) => c.id) }
     const model: GameViewModel = {
@@ -467,6 +470,9 @@ export class GameController {
         unseenEnemies: unseenEnemies(data).length,
         unseenPeople: unseenPeople(data).length,
         lostTaskRefs: lostTaskRefs(data),
+        tasksNeverDone: tasksNeverDone(users),
+        groundHoles: [...resource.maps].map(([mapId, map]) => ({ mapId, count: countGroundHoles(map) })),
+        languages,
         withoutStops: walkersWithoutStops(data, maps),
         selfTeleports: selfTeleports(data, maps),
         neverHappens: neverHappens(users),
@@ -478,7 +484,7 @@ export class GameController {
       characters,
       projectResource: resource,
       credits: this.store.credits(),
-      languages: languageRows(data, maps),
+      languages,
       playerOptions: playerOptionsSummary(data, uiLocale()),
       look: {
         skin: data.ui?.skin,

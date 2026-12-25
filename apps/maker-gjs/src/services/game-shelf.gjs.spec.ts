@@ -1,0 +1,223 @@
+/**
+ * Copying, deleting and forgetting a game, on a real directory that stands in
+ * for Documents — a new one per case, never the user's, and never the real bin.
+ * GJS only: the node target stubs `gi`.
+ */
+
+import Gio from '@girs/gio-2.0'
+import GLib from '@girs/glib-2.0'
+import { describe, expect, it, on } from '@gjsify/unit'
+import { emptySaveRecord, type SaveFile, SaveWrite } from '@pixelrpg/engine'
+import { FileSaveStore } from './file-save-store.ts'
+import { GameShelf } from './game-shelf.ts'
+import { binGame, gameCopyName, isOwnGame } from './own-game-files.ts'
+import type { RecentProject } from './recent-projects.ts'
+
+const exists = (path: string): boolean => GLib.file_test(path, GLib.FileTest.EXISTS)
+const read = (path: string): string => new TextDecoder().decode(GLib.file_get_contents(path)[1])
+
+function makeGame(dir: string, name: string): string {
+  GLib.mkdir_with_parents(`${dir}/maps`, 0o755)
+  const path = `${dir}/game-project.json`
+  GLib.file_set_contents(
+    path,
+    JSON.stringify({ id: 'forest', name, properties: { gameTitle: name, description: 'mine' } }),
+  )
+  GLib.file_set_contents(`${dir}/maps/one.json`, '{"id":"one"}')
+  return path
+}
+
+function shelfWith(answers: { sure?: boolean; bin?: (path: string) => boolean } = {}) {
+  const documents = GLib.dir_make_tmp('pixelrpg-shelf-XXXXXX')
+  const path = makeGame(`${documents}/PixelRPG/Forest`, 'Forest')
+  let games: RecentProject[] = [{ path, name: 'Forest', caption: 'mine', sceneCount: 1, openedAt: 1 }]
+  const notices: string[] = []
+  const asked: string[] = []
+  const binned: string[] = []
+  let refreshed = 0
+  const shelf = new GameShelf(
+    {
+      getWindow: () => null as never,
+      showNotice: (message) => void notices.push(message),
+      refresh: () => void refreshed++,
+    },
+    {
+      documents: () => documents,
+      games: () => games,
+      record: (game) => {
+        games = [{ ...game, openedAt: 2 }, ...games]
+      },
+      forget: (gone) => {
+        games = games.filter((game) => game.path !== gone)
+      },
+      confirm: async (_parent, { body }) => {
+        asked.push(body)
+        return answers.sure ?? true
+      },
+      bin:
+        answers.bin ??
+        ((gone) => {
+          binned.push(gone)
+          return true
+        }),
+    },
+  )
+  return {
+    shelf,
+    documents,
+    path,
+    notices,
+    asked,
+    binned,
+    listed: () => games.map((g) => g.path),
+    count: () => refreshed,
+  }
+}
+
+export default async () => {
+  await on('Gjs', async () => {
+    await describe('copying a game from the first screen', async () => {
+      await it('makes a second whole game with a name of its own', async () => {
+        const { shelf, documents, path, notices, listed, count } = shelfWith()
+        const before = read(path)
+        shelf.copy(path)
+        const copy = `${documents}/PixelRPG/Copy of Forest/game-project.json`
+        const project = JSON.parse(read(copy))
+        expect([project.name, project.properties.gameTitle]).toStrictEqual(['Copy of Forest', 'Copy of Forest'])
+        expect(read(`${documents}/PixelRPG/Copy of Forest/maps/one.json`)).toBe('{"id":"one"}')
+        expect(read(path)).toBe(before)
+        expect(listed()).toStrictEqual([copy, path])
+        expect(notices).toStrictEqual(['The copy is called “Copy of Forest”'])
+        expect(count()).toBe(1)
+      })
+
+      await it('files the saves of the copy apart from those of the original', async () => {
+        const { shelf, documents, path } = shelfWith()
+        const saves = GLib.dir_make_tmp('pixelrpg-shelf-saves-XXXXXX')
+        const idOf = (file: string): string => JSON.parse(read(file)).id
+        const play = async (id: string, mapName: string) => {
+          const file: SaveFile = {
+            projectId: id,
+            projectName: 'Forest',
+            savedAt: null,
+            mapName,
+            playTimeMs: 0,
+            playerId: null,
+            record: emptySaveRecord(),
+          }
+          return new FileSaveStore(id, saves).write('1', file)
+        }
+        await play(idOf(path), 'Far away')
+        shelf.copy(path)
+        const copy = idOf(`${documents}/PixelRPG/Copy of Forest/game-project.json`)
+        expect(await new FileSaveStore(copy, saves).read('1')).toBeNull()
+        expect(await play(copy, 'At the start')).toBe(SaveWrite.Written)
+        const kept = await new FileSaveStore(idOf(path), saves).read('1')
+        expect(kept && 'file' in kept ? kept.file.mapName : kept).toBe('Far away')
+      })
+
+      await it('writes into no folder that is there already', async () => {
+        const { shelf, documents, path, listed } = shelfWith()
+        const old = makeGame(`${documents}/PixelRPG/Copy of Forest`, 'Something else')
+        const before = read(old)
+        shelf.copy(path)
+        expect(read(old)).toBe(before)
+        expect(listed()[0]).toBe(`${documents}/PixelRPG/Copy of Forest 2/game-project.json`)
+      })
+
+      await it('leaves nothing behind when a file cannot be copied, and says so', async () => {
+        const { shelf, documents, path, notices, listed } = shelfWith()
+        // A link to nowhere: listed, but not copyable.
+        Gio.File.new_for_path(`${documents}/PixelRPG/Forest/broken.png`).make_symbolic_link('/nowhere/at/all', null)
+        shelf.copy(path)
+        expect(notices).toStrictEqual(['“Forest” could not be copied'])
+        expect(listed()).toStrictEqual([path])
+        const enumerator = Gio.File.new_for_path(`${documents}/PixelRPG`).enumerate_children(
+          'standard::name',
+          Gio.FileQueryInfoFlags.NONE,
+          null,
+        )
+        const names: string[] = []
+        for (let info = enumerator.next_file(null); info; info = enumerator.next_file(null)) names.push(info.get_name())
+        expect(names).toStrictEqual(['Forest'])
+      })
+
+      await it('numbers the copy of a copy', async () => {
+        const taken = ['Forest', 'Copy of Forest']
+        expect(gameCopyName('Copy of Forest', taken, 'Copy of %s')).toBe('Copy of Forest 2')
+        expect(gameCopyName('Forest – Kopie', ['Forest – Kopie'], '%s – Kopie')).toBe('Forest – Kopie 2')
+      })
+    })
+
+    await describe('deleting a game from the first screen', async () => {
+      await it('asks once with the name, then moves the folder to the bin', async () => {
+        const { shelf, path, asked, binned, listed, notices } = shelfWith()
+        await shelf.delete(path)
+        expect(asked).toStrictEqual(['“Forest” goes to the bin. You can get it back from there.'])
+        expect(binned).toStrictEqual([path])
+        expect(listed()).toStrictEqual([])
+        expect(notices).toStrictEqual(['“Forest” is in the bin now'])
+      })
+
+      await it('does nothing when the answer is no', async () => {
+        const { shelf, path, binned, listed } = shelfWith({ sure: false })
+        await shelf.delete(path)
+        expect(binned).toStrictEqual([])
+        expect(listed()).toStrictEqual([path])
+      })
+
+      await it('keeps the game and says so when the bin does not work', async () => {
+        const noBin = (path: string) =>
+          binGame(path, () => {
+            throw new GLib.Error(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_SUPPORTED, 'no bin')
+          })
+        const { shelf, path, listed, notices } = shelfWith({ bin: noBin })
+        await shelf.delete(path)
+        expect(exists(path)).toBe(true)
+        expect(listed()).toStrictEqual([path])
+        expect(notices).toStrictEqual(['The bin does not work here. “Forest” is still there.'])
+      })
+
+      await it('hands the bin the folder of the game and nothing above it', async () => {
+        const seen: (string | null)[] = []
+        binGame('/documents/PixelRPG/Forest/game-project.json', (dir) => {
+          seen.push(dir.get_path())
+          return true
+        })
+        expect(seen).toStrictEqual(['/documents/PixelRPG/Forest'])
+      })
+    })
+
+    await describe('a folder the app did not make', async () => {
+      await it('is neither copied nor deleted', async () => {
+        const { shelf, documents, path, asked, binned } = shelfWith()
+        const games = `${documents}/PixelRPG`
+        const chosen = makeGame(`${documents}/School`, 'School')
+        const deeper = makeGame(`${games}/Forest/inside`, 'Inside')
+        const loose = makeGame(games, 'Loose')
+        Gio.File.new_for_path(`${games}/Link`).make_symbolic_link(`${documents}/School`, null)
+        const foreign = [
+          chosen,
+          deeper,
+          loose,
+          `${games}/Link/game-project.json`,
+          `${games}/../School/game-project.json`,
+        ]
+        expect(foreign.filter((other) => isOwnGame(other, documents))).toStrictEqual([])
+        expect(isOwnGame(path, documents)).toBe(true)
+        for (const other of foreign) {
+          shelf.copy(other)
+          await shelf.delete(other)
+        }
+        expect(asked.length + binned.length).toBe(0)
+      })
+
+      await it('only leaves the list, its files stay', async () => {
+        const { shelf, path, listed } = shelfWith()
+        shelf.forget(path)
+        expect(listed()).toStrictEqual([])
+        expect(exists(path)).toBe(true)
+      })
+    })
+  })
+}

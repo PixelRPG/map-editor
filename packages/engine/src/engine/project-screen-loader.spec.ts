@@ -8,6 +8,9 @@ function hostNoting(waits: number[]): ExcaliburEngine {
   const size = { width: 320, height: 200 }
   return {
     canvas: size,
+    canvasWidth: size.width,
+    canvasHeight: size.height,
+    pixelRatio: 1,
     screen: {
       events: new EventEmitter(),
       resolution: size,
@@ -43,6 +46,29 @@ export default async () => {
       await loader.load()
       expect(done).toStrictEqual(['resource', 'afterload'])
       expect(waits).toStrictEqual([])
+    })
+
+    await it('shows no picture of its own, and a thin bar only when it takes long', async () => {
+      const loader = new ProjectScreenLoader([])
+      loader.onInitialize(hostNoting([]))
+      const drawn: string[] = []
+      const ctx = {
+        clearRect: () => void drawn.push('clear'),
+        fillRect: (_x: number, _y: number, _width: number, height: number) => void drawn.push(`fill ${height}`),
+        drawImage: () => void drawn.push('picture'),
+      } as unknown as CanvasRenderingContext2D
+      const now = Date.now
+      try {
+        loader.onDraw(ctx)
+        expect(drawn).toStrictEqual(['clear'])
+        const later = now() + 5000
+        Date.now = () => later
+        drawn.length = 0
+        loader.onDraw(ctx)
+        expect(drawn).toStrictEqual(['clear', 'fill 4', 'fill 4'])
+      } finally {
+        Date.now = now
+      }
     })
   })
 }

@@ -145,6 +145,12 @@ msgstr[0] "%d Gold"
 msgstr[1] "%d Gold"
 
 #, javascript-format
+msgid "%d hole in the ground of “%s”"
+msgid_plural "%d holes in the ground of “%s”"
+msgstr[0] "%d Loch im Boden von „%s“"
+msgstr[1] "%d Löcher im Boden von „%s“"
+
+#, javascript-format
 msgid "%d hour"
 msgid_plural "%d hours"
 msgstr[0] "%d Stunde"
@@ -205,6 +211,12 @@ msgid "%d more map has no way in"
 msgid_plural "%d more maps have no way in"
 msgstr[0] "%d weitere Karte hat keinen Zugang"
 msgstr[1] "%d weitere Karten haben keinen Zugang"
+
+#, javascript-format
+msgid "%d more map is like that."
+msgid_plural "%d more maps are like that."
+msgstr[0] "%d weitere Karte ist auch so."
+msgstr[1] "%d weitere Karten sind auch so."
 
 #, javascript-format
 msgid "%d more step"
@@ -401,6 +413,13 @@ msgstr "%s → ins Leere"
 #, javascript-format
 msgid "%s, chosen"
 msgstr "%s, ausgewählt"
+
+#. Translators: %s is a language, like English; %d counts texts of the game.
+#, javascript-format
+msgid "%s: %d text is missing"
+msgid_plural "%s: %d texts are missing"
+msgstr[0] "%s: %d Text fehlt"
+msgstr[1] "%s: %d Texte fehlen"
 
 #, javascript-format
 msgid "%s: a part of it never happens"
@@ -796,6 +815,9 @@ msgstr "Grundlagen"
 msgid "Beetle"
 msgstr "Käfer"
 
+msgid "Beetle figure, drawn for PixelRPG"
+msgstr "Käfer-Figur, gezeichnet für PixelRPG"
+
 msgid "Behavior"
 msgstr "Verhalten"
 
@@ -995,6 +1017,9 @@ msgstr "Truhe ist offen"
 msgid "Child"
 msgstr "Kind"
 
+msgid "Child figure, drawn for PixelRPG"
+msgstr "Kinder-Figur, gezeichnet für PixelRPG"
+
 msgid "Choose Paint here"
 msgstr "Wähle hier „Malen“"
 
@@ -1165,6 +1190,9 @@ msgstr "Grundlagen"
 msgid "Corn"
 msgstr "Mais"
 
+msgid "Corn figure, drawn for PixelRPG"
+msgstr "Mais-Figur, gezeichnet für PixelRPG"
+
 msgid "Corner size"
 msgstr "Größe der Ecken"
 
@@ -1260,6 +1288,9 @@ msgstr "Erscheinungsbild löschen"
 
 msgid "Delete appearance?"
 msgstr "Erscheinungsbild löschen?"
+
+msgid "Delete game?"
+msgstr "Spiel löschen?"
 
 msgid "Delete layer"
 msgstr "Ebene löschen"
@@ -1516,6 +1547,7 @@ msgstr "Kämpfen ist an, aber deine Spielfigur hat nichts zum Zuschlagen."
 msgid "Fighting is on. Now choose a hero."
 msgstr "Kämpfen ist an. Wähle jetzt eine Spielfigur."
 
+#
 msgid "Fighting is on. Your hero can hit now."
 msgstr "Kämpfen ist an. Deine Spielfigur kann jetzt zuschlagen."
 
@@ -1539,6 +1571,9 @@ msgstr "Finde die Laterne"
 
 msgid "Fire once per visit"
 msgstr "Pro Besuch nur einmal auslösen"
+
+msgid "First choose a thing, then tap the map"
+msgstr "Wähle erst ein Ding, dann tippe auf die Karte"
 
 msgid "First steps"
 msgstr "Erste Schritte"
@@ -1740,6 +1775,9 @@ msgstr "Schonzeit"
 msgid "Granny"
 msgstr "Oma"
 
+msgid "Granny figure, drawn for PixelRPG"
+msgstr "Oma-Figur, gezeichnet für PixelRPG"
+
 msgid "Graphics"
 msgstr "Grafiken"
 
@@ -1906,6 +1944,9 @@ msgstr "Bild"
 msgid "Images"
 msgstr "Bilder"
 
+msgid "Impact Sounds by Kenney (footstep, bump, hurt)"
+msgstr "Impact Sounds von Kenney (Schritt, Stoß, Treffer)"
+
 msgid "Import"
 msgstr "Importieren"
 
@@ -1946,6 +1987,9 @@ msgstr "Blickrichtung am Anfang"
 msgid "Inn"
 msgstr "Gasthaus"
 
+msgid "Interface Sounds by Kenney (confirm, cancel)"
+msgstr "Interface Sounds von Kenney (Ja, Nein)"
+
 #, javascript-format
 msgid "Into slot %s"
 msgstr "Auf Platz %s"
@@ -1981,6 +2025,9 @@ msgstr[1] "Sie tun weh, aber niemand kann sie im Spiel sehen."
 
 msgid "It is %s pixels large, but it has to be %t. Save the template and paint on it, then it fits."
 msgstr "Es ist %s Pixel groß, muss aber %t groß sein. Speicher die Vorlage und mal darauf, dann passt es."
+
+msgid "It is black there in the game. If you do not want that, paint over it."
+msgstr "Dort ist es im Spiel schwarz. Wenn du das nicht willst, male darüber."
 
 msgid "It is defeated"
 msgstr "Wenn es besiegt ist"
@@ -2292,6 +2339,9 @@ msgstr "Mittel"
 msgid "Merchant"
 msgstr "Händler"
 
+msgid "Merchant figure, drawn for PixelRPG"
+msgstr "Händler-Figur, gezeichnet für PixelRPG"
+
 msgid "Mia"
 msgstr "Mia"
 
@@ -2452,6 +2502,7 @@ msgstr "Neuer Gegenstand"
 msgid "New layer"
 msgstr "Neue Ebene"
 
+#. The first door of a game is made before the house it leads to.
 msgid "New map"
 msgstr "Neue Karte"
 
@@ -2609,6 +2660,11 @@ msgstr "Noch keine Kachelsätze. Füge ein Paket hinzu oder importiere einen, um
 msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr "Noch keine Zonen. Markiere einen Bereich der Karte, zum Beispiel für eigene Musik oder Stimmung."
 
+#. Translators: a task is something there is to do in the game; %s is its title.
+#, javascript-format
+msgid "Nobody can finish the task “%s”"
+msgstr "Die Aufgabe „%s“ kann niemand schaffen"
+
 msgid "Nobody can see them in the game."
 msgstr "Im Spiel kann sie niemand sehen."
 
@@ -2723,6 +2779,9 @@ msgstr "Noch passiert nichts. Füge hinzu, was diese Routine tun soll."
 
 msgid "Nothing here yet"
 msgstr "Hier ist noch nichts"
+
+msgid "Nothing in the game ticks it off yet. Choose when it is done."
+msgstr "Noch hakt nichts im Spiel sie ab. Wähle, wann sie erledigt ist."
 
 msgid "Nothing is deleted — their settings stay, and start working again the moment you turn this back on."
 msgstr "Nichts wird gelöscht — die Einstellungen bleiben und wirken wieder, sobald du das erneut einschaltest."
@@ -3193,6 +3252,9 @@ msgstr "Spielt, solange du diese Karte siehst"
 msgid "Plum"
 msgstr "Pflaume"
 
+msgid "Plum figure, drawn for PixelRPG"
+msgstr "Pflaumen-Figur, gezeichnet für PixelRPG"
+
 msgid "Polygon"
 msgstr "Polygon"
 
@@ -3264,6 +3326,9 @@ msgstr "Schnell und nah"
 
 msgid "Quit"
 msgstr "Beenden"
+
+msgid "RPG Audio by Kenney (door, chest, pick up)"
+msgstr "RPG Audio von Kenney (Tür, Truhe, Aufheben)"
 
 msgid "Rabbit"
 msgstr "Hase"
@@ -3340,6 +3405,9 @@ msgstr "Flagge entfernen"
 
 msgid "Remove from credits"
 msgstr "Aus den Mitwirkenden entfernen"
+
+msgid "Remove from this list"
+msgstr "Aus dieser Liste nehmen"
 
 msgid "Remove item"
 msgstr "Gegenstand entfernen"
@@ -3419,6 +3487,9 @@ msgstr "Rechte Halbblöcke"
 
 msgid "Rocks, signs, things you walk around"
 msgstr "Felsen, Schilder, Dinge, um die man herumläuft"
+
+msgid "Roguelike/RPG pack by Kenney"
+msgstr "Roguelike/RPG pack von Kenney"
 
 msgid "Roofs, treetops, bridges you walk under"
 msgstr "Dächer, Baumkronen, Brücken, unter denen man hindurchläuft"
@@ -4023,6 +4094,10 @@ msgstr "Diese Antwort wird gewählt, wenn du zurückgehst."
 msgid "The basics every game has"
 msgstr "Das braucht jedes Spiel"
 
+#, javascript-format
+msgid "The bin does not work here. “%s” is still there."
+msgstr "Der Papierkorb geht hier nicht. „%s“ ist noch da."
+
 msgid "The camera comes back by itself when the scene ends."
 msgstr "Die Kamera kommt von selbst zurück, wenn die Szene endet."
 
@@ -4032,6 +4107,10 @@ msgstr "Die Figur, die die Spielerin oder der Spieler steuert."
 #, javascript-format
 msgid "The connection to %s broke. You are still sharing, with the same code."
 msgstr "Die Verbindung zu %s ist abgebrochen. Du teilst weiter, mit demselben Code."
+
+#, javascript-format
+msgid "The copy is called “%s”"
+msgstr "Die Kopie heißt „%s“"
 
 msgid "The friend goes home"
 msgstr "Der Freund geht nach Hause"
@@ -4058,6 +4137,9 @@ msgstr "Das Spiel ist vorbei"
 #, javascript-format
 msgid "The game now starts on “%s”"
 msgstr "Das Spiel beginnt jetzt auf „%s“"
+
+msgid "The game shows another language there."
+msgstr "Das Spiel zeigt dort eine andere Sprache."
 
 msgid "The game skips that part."
 msgstr "Das Spiel überspringt diesen Teil."
@@ -5072,6 +5154,10 @@ msgid "“%s” and its image will be removed from the project. This cannot be u
 msgstr "„%s“ und das zugehörige Bild werden aus dem Projekt entfernt. Das lässt sich nicht rückgängig machen."
 
 #, javascript-format
+msgid "“%s” could not be copied"
+msgstr "„%s“ konnte nicht kopiert werden"
+
+#, javascript-format
 msgid "“%s” could not be saved. Everything else is safe."
 msgstr "„%s“ konnte nicht gespeichert werden. Alles andere ist sicher."
 
@@ -5084,6 +5170,10 @@ msgid "“%s” goes nowhere"
 msgstr "„%s“ führt ins Leere"
 
 #, javascript-format
+msgid "“%s” goes to the bin. You can get it back from there."
+msgstr "„%s“ kommt in den Papierkorb. Von dort kannst du es zurückholen."
+
+#, javascript-format
 msgid "“%s” has no round to walk yet"
 msgstr "„%s“ hat noch keine Runde"
 
@@ -5094,6 +5184,10 @@ msgstr "„%s“ ist schon in diesem Projekt"
 #, javascript-format
 msgid "“%s” is gone."
 msgstr "„%s“ ist weg."
+
+#, javascript-format
+msgid "“%s” is in the bin now"
+msgstr "„%s“ ist jetzt im Papierkorb"
 
 #, javascript-format
 msgid "“%s” is not finished yet"

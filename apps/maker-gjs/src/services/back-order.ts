@@ -6,7 +6,8 @@
  * shell's back gesture. They must all undo the *same* thing, so the
  * choice lives here as a pure function over the shell's state instead of
  * once per gesture — a handler that decided for itself is how `Esc` and
- * the back button drift apart.
+ * the back button drift apart. The one difference between them is said in
+ * {@link resolveBackStep}.
  */
 
 /** The steps a back can take, in the precedence § 3.4 fixes. */
@@ -19,6 +20,7 @@ export const BACK_STEPS = [
   'end-pick',
   'collapse-sheet',
   'clear-selection',
+  'put-tool-away',
   'pop-page',
   'leave-map',
   'none',
@@ -64,6 +66,8 @@ export interface BackState {
   sheetOpen: boolean
   /** Something is selected in the map editor. Read only while `inMap`. */
   hasSelection: boolean
+  /** A tool that changes the map is taken, not "Select". Read only while `inMap`. */
+  toolTaken: boolean
   /** The visible destination has a pushed detail page to pop. */
   pushedPage: boolean
 }
@@ -72,8 +76,12 @@ export interface BackState {
  * The one step this back takes. Callers perform it and report whether
  * they handled the gesture — `'none'` is the only answer that lets the
  * event travel on (to the shell's own back, or to nothing at all).
+ *
+ * `byEsc`: it was the Esc key. That one puts things away and never leaves
+ * the map, because leaving ends its undo history: whoever presses it to get
+ * rid of a tool would lose the way back.
  */
-export function resolveBackStep(state: BackState): BackStep {
+export function resolveBackStep(state: BackState, byEsc = false): BackStep {
   if (state.running) {
     if (state.paused) return 'leave-menu'
     if (state.skipOffered) return 'skip-scene'
@@ -85,6 +93,7 @@ export function resolveBackStep(state: BackState): BackStep {
     if (state.sheetOpen) return 'collapse-sheet'
     if (state.hasSelection) return 'clear-selection'
   }
+  if (state.inMap && byEsc) return state.toolTaken ? 'put-tool-away' : 'none'
   if (state.pushedPage) return 'pop-page'
   if (state.inMap) return 'leave-map'
   return 'none'

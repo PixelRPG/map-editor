@@ -160,6 +160,10 @@ export default async () => {
       expect(probe.tipsUnderSheet()).toStrictEqual([true, false])
     })
 
+    await it('holds the tips back while a dialog is open', async () => {
+      expect(probe.tipsUnderDialog()).toStrictEqual([true, false])
+    })
+
     await it('puts the first tips above the bar on a phone, off the tools and Undo', async () => {
       const [LEFT, , TOP, BOTTOM] = [0, 1, 2, 3]
       expect(probe.tipSides()).toStrictEqual({ phone: [TOP, TOP, TOP], wide: [TOP, BOTTOM, LEFT] })
@@ -179,6 +183,21 @@ export default async () => {
         [80, 80, 80],
         [0, 0, 0],
       ])
+    })
+
+    await it('gives a sentence a second line on a phone, one line where there is room', async () => {
+      expect(probe.toastsWrap(360)).toStrictEqual([true, true])
+      expect(probe.toastsWrap(1280)).toStrictEqual([false, false])
+    })
+
+    await it('takes the whole suggested name on the first tap only', async () => {
+      expect(probe.nameTaps()).toStrictEqual([5, 0])
+    })
+
+    await it('makes the map a door leads to on the way', async () => {
+      const { rows, answer } = probe.doorToNewMap()
+      expect(rows).toStrictEqual(['New map'])
+      expect(answer).toStrictEqual({ targetMapId: 'house', addDoorBack: true })
     })
   })
 }

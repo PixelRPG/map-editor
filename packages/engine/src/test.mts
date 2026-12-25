@@ -153,6 +153,7 @@ import terrainPaintServiceSuite from './services/terrain-paint.service.spec.js'
 import tileEditTargetSuite from './services/tile-edit-target.spec.js'
 import tileFillServiceSuite from './services/tile-fill.service.spec.js'
 import tileGeometrySuite from './services/tile-geometry.spec.js'
+import startTileSuite from './services/start-tile.spec.js'
 import blockedTilesSuite from './services/blocked-tiles.spec.js'
 import tileHolesSuite from './services/tile-holes.spec.js'
 import viewportInsetSuite from './services/viewport-inset.spec.js'
@@ -400,6 +401,7 @@ const PARTS = {
     terrainSuite,
     terrainPresetsSuite,
     tileGeometrySuite,
+    startTileSuite,
     blockedTilesSuite,
     tileHolesSuite,
     wallHatchGraphicSuite,

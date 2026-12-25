@@ -12,6 +12,7 @@ import {
 } from '@pixelrpg/gjs'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
 import type { OfferedChoices } from '../../services/behaviour-choice.ts'
+import { scrollToTop } from '../scroll-to-top.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
 import { buildRelationshipDiagram, buildTemplateTiles } from './object-gallery.ts'
 
@@ -194,7 +195,10 @@ export class ObjectDetailPane extends Adw.Bin {
     const { object, canBeCast, isCast, behaviour, refOptions } = content
     this._detail_stack.set_visible_child_name('info')
     if (object.id === this._shownId) this._name.show(object.name)
-    else this._name.reset(object.name)
+    else {
+      this._name.reset(object.name)
+      scrollToTop(this)
+    }
     this._shownId = object.id
     this._cast_row.set_visible(canBeCast)
     this._silentCast = true

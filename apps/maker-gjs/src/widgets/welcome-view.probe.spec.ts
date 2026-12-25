@@ -1,0 +1,37 @@
+/** The first screen against a real view. Needs GTK and a display. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('the first screen', async () => {
+    const probe = isGjs ? await import('./welcome-view.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: the games of one’s own come first')
+      return
+    }
+
+    await it('shows the games of one’s own before the example', async () => {
+      expect(probe.order()).toStrictEqual(['continue', 'recent', 'new'])
+    })
+
+    await it('offers every game a menu a finger finds, for a foreign folder only to leave the list', async () => {
+      const { offers, finger, said } = probe.menus()
+      expect(offers).toStrictEqual([['Copy', 'Delete'], ['Copy', 'Delete'], ['Remove from this list']])
+      expect(finger).toBe(true)
+      expect(said).toStrictEqual([
+        'copy /games/Mine/game-project.json',
+        'delete /games/Mine/game-project.json',
+        'copy /games/Also mine/game-project.json',
+        'delete /games/Also mine/game-project.json',
+        'forget /games/Elsewhere/game-project.json',
+      ])
+    })
+
+    await it('shows a name as it was typed', async () => {
+      expect(probe.rowTitle('Max & <b>Moritz')).toBe('Max & <b>Moritz')
+    })
+  })
+}

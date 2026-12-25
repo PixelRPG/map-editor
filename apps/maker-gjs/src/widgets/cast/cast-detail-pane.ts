@@ -15,6 +15,7 @@ import {
   finishTyping,
 } from '@pixelrpg/gjs'
 
+import { scrollToTop } from '../scroll-to-top.ts'
 import Template from './cast-detail-pane.blp'
 import { characterSubtitle } from './cast-detail.ts'
 import { wireAnimationMatrix, wireCastInspector, wireDetailActions } from './cast-view.wiring.ts'
@@ -112,6 +113,8 @@ export class CastDetailPane extends Adw.Bin {
     )
   }
 
+  private _shownId: string | null = null
+
   constructor() {
     super()
     // The generated components editor, inline — the same widget the
@@ -178,6 +181,8 @@ export class CastDetailPane extends Adw.Bin {
   showCharacter(content: CastDetailContent): void {
     const { character, spriteSet, sheets, appearanceUsage } = content
     this._detail_stack.set_visible_child_name('info')
+    if (character.id !== this._shownId) scrollToTop(this)
+    this._shownId = character.id
     this._preview.setCharacter(character, spriteSet)
     this._detail_name.set_label(character.name)
     this._detail_player_badge.set_visible(character.isPlayer === true)

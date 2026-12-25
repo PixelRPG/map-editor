@@ -302,3 +302,27 @@ export function endingCard(options: { stepBehind: boolean; mayLeave?: boolean; e
   window.destroy()
   return { rows: titles, skippedSteps, behind, went }
 }
+
+/** Add an action to a list; report whether the keyboard, and with it the page, went to the new card. */
+export function focusAfterAdding(): string | null {
+  Adw.init()
+  const editor = new EventActionListEditor()
+  editor.setData({ type: 'actions', actions: [{ id: 'w', type: 'wait', ms: 500 }] } as never)
+  const page = new Adw.PreferencesPage()
+  page.add(editor)
+  const window = new Gtk.Window({ child: page, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  settle()
+  const parts = editor as unknown as {
+    _actions: ActionData[]
+    _add(list: ActionData[], type: string): void
+    _rowActions: Map<Gtk.Widget, string>
+  }
+  parts._add(parts._actions, 'give-item')
+  settle()
+  const focus = window.get_focus()
+  const card = [...parts._rowActions].find(([row]) => focus && (focus === row || focus.is_ancestor(row)))
+  const added = card ? (parts._actions.find(({ id }) => id === card[1])?.type ?? null) : null
+  window.destroy()
+  return added
+}

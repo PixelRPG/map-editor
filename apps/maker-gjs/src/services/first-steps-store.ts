@@ -72,6 +72,14 @@ export function loadFirstSteps(path: string): FirstStepsProgress | null {
   return readStore()[path] ?? null
 }
 
+/** The game is gone: another one in the same folder starts anew. */
+export function forgetFirstSteps(path: string): void {
+  const store = readStore()
+  if (!(path in store)) return
+  delete store[path]
+  writeJsonFile(storePath(), store)
+}
+
 /** Best-effort: losing it costs doing a task again. */
 export function saveFirstSteps(path: string, progress: FirstStepsProgress): void {
   writeJsonFile(storePath(), withFirstSteps(readStore(), path, progress))

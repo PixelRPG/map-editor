@@ -188,8 +188,13 @@ export default async () => {
   })
 
   await describe('PlayerSystem on a map without a spawn point', async () => {
-    const startAt = (x: number, y: number) => {
+    const startAt = (x: number, y: number, standing?: number) => {
       const { scene } = makeRig(null)
+      if (standing !== undefined) {
+        const thing = new Actor()
+        thing.addComponent(new TileTransformComponent(standing, ROW, 'ground'))
+        scene.add(thing)
+      }
       applyRuntimeMode(scene, false)
       tick(scene)
       scene.camera.pos = vec(x, y)
@@ -199,16 +204,19 @@ export default async () => {
       return { x: session?.lastTileX, y: session?.lastTileY }
     }
 
-    await it('starts the hero where the author looks', async () => {
+    await it('starts the hero on the same tile wherever the view is', async () => {
       if (!DOM_AVAILABLE) return
-      expect(startAt(2 * TILE + 3, 5)).toStrictEqual({ x: 2, y: 0 })
+      for (const [x, y] of [
+        [2 * TILE + 3, 5],
+        [640, 400],
+        [-1, 5],
+      ])
+        expect(startAt(x, y)).toStrictEqual({ x: 4, y: 1 })
     })
 
-    await it('starts the hero in the middle when the view is beside the map', async () => {
+    await it('starts the hero beside a thing in the middle', async () => {
       if (!DOM_AVAILABLE) return
-      // A map smaller than the window opens in its corner.
-      expect(startAt(640, 400)).toStrictEqual({ x: 4, y: 1 })
-      expect(startAt(-1, 5)).toStrictEqual({ x: 4, y: 1 })
+      expect(startAt(0, 0, 4)).toStrictEqual({ x: 4, y: 0 })
     })
   })
 
