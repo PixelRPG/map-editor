@@ -35,9 +35,11 @@ import {
 import { LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { BUILT_IN_GAME_SYSTEMS } from '../game-systems/registry.ts'
 import { MapResource } from '../resource/MapResource.ts'
+import { enterFrame, enterStep, stepsIn } from '../services/frame-steps.ts'
 import { setPictureSize } from '../services/game-picture.ts'
 import { setCanQuit } from '../services/host-quit.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
+import { watchKeyTimes } from '../services/key-times.ts'
 import { openMenu, topMenuPage } from '../services/menu-state.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { isRunPaused, pauseRun, resumeRun } from '../services/run-pause.ts'
@@ -158,11 +160,11 @@ async function game(actions: ActionData[] = [], { items, hero: components = [] }
     screen,
     input: {
       pointers,
-      keyboard: {
+      keyboard: Object.assign(new EventEmitter(), {
         isHeld: (key: Keys) => keys.has(key),
         wasPressed: (key: Keys) => keys.has(key) && !downBefore.has(key),
         getKeys: () => [...keys],
-      },
+      }),
       gamepads: { at: () => ({ isButtonHeld: (button: Buttons) => buttons.has(button) }) },
     },
   } as unknown as Engine
@@ -196,6 +198,7 @@ async function game(actions: ActionData[] = [], { items, hero: components = [] }
     gameSystems: Object.values(BUILT_IN_GAME_SYSTEMS),
   })
   scene.engine = engine
+  Object.assign(engine, { currentScene: scene })
   Object.assign(scene, { input: { update() {}, pointers: receiver() }, _isInitialized: true })
   scene.world.systemManager.initialize()
   applyRuntimeMode(scene, true)
@@ -311,6 +314,49 @@ async function goesOnWhereItStood(actions: ActionData[], before: number, after: 
   expect(moved).toBe(true)
 }
 
+/** A run on a slow device: frames of 250 ms, in which keys and fingers move at `[ms, ...]` of the frame. */
+async function slow() {
+  const g = await game()
+  noteTouch(g.engine)
+  const times = watchKeyTimes(g.engine)
+  const { keyboard, pointers } = g.engine.input as unknown as Record<string, EventEmitter>
+  const STICK = { x: 70, y: 560 }
+  const pressed = new Set<Keys>()
+  Object.assign(keyboard, { wasPressed: (key: Keys) => pressed.has(key) })
+  let endMs = 10_000
+  return {
+    ...g,
+    moves: () => SessionState.get(g.scene, InputSourceComponent)?.moveX,
+    menu: (rows: number) =>
+      openMenu(g.scene, {
+        id: 'm',
+        rows: Array.from({ length: rows }, (_, i) => ({ id: `${i}`, label: 'x' })),
+        cursor: 0,
+      }),
+    cursor: () => {
+      const menu = SessionState.get(g.scene, MenuStateComponent)
+      return menu && topMenuPage(menu).cursor
+    },
+    long(...events: [number, 'press' | 'release' | 'down' | 'move' | 'up', Keys?][]) {
+      endMs += 250
+      enterFrame(g.engine, endMs, 250)
+      // Excalibur hands them out within the first step.
+      enterStep(g.engine, 0, stepsIn(250))
+      for (const [atMs, type, key] of events) {
+        const event = { timeStamp: endMs - 250 + atMs }
+        if (key) keyboard.emit(type, { key, originalEvent: event } as never)
+        if (key && type === 'press') pressed.add(key)
+        const screenPos = type === 'down' ? STICK : { x: STICK.x + 40, y: STICK.y }
+        if (!key)
+          pointers.emit(type, { pointerId: 1, pointerType: PointerType.Touch, screenPos, nativeEvent: event } as never)
+      }
+      g.scene.update(g.engine, 250)
+      times.forget()
+      pressed.clear()
+    },
+  }
+}
+
 /** A run, paused after `before` frames, on a host that can end it. */
 async function quittable(actions: ActionData[] = [], before = 3) {
   const g = await game(actions)
@@ -408,6 +454,89 @@ const STEPPED = [
 ]
 
 export default async () => {
+  await describe('a pause on a slow device', async () => {
+    if (!DOM_AVAILABLE) return
+
+    await it('takes two taps of one long frame for two rows', async () => {
+      const g = await slow()
+      g.menu(4)
+      g.long()
+      g.long(
+        [40, 'press', Keys.Down],
+        [90, 'release', Keys.Down],
+        [150, 'press', Keys.Down],
+        [200, 'release', Keys.Down],
+      )
+      g.long()
+      expect([g.paused(), g.cursor()]).toStrictEqual([true, 2])
+    })
+
+    await it('keeps the key that ended it from the hero', async () => {
+      const g = await slow()
+      let acted = false
+      const input = SessionState.get(g.scene, InputSourceComponent)!
+      Object.defineProperty(input, 'actionHeld', {
+        get: () => false,
+        set: (held: boolean) => {
+          acted ||= held
+        },
+      })
+      pauseRun(g.scene)
+      g.long()
+      g.long([120, 'press', Keys.Enter], [180, 'release', Keys.Enter])
+      expect(g.paused()).toBe(false)
+      g.long()
+      expect(acted).toBe(false)
+    })
+
+    await it('begins and ends with one press of its key each', async () => {
+      const g = await slow()
+      const states = [1, 2, 3].map(() => {
+        g.long([120, 'press', Keys.P], [160, 'release', Keys.P])
+        const paused = g.paused()
+        g.long()
+        return [paused, g.paused()]
+      })
+      expect(states).toStrictEqual([
+        [true, true],
+        [false, false],
+        [true, true],
+      ])
+    })
+
+    await it('leaves no finger behind that came during it', async () => {
+      const g = await slow()
+      pauseRun(g.scene)
+      g.long([100, 'down'], [180, 'up'], [110, 'move'])
+      resumeRun(g.scene)
+      let walked = false
+      g.events.on(EngineEvent.PLAYER_TILE_CHANGED, () => {
+        walked = true
+      })
+      const from = g.hero().pos.x
+      g.long()
+      g.long()
+      expect([walked, g.hero().pos.x, g.moves()]).toStrictEqual([false, from, 0])
+    })
+
+    await it('leaves no finger behind that was down when it began in the middle of a frame', async () => {
+      const g = await slow()
+      const { x } = g.hero().pos
+      g.long([10, 'down'], [230, 'up'], [20, 'move'], [0, 'press', Keys.P], [30, 'release', Keys.P])
+      expect(g.paused()).toBe(true)
+      g.long()
+      resumeRun(g.scene)
+      g.long()
+      g.long()
+      expect(Math.abs(g.hero().pos.x - x) < 8).toBe(true)
+      // And the next push is one, as long as it was.
+      const from = g.hero().pos.x
+      g.long([50, 'down'], [200, 'up'], [60, 'move'])
+      expect(g.moves()).toBe(0)
+      expect(g.hero().pos.x > from + 4).toBe(true)
+    })
+  })
+
   if (!DOM_AVAILABLE) return
 
   await describe('the gate of a pause', async () => {
