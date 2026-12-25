@@ -46,6 +46,10 @@ template $PixelRpgCastInspector : Adw.Bin {
         subtitle: _("Defines the look + the available animations.");
       }
 
+      $PixelRpgDrawingSizeRow size_row {
+        visible: false;
+      }
+
       // Deep-link to the selected appearance's ASSET (animations live on
       // the appearance, shared by every character wearing it), so the
       // subtitle shows how many characters share it. The destination is

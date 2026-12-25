@@ -586,6 +586,7 @@ export class CastView extends Adw.Bin {
       loadPreview: (id) => this._onLoadSpriteSetPreview?.(id),
       importSpriteSet: (result) => this._onImportSpriteSet?.(result),
       createCharacter: (draft) => this._onCreateCharacter?.(draft),
+      pictureSizes: () => this._onGetRefOptions?.().pictureSizes,
     }
   }
 }

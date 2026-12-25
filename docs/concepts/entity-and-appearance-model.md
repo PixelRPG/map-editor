@@ -38,6 +38,13 @@ Runtime   ECS                 definition+placement flatten into an Excalibur ent
 
 An **Appearance** is today's `SpriteSetData { kind:'character' }` — image + grid + `characterAnimations` + the uniform body collision box — renamed and treated as a first-class library asset next to Tilesets. The Cast "Sprite sheet" editor already produces exactly this; it moves conceptually into the asset library instead of being a peer tab of Character. `CharacterAnimation` is `{ id, frames: AnimationFrame[], loop? }` — each frame carries its own `{ spriteId, duration }`, sharing the frame shape with the tile/object `AnimationData` (the animation editor tunes duration per picture, or all of them by one factor so their ratio stays). No file split for Layer 0 until two appearances genuinely share one image (YAGNI).
 
+**How large a picture stands** (`SpriteSetData.worldHeight`, map pixels, optional; landed). One pixel of a sheet is one pixel of the map unless this says otherwise, so a game without the field looks as before. A drawing from a phone has a thousand pixels where a hero has 24, and is one figure all the same.
+
+- **Smaller on the way in, and a size on top.** An imported drawing keeps at most 192 px along its longer edge (`DRAWING_EDGE`): sharp at three times the hero on a doubled screen, about 20 kB in the file two people exchange, and 150 kB on the graphics card instead of 6 MB. Only making it smaller to the size it stands at would leave a blurred smear; only keeping the size in the sheet would send megabytes to every peer. Every new pixel is the average of all it stands for, weighted by how opaque they are, so a thin line stays and no light rim appears. Pixel art (no edge over 64 px) keeps its pixels.
+- **How it is drawn follows from the size**, there is no second field: smaller than its pixels = blended, else hard pixels (`isShrunk`).
+- **The person chooses in heroes** (`DrawingSizeRow`): half, as large, twice, three times, with both side by side; on import, on the page of a figure and of a thing. The file keeps the height only, so another hero later changes nobody else. It is asked for one single picture and for cells over 64 px, not for a sheet with somebody who walks (`isSizedSheet`). It belongs to the sheet: two things with one picture have one size.
+- **The game** takes it from the sprites (`shownCellSize`, their `destSize`): the feet stay on the tile, the hero's foot box and the depth follow. An open map follows a change at once (`Engine.spriteSetsChanged(sheet)`), a hero who is already walking in the next run.
+
 An entity's visual is a union — single sprite for a chest/sign, full animation set for anything that walks:
 
 ```ts

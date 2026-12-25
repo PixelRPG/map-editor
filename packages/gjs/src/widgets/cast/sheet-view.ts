@@ -91,7 +91,7 @@ export class SheetView extends Gtk.Widget {
     snapshot.push_clip(rect(left, top, drawn.width, drawn.height))
     snapshot.append_scaled_texture(
       texture,
-      Gsk.ScalingFilter.NEAREST,
+      fit.scale < 1 ? Gsk.ScalingFilter.TRILINEAR : Gsk.ScalingFilter.NEAREST,
       rect(
         left - area.x * fit.scale,
         top - area.y * fit.scale,

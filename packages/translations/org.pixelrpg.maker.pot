@@ -844,6 +844,9 @@ msgstr ""
 msgid "Arrive facing"
 msgstr ""
 
+msgid "As large as the hero"
+msgstr ""
+
 msgid "Ask a question"
 msgstr ""
 
@@ -2108,6 +2111,9 @@ msgstr ""
 msgid "How it looks in the game"
 msgstr ""
 
+msgid "How large in the game"
+msgstr ""
+
 msgid "How long"
 msgstr ""
 
@@ -2121,6 +2127,9 @@ msgid "How much of each corner stays as you painted it"
 msgstr ""
 
 msgid "How you appear to the people you build a game with"
+msgstr ""
+
+msgid "Huge"
 msgstr ""
 
 msgid "Idle"
@@ -3145,6 +3154,9 @@ msgid "On the body"
 msgstr ""
 
 msgid "On which map?"
+msgstr ""
+
+msgid "One drawing"
 msgstr ""
 
 msgid "One is gone from the bag afterwards."
@@ -4931,6 +4943,9 @@ msgid "Turns on: %s"
 msgstr ""
 
 msgid "Turquoise"
+msgstr ""
+
+msgid "Twice as large"
 msgstr ""
 
 msgid "Type"

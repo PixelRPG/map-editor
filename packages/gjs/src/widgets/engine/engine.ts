@@ -27,6 +27,7 @@ import {
   type SaveFile,
   SaveLoadFailure,
   type SaveSlotId,
+  type SpriteSetData,
   type TerrainAddress,
   type TileStamp,
   type UiRect,
@@ -501,9 +502,9 @@ export class Engine extends Adw.Bin {
     this._excalibur?.projectChanged()
   }
 
-  /** Forward to `Engine.spriteSetsChanged` — a sheet came to the project, or left it. */
-  public spriteSetsChanged(): void {
-    void this._excalibur?.spriteSetsChanged()
+  /** Forward to `Engine.spriteSetsChanged` — a sheet came to the project or left it, or `changed` is what one says now. */
+  public spriteSetsChanged(changed?: SpriteSetData): void {
+    void this._excalibur?.spriteSetsChanged(changed)
   }
 
   /** Forward to `Engine.leaveMenu`. */

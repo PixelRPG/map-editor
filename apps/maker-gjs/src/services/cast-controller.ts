@@ -24,6 +24,7 @@ import { PreviewCache } from './cast-controller-preview-cache.ts'
 import { listAssignableSpriteSets, listCharacterViewModels } from './cast-controller-view-model.ts'
 import { deleteEntity, type AnimationClearHost, type EntityDeleteHost } from './entity-deletion.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
+import { pictureSizes } from './picture-sizes.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 
 /** Typed event map for {@link CastController.on}. */
@@ -187,6 +188,7 @@ export class CastController {
     getRefOptions: () => ({
       ...this.store.refOptions(),
       pictureSheet: (id) => loadPictureSheet(this.store.resource?.spriteSets.get(id)),
+      pictureSizes: pictureSizes(this.store),
     }),
     // The project's EFFECTIVE registry — a component whose game system is
     // off is not offered in the disclosure's Add menu.

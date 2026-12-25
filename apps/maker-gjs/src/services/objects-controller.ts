@@ -16,6 +16,7 @@ import type { FightingHost } from './hero-kit.ts'
 import { withChosenItemPicture } from './item-picture.ts'
 import { createThing, freeKey, KEY_PICTURE, makesKey, type NewThingChoices, thingPicture } from './new-thing.ts'
 import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
+import { pictureSizes } from './picture-sizes.ts'
 import type { ProjectStore } from './project-store.ts'
 import { itemChoices } from './project-store-entities.ts'
 import { loadStarterPacks, type StarterPackEntry } from './starter-pack-catalog.ts'
@@ -95,6 +96,7 @@ export class ObjectsController {
     return {
       ...this.store.refOptions(),
       pictureSheet: (id) => loadPictureSheet(this.store.resource?.spriteSets.get(id)),
+      pictureSizes: pictureSizes(this.store),
     }
   }
 

@@ -1508,6 +1508,7 @@ export default async () => {
           draft.name = 'Mutated'
         }),
     ],
+    ['setWorldHeight', (store) => void store.setWorldHeight('tiles', 24)],
     ['a sheet edit of a peer', (store) => store.applyRemoteProjectOp(theirEdit({ name: 'Peer' }))],
   ]
 
@@ -1693,6 +1694,18 @@ export default async () => {
       expect(io.writes).toHaveLength(1)
       expect(session.sentSpriteSets).toHaveLength(1)
       expect(session.sentSpriteSets[0].name).toBe('Mutated')
+    })
+
+    await it('setWorldHeight writes, broadcasts and announces a size once', async () => {
+      if (!hasGLibPaths) return
+      const { store, io, session, engineSet } = makeStoreWithSpriteSet()
+      const announced: Array<string | undefined> = []
+      store.on('sprite-sets-changed', ({ spriteSetId }) => announced.push(spriteSetId))
+      expect([store.setWorldHeight('tiles', 24), store.setWorldHeight('tiles', 24)]).toStrictEqual([true, false])
+      expect(engineSet.data.worldHeight).toBe(24)
+      expect(session.sentSpriteSets[0].worldHeight).toBe(24)
+      expect([io.writes.length, session.sentSpriteSets.length]).toStrictEqual([1, 1])
+      expect(announced).toStrictEqual(['tiles'])
     })
 
     await it('setTerrain appends a brush, then REPLACES the one with the same id', async () => {
@@ -2734,6 +2747,25 @@ export default async () => {
       expect((await add('broken'))?.id).toBe('broken-2')
       const last = data.spriteSets.at(-1)?.firstGid ?? 0
       expect(last > 1000).toBe(true)
+    })
+
+    await it('keep the small picture made of a drawing, not the file it came from', async () => {
+      const { store, io } = town()
+      store.setCollabSession(null)
+      const seen: string[] = []
+      io.copy = (from) => seen.push(from) > 0
+      io.writeBinary = (_path, bytes) => seen.push(`${bytes.length} bytes`) > 0
+      const grid = { spriteWidth: 144, spriteHeight: 192, columns: 1, rows: 1, sprites: [{ id: 0, col: 0, row: 0 }] }
+      const data = {
+        version: '1',
+        id: 'dragon',
+        name: 'Dragon',
+        kind: 'character',
+        ...grid,
+      } as unknown as SpriteSetData
+      await store.importSpriteSet({ data, sourcePath: '/dragon.png', image: new Uint8Array(7) })
+      await store.importSpriteSet({ data, sourcePath: '/dragon.png' })
+      expect(seen).toStrictEqual(['7 bytes', '/dragon.png'])
     })
 
     await it('go off the map again until somebody has painted with them', async () => {

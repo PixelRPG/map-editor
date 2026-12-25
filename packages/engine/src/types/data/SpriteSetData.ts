@@ -55,6 +55,13 @@ export interface SpriteSetData {
   spriteHeight: number
 
   /**
+   * How tall one picture stands in the game, in map pixels; the width follows.
+   * Absent ⇒ one pixel of the picture is one pixel of the map. A picture that
+   * stands smaller than it was drawn is blended, not cut into hard pixels.
+   */
+  worldHeight?: number
+
+  /**
    * Optional margin around sprites in pixels
    */
   margin?: number

@@ -16,7 +16,7 @@ const WIDTH = 16
 const HEIGHT = 32
 
 /** A sheet of four pictures with an idle and a walk facing down, as `SpriteSetResource` cuts it. */
-function makeSheet(height = HEIGHT): SpriteSetResource {
+function makeSheet(height = HEIGHT, worldHeight?: number): SpriteSetResource {
   const data = {
     id: 'people',
     image: { id: 'main', path: 'people.png' },
@@ -24,6 +24,7 @@ function makeSheet(height = HEIGHT): SpriteSetResource {
     columns: 4,
     spriteWidth: WIDTH,
     spriteHeight: height,
+    worldHeight,
     sprites: [0, 1, 2, 3].map((id) => ({ id, col: id, row: 0 })),
     characterAnimations: [
       { id: 'idle-down', frames: [{ spriteId: 0, duration: 100 }] },
@@ -83,6 +84,14 @@ export default async () => {
       expect(animation.frames.map(({ graphic }) => spriteOf(graphic).sourceView.y)).toStrictEqual([0, 0, 0])
       expect(animation.frames.map(({ duration }) => duration)).toStrictEqual([100, 100, 100])
       expect(animation.width).toBe(WIDTH)
+    })
+
+    await it('cuts a drawing that stands smaller than it was drawn at the same line', async () => {
+      const walk = animationsOf(makeSheet(192, 24))['walk-down']
+      if (!walk) throw new Error('no walk')
+      const { animation, cutPx } = sunkAnimation(walk, 6)
+      expect(cutPx).toBe(6)
+      expect(heights(animation)).toStrictEqual([144, 144, 144].map((h) => [h, 18, 18]))
     })
 
     await it('never takes more than two fifths of a small picture', async () => {
