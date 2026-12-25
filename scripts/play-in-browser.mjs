@@ -184,13 +184,17 @@ async function play(page, hands, picture) {
   await picture('title')
   await hands.pick('new-game')
   await skipOpening(page, hands)
+  await walkHint(page, true, 'at the start')
+  await picture('walk-hint')
 
   await goTo(page, hands, 71, 59)
   await talk(page, hands, [71, 58], 'up', 'the words of the sign', ({ dialogue }) =>
     dialogue?.text.startsWith('Welcome to'),
   )
   await picture('talk')
+  // The text box hides the hint as well, so look when it is closed.
   await readOn(page, hands)
+  await walkHint(page, false, 'after the first steps')
 
   await goTo(page, hands, 80, 61)
   await talk(page, hands, [80, 63], 'down', 'the question of the shop', ({ ask }) => ask?.rowsOpen)
@@ -223,6 +227,9 @@ async function play(page, hands, picture) {
   await picture('title-again')
   await hands.pick('continue-game')
   const on = await until(page, 'the run going on', ({ menu, paused }) => !menu && !paused)
+  // Long enough for the hint to come, if it did.
+  await wait(500)
+  await walkHint(page, false, 'after the reload')
   await picture('goes-on')
   const place = (run) => JSON.stringify([mapOf(run), run.playerTile])
   if (place(on) !== place(saved)) throw new Error(`Saved at ${place(saved)}, goes on at ${place(on)}`)
@@ -242,6 +249,19 @@ function starterWithDrawing() {
   const sheet = join(folder, 'spritesets/scientist.json')
   writeFileSync(sheet, JSON.stringify({ ...JSON.parse(readFileSync(sheet, 'utf8')), worldHeight: SHOWN_HEIGHT }))
   return folder
+}
+
+/** Wait until the words how to walk are on the screen, or are not. */
+async function walkHint(page, wanted, when) {
+  const hud = 'window.pixelrpg.excalibur.currentScene.world.entities.flatMap((entity) => entity.getComponents())'
+  const end = Date.now() + 5000
+  while (
+    (await page.evaluate(`${hud}.some(({ values }) => values instanceof Map && Boolean(values.get('walk-hint')))`)) !==
+    wanted
+  ) {
+    if (Date.now() > end) throw new Error(`How to walk is ${wanted ? 'not said' : 'still said'} ${when}`)
+    await wait(30)
+  }
 }
 
 /** A few steps with that hero. */
