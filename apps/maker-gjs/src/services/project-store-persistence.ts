@@ -110,24 +110,25 @@ export function projectFile(projectPath: string, path: string): string {
 
 /** Where a project map's file lives, and how `game-project.json` refers to it. */
 export interface MapPaths {
-  /** Project-relative reference path (`./maps/<id>.json`) — what `MapReference.path` carries. */
+  /** Project-relative reference path, what `MapReference.path` carries. */
   referencePath: string
-  /** Absolute path of `maps/<id>.json`. */
+  /** The absolute path of the file. */
   file: string
   /** The project file they belong to. */
   project: string
 }
 
 /**
- * Locate a map's file next to the project's `game-project.json`.
- * Callers that pass a PEER-supplied id must gate on
- * {@link isPlainFilename} first — this builder does not validate.
+ * Where a map's file lives: where `named`, the project's own reference to it,
+ * says, and `maps/<id>.json` for a new one. Callers that pass a PEER-supplied
+ * id must gate on {@link isPlainFilename} first — this builder does not validate.
  */
-export function mapPaths(projectPath: string, id: string): MapPaths {
-  const mapDir = GLib.build_filenamev([GLib.path_get_dirname(projectPath), 'maps'])
+export function mapPaths(projectPath: string, id: string, named?: string): MapPaths {
+  const referencePath = named ?? `./maps/${id}.json`
+  const path = GLib.build_filenamev([GLib.path_get_dirname(projectPath), referencePath])
   return {
-    referencePath: `./maps/${id}.json`,
-    file: GLib.build_filenamev([mapDir, `${id}.json`]),
+    referencePath,
+    file: GLib.canonicalize_filename(path, null) ?? path,
     project: projectPath,
   }
 }
@@ -166,12 +167,12 @@ export function writeMapData(
 }
 
 /**
- * Delete a project map's `maps/<id>.json`. Best-effort — a failed
- * delete doesn't abort the in-memory removal (the reference is gone
+ * Delete a project map's file, never one outside the project. Best-effort — a
+ * failed delete doesn't abort the in-memory removal (the reference is gone
  * either way; an orphaned file is harmless).
  */
 export function deleteMapFile(io: ProjectStoreIo, paths: MapPaths): void {
-  io.remove(paths.file)
+  if (isInProject(paths.project, paths.file)) io.remove(paths.file)
 }
 
 /** How {@link writeProjectData} went. */

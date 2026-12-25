@@ -2262,6 +2262,58 @@ export default async () => {
       expect(session.sentMaps).toHaveLength(0)
     })
 
+    await describe('a map whose file is not called after it', async () => {
+      const file = GLib.build_filenamev(['/tmp/project-store-spec', 'levels', 'one.json'])
+      const project = () =>
+        makeProjectData({
+          maps: [
+            { id: 'map-1', path: './levels/one.json', type: 'map', name: 'First' },
+            { id: 'map-2', path: './maps/cave.json', type: 'map', name: 'Second' },
+          ],
+        })
+      const rig = (data = project()) =>
+        makeStore(data, 'ok', [makeMapData('map-1', 'First'), makeMapData('map-2', 'Second')])
+
+      await it('gets no second one from a name or its music', async () => {
+        if (!hasGLibPaths) return
+        const { store, io } = rig()
+        store.renameMap('map-1', 'Forest')
+        store.setMapMusic('map-1', { soundId: 'theme' })
+        expect(io.writes.map(({ path }) => path)).toStrictEqual([
+          file,
+          '/tmp/project-store-spec/game-project.json',
+          file,
+        ])
+      })
+
+      await it('loses that file when it is deleted, and has it again after Undo', async () => {
+        if (!hasGLibPaths) return
+        const { store, io, data } = rig()
+        const offer = store.removeMap('map-1')
+        expect(io.removes).toStrictEqual([file])
+        offer?.undo()
+        expect(io.writes.some(({ path }) => path === file)).toBe(true)
+        expect(data.maps?.[0].path).toBe('./levels/one.json')
+      })
+
+      await it('is never deleted outside the project', async () => {
+        if (!hasGLibPaths) return
+        const data = project()
+        data.maps[0].path = '../../home/diary.json'
+        const { store, io } = rig(data)
+        store.removeMap('map-1')
+        expect(io.removes).toStrictEqual([])
+      })
+
+      await it('is not written over by a new map of that name', async () => {
+        if (!hasGLibPaths) return
+        const { store, io } = rig()
+        const id = store.createMap('Cave', MAP_SIZE_PRESETS.small)
+        expect(id).not.toBe('cave')
+        expect(io.writes.some(({ path }) => path === '/tmp/project-store-spec/maps/cave.json')).toBe(false)
+      })
+    })
+
     await it('an inbound startup.set for an unknown map changes nothing', async () => {
       if (!hasGLibPaths) return
       const { store, io, data } = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'First')])
