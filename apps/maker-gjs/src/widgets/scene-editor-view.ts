@@ -1361,7 +1361,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (this.hasSelection()) return
     const shown = this._pages.selected.placement
     if (shown && !this._mapData?.objectPlacements?.some(({ id }) => id === shown.placementId)) {
-      sayIfGone(this._pages.selected, shown.definition.name, this._touchedByPeer === shown.placementId)
+      sayIfGone(this._pages.selected, this._pages.selected.nameNow, this._touchedByPeer === shown.placementId)
     }
     this._syncSelectedObjectProps(null)
   }

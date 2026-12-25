@@ -28,7 +28,7 @@ import type { RecordOp } from './project-record.ts'
 export interface LostEdit {
   /** The thing as we left it. */
   readonly what: unknown
-  /** Each value we changed, before and after. */
+  /** Each value we changed, before and after; `before` is `null` for a new thing. */
   readonly changes: readonly { readonly before: unknown; readonly after: unknown }[]
 }
 
@@ -171,7 +171,7 @@ interface MapEdit {
 function editOn({ command }: DecodedOperation, key: string): MapEdit | null {
   if (command instanceof PlaceObjectCommand) {
     const { placement, replaced } = command.payload
-    const change = { before: replaced ?? {}, after: placement }
+    const change = { before: replaced ?? null, after: placement }
     if (key === `layer ${placement.layerId}`) return { change }
     return replaced && key === `thing ${placement.id}` ? { what: placement, change } : null
   }

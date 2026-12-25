@@ -411,6 +411,23 @@ export default async () => {
       })
     })
 
+    await it('gives back the first name a thing of the map got, by that name', async () => {
+      await shared(async (t) => {
+        const line = PAGES['the name of a thing on the map']
+        await line.open(t)
+        const text = await t.field(line.row)
+        text.grab_focus()
+        text.set_text('Gate')
+        text.emit('activate')
+        expect(line.stored(t, 'me')).toBe('Gate')
+        line.remove(t)
+        await t.arrive()
+        expect(t.notices()).toStrictEqual([['Tom removed “Gate”.', 'Copy my words']])
+        t.pressNotice()
+        expect(await t.clipboard()).toBe('Gate')
+      })
+    })
+
     await it('says who wrote over a name that was left already, and puts it back on a press', async () => {
       await shared(async (t) => {
         t.internals._projectStore.renameProject('Forest')

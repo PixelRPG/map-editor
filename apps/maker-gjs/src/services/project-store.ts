@@ -127,8 +127,10 @@ import {
   withPayloadValue,
   differences,
   type LostEdit,
+  type ObjectPlacement,
   type LocalizedText,
   removedUnder,
+  resolvePlacementDefinition,
   writtenOver,
   writtenOverOnMap,
   type Properties,
@@ -1659,7 +1661,7 @@ export class ProjectStore {
   private _sayRemoved({ what, changes }: LostEdit): void {
     // The other way round, `was` is what was written here.
     const words = changes
-      .flatMap(({ before, after }) => differences(after, before))
+      .flatMap(({ before, after }) => differences(this._asSeen(after), this._asSeen(before ?? withoutOwnWords(after))))
       .filter(isAboutWords)
       .map(({ was }) => String(was))
     this._events.emit('notice', {
@@ -1669,18 +1671,16 @@ export class ProjectStore {
     })
   }
 
+  /** A thing of a map as its page shows it: what it has of its own, over what its kind says. */
+  private _asSeen(what: unknown): unknown {
+    return isPlacement(what) ? (resolvePlacementDefinition(what, this.entities()) ?? what) : what
+  }
+
   /** What a person calls a record, or a thing, zone or layer of a map. */
   private _nameOf(what: unknown): string {
-    const { name, title, overrides, inline, defId } = what as {
-      name?: LocalizedText
-      title?: LocalizedText
-      overrides?: { name?: string }
-      inline?: { name?: string }
-      defId?: string
-    }
-    const kind = this.entities().find(({ id }) => id === defId)
+    const { name, title } = this._asSeen(what) as { name?: LocalizedText; title?: LocalizedText }
     const { default: locale } = effectiveLanguages(this.data?.languages)
-    return resolveText(name ?? title ?? overrides?.name ?? inline?.name ?? kind?.name, locale, locale)
+    return resolveText(name ?? title, locale, locale)
   }
 
   /** Do an edit that puts words back, here and at the friend's, who hears of it in turn. */
@@ -2743,6 +2743,15 @@ function isAboutWords({ path, was, next }: Overruled): boolean {
   const isText = (value: unknown) => value === undefined || typeof value === 'string'
   // A text in several languages has the language as its last key.
   return typeof was === 'string' && was !== '' && isText(next) && path.slice(-2).some((key) => WORDS.has(key))
+}
+
+function isPlacement(what: unknown): what is ObjectPlacement {
+  return typeof what === 'object' && what !== null && 'layerId' in what && 'tileX' in what
+}
+
+/** A thing just put there says what its kind says. */
+function withoutOwnWords(what: unknown): unknown {
+  return isPlacement(what) ? { ...what, overrides: undefined } : {}
 }
 
 function entityOf(notice: ProjectSaveNotice | null): string | null {
