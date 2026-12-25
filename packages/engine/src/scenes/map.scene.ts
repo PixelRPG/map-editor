@@ -243,15 +243,17 @@ export class MapScene extends Scene {
    * gets one step without time first, which puts the hero on it; one behind the
    * title page does not, because nobody begins that run.
    *
-   * A long frame of a run is several steps, see `services/frame-steps.ts`.
+   * A long frame of a run is several steps, see `services/frame-steps.ts`, also
+   * in a pause: its menu hears two short taps for two.
    */
   public override update(engine: ExcaliburEngine, elapsedMs: number): void {
     const count = isRuntimeModeActive(this) ? stepsIn(elapsedMs) : 1
+    const wasPaused = isRunPaused(this)
     for (let index = 0; index < count; index++) {
       enterStep(engine, index, count)
       this.step(engine, elapsedMs / count)
-      // The rest of the frame belongs to nobody once a step began a pause, ended the run or left the map.
-      if (isRunPaused(this) || !isRuntimeModeActive(this) || engine.currentScene !== this) return
+      // The rest of the frame belongs to nobody once a step began or ended a pause, ended the run or left the map.
+      if (isRunPaused(this) !== wasPaused || !isRuntimeModeActive(this) || engine.currentScene !== this) return
     }
   }
 

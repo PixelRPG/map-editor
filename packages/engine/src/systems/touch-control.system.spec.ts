@@ -223,6 +223,48 @@ export default async () => {
       expect(frame(1217, 1)).toStrictEqual([0])
     })
 
+    await it('lifts a finger also when every frame is cut off after its first step', async () => {
+      const { scene, send, tick } = run()
+      const right = { x: STICK.x + 40, y: STICK.y }
+      const touch = PointerType.Touch
+      const cutOff = (endMs: number, ...events: Parameters<typeof send>[]) => {
+        enterFrame(scene.engine, endMs, 250)
+        enterStep(scene.engine, 0, 10)
+        for (const event of events) send(...event)
+        return tick().moveX
+      }
+      const push = (fromMs: number): Parameters<typeof send>[] => [
+        ['down', 0, STICK, touch, fromMs],
+        ['up', 0, right, touch, fromMs + 60],
+        ['move', 0, right, touch, fromMs + 5],
+      ]
+      expect(cutOff(1250, ...push(1000))).toBe(1)
+      expect(cutOff(1500)).toBe(0)
+      expect(cutOff(1750)).toBe(0)
+      expect(cutOff(2000, ...push(1750))).toBe(1)
+      expect(cutOff(2250)).toBe(0)
+    })
+
+    await it('takes two short pushes within one long frame for two', async () => {
+      const { scene, send, tick } = run()
+      const right = { x: STICK.x + 40, y: STICK.y }
+      const touch = PointerType.Touch
+      enterFrame(scene.engine, 1250, 250)
+      const moves = Array.from({ length: 10 }, (_, index) => {
+        enterStep(scene.engine, index, 10)
+        if (index === 0) {
+          send('down', 0, STICK, touch, 1030)
+          send('down', 1, STICK, touch, 1062)
+          send('up', 0, right, touch, 1060)
+          send('up', 1, right, touch, 1110)
+          send('move', 0, right, touch, 1031)
+          send('move', 1, right, touch, 1063)
+        }
+        return tick().moveX
+      })
+      expect(moves).toStrictEqual([0, 1, 0, 1, 0, 0, 0, 0, 0, 0])
+    })
+
     await it('lets go when the controls are taken, until a finger comes down again', async () => {
       const { scene, send, middle, tick, visible } = run()
       send('down', 0, STICK)

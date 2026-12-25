@@ -166,7 +166,7 @@ export class TouchControlSystem extends System {
     this.subscriptions.add(
       ...subscriptions,
       SessionState.subscribe(scene, ControlLockComponent, (lock) => lock && release()),
-      SessionState.subscribe(scene, PausedComponent, (paused) => paused && release()),
+      SessionState.subscribe(scene, PausedComponent, release),
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         if (mode) return
         release()
@@ -219,31 +219,28 @@ export class TouchControlSystem extends System {
     this.later.push({ pointerId: event.pointerId, kind, atMs, step: null, act })
   }
 
-  /** What is due in this step. What the frame has no step left for comes in the next one. */
+  /** What is due in this step. What the frame has no step left for, or never came to, comes in the next one. */
   private catchUp(scene: Scene): void {
     if (this.later.length === 0) return
     const step = frameStep(scene.engine)
-    this.settle(step)
-    const isDue = (touch: LateTouch) => (touch.step ?? 0) <= step.index
+    if (step.index === 0 || this.later.some((touch) => touch.step === null)) this.settle(step)
+    const isDue = (touch: LateTouch) => touch.step !== null && touch.step <= step.index
     const due = this.later.filter(isDue)
     this.later = this.later.filter((touch) => !isDue(touch))
     for (const { act } of due) act()
-    if (step.index === step.count - 1) for (const touch of this.later) touch.step = (touch.step ?? 0) - step.count
   }
 
-  /** Put the new ones in order. A finger stays down for a step at least, or nothing came of it. */
+  /** Put them in order, from this step on. A finger is down for a step at least and up for one, or nobody sees it. */
   private settle(now: FrameStep): void {
-    if (this.later.every(({ step }) => step !== null)) return
     this.later.sort((a, b) => a.atMs - b.atMs)
-    const pressed = new Map<number, number>()
+    let last = now.index
+    let before: LateTouch | null = null
     for (const touch of this.later) {
-      touch.step ??= Math.max(
-        stepAt(now, touch.atMs),
-        touch.kind === 'up' ? (pressed.get(touch.pointerId) ?? -1) + 1 : 0,
-      )
-      if (touch.kind === 'down') pressed.set(touch.pointerId, touch.step)
+      const turned = touch.kind !== 'move' && before !== null && before.kind !== touch.kind
+      touch.step = Math.max(stepAt(now, touch.atMs), turned ? last + 1 : last)
+      last = touch.step
+      if (touch.kind !== 'move') before = touch
     }
-    this.later.sort((a, b) => (a.step ?? 0) - (b.step ?? 0))
   }
 
   private press(scene: Scene, event: PointerEvent): void {
