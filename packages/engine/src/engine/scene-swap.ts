@@ -1,4 +1,4 @@
-import type { Scene } from 'excalibur'
+import { ColliderComponent, type Scene, World } from 'excalibur'
 import { finishStroke } from '../services/open-stroke.ts'
 
 /**
@@ -95,8 +95,8 @@ function hasWorld(value: unknown): value is SceneWithWorld {
  *    first.
  * 2. **The scene's memory.** A `MapScene` holds its tilemaps, their
  *    collider boxes (≈5400 on `kokiri-forest`) and every spawned
- *    entity. Unregistering the scene is what lets all of it be
- *    collected.
+ *    entity. Unregistering is not enough for that: whoever changes the map
+ *    calls {@link emptyScene} too, once nothing is read from the old scene.
  *
  * No-ops when `key` names nothing, so callers need not check first.
  */
@@ -105,4 +105,31 @@ export function retireScene(host: SceneSwapHost, key: string): void {
   if (!scene) return
   if (hasWorld(scene)) scene.world.clearSystems()
   host.removeScene(key)
+}
+
+/**
+ * Take everything out of a scene that was left, its systems first, so none of them hears its things go.
+ *
+ * The `Director` remembers each scene it ever showed (TODO.md, "Upstream"), and the undo
+ * stack of a map, which outlives the scene, leads back to it; this leaves only a shell.
+ *
+ * Only what is still its own: the tile maps belong to the map, and a map that is
+ * entered again has put them into its new scene already. For the same reason they
+ * keep whoever listens to their colliders, and Excalibur's `CollisionSystem` never
+ * stops (TODO.md, "Upstream"); through it a map held every scene it was ever in.
+ */
+export function emptyScene(scene: Scene): void {
+  scene.world.clearSystems()
+  for (const entity of [...scene.entities]) {
+    if (entity.scene !== scene) continue
+    const collider = entity.get(ColliderComponent)
+    collider?.$colliderAdded.clear()
+    collider?.$colliderRemoved.clear()
+    scene.world.remove(entity, false)
+  }
+  // The queries of a world, and the systems the physics still tell of a change,
+  // keep a list of what was in them until somebody asks again.
+  scene.physics.$configUpdate.clear()
+  scene.world = new World(scene)
+  if ('forgetSystems' in scene) (scene as Scene & { forgetSystems(): void }).forgetSystems()
 }

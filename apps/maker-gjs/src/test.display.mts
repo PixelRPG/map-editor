@@ -32,6 +32,7 @@ import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.s
 import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spec.js'
 import objectDescriptorsSuite from './widgets/scene-editor/object-descriptors.gjs.spec.js'
 import recentProjectRowSuite from './widgets/recent-project-row.gjs.spec.js'
+import preferencesDialogProbeSuite from './widgets/preferences-dialog.probe.spec.js'
 import sceneEditorTierProbeSuite from './widgets/scene-editor-tier.probe.spec.js'
 import typingTogetherProbeSuite from './widgets/typing-together.probe.spec.js'
 import zonesPageProbeSuite from './widgets/zones-page.probe.spec.js'
@@ -70,6 +71,7 @@ run({
   windowShortcutsProbeSuite,
   objectDescriptorsSuite,
   recentProjectRowSuite,
+  preferencesDialogProbeSuite,
   sceneEditorTierProbeSuite,
   zonesPageProbeSuite,
   typingTogetherProbeSuite,

@@ -227,6 +227,11 @@ export class MapScene extends Scene {
     this.logger.debug('MapScene initialized')
   }
 
+  /** Let go of what the scene kept of its systems; they were ended by whoever retires it. */
+  forgetSystems(): void {
+    this.gameSystems = []
+  }
+
   /**
    * The one gate a pause has: the systems of a paused run are not stepped at
    * all, but for those `paused-step.ts` lists. A map entered during a pause

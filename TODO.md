@@ -163,6 +163,14 @@ Found with 1.0.1, the newest release. Each keeps objects of an engine alive afte
   per opened map. *owner: external*
 - **`dispose()` leaves `webglcontextlost` / `webglcontextrestored` on the canvas** — harmless as long as the
   canvas goes too, as ours does. *owner: external*
+- **The `Director` keeps every scene it ever showed** — `await e.goToScene('a')`, back to `root`, `e.removeScene('a')`:
+  the scene stays in the private `_loadedScenes`. `emptyScene` (`engine/scene-swap.ts`) leaves only an empty
+  shell, about 0.2 MB per switched map. *owner: external*
+- **`CollisionSystem` never stops listening to a collider** — `s.add(tileMap)`, `s.remove(tileMap)`:
+  `tileMap.collider.$colliderAdded.subscriptions` still has the system. Ours are used in one scene after the
+  other, so `emptyScene` clears both observables. *owner: external*
+- **A `Query` keeps what was removed until it is read** — after `world.remove(entity, false)` its cached
+  `_entities` still has the entity; `emptyScene` gives the scene a new `World`. *owner: external*
 - **`dispose()` while a loader runs logs an error** — `e.start(loader); e.dispose()`: once loaded, `onAfterLoad`
   reads the size of a canvas that is `null` by then ("Error loading resources … `this._canvas` is null").
   Only a log line; it shows when a map is left while it opens. *owner: external*

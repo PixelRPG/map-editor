@@ -23,6 +23,7 @@
   "exports": {
     "./index.css": "./src/index.css",
     "./component-data": "./src/widgets/editor/component-inspector.model.ts",
+    "./live-count": "./src/utils/live-count.probe.ts",
     "./map-summary": "./src/widgets/editor/map-summary.model.ts",
     "./mood-picker": "./src/widgets/editor/mood-picker.model.ts",
     "./sound-picker": "./src/widgets/editor/sound-picker.model.ts",
