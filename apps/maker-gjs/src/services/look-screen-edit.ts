@@ -20,7 +20,7 @@ export function editScreen(store: Store, edit: LookScreenEdit, report: (offer: U
     const same = after ? JSON.stringify(after) === JSON.stringify(before) : before?.zoom !== 'fixed'
     if (same || !store.setUi({ section: 'screen', value: after })) return
     report({
-      undo: () => void store.setUi({ section: 'screen', value: before }),
+      undo: () => void store.setUi({ section: 'screen', value: before, before: after }),
       left: () => JSON.stringify(store.data?.ui?.screen),
     })
     return

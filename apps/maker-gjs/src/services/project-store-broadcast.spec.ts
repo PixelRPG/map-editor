@@ -78,7 +78,7 @@ export default async () => {
       broadcastEntityUpsert(session, npc)
       broadcastEntityRemove(session, 'npc-1')
       broadcastPlayerSet(session, null)
-      broadcastProjectMeta(session, 'Renamed', { author: 'someone' })
+      broadcastProjectMeta(session, { name: 'Renamed', properties: { author: 'someone' } })
       broadcastSpriteSetRemove(session, 'tiles')
 
       expect(session.ops.map((op) => op.kind)).toStrictEqual([
@@ -96,7 +96,7 @@ export default async () => {
       const session = makeSession()
       broadcastEntityUpsert(session, npc)
       broadcastPlayerSet(session, 'npc-1')
-      broadcastProjectMeta(session, 'Renamed', { author: 'someone' })
+      broadcastProjectMeta(session, { name: 'Renamed', properties: { author: 'someone' } })
 
       const [upsert, player, meta] = session.ops
       if (upsert.kind === ENTITY_UPSERT_KIND) expect(upsert.payload.entity.id).toBe('npc-1')
@@ -143,7 +143,7 @@ export default async () => {
       broadcastEntityUpsert(null, npc)
       broadcastEntityRemove(null, 'npc-1')
       broadcastPlayerSet(null, null)
-      broadcastProjectMeta(null, 'Renamed', {})
+      broadcastProjectMeta(null, { name: 'Renamed', properties: {} })
       broadcastSpriteSetRemove(null, 'tiles')
       broadcastSpriteSetAdd(null, descriptor, 'AAAA')
       broadcastSpriteSetUpdate(null, descriptor)

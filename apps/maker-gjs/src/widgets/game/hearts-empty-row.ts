@@ -7,25 +7,39 @@ import { HeartsEmpty } from '../../services/game-rules-model.ts'
 const CHOICES = [HeartsEmpty.GameOver, HeartsEmpty.GetsUp] as const
 
 /** "When the hearts are empty": what the end of a fight means. The choice stands below the title, where a phone has room for it. */
-export function heartsEmptyRow(current: HeartsEmpty, onChoose: (choice: HeartsEmpty) => void): Adw.ComboRow {
-  const words: Record<HeartsEmpty, string> = {
-    // Translators: goes on from "When the hearts are empty".
-    [HeartsEmpty.GameOver]: _('The game is over'),
-    // Translators: goes on from "When the hearts are empty".
-    [HeartsEmpty.GetsUp]: _('The hero gets up again'),
+export class HeartsEmptyRow {
+  readonly widget: Adw.ComboRow
+  private _current = HeartsEmpty.GameOver
+
+  constructor(onChoose: (choice: HeartsEmpty) => void) {
+    const words: Record<HeartsEmpty, string> = {
+      // Translators: goes on from "When the hearts are empty".
+      [HeartsEmpty.GameOver]: _('The game is over'),
+      // Translators: goes on from "When the hearts are empty".
+      [HeartsEmpty.GetsUp]: _('The hero gets up again'),
+    }
+    this.widget = new Adw.ComboRow({
+      title: _('When the hearts are empty'),
+      titleLines: 0,
+      subtitleLines: 0,
+      useSubtitle: true,
+      visible: false,
+      model: Gtk.StringList.new(CHOICES.map((choice) => words[choice])),
+      selected: CHOICES.indexOf(this._current),
+    })
+    this.widget.connect('notify::selected', () => {
+      const choice = CHOICES[this.widget.get_selected()]
+      if (choice === undefined || choice === this._current) return
+      this._current = choice
+      onChoose(choice)
+    })
   }
-  const row = new Adw.ComboRow({
-    title: _('When the hearts are empty'),
-    titleLines: 0,
-    subtitleLines: 0,
-    useSubtitle: true,
-    model: Gtk.StringList.new(CHOICES.map((choice) => words[choice])),
-    selected: CHOICES.indexOf(current),
-  })
-  // The row is made anew on every refresh, so the handler goes with it.
-  row.connect('notify::selected', () => {
-    const choice = CHOICES[row.get_selected()]
-    if (choice !== undefined && choice !== current) onChoose(choice)
-  })
-  return row
+
+  /** What the project says; `null` hides the row. */
+  show(current: HeartsEmpty | null): void {
+    this.widget.set_visible(current !== null)
+    if (current === null) return
+    this._current = current
+    this.widget.set_selected(CHOICES.indexOf(current))
+  }
 }

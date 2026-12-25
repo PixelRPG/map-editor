@@ -22,7 +22,9 @@
  * field) keep the surface small + the apply idempotent: an entity edit
  * re-sends the whole affected {@link EntityDefinition}; the receiver
  * replaces-by-id. `player.set` carries the new `playerActorId`; a remove
- * op carries just the id.
+ * op carries just the id. The settings (name, systems, credits, sounds,
+ * languages, look) travel as whole blocks, with the block as it was `before`,
+ * and only what differs between the two is changed.
  *
  * Naming mirrors `session-protocol.ts`: `__`-prefixed, kinds use `.`
  * after the prefix segment (`__project/entity.upsert`). Any future
@@ -43,7 +45,7 @@ import { isStableId } from '../types/data/stable-id.ts'
 import { sanitizeTasks, type TaskData } from '../types/data/TaskData.ts'
 import { uiScreenErrors } from '../services/ui-screen.ts'
 import { uiHudErrors } from '../services/hud-choices.ts'
-import { uiSkinErrors } from '../services/ui-skin.ts'
+import { resolveUiSkin, uiSkinErrors } from '../services/ui-skin.ts'
 import type {
   EntityDefinition,
   GameProjectData,
@@ -58,7 +60,7 @@ import type {
   UiHud,
   UiSkin,
 } from '../types/index.ts'
-import { editedLike } from '../utils/json-edit.ts'
+import { editedById, editedLike, type OnOverruled, sameJsonValue } from '../utils/json-edit.ts'
 import { isPlainFilename, MAP_FOLDER, staysInProject } from './project-paths.ts'
 import {
   buildChunkEnvelopes,
@@ -147,22 +149,27 @@ export interface EntityRemoveOp {
 /** Peer → peers: the project's player actor changed (`playerActorId`). */
 export interface PlayerSetOp {
   kind: typeof PLAYER_SET_KIND
-  payload: { playerActorId: string | null }
+  payload: { playerActorId: string | null; before?: string | null }
   peerId: string
   seq: number
 }
 
+/** The name of a game and what else its Start and About pages say. */
+export interface ProjectMeta {
+  name: string
+  properties: Properties
+}
+
 /**
  * Peer → peers: project metadata changed (name / author / version /
- * description / `defaultTileSize`, …). Coarse like `entity.upsert`:
- * carries the WHOLE `name` + `properties` bag, the receiver replaces
- * both wholesale — one field edit re-sends everything, so applying
- * twice (or applying a stale duplicate) converges. `defaultTileSize`
- * rides `properties`, so this is NOT cosmetic-only.
+ * description / `defaultTileSize`, …). Like `entity.upsert` it carries the
+ * WHOLE `name` + `properties` bag, and both as they were `before`: the
+ * receiver takes over the fields that differ. `defaultTileSize` rides
+ * `properties`, so this is NOT cosmetic-only.
  */
 export interface ProjectMetaUpdateOp {
   kind: typeof PROJECT_META_UPDATE_KIND
-  payload: { name: string; properties: Properties }
+  payload: ProjectMeta & { before?: ProjectMeta }
   peerId: string
   seq: number
 }
@@ -170,11 +177,8 @@ export interface ProjectMetaUpdateOp {
 /**
  * Peer → peers: the project's enabled game systems changed.
  *
- * Carries the WHOLE `gameSystems` record, wholesale — the same coarse,
- * idempotent discipline as `meta.update`: one switch flip re-sends
- * everything, so applying twice (or applying a stale duplicate)
- * converges. The record is small and the alternative (per-system deltas)
- * would need ordering guarantees the op channel does not give.
+ * Carries the WHOLE `gameSystems` record and the one `before`, like
+ * `meta.update`: two people may flip two switches in the same moment.
  *
  * A peer that does not know this kind ignores it (the `__project/*`
  * forward-compat contract) and keeps editing as if the system were off —
@@ -183,33 +187,32 @@ export interface ProjectMetaUpdateOp {
  */
 export interface GameSystemsSetOp {
   kind: typeof GAME_SYSTEMS_SET_KIND
-  payload: { gameSystems: NonNullable<GameProjectData['gameSystems']> }
+  payload: Upsert<'gameSystems', NonNullable<GameProjectData['gameSystems']>>
   peerId: string
   seq: number
 }
 
 /**
- * Peer → peers: the project's credits changed. Carries the WHOLE list,
- * wholesale — the same coarse, idempotent discipline as `systems.set`.
- * The receiver sanitises it ({@link applyCreditsSet}) so a peer cannot
+ * Peer → peers: the project's credits changed. Carries the WHOLE list
+ * and the one `before`; the entries are matched by id. The receiver sanitises it ({@link applyCreditsSet}) so a peer cannot
  * make the project unsaveable with an invalid entry or a non-http(s) URL.
  */
 export interface CreditsSetOp {
   kind: typeof CREDITS_SET_KIND
-  payload: { credits: CreditEntry[] }
+  payload: Upsert<'credits', CreditEntry[]>
   peerId: string
   seq: number
 }
 
 /**
- * Peer → peers: the sound bank changed. Carries the WHOLE list, wholesale
- * and idempotent like `credits.set`. The receiver sanitises it
+ * Peer → peers: the sound bank changed. Carries the WHOLE list and
+ * the one `before`, like `credits.set`. The receiver sanitises it
  * ({@link applySoundsSet}) so a peer cannot make the project unsaveable
  * or point a sound's path outside the project directory.
  */
 export interface SoundsSetOp {
   kind: typeof SOUNDS_SET_KIND
-  payload: { sounds: SoundEntry[] }
+  payload: Upsert<'sounds', SoundEntry[]>
   peerId: string
   seq: number
 }
@@ -462,35 +465,36 @@ export interface MapRemoveOp {
  */
 export interface StartupSetOp {
   kind: typeof STARTUP_SET_KIND
-  payload: { initialMapId: string }
+  payload: { initialMapId: string; before?: string }
   peerId: string
   seq: number
 }
 
 /**
  * Peer → peers: the languages the game's own text is written in changed.
- * Carries the WHOLE {@link ProjectLanguages}, wholesale and idempotent
- * like `systems.set`, and the language of plain strings once the project
+ * Carries the WHOLE {@link ProjectLanguages} and the block `before`, and the language of plain strings once the project
  * records one (an older version sends none). The receiver validates both
  * ({@link applyLanguagesSet}); a malformed payload is ignored.
  */
 export interface LanguagesSetOp {
   kind: typeof LANGUAGES_SET_KIND
-  payload: { languages: ProjectLanguages; plainTextLanguage?: string }
+  payload: Upsert<'languages', ProjectLanguages> & { plainTextLanguage?: string }
   peerId: string
   seq: number
 }
 
-/** One section of the project's `ui`, whole. `null` clears it back to the defaults. */
+/**
+ * One section of the project's `ui`, whole. `null` clears it back to the
+ * defaults. `before` as in {@link Upsert}.
+ */
 export type UiSetPayload =
-  | { section: 'skin'; value: UiSkin | null }
-  | { section: 'screen'; value: UiScreen | null }
-  | { section: 'hud'; value: UiHud | null }
+  | { section: 'skin'; value: UiSkin | null; before?: UiSkin | null }
+  | { section: 'screen'; value: UiScreen | null; before?: UiScreen | null }
+  | { section: 'hud'; value: UiHud | null; before?: UiHud | null }
 
 /**
- * Peer → peers: one section of the project's `ui` changed. Wholesale and
- * idempotent like `languages.set`, but per section, so two people editing
- * different sections do not overwrite each other. The receiver validates it
+ * Peer → peers: one section of the project's `ui` changed, with
+ * the section as it was `before`. The receiver validates it
  * ({@link applyUiSet}) and ignores a malformed value or a section it does
  * not know.
  */
@@ -669,6 +673,7 @@ function putRecord<T extends { id: string }>(
   sent: unknown,
   before: unknown,
   valid: (value: unknown) => T | null,
+  tell?: OnOverruled,
 ): T | null {
   const whole = valid(sent)
   if (!whole) return null
@@ -679,7 +684,7 @@ function putRecord<T extends { id: string }>(
     return whole
   }
   if (at < 0) return null
-  const stored = valid({ ...editedLike<object>(list[at], before, whole), id: whole.id }) ?? whole
+  const stored = valid({ ...editedLike<object>(list[at], before, whole, tell), id: whole.id }) ?? whole
   list[at] = stored
   return stored
 }
@@ -710,10 +715,16 @@ export function createEntityRemoveOp(args: { peerId: string; seq: number; entity
 }
 
 /** Build a player-set envelope. */
-export function createPlayerSetOp(args: { peerId: string; seq: number; playerActorId: string | null }): PlayerSetOp {
+export function createPlayerSetOp(args: {
+  peerId: string
+  seq: number
+  playerActorId: string | null
+  before?: string | null
+}): PlayerSetOp {
+  const { playerActorId, before } = args
   return {
     kind: PLAYER_SET_KIND,
-    payload: { playerActorId: args.playerActorId },
+    payload: { playerActorId, ...(before === undefined ? {} : { before }) },
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -725,10 +736,11 @@ export function createProjectMetaUpdateOp(args: {
   seq: number
   name: string
   properties: Properties
+  before?: ProjectMeta
 }): ProjectMetaUpdateOp {
   return {
     kind: PROJECT_META_UPDATE_KIND,
-    payload: { name: args.name, properties: args.properties },
+    payload: upsert({ name: args.name, properties: args.properties }, args.before),
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -739,53 +751,87 @@ export function createGameSystemsSetOp(args: {
   peerId: string
   seq: number
   gameSystems: NonNullable<GameProjectData['gameSystems']>
+  before?: NonNullable<GameProjectData['gameSystems']>
 }): GameSystemsSetOp {
   return {
     kind: GAME_SYSTEMS_SET_KIND,
-    payload: { gameSystems: args.gameSystems },
+    payload: upsert({ gameSystems: args.gameSystems }, args.before),
     peerId: args.peerId,
     seq: args.seq,
   }
 }
 
 /** Build a credits-set envelope (the whole list). */
-export function createCreditsSetOp(args: { peerId: string; seq: number; credits: CreditEntry[] }): CreditsSetOp {
+export function createCreditsSetOp(args: {
+  peerId: string
+  seq: number
+  credits: CreditEntry[]
+  before?: CreditEntry[]
+}): CreditsSetOp {
   return {
     kind: CREDITS_SET_KIND,
-    payload: { credits: args.credits },
+    payload: upsert({ credits: args.credits }, args.before),
     peerId: args.peerId,
     seq: args.seq,
   }
 }
 
+/** A whole list, or with `before` only what differs between the two; whatever is no entry is dropped. */
+function putList<T extends { id: string }>(
+  now: readonly T[] | undefined,
+  sent: readonly unknown[],
+  before: unknown,
+  sanitize: (list: readonly unknown[]) => T[],
+  tell?: OnOverruled,
+): T[] {
+  if (!Array.isArray(before)) return sanitize(sent)
+  return sanitize(editedById(now ?? [], sanitize(before), sanitize(sent), tell))
+}
+
 /**
- * Replace the project's whole `credits` list IN PLACE. Idempotent.
- * Invalid entries (unknown role, non-http(s) url, duplicate id) are
- * dropped — see {@link sanitizeCredits}. Returns the stored list.
+ * Put a list of credits into the project IN PLACE. Idempotent. Without
+ * `before` it replaces the whole list, with it only what differs between the
+ * two is changed. Invalid entries (unknown role, non-http(s) url, duplicate
+ * id) are dropped — see {@link sanitizeCredits}. Returns the stored list.
  */
-export function applyCreditsSet(data: GameProjectData, credits: readonly unknown[]): CreditEntry[] {
-  data.credits = sanitizeCredits(credits)
+export function applyCreditsSet(
+  data: GameProjectData,
+  credits: readonly unknown[],
+  before?: unknown,
+  tell?: OnOverruled,
+): CreditEntry[] {
+  data.credits = putList(data.credits, credits, before, sanitizeCredits, tell)
   return data.credits
 }
 
 /** Build a sounds-set envelope (the whole list). */
-export function createSoundsSetOp(args: { peerId: string; seq: number; sounds: SoundEntry[] }): SoundsSetOp {
+export function createSoundsSetOp(args: {
+  peerId: string
+  seq: number
+  sounds: SoundEntry[]
+  before?: SoundEntry[]
+}): SoundsSetOp {
   return {
     kind: SOUNDS_SET_KIND,
-    payload: { sounds: args.sounds },
+    payload: upsert({ sounds: args.sounds }, args.before),
     peerId: args.peerId,
     seq: args.seq,
   }
 }
 
 /**
- * Replace the project's whole `sounds` list IN PLACE. Idempotent.
- * Invalid entries (unknown kind, escaping path, non-http(s) url,
+ * Put a list of sounds into the project IN PLACE, as {@link applyCreditsSet}
+ * does. Invalid entries (unknown kind, escaping path, non-http(s) url,
  * duplicate id) are dropped — see {@link sanitizeSounds}. Returns the
  * stored list.
  */
-export function applySoundsSet(data: GameProjectData, sounds: readonly unknown[]): SoundEntry[] {
-  data.sounds = sanitizeSounds(sounds)
+export function applySoundsSet(
+  data: GameProjectData,
+  sounds: readonly unknown[],
+  before?: unknown,
+  tell?: OnOverruled,
+): SoundEntry[] {
+  data.sounds = putList(data.sounds, sounds, before, sanitizeSounds, tell)
   return data.sounds
 }
 
@@ -815,9 +861,14 @@ export function createFlagRemoveOp(args: { peerId: string; seq: number; flagId: 
  * not fit the kind) is rejected: nothing changes and `null` is returned;
  * otherwise the stored copy.
  */
-export function applyFlagUpsert(data: GameProjectData, flag: unknown, before?: unknown): FlagData | null {
+export function applyFlagUpsert(
+  data: GameProjectData,
+  flag: unknown,
+  before?: unknown,
+  tell?: OnOverruled,
+): FlagData | null {
   const flags = data.flags ?? []
-  const stored = putRecord(flags, flag, before, (value) => sanitizeFlags([value])[0] ?? null)
+  const stored = putRecord(flags, flag, before, (value) => sanitizeFlags([value])[0] ?? null, tell)
   if (stored) data.flags = flags
   return stored
 }
@@ -860,9 +911,14 @@ export function createItemRemoveOp(args: { peerId: string; seq: number; itemId: 
  * is ignored and `null` returned, so a peer cannot make the project
  * unsaveable. Returns the stored (sanitised) item.
  */
-export function applyItemUpsert(data: GameProjectData, item: unknown, before?: unknown): ItemDefinition | null {
+export function applyItemUpsert(
+  data: GameProjectData,
+  item: unknown,
+  before?: unknown,
+  tell?: OnOverruled,
+): ItemDefinition | null {
   const items = data.items ?? []
-  const stored = putRecord(items, item, before, (value) => sanitizeItems([value])[0] ?? null)
+  const stored = putRecord(items, item, before, (value) => sanitizeItems([value])[0] ?? null, tell)
   if (stored) data.items = items
   return stored
 }
@@ -908,9 +964,10 @@ export function applyRoutineUpsert(
   data: GameProjectData,
   routine: unknown,
   before?: unknown,
+  tell?: OnOverruled,
 ): RoutineDefinition | null {
   const routines = data.routines ?? []
-  const stored = putRecord(routines, routine, before, (value) => sanitizeRoutines([value])[0] ?? null)
+  const stored = putRecord(routines, routine, before, (value) => sanitizeRoutines([value])[0] ?? null, tell)
   if (stored) data.routines = routines
   return stored
 }
@@ -969,9 +1026,14 @@ export function applyTaskOrder(data: GameProjectData, taskIds: unknown): boolean
  * malformed task is ignored and `null` returned, so a peer cannot make the
  * project unsaveable. Returns the stored (sanitised) task.
  */
-export function applyTaskUpsert(data: GameProjectData, task: unknown, before?: unknown): TaskData | null {
+export function applyTaskUpsert(
+  data: GameProjectData,
+  task: unknown,
+  before?: unknown,
+  tell?: OnOverruled,
+): TaskData | null {
   const tasks = data.tasks ?? []
-  const stored = putRecord(tasks, task, before, (value) => sanitizeTasks([value])[0] ?? null)
+  const stored = putRecord(tasks, task, before, (value) => sanitizeTasks([value])[0] ?? null, tell)
   if (stored) data.tasks = tasks
   return stored
 }
@@ -990,12 +1052,13 @@ export function createLanguagesSetOp(args: {
   seq: number
   languages: ProjectLanguages
   plainTextLanguage?: string
+  before?: ProjectLanguages
 }): LanguagesSetOp {
-  const { languages, plainTextLanguage } = args
+  const { languages, plainTextLanguage, before } = args
   return {
     kind: LANGUAGES_SET_KIND,
     payload: {
-      languages: { default: languages.default, others: [...languages.others] },
+      ...upsert({ languages: { default: languages.default, others: [...languages.others] } }, before),
       ...(plainTextLanguage === undefined ? {} : { plainTextLanguage }),
     },
     peerId: args.peerId,
@@ -1004,7 +1067,27 @@ export function createLanguagesSetOp(args: {
 }
 
 /**
- * Replace the project's `languages` IN PLACE. Idempotent. A malformed
+ * What {@link editedLike} is for objects, for the languages: which there are
+ * counts code by code, and which is the first one is a choice of its own. The
+ * first one is always in, also when somebody took it out in the same moment.
+ */
+function editedLanguages(
+  now: ProjectLanguages,
+  from: ProjectLanguages,
+  to: ProjectLanguages,
+  tell?: OnOverruled,
+): ProjectLanguages {
+  const all = (languages: ProjectLanguages) => [languages.default, ...languages.others]
+  const [mine, before, after] = [all(now), all(from), all(to)]
+  const first = editedLike({ default: now.default }, { default: from.default }, { default: to.default }, tell).default
+  const kept = after.filter((code) => mine.includes(code) || !before.includes(code))
+  const theirs = mine.filter((code) => !after.includes(code) && !before.includes(code))
+  return { default: first, others: [...kept, ...theirs].filter((code) => code !== first) }
+}
+
+/**
+ * Put the project's `languages` in place. Idempotent. With `before`, only what
+ * differs between the two is changed. A malformed
  * payload (bad locale code, duplicate, default listed in `others`) is
  * rejected: nothing changes and `false` is returned.
  *
@@ -1012,13 +1095,22 @@ export function createLanguagesSetOp(args: {
  * default changes, it is the default there was. Without `plainTextLanguage`
  * (a local edit, an undo, an older version) a recorded one stays.
  */
-export function applyLanguagesSet(data: GameProjectData, languages: unknown, plainTextLanguage?: unknown): boolean {
+export function applyLanguagesSet(
+  data: GameProjectData,
+  languages: unknown,
+  plainTextLanguage?: unknown,
+  before?: unknown,
+  tell?: OnOverruled,
+): boolean {
   if (languagesError(languages) !== null) return false
   if (plainTextLanguage !== undefined && !isLocaleCode(plainTextLanguage)) return false
-  const l = languages as ProjectLanguages
+  const now = effectiveLanguages(data.languages)
+  const l =
+    before === undefined || languagesError(before) !== null
+      ? (languages as ProjectLanguages)
+      : editedLanguages(now, before as ProjectLanguages, languages as ProjectLanguages, tell)
   const sent = plainTextLanguage as string | undefined
-  const before = effectiveLanguages(data.languages).default
-  const plain = sent ?? data.plainTextLanguage ?? (l.default === before ? undefined : before)
+  const plain = sent ?? data.plainTextLanguage ?? (l.default === now.default ? undefined : now.default)
   if (plain !== undefined) data.plainTextLanguage = plain
   data.languages = { default: l.default, others: [...l.others] }
   return true
@@ -1028,7 +1120,7 @@ export function applyLanguagesSet(data: GameProjectData, languages: unknown, pla
 export function createUiSetOp(args: { peerId: string; seq: number } & UiSetPayload): UiSetOp {
   return {
     kind: UI_SET_KIND,
-    payload: { section: args.section, value: args.value } as UiSetPayload,
+    payload: upsert<object, unknown>({ section: args.section, value: args.value }, args.before) as UiSetPayload,
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -1045,19 +1137,40 @@ function isUiSection(section: unknown): section is UiSetPayload['section'] {
   return typeof section === 'string' && Object.hasOwn(UI_SECTION_ERRORS, section)
 }
 
+/** What a section that says nothing stands for, so that an edit of one is about its own part only. */
+function emptySection(section: UiSetPayload['section']): object {
+  return section === 'skin' ? { base: resolveUiSkin(undefined).base } : {}
+}
+
+/** `value` put on top of the section there is; `value` itself where the two together are nothing the file takes. */
+function editedSection(
+  section: UiSetPayload['section'],
+  now: unknown,
+  from: unknown,
+  value: object | null,
+  tell?: OnOverruled,
+): unknown {
+  const empty = emptySection(section)
+  const next = editedLike<unknown>(now ?? empty, from ?? empty, value ?? empty, tell)
+  if (value === null && sameJsonValue(next, empty)) return null
+  return UI_SECTION_ERRORS[section](next).length > 0 ? value : next
+}
+
 /**
- * Replace or clear one section of the project's `ui` IN PLACE. Idempotent.
+ * Put one section of the project's `ui` in place, or clear it. Idempotent.
+ * With `before`, only what differs between the two is changed.
  * An unknown section or a malformed value is rejected: nothing changes and
  * `false` is returned. The other sections stay as they are, and a `ui` left
  * without any is removed, so clearing brings back the file as it was.
  */
-export function applyUiSet(data: GameProjectData, payload: unknown): boolean {
-  const { section, value } = (payload ?? {}) as { section?: unknown; value?: unknown }
+export function applyUiSet(data: GameProjectData, payload: unknown, tell?: OnOverruled): boolean {
+  const { section, value, before } = (payload ?? {}) as { section?: unknown; value?: unknown; before?: unknown }
   if (!isUiSection(section)) return false
   if (value !== null && UI_SECTION_ERRORS[section](value).length > 0) return false
   const ui: ProjectUi = typeof data.ui === 'object' && !Array.isArray(data.ui) ? { ...data.ui } : {}
-  if (value === null) delete ui[section]
-  else Object.assign(ui, { [section]: JSON.parse(JSON.stringify(value)) })
+  const next = before === undefined ? value : editedSection(section, ui[section], before, value as object | null, tell)
+  if (next === null) delete ui[section]
+  else Object.assign(ui, { [section]: JSON.parse(JSON.stringify(next)) })
   if (Object.keys(ui).length > 0) data.ui = ui
   else delete data.ui
   return true
@@ -1087,9 +1200,10 @@ export function applyEntityUpsert(
   data: GameProjectData,
   entity: EntityDefinition,
   before?: unknown,
+  tell?: OnOverruled,
 ): EntityDefinition | null {
   data.entityLibrary ??= []
-  return putRecord(data.entityLibrary, entity, before, (value) => (isEntityDefinition(value) ? value : null))
+  return putRecord(data.entityLibrary, entity, before, (value) => (isEntityDefinition(value) ? value : null), tell)
 }
 
 /** Remove an entity definition from project data IN PLACE by id. Idempotent. */
@@ -1101,27 +1215,46 @@ export function applyEntityRemove(data: GameProjectData, entityId: string): void
 }
 
 /** Set the project's player actor IN PLACE. Idempotent. */
-export function applyPlayerSet(data: GameProjectData, playerActorId: string | null): void {
+export function applyPlayerSet(
+  data: GameProjectData,
+  playerActorId: string | null,
+  before?: string | null,
+  tell?: OnOverruled,
+): void {
+  if (before !== undefined) {
+    editedLike({ hero: data.playerActorId ?? null }, { hero: before }, { hero: playerActorId }, tell)
+  }
   data.playerActorId = playerActorId ?? undefined
 }
 
-/**
- * Apply a project-meta update to project data IN PLACE: replace the
- * `name` and the WHOLE `properties` bag (coarse, like entity.upsert
- * replaces the whole entity). Idempotent — applying the same payload
- * twice yields the same state.
- */
-export function applyProjectMetaUpdate(data: GameProjectData, payload: ProjectMetaUpdateOp['payload']): void {
-  // A game without a name cannot be saved.
-  if (payload.name.trim()) data.name = payload.name
-  data.properties = { ...payload.properties }
+/** The name and the properties of a project, as {@link applyProjectMetaUpdate} takes them. */
+export function projectMetaOf({ name, properties }: GameProjectData): ProjectMeta {
+  return { name, properties: { ...properties } }
 }
 
 /**
- * Replace the project's whole `gameSystems` record IN PLACE. Idempotent.
+ * Apply a project-meta update to project data IN PLACE. With `before`, only
+ * the fields that differ between the two are changed; without, the `name` and
+ * the WHOLE `properties` bag are replaced. Idempotent.
+ */
+export function applyProjectMetaUpdate(
+  data: GameProjectData,
+  payload: ProjectMetaUpdateOp['payload'],
+  tell?: OnOverruled,
+): void {
+  const { before, ...sent } = payload
+  const next = before ? editedLike(projectMetaOf(data), before, sent, tell) : sent
+  // A game without a name cannot be saved.
+  if (next.name.trim()) data.name = next.name
+  data.properties = { ...next.properties }
+}
+
+/**
+ * Put the project's `gameSystems` record in place. Idempotent.
  *
- * Wholesale on purpose: an entry the sender does not have is an entry the
- * project no longer has. Note that this preserves `enabled: false`
+ * With `before`, only what differs between the two is changed; without, an
+ * entry the sender does not have is an entry the project no longer has. Note
+ * that this preserves `enabled: false`
  * entries — switching a system off is dormancy, not deletion, and the
  * record is what remembers it. An empty record leaves no key, as in a
  * project that never switched anything on.
@@ -1129,8 +1262,11 @@ export function applyProjectMetaUpdate(data: GameProjectData, payload: ProjectMe
 export function applyGameSystemsSet(
   data: GameProjectData,
   gameSystems: NonNullable<GameProjectData['gameSystems']>,
+  before?: GameProjectData['gameSystems'],
+  tell?: OnOverruled,
 ): void {
-  if (Object.keys(gameSystems).length > 0) data.gameSystems = { ...gameSystems }
+  const next = before ? editedLike(data.gameSystems ?? {}, before, gameSystems, tell) : gameSystems
+  if (Object.keys(next).length > 0) data.gameSystems = { ...next }
   else delete data.gameSystems
 }
 
@@ -1284,10 +1420,16 @@ export function createMapRemoveOp(args: { peerId: string; seq: number; mapId: st
 }
 
 /** Build a startup-set envelope (the map the game starts on). */
-export function createStartupSetOp(args: { peerId: string; seq: number; initialMapId: string }): StartupSetOp {
+export function createStartupSetOp(args: {
+  peerId: string
+  seq: number
+  initialMapId: string
+  before?: string
+}): StartupSetOp {
+  const { initialMapId, before } = args
   return {
     kind: STARTUP_SET_KIND,
-    payload: { initialMapId: args.initialMapId },
+    payload: { initialMapId, ...(before === undefined ? {} : { before }) },
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -1365,9 +1507,17 @@ export function applyMapRemove(data: GameProjectData, mapId: string): MapReferen
  * see {@link StartupSetOp} for why an unknown map is ignored rather
  * than trusted.
  */
-export function applyStartupSet(data: GameProjectData, initialMapId: string): boolean {
+export function applyStartupSet(
+  data: GameProjectData,
+  initialMapId: string,
+  before?: string,
+  tell?: OnOverruled,
+): boolean {
   if (!data.startup) return false
   if (!(data.maps ?? []).some((m) => m.id === initialMapId)) return false
+  if (before !== undefined) {
+    editedLike({ start: data.startup.initialMapId }, { start: before }, { start: initialMapId }, tell)
+  }
   data.startup.initialMapId = initialMapId
   return true
 }

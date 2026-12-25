@@ -27,7 +27,7 @@ import {
   followNumber,
   promptRename,
 } from '@pixelrpg/gjs'
-import { gettext as _, ngettext } from 'gettext'
+import { gettext as _ } from 'gettext'
 
 import type { UnseenKind } from '../services/thing-pictures.ts'
 import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
@@ -37,8 +37,7 @@ import { coverKey } from './game/cover-key.ts'
 import { openRoutineRow, type RoutineRow } from '../services/game-routines.model.ts'
 import type { ItemRow } from '../services/game-items.model.ts'
 import { draftSlot, draftSwing, EMPTY_ITEM_DRAFT, type ItemDraft, type ItemForm } from '../services/items-edit.ts'
-import { FIGHTING } from '../services/hero-kit.ts'
-import { type GameRuleRow, type GameRulesModel, type HeartsEmpty, isUnused } from '../services/game-rules-model.ts'
+import type { GameRulesModel, HeartsEmpty } from '../services/game-rules-model.ts'
 import type { PlayerOptionsSummary } from '../services/player-options-summary.model.ts'
 import { DEFAULT_GAME_SECTION, GAME_SECTIONS, type GameSection, isGameSection } from '../services/game-section.ts'
 import {
@@ -59,7 +58,6 @@ import type { Letters } from '../services/look-page.model.ts'
 import type { LookScreenEdit } from '../services/look-screen.model.ts'
 import type { LookScreen } from './game/look-screen.ts'
 import { type LookModel, LookSection, type SkinCut } from './game/look-section.ts'
-import { heartsEmptyRow } from './game/hearts-empty-row.ts'
 import { buildItemRow } from './game/items-list.ts'
 import { presentRoutineDialog, type RoutineDialog } from './game/routine-dialog.ts'
 import { buildRoutineRow } from './game/routines-list.ts'
@@ -69,14 +67,13 @@ import { TasksPage, type TasksPageCallbacks, type TasksPageModel } from './game/
 import { CREDIT_ROLE_LABELS, presentCreditDialog } from './game/credit-dialog.ts'
 import {
   confirmLanguageRemoval,
-  confirmRuleSwitchOff,
   presentLanguagePicker,
   type HeroOption,
   presentHeroDialog,
   presentStartMapDialog,
   type StartMapOption,
 } from './game/game-dialogs.ts'
-import { describeUsage } from './game/rule-usage.ts'
+import { RulesList } from './game/rules-list.ts'
 import Template from './game-view.blp'
 import { ResponsiveEditorView } from './responsive-editor-view.ts'
 import { applyShellSidebarWidth, ShellSidebarHeader } from './shell-sidebar-header.ts'
@@ -564,8 +561,6 @@ export class GameView extends ResponsiveEditorView {
     this._setItems(model?.items ?? [])
     this._setRoutines(model?.routines ?? [])
     this._updateDialogs(model)
-    // Rebuilt inside the loading fence so the freshly-created switches
-    // don't echo their initial value back as a user edit.
     this._setGameRules(model?.gameRules ?? null)
     this._loading = false
   }
@@ -994,18 +989,10 @@ export class GameView extends ResponsiveEditorView {
   // Rules
   // ────────────────────────────────────────────────────────────
 
-  /**
-   * Removers for the rows currently in the two rule groups.
-   *
-   * Closures rather than `{ group, row }` pairs because the always-on
-   * rows live inside an `Adw.ExpanderRow`, which takes them through
-   * `add_row` and gives them back through `remove` — a different method
-   * from the `Adw.PreferencesGroup` the switchable rows sit in.
-   */
-  private _ruleRows: Array<() => void> = []
+  private _rulesList: RulesList | null = null
 
   /**
-   * Rebuild the Rules group from the model.
+   * Show the rules of the game.
    *
    * One `Adw.ExpanderRow` per switchable system: `show-enable-switch`
    * makes the switch the on/off and the body the expert surface, so a
@@ -1017,38 +1004,26 @@ export class GameView extends ResponsiveEditorView {
    * With no switchable system in this build the first group hides
    * itself: an empty titled group with a description reads as broken.
    */
-  private _setGameRules(model: GameRulesModel | null): void {
-    for (const remove of this._ruleRows) remove()
-    this._ruleRows = []
-    if (!model) {
-      this._game_rules.set_visible(false)
-      this._hasAlwaysOn = false
-      this._syncAlwaysOn()
-      return
+  _setGameRules(model: GameRulesModel | null): void {
+    this._game_rules.set_visible(!!model && model.switchable.length > 0)
+    if (model) {
+      this._rulesList ??= this._buildRules(model)
+      this._rulesList.show(model)
     }
+    this._hasAlwaysOn = !!model && model.alwaysOn.length > 0
+    this._syncAlwaysOn()
+  }
 
-    for (const rule of model.switchable) {
-      const row = this._buildSwitchableRow(rule)
-      this._addRule(row)
-      // Below the switch it goes with, and only while that is on.
-      if (rule.id === FIGHTING && model.heartsEmpty) {
-        this._addRule(heartsEmptyRow(model.heartsEmpty, (choice) => this._callbacks?.setHeartsEmpty(choice)))
-      }
-    }
+  private _buildRules(model: GameRulesModel): RulesList {
     for (const rule of model.alwaysOn) {
       const row = new Adw.ActionRow({ title: _(rule.label), subtitle: _(rule.kidLabel), sensitive: false })
       row.add_prefix(new Gtk.Image({ iconName: rule.icon }))
       this._built_in_row.add_row(row)
-      this._ruleRows.push(() => this._built_in_row.remove(row))
     }
-    this._game_rules.set_visible(model.switchable.length > 0)
-    this._hasAlwaysOn = model.alwaysOn.length > 0
-    this._syncAlwaysOn()
-  }
-
-  private _addRule(row: Gtk.Widget): void {
-    this._game_rules.add(row)
-    this._ruleRows.push(() => this._game_rules.remove(row))
+    return new RulesList(this._game_rules, {
+      onSwitch: (id, enabled) => this._callbacks?.setGameSystemEnabled(id, enabled),
+      onHeartsEmpty: (choice) => this._callbacks?.setHeartsEmpty(choice),
+    })
   }
 
   protected override _onFullViewChanged(_fullView: boolean): void {
@@ -1058,64 +1033,6 @@ export class GameView extends ResponsiveEditorView {
   /** The base layer is a Full view detail: Simple view shows only what the child can switch. */
   private _syncAlwaysOn(): void {
     this._always_on.set_visible(this._hasAlwaysOn && this.fullView)
-  }
-
-  /** One switchable system: switch in the header, expert detail in the body. */
-  private _buildSwitchableRow(rule: GameRuleRow): Adw.ExpanderRow {
-    const row = new Adw.ExpanderRow({
-      title: _(rule.label),
-      subtitle: ruleSubtitle(rule),
-      subtitleLines: 3,
-      showEnableSwitch: true,
-      enableExpansion: rule.enabled,
-    })
-    row.add_prefix(new Gtk.Image({ iconName: rule.icon }))
-
-    if (rule.alsoEnables.length > 0) {
-      row.add_row(
-        new Adw.ActionRow({ title: _('Also turns on'), subtitle: rule.alsoEnables.map((name) => _(name)).join(', ') }),
-      )
-    }
-    row.add_row(new Adw.ActionRow({ title: _('Used by'), subtitle: describeUsage(rule.usage) }))
-
-    // A system another enabled system requires cannot be switched off:
-    // doing so would leave the dependent half-wired. The subtitle
-    // already says which one.
-    if (rule.neededBy.length > 0) row.set_sensitive(false)
-
-    // Connected on the row itself, not through the view's SignalScope:
-    // the row is discarded and rebuilt on every refresh, so the handler
-    // dies with it — a scope handler would instead be dropped at the
-    // next unmap and never reconnected.
-    row.connect('notify::enable-expansion', () => this._onRuleToggled(rule, row))
-    return row
-  }
-
-  /**
-   * A switch flip. Turning ON is immediate. Turning OFF is dormant, not
-   * destructive — it writes `enabled: false` and removes nothing —
-   * so the only question is whether anything in the project will go
-   * quiet, and the dialog exists to say nothing is lost. A system
-   * nothing uses asks nothing.
-   */
-  private _onRuleToggled(rule: GameRuleRow, row: Adw.ExpanderRow): void {
-    if (this._loading) return
-    const enabled = row.get_enable_expansion()
-    if (enabled || isUnused(rule.usage)) {
-      this._callbacks?.setGameSystemEnabled(rule.id, enabled)
-      return
-    }
-    confirmRuleSwitchOff(this, rule, (confirmed) => {
-      if (confirmed) {
-        this._callbacks?.setGameSystemEnabled(rule.id, false)
-        return
-      }
-      // Cancelling has to put the switch back, and that write must not
-      // read as a second user flip.
-      this._loading = true
-      row.set_enable_expansion(true)
-      this._loading = false
-    })
   }
 
   // ────────────────────────────────────────────────────────────
@@ -1296,7 +1213,7 @@ export class GameView extends ResponsiveEditorView {
       { title: entry ? _('Edit credit') : _('Add someone'), draft, saveLabel: entry ? _('Save') : _('Add') },
       (saved) => {
         const current = this._model?.credits ?? []
-        if (entry) callbacks.setCredits(replaceCredit(current, creditFromDraft(saved, entry.id)))
+        if (entry) callbacks.setCredits(replaceCredit(current, creditFromDraft(saved, entry.id), entry))
         else callbacks.setCredits(addCredit(current, creditFromDraft(saved, newCreditId(current))))
       },
       entry ? () => callbacks.removeCredit(entry.id) : null,
@@ -1326,27 +1243,6 @@ function playerOptionsSubtitle({ always, touch }: PlayerOptionsSummary): string 
   if (always.length === 0) return extra && _('On a touchscreen only, under Pause → Options: %s').replace('%s', extra)
   const lines = [_('Under Pause → Options: %s').replace('%s', always.join(', '))]
   if (extra) lines.push(_('On a touchscreen also: %s').replace('%s', extra))
-  return lines.join('\n')
-}
-
-/**
- * The lines under a rule's name: what it is, what turning it on puts in
- * front of you, and — when it is locked on — what is holding it there.
- */
-function ruleSubtitle(rule: GameRuleRow): string {
-  const lines = [_(rule.kidLabel)]
-  if (rule.adds.length > 0) {
-    const names = rule.adds.map((name) => _(name)).join(', ')
-    lines.push(
-      rule.addsMore > 0
-        ? ngettext('Adds: %s and %d more', 'Adds: %s and %d more', rule.addsMore)
-            .replace('%s', names)
-            .replace('%d', String(rule.addsMore))
-        : _('Adds: %s').replace('%s', names),
-    )
-  }
-  if (rule.neededBy.length > 0)
-    lines.push(_('Needed by %s').replace('%s', rule.neededBy.map((name) => _(name)).join(', ')))
   return lines.join('\n')
 }
 

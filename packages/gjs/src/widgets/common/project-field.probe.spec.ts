@@ -27,6 +27,12 @@ export default async () => {
       expect(probe.typeAndLeave('', { isName: false, how: 'leave' }).stored).toStrictEqual([''])
     })
 
+    await it('shows what counts once the words stored from it were written over', async () => {
+      expect(probe.wordsFromOutside('Signpost')).toBe('Post')
+      expect(probe.wordsFromOutside('Signpost', 's')).toBe('Signposts')
+      expect(probe.wordsFromOutside(null)).toBe('Sign')
+    })
+
     await it('may redraw the row the cursor goes to', async () => {
       expect(probe.leaveForARowThatGoes()).toBe(1)
     })
