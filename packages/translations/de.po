@@ -2054,7 +2054,7 @@ msgid "Hero"
 msgstr "Spielfigur"
 
 msgid "Hero height"
-msgstr "Höhe der Spielfigur"
+msgstr "Höhe der Figur"
 
 msgid "Hero · begins at the start of the map"
 msgstr "Spielfigur · beginnt am Start der Karte"
