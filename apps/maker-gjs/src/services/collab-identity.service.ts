@@ -19,7 +19,8 @@ import { colourForPeer } from './collab-peer-colour.ts'
  *
  * The defaults are *derived, not stored*: an empty `collab-name` means "not
  * asked yet" (the first share or join does, see `NameAsker`), an empty
- * `collab-colour` means "the hash of the peer id".
+ * `collab-colour` means "a hash of the name"
+ * (of the peer id as long as there is no name).
  */
 export class CollabIdentityService extends GObject.Object {
   static {
@@ -72,7 +73,7 @@ export class CollabIdentityService extends GObject.Object {
   private fallback = { name: '', colour: '', nearby: true, assistant: true }
 
   /**
-   * The peer id the colour default is derived from. Set once by the
+   * The peer id the colour default is derived from while there is no name. Set once by the
    * session coordinator, which generates it; before that the default
    * colour falls back to the first palette entry.
    */
@@ -112,9 +113,13 @@ export class CollabIdentityService extends GObject.Object {
     return coerceDisplayName(this.settings?.get_string('collab-name') ?? this.fallback.name, '')
   }
 
-  /** The colour to use when the user has never chosen one. */
+  /**
+   * The colour to use when the user has never chosen one. From the name, so
+   * that a friend who comes back is the same colour: the peer id is new with
+   * every start of the app.
+   */
   get derivedColour(): string {
-    return this._peerId ? colourForPeer(this._peerId) : colourForPeer('')
+    return colourForPeer(this.storedName || this._peerId)
   }
 
   get displayName(): string {
@@ -122,12 +127,14 @@ export class CollabIdentityService extends GObject.Object {
   }
 
   set displayName(value: string) {
+    const before = this.colour
     const next = coerceDisplayName(value, '')
     if (this.settings) this.settings.set_string('collab-name', next)
     else if (this.fallback.name !== next) {
       this.fallback.name = next
       this.notify('display-name')
     }
+    if (this.colour !== before) this.notify('colour')
   }
 
   get colour(): string {

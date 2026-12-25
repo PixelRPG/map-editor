@@ -6,24 +6,31 @@
  */
 export class RunToastQueue {
   private _pending: string[] = []
+  private _shown: { dismiss(): void }[] = []
 
-  constructor(private readonly _show: (message: string) => void) {}
+  constructor(private readonly _show: (message: string) => { dismiss(): void }) {}
 
   /** Show now, or hold until {@link flush} while the text box is open. */
   push(message: string, boxOpen: boolean): void {
     if (boxOpen) this._pending.push(message)
-    else this._show(message)
+    else this._say(message)
   }
 
   /** The text box closed: show what was held, in order. */
   flush(): void {
     const held = this._pending
     this._pending = []
-    for (const message of held) this._show(message)
+    for (const message of held) this._say(message)
   }
 
-  /** The run ended: held toasts describe a game that is gone. */
+  /** The run ended: held and shown toasts describe a game that is gone. */
   clear(): void {
     this._pending = []
+    for (const toast of this._shown) toast.dismiss()
+    this._shown = []
+  }
+
+  private _say(message: string): void {
+    this._shown.push(this._show(message))
   }
 }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { DiscoveredService } from './lan-discovery-parse.ts'
-import { advertisementOf, roomKey, roomPass } from './session-advertisement.ts'
+import { advertisementOf, announcer, roomKey, roomPass } from './session-advertisement.ts'
 import { applyDiscoveryEvent, type DiscoveredByRoom, findRoom } from './session-discovery-index.ts'
 
-const GAME = { roomId: 'ukiu8fi3', sessionName: 'New game', projectName: 'New game', hostDisplayName: 'Mia Nguyen' }
+const GAME = { roomId: 'ukiu8fi3', gameName: () => 'New game', hostDisplayName: 'Mia Nguyen' }
 
 export default async () => {
   await describe('what a shared game says on the network', async () => {
@@ -28,6 +28,43 @@ export default async () => {
       const { name, txt } = advertisementOf(GAME, 4711, true)
       expect(name).toBe('New game')
       expect('room' in txt && [txt.room, txt.host, txt.project]).toStrictEqual(['ukiu8fi3', 'Mia Nguyen', 'New game'])
+    })
+
+    await it('announces a renamed game again, under its new name', async () => {
+      let called = 'New game'
+      const said: string[] = []
+      let running = 0
+      const announced = announcer({ ...GAME, gameName: () => called }, 4711, () => ({
+        publish: (ad) => {
+          running++
+          said.push('project' in ad.txt ? `${ad.name}/${ad.txt.project}` : ad.name)
+        },
+        close: () => running--,
+      }))
+
+      announced.setVisible(true)
+      announced.renamed()
+      called = 'Dragon isle'
+      announced.renamed()
+
+      expect(said).toStrictEqual(['New game/New game', 'Dragon isle/Dragon isle'])
+      expect(running).toBe(1)
+    })
+
+    await it('says nothing new about a hidden game that is renamed', async () => {
+      let called = 'New game'
+      const said: string[] = []
+      const announced = announcer({ ...GAME, gameName: () => called }, 4711, () => ({
+        publish: (ad) => said.push(JSON.stringify(ad)),
+        close: () => {},
+      }))
+
+      announced.setVisible(false)
+      called = 'Dragon isle'
+      announced.renamed()
+
+      expect(said).toHaveLength(1)
+      expect(said[0]).not.toContain('Dragon isle')
     })
 
     await it('gives away too little to work back to the code', async () => {

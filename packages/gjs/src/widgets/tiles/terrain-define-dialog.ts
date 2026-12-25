@@ -708,7 +708,9 @@ export class TerrainDefineDialog extends Adw.Dialog {
     }
     this._part_group.set_visible(parts.length > 1)
     this._hint_label.set_label(
-      parts.length > 1 ? _('Tap a tile to move the chosen piece there.') : _('Tap a tile to move the block there.'),
+      parts.length > 1
+        ? _('Choose a tile to move the chosen piece there.')
+        : _('Choose a tile to move the block there.'),
     )
   }
 
@@ -841,20 +843,20 @@ export class TerrainDefineDialog extends Adw.Dialog {
   /** The sentence under the sample — it has to say what the next tap does. */
   private _fixupHint(cells: readonly FixupCell[]): string {
     if (this._fixupMembers()) {
-      return _('Tap the tiles that already count as this ground — plain water next to a shore, say.')
+      return _('Choose the tiles that already count as this ground — plain water next to a shore, say.')
     }
     if (this._fixupCell == null) {
       // Nothing is "wrong" yet when there was never a block: tile by
       // tile starts empty, and being told to look for a mistake would
       // send the author hunting for one.
       return this._placement === null
-        ? _('Tap a piece of the shape, then tap the tile it should be.')
-        : _('Tap a piece that looks wrong, then tap the tile it should be.')
+        ? _('Choose a piece of the shape, then the tile it should be.')
+        : _('Choose a piece that looks wrong, then the tile it should be.')
     }
     const exact = cells[this._fixupCell]?.exact === true
     return exact
-      ? _('Now tap the tile this piece should use.')
-      : _('This piece is borrowed from another one. Tap the tile it should use.')
+      ? _('Now choose the tile this piece should use.')
+      : _('This piece is borrowed from another one. Choose the tile it should use.')
   }
 
   /**

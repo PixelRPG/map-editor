@@ -10,6 +10,7 @@ const base: DragIntentQuery = {
   source: 'mouse',
   framing: false,
   zones: false,
+  onThing: false,
   piece: false,
 }
 
@@ -24,6 +25,17 @@ export default async () => {
       // The one the spec names explicitly (TERRAIN.md §6.3): select is
       // how you move the map while a brush is armed.
       expect(resolveDragIntent({ ...base, tool: 'select' })).toBe('pan')
+    })
+
+    await it('moves a thing with the select tool and the mouse, and nothing else does', async () => {
+      const onThing = { ...base, tool: 'select', onThing: true } as const
+      expect(resolveDragIntent(onThing)).toBe('move')
+      expect(resolveDragIntent({ ...onThing, zones: true, blocked: true })).toBe('move')
+      for (const source of ['finger', 'middle', 'right'] as const) {
+        expect(resolveDragIntent({ ...onThing, source })).toBe('pan')
+      }
+      expect(resolveDragIntent({ ...onThing, tool: 'pencil' })).toBe('stroke')
+      expect(resolveDragIntent({ ...onThing, editing: false })).toBe('pan')
     })
 
     await it('pans with the point tools', async () => {
@@ -48,8 +60,9 @@ export default async () => {
       expect(resolveDragIntent({ ...base, piece: true, zones: true })).toBe('stroke')
     })
 
-    await it('pans with the middle button, whatever is in the hand', async () => {
+    await it('pans with the middle and the right button, whatever is in the hand', async () => {
       expect(resolveDragIntent({ ...base, source: 'middle' })).toBe('pan')
+      expect(resolveDragIntent({ ...base, source: 'right' })).toBe('pan')
       expect(resolveDragIntent({ ...base, source: 'middle', piece: true })).toBe('pan')
       expect(resolveDragIntent({ ...base, source: 'middle', tool: 'eyedropper' })).toBe('pan')
     })

@@ -87,7 +87,7 @@ async function open(locale = 'de', change: (data: GameProjectData) => void = () 
     exists: () => false,
   } as unknown as ProjectStoreIo)
   const resource = { path: '/tmp/texts/game-project.json', data, spriteSets: new Map(), maps: new Map([['mill', map]]) }
-  store.setProject({ projectPath: resource.path, projectName: 'P', resource } as unknown as LoadedProject)
+  store.setProject({ projectPath: resource.path, resource } as unknown as LoadedProject)
   const edited: string[] = []
   store.on('closed-map-edited', ({ mapId }) => edited.push(mapId))
   const page = new TextsPageModel(store, locale)

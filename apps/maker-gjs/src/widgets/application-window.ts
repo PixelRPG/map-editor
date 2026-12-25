@@ -39,6 +39,8 @@ import {
   promptRename,
   SignalScope,
   type Tile,
+  forInput,
+  watchInput,
   finishTyping,
   wayOutOfDoor,
 } from '@pixelrpg/gjs'
@@ -105,7 +107,7 @@ import { ObjectsController } from '../services/objects-controller.ts'
 import { buildPlaceMarkers, describePlace, markersAt, type PlaceMarkers } from '../services/peer-places.ts'
 import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
-import { buildAtlasWorld, type LoadedProject } from '../services/project-loader.ts'
+import { buildAtlasWorld, type LoadedProject, gameName } from '../services/project-loader.ts'
 import { floorCandidates } from '../services/project-store-maps.ts'
 import { ProjectStore, type ProjectStoreNotice } from '../services/project-store.ts'
 import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
@@ -356,7 +358,10 @@ export class ApplicationWindow
    * push-down caches of these (it is disposed/recreated per scene);
    * networked human peers come from the live CollabSession awareness.
    */
-  private readonly _assistantState = new AssistantStateService()
+  private readonly _assistantState = new AssistantStateService(
+    // Translators: the name of the AI that helps to build the game.
+    () => _('AI Assistant'),
+  )
   /** What the running game remembers; the Game memory page reads it, only during a run. */
   private readonly _liveState = new LiveStateService(() => {
     const snap = this._engineCtl.engine?.getRuntimeSnapshot()
@@ -682,7 +687,7 @@ export class ApplicationWindow
       return () => toast.dismiss()
     },
     showNotice: (message) => this._showSessionNotice(message),
-    getProjectName: () => this._loadedProject?.projectName ?? null,
+    getProjectName: () => (this._loadedProject ? gameName(this._loadedProject) : null),
     getParentWindow: () => this,
     getDisplay: () => this.get_display(),
     addDiscoveredService: (service) => this._welcome_view.addDiscoveredService(service),
@@ -922,7 +927,12 @@ export class ApplicationWindow
       tileTapped: () => {
         if (!this._scene_editor_view.lacksThing) return
         this._scene_editor_view.offerThings()
-        this._showToast(_('First choose a thing, then tap the map'))
+        this._showToast(
+          forInput(this, {
+            mouse: _('First choose a thing, then click the map'),
+            finger: _('First choose a thing, then tap the map'),
+          }),
+        )
       },
       setZoom: (zoom) => this._scene_editor_view.setZoom(zoom),
       setCursorTile: (tileX, tileY) => this._scene_editor_view.setCursorTile(tileX, tileY),
@@ -955,9 +965,9 @@ export class ApplicationWindow
         if (project) void this._scene_editor_view.refreshTilesets(project, mapId)
       },
       pieceLaid: ({ mapId, ...laid }) => this._sayHowLaid(mapId, laidWords(laid), laid.sheetGone),
-      selectPlacement: (placementId) => {
+      selectPlacement: (placementId, quiet) => {
         this._scene_editor_view.highlightPlacement(placementId)
-        if (placementId) this._scene_editor_view.revealForSelection()
+        if (placementId && !quiet) this._scene_editor_view.revealForSelection()
       },
       selectionEmptied: () => this._scene_editor_view.dropEmptiedSelection(),
       requestPlacementContext: (screenX, screenY) => this._scene_editor_view.showPlacementMenu(screenX, screenY),
@@ -1098,6 +1108,8 @@ export class ApplicationWindow
 
   private _wireStoreEvents(): void {
     this._scene_editor_view.setLiveState(this._liveState)
+    // A friend's rename; one made here comes in through `gameRenamed`.
+    this._projectStore.on('project-meta-changed', () => this.gameRenamed())
     this._scene_editor_view.flagWriter = (flag, value, thing) =>
       void this._engineCtl.engine?.setFlag(flag, value, thing ?? undefined)
     this._scene_editor_view.bagWriter = (playerId, itemId, qty) =>
@@ -1844,7 +1856,15 @@ export class ApplicationWindow
       setEngineTool: (next) => this._engineCtl.engine?.setActiveTool(next),
       setViewTool: (next) => this._scene_editor_view.setActiveTool(next),
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
-      setViewObjectBrush: (defId) => this._scene_editor_view.setArmedObjectBrush(defId),
+      setViewObjectBrush: (defId) => {
+        if (!this._scene_editor_view.setArmedObjectBrush(defId)) return
+        this._showToast(
+          forInput(this, {
+            mouse: _('Click the map to put it there.'),
+            finger: _('Tap the map to put it there.'),
+          }),
+        )
+      },
       // The view owns the engine write here, unlike the object brush:
       // the terrain address needs the sprite set the sheet has open,
       // which only the view knows.
@@ -1901,6 +1921,7 @@ export class ApplicationWindow
         inMap: this._router.currentView === 'map',
         picking: this._scene_editor_view.isPicking,
         sheetOpen: this._scene_editor_view.sheetOpen,
+        movingThing: this._engineCtl.engine?.excalibur?.isDraggingThing() ?? false,
         hasSelection: this._scene_editor_view.hasSelection(),
         toolTaken: this._actions !== null && stringState(this._actions.tool) !== 'select',
         pushedPage: pushedPageFor(this._router.currentView ?? '', {
@@ -1913,6 +1934,7 @@ export class ApplicationWindow
       leaveQuestion: () => this._engineCtl.engine?.leaveQuestion(),
       stopRun: () => this._stopRun(),
       endPick: () => this._scene_editor_view.endPick(),
+      putThingBack: () => void this._engineCtl.engine?.excalibur?.putThingBack(),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
       clearSelection: () => void this._scene_editor_view.clearSelection(),
       putToolAway: () => this._actions?.tool.change_state(GLib.Variant.new_string('select')),
@@ -2054,9 +2076,15 @@ export class ApplicationWindow
     })
 
     installWindowAccels(this.get_application())
+    watchInput(this)
     installWindowShortcuts(this, {
       performBack: (byEsc) => performBack(byEsc) !== 'none',
       togglePause: () => this._togglePause(),
+      deleteThing: () =>
+        this._router.currentView === 'map' &&
+        !this._scene_editor_view.isPicking &&
+        !this._engineCtl.engine?.excalibur?.isDraggingThing() &&
+        this._scene_editor_view.deleteSelectedPlacement(),
       game: () => this._engineCtl.engine,
       running: () => this._actions?.play.get_state()?.get_boolean() ?? false,
     })
@@ -3071,6 +3099,11 @@ export class ApplicationWindow
     this._showUndoToast(_('The text has its default colours again'), offer)
   }
 
+  /** {@link GameHost}: a shared game is announced under its name. */
+  gameRenamed(): void {
+    this._session.gameRenamed()
+  }
+
   /** {@link CreditRemoveHost} — the windows look different; Undo takes the last tap back. */
   reportLookChanged(offer: UndoOffer): void {
     this._showUndoToast(_('Changed the look'), offer)
@@ -3190,7 +3223,7 @@ export class ApplicationWindow
     const scenes = this._scenes.scenes
     return {
       view: this._router.currentView,
-      projectName: this._loadedProject?.projectName ?? null,
+      projectName: this._loadedProject ? gameName(this._loadedProject) : null,
       projectPath: this._loadedProject?.projectPath ?? null,
       currentSceneId: this._scenes.currentSceneId,
       sceneIds: scenes.map((s) => s.id),
@@ -3440,7 +3473,7 @@ export class ApplicationWindow
     if (!this._session.isReady) throw new Error('Session service not ready (window not mapped yet)')
     const project = this._loadedProject
     if (!project) throw new Error('Open a project before hosting a session')
-    return this._session.startHosting(project.projectName)
+    return this._session.startHosting()
   }
 
   /**

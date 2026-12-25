@@ -1,7 +1,7 @@
 import { gettext as _ } from 'gettext'
 import Gtk from '@girs/gtk-4.0'
 import type { EditorTool } from '@pixelrpg/engine'
-import type { CoachStep, RightInspector, SceneEditor } from '@pixelrpg/gjs'
+import { type CoachStep, forInput, type RightInspector, type SceneEditor } from '@pixelrpg/gjs'
 
 import type { FirstStepId } from '../../services/first-steps.model.ts'
 
@@ -64,23 +64,35 @@ function changeThing(stage: HelpStage, thingId: string, tapIt: string, change: s
 
 function helpWithChest(stage: HelpStage): FirstStepsHelp {
   const { editor, emptyChestId } = stage
-  if (emptyChestId) return changeThing(stage, emptyChestId, _('Tap your chest'), _('Put something in the chest here'))
-  if (stage.holdsChest) return onMap(stage, _('Tap the map where the chest should stand'))
+  if (emptyChestId) {
+    const words = forInput(editor, { mouse: _('Click your chest'), finger: _('Tap your chest') })
+    return changeThing(stage, emptyChestId, words, _('Put something in the chest here'))
+  }
+  if (stage.holdsChest) {
+    const words = {
+      mouse: _('Click the map where the chest should stand'),
+      finger: _('Tap the map where the chest should stand'),
+    }
+    return onMap(stage, forInput(editor, words))
+  }
   if (stage.hasChest) return atControl(stage, _('Open this and choose the chest under Things'), editor.brushBadge)
   return { mark: mark(_('Go back, then make a chest in the Library'), editor.backButton, Gtk.PositionType.BOTTOM) }
 }
 
 /** Where to point for `step` as things are now. It only points; the person does it. */
 export function firstStepsHelp(step: FirstStepId, stage: HelpStage): FirstStepsHelp | null {
+  const words = (mouse: string, finger: string) => forInput(stage.editor, { mouse, finger })
   const play = (text: string) => ({ mark: mark(text, stage.editor.floatingPlay, Gtk.PositionType.TOP) })
   switch (step) {
     case 'read-sign':
       return play(_('Start here, then walk up to the sign'))
     case 'own-text':
-      return stage.signId ? changeThing(stage, stage.signId, _('Tap the sign'), _('Change the words here')) : null
+      return stage.signId
+        ? changeThing(stage, stage.signId, words(_('Click the sign'), _('Tap the sign')), _('Change the words here'))
+        : null
     case 'paint':
       return stage.tool === 'pencil' || stage.tool === 'fill'
-        ? onMap(stage, _('Tap the map to paint'))
+        ? onMap(stage, words(_('Click the map to paint'), _('Tap the map to paint')))
         : atTool(stage, 'pencil', _('Choose Paint here'))
     case 'chest':
       return helpWithChest(stage)

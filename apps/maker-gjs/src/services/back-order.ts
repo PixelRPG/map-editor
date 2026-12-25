@@ -17,6 +17,7 @@ export const BACK_STEPS = [
   'leave-question',
   'stop-run',
   'close-sidebar',
+  'put-thing-back',
   'end-pick',
   'collapse-sheet',
   'clear-selection',
@@ -64,6 +65,8 @@ export interface BackState {
    * an open sheet on a hidden editor must not swallow World's back.
    */
   sheetOpen: boolean
+  /** The mouse is moving a thing and has not let go of it. Read only while `inMap`. */
+  movingThing: boolean
   /** Something is selected in the map editor. Read only while `inMap`. */
   hasSelection: boolean
   /** A tool that changes the map is taken, not "Select". Read only while `inMap`. */
@@ -89,6 +92,7 @@ export function resolveBackStep(state: BackState, byEsc = false): BackStep {
   }
   if (state.sidebarOpen) return 'close-sidebar'
   if (state.inMap) {
+    if (state.movingThing) return 'put-thing-back'
     if (state.picking) return 'end-pick'
     if (state.sheetOpen) return 'collapse-sheet'
     if (state.hasSelection) return 'clear-selection'

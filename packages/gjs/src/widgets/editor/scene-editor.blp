@@ -425,7 +425,9 @@ template $PixelRpgSceneEditor : Adw.Bin {
         }
 
         // ============================================================
-        // FOLLOW BANNER - "Following Mia · Stop", top-centre, shown
+        // FOLLOW BANNER - "Following Mia · Stop", centred UNDER the top
+        // pills: at their height it lay on the map's name and the menu,
+        // and nothing floating leaves room between them on a phone. Shown
         // while the camera is tied to another participant (REDESIGN
         // 4.7, step 8.2).
         //
@@ -436,18 +438,17 @@ template $PixelRpgSceneEditor : Adw.Bin {
         // from wherever the eye is - on the canvas, which the camera
         // is moving.
         //
-        // Shares `pick_banner`'s slot deliberately. Both are "the next
-        // tap means something unusual" notices and both are rare;
-        // arming a pick cancels nothing about following, so the two
-        // can coincide, and `_applyFollowBanner` gives the pick the
-        // slot because the pick is the one with a deadline.
+        // Arming a pick cancels nothing about following, so the two
+        // can coincide, and `_applyFollowBanner` then shows only the
+        // pick: it is the one with a deadline. The first-steps card
+        // below moves down while this is up.
         // ============================================================
         [overlay]
         Gtk.Box follow_banner {
           visible: false;
           halign: center;
           valign: start;
-          margin-top: 12;
+          margin-top: 78;
           margin-start: 12;
           margin-end: 12;
           spacing: 6;

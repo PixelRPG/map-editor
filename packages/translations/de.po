@@ -568,6 +568,10 @@ msgstr "Ein breiter 8×6-Block mit allen Kanten und Ecken."
 msgid "A word or text"
 msgstr "Ein Wort oder Text"
 
+#. Translators: the name of the AI that helps to build the game.
+msgid "AI Assistant"
+msgstr "KI-Assistent"
+
 msgid "AI assistant is now editing with you"
 msgstr "Der KI-Assistent bearbeitet jetzt mit dir"
 
@@ -1056,17 +1060,38 @@ msgstr "Bild aussuchen"
 msgid "Choose a picture…"
 msgstr "Bild aussuchen …"
 
+msgid "Choose a piece of the shape, then the tile it should be."
+msgstr "Wähle ein Teil der Form und dann die Kachel, die es sein soll."
+
+msgid "Choose a piece that looks wrong and pick another tile."
+msgstr "Wähle ein Teil, das falsch aussieht, und dann eine andere Kachel."
+
+msgid "Choose a piece that looks wrong, then the tile it should be."
+msgstr "Wähle ein Teil, das falsch aussieht, und dann die Kachel, die es sein soll."
+
 msgid "Choose a start map first"
 msgstr "Wähle zuerst eine Startkarte"
 
 msgid "Choose a thing"
 msgstr "Wähle ein Ding"
 
+msgid "Choose a tile to move the block there."
+msgstr "Wähle eine Kachel, um den Block dorthin zu verschieben."
+
+msgid "Choose a tile to move the chosen piece there."
+msgstr "Wähle eine Kachel, um das gewählte Teil dorthin zu verschieben."
+
 msgid "Choose another set above."
 msgstr "Wähle oben ein anderes Set."
 
 msgid "Choose appearance image"
 msgstr "Bild für das Erscheinungsbild wählen"
+
+msgid "Choose one to preview it · ⋯ to edit pictures or clear."
+msgstr "Wähle eine für die Vorschau · ⋯ zum Bearbeiten der Bilder oder Leeren."
+
+msgid "Choose the tiles that already count as this ground — plain water next to a shore, say."
+msgstr "Wähle die Kacheln, die bereits als dieser Boden zählen — etwa einfaches Wasser neben einem Ufer."
 
 msgid "Choose tileset image"
 msgstr "Kachelsatz-Bild wählen"
@@ -1110,6 +1135,27 @@ msgstr "Klick oder tippe auf die Stelle auf der Karte."
 #, javascript-format
 msgid "Click or tap the map to put “%s” there."
 msgstr "Klick oder tippe auf die Karte, um „%s“ dorthin zu setzen."
+
+msgid "Click the map to paint"
+msgstr "Klick auf die Karte, um zu malen"
+
+msgid "Click the map to put it there."
+msgstr "Klick auf die Karte, um es dorthin zu stellen."
+
+msgid "Click the map where the chest should stand"
+msgstr "Klick auf die Karte, wo die Truhe stehen soll"
+
+msgid "Click the sign"
+msgstr "Klick auf das Schild"
+
+msgid "Click to set or remove a stop."
+msgstr "Ein Klick setzt oder entfernt eine Station."
+
+msgid "Click where the hero arrives"
+msgstr "Klick dorthin, wo die Heldenfigur ankommt"
+
+msgid "Click your chest"
+msgstr "Klick auf deine Truhe"
 
 msgid "Close"
 msgstr "Schließen"
@@ -1316,6 +1362,9 @@ msgstr "Karte löschen?"
 msgid "Delete task"
 msgstr "Aufgabe löschen"
 
+msgid "Delete the selected thing"
+msgstr "Das ausgewählte Ding löschen"
+
 msgid "Delete this brush"
 msgstr "Diesen Pinsel löschen"
 
@@ -1389,6 +1438,10 @@ msgstr "Von der Mitte nach außen ziehen, um einen Kreis zu setzen."
 
 msgid "Drag over the map to copy a piece of it"
 msgstr "Zieh über die Karte, um ein Stück davon zu kopieren"
+
+#. Translators: "Pick" is the tool that takes tiles from the map.
+msgid "Drag over tiles to take more. On the map with “Pick”."
+msgstr "Zieh über Kacheln, um mehr zu nehmen. Auf der Karte mit „Aufnehmen“."
 
 msgid "Drag to mark tiles as walkable"
 msgstr "Ziehen, um Kacheln als begehbar zu markieren"
@@ -1589,6 +1642,9 @@ msgstr "Finde die Laterne"
 
 msgid "Fire once per visit"
 msgstr "Pro Besuch nur einmal auslösen"
+
+msgid "First choose a thing, then click the map"
+msgstr "Wähle erst ein Ding, dann klick auf die Karte"
 
 msgid "First choose a thing, then tap the map"
 msgstr "Wähle erst ein Ding, dann tippe auf die Karte"
@@ -2616,8 +2672,8 @@ msgstr "Noch keine Karte"
 msgid "No pictures yet"
 msgstr "Noch keine Bilder"
 
-msgid "No pictures yet. Tap + to add one."
-msgstr "Noch keine Bilder. Tippe auf +, um eins hinzuzufügen."
+msgid "No pictures yet. Add one with +."
+msgstr "Noch keine Bilder. Mit + fügst du eins hinzu."
 
 #. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
 msgid "No questions here: one is already open"
@@ -2645,8 +2701,8 @@ msgstr "Keine Startkarte"
 msgid "No steps yet"
 msgstr "Noch keine Schritte"
 
-msgid "No steps yet. Tap the buttons below to say where the walk goes."
-msgstr "Noch keine Schritte. Tippe unten auf die Knöpfe und sag, wohin es geht."
+msgid "No steps yet. Use the buttons below to say where the walk goes."
+msgstr "Noch keine Schritte. Sag mit den Knöpfen unten, wohin es geht."
 
 msgid "No stops yet"
 msgstr "Noch keine Stationen"
@@ -2823,6 +2879,9 @@ msgstr "Noch nichts"
 msgid "Notices within (tiles)"
 msgstr "Bemerkt dich ab (Kacheln)"
 
+msgid "Now choose the tile this piece should use."
+msgstr "Wähle jetzt die Kachel, die dieses Teil verwenden soll."
+
 msgid "Now everybody can see your enemies."
 msgstr "Jetzt kann man deine Gegner sehen."
 
@@ -2831,9 +2890,6 @@ msgstr "Jetzt kann man deine Personen sehen."
 
 msgid "Now hide the key"
 msgstr "Schlüssel fehlt"
-
-msgid "Now tap the tile this piece should use."
-msgstr "Tippe jetzt auf die Kachel, die dieses Teil verwenden soll."
 
 #, javascript-format
 msgid "Now using “%s”."
@@ -4007,35 +4063,17 @@ msgstr "Reden"
 msgid "Tall"
 msgstr "Hoch"
 
-msgid "Tap a piece of the shape, then tap the tile it should be."
-msgstr "Tippe auf ein Teil der Form und dann auf die Kachel, die es sein soll."
-
-msgid "Tap a piece that looks wrong and pick another tile."
-msgstr "Tippe auf ein Teil, das falsch aussieht, und wähle eine andere Kachel."
-
-msgid "Tap a piece that looks wrong, then tap the tile it should be."
-msgstr "Tippe auf ein Teil, das falsch aussieht, und dann auf die Kachel, die es sein soll."
-
-msgid "Tap a tile to move the block there."
-msgstr "Tippe auf eine Kachel, um den Block dorthin zu verschieben."
-
-msgid "Tap a tile to move the chosen piece there."
-msgstr "Tippe auf eine Kachel, um das gewählte Teil dorthin zu verschieben."
-
 msgid "Tap the map to paint"
 msgstr "Tippe auf die Karte, um zu malen"
+
+msgid "Tap the map to put it there."
+msgstr "Tippe auf die Karte, um es dorthin zu stellen."
 
 msgid "Tap the map where the chest should stand"
 msgstr "Tippe auf die Karte, wo die Truhe stehen soll"
 
 msgid "Tap the sign"
 msgstr "Tippe auf das Schild"
-
-msgid "Tap the tiles that already count as this ground — plain water next to a shore, say."
-msgstr "Tippe auf die Kacheln, die bereits als dieser Boden zählen — etwa einfaches Wasser neben einem Ufer."
-
-msgid "Tap to preview · ⋯ to edit pictures or clear."
-msgstr "Tippen für die Vorschau · ⋯ zum Bearbeiten der Bilder oder Leeren."
 
 msgid "Tap to set or remove a stop."
 msgstr "Tippen setzt oder entfernt eine Station."
@@ -4246,6 +4284,11 @@ msgstr "Schrittgeräusch, und was Wasser ist."
 msgid "The task “%s” asks for something that is gone"
 msgstr "Die Aufgabe „%s“ fragt nach etwas, das es nicht mehr gibt"
 
+#. Translators: %s is the title of a task in which something still has to be chosen.
+#, javascript-format
+msgid "The task “%s” is waiting for your choice"
+msgstr "Bei der Aufgabe „%s“ musst du noch etwas wählen"
+
 msgid "The text has its default colours again"
 msgstr "Der Text hat wieder seine Standardfarben"
 
@@ -4382,8 +4425,8 @@ msgstr "Dieses Bild konnte nicht gelesen werden."
 msgid "This picture does not fit"
 msgstr "Dieses Bild passt nicht"
 
-msgid "This piece is borrowed from another one. Tap the tile it should use."
-msgstr "Dieses Teil ist von einem anderen geliehen. Tippe auf die Kachel, die es verwenden soll."
+msgid "This piece is borrowed from another one. Choose the tile it should use."
+msgstr "Dieses Teil ist von einem anderen geliehen. Wähle die Kachel, die es verwenden soll."
 
 msgid "This piece needs a tileset that is not here any more."
 msgstr "Dieses Stück braucht einen Kachelsatz, den es nicht mehr gibt."

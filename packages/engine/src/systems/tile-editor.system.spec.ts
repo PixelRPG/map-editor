@@ -372,18 +372,9 @@ export default async () => {
       return scene
     }
 
-    function tapSelect(scene: MapScene, events: EventEmitter<EngineEventMap>, tileX: number, tileY: number): void {
-      const system = new TileEditorSystem(events)
-      ;(system as unknown as { scene: Scene }).scene = scene as unknown as Scene
-      ;(system as unknown as { applySelect(hit: unknown): void }).applySelect({
-        coords: { x: tileX, y: tileY },
-      })
-    }
-
     /**
-     * One step further out than {@link tapSelect}: through `applyClick`,
-     * where the tool is chosen — the only level at which "pick mode
-     * replaces every tool" is observable.
+     * Through `applyClick`, where the tool is chosen — the only level at
+     * which "a question goes before every tool" is observable.
      */
     function tapCanvas(scene: MapScene, events: EventEmitter<EngineEventMap>, tileX: number, tileY: number): void {
       const system = new TileEditorSystem(events)
@@ -406,7 +397,7 @@ export default async () => {
 
       // Target tile is occupied by a DIFFERENT placement — the worst
       // case for a tap that falls through to the selection write.
-      tapSelect(scene, events, 2, 2)
+      tapCanvas(scene, events, 2, 2)
 
       expect(requested).toHaveLength(1)
       expect(requested[0]?.placementId).toBe(MOVED)
@@ -426,11 +417,11 @@ export default async () => {
 
       // Nobody answers PLACEMENT_MOVE_REQUESTED here, which stands in
       // for a host whose guard chain refused the move.
-      tapSelect(scene, events, 3, 3)
+      tapCanvas(scene, events, 3, 3)
       expect(SessionState.get(scene, PendingPlacementMoveComponent)).toBe(null)
 
       // The second tap must be an ordinary select again.
-      tapSelect(scene, events, 2, 2)
+      tapCanvas(scene, events, 2, 2)
       expect(requested).toHaveLength(1)
       expect(selected).toHaveLength(1)
       expect(SessionState.get(scene, SelectedPlacementsComponent)?.placementIds).toStrictEqual([OTHER])
@@ -442,7 +433,7 @@ export default async () => {
       const requested: unknown[] = []
       events.on(EngineEvent.PLACEMENT_MOVE_REQUESTED, (payload) => requested.push(payload))
 
-      tapSelect(scene, events, 1, 1)
+      tapCanvas(scene, events, 1, 1)
 
       expect(requested).toHaveLength(0)
       expect(SessionState.get(scene, SelectedPlacementsComponent)?.placementIds).toStrictEqual([MOVED])
@@ -514,10 +505,13 @@ export default async () => {
       SessionState.set(scene, new ActiveToolComponent('pencil'))
       SessionState.set(scene, new ActiveLayerComponent(LAYER))
       const events = new EventEmitter<EngineEventMap>()
-      const system = new TileEditorSystem(events) as unknown as { scene: Scene; currentDragIntent(): string }
+      const system = new TileEditorSystem(events) as unknown as {
+        scene: Scene
+        currentDragIntent(source: string, at: object): string
+      }
       system.scene = scene as unknown as Scene
       SessionState.set(scene, new EditorModeComponent())
-      expect(system.currentDragIntent()).toBe('stroke')
+      expect(system.currentDragIntent('mouse', { x: 0, y: 0 })).toBe('stroke')
       SessionState.set(scene, new PendingStopsComponent(MOVED))
       const asked: string[] = []
       const clicked: unknown[] = []
@@ -531,7 +525,7 @@ export default async () => {
 
       expect(asked).toStrictEqual([`${MOVED} 2,3`, `${MOVED} 0,0`])
       expect(clicked).toHaveLength(0)
-      expect(system.currentDragIntent()).toBe('pan')
+      expect(system.currentDragIntent('mouse', { x: 0, y: 0 })).toBe('pan')
     })
   })
 }

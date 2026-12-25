@@ -73,6 +73,7 @@ import {
   colourTexture,
   promptName,
   presentZoneDialog,
+  forInput,
   sayIfGone,
   type ZoneDialog,
   zoneRows,
@@ -857,8 +858,20 @@ export class SceneEditorView extends ResponsiveEditorView {
    * Mirror the armed object brush (from `win.set-object-brush`) into
    * the Brush page's Things grid + the context chip (when the Object
    * tool is active). `null` clears.
+   *
+   * On a phone the sheet goes down for a thing that is about to be placed,
+   * or it lies on the map to tap; also for the thing that was armed already,
+   * since "Place on map" comes back to a sheet left as high as it was.
+   * Answers whether that is so, for the host to say what to do next.
    */
-  setArmedObjectBrush(defId: string | null): void {
+  setArmedObjectBrush(defId: string | null): boolean {
+    const placing = defId !== null && this.inspectorCollapsed && !this._playing
+    if (placing) this._editor.collapseSheet()
+    this._armObjectBrush(defId)
+    return placing
+  }
+
+  private _armObjectBrush(defId: string | null): void {
     if (this._armedObjectId === defId) return
     this._armedObjectId = defId
     this._pages.brush.selectObjectBrush(defId)
@@ -921,10 +934,10 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (placementId) this._duplicatePlacement(placementId)
   }
 
-  /** Remove the selected placement — the menu's "Delete" entry. */
-  deleteSelectedPlacement(): void {
+  /** Remove the selected placement — the menu's "Delete" entry and the key. `false` when nothing went. */
+  deleteSelectedPlacement(): boolean {
     const placementId = this._selectedPlacementId()
-    if (placementId) this._removePlacement(placementId)
+    return placementId !== null && this._removePlacement(placementId)
   }
 
   /**
@@ -983,9 +996,11 @@ export class SceneEditorView extends ResponsiveEditorView {
     return selected.length === 1 ? selected[0] : null
   }
 
-  private _removePlacement(placementId: string): void {
+  private _removePlacement(placementId: string): boolean {
     const name = this._definitionOf(placementId)?.name ?? ''
-    if (this._engine?.excalibur?.removeObject(placementId)) this.emit('thing-deleted', name)
+    if (!this._engine?.excalibur?.removeObject(placementId)) return false
+    this.emit('thing-deleted', name)
+    return true
   }
 
   /** Push the selected placement into the Selected page (`null` shows its empty state). */
@@ -1334,12 +1349,15 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /** One set of marks for the tips and for "Show me", so there is never more than one up. */
   private _marks(store: CoachStore): CoachMarks {
+    const editor = this._editor
     this._coachMarks ??= new CoachMarks(
       this._editor,
       [
         {
           id: 'paint',
-          text: _('Tap the map to paint'),
+          get text() {
+            return forInput(editor, { mouse: _('Click the map to paint'), finger: _('Tap the map to paint') })
+          },
           target: () => this._editor.canvasHolder,
           position: () => Gtk.PositionType.TOP,
           centre: true,

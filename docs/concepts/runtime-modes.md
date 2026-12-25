@@ -442,7 +442,7 @@ In the editor the camera belongs to the person: pan, zoom and framing write it. 
 | the blocking action run, by its last step, `stop`, `teleport` or the step limit | `EventActionSystem.finish`, in the same check that releases the control lock |
 | the map | nobody has to: the singleton goes with its scene, and a focus naming another map is ignored |
 | the hero's hit points | `PlayerSystem`, on `ENTITY_DEFEATED` for its own hero. The action run itself goes on, so a later step may take the camera again |
-| the run (Stop) | `PlayerSystem`, which also puts the camera back on the hero: without the strategy nothing else would. `EventActionSystem` leaves the focus for it |
+| the run (Stop) | `CameraControlSystem`, with the editor's own view, on the map the run began on; on any other `PlayerSystem`, which puts the camera back on the hero. `EventActionSystem` leaves the focus for it |
 | the run (Restart, which leaves and re-enters within one tick) | `applyRuntimeMode`, on entering |
 
 ### The zoom of a run
@@ -457,7 +457,7 @@ In a run one game pixel is always a whole number `k` of device pixels, except fo
 | `toK` | the step the camera is on, or on its way to. `toK - restK` is the player's wish |
 | `fromK`, `elapsedMs` | the running transition; at rest once `elapsedMs` reaches `PLAY_ZOOM_MS` |
 | `picture` | the [fixed picture](#a-fixed-picture) the steps were computed for, `null` without one |
-| `editorZoom` | what the editor gets back |
+| `editorZoom`, `editorPlace` | what the editor gets back: its zoom, and the map and the place its camera was at |
 
 `restK` is the largest step that still shows 15 × 10 tiles, or the one at which a smaller map fills the surface (`playSteps`). The player may go one step either side of it, never below one device pixel and never further out than the whole map.
 
@@ -468,7 +468,7 @@ In a run one game pixel is always a whole number `k` of device pixels, except fo
 | surface resized, display scale changed | cut, same rule | `CameraControlSystem`, on the screen's events |
 | wheel, pinch (one step per quarter the fingers spread or close), zoom actions, `Engine.stepPlayZoom` | **eased** | `stepPlayCamera` |
 | the project's picture size, or what the host covers around a fixed picture | cut, same rule | `CameraControlSystem`, comparing `picture` in each frame |
-| run stop | cut to `editorZoom` | `CameraControlSystem` |
+| run stop | cut to `editorZoom` and `editorPlace` | `CameraControlSystem` |
 
 A transition is interpolated in log space with an ease-out. A new target restarts it from the ratio on screen. Nothing has to finish it early: every way to leave it is one of the cuts above, and a cut always lands on a whole step or on the editor's zoom. With reduced motion (`Engine.setReducedMotion`, fed live by the desktop's animation setting in the maker and by `prefers-reduced-motion` in a page) the eased row is a cut too.
 
@@ -476,7 +476,7 @@ At rest `CameraControlSystem` returns at once and `PlayCameraStrategy` puts the 
 
 The maker's zoom readout tells of steps and of the editor's own zoom, never of a cut: every cut leaves another object in `PlayCameraComponent.cut` (`ZoomReport`, maker). A readout that is still up goes as a run begins, since the game writes its hint there.
 
-After a stop the zoom is the editor's again but the position stays on the hero, so the spot where the run went wrong is on screen to be fixed.
+After a stop the view is the editor's again, zoom and place: a test run is a look aside, and whoever painted a corner goes on painting it. Only a run that ends on another map keeps the place it ended at, with the hero in view, because the editor had no view of that map.
 
 **Around the painted map it is black.** The clamp keeps the view inside the map's columns and rows, but cells without a tile and the margin around a small map still show. In a run they are black; the editor shows the host's backdrop there, which follows the app theme and may be light. A `backgroundColor` on the map wins in both (`services/clear-colour.ts`).
 
@@ -495,7 +495,7 @@ After a stop the zoom is the editor's again but the position stays on the hero, 
 | border | `PictureBorderSystem` covers what is not the picture in the skin's `shadow` colour |
 | in-game UI | is laid out on the picture, see [below](#in-game-ui-scale-and-placement) |
 | pointer | `worldUnder` answers `null` on the border. A tap there still turns the page of a text, which belongs to no place |
-| run stop | the camera goes back to the hero, because the middle of the picture need not be the middle of the editor's view |
+| run stop on another map | the camera goes to the hero, because the middle of the picture need not be the middle of the editor's view |
 
 **The border covers, it does not clip.** Excalibur sorts all draws of a frame by `z` into shared batches and has no clip per layer, and a smaller viewport would take the UI, the pointer and the editor with it. Up to four bars at `PICTURE_BORDER_Z` (990) work on every renderer. They are drawn as a stretched pixel, so they stay in the image batch of the world and the HUD; rectangles would split the frame into three. The rule that makes it hold: whatever stands in the world has a `z` below 990, the other participants' cursors (950) and edit flashes (900) included; the screen's own things lie above it, the on-screen controls at 995 and the HUD at 999. A second storey (`STOREY_Z_STRIDE`, not built yet) would start at 1000, so the values for the screen have to move up with it. The bars are built once per picture and colour.
 

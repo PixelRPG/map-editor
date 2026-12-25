@@ -91,7 +91,7 @@ export class MoveStepList extends Adw.PreferencesGroup implements ActionListMemb
       ? steps.map((step, i) => this._buildRow(step, i))
       : [
           new Adw.ActionRow({
-            title: _('No steps yet. Tap the buttons below to say where the walk goes.'),
+            title: _('No steps yet. Use the buttons below to say where the walk goes.'),
             titleLines: 0,
           }),
         ]

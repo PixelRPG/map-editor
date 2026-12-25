@@ -48,8 +48,8 @@ export interface SessionBackend {
 
 export interface HostingOptions {
   roomId: string
-  sessionName: string
-  projectName: string
+  /** Asked every time the game is announced: it may have been renamed. */
+  gameName: () => string
   hostDisplayName: string
   /**
    * Devices on the same network list the session without a code
@@ -66,6 +66,8 @@ export interface HostingHandle {
   onPeerConnected: (cb: (transport: SignallingTransport) => void) => void
   /** Show the running session in the lists nearby, or hide it from them. */
   setVisible(visible: boolean): void
+  /** The game has another name: announce it again, if it is announced under one. */
+  renamed(): void
   close(): Promise<void>
 }
 
@@ -275,12 +277,11 @@ export class SessionService {
    * may arrive at any later point — handled by the
    * `onPeerConnected` callback.
    *
-   * `projectName` + `sessionName` populate the mDNS TXT records the
+   * `gameName` populates the mDNS TXT records the
    * joiner-side Welcome view filters on.
    */
   async startHosting(opts: {
-    sessionName: string
-    projectName: string
+    gameName: () => string
     hostDisplayName: string
     publishLocally?: boolean
   }): Promise<string> {
@@ -290,8 +291,7 @@ export class SessionService {
     const roomId = generateRoomId()
     const handle = await this.backend.startHosting({
       roomId,
-      sessionName: opts.sessionName,
-      projectName: opts.projectName,
+      gameName: opts.gameName,
       hostDisplayName: opts.hostDisplayName,
       publishLocally: opts.publishLocally,
     })
@@ -318,6 +318,15 @@ export class SessionService {
   setVisibleNearby(visible: boolean): void {
     try {
       this.hostingHandle?.setVisible(visible)
+    } catch (err) {
+      log.warn('the announcement did not change', err)
+    }
+  }
+
+  /** The open game has another name now. */
+  gameRenamed(): void {
+    try {
+      this.hostingHandle?.renamed()
     } catch (err) {
       log.warn('the announcement did not change', err)
     }

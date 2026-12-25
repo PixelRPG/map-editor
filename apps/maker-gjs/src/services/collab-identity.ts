@@ -7,10 +7,8 @@ import { PEER_COLOURS } from './collab-peer-colour.ts'
  * their roster row and the colour of their cursor (REDESIGN.md § 4.8,
  * group *Together*).
  *
- * Without a choice the colour is `colourForPeer(peerId)`, a hash every
- * participant can compute for itself. A *chosen* colour cannot be derived, so it travels on the
- * wire in `AwarenessPeerInfo.color` — which the presence protocol has
- * always carried; nothing used to write anything but the hash into it.
+ * Without a choice the colour is a hash of the name. Every colour travels on
+ * the wire in `AwarenessPeerInfo.color`, so nobody else has to work it out.
  *
  * gi-free so the coercions are unit-testable: these values come out of
  * GSettings and off the network, and a bogus one must degrade to

@@ -1,0 +1,24 @@
+/** Where the follow banner lies, measured by GTK. Needs GTK and a display, like `phone-chrome.probe.spec.ts`. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('the follow banner', async () => {
+    const probe = isGjs ? await import('./follow-banner.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: nothing lies under the follow banner')
+      return
+    }
+
+    await it('has a place of its own on a phone', async () => {
+      expect(probe.followBannerCovers('phone', 360, 640)).toStrictEqual([])
+    })
+
+    await it('has a place of its own on a wide window', async () => {
+      expect(probe.followBannerCovers('wide', 1280, 720)).toStrictEqual([])
+    })
+  })
+}

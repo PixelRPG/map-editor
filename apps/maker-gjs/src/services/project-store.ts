@@ -854,7 +854,13 @@ export class ProjectStore {
 
   /** Change some of what the game says about itself (author, version, …); the rest stays. */
   editProjectProperties(changes: Properties): void {
-    if (this.data) this._setProjectMeta(this.data.name, changes)
+    if (!this.data) return
+    // Translations of the old description are not translations of the new one.
+    const stale =
+      'description' in changes
+        ? Object.keys(this.data.properties ?? {}).filter((key) => key.startsWith('description.'))
+        : []
+    this._setProjectMeta(this.data.name, changes, stale)
   }
 
   /**
@@ -862,11 +868,13 @@ export class ProjectStore {
    * NOT emit `project-meta-changed` — the editing view already shows the
    * value; the event is for inbound peer updates.
    */
-  private _setProjectMeta(name: string, changes: Properties): void {
+  private _setProjectMeta(name: string, changes: Properties, removed: readonly string[] = []): void {
     const data = this.data
     if (!data) return
     const before = projectMetaOf(data)
-    applyProjectMetaUpdate(data, { name, properties: { ...before.properties, ...changes } })
+    const properties = { ...before.properties, ...changes }
+    for (const key of removed) delete properties[key]
+    applyProjectMetaUpdate(data, { name, properties })
     this._persistProject()
     broadcastProjectMeta(this._out, projectMetaOf(data), before)
   }

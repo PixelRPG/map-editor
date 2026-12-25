@@ -223,8 +223,7 @@ export class TogetherController {
     }
     try {
       await svc.startHosting({
-        sessionName: projectName,
-        projectName,
+        gameName: () => this.host.getProjectName() ?? projectName,
         hostDisplayName: this.host.getHostDisplayName(),
         publishLocally: this.host.getIdentity().visibleNearby,
       })

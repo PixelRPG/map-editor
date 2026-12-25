@@ -23,6 +23,7 @@ import brushBadgeProbeSuite from './widgets/editor/brush-badge.probe.spec.js'
 import depthGlyphProbeSuite from './widgets/editor/depth-glyph.probe.spec.js'
 import eventActionFocusProbeSuite from './widgets/editor/event-action-focus.probe.spec.js'
 import firstStepsCardProbeSuite from './widgets/editor/first-steps-card.probe.spec.js'
+import followBannerProbeSuite from './widgets/editor/follow-banner.probe.spec.js'
 import mapPreviewProbeSuite from './widgets/editor/map-preview.probe.spec.js'
 import mapSelectionBarProbeSuite from './widgets/editor/map-selection-bar.probe.spec.js'
 import moodPickerProbeSuite from './widgets/editor/mood-picker.probe.spec.js'
@@ -41,6 +42,7 @@ import tileReachProbeSuite from './widgets/editor/tile-reach.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import discardProbeSuite from './utils/discard.probe.spec.js'
 import releaseGesturesProbeSuite from './utils/release-gestures.probe.spec.js'
+import inputKindSuite from './utils/input-kind.gjs.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
 run({
@@ -60,6 +62,7 @@ run({
   depthGlyphProbeSuite,
   eventActionFocusProbeSuite,
   firstStepsCardProbeSuite,
+  followBannerProbeSuite,
   mapPreviewProbeSuite,
   mapSelectionBarProbeSuite,
   moodPickerProbeSuite,
@@ -77,4 +80,5 @@ run({
   zoneDialogProbeSuite,
   touchSeenSuite,
   signalScopeSuite,
+  inputKindSuite,
 })

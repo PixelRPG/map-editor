@@ -224,6 +224,7 @@ export async function twoGames({ hangingRoom = false, steps = MAX_STEPS } = {}):
       port: 1,
       onPeerConnected: (callback) => callbacks.push(callback),
       setVisible() {},
+      renamed() {},
       close: () => {
         closed++
         return hangingRoom ? new Promise<void>(() => {}) : Promise.resolve()
@@ -263,7 +264,7 @@ export async function twoGames({ hangingRoom = false, steps = MAX_STEPS } = {}):
     guest.resource = copy
     guest.service.copyOpened(sandboxProjectPath)
   })
-  const roomId = await host.service.startHosting({ sessionName: 'P', projectName: 'P', hostDisplayName: 'Mia' })
+  const roomId = await host.service.startHosting({ gameName: () => 'P', hostDisplayName: 'Mia' })
   let joining: Promise<void> | null = null
   let problem: JoinProblem | null = null
 

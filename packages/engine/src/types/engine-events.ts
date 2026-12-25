@@ -35,6 +35,8 @@ export enum EngineEvent {
   PLACEMENT_SELECTED = 'placement-selected',
   PLACEMENT_CONTEXT_REQUESTED = 'placement-context-requested',
   PLACEMENT_MOVE_REQUESTED = 'placement-move-requested',
+  PLACEMENT_PUT_BACK_REQUESTED = 'placement-put-back-requested',
+  PLACEMENT_GRIP_CHANGED = 'placement-grip-changed',
   ARRIVAL_PICK_REQUESTED = 'arrival-pick-requested',
   ROUND_STOP_REQUESTED = 'round-stop-requested',
   PLAYER_TILE_CHANGED = 'player-tile-changed',
@@ -97,6 +99,7 @@ export enum EngineEvent {
   PLAY_SFX_REQUESTED = 'play-sfx-requested',
   ATTACK_SWUNG = 'attack-swung',
   POINTER_TAP = 'pointer-tap',
+  POINTER_RIGHT_TAP = 'pointer-right-tap',
   POINTER_LONG_PRESS = 'pointer-long-press',
   POINTER_DRAG_START = 'pointer-drag-start',
   POINTER_DRAG_MOVE = 'pointer-drag-move',
@@ -119,7 +122,10 @@ export enum EngineEvent {
 export type MoveRouteEnd = 'completed' | 'time-limit' | 'stopped' | 'map-changed' | 'despawned' | 'replaced'
 
 /** What a drag is made with. `'held'` is a finger that rested before it moved. */
-export type DragSource = 'mouse' | 'middle' | 'finger' | 'held'
+export type DragSource = 'mouse' | 'middle' | 'right' | 'finger' | 'held'
+
+/** `'open'`: the mouse is over a thing it can move; `'closed'`: it is moving one. */
+export type PlacementGrip = 'none' | 'open' | 'closed'
 
 export interface EngineEventMap {
   [EngineEvent.STATUS_CHANGED]: { status: EngineStatus }
@@ -187,16 +193,19 @@ export interface EngineEventMap {
    * selection state (`SelectedPlacementsComponent`) is mutated
    * directly by the system; this event is purely for UI sync (the
    * host fills its Selected page from it, the engine itself doesn't
-   * surface inspector state).
+   * surface inspector state). `quiet` when the thing was moved or gets a
+   * menu: a panel that opened now would shift the map under the pointer.
    */
   [EngineEvent.PLACEMENT_SELECTED]: {
+    quiet: boolean
     placementId: string | null
     coords: { x: number; y: number }
   }
   /**
    * Emitted by `TileEditorSystem` when a long press
-   * ({@link EngineEvent.POINTER_LONG_PRESS}) landed on an object
-   * placement — the touch equivalent of a right-click. The system has
+   * ({@link EngineEvent.POINTER_LONG_PRESS}) or a right click
+   * ({@link EngineEvent.POINTER_RIGHT_TAP}) landed on an object
+   * placement. The system has
    * already made that placement the selection (and emitted
    * {@link EngineEvent.PLACEMENT_SELECTED}); this event is the separate
    * "and now open a context menu for it" request, so a host without a
@@ -207,12 +216,15 @@ export interface EngineEventMap {
    * from `coords` without knowing the camera transform.
    */
   [EngineEvent.PLACEMENT_CONTEXT_REQUESTED]: {
+    /** A finger holds the thing and is still down; `false` for a right click. */
+    held: boolean
     placementId: string
     coords: { x: number; y: number }
     screenPos: { x: number; y: number }
   }
   /**
-   * Emitted by `TileEditorSystem` when a select-tool tap landed while a
+   * Emitted by `TileEditorSystem` when a thing dragged with the mouse was
+   * let go on another tile, and when a tap landed while a
    * placement was armed for a one-shot move
    * (`PendingPlacementMoveComponent`). The system has already disarmed
    * it and deliberately left the selection alone — the target tap must
@@ -229,6 +241,10 @@ export interface EngineEventMap {
     placementId: string
     coords: { x: number; y: number }
   }
+  /** The thing under the mouse goes back where it was; see `Engine.putThingBack`. */
+  [EngineEvent.PLACEMENT_PUT_BACK_REQUESTED]: Record<string, never>
+  /** What a press of the mouse would do to a thing, or does; the host shows it with the pointer. */
+  [EngineEvent.PLACEMENT_GRIP_CHANGED]: { grip: PlacementGrip }
   /**
    * Emitted by `TileEditorSystem` when a tap landed on a map in **pick
    * mode** (`PendingArrivalPickComponent`) — the §6.2 "Goes to" flow's
@@ -578,6 +594,8 @@ export interface EngineEventMap {
    * sub-threshold finger wobble shifted the release slightly.
    */
   [EngineEvent.POINTER_TAP]: { screenPos: { x: number; y: number } }
+  /** The same with the right button of the mouse, outside a run. */
+  [EngineEvent.POINTER_RIGHT_TAP]: { screenPos: { x: number; y: number } }
   /**
    * "Press and hold" — the touch equivalent of a right-click, fed IN by
    * the host rather than derived here: `PointerGestureSystem` sees no

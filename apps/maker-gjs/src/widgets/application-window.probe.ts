@@ -479,6 +479,38 @@ export function newMapDialogFocus(): { inName: boolean; selected: number } {
   return shown
 }
 
+/**
+ * What Enter in the name of the New map dialog asks for, after typing `name`; `null` for nothing. Read off
+ * the dialog, because the press itself waits for a drawn button.
+ */
+export function newMapByEnter(name: string): string | null {
+  const { window } = openWindow()
+  window.present()
+  settle()
+  presentNewMapDialog(
+    window,
+    {
+      suggestedName: 'Map 2',
+      fullView: false,
+      tilesets: [],
+      selectedTilesetId: null,
+      starterOffers: [],
+      addStarterPack: async () => null,
+    },
+    () => {},
+  )
+  settle()
+  const dialog = window.visibleDialog
+  const row = dialog?.get_focus()?.get_ancestor(Adw.EntryRow.$gtype)
+  if (!(dialog instanceof Adw.AlertDialog) || !(row instanceof Adw.EntryRow)) throw new Error('no name to type in')
+  row.set_text(name)
+  const response = row.get_activates_default() ? dialog.get_default_response() : null
+  const asked = response && dialog.get_response_enabled(response) ? response : null
+  dialog.force_close()
+  window.destroy()
+  return asked
+}
+
 /** Delete a zone under a name that looks like markup; report what the toast reads and how. */
 export function zoneDeletedToast(name: string): { title: string; useMarkup: boolean } {
   const { window, internals } = openWindow()
@@ -489,6 +521,22 @@ export function zoneDeletedToast(name: string): { title: string; useMarkup: bool
   const [toast] = internals._liveToasts
   Object.defineProperty(internals._engineCtl, 'engine', { value: null })
   const shown = { title: toast?.get_title() ?? '', useMarkup: toast?.get_use_markup() ?? true }
+  window.destroy()
+  return shown
+}
+
+/** On a phone with the sheet all the way up, pick a thing to place; report how high the sheet is and what is said. */
+export function placeFromAFullSheet(): { sheet: string; said: string[] } {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const view = (window as unknown as { _scene_editor_view: { inspectorCollapsed: boolean } })._scene_editor_view
+  view.inspectorCollapsed = true
+  const detents = (view as unknown as { _editor: { _detents: { detent: string; setDetent(to: string): void } } })
+    ._editor._detents
+  detents.setDetent('full')
+  window.activateAction('win', 'set-object-brush', GLib.Variant.new_string('chest'))
+  const shown = { sheet: detents.detent, said: [...internals._liveToasts].map((toast) => toast.get_title() ?? '') }
   window.destroy()
   return shown
 }
