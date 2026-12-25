@@ -120,9 +120,10 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
   }
 
   /** "Show tips again" re-arms the first-run coach marks; call before presenting. */
-  setCoachMarks(service: CoachMarksService): void {
+  setCoachMarks(service: CoachMarksService, options: Pick<PlayerOptionsService, 'forgetWalking'>): void {
     this.signals.connect(this._show_tips_row, 'activated', () => {
       service.reset()
+      options.forgetWalking()
       this.add_toast(new Adw.Toast({ title: _('Tips will show on your next new game') }))
     })
   }

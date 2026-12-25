@@ -285,7 +285,7 @@ export class Application extends Adw.Application {
       preferencesDialog.setEditorDefaults(this.editorDefaultsService)
       preferencesDialog.setAudioSettings(this.playerOptionsService)
       preferencesDialog.setCollabIdentity(this.collabIdentityService)
-      preferencesDialog.setCoachMarks(this.coachMarksService)
+      preferencesDialog.setCoachMarks(this.coachMarksService, this.playerOptionsService)
       preferencesDialog.present(this.active_window)
     })
     this.add_action(showPreferencesAction)

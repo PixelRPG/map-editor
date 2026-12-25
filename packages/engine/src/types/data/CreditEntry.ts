@@ -12,7 +12,11 @@ export type CreditRole = (typeof CREDIT_ROLES)[number]
  * Stored in `GameProjectData.credits`.
  */
 export interface CreditEntry {
-  /** Stable id (the key for edits and sync). Unique within the list. */
+  /**
+   * Stable id (the key for edits and sync). Unique within the list. The credit
+   * of a sheet that comes with the app is called after it: `<sheet>-figure`,
+   * `<sheet>-pack` or `<sheet>` (`shownCredits` asks whether the game uses it).
+   */
   id: string
   role: CreditRole
   /** Person, studio or project being credited, and what they made. */

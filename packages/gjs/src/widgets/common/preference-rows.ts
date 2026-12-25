@@ -3,6 +3,7 @@ import Gtk from '@girs/gtk-4.0'
 
 import { calmNumberRow } from './number-row.ts'
 import { ProjectField } from './project-field.ts'
+import { TextRow } from './text-row.ts'
 
 /**
  * Factories for the three editable `Adw.PreferencesRow` shapes the
@@ -22,7 +23,7 @@ export interface RowOption {
 
 /** Free-text row; `onChange` fires when the words are finished, see {@link ProjectField}. */
 export function entryRow(title: string, value: string, onChange: (value: string) => void): Adw.EntryRow {
-  const row = new Adw.EntryRow({ title })
+  const row = new TextRow({ title })
   row.set_text(value)
   new ProjectField(row, { write: onChange })
   return row

@@ -144,6 +144,7 @@ export default async () => {
         { components: null },
         { removedThings: {} },
         { defeatedOnce: {} },
+        { doneOnce: 'x' },
       ]) {
         expect(reason(withRecord((record) => Object.assign(record, { world })))).toBe(SaveDamage.Incomplete)
       }

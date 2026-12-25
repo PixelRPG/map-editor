@@ -19,6 +19,22 @@ export function isHeroOnTile(feet: Readonly<FootPoint>, x: number, y: number, si
   )
 }
 
+/** Half the box the hero stands on, in px. */
+const HERO_HALF_X_PX = 6
+const HERO_HALF_Y_PX = 4
+
+/**
+ * Whether the hero whose feet are at `feet` stands against tile `(x, y)`: where a
+ * wall there stops them, but not past its corner.
+ */
+export function isHeroAgainstTile(feet: Readonly<FootPoint>, x: number, y: number, size: Readonly<TileSize>): boolean {
+  if (!isHeroOnTile(feet, x, y, size)) return false
+  return (
+    Math.abs(feet.x - (x + 0.5) * size.width) < size.width / 2 + HERO_HALF_X_PX ||
+    Math.abs(feet.y - (y + 0.5) * size.height) < size.height / 2 + HERO_HALF_Y_PX
+  )
+}
+
 /**
  * Keeps a placed thing that moves by pixels on the ground it may stand on, and
  * its {@link TileTransformComponent} up to date.
@@ -88,6 +104,12 @@ export class PlacedStepper {
   sharesTile(actor: Actor, hero: Readonly<FootPoint>): boolean {
     const { width, height } = this.size
     return isHeroOnTile(hero, Math.floor(actor.pos.x / width), Math.floor(actor.pos.y / height), this.size)
+  }
+
+  /** Whether the hero stands against the tile `actor` is on. */
+  isAgainst(actor: Actor, hero: Readonly<FootPoint>): boolean {
+    const { width, height } = this.size
+    return isHeroAgainstTile(hero, Math.floor(actor.pos.x / width), Math.floor(actor.pos.y / height), this.size)
   }
 
   /** Whether `actor` is on the tile it blocks. */

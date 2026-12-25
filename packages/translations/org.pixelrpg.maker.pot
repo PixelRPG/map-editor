@@ -24,8 +24,8 @@ msgstr ""
 msgid " or "
 msgstr ""
 
-#. Translators: a short condition; %1$s is the name of a person.
 #. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
+#. Translators: a short condition; %1$s is the name of a person.
 #, javascript-format
 msgid "%1$s comes along"
 msgstr ""
@@ -57,6 +57,11 @@ msgstr ""
 
 #, javascript-format
 msgid "%1$s, at %2$s, %3$s"
+msgstr ""
+
+#. Translators: %1$s is the title of an action ("Give 1× Sword"), which happens once and never again.
+#, javascript-format
+msgid "%1$s, only the first time"
 msgstr ""
 
 #. Translators: what a screen reader says for one picture: %1$s is the set, %2$s of %3$s the row, %4$s of %5$s the column.
@@ -2350,7 +2355,7 @@ msgstr ""
 msgid "Keep open"
 msgstr ""
 
-msgid "Keeps close to your hero."
+msgid "Keeps close to your hero, but goes through no door. The action “Comes along” does both."
 msgstr ""
 
 msgid "Key"
@@ -5126,6 +5131,12 @@ msgstr ""
 msgid "Walk up"
 msgstr ""
 
+msgid "Walk with the arrow keys"
+msgstr ""
+
+msgid "Walking hint"
+msgstr ""
+
 msgid "Walks around"
 msgstr ""
 
@@ -5145,6 +5156,12 @@ msgid "Wanders around"
 msgstr ""
 
 msgid "Water"
+msgstr ""
+
+msgid "Water stops your hero now."
+msgstr ""
+
+msgid "Water stops your hero. You can change that in Game › Rules."
 msgstr ""
 
 #. Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.
@@ -5475,6 +5492,9 @@ msgstr ""
 msgid "Your hero can hit now."
 msgstr ""
 
+msgid "Your hero can swim in water. You can change that in Game › Rules."
+msgstr ""
+
 msgid "Your hero cannot fight yet"
 msgstr ""
 
@@ -5547,10 +5567,10 @@ msgstr ""
 msgid "choose answer yes no talk"
 msgstr ""
 
-msgid "credits win over"
+msgid "credits win over finish"
 msgstr ""
 
-msgid "door travel teleport map"
+msgid "door travel teleport map room house cave"
 msgstr ""
 
 msgid "frame"
@@ -5559,16 +5579,19 @@ msgstr ""
 msgid "frames"
 msgstr ""
 
-msgid "friend follow"
+msgid "friend follow come with take along dog"
 msgstr ""
 
-msgid "get present reward"
+msgid "friend follow leave stay send away"
+msgstr ""
+
+msgid "get present gift reward treasure chest"
 msgstr ""
 
 msgid "go run move step path"
 msgstr ""
 
-msgid "hearts life health"
+msgid "hearts life health eat drink"
 msgstr ""
 
 msgid "inventory items"
@@ -5622,7 +5645,7 @@ msgstr ""
 msgid "remember switch note"
 msgstr ""
 
-msgid "say talk speak words"
+msgid "say talk speak words tell sign"
 msgstr ""
 
 msgid "somebody who is on no map"

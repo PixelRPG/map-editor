@@ -191,6 +191,12 @@ export interface GameSystemReads {
   readonly place?: (place: Pick<MapData, 'mood' | 'music'>) => boolean
   /** Whether a tile painted on a map has something for it. */
   readonly tile?: (sprite: Pick<SpriteDataSet, 'solid' | 'tileProperties'>) => boolean
+  /**
+   * What belongs to it too, but goes on in its own way while the system is off:
+   * a person who follows the hero, water that is a wall then. Game › Rules counts
+   * it; nothing stops, so nobody is asked or told to switch the system on.
+   */
+  readonly asWell?: Pick<GameSystemReads, 'component' | 'tile'>
 }
 
 /**

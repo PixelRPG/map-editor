@@ -18,6 +18,9 @@ export interface GameSystemUse {
   readonly placementId: string | null
 }
 
+/** Which uses are asked for: also what goes on while the system is off, or only what stops then. */
+export type GameSystemUsesOf = 'all' | 'what-stops'
+
 /** Where a system can be used. Sprite sets by id, for what a painted tile says; without them no tile counts. */
 export interface GameSystemUsesInput {
   readonly project: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'tasks'>
@@ -27,15 +30,19 @@ export interface GameSystemUsesInput {
 }
 
 /**
- * Who uses this game system: everything in the project that does nothing
- * while it is off, once per thing, placement, item, routine, task, map and
- * area. The one answer for Game › Rules, the question before switching off and
- * the Checkup. What a system looks for is its own to say ({@link GameSystemReads}).
+ * Who uses this game system, once per thing, placement, item, routine, task,
+ * map and area. The one answer for Game › Rules, which counts all of them, and
+ * for the question before switching off and the Checkup, which are about what
+ * stops. What a system looks for is its own to say ({@link GameSystemReads}).
  */
-export function gameSystemUses(spec: GameSystemSpec, input: GameSystemUsesInput): GameSystemUse[] {
+export function gameSystemUses(
+  spec: GameSystemSpec,
+  input: GameSystemUsesInput,
+  of: GameSystemUsesOf = 'all',
+): GameSystemUse[] {
   const { project, maps = [], spriteSets } = input
-  const { reads } = spec
-  const inThing = thingReader(spec)
+  const reads = of === 'all' ? withAsWell(spec.reads) : spec.reads
+  const inThing = thingReader({ ...spec, reads })
   const uses: GameSystemUse[] = []
   const inProject = (kind: UsageOwner['kind'], id: string) =>
     uses.push({ owner: { kind, id }, mapId: null, placementId: null })
@@ -74,8 +81,23 @@ export function missedGameSystems(
   const running = new Set(effectiveGameSystems(input.project, systems).map(({ id }) => id))
   return Object.values(systems)
     .filter(({ id }) => !running.has(id))
-    .map((spec) => ({ spec, uses: gameSystemUses(spec, input) }))
+    .map((spec) => ({ spec, uses: gameSystemUses(spec, input, 'what-stops') }))
     .filter(({ uses }) => uses.length > 0)
+}
+
+function withAsWell(reads: GameSystemReads): GameSystemReads {
+  const { component, tile, asWell } = reads
+  if (!asWell) return reads
+  return {
+    ...reads,
+    ...(asWell.component && {
+      component: (data: ComponentData) => Boolean(component?.(data) || asWell.component?.(data)),
+    }),
+    ...(asWell.tile && {
+      tile: (sprite: Pick<SpriteDataSet, 'solid' | 'tileProperties'>) =>
+        Boolean(tile?.(sprite) || asWell.tile?.(sprite)),
+    }),
+  }
 }
 
 /** Whether a thing, in any of its states, has a component or an action of the system. */

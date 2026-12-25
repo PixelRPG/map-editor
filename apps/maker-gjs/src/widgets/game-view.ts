@@ -499,7 +499,11 @@ export class GameView extends ResponsiveEditorView {
     const field = (name: Exclude<GameProjectField, 'tileSize'>, row: Adw.EntryRow) =>
       new ProjectField(row, {
         isName: name === 'name',
-        write: (words) => this._callbacks?.setProjectField(name, words.trim()),
+        write: (words) => {
+          this._callbacks?.setProjectField(name, words.trim())
+          // An own edit builds no page anew; an empty name is not taken.
+          if (name === 'name' && words.trim()) this._about_name_row.set_subtitle(words.trim())
+        },
       })
     return {
       name: field('name', this._name_row),

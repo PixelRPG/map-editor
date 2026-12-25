@@ -83,7 +83,8 @@ import {
   canAddAnswer,
   canRemoveAnswer,
   collectActionIds,
-  defaultAction,
+  mayBeOnce,
+  newAction,
   flagValueForKind,
   type IfAction,
   makeActionId,
@@ -568,6 +569,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return this._ctx.session.resolve(this._path)?.place ?? { depth: BLOCK_MAX_DEPTH, questions: false }
   }
 
+  private _isInRepeat(): boolean {
+    return this._path.some(({ action }, depth) => {
+      const list = this._ctx.session.resolve(this._path.slice(0, depth))?.list
+      return list?.find(({ id }) => id === action)?.type === 'repeat'
+    })
+  }
+
   /** Push the list at `path` as a page; the first one opens the dialog. */
   private _openPage(path: ActionPath, locale: string, focusBack: () => void): EventActionListEditor | null {
     if (!this._pages) {
@@ -705,7 +713,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   private _add(list: ActionData[], type: ActionData['type']): void {
     const id = makeActionId(type, collectActionIds(this._ctx.session.root))
-    list.push(defaultAction(type, id, this._ctx.ownerWalks()))
+    list.push(
+      newAction(type, id, {
+        ownerWalks: this._ctx.ownerWalks(),
+        hasThing: this._ctx.session.questions && this._ctx.hostRoutine() === null,
+        repeats: this._isInRepeat(),
+      }),
+    )
     this._expanded.add(id)
     this._commit()
     this._revealNew(id)
@@ -890,6 +904,15 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     }
     if (action.type === 'if') this._addIfRows(row, list, index, afterEdit)
     else for (const fieldRow of this._buildFields(action, list, index, afterEdit)) row.add_row(fieldRow)
+    // An item's use belongs to no thing that could remember it.
+    if (mayBeOnce(action.type) && this._ctx.session.questions) {
+      row.add_row(
+        switchRow(_('Only the first time'), action.once === true, (on) => {
+          this._patch(list, index, { once: on || undefined })
+          afterEdit()
+        }),
+      )
+    }
     return row
   }
 

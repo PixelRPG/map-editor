@@ -97,7 +97,8 @@ function isComplete(record: Record<string, unknown>): boolean {
   const players = asObject(record.players)
   if (!world || !players) return false
   if (!areObjects(world, WORLD_OBJECTS)) return false
-  if (['removedThings', 'defeatedOnce'].some((key) => key in world && !Array.isArray(world[key]))) return false
+  if (['removedThings', 'defeatedOnce', 'doneOnce'].some((key) => key in world && !Array.isArray(world[key])))
+    return false
   return Object.values(players).every((value) => {
     const player = asObject(value)
     return player !== null && areObjects(player, PLAYER_OBJECTS)
