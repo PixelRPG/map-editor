@@ -146,6 +146,22 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: `${_('On the map “%s”.').replace('%s', () => fact.mapName)} ${how}`,
       }
     }
+    case 'seen-at-start': {
+      const { name, mapName, others } = fact
+      return {
+        title:
+          others === 0
+            ? _('“%s” sees your hero right at the start').replace('%s', () => name)
+            : ngettext(
+                '“%s” and %d more see your hero right at the start',
+                '“%s” and %d more see your hero right at the start',
+                others,
+              )
+                .replace('%d', String(others))
+                .replace('%s', () => name),
+        subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('Put it further away, so there is time to look around first.')}`,
+      }
+    }
     case 'gold-in-vain': {
       const { name, mapName, others } = fact
       return {

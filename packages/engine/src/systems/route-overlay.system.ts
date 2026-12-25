@@ -23,8 +23,8 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 
 /**
- * Draws the patrol of the selected person, or the way of the walk whose card
- * is open, while the editor is in edit mode (see `services/route-overlay.ts`).
+ * Draws the patrol of the selected person, how far the selected enemy sees, or
+ * the way of the walk whose card is open, while the editor is in edit mode (see `services/route-overlay.ts`).
  * One overlay with three callers: the open walk takes it from the patrol, and
  * a way that is being drawn from both. It
  * follows the selection, the mode and the preview through `SessionState`

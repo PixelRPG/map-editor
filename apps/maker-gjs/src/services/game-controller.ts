@@ -43,6 +43,7 @@ import { askForNobody } from './people-asked-for.ts'
 import { needGoneThings } from './things-steps-need.ts'
 import { unfinishedThings } from './unfinished-things.ts'
 import { goldInVain } from './gold-in-vain.ts'
+import { seenAtTheStart } from './seen-at-the-start.ts'
 import { halfEnemies, mendEnemies } from './half-enemies.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
@@ -531,6 +532,7 @@ export class GameController {
         heroCannotFight: heroCannotFight(data),
         halfEnemies: halfEnemies(data, maps),
         goldInVain: goldInVain(users),
+        seenAtTheStart: seenAtTheStart(data, maps),
         systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
         unseenEnemies: unseenEnemies(data).length,
         unseenPeople: unseenPeople(data).length,

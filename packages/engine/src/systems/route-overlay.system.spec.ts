@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, EventEmitter, Scene } from 'excalibur'
+import { Actor, type Circle, EventEmitter, Scene } from 'excalibur'
 
 import {
   CollisionComponent,
@@ -19,6 +19,7 @@ import {
   WalkPreviewComponent,
 } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { hostileSpec } from '../entity/specs/hostile.ts'
 import { createRouteOverlay } from '../services/route-overlay.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import type { Facing } from '../types/data/Facing.ts'
@@ -117,6 +118,25 @@ export default async () => {
       select(scene, 'anna')
       expect(pieces(scene).filter((p) => p.name.startsWith('route-dot')).length).toBe(3)
       expect(pieces(scene).filter((p) => p.name.startsWith('route-leg')).length).toBe(3)
+    })
+
+    await it('draws how far the selected enemy sees, around where it stands, and nothing for one that does not come', async () => {
+      const r = rig()
+      const foe = (id: string, data: object) => {
+        const actor = placed(r, id, [5, 5])
+        const built = hostileSpec.build({ type: 'hostile', ...data }, {} as never)
+        for (const component of [built].flat()) if (component) actor.addComponent(component)
+      }
+      foe('wolf', { behaviour: 'chase', aggroTiles: 4 })
+      foe('guard', { behaviour: 'patrol', aggroTiles: 4 })
+      foe('mole', { behaviour: 'chase', aggroTiles: 0 })
+      select(r.scene, 'wolf', 'guard', 'mole')
+      const [sight, ...more] = pieces(r.scene)
+      expect([sight.name, more.length]).toStrictEqual(['route-sight:wolf', 0])
+      expect([sight.pos.x, sight.pos.y]).toStrictEqual([88, 88])
+      expect((sight.graphics.current as Circle).radius).toBe(64)
+      select(r.scene)
+      expect(pieces(r.scene).length).toBe(0)
     })
 
     await it('removes the overlay when the person is deselected', async () => {
