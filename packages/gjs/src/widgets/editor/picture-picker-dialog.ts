@@ -1,14 +1,22 @@
 import type { ComponentData } from '@pixelrpg/engine'
 import Adw from '@girs/adw-1'
+import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
-import { cellOfSprite, type Picture, shownSpriteId, spriteIdAtCell } from './picture-picker.model.ts'
+import {
+  cellOfSprite,
+  type Picture,
+  type PictureSetData,
+  shownSpriteId,
+  spriteIdAtCell,
+} from './picture-picker.model.ts'
+import { readSheetAlpha } from './sheet-alpha.ts'
 import { TileSheet } from './tile-sheet.ts'
-import { sheetGridOf, spanOfIndex } from './tile-sheet.geometry.ts'
+import { type SheetGrid, sheetGridOf, spanOfIndex } from './tile-sheet.geometry.ts'
 
 const DIALOG_WIDTH = 720
 const DIALOG_HEIGHT = 640
@@ -85,12 +93,16 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   const show = () => {
     const loaded = active()
     const texture = loaded?.imageTexture?.texture ?? null
-    if (!loaded || !texture || loaded.data.sprites.length === 0) {
+    const grid = loaded && texture ? sheetGridOf(loaded.data, texture.get_width(), texture.get_height()) : null
+    const cells = loaded && texture && grid ? drawnCells(loaded.data, texture, grid) : new Set<number>()
+    if (!loaded || cells.size === 0) {
       stack.set_visible_child_name('empty')
       return
     }
     stack.set_visible_child_name('sheet')
-    sheet.setSheet(texture, sheetGridOf(loaded.data, texture.get_width(), texture.get_height()))
+    sheet.setSheet(texture, grid)
+    // A thing with a see-through picture is not to be seen in the game.
+    sheet.setPickable((cell) => cells.has(cell))
     sheet.update_property([Gtk.AccessibleProperty.LABEL], [options.sets[chooser.get_selected()]?.label ?? ''])
     const own = options.sets[chooser.get_selected()]?.value === options.current.setId
     chosen = own ? cellOfSprite(loaded.data, shownSpriteId(options.current.data, loaded.data)) : null
@@ -139,6 +151,13 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
 
   dialog.set_focus(sheet)
   dialog.present(parent)
+}
+
+/** The cells with a picture of the set in them. A sheet that cannot be read counts as full. */
+function drawnCells(set: PictureSetData, texture: Gdk.Texture, grid: SheetGrid): ReadonlySet<number> {
+  const alpha = readSheetAlpha(texture, grid)
+  const cells = set.sprites.map((sprite) => sprite.row * set.columns + sprite.col)
+  return new Set(cells.filter((cell) => !alpha?.isBlank(cell)))
 }
 
 /** A project without pictures: what to do, and the way there. */

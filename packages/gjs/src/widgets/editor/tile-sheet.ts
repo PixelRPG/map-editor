@@ -10,6 +10,7 @@ import { SignalScope } from '../../utils/signal-scope.ts'
 import {
   firstIndexOfSpan,
   indicesOfSpan,
+  nextPickable,
   type SheetFrame,
   type SheetGrid,
   type SheetRect,
@@ -20,7 +21,6 @@ import {
   spanBetween,
   spanOfIndex,
   spanRect,
-  stepIndex,
   tileIndexAt,
 } from './tile-sheet.geometry.ts'
 import { appendWallHatch, wallHatchColor } from './wall-hatch-draw.ts'
@@ -114,6 +114,8 @@ export class TileSheet extends Gtk.Widget {
   declare emit: GObject.SignalMethods<this, TileSheetSignals>['emit']
 
   private _pickOne: boolean
+  /** `pickOne` only: which tiles may be picked. */
+  private _isPickable: (index: number) => boolean = () => true
   private _keys: Gtk.EventControllerKey | null = null
 
   /**
@@ -157,6 +159,11 @@ export class TileSheet extends Gtk.Widget {
     this._signals.disconnectAll()
     this._clearDrag()
     super.vfunc_unmap()
+  }
+
+  /** Tiles `isPickable` refuses are passed over by the arrow keys, and a press on one does nothing. */
+  setPickable(isPickable: (index: number) => boolean): void {
+    this._isPickable = isPickable
   }
 
   /** The sheet's tile grid, or `null` while no tileset is loaded. */
@@ -395,13 +402,13 @@ export class TileSheet extends Gtk.Widget {
     if (!grid) return false
     const current = firstIndexOfSpan(grid, this._selectedSpan)
     if (keyval === Gdk.KEY_Return || keyval === Gdk.KEY_KP_Enter || keyval === Gdk.KEY_space) {
-      if (current !== null) this.emit('tile-selected', current)
+      if (current !== null && this._isPickable(current)) this.emit('tile-selected', current)
       return true
     }
     const step = ARROW_STEPS.get(keyval)
     if (!step) return false
-    // With nothing ringed the first arrow lands on the first tile.
-    const next = current === null ? 0 : stepIndex(grid, current, ...step)
+    const next = nextPickable(grid, current, step, this._isPickable)
+    if (next === null) return true
     this.selectTile(next)
     this.emit('cursor-moved', next)
     return true
@@ -450,6 +457,7 @@ export class TileSheet extends Gtk.Widget {
     const span = (marks ? this._spanTo(anchor, dx, dy) : null) ?? spanOfIndex(grid, anchor)
     const index = firstIndexOfSpan(grid, span)
     if (index === null || !span) return
+    if (this._pickOne && !this._isPickable(index)) return
     this.selectStamp(span)
     this.emit('tile-selected', index)
     // Only a real block needs the second signal: a 1×1 pick is already

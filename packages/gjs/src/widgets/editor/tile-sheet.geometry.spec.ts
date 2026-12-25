@@ -3,6 +3,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import {
   firstIndexOfSpan,
   indicesOfSpan,
+  nextPickable,
   type SheetGrid,
   sheetGridOf,
   sheetScale,
@@ -274,6 +275,22 @@ export default async () => {
       await it('passes a null or empty span through', async () => {
         expect(indicesOfSpan(tight(), null)).toStrictEqual([])
         expect(indicesOfSpan(tight(), { col: 0, row: 0, columns: 0, rows: 2 })).toStrictEqual([])
+      })
+    })
+
+    await describe('nextPickable', async () => {
+      // Row 0: 0 and 3 are drawn; row 1: 5.
+      const isDrawn = (index: number) => [0, 3, 5].includes(index)
+
+      await it('passes over empty cells and stays where none follows', async () => {
+        expect(nextPickable(tight(), 0, [1, 0], isDrawn)).toBe(3)
+        expect(nextPickable(tight(), 3, [-1, 0], isDrawn)).toBe(0)
+        expect(nextPickable(tight(), 3, [0, 1], isDrawn)).toBe(null)
+      })
+
+      await it('begins at the first drawn cell, if there is one', async () => {
+        expect(nextPickable(tight(), null, [1, 0], (index) => index > 1)).toBe(2)
+        expect(nextPickable(tight(), null, [1, 0], () => false)).toBe(null)
       })
     })
 

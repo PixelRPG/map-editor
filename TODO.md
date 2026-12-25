@@ -46,7 +46,6 @@ Conventions:
   - **"Place on map" needs an open map** — it only says "Open a map first", also in a project with one map. *owner: maker*
   - **A map opens at its top-left corner**, not where the hero starts; a small one sits under the toolbar. *owner: maker*
   - **The Selected page starts in Full view** — `SelectedPage` defaults to it and the window pushes the tier only when it changes, so in Simple view it shows the advanced fields until the setting is switched once. *owner: maker*
-  - **The picture dialog offers empty cells** — a tap on a see-through cell of a sheet makes the thing invisible (Undo brings it back). *owner: gjs*
   - **Actions and routines do not lead to each other** — the row of "Run a routine" has no way to the routine, and a routine made there is empty until it is found in Game › Routines. *owner: gjs*
   - **The action chooser is one long list** — "If", "Run a routine", "Walk" and "Look at" are at its end; the thing picker beside it opens without focus in its search and lists every grass tile. *owner: gjs*
   - **After "New flag" the keyboard focus goes to the header**, and after "Show text" it is not in the text. *owner: gjs*
