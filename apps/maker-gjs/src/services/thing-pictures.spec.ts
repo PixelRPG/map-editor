@@ -294,7 +294,7 @@ export default async () => {
       first.undo()
       expect(brought?.undo()).toBe(false)
       second.undo()
-      map.spriteSets?.push({ id: 'plum', path: '', type: 'spriteset', firstGid: 1 })
+      map.layers.push({ sprites: [{ x: 0, y: 0, spriteSetId: 'plum', spriteId: 1 }] } as MapData['layers'][number])
       expect(brought?.undo()).toBe(false)
       expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['plum'])
     })

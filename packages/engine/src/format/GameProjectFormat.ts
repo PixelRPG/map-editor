@@ -21,6 +21,7 @@ import {
   soundEntryError,
 } from '../types/data/index'
 import { unlistedLocalesOf } from './project-texts'
+import { setUnreadAside, unreadEntriesOf, withUnreadEntries } from './unread-entries'
 import type { MapData } from '../types/data/index'
 
 // biome-ignore lint/complexity/noStaticOnlyClass: Used as a namespace for cohesive serializer/validator functions; conversion would break barrelsby's `export *` re-export pattern.
@@ -290,15 +291,34 @@ export class GameProjectFormat {
    */
   static serialize(data: GameProjectData): string {
     GameProjectFormat.validate(data)
-    return JSON.stringify(data, null, 2)
+    return JSON.stringify(withUnreadEntries(data), null, 2)
   }
 
   /**
    * Deserializes JSON string to game project data
    */
   static deserialize(json: string): GameProjectData {
-    const data = migrateProjectItems(migrateProjectFlags(migrateProjectDialogue(JSON.parse(json) as GameProjectData)))
+    const data = GameProjectFormat.parse(json)
     GameProjectFormat.validate(data)
     return data
+  }
+
+  /**
+   * Like {@link deserialize}, to open a game: an entry of a list that does not
+   * read is put aside and said, instead of keeping the whole game shut.
+   * {@link serialize} writes it back where it was.
+   */
+  static open(json: string): GameProjectData {
+    const data = GameProjectFormat.parse(json)
+    setUnreadAside(data)
+    for (const { list, index, error } of unreadEntriesOf(data)) {
+      Logger.getInstance().error(`[GameProjectFormat] ${list}[${index}] is left out: ${error}`)
+    }
+    GameProjectFormat.validate(data)
+    return data
+  }
+
+  private static parse(json: string): GameProjectData {
+    return migrateProjectItems(migrateProjectFlags(migrateProjectDialogue(JSON.parse(json) as GameProjectData)))
   }
 }

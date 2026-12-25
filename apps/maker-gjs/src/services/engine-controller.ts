@@ -378,12 +378,16 @@ export class EngineController {
       if (this._projectPath !== projectPath) {
         const histories = this.editHistories()
         if (histories) engine.setEditHistories(histories)
-        await engine.loadProject(projectPath, { projectData: this.projectData(), mapData: this.projectMapData })
+        await engine.loadProject(projectPath, {
+          projectData: this.projectData(),
+          mapData: this.projectMapData,
+          startMapMayFail: true,
+        })
         this._projectPath = projectPath
       }
       // Ask the engine which map is up, never remember it here: loading a
       // project opens its start map, and a door in a run opens another one.
-      if (engine.currentMapId !== mapId) await engine.loadMap(mapId)
+      if (engine.currentMapId !== mapId) await this._changeMap(engine, mapId)
     } catch (error) {
       // `dispose()` landed mid-bring-up — the user left the map editor
       // before its project finished loading, so the widget rejected the
@@ -393,13 +397,9 @@ export class EngineController {
       // user just went back to.
       if (this._engine) throw error
     } finally {
-      // Hook attachment does NOT ride on the load succeeding. A failed
-      // load leaves a live, painting engine behind (the project's own
-      // startup map is already up by then), and `SceneNavigator._hydrate`
-      // deliberately falls through so the user keeps a usable editor —
-      // so bailing out here used to strip every engine → UI bridge off a
-      // window that looked completely normal. Undo/redo greyed out for
-      // the whole session was the visible half of that.
+      // Hook attachment does NOT ride on the load succeeding: a failed one
+      // leaves a live engine behind until the host lets go of it, and one
+      // without its bridges looks completely normal.
       this._attachHooks()
       // After the hooks: what waited for this engine goes in now, and is to be heard.
       if (this._engine) this._setPhase(this._engine.excalibur ? 'up' : 'none')
@@ -410,6 +410,16 @@ export class EngineController {
     // stays the source of truth across map switches. The controller
     // intentionally doesn't reset them here; doing so would force the
     // tool back to a hardcoded default and desync from the toolbar.
+  }
+
+  /** Until the new map is up the canvas shows the one before it, which nobody means to paint on any more. */
+  private async _changeMap(engine: Engine, mapId: string): Promise<void> {
+    engine.canTarget = false
+    try {
+      await engine.loadMap(mapId)
+    } finally {
+      engine.canTarget = true
+    }
   }
 
   /**

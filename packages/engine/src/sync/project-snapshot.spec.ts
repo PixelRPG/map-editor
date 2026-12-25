@@ -395,6 +395,7 @@ export default async () => {
         spriteSets: new Map(),
         maps: new Map(),
         loadMap: async () => ({ mapData: FAKE_MAP_DATA }),
+        missingPictures: () => [],
         resolvePath: () => source,
       }) as unknown as GameProjectResource
     const received = async (snapshot: ProjectSnapshot) => {
@@ -453,6 +454,7 @@ export default async () => {
           data: { ...FAKE_PROJECT, spriteSets: [{ id: 'tiles', type: 'spriteset', path, firstGid: 1 }] },
           maps: new Map(),
           loadMap: async () => ({ mapData: FAKE_MAP_DATA }),
+          missingPictures: () => [],
           spriteSets: new Map([
             ['tiles', { data: { ...FAKE_SPRITESET_DATA, image: { id: 'main', type: 'image', path: image } } }],
           ]),

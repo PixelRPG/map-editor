@@ -3,7 +3,7 @@ import type { SpriteSetImportResult, TerrainDraft } from '@pixelrpg/gjs'
 import type { TilesView } from '../widgets/tiles-view.ts'
 import type { CastController } from './cast-controller.ts'
 import type { ProjectStore } from './project-store.ts'
-import { countSpriteSetUsers } from './sprite-set-usage.ts'
+import type { SheetUsers } from './sheet-users.ts'
 
 /**
  * Owns the Tiles (Sheets) view's data + read path — a delegating shell:
@@ -30,7 +30,7 @@ export class TilesController {
     // controller still owns appearance data + pushes the list + shared
     // preview map on every refresh so the gallery + glance stay current.
     view.bindAppearanceCallbacks({
-      deleteAppearance: (sheetId) => this.store.deleteSpriteSet(sheetId),
+      deleteAppearance: (sheetId) => void this.store.deleteSpriteSet(sheetId),
     })
     cast.on('appearances-changed', ({ sheets, spriteSetsById }) => {
       this.view.setAppearances(sheets, spriteSetsById)
@@ -124,12 +124,7 @@ export class TilesController {
     removeTerrain: (spriteSetId: string, terrainId: string) => {
       this.store.removeTerrain(spriteSetId, terrainId)
     },
-    // How many characters + maps reference this set — drives the delete
-    // confirmation's "still used in N place(s)" warning.
-    tilesetUsage: (spriteSetId: string): number => {
-      const resource = this.store.resource
-      if (!resource) return 0
-      return countSpriteSetUsers(resource).get(spriteSetId) ?? 0
-    },
+    // Who draws with this sheet: it stays as long as somebody does.
+    sheetUsers: (spriteSetId: string): SheetUsers => this.store.sheetUsers(spriteSetId),
   }
 }

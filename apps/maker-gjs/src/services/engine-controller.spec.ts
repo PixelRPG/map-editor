@@ -49,6 +49,7 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
   const opened: string[] = []
   const listeners = new Map<string, (payload: unknown) => void>()
   const loadedMaps: string[] = []
+  const targetableWhileLoading: boolean[] = []
   const loadedProjects: string[] = []
   const handedOver: unknown[] = []
   const heldHistories: unknown[] = []
@@ -68,6 +69,7 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
   const engine = {
     excalibur: { placementIdOf: (entityId: number) => (entityId === 7 ? 'sign-1' : null) },
     unusable: false,
+    canTarget: true,
     initialize: async () => {},
     setEditHistories: (histories: unknown) => void heldHistories.push(histories),
     // Mirrors the real engine: the project's `startup.initialMapId` is
@@ -86,6 +88,7 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
     },
     loadMap: async (mapId: string) => {
       loadedMaps.push(mapId)
+      targetableWhileLoading.push(engine.canTarget)
       if (options.failOnMap) throw new Error('Cannot remove a currently active scene: kokiri-forest')
       currentMapId = mapId
     },
@@ -128,6 +131,11 @@ function makeFakeEngine(options: { failOnMap?: boolean; startupMapId?: string; h
   }
   return {
     widget: engine as unknown as GjsEngine,
+    /** Whether a pointer reached the canvas while each map loaded. */
+    targetableWhileLoading,
+    get canTarget() {
+      return engine.canTarget
+    },
     /** The widget-owned hooks, sorted, as a comparable string. */
     get widgetHooks() {
       return opened
@@ -196,6 +204,15 @@ export default async function () {
 
       expect(fake.widgetHooks).toBe(WIDGET_OWNED_HOOKS)
       expect(fake.emitterHookCount).toBe(EMITTER_HOOK_COUNT)
+    })
+
+    await it('takes no stroke while the canvas shows the map before it', async () => {
+      for (const failOnMap of [false, true]) {
+        const fake = makeFakeEngine({ failOnMap })
+        const controller = makeController(fake)
+        await controller.ensureForMap('/project.json', 'kokiri-forest').catch(() => {})
+        expect([fake.targetableWhileLoading, fake.canTarget]).toStrictEqual([[false], true])
+      }
     })
 
     await it('still attaches every hook when the map load fails', async () => {

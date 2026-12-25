@@ -1,7 +1,11 @@
+import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import type { SpriteSetKind } from '@pixelrpg/engine'
 import { confirmDestructive, promptRename, SpriteSetImportDialog, type SpriteSetImportResult } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
+
+import type { SheetUsers } from '../../services/sheet-users.ts'
+import { nameList } from '../name-list.ts'
 
 /**
  * Dialogs the Sheets view presents, with their copy. The view decides
@@ -32,32 +36,31 @@ export function promptTilesetRename(parent: Gtk.Widget, current: string): Promis
   return promptRename(parent, { heading: _('Rename tileset'), current })
 }
 
-/**
- * Confirm deleting a tileset. When the set is still referenced the body
- * names the count, so the user knows what they'd break rather than reading
- * the generic "cannot be undone".
- */
-export function confirmTilesetDelete(parent: Gtk.Widget, name: string, usedBy: number): Promise<boolean> {
-  const body =
-    usedBy > 0
-      ? _(
-          '“%s” is still used in %d place(s) (characters or maps). Deleting it and its image may break them. This cannot be undone.',
-        )
-          .replace('%s', name)
-          .replace('%d', String(usedBy))
-      : _('“%s” and its image will be removed from the project. This cannot be undone.').replace('%s', name)
-  return confirmDestructive(parent, { heading: _('Delete tileset?'), body })
+/** Confirm deleting a tileset or an appearance nothing is drawn with. */
+export function confirmSheetDelete(parent: Gtk.Widget, heading: string, name: string): Promise<boolean> {
+  const body = _('“%s” and its image will be removed from the project. This cannot be undone.').replace(
+    '%s',
+    () => name,
+  )
+  return confirmDestructive(parent, { heading, body })
 }
 
-/**
- * Confirm deleting an appearance sheet — any character still wearing it
- * falls back to a blank preview until reassigned.
- */
-export function confirmAppearanceDelete(parent: Gtk.Widget, name: string): Promise<boolean> {
-  return confirmDestructive(parent, {
-    heading: _('Delete appearance?'),
-    body: _(
-      '“%s” will be removed from the project. Characters using it lose their look until reassigned. This cannot be undone.',
-    ).replace('%s', name),
+/** Say why a sheet stays: what is drawn with it, by name. */
+export function presentSheetInUse(parent: Gtk.Widget, name: string, { maps, things, items }: SheetUsers): void {
+  const line = (sentence: string, names: readonly string[]) =>
+    names.length > 0 ? [sentence.replace('%s', () => nameList(names))] : []
+  const dialog = new Adw.AlertDialog({
+    heading: _('“%s” is still in use').replace('%s', () => name),
+    body: [
+      // Translators: where a picture is used; %s is a list of map names.
+      ...line(_('Maps: %s.'), maps),
+      // Translators: who has this picture; %s is a list of names of people and things.
+      ...line(_('People and things: %s.'), things),
+      // Translators: what has this picture; %s is a list of item names.
+      ...line(_('Items: %s.'), items),
+      _('Use another picture there first. Then you can delete this one.'),
+    ].join('\n'),
   })
+  dialog.add_response('close', _('OK'))
+  dialog.present(parent)
 }

@@ -2,7 +2,6 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition, MapData } from '@pixelrpg/engine'
 
 import {
-  countDoorsInto,
   draftMapData,
   floorCandidates,
   duplicateMapData,
@@ -10,6 +9,7 @@ import {
   freeAtlasSlot,
   MAP_SIZE_PRESETS,
   mapReferenceFor,
+  mapsLeadingTo,
   nextMapName,
   uniqueMapId,
 } from './project-store-maps.ts'
@@ -207,40 +207,27 @@ export default async () => {
     })
   })
 
-  await describe('countDoorsInto', async () => {
-    const library: EntityDefinition[] = [
-      {
-        id: 'door-lib',
-        name: 'Library Door',
-        components: [{ type: 'teleport', targetMapId: 'cave', targetTileX: 0, targetTileY: 0 }],
-      } as EntityDefinition,
-    ]
+  await describe('mapsLeadingTo', async () => {
+    const placements = (...all: unknown[]) => ({ objectPlacements: all as MapData['objectPlacements'] })
 
-    await it('counts every placement across every map that targets the id', async () => {
+    await it('names every other map with a door there', async () => {
       const maps = [
-        map({
-          id: 'forest',
-          objectPlacements: [door('cave', 1, 1), door('town', 2, 2)] as MapData['objectPlacements'],
-        }),
-        map({ id: 'town', objectPlacements: [door('cave', 3, 3)] as MapData['objectPlacements'] }),
+        map({ id: 'forest', name: 'Forest', ...placements(door('cave', 1, 1), door('cave', 2, 2)) }),
+        map({ id: 'town', name: ' ', ...placements(door('cave', 3, 3)) }),
+        map({ id: 'cave', name: 'Cave', ...placements(door('cave', 4, 4)) }),
       ]
-      expect(countDoorsInto('cave', maps, [])).toBe(2)
-      expect(countDoorsInto('town', maps, [])).toBe(1)
-      expect(countDoorsInto('nowhere', maps, [])).toBe(0)
+      expect(mapsLeadingTo('cave', maps, [])).toStrictEqual(['Forest', 'town'])
+      expect(mapsLeadingTo('forest', maps, [])).toStrictEqual([])
     })
 
-    await it('counts a door created by the object brush (a defId reference)', async () => {
-      const maps = [
-        map({
-          id: 'forest',
-          objectPlacements: [{ id: 'p1', tileX: 4, tileY: 4, defId: 'door-lib' }] as MapData['objectPlacements'],
-        }),
-      ]
-      expect(countDoorsInto('cave', maps, library)).toBe(1)
-    })
-
-    await it('ignores a map with no placements', async () => {
-      expect(countDoorsInto('cave', [map()], [])).toBe(0)
+    await it('knows a door from the library, and a person who sends the player there', async () => {
+      const guard = {
+        id: 'guard',
+        name: 'Guard',
+        components: [{ type: 'actions', actions: [{ id: 'a', type: 'transfer', targetMapId: 'cave' }] }],
+      } as EntityDefinition
+      const maps = [map({ name: 'Forest', ...placements({ id: 'p1', tileX: 4, tileY: 4, defId: 'guard' }) })]
+      expect(mapsLeadingTo('cave', maps, [guard])).toStrictEqual(['Forest'])
     })
   })
 }
