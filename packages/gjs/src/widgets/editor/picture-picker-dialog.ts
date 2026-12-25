@@ -11,6 +11,7 @@ import type { ComponentRefOptions } from './component-inspector.ts'
 import {
   cellOfSprite,
   cellsCalled,
+  hasWord,
   type Picture,
   type PictureSetData,
   shownSpriteId,
@@ -133,8 +134,10 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     const typed = search?.get_text().trim() ?? ''
     const data = sheets[at]?.data
     if (!data || !typed) return new Set()
-    const isSet = options.sets[at].label.toLocaleLowerCase().includes(typed.toLocaleLowerCase())
-    if (isSet) return new Set(data.sprites.map(({ row, col }) => row * data.columns + col))
+    const { label, value } = options.sets[at]
+    // A figure has a sheet of its own, whose pictures have no tags: its id says who it is.
+    if (label.toLocaleLowerCase().includes(typed.toLocaleLowerCase()) || hasWord(pictureWords(value), typed))
+      return new Set(data.sprites.map(({ row, col }) => row * data.columns + col))
     return cellsCalled(data, typed, pictureWords)
   }
 
