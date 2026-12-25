@@ -222,6 +222,7 @@ export default async () => {
       const guest: boolean[] = []
       const engine = {
         setGuest: (isGuest: boolean) => void guest.push(isGuest),
+        setFriendKeepsWork: () => {},
         events: new ExEventEmitter(),
         currentMapId: 'room',
         whenSettled: () => null,

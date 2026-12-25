@@ -1,5 +1,6 @@
 import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
+import { forgetTaken, undoLayer } from '../services/friends-work.ts'
 import type { LayerData } from '../types/data/index.ts'
 import { showPaintOf } from './paint-tile.command.ts'
 import type { Command } from './types.ts'
@@ -12,6 +13,8 @@ import type { Command } from './types.ts'
 export interface AddLayerPayload {
   layer: LayerData
   index?: number
+  /** Only in an undo: what was on the layer then (`layerLikeness`). With anything else on it, it stays. */
+  ifLike?: string
 }
 
 /**
@@ -19,9 +22,9 @@ export interface AddLayerPayload {
  * document state (saved into the shared map JSON), so per AGENTS.md
  * [Transport-ready primitives] rule 2 the mutation rides a registered
  * Command — a peer applying the op gets the same layer, and undo removes
- * it. `revert` removes the layer by id; by the undo-stack invariant any
- * paints onto the new layer are reverted before the add, so the layer is
- * empty when this runs (no sprite/graphics cleanup needed).
+ * it. `revert` removes the layer by id. One's own strokes on it are undone
+ * before; what is on it then is a friend's, and the layer stays for it
+ * (`services/friends-work.ts`).
  *
  * Idempotent on `apply`: a layer whose id already exists is skipped
  * (mirrors the flag commands' tolerant `resolveLayer`), so a replayed
@@ -39,7 +42,9 @@ export class AddLayerCommand implements Command<AddLayerPayload> {
 
   apply(scene: Scene): void {
     // Done again, it may have been painted on.
-    if (this.add(scene)) showPaintOf(scene, this.payload.layer.id)
+    if (!this.add(scene) || !(scene instanceof MapScene)) return
+    forgetTaken(scene.mapResource.mapData, { layerId: this.payload.layer.id })
+    showPaintOf(scene, this.payload.layer.id)
   }
 
   /** `false` when the layer is there already. */
@@ -62,6 +67,11 @@ export class AddLayerCommand implements Command<AddLayerPayload> {
   revert(scene: Scene): void {
     const layers = layersOf(scene)
     if (!layers) return
+    const { ifLike, layer } = this.payload
+    if (ifLike !== undefined && scene instanceof MapScene) {
+      undoLayer(scene, layer.id, ifLike, this, true)
+      return
+    }
     const i = layers.findIndex((l) => l.id === this.payload.layer.id)
     if (i >= 0) layers.splice(i, 1)
   }

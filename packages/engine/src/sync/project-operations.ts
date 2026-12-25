@@ -627,9 +627,15 @@ export type ProjectOp = (
 ) & {
   /**
    * How many project ops of the guest the host had taken in when it sent this
-   * one, as `Operation.seen` for map edits. Only a host says it; an older one does not.
+   * one, as `Operation.seen` for map edits. A guest says it for
+   * `removedUnder` alone. An older app does not say it.
    */
   seen?: number
+  /**
+   * The sender had seen what the other person wrote in this field, and wrote
+   * over it. Whoever wrote it first is told. An older app does not say so.
+   */
+  over?: true
 }
 
 /**

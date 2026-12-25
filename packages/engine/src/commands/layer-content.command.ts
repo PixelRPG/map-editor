@@ -1,15 +1,7 @@
-import type { Scene, TileMap } from 'excalibur'
+import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
-import {
-  copyTileSprite,
-  getSpritesAt,
-  parseShadowCoordKey,
-  setSpritesAt,
-} from '../services/map-editor-shadow.service.ts'
-import { attachPlacement, detachPlacement } from '../services/placement-store.service.ts'
-import { rebuildAllTileGraphics } from '../services/tile-graphics.manager.ts'
-import { findTileMapForLayer } from '../services/tile-paint.service.ts'
-import type { LayerData, ObjectPlacement } from '../types/data/index.ts'
+import { forgetTaken, undoLayer } from '../services/friends-work.ts'
+import { attachLayer, detachLayer, type LayerContent } from '../services/layer-content.service.ts'
 import { showPaintOf } from './paint-tile.command.ts'
 import type { Command } from './types.ts'
 
@@ -36,11 +28,9 @@ import type { Command } from './types.ts'
  * that was there — neither has to go looking for content that by then
  * may be gone.
  */
-export interface LayerContentPayload {
-  layer: LayerData
-  /** Position in `MapData.layers` (clamped on apply). */
-  index: number
-  placements: ObjectPlacement[]
+export interface LayerContentPayload extends LayerContent {
+  /** Only in an undo of a duplicate: what was on it then (`layerLikeness`). With anything else on it, it stays. */
+  ifLike?: string
 }
 
 /**
@@ -65,11 +55,13 @@ export class DuplicateLayerCommand implements Command<LayerContentPayload> {
   }
 
   apply(scene: Scene): void {
-    if (attachLayer(scene, this.payload)) showPaintOf(scene, this.payload.layer.id)
+    putLayer(scene, this.payload)
   }
 
   revert(scene: Scene): void {
-    detachLayer(scene, this.payload)
+    const { ifLike, layer } = this.payload
+    if (ifLike === undefined) detachLayer(scene, this.payload)
+    else if (scene instanceof MapScene) undoLayer(scene, layer.id, ifLike, this, false)
   }
 }
 
@@ -94,75 +86,14 @@ export class RemoveLayerCommand implements Command<LayerContentPayload> {
   }
 
   revert(scene: Scene): void {
-    if (attachLayer(scene, this.payload)) showPaintOf(scene, this.payload.layer.id)
+    putLayer(scene, this.payload)
   }
 }
 
-/**
- * Put the payload's layer into the map: splice it into `MapData.layers`,
- * write its tiles into its plane's shadow and spawn its placements.
- * Idempotent — an already-present id is skipped whole and answered with
- * `false`, so a replayed op cannot double-spawn.
- */
-function attachLayer(scene: Scene, payload: LayerContentPayload): boolean {
-  if (!(scene instanceof MapScene)) return false
-  const layers = scene.mapResource?.mapData?.layers
-  if (!layers) return false
-  if (layers.some((l) => l.id === payload.layer.id)) return false
-  // A copy: the map's own layer is renamed and saved into later, and this
-  // payload is the undo step that has to stay what it was.
-  layers.splice(Math.max(0, Math.min(payload.index, layers.length)), 0, { ...payload.layer })
-
-  // After the splice, so the plane lookup resolves through the layer.
-  const target = findTileMapForLayer(scene, payload.layer.id)
-  if (target) {
-    for (const sprite of payload.layer.sprites ?? []) {
-      // The map may have been cut since.
-      if (!target.tileMap.getTile(sprite.x, sprite.y)) continue
-      const kept = getSpritesAt(target.editor, sprite.x, sprite.y, payload.layer.id)
-      setSpritesAt(target.editor, sprite.x, sprite.y, payload.layer.id, [...kept, copyTileSprite(sprite)])
-      refreshCell(scene, target.tileMap, sprite.x, sprite.y)
-    }
-  }
-  for (const placement of payload.placements) attachPlacement(scene, placement)
-  return true
-}
-
-/**
- * Take the payload's layer out of the map: despawn its placements,
- * clear every cell it holds in its plane's shadow and splice it out of
- * `MapData.layers`. Clears from the LIVE shadow rather than the
- * payload's cell list, so a peer whose shadow drifted still ends up
- * with no orphan sprites. Idempotent — an unknown id is skipped.
- */
-function detachLayer(scene: Scene, payload: LayerContentPayload): void {
-  if (!(scene instanceof MapScene)) return
-  const layers = scene.mapResource?.mapData?.layers
-  if (!layers) return
-  const at = layers.findIndex((l) => l.id === payload.layer.id)
-  if (at < 0) return
-
-  for (const placement of payload.placements) detachPlacement(scene, placement.id)
-
-  // Before the splice, while the plane lookup still resolves.
-  const target = findTileMapForLayer(scene, payload.layer.id)
-  if (target) {
-    // Snapshot the keys: `setSpritesAt` deletes an emptied cell from
-    // the record we would otherwise be iterating.
-    for (const key of Object.keys(target.editor.sprites)) {
-      const { tileX, tileY } = parseShadowCoordKey(key)
-      if (getSpritesAt(target.editor, tileX, tileY, payload.layer.id).length === 0) continue
-      setSpritesAt(target.editor, tileX, tileY, payload.layer.id, [])
-      refreshCell(scene, target.tileMap, tileX, tileY)
-    }
-  }
-  layers.splice(at, 1)
-}
-
-/** Redraw one cell's whole stack and re-derive its collision from the shadow. */
-function refreshCell(scene: MapScene, tileMap: TileMap, tileX: number, tileY: number): void {
-  const tile = tileMap.getTile(tileX, tileY)
-  if (!tile) return
-  rebuildAllTileGraphics(tileMap, scene.mapResource, tile)
-  scene.mapResource.refreshTileSolidFromEditor(tileMap, tile)
+function putLayer(scene: Scene, content: LayerContent): void {
+  if (!attachLayer(scene, content) || !(scene instanceof MapScene)) return
+  const { mapData } = scene.mapResource
+  forgetTaken(mapData, { layerId: content.layer.id })
+  for (const { id } of content.placements) forgetTaken(mapData, { thingId: id })
+  showPaintOf(scene, content.layer.id)
 }

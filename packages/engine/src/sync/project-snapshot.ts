@@ -120,6 +120,12 @@ export interface ProjectSnapshot {
    * optional: a host cannot always tell.
    */
   gameId?: string
+  /**
+   * This app understands an undo that says what it saw, and leaves alone what
+   * somebody worked on since (`services/friends-work.ts`). An older app, which
+   * does not say this, is only sent undos it does as we do.
+   */
+  keepsWork?: true
 }
 
 const GAME_ID = /^[0-9a-f]{64}$/
@@ -139,6 +145,7 @@ export function serializeProjectSnapshot(snapshot: ProjectSnapshot): string {
     ...(snapshot.skinPicture ? { skinPicture: snapshot.skinPicture } : {}),
     ...(snapshot.opWatermark ? { opWatermark: snapshot.opWatermark } : {}),
     ...(snapshot.gameId ? { gameId: snapshot.gameId } : {}),
+    ...(snapshot.keepsWork ? { keepsWork: true } : {}),
   })
 }
 
