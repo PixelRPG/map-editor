@@ -4008,7 +4008,7 @@ msgid "Steady"
 msgstr "Gleichmäßig"
 
 msgid "Step on it and your hero is somewhere else. Players do not see it."
-msgstr "Tritt darauf, und dein Held ist woanders. Spieler sehen es nicht."
+msgstr "Tritt darauf, und deine Spielfigur ist woanders. Spieler sehen es nicht."
 
 msgid "Stone"
 msgstr "Stein"
@@ -4928,7 +4928,7 @@ msgid "What should we call you?"
 msgstr "Wie sollen wir dich nennen?"
 
 msgid "What the hero got"
-msgstr "Was der Held bekommt"
+msgstr "Was die Spielfigur bekommt"
 
 msgid "What the player sees at the edge of the screen."
 msgstr "Was am Rand des Bildschirms zu sehen ist."
