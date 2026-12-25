@@ -10,6 +10,7 @@ import {
 } from 'excalibur'
 // combat-boundary-ok: 2026-12-06, removed when walkers are claimed by a neutral marker
 import { HostileComponent } from '../components/hostile.component.ts'
+import { hasBlockingRun } from '../services/blocking-run.ts'
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
@@ -82,7 +83,9 @@ const BLOCKED_SKIPS_WAYPOINT = 4
  *
  * Whoever's own list is running, because somebody spoke to them, finishes the
  * step they are in, turns to that player and stands until the list is over,
- * however it ends. Everybody else goes on walking.
+ * however it ends. Whoever a move route led somewhere stands there until no
+ * list holds the game up any more: they may still be talking. Everybody else
+ * goes on walking.
  *
  * A person never enters a wall (any plane), a tile another solid thing
  * holds, or the one a player is on. One that chooses its own way (`wander`,
@@ -103,6 +106,7 @@ export class NpcMovementSystem extends System {
   private walkers: WalkerQuery | null = null
   private players: PlayerQuery | null = null
   private moved: MovedQuery | null = null
+  private runs: Query<typeof ActionRunComponent> | null = null
   private readonly subscriptions = new SubscriptionScope()
   private readonly feet: TileCoord = { tileX: 0, tileY: 0 }
   /** Scratch: set by {@link nearestPlayer}, read straight after. */
@@ -129,6 +133,7 @@ export class NpcMovementSystem extends System {
     this.walkers = world.queryManager.createQuery([NpcRouteComponent, MovementComponent])
     this.players = world.queryManager.createQuery([PlayerComponent])
     this.moved = world.queryManager.createQuery([HomeTileComponent])
+    this.runs = world.queryManager.createQuery([ActionRunComponent])
     this.subscriptions.add(
       // Heard rather than polled: a restart leaves and re-enters the run within
       // one tick, and has to begin with everyone in their place too.
@@ -137,7 +142,7 @@ export class NpcMovementSystem extends System {
       }),
       this.events.on(EngineEvent.MOVE_ROUTE_FINISHED, ({ entityId }) => {
         const entity = world.entityManager.getById(entityId)
-        if (entity) resume(entity)
+        if (entity) this.resume(entity as Actor)
       }),
     )
   }
@@ -146,6 +151,7 @@ export class NpcMovementSystem extends System {
     this.subscriptions.closeAll()
     this.moved = null
     this.walkers = null
+    this.runs = null
     this.players = null
     this.scene = null
   }
@@ -173,7 +179,7 @@ export class NpcMovementSystem extends System {
       } else if (!walk.held) {
         walk.waitMs -= elapsedMs
       }
-      if (this.holdForTalk(actor, walk, at)) continue
+      if (this.holdForTalk(actor, walk, at) || this.holdForScene(walk)) continue
       if (walk.waitMs > 0) continue
       this.decide(actor, route, walk, at)
     }
@@ -220,6 +226,33 @@ export class NpcMovementSystem extends System {
     const dir = speaker ? directionToward(speaker.tileX - at.tileX, speaker.tileY - at.tileY, false) : -1
     if (dir >= 0) turnFigure(actor, this.mapResource, FACING_OF[dir])
     return true
+  }
+
+  /** Whether the scene that led this person here still goes on. */
+  private holdForScene(walk: NpcWalkComponent): boolean {
+    if (!walk.staged) return false
+    if (hasBlockingRun(this.runs?.entities ?? [])) return true
+    walk.staged = false
+    walk.waitMs = Math.max(walk.waitMs, AFTER_TALK_MS)
+    return false
+  }
+
+  /** A move route is over: go on from where it ended. */
+  private resume(actor: Actor): void {
+    const route = actor.get(NpcRouteComponent)
+    const at = actor.get(TileTransformComponent)
+    if (!route || !at) return
+    const walk = actor.get(NpcWalkComponent) ?? this.attach(actor, at)
+    if (!walk) return
+    walk.moving = false
+    walk.waitMs = 0
+    walk.pauseMs = 0
+    walk.blocked = 0
+    walk.staged = true
+    // A wanderer the scene led elsewhere lives there now; it would never move
+    // again if it had to stay near a tile it is nowhere near.
+    walk.leashTileX = at.tileX
+    walk.leashTileY = at.tileY
   }
 
   private tileOfPlayer(playerId: string): TileCoord | null {
@@ -434,20 +467,6 @@ export class NpcMovementSystem extends System {
 }
 
 /** A move route let go of this person: decide afresh from the tile it left them on. */
-function resume(entity: Entity): void {
-  const walk = entity.get(NpcWalkComponent)
-  const at = entity.get(TileTransformComponent)
-  if (!walk || !at) return
-  walk.moving = false
-  walk.waitMs = 0
-  walk.pauseMs = 0
-  walk.blocked = 0
-  // A wanderer the scene led elsewhere lives there now; it would never move
-  // again if it had to stay near a tile it is nowhere near.
-  walk.leashTileX = at.tileX
-  walk.leashTileY = at.tileY
-}
-
 /** Whether the person has reached (or passed) the centre of the tile it is walking to. */
 function arrived(actor: Actor, walk: NpcWalkComponent): boolean {
   switch (walk.dir) {

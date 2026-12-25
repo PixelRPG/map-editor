@@ -25,7 +25,7 @@ import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { turnFigure } from '../services/figure-picture.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
-import type { EngineEventMap } from '../types/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { NPC_ACTIVE_TILES, NPC_VIEW_MARGIN_TILES, NpcMovementSystem } from './npc-movement.system.ts'
 
 const TILE = 16
@@ -39,6 +39,7 @@ interface Rig {
   mapResource: MapResource
   system: NpcMovementSystem
   motion: MotionSystem
+  events: EventEmitter<EngineEventMap>
 }
 
 /** A `SIZE` × `SIZE` field of free floor; `walls` are tiles of the ground plane marked solid. */
@@ -79,14 +80,15 @@ function makeRig(walls: ReadonlyArray<readonly [number, number]> = []): Rig {
     layers: [{ id: 'ground', name: 'Ground', visible: true, plane: 'ground', sprites }],
   }
   const scene = new Scene()
-  const system = new NpcMovementSystem(mapResource, new EventEmitter<EngineEventMap>())
+  const events = new EventEmitter<EngineEventMap>()
+  const system = new NpcMovementSystem(mapResource, events)
   scene.world.add(system)
   const motion = scene.world.systemManager.systems.find((s): s is MotionSystem => s instanceof MotionSystem)
   if (!motion) throw new Error('fixture: no MotionSystem')
   for (const s of [system, motion]) s.onInitialize?.(scene.world, scene)
   mapResource.addToScene(scene)
   applyRuntimeMode(scene, false)
-  return { scene, mapResource, system, motion }
+  return { scene, mapResource, system, motion, events }
 }
 
 function person(
@@ -281,6 +283,22 @@ export default async () => {
         expect(tileOf(p)).toBe(`${tileX},${tileY}`)
         expect(trail(rig, p, 600).length > 1).toBe(true)
       }
+    })
+
+    await it('stays where a scene led it until that scene is over', async () => {
+      const rig = makeRig()
+      hero(rig, [30, 25])
+      const p = person(rig, 'granny', [30, 33], 'wander')
+      const rope = person(rig, 'rope', [31, 25], 'still')
+      speakTo(rope)
+      tick(rig, 1)
+      // As a move route leaves them.
+      p.vel = vec(0, 0)
+      const at = tileOf(p)
+      rig.events.emit(EngineEvent.MOVE_ROUTE_FINISHED, { entityId: p.id, routeId: 1, reason: 'completed' })
+      expect(trail(rig, p, 600)).toStrictEqual([at])
+      rope.removeComponent(ActionRunComponent, true)
+      expect(trail(rig, p, 600).length > 1).toBe(true)
     })
 
     await it('turns to the player who speaks, not to the other one, and not again when the list turns them', async () => {
