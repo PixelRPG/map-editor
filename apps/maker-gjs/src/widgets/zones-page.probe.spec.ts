@@ -29,6 +29,10 @@ export default async () => {
       expect(report.mode).toBe('tiles')
     })
 
+    await it('ends a search for tiles on the Layers page, and zone editing with its start', async () => {
+      expect(probe.searchAndLeaveFor('layers')).toStrictEqual([true, false])
+    })
+
     await it('gives a zone the tapped mood, and holds the toast back until its dialog is closed', async () => {
       const cave = probe.chooseMood('Cave')
       expect(cave.edits).toStrictEqual([['pond', { mood: 'cave' }]])

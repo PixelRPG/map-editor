@@ -113,6 +113,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     setViewTerrain: noop,
     setSelectedPlacements: noop,
     editZones: noop,
+    findTiles: noop,
     highlightPlacement: noop,
     revealInspector: noop,
     editPlacement: noop,

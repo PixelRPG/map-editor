@@ -1,0 +1,153 @@
+import Adw from '@girs/adw-1'
+import Gtk from '@girs/gtk-4.0'
+import { gettext as _ } from 'gettext'
+
+import { discardChildren } from '../../utils/discard.ts'
+import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
+import type { TilesetChipDescriptor } from './brush-page.ts'
+import { nothingFound, searchField, TARGET_PX } from './searchable-choices.ts'
+
+/** What the finder asks of the page it searches. */
+export interface FinderPage {
+  /** The words changed, or the finder opened or closed. */
+  onChanged(): void
+  /** Enter: take the first thing found. */
+  onEnter(): void
+  /** Go to another tileset of the map, where the word is found. */
+  onGoTo(spriteSetId: string): void
+}
+
+const THUMB = { width: 84, height: 60 } as const
+
+/**
+ * The search of the Brush page. Its field takes the place of the plane chips,
+ * above what scrolls: it costs no row of tiles there, and stays on show
+ * beside whatever was found.
+ */
+export class BrushFinder {
+  /** Plane chips and magnifier, or the field; the found ground brushes below it. */
+  readonly head = new Gtk.Box({
+    orientation: Gtk.Orientation.VERTICAL,
+    spacing: 12,
+    marginTop: 12,
+    marginStart: 12,
+    marginEnd: 12,
+  })
+  /** In the place of the sheet while nothing on it is called like that. */
+  readonly answer = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12, visible: false })
+  readonly field = searchField(() => this.close())
+
+  readonly openButton = new Gtk.Button({
+    iconName: 'system-search-symbolic',
+    tooltipText: _('Find tiles'),
+    widthRequest: TARGET_PX,
+    heightRequest: TARGET_PX,
+    valign: Gtk.Align.CENTER,
+    cssClasses: ['flat'],
+  })
+  private readonly _planesRow = new Gtk.Box({ spacing: 6 })
+  private readonly _fieldRow = new Gtk.Box({ spacing: 6, visible: false })
+  private _focusBefore: Gtk.Widget | null = null
+
+  constructor(
+    planes: Gtk.Widget,
+    private readonly _page: FinderPage,
+  ) {
+    this.openButton.update_property([Gtk.AccessibleProperty.LABEL], [_('Find tiles')])
+    planes.set_hexpand(true)
+    this._planesRow.append(planes)
+    this._planesRow.append(this.openButton)
+    // An arrow and no ×: the one that closes the window is right above it.
+    const leave = new Gtk.Button({
+      iconName: 'go-previous-symbolic',
+      tooltipText: _('Back'),
+      widthRequest: TARGET_PX,
+      cssClasses: ['flat'],
+    })
+    leave.update_property([Gtk.AccessibleProperty.LABEL], [_('Back')])
+    this._fieldRow.append(leave)
+    this._fieldRow.append(this.field)
+    this.head.append(this._planesRow)
+    this.head.append(this._fieldRow)
+
+    leave.connect('clicked', () => this.close())
+    this.field.connect('search-changed', () => this._page.onChanged())
+    this.field.connect('activate', () => this._page.onEnter())
+  }
+
+  get isOpen(): boolean {
+    return this._fieldRow.get_visible()
+  }
+
+  /** What is searched for; empty while the finder is closed. */
+  get word(): string {
+    return this.isOpen ? this.field.get_text().trim() : ''
+  }
+
+  open(): void {
+    if (!this.isOpen) {
+      const focus = this.head.get_root()?.get_focus() ?? null
+      this._focusBefore = focus === this.openButton ? null : focus
+      this._show(true)
+    }
+    this.field.grab_focus()
+    this.field.select_region(0, -1)
+  }
+
+  close(): void {
+    if (!this.isOpen) return
+    this.releaseKeys()
+    this.field.set_text('')
+    this._show(false)
+  }
+
+  /** The keys go back to where they were: letters are tools again, and a phone's keyboard goes away. */
+  releaseKeys(): void {
+    const root = this.head.get_root()
+    if (root?.get_focus()?.is_ancestor(this.field)) {
+      root.set_focus(this._focusBefore?.get_mapped() ? this._focusBefore : null)
+    }
+  }
+
+  /**
+   * Say that the open tileset has nothing called so: which other `tilesets` of the
+   * map have it, or what `examples` one can look for. `null` where it was found.
+   */
+  say(missing: { tilesets: readonly TilesetChipDescriptor[]; examples: readonly string[] } | null): void {
+    discardChildren(this.answer)
+    this.answer.set_visible(missing !== null)
+    if (!missing) return
+    if (missing.tilesets.length === 0) {
+      const page = nothingFound(missing.examples)
+      page.add_css_class('compact')
+      this.answer.append(page)
+      return
+    }
+    this.answer.append(
+      new Gtk.Label({ label: _('This is in another tileset of the map:'), wrap: true, xalign: 0, marginTop: 6 }),
+    )
+    for (const tileset of missing.tilesets) this.answer.append(this._wayTo(tileset))
+  }
+
+  private _wayTo(tileset: TilesetChipDescriptor): Gtk.Widget {
+    const row = new Adw.ActionRow({ title: tileset.name, useMarkup: false, activatable: true })
+    if (tileset.sheet) {
+      const thumb = new SheetThumbnail(THUMB)
+      thumb.setSheet(tileset.sheet)
+      thumb.set_margin_top(6)
+      thumb.set_margin_bottom(6)
+      row.add_prefix(thumb)
+    }
+    row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
+    const list = new Gtk.ListBox({ selectionMode: Gtk.SelectionMode.NONE, cssClasses: ['boxed-list'] })
+    list.append(row)
+    list.connect('row-activated', () => this._page.onGoTo(tileset.id))
+    return list
+  }
+
+  private _show(open: boolean): void {
+    this._planesRow.set_visible(!open)
+    this._fieldRow.set_visible(open)
+    this._page.onChanged()
+  }
+}

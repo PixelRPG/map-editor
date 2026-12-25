@@ -486,7 +486,7 @@ export class CharacterPreview extends Adw.Bin {
       this._picture.set_paintable(null)
       return
     }
-    const spriteId = anim.frames[this._frameIndex % anim.frames.length].spriteId
+    const { spriteId, mirrored = false } = anim.frames[this._frameIndex % anim.frames.length]
     const sprite = this._spriteSet.getSprite(spriteId)
     if (!sprite?.sourceTexture) {
       this._framePaintable = null
@@ -503,7 +503,7 @@ export class CharacterPreview extends Adw.Bin {
     // dropped a native ref each tick, and GJS answered every drop with a
     // full GC (the ~100 ms stall every ~10 s while the preview ran).
     if (this._framePaintable && this._picture.get_paintable() === this._framePaintable) {
-      this._framePaintable.setSource(sprite.sourceTexture, sprite.x, sprite.y, sprite.width, sprite.height)
+      this._framePaintable.setSource(sprite.sourceTexture, sprite.x, sprite.y, sprite.width, sprite.height, mirrored)
       return
     }
     this._framePaintable = new GdkSpritePaintable(
@@ -512,7 +512,7 @@ export class CharacterPreview extends Adw.Bin {
       sprite.y,
       sprite.width,
       sprite.height,
-      { keepAspectRatio: true },
+      { keepAspectRatio: true, mirrored },
     )
     this._picture.set_paintable(this._framePaintable)
   }

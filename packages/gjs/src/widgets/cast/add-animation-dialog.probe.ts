@@ -25,8 +25,7 @@ export type Step =
 export interface DialogRun {
   title: string
   nameShown: boolean
-  canSave: boolean
-  /** Sprite ids of what Save handed out, `null` when it had nothing to say. */
+  /** What the dialog handed out when it closed, `null` when it had nothing to say. */
   saved: CharacterAnimation | null
   /** Whether the sheet is still open after the last step. */
   sheetOpen: boolean
@@ -54,26 +53,34 @@ function take(dialog: AddAnimationDialog, step: Step): void {
   }
 }
 
-/** Open the dialog on `animation`, take `steps`, press Save and tell what came of it. */
-export function runDialog(animation: CharacterAnimation | undefined, steps: readonly Step[]): DialogRun {
+/** Open the dialog on `animation`, take `steps`, close it and tell what came of it. */
+export function runDialog(
+  animation: CharacterAnimation | undefined,
+  steps: readonly Step[],
+  { name, known = [] }: { name?: string; known?: readonly string[] } = {},
+): DialogRun {
   Adw.init()
   const dialog = new AddAnimationDialog()
-  dialog.setContext(HERO, null, animation)
+  dialog.setContext({ ...HERO, animations: known.map((id) => ({ id, frames: [] })) }, null, animation)
   // `map` wires the controls; the dialog needs no window for that.
   dialog.vfunc_map()
   let saved: CharacterAnimation | null = null
   dialog.connect('animation-edited', (_d: AddAnimationDialog, _id: string, result: CharacterAnimation) => {
     saved = result
   })
+  dialog.connect('animation-created', (_d: AddAnimationDialog, result: CharacterAnimation) => {
+    saved = result
+  })
   for (const step of steps) take(dialog, step)
+  if (name !== undefined) dialog._name_row.set_text(name)
   const run = {
     title: dialog.get_title(),
     nameShown: dialog._name_group.get_visible(),
-    canSave: dialog._save_button.get_sensitive(),
     sheetOpen: dialog._split.get_show_content(),
   }
-  dialog._save_button.emit('clicked')
   dialog.vfunc_unmap()
+  // It was never presented, so `close()` would do nothing.
+  dialog.emit('closed')
   return { ...run, saved }
 }
 

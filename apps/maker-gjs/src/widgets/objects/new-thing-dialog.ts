@@ -282,14 +282,14 @@ function namePage(
   const offered = choicesFor(template)
   const choice = offered && new BehaviourChoiceGroup({}, offered.choices)
   if (offered) choice?.setBehaviour(offered.picked)
+  choice?.setNote(offered?.note)
 
-  // Each behaviour brings its own look to mind, until the person picks one.
+  // A look that fits what it does at first. From then on only the person changes it.
   const figures = figuresOf?.(template.id) ?? []
   const isSeen = template.components.some(({ type }) => type === 'visual')
   const askOwn = isSeen ? askOwnPicture : undefined
   const figure = figures.length > 0 || askOwn ? new FigureChoiceGroup({}, figures, askOwn) : null
   if (offered) figure?.suggest(figureFor(offered.picked))
-  choice?.connect('behaviour-changed', (_group, behaviour) => figure?.suggest(figureFor(behaviour)))
 
   const create = new Gtk.Button({ label: _('Create'), cssClasses: ['suggested-action'] })
   const commit = () =>

@@ -69,6 +69,42 @@ export function scrollRectIntoView(resolve: () => { widget: Gtk.Widget; rect: In
   )
 }
 
+/** Frames until what changed just now has its new place: a tick comes before the layout of its own frame. */
+const LAID_OUT_AFTER = 2
+
+/**
+ * Scroll everything around a widget until a rectangle inside it is at the
+ * start of what is seen, `margin` px in: the first of many hits, with the next
+ * ones after it. In every viewport around it, unlike {@link scrollRectIntoView}:
+ * a sheet pans sideways in one and goes up and down in another.
+ */
+export function scrollRectToStart(resolve: () => { widget: Gtk.Widget; rect: InnerRect } | null, margin: number): void {
+  const widget = resolve()?.widget
+  if (!widget) return
+  if (!widget.get_mapped()) {
+    onceMapped(widget, () => scrollRectToStart(resolve, margin))
+    return
+  }
+  let frames = 0
+  widget.add_tick_callback(() => {
+    frames += 1
+    if (frames < LAID_OUT_AFTER) return GLib.SOURCE_CONTINUE
+    const found = resolve()
+    if (found) startAt(found.widget, found.rect, margin)
+    return GLib.SOURCE_REMOVE
+  })
+}
+
+function startAt(widget: Gtk.Widget, rect: InnerRect, margin: number): void {
+  for (let around = widget.get_parent(); around; around = around.get_parent()) {
+    const content = around instanceof Gtk.Viewport ? around.get_child() : null
+    const [ok, bounds] = content ? widget.compute_bounds(content) : [false, null]
+    if (!(around instanceof Gtk.Viewport) || !ok || !bounds) continue
+    around.hadjustment?.set_value(bounds.get_x() + rect.x - margin)
+    around.vadjustment?.set_value(bounds.get_y() + rect.y - margin)
+  }
+}
+
 /** Put `[offset, size]` in the middle of `adj`'s page, clamped to its range. */
 function centreOn(adj: Gtk.Adjustment | null, offset: number, size: number): void {
   if (!adj) return

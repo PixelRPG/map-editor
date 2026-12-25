@@ -1,10 +1,12 @@
 import { type CharacterAnimation, REQUIRED_ROLES } from '@pixelrpg/engine'
 
+import { nextThingName } from './new-thing-draft.ts'
+
 /**
  * Sheet-owned animation list edits.
  *
  * Every one returns the NEXT list, or `null` when the edit is rejected
- * (duplicate id, empty frame list, protected role, missing target).
+ * (empty frame list, protected role, missing target).
  * Pure so the collision rules — the part with real branching — are
  * exercisable without a project, a sprite-set, or GTK.
  *
@@ -18,21 +20,31 @@ export function isProtectedAnimation(animId: string): boolean {
   return (REQUIRED_ROLES as readonly string[]).includes(animId)
 }
 
-/** Append a new animation (dialog-validated; defensive re-check here). */
+/** `animation` under a name that `anims` has not: somebody else may have taken it while the dialog was open. */
+function withFreeName(anims: readonly CharacterAnimation[], animation: CharacterAnimation): CharacterAnimation {
+  return {
+    ...animation,
+    id: nextThingName(
+      animation.id,
+      anims.map(({ id }) => id),
+    ),
+  }
+}
+
+/** Append a new animation. */
 export function appendAnimation(
   anims: readonly CharacterAnimation[],
   animation: CharacterAnimation,
 ): CharacterAnimation[] | null {
   if (animation.frames.length === 0) return null
-  if (anims.some((a) => a.id === animation.id)) return null
-  return [...anims, animation]
+  return [...anims, withFreeName(anims, animation)]
 }
 
 /**
  * Replace `originalId`'s animation. A lost original is treated as an add
  * so the user's frames aren't dropped when the entry vanished meanwhile
  * (another session, a peer's delete); a rename onto an id that already
- * exists is rejected rather than silently merging two animations.
+ * exists gets a number, so that neither of the two is lost.
  */
 export function replaceAnimation(
   anims: readonly CharacterAnimation[],
@@ -41,15 +53,9 @@ export function replaceAnimation(
 ): CharacterAnimation[] | null {
   if (animation.frames.length === 0) return null
   const idx = anims.findIndex((a) => a.id === originalId)
-  if (idx === -1) {
-    if (anims.some((a) => a.id === animation.id)) return null
-    return [...anims, animation]
-  }
-  if (animation.id !== originalId) {
-    const collision = anims.findIndex((a) => a.id === animation.id)
-    if (collision !== -1 && collision !== idx) return null
-  }
-  return anims.map((a, i) => (i === idx ? animation : a))
+  const others = anims.filter((_, i) => i !== idx)
+  const named = withFreeName(others, animation)
+  return idx === -1 ? [...others, named] : anims.map((a, i) => (i === idx ? named : a))
 }
 
 /** Drop an animation by id. */
@@ -57,6 +63,24 @@ export function removeAnimation(anims: readonly CharacterAnimation[], animId: st
   const idx = anims.findIndex((a) => a.id === animId)
   if (idx === -1) return null
   return anims.filter((_, i) => i !== idx)
+}
+
+/** The names of the animations that differ between two lists of one sheet. */
+export function changedAnimations(
+  before: readonly CharacterAnimation[],
+  after: readonly CharacterAnimation[],
+): ReadonlySet<string> {
+  const text = (anims: readonly CharacterAnimation[], id: string) => JSON.stringify(anims.find((a) => a.id === id))
+  return new Set([...before, ...after].map(({ id }) => id).filter((id) => text(before, id) !== text(after, id)))
+}
+
+/** Put the animations called `ids` back as they were in `before`; what others did beside them stays. */
+export function restoreAnimations(
+  now: readonly CharacterAnimation[],
+  before: readonly CharacterAnimation[],
+  ids: ReadonlySet<string>,
+): CharacterAnimation[] {
+  return [...now.filter(({ id }) => !ids.has(id)), ...before.filter(({ id }) => ids.has(id))]
 }
 
 /** Set one uniform per-frame duration across a single animation ("apply to all frames"). */

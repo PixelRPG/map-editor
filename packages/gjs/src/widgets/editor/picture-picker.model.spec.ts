@@ -4,6 +4,8 @@ import { describe, expect, it } from '@gjsify/unit'
 import {
   cellOfSprite,
   cellsCalled,
+  cellsFound,
+  groundsCalled,
   type PictureSetData,
   pictureFieldOf,
   shownSpriteId,
@@ -108,6 +110,38 @@ export default async () => {
       expect(found('rot baum')).toStrictEqual([])
       expect(found(' ')).toStrictEqual([])
       expect(found('-')).toStrictEqual([])
+    })
+
+    await it('finds a whole sheet by its name only where none of its pictures is called so', async () => {
+      const data: PictureSetData = {
+        columns: 2,
+        sprites: [
+          { id: 0, col: 0, row: 0, tags: ['tree'] },
+          { id: 1, col: 1, row: 0 },
+        ],
+      }
+      const words = (tag: string) => (tag === 'child' ? 'Kind Mädchen' : '')
+      const found = (id: string, label: string, typed: string) => [...cellsFound({ id, label, data }, typed, words)]
+      expect(found('wood', 'Tree house', 'tree')).toStrictEqual([0])
+      expect(found('wood', 'Tree house', 'house')).toStrictEqual([0, 1])
+      expect(found('people-child', 'Mia', 'mädchen')).toStrictEqual([])
+      expect(found('child', 'Mia', 'mädchen')).toStrictEqual([0, 1])
+      // One letter of a name is no word of it.
+      expect(found('wood', 'Tree house', 'e')).toStrictEqual([])
+    })
+
+    await it('finds ground brushes by name and by the words for their id', async () => {
+      const grounds = [
+        { id: 'water', name: 'Wasser' },
+        { id: 'pool', name: 'Becken' },
+        { id: 'custom', name: 'Wasserfall' },
+      ]
+      const words = (tag: string) => ({ water: 'Wasser See', pool: 'Becken Wasser' })[tag] ?? ''
+      const found = (typed: string) => groundsCalled(grounds, typed, words).map(({ id }) => id)
+      expect(found('wasser')).toStrictEqual(['water', 'pool'])
+      expect(found('wass')).toStrictEqual(['water', 'pool', 'custom'])
+      expect(found('see')).toStrictEqual(['water'])
+      expect(found('sand')).toStrictEqual([])
     })
   })
 }

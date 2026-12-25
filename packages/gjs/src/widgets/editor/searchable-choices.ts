@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
@@ -23,8 +24,8 @@ export interface SearchableGroup {
   readonly stays?: boolean
 }
 
-/** The search field of `dialog`. */
-export function searchField(dialog: Adw.Dialog): Gtk.SearchEntry {
+/** A search field; `leave` ends the search or closes the dialog it is in. */
+export function searchField(leave: () => void): Gtk.SearchEntry {
   const entry = new Gtk.SearchEntry({
     placeholderText: _('Search'),
     heightRequest: TARGET_PX,
@@ -34,9 +35,24 @@ export function searchField(dialog: Adw.Dialog): Gtk.SearchEntry {
   // The field takes Escape for itself: once to empty it, then to leave as from anywhere else.
   entry.connect('stop-search', () => {
     if (entry.get_text()) entry.set_text('')
-    else dialog.close()
+    else leave()
   })
   return entry
+}
+
+/** The page for a word no picture is called by, with `examples` of words that find one. */
+export function nothingFound(examples: readonly string[]): Adw.StatusPage {
+  // Translators: %s is a list of words, like "Tree, House, Water".
+  const hint = _('Not every picture has a name. You can look for: %s')
+  return new Adw.StatusPage({
+    iconName: 'system-search-symbolic',
+    title: _('Nothing found'),
+    // Markup, and a ground brush may be called "Gravel & Sand".
+    description: GLib.markup_escape_text(
+      hint.replace('%s', () => examples.join(', ')),
+      -1,
+    ),
+  })
 }
 
 /**
@@ -57,7 +73,7 @@ export function addSearch(
   const nothing = new Adw.PreferencesGroup({ description: _('Nothing found'), visible: false })
   page.add(nothing)
 
-  const entry = searchField(dialog)
+  const entry = searchField(() => dialog.close())
   const hits = () => rows.filter(({ row }) => row.get_visible())
   entry.connect('search-changed', () => {
     const typed = entry.get_text().trim().toLocaleLowerCase()

@@ -4,9 +4,11 @@ import { type CharacterAnimation, REQUIRED_ROLES } from '@pixelrpg/engine'
 import {
   appendAnimation,
   applyAnimationEdit,
+  changedAnimations,
   isProtectedAnimation,
   removeAnimation,
   replaceAnimation,
+  restoreAnimations,
   retimeAnimation,
 } from './cast-controller-animations.ts'
 
@@ -35,8 +37,8 @@ export default async () => {
       expect(appendAnimation([anim('a')], anim('b', []))).toBeNull()
     })
 
-    await it('rejects a duplicate id', async () => {
-      expect(appendAnimation([anim('a')], anim('a'))).toBeNull()
+    await it('gives a name somebody else has taken a number', async () => {
+      expect(appendAnimation([anim('a')], anim('a', [40]))?.map((x) => x.id)).toStrictEqual(['a', 'a 2'])
     })
 
     await it('does not mutate the input list', async () => {
@@ -58,10 +60,12 @@ export default async () => {
       expect(next?.map((x) => x.id)).toStrictEqual(['a', 'z'])
     })
 
-    await it('rejects a rename that would collide with another entry', async () => {
+    await it('keeps both when a rename lands on another entry', async () => {
       // Two animations sharing an id would make the sheet ambiguous for
       // every character using it — and the merge would replicate.
-      expect(replaceAnimation([anim('a'), anim('b')], 'b', anim('a'))).toBeNull()
+      const next = replaceAnimation([anim('a'), anim('b')], 'b', anim('a', [40]))
+      expect(next?.map((x) => x.id)).toStrictEqual(['a', 'a 2'])
+      expect(next?.[1].frames[0].duration).toBe(40)
     })
 
     await it('treats a lost original as an add so the frames are not dropped', async () => {
@@ -71,8 +75,8 @@ export default async () => {
       expect(next?.map((x) => x.id)).toStrictEqual(['a', 'b'])
     })
 
-    await it('rejects a re-add whose id already exists', async () => {
-      expect(replaceAnimation([anim('a')], 'gone', anim('a'))).toBeNull()
+    await it('keeps both when a lost original comes back under a taken name', async () => {
+      expect(replaceAnimation([anim('a')], 'gone', anim('a'))?.map((x) => x.id)).toStrictEqual(['a', 'a 2'])
     })
 
     await it('rejects an empty frame list', async () => {
@@ -88,6 +92,25 @@ export default async () => {
 
     await it('reports no change for an unknown id', async () => {
       expect(removeAnimation([anim('a')], 'nope')).toBeNull()
+    })
+  })
+
+  await describe('restoreAnimations', async () => {
+    const before = [anim('a'), anim('b'), anim('c')]
+    const undo = (after: CharacterAnimation[], now = after) =>
+      restoreAnimations(now, before, changedAnimations(before, after)).sort((a, b) => a.id.localeCompare(b.id))
+
+    await it('takes back an edit, a rename, a new one and one that is gone', async () => {
+      expect(undo([anim('a'), anim('b', [40]), anim('c')])).toStrictEqual(before)
+      expect(undo([anim('a'), anim('z'), anim('c')])).toStrictEqual(before)
+      expect(undo([...before, anim('d')])).toStrictEqual(before)
+      expect(undo([anim('a'), anim('c')])).toStrictEqual(before)
+    })
+
+    await it('leaves alone what somebody else did beside it', async () => {
+      const after = [anim('a'), anim('b', [40]), anim('c')]
+      const now = [anim('a', [70]), anim('b', [40]), anim('c'), anim('theirs')]
+      expect(undo(after, now)).toStrictEqual([anim('a', [70]), anim('b'), anim('c'), anim('theirs')])
     })
   })
 

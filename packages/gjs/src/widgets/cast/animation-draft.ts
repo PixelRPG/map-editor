@@ -81,12 +81,12 @@ export class AnimationDraft {
     return this.insert(this.frameCount, spriteId)
   }
 
-  /** Add a picture before position `gap` and select it. It stands as long as its neighbour. */
+  /** Add a picture before position `gap` and select it. It stands as long as its neighbour, and looks the same way. */
   insert(gap: number, spriteId: number): boolean {
     const { frames } = this._now
     const at = Math.max(0, Math.min(gap, frames.length))
-    const duration = (frames[at - 1] ?? frames[at])?.duration ?? DEFAULT_DURATION_MS
-    return this._commit(insertAt(frames, at, { spriteId, duration }), at)
+    const beside = frames[at - 1] ?? frames[at] ?? { duration: DEFAULT_DURATION_MS }
+    return this._commit(insertAt(frames, at, { ...beside, spriteId }), at)
   }
 
   /** Put a copy behind the selected picture and select the copy. */

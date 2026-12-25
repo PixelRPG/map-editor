@@ -9,6 +9,7 @@ import { FigureComponent, NpcWalkComponent, PlacementIdComponent, PlayerActorCom
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { startMoveRoute } from '../services/move-route.ts'
 import { turnFigure, walkFigure } from '../services/figure-picture.ts'
+import { mirrorSide } from '../utils/mirrored-side.ts'
 import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
 import type { CharacterAnimation, EntityDefinition, Facing } from '../types/data/index.ts'
 import type { MoveStep } from '../types/data/move-route.ts'
@@ -21,7 +22,7 @@ class NumberedPicture extends Graphic {
     super({ width: 16, height: 16 })
   }
   clone(): NumberedPicture {
-    return new NumberedPicture(this.id)
+    return Object.assign(new NumberedPicture(this.id), this.cloneGraphicOptions())
   }
   protected _drawImage(): void {}
 }
@@ -127,13 +128,13 @@ async function play(cast: Cast = {}) {
   }
 }
 
-/** The sprites a figure shows, in order; those of a placement's own picture in brackets. */
+/** The sprites a figure shows, in order, `m` for one turned round; those of a placement's own picture in brackets. */
 function pictureOf(actor: Actor): string {
   const { current } = actor.graphics
   const name = (graphic: Graphic | undefined): string =>
     graphic instanceof Animation
-      ? graphic.frames.map((frame) => (frame.graphic as NumberedPicture).id).join()
-      : String((graphic as NumberedPicture | undefined)?.id)
+      ? graphic.frames.map((frame) => name(frame.graphic)).join()
+      : `${(graphic as NumberedPicture | undefined)?.id}${graphic?.flipHorizontal ? 'm' : ''}`
   const members = (current as unknown as { members?: { graphic: Graphic }[] } | undefined)?.members
   return members ? `[${members.map(({ graphic }) => name(graphic)).join()}]` : name(current)
 }
@@ -278,6 +279,17 @@ export default async () => {
       const half = WHOLE.slice(0, 8).map((own) => (own.id.endsWith('down') ? own : role(own.id, 0)))
       expect(await shows(half)).toStrictEqual(['[1]', '20,21', '1'])
       expect(await shows([role('walk-down', 20, 21)])).toStrictEqual(['[1]', '20,21', '20'])
+    })
+
+    await it('with one drawing turns it round to the side that was mirrored', async () => {
+      const oneDrawing = WHOLE.slice(0, 8).map(({ id }) => role(id, 7))
+      const game = await play({ look: { spriteId: 7 }, roles: mirrorSide(oneDrawing, 'left') ?? [] })
+      game.walk(
+        { kind: 'walk', dir: 'left', tiles: 2 },
+        { kind: 'walk', dir: 'right', tiles: 2 },
+        { kind: 'walk', dir: 'left', tiles: 1 },
+      )
+      expect(game.shown(80)).toStrictEqual(['7m', '[7]', '7m'])
     })
 
     await it('with only standing pictures turns without moving the feet', async () => {

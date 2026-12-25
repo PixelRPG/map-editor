@@ -8,15 +8,20 @@ import { gettext as _ } from 'gettext'
 
 import { discardToggles } from '../../utils/discard.ts'
 import { forInput, onInputChanged } from '../../utils/input-kind.ts'
+import { scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
+import { BrushFinder } from './brush-finder.ts'
 import { DepthGlyph } from './depth-glyph.ts'
 import { GLYPH_SIZES } from './depth-glyph.geometry.ts'
+import { cellsFound, groundsCalled, type PictureSetData } from './picture-picker.model.ts'
+import { MOST_EXAMPLES, picturesToLookFor, pictureWords } from './picture-words.ts'
+import { TARGET_PX } from './searchable-choices.ts'
 import { TerrainThumbnail } from './terrain-thumbnail.ts'
 import { StarterPackShelf, type StarterPackCard } from './starter-pack-shelf.ts'
 import { TilePalette } from './tile-palette.ts'
 import { TileSheet } from './tile-sheet.ts'
-import type { SheetGrid, SheetSpan, SheetStampPick } from './tile-sheet.geometry.ts'
+import { type SheetGrid, type SheetSpan, type SheetStampPick, spanOfIndex } from './tile-sheet.geometry.ts'
 import { ZoneList } from './zone-list.ts'
 import type { ZoneRow } from './zone-list.model.ts'
 
@@ -52,6 +57,10 @@ export interface TilesetChipDescriptor {
    * the filter its fit asks for (§ 7).
    */
   sheet?: Gdk.Texture | null
+  /** What its tiles are called, for the search. */
+  pictures?: PictureSetData
+  /** What its ground brushes are called, for the search. */
+  grounds?: ReadonlyArray<Pick<TerrainChipDescriptor, 'id' | 'name'>>
 }
 
 /** One terrain brush of the loaded tileset, shown as a chip above the sheet. */
@@ -107,6 +116,7 @@ export interface BrushPageSignals extends Adw.Bin.SignalSignatures {
   'new-zone-requested': () => void
   'zone-settings-requested': (zoneId: string) => void
   'starter-pack-selected': (packId: string) => void
+  'find-opened': () => void
 }
 
 /**
@@ -130,16 +140,18 @@ export class BrushPage extends Adw.Bin {
   /**
    * The three planes as pictures, not a list: "below the hero", "at hero
    * height", "above the hero". Tapping one activates that plane's last-used
-   * layer. Not in the page itself but in the slot above it, which does not
-   * scroll: they are wanted between two tiles of a sheet many screens tall.
+   * layer.
    */
   readonly planeChips = new Adw.ToggleGroup({
     homogeneous: true,
     can_shrink: false,
-    margin_top: 12,
-    margin_start: 12,
-    margin_end: 12,
     tooltip_text: _('Which plane the next stroke lands on'),
+  })
+
+  private readonly _finder = new BrushFinder(this.planeChips, {
+    onChanged: () => this._showFound(),
+    onEnter: () => this._takeFirstFound(),
+    onGoTo: (spriteSetId) => this.emit('tileset-selected', spriteSetId),
   })
 
   declare _layers_button: Gtk.Button
@@ -147,6 +159,7 @@ export class BrushPage extends Adw.Bin {
   declare _mode_toggle: Adw.ToggleGroup
   declare _mode_stack: Gtk.Stack
   declare _zone_list: ZoneList
+  declare _tiles_pane: Gtk.Box
   declare _tileset_row: Gtk.Box
   declare _tileset_chips: Adw.ToggleGroup
   declare _terrain_row: Gtk.ScrolledWindow
@@ -174,8 +187,14 @@ export class BrushPage extends Adw.Bin {
   private _terrainEcho = false
   /** And for the mode, which the host writes when the engine starts or ends zone editing. */
   private _modeEcho = false
-  /** How many brushes the loaded tileset has — the row hides at zero. */
-  private _terrainCount = 0
+  private _tilesets: readonly TilesetChipDescriptor[] = []
+  /** The brushes of the loaded tileset; a search leaves chips for some of them. */
+  private _terrains: readonly TerrainChipDescriptor[] = []
+  private _shownTerrains: readonly TerrainChipDescriptor[] = []
+  private _armedTerrain: string | null = null
+  private _found: ReadonlySet<number> = new Set()
+  /** The word and tileset the sheet was last scrolled for, so that nothing else moves it. */
+  private _scrolledFor = ''
   /** Whether a sheet is loaded at all; the chip row cannot outlive it. */
   private _hasSheet = false
   /** Whether the shelves have a card to show. */
@@ -193,6 +212,7 @@ export class BrushPage extends Adw.Bin {
           'mode_toggle',
           'mode_stack',
           'zone_list',
+          'tiles_pane',
           'tileset_row',
           'tileset_chips',
           'terrain_row',
@@ -242,6 +262,8 @@ export class BrushPage extends Adw.Bin {
           'zone-settings-requested': { param_types: [GObject.TYPE_STRING] },
           // A starter-pack card was tapped — the host adds the pack.
           'starter-pack-selected': { param_types: [GObject.TYPE_STRING] },
+          // The search is on show — a phone gives it the whole sheet.
+          'find-opened': { param_types: [] },
         },
       },
       BrushPage,
@@ -255,6 +277,8 @@ export class BrushPage extends Adw.Bin {
   constructor() {
     super()
     this._buildPlaneChips()
+    this._tiles_pane.append(this._finder.answer)
+    this._finder.openButton.connect('clicked', () => this.openFind())
     // Not under `_signals`: the host writes the mode while the page is unmapped too.
     this._mode_toggle.connect('notify::active-name', () => {
       this._showMode()
@@ -277,9 +301,7 @@ export class BrushPage extends Adw.Bin {
     super.vfunc_map()
     this._syncSheetHint()
     this._stopHints = onInputChanged(() => this._syncSheetHint())
-    this._signals.connect(this._sheet, 'tile-selected', (_s: TileSheet, tileId: number) =>
-      this.emit('tile-selected', tileId),
-    )
+    this._signals.connect(this._sheet, 'tile-selected', (_s: TileSheet, tileId: number) => this._takeTile(tileId))
     this._signals.connect(this._sheet, 'stamp-selected', (_s: TileSheet, pick: SheetStampPick) =>
       this.emit('stamp-selected', pick),
     )
@@ -302,7 +324,7 @@ export class BrushPage extends Adw.Bin {
     this._signals.connect(this._terrain_chips, 'notify::active-name', () => {
       if (this._terrainEcho) return
       const name = this._terrain_chips.get_active_name()
-      if (name) this.emit('terrain-selected', name)
+      if (name) this._takeTerrain(name)
     })
     this._signals.connect(this._layers_button, 'clicked', () => this.emit('layers-requested'))
     this._signals.connect(this._zone_list, 'zone-selected', (_l: ZoneList, id: string) =>
@@ -355,8 +377,146 @@ export class BrushPage extends Adw.Bin {
   private _showMode(): void {
     const mode = this.mode
     this._mode_stack.set_visible_child_name(mode)
-    this.planeChips.set_visible(mode !== 'zones')
-    this._layer_row.set_visible(mode !== 'zones')
+    if (mode !== 'tiles') this.closeFind()
+    this._syncParts()
+  }
+
+  /** What stands above the page and does not scroll: it is wanted between two tiles of a sheet many screens tall. */
+  get head(): Gtk.Widget {
+    return this._finder.head
+  }
+
+  get isFinding(): boolean {
+    return this._finder.isOpen
+  }
+
+  /** Search the tiles and ground brushes for a word. Nothing happens where none of them has a name. */
+  openFind(): void {
+    this._mode_toggle.set_active_name('tiles')
+    if (!this._canFind) return
+    this._finder.open()
+    this.emit('find-opened')
+  }
+
+  closeFind(): void {
+    this._finder.close()
+  }
+
+  private get _canFind(): boolean {
+    return (
+      this._hasSheet &&
+      this._tilesets.some(
+        ({ pictures, grounds = [] }) =>
+          grounds.length > 0 || pictures?.sprites.some(({ name, tags = [] }) => name || tags.length > 0),
+      )
+    )
+  }
+
+  private get _openTileset(): TilesetChipDescriptor | undefined {
+    const id = this._tileset_chips.get_active_name()
+    return this._tilesets.find((tileset) => tileset.id === id)
+  }
+
+  /** The ground brushes and tiles that the word finds, in their colours; everything as it is without a word. */
+  private _showFound(): void {
+    const word = this._finder.word
+    const open = this._openTileset
+    this._found = word && open ? cellsIn(open, word) : new Set()
+    const terrains = word ? groundsCalled(this._terrains, word, pictureWords) : this._terrains
+    this._sheet.setFound(word ? this._found : null)
+    this._setTerrainChips(terrains)
+    const isMissing = word !== '' && this._hasSheet && this._found.size === 0 && terrains.length === 0
+    this._finder.say(isMissing ? this._elsewhere(word) : null)
+    this._syncParts()
+    this._goToFound(word ? `${open?.id} ${word}` : '')
+  }
+
+  /** Where else on this map `word` finds something, or which words would. */
+  private _elsewhere(word: string) {
+    const open = this._openTileset
+    const tilesets = this._tilesets.filter(
+      (tileset) =>
+        tileset !== open &&
+        (cellsIn(tileset, word).size > 0 || groundsCalled(tileset.grounds ?? [], word, pictureWords).length > 0),
+    )
+    const tags = this._tilesets.flatMap(({ pictures }) => pictures?.sprites.flatMap((s) => s.tags ?? []) ?? [])
+    const names = this._tilesets.flatMap(({ grounds }) => grounds?.map(({ name }) => name) ?? [])
+    return { tilesets, examples: tags.length > 0 ? picturesToLookFor(new Set(tags)) : names.slice(0, MOST_EXAMPLES) }
+  }
+
+  /** The first hit right below the field: a phone's keyboard covers the lower half. */
+  private _goToFound(what: string): void {
+    if (what === this._scrolledFor) return
+    this._scrolledFor = what
+    if (this._found.size === 0) return
+    scrollRectToStart(() => {
+      const grid = this._sheet.grid
+      const first = grid && this._found.size > 0 ? spanOfIndex(grid, Math.min(...this._found)) : null
+      const rect = this._sheet.rectOfSpan(first)
+      return rect && { widget: this._sheet, rect }
+    }, TARGET_PX)
+  }
+
+  /** Enter takes the ground brush before a tile: it lays the edges by itself. With neither it goes where there is one. */
+  private _takeFirstFound(): void {
+    if (!this._finder.word) return
+    const [terrain] = this._shownTerrains
+    if (terrain) {
+      this.selectTerrain(terrain.id)
+      this._takeTerrain(terrain.id)
+    } else if (this._found.size > 0) {
+      const first = Math.min(...this._found)
+      this._sheet.selectTile(first)
+      this._takeTile(first)
+    } else {
+      const [other] = this._elsewhere(this._finder.word).tilesets
+      if (other) this.emit('tileset-selected', other.id)
+    }
+  }
+
+  /** The search stays: a tree has more than one piece. The letters are tools again. */
+  private _takeTile(tileId: number): void {
+    this._finder.releaseKeys()
+    this.emit('tile-selected', tileId)
+  }
+
+  private _takeTerrain(terrainId: string): void {
+    this._finder.releaseKeys()
+    this._armedTerrain = terrainId
+    this.emit('terrain-selected', terrainId)
+  }
+
+  /** Which rows are there. A search gives the room of all that is not a hit to the tiles. */
+  private _syncParts(): void {
+    const mode = this.mode
+    const finding = this.isFinding
+    const has = this._hasSheet
+    this.head.set_visible(mode !== 'zones')
+    this._finder.openButton.set_visible(mode === 'tiles' && this._canFind)
+    this._layer_row.set_visible(mode !== 'zones' && !finding)
+    this._mode_toggle.set_visible(!finding)
+    this._tileset_row.set_visible(has && !finding)
+    this._sheet_hint.set_visible(has && !finding)
+    const showsSheet = has && !this._finder.answer.get_visible()
+    this._sheet_bar.set_visible(showsSheet)
+    this._sheet_scroller.set_visible(showsSheet)
+    this._empty_state.set_visible(!has)
+    this._terrain_row.set_visible(has && this._shownTerrains.length > 0)
+    // Found brushes stay on show beside the field, however far down the sheet the found tiles are.
+    if (finding !== (this._terrain_row.get_parent() === this.head)) this._moveTerrainRow(finding)
+    // One shelf at a time: under the sheet when there is one, else in the empty state.
+    this._starter_shelf.set_visible(this._hasPacks && has && !finding)
+    this._empty_shelf.set_visible(this._hasPacks && !has)
+  }
+
+  private _moveTerrainRow(intoHead: boolean): void {
+    if (intoHead) {
+      this._tiles_pane.remove(this._terrain_row)
+      this._finder.head.append(this._terrain_row)
+    } else {
+      this._finder.head.remove(this._terrain_row)
+      this._tiles_pane.insert_child_after(this._terrain_row, this._tileset_row)
+    }
   }
 
   get layerName(): string {
@@ -394,11 +554,8 @@ export class BrushPage extends Adw.Bin {
     this._hasSheet = has
     this._sheet.setSheet(texture, grid)
     this._sheet.setCollision(collision)
-    this._tileset_row.set_visible(has)
-    for (const part of [this._sheet_hint, this._sheet_bar, this._sheet_scroller]) part.set_visible(has)
-    this._empty_state.set_visible(!has)
-    this._syncTerrainRow()
-    this._syncShelves()
+    if (!has) this.closeFind()
+    this._syncParts()
   }
 
   /**
@@ -409,7 +566,7 @@ export class BrushPage extends Adw.Bin {
     this._hasPacks = cards.length > 0
     this._starter_shelf.setCards(cards)
     this._empty_shelf.setCards(cards)
-    this._syncShelves()
+    this._syncParts()
   }
 
   /** Whether the game has tilesets this map does not have; an empty page leads to them. */
@@ -421,12 +578,6 @@ export class BrushPage extends Adw.Bin {
   setStarterPackBusy(packId: string | null): void {
     this._starter_shelf.setBusy(packId)
     this._empty_shelf.setBusy(packId)
-  }
-
-  /** One shelf at a time: under the sheet when there is one, else in the empty state. */
-  private _syncShelves(): void {
-    this._starter_shelf.set_visible(this._hasPacks && this._hasSheet)
-    this._empty_shelf.set_visible(this._hasPacks && !this._hasSheet)
   }
 
   /**
@@ -483,6 +634,8 @@ export class BrushPage extends Adw.Bin {
     } finally {
       this._tilesetEcho = false
     }
+    this._tilesets = tilesets
+    this._showFound()
   }
 
   /**
@@ -494,6 +647,16 @@ export class BrushPage extends Adw.Bin {
    * on screen, since terrain ids are only unique within their set.
    */
   setTerrains(terrains: ReadonlyArray<TerrainChipDescriptor>, activeId: string | null): void {
+    this._terrains = terrains
+    this._armedTerrain = activeId
+    this._showFound()
+    this.selectTerrain(activeId)
+  }
+
+  private _setTerrainChips(terrains: readonly TerrainChipDescriptor[]): void {
+    const [now, next] = [this._shownTerrains, terrains]
+    if (now.length === next.length && now.every((terrain, i) => terrain === next[i])) return
+    this._shownTerrains = terrains
     this._terrainEcho = true
     try {
       discardToggles(this._terrain_chips)
@@ -502,14 +665,10 @@ export class BrushPage extends Adw.Bin {
           new Adw.Toggle({ name: terrain.id, child: terrainChipChild(terrain), tooltip: terrain.name }),
         )
       }
-      this._terrainCount = terrains.length
-      this._terrain_chips.set_active_name(
-        activeId && terrains.some((terrain) => terrain.id === activeId) ? activeId : null,
-      )
     } finally {
       this._terrainEcho = false
     }
-    this._syncTerrainRow()
+    this.selectTerrain(this._armedTerrain)
   }
 
   /**
@@ -519,6 +678,7 @@ export class BrushPage extends Adw.Bin {
    * armed-looking chip that paints nothing is worse than no chip.
    */
   selectTerrain(terrainId: string | null): void {
+    this._armedTerrain = terrainId
     const name = terrainId && this._terrain_chips.get_toggle_by_name(terrainId) ? terrainId : null
     this._terrainEcho = true
     try {
@@ -526,11 +686,6 @@ export class BrushPage extends Adw.Bin {
     } finally {
       this._terrainEcho = false
     }
-  }
-
-  /** The row exists only where there is both a sheet and a brush on it. */
-  private _syncTerrainRow(): void {
-    this._terrain_row.set_visible(this._hasSheet && this._terrainCount > 0)
   }
 
   setObjectBrushes(brushes: ReadonlyArray<ObjectBrushDescriptor>): void {
@@ -609,6 +764,11 @@ export class BrushPage extends Adw.Bin {
       this.planeChips.add(new Adw.Toggle({ name: plane, child: box, tooltip: PLANE_CAPTIONS[plane].long() }))
     }
   }
+}
+
+/** The tiles of `tileset` that `word` finds. */
+function cellsIn({ id, name, pictures }: TilesetChipDescriptor, word: string): ReadonlySet<number> {
+  return pictures ? cellsFound({ id, label: name, data: pictures }, word, pictureWords) : new Set()
 }
 
 /** Thumbnail over an ellipsizing name — the body of one tileset chip. */

@@ -516,6 +516,11 @@ export class SceneEditor extends Adw.Bin {
     if (this._detents.detent === 'peek') this._detents.setDetent('half')
   }
 
+  /** All of the screen for the sheet, where the layout has one. */
+  fillWithSheet(): void {
+    if (this._layout === 'phone') this._detents.setDetent('full')
+  }
+
   /** The phone sheet's page from its start. */
   scrollSheetToTop(): void {
     this._sheet_scroller.get_vadjustment().set_value(0)

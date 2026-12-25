@@ -15,6 +15,7 @@ import projectFieldProbeSuite from './widgets/common/project-field.probe.spec.js
 import dialogsProbeSuite from './widgets/common/dialogs.probe.spec.js'
 import numberRowProbeSuite from './widgets/common/number-row.probe.spec.js'
 import rightInspectorProbeSuite from './widgets/editor/right-inspector.probe.spec.js'
+import actionDirectionMatrixProbeSuite from './widgets/cast/action-direction-matrix.probe.spec.js'
 import addAnimationDialogProbeSuite from './widgets/cast/add-animation-dialog.probe.spec.js'
 import drawingSizeRowProbeSuite from './widgets/cast/drawing-size-row.probe.spec.js'
 import spriteSetImportDialogProbeSuite from './widgets/cast/sprite-set-import-dialog.probe.spec.js'
@@ -52,6 +53,7 @@ import teleportRowProbeSuite from './widgets/editor/teleport-row.probe.spec.js'
 import thingsPaletteProbeSuite from './widgets/editor/things-palette.probe.spec.js'
 import triggerWhenProbeSuite from './widgets/editor/trigger-when.probe.spec.js'
 import zoneDialogProbeSuite from './widgets/editor/zone-dialog.probe.spec.js'
+import brushFinderProbeSuite from './widgets/editor/brush-finder.probe.spec.js'
 import tileReachProbeSuite from './widgets/editor/tile-reach.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import discardProbeSuite from './utils/discard.probe.spec.js'
@@ -75,6 +77,7 @@ run({
   textRowProbeSuite,
   projectFieldProbeSuite,
   rightInspectorProbeSuite,
+  actionDirectionMatrixProbeSuite,
   addAnimationDialogProbeSuite,
   drawingSizeRowProbeSuite,
   spriteSetImportDialogProbeSuite,
@@ -92,6 +95,7 @@ run({
   mapSwitcherProbeSuite,
   moodPickerProbeSuite,
   phoneChromeProbeSuite,
+  brushFinderProbeSuite,
   tileReachProbeSuite,
   runFocusProbeSuite,
   sceneEditorEngineProbeSuite,

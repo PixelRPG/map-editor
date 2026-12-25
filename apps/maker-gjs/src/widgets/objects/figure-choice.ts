@@ -21,12 +21,10 @@ const PICTURE_PX = 48
 
 /**
  * "What it looks like": the figures side by side, one of them picked, and
- * below them the way to a picture of one's own. It follows {@link suggest}
- * until the person picks one; from then on it stays.
+ * below them the way to a picture of one's own.
  */
 export class FigureChoiceGroup extends Adw.PreferencesGroup {
   private readonly _buttons = new Map<string, Gtk.ToggleButton>()
-  private _chosen = false
   private _own: { readonly button: Gtk.ToggleButton; readonly picture: SpriteSetImportResult } | null = null
 
   static {
@@ -49,10 +47,6 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
       content.append(new Gtk.Label({ label: _(label) }))
       const button = new Gtk.ToggleButton({ child: content, group: first })
       first ??= button
-      // Only a person clicks; `set_active` does not.
-      button.connect('clicked', () => {
-        this._chosen = true
-      })
       row.append(button)
       this._buttons.set(id, button)
     }
@@ -67,13 +61,9 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
     content.append(image)
     content.append(new Gtk.Label({ label: _('Own picture') }))
     const button = new Gtk.ToggleButton({ child: content, group, visible: false, marginTop: ask.marginTop })
-    button.connect('clicked', () => {
-      this._chosen = true
-    })
     ask.connect('clicked', () =>
       askOwn(this, (picture) => {
         this._own = { button, picture }
-        this._chosen = true
         image.set_from_paintable(textureOfImport(picture))
         button.set_visible(true)
         button.set_active(true)
@@ -84,9 +74,9 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
     this.add(ask)
   }
 
-  /** Pick the figure `id`, unless the person already chose one. */
+  /** The figure that is picked before the person picks one. */
   suggest(id: string | undefined): void {
-    if (!this._chosen && id) this._buttons.get(id)?.set_active(true)
+    if (id) this._buttons.get(id)?.set_active(true)
   }
 
   /** The picture of their own the person brought, while it is the pick on screen. */

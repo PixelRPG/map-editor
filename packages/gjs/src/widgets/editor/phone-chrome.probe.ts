@@ -152,7 +152,8 @@ function populate(editor: SceneEditor): EditorPages {
   }))
   const sheetWidth = SHEET.columns * SHEET.spriteWidth
   const sheetHeight = SHEET.rows * SHEET.spriteHeight
-  pages.brush.setTilesets([{ id: 'probe', name: 'Probe tiles' }], 'probe')
+  const pictures = { columns: SHEET.columns, sprites: [{ id: 0, col: 0, row: 0, tags: ['tree'] }] }
+  pages.brush.setTilesets([{ id: 'probe', name: 'Probe tiles', pictures }], 'probe')
   pages.brush.setSheet(solidPaintableRect(sheetWidth, sheetHeight, TILE), sheetGridOf(SHEET, sheetWidth, sheetHeight))
   const wide = solidPaintableRect(32, 16, OBJECT)
   pages.brush.setObjectBrushes(
@@ -198,7 +199,7 @@ export function probePhoneChrome(): PhoneChromeReport {
     report('  recent tiles', editor.recentTiles),
     report('  row B', editor._bar_row_b),
     report('brush page', page),
-    report('  plane chips', page.planeChips),
+    report('  plane chips and magnifier', page.head),
     report('  layer row', page._layers_button.get_parent() ?? page._layers_button),
     report('  mode toggle', page._mode_toggle),
     report('  tileset chips', page._tileset_row),

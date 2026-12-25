@@ -1196,6 +1196,10 @@ msgstr ""
 msgid "Changed the title page"
 msgstr ""
 
+#, javascript-format
+msgid "Changed “%s”"
+msgstr ""
+
 msgid "Changes it"
 msgstr ""
 
@@ -1929,6 +1933,9 @@ msgid "Find the block of tiles your ground is drawn in, and pick the shape it ma
 msgstr ""
 
 msgid "Find the lantern"
+msgstr ""
+
+msgid "Find tiles"
 msgstr ""
 
 msgid "Fireplace fire oven stove"
@@ -2771,6 +2778,12 @@ msgid "Make default"
 msgstr ""
 
 msgid "Make it happen"
+msgstr ""
+
+msgid "Make left from right"
+msgstr ""
+
+msgid "Make right from left"
 msgstr ""
 
 msgid "Make someone walk"
@@ -4571,6 +4584,9 @@ msgstr ""
 msgid "Statue statues"
 msgstr ""
 
+msgid "Stays on its spot and does not run after anybody."
+msgstr ""
+
 msgid "Stays put"
 msgstr ""
 
@@ -5112,6 +5128,9 @@ msgstr ""
 msgid "This is different now. Nothing was undone."
 msgstr ""
 
+msgid "This is in another tileset of the map:"
+msgstr ""
+
 msgid "This is your copy"
 msgstr ""
 
@@ -5315,6 +5334,9 @@ msgid "Torch torches fire light"
 msgstr ""
 
 msgid "Touch damage"
+msgstr ""
+
+msgid "Touching it hurts."
 msgstr ""
 
 msgid "Towel towels"
