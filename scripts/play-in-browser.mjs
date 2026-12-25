@@ -491,6 +491,11 @@ async function playOpening(page, _hands, picture, served, folder) {
   await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
   await sees(page, 'the title page alone', `getComputedStyle(document.getElementById('wait')).visibility === 'hidden'`)
   await picture('opened')
+  await sees(
+    page,
+    'the hero in the tab',
+    `document.querySelector('link[rel="icon"]').href.startsWith('data:image/png')`,
+  )
   const speaks = await page.evaluate(`[window.pixelrpg.playLocale, document.documentElement.lang].join()`)
   if (speaks !== 'de,de') throw new Error(`The browser reads German, the game speaks "${speaks}"`)
 }

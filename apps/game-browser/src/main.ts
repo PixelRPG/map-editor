@@ -7,6 +7,7 @@ import { pageAssetRoot } from './page-assets.ts'
 import { pauseWhenLeft } from './pause-when-left.ts'
 import { reportReducedMotion } from './reduced-motion.ts'
 import { reportSafeArea } from './safe-area.ts'
+import { showHeroInTab } from './tab-picture.ts'
 import { reportTouchscreen } from './touchscreen.ts'
 import { unlockAudioOnGesture } from './unlock-audio.ts'
 
@@ -50,6 +51,7 @@ async function main(): Promise<void> {
   namePage(engine, document)
   if (!(await engine.openGame())) throw new Error('The project has no map to begin on')
   await uncover()
+  showHeroInTab(engine, document)
 }
 
 /** Take the loading picture of index.html away, once the game has drawn what is behind it. */
