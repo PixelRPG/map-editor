@@ -261,8 +261,12 @@ export class MapSidebar extends Adw.Bin {
       star.visible = model.isStart
       const scene = this._scenes.find((s) => s.id === id)
       if (!scene) return
-      if (thumbnail) drawThumbnail(thumbnail, scene, this._project, ROW_THUMB_PX)
-      else row.add_prefix((thumbnail = mapThumbnail(scene, this._project, ROW_THUMB_PX)))
+      if (thumbnail) {
+        drawThumbnail(thumbnail, scene, this._project, ROW_THUMB_PX)
+        return
+      }
+      thumbnail = mapThumbnail(scene, this._project, ROW_THUMB_PX)
+      row.add_prefix(thumbnail)
     }
     show(first)
     return { widget: row, show }
