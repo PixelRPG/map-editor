@@ -167,6 +167,15 @@ A run is the same on a slow device as on a fast one. Three rules, all in `packag
 
 What a system gets as `elapsedMs` is the length of the step; adding it up gives the time of the run. Pictures are drawn once a frame and move on by the whole of it. Nothing in a system may assume one update per drawn frame, or read `clock.elapsed()`.
 
+## Round a corner
+
+A hero who is held in one direction and hangs with the feet on a corner goes to the side, past it, and on (`wayRoundCorner` in `services/round-corner.ts`, called by `PlayerSystem`). Without it one stands still from about a quarter of a tile beside the middle of an opening one tile wide.
+
+- **Only while the way ahead of the middle of the feet is free.** So at most half of the feet hang, the hero stays in the row or column they are in, and never comes to a door, a hidden spot or water beside it. Whoever is held against a wall stays there.
+- **Only where the feet have room**, on the way to the side and as deep ahead as they are. Walls count with the shape they really have (`isRoomFor`: halves, drawn shapes, things that block).
+- **Not round what answers the action button or has hit points.** Whoever walks into a sign, a chest, a person or an enemy means it, also half beside it.
+- It sets the velocity and nothing else: walls still stop the hero, and the facing and the picture stay those of the held direction. It reads `InputSourceComponent`, so keys and the stick on the screen are the same. On a slant the hero goes along a wall anyway. Friends, enemies, people and move routes go by tiles and do not use it.
+
 ## Pause
 
 `PausedComponent` on the session singleton (`services/run-pause.ts`: `pauseRun`, `resumeRun`, `isRunPaused`). It exists only during a run, is never saved and never sent: in a shared session it stops this participant's run and nobody else's, and what others edit still arrives. The state, the input that begins it (`RunPauseSystem`) and what is on screen meanwhile (`MenuSystem`) know nothing of each other but the component.
