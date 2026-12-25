@@ -280,6 +280,13 @@ export class Application extends Adw.Application {
         Gtk.License.CUSTOM,
         'This Font Software is licensed under the SIL Open Font License, Version 1.1. https://openfontlicense.org',
       )
+      // The engine names itself here instead of on every opening of a map.
+      aboutDialog.add_legal_section(
+        'Excalibur.js',
+        'Copyright (c) 2013, Erik Onarheim (https://excaliburjs.com)',
+        Gtk.License.BSD,
+        null,
+      )
       aboutDialog.present(this.get_active_window())
     })
     this.add_action(showAboutAction)

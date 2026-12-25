@@ -13,7 +13,7 @@ interface SpawnPointData extends ComponentData {
 export const spawnPointSpec: ComponentSpec = {
   type: 'spawn-point',
   system: 'core',
-  editor: { label: N_('Spawn point'), icon: 'mark-location-symbolic', markerColor: '#cc66ff', basic: true },
+  editor: { label: N_('Spawn point'), icon: 'mark-location-symbolic', markerColor: '#e01b24', basic: true },
   fields: [
     { key: 'spawnId', label: N_('Spawn id'), input: 'text', required: true, basic: true, default: 'player' },
     { key: 'facing', label: N_('Facing'), input: 'facing' },

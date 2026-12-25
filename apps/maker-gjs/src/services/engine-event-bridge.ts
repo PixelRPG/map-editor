@@ -4,6 +4,8 @@ import type { EngineController } from './engine-controller.ts'
 /** Where each engine event lands in the window's UI. */
 export interface EngineEventBridgeContext {
   showToast(message: string): void
+  /** The person tapped a tile of the map with whatever tool is taken. */
+  tileTapped(): void
   /** Mirror engine-driven zoom (scroll-wheel, Ctrl+= etc.) into the OSD label. */
   setZoom(zoom: number): void
   /** The `12, 7`-style tile readout next to the zoom buttons. */
@@ -118,6 +120,8 @@ export interface EngineEventBridgeContext {
 export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridgeContext): void {
   engine.on('zoom-changed', (zoom) => ctx.setZoom(zoom))
   engine.on('pointer-tile-changed', ({ tileX, tileY }) => ctx.setCursorTile(tileX, tileY))
+  // Out of the engine's own frame: the answer may open a panel.
+  engine.on('tile-clicked', () => ctx.afterFrame(() => ctx.tileTapped()))
   engine.on('undo-changed', ({ canUndo, canRedo }) => ctx.setHistoryEnabled(canUndo, canRedo))
   engine.on('tile-picked', ({ globalTileId, terrainId }) => ctx.adoptPickedTile(globalTileId, terrainId))
   engine.on('placement-selected', ({ placementId }) => ctx.selectPlacement(placementId))

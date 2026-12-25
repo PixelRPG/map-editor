@@ -5,6 +5,7 @@ import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import { type ActionPlace, type ComponentRefOptions, EntityComponentsEditor, SignalScope } from '@pixelrpg/gjs'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
 import type { OfferedChoices } from '../../services/behaviour-choice.ts'
+import { scrollToTop } from '../scroll-to-top.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
 import { buildRelationshipDiagram, buildTemplateTiles } from './object-gallery.ts'
 
@@ -102,6 +103,8 @@ export class ObjectDetailPane extends Adw.Bin {
     )
   }
 
+  private _shownId: string | null = null
+
   constructor() {
     super()
     // The Graphics → Characters → Things chips never change; the
@@ -186,6 +189,8 @@ export class ObjectDetailPane extends Adw.Bin {
   showObject(content: ObjectDetailContent): void {
     const { object, canBeCast, isCast, behaviour, refOptions } = content
     this._detail_stack.set_visible_child_name('info')
+    if (object.id !== this._shownId) scrollToTop(this)
+    this._shownId = object.id
     this._silentName = true
     try {
       this._name_row.set_text(object.name)

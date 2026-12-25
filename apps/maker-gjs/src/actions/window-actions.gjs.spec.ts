@@ -153,6 +153,7 @@ function installCovered(group: Gio.SimpleActionGroup, sidebarOwner: GObject.Obje
     clearSelection: noop,
     popPage: noop,
     leaveMap: noop,
+    showInWorld: noop,
     closeSidebar: noop,
   })
   installSessionActions(group, {

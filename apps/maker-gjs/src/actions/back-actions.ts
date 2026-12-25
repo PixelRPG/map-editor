@@ -24,6 +24,8 @@ export interface BackActionsContext {
   collapseSheet(): void
   /** Step 3 — drop the map selection. */
   clearSelection(): void
+  /** Esc only: back to "Select", the tool that changes nothing. */
+  putToolAway(): void
   /** Step 4 — pop the visible destination's pushed detail page. */
   popPage(): void
   /** Step 5 — back to World, centred on the map just left. */
@@ -49,9 +51,9 @@ export interface BackActionsContext {
 export function installBackActions(
   group: Gio.SimpleActionGroup,
   ctx: BackActionsContext,
-): { back: Gio.SimpleAction; performBack: () => BackStep } {
-  const performBack = (): BackStep => {
-    const step = resolveBackStep(ctx.backState())
+): { back: Gio.SimpleAction; performBack: (byEsc?: boolean) => BackStep } {
+  const performBack = (byEsc = false): BackStep => {
+    const step = resolveBackStep(ctx.backState(), byEsc)
     switch (step) {
       case 'leave-menu':
         ctx.leaveMenu()
@@ -76,6 +78,9 @@ export function installBackActions(
         break
       case 'clear-selection':
         ctx.clearSelection()
+        break
+      case 'put-tool-away':
+        ctx.putToolAway()
         break
       case 'pop-page':
         ctx.popPage()

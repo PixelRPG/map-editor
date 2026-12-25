@@ -2,6 +2,7 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 import { MapPreview } from '@pixelrpg/gjs'
 
+import { buildGameMenuButton, type GameMenuActions } from './game-menu-button.ts'
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
 import type { ProjectTemplate } from '../services/templates.ts'
 import { recentTitle } from './recent-project-row.ts'
@@ -80,9 +81,14 @@ function buildTitleBlock(title: string, caption: string): Gtk.Box {
  * The whole card is the click target rather than a "Continue" pill
  * inside it — a button nested in a button has no sane keyboard or
  * touch behaviour. The accent-coloured "Continue" label keeps the
- * affordance the design asked for.
+ * affordance the design asked for. The game's menu lies over the picture
+ * for the same reason, beside the button and not in it.
  */
-export function buildContinueCard(recent: RecentProjectEntry, onContinue: (path: string) => void): Gtk.Button {
+export function buildContinueCard(
+  recent: RecentProjectEntry,
+  onContinue: (path: string) => void,
+  actions: GameMenuActions,
+): Gtk.Overlay {
   const card = new Gtk.Button({ css_classes: ['card'] })
   const body = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 0 })
 
@@ -110,7 +116,15 @@ export function buildContinueCard(recent: RecentProjectEntry, onContinue: (path:
   body.append(footer)
   card.set_child(body)
   card.connect('clicked', () => onContinue(recent.path))
-  return card
+
+  const menu = buildGameMenuButton(recent, actions)
+  menu.add_css_class('game-menu-over')
+  menu.halign = Gtk.Align.END
+  menu.valign = Gtk.Align.START
+  menu.marginTop = menu.marginEnd = 8
+  const overlay = new Gtk.Overlay({ child: card })
+  overlay.add_overlay(menu)
+  return overlay
 }
 
 /**

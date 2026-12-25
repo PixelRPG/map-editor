@@ -23,6 +23,7 @@ import {
   SpawnOverrideComponent,
   TileTransformComponent,
 } from '../components/index.ts'
+import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { entityToCharacter } from '../entity/convert.ts'
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
 import type { GameSystemRuntimeContext } from '../game-systems/game-system-spec.ts'
@@ -267,6 +268,22 @@ async function open(game: string, { record, at, locale, edit }: Visit = {}) {
 }
 
 export default async () => {
+  await describe('where a shipped game begins', async () => {
+    for (const game of ['blank-starter', 'zelda-like']) {
+      await it(`${game} says it with a spawn point on its start map`, async () => {
+        const project = read<GameProjectData>(`${game}/game-project.json`)
+        const mapRef = project.maps.find((map) => map.id === project.startup.initialMapId)
+        const { objectPlacements = [] } = read<MapData>(`${game}/${mapRef?.path}`)
+        const starts = objectPlacements.filter((placement) =>
+          resolvePlacementDefinition(placement, project.entityLibrary ?? [])?.components.some(
+            ({ type, spawnId }) => type === 'spawn-point' && spawnId === 'player',
+          ),
+        )
+        expect(starts).toHaveLength(1)
+      })
+    }
+  })
+
   if (!DOM_AVAILABLE) return
 
   await describe('shipped scenes: the snail race (zelda-like)', async () => {

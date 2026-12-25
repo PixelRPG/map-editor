@@ -29,7 +29,7 @@ Combinations are first-class. Each user-facing button picks a marker set:
 | Button / action | Markers active | Result |
 |---|---|---|
 | Default (open editor) | `EditorMode` | Pure editor — tools work, nothing moves, triggers are visualised but don't execute |
-| **Play here** ("Live Run") | `EditorMode` + `RuntimeMode` + `SpawnOverride{tileX, tileY = camera focus}` | The current scene starts playing from where the user is editing. The user can keep painting tiles while the player walks around them. **No shipped button produces this marker set yet** — `win.play` spawns at the map's spawn point, at the camera focus only where there is none, and swaps the markers rather than adding to them, so it is a Test run. The gates are written for it (`TileEditorSystem.isEditingLive()` passes when both markers are present); what is missing is a second entry point. |
+| **Play here** ("Live Run") | `EditorMode` + `RuntimeMode` + `SpawnOverride{tileX, tileY = camera focus}` | The current scene starts playing from where the user is editing. The user can keep painting tiles while the player walks around them. **No shipped button produces this marker set yet** — `win.play` spawns where every run on that map does (see [below](#ghost-spawn-replaces-the-real-spawn)), and swaps the markers rather than adding to them, so it is a Test run. The gates are written for it (`TileEditorSystem.isEditingLive()` passes when both markers are present); what is missing is a second entry point. |
 | **Test run** (no edit) | `RuntimeMode` + `SpawnOverride` | Same in-editor window, but the editing affordances are hidden and the inspector is put away — clean run-through. Opening it during the run offers Selected and Game memory (Brush and Layers are gone); the state cards on Selected mark the state the engine resolved with an "active now" badge, read from `LiveStateService` like the memory page. **This is what `win.play` does in both layouts:** phone hides the bottom bar and the Play FAB and turns the context pill into Stop · Restart; wide drops the editing pill, the tool group, undo/redo and the inspector, keeps ↺ Restart in the context pill, turns the FAB into Stop and frames the canvas in accent. Stop, or a back such as Esc → drops the runtime marker, back to editor. While the game offers to skip a scene, a back skips the scene and the run goes on; Stop always stops. |
 | **Launch full game** | (new window) `RuntimeMode` only | Game launches in a dedicated window with the project's real `startup.initialMapId` + spawn-point placement. No editor chrome. This is what shipping looks like. **The window does not exist yet**; the only real run today is `apps/game-browser`, see [The title page](#the-title-page). |
 
@@ -76,6 +76,11 @@ if (!inRuntime) { /* hide player, zero velocity, skip input */ }
 ### Ghost spawn replaces the real spawn
 
 `PlayerSystem` owns spawn handling. The rule: if `SpawnOverrideComponent` is present on the session singleton, prefer it over the map's spawn-point placement; otherwise fall back to the placement (see `resolveSpawnTile` in `player.system.ts`).
+
+A map without a spawn point has a start all the same: the free tile nearest to its middle, no wall, no water, with nothing
+standing on it (`startTile` in `services/start-tile.ts`). It follows from the map alone, never from the view, so the maker,
+"Play from the start", a friend and the browser player all begin on the same tile. The starters ship with a spawn point,
+which the editor draws as a flag.
 
 The map data stays untouched — ghost spawn is purely runtime state.
 

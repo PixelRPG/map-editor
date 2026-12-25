@@ -3,6 +3,7 @@ import Gtk from '@girs/gtk-4.0'
 import { MapPreview } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
+import { buildGameMenuButton, type GameMenuActions } from './game-menu-button.ts'
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
 import { ownVersionName } from '../services/session-sentences.ts'
 import { formatRelativeTime, type TimeWords } from '../services/recent-time.ts'
@@ -32,8 +33,15 @@ export function recentTitle({ name, ownVersion }: RecentProjectEntry): string {
  * failure) and — the part that actually cost something — gets no
  * {@link MapPreview}, which is what used to log a full `FetchError`
  * stack trace per entry, on every visit to the welcome view.
+ *
+ * `menu` puts the game's own menu at the end; the dialog has none, because
+ * the game it is opened over may be one of the list.
  */
-export function buildRecentProjectRow(recent: RecentProjectEntry, onOpen: (path: string) => void): Adw.ActionRow {
+export function buildRecentProjectRow(
+  recent: RecentProjectEntry,
+  onOpen: (path: string) => void,
+  menu?: GameMenuActions,
+): Adw.ActionRow {
   // Meta line: "<caption> · <N maps> · <when>" — parts drop out when
   // unknown (caption may be empty; sceneCount is absent on entries
   // recorded before the field existed).
@@ -70,7 +78,13 @@ export function buildRecentProjectRow(recent: RecentProjectEntry, onOpen: (path:
     .then(() => preview.loadProject(recent.path))
     .catch(() => {})
   row.add_prefix(preview)
-  row.add_suffix(new Gtk.Image({ icon_name: 'go-next-symbolic', pixel_size: 12 }))
+  if (menu) {
+    const button = buildGameMenuButton(recent, menu)
+    button.add_css_class('flat')
+    row.add_suffix(button)
+  } else {
+    row.add_suffix(new Gtk.Image({ icon_name: 'go-next-symbolic', pixel_size: 12 }))
+  }
   row.connect('activated', () => onOpen(recent.path))
   return row
 }

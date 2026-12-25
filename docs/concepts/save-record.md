@@ -245,7 +245,7 @@ this round fixes. A project that relied on the old behaviour — one flag, one v
 
 ```ts
 interface SaveFile {
-  projectId: string            // GameProjectData.id: whose save this is
+  projectId: string            // GameProjectData.id: whose save this is; a new game and a copy get their own (`new-project-id.ts`)
   projectName: string
   savedAt: string | null       // ISO 8601, UTC
   mapName: string
@@ -439,8 +439,8 @@ map are built again, as they are at both ends of every run
 the game begins with. On the open map the scene stays, and with it the undo stack, the selection and the zoom.
 
 `Engine.restart()` is the same, begun where the run that is on began (`RunBeginning` in `ProjectLoader`): on that map,
-whatever door or save it went through since, on its spawn point, or on a map without one on the tile the hero stood on
-first. Outside a run it begins on the open map. `win.restart`, `win.play-from-start` and "Try again" call it. The maker
+whatever door or save it went through since, on its spawn point, or on a map without one on its
+[start tile](runtime-modes.md#ghost-spawn-replaces-the-real-spawn). Outside a run it begins on the open map. `win.restart`, `win.play-from-start` and "Try again" call it. The maker
 follows it back to that map as it follows a door. A run needs the map editor's engine, so from
 the other pages `win.play-from-start` first opens the start map (and says so instead where there is no start map
 or no hero), and the end of that run leads back to the page it began on (`PlayFromStart`, maker). F5 (`win.play`) does the same on the Game page, which has that button, and nothing on a

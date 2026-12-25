@@ -23,7 +23,8 @@ import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
 // The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
-import { presentNewMapDialog } from './world/map-dialogs.ts'
+import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
+import { presentNewMapDialog, selectOnFirstTap } from './world/map-dialogs.ts'
 
 export { hasDisplay } from './display.probe.ts'
 export { mapDeleteBody } from './world/map-dialogs.ts'
@@ -261,6 +262,23 @@ export function tipsUnderSheet(): boolean[] {
   view._editor.emit('detent-changed', 'peek')
   window.destroy()
   return told
+}
+
+/** Open a dialog over the map while the tips run, and close it; report what they are told. */
+export function tipsUnderDialog(): boolean[] {
+  const { window } = openWindow()
+  const view = (window as unknown as { _scene_editor_view: { _coachMarks: object } })._scene_editor_view
+  window.present()
+  settle()
+  const told: boolean[] = []
+  view._coachMarks = { hold: (held: boolean) => told.push(held), visibleId: null }
+  const dialog = new Adw.Dialog({ child: new Gtk.Label({ label: 'Together' }) })
+  dialog.present(window)
+  settle()
+  dialog.force_close()
+  settle()
+  window.destroy()
+  return [...new Set(told)]
 }
 
 /** On which side of its target each first tip stands, on a phone and on a desktop. */
@@ -719,4 +737,74 @@ export function closeWithNothingUnsaved(): boolean {
   const open = window.get_visible()
   window.destroy()
   return open
+}
+
+/** A long sentence with and without Undo on a window that is `width` wide; whether each toast may take a second line. */
+export function toastsWrap(width: number): boolean[] {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  // No frame is drawn everywhere, so the window is told its width.
+  Object.defineProperty(window, 'get_width', { value: () => width })
+  const parts = internals as unknown as {
+    _showToast(message: string): Adw.Toast
+    _showUndoToast(message: string, offer: object): Adw.Toast
+  }
+  const text = 'This door now leads to “Grandma’s house”'
+  const toasts = [parts._showToast(text), parts._showUndoToast(text, { undo: () => {}, left: () => null })]
+  const wraps = toasts.map((toast) => (toast.get_custom_title() as Gtk.Label | null)?.wrap === true)
+  window.destroy()
+  return wraps
+}
+
+/** Tap twice into the name of a new map; report how much is selected after each. */
+export function nameTaps(): number[] {
+  Adw.init()
+  const row = new Adw.EntryRow({ title: 'Name', text: 'Map 2' })
+  selectOnFirstTap(row)
+  const list = new Gtk.ListBox()
+  list.append(row)
+  const window = new Gtk.Window({ child: list })
+  window.present()
+  settle()
+  const controllers = row.observe_controllers()
+  const taps = Array.from({ length: controllers.get_n_items() }, (_, i) => controllers.get_item(i)).filter(
+    (controller) =>
+      controller instanceof Gtk.GestureClick && controller.get_propagation_phase() === Gtk.PropagationPhase.CAPTURE,
+  ) as Gtk.GestureClick[]
+  return [0, 1].map(() => {
+    for (const tap of taps) tap.emit('pressed', 1, 5, 5)
+    row.select_region(5, 5)
+    for (const tap of taps) tap.emit('end', null)
+    settle()
+    const [ok, start, end] = row.get_selection_bounds()
+    return ok ? end - start : 0
+  })
+}
+
+/** Ask where a door goes, choose "New map" there, and report which map the answer names. */
+export function doorToNewMap(): { rows: string[]; answer: unknown } {
+  const { window } = openWindow()
+  window.present()
+  settle()
+  let answer: unknown = null
+  presentDoorTargetDialog(
+    window,
+    { maps: [], projectResource: null, currentTargetMapId: null, doorBack: 'offered' },
+    (choice) => {
+      answer = choice
+    },
+    (choose) => choose('house'),
+  )
+  settle()
+  const rows: Adw.ButtonRow[] = []
+  const walk = (widget: Gtk.Widget): void => {
+    if (widget instanceof Adw.ButtonRow) rows.push(widget)
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  if (window.visibleDialog) walk(window.visibleDialog)
+  for (const row of rows) row.emit('activated')
+  settle()
+  window.destroy()
+  return { rows: rows.map((row) => row.title), answer }
 }

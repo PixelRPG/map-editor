@@ -20,3 +20,17 @@ export function pagesInFullView(): { fresh: boolean[]; switched: boolean[] } {
   view.fullView = true
   return { fresh, switched: now() }
 }
+
+/** Take the Thing tool with and without a thing chosen, then the pencil; report the page of the panel and what is missing. */
+export function thingTool(): { page: string; lacks: boolean }[] {
+  Adw.init()
+  const view = new SceneEditorView()
+  const { brush } = (view as unknown as { _pages: { brush: { mode: string } } })._pages
+  const now = () => ({ page: brush.mode, lacks: view.lacksThing })
+  view.setActiveTool('object')
+  const empty = now()
+  view.setArmedObjectBrush('chest')
+  const chosen = now()
+  view.setActiveTool('pencil')
+  return [empty, chosen, now()]
+}

@@ -1707,6 +1707,13 @@
   "floor": { "layerId": "layer_0", "spriteSetId": "roguelike", "spriteId": 5 },
   "objectPlacements": [
     {
+      "id": "start",
+      "layerId": "layer_0",
+      "tileX": 10,
+      "tileY": 7,
+      "defId": "start"
+    },
+    {
       "id": "obj_12_7_1dw3jk6sk",
       "layerId": "layer_0",
       "tileX": 12,
