@@ -52,6 +52,12 @@ export const PLAY_MIN_TILES = {
   rows: 10,
 } as const
 
+/**
+ * The largest a tile gets to keep the edge of the map off the screen, in
+ * logical pixels: about a thumb. Larger ones would leave too little to see.
+ */
+const PLAY_MAX_TILE = 48
+
 /** What {@link playSteps} needs to know about the window and the map. */
 export interface PlayStepsRequest {
   /** Size of the drawing surface in logical pixels, before zoom. */
@@ -156,6 +162,19 @@ export function wholeMapZoom(view: Extent, map: Extent, margin = 0): number {
 }
 
 /**
+ * The step at which `map` leaves no border on `viewport`, or the `largest` one
+ * where it would take more. 0 for a map that is whole at `roomy` and cannot
+ * fill the screen: coming nearer would only cut it off.
+ */
+function fillingStep(viewport: Extent, map: Extent, roomy: number, largest: number): number {
+  if (!(map.width > 0) || !(map.height > 0) || !(largest >= 1)) return 0
+  const filling = Math.ceil(Math.max(viewport.width / map.width, viewport.height / map.height))
+  const most = Math.floor(largest)
+  const isWhole = map.width * roomy <= viewport.width && map.height * roomy <= viewport.height
+  return filling > most && isWhole ? 0 : Math.min(filling, most)
+}
+
+/**
  * The steps a run may stand on for this window and map.
  *
  * Two wishes pull against each other. Show at least
@@ -165,9 +184,13 @@ export function wholeMapZoom(view: Extent, map: Extent, margin = 0): number {
  * beyond it is void — that is a floor, and it wins on a map smaller
  * than the tile budget.
  *
- * Rounding is always DOWN: a 360 px phone allows 1.5, and at 2 the run
- * would show eleven tiles instead of fifteen. The player may go one step
- * either side of the answer, but the floor holds for them too.
+ * Rounding is DOWN. Then a phone held upright still has more room above and
+ * below than the map has rows, so the picture comes nearer until the map fills
+ * the screen and the camera follows, with tiles up to {@link PLAY_MAX_TILE}. A
+ * map that is too small even for that is shown whole, with a border.
+ *
+ * The player may go one step either side of the answer, but the floor holds
+ * for them too.
  *
  * The editor's own zoom is deliberately not consulted.
  */
@@ -178,6 +201,10 @@ export function playSteps(request: PlayStepsRequest): PlaySteps {
   const budget = { width: PLAY_MIN_TILES.columns * tile.width, height: PLAY_MIN_TILES.rows * tile.height }
   const ceiling = Math.max(1, Math.floor(maxZoom * ratio))
   const wholeMap = Math.min(ceiling, pixelScale({ viewport, content: map }))
-  const rest = Math.min(ceiling, Math.max(wholeMap, pixelScale({ viewport, content: budget })))
+  const roomy = Math.min(ceiling, Math.max(wholeMap, pixelScale({ viewport, content: budget })))
+  const rest = Math.max(
+    roomy,
+    Math.min(ceiling, fillingStep(viewport, map, roomy, (PLAY_MAX_TILE * ratio) / Math.max(tile.width, tile.height))),
+  )
   return { rest, min: Math.max(wholeMap, rest - 1), max: Math.min(ceiling, rest + 1) }
 }

@@ -419,7 +419,7 @@ A map or a zone can have a mood: `evening`, `night`, `cave`, `fog`, or `clear` f
 
 - **Everything one reads or taps stays in full colour.** The mood is at `MOOD_Z`, over the world (up to 200) and under the name tags of others (950), the border of a fixed picture (990), the touch buttons (995), and the HUD, captions, text box and menus (999 and up). Something new to read belongs on the screen, not in the world, or the night dims it.
 - **It costs nothing where there is none.** The element exists only while there is a colour, and it is a tinted pixel in the batch of the world's pictures.
-- **A pause holds a change**, reduced motion makes it at once, and the end of a run takes the colour away. It lies in the world, exactly as large as the map, so the zoom and another window size need no thought, in a pause neither, and what is around a map smaller than the window stays as it is without a mood, black or the map's `backgroundColor`.
+- **A pause holds a change**, reduced motion makes it at once, and the end of a run takes the colour away. It lies in the world, exactly as large as the map, so the zoom and another window size need no thought, in a pause neither, and what is around a map smaller than the window stays as it is without a mood, dark blue or the map's `backgroundColor`.
 - **What one can use stays readable.** One flat colour shrinks every difference between two colours by its strength, so the strength is the limit: door, chest and sign keep at least 70 % of their contrast to the meadow of the starter game (CIELAB distance, pinned in `mood-plan.spec.ts`).
 - **An edit during a run** counts from the hero's next step on.
 - **A mood this build does not know** counts as absent, so a zone falls back to its map. `MapFormat.validate` reports it and it stays in the file.
@@ -465,7 +465,7 @@ In a run one game pixel is always a whole number `k` of device pixels, except fo
 | `picture` | the [fixed picture](#a-fixed-picture) the steps were computed for, `null` without one |
 | `editorZoom`, `editorPlace` | what the editor gets back: its zoom, and the map and the place its camera was at |
 
-`restK` is the largest step that still shows 15 × 10 tiles, or the one at which a smaller map fills the surface (`playSteps`). The player may go one step either side of it, never below one device pixel and never further out than the whole map.
+`restK` is the largest step that still shows 15 × 10 tiles, or the one at which a smaller map is just whole (`playSteps`). Where that leaves a border, as on a phone held upright, the picture comes nearer until the map fills the screen and the camera follows, with tiles up to 48 CSS pixels, about a thumb. Only a map that is whole and would not fill the screen even then keeps its border. The player may go one step either side of it, never below one device pixel and never further out than the whole map.
 
 | Trigger | Change | Who |
 |---|---|---|
@@ -484,7 +484,7 @@ The maker's zoom readout tells of steps and of the editor's own zoom, never of a
 
 After a stop the view is the editor's again, zoom and place: a test run is a look aside, and whoever painted a corner goes on painting it. Only a run that ends on another map keeps the place it ended at, with the hero in view, because the editor had no view of that map.
 
-**Around the painted map it is black.** The clamp keeps the view inside the map's columns and rows, but cells without a tile and the margin around a small map still show. In a run they are black; the editor shows the host's backdrop there, which follows the app theme and may be light. A `backgroundColor` on the map wins in both (`services/clear-colour.ts`).
+**Where a map has no tile it is a calm dark blue.** The clamp keeps the view inside the map's columns and rows, but cells without a tile and the margin around a small map still show. In a run they are `#15192b`, one colour around the map and inside it, or a room with empty corners would stand in a box; the editor shows the host's backdrop there, which follows the app theme and may be light. A `backgroundColor` on the map wins in both (`services/clear-colour.ts`).
 
 ### A fixed picture
 
