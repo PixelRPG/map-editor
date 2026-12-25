@@ -5,6 +5,7 @@ import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
 import { gettext as _ } from 'gettext'
 
+import { signalsOf } from '../../utils/discard.ts'
 import { type PeerMarker, PeerDots } from './peer-dots.ts'
 
 /** Edge length (px) of a card's square preview area. */
@@ -229,8 +230,9 @@ export class GalleryCard extends Gtk.Overlay {
     if (this._reorderInstalled) return
     this._reorderInstalled = true
 
+    const signals = signalsOf(this)
     const dragSource = new Gtk.DragSource({ actions: Gdk.DragAction.MOVE })
-    dragSource.connect('prepare', () => {
+    signals.connect(dragSource, 'prepare', () => {
       if (!this._reorderable) return null
       onDragStart(this._id)
       const value = new GObject.Value()
@@ -238,12 +240,12 @@ export class GalleryCard extends Gtk.Overlay {
       value.set_string(this._id)
       return Gdk.ContentProvider.new_for_value(value)
     })
-    dragSource.connect('drag-begin', () => dragSource.set_icon(Gtk.WidgetPaintable.new(this._button), 0, 0))
-    dragSource.connect('drag-end', () => onDragEnd())
+    signals.connect(dragSource, 'drag-begin', () => dragSource.set_icon(Gtk.WidgetPaintable.new(this._button), 0, 0))
+    whenDragEnds(dragSource, onDragEnd)
     this._button.add_controller(dragSource)
 
     const dropTarget = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE)
-    dropTarget.connect('drop', () => {
+    signals.connect(dropTarget, 'drop', () => {
       if (!this._reorderable) return false
       const dragged = draggedId()
       if (dragged === null || dragged === this._id) return false
@@ -254,14 +256,15 @@ export class GalleryCard extends Gtk.Overlay {
   }
 
   private _buildButton(item: GalleryCardItem, preview: Gtk.Widget): Gtk.Button {
+    const signals = signalsOf(this)
     const card = new Gtk.Button({ cssClasses: ['card', 'card-gallery-card'] })
-    card.connect('clicked', () => this.emit('activated'))
+    signals.connect(card, 'clicked', () => this.emit('activated'))
     // Double-click opens the detail view. A capture-phase gesture sees
     // the press before the button's own click gesture; we don't claim
     // it, so the single-click `activated` still fires.
     const dbl = new Gtk.GestureClick()
     dbl.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-    dbl.connect('pressed', (_g: Gtk.GestureClick, nPress: number) => {
+    signals.connect(dbl, 'pressed', (_g: Gtk.GestureClick, nPress: number) => {
       if (nPress === DOUBLE_CLICK_PRESSES) this.emit('opened')
     })
     card.add_controller(dbl)
@@ -269,8 +272,8 @@ export class GalleryCard extends Gtk.Overlay {
     // Hover highlights the card's preview (e.g. starts its animation),
     // so the hovered card moves even when it isn't the selected one.
     const motion = new Gtk.EventControllerMotion()
-    motion.connect('enter', () => this.emit('hover-changed', true))
-    motion.connect('leave', () => this.emit('hover-changed', false))
+    signals.connect(motion, 'enter', () => this.emit('hover-changed', true))
+    signals.connect(motion, 'leave', () => this.emit('hover-changed', false))
     card.add_controller(motion)
 
     if (isCardPreview(preview)) this._preview = preview
@@ -305,7 +308,7 @@ export class GalleryCard extends Gtk.Overlay {
     const group = new Gio.SimpleActionGroup()
     const addAction = (name: string, emit: () => void) => {
       const action = new Gio.SimpleAction({ name })
-      action.connect('activate', emit)
+      signalsOf(this).connect(action, 'activate', emit)
       group.add_action(action)
     }
     addAction('open', () => this.emit('opened'))
@@ -339,6 +342,14 @@ export class GalleryCard extends Gtk.Overlay {
     if (this._item.renamable) this._menu.append(this._labels.rename, 'card.rename')
     if (this._item.deletable) this._menu.append(this._labels.delete, 'card.delete')
   }
+}
+
+/**
+ * Not one of the card's own signals: a drop may redraw the gallery, and the drag
+ * then ends on a card that is already gone.
+ */
+function whenDragEnds(source: Gtk.DragSource, ended: () => void): void {
+  source.connect('drag-end', () => ended())
 }
 
 /**

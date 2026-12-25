@@ -19,6 +19,7 @@ import {
   resolveLayerNudge,
   SECTION_PLANES,
 } from './layer-sections.ts'
+import { discardChildren, signalsOf } from '../../utils/discard.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 
 import Template from './layers-page.blp'
@@ -240,7 +241,7 @@ export class LayersPage extends Adw.Bin {
     this._descriptors = [...layers]
     this._layers.clear()
     for (const [section, plane] of this._sections()) {
-      clearListBox(section.list)
+      discardChildren(section.list)
       const rows = layersInSection(layers, plane)
       for (const layer of rows) this._appendRow(section.list, layer, plane)
       section.setEmpty(rows.length === 0)
@@ -350,18 +351,23 @@ export class LayersPage extends Adw.Bin {
    */
   private _installDragSource(row: LayerRow, layerId: string): void {
     const source = new Gtk.DragSource({ actions: Gdk.DragAction.MOVE })
-    source.connect('prepare', () => {
+    signalsOf(row).connect(source, 'prepare', () => {
       this._draggedId = layerId
       const value = new GObject.Value()
       value.init(GObject.TYPE_STRING)
       value.set_string(layerId)
       return Gdk.ContentProvider.new_for_value(value)
     })
-    source.connect('drag-begin', () => source.set_icon(Gtk.WidgetPaintable.new(row), 0, 0))
+    signalsOf(row).connect(source, 'drag-begin', () => source.set_icon(Gtk.WidgetPaintable.new(row), 0, 0))
+    this._forgetDragAfter(source)
+    row.add_controller(source)
+  }
+
+  /** Apart from the row: the drop redraws the rows, and the drag then ends on one that is gone. */
+  private _forgetDragAfter(source: Gtk.DragSource): void {
     source.connect('drag-end', () => {
       this._draggedId = null
     })
-    row.add_controller(source)
   }
 
   /**
@@ -407,7 +413,7 @@ export class LayersPage extends Adw.Bin {
     const group = new Gio.SimpleActionGroup()
     const add = (name: string, activate: () => void, enabled = true) => {
       const action = new Gio.SimpleAction({ name, enabled })
-      action.connect('activate', activate)
+      signalsOf(row).connect(action, 'activate', activate)
       group.add_action(action)
       return action
     }
@@ -423,7 +429,7 @@ export class LayersPage extends Adw.Bin {
       name: 'set-plane',
       parameter_type: GLib.VariantType.new('s'),
     })
-    setPlane.connect('activate', (_action: Gio.SimpleAction, target: GLib.Variant | null) => {
+    signalsOf(row).connect(setPlane, 'activate', (_action: Gio.SimpleAction, target: GLib.Variant | null) => {
       const next = target?.get_string()[0] as LayerPlane | undefined
       if (!next) return
       const drop = resolveLayerDrop(this._descriptors, layerId, next, null)
@@ -473,16 +479,6 @@ export class LayersPage extends Adw.Bin {
     const drop = resolveLayerNudge(this._descriptors, layerId, direction)
     if (!drop) return
     this.emit('layer-move-requested', layerId, drop.plane, drop.index)
-  }
-}
-
-/** Remove every row of a `Gtk.ListBox`. */
-function clearListBox(list: Gtk.ListBox): void {
-  let child = list.get_first_child()
-  while (child) {
-    const next = child.get_next_sibling()
-    list.remove(child)
-    child = next
   }
 }
 

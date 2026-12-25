@@ -1,6 +1,8 @@
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
+import { signalsOf } from '../../utils/discard.ts'
+
 export interface ProjectFieldOptions {
   /**
    * Store the words. `false` = they could not be stored, and stay in the
@@ -67,15 +69,15 @@ export class ProjectField {
     this.host = widget instanceof Gtk.TextView ? viewHost(widget) : editableHost(widget)
     this.shown = this.host.get()
     this.stored = this.shown
-    FIELDS.set(this.host.text, this)
     FIELDS.set(widget, this)
+    const signals = signalsOf(widget)
+    // GTK holds the widget, and an entry of its own would hold what the field writes to.
+    signals.onEnd(() => FIELDS.delete(widget))
     const focus = new Gtk.EventControllerFocus()
-    focus.connect('leave', () => this.commitSoon())
+    signals.connect(focus, 'leave', () => this.commitSoon())
     this.host.text.add_controller(focus)
-    if (this.host.text instanceof Gtk.Text)
-      this.host.text.connect('activate', () => this.commit())
-      // The same signal on both, but their union has no callable `connect`.
-    ;(widget as Gtk.Widget).connect('unmap', () => this.commit())
+    if (this.host.text instanceof Gtk.Text) signals.connect(this.host.text, 'activate', () => this.commit())
+    signals.connect(widget, 'unmap', () => this.commit())
   }
 
   /** There are words in it that the project does not have. */

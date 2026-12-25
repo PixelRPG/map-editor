@@ -10,6 +10,7 @@ import {
   type NewCharacterDraft,
   type PeerMarker,
   SignalScope,
+  discard,
   type SpriteSetChoice,
   type SpriteSetImportResult,
   finishTyping,
@@ -353,7 +354,7 @@ export class CastView extends Adw.Bin {
   }
 
   private _rebuildRoster(): void {
-    for (const row of this._rows.values()) this._roster_list.remove(row)
+    for (const row of this._rows.values()) discard(this._roster_list, row)
     this._rows.clear()
 
     // A hidden chip row must not keep filtering: a roster that shrinks

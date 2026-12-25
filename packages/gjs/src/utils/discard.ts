@@ -1,0 +1,51 @@
+import type Gtk from '@girs/gtk-4.0'
+import { SignalScope } from './signal-scope.ts'
+
+const SCOPES = new WeakMap<Gtk.Widget, SignalScope>()
+
+/**
+ * The connections that end when `widget`, a row or card that is built anew
+ * again and again, is thrown away with {@link discard}.
+ *
+ * GJS keeps a wrapper alive while GTK holds its object. So a handler on a child,
+ * a controller or an action of the row that reaches the row (through `this`, or
+ * through a variable any closure beside it uses) keeps both for ever. Handlers
+ * on the row itself and callbacks named in a `.blp` do not.
+ */
+export function signalsOf(widget: Gtk.Widget): SignalScope {
+  let scope = SCOPES.get(widget)
+  if (!scope) {
+    scope = new SignalScope()
+    SCOPES.set(widget, scope)
+  }
+  return scope
+}
+
+/** What takes a row out of its list. Not every GTK container shares a type for it. */
+interface Container<T> {
+  remove(child: T): void
+}
+
+/**
+ * Take `widget` out of `container` for good and end every {@link signalsOf} in
+ * it. The handlers go last: a field that leaves the screen still stores its words.
+ */
+export function discard<T extends Gtk.Widget>(container: Container<T>, widget: T): void {
+  container.remove(widget)
+  endSignals(widget)
+}
+
+/** {@link discard} every child of `container`. */
+export function discardChildren(container: Gtk.Widget & Container<Gtk.Widget>): void {
+  let child = container.get_first_child()
+  while (child) {
+    const next = child.get_next_sibling()
+    discard(container, child)
+    child = next
+  }
+}
+
+function endSignals(widget: Gtk.Widget): void {
+  SCOPES.get(widget)?.disconnectAll()
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) endSignals(child)
+}

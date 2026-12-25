@@ -1,0 +1,39 @@
+/** Rows and cards that were thrown away must be free to go. Needs GTK and a display. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('discard', async () => {
+    const probe = isGjs ? await import('./discard.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display')
+      return
+    }
+
+    await it('frees the cards of a gallery that is filled anew', async () => {
+      expect(await probe.cardsAlive()).toBe(0)
+    })
+
+    await it('frees the rows of the animation table', async () => {
+      expect(await probe.animationRowsAlive()).toBe(0)
+    })
+
+    await it('frees the rows of the layer list', async () => {
+      expect(await probe.layerRowsAlive()).toBe(0)
+    })
+
+    await it('frees the cards of the world', async () => {
+      expect(await probe.mapCardsAlive()).toBe(0)
+    })
+
+    await it('frees a text row', async () => {
+      expect(await probe.textRowsAlive()).toBe(0)
+    })
+
+    await it('stores the words a text row still holds', async () => {
+      expect(probe.wordsStoredOnDiscard()).toStrictEqual(['Grace'])
+    })
+  })
+}

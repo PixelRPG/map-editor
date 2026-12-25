@@ -36,6 +36,7 @@ import preferencesDialogProbeSuite from './widgets/preferences-dialog.probe.spec
 import sceneEditorTierProbeSuite from './widgets/scene-editor-tier.probe.spec.js'
 import typingTogetherProbeSuite from './widgets/typing-together.probe.spec.js'
 import zonesPageProbeSuite from './widgets/zones-page.probe.spec.js'
+import rowContextMenuProbeSuite from './widgets/row-context-menu.probe.spec.js'
 import scrollToTopProbeSuite from './widgets/scroll-to-top.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
@@ -66,6 +67,7 @@ run({
   textsPageProbeSuite,
   newThingDialogProbeSuite,
   firstStepsHelpSuite,
+  rowContextMenuProbeSuite,
   scrollToTopProbeSuite,
   welcomeViewProbeSuite,
   windowShortcutsProbeSuite,

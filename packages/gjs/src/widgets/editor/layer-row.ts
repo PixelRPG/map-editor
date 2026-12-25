@@ -4,6 +4,7 @@ import type Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { LayerPlane } from '@pixelrpg/engine'
+import { signalsOf } from '../../utils/discard.ts'
 import { type FieldState, ProjectField } from '../common/project-field.ts'
 import { DepthGlyph } from './depth-glyph'
 
@@ -155,8 +156,6 @@ export class LayerRow extends Adw.Bin {
     if (params.locked !== undefined) this.locked = params.locked
     if (params.active !== undefined) this.active = params.active
     if (params.plane !== undefined) this.plane = params.plane
-    // Both are lifetime-bound to this widget's own children and
-    // controllers — nothing external to release, so no SignalScope.
     this._installRename()
     this._installMenuGestures()
   }
@@ -280,12 +279,12 @@ export class LayerRow extends Adw.Bin {
       write: (name) => this.emit('rename-committed', name),
       left: () => this._endRename(),
     })
-    this._name_entry.connect('activate', () => {
+    signalsOf(this).connect(this._name_entry, 'activate', () => {
       this._endRename()
     })
 
     const keys = new Gtk.EventControllerKey()
-    keys.connect('key-pressed', (_controller: Gtk.EventControllerKey, keyval: number) => {
+    signalsOf(this).connect(keys, 'key-pressed', (_controller: Gtk.EventControllerKey, keyval: number) => {
       if (keyval !== Gdk.KEY_Escape) return false
       this._name.forget()
       this._endRename()
@@ -306,11 +305,11 @@ export class LayerRow extends Adw.Bin {
    */
   private _installMenuGestures(): void {
     const longPress = new Gtk.GestureLongPress()
-    longPress.connect('pressed', () => this._popupMenu())
+    signalsOf(this).connect(longPress, 'pressed', () => this._popupMenu())
     this.add_controller(longPress)
 
     const secondary = new Gtk.GestureClick({ button: Gdk.BUTTON_SECONDARY })
-    secondary.connect('pressed', () => this._popupMenu())
+    signalsOf(this).connect(secondary, 'pressed', () => this._popupMenu())
     this.add_controller(secondary)
   }
 
