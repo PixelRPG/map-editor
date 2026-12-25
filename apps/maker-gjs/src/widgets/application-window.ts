@@ -1831,7 +1831,9 @@ export class ApplicationWindow
       setEngineTool: (next) => this._engineCtl.engine?.setActiveTool(next),
       setViewTool: (next) => this._scene_editor_view.setActiveTool(next),
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
-      setViewObjectBrush: (defId) => this._scene_editor_view.setArmedObjectBrush(defId),
+      setViewObjectBrush: (defId) => {
+        if (this._scene_editor_view.setArmedObjectBrush(defId)) this._showToast(_('Tap the map to put it there.'))
+      },
       // The view owns the engine write here, unlike the object brush:
       // the terrain address needs the sprite set the sheet has open,
       // which only the view knows.

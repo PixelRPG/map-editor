@@ -4001,6 +4001,9 @@ msgstr "Tippe auf eine Kachel, um das gewählte Teil dorthin zu verschieben."
 msgid "Tap the map to paint"
 msgstr "Tippe auf die Karte, um zu malen"
 
+msgid "Tap the map to put it there."
+msgstr "Tippe auf die Karte, um es dorthin zu stellen."
+
 msgid "Tap the map where the chest should stand"
 msgstr "Tippe auf die Karte, wo die Truhe stehen soll"
 

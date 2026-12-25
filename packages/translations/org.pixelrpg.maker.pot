@@ -4000,6 +4000,9 @@ msgstr ""
 msgid "Tap the map to paint"
 msgstr ""
 
+msgid "Tap the map to put it there."
+msgstr ""
+
 msgid "Tap the map where the chest should stand"
 msgstr ""
 
