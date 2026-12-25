@@ -189,6 +189,12 @@ interface Operation<K extends string = string, P = unknown> {
   origin?: string
   /** The map the command edited; missing = an older peer. */
   mapId?: string
+  /** Set by the host: how many of the guest's edits it had in. */
+  seen?: number
+  /** Name of a tile edit, the same when it is undone and done again. */
+  edit?: string
+  /** Tile edits of the sender, by map, that can no longer be undone or done again. */
+  settled?: Record<string, string[]>
 }
 ```
 
@@ -227,6 +233,7 @@ type EditorOp =
   | { kind: 'tile.paint';           payload: { layerId, tileX, tileY, spriteId /* global id */, previousSprites /* refs before, [] = empty */ } }
   | { kind: 'tile.erase';           payload: { layerId, tileX, tileY, previousSprites } }
   | { kind: 'tile.fill';            payload: { layerId, spriteId, cells: { tileX, tileY, previousSprites }[] } }
+  | { kind: 'tile.cells';           payload: { layerId, isGround?, cells: { layerId?, tileX, tileY, sprites, previousSprites }[] } }
   | { kind: 'object.place';         payload: { placement /* full ObjectPlacement — revert removes it */ } }
   | { kind: 'object.remove';        payload: { placement /* carried whole so revert can restore it */ } }
   | { kind: 'layer.set-visibility'; payload: { layerId, visible, previousVisible } }
@@ -238,7 +245,15 @@ type EditorOp =
   | { kind: 'zone.edit';            payload: { zoneId, before, after /* { name, music?, mood? }; null = is not there */, removed?: { index, cells } } }
 ```
 
-**Tiles.** Doing a tile edit writes its cells. Undo and redo write only the cells that still hold what this edit left there (`TileCommand` in `commands/paint-tile.command.ts`), so a cell a peer painted since stays the peer's. The payload stays the same; the rule reads the map.
+**Tiles.** Each map has a history of who painted what (`TileHistory` in `services/tile-history.ts`): every cell has a ground and, above it, the edits that wrote it, each switched on or off. The cell shows the topmost edit that is on, or its ground.
+
+- **Undo and redo switch one edit off and on, wherever it lies.** They never put an old tile back. So a cell a friend painted since stays the friend's, and when the friend undoes too, the tile you gave up does not come back: once both have undone everything, the ground is left, in whatever order they did it.
+- **What is sent:** the edit once, with a name (`Operation.edit`), and for an undo or redo the same name with `direction`. Only the person who made an edit switches it, so two switches never have to be put in an order.
+- **What the host's order decides:** where a new edit lies among the others. The host puts it on top; the guest puts it below its own new edits that the host had not seen (`Operation.seen`). An undo has no place in that order.
+- **An edit older than the friend's copy of the game.** The copy holds tiles and not who painted them, so there is no edit to switch. The host then sends what lies there now below everything painted since (`tile.cells` with `isGround`), and the guest changes its ground. `TileHistory.share` marks that moment; it is the same one as the watermark and the copy of the maps.
+- **A layer that is removed keeps its history,** and shows it when it comes back, with what was undone meanwhile. A new layer therefore never gets the id of a removed one (`Engine.usedLayerIds`).
+- **What it costs:** about 70 to 90 bytes for each cell of each edit that can still be undone, on both sides. 200 fills of a map of 30 x 20 are 8 MB. An edit that falls off its owner's list of steps, or whose redo is given up, travels as `settled` with the next edit; both sides then forget what nobody can bring back.
+- **An app that does not know this** cannot take part: it would undo by what a cell holds, and the two maps would differ. `PROJECT_SNAPSHOT_VERSION` is 2 since then, so joining fails on either side.
 
 **Zones.** `MapData.zones` holds the named areas of a map: an id, a name, optional music and mood, and the cells as runs `[row, first column, last column]`. Runs are sorted and as long as they can be, so equal zones are equal JSON on every peer (`services/zone-cells.ts`). A cell belongs to one zone, so `zone.paint` takes it from the zone that had it. The rules:
 
@@ -419,10 +434,10 @@ The queue stands still while an engine is coming, a map is being loaded or no pr
 
 The queue has a limit (`MAX_WAITING_EDITS`, 5000), far above what two people make while a map opens. Edits beyond it are given up, the ones already waiting are still applied, and both sides are told that their games are not the same any more. `SinkBuffer`, where changes of the project wait for it to open, has a limit too, with the same outcome.
 
-- **Undo** belongs to the map and lasts as long as the project is open (`EditHistories`, see [`editor-architecture.md`](editor-architecture.md)). A step undone after a visit elsewhere asks each cell what it holds now, so what the friend changed meanwhile stays. An undo of the peer travels as an edit of its own and works on closed maps too.
+- **Undo** belongs to the map and lasts as long as the project is open (`EditHistories`, see [`editor-architecture.md`](editor-architecture.md)). A step undone after a visit elsewhere takes away only itself, so what the friend changed meanwhile stays. An undo of the peer travels as an edit of its own and works on closed maps too.
 - **Cursors** say which map they are on. Leaving a map sends an empty one, so no pointer stays behind. "Follow" moves the camera only on the same map.
 - **Both change one thing on a map at once.** `PlaceObjectCommand` carries the thing before and after, and applies only the difference (`utils/json-edit.ts`), forwards and backwards. So one can move a sign while the other translates it, and an undo takes back only its own part. A thing somebody deleted meanwhile stays deleted. A list that grew or shrank counts as one value: the host's order decides. Records of the project follow the same rule, see [below](#two-people-edit-one-record).
-- **Both paint the same place at once.** The host's order counts. The host stamps each of its edits with how many of the guest's it has in (`Operation.seen`); the guest puts its own edits that the host had not seen on top again (`UnconfirmedOps`), which is what the host is about to do. For tiles and the name of a layer it first lifts its own edit off (`applyUnder`, `commands/lift.ts`): an undo asks what a cell holds, and asked on top of its own result it would answer differently from the host's.
+- **Both paint the same place at once.** The host's order counts. The host stamps each of its edits with how many of the guest's it has in (`Operation.seen`); the guest puts its own edits that the host had not seen on top again (`UnconfirmedOps`), which is what the host is about to do. Tiles go into the history below the guest's own new ones instead (see [Tiles](#editor-operation-vocabulary)). For the name of a layer the guest first lifts its own edit off (`applyUnder`, `commands/lift.ts`): an undo asks what the name is, and asked on top of its own result it would answer differently from the host's.
 
 **When two games still drift apart, both are told.** Three seconds after the last edit of a map the host sends the map's fingerprint (`mapDigest`, `__session/map-check`). The guest compares it when both have the same edits in; if it differs, both are asked to end the session and begin a new one. Known ways to get there: crossing changes of the layer order, and tiles of a sheet that has not finished loading.
 
@@ -440,7 +455,7 @@ The project record is what `__project/*` edits change in the project file alone:
 - **The start map** is one value beside the record, for the maps have files of their own. The guest passes over a choice of the host that is older than its own (`RecordOrder.receiveStartMap`).
 - **A form that is open for longer** saves the difference between what it held when it was opened and what it holds now (`saveItemForm`).
 
-**An older app in the session.** The whole record is still in every edit, so an older app reads what it always did, and replaces its copy with it. What it sends has no `before` and counts whole: its edit can still wipe one that crossed it. An older host sends no `seen`; the guest then takes edits as they come, as before. An edit that would be above 48 KB with both states goes without `before`, because WebRTC drops messages above 64 KB without a word.
+**An older app in the session.** Apps that send no names for tile edits cannot join any more (see [Tiles](#editor-operation-vocabulary)); this is what the record does for one that has the names and lacks a later field. The whole record is still in every edit, so an older app reads what it always did, and replaces its copy with it. What it sends has no `before` and counts whole: its edit can still wipe one that crossed it. An older host sends no `seen`; the guest then takes edits as they come, as before. An edit that would be above 48 KB with both states goes without `before`, because WebRTC drops messages above 64 KB without a word.
 
 
 ### Somebody types while a friend works

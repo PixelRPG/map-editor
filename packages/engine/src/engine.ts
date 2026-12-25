@@ -99,6 +99,7 @@ import { RunHome, setRunHome } from './services/run-home.ts'
 import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
 import { setCanQuit } from './services/host-quit.ts'
+import { tileHistoryOf } from './services/tile-history.ts'
 import type { UiRect } from './services/ui-anchor.ts'
 import { setUiInset, type UiInset } from './services/ui-inset.ts'
 import { resolveUiScreen } from './services/ui-screen.ts'
@@ -1005,6 +1006,12 @@ export class Engine {
   /** Toggle a layer's `locked` flag — same routing as {@link setLayerVisible}; padlocks sync. */
   setLayerLocked(layerId: string, locked: boolean): boolean {
     return this.layers.setLocked(layerId, locked)
+  }
+
+  /** The ids a new layer must not get: also a removed one can come back by Undo, with what was painted on it. */
+  usedLayerIds(): ReadonlySet<string> {
+    const map = this.activeMapScene()?.mapResource?.mapData
+    return new Set(map ? [...map.layers.map(({ id }) => id), ...tileHistoryOf(map).layerIds()] : [])
   }
 
   /** Append a fully built layer to the active map through the op-log. */

@@ -2207,15 +2207,15 @@ export class SceneEditorView extends ResponsiveEditorView {
   /**
    * Copy a layer with its tiles and placements. The copy needs an id
    * and a name nobody holds yet, and the engine deliberately does not
-   * mint ids — that vocabulary is the maker's — so they are chosen here
-   * against the descriptor cache, which IS the live layer list.
+   * mint ids — that vocabulary is the maker's — so they are chosen here.
    */
   private _duplicateLayer(layerId: string): void {
     const layer = this._layers.find((l) => l.id === layerId)
     if (!layer) return
     const name = _('%s copy').replace('%s', layer.name)
-    const id = uniqueIdFrom(name, new Set(this._layers.map((l) => l.id)), 'layer')
-    this._engine?.duplicateLayer(layerId, { id, name })
+    if (!this._engine) return
+    const id = uniqueIdFrom(name, this._engine.usedLayerIds(), 'layer')
+    this._engine.duplicateLayer(layerId, { id, name })
   }
 
   /**

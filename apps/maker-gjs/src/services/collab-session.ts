@@ -41,6 +41,7 @@ import {
   type SessionProtocolOp,
   SnapshotExchange,
   SpriteSetAddReassembler,
+  tileHistoryOf,
 } from '@pixelrpg/engine'
 
 import { scopedLogger, withTimeout } from './collab-log.ts'
@@ -411,10 +412,19 @@ export class CollabSession {
    * still be sent after it; every edit can be applied twice.
    */
   private async captureWatermarkedSnapshot(): Promise<ProjectSnapshot | null> {
+    const loading = this.project?.()
+    if (loading) await Promise.all(loading.data.maps.map(({ id }) => loading.loadMap(id)))
     await this.strokeEnd()
     const resource = this.over ? null : this.project?.()
     if (!resource) return null
-    for (const { id } of resource.data.maps) this.engine?.releaseMap(id)
+    // Nothing may wait from here to the capture, which begins with a copy of the
+    // maps: they, the count of our edits and the mark in each map's history
+    // speak of the same moment.
+    for (const { id } of resource.data.maps) {
+      this.engine?.releaseMap(id)
+      const map = resource.maps.get(id)
+      if (map) tileHistoryOf(map.mapData).share()
+    }
     const gameId = gameIdOf(folderOf(resource))
     const projectNextSeq = this.projectRecord?.counts.own ?? 0
     const opWatermark = { peerId: this.peerId, nextSeq: this.ownSeq, projectNextSeq }
@@ -501,6 +511,10 @@ export class CollabSession {
 
   private peerEditDone(op: Operation): void {
     this.peerSeq = Math.max(this.peerSeq, op.seq + 1)
+    for (const [mapId, edits] of Object.entries(op.settled ?? {})) {
+      const map = this.maps?.find(mapId)
+      if (map && !(map instanceof Promise)) tileHistoryOf(map.mapData).settle(edits)
+    }
     if (op.mapId) this.edited(op.mapId)
   }
 

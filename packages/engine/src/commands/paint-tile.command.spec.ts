@@ -30,12 +30,11 @@ import {
   type CellSprites,
   EraseTileCommand,
   FillTileCommand,
-  cellsBefore,
   cellsNow,
   PaintCellsCommand,
   PaintTileCommand,
 } from './paint-tile.command.ts'
-import { runCommand } from './types.ts'
+import { runEdit } from './run-edit.ts'
 
 /**
  * Minimal stand-in for an Excalibur `Sprite`: `rebuildAllTileGraphics`
@@ -372,22 +371,24 @@ export default async () => {
         const { scene, ground } = makePlaneScene()
         const editor = editorOf(ground)
         const now = () => snapshotPreviousSprites(editor, layerId, 1, 1)
-        const somebody = (sprites: CellSprites) =>
-          new PaintCellsCommand({ layerId, cells: cells([{ sprites, previousSprites: [] }]) }).apply(scene)
+        const somebody = (sprites: CellSprites) => {
+          const edit = new PaintCellsCommand({ layerId, cells: cells([{ sprites, previousSprites: now() }]) })
+          runEdit(edit, 'apply', scene)
+          return edit
+        }
         somebody(before)
-        runCommand(command, 'apply', scene)
+        runEdit(command, 'apply', scene, { isOwn: true })
         const after = now()
-        somebody(other)
-        runCommand(command, 'revert', scene)
+        const over = somebody(other)
+        runEdit(command, 'revert', scene)
         expect(now()).toStrictEqual(other)
-        somebody(after)
-        runCommand(command, 'revert', scene)
+        // The tile under the friend's was given up, so it does not come back.
+        runEdit(over, 'revert', scene)
         expect(now()).toStrictEqual(before)
-        somebody(other)
-        runCommand(command, 'redo', scene)
+        runEdit(over, 'redo', scene)
+        runEdit(command, 'redo', scene)
         expect(now()).toStrictEqual(other)
-        somebody(before)
-        runCommand(command, 'redo', scene)
+        runEdit(over, 'revert', scene)
         expect(now()).toStrictEqual(after)
       })
     }
@@ -411,31 +412,22 @@ export default async () => {
       ]
       const before = [[], ['terrain#0'], []]
       const after = [['terrain#0'], ['terrain#1'], ['terrain#1']]
-      const put = cellsBefore(command)
-      command.apply(scene)
+      runEdit(command, 'apply', scene)
       expect(now()).toStrictEqual(after)
-      const again = cellsNow(scene, command)
+      expect(cellsNow(scene, command)).toStrictEqual([ONE, TWO, TWO])
       command.revert(scene)
       expect(now()).toStrictEqual(before)
-      runCommand(command, 'redo', scene)
-      expect(now()).toStrictEqual(after)
-      put?.apply(scene)
-      expect(now()).toStrictEqual(before)
-      again?.apply(scene)
+      runEdit(command, 'redo', scene)
       expect(now()).toStrictEqual(after)
 
-      paint(fixture, 'overlay-layer', 2, 1, 1)
+      const over = new PaintCellsCommand({
+        layerId: 'overlay-layer',
+        cells: [{ tileX: 2, tileY: 1, sprites: ONE, previousSprites: TWO }],
+      })
+      runEdit(over, 'apply', scene)
       command.revert(scene)
       expect(now()).toStrictEqual([[], ['terrain#0'], ['terrain#0']])
       expect(command.footprint().tiles.length).toBe(2)
-    })
-
-    await it('knows a cell again whose properties came from a file or a peer', async () => {
-      const { scene, ground } = makePlaneScene()
-      const grass = () => [{ ...TWO[0], properties: { sound: 'grass' } }] as CellSprites
-      new PaintCellsCommand({ layerId, cells: cells([{ sprites: grass(), previousSprites: [] }]) }).apply(scene)
-      new PaintCellsCommand({ layerId, cells: cells([{ sprites: grass(), previousSprites: [] }]) }).revert(scene)
-      expect(snapshotPreviousSprites(editorOf(ground), layerId, 1, 1)).toStrictEqual([])
     })
   })
 }

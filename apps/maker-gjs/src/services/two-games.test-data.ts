@@ -14,6 +14,8 @@ import {
   GameProjectResource,
   InMemoryTransport,
   mapDigest,
+  MAX_STEPS,
+  MAX_VALUES,
   type MapData,
   PaintCellsCommand,
   type ProjectOp,
@@ -54,7 +56,7 @@ export class Side {
   differs = 0
   engine: Engine | null = null
   /** The project stays open, so what can be undone does too. */
-  private readonly histories = new EditHistories()
+  private readonly histories: EditHistories
   resource: GameProjectResource | null = null
   readonly copies: SharedCopies
   readonly service: SessionService
@@ -64,7 +66,9 @@ export class Side {
   constructor(
     readonly name: string,
     backend: SessionBackend,
+    steps: number,
   ) {
+    this.histories = new EditHistories({ steps, values: MAX_VALUES })
     const folder = GLib.dir_make_tmp('pixelrpg-copies-XXXXXX')
     this.copies = new SharedCopies(() => folder)
     const side = this
@@ -170,7 +174,7 @@ export class Side {
     return mapDigest(this.map(mapId))
   }
 
-  private collect(): void {
+  collect(): void {
     for (const id of ['room', 'cave']) {
       this.engine?.gameProjectResource?.getMapResource(id)?.syncShadowToMapData()
     }
@@ -202,8 +206,11 @@ export interface Rig {
   close(): Promise<void>
 }
 
-/** @param hangingRoom the room never finishes closing, like a server that still has somebody on the line. */
-export async function twoGames({ hangingRoom = false } = {}): Promise<Rig> {
+/**
+ * @param hangingRoom the room never finishes closing, like a server that still has somebody on the line.
+ * @param steps how many steps can be undone.
+ */
+export async function twoGames({ hangingRoom = false, steps = MAX_STEPS } = {}): Promise<Rig> {
   let hostLine = new InMemoryTransport()
   const callbacks: Array<(transport: SignallingTransport) => void> = []
   let closed = 0
@@ -240,8 +247,8 @@ export async function twoGames({ hangingRoom = false } = {}): Promise<Rig> {
     },
     connectRelay: nobody,
   }
-  const host = new Side('Mia', hostBackend)
-  const guest = new Side('Tom', guestBackend)
+  const host = new Side('Mia', hostBackend, steps)
+  const guest = new Side('Tom', guestBackend, steps)
   const start = await playedProject()
   host.resource = new GameProjectResource('game-project.json', {
     projectData: start.data,

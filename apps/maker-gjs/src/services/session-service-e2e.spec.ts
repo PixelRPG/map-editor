@@ -74,14 +74,20 @@ const FAKE_SNAPSHOT: ProjectSnapshot = {
 }
 
 /** The host's open project, as far as a copy of it needs one. */
-const openProject = () =>
-  ({
+const openProject = () => {
+  const maps = new Map(
+    FAKE_SNAPSHOT.project.maps.map(({ id }) => [
+      id,
+      { mapData: FAKE_SNAPSHOT.maps.find((m) => m.path.endsWith(`${id}.json`))?.data },
+    ]),
+  )
+  return {
     data: FAKE_SNAPSHOT.project,
     path: '/tmp/session-service-e2e/game-project.json',
-    loadMap: async (id: string) => ({
-      mapData: FAKE_SNAPSHOT.maps.find((m) => m.path.endsWith(`${id}.json`))?.data,
-    }),
-  }) as unknown as GameProjectResource
+    maps,
+    loadMap: async (id: string) => maps.get(id),
+  } as unknown as GameProjectResource
+}
 
 /**
  * Real-LAN-signalling SessionBackend that uses the production

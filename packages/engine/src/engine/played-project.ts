@@ -163,7 +163,13 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void) {
   const excalibur = fakeExcalibur()
   const engine = Object.create(Engine.prototype) as Engine
   const scene = () => excalibur.currentScene as MapScene
-  const history = new CommandHistory(scene, events)
+  const history = new CommandHistory(scene, events, {
+    currentMapId: () => engine.currentMapId,
+    closedMap: (mapId) => {
+      engine.releaseMap(mapId)
+      return engine.gameProjectResource?.getMapResource(mapId) ?? null
+    },
+  })
   const loader = new ProjectLoader({
     excalibur: excalibur as unknown as ExcaliburEngine,
     events,

@@ -1,4 +1,5 @@
 import type { EventEmitter, Scene } from 'excalibur'
+import { runEdit } from '../commands/run-edit.ts'
 import type { Command } from '../commands/types.ts'
 import { UndoStackComponent } from '../components/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -45,9 +46,10 @@ export function executeCommandOnScene(
 ): void {
   // Somebody else's edit must not take the brush out of a person's hand.
   finishStroke(scene, { goOn: origin !== undefined })
-  command.apply(scene)
+  runEdit(command, 'apply', scene, { isOwn: true })
 
   const existing = SessionState.get(scene, UndoStackComponent)
+  const abandoned = existing?.commands.slice(existing.cursor) ?? []
   if (existing) {
     existing.commands = existing.commands.slice(0, existing.cursor)
     existing.commands.push(command)
@@ -57,6 +59,6 @@ export function executeCommandOnScene(
     SessionState.set(scene, new UndoStackComponent([command], 1))
   }
 
-  events.emit(EngineEvent.COMMAND_EXECUTED, { command, origin })
+  events.emit(EngineEvent.COMMAND_EXECUTED, { command, origin, abandoned })
   mirrorChange(events, command, 'apply')
 }

@@ -6,6 +6,7 @@ import { removeSpritesFromTileForLayer } from '../services/layer.manager.ts'
 import { copyTileSprite, getSpritesAt, setSpritesAt, type TileSprite } from '../services/map-editor-shadow.service.ts'
 import { findSpriteInfoForTileId } from '../services/sprite-info.resolver.ts'
 import { rebuildAllTileGraphics } from '../services/tile-graphics.manager.ts'
+import { type CellAddress, editNameOf, nameEdit, type TileHistory, tileHistoryOf } from '../services/tile-history.ts'
 import { findTileMapForLayer } from '../services/tile-paint.service.ts'
 import { sameJsonValue } from '../utils/json-edit.ts'
 import type { Command, CommandFootprint } from './types.ts'
@@ -21,9 +22,9 @@ export interface PaintTilePayload {
   /** Global tile id (sprite-set local index + `firstGid`). */
   spriteId: number
   /**
-   * Previous sprite refs on the targeted tile + layer, captured at
-   * apply time. Used by `revert` to restore the prior state. `[]`
-   * means the tile was empty before this paint.
+   * Previous sprite refs on the targeted tile + layer, captured before
+   * the paint: the ground of a cell nobody painted yet. `[]` means the
+   * tile was empty.
    */
   previousSprites: TileSprite[]
 }
@@ -41,10 +42,11 @@ interface CellEdit {
 type TileContext = { tileMap: TileMap; mapResource: MapResource; editor: MapEditorComponent }
 
 /**
- * A change of cells. Doing it writes every cell. Undo and redo
- * write only the cells that still hold what this edit left there: a cell
- * somebody painted since stays theirs. The rule reads the map and not the
- * clock, so an undo that crosses a peer's stroke ends equal on both sides.
+ * A change of cells. Drawing it ({@link apply}) writes every cell and leaves
+ * nothing behind, as a brush does before the finger is lifted. As an edit
+ * ({@link make}) it goes into the {@link TileHistory} of the map, and the cells
+ * show what that says: undo and redo switch this one edit off and on, and
+ * what somebody painted over it stays.
  */
 export abstract class TileCommand<P extends { layerId: string }> implements Command<P> {
   abstract readonly kind: string
@@ -58,86 +60,164 @@ export abstract class TileCommand<P extends { layerId: string }> implements Comm
     this.write(scene, ({ after }) => after)
   }
 
+  /**
+   * Make it an edit of the map, below the edits named in `below`.
+   * `isOwn`: made on this screen, where the cells may already show it.
+   */
+  make(scene: Scene, { below, isOwn = false }: MakeOptions = {}): void {
+    const map = mapOf(scene)
+    if (!map) return
+    const contextOf = layerContexts(scene)
+    const cells = this.edits(map).map(({ layerId = this.payload.layerId, tileX, tileY, before, after }) => {
+      const editor = isOwn ? null : contextOf(layerId)?.editor
+      const now = editor ? getSpritesAt(editor, tileX, tileY, layerId).map(copyTileSprite) : undefined
+      return { layerId, tileX, tileY, sprites: after, ground: isOwn ? before : now }
+    })
+    tileHistoryOf(map.mapData).record(editNameOf(this), cells, below)
+    showTiles(scene, cells)
+  }
+
   revert(scene: Scene): void {
-    this.write(scene, ({ before, after }, now) => (sameCellSprites(now, after) ? before : null))
+    this.switch(scene, false)
   }
 
   reapply(scene: Scene): void {
-    this.write(scene, ({ before, after }, now) => (sameCellSprites(now, before) ? after : null))
+    this.switch(scene, true)
+  }
+
+  private switch(scene: Scene, isOn: boolean): void {
+    const map = mapOf(scene)
+    if (!map) return
+    const history = tileHistoryOf(map.mapData)
+    // It was only drawn, so nobody can have painted over it.
+    if (!history.knows(editNameOf(this))) {
+      this.write(scene, ({ before, after }) => (isOn ? after : before))
+      return
+    }
+    const cells = cellsOf(this)
+    history.switch(editNameOf(this), cells, isOn)
+    showTiles(scene, cells)
   }
 
   abstract footprint(): CommandFootprint
 
-  /** This edit without the cells that `direction` would fill from a sheet that is gone; `null` when none is left. */
+  /**
+   * This edit without the cells on which `direction` would bring back a tile
+   * of a sheet that is gone; `null` when none is left.
+   */
   withSheets(
     hasSheet: (id: string) => boolean,
     direction: 'redo' | 'revert',
-  ): TileCommand<P> | PaintCellsCommand | null {
-    const { layerId } = this.payload
+    history: TileHistory | null,
+  ): TileCommand<P> | null {
     const payload = this.payload as unknown as PaintTilePayload | FillTilePayload | PaintCellsPayload
-    const known = (cells: CellSprites) => cells.every(({ spriteSetId }) => hasSheet(spriteSetId))
-    if (!('cells' in payload)) return direction === 'redo' || known(payload.previousSprites) ? this : null
-    const stays = (cell: PaintCellsPayload['cells'][number] | FillTilePayload['cells'][number]) =>
-      known(direction === 'revert' ? cell.previousSprites : 'sprites' in cell ? cell.sprites : [])
-    const cells = payload.cells.filter(stays)
+    const isKnown = (sprites: readonly TileSprite[]) => sprites.every(({ spriteSetId }) => hasSheet(spriteSetId))
+    const uncovered = ({ previousSprites, ...cell }: Omit<PaintedCell, 'sprites'>) =>
+      history?.shown({ ...cell, layerId: cell.layerId ?? payload.layerId }, editNameOf(this)) ?? previousSprites
+    if (!('cells' in payload)) return direction === 'redo' || isKnown(uncovered(payload)) ? this : null
+    const cells = payload.cells.filter((cell) =>
+      isKnown(direction === 'revert' ? uncovered(cell) : 'sprites' in cell ? (cell as PaintedCell).sprites : []),
+    )
     if (cells.length === payload.cells.length) return this
     if (cells.length === 0) return null
     const Same = this.constructor as new (payload: unknown) => TileCommand<P>
-    return new Same({ ...payload, layerId, cells })
+    const rest = new Same({ ...payload, cells })
+    nameEdit(rest, editNameOf(this))
+    return rest
   }
 
-  /** `choose` answers what a cell gets, or `null` to leave it. */
-  private write(scene: Scene, choose: (cell: CellEdit, now: CellSprites) => CellSprites | null): void {
-    const map = scene instanceof MapScene ? scene.mapResource : null
+  /** `choose` answers what a cell gets. */
+  private write(scene: Scene, choose: (cell: CellEdit) => CellSprites): void {
+    const map = mapOf(scene)
     if (!map) return
-    const contextOf = layerContexts(scene)
-    for (const cell of this.edits(map)) {
-      const layerId = cell.layerId ?? this.payload.layerId
-      const ctx = contextOf(layerId)
-      const tile = ctx?.tileMap.getTile(cell.tileX, cell.tileY)
-      if (!ctx || !tile) continue
-      const sprites = choose(cell, getSpritesAt(ctx.editor, cell.tileX, cell.tileY, layerId))
-      if (sprites) writeCellSprites(ctx, tile, layerId, sprites)
-    }
+    writeCells(
+      scene,
+      this.edits(map).map((cell) => ({
+        layerId: cell.layerId ?? this.payload.layerId,
+        tileX: cell.tileX,
+        tileY: cell.tileY,
+        sprites: choose(cell),
+      })),
+    )
   }
 }
 
-/** Cells as an edit that puts exactly them there. */
-function putting(layerId: string, cells: readonly Omit<PaintedCell, 'previousSprites'>[]) {
-  return new PaintCellsCommand({ layerId, cells: cells.map((cell) => ({ ...cell, previousSprites: [] })) })
+interface MakeOptions {
+  below?: ReadonlySet<string>
+  isOwn?: boolean
 }
 
-/** The cells of a tile edit, each with the layer it is on when that is not the layer of the edit. */
-function cellsOf({ payload }: TileCommand<{ layerId: string }>): Omit<PaintedCell, 'sprites'>[] {
-  const known = payload as PaintTilePayload | FillTilePayload | PaintCellsPayload
-  const cells: readonly Omit<PaintedCell, 'sprites'>[] = 'cells' in known ? known.cells : [known]
-  return cells.map(({ layerId, tileX, tileY, previousSprites }) => {
-    const elsewhere = layerId !== undefined && layerId !== known.layerId
-    return { ...(elsewhere ? { layerId } : {}), tileX, tileY, previousSprites }
+function mapOf(scene: Scene): MapResource | null {
+  return scene instanceof MapScene ? (scene.mapResource ?? null) : null
+}
+
+function writeCells(scene: Scene, cells: readonly (CellAddress & { sprites: readonly TileSprite[] })[]): void {
+  const contextOf = layerContexts(scene)
+  for (const { layerId, tileX, tileY, sprites } of cells) {
+    const ctx = contextOf(layerId)
+    const tile = ctx?.tileMap.getTile(tileX, tileY)
+    if (ctx && tile) writeCellSprites(ctx, tile, layerId, sprites)
+  }
+}
+
+/** Make these cells show what the history of the map says. */
+function showTiles(scene: Scene, cells: readonly CellAddress[]): void {
+  const map = mapOf(scene)
+  if (!map) return
+  const history = tileHistoryOf(map.mapData)
+  const contextOf = layerContexts(scene)
+  const changed = cells.flatMap(({ layerId, tileX, tileY }) => {
+    const sprites = history.shown({ layerId, tileX, tileY })
+    const editor = contextOf(layerId)?.editor
+    if (!sprites || !editor || sameCellSprites(getSpritesAt(editor, tileX, tileY, layerId), sprites)) return []
+    return [{ layerId, tileX, tileY, sprites }]
   })
+  writeCells(scene, changed)
 }
 
-/** What the cells of a tile edit hold at this moment, to put it back later; `null` for any other command. */
-export function cellsNow(scene: Scene, command: Command): PaintCellsCommand | null {
+/** The cells of a tile edit, each with its layer. */
+function cellsOf({ payload }: TileCommand<{ layerId: string }>): CellAddress[] {
+  const known = payload as PaintTilePayload | FillTilePayload | PaintCellsPayload
+  const cells: readonly { layerId?: string; tileX: number; tileY: number }[] = 'cells' in known ? known.cells : [known]
+  return cells.map(({ layerId = known.layerId, tileX, tileY }) => ({ layerId, tileX, tileY }))
+}
+
+/** What the cells of a tile edit show at this moment, to compare; `null` for any other command. */
+export function cellsNow(scene: Scene, command: Command): CellSprites[] | null {
   if (!(command instanceof TileCommand)) return null
   const contextOf = layerContexts(scene)
-  const cells = cellsOf(command).flatMap(({ previousSprites: _, ...cell }) => {
-    const layerId = cell.layerId ?? command.payload.layerId
+  return cellsOf(command).map(({ layerId, tileX, tileY }) => {
     const editor = contextOf(layerId)?.editor
-    return editor
-      ? [{ ...cell, sprites: getSpritesAt(editor, cell.tileX, cell.tileY, layerId).map(copyTileSprite) }]
-      : []
+    return editor ? getSpritesAt(editor, tileX, tileY, layerId).map(copyTileSprite) : []
   })
-  return cells.length > 0 ? putting(command.payload.layerId, cells) : null
 }
 
-/** What the cells of a tile edit held when it was made; `null` for any other command. */
-export function cellsBefore(command: Command): PaintCellsCommand | null {
-  if (!(command instanceof TileCommand)) return null
-  return putting(
-    command.payload.layerId,
-    cellsOf(command).map(({ previousSprites, ...cell }) => ({ ...cell, sprites: previousSprites })),
-  )
+/**
+ * An undo or redo for somebody who got a copy of the map after the edit was
+ * made. The copy knows no edit to switch, so this says what lies there now,
+ * below everything painted since. `null` when there is nothing to say.
+ */
+export function groundAfter(map: MapResource, command: TileCommand<{ layerId: string }>): PaintCellsCommand | null {
+  const history = tileHistoryOf(map.mapData)
+  const cells = cellsOf(command).flatMap((address) => {
+    const sprites = history.shownInCopy(address)
+    return sprites ? [{ ...address, sprites: [...sprites], previousSprites: [] }] : []
+  })
+  return cells.length > 0 ? new PaintCellsCommand({ layerId: command.payload.layerId, isGround: true, cells }) : null
+}
+
+/** A layer that was painted on is on the map again: show on it what was painted, also meanwhile. */
+export function showPaintOf(scene: Scene, layerId: string): void {
+  const map = mapOf(scene)
+  if (!map) return
+  const history = tileHistoryOf(map.mapData)
+  const cells = history.cellsOf(layerId)
+  const editor = cells.length > 0 && resolveContext(scene, layerId)?.editor
+  if (!editor) return
+  for (const cell of cells) {
+    history.setMissingGround(cell, getSpritesAt(editor, cell.tileX, cell.tileY, layerId).map(copyTileSprite))
+  }
+  showTiles(scene, cells)
 }
 
 /** A global tile id as a cell holds it, or `null` when no sheet of the map has it. */
@@ -259,7 +339,7 @@ export type CellSprites = PaintTilePayload['previousSprites']
  * of this comparison would be two definitions of a no-op edit, and the
  * cells one of them kept would be undo steps that undo nothing.
  */
-export function sameCellSprites(a: CellSprites, b: CellSprites): boolean {
+export function sameCellSprites(a: readonly TileSprite[], b: readonly TileSprite[]): boolean {
   if (a.length !== b.length) return false
   return a.every((sprite, index) => {
     const other = b[index]
@@ -293,6 +373,8 @@ export function sameCellSprites(a: CellSprites, b: CellSprites): boolean {
 export interface PaintCellsPayload {
   /** The layer of every cell that does not name its own. */
   layerId: string
+  /** The sprites do not go on top: they are what lies below everything painted. See {@link groundAfter}. */
+  isGround?: true
   /**
    * Undo-label hint only — never read by `apply`/`revert`. The terrain
    * is named so the stack reads "Paint Path" instead of "Paint 9 tiles".
@@ -320,8 +402,8 @@ export interface PaintedCell {
  *
  * One command for the whole set: a single undo step, and a single op on
  * the collab log (REDESIGN §8, "one tile-paint command per stroke").
- * Per-cell `previousSprites` so revert knows the prior state of every
- * tile it covered.
+ * Per-cell `previousSprites` so the history knows the ground of a cell
+ * nobody painted before.
  *
  * **The payload carries resolved tiles.** A peer applies data; it never
  * re-runs the terrain resolver, so two peers cannot disagree because
@@ -337,6 +419,21 @@ export class PaintCellsCommand extends TileCommand<PaintCellsPayload> {
     const what = this.payload.label?.terrain?.terrainId
     const head = verb.charAt(0).toUpperCase() + verb.slice(1)
     return what ? `${head} ${what}` : `${head} ${this.payload.cells.length} tiles`
+  }
+
+  override make(scene: Scene, how: MakeOptions = {}): void {
+    const map = mapOf(scene)
+    if (!this.payload.isGround || !map) {
+      super.make(scene, how)
+      return
+    }
+    const history = tileHistoryOf(map.mapData)
+    const cells = this.payload.cells.map((cell) => ({ ...cell, layerId: cell.layerId ?? this.payload.layerId }))
+    for (const cell of cells) history.setGround(cell, cell.sprites)
+    writeCells(
+      scene,
+      cells.map((cell) => ({ ...cell, sprites: history.shown(cell) ?? cell.sprites })),
+    )
   }
 
   protected edits(): CellEdit[] {
@@ -371,7 +468,7 @@ export class PaintCellsCommand extends TileCommand<PaintCellsPayload> {
  * real bug: the shadow state updated but the canvas kept showing the
  * painted sprite, so undo *appeared* to do nothing.
  */
-function writeCellSprites(ctx: TileContext, tile: Tile, layerId: string, sprites: CellSprites): void {
+function writeCellSprites(ctx: TileContext, tile: Tile, layerId: string, sprites: readonly TileSprite[]): void {
   if (sprites.length === 0) {
     removeSpritesFromTileForLayer(ctx.tileMap, ctx.mapResource, tile, layerId)
     return

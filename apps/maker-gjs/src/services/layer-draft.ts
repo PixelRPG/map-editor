@@ -15,8 +15,8 @@ export function nextLayerDraft(
   plane?: LayerPlane,
   /** The name in the app's language; this module stays free of `gettext` (its spec runs on node). */
   nameFor: (number: string) => string = (number) => `Layer ${number}`,
+  taken: ReadonlySet<string> = new Set(layers.map((l) => l.id)),
 ): LayerData {
-  const taken = new Set(layers.map((l) => l.id))
   const number = `${layers.length + 1}`
   // The id stays the same in every language; the name is the person's to read.
   const id = uniqueIdFrom(`Layer ${number}`, taken, 'layer')
