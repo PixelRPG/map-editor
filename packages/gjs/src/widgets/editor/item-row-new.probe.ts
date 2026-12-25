@@ -2,11 +2,13 @@
 
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gdk from '@girs/gdk-4.0'
+import Gtk from '@girs/gtk-4.0'
 import { BUILT_IN_COMPONENT_SPECS, type ComponentData } from '@pixelrpg/engine'
 
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
+import { itemPickerRow } from './item-picker-row.ts'
 
 function find<T extends Gtk.Widget>(widget: Gtk.Widget, match: (w: Gtk.Widget) => boolean): T | null {
   if (match(widget)) return widget as T
@@ -74,4 +76,45 @@ export function openItemThing() {
     },
     close: () => window.destroy(),
   }
+}
+
+/** What the picture of a row was drawn from, with one item that has one, then after another is picked, and in its list. */
+export async function itemPictures() {
+  Adw.init()
+  const drawn = new Map<unknown, string>()
+  const pictureSheet = async (set: string) => ({
+    getSprite: (id: number) => ({
+      createPaintable: () => {
+        const paintable = Gdk.Paintable.new_empty(16, 16)
+        drawn.set(paintable, `${set} ${id}`)
+        return paintable
+      },
+    }),
+  })
+  const items = [
+    { value: 'apple', label: 'Apple', picture: { spriteSetId: 'fruits', spriteId: 2 } },
+    { value: 'rope', label: 'Rope' },
+  ]
+  const row = itemPickerRow({ items, pictureSheet } as unknown as ComponentRefOptions, 'apple', 'Item', () => {})
+  const list = new Gtk.ListView({ model: new Gtk.NoSelection({ model: row.model }), factory: row.listFactory })
+  const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL })
+  box.append(row)
+  box.append(list)
+  const window = new Adw.Window({ content: box })
+  window.present()
+  await settle()
+  const pictureIn = (widget: Gtk.Widget) =>
+    drawn.get(find<Gtk.Image>(widget, (w) => w instanceof Gtk.Image)?.get_paintable()) ?? ''
+  const lines: string[] = []
+  for (let line = list.get_first_child(); line; line = line.get_next_sibling()) {
+    const label = find<Gtk.Label>(line, (w) => w instanceof Gtk.Label)?.label
+    const isChosen = line.get_first_child()?.get_last_child()?.opacity === 1
+    lines.push(`${label}: ${pictureIn(line)}${isChosen ? ' ✓' : ''}`)
+  }
+  const first = pictureIn(row)
+  row.set_selected(2)
+  await settle()
+  const next = pictureIn(row)
+  window.destroy()
+  return { first, next, list: lines }
 }
