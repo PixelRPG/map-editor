@@ -11,6 +11,8 @@ import {
   type TaskData,
 } from '@pixelrpg/engine'
 
+import { creditFromDraft, draftOfCredit, replaceCredit } from './credits-edit.ts'
+import { turnSystemOn } from './hero-kit.ts'
 import { addLanguage, makeDefaultLanguage, removeLanguage } from './languages-edit.ts'
 import { editSkin } from './look-edit.ts'
 import { draftOfItem, type ItemDraft, saveItemForm } from './items-edit.ts'
@@ -431,6 +433,52 @@ export default async () => {
       guest.store.renameProject('Meadow')
       host.receive()
       expect([host.notices, guest.notices]).toStrictEqual([[], []])
+    })
+
+    await it('takes back only its own setting', async () => {
+      const undone: [(store: ProjectStore) => () => void, Edit, Look, unknown][] = [
+        [
+          (store) => {
+            let back = nobody
+            editSkin(
+              store,
+              (skin) => ({ ...skin, base: 'night' }),
+              ({ undo }) => (back = undo),
+            )
+            return back
+          },
+          tint('#ff0000'),
+          ({ ui }) => ui?.skin?.tint,
+          '#ff0000',
+        ],
+        [
+          (store) => turnSystemOn(store, 'combat-action'),
+          (store) => store.setGameSystemEnabled('tasks', true),
+          ({ gameSystems }) => gameSystems,
+          { tasks: { enabled: true } },
+        ],
+      ]
+      for (const [edit, friend, look, stays] of undone) {
+        const { host, guest } = pair()
+        const undo = edit(host.store)
+        guest.receive()
+        friend(guest.store)
+        host.receive()
+        undo()
+        guest.receive()
+        expect(look(host.data)).toStrictEqual(stays)
+        expect(record(guest.data)).toStrictEqual(record(host.data))
+      }
+    })
+
+    await it('keeps what the friend changed in a credit while its form was open', async () => {
+      const { host, guest } = pair()
+      const [opened] = host.store.credits()
+      guest.store.setCredits([{ ...maya, license: 'CC0' }])
+      host.receive()
+      const saved = creditFromDraft({ ...draftOfCredit(opened), name: 'Maya M.' }, opened.id)
+      host.store.setCredits(replaceCredit(host.store.credits(), saved, opened))
+      expect(host.data.credits).toStrictEqual([{ ...maya, name: 'Maya M.', license: 'CC0' }])
     })
 
     await it('takes back only its own change', async () => {

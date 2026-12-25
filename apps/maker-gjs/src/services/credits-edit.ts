@@ -1,4 +1,4 @@
-import { type CreditEntry, type CreditRole, isHttpUrl } from '@pixelrpg/engine'
+import { type CreditEntry, type CreditRole, editedLike, isHttpUrl } from '@pixelrpg/engine'
 
 import type { ProjectStore } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -73,11 +73,12 @@ export function addCredit(list: readonly CreditEntry[], entry: CreditEntry): Cre
 
 /**
  * Swap the entry with `entry.id` in place. When a peer removed it while
- * the dialog was open the edit is kept as a new line rather than lost.
+ * the dialog was open the edit is kept as a new line rather than lost; what
+ * they changed in it since `opened` stays where the dialog did not touch it.
  */
-export function replaceCredit(list: readonly CreditEntry[], entry: CreditEntry): CreditEntry[] {
+export function replaceCredit(list: readonly CreditEntry[], entry: CreditEntry, opened?: CreditEntry): CreditEntry[] {
   if (!list.some((c) => c.id === entry.id)) return [...list, entry]
-  return list.map((c) => (c.id === entry.id ? entry : c))
+  return list.map((c) => (c.id === entry.id ? (opened ? editedLike(c, opened, entry) : entry) : c))
 }
 
 /** Drop `id`; `null` when it is not in the list (nothing to remove, nothing to undo). */
