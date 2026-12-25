@@ -29,7 +29,7 @@ async function main(): Promise<void> {
   })
 
   // How the player plays is device config: localStorage here, GSettings in the maker.
-  const options = new StoragePlayerOptions(deviceStorage())
+  const options = new StoragePlayerOptions(deviceStorage(), navigator.languages)
   window.addEventListener('storage', () => options.refresh())
   engine.setPlayerOptions(options)
   engine.setSaveStore((projectId) => indexedDbSaveStore(projectId))

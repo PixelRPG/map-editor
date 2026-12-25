@@ -288,7 +288,7 @@ What a player sets for themselves, on this device: the language, the sound, the 
 
 | Value | |
 |---|---|
-| `gameLanguage` | a language code, empty for the project's default. One value for all games, like the volume: it says what this person reads. A game without that language shows its default (`chosenLocale`) and the choice stays for the next game |
+| `gameLanguage` | a language code, empty until the player chooses. One value for all games, like the volume: it says what this person reads. Without a choice, or in a game that does not have it, the first language of the device that the game has counts (`deviceLanguages`; `de-AT` finds `de`), then the game's default (`chosenLocale`). The choice stays for the next game. Only the browser host names the languages of the device, `navigator.languages`; a test run in the maker speaks the default, so the author sees what they wrote |
 | `master`, `music`, `effects`, `muted`, `cueVisible` | the gains, and the word shown for a noise |
 | `handed` | the hand with the buttons, see [On-screen controls](#on-screen-controls) |
 

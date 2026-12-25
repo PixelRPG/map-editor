@@ -5,7 +5,7 @@ import type { MenuPage, MenuRow } from '../types/MenuPage.ts'
 import type { SoundEntry, SoundKind } from '../types/data/SoundEntry.ts'
 import { withWayBack } from './menu-build.ts'
 import { OPTION_WORDS } from './options-words.ts'
-import { chosenLocale, type PlayerOptionValues } from './player-options.ts'
+import { chosenLocale, type LanguageWish, type PlayerOptionValues } from './player-options.ts'
 
 /*
  * The options page and the list of languages it leads to, from plain values to
@@ -104,7 +104,7 @@ function volumeLevel(volume: number): number {
 }
 
 /** The languages of the project, each by its own name, so that anybody finds theirs in a language they cannot read. */
-export function languagePage(options: PlayerOptionValues, languages: ProjectLanguages | undefined): MenuPage {
+export function languagePage(options: LanguageWish, languages: ProjectLanguages | undefined): MenuPage {
   const current = currentLocale(options, languages)
   const { default: own } = effectiveLanguages(languages)
   const rows = listedLocales(languages).map((code): MenuRow => {
@@ -124,6 +124,6 @@ export function languageOfRow(row: string): Partial<PlayerOptionValues> | null {
   return row.startsWith(LANGUAGE_PREFIX) ? { gameLanguage: row.slice(LANGUAGE_PREFIX.length) } : null
 }
 
-function currentLocale(options: PlayerOptionValues, languages: ProjectLanguages | undefined): string {
+function currentLocale(options: LanguageWish, languages: ProjectLanguages | undefined): string {
   return chosenLocale(options, languages) ?? effectiveLanguages(languages).default
 }
