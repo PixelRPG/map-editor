@@ -35,6 +35,7 @@ import {
   runsWhenDefeated,
 } from './entity-components-editor.model.ts'
 import { finishTyping, takeTyping } from '../common/project-field.ts'
+import { canBeLocked, lockedLike } from './door-lock.model.ts'
 import { sayGone } from './keep-focus.ts'
 import { firstQuestion } from './condition-model.ts'
 import { type Words, wordsByCondition } from './other-words.model.ts'
@@ -67,6 +68,9 @@ function sameSpecs(a: ComponentSpecRegistry, b: ComponentSpecRegistry): boolean 
 
 /** The key of the button below the words of a thing that has no actions yet. */
 const THEN_ROW = 'then-actions'
+
+/** The key of the button that locks a door. */
+const LOCK_ROW = 'lock'
 
 /**
  * The bespoke editors, one factory per key `bespoke-editors.model.ts`
@@ -285,6 +289,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   setRefOptions(options: ComponentRefOptions): void {
     this._refOptions = options
     for (const editor of this._editors.values()) editor.setRefOptions(options)
+    this._refreshLockRow()
     for (const child of this._rendered) if (child instanceof StateCard) child.setRefOptions(options)
   }
 
@@ -373,6 +378,9 @@ export class EntityComponentsEditor extends Adw.Bin {
       if (comp.type === 'dialogue' && this._mayAddActions()) {
         this._keep(THEN_ROW, before.get(THEN_ROW) ?? { widget: this._buildThenRow(), place: { index: -1 } })
       }
+      if (comp.type === 'actions') {
+        this._keep(LOCK_ROW, before.get(LOCK_ROW) ?? { widget: this._buildLockRow(), place: { index: -1 } })
+      }
     }
     this._renderStateConditions(before)
     for (const [key, { widget }] of before) if (!this._drawn.has(key)) this._drop(widget)
@@ -402,6 +410,43 @@ export class EntityComponentsEditor extends Adw.Bin {
     })
     group.add(row)
     return group
+  }
+
+  /** Below what a door does: what a gate does, for a door. */
+  private _buildLockRow(): Gtk.Widget {
+    const group = new Adw.PreferencesGroup()
+    // Translators: a button on the page of a door; it asks which item opens the door.
+    const row = new Adw.ButtonRow({ title: _('Needs a key or a ticket') })
+    row.set_start_icon_name('changes-prevent-symbolic')
+    row.connect('activated', () => {
+      const id = this._id
+      this._refOptions.askForLock?.((gate) => {
+        // Something else may have been opened, or somebody locked it meanwhile.
+        if (id === this._id && this._mayLock()) this._lock(gate)
+      })
+    })
+    group.add(row)
+    return group
+  }
+
+  private _mayLock(): boolean {
+    if (!this._refOptions.askForLock || !('actions' in this._offeredRegistry())) return false
+    return canBeLocked({ components: this._components, states: this._states })
+  }
+
+  private _lock(gate: readonly ActionData[]): void {
+    const at = this._components.findIndex(({ type }) => type === 'actions')
+    const block = lockedLike((this._components[at]?.actions ?? []) as ActionData[], gate)
+    if (!block) return
+    this._components[at] = { ...this._components[at], actions: [block] }
+    this._rebuild()
+    this._emitChange()
+    for (const editor of this._editors.values()) if (editor instanceof EventActionListEditor) editor.showNew(block.id)
+  }
+
+  /** The row comes and goes with the list: a door that asks already needs no second question. */
+  private _refreshLockRow(): void {
+    this._drawn.get(LOCK_ROW)?.widget.set_visible(this._mayLock())
   }
 
   /** Put a row at the end of the rendered ones, before the count row and the add row. */
@@ -498,6 +543,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   }
 
   private _refreshActionLists(): void {
+    this._refreshLockRow()
     for (const editor of this._editors.values()) {
       if (editor instanceof EventActionListEditor) this._tellAboutOwner(editor)
       else if (editor instanceof ComponentInspector) {

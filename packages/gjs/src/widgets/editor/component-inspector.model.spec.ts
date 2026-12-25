@@ -12,6 +12,7 @@ import {
   fieldLabel,
   showsField,
   withChoiceSets,
+  withPartner,
   offeredOptions,
   overlayEditedField,
   readJson,
@@ -58,6 +59,13 @@ export default async () => {
 
   await describe('what comes with a choice', async () => {
     const [on] = BUILT_IN_COMPONENT_SPECS.trigger.fields
+
+    await it('raises the hearts at the start with the most hearts, unless they were set by hand', async () => {
+      const most = BUILT_IN_COMPONENT_SPECS.stats.fields.find(({ key }) => key === 'maxHp')
+      const after = (before: object) =>
+        most && withPartner(most, { type: 'stats', ...before }, { type: 'stats', ...before, maxHp: 10 }).hp
+      expect([after({ maxHp: 3, hp: 3 }), after({ maxHp: 3 }), after({ maxHp: 3, hp: 1 })]).toStrictEqual([10, 10, 1])
+    })
 
     await it('is set with it and goes with it, and nothing else does', async () => {
       const pressed = { type: 'trigger', on: 'action-button', scriptId: 's' }

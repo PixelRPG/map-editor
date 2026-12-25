@@ -12,7 +12,7 @@ import {
 
 import { choicesFor } from './behaviour-choice.ts'
 import { offeredTemplates } from './entity-templates.ts'
-import { createThing, freeKey, thingToHide } from './new-thing.ts'
+import { createThing, freeKey, gateActions, thingToHide } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
 import { parseStarterPacks } from './starter-packs.ts'
@@ -248,6 +248,12 @@ export default async () => {
       const created = createThing(makeStore(data).store, packs, 'lock', plain, { itemId: 'old' })!
       expect([created.keyThingId, data.items.length, data.entityLibrary?.length]).toStrictEqual([null, 1, 1])
       expect(JSON.stringify(data.entityLibrary)).toContain('"itemId":"old"')
+    })
+
+    await it('lends the list of a gate to a door, with the item in every place', async () => {
+      const list = gateActions(newGame() as never, 'ticket')
+      expect(list.length).toBe(1)
+      expect(JSON.stringify(list).split('"itemId":"ticket"').length - 1).toBe(2)
     })
 
     await it('starts on a key that opens nothing yet, else on a new one', async () => {

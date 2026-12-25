@@ -83,6 +83,11 @@ export interface FieldDescriptor {
   /** Choices for a `select` field. */
   options?: readonly FieldOption[]
   /**
+   * Another field of the same component that is meant along with this one: it
+   * takes the same value while both are equal, or while it has none.
+   */
+  partner?: string
+  /**
    * A `select` that may hold a choice of a newer version: it is kept, does
    * nothing here and is a warning, where another field would be an error and
    * the project would not open.

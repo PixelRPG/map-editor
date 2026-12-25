@@ -27,7 +27,7 @@ export function flagPickerRow(
 ): Adw.ComboRow {
   const flags = (refOptions.flags ?? []).filter((f) => !onlyKind || f.kind === onlyKind || f.value === current)
   const options = flagPickerOptions(flags, current, {
-    none: _('(None)'),
+    none: _('Not chosen yet'),
     create: _('New…'),
     missing: _('Missing flag'),
   })

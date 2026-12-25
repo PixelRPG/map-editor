@@ -11,7 +11,9 @@ const nils: EntityDefinition = {
     {
       type: 'actions',
       actions: [
+        // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
         { id: 'a', type: 'if', condition: { type: 'talked-to', entityId: 'nils' }, then: [] },
+        // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
         { id: 'b', type: 'if', condition: { type: 'talked-to', entityId: 'ann' }, then: [] },
       ],
     },

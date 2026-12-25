@@ -1340,6 +1340,9 @@ export class ApplicationWindow
     for (const view of [this._scene_editor_view, castView, objectsView, this._game_view]) {
       view.askOnMap = (home, ask) => this._askOnMap(home, ask)
     }
+    for (const view of [this._scene_editor_view, objectsView]) {
+      view.askForLock = (doorId, onChosen) => this._objectsCtl?.askForLock(this, doorId, onChosen)
+    }
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
       this._projectStore.on(event, () => this._scene_editor_view.refreshRounds())
@@ -3735,12 +3738,12 @@ export class ApplicationWindow
   }
 
   /** A gate whose key is not on a map yet, and the toast that speaks of it. */
-  private _gateKey: { gateId: string; keyThingId: string; name: string; toast: Adw.Toast; reminded: boolean } | null =
+  private _gateKey: { gateId: string; keyThingId: string; name: string; toast?: Adw.Toast; reminded: boolean } | null =
     null
 
   /** {@link NewThingHost} — a gate was made, and perhaps its key. */
   reportGateMade(gateId: string, { name, isNew, thingId }: GateKey, offer: UndoOffer): void {
-    this._gateKey?.toast.dismiss()
+    this._gateKey?.toast?.dismiss()
     // Translators: %s is the name of the item that opens the gate.
     const title = isNew ? _('Made a gate and its key') : _('Made a gate for “%s”').replace('%s', () => name)
     const toast = this._showUndoToast(title, {
@@ -3753,9 +3756,17 @@ export class ApplicationWindow
     this._gateKey = thingId === null ? null : { gateId, keyThingId: thingId, name, toast, reminded: false }
   }
 
+  /** {@link NewThingHost} — a door wants an item now; hiding that comes next. */
+  reportDoorLocked(doorId: string, { name, thingId }: GateKey): void {
+    this._forgetGateKey()
+    if (thingId === null) return
+    this._gateKey = { gateId: doorId, keyThingId: thingId, name, reminded: false }
+    this._remindOfKey()
+  }
+
   /** Another project: neither the reminder nor the Undo may reach into it. */
   private _forgetGateKey(): void {
-    this._gateKey?.toast.dismiss()
+    this._gateKey?.toast?.dismiss()
     this._gateKey = null
   }
 
@@ -3768,7 +3779,7 @@ export class ApplicationWindow
       return
     }
     if (waiting.reminded || !this._isPlaced(waiting.gateId)) return
-    waiting.toast.dismiss()
+    waiting.toast?.dismiss()
     const toast = new Adw.Toast({
       // Translators: %s is the name of an item, such as Key or Ticket.
       title: _('Now hide “%s”').replace('%s', () => waiting.name),

@@ -2,7 +2,14 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import { type Condition, resolveText, type TaskData, type TextLanguages, taskFlagId } from '@pixelrpg/engine'
-import { type ComponentRefOptions, ConditionEditor, firstQuestion, localizedEntryRow, sayGone, TextLanguageState } from '@pixelrpg/gjs'
+import {
+  type ComponentRefOptions,
+  ConditionEditor,
+  firstQuestion,
+  localizedEntryRow,
+  sayGone,
+  TextLanguageState,
+} from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 const DIALOG_WIDTH = 520

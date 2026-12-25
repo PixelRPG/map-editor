@@ -15,7 +15,7 @@ function rowsOf(widget: Gtk.Widget, title: string): Gtk.Widget[] {
 }
 
 function clearButtonOf(widget: Gtk.Widget): Gtk.Button | null {
-  if (widget instanceof Gtk.Button && widget.label === 'Clear') return widget
+  if (widget instanceof Gtk.Button && widget.label === 'Remove') return widget
   for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
     const hit = clearButtonOf(child)
     if (hit) return hit

@@ -542,6 +542,10 @@ msgid "%s: done"
 msgstr ""
 
 #, javascript-format
+msgid "%s: it asks for a task that is gone"
+msgstr ""
+
+#, javascript-format
 msgid "%s: it asks for somebody who is gone"
 msgstr ""
 
@@ -661,6 +665,9 @@ msgstr ""
 msgid "A sword or tool to pick up. In the hand it makes your hero stronger."
 msgstr ""
 
+msgid "A task is done"
+msgstr ""
+
 msgid "A thing"
 msgstr ""
 
@@ -708,9 +715,6 @@ msgid "Above"
 msgstr ""
 
 msgid "Above the hero"
-msgstr ""
-
-msgid "Action button"
 msgstr ""
 
 msgid "Action hint"
@@ -1520,7 +1524,14 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
+#, javascript-format
+msgid "Copied “%s”"
+msgstr ""
+
 msgid "Copy"
+msgstr ""
+
+msgid "Copy character"
 msgstr ""
 
 msgid "Copy layer"
@@ -1538,6 +1549,9 @@ msgid "Copy of %s"
 msgstr ""
 
 msgid "Copy the invite link"
+msgstr ""
+
+msgid "Copy thing"
 msgstr ""
 
 msgid "Core"
@@ -2088,6 +2102,11 @@ msgstr ""
 msgid "From a newer version"
 msgstr ""
 
+#. Translators: %1$s is the name of something the game remembers, such as "Door is open".
+#, javascript-format
+msgid "From now on: “%1$s”"
+msgstr ""
+
 msgid "From the start"
 msgstr ""
 
@@ -2511,6 +2530,9 @@ msgstr ""
 msgid "Is"
 msgstr ""
 
+msgid "Is done"
+msgstr ""
+
 msgid "Is yes"
 msgstr ""
 
@@ -2734,7 +2756,7 @@ msgstr ""
 msgid "Let the assistant build alongside you"
 msgstr ""
 
-msgid "Letter letters paper"
+msgid "Letter letters paper ticket"
 msgstr ""
 
 msgid "Level"
@@ -2776,6 +2798,9 @@ msgid "Lock layer"
 msgstr ""
 
 msgid "Lock or unlock layer"
+msgstr ""
+
+msgid "Lock the door"
 msgstr ""
 
 msgid "Logs log wood"
@@ -2941,6 +2966,9 @@ msgstr ""
 msgid "Missing sound"
 msgstr ""
 
+msgid "Missing task"
+msgstr ""
+
 #. Translators: %s is a list of scenes, routines and things with a step about the person who is deleted.
 #, javascript-format
 msgid "Missing then in: %s."
@@ -3057,6 +3085,10 @@ msgstr ""
 
 #, javascript-format
 msgid "Needed by %s"
+msgstr ""
+
+#. Translators: a button on the page of a door; it asks which item opens the door.
+msgid "Needs a key or a ticket"
 msgstr ""
 
 msgid "Net nets"
@@ -3193,6 +3225,10 @@ msgstr ""
 msgid "No item yet. Choose one."
 msgstr ""
 
+#, javascript-format
+msgid "No longer: “%1$s”"
+msgstr ""
+
 msgid "No map yet"
 msgstr ""
 
@@ -3232,6 +3268,9 @@ msgid "No steps yet. Use the buttons below to say where the walk goes."
 msgstr ""
 
 msgid "No stops yet"
+msgstr ""
+
+msgid "No task is picked yet."
 msgstr ""
 
 msgid "No tasks yet"
@@ -3548,6 +3587,9 @@ msgstr ""
 msgid "Onion skin"
 msgstr ""
 
+msgid "Only a hero who has it can go through. The door keeps it."
+msgstr ""
+
 msgid "Only for trying things out. They are gone when the test run ends."
 msgstr ""
 
@@ -3784,6 +3826,9 @@ msgid "Pick a thing on this map, or the game skips this walk here."
 msgstr ""
 
 msgid "Pick a tile to edit its properties"
+msgstr ""
+
+msgid "Pick another task there."
 msgstr ""
 
 msgid "Pick another thing, or the game skips this step."
@@ -4023,6 +4068,9 @@ msgid "Purple"
 msgstr ""
 
 msgid "Purple leaves"
+msgstr ""
+
+msgid "Put it further away, so there is time to look around first."
 msgstr ""
 
 msgid "Put something in the chest here"
@@ -4375,14 +4423,6 @@ msgstr ""
 
 #, javascript-format
 msgid "Set “%1$s” to %2$s"
-msgstr ""
-
-#, javascript-format
-msgid "Set “%1$s” to no"
-msgstr ""
-
-#, javascript-format
-msgid "Set “%1$s” to yes"
 msgstr ""
 
 msgid "Share this project and a friend can edit it with you."
@@ -4863,13 +4903,7 @@ msgstr ""
 msgid "Target"
 msgstr ""
 
-msgid "Target X"
-msgstr ""
-
-msgid "Target Y"
-msgstr ""
-
-msgid "Target map"
+msgid "Task"
 msgstr ""
 
 #. Translators: a task is something there is to do in the game; %s is its title.
@@ -5353,6 +5387,9 @@ msgstr ""
 msgid "This stays, %s changed it."
 msgstr ""
 
+msgid "This task is gone. Pick another one."
+msgstr ""
+
 msgid "This text is no longer in the game."
 msgstr ""
 
@@ -5698,12 +5735,6 @@ msgstr ""
 msgid "Walk left"
 msgstr ""
 
-msgid "Walk off"
-msgstr ""
-
-msgid "Walk onto"
-msgstr ""
-
 msgid "Walk right"
 msgstr ""
 
@@ -5907,8 +5938,17 @@ msgstr ""
 msgid "When “%1$s” %2$s %3$s"
 msgstr ""
 
+#. Translators: a state card's condition. %1$s is what a task says, like “Bring the fish”.
+#, javascript-format
+msgid "When “%1$s” is done"
+msgstr ""
+
 #, javascript-format
 msgid "When “%1$s” is no"
+msgstr ""
+
+#, javascript-format
+msgid "When “%1$s” is not done yet"
 msgstr ""
 
 #. Translators: a state card's condition. %1$s is a flag name; "yes" is the flag being switched on.
@@ -6131,7 +6171,16 @@ msgstr ""
 msgid "Your hero reads what you wrote on it."
 msgstr ""
 
+msgid "Your hero stands at it and presses the button"
+msgstr ""
+
 msgid "Your hero uses only one of them. Delete the other one."
+msgstr ""
+
+msgid "Your hero walks away from it"
+msgstr ""
+
+msgid "Your hero walks onto it"
 msgstr ""
 
 msgid "Your name"
@@ -6333,12 +6382,21 @@ msgstr ""
 msgid "“%1$s” %2$s %3$s"
 msgstr ""
 
+#. Translators: a short condition; %1$s is what a task says, like “Bring the fish”.
+#, javascript-format
+msgid "“%1$s” is done"
+msgstr ""
+
 #, javascript-format
 msgid "“%1$s” is in the bag"
 msgstr ""
 
 #, javascript-format
 msgid "“%1$s” is no"
+msgstr ""
+
+#, javascript-format
+msgid "“%1$s” is not done yet"
 msgstr ""
 
 #, javascript-format
@@ -6356,6 +6414,12 @@ msgstr ""
 #, javascript-format
 msgid "“%s” and %d more cannot be beaten"
 msgid_plural "“%s” and %d more cannot be beaten"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "“%s” and %d more see your hero right at the start"
+msgid_plural "“%s” and %d more see your hero right at the start"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -6470,6 +6534,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” puts the hero into a wall"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” sees your hero right at the start"
 msgstr ""
 
 #, javascript-format

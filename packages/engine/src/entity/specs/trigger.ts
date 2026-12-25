@@ -26,9 +26,9 @@ export const triggerSpec: ComponentSpec = {
       basic: true,
       default: 'action-button',
       options: [
-        { value: 'walk-onto', label: N_('Walk onto') },
-        { value: 'walk-off', label: N_('Walk off') },
-        { value: 'action-button', label: N_('Action button') },
+        { value: 'walk-onto', label: N_('Your hero walks onto it') },
+        { value: 'walk-off', label: N_('Your hero walks away from it') },
+        { value: 'action-button', label: N_('Your hero stands at it and presses the button') },
         { value: 'auto', label: N_('On entering the map'), sets: { once: true } },
         { value: 'defeated', label: N_('It is defeated'), needs: 'hostile' },
         { value: 'none', label: N_('Never') },

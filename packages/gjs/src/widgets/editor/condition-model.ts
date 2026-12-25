@@ -382,7 +382,10 @@ export function whenSentence(
       return itemQty(condition) > 1 ? text.when.hasItems(item, itemQty(condition)) : text.when.hasItem(item)
     }
     if ('taskId' in condition) {
-      return text.when.taskDone(condition.taskId ? taskLabel(condition.taskId) : text.noFlag, condition.equals !== false)
+      return text.when.taskDone(
+        condition.taskId ? taskLabel(condition.taskId) : text.noFlag,
+        condition.equals !== false,
+      )
     }
     if (isPersonCondition(condition)) return personSentence(condition, text.when, text.noFlag, personLabel)
     if ('type' in condition && condition.type === 'counter')

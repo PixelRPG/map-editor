@@ -97,6 +97,29 @@ export default async () => {
       })
     }
 
+    await it('locks a door like a gate, once', async () => {
+      const open = { id: 'open', when: { flag: 'open' }, components: [{ type: 'actions', actions: [] }] }
+      const shut = { id: 'x', type: 'show-text', text: 'It is locked.' } as const
+      const condition = { type: 'has-item', itemId: 'bell' } as const
+      // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+      const gate = [{ id: 'g', type: 'if' as const, condition, then: [], otherwise: [shut] }]
+      const parts = [
+        { type: 'actions', actions: [{ id: 'o', type: 'set-flag', flag: 'open', value: true }] },
+        { type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 },
+      ]
+      const door = probe.openThing(parts, false, [], undefined, { states: [open], gate })
+      await door.press('Needs a key or a ticket')
+      const [block, ...rest] = door.actions() as unknown as { then: object[]; otherwise: { type: string }[] }[]
+      expect(rest.length).toBe(0)
+      expect(block.then).toStrictEqual(parts[0].actions)
+      expect(block.otherwise.map(({ type }) => type)).toStrictEqual(['show-text', 'stop'])
+      expect(door.offers('Needs a key or a ticket')).toBe(false)
+      door.close()
+      const plain = probe.openThing(parts)
+      expect(plain.offers('Needs a key or a ticket')).toBe(false)
+      plain.close()
+    })
+
     await it('says something else by a condition, and keeps the words just typed', async () => {
       const granny = [
         { type: 'dialogue', lines: [''], speaker: 'Granny' },
@@ -107,7 +130,7 @@ export default async () => {
       await thing.click('Say something else when…')
       expect(thing.types()).toStrictEqual(['trigger', 'actions'])
       const [block] = thing.actions() as unknown as { condition: object; otherwise: { text: string }[] }[]
-      expect(block.condition).toStrictEqual({ type: 'has-item', itemId: '' })
+      expect(block.condition).toStrictEqual({ type: 'has-item', itemId: 'bell' })
       expect(block.otherwise.map(({ text }) => text)).toStrictEqual(['Where is my bell?'])
       const then = await thing.page('Then', 'Oh, my bell!')
       expect(then).toStrictEqual({ words: '', row: 'Granny: Oh, my bell!' })

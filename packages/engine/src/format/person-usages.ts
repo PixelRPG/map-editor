@@ -1,5 +1,11 @@
 import { type ActionData, rawBlockBodies, rawBlockCondition } from '../types/data/ActionData.ts'
-import { type Condition, type ConditionLeaf, conditionLeaves, isDraftCondition, isPersonCondition } from '../types/data/Condition.ts'
+import {
+  type Condition,
+  type ConditionLeaf,
+  conditionLeaves,
+  isDraftCondition,
+  isPersonCondition,
+} from '../types/data/Condition.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import type { MapData } from '../types/data/MapData.ts'

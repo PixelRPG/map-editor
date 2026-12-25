@@ -710,7 +710,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   private _mapLabel(id: string): string {
-    if (!id) return _('(None)')
+    if (!id) return _('Not chosen yet')
     return this._refOptions.maps?.find((m) => m.value === id)?.label ?? id
   }
 
@@ -1130,7 +1130,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       patch({ facing: v || undefined }),
     )
     if (!this._refOptions.askOnMap) {
-      const map = comboRow(_('Target map'), this._mapOptions(), action.targetMapId, (v) => patch({ targetMapId: v }))
+      const map = comboRow(_('Goes to'), this._mapOptions(), action.targetMapId, (v) => patch({ targetMapId: v }))
       return [map, ...tileRows(), facing]
     }
 
@@ -1849,7 +1849,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   private _mapOptions(): RowOption[] {
-    return [{ value: '', label: _('(None)') }, ...(this._refOptions.maps ?? [])]
+    return [{ value: '', label: _('Not chosen yet') }, ...(this._refOptions.maps ?? [])]
   }
 }
 

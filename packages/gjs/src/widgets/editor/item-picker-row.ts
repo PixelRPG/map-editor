@@ -37,7 +37,7 @@ export function itemPickerRow(
 ): Adw.ComboRow {
   const items = refOptions.items ?? []
   const options = itemPickerOptions(items, current, {
-    none: _('(None)'),
+    none: _('Not chosen yet'),
     create: _('New…'),
     missing: _('Missing item'),
   })

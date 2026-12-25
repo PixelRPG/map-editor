@@ -103,7 +103,8 @@ export class ConditionRows {
   }
 
   private _kinds(kinds: readonly ConditionKind[]): readonly ConditionKind[] {
-    return kindsFor(this._game, this._ownFlag === null ? kinds : kindsForTask(kinds))
+    // A task is first about an item or a talk, also before the game has any.
+    return this._ownFlag === null ? kindsFor(this._game, kinds) : kindsForTask(kinds)
   }
 
   /** What there is to ask about, the own flag in front. */
@@ -265,7 +266,9 @@ export class ConditionRows {
   /** Which task, and whether it is asked for the yes or the no. */
   private _taskRows(leaf: TaskDoneCondition, edit: EditLeaf): Gtk.Widget[] {
     return [
-      taskPickerRow(this._refOptions, leaf.taskId, (taskId) => edit<TaskDoneCondition>((held) => ({ ...held, taskId }))),
+      taskPickerRow(this._refOptions, leaf.taskId, (taskId) =>
+        edit<TaskDoneCondition>((held) => ({ ...held, taskId })),
+      ),
       switchRow(_('Is done'), leaf.equals !== false, (yes) =>
         edit<TaskDoneCondition>(({ type, taskId }) => ({ type, taskId, ...(!yes && { equals: false }) })),
       ),

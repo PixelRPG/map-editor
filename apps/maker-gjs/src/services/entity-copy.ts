@@ -21,11 +21,7 @@ export function copiedName(store: Pick<ProjectStore, 'entities' | 'findEntity'>,
  * another name. It stands on no map yet, and the copy of the hero is not the
  * hero. Answers its id and the way back, or `null` for an unknown `id`.
  */
-export function copyEntity(
-  store: CopyStore,
-  id: string,
-  name: string,
-): { id: string; offer: UndoOffer } | null {
+export function copyEntity(store: CopyStore, id: string, name: string): { id: string; offer: UndoOffer } | null {
   const original = store.findEntity(id)
   if (!original) return null
   const copyId = uniqueIdFrom(name, store.takenThingIds(), 'item', store.idMark())

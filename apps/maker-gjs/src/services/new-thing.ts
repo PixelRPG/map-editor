@@ -8,6 +8,7 @@
  */
 
 import {
+  type ActionData,
   BUILT_IN_GAME_SYSTEMS,
   type EntityDefinition,
   findItemUsages,
@@ -72,9 +73,11 @@ export interface NewThingChoices {
   readonly itemId?: string
   /** The name of an item to make for a new chest. */
   readonly newItem?: string
+  /** What that item looks like. */
+  readonly newItemPicture?: ThingPicture
   /** Id of the starter pack whose figure a new person or enemy wears; without one, any that fits. */
   readonly figure?: string
-  /** A picture of the person's own, in the project by now; it goes before any figure and any item's picture. */
+  /** A picture that was chosen, or that fits the name; it is in the project by now and goes before any figure and any item's picture. */
   readonly picture?: ThingPicture
 }
 
@@ -189,13 +192,13 @@ export function thingToHide(data: GameProjectData, maps: readonly MapData[], ite
   return lies[0]?.owner.id ?? null
 }
 
-interface MadeKey {
+export interface MadeKey {
   item: ItemDefinition
   thing: EntityDefinition
 }
 
 /** A key of its own for a new gate: the item, and the thing on the map that gives it. */
-function makeKey(
+export function makeKey(
   store: NewThingStore,
   data: GameProjectData,
   packs: readonly StarterPack[],
@@ -219,6 +222,14 @@ function makeKey(
   const giving = thatGives(thing, made.item)
   store.upsertEntity(giving, 'objects')
   return { item: made.item, thing: giving }
+}
+
+/** The list of a gate that `itemId` opens, for a door that is to ask the same. */
+export function gateActions(data: GameProjectData, itemId: string): readonly ActionData[] {
+  const gate = findEntityTemplate(LOCK_TEMPLATE_ID, data)
+  if (!gate) return []
+  const { components } = withItem(seedThing('', gate, '', null), itemId)
+  return (components.find(({ type }) => type === 'actions')?.actions ?? []) as ActionData[]
 }
 
 /** `thing`, picked up as `item` and looking like it unless it `keepsLook`. */
@@ -266,7 +277,7 @@ export function createThing(
   packs: readonly StarterPack[],
   templateId: string,
   translate: (msgid: string) => string,
-  { name, behaviour, itemId, newItem, figure, picture: own }: NewThingChoices = {},
+  { name, behaviour, itemId, newItem, newItemPicture, figure, picture: own }: NewThingChoices = {},
 ): CreatedThing | null {
   const data = store.data
   if (!data) return null
@@ -291,7 +302,7 @@ export function createThing(
     template.id === ITEM_TEMPLATE_ID
       ? itemFor(store, data, { name: called, itemId, picture })
       : isChest && newItem
-        ? itemFor(store, data, { name: newItem, picture: null })
+        ? itemFor(store, data, { name: newItem, picture: newItemPicture ?? null })
         : null
   const named = isChest || template.id === LOCK_TEMPLATE_ID ? gives?.item.id || itemId || key?.item.id : undefined
   const seeded = named ? withItem(plain, named) : gives ? thatGives(plain, gives.item, own !== undefined) : plain

@@ -7,6 +7,8 @@ import {
   enterPressesBlue,
   type ItemChoice,
   itemPictureImage,
+  type Picture,
+  pictureRow,
   promptNewItem,
   type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
@@ -36,7 +38,7 @@ const DIALOG_WIDTH = 440
 const DIALOG_HEIGHT = 480
 
 /** What the person settled on. The picture of their own is not in the project yet. */
-export interface NewThingAnswers extends Omit<NewThingChoices, 'picture'> {
+export interface NewThingAnswers extends NewThingChoices {
   readonly ownPicture?: SpriteSetImportResult
 }
 
@@ -48,6 +50,10 @@ export interface NewThingOptions {
   readonly existingNames: readonly string[]
   /** Loads the sheet a template's picture is on. */
   readonly pictureSheet?: ComponentRefOptions['pictureSheet']
+  /** The game's pictures, for whoever wants another one than the name suggests. */
+  readonly pictures?: Pick<ComponentRefOptions, 'pictureSheet' | 'searchedPictures' | 'spriteSets'>
+  /** The picture that fits a name, if there is one. */
+  readonly pictureForName?: (name: string) => Picture | null
   /** Every item of the project: any of them may open a new gate, be given by a new thing to pick up or lie in a chest. */
   readonly items: readonly ItemChoice[]
   /** The key among them that opens no gate yet. */
@@ -234,10 +240,13 @@ function templateImage(template: OfferedTemplate, pictureSheet: NewThingOptions[
   return image
 }
 
+const asThingPicture = (picture: Picture | null): NewThingChoices['picture'] =>
+  picture ? { spriteSetId: picture.spriteSetId, ids: [picture.spriteId] } : undefined
+
 /** The last page: the name, opening on the suggestion for that template. */
 function namePage(
   template: OfferedTemplate,
-  { existingNames, freeKey = '', items, figuresOf, askOwnPicture }: NewThingOptions,
+  { existingNames, freeKey = '', items, figuresOf, askOwnPicture, pictures, pictureForName }: NewThingOptions,
   inside: Inside | undefined,
   onCreate: (answers: NewThingAnswers) => void,
 ): Adw.NavigationPage {
@@ -272,9 +281,34 @@ function namePage(
         if (entry.get_text() !== filled) return
         filled = items.find((item) => item.value === value)?.label ?? suggestion
         entry.set_text(filled)
+        showPicture()
       }),
     )
   }
+
+  // What one picks up is seen before it is made: by its name, until somebody picks a picture.
+  let picked: Picture | null = null
+  const sameName = (label: string) => label.trim().toLocaleLowerCase() === entry.get_text().trim().toLocaleLowerCase()
+  const known = () => items.find(({ value, label }) => (itemId ? value === itemId : sameName(label)))
+  const chosenPicture = () => picked ?? (known() ? null : (pictureForName?.(entry.get_text()) ?? null))
+  const look =
+    template.id === ITEM_TEMPLATE_ID && pictures
+      ? pictureRow({
+          refOptions: () => pictures,
+          setKey: 'spriteSetId',
+          fullView: false,
+          onPick: (pick) => {
+            picked = pick
+            figure?.dropOwnPicture()
+            showPicture()
+          },
+        })
+      : null
+  function showPicture(): void {
+    look?.show({ type: 'visual', ...(chosenPicture() ?? known()?.picture ?? template.picture) })
+  }
+  if (look) group.add(look.row)
+  entry.connect('changed', showPicture)
 
   // Asked right here, so a new person or enemy never starts out unexplained.
   const offered = choicesFor(template)
@@ -298,7 +332,9 @@ function namePage(
       newItem: inside?.newItem,
       figure: figure?.getFigure(),
       ownPicture: figure?.getOwnPicture(),
+      picture: look ? asThingPicture(chosenPicture()) : undefined,
     })
+  showPicture()
   create.connect('clicked', commit)
   entry.connect('entry-activated', commit)
 

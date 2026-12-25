@@ -1,4 +1,11 @@
-import { findPersonUsages, findTaskUsages, type GameProjectData, peopleOf, type PersonUsage, type TaskUsage } from '@pixelrpg/engine'
+import {
+  findPersonUsages,
+  findTaskUsages,
+  type GameProjectData,
+  peopleOf,
+  type PersonUsage,
+  type TaskUsage,
+} from '@pixelrpg/engine'
 
 import { type UsageOwnerRow, type UsageOwnersInput, usageOwnerLookup } from './usage-owner.model.ts'
 
