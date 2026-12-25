@@ -83,10 +83,10 @@ export default async () => {
     await it('has what a task mostly asks for first, and loses no kind over it', async () => {
       expect(kindsForTask(CONDITION_KINDS)).toStrictEqual([
         'has-item',
+        'talked-to',
         'flag-is',
         'counter',
         'comes-along',
-        'talked-to',
         'all',
         'any',
         'not',

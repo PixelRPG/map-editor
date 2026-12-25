@@ -27,7 +27,7 @@ export const LEAF_KINDS: readonly LeafKind[] = ['flag-is', 'counter', 'has-item'
 export const CONDITION_KINDS: readonly ConditionKind[] = [...LEAF_KINDS, 'all', 'any', 'not']
 
 /** What a task mostly asks for: something to bring, or somebody to visit. */
-const TASK_KINDS: readonly ConditionKind[] = ['has-item']
+const TASK_KINDS: readonly ConditionKind[] = ['has-item', 'talked-to']
 
 /** `kinds` in the order a task offers them. */
 export function kindsForTask(kinds: readonly ConditionKind[]): readonly ConditionKind[] {
