@@ -212,8 +212,8 @@ template $PixelRpgBrushPage : Adw.Bin {
           orientation: vertical;
           spacing: 6;
 
-          // Two things can look the same, and a finger has no tooltip:
-          // the chosen one says its name here.
+          // The chosen one says its whole name here; below its picture a
+          // long one is cut.
           Gtk.Box {
             orientation: horizontal;
             spacing: 6;
@@ -259,6 +259,7 @@ template $PixelRpgBrushPage : Adw.Bin {
 
       Gtk.StackPage {
         name: "zones";
+            show-names: true;
 
         child: $PixelRpgZoneList zone_list {};
       }
