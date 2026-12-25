@@ -432,6 +432,18 @@ export default async () => {
       })
     })
 
+    await it('Follow goes to the friend at once, also from another page to the map open last', async () => {
+      await shared(async (t) => {
+        await t.openRoom()
+        await t.friendIsOn('room')
+        t.internals._router.setView('game')
+        t.settle()
+        expect(t.follow(t.friendsId())).toBe(true)
+        await t.arrive()
+        expect(t.view()).toBe('map')
+      })
+    })
+
     await it('the row of a layer stays when the friend renames another', async () => {
       await shared(async (t) => {
         await t.openRoom()

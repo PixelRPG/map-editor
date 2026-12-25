@@ -149,9 +149,11 @@ export class CollabPresenceController {
     this.host.setCollaboratorsOnView(participants, this._followedPeerId)
   }
 
-  /** Toggle camera-follow for the clicked participant (clicking the followed one stops following). */
-  onParticipantActivated(peerId: string): void {
+  /** Toggle camera-follow for the clicked participant (clicking the followed one stops following). `true`: their map is on screen now. */
+  onParticipantActivated(peerId: string): boolean {
     this.followParticipant(this._followedPeerId === peerId ? null : peerId)
+    const place = this.host.getActiveCollab()?.awareness.getPeer(peerId)?.info.place
+    return this._followedPeerId === peerId && place?.view === 'map'
   }
 
   /**
@@ -167,7 +169,7 @@ export class CollabPresenceController {
       const peer = this.host.getActiveCollab()?.awareness.getPeer(peerId)
       // Their map first, then their corner of it: panning the camera
       // before the map is open aims it at the map being left.
-      if (peer?.info.place) this.host.goToPlace(peer.info.place)
+      this._goTo(peer?.info.place)
       this._panTo(peer)
     }
     this.refreshCollaborators()
@@ -198,15 +200,22 @@ export class CollabPresenceController {
    * second, so "rebuild on every frame" is not an option.
    */
   private _onPeerChanged(peer: AwarenessPeerState): void {
-    if (peer.peerId === this._followedPeerId && peer.peerId !== ASSISTANT_PEER_ID) this._panTo(peer)
     const moved = !isSamePlace(peer.info.place, this._placeByPeer.get(peer.peerId))
     if (moved) {
       this._placeByPeer.set(peer.peerId, peer.info.place)
       // Travel with them: following is "show me what they are working
       // on", and they walked out of the map we are both standing in.
-      if (peer.peerId === this._followedPeerId && peer.info.place) this.host.goToPlace(peer.info.place)
+      if (peer.peerId === this._followedPeerId) this._goTo(peer.info.place)
     }
+    if (peer.peerId === this._followedPeerId && peer.peerId !== ASSISTANT_PEER_ID) this._panTo(peer)
     if (moved || !this._renderedPeerIds.has(peer.peerId)) this.refreshCollaborators()
+  }
+
+  private _goTo(place: AwarenessPlace | undefined): void {
+    if (!place) return
+    // What they pointed at last may be on the map being left.
+    this.host.getEngine()?.stopCameraFollow()
+    this.host.goToPlace(place)
   }
 
   /** Look where the peer points, if that is on the map shown here. */

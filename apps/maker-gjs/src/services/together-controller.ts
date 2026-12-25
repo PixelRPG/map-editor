@@ -51,7 +51,7 @@ export interface TogetherHost {
   /** The peer the camera follows, or `null`. */
   getFollowedPeerId(): string | null
   /** Toggle camera-follow, exactly as clicking the roster chip's row does. */
-  toggleFollow(peerId: string): void
+  toggleFollow(peerId: string): boolean
   /** Whether the AI collaborator is paused right now. */
   isAssistantPaused(): boolean
   /** Pause or resume the AI collaborator. */
@@ -188,8 +188,10 @@ export class TogetherController {
       if (dialog.copyShareUrlToClipboard(display)) this.host.showToast(_('Invite link copied.'))
     })
     dialog.connect('follow-toggled', (_dialog, peerId) => {
-      this.host.toggleFollow(peerId)
+      const isThere = this.host.toggleFollow(peerId)
       this.refresh()
+      // The map they are on is behind this.
+      if (isThere) dialog.close()
     })
     // Only the pause action, not the preference beside it: the action is
     // the single writer and persists the preference itself, so pausing

@@ -2,7 +2,7 @@ import { type Camera, TileMap, Vector } from 'excalibur'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { AwarenessManager, type AwarenessMessage, type AwarenessPeerInfo, parseAwarenessColour } from '../sync/index.ts'
 import { flashTiles } from './edit-flash.ts'
-import { tileToWorldCenter } from './tile-geometry.ts'
+import { type Point2, tileToWorldCenter } from './tile-geometry.ts'
 
 /** Stable peer id for the in-process AI assistant collaborator. */
 export const ASSISTANT_PEER_ID = 'ai-assistant'
@@ -27,6 +27,8 @@ export interface CursorRendererHandle {
 export interface AssistantPresenceHost {
   getActiveScene(): MapScene | null
   getCamera(): Camera | null
+  /** Where the camera has to stand to look at a point of the map; absent = right on it. */
+  aimAt?(point: Point2): Point2
 }
 
 export interface AssistantPresenceOptions {
@@ -161,10 +163,11 @@ export class AssistantPresenceController {
     if (!this.followTarget) return
     const camera = this.host.getCamera()
     if (!camera) return
-    const dx = this.followTarget.x - camera.pos.x
-    const dy = this.followTarget.y - camera.pos.y
+    const target = this.host.aimAt?.(this.followTarget) ?? this.followTarget
+    const dx = target.x - camera.pos.x
+    const dy = target.y - camera.pos.y
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
-      camera.pos = this.followTarget.clone()
+      camera.pos = new Vector(target.x, target.y)
       return
     }
     // Exponential smoothing; ~120ms time constant reads as a gentle glide.

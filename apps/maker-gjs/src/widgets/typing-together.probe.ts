@@ -154,7 +154,8 @@ interface Internals {
   _engineCtl: { createEngine(): Engine; phase: string }
   _sayGone(name: string, words: string, byPeer: boolean): void
   _liveToasts: Set<Adw.Toast>
-  _router: { setView(view: string): void }
+  _router: { setView(view: string): void; currentView: string }
+  _collabPresenceCtl: { onParticipantActivated(peerId: string): boolean }
   _scenes: { open(mapId: string, ready: () => void): void }
   _game_view: { _routineRows: { widget(id: string): Gtk.ListBoxRow | null } }
   _scene_editor_view: { openZones(): void; showSheetPage(name: string): void; _openZoneSettings(id: string): void }
@@ -301,6 +302,15 @@ export async function together() {
       host.engine = core
       settle()
     },
+    /** The friend goes to the map `id`, and points at `cursor` there. */
+    async friendIsOn(id: string, cursor?: { x: number; y: number }): Promise<void> {
+      guest.session?.awareness.setLocalPlace({ view: 'map', id })
+      if (cursor) guest.session?.awareness.sendCursor({ sceneId: id, ...cursor })
+      await arrive()
+    },
+    friendsId: () => host.session?.awareness.getPeers()[0]?.peerId ?? '',
+    follow: (peerId: string) => internals._collabPresenceCtl.onParticipantActivated(peerId),
+    view: () => internals._router.currentView,
     myEngine: () => host.engine as CoreEngine,
     friendsEngine: () => guest.engine as CoreEngine,
     /** The rows with this title or this second line, on the page on top. */
