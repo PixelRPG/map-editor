@@ -70,19 +70,18 @@ export function mapsByLastUse<T extends { id: string }>(maps: readonly T[], plac
   return [...maps].sort((a, b) => (rank.get(a.id) ?? places.length) - (rank.get(b.id) ?? places.length))
 }
 
-type OpenableLayer = Pick<LayerDescriptor, 'id' | 'visible' | 'locked' | 'plane'>
+type OpenableLayer = Pick<LayerDescriptor, 'id' | 'visible' | 'locked'>
 
 /**
- * The remembered layer if the map still has it. Otherwise the topmost one at
- * hero height: a thing placed there is walked around instead of over, and a
- * tile painted there leaves the ground as it is. A hidden or locked layer is
- * no place to start on.
+ * The remembered layer if the map still has it. Otherwise the lowest one that
+ * is neither hidden nor locked: the ground, where the tiles are that Erase,
+ * Pick and Fill are tried on first. A higher layer is often empty.
  */
 export function layerToOpen(layers: readonly OpenableLayer[], remembered: string | null | undefined): string | null {
   const known = layers.find((layer) => layer.id === remembered)
   if (known) return known.id
-  const usable = layers.filter(({ visible, locked }) => visible && !locked)
-  return (usable.findLast(({ plane }) => plane === 'hero') ?? usable[0] ?? layers[0])?.id ?? null
+  const usable = layers.find(({ visible, locked }) => visible && !locked)
+  return (usable ?? layers[0])?.id ?? null
 }
 
 function readStore(): MapPlaceStore {

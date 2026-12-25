@@ -58,14 +58,14 @@ function sameSpecs(a: ComponentSpecRegistry, b: ComponentSpecRegistry): boolean 
   return types.length === Object.keys(b).length && types.every((type) => a[type] === b[type])
 }
 
+/** The key of the button below the words of a thing that has no actions yet. */
+const THEN_ROW = 'then-actions'
+
 /**
  * The bespoke editors, one factory per key `bespoke-editors.model.ts`
  * declares. Typed against that list, so adding a key without a factory
  * (or the reverse) fails the type-check rather than the user.
  */
-/** The key of the button below the words of a thing that has no actions yet. */
-const THEN_ROW = 'then-actions'
-
 const BESPOKE_EDITORS: Record<BespokeEditorKey, () => EventActionListEditor | ShopStockEditor> = {
   'actions.actions': () => new EventActionListEditor(),
   'shop.stock': () => new ShopStockEditor(),
