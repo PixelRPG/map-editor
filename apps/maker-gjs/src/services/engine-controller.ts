@@ -16,6 +16,7 @@ type TilePickedPayload = EngineEventMap[EngineEvent.TILE_PICKED]
 type PieceTakenPayload = EngineEventMap[EngineEvent.PIECE_TAKEN]
 type PieceSheetsWantedPayload = EngineEventMap[EngineEvent.PIECE_SHEETS_WANTED]
 type PieceLaidPayload = EngineEventMap[EngineEvent.PIECE_LAID]
+type MapEdgeDraggedPayload = EngineEventMap[EngineEvent.MAP_EDGE_DRAGGED]
 type ThingNotErasedPayload = EngineEventMap[EngineEvent.THING_NOT_ERASED]
 type PlacementSelectedPayload = EngineEventMap[EngineEvent.PLACEMENT_SELECTED]
 type PlacementContextPayload = EngineEventMap[EngineEvent.PLACEMENT_CONTEXT_REQUESTED]
@@ -78,6 +79,7 @@ export interface EngineControllerEvents {
   'piece-sheets-wanted': PieceSheetsWantedPayload
   /** A piece was laid; says what of it could not go where it was taken from. */
   'piece-laid': PieceLaidPayload
+  'map-edge-dragged': MapEdgeDraggedPayload
   'thing-not-erased': ThingNotErasedPayload
   /**
    * The engine's `PLACEMENT_SELECTED` event (`'select'`-tool click).
@@ -566,6 +568,7 @@ export class EngineController {
           this._events.emit('piece-sheets-wanted', payload),
         ),
         engine.events.on(EngineEvent.PIECE_LAID, (payload) => this._events.emit('piece-laid', payload)),
+        engine.events.on(EngineEvent.MAP_EDGE_DRAGGED, (payload) => this._events.emit('map-edge-dragged', payload)),
         engine.events.on(EngineEvent.THING_NOT_ERASED, (payload) => this._events.emit('thing-not-erased', payload)),
       )
       return true

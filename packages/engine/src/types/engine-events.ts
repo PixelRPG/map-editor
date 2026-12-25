@@ -1,4 +1,5 @@
 import type { SaveLoadFailure, SavePlace } from '../services/save-load.ts'
+import type { SideChange } from '../services/map-bounds.ts'
 import type { SaveFailure } from '../services/save-refusal.ts'
 import type { SaveReplace, SaveSlotId } from '../services/save-store.ts'
 import type { Command, CommandDirection } from '../commands/types.ts'
@@ -33,6 +34,7 @@ export enum EngineEvent {
   PIECE_SHEETS_WANTED = 'piece-sheets-wanted',
   PIECE_LAID = 'piece-laid',
   THING_NOT_ERASED = 'thing-not-erased',
+  MAP_EDGE_DRAGGED = 'map-edge-dragged',
   PLACEMENT_SELECTED = 'placement-selected',
   PLACEMENT_CONTEXT_REQUESTED = 'placement-context-requested',
   PLACEMENT_MOVE_REQUESTED = 'placement-move-requested',
@@ -174,6 +176,8 @@ export interface EngineEventMap {
    * `things` counts the signs, doors and people in it; `atLimit` says that the frame ended before the pointer did.
    */
   [EngineEvent.PIECE_TAKEN]: { stamp: TileStamp | null; things: number; atLimit: boolean }
+  /** An edge of the map was let go somewhere else. It only reports: the host asks what may go and changes the size. */
+  [EngineEvent.MAP_EDGE_DRAGGED]: { change: SideChange }
   /**
    * A piece is about to be laid on a map that does not have these sheets. A
    * host that can gives them to the map before it returns.

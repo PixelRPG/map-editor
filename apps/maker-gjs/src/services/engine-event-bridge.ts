@@ -1,4 +1,4 @@
-import type { Command, EngineEvent, EngineEventMap, FlagValue, WayTap } from '@pixelrpg/engine'
+import type { Command, EngineEvent, EngineEventMap, FlagValue, SideChange, WayTap } from '@pixelrpg/engine'
 import type { EngineController } from './engine-controller.ts'
 
 /** Where each engine event lands in the window's UI. */
@@ -31,6 +31,8 @@ export interface EngineEventBridgeContext {
   pieceLaid(laid: EngineEventMap[EngineEvent.PIECE_LAID]): void
   /** The eraser went over a thing, which stays: say so and offer to delete it. */
   thingNotErased(placementId: string): void
+  /** An edge of the open map was dragged. */
+  mapEdgeDragged(change: SideChange): void
   /**
    * Mirror a canvas selection into the inspector's Selected page. A hit
    * also reveals the inspector (project-wide policy in
@@ -128,6 +130,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('piece-taken', (taken) => ctx.afterFrame(() => ctx.adoptPiece(taken)))
   engine.on('piece-sheets-wanted', ({ mapId, spriteSetIds }) => ctx.bringSheets(mapId, spriteSetIds))
   engine.on('piece-laid', (laid) => ctx.afterFrame(() => ctx.pieceLaid(laid)))
+  engine.on('map-edge-dragged', ({ change }) => ctx.afterFrame(() => ctx.mapEdgeDragged(change)))
   engine.on('thing-not-erased', ({ placementId }) => ctx.afterFrame(() => ctx.thingNotErased(placementId)))
   engine.on('placement-selected', ({ placementId, quiet }) => ctx.selectPlacement(placementId, quiet))
   // A removal by tap, key, undo or a friend all end here; no event names it.

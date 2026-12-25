@@ -65,6 +65,30 @@ export function nearestInBounds(bounds: MapBounds, x: number, y: number): { x: n
   }
 }
 
+/** How many tiles a map gets on each side; below 0 it loses some there. */
+export interface SideChange {
+  readonly top: number
+  readonly bottom: number
+  readonly left: number
+  readonly right: number
+}
+
+export const NO_CHANGE: SideChange = { top: 0, bottom: 0, left: 0, right: 0 }
+
+/** The edges of `map` after `change`. */
+export function boundsAfter(map: MapBounds, { top, bottom, left, right }: SideChange): MapBounds {
+  return {
+    columns: map.columns + left + right,
+    rows: map.rows + top + bottom,
+    origin: { x: mapLeft(map) - left, y: mapTop(map) - top },
+  }
+}
+
+/** The least and the most one side can change while the opposite one changes by `other`. */
+export function sideLimits(length: number, other: number): { lower: number; upper: number } {
+  return { lower: MIN_MAP_SIDE - length - other, upper: MAX_MAP_SIDE - length - other }
+}
+
 /** The four numbers and nothing else, without an origin where it is (0,0): what is saved and sent. */
 export function boundsOf(bounds: MapBounds): MapBounds {
   const { columns, rows } = bounds

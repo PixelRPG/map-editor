@@ -30,6 +30,8 @@ import {
   type SpriteSetData,
   tilePropertiesAt,
   type TileStamp,
+  boundsAfter,
+  type SideChange,
 } from '@pixelrpg/engine'
 import {
   type ActionMapAsk,
@@ -153,7 +155,7 @@ import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
-import { boundsAfter, cutCheck, type SideChange } from '../services/map-size.ts'
+import { cutCheck } from '../services/map-size.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import {
@@ -1123,6 +1125,11 @@ export class ApplicationWindow
       },
       pieceLaid: ({ mapId, ...laid }) => this._sayHowLaid(mapId, laidWords(laid), laid.sheetGone),
       thingNotErased: (placementId) => this._offerToDelete(placementId),
+      mapEdgeDragged: (change) => {
+        const mapId = this._scenes.currentSceneId
+        // With nothing to lose agreed to, whatever would go is asked about first.
+        if (mapId) this._changeMapSize(mapId, { change, loss: { things: 0, tiles: 0, zones: 0 } })
+      },
       selectPlacement: (placementId, quiet) => {
         this._scene_editor_view.highlightPlacement(placementId)
         if (placementId && !quiet) this._scene_editor_view.revealForSelection()

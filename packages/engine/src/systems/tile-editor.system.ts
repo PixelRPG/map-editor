@@ -39,6 +39,7 @@ import { BRUSH_SAMPLE_STEP, strokeSamples } from '../services/stroke-samples.ts'
 import { StrokeSession } from '../services/stroke-session.ts'
 import { HoverOverlays } from './hover-overlays.ts'
 import { PieceFraming } from './piece-framing.ts'
+import { EdgeDrag } from './edge-drag.ts'
 import { ThingDrag } from './thing-drag.ts'
 import { ZoneEditing } from './zone-editing.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
@@ -46,6 +47,7 @@ import { areObjectsVisible } from '../services/editor-view.ts'
 import { isLayerVisible } from '../services/layer-visibility.ts'
 import { buildPatternFill, layPiece, takePiece, type TilePoint } from '../services/map-piece.ts'
 import { pickTopmostPlacementAt } from '../services/placement-picking.ts'
+import { handleAt } from '../services/edge-handles.ts'
 import { worldUnder } from '../services/play-camera.ts'
 import { makePlacementId } from '../services/placement-id.ts'
 import { asPlaced } from '../services/start-flag.ts'
@@ -172,6 +174,7 @@ export class TileEditorSystem extends System {
   private readonly overlays = new HoverOverlays()
   private readonly zones = new ZoneEditing((command) => this.dispatchCommand(command))
   private readonly frame = new PieceFraming((area, below) => this.overlays.setFrame(area, below))
+  private readonly edge = new EdgeDrag((area, below) => this.overlays.setFrame(area, below))
   private readonly drag = new ThingDrag((at) => this.showDraggedThing(at))
   private readonly subscriptions = new SubscriptionScope()
 
@@ -245,6 +248,7 @@ export class TileEditorSystem extends System {
       this.events.on(EngineEvent.POINTER_DRAG_MOVE, ({ screenPos }) => {
         if (this.frame.isOpen) this.frame.reach(this.nearestTile(screenPos))
         else if (this.drag.placementId) this.drag.reach(this.nearestTile(screenPos))
+        else if (this.edge.isOpen) this.reachEdge(screenPos)
         else this.extendStroke(screenPos)
       }),
 
@@ -261,6 +265,9 @@ export class TileEditorSystem extends System {
         else this.takeFrame()
         if (cancelled) this.drag.drop()
         else this.dropThing()
+        if (cancelled) this.edge.drop()
+        const change = this.edge.finish()
+        if (change) this.events.emit(EngineEvent.MAP_EDGE_DRAGGED, { change })
         if (carried) this.layPieceAt(vec(screenPos.x, screenPos.y))
         // A finger rests nowhere, so the piece does not stay under it.
         if (!this.pointerAt) this.overlays.setHover(null)
@@ -284,6 +291,7 @@ export class TileEditorSystem extends System {
       // "Move" was meant for the next tap, not for one much later with another tool.
       SessionState.unset(scene, PendingPlacementMoveComponent)
       if (this.drag.drop()) this.setDragIntent('spent')
+      this.edge.drop()
       if (LAYING_TOOLS.includes(tool)) this.letGoOfThing()
       if (this.pointerAt) this.hoverAt(this.pointerAt)
     }
@@ -331,6 +339,7 @@ export class TileEditorSystem extends System {
         if (!editing) {
           this.frame.drop()
           if (this.drag.drop()) this.setDragIntent('spent')
+          this.edge.drop()
           this.overlays.setHover(null)
           this.setGrip('none')
         }
@@ -365,7 +374,7 @@ export class TileEditorSystem extends System {
         : null
     this.overlays.setHover(free && !onThing ? { tileMap: free.tileMap, coords: free.coords } : null)
     const movable = this.pointerAt && free && this.activeTool() === 'select' && this.movableThingAt(free.coords)
-    this.setGrip(movable ? 'open' : 'none')
+    this.setGrip(movable || (this.pointerAt && this.isOnEdge(screenPos)) ? 'open' : 'none')
   }
 
   private setGrip(grip: PlacementGrip): void {
@@ -378,6 +387,7 @@ export class TileEditorSystem extends System {
     this.subscriptions.closeAll()
     this.frame.drop()
     this.drag.drop()
+    this.edge.drop()
     this.setGrip('none')
     this.overlays.detach()
     this.zones.detach()
@@ -823,6 +833,7 @@ export class TileEditorSystem extends System {
       framing: this.frame.isOpen,
       zones: this.zones.active,
       onThing: thing !== null,
+      onEdge: this.isOnEdge(screenPos),
       piece: this.pieceInHand() !== null,
       blocked: this.zones.active ? !this.zones.canStroke(tool) : layerId === null || this.isLayerLocked(layerId),
     })
@@ -830,12 +841,25 @@ export class TileEditorSystem extends System {
       SessionState.unset(scene, PendingPlacementMoveComponent)
       this.drag.begin(thing)
     }
+    const world = intent === 'edge' && worldUnder(scene, vec(screenPos.x, screenPos.y))
+    if (world) this.edge.begin(scene, world)
     if (intent !== 'frame' || this.frame.isOpen) return intent
     // Beside the map there is nothing to put a frame around.
     if (!pressed) return 'pan'
     this.frame.begin(pressed.coords)
     this.overlays.setHover(null)
     return intent
+  }
+
+  private isOnEdge(screenPos: { x: number; y: number }): boolean {
+    if (!this.engine || !this.scene || this.isTapSpokenFor()) return false
+    const world = worldUnder(this.scene, vec(screenPos.x, screenPos.y))
+    return world !== null && handleAt(this.scene as MapScene, world) !== null
+  }
+
+  private reachEdge(screenPos: { x: number; y: number }): void {
+    const world = this.scene && worldUnder(this.scene, vec(screenPos.x, screenPos.y))
+    if (world) this.edge.reach(this.scene as MapScene, world)
   }
 
   private dragIntent(): DragIntent {
