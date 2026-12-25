@@ -17,6 +17,8 @@ export interface TasksPageModel {
   readonly languages: TextLanguages
   /** Whether players see tasks at all. */
   readonly isOn: boolean
+  /** The ids of the tasks nothing in the game ticks off yet (`tasksNeverDone`). */
+  readonly neverDone: readonly string[]
 }
 
 export interface TasksPageCallbacks {
@@ -177,6 +179,7 @@ export class TasksPage extends Adw.Bin {
       task: model.tasks[index],
       index,
       count: model.tasks.length,
+      neverDone: model.neverDone.includes(taskId),
       languages: model.languages,
       refOptions: this._callbacks.refOptions(),
     }

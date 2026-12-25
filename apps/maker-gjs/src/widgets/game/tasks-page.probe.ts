@@ -70,6 +70,7 @@ const MODEL: TasksPageModel = {
   tasks: [LANTERN, { ...LANTERN, id: 'boat', title: 'Donaudampfschifffahrtsgesellschaft besuchen' }],
   languages: { default: 'de', others: ['en'], plain: 'de' },
   isOn: false,
+  neverDone: ['lantern', 'boat'],
 }
 
 export function openTasks() {

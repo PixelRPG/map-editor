@@ -440,6 +440,7 @@ export class GameController {
     const languages = languageRows(data, maps)
     const doors = collectAtlasTeleports(maps, data.entityLibrary ?? [])
     const users = { project: data, maps, characterIds: characters.map((c) => c.id) }
+    const neverDone = tasksNeverDone(users)
     const model: GameViewModel = {
       name: data.name ?? '',
       author: typeof props.author === 'string' ? props.author : '',
@@ -462,7 +463,7 @@ export class GameController {
         unseenEnemies: unseenEnemies(data).length,
         unseenPeople: unseenPeople(data).length,
         lostTaskRefs: lostTaskRefs(data),
-        tasksNeverDone: tasksNeverDone(users),
+        tasksNeverDone: neverDone,
         groundHoles: [...resource.maps].map(([mapId, map]) => ({ mapId, count: countGroundHoles(map) })),
         languages,
         withoutStops: walkersWithoutStops(data, maps),
@@ -493,6 +494,7 @@ export class GameController {
         tasks: this.store.tasks(),
         languages: textLanguages(data),
         isOn: tasksOn(data),
+        neverDone: neverDone.map(({ taskId }) => taskId),
       },
       itemSheets: [...resource.spriteSets.entries()].map(([id, set]) => ({ id, name: spriteSetLabel(id, set.data) })),
     }
