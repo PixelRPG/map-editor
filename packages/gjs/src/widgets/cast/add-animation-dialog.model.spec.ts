@@ -5,7 +5,7 @@ import {
   atSpeed,
   chipWidthForDuration,
   clampFrameDuration,
-  isAnimationNameValid,
+  freeAnimationName,
   reservedAnimationNames,
   sheetTileSize,
   speedOf,
@@ -110,27 +110,20 @@ export default async () => {
       })
     })
 
-    await describe('isAnimationNameValid', async () => {
-      await it('accepts a fresh name with frames', async () => {
-        expect(isAnimationNameValid('dash', new Set(['wave']), 2)).toBe(true)
+    await describe('freeAnimationName', async () => {
+      const taken = new Set(['New animation', 'wave', 'wave 2'])
+
+      await it('takes the name that was typed', async () => {
+        expect(freeAnimationName(' dash ', 'New animation', taken)).toBe('dash')
       })
 
-      await it('rejects an empty name', async () => {
-        expect(isAnimationNameValid('', new Set(), 2)).toBe(false)
+      await it('has a name when none was typed', async () => {
+        expect(freeAnimationName('', 'Jump', taken)).toBe('Jump')
+        expect(freeAnimationName('  ', 'New animation', taken)).toBe('New animation 2')
       })
 
-      await it('rejects a reserved name', async () => {
-        expect(isAnimationNameValid('wave', new Set(['wave']), 2)).toBe(false)
-      })
-
-      await it('rejects a name that is only whitespace? (it does NOT — no trim)', async () => {
-        // Documents today's rule: validity is length-based, so a
-        // whitespace name passes. The dialog has no trim step.
-        expect(isAnimationNameValid(' ', new Set(), 1)).toBe(true)
-      })
-
-      await it('rejects an empty sequence', async () => {
-        expect(isAnimationNameValid('dash', new Set(), 0)).toBe(false)
+      await it('counts on from a name that is taken', async () => {
+        expect(freeAnimationName('wave', 'Jump', taken)).toBe('wave 3')
       })
     })
   })

@@ -1,11 +1,12 @@
 import Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { AnimationFrame } from '@pixelrpg/engine'
+import { type AnimationFrame, pictureKey } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 import { CHIP_MIN_WIDTH, chipWidthForDuration } from './add-animation-dialog.model.ts'
+import { framePaintable } from './frame-paintable.ts'
 
 /** Height of a picture (px): a tall figure is drawn twice as high as it is wide. */
 const CHIP_HEIGHT = 72
@@ -49,7 +50,7 @@ export interface SequenceStripSignals extends Gtk.Box.SignalSignatures {
  */
 export class SequenceStrip extends Gtk.Box {
   private _chips: Gtk.ToggleButton[] = []
-  private _sprites: number[] = []
+  private _shown: string[] = []
   private _spriteSet: GdkSpriteSetResource | null = null
   private _selected = -1
   private _hadChipFocus = false
@@ -104,7 +105,7 @@ export class SequenceStrip extends Gtk.Box {
   setSpriteSet(spriteSet: GdkSpriteSetResource | null): void {
     this._spriteSet = spriteSet
     // Drawn again by the next `setFrames`: the same ids are other pictures now.
-    this._sprites = []
+    this._shown = []
   }
 
   /**
@@ -123,11 +124,10 @@ export class SequenceStrip extends Gtk.Box {
     this._chips.forEach((chip, i) => {
       const picture = chip.get_child() as Gtk.Picture
       picture.set_size_request(chipWidthForDuration(frames[i].duration), CHIP_HEIGHT)
-      if (this._sprites[i] === frames[i].spriteId) return
-      const sprite = this._spriteSet?.getSprite(frames[i].spriteId)
-      picture.set_paintable(sprite?.createPaintable({ keepAspectRatio: true }) ?? null)
+      if (this._shown[i] === pictureKey(frames[i])) return
+      picture.set_paintable(framePaintable(this._spriteSet, frames[i]))
     })
-    this._sprites = frames.map((frame) => frame.spriteId)
+    this._shown = frames.map(pictureKey)
   }
 
   /** Mark the selected picture (`-1` = none) and take the keyboard focus along. */

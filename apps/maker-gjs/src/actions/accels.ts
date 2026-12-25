@@ -57,6 +57,8 @@ export const WINDOW_SHORTCUTS: ReadonlyArray<readonly [string, readonly string[]
   ['win.set-tool::object', ['o']],
   // The Zones page, with the keyboard on it: the canvas keeps Tab.
   ['win.edit-zones::', ['z']],
+  // A chord: every single letter near it is a tool.
+  ['win.find-tiles', ['<Primary>f']],
   // The first-steps card floats over the canvas, which keeps Tab.
   ['win.first-steps', ['h']],
   // Out of the canvas, which keeps Tab, to the side panel and back.
@@ -110,6 +112,7 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
       { action: 'win.set-tool::eyedropper', title: N_('Pick') },
       { action: 'win.set-tool::object', title: N_('Place thing') },
       { action: 'win.edit-zones::', title: N_('Zones') },
+      { action: 'win.find-tiles', title: N_('Find tiles') },
       { action: 'win.delete-placement', title: N_('Delete the selected thing') },
     ],
   },

@@ -46,6 +46,8 @@ export interface BrushPageWiring {
    * A no-op in the wide inspector, which never covers the map.
    */
   collapseSheet(): void
+  /** All the room there is for a search on a phone. */
+  fillWithSheet(): void
 }
 
 export function wireBrushPage(page: BrushPage, ctx: BrushPageWiring): void {
@@ -76,6 +78,7 @@ export function wireBrushPage(page: BrushPage, ctx: BrushPageWiring): void {
     ctx.collapseSheet()
   })
   page.connect('plane-selected', (_p: BrushPage, plane: string) => ctx.selectPlane(plane as LayerPlane))
+  page.connect('find-opened', () => ctx.fillWithSheet())
   page.connect('layers-requested', () => ctx.openLayersPage())
   page.connect('mode-selected', (_p: BrushPage, mode: string) => ctx.selectMode(mode as BrushMode))
   page.connect('zone-selected', (_p: BrushPage, zoneId: string) => ctx.chooseZone(zoneId))

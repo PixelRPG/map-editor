@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { CharacterDefinition, ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
+import type { CharacterDefinition, ComponentSpecRegistry, EntityDefinition, MirrorSide } from '@pixelrpg/engine'
 import {
   ActionDirectionMatrix,
   CastInspector,
@@ -42,12 +42,15 @@ export interface CastDetailActions {
   addAnimation(): void
   editAnimation(animId: string): void
   clearAnimation(animId: string): void
+  mirrorSide(side: MirrorSide): void
   entityChanged(entityJson: string): void
 }
 
 /** One character as the detail needs to render it. */
 export interface CastDetailContent {
   character: CharacterDefinition
+  /** The figure as the project holds it: what it does stands there. */
+  entity: EntityDefinition | null
   spriteSet: GdkSpriteSetResource | null
   sheets: SpriteSetChoice[]
   /** How many characters wear the same appearance — a rename warning. */
@@ -157,6 +160,7 @@ export class CastDetailPane extends Adw.Bin {
         addAnimation: () => this._actions?.addAnimation(),
         editAnimation: (animId) => this._actions?.editAnimation(animId),
         clearAnimation: (animId) => this._actions?.clearAnimation(animId),
+        mirrorSide: (side) => this._actions?.mirrorSide(side),
       },
     )
     wireDetailActions(this.signals, { place: this._place_button }, { placeOnMap: () => this._actions?.placeOnMap() })
@@ -189,7 +193,7 @@ export class CastDetailPane extends Adw.Bin {
     this._preview.setCharacter(character, spriteSet)
     this._detail_name.set_label(character.name)
     this._detail_player_badge.set_visible(character.isPlayer === true)
-    this._detail_subtitle.set_label(characterSubtitle(character))
+    this._detail_subtitle.set_label(characterSubtitle(character, content.entity))
     this._inspector.setCharacter(character)
     this._inspector.setSheets(sheets, character.spriteSetId)
     this._inspector.setAppearanceUsage(appearanceUsage)

@@ -118,6 +118,7 @@ import peerEditFlashSuite from './services/peer-edit-flash.spec.js'
 import placementGeometrySuite from './services/placement-geometry.spec.js'
 import placementPickingSuite from './services/placement-picking.spec.js'
 import placementIdSuite from './services/placement-id.spec.js'
+import mirroredSideSuite from './utils/mirrored-side.spec.js'
 import playerCharacterSuite from './services/player-character.spec.js'
 import regionGeometrySuite from './services/region-geometry.spec.js'
 import regionGraphicSuite from './services/region-graphic.spec.js'
@@ -506,6 +507,7 @@ const PARTS = {
     tileShapeDraftSuite,
     tileStampSuite,
     placementGeometrySuite,
+    mirroredSideSuite,
     playerCharacterSuite,
     regionGraphicSuite,
     spriteInfoResolverSuite,

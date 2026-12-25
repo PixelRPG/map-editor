@@ -210,6 +210,7 @@ export class ObjectDetailPane extends Adw.Bin {
     this._behaviour_choice.set_visible(behaviour !== null)
     if (behaviour !== null) {
       this._behaviour_choice.setChoices(behaviour.choices)
+      this._behaviour_choice.setNote(behaviour.note)
       this._behaviour_choice.setBehaviour(behaviour.picked)
     }
     this._editor.setRefOptions(refOptions)

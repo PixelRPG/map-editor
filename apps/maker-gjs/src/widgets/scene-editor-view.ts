@@ -101,6 +101,7 @@ import type { OpenStep } from '../services/first-steps.ts'
 import { toLayerDescriptors } from '../services/layer-descriptors.ts'
 import { planeTarget } from '../services/layer-draft.ts'
 import { layerToOpen } from '../services/map-places-store.ts'
+import { searchedPictures } from '../services/starter-names.ts'
 import { loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import { sheetsNotOnMap } from '../services/map-sheets.ts'
 import { shelfModel } from '../services/starter-packs.ts'
@@ -462,11 +463,12 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /**
    * Layers and Selected are about tiles and things, so going there ends zone
-   * editing. A run swaps the pages by itself and gives them back: not that.
+   * editing, and a search for tiles. A run swaps the pages by itself and gives them back: not that.
    */
   private _leaveZonesFor(page: string): void {
     if (this._playing || (page !== 'layers' && page !== 'selected')) return
     this._engine?.setActiveZone(null)
+    this._pages.brush.closeFind()
   }
 
   /** The zone the tools draw, read off the engine: Pick, a delete and an armed tile change it too. */
@@ -500,6 +502,13 @@ export class SceneEditorView extends ResponsiveEditorView {
     this.showSheetPage('brush')
     this.editZones(this._activeZone?.zoneId ?? null)
     this._pages.brush.focusZones()
+  }
+
+  /** Bring up the search for tiles (`Ctrl+F`). */
+  openFind(): void {
+    if (this._playing) return
+    this.showSheetPage('brush')
+    this._pages.brush.openFind()
   }
 
   private _selectBrushMode(mode: BrushMode): void {
@@ -1620,6 +1629,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _startPagesAtTop(sceneId: string): void {
     if (sceneId === this._shownSceneId) return
     this._shownSceneId = sceneId
+    this._pages.brush.closeFind()
     this._pages.brush.scrollToStart()
     this._editor.scrollSheetToTop()
     this._inspector.scrollToTop()
@@ -1745,6 +1755,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       ...this._currentMapOption(),
       // Read live: the inspector keeps this function while the labels stay the same.
       pictureSheet: (id) => loadPictureSheet(this._refProject?.resource.spriteSets.get(id)),
+      searchedPictures,
       ...(this.pictureOptions ?? {}),
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name) => this.itemCreator?.(name) ?? null,
@@ -1817,6 +1828,8 @@ export class SceneEditorView extends ResponsiveEditorView {
         id: ref.id,
         name: engineSet.data?.name ?? ref.id,
         sheet: gdkSet.imageTexture?.texture ?? null,
+        pictures: searchedPictures(gdkSet),
+        grounds: gdkSet.data.terrains?.map(({ id, name }) => ({ id, name: terrainLabel(name ?? id) })),
       })
     }
     if (run !== this._tilesetRun) return null
@@ -2478,6 +2491,8 @@ export class SceneEditorView extends ResponsiveEditorView {
       selectPlane: (plane) => this._selectPlane(plane),
       openLayersPage: () => this.showSheetPage('layers'),
       collapseSheet: () => this._editor.collapseSheet(),
+      // Field and hits stay above a phone's keyboard, which covers the lower half.
+      fillWithSheet: () => this._editor.fillWithSheet(),
     })
     wireLayersPage(this._pages.layers, {
       setActiveLayer: (layerId) => this._setActiveLayer(layerId),

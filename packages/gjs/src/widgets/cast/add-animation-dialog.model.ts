@@ -93,7 +93,10 @@ export function reservedAnimationNames(
   return reserved
 }
 
-/** Save is enabled for a non-empty, unreserved name with at least one frame. */
-export function isAnimationNameValid(name: string, reserved: ReadonlySet<string>, frameCount: number): boolean {
-  return name.length > 0 && !reserved.has(name) && frameCount > 0
+/** The name an animation gets: what was typed, else `fallback`, with a number behind it when that is taken. */
+export function freeAnimationName(typed: string, fallback: string, reserved: ReadonlySet<string>): string {
+  const wanted = typed.trim() || fallback
+  let name = wanted
+  for (let n = 2; reserved.has(name); n++) name = `${wanted} ${n}`
+  return name
 }

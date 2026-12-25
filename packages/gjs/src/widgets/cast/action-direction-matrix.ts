@@ -4,7 +4,13 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { type CharacterAnimation, type CharacterDefinition, REQUIRED_ROLES } from '@pixelrpg/engine'
+import {
+  type CharacterAnimation,
+  type CharacterDefinition,
+  type MirrorSide,
+  REQUIRED_ROLES,
+  sidesToMirror,
+} from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
@@ -18,6 +24,7 @@ import {
   GRID_SPACING,
   gridFits,
 } from './animation-cell.model.ts'
+import { framePaintable } from './frame-paintable.ts'
 
 /** Actions (rows) and directions (columns) parsed out of the `<state>-<direction>` role ids. */
 const ACTIONS = ['idle', 'walk'] as const
@@ -43,6 +50,12 @@ export interface ActionDirectionMatrixSignals extends Adw.Bin.SignalSignatures {
   'edit-animation-requested': (animationId: string) => void
   'add-animation-requested': () => void
   'clear-animation-requested': (animationId: string) => void
+  'mirror-requested': (side: string) => void
+}
+
+const MIRROR_LABELS: Record<MirrorSide, () => string> = {
+  left: () => _('Make left from right'),
+  right: () => _('Make right from left'),
 }
 
 const CELL_ACTION_LABELS: Record<CellAction, () => string> = {
@@ -71,6 +84,8 @@ const CELL_ACTION_LABELS: Record<CellAction, () => string> = {
  * - `edit-animation-requested(id)` — "Edit pictures…", "+", or Enter
  * - `add-animation-requested` — the "Add custom animation…" button
  * - `clear-animation-requested(id)` — "Clear" (the host offers Undo)
+ * - `mirror-requested(side)` — "Make left from right" and back, shown while
+ *   nobody has drawn that side (the host offers Undo)
  */
 export class ActionDirectionMatrix extends Adw.Bin {
   private _character: CharacterDefinition | null = null
@@ -85,6 +100,7 @@ export class ActionDirectionMatrix extends Adw.Bin {
   private _lists = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12 })
   private _layout = new Gtk.Stack({ hhomogeneous: false, vhomogeneous: false })
   private _statusPill = new Gtk.Label({ cssClasses: ['caption-heading'] })
+  private _mirrorButtons = new Map<MirrorSide, Gtk.Button>()
   private _customBox = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 8 })
   private _customHeading = new Gtk.Label({
     label: _('Custom'),
@@ -102,6 +118,7 @@ export class ActionDirectionMatrix extends Adw.Bin {
           'edit-animation-requested': { param_types: [GObject.TYPE_STRING] },
           'add-animation-requested': {},
           'clear-animation-requested': { param_types: [GObject.TYPE_STRING] },
+          'mirror-requested': { param_types: [GObject.TYPE_STRING] },
         },
       },
       ActionDirectionMatrix,
@@ -137,6 +154,7 @@ export class ActionDirectionMatrix extends Adw.Bin {
     this._layout.add_named(this._lists, 'list')
     this._layout.set_visible_child_name('list')
     root.append(this._layout)
+    for (const side of ['left', 'right'] as const) root.append(this._mirrorButton(side))
 
     root.append(this._customHeading)
     root.append(this._customBox)
@@ -206,6 +224,16 @@ export class ActionDirectionMatrix extends Adw.Bin {
       return GLib.SOURCE_REMOVE
     })
     return true
+  }
+
+  private _mirrorButton(side: MirrorSide): Gtk.Button {
+    const button = new Gtk.Button({
+      child: new Adw.ButtonContent({ iconName: 'object-flip-horizontal-symbolic', label: MIRROR_LABELS[side]() }),
+      halign: Gtk.Align.START,
+    })
+    button.connect('clicked', () => this.emit('mirror-requested', side))
+    this._mirrorButtons.set(side, button)
+    return button
   }
 
   private _buildGridSkeleton(): void {
@@ -319,6 +347,9 @@ export class ActionDirectionMatrix extends Adw.Bin {
       this._lists.append(list)
     }
 
+    const offered = sidesToMirror(anims)
+    for (const [side, button] of this._mirrorButtons) button.set_visible(offered.includes(side))
+
     // Status pill — required-role coverage.
     const total = REQUIRED_ROLES.length
     this._statusPill.set_label(_('✓ %d/%d roles filled').replace('%d', String(filled)).replace('%d', String(total)))
@@ -354,8 +385,7 @@ export class ActionDirectionMatrix extends Adw.Bin {
       valign: Gtk.Align.CENTER,
     })
     if (anim && anim.frames.length > 0 && this._spriteSet) {
-      const sprite = this._spriteSet.getSprite(anim.frames[0].spriteId)
-      thumb.set_paintable(sprite?.createPaintable({ keepAspectRatio: true }) ?? null)
+      thumb.set_paintable(framePaintable(this._spriteSet, anim.frames[0]))
     }
     return thumb
   }
