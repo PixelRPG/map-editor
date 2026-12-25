@@ -4217,6 +4217,11 @@ msgstr ""
 msgid "The task “%s” asks for something that is gone"
 msgstr ""
 
+#. Translators: %s is the title of a task in which something still has to be chosen.
+#, javascript-format
+msgid "The task “%s” is waiting for your choice"
+msgstr ""
+
 msgid "The text has its default colours again"
 msgstr ""
 

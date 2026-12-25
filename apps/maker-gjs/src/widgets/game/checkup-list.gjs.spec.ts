@@ -1,0 +1,18 @@
+/** GJS only: the words come from gettext. */
+
+import { describe, expect, it, on } from '@gjsify/unit'
+
+import { checkupRowText } from './checkup-list.ts'
+
+export default async () => {
+  await on('Gjs', async () => {
+    await describe('a task with something wrong in it', async () => {
+      const row = (refId: string) => checkupRowText({ kind: 'task-lost-ref', title: 'Crown', ref: 'item', refId })
+
+      await it('says of a choice nobody made that it waits, not that something is gone', async () => {
+        expect(row('').title).toBe('The task “Crown” is waiting for your choice')
+        expect(row('lamp').title).toBe('The task “Crown” asks for something that is gone')
+      })
+    })
+  })
+}

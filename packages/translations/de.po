@@ -4218,6 +4218,11 @@ msgstr "Schrittgeräusch, und was Wasser ist."
 msgid "The task “%s” asks for something that is gone"
 msgstr "Die Aufgabe „%s“ fragt nach etwas, das es nicht mehr gibt"
 
+#. Translators: %s is the title of a task in which something still has to be chosen.
+#, javascript-format
+msgid "The task “%s” is waiting for your choice"
+msgstr "Bei der Aufgabe „%s“ musst du noch etwas wählen"
+
 msgid "The text has its default colours again"
 msgstr "Der Text hat wieder seine Standardfarben"
 
