@@ -21,10 +21,12 @@ export default async () => {
     })
 
     await it('keeps the open menu of a map while a friend works on the maps', async () => {
-      const { before, after, gone } = probe.menuWhileAFriendWorks()
+      const { before, after, gone, tips } = probe.menuWhileAFriendWorks()
       expect(before).toBe(true)
       expect(after).toStrictEqual({ open: true, isThere: true, titles: ['beach', 'meadow', 'Den'] })
       expect(gone).toStrictEqual({ isThere: false, titles: ['meadow'] })
+      // The tip of "⋮" would lie on the first entry.
+      expect(tips).toStrictEqual([false, true])
     })
   })
 }

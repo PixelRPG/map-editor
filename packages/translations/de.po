@@ -1362,7 +1362,6 @@ msgstr "Verbindung wird hergestellt …"
 msgid "Continue"
 msgstr "Weiter"
 
-#. Translators: the button of a message; it copies words that could not be stored.
 msgid "Copy"
 msgstr "Kopieren"
 
@@ -1371,6 +1370,10 @@ msgstr "Ebene kopieren"
 
 msgid "Copy map"
 msgstr "Karte kopieren"
+
+#. Translators: the button of a message; it copies words that could not be stored.
+msgid "Copy my words"
+msgstr "Text kopieren"
 
 #, javascript-format
 msgid "Copy of %s"

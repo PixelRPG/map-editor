@@ -1363,7 +1363,6 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
-#. Translators: the button of a message; it copies words that could not be stored.
 msgid "Copy"
 msgstr ""
 
@@ -1371,6 +1370,10 @@ msgid "Copy layer"
 msgstr ""
 
 msgid "Copy map"
+msgstr ""
+
+#. Translators: the button of a message; it copies words that could not be stored.
+msgid "Copy my words"
 msgstr ""
 
 #, javascript-format

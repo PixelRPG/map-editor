@@ -3028,7 +3028,8 @@ export class ApplicationWindow
     } else if (['files-left-out', 'sheet-deleted', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
       this._showNotice(text)
     } else if (notice.kind === 'overruled') {
-      this._showNotice(text, notice.words ? this._copyButton(notice.words) : undefined)
+      if (notice.words) this._showNotice(text, this._copyButton(notice.words), 12)
+      else this._showNotice(text)
     } else this._showToast(text)
   }
 
@@ -3321,7 +3322,7 @@ export class ApplicationWindow
 
   private _copyButton(words: string): { label: string; press(): void } {
     // Translators: the button of a message; it copies words that could not be stored.
-    return { label: _('Copy'), press: () => this.get_clipboard().set(words) }
+    return { label: _('Copy my words'), press: () => this.get_clipboard().set(words) }
   }
 
   /** The way back to an unbroken copy of a shipped game. */
