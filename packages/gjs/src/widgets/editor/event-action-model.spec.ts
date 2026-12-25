@@ -98,7 +98,7 @@ export default async () => {
       expect(actionSummary({ id: '1', type: 'change-gold', amount: -5 }, mapLabel)).toBe('Change gold by -5')
       expect(
         actionSummary({ id: '2', type: 'teleport', targetMapId: 'cave', targetTileX: 4, targetTileY: 9 }, mapLabel),
-      ).toBe('Teleport → Cave (4, 9)')
+      ).toBe('Go to Cave (4, 9)')
       expect(actionSummary({ id: '3', type: 'show-text', text: 'hi', speaker: 'Sign' }, mapLabel)).toBe('Sign: hi')
       expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: true }, mapLabel)).toBe('Set “x” to yes')
       expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: false }, mapLabel, () => 'Met Mido')).toBe(

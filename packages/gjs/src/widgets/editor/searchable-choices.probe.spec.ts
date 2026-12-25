@@ -19,7 +19,7 @@ export default async () => {
       expect(chooser.headings()[0]).toBe('Often used')
       expect(chooser.rows().length).toBe(24)
       chooser.type('DOOR')
-      expect(chooser.rows()).toStrictEqual(['Teleport'])
+      expect(chooser.rows()).toStrictEqual(['Go to another place'])
       expect(chooser.headings()).toStrictEqual(['Often used'])
       chooser.type('xyz')
       expect(chooser.rows()).toStrictEqual([])

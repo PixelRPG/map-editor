@@ -12,7 +12,7 @@ export default async () => {
     }
 
     await it('opens the card the keyboard is on', async () => {
-      expect(probe.enterOnFirstCard()).toBe('NPC')
+      expect(probe.enterOnFirstCard()).toBe('Person')
     })
 
     await it('opens a new gate with the key that waits for one', async () => {

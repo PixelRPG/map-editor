@@ -14,7 +14,7 @@ interface NpcRouteData extends ComponentData {
 export const npcRouteSpec: ComponentSpec = {
   type: 'npc-route',
   system: 'core',
-  editor: { label: N_('NPC route'), icon: 'route-symbolic', markerColor: '#66cc66', basic: true },
+  editor: { label: N_('Round to walk'), icon: 'route-symbolic', markerColor: '#66cc66', basic: true },
   fields: [
     {
       key: 'behavior',
