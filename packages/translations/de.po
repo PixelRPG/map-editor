@@ -2137,6 +2137,9 @@ msgstr "Dort ist es im Spiel schwarz. Wenn du das nicht willst, male darüber."
 msgid "It is defeated"
 msgstr "Wenn es besiegt ist"
 
+msgid "It is still there, and nothing on it was changed. Your other maps are fine."
+msgstr "Sie ist noch da, und nichts darauf wurde geändert. Deine anderen Karten sind in Ordnung."
+
 msgid "It looks the wrong way"
 msgstr "Sie schaut falsch herum"
 

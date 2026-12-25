@@ -368,3 +368,23 @@ export function confirmMapDelete(parent: Gtk.Widget, map: MapToDelete, onConfirm
     if (confirmed) onConfirmed()
   })
 }
+
+/** Say that a map did not open, and why where it is known. `tryAgain` where another try can help. */
+export function presentMapDidNotOpen(
+  parent: Gtk.Widget,
+  { name, file }: { name: string; file?: string },
+  tryAgain?: () => void,
+): void {
+  const dialog = new Adw.AlertDialog({
+    heading: _('The map “%s” did not open').replace('%s', () => name),
+    body: file
+      ? _('Its file “%s” is broken or missing. The rest of your game is fine.').replace('%s', () => file)
+      : _('It is still there, and nothing on it was changed. Your other maps are fine.'),
+  })
+  dialog.add_response('close', _('OK'))
+  if (tryAgain) {
+    dialog.add_response('again', _('Try again'))
+    dialog.connect('response::again', tryAgain)
+  }
+  dialog.present(parent)
+}

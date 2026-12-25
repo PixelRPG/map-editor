@@ -2137,6 +2137,9 @@ msgstr ""
 msgid "It is defeated"
 msgstr ""
 
+msgid "It is still there, and nothing on it was changed. Your other maps are fine."
+msgstr ""
+
 msgid "It looks the wrong way"
 msgstr ""
 

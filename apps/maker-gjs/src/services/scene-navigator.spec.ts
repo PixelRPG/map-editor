@@ -12,6 +12,8 @@ interface Calls {
   showSceneEditorPage: number
   populateInspector: string[]
   mapMissing: number
+  unopened: string[]
+  engineReady: number
 }
 
 /**
@@ -20,21 +22,33 @@ interface Calls {
  * once a project is there, while `followEngineMap` is reached by an
  * engine that already has the map up.
  */
-const harness = (project: LoadedProject | null = null) => {
-  const calls: Calls = { setScene: [], followScene: [], showSceneEditorPage: 0, populateInspector: [], mapMissing: 0 }
+const harness = (project: LoadedProject | null = null, broken = new Set<string>()) => {
+  const calls: Calls = {
+    setScene: [],
+    followScene: [],
+    showSceneEditorPage: 0,
+    populateInspector: [],
+    mapMissing: 0,
+    unopened: [],
+    engineReady: 0,
+  }
   const ctx: SceneNavigatorContext = {
     getProject: () => project,
     reportMapMissing: () => {
       calls.mapMissing += 1
     },
-    reportMapLoadFailed: () => {},
+    leaveUnopenedMap: ({ id }) => void calls.unopened.push(id),
     showSceneEditorPage: () => {
       calls.showSceneEditorPage += 1
     },
     setScene: (s) => void calls.setScene.push(s.id),
     followScene: (s) => void calls.followScene.push(s.id),
-    ensureEngineForMap: async () => {},
-    onEngineReady: () => {},
+    ensureEngineForMap: async (_path, sceneId) => {
+      if (broken.has(sceneId)) throw new Error('no map')
+    },
+    onEngineReady: () => {
+      calls.engineReady += 1
+    },
     populateInspector: async (_project, sceneId) => void calls.populateInspector.push(sceneId),
     refreshAtlasWorld: () => {},
   }
@@ -43,7 +57,36 @@ const harness = (project: LoadedProject | null = null) => {
   return { navigator, calls }
 }
 
+const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+
 export default async () => {
+  await describe('a map that does not open', async () => {
+    await it('is left, and nothing of it gets on the map before it', async () => {
+      const broken = new Set(['cellar'])
+      const { navigator, calls } = harness({} as LoadedProject, broken)
+      const ready: string[] = []
+      navigator.open('hall', () => ready.push('hall'))
+      await settled()
+      navigator.open('cellar', () => ready.push('cellar'))
+      await settled()
+      expect(calls.unopened).toStrictEqual(['cellar'])
+      expect(navigator.currentSceneId).toBeNull()
+      expect([calls.populateInspector, calls.engineReady, ready]).toStrictEqual([['hall'], 1, ['hall']])
+      broken.clear()
+      navigator.open('cellar', () => ready.push('cellar'))
+      await settled()
+      expect([navigator.currentSceneId, ready.at(-1)]).toStrictEqual(['cellar', 'cellar'])
+    })
+
+    await it('does not take anybody away from the map they opened after it', async () => {
+      const { navigator, calls } = harness({} as LoadedProject, new Set(['cellar']))
+      navigator.open('cellar')
+      navigator.open('hall')
+      await settled()
+      expect([navigator.currentSceneId, calls.unopened.length]).toStrictEqual(['hall', 0])
+    })
+  })
+
   await describe('SceneNavigator.followEngineMap', async () => {
     await it('renames the chrome for a map the engine opened itself', async () => {
       const { navigator, calls } = harness()

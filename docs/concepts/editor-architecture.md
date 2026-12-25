@@ -301,6 +301,8 @@ Saving follows the commands and nobody has to ask for it:
 
 Only maps somebody edited are written. Opening, looking and test-running leave the file untouched, and a run changes neither `MapData` nor the tiles, so its state cannot reach the file. A failed write shows a toast and the map stays pending for the next try. The file is replaced as a whole (`Gio.File.replace_contents`), so a crash never leaves half a map.
 
+**A map that does not open is left.** The engine is still on the map before it then, so a page with this map's name, layers and tools around that canvas would send every edit into the wrong map. `SceneNavigator` forgets the map and `ctx.leaveUnopenedMap` goes back to World, which lets go of the engine too: the next map gets a new one. A dialog says it, with "Try again". While a map loads, the canvas takes no pointer (`EngineController`), because it still shows the one before.
+
 ### An entry the file does not take
 
 One unfinished or wrong entry never keeps the rest of the game from being saved. Three rules, in this order:

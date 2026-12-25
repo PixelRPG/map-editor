@@ -145,7 +145,13 @@ import type { SceneEditorView } from './scene-editor-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
-import { confirmMapDelete, type NewMapRequest, presentNewMapDialog, type TilesetChoice } from './world/map-dialogs.ts'
+import {
+  confirmMapDelete,
+  type NewMapRequest,
+  presentMapDidNotOpen,
+  presentNewMapDialog,
+  type TilesetChoice,
+} from './world/map-dialogs.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
 // references in the blueprint resolve at parse time.
@@ -502,8 +508,18 @@ export class ApplicationWindow
   })
   private readonly _scenes: SceneNavigator = new SceneNavigator({
     getProject: () => this._loadedProject,
-    reportMapMissing: () => this._showToast(_('Map not found')),
-    reportMapLoadFailed: () => this._showToast(_('Failed to load map')),
+    reportMapMissing: (mapId) => {
+      const missing = this._loadedProject?.resource.missingMaps().find((map) => map.mapId === mapId)
+      if (missing) presentMapDidNotOpen(this, missing)
+      else this._showToast(_('Map not found'))
+    },
+    leaveUnopenedMap: (scene) => {
+      this._pendingPlacementFocus = null
+      // Lets go of the engine too: the next map gets a new one.
+      this._router.setView('world')
+      this._atlas_view.focusScene(scene.id)
+      presentMapDidNotOpen(this, { name: scene.name }, () => this._scenes.open(scene.id))
+    },
     showSceneEditorPage: () => this._router.setView('map'),
     // Both scene hooks announce the move: opening a map and being
     // walked through a door by the engine are the same relocation to a
