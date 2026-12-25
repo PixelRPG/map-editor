@@ -22,6 +22,23 @@ export function buildSpriteIdMap(data: SpriteSetData): Map<number, SpriteGridPos
   return map
 }
 
+/** What says how large one picture of a sheet stands in the game. */
+export type ShownSize = Pick<SpriteSetData, 'spriteWidth' | 'spriteHeight' | 'worldHeight'>
+
+/** How large one picture of the sheet is drawn in the game, in map pixels. */
+export function shownCellSize({ spriteWidth, spriteHeight, worldHeight }: ShownSize): {
+  width: number
+  height: number
+} {
+  if (!worldHeight || !spriteHeight) return { width: spriteWidth, height: spriteHeight }
+  return { width: (spriteWidth * worldHeight) / spriteHeight, height: worldHeight }
+}
+
+/** Whether the sheet's pictures stand smaller than they were drawn. Hard pixels would drop whole lines of them. */
+export function isShrunk({ spriteHeight, worldHeight }: ShownSize): boolean {
+  return worldHeight !== undefined && worldHeight < spriteHeight
+}
+
 /** Grid cell yielded by {@link iterateSpriteGrid}. */
 export interface SpriteGridCell {
   col: number

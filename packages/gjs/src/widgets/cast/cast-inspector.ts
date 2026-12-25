@@ -5,8 +5,11 @@ import type { CharacterAnimation, CharacterDefinition } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import Template from './cast-inspector.blp'
+import { DrawingSizeRow, type PictureSizes } from './drawing-size-row.ts'
 import { calmNumberRow, followNumber } from '../common/number-row.ts'
 import { ProjectField } from '../common/project-field.ts'
+
+GObject.type_ensure(DrawingSizeRow.$gtype)
 
 /** A sprite sheet the character can be assigned to. */
 export interface CastSheetChoice {
@@ -53,6 +56,7 @@ export class CastInspector extends Adw.Bin {
   declare _duration_group: Adw.PreferencesGroup
   declare _name_row: Adw.EntryRow
   declare _sheet_row: Adw.ComboRow
+  declare _size_row: DrawingSizeRow
   declare _edit_appearance_row: Adw.ActionRow
   declare _player_row: Adw.SwitchRow
   declare _speed_row: Adw.SpinRow
@@ -80,6 +84,7 @@ export class CastInspector extends Adw.Bin {
           'duration_group',
           'name_row',
           'sheet_row',
+          'size_row',
           'edit_appearance_row',
           'player_row',
           'speed_row',
@@ -161,6 +166,11 @@ export class CastInspector extends Adw.Bin {
    */
   setAppearanceUsage(count: number): void {
     this._edit_appearance_row.set_subtitle(count === 1 ? _('Used by 1 character') : _(`Used by ${count} characters`))
+  }
+
+  /** Offer how large the pictures of the character's sheet stand, where that is a question. */
+  setSize(sizes: PictureSizes | undefined, spriteSetId: string): void {
+    void this._size_row.showSheet(sizes, spriteSetId)
   }
 
   /** Populate the sheet-mode name field (sheet detail). */

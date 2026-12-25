@@ -2,6 +2,7 @@
 // Regenerate with `gjsify blueprint types`; `scripts/check-blueprint-sidecars.mjs` holds it.
 
 import type Adw from "gi://Adw?version=1";
+import type GObject from "gi://GObject?version=2.0";
 
 /** The GtkBuilder XML this `.blp` compiles to. */
 declare const xml: string;
@@ -27,6 +28,7 @@ export declare const InternalChildren: [
   "speed_row",
   "looks_group",
   "sheet_row",
+  "size_row",
   "edit_appearance_row",
   "sheet_group",
   "sheet_name_row",
@@ -43,6 +45,7 @@ export interface Children {
   _speed_row: Adw.SpinRow;
   _looks_group: Adw.PreferencesGroup;
   _sheet_row: Adw.ComboRow;
+  _size_row: GObject.Object;
   _edit_appearance_row: Adw.ActionRow;
   _sheet_group: Adw.PreferencesGroup;
   _sheet_name_row: Adw.EntryRow;

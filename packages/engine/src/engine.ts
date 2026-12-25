@@ -119,7 +119,7 @@ import { clampZoom } from './utils/zoom.ts'
 import { type AwarenessMessage, type DecodedOperation, type OwnEdit, RemoteCursorRenderer } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
 import type { SlotId } from './types/data/slots.ts'
-import type { EntityDefinition, LayerData, LayerPlane, ObjectPlacement } from './types/data/index.ts'
+import type { EntityDefinition, LayerData, LayerPlane, ObjectPlacement, SpriteSetData } from './types/data/index.ts'
 import {
   type ArrivalPickRequest,
   EngineEvent,
@@ -1330,12 +1330,17 @@ export class Engine {
   /**
    * The host added a sprite set to the project it handed over, or took one
    * out: load it and draw what was waiting for it. One call after the other,
-   * so a set is never loaded twice.
+   * so a set is never loaded twice. `changed` is what the host knows about one
+   * sheet now: how large its pictures stand is followed at once, by a hero who
+   * is already walking only in the next run.
    */
-  spriteSetsChanged(): Promise<void> {
+  spriteSetsChanged(changed?: SpriteSetData): Promise<void> {
     this.syncingSheets = (this.syncingSheets ?? Promise.resolve()).then(async () => {
       const resource = this.gameProjectResource
-      if (!resource || !(await resource.syncSpriteSets()) || resource !== this.gameProjectResource) return
+      if (!resource) return
+      const synced = await resource.syncSpriteSets()
+      const resized = changed ? resource.spriteSets.get(changed.id)?.takeSize(changed.worldHeight) : false
+      if ((!synced && !resized) || resource !== this.gameProjectResource) return
       this.redrawPictures(resource)
     })
     return this.syncingSheets

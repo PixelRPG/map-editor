@@ -4,11 +4,13 @@ import {
   AddAnimationDialog,
   type GdkSpriteSetResource,
   NewCharacterDialog,
+  type PictureSizes,
   type NewCharacterDraft,
   type SpriteSetChoice,
-  SpriteSetImportDialog,
   type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
+
+import { presentSpriteSetImport } from '../tiles/tiles-dialogs.ts'
 
 /**
  * Dialogs the Cast view presents. Each takes only the callbacks its dialog
@@ -16,24 +18,13 @@ import {
  * async ones, which short-circuits the follow-up instead of throwing.
  */
 
-/**
- * Present the sprite-set import dialog for a character appearance.
- */
-export function presentSpriteSetImport(parent: Gtk.Widget, onImported: (result: SpriteSetImportResult) => void): void {
-  const dialog = new SpriteSetImportDialog()
-  dialog.kind = 'character'
-  dialog.connect('spriteset-imported', (_d: SpriteSetImportDialog, result: SpriteSetImportResult) => {
-    onImported(result)
-  })
-  dialog.present(parent)
-}
-
 /** What the new-character dialog asks of the host while it is open. */
 export interface NewCharacterActions {
   listSpriteSets(): SpriteSetChoice[]
   loadPreview(spriteSetId: string): Promise<GdkSpriteSetResource | null> | undefined
   importSpriteSet(result: SpriteSetImportResult): Promise<SpriteSetChoice | null> | undefined
   createCharacter(draft: NewCharacterDraft): void
+  pictureSizes(): PictureSizes | undefined
 }
 
 /**
@@ -46,11 +37,12 @@ export function presentNewCharacterDialog(parent: Gtk.Widget, actions: NewCharac
     void actions.loadPreview(id)?.then((resource) => dialog.setPreview(resource ?? null))
   })
   dialog.connect('import-spriteset-requested', () => {
-    presentSpriteSetImport(parent, (result) => {
+    const add = (result: SpriteSetImportResult) => {
       void actions.importSpriteSet(result)?.then((choice) => {
         if (choice) dialog.addSpriteSet(choice)
       })
-    })
+    }
+    presentSpriteSetImport(parent, 'character', add, actions.pictureSizes())
   })
   dialog.connect('character-created', (_d: NewCharacterDialog, draft: NewCharacterDraft) => {
     actions.createCharacter(draft)

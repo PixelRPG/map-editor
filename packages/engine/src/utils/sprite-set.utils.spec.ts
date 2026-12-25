@@ -1,7 +1,13 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { SpriteSetData } from '../types'
-import { buildSpriteIdMap, iterateSpriteGrid, spriteSheetSpacingOf } from './sprite-set.utils.ts'
+import {
+  buildSpriteIdMap,
+  isShrunk,
+  iterateSpriteGrid,
+  shownCellSize,
+  spriteSheetSpacingOf,
+} from './sprite-set.utils.ts'
 
 const fakeSpriteSet = (overrides: Partial<SpriteSetData> = {}): SpriteSetData => ({
   version: '1.0.0',
@@ -82,6 +88,20 @@ export default async () => {
       expect(cells[0]?.y).toBe(2)
       expect(cells[4]?.x).toBe(19)
       expect(cells[4]?.y).toBe(19)
+    })
+  })
+
+  await describe('shownCellSize', async () => {
+    await it('is the cell itself while nobody said how tall it stands', async () => {
+      expect(shownCellSize({ spriteWidth: 16, spriteHeight: 32 })).toStrictEqual({ width: 16, height: 32 })
+      expect(isShrunk({ spriteWidth: 16, spriteHeight: 32 })).toBe(false)
+    })
+
+    await it('takes the height that was chosen, and the width follows', async () => {
+      const drawing = { spriteWidth: 144, spriteHeight: 192, worldHeight: 24 }
+      expect(shownCellSize(drawing)).toStrictEqual({ width: 18, height: 24 })
+      expect(isShrunk(drawing)).toBe(true)
+      expect(isShrunk({ spriteWidth: 16, spriteHeight: 16, worldHeight: 32 })).toBe(false)
     })
   })
 

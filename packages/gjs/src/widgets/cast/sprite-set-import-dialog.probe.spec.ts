@@ -52,6 +52,31 @@ export default async () => {
       expect(stored[0]?.characterAnimations?.length).toBe(8)
     })
 
+    await it('makes one small figure of a large drawing', async () => {
+      const drawing = { asksForSize: true, asksForCollision: false, grid: [1, 1], roles: 8 }
+      // Without the air around it: a quarter of 1080 × three quarters of 1440.
+      const small = { cell: [48, 192], stored: [48, 192] }
+      expect(probe.importDrawing(1080, 1440)).toStrictEqual({ ...drawing, ...small, worldHeight: 24 })
+      expect(probe.importDrawing(1080, 1440, 2)).toStrictEqual({ ...drawing, ...small, worldHeight: 48 })
+    })
+
+    await it('leaves pixel art its pixels, and its size until somebody says', async () => {
+      const own = { asksForSize: true, asksForCollision: false, grid: [1, 1], roles: 8, cell: [32, 40], stored: null }
+      expect(probe.importDrawing(32, 40)).toStrictEqual({ ...own, worldHeight: undefined })
+      expect(probe.importDrawing(32, 40, 3)).toStrictEqual({ ...own, worldHeight: 72 })
+    })
+
+    await it('is never wider than a phone, however large the picture', async () => {
+      for (const [width, height] of [
+        [1080, 1440],
+        [3000, 300],
+        [300, 3000],
+      ]) {
+        expect(probe.importWidth('character', width, height) <= 360).toBe(true)
+        expect(probe.importWidth('tileset', width, height) <= 360).toBe(true)
+      }
+    })
+
     await it('hands out eight roles that walk', async () => {
       const animations = probe.importFigure(FIGURE)
       expect(animations.length).toBe(8)

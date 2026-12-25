@@ -843,6 +843,9 @@ msgstr "Fläche mit Ecken"
 msgid "Arrive facing"
 msgstr "Blickrichtung bei der Ankunft"
 
+msgid "As large as the hero"
+msgstr "So groß wie die Spielfigur"
+
 msgid "Ask a question"
 msgstr "Frage stellen"
 
@@ -2108,6 +2111,9 @@ msgstr "Tempo der Kamera"
 msgid "How it looks in the game"
 msgstr "So sieht es im Spiel aus"
 
+msgid "How large in the game"
+msgstr "So groß im Spiel"
+
 msgid "How long"
 msgstr "Wie lange"
 
@@ -2122,6 +2128,9 @@ msgstr "So viel von jeder Ecke bleibt, wie du sie gemalt hast"
 
 msgid "How you appear to the people you build a game with"
 msgstr "Wie du für die Leute erscheinst, mit denen du ein Spiel baust"
+
+msgid "Huge"
+msgstr "Riesig"
 
 msgid "Idle"
 msgstr "Ruhe"
@@ -3147,6 +3156,9 @@ msgstr "Am Körper"
 
 msgid "On which map?"
 msgstr "Auf welcher Karte?"
+
+msgid "One drawing"
+msgstr "Eine Zeichnung"
 
 msgid "One is gone from the bag afterwards."
 msgstr "Danach ist eines aus deinem Beutel weg."
@@ -4933,6 +4945,9 @@ msgstr "Schaltet ein: %s"
 
 msgid "Turquoise"
 msgstr "Türkis"
+
+msgid "Twice as large"
+msgstr "Doppelt so groß"
 
 msgid "Type"
 msgstr "Typ"
