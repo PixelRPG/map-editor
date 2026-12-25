@@ -226,6 +226,14 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
+    case 'needs-gone-thing': {
+      const what = _('A step in it is about a thing that was removed. The game skips that step.')
+      const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
+      return {
+        title: _('%s: something it needs is gone').replace('%s', () => usageTitle(fact.owner)),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
     case 'never-happens': {
       const what = _('Something stands behind the step that takes the hero away or ends the game.')
       const more = ngettext('%d more list is like that.', '%d more lists are like that.', fact.others)

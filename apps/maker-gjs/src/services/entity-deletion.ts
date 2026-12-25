@@ -35,6 +35,8 @@ export interface EntityUses {
   readonly maps: readonly string[]
   /** What has a condition that asks about it. */
   readonly askers: readonly string[]
+  /** What has a step about it: a scene where it walks. */
+  readonly needers: readonly string[]
 }
 
 /**
@@ -62,7 +64,7 @@ export function deleteEntity(
   }
   const asked = captureEntityDeletion(store.entities(), id, data?.playerActorId)
   if (!asked) return
-  const uses = { maps: store.mapsWith(id), askers: store.askersFor(id) }
+  const uses = { maps: store.mapsWith(id), askers: store.askersFor(id), needers: store.needersOf(id) }
   if (uses.maps.length + uses.askers.length > 0) host.confirmEntityDelete(deletedEntityLabel(asked), uses, remove)
   else remove()
 }

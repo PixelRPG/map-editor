@@ -7,6 +7,7 @@ import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
 import playtestActionsSuite from './actions/playtest-actions.gjs.spec.js'
 import peopleAskedForSuite from './services/people-asked-for.spec.js'
+import thingsStepsNeedSuite from './services/things-steps-need.spec.js'
 import playFromStartSuite from './services/play-from-start.spec.js'
 import windowActionsSuite from './actions/window-actions.gjs.spec.js'
 import instanceIdSuite from './instance-id.spec.js'
@@ -292,6 +293,7 @@ run({
   welcomeModelSuite,
   playtestActionsSuite,
   peopleAskedForSuite,
+  thingsStepsNeedSuite,
   playFromStartSuite,
   windowActionsSuite,
   newGameFolderSuite,

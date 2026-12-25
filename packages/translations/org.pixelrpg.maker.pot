@@ -503,6 +503,10 @@ msgstr ""
 msgid "%s: it asks for somebody who is gone"
 msgstr ""
 
+#, javascript-format
+msgid "%s: something it needs is gone"
+msgstr ""
+
 msgid "(None)"
 msgstr ""
 
@@ -607,6 +611,9 @@ msgid "A spear hits things a step further away, but takes longer between swings"
 msgstr ""
 
 msgid "A square patch and four corner pieces."
+msgstr ""
+
+msgid "A step in it is about a thing that was removed. The game skips that step."
 msgstr ""
 
 msgid "A sword or tool to pick up. In the hand it makes your hero stronger."
@@ -2618,6 +2625,11 @@ msgid "Missing pictures: %s"
 msgstr ""
 
 msgid "Missing sound"
+msgstr ""
+
+#. Translators: %s is a list of scenes, routines and things with a step about the person who is deleted.
+#, javascript-format
+msgid "Missing then in: %s."
 msgstr ""
 
 msgid "Missing — file not found"

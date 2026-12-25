@@ -103,6 +103,8 @@ export type CheckupFact =
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
   /** A list or a state asks about somebody who is gone. `others` do that, too. */
   | { readonly kind: 'asks-for-nobody'; readonly owner: UsageOwnerRow; readonly others: number }
+  /** A step is about a thing that stands on no map any more. `others` have one, too. */
+  | { readonly kind: 'needs-gone-thing'; readonly owner: UsageOwnerRow; readonly others: number }
   /** A list goes on behind a step that takes the hero away or ends the game. `others` have that, too. */
   | { readonly kind: 'never-happens'; readonly owner: NeverHappens['owner']; readonly others: number }
   /** Somebody on a map should walk a round, and has no stops to walk to. */
@@ -211,6 +213,8 @@ export interface GameCheckupInput {
   readonly neverHappens?: readonly NeverHappens[]
   /** Lists and states that ask about somebody who is gone (`askForNobody`). */
   readonly askForNobody?: readonly UsageOwnerRow[]
+  /** Whose steps are about a thing that is gone (`needGoneThings`). */
+  readonly needGoneThings?: readonly UsageOwnerRow[]
   /** Everybody with something still to choose (`unfinishedThings`), and where each is edited. */
   readonly unfinished?: readonly UnfinishedThing[]
 }
@@ -385,6 +389,12 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (asker) {
     const fact = { kind: 'asks-for-nobody', owner: asker, others: otherAskers.length } as const
     hints.push({ id: 'asks-for-nobody', fact, severity: 'hint', link: asker.link })
+  }
+
+  const [needy, ...otherNeedy] = input.needGoneThings ?? []
+  if (needy) {
+    const fact = { kind: 'needs-gone-thing', owner: needy, others: otherNeedy.length } as const
+    hints.push({ id: 'needs-gone-thing', fact, severity: 'hint', link: needy.link })
   }
 
   const [cutOff, ...othersCutOff] = input.neverHappens ?? []
