@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+/**
+ * Serve the built page of `apps/game-browser` with one project folder beside
+ * it, at `game/`: `node scripts/serve-game.mjs <project folder> [port]`.
+ */
+import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { dirname, extname, join, normalize, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const PAGE = join(ROOT, 'apps/game-browser/dist')
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.json': 'application/json',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.ogg': 'audio/ogg',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.txt': 'text/plain; charset=utf-8',
+}
+
+/** The file a request asks for, `null` when it leads out of the page and the project. */
+function fileFor(path, folder) {
+  const inGame = path.startsWith('/game/')
+  const base = inGame ? folder : PAGE
+  const file = normalize(join(base, inGame ? path.slice('/game/'.length) : path === '/' ? 'index.html' : path))
+  return file.startsWith(base + sep) ? file : null
+}
+
+/**
+ * @param folder a folder with a `game-project.json`
+ * @returns `url`, the paths asked for in vain so far in `missing`, and `close`
+ */
+export async function serveGame(folder, port = 0) {
+  const project = resolve(folder)
+  if (!existsSync(join(project, 'game-project.json'))) throw new Error(`No game-project.json in ${project}`)
+  if (!existsSync(join(PAGE, 'main.js'))) throw new Error('Build first: gjsify workspace @pixelrpg/game-browser build')
+  const missing = []
+  const server = createServer((request, response) => {
+    let path = null
+    try {
+      path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
+    } catch {
+      // Not a path at all: answered like a file that is not there.
+    }
+    const file = path && fileFor(path, project)
+    if (!file || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
+      missing.push(path ?? request.url)
+      return response.writeHead(404).end()
+    }
+    response.writeHead(200, {
+      'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
+      'cache-control': 'no-store',
+    })
+    createReadStream(file).pipe(response)
+  })
+  await new Promise((done, failed) => server.once('error', failed).listen(port, '127.0.0.1', done))
+  return {
+    url: `http://127.0.0.1:${server.address().port}/`,
+    missing,
+    close() {
+      server.closeAllConnections()
+      server.close()
+    },
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // `npm run` and `gjsify run` change the directory; the folder is meant from where the person stands.
+  const from = process.env.INIT_CWD ?? process.cwd()
+  const folder = process.argv[2] ? resolve(from, process.argv[2]) : join(ROOT, 'games/zelda-like')
+  // Always the same port: the saves belong to the address.
+  const { url } = await serveGame(folder, Number(process.argv[3] ?? 8080))
+  console.log(`${folder}\n→ ${url}  (Ctrl+C ends it)`)
+}

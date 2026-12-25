@@ -15,7 +15,7 @@
     "build": "gjsify run build:bundle && gjsify run build:static && gjsify run build:fonts && gjsify run build:sounds && gjsify run build:icon",
     "test": "gjsify test",
     "test:browser": "gjsify build src/test.browser.mts --app browser --outfile dist/test.browser.mjs && node ../../scripts/test-in-browser.mjs dist/test.browser.mjs",
-    "start": "http-server ../.. -c-1 -o /apps/game-browser/dist/index.html"
+    "start": "node ../../scripts/serve-game.mjs"
   },
   "dependencies": {
     "@pixelrpg/engine": "workspace:^",
@@ -25,7 +25,6 @@
     "@gjsify/cli": "0.64.75",
     "@gjsify/unit": "0.64.75",
     "@types/node": "^26.4.1",
-    "http-server": "^14.1.1",
     "typescript": "^7.0.2"
   }
 }
