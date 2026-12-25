@@ -2735,7 +2735,7 @@ export class ApplicationWindow
       return
     }
     // Translators: the button of a message; it copies words that could not be stored.
-    const copy = { label: _('Copy my text'), press: () => this.get_clipboard().set(words) }
+    const copy = { label: _('Copy text'), press: () => this.get_clipboard().set(words) }
     // Until it is answered: these words are nowhere else.
     this._showNotice(message, copy).set_timeout(0)
   }

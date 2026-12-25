@@ -369,7 +369,7 @@ export default async () => {
           text.set_text('A long story')
           t.friend.removeRoutine('greet')
           await t.arrive()
-          expect(t.notices()).toStrictEqual([['Tom removed “greet”.', 'Copy my text']])
+          expect(t.notices()).toStrictEqual([['Tom removed “greet”.', 'Copy text']])
           t.pressNotice()
           expect(await t.clipboard()).toBe('A long story')
         })
