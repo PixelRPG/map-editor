@@ -372,10 +372,11 @@ The action `end-game` ends the run the way a defeat does: `ENDING_REACHED { text
 
 The picture goes black at once. After 0.7 seconds (`RUN_OVER_QUIET_MS`, shared with a defeat) come the pages (`services/credits-pages.ts`), so the press that closed the last text turns nothing:
 
-1. **The end:** the author's text, or "The End" without one, under the name of the game.
-2. **The credits**, a page or more for each role in the order of `CREDIT_ROLES`: name, licence, address. The last page names the font. A project without credits has none of these pages.
+1. **What the hero got just before**, where no line has told it yet (`GainNewsComponent`): a chest that gives something and ends the game. Only "Next" leads on.
+2. **The end:** the author's text, or "The End" without one, under the name of the game.
+3. **The credits**, a page or more for each role in the order of `CREDIT_ROLES`: name, licence, address. The last page names the font. A project without credits has none of these pages.
 
-"Next" leads on, as does a press anywhere (`onward`). The other row leads out, on every page, and so do cancel and a back gesture:
+"Next" leads on, as does a press anywhere (`onward`). The other row leads out, on every other page, and so do cancel and a back gesture:
 
 | Row | There when | Does |
 |---|---|---|
