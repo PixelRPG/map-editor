@@ -72,6 +72,13 @@ export default async () => {
       expect(probe.armFromPlace()).toStrictEqual(['set-object-brush hero', 'set-object-brush chest'])
     })
 
+    await it('takes the sheet down for a thing about to be placed, and says to tap the map', async () => {
+      const shown = probe.placeFromAFullSheet()
+      expect(shown.sheet).toBe('peek')
+      // In the language of the machine.
+      expect(shown.said).toHaveLength(1)
+    })
+
     await it('asks for the key once its gate is placed, and arms it from there', async () => {
       expect(probe.hideTheKey()).toStrictEqual(['place-thing key'])
     })

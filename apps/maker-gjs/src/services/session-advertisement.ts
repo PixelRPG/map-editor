@@ -30,17 +30,48 @@ export function advertisementOf(opts: HostingOptions, port: number, visible: boo
     // Of the port as well: two games with one name would go together when one ends.
     return { name: `pixelrpg-${find}-${port}`, port, txt: { version: '1', kind: 'edit', find } }
   }
+  const name = opts.gameName()
   return {
-    name: opts.sessionName,
+    name,
     port,
     txt: {
       version: '1',
       kind: 'edit',
       room: opts.roomId,
       host: opts.hostDisplayName,
-      project: opts.projectName,
+      project: name,
       peers: '1/2',
       started: String(Math.floor(Date.now() / 1000)),
     },
+  }
+}
+
+/** What keeps a shared game announced: one publisher at a time, told again when there is something new. */
+export function announcer(
+  opts: HostingOptions,
+  port: number,
+  publisher: () => { publish(ad: SessionAdvertisement): void; close(): void },
+) {
+  let current: { close(): void } | null = null
+  let shown: { visible: boolean; name: string } | null = null
+  const close = () => {
+    current?.close()
+    current = null
+  }
+  const setVisible = (visible: boolean) => {
+    close()
+    const next = publisher()
+    const ad = advertisementOf(opts, port, visible)
+    next.publish(ad)
+    current = next
+    shown = { visible, name: ad.name }
+  }
+  return {
+    setVisible,
+    /** A hidden game's announcement has no name in it, so there is nothing to change. */
+    renamed: () => {
+      if (current && shown?.visible && shown.name !== opts.gameName()) setVisible(true)
+    },
+    close,
   }
 }

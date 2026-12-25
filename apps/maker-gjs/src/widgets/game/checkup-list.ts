@@ -138,7 +138,12 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
     case 'task-lost-ref':
       return {
         // Translators: a task is something there is to do in the game; %s is its title.
-        title: _('The task “%s” asks for something that is gone').replace('%s', () => fact.title),
+        title: (fact.refId === ''
+          ? // Translators: %s is the title of a task in which something still has to be chosen.
+            _('The task “%s” is waiting for your choice')
+          : // Translators: a task is something there is to do in the game; %s is its title.
+            _('The task “%s” asks for something that is gone')
+        ).replace('%s', () => fact.title),
         subtitle: lostRef(fact),
       }
     case 'task-never-done':

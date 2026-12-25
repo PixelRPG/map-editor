@@ -80,6 +80,13 @@ export default async () => {
         expect(read(second.path)).toBe('alone again')
       })
 
+      await it('calls a version of their own what the game is called now', async () => {
+        const { join } = guest()
+        const first = await join('abc', MINE)
+        writeTextFile(first.path, JSON.stringify({ name: 'Dragon isle' }))
+        expect((await join('abc', MINE)).earlier.own?.name).toBe('Dragon isle')
+      })
+
       await it('keeps a version of their own although the next copy is dropped', async () => {
         const { join } = guest()
         const first = await join('abc', MINE)

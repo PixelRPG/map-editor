@@ -74,6 +74,11 @@ export interface SceneEditorSignals extends Adw.Bin.SignalSignatures {
   'sheet-page-changed': () => void
 }
 
+/** Where the first row under the top pills begins, as `scene-editor.blp` has it. */
+const UNDER_PILLS_PX = 78
+/** The same below the follow banner, which is 58 px high. */
+const UNDER_FOLLOW_BANNER_PX = UNDER_PILLS_PX + 58 + 8
+
 /**
  * Scene-editor content surface: the striped backdrop, the engine slot,
  * and the floating chrome over it.
@@ -894,7 +899,10 @@ export class SceneEditor extends Adw.Bin {
    * tile. Following survives underneath and reappears on the tap.
    */
   private _applyFollowBanner(): void {
-    this._follow_banner.set_visible(this._following !== null && !this._picking)
+    const shown = this._following !== null && !this._picking
+    this._follow_banner.set_visible(shown)
+    // The card has the same row under the pills: it makes way.
+    this._first_steps.set_margin_top(shown ? UNDER_FOLLOW_BANNER_PX : UNDER_PILLS_PX)
   }
 
   /**

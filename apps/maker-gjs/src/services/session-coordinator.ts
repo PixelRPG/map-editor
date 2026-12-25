@@ -377,11 +377,16 @@ export class SessionCoordinator {
     collab?.setEngine(engine, this.ctx.isEngineComing())
   }
 
-  async startHosting(sessionName: string): Promise<string> {
+  /** The open game was renamed: here, or by the friend. */
+  gameRenamed(): void {
+    this._svc?.gameRenamed()
+    this._together.refresh()
+  }
+
+  async startHosting(): Promise<string> {
     if (!this._svc) throw new Error('Session service not ready (window not mapped yet)')
     return this._svc.startHosting({
-      sessionName,
-      projectName: sessionName,
+      gameName: () => this.ctx.getProjectName() ?? '',
       hostDisplayName: this.ctx.getIdentity().displayName,
       publishLocally: this.ctx.getIdentity().visibleNearby,
     })

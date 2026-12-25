@@ -14,8 +14,6 @@ const SOLID_PALETTE = ['#3d6b3a', '#3a5e7b', '#7a5a3a', '#6b3a3a', '#4a4a6b', '#
 export interface LoadedProject {
   /** Project source path on disk (handy for engine.loadProject). */
   projectPath: string
-  /** Display name of the project (from `game-project.json#/name`). */
-  projectName: string
   /** Atlas scene cards derived from the project's map list. */
   scenes: SampleScene[]
   /** Teleports between scenes, sourced from the project's `teleports[]` array. */
@@ -47,6 +45,14 @@ function placeholderColor(id: string): string {
 }
 
 /**
+ * What the open game is called now. Read where it is needed: a rename must
+ * reach whoever asks next, the friends in the list nearby too.
+ */
+export function gameName({ resource }: Pick<LoadedProject, 'resource'>): string {
+  return resource.data?.name ?? 'Untitled Project'
+}
+
+/**
  * Load a `game-project.json` and convert every referenced map into an
  * atlas {@link SampleScene}, plus the project-level `teleports[]`
  * into {@link SampleTeleport}s for the atlas overlay.
@@ -67,7 +73,6 @@ export async function loadProjectAsAtlas(projectPath: string): Promise<LoadedPro
 
   return {
     projectPath,
-    projectName: resource.data?.name ?? 'Untitled Project',
     ...buildAtlasWorld(resource),
     resource,
     editHistories: new EditHistories(undefined, {

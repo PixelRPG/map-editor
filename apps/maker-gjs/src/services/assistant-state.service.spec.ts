@@ -5,6 +5,14 @@ import { AssistantStateService } from './assistant-state.service.ts'
 
 export default async () => {
   await describe('AssistantStateService', async () => {
+    await it("calls the assistant by the person's words for it, and by any name a driver chose", async () => {
+      const svc = new AssistantStateService(() => 'KI-Assistent')
+      expect(svc.name).toBe('KI-Assistent')
+      expect(svc.snapshot().name).toBe('KI-Assistent')
+      svc.setInfo('Robbie', '#000000')
+      expect(svc.name).toBe('Robbie')
+    })
+
     await it('starts absent + unpaused with the shared engine default identity', async () => {
       const svc = new AssistantStateService()
       expect(svc.snapshot()).toStrictEqual({

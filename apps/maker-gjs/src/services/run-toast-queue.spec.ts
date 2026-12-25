@@ -1,16 +1,22 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { RunToastQueue } from './run-toast-queue.ts'
 
+/** A toast stands until it is dismissed. */
+const into = (shown: string[]) => (message: string) => {
+  shown.push(message)
+  return { dismiss: () => void shown.splice(shown.indexOf(message), 1) }
+}
+
 export default () => {
   describe('RunToastQueue', () => {
     it('shows at once while no text box is open', () => {
       const shown: string[] = []
-      new RunToastQueue((m) => shown.push(m)).push('a', false)
+      new RunToastQueue(into(shown)).push('a', false)
       expect(shown.join()).toBe('a')
     })
     it('holds toasts while the box is open and flushes them in order', () => {
       const shown: string[] = []
-      const q = new RunToastQueue((m) => shown.push(m))
+      const q = new RunToastQueue(into(shown))
       q.push('a', true)
       q.push('b', true)
       expect(shown.length).toBe(0)
@@ -21,10 +27,19 @@ export default () => {
     })
     it('drops held toasts when the run ends', () => {
       const shown: string[] = []
-      const q = new RunToastQueue((m) => shown.push(m))
+      const q = new RunToastQueue(into(shown))
       q.push('a', true)
       q.clear()
       q.flush()
+      expect(shown.length).toBe(0)
+    })
+    it('takes away what it has shown when the run ends', () => {
+      const shown: string[] = []
+      const q = new RunToastQueue(into(shown))
+      q.push('a', false)
+      q.push('b', true)
+      q.flush()
+      q.clear()
       expect(shown.length).toBe(0)
     })
   })

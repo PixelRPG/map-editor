@@ -12,6 +12,8 @@ import gameShelfSuite from './services/game-shelf.gjs.spec.js'
 import joinControllerSuite from './services/join-controller.gjs.spec.js'
 import nameAskerSuite from './services/name-asker.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
+import checkupListSuite from './widgets/game/checkup-list.gjs.spec.js'
+import collabIdentitySuite from './services/collab-identity.gjs.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
 import pieceWordsSuite from './services/piece-words.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
@@ -51,6 +53,8 @@ run({
   joinControllerSuite,
   nameAskerSuite,
   newThingPicturesSuite,
+  checkupListSuite,
+  collabIdentitySuite,
   ownCopySuite,
   pieceWordsSuite,
   projectLifecycleSuite,

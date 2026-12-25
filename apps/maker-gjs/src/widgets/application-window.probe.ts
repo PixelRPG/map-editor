@@ -525,6 +525,22 @@ export function zoneDeletedToast(name: string): { title: string; useMarkup: bool
   return shown
 }
 
+/** On a phone with the sheet all the way up, pick a thing to place; report how high the sheet is and what is said. */
+export function placeFromAFullSheet(): { sheet: string; said: string[] } {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const view = (window as unknown as { _scene_editor_view: { inspectorCollapsed: boolean } })._scene_editor_view
+  view.inspectorCollapsed = true
+  const detents = (view as unknown as { _editor: { _detents: { detent: string; setDetent(to: string): void } } })
+    ._editor._detents
+  detents.setDetent('full')
+  window.activateAction('win', 'set-object-brush', GLib.Variant.new_string('chest'))
+  const shown = { sheet: detents.detent, said: [...internals._liveToasts].map((toast) => toast.get_title() ?? '') }
+  window.destroy()
+  return shown
+}
+
 /** "Place on map" for a character and for a thing; report the brushes armed. */
 export function armFromPlace(): string[] {
   const { window, internals, ran, record } = openWindow()

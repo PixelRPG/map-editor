@@ -133,6 +133,7 @@ import tilesViewModelSuite from './services/tiles-view-model.spec.js'
 import roundDrawingSuite from './services/round-drawing.spec.js'
 import neverHappensSuite from './services/never-happens.spec.js'
 import systemsOffButUsedSuite from './services/systems-off-but-used.spec.js'
+import tasksEditSuite from './services/tasks-edit.spec.js'
 import tasksNeverDoneSuite from './services/tasks-never-done.spec.js'
 import walkersWithoutStopsSuite from './services/walkers-without-stops.spec.js'
 import selfTeleportsSuite from './services/self-teleports.spec.js'
@@ -276,6 +277,7 @@ run({
   roundDrawingSuite,
   neverHappensSuite,
   systemsOffButUsedSuite,
+  tasksEditSuite,
   tasksNeverDoneSuite,
   walkersWithoutStopsSuite,
   selfTeleportsSuite,

@@ -572,6 +572,10 @@ msgstr "Ein breiter 8×6-Block mit allen Kanten und Ecken."
 msgid "A word or text"
 msgstr "Ein Wort oder Text"
 
+#. Translators: the name of the AI that helps to build the game.
+msgid "AI Assistant"
+msgstr "KI-Assistent"
+
 msgid "AI assistant is now editing with you"
 msgstr "Der KI-Assistent bearbeitet jetzt mit dir"
 
@@ -1138,6 +1142,9 @@ msgstr "Klick oder tippe auf die Karte, um „%s“ dorthin zu setzen."
 
 msgid "Click the map to paint"
 msgstr "Klick auf die Karte, um zu malen"
+
+msgid "Click the map to put it there."
+msgstr "Klick auf die Karte, um es dorthin zu stellen."
 
 msgid "Click the map where the chest should stand"
 msgstr "Klick auf die Karte, wo die Truhe stehen soll"
@@ -4073,6 +4080,9 @@ msgstr "Hoch"
 msgid "Tap the map to paint"
 msgstr "Tippe auf die Karte, um zu malen"
 
+msgid "Tap the map to put it there."
+msgstr "Tippe auf die Karte, um es dorthin zu stellen."
+
 msgid "Tap the map where the chest should stand"
 msgstr "Tippe auf die Karte, wo die Truhe stehen soll"
 
@@ -4287,6 +4297,11 @@ msgstr "Schrittgeräusch, und was Wasser ist."
 #, javascript-format
 msgid "The task “%s” asks for something that is gone"
 msgstr "Die Aufgabe „%s“ fragt nach etwas, das es nicht mehr gibt"
+
+#. Translators: %s is the title of a task in which something still has to be chosen.
+#, javascript-format
+msgid "The task “%s” is waiting for your choice"
+msgstr "Bei der Aufgabe „%s“ musst du noch etwas wählen"
 
 msgid "The text has its default colours again"
 msgstr "Der Text hat wieder seine Standardfarben"

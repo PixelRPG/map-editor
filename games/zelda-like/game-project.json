@@ -226,6 +226,7 @@
     "author": "PixelRPG Team",
     "version": "0.1.0",
     "description": "A 2D pixel art RPG with custom map format",
+    "description.de": "Ein 2D-Rollenspiel in Pixelbildern mit eigenem Kartenformat",
     "defaultTileSize": 16
   },
   "editorData": {

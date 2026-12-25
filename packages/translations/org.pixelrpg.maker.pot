@@ -573,6 +573,10 @@ msgstr ""
 msgid "A word or text"
 msgstr ""
 
+#. Translators: the name of the AI that helps to build the game.
+msgid "AI Assistant"
+msgstr ""
+
 msgid "AI assistant is now editing with you"
 msgstr ""
 
@@ -1138,6 +1142,9 @@ msgid "Click or tap the map to put “%s” there."
 msgstr ""
 
 msgid "Click the map to paint"
+msgstr ""
+
+msgid "Click the map to put it there."
 msgstr ""
 
 msgid "Click the map where the chest should stand"
@@ -4072,6 +4079,9 @@ msgstr ""
 msgid "Tap the map to paint"
 msgstr ""
 
+msgid "Tap the map to put it there."
+msgstr ""
+
 msgid "Tap the map where the chest should stand"
 msgstr ""
 
@@ -4285,6 +4295,11 @@ msgstr ""
 #. Translators: a task is something there is to do in the game; %s is its title.
 #, javascript-format
 msgid "The task “%s” asks for something that is gone"
+msgstr ""
+
+#. Translators: %s is the title of a task in which something still has to be chosen.
+#, javascript-format
+msgid "The task “%s” is waiting for your choice"
 msgstr ""
 
 msgid "The text has its default colours again"
