@@ -29,6 +29,7 @@ import { SheetDetentController } from './sheet-detent-controller.ts'
 import type { SheetDetent } from './sheet-detents.ts'
 import { ToolGroup } from './tool-group.ts'
 import { UNDO_OSD_SENTENCE_MS, UndoOsd } from './undo-osd.ts'
+import { type MapCursorHost, MapKeys } from './map-keys.ts'
 import { MapSwitcher, type SwitcherMap } from './map-switcher.ts'
 import { commandWords } from './undo-words.ts'
 import { ZoomOsd } from './zoom-osd.ts'
@@ -206,6 +207,8 @@ export class SceneEditor extends Adw.Bin {
   private _signals = new SignalScope()
   /** Gives the keys to the game for as long as {@link setPlaying} says so. */
   private readonly _runFocus = new RunFocus(() => this._engineWidget)
+  /** The keys of the map as long as nobody plays. */
+  private readonly _mapKeys = new MapKeys(() => this._engineWidget)
 
   /** The widgets `setLayout` moves, plus the surfaces they move between. */
   private _badge = new BrushBadge({ size: BADGE_SIZES.wide })
@@ -846,8 +849,18 @@ export class SceneEditor extends Adw.Bin {
       this._zoom_osd.dismiss()
     }
     this._applyVisibility()
-    if (playing) this._runFocus.begin(this._window())
-    else this._runFocus.end()
+    if (playing) {
+      this._mapKeys.end()
+      this._runFocus.begin(this._window())
+    } else {
+      this._runFocus.end()
+      this._mapKeys.watch(this._window())
+    }
+  }
+
+  /** What the arrow keys move on the map, `null` without one. */
+  setMapCursor(host: MapCursorHost | null): void {
+    this._mapKeys.host = host
   }
 
   /** The window the editor is shown in; `null` while it is not. */
@@ -1171,6 +1184,7 @@ export class SceneEditor extends Adw.Bin {
     this._signals.onEnd(onInputChanged(() => this._updateOverflowMenu()))
     this._updateOverflowMenu()
     if (this._playing) this._runFocus.watch(this._window())
+    else this._mapKeys.watch(this._window())
   }
 
   private _onLayout(): void {
@@ -1194,6 +1208,7 @@ export class SceneEditor extends Adw.Bin {
     }
     this._signals.disconnectAll()
     this._runFocus.end()
+    this._mapKeys.end()
     super.vfunc_unmap()
     this._updateCoveredAreas()
   }

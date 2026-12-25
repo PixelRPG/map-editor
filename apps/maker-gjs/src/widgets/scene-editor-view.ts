@@ -77,6 +77,7 @@ import {
   colourTexture,
   promptName,
   presentZoneDialog,
+  firstWord,
   forInput,
   sayIfGone,
   type ZoneDialog,
@@ -649,6 +650,14 @@ export class SceneEditorView extends ResponsiveEditorView {
   setEngineWidget(widget: Gtk.Widget | null, engine?: Engine | null): void {
     this._editor.setEngine(widget)
     this._engine = engine ?? null
+    this._editor.setMapCursor({
+      mapCursor: (ask) => {
+        const at = this._engine?.excalibur?.mapCursor(ask) ?? null
+        if (at) this._editor.setCursorTile(at.x, at.y)
+        return at
+      },
+      words: (at) => this._wordsAt(at),
+    })
     this._pushCoveredAreas()
     this._pushViewportInset()
     this.refreshZones()
@@ -1083,6 +1092,15 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _selectedPlacementId(): string | null {
     const selected = this._engine?.excalibur?.getSelectedPlacements() ?? []
     return selected.length === 1 ? selected[0] : null
+  }
+
+  /** The tile and the thing on a place of the map, as a screen reader says them. */
+  private _wordsAt({ x, y }: { x: number; y: number }): string {
+    const { tile, thing } = this._engine?.excalibur?.whatLiesAt(x, y) ?? {}
+    const set = tile && this._refProject?.resource.spriteSets.get(tile.spriteSetId)
+    const tags = set?.data && searchedPictures(set).sprites.find(({ id }) => id === tile?.spriteId)?.tags
+    const words = [tile && (firstWord(tags) ?? _('Tile')), thing && this.placementName(thing.id)]
+    return words.filter(Boolean).join(', ') || _('Empty')
   }
 
   /** What a thing on the open map is called; `null` when it is gone. */

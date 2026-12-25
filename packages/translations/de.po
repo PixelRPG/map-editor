@@ -1754,6 +1754,9 @@ msgstr "Ziehen, um Kacheln als Wände zu markieren"
 msgid "Drag to resize, tap to cycle"
 msgstr "Ziehen zum Ändern der Größe, Tippen zum Durchschalten"
 
+msgid "Draw a line or a frame, or move a thing"
+msgstr "Eine Linie oder einen Rahmen ziehen oder ein Ding verschieben"
+
 msgid "Draw a shape…"
 msgstr "Form zeichnen …"
 
@@ -2069,6 +2072,9 @@ msgstr "Aus einer neueren Version"
 
 msgid "From the start"
 msgstr "Von Anfang an"
+
+msgid "From tile to tile"
+msgstr "Von Kachel zu Kachel"
 
 msgid "Fruit apple apples vegetables"
 msgstr "Obst Apfel Äpfel Frucht Früchte Gemüse"
@@ -2463,6 +2469,9 @@ msgstr "Interface Sounds von Kenney (Ja, Nein)"
 msgid "Into slot %s"
 msgstr "Auf Platz %s"
 
+msgid "Into the map and out again"
+msgstr "In die Karte und wieder heraus"
+
 msgid "Inventory"
 msgstr "Beutel"
 
@@ -2813,6 +2822,9 @@ msgstr "Mach die Dinge, die dein Spiel verteilt"
 
 msgid "Make this small"
 msgstr "Klein machen"
+
+msgid "Map"
+msgstr "Karte"
 
 #, javascript-format
 msgid "Map %d"
@@ -3472,6 +3484,9 @@ msgstr "Beim Betreten der Karte"
 msgid "On the body"
 msgstr "Am Körper"
 
+msgid "On the map"
+msgstr "Auf der Karte"
+
 msgid "On this map"
 msgstr "Auf dieser Karte"
 
@@ -3593,6 +3608,9 @@ msgstr "Sonst …"
 
 msgid "Otter"
 msgstr "Otter"
+
+msgid "Out of the game to the buttons"
+msgstr "Aus dem Spiel zu den Knöpfen"
 
 #, javascript-format
 msgid "Over slot %s, the oldest"
@@ -4702,6 +4720,9 @@ msgstr "Ausgeschaltet unter Spiel › Regeln"
 msgid "Swords, spears and tools"
 msgstr "Schwerter, Speere und Werkzeug"
 
+msgid "Tab leads out of the game."
+msgstr "Mit Tab kommst du aus dem Spiel heraus."
+
 msgid "Table tables desk"
 msgstr "Tisch Tische Schreibtisch"
 
@@ -4865,6 +4886,9 @@ msgstr "Das bist du"
 
 msgid "The answer picked when the player backs out."
 msgstr "Diese Antwort wird gewählt, wenn du zurückgehst."
+
+msgid "The arrow keys go from tile to tile, Enter uses the tool, Tab leads out of the map."
+msgstr "Mit den Pfeiltasten gehst du von Kachel zu Kachel, Enter benutzt das Werkzeug, mit Tab kommst du aus der Karte heraus."
 
 msgid "The basics every game has"
 msgstr "Das braucht jedes Spiel"
@@ -5502,6 +5526,9 @@ msgstr "Helle Buchstaben nehmen"
 
 msgid "Use the default colours"
 msgstr "Standardfarben verwenden"
+
+msgid "Use the tool on this tile"
+msgstr "Das Werkzeug auf dieser Kachel benutzen"
 
 msgid "Use this colour"
 msgstr "Diese Farbe verwenden"

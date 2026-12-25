@@ -3,7 +3,7 @@ import { MovementComponent } from '../components/movement.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
-import { keysAreNamed } from '../services/keyboard-seen.ts'
+import { playingHand } from '../services/keyboard-seen.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { playerOptions } from '../services/player-options.ts'
@@ -12,6 +12,8 @@ import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+
+const WORDS = { keys: MENU_WORDS.walkByKeys, pad: MENU_WORDS.walkByPad, finger: MENU_WORDS.walkByFinger }
 
 /** One tile can be an accident; after so many the hero goes where the player wants. */
 const FIRST_STEPS = 2
@@ -84,13 +86,13 @@ export class WalkHintSystem extends System {
     return playerOptions(scene.engine)[this.knownAs(scene)]
   }
 
+  /** Whoever walks with one of keys and gamepad is not told of the other: there the hand is on it already. */
   private knownAs(scene: Scene): 'walksByFinger' | 'walksByKeys' {
-    return keysAreNamed(scene.engine) ? 'walksByKeys' : 'walksByFinger'
+    return playingHand(scene.engine) === 'finger' ? 'walksByFinger' : 'walksByKeys'
   }
 
   private line(scene: Scene): string {
     const fallback = effectiveLanguages(this.languages).default
-    const words = keysAreNamed(scene.engine) ? MENU_WORDS.walkByKeys : MENU_WORDS.walkByFinger
-    return resolveText(words, this.locale ?? fallback, fallback)
+    return resolveText(WORDS[playingHand(scene.engine)], this.locale ?? fallback, fallback)
   }
 }

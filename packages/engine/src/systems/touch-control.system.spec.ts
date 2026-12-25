@@ -34,7 +34,7 @@ function run({ touchedBefore = true } = {}) {
   const fingers = new Set<number>()
   scene.engine = {
     screen: { resolution: { width: 360, height: 640 }, pixelRatio: 1, contentAreaOffset: { x: 0, y: 0 } },
-    input: { pointers, keyboard: { isHeld: () => false }, gamepads: { at: () => ({ isButtonHeld: () => false }) } },
+    input: { pointers, keyboard: { isHeld: () => false } },
   } as unknown as Engine
   const events = new EventEmitter<EngineEventMap>()
   const systems = [

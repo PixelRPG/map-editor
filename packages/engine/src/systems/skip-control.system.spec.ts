@@ -14,6 +14,8 @@ import {
   EventActionsComponent,
   SkipOfferComponent,
 } from '../components/index.ts'
+import { watchGamepads } from '../services/gamepads.ts'
+import { standInPad } from '../utils/gamepad.fixture.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { SKIP_MIN_TARGET } from '../services/skip-layout.ts'
@@ -61,11 +63,9 @@ async function game(actions: ActionData[], locale?: string) {
       contentAreaOffset: { x: 0, y: 0 },
       worldToScreenCoordinates: (at: Vector) => at,
     },
-    input: {
-      keyboard: { isHeld: (key: Keys) => keys.has(key) },
-      gamepads: { at: () => ({ isButtonHeld: (button: Buttons) => buttons.has(button) }) },
-    },
+    input: { keyboard: { isHeld: (key: Keys) => keys.has(key) } },
   } as unknown as Engine
+  watchGamepads(scene.engine, () => [standInPad(buttons)])
   const events = new EventEmitter<EngineEventMap>()
   const control = new SkipControlSystem(events, undefined, locale)
   const systems = [

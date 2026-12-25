@@ -484,7 +484,8 @@ a bare id, so an author who makes an entity of that id with a `visual` gets it o
 Without a match the drop is invisible — the honest cost of `dropItemId` having no appearance
 anywhere until `item-def` ships, and a placeholder icon would hide it.
 
-**Input.** `InputSourceComponent` gained `attackHeld`, and `InputSystem` maps X / J to it.
+**Input.** `InputSourceComponent` gained `attackHeld`, and `InputSystem` maps X / J
+and the left button of a gamepad to it.
 Transport rule 3 is unchanged: combat reads the component, never a keyboard. Attack is a second
 button rather than an overload of the action button because the two mean opposite things to the
 same tile — action *talks to* what is in front of you, attack *hits* it.

@@ -5,7 +5,7 @@ import { type Actor, type Engine as ExcaliburEngine, vec } from 'excalibur'
 
 import { ControlLockComponent, type HudLine, HudStateComponent } from '../components/index.ts'
 import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
-import { noteKeyboard } from '../services/keyboard-seen.ts'
+import { noteGamepad, noteKeyboard } from '../services/keyboard-seen.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { type PlayerOptions, StoragePlayerOptions } from '../services/player-options.ts'
@@ -13,11 +13,11 @@ import { noteTouch } from '../services/scene-touch.ts'
 import { scenePixelRatio } from '../services/scene-ui.ts'
 import { figuresOnScreen } from '../services/talk-place.ts'
 import { overlaps } from '../services/ui-anchor.ts'
-import { WALK_HINT_SLOT } from '../services/walk-hint.ts'
+import { isStickExplained, WALK_HINT_SLOT } from '../services/walk-hint.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 
-const { walkByFinger, walkByKeys } = MENU_WORDS
+const { walkByFinger, walkByKeys, walkByPad } = MENU_WORDS
 
 async function play(options: PlayerOptions, by: 'finger' | 'keys') {
   const game = await open((maps) => {
@@ -72,6 +72,16 @@ export default async () => {
       expect(other.line()).toBe(walkByFinger.en)
       noteKeyboard(other.engine.excalibur as unknown as ExcaliburEngine)
       expect(other.line()).toBe(null)
+    })
+
+    await it('tells somebody with a gamepad of its stick and not of the one on the screen', async () => {
+      const options = new StoragePlayerOptions()
+      const game = await play(options, 'finger')
+      expect([game.line(), isStickExplained(game.scene())]).toStrictEqual([walkByFinger.en, true])
+      noteGamepad(game.scene().engine)
+      expect([game.line(), isStickExplained(game.scene())]).toStrictEqual([walkByPad.en, false])
+      expect(game.step(2)).toBe(null)
+      expect([options.walksByFinger, options.walksByKeys]).toStrictEqual([false, true])
     })
 
     await it('waits while a scene has the hero, and counts none of its steps', async () => {

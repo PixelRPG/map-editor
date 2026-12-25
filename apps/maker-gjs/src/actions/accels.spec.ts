@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { acceleratorFor, SHORTCUT_SECTIONS, takenFromGame, WINDOW_ACCELS, WINDOW_SHORTCUTS } from './accels.ts'
+import { acceleratorFor, keysOf, SHORTCUT_SECTIONS, takenFromGame, WINDOW_ACCELS, WINDOW_SHORTCUTS } from './accels.ts'
 import { WINDOW_ACTION_NAMES } from './action-registry.ts'
 
 /** `win.set-tool::pencil` names the action `set-tool`. */
@@ -105,7 +105,7 @@ export default async () => {
       for (const section of SHORTCUT_SECTIONS) {
         expect(section.items.length).toBeGreaterThan(0)
         for (const item of section.items) {
-          expect(acceleratorFor(item.action)).not.toBe(null)
+          expect(keysOf(item)).not.toBe(null)
         }
       }
     })
@@ -113,14 +113,18 @@ export default async () => {
     await it('names an action the window registers on every row', async () => {
       for (const section of SHORTCUT_SECTIONS) {
         for (const item of section.items) {
-          expect(WINDOW_ACTION_NAMES.includes(actionNameOf(item.action))).toBe(true)
+          if ('action' in item) expect(WINDOW_ACTION_NAMES.includes(actionNameOf(item.action))).toBe(true)
         }
       }
     })
 
     await it('has no duplicate row across sections', async () => {
-      const rows = SHORTCUT_SECTIONS.flatMap((section) => section.items.map((item) => item.action))
+      const rows = SHORTCUT_SECTIONS.flatMap((section) => section.items.map((item) => item.title))
       expect(new Set(rows).size).toBe(rows.length)
+      const actions = SHORTCUT_SECTIONS.flatMap((section) =>
+        section.items.flatMap((item) => ('action' in item ? [item.action] : [])),
+      )
+      expect(new Set(actions).size).toBe(actions.length)
     })
   })
 }

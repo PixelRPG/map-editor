@@ -1,4 +1,4 @@
-import { Buttons, Keys } from 'excalibur'
+import { Keys } from 'excalibur'
 import type { CharacterAnimationRole, Facing } from '../types/data/index.ts'
 
 /** Excalibur's input.keyboard surface narrowed to what we actually need. */
@@ -25,12 +25,13 @@ export function readMovementInput(kb: KeyboardLike): { dx: number; dy: number } 
   if (kb.isHeld(Keys.Down) || kb.isHeld(Keys.S)) dy += 1
   if (kb.isHeld(Keys.Left) || kb.isHeld(Keys.A)) dx -= 1
   if (kb.isHeld(Keys.Right) || kb.isHeld(Keys.D)) dx += 1
-  if (dx !== 0 && dy !== 0) {
-    const inv = 1 / Math.SQRT2
-    dx *= inv
-    dy *= inv
-  }
-  return { dx, dy }
+  return unitVector(dx, dy)
+}
+
+/** Two directions of -1, 0 or 1 as one that is never longer than 1. */
+export function unitVector(dx: number, dy: number): { dx: number; dy: number } {
+  const scale = dx !== 0 && dy !== 0 ? 1 / Math.SQRT2 : 1
+  return { dx: dx * scale, dy: dy * scale }
 }
 
 /** What confirms and acts; the number pad has an Enter of its own. */
@@ -77,48 +78,6 @@ export function withoutKeys(kb: KeyboardLike, muted: ReadonlySet<Keys> | undefin
   }
 }
 
-/** Excalibur's gamepad narrowed to what the menus read. */
-export interface GamepadLike {
-  connected?: boolean
-  isButtonHeld: (button: number) => boolean
-}
-
-const GAMEPAD_BUTTONS = Object.values(Buttons).filter((button): button is Buttons => typeof button === 'number')
-
-/** Every button that is down. */
-export function heldButtons(pad: GamepadLike | null | undefined): number[] {
-  if (!pad || pad.connected === false) return []
-  return GAMEPAD_BUTTONS.filter((button) => pad.isButtonHeld(button))
-}
-
-/** `pad` without the buttons in `muted`; the same object when there are none. */
-export function withoutButtons(
-  pad: GamepadLike | null | undefined,
-  muted: ReadonlySet<number> | undefined,
-): GamepadLike | null | undefined {
-  if (!pad || !muted?.size) return pad
-  return { connected: pad.connected, isButtonHeld: (button) => !muted.has(button) && pad.isButtonHeld(button) }
-}
-
-/** What a controller says to a menu: the d-pad moves, A confirms, B cancels, start pauses. */
-export function readGamepadMenu(pad: GamepadLike | null | undefined): {
-  menuX: number
-  menuY: number
-  confirm: boolean
-  cancel: boolean
-  pause: boolean
-} {
-  if (!pad || pad.connected === false) return { menuX: 0, menuY: 0, confirm: false, cancel: false, pause: false }
-  const axis = (back: Buttons, forth: Buttons) => Number(pad.isButtonHeld(forth)) - Number(pad.isButtonHeld(back))
-  return {
-    menuX: axis(Buttons.DpadLeft, Buttons.DpadRight),
-    menuY: axis(Buttons.DpadUp, Buttons.DpadDown),
-    confirm: pad.isButtonHeld(Buttons.Face1),
-    cancel: pad.isButtonHeld(Buttons.Face2),
-    pause: pad.isButtonHeld(Buttons.Start),
-  }
-}
-
 /**
  * True when the held attack keys (X / J) form a "press" this frame.
  *
@@ -144,9 +103,10 @@ export interface InputIntent {
 }
 
 /**
- * Combine the keyboard's intent with an on-screen touch control's.
+ * Combine the keyboard's intent with that of an on-screen touch control or a
+ * gamepad.
  *
- * Movement takes the touch vector whenever it is non-neutral and falls
+ * Movement takes the second vector whenever it is non-neutral and falls
  * back to the keyboard otherwise, rather than summing them: two
  * producers pushing opposite directions would cancel to a standstill,
  * and summing a stick already at full travel with a held arrow key
