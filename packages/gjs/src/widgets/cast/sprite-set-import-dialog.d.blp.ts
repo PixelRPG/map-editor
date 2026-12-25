@@ -26,6 +26,7 @@ export declare const InternalChildren: [
   "split_box",
   "picture_column",
   "first_choose_button",
+  "unreadable_label",
   "sheet_view",
   "summary_label",
   "doubt_label",
@@ -62,6 +63,7 @@ export interface Children {
   _split_box: Gtk.Box;
   _picture_column: Gtk.Box;
   _first_choose_button: Gtk.Button;
+  _unreadable_label: Gtk.Label;
   _sheet_view: GObject.Object;
   _summary_label: Gtk.Label;
   _doubt_label: Gtk.Label;

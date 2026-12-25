@@ -77,6 +77,14 @@ template $PixelRpgSpriteSetImportDialog : Adw.Dialog {
               styles ["pill", "suggested-action"]
             }
 
+            Gtk.Label unreadable_label {
+              label: _("This picture cannot be read here. Save it as PNG and choose it again.");
+              wrap: true;
+              justify: center;
+              visible: false;
+              styles ["error"]
+            }
+
             $PixelRpgSheetView sheet_view {
               hexpand: true;
               styles ["card"]

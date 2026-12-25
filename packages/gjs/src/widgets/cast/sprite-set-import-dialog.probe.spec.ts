@@ -98,6 +98,15 @@ export default async () => {
       expect(probe.importOnPaper('character', sheet, true)).toMatchObject(gone)
     })
 
+    await it('makes an upright PNG of a photo, and says when it cannot read a file', async () => {
+      for (const kind of ['character', 'tileset'] as const) {
+        const [photo, nonsense] = probe.importPhoto(kind)
+        expect(photo).toStrictEqual({ png: [20, 40], isUnreadable: false })
+        // The photo from before is still there.
+        expect(nonsense).toStrictEqual({ png: [20, 40], isUnreadable: true })
+      }
+    })
+
     await it('is never wider than a phone, however large the picture', async () => {
       for (const [width, height] of [
         [1080, 1440],

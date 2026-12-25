@@ -1386,9 +1386,6 @@ msgstr "Der Klang konnte nicht ins Projekt kopiert werden"
 msgid "Could not create the project."
 msgstr "Das Projekt konnte nicht erstellt werden."
 
-msgid "Could not load image"
-msgstr "Bild konnte nicht geladen werden"
-
 msgid "Could not make your copy."
 msgstr "Die Kopie hat nicht geklappt."
 
@@ -4748,6 +4745,9 @@ msgstr "Diese Person gibt es nicht mehr. Wähle jemand anderen."
 
 msgid "This person is on no map"
 msgstr "Diese Person ist auf keiner Karte"
+
+msgid "This picture cannot be read here. Save it as PNG and choose it again."
+msgstr "Dieses Bild lässt sich hier nicht lesen. Speichere es als PNG und wähle es noch einmal."
 
 msgid "This picture could not be read."
 msgstr "Dieses Bild konnte nicht gelesen werden."

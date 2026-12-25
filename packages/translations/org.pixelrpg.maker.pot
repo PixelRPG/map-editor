@@ -1387,9 +1387,6 @@ msgstr ""
 msgid "Could not create the project."
 msgstr ""
 
-msgid "Could not load image"
-msgstr ""
-
 msgid "Could not make your copy."
 msgstr ""
 
@@ -4746,6 +4743,9 @@ msgid "This person is gone. Pick somebody else."
 msgstr ""
 
 msgid "This person is on no map"
+msgstr ""
+
+msgid "This picture cannot be read here. Save it as PNG and choose it again."
 msgstr ""
 
 msgid "This picture could not be read."

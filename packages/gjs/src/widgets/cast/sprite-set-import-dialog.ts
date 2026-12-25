@@ -11,7 +11,7 @@ import { SignalScope } from '../../utils/signal-scope.ts'
 import type { DirectionRole } from './character-animation.ts'
 import { CollisionPreview } from './collision-preview.ts'
 import { cutOut, isLargePicture, isOneDrawing, shrunkPicture, visibleBox } from './drawing.model.ts'
-import { pixelsOf, type StandingFigure, textureOf } from './drawing-picture.ts'
+import { pixelsOf, readPictureFile, type StandingFigure, textureOf } from './drawing-picture.ts'
 import { DrawingSizeRow } from './drawing-size-row.ts'
 import { FIGURE_ORDERS, type FigureRoles, figureLayoutFor, figureRoles, guessFigure } from './figure-guess.ts'
 import { withoutPaper } from './paper.model.ts'
@@ -136,6 +136,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   declare _collision_preview: CollisionPreview
   declare _first_choose_button: Gtk.Button
   declare _settings_column: Gtk.Box
+  declare _unreadable_label: Gtk.Label
   declare _sheet_view: SheetView
   declare _summary_label: Gtk.Label
   declare _doubt_label: Gtk.Label
@@ -204,6 +205,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
           'collision_preview',
           'first_choose_button',
           'settings_column',
+          'unreadable_label',
           'sheet_view',
           'summary_label',
           'doubt_label',
@@ -386,16 +388,12 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   }
 
   private _loadImage(path: string): void {
-    let texture: Gdk.Texture
-    try {
-      texture = Gdk.Texture.new_from_file(Gio.File.new_for_path(path))
-    } catch (error) {
-      console.warn('[SpriteSetImportDialog] failed to load image:', error)
-      this._summary_label.set_label(_('Could not load image'))
-      return
-    }
-    const pixels = pixelsOf(texture)
-    this._takePicture({ texture, pixels })
+    const file = readPictureFile(path)
+    // A picture that was chosen before stays.
+    this._unreadable_label.set_visible(!file)
+    if (!file) return
+    const pixels = pixelsOf(file.texture)
+    this._takePicture({ texture: file.texture, pixels }, file.isPng)
     this._sourcePath = path
     this.imageName = GLib.path_get_basename(path)
     // Seed the name from the filename (sans extension) unless one was typed.
@@ -427,11 +425,11 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   }
 
   /** Guess what the picture is, and have it ready with and without its paper. */
-  private _takePicture(picture: Picture): void {
+  private _takePicture(picture: Picture, isPng: boolean): void {
     this._picked = picture
     this._cut = null
     this._paperGoes = null
-    this._isFile = true
+    this._isFile = isPng
     this._guesses = this._guess(picture.pixels)
     if (this._kind !== 'character') return
     const small = isOneDrawing(picture.pixels) ? shrunkPicture(picture.pixels, PAPER_EDGE) : picture.pixels
