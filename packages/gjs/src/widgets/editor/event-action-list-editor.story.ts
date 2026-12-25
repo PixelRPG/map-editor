@@ -87,6 +87,7 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     { id: 'friend-2', type: 'friend-join', target: 'placement', targetPlacementId: 'chest-1' },
     { id: 'friend-3', type: 'friend-join', target: 'placement', targetPlacementId: 'gone' },
     { id: 'friend-4', type: 'friend-leave' },
+    { id: 'friend-5', type: 'friend-leave', target: 'person', entityId: 'gone' },
   ],
   // The end with a step behind it that never runs.
   ending: [

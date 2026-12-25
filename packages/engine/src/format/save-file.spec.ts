@@ -9,7 +9,7 @@ import { GameSaveStateComponent } from '../components/game-save-state.component.
 import { captureSnapshot } from '../services/save-snapshot.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { parseSaveFile, SaveDamage, type SaveFile, serializeSaveFile } from './save-file.ts'
-import { emptyPlayerRecord, emptySaveRecord, migrateSaveRecord, SAVE_RECORD_VERSION } from './save-record.ts'
+import { emptyPlayerRecord, emptySaveRecord, friendsOf, migrateSaveRecord, SAVE_RECORD_VERSION } from './save-record.ts'
 
 const GAME = 'my-game'
 
@@ -202,6 +202,21 @@ export default async () => {
       for (const nobody of [undefined, null, 'keeper', [], {}, { ...friend, entityId: 3 }, { ...friend, mapId: '' }]) {
         expect(reads(nobody)).toStrictEqual(save().record.players.ana)
       }
+    })
+
+    await it('in the friends beside the first, each once, and none without the first', async () => {
+      const friend = (id: string) => ({ mapId: 'forest', placementId: `p-${id}`, entityId: id })
+      const [dog, cat] = [friend('dog'), { ...friend('cat'), mood: 'glad' }]
+      const reads = (first: unknown, more: unknown) => {
+        const file = JSON.parse(JSON.stringify(save()))
+        Object.assign(file.record.players.ana, { friend: first, moreFriends: more })
+        return friendsOf(read(file).record.players.ana)
+      }
+      expect(reads(dog, [cat])).toStrictEqual([dog, cat])
+      expect(reads(dog, [null, dog, { ...cat, mapId: '' }, cat, cat])).toStrictEqual([dog, cat])
+      for (const nothing of [undefined, null, 'cat', {}, []]) expect(reads(dog, nothing)).toStrictEqual([dog])
+      // An app that knows one friend only has said goodbye to them.
+      expect(reads(undefined, [cat])).toStrictEqual([])
     })
 
     await it('in whom a player talked to, and adds nothing where a save is older', async () => {

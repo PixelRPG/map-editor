@@ -33,6 +33,11 @@ msgstr "%1$s kommt mit"
 msgid "%1$s does not come along"
 msgstr "%1$s kommt nicht mit"
 
+#. Translators: the title of a goodbye; %1$s is a name or "This thing".
+#, javascript-format
+msgid "%1$s goes home"
+msgstr "%1$s geht nach Hause"
+
 #. Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
 #, javascript-format
 msgid "%1$s walks"
@@ -798,6 +803,12 @@ msgstr "Alle"
 
 msgid "All done! Now it's your turn."
 msgstr "Geschafft! Jetzt bist du dran."
+
+msgid "All friends"
+msgstr "Alle Freunde"
+
+msgid "All friends go home"
+msgstr "Alle Freunde gehen nach Hause"
 
 msgid "All layers on this map"
 msgstr "Alle Ebenen dieser Karte"
@@ -2163,6 +2174,9 @@ msgstr "Zur Tür bei %1$s, %2$s gehen"
 msgid "Go to the door in “%s”"
 msgstr "Zur Tür in „%s“ gehen"
 
+msgid "Goes for enemies near the hero. Nothing can hurt a friend."
+msgstr "Greift Gegner in der Nähe an. Einem Freund kann nichts passieren."
+
 msgid "Goes from stop to stop. You draw them on the map."
 msgstr "Geht von Station zu Station. Du zeichnest sie auf die Karte."
 
@@ -2285,6 +2299,9 @@ msgstr "Höhe"
 
 msgid "Help"
 msgstr "Hilfe"
+
+msgid "Helps in a fight"
+msgstr "Hilft im Kampf"
 
 msgid "Hero"
 msgstr "Spielfigur"
@@ -4454,6 +4471,9 @@ msgstr "Jemand kommt mit der Spielfigur mit"
 msgid "Somebody could not get into your game. Try it once more."
 msgstr "Jemand kam nicht in dein Spiel. Versucht es noch einmal."
 
+msgid "Somebody else"
+msgstr "Jemand anderes"
+
 msgid "Somebody else is building there already. Try again later."
 msgstr "Dort baut schon jemand anderes mit. Versuch es später noch einmal."
 
@@ -4860,9 +4880,6 @@ msgstr "Das sehen alle zuerst, die dein Spiel spielen. Beim Ausprobieren kommt s
 #. Translators: below the name of a sheet of tiles: the eraser puts a tile of it down.
 msgid "The floor of this map"
 msgstr "Der Boden dieser Karte"
-
-msgid "The friend goes home"
-msgstr "Der Freund geht nach Hause"
 
 msgid "The game could not be saved. Is its folder still there?"
 msgstr "Das Spiel konnte nicht gespeichert werden. Gibt es seinen Ordner noch?"
@@ -5849,6 +5866,9 @@ msgstr "Wer"
 msgid "Who comes along"
 msgstr "Wer mitkommt"
 
+msgid "Who goes home"
+msgstr "Wer nach Hause geht"
+
 msgid "Who or what"
 msgstr "Wer oder was"
 
@@ -5861,8 +5881,8 @@ msgstr "Wer hier startet"
 msgid "Who walks"
 msgstr "Wer geht"
 
-msgid "Whoever comes along stops here"
-msgstr "Wer mitkommt, bleibt hier stehen"
+msgid "Whoever goes home stops here"
+msgstr "Wer nach Hause geht, bleibt hier stehen"
 
 msgid "Width"
 msgstr "Breite"

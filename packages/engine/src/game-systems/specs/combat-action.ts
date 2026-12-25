@@ -5,6 +5,7 @@ import { weaponSpec } from '../../entity/specs/weapon.ts'
 import { ATTACK_HINT_SLOT, AttackHintSystem } from '../../systems/attack-hint.system.ts'
 import { DefeatSystem } from '../../systems/defeat.system.ts'
 import { HostileAiSystem } from '../../systems/hostile-ai.system.ts'
+import { FriendFightSystem } from '../../systems/friend-fight.system.ts'
 import { HitEffectSystem } from '../../systems/hit-effect.system.ts'
 import { KnockbackSystem } from '../../systems/knockback.system.ts'
 import { MeleeAttackSystem } from '../../systems/melee-attack.system.ts'
@@ -96,6 +97,7 @@ export const combatActionGameSystem: GameSystemSpec = {
   runtime: (ctx) => [
     new MeleeAttackSystem(ctx.mapResource, ctx.events),
     new HostileAiSystem(ctx.mapResource, ctx.events),
+    new FriendFightSystem(ctx.mapResource, ctx.events),
     new KnockbackSystem(ctx.mapResource, ctx.events),
     new DefeatSystem(
       ctx.mapResource,

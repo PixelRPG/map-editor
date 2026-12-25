@@ -148,7 +148,7 @@ The base layer's payload this round is the thing that makes the simple view able
 - **`entityId` is the person, not the place.** It names a definition: one of the library, or one made on a map for that place alone. The same person placed on two maps is one person, and either of them counts.
 - **`equals: false` asks for the no** and works inside `all` and `any` too, where a `not` cannot stand. Absent = yes.
 - **Whose friend or talk counts** follows the rule of the bag. An `if` and a task ask the player they belong to. A state asks about the world, so a gate opens when anybody's friend is the one, or anybody has talked to them.
-- **Read from the record** (`players[id].friend` and `.talkedTo`), so the answer changes in the same tick as the step "Comes along" or "Goes home" and with the end of a talk, holds through a door and is right in a loaded save.
+- **Read from the record** (`friendsOf(players[id])` and `.talkedTo`), so the answer changes in the same tick as the step "Comes along" or "Goes home" and with the end of a talk, holds through a door and is right in a loaded save.
 - **What a talk is.** The list of a placed thing that said or asked something, in a scene, a shop or an inn too; a sign counts like a person. It counts when it is over, so the first talk still finds "not yet": at the end of the list, at "Stop here", at the end of the game, when it is skipped, and when a door takes the player away in the middle. A question that is put aside counts as well, because its list goes on to the end.
 - **What is none:** a list without a word, the words of somebody defeated, a row of the bag, and a test run that is stopped in the middle.
 - **No flag is made for it.** `EventActionSystem` says `TALK_FINISHED`, `FlagSystem` writes it, and the maker shows it as "People" in the [Game memory](save-record.md#writing-a-value-during-a-run).
@@ -179,7 +179,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 | `PlayerSystem` | the hero, from `InputSourceComponent` | the hero carries a `MoveRouteComponent`; it then only shows the matching picture |
 | `HostileAiSystem` | things with `hostile` | the thing carries a `MoveRouteComponent`; touching it still hurts |
 | `NpcMovementSystem` | things with an `npc-route` whose `behavior` is not `still` | the thing carries a `MoveRouteComponent` or a `CompanionComponent`, or is a hostile. Somebody who is spoken to (`ActionRunComponent`) finishes their step, turns to the hero who spoke to them and stands until the talk is over, however it ends. Whoever a move route led somewhere stands there until no list holds the game up |
-| `CompanionSystem` | [the friend who comes along](#a-friend-who-comes-along) | it carries a `MoveRouteComponent` |
+| `CompanionSystem` | [the friend who comes along](#a-friend-who-comes-along), also to an enemy and back | it carries a `MoveRouteComponent` |
 
 `KnockbackSystem` is no mover: it overrides the velocity for the length of a hit, and the mover writes it again afterwards. Somebody who walks from tile to tile (`NpcWalkComponent`) is not pushed: off its line it would never arrive.
 
@@ -328,22 +328,36 @@ declares `tasks`.
 
 ## A friend who comes along
 
-`companion` is switchable, off unless a project says so, and owns no component. Somebody the hero talks to comes along, also through doors, and goes home again ([the two actions](action-sequencer.md#a-friend)). Who may: whoever is placed on a map and has `movement` with a speed above 0. Who does is `PlayerRecord.friend` in the [save record](save-record.md#the-record), written by `CompanionSystem` alone. One friend at a time: a second one sends the first home. `npc-route` with `follow` is something else: any number of people, each on the map they were placed on. It ends at a door, and its card says so and names the action.
+`companion` is switchable, off unless a project says so, and owns no component. Somebody the hero talks to comes along, also through doors, and goes home again ([the two actions](action-sequencer.md#a-friend)). Who may: whoever is placed on a map and has `movement` with a speed above 0. Who does is `PlayerRecord.friend` in the [save record](save-record.md#the-record), written by `CompanionSystem` alone. Up to three at a time, one behind the other (`MAX_FRIENDS`, `services/friend-line.ts`): with the hero a line of four, which can still be told apart on a phone. Nobody is sent home for a new one. Whoever is one too many stays, and the game says so in a text box (`LINE_IS_FULL`); the list goes on after it. `npc-route` with `follow` is something else: any number of people, each on the map they were placed on. It ends at a door, and its card says so and names the action.
 
-- **It steps onto the tile the hero has just left** (`PLAYER_TILE_CHANGED.previous`). So it needs no way finder and meets no wall, and it cannot get stuck. It takes up to twice the hero's pace with tiles to catch up on, and cuts a loop short where the way passes by it again.
-- **It blocks nobody**, so a hero who turns back changes places with it. On one tile the hero is drawn in front.
-- **Whatever moves the hero**, the friend goes after the tiles they were on: steering, a scene (also a skipped one), a push, a hero who gets up again. Thrown over more than a tile in one frame, the hero leaves no way between, and the friend is put on the next tile. Where nobody stepped (`PLAYER_ARRIVED`: a run begins, a door, a loaded save) it stands on the hero's tile and comes into view with the first step.
-- **It has one body.** `CompanionSystem` builds it wherever the hero arrives, on its own map too, and the scene leaves its place at home empty (`ObjectSpawnSystem`). Its solid tile, trigger and list are therefore where it is, and a scene that names it by id finds it beside the hero. On another map a scene cannot name it, as with any thing of another map.
+- **The first steps onto the tile the hero has just left** (`PLAYER_TILE_CHANGED.previous`), the second onto the one the first has left, and so on. Each has the hero's whole way before them (`trail`) and leaves the last `place` tiles of it to the others (`followHero`), so nobody depends on where the one in front is. A friend needs no way finder and meets no wall, and it cannot get stuck. It takes up to twice the hero's pace with tiles to catch up on, and cuts a loop short where the way passes by it again.
+- **It blocks nobody.** A hero who turns back changes places with whoever they step onto, who is the first in line from then on; the others wait where they are, so each keeps a tile of their own and the line comes out the other way round. On one tile the hero is drawn in front.
+- **Whatever moves the hero**, the friend goes after the tiles they were on: steering, a scene (also a skipped one), a push, a hero who gets up again. Thrown over more than a tile in one frame, the hero leaves no way between, and the friend is put on the next tile. Where nobody stepped (`PLAYER_ARRIVED`: a run begins, a door, a loaded save) all stand on the hero's tile and come into view one after the other.
+- **Each has one body.** `CompanionSystem` builds it wherever the hero arrives, on its own map too, and the scene leaves its place at home empty (`ObjectSpawnSystem`). Its solid tile, trigger and list are therefore where it is, and a scene that names it by id finds it beside the hero. On another map a scene cannot name it, as with any thing of another map.
 - **A scene that walks the friend goes first.** The friend stays where the walk ends until the hero's next step, then goes back the way it came.
-- **It can be talked to** and runs the same list as at home; asked to come along again, nothing happens and the list goes on. Being stepped on starts nothing, and an `auto` list does not begin where it arrives.
-- **It does not fight**: it hits nobody and nobody hits it, even if it is an enemy at home. It swims like the hero.
-- **After a goodbye it stands where it is** until the next door, and can come along again. The record has already forgotten it, so from the next map on it is at home.
+- **It can be talked to** and runs the same list as at home; asked to come along again, nothing happens and the list goes on. What stands beside the hero is found before a friend, and so is what is on the same tile as one (`actionTargets`). Being stepped on starts nothing, and an `auto` list does not begin where it arrives.
+- **It swims like the hero, and nobody hits it**, even if it is an enemy at home. [Helping in a fight](#a-friend-who-helps) is a switch of its own.
+- **A goodbye is for everybody, for one's own list, or for a chosen person.** Without a `target` it is everybody, which is what it said while there was one friend. **Whoever went stands where they are** until the next door, and can come along again; the others move up with the hero's next step. The record has already forgotten it, so from the next map on it is at home.
 - **[A round](#a-round) it walks ends when it comes along**, for a person and for a patrolling enemy: it still gets to the tile it has taken. A walk that an action gave it runs to its end first. Neither a goodbye nor the end of a later walk brings the round back. After the next door it is at home and begins the round from there.
-- **Taken away by the author** (the person, their map, or somebody else in their place), a save loads without a friend (`friendOfPlayer`). The record keeps the name, so an undo in the editor brings them back. A renamed map keeps its id and changes nothing.
-- **Everybody in a shared session has a friend of their own.** A run belongs to one player and no part of it crosses the network, so nobody sees another player's friend. What a condition makes of that: [conditions about people](#conditions-about-people).
+- **Taken away by the author** (the person, their map, or somebody else in their place), a save loads without a friend (`friendsOfPlayer`). The record keeps the name, so an undo in the editor brings them back, as long as nobody else needs the place. A renamed map keeps its id and changes nothing.
+- **Everybody in a shared session has friends of their own.** A run belongs to one player and no part of it crosses the network, so nobody sees another player's friend. What a condition makes of that: [conditions about people](#conditions-about-people).
 - **Switched off**, both actions do nothing and a friend in a save stands at home; the save keeps them. The first use of an action switches `companion` on and says so with Undo (`win.use-game-system`).
 
-Where: `systems/companion.system.ts`, `components/companion.component.ts`, `services/friend-home.ts`, `game-systems/specs/companion.ts`. Spec: `engine/friend-in-a-run.spec.ts`.
+Where: `systems/companion.system.ts`, `components/companion.component.ts`, `services/friend-home.ts`, `game-systems/specs/companion.ts`. Spec: `engine/friend-in-a-run.spec.ts`, `engine/friends-in-a-run.spec.ts`.
+
+### A friend who helps
+
+`helps` on the step "Comes along" is asked per person, offered while the game has fighting, and kept in the save (`FriendRecord.helps`). A new step has it on. Absent means no, so the friends of an existing game stay as they are until somebody turns the switch. An older build keeps the field and its friends only follow.
+
+- **They go for the nearest enemy within three tiles of the hero**, hit it from the tile beside it and walk back into the line. `FriendFightSystem` only says where to stand (`CompanionComponent.post`); `CompanionSystem` walks them there and back, so a friend has one mover.
+- **Straight or not at all.** There is no way finder. With a wall, water or a thing between (`services/clear-way.ts`), or with every side taken, they stay with the hero. The way back is the way they went.
+- **One heart every two seconds** (`FRIEND_DAMAGE`, `FRIEND_HIT_EVERY_MS`), measured on the combat clock, so a slow device changes nothing. The weakest hero does that with each swing, four times a second. Several friends take turns (`FRIENDS_TAKE_TURNS_MS`), so each hit is seen. A friend may finish an enemy; a hero without a sword gets past it that way.
+- **The hit is a `DAMAGE_DEALT` like the hero's.** What the enemy drops, what it is worth, its "when beaten" list and what the world remembers follow from there. It neither pushes the enemy nor gives it a moment of grace, or a friend's hit would throw it out of the hero's reach or swallow the hero's next one.
+- **Enemies see only the hero.** Nobody hunts a friend and nothing hurts them.
+- **Whoever is at an enemy cannot be talked to** (`actionTargets`): they often stand right in front of the hero, and a talk would stop the fight.
+- **They hold still while somebody talks or a scene plays** (`ControlLockComponent`): the list of an enemy beaten then would not run.
+
+Where: `systems/friend-fight.system.ts`, which belongs to `combat-action`. Spec: `engine/friend-fight-in-a-run.spec.ts`, `services/clear-way.spec.ts`.
 
 ## The first switchable system: `combat-action`
 
@@ -417,8 +431,9 @@ are drawn and forgotten: nothing of them is saved or sent. The last hit shows no
 The hero blinks too, slower, for as long as nothing hurts them (`InvulnerableUntilComponent`): after a hit and on getting
 up with `heroGetsUp`. The two seconds after going on from a save do not show (`isShown`): no hit came before them.
 
-**Six ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
-shared combat clock the others read), `HostileAiSystem`, `KnockbackSystem` (after both velocity
+**Seven ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
+shared combat clock the others read), `HostileAiSystem`, `FriendFightSystem`
+([friends](#a-friend-who-helps)), `KnockbackSystem` (after both velocity
 writers, so its pushback survives the frame), `DefeatSystem`, `HitEffectSystem`, `AttackHintSystem`.
 
 **The clock.** Excalibur hands systems an elapsed delta, not a timestamp. A swing cooldown, an
@@ -486,7 +501,7 @@ an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it ski
 | `audio` — switchable, on in both templates, owns no component: reads `play-sfx`, `item.pickupSound`, `weapon.sound` against the sound bank; `AudioService` (one `SoundManager`, `music` + `music-b` + `sfx` channels) decodes effects at project load and streams music; silent in the editor (the pickers preview through a small `AudioService` of their own: `input: 'sound'` fields and the `play-sfx` row show the bank name, with a ▶ preview and "Add a sound…" that copies a file to `sounds/` and adds a credits line); **footsteps**: `WALKED_ONTO_TILE` → tile `footstepSound`, else `surface` (`services/footstep-sound.ts`; the starter bank has one `builtin:step`, so surfaces differ by pitch/gain, an unknown surface gets the plain step), ±80 cents per-step jitter from a counter, volume 0.4, hero only (the event rides `PLAYER_TILE_CHANGED`) | **landed** (sfx + music per map and per zone: the hero's tile → `musicAt` → `planMusic` keep/start/stop/crossfade, 600 ms crossfade, a cut under reduced motion, see [the music of a run](runtime-modes.md#the-music-of-a-run); music streams through an `HTMLAudioElement` into the channel gain while effects decode, because decoding a minutes-long file would block the main loop and hold it all in memory) |
 | `swimming` — switchable, off unless a project says so, owns no component: half speed on `surface: 'water'`, sunk in where the water is open ([The ground under the hero](#the-ground-under-the-hero)) | **landed** |
 | `tasks` — switchable, off unless a project says so, owns no component: a page of the pause and a line at the top, both read from flags and the bag ([Tasks](#tasks)) | **landed**: data, run and the maker's page |
-| `companion` — switchable, off unless a project says so, owns no component: one friend follows the hero ([A friend who comes along](#a-friend-who-comes-along)) | **landed** in the data, in a run, on the team page and in the maker; the first "Comes along" switches the system on |
+| `companion` — switchable, off unless a project says so, owns no component: up to three friends follow the hero ([A friend who comes along](#a-friend-who-comes-along)) | **landed** in the data, in a run, on the team page and in the maker; the first "Comes along" switches the system on |
 | `atmosphere` — switchable, off unless a project says so, owns no component: the mood of a map or zone as a colour over the world ([The mood of a run](runtime-modes.md#the-mood-of-a-run)) | **landed** in the data, in a run and in the maker: a "Mood" row on a map (World) and on a zone; the first mood switches the system on |
 | `combat-action` — `weapon` / `hostile` / `hurtbox` / `invulnerable`, melee, aggro, knockback, defeat + drops + respawn, `GameSystemSpec.templates` | **landed** — the first switchable system |
 | `NpcMovementSystem` — `npc-route.behavior` (`still` / `wander` / `route` / `follow`), arrival-driven, host-simulated, still outside 20 tiles of every player unless the view (plus 2 tiles) shows them | **landed**, in `core` |

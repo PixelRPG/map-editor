@@ -5,6 +5,7 @@ import {
   type FlagKind,
   type FlagUsage,
   type FlagValue,
+  friendsOf,
   gearSlot,
   ITEM_SLOTS,
   type ItemDefinition,
@@ -291,12 +292,12 @@ export function memoryPlayers(
 
 /** Who comes along first, then whom the player talked to, in that order. */
 function knownPeople(player: PlayerRecord | undefined, names: ReadonlyMap<string, string>): MemoryPerson[] {
-  const friend = player?.friend?.entityId
+  const friends = player ? friendsOf(player).map(({ entityId }) => entityId) : []
   const talkedTo = player?.talkedTo ?? []
-  return [...new Set([...(friend ? [friend] : []), ...talkedTo])].map((entityId) => ({
+  return [...new Set([...friends, ...talkedTo])].map((entityId) => ({
     entityId,
     name: names.get(entityId) ?? null,
-    comesAlong: entityId === friend,
+    comesAlong: friends.includes(entityId),
     talked: talkedTo.includes(entityId),
   }))
 }

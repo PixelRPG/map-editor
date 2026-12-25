@@ -20,6 +20,7 @@ import { TouchControlsComponent } from '../components/touch-controls.component.t
 import type { PausePage } from '../game-systems/game-system-spec.ts'
 import { type BagProject, bagRows, wornNames } from '../services/bag-menu.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
+import { friendLine } from '../services/friend-line.ts'
 import { canQuit } from '../services/host-quit.ts'
 import {
   BACK_ROW,
@@ -129,7 +130,7 @@ const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => vo
   [`${PAUSE_PAGE}/${CONTINUE_ROW}`]: ({ scene }) => resumeRun(scene),
   [`${PAUSE_PAGE}/${BAG_ROW}`]: (context) => pushMenuPage(context.scene, bagOf(context)),
   [`${PAUSE_PAGE}/${TEAM_ROW}`]: (context) =>
-    pushMenuPage(context.scene, teamPage(heroesOf(context), friendOf(context))),
+    pushMenuPage(context.scene, teamPage(heroesOf(context), friendNamesOf(context))),
   [`${PAUSE_PAGE}/${TASKS_ROW}`]: (context) => pushMenuPage(context.scene, tasksOf(context)),
   [`${PAUSE_PAGE}/${OPTIONS_ROW}`]: (context) => pushMenuPage(context.scene, optionsPage(optionsOf(context))),
   [`${PAUSE_PAGE}/${KEYS_ROW}`]: ({ scene }) =>
@@ -290,7 +291,7 @@ export class MenuSystem extends System {
   private pausePage(scene: Scene): MenuPage {
     const { pages = [], items = [], saves, localPlayerId } = this.game
     const heroes = heroesOf(this.context(scene))
-    const hasFriend = friendOf(this.context(scene)) !== null
+    const hasFriend = friendNamesOf(this.context(scene)).length > 0
     return pauseMenu({
       bag: pages.includes('bag') && items.length > 0,
       team: pages.includes('team') && (hasFriend || heroes.some(({ stats }) => stats)),
@@ -484,13 +485,9 @@ function heroesOf({ scene, game, playerId }: MenuContext): TeamHero[] {
     .map((hero) => ({ name: game.heroName, stats: hero.get(StatsRuntimeComponent), worn }))
 }
 
-/** The name of who comes along, `null` for nobody. */
-function friendOf({ scene }: MenuContext): string | null {
-  for (const entity of scene.world.entities) {
-    const friend = entity.get(CompanionComponent)
-    if (friend?.following) return friend.name
-  }
-  return null
+/** The names of everybody who comes along, in the order they walk. */
+function friendNamesOf({ scene }: MenuContext): string[] {
+  return friendLine(scene.world.entities).map((friend) => friend.get(CompanionComponent)?.name ?? '')
 }
 
 function press(scene: Scene, event: PointerEvent, now: number): void {

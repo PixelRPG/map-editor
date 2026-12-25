@@ -80,7 +80,6 @@ Conventions:
 
 - **A tap on the ground does not walk** — in a run a finger walks with the stick alone (`WalkHintSystem` says so once). A way round what stands there is known (`withWayTo`), but the hero would have to follow it without a scene taking the controls, end it at the first push of the stick, and leave a tap that turns a text or presses a thing alone. *owner: engine*
 - **A very long answer can still not be read in full.** It ends in "…" and the chosen row gets the lines the others can spare, but four long answers in a low picture leave none: the chosen row would need to cover the question or scroll.
-- **One friend at a time** — a second "Comes along" sends the first one home. Several would need a list in the save record and a trail each (`companion.system.ts`). *owner: engine*
 - **The sample's pond sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
 - **The water between the sample's stepping stones is dry** — the shore tiles there (Kokiri Forest, columns 61–72, rows 35–38) are tagged `stone` but show mostly water, so the hero walks on it and the Pond zone leaves it out. *owner: games*
 - **Enemies find no way around anything** — a chaser walks straight at the hero, slides along walls and goes home after two seconds without getting closer (`hostile-ai.system.ts`). One tree in line with the hero is enough to stop it. A way finder over `isTileOpen` would serve tap-to-move too; decide after children have played. *owner: engine*
