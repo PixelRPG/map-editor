@@ -222,6 +222,13 @@ export default async () => {
       expect(probe.nameTaps()).toStrictEqual([5, 0])
     })
 
+    await it('counts the doors of a map as they are now', async () => {
+      const [before, after] = await probe.doorCounts()
+      expect(before).toContain('1 goes nowhere')
+      expect(after).toContain('1 door')
+      expect(after).not.toContain('nowhere')
+    })
+
     await it('makes the map a door leads to on the way', async () => {
       const { rows, answer } = probe.doorToNewMap()
       expect(rows).toStrictEqual(['New map'])

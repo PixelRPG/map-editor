@@ -2327,14 +2327,18 @@ export class ApplicationWindow
    *
    * The door's own map is included: a staircase between two floors
    * authored as one map is a door to itself.
+   *
+   * Read from the maps as they are now: what World shows is only brought up
+   * to date there, and would count the doors as they were before this one.
    */
   private _doorTargetOptions(): DoorTargetMapOption[] {
     const project = this._loadedProject
     if (!project) return []
-    return project.scenes.map((scene) => ({
+    const { scenes, teleports } = buildAtlasWorld(project.resource)
+    return scenes.map((scene) => ({
       id: scene.id,
       name: scene.name,
-      subtitle: mapCaption(mapSelectionFacts(scene, project.teleports), { things: this._fullView }),
+      subtitle: mapCaption(mapSelectionFacts(scene, teleports), { things: this._fullView }),
     }))
   }
 
