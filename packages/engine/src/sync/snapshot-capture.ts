@@ -51,15 +51,23 @@ export async function captureProjectSnapshot(
     const inside = projectPathFrom('', path)
     if (!inside || !files.holds(inside)) throw new Error(`"${path}" is not in the project folder and stays here`)
   }
+  // What cannot be read here stays here: the other side then misses the same map or sheet, not the game.
   const maps = await Promise.all(
-    project.maps.map(async ({ id, path }) => ({
-      path,
-      data: copies.get(id) ?? copyOfMap((await resource.loadMap(id)).mapData),
-    })),
+    project.maps.map(async ({ id, path }) => {
+      const copy =
+        copies.get(id) ??
+        (await resource.loadMap(id).then(
+          (map) => copyOfMap(map.mapData),
+          () => null,
+        ))
+      return copy ? [{ path, data: copy }] : []
+    }),
   )
+  const unreadSheets = new Set(resource.missingPictures().map(({ spriteSetId }) => spriteSetId))
 
   const spriteSets: ProjectSnapshot['spriteSets'] = []
   for (const ref of project.spriteSets) {
+    if (unreadSheets.has(ref.id) && !resource.spriteSets.has(ref.id)) continue
     spriteSets.push(await captureSpriteSet(resource, files, ref))
   }
 
@@ -68,7 +76,7 @@ export async function captureProjectSnapshot(
     version: PROJECT_SNAPSHOT_VERSION,
     projectFilename: 'game-project.json',
     project: { ...project, ...record },
-    maps,
+    maps: maps.flat(),
     spriteSets,
     ...(skinPicture ? { skinPicture } : {}),
   }
@@ -104,7 +112,7 @@ async function captureSkinPicture(resource: GameProjectResource, files: ProjectF
  * cannot be read, or lies outside the project, stays here: the other side then
  * has one picture too few instead of no game at all.
  *
- * Every set has to be loaded, which it is once the project is open.
+ * Every set has to be loaded, which it is once the project is open, or known to be unreadable.
  */
 async function captureSpriteSet(
   resource: GameProjectResource,

@@ -387,7 +387,11 @@ export class EngineController {
       if (this._projectPath !== projectPath) {
         const histories = this.editHistories()
         if (histories) engine.setEditHistories(histories)
-        await engine.loadProject(projectPath, { projectData: this.projectData(), mapData: this.projectMapData })
+        await engine.loadProject(projectPath, {
+          projectData: this.projectData(),
+          mapData: this.projectMapData,
+          startMapMayFail: true,
+        })
         this._projectPath = projectPath
       }
       // Ask the engine which map is up, never remember it here: loading a

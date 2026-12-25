@@ -23,6 +23,7 @@ import {
   isPieceStamp,
   type MapResource,
   resolvePlayerCharacter,
+  unreadEntriesOf,
   type RuntimeSnapshot,
   type SaveSlotId,
   type SpriteSetData,
@@ -1202,6 +1203,7 @@ export class ApplicationWindow
       this._library_view.setHiddenContent(this._projectStore.hasSimpleViewHiddenContent())
     this._projectStore.on('project-changed', refreshHiddenContent)
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
+    this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
     this._projectStore.on('project-changed', () => this._forgetGateKey())
     this._projectStore.on('project-changed', () => this._undoToasts.clear())
     this._projectStore.on('entity-library-changed', refreshHiddenContent)
@@ -1247,6 +1249,12 @@ export class ApplicationWindow
       this._mapsRefresh = this._applyMapsChanged(change)
       void this._mapsRefresh
     })
+  }
+
+  private _sayWhatDidNotOpen(): void {
+    const resource = this._projectStore.resource
+    if (!resource || (resource.missingMaps().length === 0 && unreadEntriesOf(resource.data).length === 0)) return
+    void this._showNotice(_('Something in this game did not open. “Checkup” on the Game page says what it is.'))
   }
 
   /**

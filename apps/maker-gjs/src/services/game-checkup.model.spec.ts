@@ -178,6 +178,7 @@ export default async () => {
     await it('names every picture that did not load', async () => {
       const rows = buildGameCheckup({
         ...healthy,
+        maps: [...healthy.maps].map((map, i) => ({ ...map, spriteSetIds: i === 0 ? ['water'] : [] })),
         missingPictures: [
           { spriteSetId: 'water', name: 'Water', file: 'water.png' },
           { spriteSetId: 'grass', name: 'Grass', file: '' },
@@ -189,7 +190,22 @@ export default async () => {
         kind: 'picture-missing',
         name: 'Water',
         file: 'water.png',
+        mapNames: [[...healthy.maps][0].name],
       })
+    })
+
+    await it('names every map and every entry that could not be read', async () => {
+      const rows = buildGameCheckup({
+        ...healthy,
+        missingMaps: [{ mapId: 'cave', name: 'Cave', file: 'cave.json' }],
+        unreadEntries: ['Pip', ''],
+        startMapId: 'cave',
+        doors: [...healthy.doors, { from: 'forest', to: null, wants: 'cave', placementId: 'gate' }],
+      })
+      expect(rows.map(({ fact }) => fact)).toStrictEqual([
+        { kind: 'map-missing', name: 'Cave', file: 'cave.json' },
+        { kind: 'entries-unread', names: ['Pip'], count: 2 },
+      ])
     })
 
     await it('reports text that is hard to read, with nowhere to go for it', async () => {

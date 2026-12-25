@@ -395,7 +395,8 @@ export class CollabSession {
    */
   private async captureWatermarkedSnapshot(): Promise<ProjectSnapshot | null> {
     const loading = this.project?.()
-    if (loading) await Promise.all(loading.data.maps.map(({ id }) => loading.loadMap(id)))
+    // One that cannot be read is left out of the copy; it must not keep the others from coming.
+    if (loading) await Promise.allSettled(loading.data.maps.map(({ id }) => loading.loadMap(id)))
     await this.strokeEnd()
     const resource = this.over ? null : this.project?.()
     if (!resource) return null

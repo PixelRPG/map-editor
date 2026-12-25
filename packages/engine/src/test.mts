@@ -23,6 +23,8 @@ import screenCoordinatesSuite from './engine/screen-coordinates.spec.js'
 import sceneSwapSuite from './engine/scene-swap.spec.js'
 import projectScreenLoaderSuite from './engine/project-screen-loader.spec.js'
 import loadSpriteSetsSuite from './resource/load-sprite-sets.spec.js'
+import openWithMissingFilesSuite from './resource/open-with-missing-files.spec.js'
+import unreadEntriesSuite from './format/unread-entries.spec.js'
 import stopInARunSuite from './engine/stop-in-a-run.spec.js'
 import layerContentCommandSuite from './commands/layer-content.command.spec.js'
 import layerFlagCommandSuite from './commands/layer-flag.command.spec.js'
@@ -309,6 +311,8 @@ const PARTS = {
     editOperationsSuite,
     projectScreenLoaderSuite,
     loadSpriteSetsSuite,
+    openWithMissingFilesSuite,
+    unreadEntriesSuite,
     pieceGesturesSuite,
     mapPieceSuite,
     paintTileCommandSuite,

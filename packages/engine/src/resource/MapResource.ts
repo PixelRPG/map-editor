@@ -12,7 +12,7 @@ import {
   setInitialSprites,
 } from '../services/map-editor-shadow.service.ts'
 import { fillMissingFirstGids, getSpriteGidSpan } from '../services/sprite-info.resolver.ts'
-import type { LayerPlane, MapData, MapResourceOptions } from '../types'
+import type { LayerPlane, MapData, MapResourceOptions, SpriteSetReference } from '../types'
 import type { SpriteDataSet } from '../types/data/index.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { loadTextFile } from '../utils'
@@ -41,6 +41,8 @@ export class MapResource implements Loadable<TileMap> {
   private readonly filename: string = ''
   private spriteSetResources: Map<string, SpriteSetResource> = new Map()
   private readonly _preloadedSpriteSets: Map<string, SpriteSetResource>
+  /** The sheets this map names and nobody could read, by id. Its cells keep naming them. */
+  private readonly unreadSheets = new Map<string, SpriteSetReference>()
   private _mapData!: MapData
   private readonly _hostMapData: MapData | undefined
 
@@ -94,22 +96,38 @@ export class MapResource implements Loadable<TileMap> {
       }
 
       // Otherwise load fresh (standalone MapResource usage)
-      try {
-        const fullPath = joinPaths(this.basePath, spriteSetRef.path)
-        const resource = new SpriteSetResource(fullPath, {
-          headless: this.headless,
-        })
-        await resource.load()
-
-        this.spriteSetResources.set(spriteSetRef.id, resource)
-        this.logger.debug(`Loaded sprite set: ${spriteSetRef.id} from ${fullPath}`)
-      } catch (error) {
-        this.logger.error(`Failed to load sprite set ${spriteSetRef.id}: ${error}`)
-        throw error
-      }
+      await this.loadOwnSpriteSet(spriteSetRef)
     }
 
     this.logger.debug(`Loaded ${this.spriteSetResources.size} sprite sets`)
+  }
+
+  /** One that cannot be read costs its own pictures only: the map opens, with empty places. */
+  private async loadOwnSpriteSet(ref: SpriteSetReference): Promise<boolean> {
+    const fullPath = joinPaths(this.basePath, ref.path)
+    try {
+      const resource = new SpriteSetResource(fullPath, { headless: this.headless })
+      await resource.load()
+      this.spriteSetResources.set(ref.id, resource)
+      this.unreadSheets.delete(ref.id)
+      this.logger.debug(`Loaded sprite set: ${ref.id} from ${fullPath}`)
+      return true
+    } catch (error) {
+      this.logger.error(`Failed to load sprite set ${ref.id}: ${error}`)
+      this.unreadSheets.set(ref.id, ref)
+      return false
+    }
+  }
+
+  /** The sheets this map is painted with that could not be read. */
+  missingSheets(): SpriteSetReference[] {
+    return [...this.unreadSheets.values()].filter(({ id }) => !this.spriteSetResources.has(id))
+  }
+
+  /** Read the missing sheets again. Answers whether one is back. */
+  async retryMissingSheets(): Promise<boolean> {
+    const back = await Promise.all(this.missingSheets().map((ref) => this.loadOwnSpriteSet(ref)))
+    return back.includes(true)
   }
 
   /**
@@ -131,10 +149,13 @@ export class MapResource implements Loadable<TileMap> {
       })
 
       await this.loadSpriteSets()
-      fillMissingFirstGids(this._mapData.spriteSets ?? [], (id) => {
-        const set = this.spriteSetResources.get(id)
-        return set ? getSpriteGidSpan(set) : 0
-      })
+      // Without knowing how many tiles a missing sheet has, a number given here could be one of its own.
+      if (this.missingSheets().length === 0) {
+        fillMissingFirstGids(this._mapData.spriteSets ?? [], (id) => {
+          const set = this.spriteSetResources.get(id)
+          return set ? getSpriteGidSpan(set) : 0
+        })
+      }
 
       return this.data
     } catch (error) {
@@ -354,6 +375,11 @@ export class MapResource implements Loadable<TileMap> {
    */
   refreshTileSolidsForSpriteSet(spriteSetId: string): void {
     this.refreshTileSolidsWhere((r) => r.spriteSetId === spriteSetId)
+  }
+
+  /** Re-apply what blocks on every tile, after a sheet came or went. */
+  refreshAllTileSolids(): void {
+    this.refreshTileSolidsWhere(() => true)
   }
 
   private swimming = false

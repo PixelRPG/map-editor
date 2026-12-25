@@ -665,7 +665,16 @@ export class ProjectLoader {
 
     const initialMapId = this.resource?.data.startup.initialMapId
     if (initialMapId) {
-      await this.loadMap(initialMapId)
+      try {
+        await this.loadMap(initialMapId)
+      } catch (error) {
+        // The editor goes on to the map it wants; a game that is played has nothing to show.
+        if (!options?.startMapMayFail) {
+          this.host.setStatus(EngineStatus.ERROR)
+          throw error
+        }
+        this.logger.warn(`[Engine] the start map did not load: ${formatError(error)}`)
+      }
     }
 
     this.host.setStatus(EngineStatus.READY)

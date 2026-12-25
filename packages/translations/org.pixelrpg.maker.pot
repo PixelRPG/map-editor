@@ -298,6 +298,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d thing in this game did not open"
+msgid_plural "%d things in this game did not open"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d tile"
 msgid_plural "%d tiles"
 msgstr[0] ""
@@ -333,6 +339,13 @@ msgstr ""
 #, javascript-format
 msgid "%s (your version)"
 msgstr ""
+
+#. Translators: %s is a list of names in quotation marks; %d counts the ones that are not named.
+#, javascript-format
+msgid "%s and %d more"
+msgid_plural "%s and %d more"
+msgstr[0] ""
+msgstr[1] ""
 
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
 #, javascript-format
@@ -2147,6 +2160,10 @@ msgstr ""
 msgid "Its file is “%s”. What you build with it is kept."
 msgstr ""
 
+#, javascript-format
+msgid "Its file “%s” is broken or missing. The rest of your game is fine."
+msgstr ""
+
 msgid "Its layer is locked."
 msgstr ""
 
@@ -2898,6 +2915,9 @@ msgid "Nothing selected"
 msgstr ""
 
 msgid "Nothing uses it yet"
+msgstr ""
+
+msgid "Nothing was deleted. It is still in the file of your game."
 msgstr ""
 
 msgid "Nothing yet"
@@ -3898,6 +3918,9 @@ msgstr ""
 msgid "Something in it is still to be chosen. The game skips that part."
 msgstr ""
 
+msgid "Something in this game did not open. “Checkup” on the Game page says what it is."
+msgstr ""
+
 msgid "Something small that brings luck"
 msgstr ""
 
@@ -4274,6 +4297,10 @@ msgstr ""
 
 #, javascript-format
 msgid "The map “%s” could not be saved. Is its folder still there?"
+msgstr ""
+
+#, javascript-format
+msgid "The map “%s” did not open"
 msgstr ""
 
 msgid "The parts of the picture"
@@ -5116,6 +5143,10 @@ msgstr ""
 msgid "You left. A copy of the game stays with you, on the start page."
 msgstr ""
 
+#, javascript-format
+msgid "You see gaps on %s."
+msgstr ""
+
 msgid "Your colour"
 msgstr ""
 
@@ -5319,6 +5350,10 @@ msgid "windows"
 msgstr ""
 
 msgid "yesterday"
+msgstr ""
+
+#, javascript-format
+msgid "“%s”"
 msgstr ""
 
 #. Translators: %s is the name of a thing, a task or a map; %d counts how many more of any kind.

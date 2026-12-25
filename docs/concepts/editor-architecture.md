@@ -319,6 +319,21 @@ A sprite set is two files, and the picture can be missing or broken while the JS
 
 The maker's `MissingPictures` says which picture it is: a toast when the project opens and when a map with that sheet is opened, and a row in the Checkup. "Try again" (`win.retry-pictures`) reads the files again into the same resources, in the store's copy and in the engine's, and redraws the open map. It changes no project data, so nothing is broadcast.
 
+### A file of the game that is gone or broken
+
+One bad file costs what it held, never the game. `GameProjectResource` opens without it, and the same code runs in the editor, in the engine alone and in an exported game:
+
+| What does not read | What happens |
+|---|---|
+| A sheet (`spritesets/<id>.json`), listed by the project or only by a map | Its cells show nothing and block nothing. They stay in the map as they are, so a save keeps them and the file brings them back. It counts as a missing picture (`missingPictures()`), and "Try again" reads it too. |
+| A map | The others open. `missingMaps()` names it. In a run a door to it does nothing but report an `ERROR`. |
+| The start map | The editor opens the map it was asked for (`ProjectLoadOptions.startMapMayFail`). A game that is played has nothing to show: `Engine.loadProject` rejects with the `ProjectFileError`. |
+| A sound file | The game is silent there. |
+| An entry of a list in `game-project.json` (library, items, flags, routines, tasks, sounds, credits) | `GameProjectFormat.open` puts it aside (`unread-entries.ts`), and `serialize` writes it back in its place, unchanged. `deserialize` stays strict, for checks. |
+| `game-project.json` itself | Nothing opens, and the file is named. |
+
+Rules behind the table: **what was missing is never written back as empty** (no cell, reference or entry goes because its file did), and **it is said by name**, in the Checkup and once when the game opens. A map with a missing sheet gets no new `firstGid`, because nobody knows how many numbers the sheet needs. A shared copy goes out without the unreadable files, so the other side misses the same ones.
+
 ### Performance + error-handling open questions
 
 (Tracked here so the helper API doesn't paint us into a corner.)

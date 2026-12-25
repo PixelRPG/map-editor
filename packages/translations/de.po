@@ -297,6 +297,12 @@ msgstr[0] "%d Ding"
 msgstr[1] "%d Dinge"
 
 #, javascript-format
+msgid "%d thing in this game did not open"
+msgid_plural "%d things in this game did not open"
+msgstr[0] "%d Sache in diesem Spiel ließ sich nicht öffnen"
+msgstr[1] "%d Sachen in diesem Spiel ließen sich nicht öffnen"
+
+#, javascript-format
 msgid "%d tile"
 msgid_plural "%d tiles"
 msgstr[0] "%d Kachel"
@@ -332,6 +338,13 @@ msgstr "%s (deine Version %d)"
 #, javascript-format
 msgid "%s (your version)"
 msgstr "%s (deine Version)"
+
+#. Translators: %s is a list of names in quotation marks; %d counts the ones that are not named.
+#, javascript-format
+msgid "%s and %d more"
+msgid_plural "%s and %d more"
+msgstr[0] "%s und noch %d"
+msgstr[1] "%s und noch %d"
 
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
 #, javascript-format
@@ -2147,6 +2160,10 @@ msgstr "Seine Farben sind dem Fenster dahinter zu ähnlich."
 msgid "Its file is “%s”. What you build with it is kept."
 msgstr "Die Datei heißt „%s“. Was du damit baust, bleibt erhalten."
 
+#, javascript-format
+msgid "Its file “%s” is broken or missing. The rest of your game is fine."
+msgstr "Ihre Datei „%s“ ist kaputt oder fehlt. Der Rest deines Spiels ist in Ordnung."
+
 msgid "Its layer is locked."
 msgstr "Die Ebene ist gesperrt."
 
@@ -2899,6 +2916,9 @@ msgstr "Nichts ausgewählt"
 
 msgid "Nothing uses it yet"
 msgstr "Noch nichts verwendet es"
+
+msgid "Nothing was deleted. It is still in the file of your game."
+msgstr "Nichts wurde gelöscht. Es steht noch in der Datei deines Spiels."
 
 msgid "Nothing yet"
 msgstr "Noch nichts"
@@ -3899,6 +3919,9 @@ msgstr "Etwas passiert, wenn deine Spielfigur hierhin läuft."
 msgid "Something in it is still to be chosen. The game skips that part."
 msgstr "Darin fehlt noch eine Auswahl. Das Spiel überspringt diesen Teil."
 
+msgid "Something in this game did not open. “Checkup” on the Game page says what it is."
+msgstr "Etwas in diesem Spiel ließ sich nicht öffnen. Was es ist, steht unter Spiel bei „Prüfung“."
+
 msgid "Something small that brings luck"
 msgstr "Etwas Kleines, das Glück bringt"
 
@@ -4276,6 +4299,10 @@ msgstr "Die Karte, auf der die Heldenfigur aufwacht."
 #, javascript-format
 msgid "The map “%s” could not be saved. Is its folder still there?"
 msgstr "Die Karte „%s“ konnte nicht gespeichert werden. Gibt es ihren Ordner noch?"
+
+#, javascript-format
+msgid "The map “%s” did not open"
+msgstr "Die Karte „%s“ ließ sich nicht öffnen"
 
 msgid "The parts of the picture"
 msgstr "Die Teile des Bildes"
@@ -5117,6 +5144,10 @@ msgstr "Mit diesem Code machst du mit."
 msgid "You left. A copy of the game stays with you, on the start page."
 msgstr "Du bist gegangen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
+#, javascript-format
+msgid "You see gaps on %s."
+msgstr "Lücken siehst du auf %s."
+
 msgid "Your colour"
 msgstr "Deine Farbe"
 
@@ -5321,6 +5352,10 @@ msgstr "kaesten"
 
 msgid "yesterday"
 msgstr "gestern"
+
+#, javascript-format
+msgid "“%s”"
+msgstr "„%s“"
 
 #. Translators: %s is the name of a thing, a task or a map; %d counts how many more of any kind.
 #, javascript-format
