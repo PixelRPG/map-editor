@@ -51,6 +51,7 @@ media-playback-pause-symbolic
 media-playback-start-symbolic
 media-playback-stop-symbolic
 network-workgroup-symbolic
+object-flip-horizontal-symbolic
 object-select-symbolic
 open-menu-symbolic
 package-x-generic-symbolic

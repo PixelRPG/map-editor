@@ -2,7 +2,13 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { CharacterAnimation, CharacterDefinition, ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
+import type {
+  CharacterAnimation,
+  CharacterDefinition,
+  ComponentSpecRegistry,
+  EntityDefinition,
+  MirrorSide,
+} from '@pixelrpg/engine'
 import {
   type ActionPlace,
   type ComponentRefOptions,
@@ -122,6 +128,7 @@ export class CastView extends Adw.Bin {
   // from the Sheets view). `sheetId` is the character's spriteSetId.
   private _onAddAnimation: ((sheetId: string, animation: CharacterAnimation) => void) | null = null
   private _onEditAnimation: ((sheetId: string, originalId: string, animation: CharacterAnimation) => void) | null = null
+  private _onMirrorSide: ((sheetId: string, side: MirrorSide) => void) | null = null
   private _onClearAnimation: ((sheetId: string, animId: string) => void) | null = null
   /**
    * True while {@link _rebuildRoster} is restoring the selection
@@ -214,6 +221,7 @@ export class CastView extends Adw.Bin {
       addAnimation: () => this._presentAnimationDialog(null),
       editAnimation: (animId) => this._presentAnimationDialog(animId),
       clearAnimation: (animId) => this._clearAnimation(animId),
+      mirrorSide: (side) => this._mirrorSide(side),
       entityChanged: (json) => this.emit('character-entity-changed', json),
     }
   }
@@ -309,6 +317,7 @@ export class CastView extends Adw.Bin {
     addAnimation: (sheetId: string, animation: CharacterAnimation) => void
     editAnimation: (sheetId: string, originalId: string, animation: CharacterAnimation) => void
     clearAnimation: (sheetId: string, animId: string) => void
+    mirrorSide: (sheetId: string, side: MirrorSide) => void
   }): void {
     this._onRenameRequested = callbacks.rename
     this._onSetPlayerRequested = callbacks.setPlayer
@@ -325,6 +334,7 @@ export class CastView extends Adw.Bin {
     this._onAddAnimation = callbacks.addAnimation
     this._onEditAnimation = callbacks.editAnimation
     this._onClearAnimation = callbacks.clearAnimation
+    this._onMirrorSide = callbacks.mirrorSide
   }
 
   /** `byPeer`: somebody else changed the library. */
@@ -545,6 +555,11 @@ export class CastView extends Adw.Bin {
   private _placeActiveOnMap(): void {
     const character = this._currentCharacter()
     if (character) this.activate_action('win.place-character', GLib.Variant.new_string(character.id))
+  }
+
+  private _mirrorSide(side: MirrorSide): void {
+    const character = this._currentCharacter()
+    if (character) this._onMirrorSide?.(character.spriteSetId, side)
   }
 
   private _clearAnimation(animId: string): void {

@@ -20,6 +20,7 @@ import {
 } from './add-animation-dialog.model.ts'
 import { AnimationDraft } from './animation-draft.ts'
 import { animationTitle } from './animation-title.ts'
+import { framePaintable } from './frame-paintable.ts'
 import { OnionSkinPreview } from './onion-skin-preview.ts'
 import { SequenceStrip } from './sequence-strip.ts'
 
@@ -357,9 +358,7 @@ export class AddAnimationDialog extends Adw.Dialog {
     this._syncing = true
     this._sequence_strip.setFrames(frames)
     this._sequence_strip.select(selected)
-    this._onion_preview.setFrames(
-      frames.map((f) => this._spriteSet?.getSprite(f.spriteId)?.createPaintable({ keepAspectRatio: true }) ?? null),
-    )
+    this._onion_preview.setFrames(frames.map((frame) => framePaintable(this._spriteSet, frame)))
     this._empty_hint.set_visible(!selectedFrame)
     this._action_grid.set_visible(selectedFrame !== null)
     this._undo_button.set_sensitive(this._draft.canUndo)

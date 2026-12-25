@@ -1,8 +1,15 @@
 import { Animation, AnimationStrategy, type Graphic, type Sprite } from 'excalibur'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { buildPlaceholderAnimations } from '../runtime/placeholder-character.ts'
-import type { CharacterAnimation, CharacterAnimationRole, CharacterDefinition, Facing } from '../types/data/index.ts'
+import type {
+  AnimationFrame,
+  CharacterAnimation,
+  CharacterAnimationRole,
+  CharacterDefinition,
+  Facing,
+} from '../types/data/index.ts'
 import { REQUIRED_ROLES } from '../types/data/index.ts'
+import { isOnlyImported } from './mirrored-side.ts'
 import { roleFromState } from './player-input.ts'
 import { shownCellSize } from './sprite-set.utils.ts'
 
@@ -60,7 +67,8 @@ export function buildFigureRoles(
   let any = false
   const built = buildRoles(source, spriteSet.sprites)
   for (const facing of FACINGS) {
-    if (isUnfilled(source, facing)) continue
+    // Somebody who walks must not turn into the picture an import puts everywhere.
+    if (isOnlyImported(source, facing)) continue
     const idle = built[roleFromState(facing, false)]
     const walk = built[roleFromState(facing, true)]
     const standing = idle ?? walk?.frames[0]?.graphic
@@ -71,23 +79,6 @@ export function buildFigureRoles(
     any = true
   }
   return any ? roles : null
-}
-
-/**
- * Whether nobody chose pictures for `facing` yet. An imported sheet starts
- * with one and the same picture in all eight roles, and somebody who walks
- * must not turn into it.
- */
-function isUnfilled(source: readonly CharacterAnimation[], facing: Facing): boolean {
-  const own = spritesOf(source, facing)
-  if (own.size !== 1) return own.size === 0
-  const [only] = own
-  return FACINGS.some((other) => other !== facing && spritesOf(source, other).has(only))
-}
-
-function spritesOf(source: readonly CharacterAnimation[], facing: Facing): Set<number> {
-  const ids: readonly string[] = [roleFromState(facing, false), roleFromState(facing, true)]
-  return new Set(source.filter(({ id }) => ids.includes(id)).flatMap(({ frames }) => frames.map((f) => f.spriteId)))
 }
 
 /** The roles `source` has pictures for; everything else in it is left out. */
@@ -115,12 +106,18 @@ function buildRoles(
  */
 export function buildCharacterAnimation(anim: CharacterAnimation, sprites: Record<number, Sprite>): Animation | null {
   const frames = anim.frames
-    .map((frame) => ({ sprite: sprites[frame.spriteId], duration: frame.duration }))
-    .filter((f): f is { sprite: Sprite; duration: number } => f.sprite != null)
-    .map(({ sprite, duration }) => ({ graphic: sprite.clone(), duration }))
+    .filter(({ spriteId }) => sprites[spriteId] != null)
+    .map((frame) => ({ graphic: frameGraphic(sprites[frame.spriteId], frame), duration: frame.duration }))
   if (frames.length === 0) return null
   return new Animation({
     frames,
     strategy: (anim.loop ?? true) ? AnimationStrategy.Loop : AnimationStrategy.End,
   })
+}
+
+/** A sprite of its own for one frame: the ones of the sheet belong to everybody. */
+export function frameGraphic(sprite: Sprite, { mirrored }: Pick<AnimationFrame, 'mirrored'>): Sprite {
+  const graphic = sprite.clone()
+  if (mirrored) graphic.flipHorizontal = !graphic.flipHorizontal
+  return graphic
 }

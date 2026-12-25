@@ -2598,6 +2598,12 @@ msgstr "Zum Standard machen"
 msgid "Make it happen"
 msgstr "Etwas bewirken"
 
+msgid "Make left from right"
+msgstr "Links aus rechts machen"
+
+msgid "Make right from left"
+msgstr "Rechts aus links machen"
+
 msgid "Make someone walk"
 msgstr "Jemanden laufen lassen"
 

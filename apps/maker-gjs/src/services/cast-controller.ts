@@ -1,5 +1,7 @@
 import {
   type CharacterAnimation,
+  type MirrorSide,
+  mirrorSide,
   type CharacterDefinition,
   characterToEntity,
   type EntityDefinition,
@@ -223,6 +225,7 @@ export class CastController {
     editAnimation: (sheetId: string, originalId: string, animation: CharacterAnimation) =>
       this.editAnimation(sheetId, originalId, animation),
     clearAnimation: (sheetId: string, animId: string) => this.clearAnimation(sheetId, animId),
+    mirrorSide: (sheetId: string, side: MirrorSide) => this.mirrorSide(sheetId, side),
   }
 
   /**
@@ -253,6 +256,11 @@ export class CastController {
     this._offerUndo(sheetId, 'cleared', animId, (anims) => removeAnimation(anims, animId))
   }
 
+  /** Make standing and walking to `side` out of the other side, turned round. */
+  mirrorSide(sheetId: string, side: MirrorSide): void {
+    this._offerUndo(sheetId, 'changed', `walk-${side}`, (anims) => mirrorSide(anims, side))
+  }
+
   /** Change the animations of a sheet and offer the way back, which touches only those that changed. */
   private _offerUndo(
     sheetId: string,
@@ -265,7 +273,8 @@ export class CastController {
     if (!this._mutateSheetAnimations(sheetId, edit)) return
     const ids = changedAnimations(before, now())
     // It may have got a number behind its name.
-    this.host.reportAnimationChange(change, now().find(({ id }) => ids.has(id))?.id ?? animId, {
+    const name = ids.has(animId) ? animId : now().find(({ id }) => ids.has(id))?.id
+    this.host.reportAnimationChange(change, name ?? animId, {
       undo: () => void this._mutateSheetAnimations(sheetId, (anims) => restoreAnimations(anims, before, ids)),
       left: () => JSON.stringify(now().filter(({ id }) => ids.has(id))),
     })

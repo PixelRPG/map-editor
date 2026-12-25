@@ -2598,6 +2598,12 @@ msgstr ""
 msgid "Make it happen"
 msgstr ""
 
+msgid "Make left from right"
+msgstr ""
+
+msgid "Make right from left"
+msgstr ""
+
 msgid "Make someone walk"
 msgstr ""
 

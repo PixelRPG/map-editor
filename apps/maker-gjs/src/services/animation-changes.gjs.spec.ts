@@ -20,7 +20,15 @@ const anim = (id: string, ...sprites: number[]): CharacterAnimation => ({
 /** A sheet with `animations` behind the controller; `named` is what the toasts said. */
 function open(...animations: CharacterAnimation[]) {
   const store = new ProjectStore({ writeText: () => true, exists: () => false } as unknown as ProjectStoreIo)
-  const sheet = { version: '1', id: 'bird', name: 'Bird', sprites: [], columns: 3, rows: 1, characterAnimations: animations }
+  const sheet = {
+    version: '1',
+    id: 'bird',
+    name: 'Bird',
+    sprites: [],
+    columns: 3,
+    rows: 1,
+    characterAnimations: animations,
+  }
   const data = { id: 'game', name: 'Game', version: '1', maps: [], entityLibrary: [], spriteSets: [] as object[] }
   data.spriteSets.push({ id: 'bird', path: './spritesets/bird.json', type: 'spriteset' })
   const spriteSets = new Map([['bird', { data: sheet }]])
@@ -63,6 +71,15 @@ export default async () => {
         undo()
         expect(now()).toStrictEqual({ 'walk-right': [0] })
         expect(named).toStrictEqual(['changed walk-right', 'added Jump', 'cleared walk-right'])
+      })
+
+      await it('takes a mirrored side back in one go', async () => {
+        const { control, named, now, undo } = open(anim('idle-right', 0), anim('walk-right', 1, 2))
+        control.mirrorSide('bird', 'left')
+        expect(now()).toStrictEqual({ 'idle-right': [0], 'walk-right': [1, 2], 'idle-left': [0], 'walk-left': [1, 2] })
+        undo()
+        expect(now()).toStrictEqual({ 'idle-right': [0], 'walk-right': [1, 2] })
+        expect(named).toStrictEqual(['changed walk-left'])
       })
 
       await it('is named as it is called in the end', async () => {

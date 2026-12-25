@@ -118,6 +118,19 @@ export default async () => {
       expect(empty.durations).toStrictEqual([200])
     })
 
+    await it('adds and swaps pictures that look the way of the others', async () => {
+      const left = new AnimationDraft({ id: 'walk-left', frames: [{ spriteId: 6, duration: 200, mirrored: true }] })
+      left.append(7)
+      left.swap(8)
+      expect(left.frames).toStrictEqual([
+        { spriteId: 6, duration: 200, mirrored: true },
+        { spriteId: 8, duration: 200, mirrored: true },
+      ])
+      const right = new AnimationDraft(walk())
+      right.append(9)
+      expect(right.selectedFrame).toStrictEqual({ spriteId: 9, duration: 400 })
+    })
+
     await it('keeps place and time of a picture that is swapped', async () => {
       const draft = new AnimationDraft(walk())
       draft.select(1)

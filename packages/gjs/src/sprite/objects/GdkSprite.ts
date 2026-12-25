@@ -18,8 +18,7 @@ export class GdkSprite {
   private _y: number
   private _width: number
   private _height: number
-  private _paintable: GdkSpritePaintable | null = null
-  private _aspectPaintable: GdkSpritePaintable | null = null
+  private _paintables = new Map<string, GdkSpritePaintable>()
   private _index: number = 0
 
   /**
@@ -55,23 +54,13 @@ export class GdkSprite {
    * in the character preview) don't fight over one cached instance.
    */
   createPaintable(options: GdkSpritePaintableOptions = {}): Gdk.Paintable {
-    if (options.keepAspectRatio) {
-      if (!this._aspectPaintable) {
-        this._aspectPaintable = new GdkSpritePaintable(
-          this._sourceTexture,
-          this._x,
-          this._y,
-          this._width,
-          this._height,
-          { keepAspectRatio: true },
-        )
-      }
-      return this._aspectPaintable
+    const key = `${options.keepAspectRatio ?? false} ${options.mirrored ?? false}`
+    let paintable = this._paintables.get(key)
+    if (!paintable) {
+      paintable = new GdkSpritePaintable(this._sourceTexture, this._x, this._y, this._width, this._height, options)
+      this._paintables.set(key, paintable)
     }
-    if (!this._paintable) {
-      this._paintable = new GdkSpritePaintable(this._sourceTexture, this._x, this._y, this._width, this._height)
-    }
-    return this._paintable
+    return paintable
   }
 
   // Getters for the properties

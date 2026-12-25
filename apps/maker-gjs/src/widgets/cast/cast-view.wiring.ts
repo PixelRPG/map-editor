@@ -1,4 +1,5 @@
 import type Gtk from '@girs/gtk-4.0'
+import type { MirrorSide } from '@pixelrpg/engine'
 import type { ActionDirectionMatrix, CastInspector, CharacterPreview, SignalScope } from '@pixelrpg/gjs'
 
 import type { RoleFilter } from '../../services/cast-view-model.ts'
@@ -95,6 +96,7 @@ export interface AnimationMatrixActions {
   addAnimation(): void
   editAnimation(animId: string): void
   clearAnimation(animId: string): void
+  mirrorSide(side: MirrorSide): void
 }
 
 export function wireAnimationMatrix(
@@ -118,6 +120,9 @@ export function wireAnimationMatrix(
   })
   scope.connect(widgets.matrix, 'clear-animation-requested', (_m: ActionDirectionMatrix, id: string) => {
     actions.clearAnimation(id)
+  })
+  scope.connect(widgets.matrix, 'mirror-requested', (_m: ActionDirectionMatrix, side: string) => {
+    actions.mirrorSide(side as MirrorSide)
   })
 }
 

@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { CharacterDefinition, ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
+import type { CharacterDefinition, ComponentSpecRegistry, EntityDefinition, MirrorSide } from '@pixelrpg/engine'
 import {
   ActionDirectionMatrix,
   CastInspector,
@@ -42,6 +42,7 @@ export interface CastDetailActions {
   addAnimation(): void
   editAnimation(animId: string): void
   clearAnimation(animId: string): void
+  mirrorSide(side: MirrorSide): void
   entityChanged(entityJson: string): void
 }
 
@@ -157,6 +158,7 @@ export class CastDetailPane extends Adw.Bin {
         addAnimation: () => this._actions?.addAnimation(),
         editAnimation: (animId) => this._actions?.editAnimation(animId),
         clearAnimation: (animId) => this._actions?.clearAnimation(animId),
+        mirrorSide: (side) => this._actions?.mirrorSide(side),
       },
     )
     wireDetailActions(this.signals, { place: this._place_button }, { placeOnMap: () => this._actions?.placeOnMap() })
