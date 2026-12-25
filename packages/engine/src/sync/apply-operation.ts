@@ -1,6 +1,7 @@
 import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
 import { liftNow } from '../commands/lift.ts'
 import { TileCommand } from '../commands/paint-tile.command.ts'
+import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import { runEdit } from '../commands/run-edit.ts'
 import type { Command, CommandDirection, CommandRegistry, Operation } from '../commands/types.ts'
 import { EventEmitter, type Scene } from 'excalibur'
@@ -51,13 +52,16 @@ export interface OwnEdit extends DecodedOperation {
 export function applyUnder(scene: Scene, edit: DecodedOperation, own: readonly OwnEdit[]): void {
   const isTiles = ({ command }: OwnEdit) => command instanceof TileCommand
   // Only a new edit has a place in the order; an undo of an older one says nothing about it.
-  const painted = own.filter((mine) => isTiles(mine) && mine.direction === 'apply')
+  const laysTiles = ({ command, direction }: OwnEdit) =>
+    direction === 'apply' && (command instanceof TileCommand || command instanceof ResizeMapCommand)
+  const painted = own.filter(laysTiles)
   const others = own.filter((mine) => !isTiles(mine))
   for (const { lift } of others.toReversed()) lift?.apply(scene)
   runEdit(edit.command, edit.direction, scene, { below: new Set(painted.map(({ command }) => editNameOf(command))) })
   for (const mine of others) {
     mine.lift = liftNow(scene, mine.command)
-    runEdit(mine.command, mine.direction, scene)
+    const later = painted.slice(painted.findLastIndex((edit) => own.indexOf(edit) <= own.indexOf(mine)) + 1)
+    runEdit(mine.command, mine.direction, scene, { below: new Set(later.map(({ command }) => editNameOf(command))) })
   }
 }
 

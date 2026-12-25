@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition, MapData } from '@pixelrpg/engine'
 import { ENTITY_TEMPLATES } from './entity-templates.ts'
-import { collectAtlasTeleports } from './project-loader.ts'
+import { buildAtlasScenes, collectAtlasTeleports, savedAtlasPlace } from './project-loader.ts'
 
 const makeMap = (id: string, objectPlacements: MapData['objectPlacements']): MapData =>
   ({
@@ -22,6 +22,28 @@ const teleportDef: EntityDefinition = {
 }
 
 export default async () => {
+  await describe('the card of a map with room added on the left and above', async () => {
+    const map = (origin?: MapData['origin']): MapData => ({
+      ...makeMap('m', []),
+      ...(origin ? { origin } : {}),
+      editorData: { atlasX: 100, atlasY: 60 },
+    })
+    const corner = (data: MapData) => buildAtlasScenes([data]).map(({ x, y }) => ({ x, y }))[0]
+
+    await it('reaches further out, and what was there stays in place', async () => {
+      // 16 px tiles are 2 px on the world.
+      expect(corner(map({ x: -3, y: -2 }))).toStrictEqual({ x: 94, y: 56 })
+      expect(corner(map({ x: -99, y: 0 }))).toStrictEqual({ x: 0, y: 60 })
+    })
+
+    await it('is saved so that it comes back where it was dropped', async () => {
+      const grown = map({ x: -3, y: -2 })
+      const saved = savedAtlasPlace(grown, { x: 20, y: 40 })
+      grown.editorData = { atlasX: saved.x, atlasY: saved.y }
+      expect(corner(grown)).toStrictEqual({ x: 20, y: 40 })
+    })
+  })
+
   await describe('collectAtlasTeleports', async () => {
     await it('surfaces inline teleport placements', async () => {
       const maps = [
@@ -84,7 +106,17 @@ export default async () => {
       // a broken stub rather than vanishing (REDESIGN.md § 6.2).
       const maps = [makeMap('overworld', [{ id: 'p1', layerId: 'l1', tileX: 3, tileY: 4, inline: teleportDef }])]
       expect(collectAtlasTeleports(maps, [])).toStrictEqual([
-        { from: 'overworld', fx: 3, fy: 4, to: null, tx: 0, ty: 0, label: 'Cave Door', placementId: 'p1' },
+        {
+          from: 'overworld',
+          fx: 3,
+          fy: 4,
+          to: null,
+          tx: 0,
+          ty: 0,
+          wants: 'cave',
+          label: 'Cave Door',
+          placementId: 'p1',
+        },
       ])
     })
 

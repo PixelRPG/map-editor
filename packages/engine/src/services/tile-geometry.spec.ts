@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { isTileOutOfBounds, tileToWorldCenter, worldToTile } from './tile-geometry.ts'
+import { tileToWorldCenter, worldToTile } from './tile-geometry.ts'
 
 export default async () => {
   await describe('tileToWorldCenter', async () => {
@@ -32,32 +32,6 @@ export default async () => {
 
     await it('scales linearly across tiles', async () => {
       expect(tileToWorldCenter({ x: 0, y: 0 }, 16, 16, 2, 3)).toStrictEqual({ x: 40, y: 56 })
-    })
-  })
-
-  await describe('isTileOutOfBounds', async () => {
-    await it('accepts tiles inside the map', async () => {
-      expect(isTileOutOfBounds(0, 0, 10, 10)).toBe(false)
-      expect(isTileOutOfBounds(5, 5, 10, 10)).toBe(false)
-    })
-
-    await it('accepts the last in-bounds tile (exclusive upper bound)', async () => {
-      expect(isTileOutOfBounds(9, 9, 10, 10)).toBe(false)
-    })
-
-    await it('rejects tiles at or past the column/row count', async () => {
-      expect(isTileOutOfBounds(10, 0, 10, 10)).toBe(true)
-      expect(isTileOutOfBounds(0, 10, 10, 10)).toBe(true)
-    })
-
-    await it('rejects negative coordinates', async () => {
-      expect(isTileOutOfBounds(-1, 0, 10, 10)).toBe(true)
-      expect(isTileOutOfBounds(0, -1, 10, 10)).toBe(true)
-      expect(isTileOutOfBounds(-1, -1, 10, 10)).toBe(true)
-    })
-
-    await it('treats a zero-sized map as all-out-of-bounds', async () => {
-      expect(isTileOutOfBounds(0, 0, 0, 0)).toBe(true)
     })
   })
 

@@ -125,6 +125,7 @@ import {
   EngineStatus,
   type ProjectLoadOptions,
 } from './types/index.ts'
+import { boundsOf, mapPixelRect } from './services/map-bounds.ts'
 
 // The AI-assistant presence subsystem (cursor/awareness/follow/flash) lives
 // in AssistantPresenceController; these constants are defined there and
@@ -311,6 +312,7 @@ export class Engine {
       host: {
         getActiveScene: activeScene,
         getCamera: () => this.excalibur.currentScene?.camera ?? null,
+        aimAt: (point) => this._aimAt(point),
       },
       createRenderer: (awareness) => new RemoteCursorRenderer(this, awareness),
     })
@@ -752,14 +754,21 @@ export class Engine {
     const mapData = scene?.mapResource.mapData
     const centre = scene && placementTileCentre(mapData, placementId)
     if (!scene || !mapData || !centre) return false
-    const size = { width: mapData.columns * mapData.tileWidth, height: mapData.rows * mapData.tileHeight }
-    const { x, y } = openingTarget(centre, size, {
+    const { x, y } = this._aimAt(centre)
+    scene.camera.pos = new Vector(x, y)
+    return true
+  }
+
+  /** Where the camera looks at a point of the map from, with as little beside the map or behind the chrome as can be. */
+  private _aimAt(point: { x: number; y: number }): { x: number; y: number } {
+    const scene = this.activeMapScene()
+    const mapData = scene?.mapResource.mapData
+    if (!scene || !mapData) return point
+    return openingTarget(point, mapPixelRect(mapData), {
       zoom: scene.camera.zoom,
       resolution: this.excalibur.screen.resolution,
       inset: this._viewportInset,
     })
-    scene.camera.pos = new Vector(x, y)
-    return true
   }
 
   /**
@@ -802,14 +811,17 @@ export class Engine {
     if (!scene || !mapData) return false
     const tw = mapData.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const th = mapData.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const mapW = mapData.columns * tw
-    const mapH = mapData.rows * th
+    const map = mapPixelRect({ ...boundsOf(mapData), tileWidth: tw, tileHeight: th })
     const res = this.excalibur.screen.resolution
     const availH = Math.max(1, res.height - this._viewportInset.bottom - this._viewportInset.top)
-    const fit = wholeMapZoom({ width: res.width, height: availH }, { width: mapW, height: mapH }, FRAME_MARGIN)
+    const fit = wholeMapZoom({ width: res.width, height: availH }, map, FRAME_MARGIN)
     const zoom = clampZoom(fit, { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
     scene.camera.zoom = zoom
-    const target = insetCameraTarget({ x: mapW / 2, y: mapH / 2 }, this._viewportInset, zoom)
+    const target = insetCameraTarget(
+      { x: map.left + map.width / 2, y: map.top + map.height / 2 },
+      this._viewportInset,
+      zoom,
+    )
     scene.camera.pos = new Vector(target.x, target.y)
     return true
   }
@@ -1207,6 +1219,17 @@ export class Engine {
     if (!active) this.loader.stopped()
     else if (!this.isRuntimeMode()) this.loader.started()
     this.switchRuntimeMode(active)
+    if (!active) for (const tell of this.atRunEnd?.splice(0) ?? []) tell()
+  }
+
+  private atRunEnd?: Array<() => void>
+
+  /** Resolves when the run that is on ends; `null` when none is. */
+  whenRunEnds(): Promise<void> | null {
+    if (!this.isRuntimeMode()) return null
+    this.atRunEnd ??= []
+    const waiting = this.atRunEnd
+    return new Promise((resolve) => waiting.push(resolve))
   }
 
   private switchRuntimeMode(active: boolean, withSound = true): void {
@@ -1318,6 +1341,8 @@ export class Engine {
     // Every map, not only the open one: a map builds its tiles once and keeps them.
     for (const map of resource.maps.values()) {
       for (const tileMap of map.tileMaps()) refreshAllTileGraphics(tileMap, map)
+      // What a sheet says about its walls comes and goes with it.
+      map.refreshAllTileSolids()
     }
     const scene = this.activeMapScene()
     scene?.refreshPlacementGraphicsForMode(this.isRuntimeMode())

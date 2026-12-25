@@ -46,17 +46,18 @@ export function insetCameraTarget(point: Point2, inset: ViewportInset, zoom: num
  */
 export function openingTarget(
   point: Point2,
-  map: { width: number; height: number },
+  map: { left?: number; top?: number; width: number; height: number },
   view: { zoom: number; resolution: { width: number; height: number }; inset: ViewportInset },
 ): Point2 {
   const { zoom, resolution, inset } = view
-  const along = (at: number, length: number, roomPx: number): number => {
+  const along = (at: number, start: number, length: number, roomPx: number): number => {
     const half = Math.max(0, roomPx) / zoom / 2
-    return length <= 2 * half ? length / 2 : Math.min(Math.max(at, half), length - half)
+    if (length <= 2 * half) return start + length / 2
+    return Math.min(Math.max(at, start + half), start + length - half)
   }
   const middle = {
-    x: along(point.x, map.width, resolution.width),
-    y: along(point.y, map.height, resolution.height - inset.top - inset.bottom),
+    x: along(point.x, map.left ?? 0, map.width, resolution.width),
+    y: along(point.y, map.top ?? 0, map.height, resolution.height - inset.top - inset.bottom),
   }
   return insetCameraTarget(middle, inset, zoom)
 }

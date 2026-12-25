@@ -181,8 +181,9 @@ export default async () => {
       expect(page).toBeLessThanOrEqual(room)
     })
 
-    await it('says in the menu over a map what music it has', async () => {
+    await it('says in the menu over a map what music it has, and leads to its size', async () => {
       expect(probe.overflowMenu(false, '').entries).toContain('Music: none yet')
+      expect(probe.overflowMenu(false, '').entries).toContain('Size of the map…')
       expect(probe.overflowMenu(false, 'Old_Forest $&').entries).toContain('Music: Old__Forest $&')
     })
 

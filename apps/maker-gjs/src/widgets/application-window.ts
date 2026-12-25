@@ -9,6 +9,7 @@ import {
   ASSISTANT_PEER_ID,
   chosenLocale,
   type AwarenessPlace,
+  boundsOf,
   buildAgentMapData,
   BUILT_IN_GAME_SYSTEMS,
   createMapEditorDataOp,
@@ -23,6 +24,7 @@ import {
   isPieceStamp,
   type MapResource,
   resolvePlayerCharacter,
+  unreadEntriesOf,
   type RuntimeSnapshot,
   type SaveSlotId,
   type SpriteSetData,
@@ -37,6 +39,7 @@ import {
   GdkSpriteSetResource,
   type MapAnswer,
   mapCaption,
+  MapPreview,
   mapSelectionFacts,
   presentMusicPicker,
   promptRename,
@@ -111,7 +114,7 @@ import { ObjectsController } from '../services/objects-controller.ts'
 import { buildPlaceMarkers, describePlace, markersAt, type PlaceMarkers } from '../services/peer-places.ts'
 import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
-import { buildAtlasWorld, type LoadedProject, gameName } from '../services/project-loader.ts'
+import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
 import { floorCandidates } from '../services/project-store-maps.ts'
 import { ProjectStore, type ProjectStoreNotice } from '../services/project-store.ts'
 import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
@@ -143,11 +146,22 @@ import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
+import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
+import { boundsAfter, cutCheck, type SideChange } from '../services/map-size.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
+import {
+  confirmMapDelete,
+  confirmPlacedThingDelete,
+  type NewMapRequest,
+  presentMapDidNotOpen,
+  presentNewMapDialog,
+  sizeText,
+  type TilesetChoice,
+} from './world/map-dialogs.ts'
+import { type MapSizeAnswer, presentMapSizeDialog } from './world/map-size-dialog.ts'
 import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
 import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
-import { confirmMapDelete, type NewMapRequest, presentNewMapDialog, type TilesetChoice } from './world/map-dialogs.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
 // references in the blueprint resolve at parse time.
@@ -457,7 +471,8 @@ export class ApplicationWindow
     // Maps are where the camera means anything anyway.
     goToPlace: (place) => {
       if (place.view !== 'map' || !place.id) return
-      if (place.id === this._scenes.currentSceneId) return
+      // The map that was open last is still the current one on every other page.
+      if (place.id === this._scenes.currentSceneId && this._router.currentView === 'map') return
       this._scenes.open(place.id)
     },
   })
@@ -474,6 +489,7 @@ export class ApplicationWindow
       // without this, the next map opened would come up wearing the pick
       // banner and nothing would be listening for the tap.
       this._arrivals.abandon()
+      this._groundHint?.dismiss()
       this._playFromStart.leftMap()
       this._disposeEngine()
       if (this._atlasStale) this._rebuildAtlasWorld()
@@ -504,8 +520,18 @@ export class ApplicationWindow
   })
   private readonly _scenes: SceneNavigator = new SceneNavigator({
     getProject: () => this._loadedProject,
-    reportMapMissing: () => this._showToast(_('Map not found')),
-    reportMapLoadFailed: () => this._showToast(_('Failed to load map')),
+    reportMapMissing: (mapId) => {
+      const missing = this._loadedProject?.resource.missingMaps().find((map) => map.mapId === mapId)
+      if (missing) presentMapDidNotOpen(this, missing)
+      else this._showToast(_('Map not found'))
+    },
+    leaveUnopenedMap: (scene) => {
+      this._pendingPlacementFocus = null
+      // Lets go of the engine too: the next map gets a new one.
+      this._router.setView('world')
+      this._atlas_view.focusScene(scene.id)
+      presentMapDidNotOpen(this, { name: scene.name }, () => this._scenes.open(scene.id))
+    },
     showSceneEditorPage: () => this._router.setView('map'),
     // Both scene hooks announce the move: opening a map and being
     // walked through a door by the engine are the same relocation to a
@@ -528,6 +554,7 @@ export class ApplicationWindow
       const sceneId = this._scenes.currentSceneId
       // Before a parked focus below, which pans on from there.
       if (sceneId && this._loadedProject) this._places.show(this._loadedProject, sceneId)
+      this._collabPresenceCtl.engineUp()
       const map = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
       this._missingPictures.mapOpened((map?.spriteSets ?? []).map(({ id }) => id))
       // A `win.focus-placement` that had to open the map first parked
@@ -541,6 +568,7 @@ export class ApplicationWindow
       const layerId = this._places.remembered(sceneId)?.layerId
       await this._scene_editor_view.populateFromProject(project, sceneId, layerId)
       this._places.arrive(sceneId)
+      this._beginMap(sceneId)
       this._refreshMapList()
       this._refreshFirstSteps()
     },
@@ -1081,6 +1109,7 @@ export class ApplicationWindow
       activeZoneChanged: () => this._scene_editor_view.refreshZones(),
       mapEdited: (mapId) => {
         this._scene_editor_view.refreshZones()
+        this._groundHint?.dismiss()
         this._mapPersistCtl.markEdited(mapId)
         this._undoToasts.refresh()
         this._atlasStale = true
@@ -1284,6 +1313,7 @@ export class ApplicationWindow
       this._library_view.setHiddenContent(this._projectStore.hasSimpleViewHiddenContent())
     this._projectStore.on('project-changed', refreshHiddenContent)
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
+    this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
     this._projectStore.on('project-changed', () => this._forgetGateKey())
     this._projectStore.on('project-changed', () => this._undoToasts.clear())
     this._projectStore.on('entity-library-changed', refreshHiddenContent)
@@ -1331,6 +1361,12 @@ export class ApplicationWindow
     })
   }
 
+  private _sayWhatDidNotOpen(): void {
+    const resource = this._projectStore.resource
+    if (!resource || (resource.missingMaps().length === 0 && unreadEntriesOf(resource.data).length === 0)) return
+    void this._showNotice(_('Something in this game did not open. “Checkup” on the Game page says what it is.'))
+  }
+
   /**
    * Re-sync the live project with a map list the store just changed:
    * load an added map's file, drop a removed map's selection, rebuild the
@@ -1366,9 +1402,13 @@ export class ApplicationWindow
     if (!wasHere) return
     this._leaveMap()
     if (!byPeer) return
-    const who = this._session.connectedCollab()?.peerName ?? _('Somebody')
-    const names = [who, name]
-    this._showSessionNotice(_('%s deleted the map “%s”.').replace(/%s/g, () => names.shift() ?? ''))
+    this._showSessionNotice(this._ofFriend(_('%s deleted the map “%s”.'), name))
+  }
+
+  /** A sentence about the friend and something they did it to. */
+  private _ofFriend(sentence: string, what: string): string {
+    const names = [this._session.connectedCollab()?.peerName ?? _('Somebody'), what]
+    return sentence.replace(/%s/g, () => names.shift() ?? '')
   }
 
   /** A map was edited since the atlas last read the maps: its cards and doors are out of date. */
@@ -1455,6 +1495,54 @@ export class ApplicationWindow
     presentMusicPicker(this, this._projectStore.refOptions(), current, (soundId) =>
       this._chooseMapMusic(mapId, soundId),
     )
+  }
+
+  /** `win.map-size`: the open map in the editor, the chosen one on World. */
+  private _presentMapSize(change?: SideChange): void {
+    const project = this._loadedProject
+    const data = project?.resource.data
+    const isOpen = this._router.currentView === 'map'
+    if (isOpen && this._isTestRunOn()) return
+    const mapId = isOpen ? this._scenes.currentSceneId : this._selectedScene()?.id
+    const resource = mapId ? project?.resource.maps.get(mapId) : undefined
+    if (!project || !data || !mapId || !resource?.mapData) return
+    if (isOpen) this._engineCtl.engine?.excalibur?.finishStroke(true)
+    resource.syncShadowToMapData()
+    const map = resource.mapData
+    const check = cutCheck(map, data, this._projectStore.mapDatas())
+    const preview = new MapPreview()
+    void preview.setFromResource(project.resource, mapId)
+    presentMapSizeDialog(this, { name: map.name, map: boundsOf(map), preview, change, check }, (answer) => {
+      if (this._loadedProject === project) this._changeMapSize(mapId, answer)
+    })
+  }
+
+  private _changeMapSize(mapId: string, { change, loss }: MapSizeAnswer): void {
+    const resource = this._loadedProject?.resource.maps.get(mapId)
+    const data = this._loadedProject?.resource.data
+    if (!resource?.mapData || !data) return
+    // Somebody else may have worked on the map meanwhile: never take more than was said.
+    resource.syncShadowToMapData()
+    const bounds = boundsAfter(resource.mapData, change)
+    const now = cutCheck(resource.mapData, data, this._projectStore.mapDatas())(bounds)
+    if (now.block || JSON.stringify(now.loss) !== JSON.stringify(loss)) {
+      this._presentMapSize(change)
+      return
+    }
+    const step = this._projectStore.resizeMap(mapId, bounds)
+    if (!step) {
+      this._showToast(_('The size stayed as it was.'))
+      return
+    }
+    this._showUndoToast(_('The map now has %s tiles').replace('%s', sizeText(bounds)), {
+      undo: () => {
+        if (this._isTestRunOn()) this._showToast(_('Stop the game first.'))
+        else if (!this._projectStore.undoResize(mapId, step)) {
+          this._showToast(_('Somebody has built there since, so it stays.'))
+        }
+      },
+      left: () => this._projectStore.isNewestStep(mapId, step),
+    })
   }
 
   /** Give a map its music, or none with an empty id, and offer the way back. */
@@ -1579,7 +1667,9 @@ export class ApplicationWindow
       this._projectStore.renameMap(id, name)
     })
     this.signals.connect(this._atlas_view, 'scene-moved', (_v: AtlasView, id: string, x: number, y: number) => {
-      this._mapPersistCtl.persistAtlasPosition(id, x, y)
+      const map = this._loadedProject?.resource.maps.get(id)?.mapData
+      const saved = map ? savedAtlasPlace(map, { x, y }) : { x, y }
+      this._mapPersistCtl.persistAtlasPosition(id, saved.x, saved.y)
     })
     this.signals.connect(
       this._atlas_view,
@@ -2182,6 +2272,7 @@ export class ApplicationWindow
       confirmDeleteMap: () => this._confirmDeleteMap(),
       startHere: () => this._startMapHere(),
       presentMapMusic: () => this._presentMapMusic(),
+      presentMapSize: () => this._presentMapSize(),
       mapSidebarOwner: this._atlas_view.sidebarSplit,
       toggleSidebar: () => {
         const view = this._router.currentView
@@ -2336,12 +2427,50 @@ export class ApplicationWindow
    * scene; `_mapsRefresh` is that in-flight work. A door that asked for the
    * map goes on with it in its own way (`goOn`).
    */
-  private _createMap({ name, size, ground }: NewMapRequest, goOn = (id: string) => this._scenes.open(id)): void {
+  private _createMap(
+    { name, size, ground }: NewMapRequest,
+    goOn = (id: string) => {
+      this._newMapId = id
+      this._scenes.open(id)
+    },
+  ): void {
     // The first layer is named in the window, not the store: the store is
     // UI-free and this string is user-visible.
     const id = this._projectStore.createMap(name, size, _('Ground'), ground)
     if (!id) return
     void this._mapsRefresh.then(() => goOn(id))
+  }
+
+  /** The map that was just made and is opening for the first time. */
+  private _newMapId: string | null = null
+  private _groundHint: Adw.Toast | null = null
+
+  /** A map is up: a new one begins with an empty hand, and an empty one says what it wants. */
+  private _beginMap(mapId: string): void {
+    const isNew = this._newMapId === mapId
+    this._newMapId = null
+    this._groundHint?.dismiss()
+    const map = this._loadedProject?.resource.maps.get(mapId)?.mapData
+    if (!map || this._isTestRunOn() || this._scene_editor_view.isPicking) return
+    const isBlank = isBlankMap(map)
+    if (isNew || isBlank) {
+      const tool = toolForNewMap(isBlank, this._actions ? (stringState(this._actions.tool) as EditorTool | null) : null)
+      if (isNew) this.activateAction('win', 'set-object-brush', '')
+      if (tool) this.activateAction('win', 'set-tool', tool)
+    }
+    if (!isBlank || map.spriteSets.length === 0) return
+    // A phone has tiles in the strip below the map already, and its sheet would cover the map.
+    if (!this._scene_editor_view.inspectorCollapsed) this._scene_editor_view.showSheetPage('brush')
+    const words = forInput(this, {
+      mouse: _('This map is still empty. Choose a tile and click the map: that is its ground.'),
+      finger: _('This map is still empty. Choose a tile and tap the map: that is its ground.'),
+    })
+    const hint = this._showNotice(words)
+    hint.set_timeout(0)
+    hint.connect('dismissed', () => {
+      if (this._groundHint === hint) this._groundHint = null
+    })
+    this._groundHint = hint
   }
 
   /** `win.rename-map` — a dialog, see TODO.md for why not inline. */
@@ -2372,13 +2501,13 @@ export class ApplicationWindow
     })
   }
 
-  /** `win.delete-map` — confirmation names how many doors break. */
+  /** `win.delete-map` — the question names the maps with doors that break. */
   private _confirmDeleteMap(): void {
     const selected = this._selectedScene()
     if (!selected) return
     const visitors = markersAt(this._placeMarkers(), 'map', selected.id).map(({ name }) => name)
-    const doorsInto = this._projectStore.doorsInto(selected.id)
-    confirmMapDelete(this, { name: selected.name, doorsInto, visitors }, () => {
+    const doorsOn = this._projectStore.mapsLeadingTo(selected.id)
+    confirmMapDelete(this, { name: selected.name, doorsOn, visitors }, () => {
       this._projectStore.removeMap(selected.id)
     })
   }
@@ -2832,7 +2961,7 @@ export class ApplicationWindow
         label: _('Paint with it'),
         press: () => this._goToMapWith(id, { arm: paint, armOnOpened: paint }),
       })
-    } else if (notice.kind === 'files-left-out') {
+    } else if (notice.kind === 'files-left-out' || notice.kind === 'sheet-kept' || notice.kind === 'sheet-back') {
       this._showNotice(text)
     } else if (notice.kind === 'overruled') {
       this._showNotice(text, notice.words ? this._copyButton(notice.words) : undefined)
@@ -2879,6 +3008,12 @@ export class ApplicationWindow
         return _('“%s” could not be saved. Everything else is safe.').replace('%s', () => notice.name)
       case 'map-save-failed':
         return _('Could not save the map')
+      case 'sheet-kept':
+        // Translators: first the name of the other person, then of a picture both have in their game.
+        return this._ofFriend(_('%s deleted “%s”. It stays, because it is still in use.'), notice.name)
+      case 'sheet-back':
+        // Translators: first the name of the other person, then of a picture that was deleted here.
+        return this._ofFriend(_('%s is using “%s”, so it is back.'), notice.name)
       case 'sprite-set-imported':
         return _('Imported sprite set “%s”').replace('%s', notice.name)
     }
@@ -3123,6 +3258,11 @@ export class ApplicationWindow
       left: newest,
     }
     this._showUndoToast(message, offer, overlay)
+  }
+
+  /** {@link EntityDeleteHost} */
+  confirmEntityDelete(name: string, maps: readonly string[], onConfirmed: () => void): void {
+    confirmPlacedThingDelete(this, name, maps, onConfirmed)
   }
 
   /**

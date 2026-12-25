@@ -27,6 +27,13 @@ export interface Extent {
   readonly height: number
 }
 
+/** Where the map lies in the world. */
+export interface MapArea extends Extent {
+  /** World x and y of its top left corner. Absent = 0. */
+  readonly left?: number
+  readonly top?: number
+}
+
 /** A world-space point. Deliberately not excalibur's `Vector`. */
 export interface Focus {
   readonly x: number
@@ -79,11 +86,11 @@ export interface PlaySteps {
  *   empty margin is split evenly instead of all landing on one side
  * - otherwise → clamp so neither edge of the view leaves the map
  */
-export function clampCameraAxis(focus: number, mapSize: number, viewSize: number): number {
+export function clampCameraAxis(focus: number, mapSize: number, viewSize: number, mapStart = 0): number {
   if (!(mapSize > 0) || !(viewSize > 0) || !Number.isFinite(focus)) return focus
-  if (viewSize >= mapSize) return mapSize / 2
+  if (viewSize >= mapSize) return mapStart + mapSize / 2
   const half = viewSize / 2
-  return Math.min(Math.max(focus, half), mapSize - half)
+  return Math.min(Math.max(focus, mapStart + half), mapStart + mapSize - half)
 }
 
 /**
@@ -92,20 +99,23 @@ export function clampCameraAxis(focus: number, mapSize: number, viewSize: number
  * own position is rounded the same way, which keeps them from wobbling against
  * a camera that follows in whole pixels.
  */
-export function restCameraAxis(focus: number, mapSize: number, viewSize: number, k: number): number {
+export function restCameraAxis(focus: number, mapSize: number, viewSize: number, k: number, mapStart = 0): number {
   if (!(viewSize > 0) || !Number.isFinite(focus)) return focus
   const view = Math.round(viewSize * k)
   const map = mapSize * k
+  const start = mapStart * k
   let edge = Math.round(focus * k) - Math.floor(view / 2)
-  if (map > 0) edge = view >= map ? Math.floor((map - view) / 2) : Math.min(Math.max(edge, 0), map - view)
+  if (map > 0) {
+    edge = view >= map ? start + Math.floor((map - view) / 2) : Math.min(Math.max(edge, start), start + map - view)
+  }
   return (edge + view / 2) / k
 }
 
 /** Apply the per-axis rule of {@link clampCameraAxis} to a camera focus. */
-export function clampCameraFocus(focus: Focus, map: Extent, view: Extent): Focus {
+export function clampCameraFocus(focus: Focus, map: MapArea, view: Extent): Focus {
   return {
-    x: clampCameraAxis(focus.x, map.width, view.width),
-    y: clampCameraAxis(focus.y, map.height, view.height),
+    x: clampCameraAxis(focus.x, map.width, view.width, map.left),
+    y: clampCameraAxis(focus.y, map.height, view.height, map.top),
   }
 }
 

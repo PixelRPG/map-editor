@@ -49,6 +49,7 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { whenRunIsOver } from '../services/run-over.ts'
+import { isInBounds } from '../services/map-bounds.ts'
 
 type RunQuery = Query<typeof ActionRunComponent>
 
@@ -130,7 +131,7 @@ function worthSkipping(run: ActionRunComponent): boolean {
 /** The tile a look names, or why it cannot be looked at. */
 function tileTarget({ tileX, tileY }: CameraLookAction, map: MapData): TileCoord | string {
   if (tileX === undefined || tileY === undefined) return 'no tile is picked'
-  if (tileX < 0 || tileY < 0 || tileX >= map.columns || tileY >= map.rows) {
+  if (!isInBounds(map, tileX, tileY)) {
     return `tile (${tileX}, ${tileY}) is outside the map`
   }
   return { tileX, tileY }

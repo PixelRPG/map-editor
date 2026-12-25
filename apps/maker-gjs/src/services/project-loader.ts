@@ -4,6 +4,8 @@ import {
   GameProjectResource,
   getComponentData,
   type MapData,
+  mapLeft,
+  mapTop,
   resolvePlacementDefinition,
 } from '@pixelrpg/engine'
 import type { SampleScene, SampleTeleport } from '@pixelrpg/gjs'
@@ -108,6 +110,29 @@ export function buildAtlasWorld(resource: GameProjectResource): Pick<LoadedProje
  */
 const GAME_PX_PER_ATLAS_PX = 8
 
+function atlasTilePx(map: Pick<MapData, 'tileWidth'>): number {
+  return Math.max(1, map.tileWidth / GAME_PX_PER_ATLAS_PX)
+}
+
+type CardMap = Pick<MapData, 'tileWidth' | 'columns' | 'rows' | 'origin'>
+
+/**
+ * Where a map's card begins, from the place that is saved for it. What is saved
+ * is where the cell (0,0) lies, so a map that gets room on the left or above
+ * keeps everything on it in place among the other maps, and the card reaches
+ * further out. The world has no room left of or above 0.
+ */
+export function cardCorner(map: CardMap, saved: { x: number; y: number }): { x: number; y: number } {
+  const tilePx = atlasTilePx(map)
+  return { x: Math.max(0, saved.x + mapLeft(map) * tilePx), y: Math.max(0, saved.y + mapTop(map) * tilePx) }
+}
+
+/** The place to save for a card that begins at `corner`: the other way round. */
+export function savedAtlasPlace(map: CardMap, corner: { x: number; y: number }): { x: number; y: number } {
+  const tilePx = atlasTilePx(map)
+  return { x: corner.x - mapLeft(map) * tilePx, y: corner.y - mapTop(map) * tilePx }
+}
+
 /**
  * Convert each map into an atlas {@link SampleScene}. A map without
  * persisted `editorData.atlasX/atlasY` falls back to its position in
@@ -118,14 +143,16 @@ export function buildAtlasScenes(maps: readonly MapData[]): SampleScene[] {
   maps.forEach((data, index) => {
     const cols = data.columns
     const rows = data.rows
-    const tilePx = Math.max(1, data.tileWidth / GAME_PX_PER_ATLAS_PX)
+    const tilePx = atlasTilePx(data)
     // Respect persisted atlas coordinates when available — falls back
     // to a stable auto-layout otherwise. The typeof guards keep a
     // hand-edited map JSON with junk values from breaking the layout.
     const editor = data.editorData ?? {}
     const fallback = laidOutPosition(index)
-    const x = typeof editor.atlasX === 'number' ? editor.atlasX : fallback.x
-    const y = typeof editor.atlasY === 'number' ? editor.atlasY : fallback.y
+    const corner = cardCorner(data, {
+      x: typeof editor.atlasX === 'number' ? editor.atlasX : fallback.x,
+      y: typeof editor.atlasY === 'number' ? editor.atlasY : fallback.y,
+    })
     scenes.push({
       id: data.id,
       name: data.name ?? data.id,
@@ -133,8 +160,8 @@ export function buildAtlasScenes(maps: readonly MapData[]): SampleScene[] {
       cols,
       previewRows: rows,
       previewColor: placeholderColor(data.id),
-      x,
-      y,
+      ...corner,
+      ...(data.origin ? { origin: data.origin } : {}),
       tilePx,
       // Event count is the number of object placements on the map —
       // every kind counts (NPCs, items, teleports, …). Pre-migration
@@ -173,12 +200,12 @@ export function collectAtlasTeleports(
       if (!teleport) return []
       const label = (typeof teleport.label === 'string' ? teleport.label : undefined) ?? def?.name ?? ''
       const targetMapId = typeof teleport.targetMapId === 'string' ? teleport.targetMapId : ''
-      const target: Pick<SampleTeleport, 'to' | 'tx' | 'ty'> =
+      const target: Pick<SampleTeleport, 'to' | 'tx' | 'ty' | 'wants'> =
         knownMapIds.has(targetMapId) &&
         typeof teleport.targetTileX === 'number' &&
         typeof teleport.targetTileY === 'number'
           ? { to: targetMapId, tx: teleport.targetTileX, ty: teleport.targetTileY }
-          : { to: null, tx: 0, ty: 0 }
+          : { to: null, tx: 0, ty: 0, ...(targetMapId && !knownMapIds.has(targetMapId) ? { wants: targetMapId } : {}) }
       return [
         {
           from: data.id,

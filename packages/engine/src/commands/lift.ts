@@ -1,8 +1,9 @@
 /**
  * A command whose result asks what is there must be lifted off before a
  * friend's edit goes in under it (`applyUnder`), and is done anew on top. That
- * is the name of a layer, and every change of the list of layers: a place in it
- * means something else once the friend moved, added or removed one. `null` for
+ * is the name of a layer, the size of the map, and every change of the list of
+ * layers: a place in it means something else once the friend moved, added or
+ * removed one. `null` for
  * a command that asks nothing. Tiles are not lifted, their history knows what
  * lies where.
  */
@@ -13,12 +14,14 @@ import { snapshotLayerContent } from '../services/layer-content.service.ts'
 import { DuplicateLayerCommand, RemoveLayerCommand } from './layer-content.command.ts'
 import { AddLayerCommand, RenameLayerCommand } from './layer-lifecycle.command.ts'
 import { ReorderLayerCommand, SetLayerPlaneCommand } from './layer-order.command.ts'
+import { liftResize, ResizeMapCommand } from './resize-map.command.ts'
 import type { Command } from './types.ts'
 
 /** Puts back what `command` is about to change, in whichever direction, as it is at this moment. */
 export function liftNow(scene: Scene, command: Command): Command | null {
   if (command instanceof RenameLayerCommand) return command.nameNow(scene)
   if (!(scene instanceof MapScene)) return null
+  if (command instanceof ResizeMapCommand) return liftResize(scene, command)
   if (command instanceof AddLayerCommand) {
     const now = placeOf(scene, command.payload.layer.id)
     return now ? new AddLayerCommand({ layer: { ...now.layer }, index: now.index }) : inverse(command)
@@ -48,7 +51,8 @@ export function liftOf(command: Command): Command | null {
     command instanceof DuplicateLayerCommand ||
     command instanceof RemoveLayerCommand ||
     command instanceof ReorderLayerCommand ||
-    command instanceof SetLayerPlaneCommand
+    command instanceof SetLayerPlaneCommand ||
+    command instanceof ResizeMapCommand
   if (!asks) return null
   if (!(command instanceof RenameLayerCommand)) return inverse(command)
   const { layerId, name, previousName } = command.payload

@@ -95,18 +95,41 @@ function typedDigits(focus: Gtk.Widget): string | null {
 }
 
 /**
+ * Whoever types on after what they typed in went away must not reach anything:
+ * GTK gives the keyboard to the next button or field, and a space would press it.
+ * A dialog that closes gives it to the widget it was opened from, so twice.
+ */
+export function restKeyboard(widget: Gtk.Widget): void {
+  const window = widget.get_root()
+  if (!(window instanceof Gtk.Window)) return
+  window.set_focus(null)
+  GLib.idle_add(GLib.PRIORITY_LOW, () => {
+    window.set_focus(null)
+    return GLib.SOURCE_REMOVE
+  })
+}
+
+/**
  * What `host` shows is gone. The window says so, by its `name` where it has
  * one, and hands out the words that were not stored yet: by default those being
  * typed in `host`. `byPeer`: a friend removed it, and is named. Call it while
  * `host` is still on screen.
  */
 export function sayGone(host: Gtk.Widget, name: string, words = takeTyping(host), byPeer = true): void {
+  const focus = host.get_root()?.get_focus()
+  if (focus && (focus === host || focus.is_ancestor(host))) restKeyboard(host)
   // The widget's own method: on a window GJS would take the one of the action group, which knows no `win.`.
   Gtk.Widget.prototype.activate_action.call(host, 'win.say-gone', new GLib.Variant('(ssb)', [name, words, byPeer]))
 }
 
-/** The same where it may have gone by our own hand: that needs no word, unless words would be lost with it. */
-export function sayIfGone(host: Gtk.Widget, name: string, byPeer: boolean): void {
+/**
+ * The same where it may have gone by our own hand: that needs no word, unless
+ * words would be lost with it. Answers whether it was taken from somebody, who
+ * must not find another thing in its place then.
+ */
+export function sayIfGone(host: Gtk.Widget, name: string, byPeer: boolean): boolean {
   const words = takeTyping(host)
-  if (byPeer || words) sayGone(host, name, words, byPeer)
+  if (!byPeer && !words) return false
+  sayGone(host, name, words, byPeer)
+  return true
 }

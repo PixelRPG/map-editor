@@ -1,6 +1,7 @@
 import type {
   AwarenessPeerInfo,
   Command,
+  CommandDirection,
   Engine,
   GameProjectResource,
   MapCreatePayload,
@@ -20,6 +21,7 @@ import {
   chunkMapCreate,
   chunkSkinPicture,
   chunkSpriteSetAdd,
+  editNameOf,
   EngineEvent,
   isCoveredByWatermark,
   isRecordOp,
@@ -35,6 +37,7 @@ import {
   PeerSession,
   type ProjectFiles,
   RemoteCursorRenderer,
+  ResizeMapCommand,
   SESSION_END_KIND,
   SessionController,
   type SessionProtocolOp,
@@ -395,7 +398,8 @@ export class CollabSession {
    */
   private async captureWatermarkedSnapshot(): Promise<ProjectSnapshot | null> {
     const loading = this.project?.()
-    if (loading) await Promise.all(loading.data.maps.map(({ id }) => loading.loadMap(id)))
+    // One that cannot be read is left out of the copy; it must not keep the others from coming.
+    if (loading) await Promise.allSettled(loading.data.maps.map(({ id }) => loading.loadMap(id)))
     await this.strokeEnd()
     const resource = this.over ? null : this.project?.()
     if (!resource) return null
@@ -687,15 +691,16 @@ export class CollabSession {
    * Send an edit of ours on a map no engine shows; those of an engine are sent
    * by its controller. One count for both, or the peer would take one for the other.
    */
-  sendMapEdit(mapId: string, command: Command): void {
+  sendMapEdit(mapId: string, command: Command, direction: CommandDirection = 'apply'): void {
     if (this.over) return
     if (this.controller) {
-      this.controller.send(command, mapId)
+      this.controller.send(command, mapId, direction)
       return
     }
     const { kind, payload } = command
+    const edit = command instanceof ResizeMapCommand ? { edit: editNameOf(command) } : {}
     this.peer.sendOp(
-      this.stampEdit({ kind, payload, peerId: this.peerId, seq: this.nextSeq++, direction: 'apply', mapId }),
+      this.stampEdit({ kind, payload, peerId: this.peerId, seq: this.nextSeq++, direction, mapId, ...edit }),
     )
   }
 

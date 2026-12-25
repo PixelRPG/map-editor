@@ -101,7 +101,7 @@ function makeRig({
   const hero = new Actor({ x: 800, y: 640, width: TILE, height: TILE })
   const map = { width: columns * TILE, height: rows * TILE }
   scene.camera.addStrategy(
-    new PlayCameraStrategy(hero, scene, { id: 'here', size: map, tile: { width: TILE, height: TILE } }),
+    new PlayCameraStrategy(hero, scene, { id: 'here', area: map, tile: { width: TILE, height: TILE } }),
   )
   const events = new EventEmitter<EngineEventMap>()
   const mapData = { columns, rows, tileWidth: TILE, tileHeight: TILE }

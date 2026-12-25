@@ -79,6 +79,10 @@ The bucket lays a piece, or a block of the sheet, over and over (`buildPatternFi
 The maker keeps the pieces of the open project in the "last used" strip (`widgets/scene-editor/held-pieces.ts`). They are not saved.
 
 > **The floor under what is erased:** a map may name the tile its ground is made of, `MapData.floor = { layerId, spriteSetId, spriteId }`. On that layer a cell is never left empty: whatever takes the last tile away puts the floor there instead (`onFloor` in `services/tile-holes.ts`, `buildEraseCommand` in `services/terrain-paint.service.ts`), and erasing the bare floor changes nothing. So "paint, then erase" gives back the meadow for a path or water too, whose own tiles replaced it. The rule is applied while the command is built: the payload carries the floor tile, undo and a peer need to know nothing. A map without `floor` behaves as before. The blank starter and every new map with a floor tile have one.
+>
+> **A map need not begin at cell (0,0):** `MapData.origin` names the cell at its top left, absent = (0,0). Room added above or on the left gives it negative cells; nothing on the map is renumbered. So doors of other maps, rounds, walks, `camera-look-at`, saves, steps to undo and edits that are on their way between two people all keep meaning the same cell. Whoever asks for the extent of a map uses `services/map-bounds.ts` (`isInBounds`, `mapPixelRect`, …); comparing with `columns` and `rows` alone is wrong for such a map. Tiles of a plane carry the cell of the map as their `x`, `y` (`PlaneTileMap`). On the World page `editorData.atlasX/atlasY` is the place of cell (0,0), so the card reaches further out and what was there stays put (`cardCorner`).
+>
+> **Where a map ends** is drawn while it is edited (`MapEdgeSystem`): an empty map would look like nothing at all. A map that was just made begins with the hand empty, and one with nothing on it with the fill tool and a hint, so that one tap gives it a ground (`services/new-map-hand.ts` in the maker).
 
 ### In ECS systems (controller)
 
@@ -301,6 +305,8 @@ Saving follows the commands and nobody has to ask for it:
 
 Only maps somebody edited are written. Opening, looking and test-running leave the file untouched, and a run changes neither `MapData` nor the tiles, so its state cannot reach the file. A failed write shows a toast and the map stays pending for the next try. The file is replaced as a whole (`Gio.File.replace_contents`), so a crash never leaves half a map.
 
+**A map that does not open is left.** The engine is still on the map before it then, so a page with this map's name, layers and tools around that canvas would send every edit into the wrong map. `SceneNavigator` forgets the map and `ctx.leaveUnopenedMap` goes back to World, which lets go of the engine too: the next map gets a new one. A dialog says it, with "Try again". While a map loads, the canvas takes no pointer (`EngineController`), because it still shows the one before.
+
 ### An entry the file does not take
 
 One unfinished or wrong entry never keeps the rest of the game from being saved. Three rules, in this order:
@@ -320,6 +326,39 @@ A sprite set is two files, and the picture can be missing or broken while the JS
 **Which sheets a map has.** The "+" beside the tileset chips (`win.add-tiles`, `more-tiles-dialog.ts`) offers every sheet of the game that the map lacks (`sheetsNotOnMap`), the starter packs, and an import that lands on this map. One tap puts a sheet on the map (`ProjectStore.putSheetOnMap`) and takes it in hand; the toast's Undo holds until a tile of it lies there. Tiles bigger or smaller than a square of the map are drawn in their own size, and the card says so. A sheet that was deleted stays in the map's list: the map loads without it, and its tiles show nothing.
 
 The maker's `MissingPictures` says which picture it is: a toast when the project opens and when a map with that sheet is opened, and a row in the Checkup. "Try again" (`win.retry-pictures`) reads the files again into the same resources, in the store's copy and in the engine's, and redraws the open map. It changes no project data, so nothing is broadcast.
+
+### A file of the game that is gone or broken
+
+One bad file costs what it held, never the game. `GameProjectResource` opens without it, and the same code runs in the editor, in the engine alone and in an exported game:
+
+| What does not read | What happens |
+|---|---|
+| A sheet (`spritesets/<id>.json`), listed by the project or only by a map | Its cells show nothing and block nothing. They stay in the map as they are, so a save keeps them and the file brings them back. It counts as a missing picture (`missingPictures()`), and "Try again" reads it too. |
+| A map | The others open. `missingMaps()` names it. In a run a door to it does nothing but report an `ERROR`. |
+| The start map | The editor opens the map it was asked for (`ProjectLoadOptions.startMapMayFail`). A game that is played has nothing to show: `Engine.loadProject` rejects with the `ProjectFileError`. |
+| A sound file | The game is silent there. |
+| An entry of a list in `game-project.json` (library, items, flags, routines, tasks, sounds, credits) | `GameProjectFormat.open` puts it aside (`unread-entries.ts`), and `serialize` writes it back in its place, unchanged. `deserialize` stays strict, for checks. |
+| `game-project.json` itself | Nothing opens, and the file is named. |
+
+Rules behind the table: **what was missing is never written back as empty** (no cell, reference or entry goes because its file did), and **it is said by name**, in the Checkup and once when the game opens. A map with a missing sheet gets no new `firstGid`, because nobody knows how many numbers the sheet needs. A shared copy goes out without the unreadable files, so the other side misses the same ones.
+
+### Deleting something that is in use
+
+Nothing a person deletes leaves cells, people or lists behind that point at nothing without saying so. Where something is used is said by name, never as a number of places alone:
+
+| Deleted | While something uses it |
+|---|---|
+| A sheet | Refused by `ProjectStore.deleteSpriteSet`. The dialog names the maps, people, things and items that draw with it (`services/sheet-users.ts`). A map that only lists it, without a cell of it, does not count, and its reference goes with the sheet. |
+| An item, a flag, a routine | Refused by the store; their pages list where. |
+| A task | Goes, with Undo. Its flag stays while something else asks for it. |
+| A map | Asked first, naming the maps with doors to it. Those doors stay and are in the Checkup. |
+| A person or thing of the library | Asked first when it stands on maps, naming them. It is taken off all of them (`services/entity-deletion.ts`), and the toast's Undo brings back both. |
+| A zone, a thing on a map | A step of the map's undo stack; nothing refers to a zone. |
+| The music of a map | Only the choice is taken back. The sound bank has no Delete. |
+
+An id that something still names is not free (`services/placed-things.ts`): a new person with the id of a deleted one would stand where that one stood, with its words. (A map is another matter: one made again under the old name gets its doors back.) The id of a thing deleted here stays taken until the game is closed, because an undo on a map can bring one back to its place.
+
+The id of a sheet whose file is missing is not free either: an imported picture gets another one, and room is left for the numbers of the missing tiles.
 
 ### Performance + error-handling open questions
 

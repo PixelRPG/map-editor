@@ -16,6 +16,11 @@ import {
   type LocalizedText,
   type MoveRouteTarget,
   REPEAT_MAX_TIMES,
+  isInBounds,
+  mapBottom,
+  mapLeft,
+  mapRight,
+  mapTop,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
@@ -77,7 +82,6 @@ import {
   canRemoveAnswer,
   collectActionIds,
   defaultAction,
-  editableText,
   flagValueForKind,
   type IfAction,
   makeActionId,
@@ -93,8 +97,8 @@ import {
   withOtherwise,
 } from './event-action-model.ts'
 
-/** Bounds shared by every numeric action field (tile coords, quantities, ms). */
-const COUNT_RANGE = { min: 0, max: 100000, step: 1 }
+/** A tile of a map: one that was given room on the left or above has some below 0. */
+const TILE_RANGE = { min: -100000, max: 100000, step: 1 }
 const QUANTITY_RANGE = { min: 1, max: 100000, step: 1 }
 const WAIT_RANGE = { min: 0, max: 100000, step: 50 }
 const FLAG_NUMBER_RANGE = { min: -100000, max: 100000, step: 1 }
@@ -223,6 +227,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _pages: ActionPagesDialog | null = null
   /** The language every text row of this editor is writing in. */
   private readonly _textLanguage = new TextLanguageState()
+  /** The header of a page follows its language too. */
+  private _languageSwitched: (() => void) | null = null
   private _rows: Adw.PreferencesRow[] = []
   /** The action a row in `_rows` shows, so a redraw can put the focus back on it. */
   private readonly _rowActions = new Map<Adw.PreferencesRow, string>()
@@ -575,7 +581,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const content = (steps ?? editor) as MoveStepList | EventActionListEditor
     const walkId = steps ? path[path.length - 1].action : null
     // A member of its own, so the header follows every redraw of the list.
-    const header: ActionListMember = { refresh: () => this._describePage(page) }
+    const header: ActionListMember = {
+      refresh: () => this._describePage(page, editor?._textLanguage ?? this._textLanguage),
+    }
+    if (editor) editor._languageSwitched = () => header.refresh(true)
     const page: ActionListPage = new ActionListPage({
       path,
       content,
@@ -613,14 +622,15 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     dialog?.close()
   }
 
-  private _describePage(page: ActionListPage): void {
+  private _describePage(page: ActionListPage, language: TextLanguageState): void {
     const words: CrumbWords = {
       thenBody: _('Then'),
       otherwise: _('Otherwise'),
       eachTime: _('Each time'),
       theWay: _('The way'),
       answer: (i) => this._answerName(i),
-      block: (action) => this._summary(action),
+      block: (action) => this._summary(action, language),
+      says: language.words,
     }
     const crumbs = pageCrumbs(this._ctx.session.root, page.path, this._ownerName || _('Actions'), words)
     // A path that leads nowhere is about to be pruned; keep what it says.
@@ -643,7 +653,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const [only, ...more] = this._actions
     if (only?.type !== 'show-text' || more.length > 0) return
     this._expandCard(only.id)
-    if (editableText(only.text) === '') this._revealNew(only.id)
+    if (this._textLanguage.words(only.text) === '') this._revealNew(only.id)
   }
 
   /** The "+" in the header: opens the chooser for this editor's own list. */
@@ -752,6 +762,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._silent = true
     this._textLanguage.setLanguages(this._refOptions.languages)
     this._textLanguage.reset()
+    this._textLanguage.track(() => this._sayInLanguage())
     for (const row of this._rows) this.remove(row)
     this._rows = []
     this._rowActions.clear()
@@ -814,8 +825,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return thingName ? { ...text, thisThing: () => thingName } : text
   }
 
-  /** The row title of `action`: a sentence with the project's names in it. */
-  private _summary(action: ActionData): string {
+  /** The row title of `action`: a sentence with the project's names in it, its words in the `language` being written. */
+  private _summary(action: ActionData, language = this._textLanguage): string {
     return actionSummary(
       action,
       (id) => this._mapLabel(id),
@@ -825,7 +836,18 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       (id) => this._soundLabel(id),
       (id) => this._routineLabel(id),
       (id) => this._placementLabel(id),
+      language.words,
     )
+  }
+
+  /** The language was switched: whatever repeats authored words says them in the new one. */
+  private _sayInLanguage(): void {
+    for (const [row, id] of this._rowActions) {
+      const action = this._actions.find((held) => held.id === id)
+      if (action) row.set_title(this._summary(action))
+    }
+    this.fieldChanged()
+    this._languageSwitched?.()
   }
 
   private _buildActionRow(list: ActionData[], index: number): Adw.ExpanderRow {
@@ -1060,7 +1082,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const action = held()
     let showTarget = () => {}
     const tileRow = (title: string, key: 'targetTileX' | 'targetTileY') =>
-      spinRow(title, action[key], COUNT_RANGE, (value) => {
+      spinRow(title, action[key], TILE_RANGE, (value) => {
         patch({ [key]: value })
         showTarget()
       })
@@ -1258,10 +1280,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const action = list[index] as LookAction
     const map = this._refOptions.currentMap
     // A value the file holds outside the map is shown as it is, not clamped.
-    const spin = (title: string, key: 'tileX' | 'tileY', size: number | undefined) => {
+    const spin = (title: string, key: 'tileX' | 'tileY', first: number | undefined, end: number | undefined) => {
       const value = action[key] ?? 0
-      const max = size === undefined ? COUNT_RANGE.max : Math.max(size - 1, value)
-      return spinRow(title, value, { ...COUNT_RANGE, min: Math.min(0, value), max }, (next) => {
+      const min = first === undefined ? TILE_RANGE.min : Math.min(first, value)
+      const max = end === undefined ? TILE_RANGE.max : Math.max(end - 1, value)
+      return spinRow(title, value, { ...TILE_RANGE, min, max }, (next) => {
         const held = list[index] as LookAction
         this._patch(list, index, { tileX: held.tileX ?? 0, tileY: held.tileY ?? 0, [key]: next })
         afterEdit()
@@ -1277,11 +1300,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     }
     if (!canAsk || this._ctx.fullView()) {
       rows.push(
-        spin(_('Tiles from the left'), 'tileX', map?.columns),
-        spin(_('Tiles from the top'), 'tileY', map?.rows),
+        spin(map?.origin ? _('Tile X') : _('Tiles from the left'), 'tileX', map && mapLeft(map), map && mapRight(map)),
+        spin(map?.origin ? _('Tile Y') : _('Tiles from the top'), 'tileY', map && mapTop(map), map && mapBottom(map)),
       )
     }
-    if (map && (tileX < 0 || tileY < 0 || tileX >= map.columns || tileY >= map.rows)) {
+    if (map && !isInBounds(map, tileX, tileY)) {
       rows.push(this._warningRow(_('This place is outside the map. The game skips this step here.')))
     }
     return rows
@@ -1650,7 +1673,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     let refreshing = false
     const choices = () => [
       { value: '', label: _('(None)') },
-      ...ask().options.map((o, i) => ({ value: o.id, label: editableText(o.label) || this._answerName(i) })),
+      ...ask().options.map((o, i) => ({
+        value: o.id,
+        label: this._textLanguage.words(o.label) || this._answerName(i),
+      })),
     ]
     const cancel = comboRow(_('Cancel answer'), choices(), ask().cancelOptionId ?? '', (v) => {
       if (refreshing) return
@@ -1670,6 +1696,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       )
       refreshing = false
     }
+    this._textRowsOfCard.push(this._textLanguage.track(refreshCancel))
     rows.push(cancel)
     return rows
   }

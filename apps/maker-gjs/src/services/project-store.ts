@@ -86,6 +86,7 @@ import {
   firstGidOfAdded,
   MAP_REMOVE_KIND,
   type MapCreatePayload,
+  type MapBounds,
   type MapData,
   type MissingPicture,
   type MapEditorDataOp,
@@ -117,6 +118,7 @@ import {
   type SoundsSetOp,
   RecordOrder,
   type RecordOp,
+  type ResizeMapCommand,
 } from '@pixelrpg/engine'
 import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { importedSound, soundChoices } from '@pixelrpg/gjs/sound-picker'
@@ -125,7 +127,16 @@ import { EVERY_TEMPLATE } from './entity-templates.ts'
 import { FileExchange } from './file-exchange.ts'
 import { asPng } from './png-file.ts'
 import { SoundPreview } from './sound-preview.ts'
-import { changePlacement, type MapEditPorts, type PlacementChange } from './own-map-edit.ts'
+import {
+  changePlacement,
+  editMap,
+  type MapEditPorts,
+  type MapStepPorts,
+  type PlacementChange,
+  resizeMap,
+  undoStep,
+} from './own-map-edit.ts'
+import { type PlacedThing, placesOf, puttingBack, takenThingIds, takingOff } from './placed-things.ts'
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
 import type { ItemEditResult, ItemRemoveResult } from './items-edit.ts'
@@ -190,7 +201,6 @@ import type {
   ProjectStoreNotice,
 } from './project-store-events.ts'
 import {
-  countDoorsInto,
   draftMapData,
   duplicateMapData,
   duplicateMapName,
@@ -198,6 +208,7 @@ import {
   type MapGround,
   type MapSize,
   mapReferenceFor,
+  mapsLeadingTo,
   nextMapName,
   uniqueMapId,
 } from './project-store-maps.ts'
@@ -230,6 +241,7 @@ import {
   writeTileShapes,
   writeTileSurface,
 } from './project-store-sprite-sets.ts'
+import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
@@ -242,6 +254,9 @@ export function uiLocale(): string {
 export type { ProjectStoreIo } from './project-store-persistence.ts'
 export type { ProjectSyncSession } from './project-store-broadcast.ts'
 export type { EntityLibraryChangeSource, ProjectStoreEvents, ProjectStoreNotice } from './project-store-events.ts'
+
+/** Numbers kept free behind a sheet whose file is missing: nobody knows how many tiles it has when it is back. */
+const UNREAD_SHEET_SPAN = 4096
 
 /** The project folder. Plain text work: the specs run on Node as well, without GLib. */
 const folderOf = ({ path }: GameProjectResource) => path.slice(0, path.lastIndexOf('/')) || '.'
@@ -360,6 +375,8 @@ export class ProjectStore {
     this._order.open(project?.resource.data ?? null, this._session?.recordStart)
     this._mayGive = new Set(this._namedFiles().keys())
     this._unsaved = null
+    this._deletedSheets.clear()
+    this._deletedThings.clear()
     // Old maps named flags by text: loading them added flags to the project, which
     // must reach the file before a map is saved with ids alone.
     if (project?.resource.flagsMigrated || project?.resource.itemsMigrated) {
@@ -457,7 +474,7 @@ export class ProjectStore {
   }
 
   /** Set by the window: the engine there is right now, or `null`. A map it shows is edited in it. */
-  liveEngine: () => (NonNullable<MapEditPorts['engine']> & Pick<Engine, 'gameProjectResource'>) | null = () => null
+  liveEngine: () => (NonNullable<MapStepPorts['engine']> & Pick<Engine, 'gameProjectResource'>) | null = () => null
 
   /**
    * Change one thing on a map from outside the map editor. `change` gets the
@@ -465,12 +482,65 @@ export class ProjectStore {
    * nothing was changed: the thing or its map is gone.
    */
   changePlacement(mapId: string, placementId: string, change: PlacementChange): boolean {
+    return changePlacement(this._mapEditPorts(), mapId, placementId, change)
+  }
+
+  private _mapEditPorts(): () => MapEditPorts | null {
     const resource = this.resource
-    const ports = () =>
+    return () =>
       resource && resource === this.resource
         ? { maps: this._closedMaps(resource), engine: this.liveEngine(), session: this._session }
         : null
-    return changePlacement(ports, mapId, placementId, change)
+  }
+
+  /** The names of the maps where the thing `entityId` stands. */
+  mapsWith(entityId: string): string[] {
+    const ids = new Set(placesOf(entityId, this.mapDatas()).map(({ mapId }) => mapId))
+    return this.mapDatas()
+      .filter(({ id }) => ids.has(id))
+      .map(({ id, name }) => name?.trim() || id)
+  }
+
+  /** Take the thing `entityId` off every map; the answer is what {@link putOnMaps} needs to bring it back. */
+  takeOffMaps(entityId: string): PlacedThing[] {
+    const places = placesOf(entityId, this.mapDatas())
+    for (const place of places) editMap(this._mapEditPorts(), place.mapId, takingOff(place))
+    return places
+  }
+
+  putOnMaps(places: readonly PlacedThing[]): void {
+    for (const place of places) editMap(this._mapEditPorts(), place.mapId, puttingBack(place))
+  }
+
+  /** The things deleted here. An undo on a map can still bring one back to its place there. */
+  private readonly _deletedThings = new Set<string>()
+
+  /** The ids a new thing must not get, see {@link takenThingIds}. */
+  takenThingIds(): Set<string> {
+    const taken = this.data ? takenThingIds(this.data, this.mapDatas()) : []
+    return new Set([...taken, ...this._deletedThings])
+  }
+
+  private _stepPorts(): MapStepPorts | null {
+    const project = this._project
+    if (!project) return null
+    const { resource, editHistories: histories } = project
+    return { maps: this._closedMaps(resource), engine: this.liveEngine(), session: this._session, histories }
+  }
+
+  /** Give a map other edges, see {@link resizeMap}; `null` when nothing was changed. */
+  resizeMap(mapId: string, bounds: MapBounds): ResizeMapCommand | null {
+    return resizeMap(this._stepPorts(), mapId, bounds)
+  }
+
+  /** Take a resize back while it is the newest step of its map. */
+  undoResize(mapId: string, command: ResizeMapCommand): boolean {
+    return undoStep(this._stepPorts(), mapId, command)
+  }
+
+  /** Whether `command` still is what an undo on this map would take back. */
+  isNewestStep(mapId: string, command: ResizeMapCommand): boolean {
+    return this._project?.editHistories.newest(mapId) === command
   }
 
   /** Gets and gives the sounds, licence texts and the title picture while a session is on. */
@@ -842,6 +912,7 @@ export class ProjectStore {
     const data = this.data
     if (!data || !findEntityById(data.entityLibrary ?? [], entityId)) return false
     applyEntityRemove(data, entityId)
+    this._deletedThings.add(entityId)
     this._persistProject()
     broadcastEntityRemove(this._out, entityId)
     this._events.emit('entity-library-changed', { source })
@@ -1183,13 +1254,9 @@ export class ProjectStore {
     return this.data?.startup?.initialMapId ?? null
   }
 
-  /**
-   * How many doors across the whole project lead INTO `mapId` — what
-   * the delete confirmation names, because deleting the map leaves
-   * every one of them pointing nowhere.
-   */
-  doorsInto(mapId: string): number {
-    return countDoorsInto(mapId, this.mapDatas(), this.data?.entityLibrary ?? [])
+  /** The names of the maps with a way to `mapId`: deleting it leaves them pointing nowhere. */
+  mapsLeadingTo(mapId: string): string[] {
+    return mapsLeadingTo(mapId, this.mapDatas(), this.data?.entityLibrary ?? [])
   }
 
   /**
@@ -1262,8 +1329,8 @@ export class ProjectStore {
    * the LAST map — a project with no maps has no resolvable
    * `startup.initialMapId` and would stop validating (the UI keeps
    * Delete insensitive for a lone map; this is the backstop). Doors
-   * pointing at the map are left alone: the user was told how many
-   * there are before confirming.
+   * pointing at the map are left alone: the user was told where they
+   * are before confirming.
    */
   removeMap(mapId: string): boolean {
     const data = this.data
@@ -1562,18 +1629,34 @@ export class ProjectStore {
   }
 
   /**
-   * Apply an inbound sprite-set removal from a peer: drop the reference,
-   * delete the local `<id>.png` + `<id>.json`, evict the live resource,
-   * persist, and notify. Idempotent. Does NOT re-broadcast.
+   * A peer deleted a sheet nothing drew with on their side. Whoever draws with
+   * it by now keeps it and sends it back, so both have it, whichever came
+   * first. Idempotent.
    */
   private _applyRemoteSpriteSetRemove(id: string): void {
-    const resource = this.resource
-    if (!resource?.data?.spriteSets?.some((s) => s.id === id)) return
-    this._removeSpriteSetFiles(id)
-    applySpriteSetRemove(resource.data, id)
-    resource.spriteSets.delete(id)
-    this._persistProject()
-    this._events.emit('sprite-sets-changed', { spriteSetId: id })
+    if (!this._isListed(id)) return
+    if (!isUsed(this.sheetUsers(id))) {
+      this._dropSpriteSet(id)
+      return
+    }
+    this._sendSpriteSetBack(id)
+    this._events.emit('notice', { kind: 'sheet-kept', name: this._sheetName(id) })
+  }
+
+  private _sendSpriteSetBack(id: string): void {
+    const paths = this._spriteSetPaths(id)
+    const bytes = paths && this.io.readBinary(paths.image)
+    const data = this.resource?.spriteSets.get(id)?.data
+    if (data && bytes) broadcastSpriteSetAdd(this._session, data, GLib.base64_encode(asPng(bytes)))
+    // Their maps lost the sheet's name with it.
+    for (const { id: mapId, spriteSets = [] } of this.mapDatas()) {
+      const without = spriteSets.filter((ref) => ref.id !== id)
+      if (without.length < spriteSets.length) broadcastMapSpriteSets(this._out, mapId, spriteSets, without)
+    }
+  }
+
+  private _sheetName(id: string): string {
+    return this.resource?.spriteSets.get(id)?.data?.name || id
   }
 
   /**
@@ -1629,6 +1712,8 @@ export class ProjectStore {
       this._events.emit('sprite-sets-changed', { spriteSetId: id })
       const licence = licenceFileOf(`spritesets/${id}.json`, payload.data)
       if (licence) this._files?.want([licence])
+      if (this._deletedSheets.delete(id))
+        this._events.emit('notice', { kind: 'sheet-back', name: payload.data.name || id })
     })()
   }
 
@@ -1671,7 +1756,8 @@ export class ProjectStore {
     }
     const resource = this.resource
     if (!resource?.data) return null
-    const id = uniqueIdFrom(data.id, new Set(resource.spriteSets.keys()), 'item', isPack ? undefined : this.idMark())
+    const taken = isPack ? resource.spriteSets.keys() : this._namedSheets(resource)
+    const id = uniqueIdFrom(data.id, new Set(taken), 'item', isPack ? undefined : this.idMark())
     const paths = spriteSetPaths(resource.path, id)
     const finalData = buildImportedSpriteSetData(data, id, paths.imageFile)
     const licence = licenceFileOf(`spritesets/${id}.json`, finalData)
@@ -1708,6 +1794,14 @@ export class ProjectStore {
         tilesetId: finalData.kind === 'character' ? null : id,
       })
     return { id, name: finalData.name }
+  }
+
+  /** The sheets there are, and the ones whose file is missing: those come back, and are not another picture then. */
+  private _namedSheets(resource: GameProjectResource): string[] {
+    const listed = [resource.data, ...this.mapDatas()].flatMap(
+      ({ spriteSets }) => spriteSets?.map(({ id }) => id) ?? [],
+    )
+    return [...resource.spriteSets.keys(), ...listed]
   }
 
   /**
@@ -1831,22 +1925,51 @@ export class ProjectStore {
     this.io.copy(from, GLib.build_filenamev([GLib.path_get_dirname(paths.descriptor), file]))
   }
 
+  /** Who draws with the sheet, with what is painted on the open map at this moment. */
+  sheetUsers(id: string): SheetUsers {
+    const engine = this.liveEngine()
+    if (engine?.currentMapId) engine.releaseMap(engine.currentMapId)
+    return sheetUsers(id, this.data ?? {}, this.mapDatas())
+  }
+
   /**
-   * Delete a sprite set from the project: drop its reference, delete
-   * the `<id>.png` + `<id>.json` files, evict the live resource,
-   * persist, broadcast a `__project/spriteset.remove`, and notify.
-   * No-op for an unknown id. Built-in sets (`built-in:*`, which have no
-   * project files) are guarded by the caller — the Sheets view never
-   * offers a delete affordance for them.
+   * Delete a sprite set from the project, with its files, and tell peers.
+   * One that something draws with is REFUSED, like an item in use: its cells
+   * would be empty for good. `false` when nothing was deleted. Built-in sets
+   * (`built-in:*`, which have no project files) are guarded by the caller —
+   * the Sheets view never offers a delete affordance for them.
    */
-  deleteSpriteSet(id: string): void {
+  deleteSpriteSet(id: string): boolean {
+    if (!this._isListed(id) || isUsed(this.sheetUsers(id))) return false
+    this._dropSpriteSet(id)
+    this._deletedSheets.add(id)
+    broadcastSpriteSetRemove(this._out, id)
+    return true
+  }
+
+  /** The sheets deleted here. A friend who draws with one sends it back, and that has to be said. */
+  private readonly _deletedSheets = new Set<string>()
+
+  private _isListed(id: string): boolean {
+    return this.data?.spriteSets?.some((ref) => ref.id === id) ?? false
+  }
+
+  /** Take out a sheet nothing draws with: its files, and its name in the project and on every map. */
+  private _dropSpriteSet(id: string): void {
     const resource = this.resource
-    if (!resource?.data?.spriteSets?.some((s) => s.id === id)) return
+    if (!resource) return
     this._removeSpriteSetFiles(id)
     applySpriteSetRemove(resource.data, id)
     resource.spriteSets.delete(id)
     this._persistProject()
-    broadcastSpriteSetRemove(this._out, id)
+    for (const map of resource.maps.values()) {
+      const { mapData } = map
+      if (!mapData?.spriteSets?.some((ref) => ref.id === id)) continue
+      // A map that still names it asks for its file the next time the game opens.
+      mapData.spriteSets = mapData.spriteSets.filter((ref) => ref.id !== id)
+      map.dropSpriteSet(id)
+      this._persistMap(mapData)
+    }
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
   }
 
@@ -2151,7 +2274,8 @@ export class ProjectStore {
     try {
       const engineSet = new SpriteSetResource(descriptorPath, { headless: false })
       await engineSet.load()
-      resource.spriteSets.set(id, engineSet)
+      // Deleted while it loaded.
+      if (resource.data.spriteSets.some((ref) => ref.id === id)) resource.spriteSets.set(id, engineSet)
     } catch (err) {
       console.warn(`[ProjectStore] ${origin} sprite-set written but failed to load live:`, err)
     }
@@ -2198,7 +2322,7 @@ export class ProjectStore {
   }
 
   private _gidBehind(references: readonly SpriteSetReference[]): number {
-    return nextFirstGid(references, (id) => this._gidSpan(id))
+    return nextFirstGid(references, (id) => this._gidSpan(id) || UNREAD_SHEET_SPAN)
   }
 
   private _gidSpan(id: string): number {

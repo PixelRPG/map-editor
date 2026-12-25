@@ -44,8 +44,7 @@ export async function collectSheets(
 
 /**
  * Rasterise `ops` into a texture. `background`, when given, fills the map
- * bounds first — fit mode shows the widget's accent colour outside them, and
- * viewport mode clamps inside the map anyway.
+ * first; the widget's accent colour shows outside it.
  */
 export function renderOps(
   renderer: Gsk.Renderer,
@@ -55,16 +54,11 @@ export function renderOps(
   mapHeight: number,
   background: Gdk.RGBA | null,
 ): Gdk.Texture | null {
-  const { scale, offsetXMapPx, offsetYMapPx, region } = placement
+  const { scale, region } = placement
   const snapshot = Gtk.Snapshot.new()
   if (background) {
     const fill = new Graphene.Rect()
-    fill.init(
-      Math.max(0, offsetXMapPx * scale),
-      Math.max(0, offsetYMapPx * scale),
-      Math.min(region.get_width(), mapWidth * scale),
-      Math.min(region.get_height(), mapHeight * scale),
-    )
+    fill.init(0, 0, Math.min(region.get_width(), mapWidth * scale), Math.min(region.get_height(), mapHeight * scale))
     snapshot.append_color(background, fill)
   }
   const cutter = new SpriteCutter()

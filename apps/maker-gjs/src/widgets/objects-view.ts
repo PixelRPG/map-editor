@@ -76,6 +76,8 @@ export class ObjectsView extends Adw.Bin {
   /** Whether the project's enemies are awake; see `_choicesOf`. */
   private _fights = true
   private _activeId: string | null = null
+  /** The thing that was open went away under somebody; nothing is open until they pick. */
+  private _wasTaken = false
   private _refOptions: ComponentRefOptions = {}
   /** Set by the window: where a teleport in a thing's list goes. */
   askOnMap: AskOnMap | null = null
@@ -269,7 +271,8 @@ export class ObjectsView extends Adw.Bin {
   /** Replace the object list + rebuild the gallery, one group per category. `byPeer`: somebody else changed it. */
   setObjects(objects: EntityDefinition[], byPeer = false): void {
     const open = this._objects.find((o) => o.id === this._activeId)
-    if (this._detail && open && !objects.some((o) => o.id === open.id)) sayIfGone(this._detail, open.name, byPeer)
+    if (this._detail && open && !objects.some((o) => o.id === open.id))
+      this._wasTaken = sayIfGone(this._detail, open.name, byPeer)
     this._objects = objects
     discardChildren(this._objects_groups)
     // Characters live on their own page; Things lists what a map holds.
@@ -292,8 +295,9 @@ export class ObjectsView extends Adw.Bin {
     // flipping the open thing into a character takes it out of the
     // gallery but should keep its detail open, mid-edit.
     if (this._activeId && !objects.some((o) => o.id === this._activeId)) this._setActive(null)
-    // § 4.4: never a "No selection" pane — land on the first thing.
-    if (!this._activeId && things.length > 0) this._setActive(things[0].id)
+    // § 4.4: never a "No selection" pane — land on the first thing. Not where
+    // the open one was taken from somebody: they would go on writing in another.
+    if (!this._activeId && !this._wasTaken && things.length > 0) this._setActive(things[0].id)
     this._refreshDetail()
   }
 
@@ -366,13 +370,14 @@ export class ObjectsView extends Adw.Bin {
     const had = this._activeId !== null
     const was = this._activeId
     this._activeId = id
+    if (id !== null) this._wasTaken = false
     if (had !== (id !== null)) this.notify('has-active')
     if (was !== id) this.notify('active-item-id')
   }
 
   /**
-   * Delete a thing, or the open one when no id is given. No confirmation
-   * dialog: the controller's toast carries the Undo, which is both less
+   * Delete a thing, or the open one when no id is given. Asked first only when
+   * it stands on a map: the controller's toast carries the Undo, which is both less
    * friction for the common case and a real way back from a mistake.
    * Public — the entry is `win.delete-thing`, so the detail's "⋯" and a
    * row's context menu share one path.

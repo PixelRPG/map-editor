@@ -2,6 +2,7 @@ import { Logger } from 'excalibur'
 import { GameProjectFormat } from '../format/GameProjectFormat'
 import { migrateMapFlags } from '../format/migrate-flags'
 import { migrateMapItems } from '../format/migrate-items'
+import { dropStandIns } from '../format/unread-entries.ts'
 import type { GameProjectData, GameProjectResourceOptions, MapData, SpriteSetReference } from '../types'
 import { loadTextFile } from '../utils'
 import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
@@ -9,12 +10,19 @@ import { MapResource } from './MapResource'
 import { readingProjectFile } from './project-file.error.ts'
 import { SpriteSetResource } from './SpriteSetResource'
 
-/** A sprite set whose picture did not load. */
+/** A sprite set nothing can be drawn from: its picture did not load, or the sheet itself could not be read. */
 export interface MissingPicture {
   readonly spriteSetId: string
   /** The set's own name, or its id. */
   readonly name: string
-  /** The picture's file name, `''` when the picture is not a file. */
+  /** The name of the file that is missing, `''` when the picture is not a file. */
+  readonly file: string
+}
+
+/** A map of the project whose file could not be read. */
+export interface MissingMap {
+  readonly mapId: string
+  readonly name: string
   readonly file: string
 }
 
@@ -53,6 +61,8 @@ export class GameProjectResource {
   private mapResources: Map<string, MapResource> = new Map()
   private readonly mapsLoading: Map<string, Promise<MapResource>> = new Map()
   private spriteSetResources: Map<string, SpriteSetResource> = new Map()
+  private readonly unreadMaps = new Set<string>()
+  private readonly unreadSheets = new Set<string>()
 
   /**
    * Flag to indicate if the resource is loaded
@@ -104,7 +114,7 @@ export class GameProjectResource {
   protected async loadGameProjectData(path: string): Promise<GameProjectData> {
     try {
       this.logger.debug(`Loading game project data from: ${path}`)
-      const data = await readingProjectFile(path, async () => GameProjectFormat.deserialize(await loadTextFile(path)))
+      const data = await readingProjectFile(path, async () => GameProjectFormat.open(await loadTextFile(path)))
       this.logger.debug(`Loaded game project: ${data.name} (ID: ${data.id})`)
       return data
     } catch (error) {
@@ -114,7 +124,8 @@ export class GameProjectResource {
   }
 
   /**
-   * Loads all sprite sets in the game project
+   * Loads all sprite sets in the game project. One that cannot be read is left
+   * out, see {@link missingPictures}: the game opens without its pictures.
    */
   protected async loadSpriteSets(): Promise<void> {
     if (!this.data.spriteSets || this.data.spriteSets.length === 0) {
@@ -125,12 +136,13 @@ export class GameProjectResource {
     // Side by side: one after the other, every file waits for a turn of the
     // main loop, and while a loading screen is drawn those are slow.
     const loads = await Promise.allSettled(this.data.spriteSets.map((ref) => this.loadSpriteSet(ref)))
-    // In the project's order, whichever was there first: the list and the error.
+    // In the project's order, whichever was there first.
     loads.forEach((load, i) => {
       const { id } = this.data.spriteSets[i]
       if (load.status === 'rejected') {
         this.logger.error(`Failed to load sprite set ${id}: ${load.reason}`)
-        throw load.reason
+        this.unreadSheets.add(id)
+        return
       }
       this.spriteSetResources.set(id, load.value)
     })
@@ -145,8 +157,8 @@ export class GameProjectResource {
   }
 
   /**
-   * Load all maps referenced in the project
-   * @returns Promise that resolves when all maps are loaded
+   * Load all maps referenced in the project. One that cannot be read is left
+   * out, see {@link missingMaps}: the others open.
    */
   protected async loadMaps(): Promise<void> {
     if (!this.data.maps || this.data.maps.length === 0) {
@@ -156,15 +168,18 @@ export class GameProjectResource {
 
     // Process each map
     for (const map of this.data.maps) {
-      try {
-        await this.loadMap(map.id)
-      } catch (error) {
-        this.logger.error(`Failed to load map ${map.id}: ${error}`)
-        throw error
-      }
+      await this.loadMapIfReadable(map.id)
     }
 
     this.logger.info(`Loaded ${this.mapResources.size} maps`)
+  }
+
+  private async loadMapIfReadable(mapId: string): Promise<void> {
+    try {
+      await this.loadMap(mapId)
+    } catch {
+      // Said and remembered where it failed.
+    }
   }
 
   /**
@@ -189,11 +204,14 @@ export class GameProjectResource {
       // An old map still names flags by their typed text; the project owns the ids.
       if (resource.mapData && migrateMapFlags(this.data, resource.mapData)) this.flagsMigrated = true
       if (resource.mapData && migrateMapItems(this.data, resource.mapData)) this.itemsMigrated = true
+      dropStandIns(this.data)
       this.mapResources.set(mapId, resource)
+      this.unreadMaps.delete(mapId)
       this.logger.debug(`Loaded map: ${mapId} from ${fullPath}`)
       return resource
     } catch (error) {
       this.logger.error(`Failed to load map ${mapId}: ${error}`)
+      this.unreadMaps.add(mapId)
       throw error
     }
   }
@@ -223,8 +241,8 @@ export class GameProjectResource {
         await this.loadMaps()
       }
 
-      // Load the initial map
-      await this.loadMap(initialMapId)
+      // Whoever wants to show it asks for it again, and is told then.
+      if (!this.unreadMaps.has(initialMapId)) await this.loadMapIfReadable(initialMapId)
       const tMaps = Date.now()
 
       this._isLoaded = true
@@ -314,28 +332,54 @@ export class GameProjectResource {
       set = await this.loadSpriteSet(ref)
     } catch (error) {
       this.logger.warn(`Failed to load sprite set ${id}: ${error}`)
+      this.unreadSheets.add(id)
       return false
     }
+    this.unreadSheets.delete(id)
     // Taken out again while it loaded.
     if (!this.data.spriteSets.some((ref) => ref.id === id)) return false
     this.spriteSetResources.set(id, set)
     return true
   }
 
-  /** The sprite sets nothing can be drawn from, because their picture did not load. */
+  /** The sprite sets nothing can be drawn from: the picture did not load, or the sheet could not be read. */
   missingPictures(): MissingPicture[] {
-    return [...this.spriteSetResources].flatMap(([spriteSetId, { pictureMissing, data }]) => {
+    const pictures = [...this.spriteSetResources].flatMap(([spriteSetId, { pictureMissing, data }]) => {
       if (!pictureMissing) return []
       const path = data.image?.path ?? ''
       return [{ spriteSetId, name: data.name || spriteSetId, file: path.startsWith('data:') ? '' : getFilename(path) }]
     })
+    // Its name went with the file, so the id has to do.
+    const sheets = this.missingSheets().map(({ id, path }) => ({ spriteSetId: id, name: id, file: getFilename(path) }))
+    return [...pictures, ...sheets]
   }
 
-  /** Load every missing picture again. Answers whether at least one is back. */
+  /** The project's sheets, and those only a map still names, that could not be read. */
+  private missingSheets(): SpriteSetReference[] {
+    const listed = (this.data?.spriteSets ?? []).filter(
+      ({ id }) => this.unreadSheets.has(id) && !this.spriteSetResources.has(id),
+    )
+    const onMaps = [...this.mapResources.values()].flatMap((map) => map.missingSheets())
+    return [...new Map([...listed, ...onMaps].map((ref) => [ref.id, ref])).values()]
+  }
+
+  /** The maps that could not be read. The project keeps naming them, and their files stay as they are. */
+  missingMaps(): MissingMap[] {
+    return (this.data?.maps ?? [])
+      .filter(({ id }) => this.unreadMaps.has(id))
+      .map(({ id, name, path }) => ({ mapId: id, name: name || id, file: getFilename(path) }))
+  }
+
+  /** Load every missing picture and sheet again. Answers whether at least one is back. */
   async retryMissingPictures(): Promise<boolean> {
     const missing = [...this.spriteSetResources.values()].filter((set) => set.pictureMissing)
-    const back = await Promise.all(missing.map((set) => set.retryPicture()))
-    return back.includes(true)
+    const pictures = await Promise.all(missing.map((set) => set.retryPicture()))
+    const listed = (this.data?.spriteSets ?? []).filter(({ id }) => this.unreadSheets.has(id))
+    const sheets = await Promise.all(listed.map((ref) => this.loadLateSpriteSet(ref)))
+    const maps = [...this.mapResources.values()]
+    for (const map of maps) map.takeSpriteSets()
+    const onMaps = await Promise.all(maps.map((map) => map.retryMissingSheets()))
+    return [...pictures, ...sheets, ...onMaps].includes(true)
   }
 
   /**

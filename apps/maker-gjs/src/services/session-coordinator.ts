@@ -62,7 +62,7 @@ export interface SessionCoordinatorContext {
   /** The peer the camera follows, or `null`. */
   getFollowedPeerId(): string | null
   /** Toggle camera-follow, exactly as activating the roster chip's row does. */
-  toggleFollow(peerId: string): void
+  toggleFollow(peerId: string): boolean
   /** Whether the AI collaborator is paused right now. */
   isAssistantPaused(): boolean
   /** Pause or resume the AI collaborator. */

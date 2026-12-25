@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
+import type { MapData } from '@pixelrpg/engine'
 import {
   buildGameCheckup,
   CHECKUP_MAX_ROWS_PER_KIND,
@@ -7,6 +8,7 @@ import {
   type CheckupRow,
 } from './game-checkup.model.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
+import { collectAtlasTeleports } from './project-loader.ts'
 
 /** A door that leads somewhere, or nowhere when `to` is null. */
 const door = (from: string, to: string | null, placementId = `p-${from}-${to}`, label?: string): CheckupDoor => ({
@@ -178,6 +180,7 @@ export default async () => {
     await it('names every picture that did not load', async () => {
       const rows = buildGameCheckup({
         ...healthy,
+        maps: [...healthy.maps].map((map, i) => ({ ...map, spriteSetIds: i === 0 ? ['water'] : [] })),
         missingPictures: [
           { spriteSetId: 'water', name: 'Water', file: 'water.png' },
           { spriteSetId: 'grass', name: 'Grass', file: '' },
@@ -189,7 +192,26 @@ export default async () => {
         kind: 'picture-missing',
         name: 'Water',
         file: 'water.png',
+        mapNames: [[...healthy.maps][0].name],
       })
+    })
+
+    await it('names every map and every entry that could not be read', async () => {
+      // As in the app: the door knows only that its map is not among the ones that opened.
+      const inline = { id: 'gate', name: 'Gate', components: [{ type: 'teleport', targetMapId: 'cave' }] }
+      const placement = { id: 'gate', layerId: 'l', tileX: 0, tileY: 0, inline }
+      const forest = { id: 'forest', name: 'Kokiri Forest', objectPlacements: [placement] } as unknown as MapData
+      const rows = buildGameCheckup({
+        ...healthy,
+        missingMaps: [{ mapId: 'cave', name: 'Cave', file: 'cave.json' }],
+        unreadEntries: ['Pip', ''],
+        startMapId: 'cave',
+        doors: [...healthy.doors, ...collectAtlasTeleports([forest], [])],
+      })
+      expect(rows.map(({ fact }) => fact)).toStrictEqual([
+        { kind: 'map-missing', name: 'Cave', file: 'cave.json' },
+        { kind: 'entries-unread', names: ['Pip'], count: 2 },
+      ])
     })
 
     await it('reports text that is hard to read, with nowhere to go for it', async () => {

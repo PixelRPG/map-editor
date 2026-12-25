@@ -10,6 +10,7 @@ import actionAskerSuite from './services/action-asker.gjs.spec.js'
 import arrivalFlowSuite from './services/arrival-flow.gjs.spec.js'
 import gameShelfSuite from './services/game-shelf.gjs.spec.js'
 import joinControllerSuite from './services/join-controller.gjs.spec.js'
+import mapPlacesSuite from './services/map-places.gjs.spec.js'
 import nameAskerSuite from './services/name-asker.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
 import checkupListSuite from './widgets/game/checkup-list.gjs.spec.js'
@@ -34,6 +35,7 @@ import routineDialogProbeSuite from './widgets/game/routine-dialog.probe.spec.js
 import ruleUsageSuite from './widgets/game/rule-usage.spec.js'
 import tasksPageProbeSuite from './widgets/game/tasks-page.probe.spec.js'
 import textsPageProbeSuite from './widgets/game/texts-page.probe.spec.js'
+import mapSizeDialogSuite from './widgets/world/map-size-dialog.gjs.spec.js'
 import addGraphicsDialogProbeSuite from './widgets/tiles/add-graphics-dialog.probe.spec.js'
 import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.spec.js'
 import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spec.js'
@@ -57,6 +59,7 @@ run({
   coverKeySuite,
   gameShelfSuite,
   joinControllerSuite,
+  mapPlacesSuite,
   nameAskerSuite,
   newThingPicturesSuite,
   checkupListSuite,
@@ -79,6 +82,7 @@ run({
   ruleUsageSuite,
   tasksPageProbeSuite,
   textsPageProbeSuite,
+  mapSizeDialogSuite,
   addGraphicsDialogProbeSuite,
   newThingDialogProbeSuite,
   firstStepsHelpSuite,

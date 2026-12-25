@@ -9,17 +9,17 @@ import { applyActorDepth } from '../services/actor-depth.ts'
 import { DepthSortSystem } from './depth-sort.system.ts'
 
 const mapResource = { mapData: { rows: 20, tileHeight: 16 } } as unknown as MapResource
-const HEIGHT = 20 * 16
+const MAP = { top: 0, height: 20 * 16 }
 
 function rig() {
   const scene = new Scene()
   const system = new DepthSortSystem(mapResource)
   system.onInitialize(scene.world, scene)
   const tree = new Actor({ x: 80, y: 120, width: 16, height: 16 })
-  applyActorDepth(tree, 'hero', HEIGHT)
+  applyActorDepth(tree, 'hero', MAP)
   const hero = new Actor({ x: 80, y: 40, width: 16, height: 32 })
   hero.addComponent(new MovementComponent(4))
-  applyActorDepth(hero, 'hero', HEIGHT)
+  applyActorDepth(hero, 'hero', MAP)
   scene.add(tree)
   scene.add(hero)
   return { scene, system, tree, hero }
@@ -45,11 +45,11 @@ export default async () => {
       system.onInitialize(scene.world, scene)
       // Sign one tile south of the hero's centre: foot at y 168 + 8 = 176.
       const sign = new Actor({ x: 80, y: 168, width: 16, height: 16 })
-      applyActorDepth(sign, 'hero', HEIGHT)
+      applyActorDepth(sign, 'hero', MAP)
       // 16x32 sprite, box shrunk to the foot collider like PlayerSystem does.
       const hero = new Actor({ x: 80, y: 160, width: 16, height: 8 })
       hero.addComponent(new MovementComponent(4))
-      applyActorDepth(hero, 'hero', HEIGHT, 0, 16)
+      applyActorDepth(hero, 'hero', MAP, 0, 16)
       scene.add(sign)
       scene.add(hero)
       // Hero foot 176 equals the sign's foot 176: spawn order decides, not a
@@ -81,7 +81,7 @@ export default async () => {
 
     await it('keeps off-hero-plane actors flat and unmarked', async () => {
       const a = new Actor({ x: 0, y: 500, width: 16, height: 16 })
-      applyActorDepth(a, 'overlay', HEIGHT)
+      applyActorDepth(a, 'overlay', MAP)
       expect(a.z).toBe(zFor('overlay'))
       expect(a.has(DepthSortComponent)).toBe(false)
     })
@@ -89,7 +89,7 @@ export default async () => {
     await it('pins a visual with a depth override and leaves it unmarked', async () => {
       const behind = new Actor({ x: 80, y: 300, width: 16, height: 16 })
       behind.addComponent(new SpriteRefComponent('s', 0, undefined, 'behind'))
-      applyActorDepth(behind, 'hero', HEIGHT)
+      applyActorDepth(behind, 'hero', MAP)
       const { hero, tree } = rig()
       expect(behind.has(DepthSortComponent)).toBe(false)
       expect(behind.z).toBeLessThan(hero.z)
@@ -98,7 +98,7 @@ export default async () => {
 
       const front = new Actor({ x: 80, y: 0, width: 16, height: 16 })
       front.addComponent(new SpriteRefComponent('s', 0, undefined, 'in-front'))
-      applyActorDepth(front, 'hero', HEIGHT)
+      applyActorDepth(front, 'hero', MAP)
       expect(front.z).toBeGreaterThan(tree.z)
       expect(front.z).toBeLessThan(zFor('overlay'))
     })
@@ -107,9 +107,9 @@ export default async () => {
       const a = new Actor({ x: 80, y: 100, width: 16, height: 16 })
       const ref = new SpriteRefComponent('s', 0, undefined, 'behind')
       a.addComponent(ref)
-      applyActorDepth(a, 'hero', HEIGHT)
+      applyActorDepth(a, 'hero', MAP)
       ref.depth = 'sorted'
-      applyActorDepth(a, 'hero', HEIGHT)
+      applyActorDepth(a, 'hero', MAP)
       expect(a.has(DepthSortComponent)).toBe(true)
       expect(a.z).toBeGreaterThan(zFor('hero') + 1)
     })

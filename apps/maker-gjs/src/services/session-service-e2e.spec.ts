@@ -86,6 +86,7 @@ const openProject = () => {
     path: '/tmp/session-service-e2e/game-project.json',
     maps,
     loadMap: async (id: string) => maps.get(id),
+    missingPictures: () => [],
   } as unknown as GameProjectResource
 }
 

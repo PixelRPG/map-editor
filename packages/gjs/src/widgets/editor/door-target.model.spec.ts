@@ -1,10 +1,10 @@
 import { describe, expect, it } from '@gjsify/unit'
+import type { MapBounds } from '@pixelrpg/engine'
 
 import {
   doorTargetState,
   type DoorSide,
   isUnseenWay,
-  type MapBounds,
   oppositeFacing,
   planDoorBack,
   readDoorTeleport,

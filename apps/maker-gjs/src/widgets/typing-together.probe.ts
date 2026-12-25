@@ -154,7 +154,8 @@ interface Internals {
   _engineCtl: { createEngine(): Engine; phase: string }
   _sayGone(name: string, words: string, byPeer: boolean): void
   _liveToasts: Set<Adw.Toast>
-  _router: { setView(view: string): void }
+  _router: { setView(view: string): void; currentView: string }
+  _collabPresenceCtl: { onParticipantActivated(peerId: string): boolean }
   _scenes: { open(mapId: string, ready: () => void): void }
   _game_view: { _routineRows: { widget(id: string): Gtk.ListBoxRow | null } }
   _scene_editor_view: { openZones(): void; showSheetPage(name: string): void; _openZoneSettings(id: string): void }
@@ -282,6 +283,14 @@ export async function together() {
       if (!row) throw new Error(`no row "${title}" on screen`)
       return row.get_delegate() as Gtk.Text
     },
+    /** What the note at the field of `text` says. */
+    noteAt(text: Gtk.Text): string {
+      const notes = [...within(text.get_ancestor(Adw.EntryRow.$gtype) ?? text)].filter(
+        (one) => one instanceof Gtk.Popover,
+      )
+      const label = notes.flatMap((note) => [...within(note)]).find((one) => one instanceof Gtk.Label && one.wrap)
+      return (label as Gtk.Label | undefined)?.label ?? ''
+    },
     unfold(title: RegExp) {
       const row = [...within(root())].find((one) => one instanceof Adw.ExpanderRow && title.test(one.title))
       if (!row) throw new Error(`no row ${title}`)
@@ -301,6 +310,15 @@ export async function together() {
       host.engine = core
       settle()
     },
+    /** The friend goes to the map `id`, and points at `cursor` there. */
+    async friendIsOn(id: string, cursor?: { x: number; y: number }): Promise<void> {
+      guest.session?.awareness.setLocalPlace({ view: 'map', id })
+      if (cursor) guest.session?.awareness.sendCursor({ sceneId: id, ...cursor })
+      await arrive()
+    },
+    friendsId: () => host.session?.awareness.getPeers()[0]?.peerId ?? '',
+    follow: (peerId: string) => internals._collabPresenceCtl.onParticipantActivated(peerId),
+    view: () => internals._router.currentView,
     myEngine: () => host.engine as CoreEngine,
     friendsEngine: () => guest.engine as CoreEngine,
     /** The rows with this title or this second line, on the page on top. */
@@ -333,6 +351,13 @@ export async function together() {
         if (keys.emit('key-pressed', key, 0, Gdk.ModifierType.CONTROL_MASK) as unknown as boolean) return true
       }
       return false
+    },
+    /** What a key would go to: 'nothing', or a word for the widget. */
+    keyboardIsOn(): string {
+      const focus = window.get_focus()
+      if (!focus) return 'nothing'
+      const row = focus.get_ancestor(Adw.PreferencesRow.$gtype) as Adw.PreferencesRow | null
+      return `${focus.constructor.name} ${row?.title ?? ''} ${focus.tooltipText ?? ''}`
     },
     /** How often the app was told to quit. */
     quits: () => quits,

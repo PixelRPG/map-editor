@@ -8,6 +8,7 @@ import { CardGallery } from '../widgets/common/card-gallery.ts'
 import type { GalleryCard } from '../widgets/common/gallery-card.ts'
 import { entryRow, spinRow } from '../widgets/common/preference-rows.ts'
 import { AtlasCanvas } from '../widgets/editor/atlas-canvas.ts'
+import { BrushPage } from '../widgets/editor/brush-page.ts'
 import type { LayerRow } from '../widgets/editor/layer-row.ts'
 import { LayersPage } from '../widgets/editor/layers-page.ts'
 import { discard } from './discard.ts'
@@ -28,6 +29,19 @@ export function cardsAlive(): Promise<number> {
     const card = cards.get('a') as GalleryCard
     gallery.setItems([])
     return card
+  })
+}
+
+/** Pictures of ground brushes that stayed after the row of brushes was filled for another sheet. */
+export function brushPicturesAlive(): Promise<number> {
+  Adw.init()
+  const page = new BrushPage()
+  const { _terrain_chips: chips } = page as unknown as { _terrain_chips: Adw.ToggleGroup }
+  return countAlive(ROUNDS, () => {
+    page.setTerrains([{ id: 'water', name: 'Water', tiles: [], tilePx: 16 }], null)
+    const picture = chips.get_toggle(0)?.get_child()?.get_first_child() as object
+    page.setTerrains([], null)
+    return picture
   })
 }
 

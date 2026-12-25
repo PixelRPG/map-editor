@@ -3,6 +3,7 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupFact, CheckupRow, CheckupSeverity } from '../../services/game-checkup.model.ts'
+import { nameList } from '../name-list.ts'
 import { usageTitle } from './usage-title.ts'
 
 /**
@@ -83,13 +84,35 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         ),
         subtitle: seeInWorld(),
       }
-    case 'picture-missing':
+    case 'picture-missing': {
+      const kept = fact.file
+        ? _('Its file is “%s”. What you build with it is kept.').replace('%s', () => fact.file)
+        : _('What you build with it is kept.')
+      const places = fact.mapNames.length > 0 && _('You see gaps on %s.').replace('%s', () => nameList(fact.mapNames))
       return {
         title: _('The picture “%s” did not load').replace('%s', () => fact.name),
-        subtitle: fact.file
-          ? _('Its file is “%s”. What you build with it is kept.').replace('%s', () => fact.file)
-          : _('What you build with it is kept.'),
+        subtitle: places ? `${places} ${kept}` : kept,
       }
+    }
+    case 'map-missing':
+      return {
+        title: _('The map “%s” did not open').replace('%s', () => fact.name),
+        subtitle: _('Its file “%s” is broken or missing. The rest of your game is fine.').replace(
+          '%s',
+          () => fact.file,
+        ),
+      }
+    case 'entries-unread': {
+      const kept = _('Nothing was deleted. It is still in the file of your game.')
+      return {
+        title: ngettext(
+          '%d thing in this game did not open',
+          '%d things in this game did not open',
+          fact.count,
+        ).replace('%d', String(fact.count)),
+        subtitle: fact.names.length > 0 ? `${nameList(fact.names)}. ${kept}` : kept,
+      }
+    }
     case 'hard-to-read':
       return {
         title: _('The text is hard to read'),

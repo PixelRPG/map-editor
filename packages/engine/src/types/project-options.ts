@@ -8,6 +8,8 @@ export interface ProjectLoadOptions {
   preloadAllSpriteSets?: boolean
   /** Whether to preload all maps */
   preloadAllMaps?: boolean
+  /** The host opens a map of its own next: a start map that cannot be read does not stop the project. */
+  startMapMayFail?: boolean
   /** Initial map ID to load */
   initialMapId?: string
   /**

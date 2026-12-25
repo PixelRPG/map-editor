@@ -33,6 +33,26 @@ export default async () => {
       expect(probe.wordsFromOutside(null)).toBe('Sign')
     })
 
+    await it('says at the field that somebody else changed it, and hands out the other words', async () => {
+      const told = { before: null, hasCursor: true, after: null }
+      const theirs = 'Changed meanwhile: “Post”'
+      const mine = 'Changed meanwhile. You wrote: “Mine”'
+      const two = probe.wordsOfTwo
+      expect(two('Mine', 'typing', false)).toStrictEqual({ ...told, says: theirs, shown: 'Mine', stored: ['Mine'] })
+      expect(two('Mine', 'typing', true)).toStrictEqual({ ...told, says: theirs, shown: 'Post', stored: [] })
+      expect(two('Mine', 'enter', false)).toStrictEqual({ ...told, says: mine, shown: 'Post', stored: ['Mine'] })
+      expect(two('Mine', 'enter', true)).toStrictEqual({ ...told, says: mine, shown: 'Mine', stored: ['Mine', 'Mine'] })
+      expect(two('Post', 'typing', false).says).toBe(null)
+    })
+
+    await it('says it in the row that takes the place of the old one too', async () => {
+      expect(probe.noteInTheNewRow('typing')).toStrictEqual({ says: 'Changed meanwhile: “Post”', shown: 'Mine' })
+      expect(probe.noteInTheNewRow('enter')).toStrictEqual({
+        says: 'Changed meanwhile. You wrote: “Mine”',
+        shown: 'Post',
+      })
+    })
+
     await it('may redraw the row the cursor goes to', async () => {
       expect(probe.leaveForARowThatGoes()).toBe(1)
     })

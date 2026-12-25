@@ -80,7 +80,7 @@ export function installObjectActions(group: Gio.SimpleActionGroup, ctx: ObjectAc
   addAction(group, placeThing)
 
   // Empty target deletes the selected thing, so one menu model serves both
-  // the detail "⋯" and a row's context menu. No confirmation dialog: the
+  // the detail "⋯" and a row's context menu. Asked first only on a map: the
   // toast's Undo is the way back.
   const deleteThing = Gio.SimpleAction.new('delete-thing', GLib.VariantType.new('s'))
   deleteThing.connect('activate', (_a, parameter) => {

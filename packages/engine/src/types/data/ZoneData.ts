@@ -1,6 +1,7 @@
 import { type MapMusic, mapMusicError } from './MapData'
 import type { MapMood } from './MapMood'
 import { isStableId } from './stable-id'
+import { isInBounds, type MapBounds } from '../../services/map-bounds.ts'
 
 /** Cells side by side in one row: `[row, first column, last column]`, both ends included. */
 export type ZoneRun = readonly [row: number, first: number, last: number]
@@ -48,17 +49,17 @@ export function zoneInfoError(value: unknown): ZoneFieldError | null {
  * for, or `null` when it is. A list that passes has fewer runs than the map
  * has cells, so nothing a peer sends can make the map grow without end.
  */
-export function zoneCellsError(value: unknown, map: { columns: number; rows: number }): string | null {
+export function zoneCellsError(value: unknown, map: MapBounds): string | null {
   if (!Array.isArray(value)) return 'cells must be an array'
-  let previousRow = -1
-  let previousLast = -1
+  let previousRow = Number.NEGATIVE_INFINITY
+  let previousLast = Number.NEGATIVE_INFINITY
   for (const [index, run] of value.entries()) {
     if (!Array.isArray(run) || run.length !== 3 || !run.every(Number.isInteger)) {
       return `cells[${index}] must be [row, first column, last column]`
     }
     const [row, first, last] = run
     if (first > last) return `cells[${index}] ends before it begins`
-    if (row < 0 || row >= map.rows || first < 0 || last >= map.columns) return `cells[${index}] is outside the map`
+    if (!isInBounds(map, first, row) || !isInBounds(map, last, row)) return `cells[${index}] is outside the map`
     if (row < previousRow || (row === previousRow && first <= previousLast + 1)) {
       return `cells[${index}] must come after the run before it, with a gap between them`
     }
@@ -69,7 +70,7 @@ export function zoneCellsError(value: unknown, map: { columns: number; rows: num
 }
 
 /** Why `value` is not a zone of `map`, or `null` when it is. */
-export function zoneError(value: unknown, map: { columns: number; rows: number }): ZoneFieldError | null {
+export function zoneError(value: unknown, map: MapBounds): ZoneFieldError | null {
   const zone = (value ?? {}) as Record<string, unknown>
   if (!isStableId(zone.id)) return { field: 'id', message: 'id must be a short lower-case id' }
   const message = zoneCellsError(zone.cells, map)

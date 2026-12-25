@@ -16,9 +16,11 @@ import {
   mapDigest,
   MAX_STEPS,
   MAX_VALUES,
+  type MapBounds,
   type MapData,
   PaintCellsCommand,
   type ProjectOp,
+  type ResizeMapCommand,
   rtcFactoryFor,
   type SignallingTransport,
   wireChannelDelivery,
@@ -26,7 +28,7 @@ import {
 import { open as playedProject } from '@pixelrpg/engine/played-project'
 
 import { closedMapsOf } from './closed-maps.ts'
-import { changePlacement, type PlacementChange } from './own-map-edit.ts'
+import { changePlacement, type PlacementChange, resizeMap, undoStep } from './own-map-edit.ts'
 import type { CollabSession } from './collab-session.ts'
 import type { DiscoveredService } from './lan-discovery-parse.ts'
 import { JoinError, type JoinProblem } from './join-error.ts'
@@ -118,6 +120,25 @@ export class Side {
     if (!resource) throw new Error('no project')
     const ports = () => ({ maps: this.closedMaps(resource), engine: this.engine, session: this.session })
     return changePlacement(ports, mapId, placementId, to)
+  }
+
+  private stepPorts() {
+    const { resource } = this
+    if (!resource) throw new Error('no project')
+    return {
+      maps: this.closedMaps(resource),
+      engine: this.engine,
+      session: this.session,
+      histories: this.histories,
+    }
+  }
+
+  resize(mapId: string, bounds: MapBounds): ResizeMapCommand | null {
+    return resizeMap(this.stepPorts(), mapId, bounds)
+  }
+
+  undoResize(mapId: string, command: ResizeMapCommand): boolean {
+    return undoStep(this.stepPorts(), mapId, command)
   }
 
   /** Open the map in a fresh engine, as leaving and entering the editor does. */

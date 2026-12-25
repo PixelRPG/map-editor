@@ -2,8 +2,10 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { MAX_MAP_SIDE, MIN_MAP_SIDE } from '@pixelrpg/engine'
 import { calmNumberRow, confirmDestructive, enterPressesBlue } from '@pixelrpg/gjs'
-import { gettext as _, ngettext } from 'gettext'
+import { gettext as _ } from 'gettext'
+import { nameList } from '../name-list.ts'
 import {
   MAP_SIZE_PRESETS,
   type MapGround,
@@ -20,10 +22,6 @@ import {
  * Rename and Duplicate are not here: both are a name prompt, which
  * `promptRename` from `@pixelrpg/gjs` already is.
  */
-
-/** Smallest and largest custom map the dialog's spin rows allow (tiles). */
-const CUSTOM_MIN = 1
-const CUSTOM_MAX = 512
 
 /** `name` of the Custom toggle — not a {@link MAP_SIZE_PRESETS} key. */
 const CUSTOM = 'custom'
@@ -81,7 +79,7 @@ const PRESETS: readonly { key: MapSizePresetKey; label: () => string; caption: (
 ]
 
 /** `20 × 14` — the tile dimensions, with the typographic multiplication sign. */
-function sizeText(size: MapSize): string {
+export function sizeText(size: MapSize): string {
   return `${size.columns} × ${size.rows}`
 }
 
@@ -164,13 +162,13 @@ export function presentNewMapDialog(
   const columnsRow = calmNumberRow(
     new Adw.SpinRow({
       title: _('Columns'),
-      adjustment: new Gtk.Adjustment({ lower: CUSTOM_MIN, upper: CUSTOM_MAX, stepIncrement: 1, pageIncrement: 10 }),
+      adjustment: new Gtk.Adjustment({ lower: MIN_MAP_SIDE, upper: MAX_MAP_SIDE, stepIncrement: 1, pageIncrement: 10 }),
     }),
   )
   const rowsRow = calmNumberRow(
     new Adw.SpinRow({
       title: _('Rows'),
-      adjustment: new Gtk.Adjustment({ lower: CUSTOM_MIN, upper: CUSTOM_MAX, stepIncrement: 1, pageIncrement: 10 }),
+      adjustment: new Gtk.Adjustment({ lower: MIN_MAP_SIDE, upper: MAX_MAP_SIDE, stepIncrement: 1, pageIncrement: 10 }),
     }),
   )
   columnsRow.set_value(MAP_SIZE_PRESETS.small.columns)
@@ -339,27 +337,25 @@ export function presentNewMapDialog(
 
 export interface MapToDelete {
   name: string
-  doorsInto: number
+  /** The maps with a door that leads to it. */
+  doorsOn: readonly string[]
   /** The people of a shared session who are on it right now. */
   visitors: readonly string[]
 }
 
 /**
- * What deleting a map takes along: who is on it, and how many doors lead INTO
- * it — every one of them stops working. Neither can be seen from the atlas by
+ * What deleting a map takes along: who is on it, and the maps with doors that
+ * lead INTO it — every one of them stops working. Neither can be seen from the atlas by
  * somebody who does not look for it.
  */
 export function mapDeleteBody(map: MapToDelete): string {
   const sentence = _('“%s” and everything on it will be deleted.').replace('%s', () => map.name)
   // Concatenated rather than one msgid with two placeholders: a map name
   // containing a literal "%s" would otherwise swallow the second one.
-  const doors = ngettext(
-    '%d door leads here and will stop working.',
-    '%d doors lead here and will stop working.',
-    map.doorsInto,
-  ).replace('%d', String(map.doorsInto))
+  // Translators: %s is a list of the maps that have a door to the map that is deleted.
+  const doors = _('Doors on %s lead here and will stop working.').replace('%s', () => nameList(map.doorsOn))
   const visitors = map.visitors.map((name) => _('%s is on this map right now.').replace('%s', () => name))
-  return [...visitors, sentence, ...(map.doorsInto > 0 ? [doors] : [])].join(' ')
+  return [...visitors, sentence, ...(map.doorsOn.length > 0 ? [doors] : [])].join(' ')
 }
 
 /** Ask before a map is deleted, with {@link mapDeleteBody}. */
@@ -368,4 +364,39 @@ export function confirmMapDelete(parent: Gtk.Widget, map: MapToDelete, onConfirm
   void confirmDestructive(parent, { heading: _('Delete map?'), body }).then((confirmed) => {
     if (confirmed) onConfirmed()
   })
+}
+
+/** Ask before a thing or person of the library is deleted that stands on `maps`. */
+export function confirmPlacedThingDelete(
+  parent: Gtk.Widget,
+  name: string,
+  maps: readonly string[],
+  onConfirmed: () => void,
+): void {
+  const heading = _('Delete “%s”?').replace('%s', () => name)
+  // Translators: %s is a list of maps.
+  const body = _('Gone from these maps too: %s.').replace('%s', () => nameList(maps))
+  void confirmDestructive(parent, { heading, body }).then((confirmed) => {
+    if (confirmed) onConfirmed()
+  })
+}
+
+/** Say that a map did not open, and why where it is known. `tryAgain` where another try can help. */
+export function presentMapDidNotOpen(
+  parent: Gtk.Widget,
+  { name, file }: { name: string; file?: string },
+  tryAgain?: () => void,
+): void {
+  const dialog = new Adw.AlertDialog({
+    heading: _('The map “%s” did not open').replace('%s', () => name),
+    body: file
+      ? _('Its file “%s” is broken or missing. The rest of your game is fine.').replace('%s', () => file)
+      : _('It is still there, and nothing on it was changed. Your other maps are fine.'),
+  })
+  dialog.add_response('close', _('OK'))
+  if (tryAgain) {
+    dialog.add_response('again', _('Try again'))
+    dialog.connect('response::again', tryAgain)
+  }
+  dialog.present(parent)
 }

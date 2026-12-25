@@ -39,7 +39,12 @@ async function loadLastFirst(broken: string[] = []) {
       ends.get(id)?.()
       for (let turn = 0; turn < 20; turn++) await Promise.resolve()
     }
-    return { together, failure: await failure, sheets: [...resource.spriteSets.keys()] }
+    return {
+      together,
+      failure: await failure,
+      sheets: [...resource.spriteSets.keys()],
+      missing: resource.missingPictures().map(({ spriteSetId }) => spriteSetId),
+    }
   } finally {
     SpriteSetResource.prototype.load = load
   }
@@ -53,8 +58,11 @@ export default async () => {
       expect(sheets).toStrictEqual(IDS)
     })
 
-    await it('name the first broken one of the project, not the first that failed', async () => {
-      expect((await loadLastFirst(['plum', 'water'])).failure).toBe('plum')
+    await it('leave the broken ones out, and the game opens', async () => {
+      const { failure, sheets, missing } = await loadLastFirst(['plum', 'water'])
+      expect(typeof failure).toBe('object')
+      expect(sheets).toStrictEqual(['ground'])
+      expect(missing).toStrictEqual(['plum', 'water'])
     })
   })
 }

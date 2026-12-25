@@ -1,4 +1,15 @@
-import { type Engine, type ObjectPlacement, PlaceObjectCommand } from '@pixelrpg/engine'
+import {
+  type Command,
+  boundsOf,
+  type EditHistories,
+  type Engine,
+  type MapBounds,
+  type MapData,
+  type ObjectPlacement,
+  PlaceObjectCommand,
+  ResizeMapCommand,
+  sameBounds,
+} from '@pixelrpg/engine'
 
 import { type ClosedMaps, editClosedMap } from './collab-map-ops.ts'
 import type { ProjectSyncSession } from './project-store-broadcast.ts'
@@ -11,21 +22,43 @@ export interface MapEditPorts {
   readonly session: Pick<ProjectSyncSession, 'sendMapEdit'> | null
 }
 
+/** {@link MapEditPorts}, and where the steps of each map are kept. */
+export interface MapStepPorts extends MapEditPorts {
+  readonly engine: Pick<
+    Engine,
+    'currentMapId' | 'releaseMap' | 'executeCommand' | 'whenSettled' | 'isRuntimeMode' | 'undo'
+  > | null
+  readonly histories: EditHistories
+}
+
 /** Answers the thing as it should be, or `null` to leave it. */
 export type PlacementChange = (placement: ObjectPlacement) => ObjectPlacement | null
 
-/**
- * Change one thing on a map, whether that map is open or not. On the map on
- * screen it is a step like any other. On a closed one it goes into the data
- * the way a friend's edit does, and to the friend. `change` gets the thing as
- * it is right now, never as a page once read it. `ports` is read again after
- * a wait: an engine may have come or gone.
- */
+/** Change one thing on a map, see {@link editMap}. `change` gets the thing as it is right now, never as a page once read it. */
 export function changePlacement(
   ports: () => MapEditPorts | null,
   mapId: string,
   placementId: string,
   change: PlacementChange,
+): boolean {
+  return editMap(ports, mapId, (map) => {
+    const thing = map.objectPlacements?.find(({ id }) => id === placementId)
+    const placement = thing ? change(thing) : null
+    return placement ? new PlaceObjectCommand({ placement }) : null
+  })
+}
+
+/**
+ * Edit a map from outside the map editor, whether it is open or not. On the
+ * map on screen it is a step like any other. On a closed one it goes into the
+ * data the way a friend's edit does, and to the friend. `make` gets the map as
+ * it is right now and answers `null` to leave it. `ports` is read again after
+ * a wait: an engine may have come or gone.
+ */
+export function editMap(
+  ports: () => MapEditPorts | null,
+  mapId: string,
+  make: (map: MapData) => Command | null,
 ): boolean {
   const now = ports()
   const map = now?.maps.find(mapId)
@@ -33,19 +66,63 @@ export function changePlacement(
   const settling = now.engine?.whenSettled()
   if (settling) {
     // A scene that is being built may or may not see an edit made now.
-    const again = () => void changePlacement(ports, mapId, placementId, change)
+    const again = () => void editMap(ports, mapId, make)
     settling.then(again, again)
     return true
   }
-  const thing = map.mapData?.objectPlacements?.find(({ id }) => id === placementId)
-  const placement = thing ? change(thing) : null
-  if (!placement) return false
-  const command = new PlaceObjectCommand({ placement })
+  const command = map.mapData ? make(map.mapData) : null
+  if (!command) return false
   if (now.engine?.currentMapId === mapId) {
     now.engine.executeCommand(command)
     return true
   }
   editClosedMap(map, mapId, { command, direction: 'apply' }, now)
   now.session?.sendMapEdit(mapId, command)
+  return true
+}
+
+/** The map to do a whole step on now; `null` while it is loaded, opened or played. */
+function mapForStep(ports: MapStepPorts | null, mapId: string) {
+  const map = ports?.maps.find(mapId)
+  if (!ports || !map || map instanceof Promise || ports.engine?.whenSettled()) return null
+  const isOpen = ports.engine?.currentMapId === mapId
+  return isOpen && ports.engine?.isRuntimeMode() ? null : { ports, map, isOpen }
+}
+
+/**
+ * Give a map other edges, whether it is open or not. One step of that map
+ * either way: it can be undone in the map once it is open, and by
+ * {@link undoStep} before that. `null` when nothing was changed.
+ */
+export function resizeMap(ports: MapStepPorts | null, mapId: string, bounds: MapBounds): ResizeMapCommand | null {
+  const found = mapForStep(ports, mapId)
+  if (!found) return null
+  const { map, isOpen } = found
+  const { engine, session, histories } = found.ports
+  if (!isOpen) engine?.releaseMap(mapId)
+  const command = ResizeMapCommand.of(map, bounds)
+  if (!command.target(map.mapData, 'apply')) return null
+  if (isOpen) engine?.executeCommand(command)
+  else {
+    editClosedMap(map, mapId, { command, direction: 'apply' }, found.ports)
+    histories.record(mapId, command)
+    session?.sendMapEdit(mapId, command)
+  }
+  return sameBounds(boundsOf(map.mapData), command.payload.after) ? command : null
+}
+
+/** Take `command` back if it still is the newest step of its map. Answers whether the map changed. */
+export function undoStep(ports: MapStepPorts | null, mapId: string, command: ResizeMapCommand): boolean {
+  const found = mapForStep(ports, mapId)
+  if (!found || found.ports.histories.newest(mapId) !== command) return false
+  const { map, isOpen } = found
+  const { engine, session, histories } = found.ports
+  if (isOpen) return engine?.undo() ?? false
+  engine?.releaseMap(mapId)
+  if (command.wouldTakeOthers(map.mapData, 'revert')) return false
+  command.refresh(map, 'revert')
+  editClosedMap(map, mapId, { command, direction: 'revert' }, found.ports)
+  histories.stepBack(mapId)
+  session?.sendMapEdit(mapId, command, 'revert')
   return true
 }

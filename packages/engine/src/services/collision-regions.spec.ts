@@ -164,12 +164,12 @@ function hero(scene: Scene, tileX: number, speed: number): Actor {
 
 export default async () => {
   await describe('collision regions: indexing', async () => {
-    const grid = createRegionGrid(COLUMNS, 3)
+    const grid = createRegionGrid({ columns: COLUMNS, rows: 3 })
 
     await it('cuts the map into square regions, rounding up', async () => {
       expect(grid.regionColumns).toBe(3)
       expect(grid.regionRows).toBe(1)
-      expect(createRegionGrid(R + 1, R + 1).count).toBe(4)
+      expect(createRegionGrid({ columns: R + 1, rows: R + 1 }).count).toBe(4)
     })
 
     await it('indexes tiles, with the border tile in the later region', async () => {

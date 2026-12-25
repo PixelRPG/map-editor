@@ -15,6 +15,7 @@ import {
   type LocalizedText,
   type SoundKind,
   type TextLanguages,
+  type MapBounds,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import {
@@ -90,7 +91,7 @@ export interface ComponentRefOptions {
    */
   askOnMap?: (ask: ActionMapAsk) => void
   /** The map the edited lists are on, where the host knows it. */
-  currentMap?: { readonly id: string; readonly columns: number; readonly rows: number }
+  currentMap?: MapBounds & { readonly id: string }
   /** The game does not use friends, so nobody comes along; absent = it does, or the host cannot know. */
   friendsOff?: boolean
   /**

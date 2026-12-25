@@ -103,6 +103,8 @@ Plumbing is maker-side: `CollabSession.sendProjectOp` (stamps peer id + seq, sen
 - An imported sound is stored under a name made of what is in it (`sounds/<id>-<mark>.ogg`). Two people who both add a `dog.ogg` never mean different sounds by one path, and nothing has to be overwritten.
 - A sound taken out keeps its file, for Undo.
 
+**Sprite-set removal** is decided by use, not by who was first. Only a sheet nothing draws with can be deleted, but the other person may have painted with it, or given it to somebody, before `spriteset.remove` arrives. Then their side keeps it and sends it back (the chunked add, then `map.spritesets.set` for every map that lists it), so both have it again and every cell its picture. Both people are told. If nobody uses it, both take it out of the project and off the maps that list it, without another op.
+
 **Sprite-set descriptor update** — a rename, an animation edit, or a tile-property change (`sprites[].solid` + `sprites[].colliders[]` / `tileProperties.surface`) — rides `__project/spriteset.update`. It carries the **descriptor only, no image bytes**, and the one `before`; `ProjectStore.applyRemoteProjectOp` merges it via the engine's `applySpriteSetUpdate` (only what differs is changed, brushes and animations are matched by id, and the local `image` reference is pinned so a peer can't repoint our PNG), persists, refreshes the galleries (`sprite-sets-changed`), and — when a scene is open — refreshes live tile collision via the store's `tile-properties-changed` event → `Engine.refreshTileSolidsForSpriteSet` so a peer's collision edit applies to the open map immediately — including the custom collider geometry, since the refresh re-folds `colliders[]` and re-applies the shapes, not just the boolean. On the send side every descriptor mutation flows through `ProjectStore` (`renameSpriteSet`, `mutateSpriteSetData` for animations, `setTileCollision` / `setTileCollisions` / `setTileSurface`, `setTerrain` with a brush's walk switch and surface — the Graphics page's collision pictograms, Wall brush and Surface switch delegate here via `TilesController`), one write+broadcast path per descriptor.
 
 ### 5. Input-source abstraction makes split-screen and network multiplayer identical
@@ -235,6 +237,7 @@ type EditorOp =
   | { kind: 'tile.paint';           payload: { layerId, tileX, tileY, spriteId /* global id */, previousSprites /* refs before, [] = empty */ } }
   | { kind: 'tile.erase';           payload: { layerId, tileX, tileY, previousSprites } }
   | { kind: 'tile.fill';            payload: { layerId, spriteId, cells: { tileX, tileY, previousSprites }[] } }
+  | { kind: 'map.resize';           payload: { before, after, fill?, gone? } }
   | { kind: 'tile.cells';           payload: { layerId, isGround?, cells: { layerId?, tileX, tileY, sprites, previousSprites }[] } }
   | { kind: 'object.place';         payload: { placement /* full ObjectPlacement — revert removes it */ } }
   | { kind: 'object.remove';        payload: { placement /* carried whole so revert can restore it */ } }
@@ -269,6 +272,20 @@ The `prev` fields are captured at op-creation time and ride along with the op. T
 
 1. **Local revert** — the issuer can restore the prior state without needing to fetch from anyone
 2. **Undo** — every op carries enough information to reverse itself, so the undo stack just keeps commands with their prevs (and undo replication re-sends them with `direction: 'revert'`)
+
+#### The size of a map
+
+`map.resize` (`commands/resize-map.command.ts`) moves the edges of a map and no cell (`MapData.origin`, see [editor-architecture](editor-architecture.md)). So a stroke or a new door that crosses it lands on the tile it was meant for.
+
+- **Each side counts for itself.** `before` and `after` say where the four edges were and go; a side where they are the same is left alone, and an undo leaves a side alone that somebody has moved since.
+- **What is cut travels in the step** (`gone`: tiles as piles and runs, things, zone cells), so the undo is the same on both sides, also for a friend who joined later. The sender looks again just before an undo or redo (`refresh`), the receiver never does.
+- **A thing the step does not name goes to the nearest cell** and is not deleted: its maker did not know of the cut. `attachPlacement` does the same with a thing that arrives later.
+- **New ground** is `MapData.floor`, sent along as `fill`. It lies over what was on these cells before as an edit of its own (`TileHistory.cover`), so an old undo brings nothing up from below.
+- **An undo never cuts off a friend's work** on ground that was added (`wouldTakeOthers`): it says that there is nothing to undo.
+- **A step that is wrong does nothing**: `resizeError` looks at the whole payload before the map is touched, also at how much it would unpack to.
+- **Before it happens** the dialog (`win.map-size`, `services/map-size.ts`) counts what would go, and refuses a cut that would leave the hero's start or an arrival (`findArrivals`) outside. That is asked once more when the person agrees, since a friend may have built meanwhile.
+- **Who plays the map gets it after the run**: `MapOpRouter` waits for `Engine.whenRunEnds`.
+- **An app that does not know this** cannot take part. It would refuse the edit and lose every tile left of or above (0,0) on its next save. `PROJECT_SNAPSHOT_VERSION` is 3 since then, so joining fails on either side.
 
 ### Game operation vocabulary
 
@@ -439,7 +456,7 @@ The queue has a limit (`MAX_WAITING_EDITS`, 5000), far above what two people mak
 - **Undo** belongs to the map and lasts as long as the project is open (`EditHistories`, see [`editor-architecture.md`](editor-architecture.md)). A step undone after a visit elsewhere takes away only itself, so what the friend changed meanwhile stays. An undo of the peer travels as an edit of its own and works on closed maps too.
 - **Cursors** say which map they are on. Leaving a map sends an empty one, so no pointer stays behind. "Follow" moves the camera only on the same map.
 - **Both change one thing on a map at once.** `PlaceObjectCommand` carries the thing before and after, and applies only the difference (`utils/json-edit.ts`), forwards and backwards. So one can move a sign while the other translates it, and an undo takes back only its own part. A thing somebody deleted meanwhile stays deleted. A list that grew or shrank counts as one value: the host's order decides. Records of the project follow the same rule, see [below](#two-people-edit-one-record).
-- **Both paint the same place at once.** The host's order counts. The host stamps each of its edits with how many of the guest's it has in (`Operation.seen`); the guest puts its own edits that the host had not seen on top again (`UnconfirmedOps`), which is what the host is about to do. Tiles go into the history below the guest's own new ones instead (see [Tiles](#editor-operation-vocabulary)). For the name of a layer and every change of the list of layers the guest first lifts its own edit off (`applyUnder`, `commands/lift.ts`): an undo asks what the name is, and a place in the list means something else once the friend added, moved or removed a layer. Done on top of its own result it would end differently from the host's.
+- **Both paint the same place at once.** The host's order counts. The host stamps each of its edits with how many of the guest's it has in (`Operation.seen`); the guest puts its own edits that the host had not seen on top again (`UnconfirmedOps`), which is what the host is about to do. Tiles go into the history below the guest's own new ones instead (see [Tiles](#editor-operation-vocabulary)). For the name of a layer, the size of the map and every change of the list of layers the guest first lifts its own edit off (`applyUnder`, `commands/lift.ts`): an undo asks what the name is, and a place in the list means something else once the friend added, moved or removed a layer. Done on top of its own result it would end differently from the host's.
 
 **When two games still drift apart, both are told.** Three seconds after the last edit of a map the host sends the map's fingerprint (`mapDigest`, `__session/map-check`). The guest compares it when both have the same edits in; if it differs, both are asked to end the session and begin a new one.
 
@@ -486,9 +503,10 @@ Everything that gets an id gets it on the side that makes it, before the other s
 Every text field that shows something of the project is a `ProjectField` (`packages/gjs/src/widgets/common/project-field.ts`); a new one must be one too.
 
 - **A field with the cursor in it is not written to from outside.** It catches up with the project once it is left, if nothing was typed. One exception: its own words were stored with Enter and the friend's count instead. They come into view at once, unless somebody typed on.
+- **Somebody in the field is told at once.** A note at the field (`FieldNote`) says what it says now and has a button that takes it. Where the friend's words replaced the ones just stored, it says what those were and puts them back on a press. The note takes neither the cursor nor a key, and goes when the field is left.
 - **Words are stored whole:** when the field is left, on Enter, on Play and before the app saves or closes. One edit is one undo step, and a friend never sees half a word.
 - **Both write in the same field:** who leaves it last wins, and both then see those words. An emptied name goes back to what the project has; an emptied text is empty for both.
-- **What a page shows is brought up to date, not drawn anew.** Where a row must be drawn again, `rememberFocus` moves the cursor and the words into the new one (`release` / `resume`).
+- **What a page shows is brought up to date, not drawn anew.** Where a row must be drawn again, `rememberFocus` moves the cursor and the words, stored or not, into the new one (`release` / `resume`), and the note comes along.
 - **A page stores before it stops listening:** `finishTyping(this)` stands first in its `vfunc_unmap`.
 - **The thing is gone:** `sayGone` closes what is open and says who removed it. Words that were not stored yet come with a button that copies them.
 - The words are stored in an idle right after the focus has moved. Storing inside the focus change can remove the widget the focus is on its way to, and GTK then hangs.

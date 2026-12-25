@@ -1,7 +1,6 @@
 import {
   type EntityDefinition,
   floorSpriteIdOf,
-  getComponentData,
   type MapData,
   type MapReference,
   resolvePlacementDefinition,
@@ -9,6 +8,7 @@ import {
   TERRAIN_MASK_FULL,
   resolveTerrainTile,
 } from '@pixelrpg/engine'
+import { savedAtlasPlace } from './project-loader.ts'
 import { uniqueIdFrom } from './project-store-sprite-sets.ts'
 import { mapReferenceForSpriteSet } from './starter-packs.ts'
 
@@ -208,7 +208,8 @@ export function duplicateMapData(source: MapData, id: string, name: string, slot
   const copy = JSON.parse(JSON.stringify(source)) as MapData
   copy.id = id
   copy.name = name
-  copy.editorData = { ...(copy.editorData ?? {}), atlasX: slot.x, atlasY: slot.y }
+  const place = savedAtlasPlace(copy, slot)
+  copy.editorData = { ...(copy.editorData ?? {}), atlasX: place.x, atlasY: place.y }
   return copy
 }
 
@@ -218,25 +219,22 @@ export function mapReferenceFor(id: string, name: string, path: string): MapRefe
 }
 
 /**
- * How many doors (teleport placements) across the whole project lead
- * INTO `mapId`. The delete confirmation names this number, because
- * deleting the map leaves every one of them pointing nowhere.
- * Placements resolve through `resolvePlacementDefinition`, so a door
- * created by the object brush (a `defId` into the entity library)
- * counts exactly like an inline definition.
+ * The names of the other maps with something on them that leads to `mapId`: a
+ * door, or a thing or person that sends the player there. The ones on the map
+ * itself go with it. Placements resolve through the library, so a door laid
+ * from there counts like one made on the map.
  */
-export function countDoorsInto(
+export function mapsLeadingTo(
   mapId: string,
   maps: readonly MapData[],
   entityLibrary: readonly EntityDefinition[],
-): number {
-  let count = 0
-  for (const map of maps) {
-    for (const placement of map?.objectPlacements ?? []) {
-      const def = resolvePlacementDefinition(placement, entityLibrary)
-      const teleport = def ? getComponentData(def, 'teleport') : undefined
-      if (teleport?.targetMapId === mapId) count += 1
-    }
-  }
-  return count
+): string[] {
+  const leads = (map: MapData) =>
+    map.objectPlacements?.some((placement) => goesTo(resolvePlacementDefinition(placement, entityLibrary), mapId))
+  return maps.filter((map) => map.id !== mapId && leads(map)).map((map) => map.name?.trim() || map.id)
+}
+
+function goesTo(value: unknown, mapId: string): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  return Object.entries(value).some(([key, inner]) => (key === 'targetMapId' ? inner === mapId : goesTo(inner, mapId)))
 }

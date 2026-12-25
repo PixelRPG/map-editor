@@ -284,6 +284,14 @@ export default async () => {
     }
   })
 
+  await it('the first sign of a new game has its words on its own page', async () => {
+    const { entityLibrary = [], flags, routines } = read<GameProjectData>('blank-starter/game-project.json')
+    const sign = entityLibrary.find(({ id }) => id === 'sign')
+    expect(sign?.components.map(({ type }) => type)).toStrictEqual(['visual', 'collision', 'trigger', 'dialogue'])
+    // Nothing a beginner has to understand first.
+    expect([flags, routines]).toStrictEqual([undefined, undefined])
+  })
+
   if (!DOM_AVAILABLE) return
 
   await describe('shipped scenes: the snail race (zelda-like)', async () => {
@@ -431,49 +439,31 @@ export default async () => {
   })
 
   await describe('shipped scenes: the talking sign (blank-starter)', async () => {
-    await it('says hello once, then asks for new words', async () => {
+    await it('says its two lines, every time', async () => {
       const visit = await open('blank-starter')
       visit.settle()
       expect(visit.said).toStrictEqual([])
+      const words = ['Hello! I am a sign. Today is my first day.', 'I only know a few words. Will you teach me more?']
       visit.use('sign')
       visit.settle()
-      expect(visit.said).toStrictEqual([
-        'Hello! I am a sign. Today is my first day.',
-        'I only know a few words. Will you teach me more?',
-      ])
-      visit.said.length = 0
+      expect(visit.said).toStrictEqual(words)
       visit.use('sign')
       visit.settle()
-      expect(visit.said).toStrictEqual(['You are back! Did you bring me new words?'])
+      expect(visit.said).toStrictEqual([...words, ...words])
       visit.dispose()
     })
 
-    await it('can be taken apart in any order without a scene that hangs', async () => {
-      const without = (edit: Visit['edit']) => open('blank-starter', { edit })
-      const noSign = await without((project, map) => {
-        project.entityLibrary = project.entityLibrary?.filter((def) => def.id !== 'sign')
-        map.objectPlacements = map.objectPlacements?.filter((p) => p.defId !== 'sign')
+    await it('can be taken away without a scene that hangs', async () => {
+      const visit = await open('blank-starter', {
+        edit: (project, map) => {
+          project.entityLibrary = project.entityLibrary?.filter((def) => def.id !== 'sign')
+          map.objectPlacements = map.objectPlacements?.filter((p) => p.defId !== 'sign')
+        },
       })
-      noSign.settle()
-      expect(GameProjectFormat.validate(noSign.project)).toBe(true)
-      expect(noSign.said).toStrictEqual([])
-      noSign.dispose()
-
-      const noRoutine = await without((project) => {
-        project.routines = []
-      })
-      noRoutine.use('sign')
-      noRoutine.settle()
-      expect(noRoutine.said).toStrictEqual([])
-      noRoutine.dispose()
-
-      const noFlag = await without((project) => {
-        project.flags = []
-      })
-      noFlag.use('sign')
-      noFlag.settle()
-      expect(noFlag.said.length).toBe(2)
-      noFlag.dispose()
+      visit.settle()
+      expect(GameProjectFormat.validate(visit.project)).toBe(true)
+      expect(visit.said).toStrictEqual([])
+      visit.dispose()
     })
 
     await it('ships water in the blank starter that is a wall only until one can swim', async () => {
