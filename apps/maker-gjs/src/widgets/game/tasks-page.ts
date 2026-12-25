@@ -17,6 +17,8 @@ export interface TasksPageModel {
   readonly languages: TextLanguages
   /** Whether players see tasks at all. */
   readonly isOn: boolean
+  /** The ids of the tasks nothing in the game ticks off yet (`tasksNeverDone`). */
+  readonly neverDone: readonly string[]
 }
 
 export interface TasksPageCallbacks {
@@ -40,6 +42,8 @@ function boxedList(): Gtk.ListBox {
  */
 export class TasksPage extends Adw.Bin {
   private readonly _off = boxedList()
+  private readonly _offRow = new Adw.ActionRow()
+  private readonly _turnOn = new Gtk.Button({ label: _('Turn on'), valign: Gtk.Align.CENTER })
   private readonly _list = boxedList()
   private readonly _empty = new Adw.StatusPage({
     iconName: 'view-list-bullet-symbolic',
@@ -65,12 +69,11 @@ export class TasksPage extends Adw.Bin {
 
   constructor() {
     super()
-    const turnOn = new Gtk.Button({ label: _('Turn on'), valign: Gtk.Align.CENTER })
-    turnOn.connect('clicked', () => this._callbacks?.turnOn())
-    const off = new Adw.ActionRow({ title: _('Tasks are switched off'), subtitle: _('Players do not see them.') })
-    off.add_suffix(turnOn)
-    this._off.append(off)
+    this._turnOn.connect('clicked', () => this._callbacks?.turnOn())
+    this._offRow.add_suffix(this._turnOn)
+    this._off.append(this._offRow)
     this._off.set_visible(false)
+    this.connect('unmap', () => this._showOff(false))
     const addList = boxedList()
     addList.append(this._add)
     this._add.connect('activated', () => this._new())
@@ -102,9 +105,18 @@ export class TasksPage extends Adw.Bin {
     const some = (model?.tasks.length ?? 0) > 0
     this._list.set_visible(some)
     this._empty.set_visible(!some)
-    this._off.set_visible(some && model?.isOn === false)
+    this._showOff(some && this.get_mapped() && this._off.get_visible())
     this._add.set_sensitive(model !== null)
     this._followDialog()
+  }
+
+  /** `stays`: the note was here a moment ago. It goes when the page is left, so the tasks do not move up under a finger. */
+  private _showOff(stays: boolean): void {
+    const isOff = (this._model?.tasks.length ?? 0) > 0 && this._model?.isOn === false
+    this._offRow.set_title(isOff ? _('Tasks are switched off') : _('Tasks are switched on'))
+    this._offRow.set_subtitle(isOff ? _('Players do not see them.') : _('Players find them in the pause menu.'))
+    this._turnOn.set_sensitive(isOff)
+    this._off.set_visible(isOff || stays)
   }
 
   private _makeRow(task: TaskData): KeptRow<TaskData> {
@@ -167,6 +179,7 @@ export class TasksPage extends Adw.Bin {
       task: model.tasks[index],
       index,
       count: model.tasks.length,
+      neverDone: model.neverDone.includes(taskId),
       languages: model.languages,
       refOptions: this._callbacks.refOptions(),
     }

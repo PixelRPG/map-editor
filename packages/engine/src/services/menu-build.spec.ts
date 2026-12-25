@@ -32,6 +32,7 @@ export default async () => {
       [{ bag: true, team: true, save: { refusal: null }, quit: true }, ['continue', 'bag', 'team', 'save', 'quit']],
       [{ save: { refusal: null } }, ['continue', 'save']],
       [{ team: true, tasks: true, save: { refusal: null } }, ['continue', 'team', 'tasks', 'save']],
+      [{ save: { refusal: null }, load: true, quit: true }, ['continue', 'save', 'load', 'quit']],
       [{ save: { refusal: null }, quit: true }, ['continue', 'save', 'quit']],
       [{ save: { refusal: SaveRefusal.Busy }, quit: true }, ['continue', 'save', 'quit']],
     ]
@@ -148,6 +149,14 @@ export default async () => {
         },
         { id: 'hero-1', label: MENU_WORDS.you, kind: 'text', details: [] },
       ])
+    })
+
+    await it('is a team only with two or more', async () => {
+      const ana = { name: 'Ana', worn: null }
+      expect(teamPage([ana]).title).toStrictEqual(MENU_WORDS.you)
+      expect(teamPage([ana], 'Ben').title).toStrictEqual(MENU_WORDS.team)
+      const rowOf = (alone: boolean) => pauseMenu({ team: true, alone }).rows[1].label
+      expect([rowOf(true), rowOf(false)]).toStrictEqual([MENU_WORDS.you, MENU_WORDS.team])
     })
 
     await it('names who comes along after the heroes, also somebody without a name', async () => {

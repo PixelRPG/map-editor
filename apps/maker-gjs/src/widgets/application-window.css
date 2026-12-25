@@ -1,7 +1,22 @@
 window#application-window {
 }
 
-/* Clear of the phone's bottom tabs, a bar of some 46px. */
-toastoverlay.above-tabs > toast {
-  margin-bottom: 58px;
+/*
+ * One place for messages on every page: in the middle, above the row of buttons
+ * at the bottom edge (12px margin, up to 58px high): Play, "New map", the zoom pill.
+ * The scene editor lifts them further where its own bar is docked
+ * (`scene-editor.css`), and puts the words after an undo above them.
+ */
+toastoverlay.messages > toast {
+  margin-bottom: 80px;
+}
+
+/* On a phone the tabs come first, some 52px, and the same row above them. */
+toastoverlay.messages.above-tabs > toast {
+  margin-bottom: 132px;
+}
+
+/* World on a phone with a map picked: its bar, 72px up and 68px high, stands above that row. */
+toastoverlay.messages.above-map-bar > toast {
+  margin-bottom: 214px;
 }

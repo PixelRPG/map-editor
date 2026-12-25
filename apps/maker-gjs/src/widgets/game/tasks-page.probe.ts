@@ -70,6 +70,7 @@ const MODEL: TasksPageModel = {
   tasks: [LANTERN, { ...LANTERN, id: 'boat', title: 'Donaudampfschifffahrtsgesellschaft besuchen' }],
   languages: { default: 'de', others: ['en'], plain: 'de' },
   isOn: false,
+  neverDone: ['lantern', 'boat'],
 }
 
 export function openTasks() {
@@ -92,7 +93,10 @@ export function openTasks() {
       model = { ...model, tasks: model.tasks.filter((t) => t.id !== id) }
       page.setData(model)
     },
-    turnOn: () => {},
+    turnOn: () => {
+      model = { ...model, isOn: true }
+      page.setData(model)
+    },
     refOptions: () => ({
       flags: [{ value: 'lantern-done', label: 'Finde die Laterne am Teich: erledigt', kind: 'yes-no' }],
     }),
@@ -172,6 +176,36 @@ export function openTasks() {
       settle()
       page.bindCallbacks(callbacks)
       return { kinds: kinds.slice(0, 2), selected, flag: saved.at(-1)?.doneWhen }
+    },
+    /** Whether the page of "lantern" says what to do next, when nothing in the game ticks off the tasks `neverDone`. */
+    saysWhatToDoNext(neverDone: readonly string[]): boolean {
+      const before = model
+      model = { ...model, neverDone }
+      page.setData(model)
+      page.editTask('lantern')
+      settle()
+      const group = all(Adw.PreferencesGroup).find(({ title }) => title === 'What to do next')
+      const says = group?.get_visible() === true
+      dialog()?.force_close()
+      settle()
+      model = before
+      page.setData(model)
+      return says
+    },
+    /** Whether the note "Tasks are switched off" stands above the list: before, after a press on "Turn on", and on the next visit. */
+    noteAcrossTurningOn(): boolean[] {
+      // By its place: an earlier look may have put German words on it.
+      const button = [...within(page)].find((widget) => widget instanceof Gtk.Button)
+      const note = button?.get_ancestor(Gtk.ListBox.$gtype)
+      if (!(button instanceof Gtk.Button) || !note) throw new Error('nothing to press')
+      const seen = [note.get_visible()]
+      button.emit('clicked')
+      seen.push(note.get_visible())
+      window.set_content(null)
+      window.set_content(page)
+      settle()
+      seen.push(note.get_visible())
+      return seen
     },
     /** Clear the title as a person would, then close the page. */
     emptyTitleAndClose() {

@@ -15,8 +15,8 @@ function fill(template: string, ...args: Array<string | number>): string {
 export function summaryText(): SummaryText {
   return {
     showText: (text) => fill(_('Show text: %1$s'), text),
-    teleport: (map, x, y) => fill(_('Teleport → %1$s (%2$s, %3$s)'), map, x, y),
-    teleportNowhere: () => _('Teleport: nowhere yet'),
+    teleport: (map, x, y) => fill(_('Go to %1$s (%2$s, %3$s)'), map, x, y),
+    teleportNowhere: () => _('Go to another place: nowhere yet'),
     giveItem: (qty, item) => fill(_('Give %1$s× %2$s'), qty, item),
     takeItem: (qty, item) => fill(_('Take %1$s× %2$s'), qty, item),
     changeGold: (amount) => fill(amount < 0 ? _('Change gold by %1$s') : _('Change gold by +%1$s'), amount),
@@ -108,7 +108,7 @@ export function actionSearchWords(type: ActionData['type']): string {
     case 'take-item':
       return _('lose pay away')
     case 'teleport':
-      return _('door travel go to map')
+      return _('door travel teleport map')
     case 'play-sfx':
       return _('noise tone')
     case 'change-counter':
@@ -152,7 +152,7 @@ export function actionLabel(type: ActionData['type']): string {
     case 'show-text':
       return _('Show text')
     case 'teleport':
-      return _('Teleport')
+      return _('Go to another place')
     case 'give-item':
       return _('Give item')
     case 'take-item':

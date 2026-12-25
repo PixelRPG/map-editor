@@ -48,6 +48,7 @@ import { buildPatternFill, buildPieceCommand, takePiece, type TilePoint } from '
 import { pickTopmostPlacementAt } from '../services/placement-picking.ts'
 import { worldUnder } from '../services/play-camera.ts'
 import { makePlacementId } from '../services/placement-id.ts'
+import { asPlaced } from '../services/start-flag.ts'
 import { findTileIdForSpriteInfo } from '../services/sprite-info.resolver.ts'
 import { worldToTile } from '../services/tile-geometry.ts'
 import { isTileOutsideMap, resolveMapBounds } from '../services/tile-edit-target.ts'
@@ -1099,19 +1100,14 @@ export class TileEditorSystem extends System {
   private applyObjectStamp(ctx: ToolContext): void {
     const defId = SessionState.get(ctx.scene, ActiveObjectComponent)?.defId ?? null
     if (!defId) return
-    const id = makePlacementId(ctx.hit.coords.x, ctx.hit.coords.y)
-    this.dispatchCommand(
-      new PlaceObjectCommand({
-        placement: {
-          id,
-          layerId: ctx.layerId,
-          tileX: ctx.hit.coords.x,
-          tileY: ctx.hit.coords.y,
-          defId,
-        },
-      }),
+    const { x: tileX, y: tileY } = ctx.hit.coords
+    const placement = { id: makePlacementId(tileX, tileY), layerId: ctx.layerId, tileX, tileY, defId }
+    const payload = asPlaced(placement, ctx.scene.mapResource?.mapData, ctx.scene.entityLibrary, (layerId) =>
+      this.isLayerLocked(layerId),
     )
-    this.selectPlacement(ctx.hit.coords, id, true)
+    if (!payload) return
+    this.dispatchCommand(new PlaceObjectCommand(payload))
+    this.selectPlacement(ctx.hit.coords, payload.placement.id, true)
     this.events.emit(EngineEvent.TILE_PLACED, { coords: ctx.hit.coords, tileId: 0, layerId: ctx.layerId })
   }
 

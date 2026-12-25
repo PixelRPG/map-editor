@@ -5,7 +5,12 @@
  */
 import { describe, expect, it } from '@gjsify/unit'
 import { Entity, Keys } from 'excalibur'
-import { ActionRunComponent, MenuStateComponent, SaveCardsComponent } from '../components/index.ts'
+import {
+  ActionRunComponent,
+  GameSaveStateComponent,
+  MenuStateComponent,
+  SaveCardsComponent,
+} from '../components/index.ts'
 import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { SaveDamage } from '../format/save-file.ts'
@@ -14,6 +19,7 @@ import { setCanQuit } from '../services/host-quit.ts'
 import { MENU_WORDS, SAVE_FAILED_WORDS, savedTime } from '../services/menu-words.ts'
 import { SaveRefusal } from '../services/save-refusal.ts'
 import { popMenuPage, topMenuPage } from '../services/menu-state.ts'
+import { memorySaves } from '../services/memory-save-store.ts'
 import { playerOptions } from '../services/player-options.ts'
 import type { SaveCardFailure } from '../services/save-menu.ts'
 import {
@@ -239,6 +245,59 @@ export default async () => {
       expect(g.writes()).toStrictEqual([])
       await g.pick('write-newer-2')
       expect(g.writes()).toStrictEqual(['write 2 holds-newer'])
+    })
+  })
+
+  await describe('the row "Load" of a pause', async () => {
+    const testRun = () => Object.assign(new StoreDouble(), { isForTestRun: true, read: async () => null })
+    const has = async (options: Parameters<typeof paused>[0]) =>
+      (await paused(options)).page().rows.some(({ id }) => id === 'load')
+
+    await it('is there in a test run only, and for no guest', async () => {
+      expect([
+        await has({ store: testRun() }),
+        await has({}),
+        await has({ store: null }),
+        await has({ store: testRun(), guest: true }),
+      ]).toStrictEqual([true, false, false, false])
+    })
+
+    await it('goes on from a save that loads, the autosave too, and shows the others', async () => {
+      const g = await paused({ store: testRun() })
+      const asked: string[] = []
+      g.engine.events.on(EngineEvent.LOAD_REQUESTED, ({ slotId }) => asked.push(slotId))
+      await g.pick('load')
+      expect(g.page().rows.map(({ id, kind }) => [id, kind])).toStrictEqual([
+        ['back', undefined],
+        ['1', 'text'],
+        ['2', undefined],
+        ['3', 'text'],
+        ['auto', undefined],
+      ])
+      await g.pick('1')
+      await g.pick('back')
+      expect([g.page().id, asked.length]).toStrictEqual(['pause', 0])
+      await g.pick('load')
+      await g.pick('auto')
+      expect([asked, g.menu() ?? null]).toStrictEqual([['auto'], null])
+    })
+
+    await it('brings back a run that was saved a moment ago', async () => {
+      const g = await paused({ store: null })
+      g.engine.setSaveStore(memorySaves())
+      const heard = (event: EngineEvent) =>
+        new Promise<void>((resolve) => g.engine.events.once(event as never, () => resolve()))
+      const flags = () => SessionState.get(g.scene(), GameSaveStateComponent)?.record.world.flags ?? {}
+      flags().saved = 1
+      const written = heard(EngineEvent.SAVE_WRITTEN)
+      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      await written
+      await settled()
+      flags().saved = 2
+      const loaded = heard(EngineEvent.SAVE_LOADED)
+      g.engine.events.emit(EngineEvent.LOAD_REQUESTED, { slotId: '1' })
+      await loaded
+      expect(flags().saved).toBe(1)
     })
   })
 

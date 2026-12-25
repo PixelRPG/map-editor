@@ -24,7 +24,6 @@ document-open-symbolic
 document-properties-symbolic
 document-save-symbolic
 edit-copy-symbolic
-edit-cut-symbolic
 edit-redo-symbolic
 edit-select-all-symbolic
 edit-undo-symbolic

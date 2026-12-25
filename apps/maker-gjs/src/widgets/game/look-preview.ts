@@ -1,5 +1,6 @@
 import {
   askLayout,
+  chooseTalkPlace,
   DIALOGUE_LINES,
   type DialogueGeometry,
   type DrawnSkin,
@@ -168,7 +169,13 @@ function paintUi(
     k,
   )
   if (!talking) return
-  const at = dialogueGeometry(surface)
+  const place = chooseTalkPlace({
+    geometryAt: (at) => dialogueGeometry(surface, {}, at),
+    figures: [],
+    labels: talking.answers,
+    advance: pixelAdvance,
+  })
+  const at = dialogueGeometry(surface, {}, place)
   const geometry = { ...at, k, originX: at.originX * k, originY: at.originY * k, safeTop: at.safeTop * k }
   for (const row of askLayout(geometry, talking.answers, pixelAdvance).rows) {
     const image = rasterAskRow(drawn, row, k, row.index === 0)
