@@ -42,6 +42,21 @@ export const SURFACE_TUNING: Readonly<Record<NamedSurface, SurfaceTuning>> = {
 /** Volume of a step on the `sfx` channel: low enough never to cover a voice or a pickup. */
 export const FOOTSTEP_VOLUME = 0.4
 
+/** Loudness of somebody else's step right beside the hero, as a factor of the hero's own. */
+export const PEOPLE_STEP_GAIN = 0.4
+/** From how many tiles away no step is heard any more. */
+export const PEOPLE_STEP_TILES = 5
+/**
+ * How long after one person's step no other is heard. A line of friends steps
+ * at once, and three of them are not to be three times as loud.
+ */
+export const PEOPLE_STEP_GAP_MS = 150
+
+/** How loud a step `tiles` away from the hero is, as a factor of the hero's own; 0 = out of hearing. */
+export function peopleStepGain(tiles: number): number {
+  return PEOPLE_STEP_GAIN * Math.min(1, Math.max(0, (PEOPLE_STEP_TILES - tiles) / (PEOPLE_STEP_TILES - 1)))
+}
+
 /** Largest pitch shift of the per-step jitter, in cents either way. */
 export const FOOTSTEP_JITTER_CENTS = 80
 

@@ -1,12 +1,13 @@
-import { Component } from 'excalibur'
+import { type Actor, Component } from 'excalibur'
 import type { Facing } from '../types/data/index.ts'
 
-/** The streak of one swing: an actor in front of the hero, gone after a moment. Runtime only. */
+/** The streak of one hit: an actor in front of whoever hits, gone after a moment. Runtime only. */
 export class SwingArcComponent extends Component {
   constructor(
+    public readonly hitter: Actor,
     public readonly startedAtMs: number,
     public readonly facing: Facing,
-    /** How far from the hero's feet it is drawn, in px. */
+    /** How far from the feet of the hitter it is drawn, in px. */
     public readonly radius: number,
   ) {
     super()

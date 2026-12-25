@@ -31,6 +31,7 @@ emote-love-symbolic
 face-angry-symbolic
 find-location-symbolic
 folder-symbolic
+font-x-generic-symbolic
 go-down-symbolic
 go-home-symbolic
 go-jump-symbolic

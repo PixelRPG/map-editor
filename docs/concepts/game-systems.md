@@ -423,6 +423,16 @@ brings the trigger and an empty list. The list says it as well, right under its 
 is defeated."), because the trigger stands far below it. The body goes at once; the list goes on without it, see
 [lists on a defeat](action-sequencer.md#lists-on-a-defeat).
 
+**One language for a hit: whoever hits moves, whoever is hit blinks, and it is heard.** It is the same for the
+hero, a friend and an enemy. `LungeSystem` puts the picture of whoever hits a third of a tile ahead and lets it come
+back in 200 ms: the hero with each swing, the others with each hit. Only the picture moves
+(`graphics.onPreDraw`), the feet stay, so no rule notices it. With reduced motion nobody steps, and a friend or an
+enemy who hits has the still streak of the hero's swing instead. The sound is `hurt` of the project's sound bank,
+once for a swing that meets several (`services/hit-sound.ts`); a bank without it has silent hits.
+
+**The hero falls.** The last hit stops the world in that very frame. So the step begins at its far end: the enemy
+is seen leaning at the hero, and the hero lies on the ground until the run ends. With `heroGetsUp` nobody falls.
+
 **Seeing the fight.** `HitEffectSystem` draws a short white arc with a dark edge in front of the hero while a
 swing reaches out, and lets what was hit blink twice. The arc is as wide as the swing reaches and stands at the
 hero's foot, so it fits a sheet of any height. It shows in the hero's own plane: over the walking pictures, but
@@ -431,10 +441,17 @@ are drawn and forgotten: nothing of them is saved or sent. The last hit shows no
 The hero blinks too, slower, for as long as nothing hurts them (`InvulnerableUntilComponent`): after a hit and on getting
 up with `heroGetsUp`. The two seconds after going on from a save do not show (`isShown`): no hit came before them.
 
-**Seven ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
+**How much an enemy still has.** `EnemyHeartsSystem` shows hearts like the hero's over an enemy for 1.5 seconds after
+each hit, whoever deals it. An enemy with one heart shows none: it is there or it is gone. More than ten are shown as
+ten that stand for all (`services/enemy-hearts.ts`), and one stays until the end. They are drawn on the screen, so
+no camera makes them small. There is no switch: they say nothing a player could not count, and they are away again
+after the fight.
+
+**Nine ECS systems, and the order is load-bearing.** `MeleeAttackSystem` (first — it advances the
 shared combat clock the others read), `HostileAiSystem`, `FriendFightSystem`
 ([friends](#a-friend-who-helps)), `KnockbackSystem` (after both velocity
-writers, so its pushback survives the frame), `DefeatSystem`, `HitEffectSystem`, `AttackHintSystem`.
+writers, so its pushback survives the frame), `DefeatSystem`, `LungeSystem`,
+`HitEffectSystem`, `EnemyHeartsSystem`, `AttackHintSystem`.
 
 **The clock.** Excalibur hands systems an elapsed delta, not a timestamp. A swing cooldown, an
 i-frame window and a respawn timer that each kept their own would drift apart, so one `nowMs` lives
@@ -498,7 +515,7 @@ an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it ski
 | Flag store, `EntityState.when` runtime, actions-only overlays | **landed** |
 | `__project/systems.set` + the Game-rules page | **landed** |
 | `stats` — the spec (`maxHp`, `hp`, `attack`, `defense` basic; `level`, `exp`, `expToNext` Full view), live values as a runtime component, `DAMAGE_DEALT` / `ENTITY_DEFEATED` / `EXPERIENCE_GAINED` / `LEVEL_UP` and `StatsSystem` | **landed**, in the same commit as its reader |
-| `audio` — switchable, on in both templates, owns no component: reads `play-sfx`, `item.pickupSound`, `weapon.sound` against the sound bank; `AudioService` (one `SoundManager`, `music` + `music-b` + `sfx` channels) decodes effects at project load and streams music; silent in the editor (the pickers preview through a small `AudioService` of their own: `input: 'sound'` fields and the `play-sfx` row show the bank name, with a ▶ preview and "Add a sound…" that copies a file to `sounds/` and adds a credits line); **footsteps**: `WALKED_ONTO_TILE` → tile `footstepSound`, else `surface` (`services/footstep-sound.ts`; the starter bank has one `builtin:step`, so surfaces differ by pitch/gain, an unknown surface gets the plain step), ±80 cents per-step jitter from a counter, volume 0.4, hero only (the event rides `PLAYER_TILE_CHANGED`) | **landed** (sfx + music per map and per zone: the hero's tile → `musicAt` → `planMusic` keep/start/stop/crossfade, 600 ms crossfade, a cut under reduced motion, see [the music of a run](runtime-modes.md#the-music-of-a-run); music streams through an `HTMLAudioElement` into the channel gain while effects decode, because decoding a minutes-long file would block the main loop and hold it all in memory) |
+| `audio` — switchable, on in both templates, owns no component: reads `play-sfx`, `item.pickupSound`, `weapon.sound` against the sound bank; `AudioService` (one `SoundManager`, `music` + `music-b` + `sfx` channels) decodes effects at project load and streams music; silent in the editor (the pickers preview through a small `AudioService` of their own: `input: 'sound'` fields and the `play-sfx` row show the bank name, with a ▶ preview and "Add a sound…" that copies a file to `sounds/` and adds a credits line); **footsteps**: `WALKED_ONTO_TILE` → tile `footstepSound`, else `surface` (`services/footstep-sound.ts`; the starter bank has one `builtin:step`, so surfaces differ by pitch/gain, an unknown surface gets the plain step), ±80 cents per-step jitter from a counter, volume 0.4; **people and friends** by `NPC_TILE_CHANGED`, heard up to 5 tiles from the hero, at 0.4 of the hero's step right beside them and less further off, one person at a time (150 ms), so a line of friends is no louder than one; no caption, no step of an enemy or a pushed thing; **a hit**: `DAMAGE_DEALT` → the bank's `hurt` | **landed** (sfx + music per map and per zone: the hero's tile → `musicAt` → `planMusic` keep/start/stop/crossfade, 600 ms crossfade, a cut under reduced motion, see [the music of a run](runtime-modes.md#the-music-of-a-run); music streams through an `HTMLAudioElement` into the channel gain while effects decode, because decoding a minutes-long file would block the main loop and hold it all in memory) |
 | `swimming` — switchable, off unless a project says so, owns no component: half speed on `surface: 'water'`, sunk in where the water is open ([The ground under the hero](#the-ground-under-the-hero)) | **landed** |
 | `tasks` — switchable, off unless a project says so, owns no component: a page of the pause and a line at the top, both read from flags and the bag ([Tasks](#tasks)) | **landed**: data, run and the maker's page |
 | `companion` — switchable, off unless a project says so, owns no component: up to three friends follow the hero ([A friend who comes along](#a-friend-who-comes-along)) | **landed** in the data, in a run, on the team page and in the maker; the first "Comes along" switches the system on |

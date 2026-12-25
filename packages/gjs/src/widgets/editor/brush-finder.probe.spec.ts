@@ -67,6 +67,45 @@ export default async () => {
       phone.close()
     })
 
+    await it('offers words to tap while the field is empty, those of the open tileset first', async () => {
+      const phone = probe.openPhone()
+      expect(phone.examples()).toStrictEqual([])
+      phone.page.openFind()
+      expect(phone.examples()).toStrictEqual(['Tree', 'Water', 'Chair'])
+      phone.tapExample(0)
+      expect(phone.word()).toBe('Tree')
+      phone.type('Tree')
+      expect(phone.found()).toStrictEqual([probe.TREE])
+      expect(phone.examples()).toStrictEqual([])
+      phone.type('')
+      expect(phone.examples()).toStrictEqual(['Tree', 'Water', 'Chair'])
+      phone.page.closeFind()
+      expect(phone.examples()).toStrictEqual([])
+      phone.close()
+    })
+
+    await it('offers no words where nothing has one, until somebody gives a tile one', async () => {
+      const phone = probe.openPhone(probe.NAMELESS)
+      phone.page.openFind()
+      expect(phone.examples()).toStrictEqual([])
+      phone.page.setPictures('outside', { columns: 30, sprites: [{ id: 4, col: 4, row: 0, tags: ['Castle'] }] })
+      expect(phone.examples()).toStrictEqual(['Castle'])
+      phone.type('cas')
+      expect(phone.found()).toStrictEqual([4])
+      phone.close()
+    })
+
+    await it('shows whole words only: one without the room for it is left out', async () => {
+      const phone = probe.openPhone(probe.LONG_WORDS)
+      phone.page.openFind()
+      const shown = phone.examples()
+      expect(shown[0]).toBe('The first secret hideout')
+      expect(shown).toContain('Den')
+      expect(shown.length).toBeLessThan(4)
+      expect(phone.isCutOff()).toBe(false)
+      phone.close()
+    })
+
     await it('Escape clears the word first, then everything is as before', async () => {
       const phone = probe.openPhone()
       const before = phone.rows()

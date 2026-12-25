@@ -11,7 +11,7 @@ import { forInput, onInputChanged } from '../../utils/input-kind.ts'
 import { scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
-import { BrushFinder } from './brush-finder.ts'
+import { BrushFinder, type ExampleWord } from './brush-finder.ts'
 import { DepthGlyph } from './depth-glyph.ts'
 import { GLYPH_SIZES } from './depth-glyph.geometry.ts'
 import { cellsFound, groundsCalled, type PictureSetData } from './picture-picker.model.ts'
@@ -59,6 +59,8 @@ export interface TilesetChipDescriptor {
   sheet?: Gdk.Texture | null
   /** What its tiles are called, for the search. */
   pictures?: PictureSetData
+  /** The picture of one of its tiles. */
+  tile?: (cell: number) => Gdk.Paintable | null
   /** What its ground brushes are called, for the search. */
   grounds?: ReadonlyArray<Pick<TerrainChipDescriptor, 'id' | 'name'>>
 }
@@ -90,6 +92,9 @@ const PLANE_CAPTIONS: Record<LayerPlane, { short: () => string; long: () => stri
   hero: { short: () => _('Hero height'), long: () => _('At hero height') },
   overlay: { short: () => _('Above'), long: () => _('Above the hero') },
 }
+
+/** As many as stand side by side on a phone with their word below. */
+const EXAMPLE_WORDS = 6
 
 /** Thumbnail box of a tileset chip — landscape, because sheets are wide. */
 const CHIP_THUMB = { width: 56, height: 40 } as const
@@ -427,8 +432,24 @@ export class BrushPage extends Adw.Bin {
     this._setTerrainChips(terrains)
     const isMissing = word !== '' && this._hasSheet && this._found.size === 0 && terrains.length === 0
     this._finder.say(isMissing ? this._elsewhere(word) : null)
+    this._finder.setExamples(this.isFinding && !word ? this._exampleWords() : [])
     this._syncParts()
     this._goToFound(word ? `${open?.id} ${word}` : '')
+  }
+
+  /** Words that find a tile of this map, those of the open tileset first. */
+  private _exampleWords(): ExampleWord[] {
+    const open = this._openTileset
+    const found = new Map<string, ExampleWord>()
+    for (const tileset of open ? [open, ...this._tilesets.filter((other) => other !== open)] : this._tilesets) {
+      for (const word of picturesToLookFor(tagsIn(tileset))) {
+        if (found.size === EXAMPLE_WORDS) return [...found.values()]
+        if (found.has(word)) continue
+        const cells = cellsIn(tileset, word)
+        if (cells.size > 0) found.set(word, { word, paintable: tileset.tile?.(Math.min(...cells)) ?? null })
+      }
+    }
+    return [...found.values()]
   }
 
   /** Where else on this map `word` finds something, or which words would. */
@@ -439,7 +460,7 @@ export class BrushPage extends Adw.Bin {
         tileset !== open &&
         (cellsIn(tileset, word).size > 0 || groundsCalled(tileset.grounds ?? [], word, pictureWords).length > 0),
     )
-    const tags = this._tilesets.flatMap(({ pictures }) => pictures?.sprites.flatMap((s) => s.tags ?? []) ?? [])
+    const tags = this._tilesets.flatMap((tileset) => [...tagsIn(tileset)])
     const names = this._tilesets.flatMap(({ grounds }) => grounds?.map(({ name }) => name) ?? [])
     return { tilesets, examples: tags.length > 0 ? picturesToLookFor(new Set(tags)) : names.slice(0, MOST_EXAMPLES) }
   }
@@ -638,6 +659,13 @@ export class BrushPage extends Adw.Bin {
     this._showFound()
   }
 
+  /** What the tiles of one listed tileset are called now. */
+  setPictures(spriteSetId: string, pictures: PictureSetData): void {
+    if (!this._tilesets.some(({ id }) => id === spriteSetId)) return
+    this._tilesets = this._tilesets.map((one) => (one.id === spriteSetId ? { ...one, pictures } : one))
+    this._showFound()
+  }
+
   /**
    * List the loaded tileset's terrain brushes as chips between the
    * tileset row and the sheet, and check the armed one (`null`: none).
@@ -764,6 +792,10 @@ export class BrushPage extends Adw.Bin {
       this.planeChips.add(new Adw.Toggle({ name: plane, child: box, tooltip: PLANE_CAPTIONS[plane].long() }))
     }
   }
+}
+
+function tagsIn({ pictures }: TilesetChipDescriptor): ReadonlySet<string> {
+  return new Set(pictures?.sprites.flatMap(({ tags = [] }) => tags))
 }
 
 /** The tiles of `tileset` that `word` finds. */

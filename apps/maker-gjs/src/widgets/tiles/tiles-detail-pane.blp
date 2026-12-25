@@ -151,6 +151,12 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
                   icon-name: "collision-free-symbolic";
                   tooltip: _("Drag to mark tiles as walkable");
                 }
+
+                Adw.Toggle {
+                  name: "words";
+                  icon-name: "font-x-generic-symbolic";
+                  tooltip: _("Collect tiles and say what they are");
+                }
               }
             }
 
@@ -253,7 +259,11 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
                 propagate-natural-height: true;
                 max-content-height: 360;
 
-                child: Gtk.Box sheet_slot {};
+                child: Gtk.Box sheet_slot {
+                  margin-start: 12;
+                  margin-end: 12;
+                  margin-bottom: 12;
+                };
               }
             };
           }

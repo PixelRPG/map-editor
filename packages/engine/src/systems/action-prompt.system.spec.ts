@@ -109,6 +109,21 @@ export default async () => {
       expect(g.shown()).toBe(null)
     })
 
+    await it('names a friend no more who begins to fight from where they stand', async () => {
+      const friend = person(6, 5)
+      const state = new CompanionComponent({ mapId: 'm', placementId: 'p', entityId: 'e' }, 'Ann', 0, {
+        tileX: 6,
+        tileY: 5,
+      })
+      friend.addComponent(state)
+      const g = game(friend)
+      expect(g.shown()).toBe('Talk')
+      state.post = { tileX: 6, tileY: 5 }
+      expect(g.shown()).toBe(null)
+      state.post = null
+      expect(g.shown()).toBe('Talk')
+    })
+
     await it('names and fires the nearest thing beside or below the hero when they face none', async () => {
       const [own, side, behind, corner] = [person(5, 5), sign(5, 4), sign(4, 5), sign(4, 4)]
       const g = game(corner, behind, side, own)

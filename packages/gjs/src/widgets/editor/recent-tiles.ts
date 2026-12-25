@@ -199,7 +199,7 @@ function recentSwatch(brush: RecentBrushDescriptor): Gtk.Widget {
 }
 
 function recentTooltip(brush: RecentBrushDescriptor): string {
-  return brush.kind === 'tile' ? (brush.tile.name ?? `Tile ${brush.tile.id}`) : brush.name
+  return brush.kind === 'tile' ? (brush.tile.name ?? _('Tile %d').replace('%d', String(brush.tile.id))) : brush.name
 }
 
 GObject.type_ensure(RecentTiles.$gtype)

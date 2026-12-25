@@ -5,8 +5,10 @@ import { weaponSpec } from '../../entity/specs/weapon.ts'
 import { ATTACK_HINT_SLOT, AttackHintSystem } from '../../systems/attack-hint.system.ts'
 import { DefeatSystem } from '../../systems/defeat.system.ts'
 import { HostileAiSystem } from '../../systems/hostile-ai.system.ts'
+import { EnemyHeartsSystem } from '../../systems/enemy-hearts.system.ts'
 import { FriendFightSystem } from '../../systems/friend-fight.system.ts'
 import { HitEffectSystem } from '../../systems/hit-effect.system.ts'
+import { LungeSystem } from '../../systems/lunge.system.ts'
 import { KnockbackSystem } from '../../systems/knockback.system.ts'
 import { MeleeAttackSystem } from '../../systems/melee-attack.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
@@ -107,7 +109,9 @@ export const combatActionGameSystem: GameSystemSpec = {
       ctx.localPlayerId,
       ctx.config.heroGetsUp === true,
     ),
+    new LungeSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
     new HitEffectSystem(ctx.mapResource, ctx.events, ctx.reducedMotion),
+    new EnemyHeartsSystem(ctx.events),
     new AttackHintSystem(ctx.mapResource, ctx.events, ctx.languages, ctx.locale),
   ],
 }

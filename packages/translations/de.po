@@ -1206,6 +1206,12 @@ msgid "Changed the title page"
 msgstr "Titelseite geändert"
 
 #, javascript-format
+msgid "Changed the words of %d tile"
+msgid_plural "Changed the words of %d tiles"
+msgstr[0] "Wörter von %d Kachel geändert"
+msgstr[1] "Wörter von %d Kacheln geändert"
+
+#, javascript-format
 msgid "Changed “%s”"
 msgstr "„%s“ geändert"
 
@@ -1447,6 +1453,9 @@ msgstr "Münzen"
 
 msgid "Coins coin money gold"
 msgstr "Münzen Münze Geld Taler"
+
+msgid "Collect tiles and say what they are"
+msgstr "Kacheln sammeln und sagen, was sie sind"
 
 msgid "Collision"
 msgstr "Kollision"
@@ -4731,6 +4740,9 @@ msgstr "Mit jemandem geredet"
 msgid "Tall"
 msgstr "Hoch"
 
+msgid "Tap all the tiles that belong to it"
+msgstr "Tippe auf alle Kacheln, die dazugehören"
+
 msgid "Tap the map to paint"
 msgstr "Tippe auf die Karte, um zu malen"
 
@@ -5695,6 +5707,9 @@ msgstr "Was gibt es zu tun?"
 msgid "What is this area called?"
 msgstr "Wie heißt dieser Bereich?"
 
+msgid "What is this?"
+msgstr "Was ist das?"
+
 msgid "What is written on it"
 msgstr "Was darauf steht"
 
@@ -5895,6 +5910,9 @@ msgstr "Fenster"
 
 msgid "With a fixed size every player sees the same part of the map, with a border around it."
 msgstr "Bei einer festen Größe sehen alle gleich viel von der Karte, mit einem Rand darum."
+
+msgid "With a word you find it again when you paint. You can write more than one, with commas."
+msgstr "Mit einem Wort findest du es beim Malen wieder. Mehrere gehen auch, mit Komma dazwischen."
 
 msgid "Without a text it says “The End”. Saved games stay as they are."
 msgstr "Ohne Text steht dort „Ende“. Gespeicherte Spiele bleiben, wie sie sind."
