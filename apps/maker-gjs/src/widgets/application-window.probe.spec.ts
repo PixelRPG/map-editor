@@ -148,6 +148,11 @@ export default async () => {
       expect(probe.newMapDialogFocus()).toStrictEqual({ inName: true, selected: 'Map 2'.length })
     })
 
+    await it('takes Enter in the name of a new map for Create, and not without a name', async () => {
+      expect(probe.newMapByEnter('Cave')).toBe('create')
+      expect(probe.newMapByEnter('  ')).toBeNull()
+    })
+
     await it('keeps a toast above the bottom tabs of a phone, and only there', async () => {
       const { toast, tabs, onTheMap } = probe.toastOverTabs()
       expect(tabs).toBeGreaterThan(40)
