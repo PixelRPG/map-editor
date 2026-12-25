@@ -324,6 +324,15 @@ A `defeated` trigger starts its list when the hit points of its thing are gone:
   there on the next visit, with its list. A list that has begun ends with its scene, like any other.
 - **Saving** waits until no list is waiting or running.
 
+## Only the first time
+
+Any action may carry `once: true`. It runs the first time the list gets to it and is passed over from then on, for the whole game.
+
+- **Each thing remembers for itself.** The mark is `<placement id>/<action id>` in [`world.doneOnce`](save-record.md), so two people of one kind each give their sword once. Inside a routine the routine's id stands between them.
+- **A list no thing owns** (an item's use) does it every time.
+- **In the editor** the card offers "Only the first time" where something is handed over, and on the words that go with it (`mayBeOnce`): `give-item`, `change-gold`, `show-text`. The card's title says so. A new `give-item` on a thing comes with it switched on, except inside a `repeat`, whose number says how often; a list from before has no mark and gives every time.
+- A new action has a new id. Whoever removes a gift and adds it anew gives it again, in old saves too.
+
 ## Scene unload
 
 Nothing to clean up by hand. `Engine.loadMap` builds a fresh `MapScene` with fresh systems, and `retireScene` clears the outgoing world — runs and the lock go with it, because both are components in that world and neither is referenced from anywhere outside it. This is the reason the lock is a *component on the singleton* and not a field on `InputSystem` or a module-level flag: the latter two would survive the map the run belonged to.

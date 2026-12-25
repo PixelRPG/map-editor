@@ -22,7 +22,9 @@ import {
   makeActionId,
   MissingActionReason,
   makeOptionId,
+  mayBeOnce,
   missingActionReasons,
+  newAction,
   moveAnswer,
   moveItemTo,
   pickableActionTypes,
@@ -89,6 +91,22 @@ export default async () => {
       expect(makeActionId('show-text', new Set())).toBe('show-text-1')
       expect(makeActionId('show-text', new Set(['show-text-1']))).toBe('show-text-2')
       expect(makeActionId('teleport', new Set(['teleport-1', 'teleport-2']))).toBe('teleport-3')
+    })
+
+    await it('gives a new gift once, except where a number says how often or no thing remembers it', async () => {
+      const own = { hasThing: true, repeats: false }
+      expect(newAction('give-item', 'g', own).once).toBe(true)
+      expect('once' in newAction('give-item', 'g', { ...own, repeats: true })).toBe(false)
+      expect('once' in newAction('give-item', 'g', { ...own, hasThing: false })).toBe(false)
+      expect('once' in newAction('take-item', 'g', own)).toBe(false)
+      expect(ACTION_TYPES.filter(mayBeOnce).toSorted()).toStrictEqual(['change-gold', 'give-item', 'show-text'])
+    })
+
+    await it('says in the title that something is only for the first time', async () => {
+      const gift: ActionData = { id: '1', type: 'give-item', itemId: 'sword', qty: 1, once: true }
+      expect(actionSummary(gift, String)).toBe('Give 1× sword, only the first time')
+      expect(isActionData(gift)).toBe(true)
+      expect(isActionData({ ...gift, once: 'yes' })).toBe(false)
     })
 
     await it('summarises each action type for the row title', async () => {

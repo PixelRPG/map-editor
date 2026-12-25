@@ -200,6 +200,7 @@ import fightInARunSuite from './engine/fight-in-a-run.spec.js'
 import heldInARunSuite from './engine/held-in-a-run.spec.js'
 import manyMapsInARunSuite from './engine/many-maps-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
+import givenOnceInARunSuite from './engine/given-once-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
 import heroOpacitySuite from './systems/hero-opacity.system.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
@@ -537,6 +538,7 @@ const PARTS = {
     combatActionSuite,
     edgeInARunSuite,
     defeatedInARunSuite,
+    givenOnceInARunSuite,
     swimSuite,
     engineDisposeSuite,
     graphicsRecoverySuite,

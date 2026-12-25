@@ -54,6 +54,11 @@ msgstr ""
 msgid "%1$s, at %2$s, %3$s"
 msgstr ""
 
+#. Translators: %1$s is the title of an action ("Give 1× Sword"), which happens once and never again.
+#, javascript-format
+msgid "%1$s, only the first time"
+msgstr ""
+
 #. Translators: what a screen reader says for one picture: %1$s is the set, %2$s of %3$s the row, %4$s of %5$s the column.
 #, javascript-format
 msgid "%1$s, row %2$s of %3$s, column %4$s of %5$s"

@@ -14,6 +14,8 @@ function fill(template: string, ...args: Array<string | number>): string {
  */
 export function summaryText(): SummaryText {
   return {
+    // Translators: %1$s is the title of an action ("Give 1× Sword"), which happens once and never again.
+    onlyOnce: (action) => fill(_('%1$s, only the first time'), action),
     showText: (text) => fill(_('Show text: %1$s'), text),
     teleport: (map, x, y) => fill(_('Go to %1$s (%2$s, %3$s)'), map, x, y),
     teleportNowhere: () => _('Go to another place: nowhere yet'),

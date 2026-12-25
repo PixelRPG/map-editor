@@ -458,11 +458,27 @@ export class EventActionSystem extends System {
 
   /** Run one step, or pass over it when the run is being skipped and the step only shows something. */
   private perform(run: ActionRunComponent, action: ActionData, thing?: string): StepOutcome {
+    if (action.once && thing !== undefined && !this.isFirstTime(run, action, thing)) return DONE
     if (run.skipping) {
       if (isPerceptualAction(action)) return this.passOver(run, action, thing)
       if (skipPolicyOf(action.type) === 'stops-skip') this.stopSkipping(run)
     }
     return this.step(run, action, thing)
+  }
+
+  /** Whether `action` runs for `thing` for the first time in this game; from now on it did. */
+  private isFirstTime(run: ActionRunComponent, action: ActionData, thing: string): boolean {
+    const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
+    if (!this.scene || !store) return true
+    // An id is unique in one list only: two routines may each have an `a1`.
+    const routine = run.frames.findLast(({ routineId }) => routineId !== undefined)?.routineId
+    const key = [thing, routine, action.id].filter((part) => part !== undefined).join('/')
+    if (store.world.doneOnce?.includes(key)) return false
+    store.commit(({ world }) => {
+      world.doneOnce = [...(world.doneOnce ?? []), key]
+    })
+    SessionState.notifyMutation(this.scene, store)
+    return true
   }
 
   /** The player is needed again, so the camera has to be where the scene has it by now. */

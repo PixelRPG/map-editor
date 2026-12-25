@@ -39,6 +39,8 @@ import { LOOK_SPEEDS } from './camera-look.model.ts'
 
 /** The sentences of an action's row title; the widget side translates each. */
 export interface SummaryText {
+  /** `action` is a whole title; the action behind it runs once. */
+  onlyOnce(action: string): string
   showText(text: string): string
   teleport(map: string, x: number, y: number): string
   /** A teleport nobody picked a map for yet. */
@@ -104,6 +106,7 @@ export interface SummaryText {
 }
 
 export const ENGLISH_SUMMARY: SummaryText = {
+  onlyOnce: (action) => `${action}, only the first time`,
   showText: (text) => `Show text: ${text}`,
   teleport: (map, x, y) => `Go to ${map} (${x}, ${y})`,
   teleportNowhere: () => 'Go to another place: nowhere yet',
@@ -303,6 +306,29 @@ export function defaultAction(type: ActionData['type'], id: string, ownerWalks?:
   }
 }
 
+/** What may be meant for the first time only: what is handed over, and the words that go with it. */
+const MAY_BE_ONCE: ReadonlySet<ActionData['type']> = new Set(['give-item', 'change-gold', 'show-text'])
+
+export const mayBeOnce = (type: ActionData['type']): boolean => MAY_BE_ONCE.has(type)
+
+/**
+ * {@link defaultAction} for a person's or thing's own list: a new gift is given
+ * once, or it could be had again and again. A `repeat` means its number.
+ */
+export function newAction(type: ActionData['type'], id: string, place: NewActionPlace): ActionData {
+  const action = defaultAction(type, id, place.ownerWalks)
+  return type === 'give-item' && place.hasThing && !place.repeats ? { ...action, once: true } : action
+}
+
+export interface NewActionPlace {
+  /** See {@link defaultAction}. */
+  readonly ownerWalks?: boolean
+  /** The list belongs to a thing: no routine's and no item's. */
+  readonly hasThing: boolean
+  /** The list is in a `repeat`. */
+  readonly repeats: boolean
+}
+
 /** An authored text as one string. An editor passes `TextLanguageState.words`, the language it writes in. */
 export type WordsOf = (text: LocalizedText | undefined) => string
 
@@ -322,6 +348,8 @@ export function actionSummary(
   placementLabel: (id: string) => string | null = (id) => id,
   words: WordsOf = PLAIN_WORDS,
 ): string {
+  const labels = [mapLabel, flagLabel, text, itemLabel, soundLabel, routineLabel, placementLabel, words] as const
+  if (a.once) return text.onlyOnce(actionSummary({ ...a, once: false }, ...labels))
   switch (a.type) {
     case 'show-text': {
       const shown = words(a.text) || '…'
