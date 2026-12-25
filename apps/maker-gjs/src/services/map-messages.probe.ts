@@ -98,7 +98,9 @@ export function openMap() {
     stroke(...points: (readonly [number, number])[]) {
       let claimed = false
       const drag = {
-        set_state: (state: Gtk.EventSequenceState) => void (claimed = state === Gtk.EventSequenceState.CLAIMED),
+        set_state: (state: Gtk.EventSequenceState) => {
+          claimed = state === Gtk.EventSequenceState.CLAIMED
+        },
       }
       _begin.call(messages, drag, ...points[0])
       if (!claimed) for (const point of points.slice(1)) _over.call(messages, ...point)

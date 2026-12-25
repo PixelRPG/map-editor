@@ -159,13 +159,13 @@ export default async () => {
       expect([...shown]).toStrictEqual([])
     })
 
-    await it('stays ten seconds at least, wherever one goes', async () => {
+    await it('stays ten seconds after its page was left, wherever one goes', async () => {
       const { remove, open, wait, shown } = shelf()
       remove('Mr Holm')
       wait(1000)
       open('Game')
       open('World')
-      wait(STAYS_MS - 1001)
+      wait(STAYS_MS - 1)
       expect([...shown]).toStrictEqual(['Mr Holm'])
       wait(1)
       expect([...shown]).toStrictEqual([])
