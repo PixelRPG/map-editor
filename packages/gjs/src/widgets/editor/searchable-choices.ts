@@ -1,0 +1,70 @@
+import Adw from '@girs/adw-1'
+import Gtk from '@girs/gtk-4.0'
+import { gettext as _ } from 'gettext'
+
+import { usesFinger } from '../../utils/input-kind.ts'
+
+/** A longer list gets a search field: scrolling past this many is slower than typing. */
+export const SEARCHABLE_FROM = 12
+/** A touch target: every button of a chooser and of its row is at least this big. */
+export const TARGET_PX = 48
+
+/** One choice of a dialog, and all the words it is found by. */
+export interface SearchableRow {
+  readonly row: Adw.ActionRow
+  readonly text: string
+}
+
+/** Choices under one heading, which goes when none of them is left. */
+export interface SearchableGroup {
+  readonly widget: Adw.PreferencesGroup
+  readonly rows: readonly SearchableRow[]
+  /** It holds a row that is no choice ("New routine…"), so it stays. */
+  readonly stays?: boolean
+}
+
+/**
+ * Put a search field above the choices of `dialog`, once there are enough of
+ * them. Whoever has a keyboard types at once, and Enter takes the first hit;
+ * for a finger the focus starts on the list, because a focused field raises the
+ * phone's keyboard over it.
+ */
+export function addSearch(
+  dialog: Adw.Dialog,
+  view: Adw.ToolbarView,
+  page: Adw.PreferencesPage,
+  groups: readonly SearchableGroup[],
+  opener: Gtk.Widget,
+): void {
+  const rows = groups.flatMap((group) => group.rows)
+  if (rows.length < SEARCHABLE_FROM) return
+  const nothing = new Adw.PreferencesGroup({ description: _('Nothing found'), visible: false })
+  page.add(nothing)
+
+  const entry = new Gtk.SearchEntry({
+    placeholderText: _('Search'),
+    heightRequest: TARGET_PX,
+    hexpand: true,
+    searchDelay: 0,
+  })
+  const hits = () => rows.filter(({ row }) => row.get_visible())
+  entry.connect('search-changed', () => {
+    const typed = entry.get_text().trim().toLocaleLowerCase()
+    for (const { row, text } of rows) row.set_visible(text.toLocaleLowerCase().includes(typed))
+    for (const { widget, rows: held, stays } of groups) {
+      widget.set_visible(stays === true || held.some(({ row }) => row.get_visible()))
+    }
+    nothing.set_visible(hits().length === 0)
+  })
+  entry.connect('activate', () => {
+    const first = hits().find(({ row }) => row.get_sensitive())
+    if (first && entry.get_text().trim()) first.row.activate()
+  })
+  // The field takes Escape for itself: once to empty it, then to leave as from anywhere else.
+  entry.connect('stop-search', () => {
+    if (entry.get_text()) entry.set_text('')
+    else dialog.close()
+  })
+  view.add_top_bar(new Adw.Clamp({ child: entry, marginStart: 12, marginEnd: 12, marginBottom: 6 }))
+  dialog.set_focus(usesFinger(opener) ? rows[0].row : entry)
+}

@@ -78,14 +78,71 @@ export function slotLabels(): Record<SlotId, string> {
 /** The heading of an "Add action" chooser section. */
 export function sectionLabel(section: ActionSection): string {
   switch (section) {
-    case ActionSection.Talk:
-      return _('Talk')
-    case ActionSection.ChangeTheGame:
-      return _('Change the game')
-    case ActionSection.MakeItHappen:
-      return _('Make it happen')
+    case ActionSection.Usual:
+      // Translators: the first heading of the "Add action" list, above what most people look for.
+      return _('Often used')
     case ActionSection.Decide:
       return _('Decide')
+    case ActionSection.MakeItHappen:
+      return _('Make it happen')
+    case ActionSection.ChangeTheGame:
+      return _('Change the game')
+  }
+}
+
+/**
+ * What else somebody may type to find an action type; never shown. The
+ * translations are the words of their own language, not one for one.
+ */
+export function actionSearchWords(type: ActionData['type']): string {
+  switch (type) {
+    // Translators: this and the next ones are never shown: words somebody may type to find an action, as many as you like, with spaces between them.
+    case 'show-text':
+      return _('say talk speak words')
+    case 'ask':
+      return _('choose answer yes no talk')
+    case 'set-flag':
+      return _('remember switch note')
+    case 'give-item':
+      return _('get present reward')
+    case 'take-item':
+      return _('lose pay away')
+    case 'teleport':
+      return _('door travel go to map')
+    case 'play-sfx':
+      return _('noise tone')
+    case 'change-counter':
+      return _('number points count flag')
+    case 'change-gold':
+      return _('money coins pay')
+    case 'heal':
+      return _('hearts life health')
+    case 'equip':
+      return _('wear put on sword')
+    case 'unequip':
+      return _('take off')
+    case 'open-bag':
+      return _('inventory items')
+    case 'wait':
+      return _('pause time')
+    case 'camera-look-at':
+      return _('camera show')
+    case 'move-route':
+      return _('go run move step path')
+    case 'friend-join':
+    case 'friend-leave':
+      return _('friend follow')
+    case 'end-game':
+      return _('credits win over')
+    case 'if':
+      return _('when check flag condition')
+    case 'repeat':
+      return _('again times loop')
+    case 'call-routine':
+      return _('list again same')
+    case 'stop':
+    case 'save-game':
+      return ''
   }
 }
 

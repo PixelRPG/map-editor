@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { findThing, isOnAnotherMap, type ThingChoice, type ThingWords, thingEntries } from './thing-picker.model.ts'
 
-const words: ThingWords = { unnamed: 'Unnamed', at: (map, x, y) => `${map} @ ${x},${y}` }
+const words: ThingWords = { unnamed: 'Unnamed', scenery: 'Scenery', at: (map, x, y) => `${map} @ ${x},${y}` }
 const thing = (value: string, label: string, mapId: string, tileX = 0): ThingChoice => ({
   value,
   label,
@@ -27,6 +27,13 @@ export default async () => {
       )
       expect(entries.map((e) => e.detail)).toStrictEqual(['A @ 1,0', 'A @ 7,0', 'B', 'B'])
       expect(entries[3]?.label).toBe('Unnamed')
+    })
+
+    await it('puts what only has a picture last, under a heading, and counts like a person', async () => {
+      const grass = ['Grass 10', 'Grass 9'].map((label) => ({ ...thing(label, label, 'a'), scenery: true }))
+      const entries = thingEntries([...grass, ...things], words, 'a')
+      expect(entries.map((e) => e.label)).toStrictEqual(['Sign', 'Apple', 'Box', 'Grass 9', 'Grass 10'])
+      expect(entries.map((e) => e.heading ?? '')).toStrictEqual(['', '', '', 'Scenery', 'Scenery'])
     })
 
     await it('has one row for an id that a copied map repeats', async () => {

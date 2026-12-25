@@ -383,27 +383,16 @@ export default async () => {
       expect(new Set(grouped.flatMap((g) => g.types)).size).toBe(ACTION_TYPES.length)
       for (const type of ACTION_TYPES) expect(Object.values(ActionSection).includes(ACTION_SECTIONS[type])).toBe(true)
       expect(grouped.map((g) => [g.section, g.types])).toStrictEqual([
-        [ActionSection.Talk, ['show-text', 'ask']],
-        [
-          ActionSection.ChangeTheGame,
-          [
-            'set-flag',
-            'change-counter',
-            'give-item',
-            'take-item',
-            'change-gold',
-            'heal',
-            'equip',
-            'unequip',
-            'open-bag',
-            'save-game',
-          ],
-        ],
+        [ActionSection.Usual, ['show-text', 'ask', 'set-flag', 'give-item', 'take-item', 'teleport', 'play-sfx']],
+        [ActionSection.Decide, ['if', 'repeat', 'stop', 'call-routine']],
         [
           ActionSection.MakeItHappen,
-          ['teleport', 'play-sfx', 'wait', 'camera-look-at', 'move-route', 'friend-join', 'friend-leave', 'end-game'],
+          ['wait', 'camera-look-at', 'move-route', 'friend-join', 'friend-leave', 'end-game'],
         ],
-        [ActionSection.Decide, ['if', 'repeat', 'stop', 'call-routine']],
+        [
+          ActionSection.ChangeTheGame,
+          ['change-counter', 'change-gold', 'heal', 'equip', 'unequip', 'open-bag', 'save-game'],
+        ],
       ])
     })
 

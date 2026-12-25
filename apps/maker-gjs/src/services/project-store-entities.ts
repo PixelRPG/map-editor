@@ -7,6 +7,7 @@ import {
   type EntityDefinition,
   type FlagKind,
   type GameProjectData,
+  isScenery,
   type MapReference,
   resolveText,
   type RoutineDefinition,
@@ -36,7 +37,7 @@ export interface RefOption {
 export type FlagOption = RefOption & { kind?: FlagKind }
 
 /** A routine as the pickers list it, with what the "may it stand here" rules read. */
-export type RoutineOption = RefOption & { mayAsk: boolean; runs: string[]; ends: boolean }
+export type RoutineOption = RefOption & { mayAsk: boolean; runs: string[]; ends: boolean; empty: boolean }
 
 /** The entity definition with the given id, or `null`. */
 export function findEntityById(entities: readonly EntityDefinition[], id: string): EntityDefinition | null {
@@ -51,6 +52,8 @@ export type PlacementOption = RefOption & {
   tileY: number
   /** Whether a move route can walk it; absent for a thing whose definition is gone. */
   walks?: boolean
+  /** It has a picture and does nothing. */
+  scenery?: boolean
 }
 
 /** Every thing placed on the loaded maps, by the name it goes by there (`''` for one without a name). */
@@ -65,7 +68,7 @@ export function placementChoices(maps: Iterable<MapData>, library: readonly Enti
         mapName: map.name?.trim() || map.id,
         tileX: placement.tileX,
         tileY: placement.tileY,
-        ...(definition ? { walks: definitionCanWalk(definition) } : {}),
+        ...(definition ? { walks: definitionCanWalk(definition), scenery: isScenery(definition) } : {}),
       }
     }),
   )
@@ -102,6 +105,7 @@ export function buildRefOptions(
       mayAsk: routineMayAsk(routines, r.id),
       runs: routinesRunBy(routines, r.id),
       ends: routineEnds(r.id),
+      empty: r.actions.length === 0,
     })),
     placements: [...(placements ?? [])],
     ...(languages ? { languages } : {}),

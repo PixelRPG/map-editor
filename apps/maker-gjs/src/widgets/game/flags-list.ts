@@ -1,10 +1,12 @@
 import Adw from '@girs/adw-1'
-import Gtk from '@girs/gtk-4.0'
+import type Gtk from '@girs/gtk-4.0'
+import { signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { FlagRow, FlagUsageRow } from '../../services/game-flags.model.ts'
-import { usageTitle } from './usage-title.ts'
+import { type KeptRow, KeptRows } from './kept-rows.ts'
+import { UsageRow } from './usage-row.ts'
 
 /** "Used in 3 places" / "Not used yet" — the count shown in the flag's row. */
 export function flagUsageSummary(count: number): string {
@@ -12,29 +14,16 @@ export function flagUsageSummary(count: number): string {
   return ngettext('Used in %d place', 'Used in %d places', count).replace('%d', String(count))
 }
 
-function usageRow(usage: FlagUsageRow, onOpen: (link: CheckupLink) => void): Adw.ActionRow {
-  const reads = usage.access === 'read'
-  const subtitle = usage.mapName
-    ? reads
-      ? _('Checks it, on %s').replace('%s', usage.mapName)
-      : _('Changes it, on %s').replace('%s', usage.mapName)
-    : reads
-      ? _('Checks it')
-      : _('Changes it')
-  const row = new Adw.ActionRow({
-    title: usageTitle(usage),
-    subtitle,
-    useMarkup: false,
-    titleLines: 1,
-    subtitleLines: 1,
-    activatable: usage.link !== null,
-  })
-  if (usage.link) {
-    const link = usage.link
-    row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
-    row.connect('activated', () => onOpen(link))
-  }
-  return row
+function usageWords({ access, mapName }: FlagUsageRow): string {
+  const reads = access === 'read'
+  if (!mapName) return reads ? _('Checks it') : _('Changes it')
+  return (reads ? _('Checks it, on %s') : _('Changes it, on %s')).replace('%s', () => mapName)
+}
+
+export interface FlagRowCallbacks {
+  onOpen(link: CheckupLink): void
+  onRemove(row: FlagRow): void
+  onRename(row: FlagRow): void
 }
 
 /**
@@ -42,30 +31,34 @@ function usageRow(usage: FlagUsageRow, onOpen: (link: CheckupLink) => void): Adw
  * that read or write it inside. A flag nothing uses says so and offers
  * its removal; a used one is refused by the store, which names this list.
  */
-export function buildFlagRow(
-  row: FlagRow,
-  onOpen: (link: CheckupLink) => void,
-  onRemove: () => void,
-  onRename: () => void,
-): Adw.ExpanderRow {
-  const expander = new Adw.ExpanderRow({
-    title: row.name,
-    subtitle: flagUsageSummary(row.usages.length),
-    useMarkup: false,
-    titleLines: 1,
-    subtitleLines: 1,
-  })
-  for (const usage of row.usages) expander.add_row(usageRow(usage, onOpen))
-  if (row.isListed) {
-    const rename = new Adw.ButtonRow({ title: _('Rename flag') })
-    rename.connect('activated', onRename)
-    expander.add_row(rename)
+export class FlagListRow implements KeptRow<FlagRow> {
+  readonly widget = new Adw.ExpanderRow({ useMarkup: false, titleLines: 1, subtitleLines: 1 })
+  private readonly _rename = new Adw.ButtonRow({ title: _('Rename flag') })
+  private readonly _remove = new Adw.ButtonRow({ title: _('Remove flag'), cssClasses: ['destructive-action'] })
+  private readonly _usages: KeptRows<FlagUsageRow>
+  private _row: FlagRow
+
+  constructor(row: FlagRow, callbacks: FlagRowCallbacks) {
+    this._row = row
+    const signals = signalsOf(this.widget)
+    signals.connect(this._rename, 'activated', () => callbacks.onRename(this._row))
+    signals.connect(this._remove, 'activated', () => callbacks.onRemove(this._row))
+    this.widget.add_row(this._rename)
+    this.widget.add_row(this._remove)
+    this._usages = new KeptRows(
+      () => this._rename.get_parent() as Gtk.ListBox,
+      (usage) => usage.key,
+      (usage) => new UsageRow(usage, usageWords, callbacks.onOpen),
+    )
+    this.show(row)
   }
-  if (row.usages.length === 0) {
-    const remove = new Adw.ButtonRow({ title: _('Remove flag') })
-    remove.add_css_class('destructive-action')
-    remove.connect('activated', onRemove)
-    expander.add_row(remove)
+
+  show(row: FlagRow): void {
+    this._row = row
+    this.widget.set_title(row.name)
+    this.widget.set_subtitle(flagUsageSummary(row.usages.length))
+    this._usages.show(row.usages)
+    this._rename.set_visible(row.isListed)
+    this._remove.set_visible(row.usages.length === 0)
   }
-  return expander
 }

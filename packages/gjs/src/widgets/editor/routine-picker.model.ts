@@ -14,6 +14,8 @@ export interface RoutineChoice {
   readonly runs?: readonly string[]
   /** Nothing after a call of it ever happens (`routineEndsIn`). */
   readonly ends?: boolean
+  /** Its list holds nothing yet. */
+  readonly empty?: boolean
 }
 
 /** Why a call of a routine would be skipped by a run. */

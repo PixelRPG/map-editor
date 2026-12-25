@@ -1,19 +1,24 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 
+import { addSearch, type SearchableGroup, type SearchableRow } from './searchable-choices.ts'
+
 /**
  * The shell of an "add one of these" chooser: a dialog with a heading per
  * group and one row per choice. The row IS the choice, so there is no
  * confirm button. Built imperatively like `reference-picker.ts` — a
- * throwaway form with no state worth keeping between presentations.
+ * throwaway form with no state worth keeping between presentations. A long
+ * list gets a search field ({@link addSearch}).
  */
 
 const DIALOG_WIDTH = 380
-const DIALOG_HEIGHT = 520
+const DIALOG_HEIGHT = 600
 
 export interface Choice {
   readonly label: string
   readonly icon: string
+  /** Other words somebody may look for it by. */
+  readonly searchWords?: string
   readonly choose: () => void
 }
 
@@ -33,8 +38,10 @@ export function presentChoiceDialog(parent: Gtk.Widget, options: ChoiceDialogOpt
   })
 
   const page = new Adw.PreferencesPage()
+  const groups: SearchableGroup[] = []
   for (const group of options.groups) {
     const prefs = new Adw.PreferencesGroup({ title: group.title })
+    const rows: SearchableRow[] = []
     for (const choice of group.choices) {
       const row = new Adw.ActionRow({ title: choice.label, activatable: true })
       row.add_prefix(new Gtk.Image({ iconName: choice.icon, valign: Gtk.Align.CENTER }))
@@ -44,8 +51,10 @@ export function presentChoiceDialog(parent: Gtk.Widget, options: ChoiceDialogOpt
         choice.choose()
       })
       prefs.add(row)
+      rows.push({ row, text: `${choice.label}\n${choice.searchWords ?? ''}` })
     }
     page.add(prefs)
+    groups.push({ widget: prefs, rows })
   }
   if (options.notes?.length) {
     const prefs = new Adw.PreferencesGroup()
@@ -55,6 +64,7 @@ export function presentChoiceDialog(parent: Gtk.Widget, options: ChoiceDialogOpt
 
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(new Adw.HeaderBar())
+  addSearch(dialog, view, page, groups, parent)
   dialog.set_child(view)
   dialog.present(parent)
   return dialog

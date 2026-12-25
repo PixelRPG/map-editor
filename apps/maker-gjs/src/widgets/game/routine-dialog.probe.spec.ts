@@ -26,8 +26,13 @@ export default async () => {
       expect(probe.pendingName('discard').saved).toStrictEqual([])
     })
 
+    await it('leads to what runs it, but not from above another dialog', async () => {
+      expect(probe.usageLeads(true)).toBe(true)
+      expect(probe.usageLeads(false)).toBe(false)
+    })
+
     await it('opens with the focus inside the page and in no entry', async () => {
-      const { focusInside, focusInEntry } = probe.initialFocus()
+      const { focusInside, focusInEntry } = await probe.initialFocus()
       expect(focusInside).toBe(true)
       expect(focusInEntry).toBe(false)
     })

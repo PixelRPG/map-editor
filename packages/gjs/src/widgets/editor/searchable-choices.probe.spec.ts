@@ -1,0 +1,51 @@
+/** The search field of a long chooser, on the "Add action" one. Needs GTK and a display. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('Searching a chooser', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./searchable-choices.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display: typing finds an action')
+      return
+    }
+
+    await it('starts with what is used most and finds the rest by any word for it', async () => {
+      const chooser = probe.openActionChooser(false)
+      expect(chooser.headings()[0]).toBe('Often used')
+      expect(chooser.rows().length).toBe(24)
+      chooser.type('DOOR')
+      expect(chooser.rows()).toStrictEqual(['Teleport'])
+      expect(chooser.headings()).toStrictEqual(['Often used'])
+      chooser.type('xyz')
+      expect(chooser.rows()).toStrictEqual([])
+      expect(chooser.headings()).toStrictEqual(['Nothing found'])
+      chooser.type('')
+      expect(chooser.rows().length).toBe(24)
+      chooser.close()
+    })
+
+    await it('takes the first hit on Enter, and nothing before a word is typed', async () => {
+      const chooser = probe.openActionChooser(false)
+      chooser.enter()
+      expect(chooser.chosen).toStrictEqual([])
+      chooser.type('walk')
+      chooser.enter()
+      expect(chooser.chosen).toStrictEqual(['move-route'])
+      chooser.close()
+    })
+
+    await it('begins in the field for a mouse and on the list for a finger', async () => {
+      const mouse = probe.openActionChooser(false)
+      expect(mouse.startsInField()).toBe(true)
+      mouse.close()
+      const finger = probe.openActionChooser(true)
+      expect(finger.startsInField()).toBe(false)
+      finger.close()
+    })
+  })
+}

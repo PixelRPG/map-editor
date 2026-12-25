@@ -48,23 +48,25 @@ import {
   emptyCreditDraft,
   newCreditId,
   replaceCredit,
-  safeCreditUrl,
 } from '../services/credits-edit.ts'
 import { addLanguage, makeDefaultLanguage, removeLanguage } from '../services/languages-edit.ts'
 import { buildCheckupFixRow, buildCheckupRow } from './game/checkup-list.ts'
-import { buildFlagRow } from './game/flags-list.ts'
+import { CreditRow } from './game/credit-row.ts'
+import { FlagListRow } from './game/flags-list.ts'
 import { type ItemDialog, type PictureSheet, presentItemDialog } from './game/item-dialog.ts'
 import type { Letters } from '../services/look-page.model.ts'
 import type { LookScreenEdit } from '../services/look-screen.model.ts'
 import type { LookScreen } from './game/look-screen.ts'
 import { type LookModel, LookSection, type SkinCut } from './game/look-section.ts'
-import { buildItemRow } from './game/items-list.ts'
+import { ItemListRow, type ItemWithIcon } from './game/items-list.ts'
+import { KeptRows } from './game/kept-rows.ts'
+import { LanguageListRow } from './game/language-row.ts'
 import { presentRoutineDialog, type RoutineDialog } from './game/routine-dialog.ts'
-import { buildRoutineRow } from './game/routines-list.ts'
-import { missingWords, TextsPage } from './game/texts-page.ts'
+import { RoutineListRow } from './game/routines-list.ts'
+import { TextsPage } from './game/texts-page.ts'
 import type { TextsPageModel } from '../services/texts-page.model.ts'
 import { TasksPage, type TasksPageCallbacks, type TasksPageModel } from './game/tasks-page.ts'
-import { CREDIT_ROLE_LABELS, presentCreditDialog } from './game/credit-dialog.ts'
+import { presentCreditDialog } from './game/credit-dialog.ts'
 import {
   confirmLanguageRemoval,
   presentLanguagePicker,
@@ -216,6 +218,14 @@ export interface GameViewCallbacks {
   saveRoutine: (routine: RoutineDefinition) => void
   /** Remove one routine; the controller refuses a used one and tells the user why. */
   removeRoutine: (routineId: string) => void
+}
+
+/** From where a routine's page was opened. */
+export interface RoutineVisit {
+  /** Whether a row of the page may lead to another page of the window. */
+  readonly mayLeave: boolean
+  /** Called once the page is closed. */
+  back(): void
 }
 
 /**
@@ -410,7 +420,7 @@ export class GameView extends ResponsiveEditorView {
   /** Reset to the section list (project swap). */
   resetToOverview(): void {
     this._tasks_page.discard()
-    this._routineDialog?.discard()
+    this._closeRoutinePages((page) => page.discard())
     this._textsPage?.discard()
     this._itemDialog?.dialog.force_close()
     this._split.set_show_content(false)
@@ -787,8 +797,9 @@ export class GameView extends ResponsiveEditorView {
   // Routines
   // ────────────────────────────────────────────────────────────
 
-  private _routineDialog: RoutineDialog | null = null
-  /** The project the open routine page belongs to; a copy of a project shares routine ids. */
+  /** The open routine pages, the one on top last: the list of one can run another, and lead to it. */
+  private readonly _routinePages: RoutineDialog[] = []
+  /** The project the open routine pages belong to; a copy of a project shares routine ids. */
   private _routineProject: string | null = null
   /** The routine being removed here, so its page closes without a word. */
   private _removingRoutine: string | null = null
@@ -798,16 +809,15 @@ export class GameView extends ResponsiveEditorView {
   private _keptItemForm: { form: ItemForm; place: ActionPlace; project: string | null } | null = null
   /** Set by the window: where a teleport in the list of an item or a routine goes. */
   askActionArrival: AskActionArrival | null = null
-  private readonly _routineRows = new Map<string, Adw.ActionRow>()
+
+  private readonly _routineRows = new KeptRows<RoutineRow>(
+    () => this._routines_list,
+    ({ id }) => id,
+    (row) => new RoutineListRow(row, () => this.editRoutine(row.id)),
+  )
 
   private _setRoutines(rows: readonly RoutineRow[]): void {
-    for (const row of this._routineRows.values()) this._routines_list.remove(row)
-    this._routineRows.clear()
-    for (const row of rows) {
-      const widget = buildRoutineRow(row, () => this.editRoutine(row.id))
-      this._routines_list.append(widget)
-      this._routineRows.set(row.id, widget)
-    }
+    this._routineRows.show(rows)
     this._routines_list.set_visible(rows.length > 0)
     this._routines_empty.set_visible(rows.length === 0)
   }
@@ -815,12 +825,11 @@ export class GameView extends ResponsiveEditorView {
   /** Bring an open routine page or item form up to the project; a routine removed elsewhere closes its page. */
   private _updateDialogs(model: GameViewModel | null): void {
     const callbacks = this._callbacks
-    const open = this._routineDialog
     if (!callbacks) return
-    if (open) {
+    for (const open of this._routinePages.toReversed()) {
       const row = openRoutineRow(open.routineId, this._routineProject, model)
       const isSameProject = model !== null && this._routineProject === (model.projectResource?.path ?? null)
-      if (row) open.update(row, this._routineRefOptions(open.routineId))
+      if (row) open.update(row, this._routineRefOptions(open.routineId, open.mayLeave))
       else if (isSameProject && this._removingRoutine !== open.routineId) open.gone()
       else open.discard()
     }
@@ -849,13 +858,20 @@ export class GameView extends ResponsiveEditorView {
     })
   }
 
-  private _routineRefOptions(id: string): ComponentRefOptions {
+  /** From the top down, so no page is left without the one below it. */
+  private _closeRoutinePages(close: (page: RoutineDialog) => void = (page) => page.close()): void {
+    for (const page of this._routinePages.toReversed()) close(page)
+  }
+
+  private _routineRefOptions(id: string, mayLeave: boolean): ComponentRefOptions {
+    // Above another dialog the map cannot be tapped, so a teleport is set in numbers there.
+    if (!mayLeave) return this._callbacks?.refOptions() ?? {}
     return {
       ...this._callbacks?.refOptions(),
       pickArrival: (ask) => {
         const leave = () => {
           ask.leave()
-          this._routineDialog?.close()
+          this._closeRoutinePages()
         }
         this.askActionArrival?.({ kind: 'routine', id }, { ...ask, leave })
       },
@@ -865,7 +881,7 @@ export class GameView extends ResponsiveEditorView {
   /** Open a routine's page with the action at `place` open. */
   showRoutineAction(id: string, place: ActionPlace, then: () => void): void {
     this.editRoutine(id)
-    this._routineDialog?.revealAction(place, then)
+    this._routinePages.at(-1)?.revealAction(place, then)
   }
 
   /** `win.edit-routine`: `''` makes a new routine, an id opens that one's page. */
@@ -875,12 +891,38 @@ export class GameView extends ResponsiveEditorView {
       this._newRoutine()
       return
     }
+    if (this._showOpenRoutine(id)) return
+    this._closeRoutinePages()
+    this._presentRoutine(id, this, {
+      mayLeave: true,
+      back: () => void this._routineRows.widget(id)?.grab_focus(),
+    })
+  }
+
+  /**
+   * `win.visit-routine`: a routine's page over whatever `parent` shows, so
+   * closing it leads back to the action that runs it. `mayLeave: false` over
+   * another dialog, which a way to a map would have to close with all it holds.
+   */
+  visitRoutine(id: string, parent: Gtk.Widget, visit: RoutineVisit): void {
+    if (!this._showOpenRoutine(id)) this._presentRoutine(id, parent, visit)
+  }
+
+  /** Whether routine `id` has a page already; what lies above it closes. */
+  private _showOpenRoutine(id: string): boolean {
+    const at = this._routinePages.findIndex((page) => page.routineId === id)
+    if (at < 0) return false
+    for (const above of this._routinePages.slice(at + 1).toReversed()) above.close()
+    return true
+  }
+
+  private _presentRoutine(id: string, parent: Gtk.Widget, { mayLeave, back }: RoutineVisit): void {
     const callbacks = this._callbacks
     const row = this._model?.routines.find((r) => r.id === id)
-    if (!callbacks || !row || this._routineDialog?.routineId === id) return
-    this._routineDialog?.close()
+    if (!callbacks || !row) return
     this._routineProject = this._model?.projectResource?.path ?? null
-    const open = presentRoutineDialog(this, row, this._routineRefOptions(id), this.fullView, {
+    const look = { refOptions: this._routineRefOptions(id, mayLeave), fullView: this.fullView, mayLeave }
+    const open = presentRoutineDialog(parent, row, look, {
       save: (routine) => callbacks.saveRoutine(routine),
       remove: () => {
         this._removingRoutine = id
@@ -889,18 +931,27 @@ export class GameView extends ResponsiveEditorView {
       },
       open: (link) => this._activateLink(link),
     })
-    this._routineDialog = open
+    this._routinePages.push(open)
     open.onClosed(() => {
-      if (this._routineDialog !== open) return
-      this._routineDialog = null
-      // The list was rebuilt behind the page, so the row that opened it is a new one.
-      this._routineRows.get(id)?.grab_focus()
+      const at = this._routinePages.indexOf(open)
+      if (at < 0) return
+      this._routinePages.splice(at, 1)
+      back()
     })
   }
 
-  /** Rebuild the Items list: one expandable row per item, its usages inside. */
   private _itemRows: readonly ItemRow[] = []
   private _itemIcons = new Map<string, Gdk.Paintable>()
+  private readonly _itemListRows = new KeptRows<ItemWithIcon>(
+    () => this._items_list,
+    ({ row }) => row.id,
+    (item) =>
+      new ItemListRow(item, {
+        onOpen: (link) => this._activateLink(link),
+        onEdit: (row) => this._editItem(row),
+        onRemove: (row) => this._callbacks?.removeItem(row.id),
+      }),
+  )
 
   /** Pictures for the rows, which arrive after the page itself. */
   setItemIcons(icons: Map<string, Gdk.Paintable>): void {
@@ -910,23 +961,7 @@ export class GameView extends ResponsiveEditorView {
 
   private _setItems(rows: readonly ItemRow[]): void {
     this._itemRows = rows
-    let child = this._items_list.get_first_child()
-    while (child) {
-      const next = child.get_next_sibling()
-      this._items_list.remove(child)
-      child = next
-    }
-    for (const row of rows) {
-      this._items_list.append(
-        buildItemRow(
-          row,
-          (link) => this._activateLink(link),
-          () => this._editItem(row),
-          () => this._callbacks?.removeItem(row.id),
-          this._itemIcons.get(row.id) ?? null,
-        ),
-      )
-    }
+    this._itemListRows.show(rows.map((row) => ({ row, icon: this._itemIcons.get(row.id) ?? null })))
     this._items_list.set_visible(rows.length > 0)
     this._items_empty.set_visible(rows.length === 0)
   }
@@ -941,24 +976,19 @@ export class GameView extends ResponsiveEditorView {
     })
   }
 
-  /** Rebuild the Flags list: one expandable row per flag, its usages inside. */
+  private readonly _flagRows = new KeptRows<FlagRow>(
+    () => this._flags_list,
+    ({ id }) => id,
+    (flag) =>
+      new FlagListRow(flag, {
+        onOpen: (link) => this._activateLink(link),
+        onRemove: (row) => this._callbacks?.removeFlag(row.id),
+        onRename: (row) => this._renameFlag(row),
+      }),
+  )
+
   private _setFlags(rows: readonly FlagRow[]): void {
-    let child = this._flags_list.get_first_child()
-    while (child) {
-      const next = child.get_next_sibling()
-      this._flags_list.remove(child)
-      child = next
-    }
-    for (const row of rows) {
-      this._flags_list.append(
-        buildFlagRow(
-          row,
-          (link) => this._activateLink(link),
-          () => this._callbacks?.removeFlag(row.id),
-          () => this._renameFlag(row),
-        ),
-      )
-    }
+    this._flagRows.show(rows)
     this._flags_list.set_visible(rows.length > 0)
     this._flags_empty.set_visible(rows.length === 0)
   }
@@ -1043,36 +1073,26 @@ export class GameView extends ResponsiveEditorView {
   // Languages
   // ────────────────────────────────────────────────────────────
 
-  private _languageRows: Adw.ActionRow[] = []
+  /** The rows stand above the add row, in the list the group made for it. */
+  private readonly _languageRows = new KeptRows<LanguageRow>(
+    () => this._add_language_row.get_parent() as Gtk.ListBox,
+    ({ code }) => code,
+    (language) => new LanguageListRow(language, () => this.openTexts(language.code)),
+  )
+  private _testLanguages = ''
 
-  /** Rebuild the language rows (the add row stays last) and the "Test in" picker. */
+  /** The language rows and the "Test in" picker. */
   private _setLanguages(languages: readonly LanguageRow[]): void {
-    for (const row of this._languageRows) this._languages_group.remove(row)
-    this._languageRows = []
-    this._languages_group.remove(this._add_language_row)
-    for (const language of languages) {
-      const row = this._buildLanguageRow(language)
-      this._languages_group.add(row)
-      this._languageRows.push(row)
-    }
-    this._languages_group.add(this._add_language_row)
+    this._languageRows.show(languages)
 
     this._test_group.set_visible(languages.length >= 2)
-    this._test_language_row.set_model(Gtk.StringList.new(languages.map((l) => l.label)))
+    const labels = languages.map((l) => l.label)
+    // Another model would shut the list somebody has open.
+    if (this._testLanguages !== labels.join('\n')) this._test_language_row.set_model(Gtk.StringList.new(labels))
+    this._testLanguages = labels.join('\n')
     const locale = this._callbacks?.testLocale()
     const selected = languages.findIndex((l) => (locale === undefined ? l.isDefault : l.code === locale))
     this._test_language_row.set_selected(Math.max(0, selected))
-  }
-
-  private _buildLanguageRow(language: LanguageRow): Adw.ActionRow {
-    const row = new Adw.ActionRow({ title: language.label, useMarkup: false })
-    const missing = missingWords(language.missing)
-    if (!language.isDefault) row.set_subtitle(missing)
-    else row.set_subtitle(language.missing > 0 ? `${_('Default')} · ${missing}` : _('Default'))
-    row.set_activatable(true)
-    row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
-    row.connect('activated', () => this.openTexts(language.code))
-    return row
   }
 
   private _addLanguage(): void {
@@ -1148,48 +1168,16 @@ export class GameView extends ResponsiveEditorView {
     this._callbacks?.setTestLocale(locale)
   }
 
-  private _creditRows: Adw.ActionRow[] = []
+  private readonly _creditRows = new KeptRows<CreditEntry>(
+    () => this._add_credit_row.get_parent() as Gtk.ListBox,
+    ({ id }) => id,
+    (entry) => new CreditRow(entry, (held) => this._editCredit(held)),
+  )
 
-  /**
-   * Rebuild the Credits group: one row per entry, the add row last (a
-   * group appends, so it is taken out and put back). The empty state is
-   * the group's description, shown only while there is nothing listed.
-   */
-  private _setCredits(credits: readonly CreditEntry[]): void {
-    for (const row of this._creditRows) this._credits_group.remove(row)
-    this._creditRows = []
-    this._credits_group.remove(this._add_credit_row)
-    for (const entry of credits) {
-      const row = this._buildCreditRow(entry)
-      this._credits_group.add(row)
-      this._creditRows.push(row)
-    }
-    this._credits_group.add(this._add_credit_row)
+  /** The empty state is the group's description, shown only while there is nothing listed. */
+  _setCredits(credits: readonly CreditEntry[]): void {
+    this._creditRows.show(credits)
     this._credits_group.set_description(credits.length === 0 ? _('Say who made the pictures and sounds') : '')
-  }
-
-  private _buildCreditRow(entry: CreditEntry): Adw.ActionRow {
-    const subtitle = [CREDIT_ROLE_LABELS[entry.role](), entry.license].filter(Boolean).join(' · ')
-    // Names and licences are user data (or a peer's): never markup.
-    const row = new Adw.ActionRow({ title: entry.name, subtitle, useMarkup: false, activatable: true, titleLines: 2 })
-    // Only an http(s) url gets a link, whoever wrote it.
-    const url = safeCreditUrl(entry.url)
-    if (url) {
-      const link = new Gtk.Button({
-        iconName: 'adw-external-link-symbolic',
-        valign: Gtk.Align.CENTER,
-        tooltipText: _('Open web page'),
-      })
-      link.add_css_class('flat')
-      link.update_property([Gtk.AccessibleProperty.LABEL], [_('Open web page')])
-      link.connect('clicked', () => {
-        new Gtk.UriLauncher({ uri: url }).launch(this.get_root() as Gtk.Window | null, null, null)
-      })
-      row.add_suffix(link)
-    }
-    row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
-    row.connect('activated', () => this._editCredit(entry))
-    return row
   }
 
   /** `win.edit-credit`: `''` opens the add form, an id that entry's edit form. */

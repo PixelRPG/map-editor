@@ -976,6 +976,9 @@ msgstr ""
 msgid "Change thing"
 msgstr ""
 
+msgid "Change what it does"
+msgstr ""
+
 msgid "Change zone"
 msgstr ""
 
@@ -2851,6 +2854,9 @@ msgstr ""
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
 msgstr ""
 
+msgid "Nothing happens in it yet"
+msgstr ""
+
 msgid "Nothing happens yet. Add what should happen after this answer."
 msgstr ""
 
@@ -2944,6 +2950,10 @@ msgstr ""
 msgid "Offset Y"
 msgstr ""
 
+#. Translators: the first heading of the "Add action" list, above what most people look for.
+msgid "Often used"
+msgstr ""
+
 #, javascript-format
 msgid "On %s"
 msgstr ""
@@ -3010,6 +3020,10 @@ msgid "Only one friend at a time can join."
 msgstr ""
 
 msgid "Only the first time"
+msgstr ""
+
+#. Translators: a heading in the list of things, above grass, stones and the like, which do nothing.
+msgid "Only to look at"
 msgstr ""
 
 msgid "Only when switched on by an action"
@@ -5187,6 +5201,9 @@ msgstr ""
 msgid "a village"
 msgstr ""
 
+msgid "again times loop"
+msgstr ""
+
 msgid "art"
 msgstr ""
 
@@ -5195,13 +5212,43 @@ msgstr ""
 msgid "at %d, %d"
 msgstr ""
 
+msgid "camera show"
+msgstr ""
+
+msgid "choose answer yes no talk"
+msgstr ""
+
+msgid "credits win over"
+msgstr ""
+
+msgid "door travel go to map"
+msgstr ""
+
 msgid "frame"
 msgstr ""
 
 msgid "frames"
 msgstr ""
 
+msgid "friend follow"
+msgstr ""
+
+msgid "get present reward"
+msgstr ""
+
+msgid "go run move step path"
+msgstr ""
+
+msgid "hearts life health"
+msgstr ""
+
+msgid "inventory items"
+msgstr ""
+
 msgid "last week"
+msgstr ""
+
+msgid "list again same"
 msgstr ""
 
 msgid "look down"
@@ -5216,6 +5263,18 @@ msgstr ""
 msgid "look up"
 msgstr ""
 
+msgid "lose pay away"
+msgstr ""
+
+msgid "money coins pay"
+msgstr ""
+
+msgid "noise tone"
+msgstr ""
+
+msgid "number points count flag"
+msgstr ""
+
 #, javascript-format
 msgid "on %d map"
 msgid_plural "on %d maps"
@@ -5225,7 +5284,19 @@ msgstr[1] ""
 msgid "one screen"
 msgstr ""
 
+msgid "pause time"
+msgstr ""
+
 msgid "placed on maps"
+msgstr ""
+
+msgid "remember switch note"
+msgstr ""
+
+msgid "say talk speak words"
+msgstr ""
+
+msgid "take off"
 msgstr ""
 
 #, javascript-format
@@ -5233,6 +5304,12 @@ msgid "today, %s"
 msgstr ""
 
 msgid "wait"
+msgstr ""
+
+msgid "wear put on sword"
+msgstr ""
+
+msgid "when check flag condition"
 msgstr ""
 
 msgid "who"

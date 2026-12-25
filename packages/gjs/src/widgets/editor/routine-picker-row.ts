@@ -1,4 +1,5 @@
 import type Adw from '@girs/adw-1'
+import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 import type { ListPlace } from './action-list-path.model.ts'
 import { choicePickerRow } from './choice-picker-row.ts'
@@ -26,11 +27,24 @@ export function routineWarning(problem: RoutineProblem): string {
   }
 }
 
+/** A dialog that slides away hands out the focus once more at its end; what opens before that loses it. */
+function whenGone(dialog: Gtk.Widget, then: () => void): void {
+  if (!dialog.get_mapped()) {
+    then()
+    return
+  }
+  const gone = dialog.connect('unmap', () => {
+    dialog.disconnect(gone)
+    then()
+  })
+}
+
 /**
  * The routine picker row of a "Run a routine" action: the chosen routine by
  * name, a "⋯" menu that clears it, and on a tap the project's routines plus
  * "New routine…". A routine a run would skip at `place` is dimmed and says
- * why. `host` is the routine the list belongs to, or `null`.
+ * why. `host` is the routine the list belongs to, or `null`. `onMade` hears
+ * about a new one, after `onPick` and once the chooser is gone.
  */
 export function routinePickerRow(
   refOptions: ComponentRefOptions,
@@ -39,6 +53,7 @@ export function routinePickerRow(
   host: string | null,
   onPick: (routineId: string) => void,
   rowPlace?: string,
+  onMade?: (routineId: string) => void,
 ): Adw.ActionRow {
   const routines = () => refOptions.routines ?? []
   const create = refOptions.createRoutine
@@ -68,7 +83,9 @@ export function routinePickerRow(
                 return
               }
               const id = create(name)
-              if (id) picked(id)
+              if (!id) return
+              picked(id)
+              if (onMade) whenGone(anchor, () => onMade(id))
             })
           },
         }
