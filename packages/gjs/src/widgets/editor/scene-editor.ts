@@ -983,6 +983,8 @@ export class SceneEditor extends Adw.Bin {
     this._badge.size = phone ? BADGE_SIZES.phone : BADGE_SIZES.wide
     // The map's name: in the editing pill ↔ beside the back circle.
     reparent(this._mapSwitcher, phone ? this._name_slot_phone : this._name_slot_top)
+    // On wide the tools stand behind it.
+    this._mapSwitcher.keepsWidth = !phone
     for (const style of ['toolbar', 'osd', 'map-switcher']) {
       if (phone) this._mapSwitcher.add_css_class(style)
       else this._mapSwitcher.remove_css_class(style)
