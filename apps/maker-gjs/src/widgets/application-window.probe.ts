@@ -267,6 +267,24 @@ export function toastOverTabs(): { toast: number; tabs: number; onTheMap: boolea
   return { toast, tabs, onTheMap }
 }
 
+/** Whether the menu of the game is on the World page itself when a phone has the maps in a closed drawer. */
+export function worldMenuInSight(): boolean {
+  const { window } = openWindow()
+  const { _atlas_view: world } = window as unknown as {
+    _atlas_view: {
+      compact: boolean
+      inspectorCollapsed: boolean
+      _shell_header: { projectMenu: Gtk.Widget }
+      _split: Adw.OverlaySplitView
+    }
+  }
+  world.compact = true
+  world.inspectorCollapsed = true
+  const inSight = world._shell_header.projectMenu.is_ancestor(world._split.get_content() as Gtk.Widget)
+  window.destroy()
+  return inSight
+}
+
 /** The buttons of the World page a message lies on, in a window this wide, with a map picked. */
 export function coveredInWorld(width: number, height: number): string[] {
   const { window } = openWindow()

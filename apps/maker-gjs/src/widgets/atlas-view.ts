@@ -87,8 +87,6 @@ export class AtlasView extends ResponsiveEditorView {
   declare _content_header: Adw.HeaderBar
 
   private signals = new SignalScope()
-  /** Whether roster chip and menu currently sit in the sidebar header (see {@link _rehomeHeaderEnd}). */
-  private _headerEndInSidebar = true
   private _scenes: SampleScene[] = SAMPLE_SCENES
   private _teleports: SampleTeleport[] = SAMPLE_TELEPORTS
   /**
@@ -148,6 +146,7 @@ export class AtlasView extends ResponsiveEditorView {
 
   constructor() {
     super()
+    this._homeHeaderEnd()
     this._atlas.setWorld(this._scenes, this._teleports)
     this._preview_zoom.setZoom(this._atlas.zoom)
     // The atlas is the only view with a fit target, so it opts the
@@ -156,7 +155,6 @@ export class AtlasView extends ResponsiveEditorView {
     this._atlas.fit()
     applyShellSidebarWidth(this._split)
     this._selection_bar.set_visible(this.compact)
-    this._rehomeHeaderEnd(this.inspectorCollapsed)
   }
 
   /**
@@ -188,28 +186,21 @@ export class AtlasView extends ResponsiveEditorView {
   }
 
   protected override _onInspectorCollapsedChanged(collapsed: boolean): void {
-    this._rehomeHeaderEnd(collapsed)
     // `pin-sidebar` stops libadwaita flipping the sidebar itself, so the
     // overlay starts closed on phone and the column reopens on wide.
     this._split.set_show_sidebar(!collapsed)
   }
 
   /**
-   * Keep "roster chip · ⋯" against the window controls (REDESIGN.md
-   * § 3.3): on the content header while the sidebar column shows, on
-   * the sidebar header once it collapses into an overlay.
+   * "Roster chip · ⋯" stand on the page and not on the column of maps: on a
+   * phone that is a drawer, and closed it would hide the way out of the game.
    */
-  private _rehomeHeaderEnd(collapsed: boolean): void {
-    if (this._headerEndInSidebar === collapsed) return
-    const chip = this._shell_header.rosterChip
-    const menu = this._shell_header.projectMenu
-    const from = this._headerEndInSidebar ? this._shell_header.header : this._content_header
-    const to = collapsed ? this._shell_header.header : this._content_header
-    this._headerEndInSidebar = collapsed
-    from.remove(menu)
-    from.remove(chip)
-    to.pack_end(menu)
-    to.pack_end(chip)
+  private _homeHeaderEnd(): void {
+    const { header, rosterChip, projectMenu } = this._shell_header
+    header.remove(projectMenu)
+    header.remove(rosterChip)
+    this._content_header.pack_end(projectMenu)
+    this._content_header.pack_end(rosterChip)
   }
 
   protected override _onFullViewChanged(_fullView: boolean): void {
