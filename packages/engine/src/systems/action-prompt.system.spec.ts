@@ -132,7 +132,9 @@ export default async () => {
         ['stationary', 'Talk'],
       ] as const) {
         const nils = person(6, 5)
-        for (const part of [BUILT_IN_COMPONENT_SPECS.hostile.build({ type: 'hostile', behaviour }, {} as never)].flat()) {
+        for (const part of [
+          BUILT_IN_COMPONENT_SPECS.hostile.build({ type: 'hostile', behaviour }, {} as never),
+        ].flat()) {
           if (part) nils.addComponent(part)
         }
         const g = game(nils)
