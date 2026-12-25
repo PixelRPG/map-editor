@@ -3,8 +3,8 @@ import type { RecentProjectEntry } from './recent-projects.ts'
 
 /**
  * What the welcome column renders from the persisted recents list:
- * the Continue card, the rows below it, and how many bookmarks point
- * at files that are gone (the "Tidy up" count).
+ * the Continue card, the rows below it, how many bookmarks point
+ * at files that are gone (the "Tidy up" count), and the way to all games.
  *
  * `continueProject` is the entry the Continue card previews; it is
  * deliberately NOT repeated in `rows`, because the design stacks the
@@ -31,41 +31,27 @@ const JOIN_CODE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
  * cannot be opened); they are only counted, for the Tidy-up row.
  */
 export function buildWelcomeRecents(recents: readonly RecentProjectEntry[], maxRows: number): WelcomeRecents {
-  const present = captionDuplicateNames(recents.filter((recent) => !recent.missing))
+  const present = markNamesakes(recents.filter((recent) => !recent.missing))
   const [continueProject, ...rest] = present
+  const rows = rest.slice(0, Math.max(0, maxRows))
   return {
     continueProject: continueProject ?? null,
-    rows: rest.slice(0, Math.max(0, maxRows)),
+    rows,
     missingCount: recents.length - present.length,
   }
 }
 
 /**
- * Two projects called the same thing are told apart by their folder:
- * the caption of every entry whose `name` repeats is replaced with the
- * directory holding its `game-project.json` (REDESIGN § 4.1 — "Two
- * recents with the same name show their folder as the caption instead
- * of the description"). Unique names keep the project's description, and
- * so does a shared copy: its folder is only a session code.
+ * Two games called the same are told apart by the moment each was changed. Not
+ * by their folder: a renamed game keeps the one it was made in, so that would
+ * show a second name that says something else.
  */
-export function captionDuplicateNames(recents: readonly RecentProjectEntry[]): RecentProjectEntry[] {
+export function markNamesakes(recents: readonly RecentProjectEntry[]): RecentProjectEntry[] {
+  // A version of one's own carries that in its title.
+  const title = ({ name, ownVersion }: RecentProjectEntry) => JSON.stringify([name, ownVersion ?? 0])
   const counts = new Map<string, number>()
-  for (const recent of recents) counts.set(recent.name, (counts.get(recent.name) ?? 0) + 1)
-  return recents.map((recent) =>
-    (counts.get(recent.name) ?? 0) > 1 && !recent.shared
-      ? { ...recent, caption: folderLabel(recent.path) }
-      : { ...recent },
-  )
-}
-
-/**
- * Name of the directory containing a `game-project.json`, which is
- * what a user recognises a checkout by. Falls back to the whole path
- * when there is no parent segment to show.
- */
-export function folderLabel(projectFilePath: string): string {
-  const segments = projectFilePath.split('/').filter(Boolean)
-  return segments.length >= 2 ? segments[segments.length - 2] : projectFilePath
+  for (const recent of recents) counts.set(title(recent), (counts.get(title(recent)) ?? 0) + 1)
+  return recents.map((recent) => ((counts.get(title(recent)) ?? 0) > 1 ? { ...recent, namesake: true } : recent))
 }
 
 /**

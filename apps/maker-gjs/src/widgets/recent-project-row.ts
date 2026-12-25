@@ -6,7 +6,8 @@ import { gettext as _, ngettext } from 'gettext'
 import { buildGameMenuButton, type GameMenuActions } from './game-menu-button.ts'
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
 import { ownVersionName } from '../services/session-sentences.ts'
-import { formatRelativeTime, type TimeWords } from '../services/recent-time.ts'
+import { uiLocale } from '../services/project-store.ts'
+import { formatExactTime, formatRelativeTime, type TimeWords, wordsForDate } from '../services/recent-time.ts'
 
 const TIME_WORDS: TimeWords = {
   today: (clock) => _('today, %s').replace('%s', clock),
@@ -14,16 +15,23 @@ const TIME_WORDS: TimeWords = {
   daysAgo: (days) => ngettext('%d day ago', '%d days ago', days).replace('%d', `${days}`),
   lastWeek: () => _('last week'),
   weeksAgo: (weeks) => ngettext('%d week ago', '%d weeks ago', weeks).replace('%d', `${weeks}`),
+  date: (day, otherYear) => wordsForDate(day, otherYear, uiLocale()),
 }
 
 export function recentTitle({ name, ownVersion }: RecentProjectEntry): string {
   return ownVersion ? ownVersionName(name, ownVersion) : name
 }
 
+/** When the game was last changed: the moment itself where its name is not enough to know it by. */
+export function whenChanged({ changedAt, openedAt, namesake }: RecentProjectEntry): string | null {
+  const when = changedAt || openedAt
+  if (!when) return null
+  return (namesake ? formatExactTime : formatRelativeTime)(when, Date.now(), TIME_WORDS)
+}
+
 /**
- * One recent-projects row, shared by the welcome view's recents column
- * and the "Open Recent" dialog so both render the same bookmark the
- * same way.
+ * One row for a game, shared by the welcome view's recents column and
+ * the dialog with all games so both render the same game the same way.
  *
  * An entry whose project file has vanished is rendered as a greyed-out
  * "missing" row rather than dropped: the path may be an unmounted drive
@@ -51,9 +59,8 @@ export function buildRecentProjectRow(
   if (recent.caption) parts.push(recent.caption)
   if (recent.sceneCount)
     parts.push(recent.sceneCount === 1 ? _('1 map') : _('%d maps').replace('%d', String(recent.sceneCount)))
-  // When it was last changed; the list itself stays in the order of opening.
-  const when = recent.changedAt || recent.openedAt
-  if (when) parts.push(formatRelativeTime(when, Date.now(), TIME_WORDS))
+  const when = whenChanged(recent)
+  if (when) parts.push(when)
   const row = new Adw.ActionRow({
     // Names as they are: `&` and `<` are allowed, and a shared game's name is somebody else's.
     // Set before them, or they are read as markup once.
@@ -71,7 +78,6 @@ export function buildRecentProjectRow(
     return row
   }
   // Live map thumbnail — same MapPreview pipeline as the template cards.
-  // Deferred so eight rows don't block the main loop in a row.
   const preview = new MapPreview()
   preview.set_size_request(48, 32)
   preview.add_css_class('engine-canvas')

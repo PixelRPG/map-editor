@@ -42,6 +42,8 @@ export interface RecentProjectEntry extends RecentProject {
   own: boolean
   /** Of a shared copy: the person went on alone in it, the first, second … time. */
   ownVersion?: number
+  /** Another game in the same list is called the same, so this one says exactly when it was changed. */
+  namesake?: boolean
 }
 
 const STORE_DIR_NAME = 'pixelrpg'

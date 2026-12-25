@@ -5,7 +5,7 @@ import { MapPreview } from '@pixelrpg/gjs'
 import { buildGameMenuButton, type GameMenuActions } from './game-menu-button.ts'
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
 import type { ProjectTemplate } from '../services/templates.ts'
-import { recentTitle } from './recent-project-row.ts'
+import { recentTitle, whenChanged } from './recent-project-row.ts'
 
 /**
  * The two card shapes of the welcome column (REDESIGN § 4.1): the
@@ -102,7 +102,13 @@ export function buildContinueCard(
     margin_start: 14,
     margin_end: 14,
   })
-  const caption = recent.shared ? [_('Built together'), recent.caption].filter(Boolean).join(' · ') : recent.caption
+  const caption = [
+    recent.shared ? _('Built together') : null,
+    recent.caption,
+    recent.namesake ? whenChanged(recent) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   footer.append(buildTitleBlock(recentTitle(recent), caption))
 
   const cta = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 6, valign: Gtk.Align.CENTER })

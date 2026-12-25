@@ -39,6 +39,14 @@ export default async () => {
           'Meadow (your version 2)',
         ])
       })
+
+      await it('says the very moment of a change when another game has the same name', async () => {
+        const changedAt = new Date(2020, 9, 3, 14, 32).getTime()
+        const line = (namesake?: boolean) =>
+          buildRecentProjectRow(entry({ missing: false, shared: false, changedAt, namesake }), () => {}).subtitle
+        expect(line()?.includes('14:32')).toBe(false)
+        expect(line(true)?.includes('14:32')).toBe(true)
+      })
     })
   })
 }
