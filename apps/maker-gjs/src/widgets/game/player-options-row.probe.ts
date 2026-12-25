@@ -19,6 +19,7 @@ function model(playerOptions: PlayerOptionsSummary): GameViewModel {
   const skin = resolveUiSkin(undefined)
   const drawn = { skin, picture: paintBaseSkin(skin) }
   return {
+    title: { isOn: true, picture: null, drawings: [] },
     name: 'Probe',
     author: '',
     version: '',
