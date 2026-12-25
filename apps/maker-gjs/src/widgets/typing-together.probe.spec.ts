@@ -290,8 +290,22 @@ export default async () => {
         await typeOn('!')
         page.same(t, 'Mine')
         await t.arrive()
+        expect(t.noteAt(await t.field(page.row))).toBe('Changed meanwhile: “Mine”')
         await stopTyping()
         expect(await shown()).toBe('Theirs of us!')
+        expect(both()).toStrictEqual(twice('Theirs of us!'))
+      })
+
+      await it('shows the words of the friend after Enter on other ones', async () => {
+        const text = await typeOn('.')
+        text.emit('activate')
+        await t.arrive()
+        expect(t.noteAt(await t.field(page.row))).toBe('')
+        page.same(t, 'Theirs of us!')
+        await t.arrive()
+        expect(await shown()).toBe('Theirs of us!')
+        expect(t.noteAt(await t.field(page.row))).toBe('Changed meanwhile. You wrote: “Theirs of us!.”')
+        await stopTyping()
         expect(both()).toStrictEqual(twice('Theirs of us!'))
       })
 
@@ -309,6 +323,8 @@ export default async () => {
           page.remove?.(t)
           await t.arrive()
           expect(t.gone.map(([, words]) => words)).toStrictEqual(['Theirs of us!?…'])
+          // Whoever types on reaches nothing: no button, and no field of another thing.
+          expect(t.keyboardIsOn()).toBe('nothing')
         })
       await t.close()
     })
@@ -430,6 +446,32 @@ export default async () => {
         await t.arrive()
         for (const who of ['me', 'friend'] as const)
           expect(t.room(who).layers.map(({ name }) => name)).toStrictEqual(['grass', 'roof of tin'])
+      })
+    })
+
+    await it('Follow goes to the friend at once, also from another page to the map open last', async () => {
+      await shared(async (t) => {
+        await t.openRoom()
+        await t.friendIsOn('room')
+        t.internals._router.setView('game')
+        t.settle()
+        expect(t.follow(t.friendsId())).toBe(true)
+        await t.arrive()
+        expect(t.view()).toBe('map')
+      })
+    })
+
+    await it('the row of a layer stays when the friend renames another', async () => {
+      await shared(async (t) => {
+        await t.openRoom()
+        t.internals._scene_editor_view.showSheetPage('layers')
+        t.settle()
+        const before = t.layerRows()
+        t.friendsEngine().renameLayer('ground', 'grass')
+        await t.arrive()
+        const now = t.layerRows()
+        expect(now.map(({ layerName }) => layerName).sort()).toStrictEqual(['grass', 'roof'])
+        expect(now.every((row) => before.includes(row))).toBe(true)
       })
     })
 

@@ -1009,9 +1009,6 @@ msgstr "Spiel verändern"
 msgid "Change the words here"
 msgstr "Ändere hier den Text"
 
-msgid "Change these words to your own."
-msgstr "Schreib hier deine eigenen Worte hin."
-
 msgid "Change thing"
 msgstr "Ding ändern"
 
@@ -1028,6 +1025,16 @@ msgstr "Ändere „%1$s“ um %2$s"
 #, javascript-format
 msgid "Change “%1$s” by +%2$s"
 msgstr "Ändere „%1$s“ um +%2$s"
+
+#. Translators: somebody else changed the text you just wrote; %s is what you wrote.
+#, javascript-format
+msgid "Changed meanwhile. You wrote: “%s”"
+msgstr "Inzwischen geändert. Du hattest: „%s“"
+
+#. Translators: somebody else changed the text while you write in it; %s is what it says now.
+#, javascript-format
+msgid "Changed meanwhile: “%s”"
+msgstr "Inzwischen steht da: „%s“"
 
 msgid "Changed the look"
 msgstr "Aussehen geändert"
@@ -1580,6 +1587,9 @@ msgstr "Bearbeitung"
 
 msgid "Editing with you"
 msgstr "Bearbeitet mit dir"
+
+msgid "Emptied meanwhile."
+msgstr "Inzwischen geleert."
 
 msgid "Empty"
 msgstr "Leer"
@@ -2281,9 +2291,6 @@ msgstr "Art"
 
 msgid "Knockback (tiles)"
 msgstr "Rückstoß (Kacheln)"
-
-msgid "Knows me"
-msgstr "Kennt mich"
 
 msgid "Language options"
 msgstr "Mehr zu dieser Sprache"
@@ -3767,9 +3774,6 @@ msgstr "Spielstände"
 msgid "Saves when this list is over"
 msgstr "Speichert, wenn diese Liste fertig ist"
 
-msgid "Say hello"
-msgstr "Hallo sagen"
-
 #. Translators: a button below what a person says; it asks when, and for the other words.
 msgid "Say something else when…"
 msgstr "Etwas anderes sagen, wenn …"
@@ -4196,8 +4200,14 @@ msgstr "Nimm sie zuerst an diesen Stellen heraus:"
 msgid "Take item"
 msgstr "Gegenstand nehmen"
 
+msgid "Take mine"
+msgstr "Meins nehmen"
+
 msgid "Take the picture away"
 msgstr "Bild wegnehmen"
+
+msgid "Take this"
+msgstr "Das nehmen"
 
 msgid "Takes it"
 msgstr "Nimmt ihn weg"

@@ -241,6 +241,12 @@ export class LayersPage extends Adw.Bin {
   }
 
   setLayers(layers: LayerDescriptor[]): void {
+    const places = (all: readonly LayerDescriptor[]) => JSON.stringify(all.map(({ id, plane }) => [id, plane]))
+    if (this._layers.size > 0 && places(layers) === places(this._descriptors)) {
+      this._descriptors = [...layers]
+      for (const layer of layers) this._refreshRow(layer)
+      return
+    }
     const open = this._openRename()
     this._descriptors = [...layers]
     this._layers.clear()
@@ -254,6 +260,16 @@ export class LayersPage extends Adw.Bin {
     const row = this._layers.get(open.id)?.widget
     if (row) row.beginRename(open.rename)
     else if (open.rename.isTyped) sayGone(this, open.name, open.rename.words, false)
+  }
+
+  /** A row that stays keeps its open menu, its drag and its rename. */
+  private _refreshRow(layer: LayerDescriptor): void {
+    const row = this._layers.get(layer.id)?.widget
+    if (!row) return
+    row.layerName = layer.name
+    row.tileCount = layer.tileCount
+    this.setLayerState(layer.id, 'visible', isLayerDataVisible(layer))
+    this.setLayerState(layer.id, 'locked', layer.locked ?? false)
   }
 
   /** The rename somebody is typing while the rows are drawn anew. */

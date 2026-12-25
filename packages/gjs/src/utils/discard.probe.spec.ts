@@ -16,6 +16,10 @@ export default async () => {
       expect(await probe.cardsAlive()).toBe(0)
     })
 
+    await it('frees the pictures of the ground brushes', async () => {
+      expect(await probe.brushPicturesAlive()).toBe(0)
+    })
+
     await it('frees the rows of the animation table', async () => {
       expect(await probe.animationRowsAlive()).toBe(0)
     })

@@ -503,9 +503,10 @@ Everything that gets an id gets it on the side that makes it, before the other s
 Every text field that shows something of the project is a `ProjectField` (`packages/gjs/src/widgets/common/project-field.ts`); a new one must be one too.
 
 - **A field with the cursor in it is not written to from outside.** It catches up with the project once it is left, if nothing was typed. One exception: its own words were stored with Enter and the friend's count instead. They come into view at once, unless somebody typed on.
+- **Somebody in the field is told at once.** A note at the field (`FieldNote`) says what it says now and has a button that takes it. Where the friend's words replaced the ones just stored, it says what those were and puts them back on a press. The note takes neither the cursor nor a key, and goes when the field is left.
 - **Words are stored whole:** when the field is left, on Enter, on Play and before the app saves or closes. One edit is one undo step, and a friend never sees half a word.
 - **Both write in the same field:** who leaves it last wins, and both then see those words. An emptied name goes back to what the project has; an emptied text is empty for both.
-- **What a page shows is brought up to date, not drawn anew.** Where a row must be drawn again, `rememberFocus` moves the cursor and the words into the new one (`release` / `resume`).
+- **What a page shows is brought up to date, not drawn anew.** Where a row must be drawn again, `rememberFocus` moves the cursor and the words, stored or not, into the new one (`release` / `resume`), and the note comes along.
 - **A page stores before it stops listening:** `finishTyping(this)` stands first in its `vfunc_unmap`.
 - **The thing is gone:** `sayGone` closes what is open and says who removed it. Words that were not stored yet come with a button that copies them.
 - The words are stored in an idle right after the focus has moved. Storing inside the focus change can remove the widget the focus is on its way to, and GTK then hangs.

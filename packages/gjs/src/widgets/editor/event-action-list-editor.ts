@@ -82,7 +82,6 @@ import {
   canRemoveAnswer,
   collectActionIds,
   defaultAction,
-  editableText,
   flagValueForKind,
   type IfAction,
   makeActionId,
@@ -228,6 +227,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _pages: ActionPagesDialog | null = null
   /** The language every text row of this editor is writing in. */
   private readonly _textLanguage = new TextLanguageState()
+  /** The header of a page follows its language too. */
+  private _languageSwitched: (() => void) | null = null
   private _rows: Adw.PreferencesRow[] = []
   /** The action a row in `_rows` shows, so a redraw can put the focus back on it. */
   private readonly _rowActions = new Map<Adw.PreferencesRow, string>()
@@ -580,7 +581,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const content = (steps ?? editor) as MoveStepList | EventActionListEditor
     const walkId = steps ? path[path.length - 1].action : null
     // A member of its own, so the header follows every redraw of the list.
-    const header: ActionListMember = { refresh: () => this._describePage(page) }
+    const header: ActionListMember = {
+      refresh: () => this._describePage(page, editor?._textLanguage ?? this._textLanguage),
+    }
+    if (editor) editor._languageSwitched = () => header.refresh(true)
     const page: ActionListPage = new ActionListPage({
       path,
       content,
@@ -618,14 +622,15 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     dialog?.close()
   }
 
-  private _describePage(page: ActionListPage): void {
+  private _describePage(page: ActionListPage, language: TextLanguageState): void {
     const words: CrumbWords = {
       thenBody: _('Then'),
       otherwise: _('Otherwise'),
       eachTime: _('Each time'),
       theWay: _('The way'),
       answer: (i) => this._answerName(i),
-      block: (action) => this._summary(action),
+      block: (action) => this._summary(action, language),
+      says: language.words,
     }
     const crumbs = pageCrumbs(this._ctx.session.root, page.path, this._ownerName || _('Actions'), words)
     // A path that leads nowhere is about to be pruned; keep what it says.
@@ -648,7 +653,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const [only, ...more] = this._actions
     if (only?.type !== 'show-text' || more.length > 0) return
     this._expandCard(only.id)
-    if (editableText(only.text) === '') this._revealNew(only.id)
+    if (this._textLanguage.words(only.text) === '') this._revealNew(only.id)
   }
 
   /** The "+" in the header: opens the chooser for this editor's own list. */
@@ -757,6 +762,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._silent = true
     this._textLanguage.setLanguages(this._refOptions.languages)
     this._textLanguage.reset()
+    this._textLanguage.track(() => this._sayInLanguage())
     for (const row of this._rows) this.remove(row)
     this._rows = []
     this._rowActions.clear()
@@ -819,8 +825,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return thingName ? { ...text, thisThing: () => thingName } : text
   }
 
-  /** The row title of `action`: a sentence with the project's names in it. */
-  private _summary(action: ActionData): string {
+  /** The row title of `action`: a sentence with the project's names in it, its words in the `language` being written. */
+  private _summary(action: ActionData, language = this._textLanguage): string {
     return actionSummary(
       action,
       (id) => this._mapLabel(id),
@@ -830,7 +836,18 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       (id) => this._soundLabel(id),
       (id) => this._routineLabel(id),
       (id) => this._placementLabel(id),
+      language.words,
     )
+  }
+
+  /** The language was switched: whatever repeats authored words says them in the new one. */
+  private _sayInLanguage(): void {
+    for (const [row, id] of this._rowActions) {
+      const action = this._actions.find((held) => held.id === id)
+      if (action) row.set_title(this._summary(action))
+    }
+    this.fieldChanged()
+    this._languageSwitched?.()
   }
 
   private _buildActionRow(list: ActionData[], index: number): Adw.ExpanderRow {
@@ -1615,7 +1632,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     let refreshing = false
     const choices = () => [
       { value: '', label: _('(None)') },
-      ...ask().options.map((o, i) => ({ value: o.id, label: editableText(o.label) || this._answerName(i) })),
+      ...ask().options.map((o, i) => ({
+        value: o.id,
+        label: this._textLanguage.words(o.label) || this._answerName(i),
+      })),
     ]
     const cancel = comboRow(_('Cancel answer'), choices(), ask().cancelOptionId ?? '', (v) => {
       if (refreshing) return
@@ -1635,6 +1655,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       )
       refreshing = false
     }
+    this._textRowsOfCard.push(this._textLanguage.track(refreshCancel))
     rows.push(cancel)
     return rows
   }
