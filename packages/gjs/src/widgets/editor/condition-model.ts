@@ -33,15 +33,15 @@ type LeafKind = 'flag-is' | 'counter' | 'has-item'
 
 /** The sentences a condition summary is made of; the widget side translates each. */
 export interface ConditionText {
-  /** A flag that is switched on or off: "Has Key is Yes". */
+  /** A flag that is switched on or off: "“Has Key” is yes". */
   flagIsYesNo(flag: string, on: boolean): string
-  /** A flag that holds a word: "Mood is “happy”". */
+  /** A flag that holds a word: "“Mood” is “happy”". */
   flagIsText(flag: string, value: string): string
-  /** A number flag against a number: "Coins ≥ 3". */
+  /** A number flag against a number: "“Coins” ≥ 3". */
   counter(flag: string, op: CounterOperator, value: number): string
-  /** An item held: "Has item Key". */
+  /** An item held: "“Key” is in the bag". */
   hasItem(item: string): string
-  /** Several of an item held: "Has 3 × Coin". */
+  /** Several of an item held: "3 × “Coin” in the bag". */
   hasItems(item: string, qty: number): string
   all(parts: string[]): string
   any(parts: string[]): string
@@ -72,19 +72,19 @@ export interface WhenText {
 }
 
 export const ENGLISH_CONDITION_TEXT: ConditionText = {
-  flagIsYesNo: (flag, on) => `${flag} is ${on ? 'Yes' : 'No'}`,
-  flagIsText: (flag, value) => `${flag} is “${value}”`,
-  counter: (flag, op, value) => `${flag} ${op} ${value}`,
-  hasItem: (item) => `Has item ${item}`,
-  hasItems: (item, qty) => `Has ${qty} × ${item}`,
+  flagIsYesNo: (flag, on) => `“${flag}” is ${on ? 'yes' : 'no'}`,
+  flagIsText: (flag, value) => `“${flag}” is “${value}”`,
+  counter: (flag, op, value) => `“${flag}” ${op} ${value}`,
+  hasItem: (item) => `“${item}” is in the bag`,
+  hasItems: (item, qty) => `${qty} × “${item}” in the bag`,
   all: (parts) => parts.join(' and '),
   any: (parts) => parts.join(' or '),
   not: (part) => `Not: ${part}`,
   noFlag: '…',
   when: {
-    flagIsYesNo: (flag, on) => `When ${flag} is ${on ? 'Yes' : 'No'}`,
-    flagIsText: (flag, value) => `When ${flag} is “${value}”`,
-    counter: (flag, op, value) => `When ${flag} ${op} ${value}`,
+    flagIsYesNo: (flag, on) => `When “${flag}” is ${on ? 'yes' : 'no'}`,
+    flagIsText: (flag, value) => `When “${flag}” is “${value}”`,
+    counter: (flag, op, value) => `When “${flag}” ${op} ${value}`,
     hasItem: (item) => `When the player has item ${item}`,
     hasItems: (item, qty) => `When the player has ${qty} × ${item}`,
     all: (parts) => `When all of: ${parts}`,

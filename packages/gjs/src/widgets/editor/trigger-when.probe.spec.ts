@@ -17,7 +17,7 @@ export default async () => {
 
     await it('is offered on an enemy, stored, and renames "once"', async () => {
       const when = probe.openWhen('action-button', ['hostile'])
-      expect(when.has('Fire once per visit')).toBe(true)
+      expect(when.has('Only once per visit')).toBe(true)
       when.choose(DEFEATED)
       expect(when.stored()?.on).toBe('defeated')
       expect(when.has('Only the first time')).toBe(true)

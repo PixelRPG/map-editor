@@ -3028,7 +3028,7 @@ export class ApplicationWindow
   /** {@link NewThingHost} — picking a thing switched its game system on. */
   reportSystemTurnedOn(label: string, offer: UndoOffer): void {
     // Translators: %s is the name of a part of the game, such as "Shops and inns".
-    const text = _('Turned on: %s').replace('%s', label)
+    const text = _('New in your game: %s').replace('%s', label)
     // A toast's own title is one line and cuts off the name on a phone. A long natural width would fold Undo into "…".
     this._showUndoToast(text, offer).set_custom_title(
       new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars: 14 }),
