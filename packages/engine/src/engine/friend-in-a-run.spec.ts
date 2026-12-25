@@ -8,7 +8,13 @@ import { type Actor, Logger } from 'excalibur'
 import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import {
   CompanionComponent,
+  conditionStateFor,
+  emptyPlayerRecord,
+  emptySaveRecord,
+  EntityStatesComponent,
+  GameSaveStateComponent,
   GroundEffectComponent,
+  heldViewOf,
   MenuStateComponent,
   PlacementIdComponent,
   PlayerActorComponent,
@@ -22,7 +28,10 @@ import { memorySaves } from '../services/memory-save-store.ts'
 import { topMenuPage } from '../services/menu-state.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { startMoveRoute } from '../services/move-route.ts'
+import { runConditionState } from '../services/run-condition-state.ts'
+import { taskStatuses } from '../services/task-list.ts'
 import { applyEntityUpsert, applyFlagUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
+import { type Condition, evaluateCondition } from '../types/data/Condition.ts'
 import type { EntityDefinition, Facing } from '../types/data/index.ts'
 import type { MoveStep } from '../types/data/move-route.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -34,6 +43,14 @@ const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 const JOIN = { id: 'join', type: 'friend-join', target: 'this' }
 const LEAVE = { id: 'leave', type: 'friend-leave' }
 const say = (text: string) => ({ id: `say-${text}`, type: 'show-text', text })
+const asks = (condition: Condition, then: unknown[], otherwise: unknown[]) => ({
+  id: 'asks',
+  type: 'if',
+  condition,
+  // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+  then,
+  otherwise,
+})
 const at = (id: string, tileX: number, tileY: number, defId = id) => ({ ...place(id, tileX, defId), tileY })
 const walk = (dir: Facing, tiles = 1): MoveStep => ({ kind: 'walk', dir, tiles })
 const MOVES: Record<Facing, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
@@ -764,6 +781,69 @@ export default async () => {
       expect([game.follows(), game.where('p-ann'), game.friend()]).toStrictEqual([[], [[2, 1]], ANN])
       game.talk()
       expect(game.follows()).toStrictEqual([])
+    })
+  })
+
+  await describe('a condition that asks who comes along', async () => {
+    if (!DOM_AVAILABLE) return
+
+    const isAnn = { type: 'comes-along', entityId: 'ann' } as const
+    /** What Ben says, how the gate stands and whether the task is done, all by the same question. */
+    async function asking() {
+      const game = await play({ actions: [{ ...asks(isAnn, [LEAVE], [JOIN]), id: 'turns' }] })
+      game.define('ben', [
+        { type: 'trigger', on: 'action-button' },
+        { type: 'actions', actions: [asks(isAnn, [say('both')], [say('alone')])] },
+      ])
+      game.define('gate', [{ type: 'collision' }], [{ id: 'open', when: isAnn, components: [] }])
+      game.maps.room.objectPlacements?.push(at('p-gate', 5, 5, 'gate'))
+      game.maps.cave.objectPlacements?.push(at('p-gate-2', 5, 5, 'gate'), at('p-ben-2', 4, 4, 'ben'))
+      game.start()
+      const answers = (ben = 'p-ben') => {
+        game.talk(ben)
+        game.read()
+        const record = SessionState.get(game.scene(), GameSaveStateComponent)?.record
+        const gate = game.entities().find((e) => e.isActive && e.has(EntityStatesComponent))
+        const task = { id: 't', title: 't', doneWhen: isAnn }
+        return [
+          game.said.at(-1),
+          gate?.get(EntityStatesComponent)?.activeStateId ?? null,
+          taskStatuses([task], record, 'local').get('t'),
+        ]
+      }
+      return { ...game, answers }
+    }
+    const WITH = ['both', 'open', 'done']
+    const WITHOUT = ['alone', null, 'open']
+
+    await it('is true from the moment she comes, and false once she goes home', async () => {
+      const game = await asking()
+      expect(game.answers()).toStrictEqual(WITHOUT)
+      game.talk()
+      expect(game.answers()).toStrictEqual(WITH)
+      game.talk()
+      expect(game.answers()).toStrictEqual(WITHOUT)
+    })
+
+    await it('stays true behind a door and in a save', async () => {
+      const game = await asking()
+      game.talk()
+      await game.go('cave')
+      expect(game.answers('p-ben-2')).toStrictEqual(WITH)
+      const file = await game.save()
+      await game.engine.newGame()
+      game.frame(3)
+      expect(game.answers()).toStrictEqual(WITHOUT)
+      await game.load(file)
+      expect(game.answers('p-ben-2')).toStrictEqual(WITH)
+    })
+
+    await it('asks a list about the player who talks, and a gate about everybody', async () => {
+      const record = emptySaveRecord()
+      record.players = { me: emptyPlayerRecord(), you: { ...emptyPlayerRecord(), friend: ANN } }
+      expect(evaluateCondition(isAnn, runConditionState(record, null, 'me'))).toBe(false)
+      expect(evaluateCondition(isAnn, runConditionState(record, null, 'you'))).toBe(true)
+      expect(evaluateCondition(isAnn, conditionStateFor(record.world, null, heldViewOf(record)))).toBe(true)
     })
   })
 

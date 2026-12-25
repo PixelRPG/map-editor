@@ -48,9 +48,15 @@ function seeInWorld(): string {
 }
 
 function lostRef({ ref, refId }: Extract<CheckupFact, { kind: 'task-lost-ref' }>): string {
-  if (refId === '') return ref === 'flag' ? _('No flag is picked yet.') : _('No item is picked yet.')
-  const words = ref === 'flag' ? _('There is no flag “%s” any more.') : _('There is no item “%s” any more.')
-  return words.replace('%s', () => refId)
+  const isOpen = refId === ''
+  switch (ref) {
+    case 'flag':
+      return isOpen ? _('No flag is picked yet.') : _('There is no flag “%s” any more.').replace('%s', () => refId)
+    case 'item':
+      return isOpen ? _('No item is picked yet.') : _('There is no item “%s” any more.').replace('%s', () => refId)
+    case 'person':
+      return isOpen ? _('Nobody is picked yet.') : _('This person is gone. Pick somebody else.')
+  }
 }
 
 /** The sentence pair one finding reads as. */

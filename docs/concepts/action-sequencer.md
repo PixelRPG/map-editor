@@ -75,7 +75,7 @@ Steps keep their stable `id` from `ActionData`, so `{ frames, pending }` is enou
 
 **A loop is one frame, not one frame per turn.** The only tick-loop change is where a frame's cursor reaches the end: a frame with `repeatLeft > 0` resets `cursor` to 0 and decrements instead of popping. Stack depth is therefore the authored nesting depth however many turns are left, and a 99-turn loop costs exactly what a one-turn loop costs.
 
-**An `if` asks about the person standing there.** It reads `runConditionState(record, placementId, run.playerId)`: the world's flags as that placement sees them, plus the bag and gold of the one player whose trigger started the run. This is deliberately *not* what `StateSystem` hands a state's `when`, which reads the union of every player's bag ("somebody has the key, so the door stands open"). Two meanings, one function each, so neither can drift into the other's.
+**An `if` asks about the person standing there.** It reads `runConditionState(record, placementId, run.playerId)`: the world's flags as that placement sees them, plus the bag, the gold and the friend of the one player whose trigger started the run. This is deliberately *not* what `StateSystem` hands a state's `when`, which reads the union of every player's bag and friends ("somebody has the key, so the door stands open"). Two meanings, one function each, so neither can drift into the other's.
 
 **Three caps, in `ActionData.ts` beside `ASK_MAX_OPTIONS`:** `BLOCK_MAX_DEPTH` (8) is refused by the validator at load; `REPEAT_MAX_TIMES` (99) likewise, with a runtime clamp as the fence against a list another build wrote; `MAX_STEPS_PER_RUN` (20 000) ends a run that spends it and logs once with the entity's placement id. The last is distinct from `MAX_STEPS_PER_TICK` (256), which only decides when a run yields to the next frame — a long loop finishes across ticks, a runaway one does not freeze a tick.
 
@@ -211,6 +211,8 @@ The row is titled by the walker alone ("Chest guard walks") with the way as its 
 `friend-join` ("Comes along") asks whoever has the list, or a thing picked on the map the run is on, to come along with the player who started the run. `friend-leave` ("Goes home") says goodbye to whoever came along. The sequencer only says so (`FRIEND_JOIN_REQUESTED`, `FRIEND_LEAVE_REQUESTED`) and goes on in the same tick; what a friend does is in [`game-systems.md`](game-systems.md#a-friend-who-comes-along). Without the `companion` system nobody hears it.
 
 `this` and `placement` mean what they mean in a [move route](#move-route), and a new action picks its first target by the same rule. Nothing picked, a thing that is not on the map and the hero are skipped and logged; a thing that cannot walk does not come. The card warns first (`walkerProblem`), and while friends are switched off it says that, with a button to turn them on.
+
+Whether somebody comes along can be asked wherever a condition is chosen: [`comes-along`](game-systems.md#conditions-about-people).
 
 ## Skip
 

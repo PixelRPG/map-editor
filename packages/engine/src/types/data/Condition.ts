@@ -50,8 +50,23 @@ export interface HasItemCondition {
   qty?: number
 }
 
+/** Somebody comes along with the hero, or (`equals: false`) does not. */
+export interface ComesAlongCondition {
+  type: 'comes-along'
+  /**
+   * The person: the definition they are made from, never the place they stand
+   * at. One whom the project does not have simply never comes along.
+   */
+  entityId: string
+  /** Absent = `true`. */
+  equals?: boolean
+}
+
+/** A condition about a person. */
+export type PersonCondition = ComesAlongCondition
+
 /** One comparison: a typed leaf, or the original flag shorthand. */
-export type ConditionLeaf = FlagIsCondition | CounterCondition | HasItemCondition | StateCondition
+export type ConditionLeaf = FlagIsCondition | CounterCondition | HasItemCondition | PersonCondition | StateCondition
 
 /** Several leaves combined. `not` negates exactly one. */
 export type ConditionGroup =
@@ -68,6 +83,8 @@ export interface ConditionState {
   bag: Readonly<Record<string, number>>
   /** Gold held; no leaf reads it yet. */
   gold: number
+  /** Who comes along, by definition id; absent = nobody. */
+  friends?: readonly string[]
 }
 
 function hasOnlyKeys(v: Record<string, unknown>, keys: readonly string[]): boolean {
@@ -118,9 +135,20 @@ export function isConditionLeaf(value: unknown): value is ConditionLeaf {
         (value.qty === undefined || (typeof value.qty === 'number' && Number.isInteger(value.qty) && value.qty >= 1)) &&
         hasOnlyKeys(value, ['type', 'itemId', 'qty'])
       )
+    case 'comes-along':
+      return (
+        isFlagId(value.entityId) &&
+        (value.equals === undefined || typeof value.equals === 'boolean') &&
+        hasOnlyKeys(value, ['type', 'entityId', 'equals'])
+      )
     default:
       return false
   }
+}
+
+/** Whether `leaf` asks about a person. */
+export function isPersonCondition(leaf: ConditionLeaf): leaf is PersonCondition {
+  return 'entityId' in leaf
 }
 
 /** Type guard for every supported condition shape; anything else is "not understood". */
@@ -134,8 +162,8 @@ export function isCondition(value: unknown): value is Condition {
 }
 
 /**
- * {@link isCondition}, or one a person is still filling in: a flag or item
- * not picked yet (`''`). The editor saves such a condition like any other
+ * {@link isCondition}, or one a person is still filling in: a flag, an item or
+ * a person not picked yet (`''`). The editor saves such a condition like any other
  * half-written step, so a project holding one has to open again;
  * {@link evaluateCondition} still answers `false` for it.
  */
@@ -143,14 +171,16 @@ export function isDraftCondition(value: unknown): boolean {
   return isCondition(withPickedIds(value))
 }
 
-/** `value` with every empty flag / item id filled, so the strict guard judges only the rest. */
+const PICKED_KEYS: readonly string[] = ['flag', 'itemId', 'entityId']
+
+/** `value` with every empty flag, item or person id filled, so the strict guard judges only the rest. */
 function withPickedIds(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withPickedIds)
   if (!isRecord(value)) return value
   return Object.fromEntries(
     Object.entries(value).map(([key, entry]) => {
       if (key === 'of') return [key, withPickedIds(entry)]
-      return [key, (key === 'flag' || key === 'itemId') && entry === '' ? '?' : entry]
+      return [key, PICKED_KEYS.includes(key) && entry === '' ? '?' : entry]
     }),
   )
 }
@@ -179,6 +209,10 @@ function leafHolds(leaf: ConditionLeaf, state: ConditionState): boolean {
       const { itemId, qty } = leaf as HasItemCondition
       const held = Object.hasOwn(state.bag, itemId) ? state.bag[itemId] : 0
       return typeof held === 'number' && held >= (qty ?? 1)
+    }
+    case 'comes-along': {
+      const { entityId, equals } = leaf as ComesAlongCondition
+      return (state.friends ?? []).includes(entityId) === (equals ?? true)
     }
     case 'counter': {
       const actual = state.flags[(leaf as CounterCondition).flag]

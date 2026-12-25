@@ -64,6 +64,8 @@ export function resolvedFlagView(world: WorldRecord, placementId: string | null)
 export interface HeldView {
   bag: Readonly<Record<string, number>>
   gold: number
+  /** Who comes along, by definition id; absent = nobody. */
+  friends?: readonly string[]
 }
 
 /** What a scene with no save record holds. */
@@ -72,8 +74,8 @@ export const EMPTY_HELD: Readonly<HeldView> = { bag: {}, gold: 0 }
 /**
  * What the whole session carries: every player's bag folded into one,
  * the highest quantity per item id, and the highest gold. A door opens
- * if someone in the session has the key, and it does not flicker as
- * players move. Built once per record revision, never per frame.
+ * if someone in the session has the key, or somebody's friend is the one it
+ * asks for, and it does not flicker as players move. Built once per record revision, never per frame.
  */
 export function heldView(players: Readonly<Record<string, PlayerRecord>>): HeldView {
   const bag: Record<string, number> = {}
@@ -82,13 +84,17 @@ export function heldView(players: Readonly<Record<string, PlayerRecord>>): HeldV
     for (const [id, qty] of Object.entries(player.bag)) if (qty > (bag[id] ?? 0)) bag[id] = qty
     if (player.gold > gold) gold = player.gold
   }
-  return { bag, gold }
+  return { bag, gold, friends: Object.values(players).flatMap(friendsOf) }
 }
 
-/** What ONE player carries: the view a condition addressed to a person ("you may pass") reads. */
+function friendsOf({ friend }: PlayerRecord): string[] {
+  return friend ? [friend.entityId] : []
+}
+
+/** What ONE player carries, and who is with them: the view a condition addressed to a person ("you may pass") reads. */
 export function playerHeldView(players: Readonly<Record<string, PlayerRecord>>, playerId: string): HeldView {
   const own = players[playerId]
-  return own ? { bag: own.bag, gold: own.gold } : EMPTY_HELD
+  return own ? { bag: own.bag, gold: own.gold, friends: friendsOf(own) } : EMPTY_HELD
 }
 
 /**
@@ -102,7 +108,7 @@ export function heldViewOf(store: Pick<GameSaveStateComponent, 'players'> | null
 
 /** The whole state a condition reads for one placement: its flag view plus what is held. */
 export function conditionStateFor(world: WorldRecord, placementId: string | null, held: HeldView): ConditionState {
-  return { flags: resolvedFlagView(world, placementId), bag: held.bag, gold: held.gold }
+  return { flags: resolvedFlagView(world, placementId), ...held }
 }
 
 /**

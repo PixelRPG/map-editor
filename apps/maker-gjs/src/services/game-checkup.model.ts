@@ -88,8 +88,13 @@ export type CheckupFact =
   /** Enemies without a picture: a run does not show them. */
   | { readonly kind: 'enemy-unseen'; readonly count: number }
   | { readonly kind: 'person-unseen'; readonly count: number }
-  /** A task asks about a flag or an item that is gone; `refId` is `''` when none was picked yet. */
-  | { readonly kind: 'task-lost-ref'; readonly title: string; readonly ref: 'flag' | 'item'; readonly refId: string }
+  /** A task asks about a flag, an item or a person that is gone; `refId` is `''` when none was picked yet. */
+  | {
+      readonly kind: 'task-lost-ref'
+      readonly title: string
+      readonly ref: LostTaskRef['kind']
+      readonly refId: string
+    }
   /** A task nothing in the game ever ticks off. */
   | { readonly kind: 'task-never-done'; readonly title: string }
   /** Something in a thing is still to be chosen. `others` things have that, too. */

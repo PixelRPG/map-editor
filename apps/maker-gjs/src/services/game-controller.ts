@@ -154,6 +154,10 @@ export class GameController {
     private readonly store: ProjectStore,
     host: GameHost,
   ) {
+    const refOptions = () => ({
+      ...this.store.refOptions(),
+      pictureSheet: (id: string) => loadPictureSheet(this.store.resource?.spriteSets.get(id)),
+    })
     view.bindCallbacks({
       setProjectField: (field, value) => this.setProjectField(field, value, host),
       setGameSystemEnabled: (id, enabled) => this._switchSystem(id, enabled, host),
@@ -193,10 +197,7 @@ export class GameController {
         if (renameFlag(this.store, flagId, name) === 'taken') host.reportFlagNameTaken(name)
       },
       saveItem: (form) => this._saveItem(form),
-      refOptions: () => ({
-        ...this.store.refOptions(),
-        pictureSheet: (id) => loadPictureSheet(this.store.resource?.spriteSets.get(id)),
-      }),
+      refOptions,
       removeItem: (itemId) => this._removeItem(itemId, host),
       tasks: {
         create: (title) => this._createTask(title, host),
@@ -205,7 +206,7 @@ export class GameController {
         move: (taskId, by) => void moveTask(this.store, taskId, by),
         remove: (taskId) => void removeTaskWithUndo(this.store, host, taskId),
         turnOn: () => this.store.setGameSystemEnabled(TASKS, true),
-        refOptions: () => this.store.refOptions(),
+        refOptions,
       },
       createRoutine: (name) => this.store.createRoutine(name),
       saveRoutine: (routine) => {
@@ -467,7 +468,7 @@ export class GameController {
         systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
         unseenEnemies: unseenEnemies(data).length,
         unseenPeople: unseenPeople(data).length,
-        lostTaskRefs: lostTaskRefs(data),
+        lostTaskRefs: lostTaskRefs(data, maps),
         tasksNeverDone: tasksNeverDone(users),
         groundHoles: [...resource.maps].map(([mapId, map]) => ({ mapId, count: countGroundHoles(map) })),
         languages,

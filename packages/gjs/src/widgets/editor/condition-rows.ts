@@ -7,6 +7,8 @@ import {
   type ConditionLeaf,
   type CounterOperator,
   type HasItemCondition,
+  isPersonCondition,
+  type PersonCondition,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
@@ -21,6 +23,7 @@ import {
   itemFirst,
   itemQty,
   LEAF_KINDS,
+  type LeafKind,
   leafForFlag,
   leafKindOf,
   leavesOf,
@@ -31,8 +34,10 @@ import {
 import { conditionKindLabel } from './condition-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
+import { friendsOffRow } from './friends-off-row.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 import { rememberFocus } from './keep-focus.ts'
+import { personPickerRow } from './person-picker-row.ts'
 
 const QTY_RANGE = { min: 1, max: 9999, step: 1 }
 const COUNTER_RANGE = { min: -100000, max: 100000, step: 1 }
@@ -159,7 +164,7 @@ export class ConditionRows {
       const row = comboRow(_('Condition'), options, kind, (value) => {
         if (value === kind) return
         const flag = 'flag' in leaf ? leaf.flag : ''
-        const made = defaultLeaf(value as 'flag-is' | 'counter' | 'has-item', flag, this._flagKind(flag))
+        const made = defaultLeaf(value as LeafKind, flag, this._flagKind(flag))
         put(made, true)
       })
       if (removable && leavesOf(this._condition).length > 1) {
@@ -188,6 +193,7 @@ export class ConditionRows {
       )
       return rows
     }
+    if (isPersonCondition(leaf)) return [...rows, ...this._personRows(leaf, (next) => put(next, false))]
     const flagId = (leaf as { flag: string }).flag
     rows.push(
       flagPickerRow(this._refOptions, flagId, undefined, (id, created) => {
@@ -216,6 +222,20 @@ export class ConditionRows {
       )
     }
     return rows
+  }
+
+  /** Who, and whether it is asked for the yes or the no. */
+  private _personRows(leaf: PersonCondition, put: (next: PersonCondition) => void): Gtk.Widget[] {
+    // The two rows change one leaf and neither draws the other anew.
+    let held = leaf
+    const change = (next: Partial<PersonCondition>) => {
+      held = { ...held, ...next }
+      if (held.equals === true) delete held.equals
+      put(held)
+    }
+    const who = personPickerRow(this._refOptions, leaf.type, leaf.entityId, (entityId) => change({ entityId })).row
+    const yes = switchRow(_('Comes along'), leaf.equals !== false, (equals) => change({ equals }))
+    return this._refOptions.friendsOff ? [who, yes, friendsOffRow()] : [who, yes]
   }
 
   private _addLeafRow(): Adw.ButtonRow {

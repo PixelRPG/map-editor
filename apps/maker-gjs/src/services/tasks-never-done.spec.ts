@@ -70,9 +70,22 @@ export default async () => {
       expect(found({ type: 'not', of: FLAG })).toStrictEqual([])
     })
 
+    await it('names somebody nobody brings along, and knows every way to be brought', async () => {
+      const ann: Condition = { type: 'comes-along', entityId: 'x' }
+      const join = (more: object) => actions({ id: 'j', type: 'friend-join', ...more })
+      expect(found(ann, {}, onMap())).toStrictEqual(NEVER)
+      expect(found(ann, {}, onMap(join({ target: 'placement', targetPlacementId: 'q' })))).toStrictEqual(NEVER)
+      expect(found(ann, {}, onMap(join({ target: 'placement', targetPlacementId: 'p' })))).toStrictEqual([])
+      expect(found(ann, {}, onMap(join({ target: 'this' })))).toStrictEqual([])
+      const routines = [{ id: 'r', name: 'R', actions: join({ target: 'this' }).actions }]
+      expect(found(ann, { routines }, onMap())).toStrictEqual([])
+      expect(found({ ...ann, equals: false }, {}, onMap())).toStrictEqual([])
+    })
+
     await it('leaves what is gone to its own row, and says nothing while tasks are off', async () => {
       expect(found({ type: 'flag-is', flag: 'gone' })).toStrictEqual([])
       expect(found({ type: 'has-item', itemId: '' })).toStrictEqual([])
+      expect(found({ type: 'comes-along', entityId: 'gone' })).toStrictEqual([])
       expect(found(FLAG, { gameSystems: { tasks: { enabled: false } } })).toStrictEqual([])
     })
   })

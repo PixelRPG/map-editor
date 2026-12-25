@@ -24,9 +24,14 @@ msgstr ""
 msgid " or "
 msgstr ""
 
+#. Translators: a short condition; %1$s is the name of a person.
 #. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s comes along"
+msgstr ""
+
+#, javascript-format
+msgid "%1$s does not come along"
 msgstr ""
 
 #. Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
@@ -2857,6 +2862,12 @@ msgstr ""
 msgid "Nobody in the game says anything yet."
 msgstr ""
 
+msgid "Nobody is picked yet."
+msgstr ""
+
+msgid "Nobody on your maps can walk yet. Put a person on a map first."
+msgstr ""
+
 msgid "Nobody yet"
 msgstr ""
 
@@ -3989,6 +4000,9 @@ msgstr ""
 msgid "Somebody"
 msgstr ""
 
+msgid "Somebody comes along"
+msgstr ""
+
 msgid "Somebody comes along with the hero"
 msgstr ""
 
@@ -4612,6 +4626,12 @@ msgstr ""
 msgid "This never happens: the list ends before it."
 msgstr ""
 
+msgid "This person is gone. Pick somebody else."
+msgstr ""
+
+msgid "This person is on no map"
+msgstr ""
+
 msgid "This picture could not be read."
 msgstr ""
 
@@ -5096,6 +5116,15 @@ msgstr ""
 msgid "When"
 msgstr ""
 
+#. Translators: a state card's condition. %1$s is the name of a person.
+#, javascript-format
+msgid "When %1$s comes along"
+msgstr ""
+
+#, javascript-format
+msgid "When %1$s does not come along"
+msgstr ""
+
 #. Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; all must hold.
 #, javascript-format
 msgid "When all of: %1$s"
@@ -5180,6 +5209,9 @@ msgid "Which plane the next stroke lands on"
 msgstr ""
 
 msgid "White flower bed"
+msgstr ""
+
+msgid "Who"
 msgstr ""
 
 msgid "Who comes along"
@@ -5447,6 +5479,9 @@ msgid "remember switch note"
 msgstr ""
 
 msgid "say talk speak words"
+msgstr ""
+
+msgid "somebody who is on no map"
 msgstr ""
 
 msgid "take off"

@@ -23,10 +23,15 @@ msgstr " und "
 msgid " or "
 msgstr " oder "
 
+#. Translators: a short condition; %1$s is the name of a person.
 #. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s comes along"
 msgstr "%1$s kommt mit"
+
+#, javascript-format
+msgid "%1$s does not come along"
+msgstr "%1$s kommt nicht mit"
 
 #. Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
 #, javascript-format
@@ -2857,6 +2862,12 @@ msgstr "Noch ist niemand sonst hier."
 msgid "Nobody in the game says anything yet."
 msgstr "Im Spiel sagt noch niemand etwas."
 
+msgid "Nobody is picked yet."
+msgstr "Es ist noch niemand gewählt."
+
+msgid "Nobody on your maps can walk yet. Put a person on a map first."
+msgstr "Auf deinen Karten kann noch niemand laufen. Setz zuerst eine Person auf eine Karte."
+
 msgid "Nobody yet"
 msgstr "Noch niemand"
 
@@ -3990,6 +4001,9 @@ msgstr "Manche Kacheln sind Wände"
 msgid "Somebody"
 msgstr "Jemand"
 
+msgid "Somebody comes along"
+msgstr "Jemand kommt mit"
+
 msgid "Somebody comes along with the hero"
 msgstr "Jemand kommt mit der Heldenfigur mit"
 
@@ -4613,6 +4627,12 @@ msgstr "Diese Karte ist noch leer. Wähle eine Kachel und tipp auf die Karte: Da
 msgid "This never happens: the list ends before it."
 msgstr "Das passiert nie: Die Liste ist vorher zu Ende."
 
+msgid "This person is gone. Pick somebody else."
+msgstr "Diese Person gibt es nicht mehr. Wähle jemand anderen."
+
+msgid "This person is on no map"
+msgstr "Diese Person ist auf keiner Karte"
+
 msgid "This picture could not be read."
 msgstr "Dieses Bild konnte nicht gelesen werden."
 
@@ -5097,6 +5117,15 @@ msgstr "Das, worin du geschrieben hast, ist weg."
 msgid "When"
 msgstr "Wenn"
 
+#. Translators: a state card's condition. %1$s is the name of a person.
+#, javascript-format
+msgid "When %1$s comes along"
+msgstr "Wenn %1$s mitkommt"
+
+#, javascript-format
+msgid "When %1$s does not come along"
+msgstr "Wenn %1$s nicht mitkommt"
+
 #. Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; all must hold.
 #, javascript-format
 msgid "When all of: %1$s"
@@ -5182,6 +5211,9 @@ msgstr "In welcher Ebene der nächste Strich landet"
 
 msgid "White flower bed"
 msgstr "Weißes Blumenbeet"
+
+msgid "Who"
+msgstr "Wer"
 
 msgid "Who comes along"
 msgstr "Wer mitkommt"
@@ -5449,6 +5481,9 @@ msgstr "merken Schalter Notiz"
 
 msgid "say talk speak words"
 msgstr "sagen reden sprechen Worte"
+
+msgid "somebody who is on no map"
+msgstr "jemand, der auf keiner Karte ist"
 
 msgid "take off"
 msgstr "ausziehen weglegen"

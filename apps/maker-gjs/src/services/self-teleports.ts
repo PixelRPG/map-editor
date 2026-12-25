@@ -7,6 +7,7 @@ import {
   effectiveComponents,
   type GameProjectData,
   isCondition,
+  isPersonCondition,
   type MapData,
   resolvePlacementDefinition,
 } from '@pixelrpg/engine'
@@ -32,7 +33,7 @@ interface Walk {
   readonly mapId: string
   readonly maps: ReadonlySet<string>
   readonly routines: ReadonlyMap<string, readonly ActionData[]>
-  /** Flags and items the list writes somewhere. */
+  /** Flags and items the list writes somewhere, and which conditions about people it can turn. */
   readonly written: ReadonlySet<string>
 }
 
@@ -148,7 +149,10 @@ function union(sets: readonly Set<End>[]): Set<End> {
 
 function reads(condition: unknown, written: ReadonlySet<string>): boolean {
   if (!isCondition(condition)) return false
-  return conditionLeaves(condition).some((leaf) => written.has('itemId' in leaf ? leaf.itemId : leaf.flag))
+  return conditionLeaves(condition).some((leaf) => {
+    if (isPersonCondition(leaf)) return written.has(leaf.type)
+    return written.has('itemId' in leaf ? leaf.itemId : leaf.flag)
+  })
 }
 
 /** The flags and items `list` and the routines it calls write. */
@@ -159,6 +163,7 @@ function writtenBy(list: readonly ActionData[], routines: Walk['routines']): Set
     for (const action of actions) {
       if (action.type === 'set-flag' || action.type === 'change-counter') written.add(action.flag)
       if (action.type === 'give-item' || action.type === 'take-item') written.add(action.itemId)
+      if (action.type === 'friend-join' || action.type === 'friend-leave') written.add('comes-along')
       if (action.type === 'call-routine' && !called.has(action.routineId)) {
         called.add(action.routineId)
         visit(routines.get(action.routineId) ?? [])

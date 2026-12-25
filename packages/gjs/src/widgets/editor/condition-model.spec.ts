@@ -81,7 +81,15 @@ export default async () => {
     })
 
     await it('can have "has an item" first, and loses no kind over it', async () => {
-      expect(itemFirst(CONDITION_KINDS)).toStrictEqual(['has-item', 'flag-is', 'counter', 'all', 'any', 'not'])
+      expect(itemFirst(CONDITION_KINDS)).toStrictEqual([
+        'has-item',
+        'flag-is',
+        'counter',
+        'comes-along',
+        'all',
+        'any',
+        'not',
+      ])
     })
 
     await it('edits a group one level deep and never empties it', async () => {

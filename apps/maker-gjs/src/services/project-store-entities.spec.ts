@@ -93,6 +93,27 @@ export default async () => {
       expect(choices.map((c) => c.walks)).toStrictEqual([true, false, undefined])
     })
 
+    await it('says who a thing is, wherever it stands and whatever it is called there', async () => {
+      const visual = { type: 'visual', spriteSetId: 'folk', spriteId: 3 }
+      const library = [{ id: 'granny', name: 'Granny', components: [visual] }]
+      const maps = [
+        {
+          id: 'town',
+          objectPlacements: [
+            { id: 'a', defId: 'granny', tileX: 0, tileY: 0 },
+            { id: 'b', defId: 'granny', tileX: 0, tileY: 0, overrides: { name: 'Old Granny' } },
+            { id: 'c', inline: { id: 'cat', name: 'Cat', components: [] }, tileX: 0, tileY: 0 },
+          ],
+        },
+      ] as unknown as MapData[]
+      const people = placementChoices(maps, library).map((c) => [c.entityId, c.label, c.entityName, c.visual])
+      expect(people).toStrictEqual([
+        ['granny', 'Granny', undefined, visual],
+        ['granny', 'Old Granny', 'Granny', visual],
+        ['cat', 'Cat', undefined, undefined],
+      ])
+    })
+
     await it('says which things are only there to look at', async () => {
       const library = [
         { id: 'grass', name: 'Grass', components: [{ type: 'visual' }] },

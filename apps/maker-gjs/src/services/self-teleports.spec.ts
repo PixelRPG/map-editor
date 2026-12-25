@@ -72,6 +72,9 @@ export default async () => {
       expect(found([when(SEEN, [], [SET_SEEN, HOME])])).toBeNull()
       const states = [{ id: 'seen', when: SEEN, components: [{ type: 'actions', actions: [] }] }]
       expect(found([SET_SEEN, HOME], { states })).toBeNull()
+      const alone = when({ type: 'comes-along', entityId: 'ann', equals: false }, [HOME])
+      expect(found([alone])).toBe(false)
+      expect(found([{ id: 'j', type: 'friend-join' }, alone])).toBeNull()
     })
 
     await it('is silent when the list never gets there', async () => {

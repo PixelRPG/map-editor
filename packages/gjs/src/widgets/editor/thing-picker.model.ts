@@ -1,6 +1,8 @@
 // Pure model behind the "which thing" picker: the things on the maps as a
 // list of choices. GTK- and gettext-free so it can be specced.
 
+import type { ComponentData } from '@pixelrpg/engine'
+
 /** One thing on one map. A copied map keeps its ids, so an id can show up once per map. */
 export interface ThingChoice {
   readonly value: string
@@ -14,6 +16,12 @@ export interface ThingChoice {
   readonly walks?: boolean
   /** It has a picture and nothing else, like a tuft of grass. */
   readonly scenery?: boolean
+  /** What it is made from: who it is, wherever it stands. */
+  readonly entityId?: string
+  /** What the library calls it, where the name on the map is another. */
+  readonly entityName?: string
+  /** Its picture, as its `visual` component has it. */
+  readonly visual?: ComponentData
 }
 
 /** One row of the picker: an action stores an id, so there is one row per id. */

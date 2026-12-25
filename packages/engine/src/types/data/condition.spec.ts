@@ -138,6 +138,8 @@ export default async () => {
         { type: 'has-item', itemId: '' },
         { type: 'not', of: { type: 'flag-is', flag: '' } },
         { type: 'any', of: [{ type: 'has-item', itemId: '' }] },
+        { type: 'comes-along', entityId: '' },
+        { type: 'comes-along', entityId: '', equals: false },
       ]
       for (const condition of unpicked) {
         expect(isCondition(condition)).toBe(false)
@@ -147,6 +149,20 @@ export default async () => {
       for (const broken of [{ type: 'flag-is' }, { type: 'later', flag: '' }, { flag: '', extra: 1 }, null]) {
         expect(isDraftCondition(broken)).toBe(false)
       }
+    })
+
+    await it('asks who comes along, and who does not', async () => {
+      const along = { type: 'comes-along', entityId: 'ann' }
+      const alone = { ...along, equals: false }
+      const answers = (friends?: string[]) =>
+        [along, alone, { type: 'not', of: along }, { type: 'all', of: [{ flag: 'key' }, alone] }].map((condition) =>
+          evaluateCondition(condition, { ...state, friends }),
+        )
+      expect(answers(['ann'])).toStrictEqual([true, false, false, false])
+      expect(answers(['ben'])).toStrictEqual([false, true, true, true])
+      expect(answers()).toStrictEqual([false, true, true, true])
+      expect(isCondition({ ...along, equals: 'yes' })).toBe(false)
+      expect(isCondition({ ...along, extra: 1 })).toBe(false)
     })
 
     await it('allows one nesting level only', async () => {
