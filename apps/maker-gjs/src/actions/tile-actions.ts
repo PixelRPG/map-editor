@@ -13,6 +13,10 @@ export interface TileActionsContext {
   presentTilesetImport(): void
   /** The choice behind the Tilesets "+": a starter pack or an image. */
   presentAddGraphics(): void
+  /** The choice behind the "+" beside the open map's tilesets. */
+  presentMoreTiles(): void
+  /** Put a sheet of the game on the open map, then paint with it. */
+  paintWithSheet(spriteSetId: string): void
   focusTileset(id: string): void
   focusAppearance(id: string): void
   /** Re-point the Brush page's sheet at another of the scene's tilesets. */
@@ -63,6 +67,17 @@ export function installTileActions(group: Gio.SimpleActionGroup, ctx: TileAction
     ctx.presentAddGraphics()
   })
   addAction(group, addGraphics)
+
+  const addTiles = new Gio.SimpleAction({ name: 'add-tiles' })
+  addTiles.connect('activate', () => ctx.presentMoreTiles())
+  addAction(group, addTiles)
+
+  const addTileset = Gio.SimpleAction.new('add-tileset', GLib.VariantType.new('s'))
+  addTileset.connect('activate', (_a, parameter) => {
+    const id = parameter?.get_string()[0]
+    if (id) ctx.paintWithSheet(id)
+  })
+  addAction(group, addTileset)
 
   const openTileset = Gio.SimpleAction.new('open-tileset', GLib.VariantType.new('s'))
   openTileset.connect('activate', (_a, parameter) => {

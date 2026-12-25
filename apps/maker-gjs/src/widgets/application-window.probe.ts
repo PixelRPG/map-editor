@@ -424,6 +424,35 @@ export async function brushAfterReopening(): Promise<{ hand: string | null; stri
   return [first, second, third]
 }
 
+/** Take a sheet for a map that is still opening; report the sheet in hand then, on opening it again, and once it is off the map. */
+export async function sheetTakenWhileTheMapOpens(): Promise<(string | null)[]> {
+  const { window, internals } = openWindow()
+  const view = internals._scene_editor_view as unknown as {
+    _tilesetSpriteSetId: string | null
+    brushMemory: BrushMemory
+    populateFromProject(project: object, sceneId: string): Promise<void>
+    refreshTilesets(project: object, sceneId: string): Promise<void>
+    showAddedTileset(project: object, sceneId: string, spriteSetId: string): Promise<void>
+  }
+  view.brushMemory = { load: () => [], save: () => {} }
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+  const map = project.resource.maps.get('blank-scene')?.mapData
+  if (!map) throw new Error('the blank starter has no map')
+  const refs = map.spriteSets ?? []
+  map.spriteSets = [...refs, { id: 'plum', firstGid: 65536 }]
+  const seen: (string | null)[] = []
+  const opening = view.populateFromProject(project, 'blank-scene')
+  await Promise.all([opening, view.showAddedTileset(project, 'blank-scene', 'plum')])
+  seen.push(view._tilesetSpriteSetId)
+  await view.populateFromProject(project, 'blank-scene')
+  seen.push(view._tilesetSpriteSetId)
+  map.spriteSets = refs
+  await view.refreshTilesets(project, 'blank-scene')
+  seen.push(view._tilesetSpriteSetId)
+  window.destroy()
+  return seen
+}
+
 /** Scroll the pages, show the same map and then another; report where the lists stand each time. */
 export function pageScrollAcrossMaps(): number[][] {
   const { window } = openWindow()
