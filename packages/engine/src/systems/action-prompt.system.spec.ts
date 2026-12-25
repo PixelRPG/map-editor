@@ -7,11 +7,13 @@ import { describe, expect, it } from '@gjsify/unit'
 import { type Component, type Engine, Entity, EventEmitter, Scene } from 'excalibur'
 
 import {
+  CompanionComponent,
   ControlLockComponent,
   DialogueComponent,
   EventActionsComponent,
   HudStateComponent,
   MoveRouteComponent,
+  NpcRouteComponent,
   PlayerActorComponent,
   PlayerComponent,
   PlayerSessionComponent,
@@ -19,6 +21,7 @@ import {
   TileTransformComponent,
   TriggerComponent,
 } from '../components/index.ts'
+import { actionTargets } from '../services/action-target.ts'
 import { noteKeyboard } from '../services/keyboard-seen.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { noteTouch } from '../services/scene-touch.ts'
@@ -92,19 +95,54 @@ export default async () => {
       g.turn('up')
       expect(g.shown()).toBe('Read')
       expect(about()?.[0] === above).toBe(true)
-      g.turn('down')
+      g.step(5, 8)
       expect(g.shown()).toBe(null)
       expect(about()).toBe(undefined)
     })
 
-    await it('names the thing the hero faces, and only that one', async () => {
+    await it('names the thing the hero faces before one beside them', async () => {
       const g = game(sign(6, 5), person(5, 4))
       expect(g.shown()).toBe('Read')
       g.turn('up')
       expect(g.shown()).toBe('Talk')
-      g.turn('left')
+      g.step(8, 5)
       expect(g.shown()).toBe(null)
-      g.step(6, 4)
+    })
+
+    await it('names and fires the nearest thing beside or below the hero when they face none', async () => {
+      const [own, side, behind, corner] = [person(5, 5), sign(5, 4), sign(4, 5), sign(4, 4)]
+      const g = game(corner, behind, side, own)
+      const fired: number[] = []
+      g.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId }) => void fired.push(entityId))
+      for (const nearest of [own, side, behind, corner]) {
+        g.turn('right')
+        expect(g.shown()).toBe(nearest === own ? 'Talk' : 'Read')
+        g.press()
+        expect(fired).toStrictEqual([nearest.id])
+        fired.length = 0
+        g.scene.world.remove(nearest, false)
+      }
+      expect(g.shown()).toBe(null)
+      g.press()
+      expect(fired).toStrictEqual([])
+    })
+
+    await it('looks beside an open door that has nothing left to do', async () => {
+      const g = game(thing(6, 5), person(5, 6))
+      expect(g.shown()).toBe('Talk')
+    })
+
+    await it('is quiet about whoever follows until the hero faces them, and hears a press all the same', async () => {
+      const dog = person(4, 5)
+      dog.addComponent(new NpcRouteComponent([], undefined, 'follow'))
+      const friend = person(5, 4)
+      friend.addComponent(new CompanionComponent({} as never, 'Mia', 0, { tileX: 5, tileY: 4 }))
+      const g = game(dog, friend)
+      expect(g.shown()).toBe(null)
+      const hero = { tileX: 5, tileY: 5, facing: 'right' } as const
+      expect(actionTargets([dog, friend], hero)[0] === friend).toBe(true)
+      expect(actionTargets([dog, friend, sign(4, 4)], hero)[0] !== friend).toBe(true)
+      g.turn('left')
       expect(g.shown()).toBe('Talk')
     })
 

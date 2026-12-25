@@ -59,12 +59,13 @@ export default async () => {
       expect(seen).toStrictEqual(['Schild: Eins'])
     })
 
-    await it('stays silent when the hero faces away or stands beside', async () => {
+    await it('stays silent when the hero is not beside it, and speaks when they are and look elsewhere', async () => {
       const { events, seen } = rig()
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'down' })
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 4, tileY: 6, facing: 'up' })
-      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 4, tileY: 5, facing: 'left' })
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 7, facing: 'up' })
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 3, tileY: 5, facing: 'right' })
       expect(seen.length).toBe(0)
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'down' })
+      expect(seen).toStrictEqual(['Sign: One'])
     })
 
     await it('drops a re-trigger while the box is open', async () => {

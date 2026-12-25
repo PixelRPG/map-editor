@@ -23,6 +23,11 @@ export const MENU_WORDS = {
   quitQuestion: { en: 'Stop playing?', de: 'Möchtest du aufhören?' },
   keepPlaying: { en: 'Keep playing', de: 'Weiterspielen' },
   load: { en: 'Load', de: 'Laden' },
+  loadQuestion: { en: 'Go back to this save?', de: 'Zu diesem Spielstand zurück?' },
+  loadLoses: {
+    en: 'What you did since the last save is gone then.',
+    de: 'Was du seit dem letzten Speichern getan hast, ist dann weg.',
+  },
   saveFirst: { en: 'Save first', de: 'Erst speichern' },
   back: { en: 'Back', de: 'Zurück' },
   yourBag: { en: 'Your bag', de: 'Dein Beutel' },

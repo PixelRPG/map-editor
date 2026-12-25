@@ -21,6 +21,8 @@ interface HudSlotBase {
   readonly anchor: HudAnchor
   /** Slots at one anchor stack in ascending order, the lowest nearest the edge. */
   readonly order: number
+  /** It stands beside what on the map it speaks of, where there is room; `anchor` is for where there is none. */
+  readonly near?: boolean
 }
 
 /**

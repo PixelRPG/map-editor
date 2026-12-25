@@ -126,6 +126,28 @@ export default async () => {
       expect(tick()).toStrictEqual({ ...NEUTRAL, actionHeld: true })
     })
 
+    await it('takes a short tap for no step, also where the stick stands beside the finger', async () => {
+      const { send, tick } = run()
+      const [edge, middleOfPage] = [
+        { x: 4, y: 636 },
+        { x: 180, y: 400 },
+      ]
+      for (const at of [edge, middleOfPage, STICK]) {
+        send('down', 0, at)
+        for (let i = 0; i < 9; i++) expect(tick()).toStrictEqual(NEUTRAL)
+        send('up', 0, at)
+        expect(tick()).toStrictEqual(NEUTRAL)
+      }
+      // A finger that stays steers, and one that moves does at once.
+      send('down', 0, edge)
+      for (let i = 0; i < 13; i++) tick()
+      expect(tick().moveX < 0).toBe(true)
+      send('up', 0, edge)
+      send('down', 0, STICK)
+      send('move', 0, { x: STICK.x + 14, y: STICK.y })
+      expect(tick().moveX).toBe(1)
+    })
+
     await it('shows the stick before it is used, while the player reads how one walks', async () => {
       const { scene, send, tick, visible } = run()
       const stick = ['touch-stick-base', 'touch-stick-knob']

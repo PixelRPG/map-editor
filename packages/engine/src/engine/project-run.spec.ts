@@ -298,7 +298,7 @@ export default async () => {
       expect(gold()).toBeUndefined()
     })
 
-    await it('names a sign when the hero turns to it on the spot, in the language of the run', async () => {
+    await it('names the sign beside the hero, also once they turn to it, in the language of the run', async () => {
       const game = await open()
       const sign = {
         id: 'sign',
@@ -321,7 +321,7 @@ export default async () => {
       const prompt = () => SessionState.get(game.scene(), HudStateComponent)?.values.get(ACTION_PROMPT_SLOT)
       game.engine.setRuntimeMode(true)
       game.observe()
-      expect(prompt()).toBeUndefined()
+      expect(prompt()).toBe('Read')
 
       const at = (game.heroes()[0] as Actor).pos.x
       const input = SessionState.get(game.scene(), InputSourceComponent) as InputSourceComponent

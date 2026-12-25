@@ -25,11 +25,15 @@ export interface PictureSize {
   readonly about: boolean
 }
 
+/** Where a display can be: at an edge, or beside what on the map it speaks of. */
+export type DisplayPlace = HudAnchor | 'near'
+
 /** One thing the game shows at the edge of the screen. */
 export interface DisplayRow {
   readonly id: string
   readonly shown: boolean
-  readonly anchor: HudAnchor
+  readonly place: DisplayPlace
+  readonly places: readonly DisplayPlace[]
 }
 
 /** What the rows for the screen show. */
@@ -48,7 +52,7 @@ export interface LookScreenModel {
 /** One choice of the author's. */
 export type LookScreenEdit =
   | { readonly kind: 'picture'; readonly size: UiResolutionId | 'fill' }
-  | { readonly kind: 'display'; readonly id: string; readonly shown?: boolean; readonly anchor?: HudAnchor }
+  | { readonly kind: 'display'; readonly id: string; readonly shown?: boolean; readonly place?: DisplayPlace }
   | { readonly kind: 'default-displays' }
 
 type Carrier = Pick<GameProjectData, 'gameSystems' | 'ui'>
@@ -75,10 +79,11 @@ export function lookScreenModel(project: Carrier, defaultTileSize: number): Look
       rows: Math.round(height / tileSize),
       about: width % tileSize !== 0 || height % tileSize !== 0,
     })),
-    displays: slots.map(({ id, anchor }) => ({
-      id,
-      shown: hud[id]?.hidden !== true,
-      anchor: hud[id]?.anchor ?? anchor,
+    displays: slots.map((slot) => ({
+      id: slot.id,
+      shown: hud[slot.id]?.hidden !== true,
+      place: hud[slot.id]?.anchor ?? ownPlace(slot),
+      places: slot.near ? ['near', ...HUD_ANCHORS] : HUD_ANCHORS,
     })),
     ownDisplays: slots.some(({ id }) => Object.hasOwn(hud, id)),
     drawn: {
@@ -113,15 +118,22 @@ export function usableHud(hud: UiHud | undefined): UiHud {
   return Object.fromEntries(Object.entries(hud).filter(([id, slot]) => uiHudErrors({ [id]: slot }).length === 0))
 }
 
+/** Where `slot` is as long as the project says nothing. */
+const ownPlace = ({ near, anchor }: HudSlotSpec): DisplayPlace => (near ? 'near' : anchor)
+
 /** What the project says about `slot` after `change`; `undefined` once that is what the game does anyway. */
 export function withDisplay(
   slot: HudSlotSpec,
   before: UiHudSlot | undefined,
-  change: { shown?: boolean; anchor?: HudAnchor },
+  change: { shown?: boolean; place?: DisplayPlace },
 ): UiHudSlot | undefined {
   const { hidden, anchor, ...rest } = before ?? {}
   const shown = change.shown ?? hidden !== true
-  const place = change.anchor ?? anchor ?? slot.anchor
-  const after = { ...rest, ...(shown ? {} : { hidden: true }), ...(place === slot.anchor ? {} : { anchor: place }) }
+  const place = change.place ?? anchor ?? ownPlace(slot)
+  const after = {
+    ...rest,
+    ...(shown ? {} : { hidden: true }),
+    ...(place === ownPlace(slot) || place === 'near' ? {} : { anchor: place }),
+  }
   return Object.keys(after).length > 0 ? after : undefined
 }

@@ -104,11 +104,23 @@ export default async () => {
       expect(rest).toBe(6)
     })
 
-    await it('keeps the promised tiles on a phone-sized window', async () => {
-      // The budget here is 1.5, whose NEAREST level is 2 — and 2 shows
-      // only 11 columns. Rounding down is what keeps the promise.
-      const { rest } = playSteps({ resolution: phone, map: MAP, tile: TILE, maxZoom: MAX_ZOOM })
-      expect(rest).toBe(1)
+    await it('fills an upright phone with a map that is larger than what it shows', async () => {
+      const on = (map: { width: number; height: number }, pixelRatio = 1) =>
+        playSteps({ resolution: phone, pixelRatio, map, tile: TILE, maxZoom: MAX_ZOOM }).rest
+      // 30 rows are 480 px high at 1, and 640 is there to fill.
+      expect(on(MAP)).toBe(2)
+      expect(on(MAP, 2)).toBe(3)
+      expect(on({ width: 320, height: 240 })).toBe(3)
+      // Enough rows as it is.
+      expect(on({ width: 640, height: 640 })).toBe(1)
+    })
+
+    await it('makes no tile larger than a thumb for that, and shows a small map whole', async () => {
+      const on = (map: { width: number; height: number }, pixelRatio = 1) =>
+        playSteps({ resolution: phone, pixelRatio, map, tile: TILE, maxZoom: MAX_ZOOM }).rest
+      expect(on({ width: 640, height: 160 })).toBe(3)
+      expect(on({ width: 640, height: 160 }, 2)).toBe(6)
+      expect(on({ width: 160, height: 128 })).toBe(2)
     })
 
     await it('never shows fewer tiles than promised', async () => {

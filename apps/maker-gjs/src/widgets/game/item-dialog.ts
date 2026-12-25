@@ -8,6 +8,7 @@ import {
   type ItemKind,
   MODIFIER_LIMIT,
   type SwingId,
+  textLanguages,
 } from '@pixelrpg/engine'
 import {
   type ActionPlace,
@@ -15,6 +16,8 @@ import {
   type ComponentRefOptions,
   enterPressesBlue,
   finishTyping,
+  collectActionIds,
+  makeActionId,
   type Picture,
   pictureRow,
   whenShown,
@@ -28,6 +31,7 @@ import {
   SLOT_CHOICES,
   type SlotChoice,
 } from '../../services/items-edit.ts'
+import { withWordsOn, wordsOn } from '../../services/item-words.ts'
 import { actionListField } from './action-list-field.ts'
 import { itemKindLabels } from './items-list.ts'
 
@@ -204,6 +208,31 @@ export function presentItemDialog(
   )
   priceGroup.add(priceRow)
 
+  // Its own row for a letter or a note, though it is the first text of the list below.
+  const wordsGroup = new Adw.PreferencesGroup({
+    title: _('What is written on it'),
+    description: _('Players can read it in their bag.'),
+  })
+  const wordsRow = new Adw.EntryRow({ title: _('Text'), activatesDefault: true })
+  wordsGroup.add(wordsRow)
+  const languages = () => refOptions.languages ?? textLanguages({})
+  const showWords = (): void => {
+    const words = wordsOn(draft.useActions, languages())
+    wordsGroup.set_visible(words !== null)
+    if (wordsRow.get_text() !== (words ?? '')) wordsRow.set_text(words ?? '')
+  }
+  /** Only once the typing is over: a field emptied on the way to new words must not take the other languages with it. */
+  const storeWords = (): void => {
+    const words = wordsRow.get_text()
+    const before = wordsOn(draft.useActions, languages())
+    if (before === null || before === words) return
+    const id = makeActionId('show-text', collectActionIds(draft.useActions))
+    showUse(withWordsOn(draft.useActions, words, languages(), id))
+  }
+  const leaving = new Gtk.EventControllerFocus()
+  leaving.connect('leave', storeWords)
+  wordsRow.add_controller(leaving)
+
   const useGroup = new Adw.PreferencesGroup({ title: _('What happens when you use it') })
   const consumedRow = new Adw.SwitchRow({
     title: _('Used up'),
@@ -221,8 +250,15 @@ export function presentItemDialog(
     actions: draft.useActions,
     onChange: (actions) => {
       draft.useActions = actions
+      showWords()
     },
   })
+  const showUse = (actions: readonly ActionData[]): void => {
+    draft.useActions = [...actions]
+    useEditor.setData({ type: 'actions', actions } as never)
+    showWords()
+  }
+  showWords()
   nameRow.connect('changed', () => useEditor.setOwnerName(nameRow.get_text()))
   useGroup.add(consumedRow)
 
@@ -241,6 +277,7 @@ export function presentItemDialog(
     effectsGroup,
     swingGroup,
     pictureGroup,
+    wordsGroup,
     priceGroup,
     useGroup,
     useEditor,
@@ -300,6 +337,7 @@ export function presentItemDialog(
   swingRow.connect('notify::selected', sync)
   save.connect('clicked', () => {
     finishTyping(dialog)
+    storeWords()
     sync()
     if (!save.get_sensitive()) return
     if (onSave({ ...draft })) dialog.close()
@@ -321,14 +359,12 @@ export function presentItemDialog(
     },
     draft: () => {
       finishTyping(dialog)
+      storeWords()
       sync()
       return { ...draft }
     },
     setGone,
-    setUseActions: (actions) => {
-      draft.useActions = [...actions]
-      useEditor.setData({ type: 'actions', actions } as never)
-    },
+    setUseActions: showUse,
     revealAction: (place, then) =>
       whenShown(useEditor, () => {
         useEditor.reveal(place)

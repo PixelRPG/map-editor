@@ -37,5 +37,12 @@ export default async () => {
         saved: { spriteSetId: '', spriteId: 0 },
       })
     })
+
+    await it('writes on an item what a player reads first, and offers it where nothing else comes first', async () => {
+      expect(probe.writingOnItem()).toStrictEqual({
+        saved: [{ id: 'show-text-1', type: 'show-text', text: 'Come at noon.' }],
+        offersWords: false,
+      })
+    })
   })
 }

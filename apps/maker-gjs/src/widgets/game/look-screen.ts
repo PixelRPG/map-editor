@@ -1,11 +1,17 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { HUD_ANCHORS, type HudAnchor, type UiResolutionId } from '@pixelrpg/engine'
+import type { UiResolutionId } from '@pixelrpg/engine'
 import { SignalScope } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
-import type { DisplayRow, LookScreenEdit, LookScreenModel, PictureSize } from '../../services/look-screen.model.ts'
+import type {
+  DisplayPlace,
+  DisplayRow,
+  LookScreenEdit,
+  LookScreenModel,
+  PictureSize,
+} from '../../services/look-screen.model.ts'
 import Template from './look-screen.blp'
 
 const SIZE_NAMES: Readonly<Record<UiResolutionId, () => string>> = {
@@ -26,7 +32,8 @@ const DISPLAY_NAMES: Readonly<Record<string, () => string>> = {
   'walk-hint': () => _('Walking hint'),
 }
 
-const PLACE_NAMES: Readonly<Record<HudAnchor, () => string>> = {
+const PLACE_NAMES: Readonly<Record<DisplayPlace, () => string>> = {
+  near: () => _('Beside the thing'),
   'top-left': () => _('Top left'),
   top: () => _('Top middle'),
   'top-right': () => _('Top right'),
@@ -50,6 +57,7 @@ interface LookScreenSignals extends Adw.Bin.SignalSignatures {
 interface Display {
   readonly row: Adw.ExpanderRow
   readonly place: Adw.ComboRow
+  readonly places: readonly DisplayPlace[]
 }
 
 /** How much of the map a run shows, and what stands in front of it and where. */
@@ -114,12 +122,12 @@ export class LookScreen extends Adw.Bin {
     })
   }
 
-  private _listenToDisplay(id: string, { row, place }: Display): void {
+  private _listenToDisplay(id: string, { row, place, places }: Display): void {
     this._signals.connect(row, 'notify::enable-expansion', () =>
       this._edit({ kind: 'display', id, shown: row.get_enable_expansion() }),
     )
     this._signals.connect(place, 'notify::selected', () =>
-      this._edit({ kind: 'display', id, anchor: HUD_ANCHORS[place.get_selected()] }),
+      this._edit({ kind: 'display', id, place: places[place.get_selected()] }),
     )
   }
 
@@ -156,9 +164,9 @@ export class LookScreen extends Adw.Bin {
     if (ids.join() !== [...this._displays.keys()].join()) {
       for (const { row } of this._displays.values()) this._displays_group.remove(row)
       this._displays.clear()
-      for (const id of ids) this._addDisplay(id)
+      for (const { id, places } of displays) this._addDisplay(id, places)
     }
-    for (const { id, shown, anchor } of displays) {
+    for (const { id, shown, place: chosen, places } of displays) {
       const display = this._displays.get(id)
       if (!display) continue
       const { row, place } = display
@@ -168,20 +176,20 @@ export class LookScreen extends Adw.Bin {
         // Switching a row on opens it. That is for the person who does it, not for a model that says so.
         row.set_expanded(shown && open)
       }
-      row.set_subtitle(shown ? PLACE_NAMES[anchor]() : _('Hidden'))
-      place.set_selected(HUD_ANCHORS.indexOf(anchor))
+      row.set_subtitle(shown ? PLACE_NAMES[chosen]() : _('Hidden'))
+      place.set_selected(places.indexOf(chosen))
     }
   }
 
-  private _addDisplay(id: string): void {
+  private _addDisplay(id: string, places: readonly DisplayPlace[]): void {
     const place = new Adw.ComboRow({
       title: _('Place'),
-      model: Gtk.StringList.new(HUD_ANCHORS.map((anchor) => PLACE_NAMES[anchor]())),
+      model: Gtk.StringList.new(places.map((each) => PLACE_NAMES[each]())),
     })
     const row = new Adw.ExpanderRow({ title: displayName(id), showEnableSwitch: true, expanded: false })
     row.add_row(place)
     this._displays_group.add(row)
-    const display = { row, place }
+    const display = { row, place, places }
     this._displays.set(id, display)
     if (this.get_mapped()) this._listenToDisplay(id, display)
   }

@@ -25,6 +25,8 @@ import {
   overlayEditedField,
   readJson,
   renderedFieldsOf,
+  showsField,
+  withChoiceSets,
   rowKindFor,
   spinGeometryFor,
   spinValueFor,
@@ -469,7 +471,10 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     if (field.input === 'select') row.choices = this._optionsFor(field).map((option) => option.value)
     const widget = this._trackedRows.at(-1)
     if (field.labelIf && widget instanceof Adw.PreferencesRow) {
-      row.retitle = () => widget.set_title(_(fieldLabel(field, this._data)))
+      row.retitle = () => {
+        widget.set_title(_(fieldLabel(field, this._data)))
+        widget.set_visible(showsField(field, this._data, this._fullView))
+      }
     }
     return row
   }
@@ -967,8 +972,10 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   private _emitChange(field: FieldDescriptor): void {
     const row = this._rows.find((r) => r.field === field)
     if (!this._spec || !row) return
-    const data = overlayEditedField(this._spec.type, this._data, { key: field.key, value: row.get() })
+    const edited = overlayEditedField(this._spec.type, this._data, { key: field.key, value: row.get() })
+    const data = withChoiceSets(field, this._data, edited)
     this._data = data
+    if (data !== edited) this._applyData()
     for (const other of this._rows) other.retitle?.()
     this.emit('data-changed', JSON.stringify(data))
   }

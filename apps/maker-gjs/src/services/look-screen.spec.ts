@@ -1,7 +1,7 @@
 /** The picture and the displays on the Look page: what it lists, what a choice writes, and the way back. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { applyUiSet, type GameProjectData, UI_RESOLUTIONS, type UiSetPayload } from '@pixelrpg/engine'
+import { applyUiSet, type GameProjectData, HUD_ANCHORS, UI_RESOLUTIONS, type UiSetPayload } from '@pixelrpg/engine'
 
 import { lookPictureBox, lookPreviewSize } from '../widgets/game/look-preview.ts'
 import { type LookScreenEdit, lookScreenModel } from './look-screen.model.ts'
@@ -86,13 +86,14 @@ export default async () => {
 
     await it('keeps a hidden display in the list and out of the preview', async () => {
       const { pick, model, project } = rig({ gameSystems: FULL })
-      pick({ kind: 'display', id: 'gold', anchor: 'top-left' })
+      pick({ kind: 'display', id: 'gold', place: 'top-left' })
       pick({ kind: 'display', id: 'gold', shown: false })
       expect(project.ui?.hud).toStrictEqual({ gold: { hidden: true, anchor: 'top-left' } })
       expect(model().displays.find(({ id }) => id === 'gold')).toStrictEqual({
         id: 'gold',
         shown: false,
-        anchor: 'top-left',
+        place: 'top-left',
+        places: HUD_ANCHORS,
       })
       expect(model().drawn.slots.map(({ id }) => id)).not.toContain('gold')
       pick({ kind: 'display', id: 'gold', shown: true })
@@ -105,9 +106,20 @@ export default async () => {
 
     await it('leaves nothing in the project for what the game does anyway', async () => {
       const { pick, project } = rig({ gameSystems: FULL })
-      pick({ kind: 'display', id: 'health', anchor: 'bottom' })
-      pick({ kind: 'display', id: 'health', anchor: 'top-left' })
+      pick({ kind: 'display', id: 'health', place: 'bottom' })
+      pick({ kind: 'display', id: 'health', place: 'top-left' })
       expect(project.ui).toBe(undefined)
+    })
+
+    await it('offers the thing itself as a place where a display speaks of one', async () => {
+      const { pick, model, project } = rig({ gameSystems: FULL })
+      const prompt = () => model().displays.find(({ id }) => id === 'prompt')
+      expect([prompt()?.place, prompt()?.places[0]]).toStrictEqual(['near', 'near'])
+      pick({ kind: 'display', id: 'prompt', place: 'bottom' })
+      expect(project.ui?.hud).toStrictEqual({ prompt: { anchor: 'bottom' } })
+      expect(model().drawn.slots.find(({ id }) => id === 'prompt')?.near).toBeUndefined()
+      pick({ kind: 'display', id: 'prompt', place: 'near' })
+      expect([project.ui, prompt()?.place]).toStrictEqual([undefined, 'near'])
     })
 
     await it('goes back to the default in one step, without touching a system that is off', async () => {
@@ -136,7 +148,12 @@ export default async () => {
     await it('drops what is malformed in the file with the next choice', async () => {
       const hud = { health: { anchor: 'moon' }, gold: { hidden: true, later: 1 } } as never
       const { pick, model, project } = rig({ gameSystems: FULL, ui: { hud } })
-      expect(model().displays[0]).toStrictEqual({ id: 'health', shown: true, anchor: 'top-left' })
+      expect(model().displays[0]).toStrictEqual({
+        id: 'health',
+        shown: true,
+        place: 'top-left',
+        places: HUD_ANCHORS,
+      })
       pick({ kind: 'display', id: 'gold', shown: true })
       expect(project.ui?.hud).toStrictEqual({ gold: { later: 1 } } as never)
     })

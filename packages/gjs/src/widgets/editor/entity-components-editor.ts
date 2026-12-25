@@ -564,6 +564,12 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   private _whenItRuns(): string | null {
     if (runsWhenDefeated(this._components)) return _('This happens when it is defeated.')
+    const trigger = this._components.find(({ type }) => type === 'trigger')
+    if (trigger?.on === 'auto') {
+      return trigger.once
+        ? _('This happens on entering the map, only the first time.')
+        : _('This happens every time one enters the map.')
+    }
     return this._components.some(({ type }) => type === 'dialogue') ? _('This happens after what it says.') : null
   }
 
