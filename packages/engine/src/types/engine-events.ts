@@ -1,6 +1,6 @@
 import type { FriendsWork } from '../services/friends-work.ts'
 import type { SaveLoadFailure, SavePlace } from '../services/save-load.ts'
-import type { SideChange } from '../services/map-bounds.ts'
+import type { PixelRect, SideChange } from '../services/map-bounds.ts'
 import type { SaveFailure } from '../services/save-refusal.ts'
 import type { SaveReplace, SaveSlotId } from '../services/save-store.ts'
 import type { Command, CommandDirection } from '../commands/types.ts'
@@ -41,6 +41,7 @@ export enum EngineEvent {
   PLACEMENT_MOVE_REQUESTED = 'placement-move-requested',
   PLACEMENT_PUT_BACK_REQUESTED = 'placement-put-back-requested',
   PLACEMENT_GRIP_CHANGED = 'placement-grip-changed',
+  MAP_CURSOR_KEY = 'map-cursor-key',
   ARRIVAL_PICK_REQUESTED = 'arrival-pick-requested',
   ROUND_STOP_REQUESTED = 'round-stop-requested',
   WAY_TILE_REQUESTED = 'way-tile-requested',
@@ -133,6 +134,28 @@ export type DragSource = 'mouse' | 'middle' | 'right' | 'finger' | 'held'
 
 /** `'open'`: the mouse is over a thing it can move; `'closed'`: it is moving one. */
 export type PlacementGrip = 'none' | 'open' | 'closed'
+
+/**
+ * What the keys ask of the tile cursor. `view` is the part of the map one sees,
+ * in world pixels. `held` is Shift: a mouse button that stays down until `let-go`.
+ */
+export type MapCursorKey =
+  | { readonly kind: 'show'; readonly view: PixelRect }
+  | { readonly kind: 'press'; readonly view: PixelRect }
+  | {
+      readonly kind: 'step'
+      readonly dx: number
+      readonly dy: number
+      readonly held: boolean
+      readonly view: PixelRect
+    }
+  | { readonly kind: 'let-go' }
+  | { readonly kind: 'hide' }
+
+/** {@link MapCursorKey} as a host asks for it: the engine knows the view itself. */
+export type MapCursorAsk = DistributiveOmit<MapCursorKey, 'view'>
+
+type DistributiveOmit<T, K extends string> = T extends unknown ? Omit<T, K> : never
 
 export interface EngineEventMap {
   [EngineEvent.STATUS_CHANGED]: { status: EngineStatus }
@@ -255,6 +278,8 @@ export interface EngineEventMap {
   [EngineEvent.PLACEMENT_PUT_BACK_REQUESTED]: Record<string, never>
   /** What a press of the mouse would do to a thing, or does; the host shows it with the pointer. */
   [EngineEvent.PLACEMENT_GRIP_CHANGED]: { grip: PlacementGrip }
+  /** A key for the tile cursor of the open map; see `Engine.mapCursor`. */
+  [EngineEvent.MAP_CURSOR_KEY]: MapCursorKey
   /**
    * Emitted by `TileEditorSystem` when a tap landed on a map in **pick
    * mode** (`PendingArrivalPickComponent`) — the §6.2 "Goes to" flow's

@@ -181,6 +181,11 @@ export function sharedWords(tiles: ReadonlyArray<readonly string[]>): string[] {
   return [...new Set(first)].filter((word) => others.every((words) => words.includes(word)))
 }
 
+/** The one word for a tile with these tags, for whoever hears it; `null` without any. */
+export function firstWord(tags: readonly string[] = []): string | null {
+  return sharedWords([tags])[0] ?? null
+}
+
 /**
  * The tags of one tile after somebody wrote `text`, words with commas between
  * them, where `shown` was written before. What that did not show stays.
