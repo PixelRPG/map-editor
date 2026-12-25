@@ -8,6 +8,8 @@ import {
   isPersonCondition,
   type PersonCondition,
 } from '@pixelrpg/engine'
+import { personEntries } from './person-picker.model.ts'
+import type { ThingChoice } from './thing-picker.model.ts'
 
 /**
  * GTK-free logic of the condition editor: which shape a row is, how a
@@ -21,20 +23,71 @@ import {
 /** What the top row of a condition editor can be. */
 export type ConditionKind = LeafKind | 'all' | 'any' | 'not'
 
-/** The kinds a group's rows can be; a group never holds a group. */
-export const LEAF_KINDS: readonly LeafKind[] = ['flag-is', 'counter', 'has-item', 'comes-along', 'talked-to']
+/** The kinds a group's rows can be, what a child knows first; a group never holds a group. */
+export const LEAF_KINDS: readonly LeafKind[] = [
+  'has-item',
+  'task-done',
+  'talked-to',
+  'comes-along',
+  'flag-is',
+  'counter',
+]
 
 export const CONDITION_KINDS: readonly ConditionKind[] = [...LEAF_KINDS, 'all', 'any', 'not']
 
 /** What a task mostly asks for: something to bring, or somebody to visit. */
 const TASK_KINDS: readonly ConditionKind[] = ['has-item', 'talked-to']
 
+/** What of a game a condition can ask about. */
+export interface AskableGame {
+  readonly flags?: readonly ConditionFlag[]
+  readonly items?: readonly { readonly value: string }[]
+  readonly tasks?: readonly { readonly value: string }[]
+  readonly placements?: readonly ThingChoice[]
+  readonly friendsOff?: boolean
+}
+
+/** The first thing of `game` that a question of this kind can be about; `''` for none. */
+function firstOf(kind: LeafKind, { flags = [], items, tasks, placements = [], friendsOff }: AskableGame): string {
+  switch (kind) {
+    case 'has-item':
+      return items?.[0]?.value ?? ''
+    case 'task-done':
+      return tasks?.[0]?.value ?? ''
+    case 'comes-along':
+    case 'talked-to':
+      if (kind === 'comes-along' && friendsOff) return ''
+      return personEntries(placements, kind, '')[0]?.value ?? ''
+    default:
+      return flags.find((flag) => leafKindForFlag(flag.kind) === kind)?.value ?? ''
+  }
+}
+
+/** `kinds` with those first that this game has something for, and the groups last. */
+export function kindsFor(game: AskableGame, kinds: readonly ConditionKind[]): readonly ConditionKind[] {
+  const isLeaf = (kind: ConditionKind): kind is LeafKind => (LEAF_KINDS as readonly string[]).includes(kind)
+  const rank = (kind: ConditionKind) => (!isLeaf(kind) ? 2 : firstOf(kind, game) ? 0 : 1)
+  return [...kinds].sort((a, b) => rank(a) - rank(b))
+}
+
+/** What a new question begins with: something the game has, or a flag still to be chosen. */
+export function firstQuestion(game: AskableGame): ConditionLeaf {
+  const kind = LEAF_KINDS.find((known) => firstOf(known, game))
+  return kind ? freshLeaf(kind, game) : defaultLeaf('flag-is')
+}
+
+/** A new leaf of `kind`, about the first there is. */
+export function freshLeaf(kind: LeafKind, game: AskableGame): ConditionLeaf {
+  const id = firstOf(kind, game)
+  return defaultLeaf(kind, id, game.flags?.find(({ value }) => value === id)?.kind)
+}
+
 /** `kinds` in the order a task offers them. */
 export function kindsForTask(kinds: readonly ConditionKind[]): readonly ConditionKind[] {
   return [...TASK_KINDS, ...kinds.filter((kind) => !TASK_KINDS.includes(kind))]
 }
 
-export type LeafKind = 'flag-is' | 'counter' | 'has-item' | PersonCondition['type']
+export type LeafKind = 'flag-is' | 'counter' | 'has-item' | 'task-done' | PersonCondition['type']
 
 /** The sentences a condition summary is made of; the widget side translates each. */
 export interface ConditionText {
@@ -52,6 +105,8 @@ export interface ConditionText {
   comesAlong(who: string, yes: boolean): string
   /** The player has talked to somebody, or has not yet: "Talked to Granny". */
   talkedTo(who: string, yes: boolean): string
+  /** The player has done a task, or has not yet: "“Bring the fish” is done". */
+  taskDone(task: string, yes: boolean): string
   all(parts: string[]): string
   any(parts: string[]): string
   not(part: string): string
@@ -74,6 +129,7 @@ export interface WhenText {
   hasItems(item: string, qty: number): string
   comesAlong(who: string, yes: boolean): string
   talkedTo(who: string, yes: boolean): string
+  taskDone(task: string, yes: boolean): string
   /** `parts` are the leaf sentences without a leading "When", joined by the caller. */
   all(parts: string): string
   any(parts: string): string
@@ -90,6 +146,7 @@ export const ENGLISH_CONDITION_TEXT: ConditionText = {
   hasItems: (item, qty) => `${qty} × “${item}” in the bag`,
   comesAlong: (who, yes) => `${who} ${yes ? 'comes along' : 'does not come along'}`,
   talkedTo: (who, yes) => (yes ? `Talked to ${who}` : `Not talked to ${who} yet`),
+  taskDone: (task, yes) => `“${task}” is ${yes ? 'done' : 'not done yet'}`,
   all: (parts) => parts.join(' and '),
   any: (parts) => parts.join(' or '),
   not: (part) => `Not: ${part}`,
@@ -102,6 +159,7 @@ export const ENGLISH_CONDITION_TEXT: ConditionText = {
     hasItems: (item, qty) => `When the player has ${qty} × ${item}`,
     comesAlong: (who, yes) => `When ${who} ${yes ? 'comes along' : 'does not come along'}`,
     talkedTo: (who, yes) => `When the player has ${yes ? `talked to ${who}` : `not talked to ${who} yet`}`,
+    taskDone: (task, yes) => `When “${task}” is ${yes ? 'done' : 'not done yet'}`,
     all: (parts) => `When all of: ${parts}`,
     any: (parts) => `When any of: ${parts}`,
     not: (part) => `When not: ${part}`,
@@ -140,18 +198,20 @@ function defaultEquals(kind: FlagKind | undefined): FlagValue {
   return kind === 'text' ? '' : true
 }
 
-/** A fresh leaf of `kind`, already fitting `flag` where it has one. */
-export function defaultLeaf(kind: LeafKind, flag = '', flagKind?: FlagKind): ConditionLeaf {
+/** A fresh leaf of `kind` about `id`: a flag, an item, a person or a task; one about a flag already fits it. */
+export function defaultLeaf(kind: LeafKind, id = '', flagKind?: FlagKind): ConditionLeaf {
   switch (kind) {
     case 'counter':
-      return { type: 'counter', flag, op: '≥', value: 1 }
+      return { type: 'counter', flag: id, op: '≥', value: 1 }
     case 'has-item':
-      return { type: 'has-item', itemId: '' }
+      return { type: 'has-item', itemId: id }
+    case 'task-done':
+      return { type: kind, taskId: id }
     case 'comes-along':
     case 'talked-to':
-      return { type: kind, entityId: '' }
+      return { type: kind, entityId: id }
     default:
-      return { type: 'flag-is', flag, equals: defaultEquals(flagKind) }
+      return { type: 'flag-is', flag: id, equals: defaultEquals(flagKind) }
   }
 }
 
@@ -197,23 +257,20 @@ function pickFlag(flags: readonly ConditionFlag[]): string {
 export function changeConditionKind(
   condition: Condition | undefined,
   kind: ConditionKind,
-  flags: readonly ConditionFlag[] = [],
+  game: AskableGame = {},
 ): Condition {
   const leaves = condition ? leavesOf(condition) : []
   const first = leaves[0]
-  const fresh = () => {
-    const flag = pickFlag(flags)
-    return defaultLeaf('flag-is', flag, flags[0]?.kind)
-  }
+  const { flags = [] } = game
   switch (kind) {
     case 'all':
     case 'any':
-      return { type: kind, of: leaves.length > 0 ? leaves : [fresh()] }
+      return { type: kind, of: leaves.length > 0 ? leaves : [firstQuestion(game)] }
     case 'not':
-      return { type: 'not', of: first ?? fresh() }
+      return { type: 'not', of: first ?? firstQuestion(game) }
     default: {
       if (first && leafKindOf(first) === kind) return first
-      if (kind !== 'flag-is' && kind !== 'counter') return defaultLeaf(kind)
+      if (kind !== 'flag-is' && kind !== 'counter') return freshLeaf(kind, game)
       const flag = first && 'flag' in first ? first.flag : pickFlag(flags)
       const flagKind = flags.find((f) => f.value === flag)?.kind
       return defaultLeaf(kind, flag, flagKind)
@@ -260,7 +317,9 @@ export function leafSummary(
   text: ConditionText = ENGLISH_CONDITION_TEXT,
   itemLabel: (id: string) => string = (id) => id,
   personLabel: (id: string) => string = (id) => id,
+  taskLabel: (id: string) => string = (id) => id,
 ): string {
+  if ('taskId' in leaf) return text.taskDone(leaf.taskId ? taskLabel(leaf.taskId) : text.noFlag, leaf.equals !== false)
   if ('type' in leaf && leaf.type === 'has-item') {
     const item = leaf.itemId ? itemLabel(leaf.itemId) : text.noFlag
     return itemQty(leaf) > 1 ? text.hasItems(item, itemQty(leaf)) : text.hasItem(item)
@@ -292,10 +351,12 @@ export function conditionSummary(
   text: ConditionText = ENGLISH_CONDITION_TEXT,
   itemLabel: (id: string) => string = (id) => id,
   personLabel: (id: string) => string = (id) => id,
+  taskLabel: (id: string) => string = (id) => id,
 ): string {
-  if (!isGroup(condition)) return leafSummary(condition, flags, text, itemLabel, personLabel)
-  if (condition.type === 'not') return text.not(leafSummary(condition.of, flags, text, itemLabel, personLabel))
-  const parts = condition.of.map((l) => leafSummary(l, flags, text, itemLabel, personLabel))
+  const words = (leaf: ConditionLeaf) => leafSummary(leaf, flags, text, itemLabel, personLabel, taskLabel)
+  if (!isGroup(condition)) return words(condition)
+  if (condition.type === 'not') return text.not(words(condition.of))
+  const parts = condition.of.map(words)
   return condition.type === 'all' ? text.all(parts) : text.any(parts)
 }
 
@@ -311,6 +372,7 @@ export function whenSentence(
   text: ConditionText = ENGLISH_CONDITION_TEXT,
   itemLabel: (id: string) => string = (id) => id,
   personLabel: (id: string) => string = (id) => id,
+  taskLabel: (id: string) => string = (id) => id,
 ): string {
   if (!condition) return text.when.manual
   const name = (id: string) => (id ? (flags.find((f) => f.value === id)?.label ?? text.noFlag) : text.noFlag)
@@ -318,6 +380,9 @@ export function whenSentence(
     if ('type' in condition && condition.type === 'has-item') {
       const item = condition.itemId ? itemLabel(condition.itemId) : text.noFlag
       return itemQty(condition) > 1 ? text.when.hasItems(item, itemQty(condition)) : text.when.hasItem(item)
+    }
+    if ('taskId' in condition) {
+      return text.when.taskDone(condition.taskId ? taskLabel(condition.taskId) : text.noFlag, condition.equals !== false)
     }
     if (isPersonCondition(condition)) return personSentence(condition, text.when, text.noFlag, personLabel)
     if ('type' in condition && condition.type === 'counter')
@@ -328,7 +393,8 @@ export function whenSentence(
       ? text.when.flagIsText(name(leaf.flag), equals)
       : text.when.flagIsYesNo(name(leaf.flag), equals !== false)
   }
-  if (condition.type === 'not') return text.when.not(leafSummary(condition.of, flags, text, itemLabel, personLabel))
-  const parts = condition.of.map((l) => leafSummary(l, flags, text, itemLabel, personLabel)).join('; ')
+  const words = (leaf: ConditionLeaf) => leafSummary(leaf, flags, text, itemLabel, personLabel, taskLabel)
+  if (condition.type === 'not') return text.when.not(words(condition.of))
+  const parts = condition.of.map(words).join('; ')
   return condition.type === 'all' ? text.when.all(parts) : text.when.any(parts)
 }

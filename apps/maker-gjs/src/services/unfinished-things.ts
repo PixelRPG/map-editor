@@ -41,7 +41,7 @@ export function unfinishedThings(input: UnfinishedInput): UnfinishedThing[] {
 const LISTED = new Set(['shop', 'item', 'actions'])
 
 /** The keys that hold what a picker chose. */
-const CHOICES = new Set(['itemId', 'routineId', 'targetMapId', 'sound', 'flag', 'entityId'])
+const CHOICES = new Set(['itemId', 'routineId', 'targetMapId', 'sound', 'flag', 'entityId', 'taskId'])
 
 function hasOpenChoice(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) return false

@@ -11,10 +11,12 @@ import {
   type HasItemCondition,
   isPersonCondition,
   type PersonCondition,
+  type TaskDoneCondition,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
 import {
+  type AskableGame,
   addLeaf,
   CONDITION_KINDS,
   type ConditionFlag,
@@ -22,7 +24,10 @@ import {
   changeConditionKind,
   conditionKindOf,
   defaultLeaf,
+  firstQuestion,
+  freshLeaf,
   itemQty,
+  kindsFor,
   kindsForTask,
   LEAF_KINDS,
   type LeafKind,
@@ -40,6 +45,7 @@ import { friendsOffRow } from './friends-off-row.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 import { rememberFocus } from './keep-focus.ts'
 import { personPickerRow } from './person-picker-row.ts'
+import { taskPickerRow } from './task-picker-row.ts'
 
 const QTY_RANGE = { min: 1, max: 9999, step: 1 }
 const COUNTER_RANGE = { min: -100000, max: 100000, step: 1 }
@@ -97,7 +103,12 @@ export class ConditionRows {
   }
 
   private _kinds(kinds: readonly ConditionKind[]): readonly ConditionKind[] {
-    return this._ownFlag === null ? kinds : kindsForTask(kinds)
+    return kindsFor(this._game, this._ownFlag === null ? kinds : kindsForTask(kinds))
+  }
+
+  /** What there is to ask about, the own flag in front. */
+  private get _game(): AskableGame {
+    return { ...this._refOptions, flags: this._flags }
   }
 
   /** The own flag in front: a kind that needs a flag starts with the first. */
@@ -158,7 +169,7 @@ export class ConditionRows {
     const options: RowOption[] = this._kinds(CONDITION_KINDS).map((k) => ({ value: k, label: conditionKindLabel(k) }))
     return comboRow(_('Kind'), options, kind, (value) => {
       if (value === kind) return
-      this._set(changeConditionKind(this._condition, value as ConditionKind, this._flags), true)
+      this._set(changeConditionKind(this._condition, value as ConditionKind, this._game), true)
     })
   }
 
@@ -178,8 +189,7 @@ export class ConditionRows {
       const options: RowOption[] = this._kinds(LEAF_KINDS).map((k) => ({ value: k, label: conditionKindLabel(k) }))
       const row = comboRow(_('Condition'), options, kind, (value) => {
         if (value === kind) return
-        const flag = 'flag' in leaf ? leaf.flag : ''
-        const made = defaultLeaf(value as LeafKind, flag, this._flagKind(flag))
+        const made = freshLeaf(value as LeafKind, this._game)
         edit(() => made, true)
       })
       if (removable && leavesOf(this._condition).length > 1) {
@@ -206,6 +216,7 @@ export class ConditionRows {
       )
       return rows
     }
+    if ('taskId' in leaf) return [...rows, ...this._taskRows(leaf, edit)]
     if (isPersonCondition(leaf)) return [...rows, ...this._personRows(leaf, edit)]
     const flagId = (leaf as { flag: string }).flag
     rows.push(
@@ -251,11 +262,20 @@ export class ConditionRows {
     return needsFriends ? [who, yes, friendsOffRow()] : [who, yes]
   }
 
+  /** Which task, and whether it is asked for the yes or the no. */
+  private _taskRows(leaf: TaskDoneCondition, edit: EditLeaf): Gtk.Widget[] {
+    return [
+      taskPickerRow(this._refOptions, leaf.taskId, (taskId) => edit<TaskDoneCondition>((held) => ({ ...held, taskId }))),
+      switchRow(_('Is done'), leaf.equals !== false, (yes) =>
+        edit<TaskDoneCondition>(({ type, taskId }) => ({ type, taskId, ...(!yes && { equals: false }) })),
+      ),
+    ]
+  }
+
   private _addLeafRow(): Adw.ButtonRow {
     const row = new Adw.ButtonRow({ title: _('Add condition'), startIconName: 'list-add-symbolic' })
     row.connect('activated', () => {
-      const flag = this._flags[0]
-      this._set(addLeaf(this._condition, defaultLeaf('flag-is', flag?.value ?? '', flag?.kind)), true)
+      this._set(addLeaf(this._condition, firstQuestion(this._game)), true)
     })
     return row
   }

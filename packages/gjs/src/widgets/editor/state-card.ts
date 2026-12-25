@@ -9,6 +9,7 @@ import { type ConditionFlag, whenSentence } from './condition-model.ts'
 import { conditionText } from './condition-summary.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { personLabel } from './person-picker-row.ts'
+import { taskLabel } from './task-picker-row.ts'
 import { sayGone } from './keep-focus.ts'
 
 const DIALOG_WIDTH = 420
@@ -109,6 +110,7 @@ export class StateCard extends Adw.PreferencesGroup {
         conditionText(),
         (id) => itemDisplayName(this._refOptions.items ?? [], id, _('Missing item')),
         (id) => personLabel(this._refOptions, id),
+        (id) => taskLabel(this._refOptions, id),
       ),
     )
   }

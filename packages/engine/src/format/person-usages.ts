@@ -1,14 +1,23 @@
 import { type ActionData, rawBlockBodies, rawBlockCondition } from '../types/data/ActionData.ts'
-import { type Condition, conditionLeaves, isDraftCondition, isPersonCondition } from '../types/data/Condition.ts'
+import { type Condition, type ConditionLeaf, conditionLeaves, isDraftCondition, isPersonCondition } from '../types/data/Condition.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import type { MapData } from '../types/data/MapData.ts'
 import { placementOwner, type UsageOwner } from './usage-owner.ts'
 
 /** One place whose condition asks about somebody, or whose goodbye is for them. */
-export interface PersonUsage {
+export interface PersonUsage extends AskingPlace {
   /** Whom it asks about; `''` while nobody is picked. */
   readonly entityId: string
+}
+
+/** One place whose condition asks about a task. */
+export interface TaskUsage extends AskingPlace {
+  /** `''` while none is picked. */
+  readonly taskId: string
+}
+
+interface AskingPlace {
   /** The map holding the placement; `null` for a library definition, an item, a routine or a task. */
   readonly mapId: string | null
   readonly placementId: string | null
@@ -48,14 +57,33 @@ export function findPersonUsages(
   maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
 ): PersonUsage[] {
   const out: PersonUsage[] = []
+  walkProject(data, maps, (place) => {
+    const person = (entityId: string) => void out.push({ entityId, ...place })
+    return { person, leaf: (leaf) => isPersonCondition(leaf) && person(leaf.entityId) }
+  })
+  return out
+}
+
+/** Every place in the project whose condition asks about a task, another task's included. */
+export function findTaskUsages(...[data, maps]: Parameters<typeof findPersonUsages>): TaskUsage[] {
+  const out: TaskUsage[] = []
+  walkProject(data, maps, (place) => ({
+    person: () => {},
+    leaf: (leaf) => 'taskId' in leaf && out.push({ taskId: leaf.taskId, ...place }),
+  }))
+  return out
+}
+
+function walkProject(
+  data: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines' | 'tasks'>,
+  maps: readonly Pick<MapData, 'id' | 'objectPlacements'>[],
+  at: (place: AskingPlace) => { person(entityId: string): void; leaf(leaf: ConditionLeaf): unknown },
+): void {
   const from = (owner: UsageOwner, mapId: string | null = null, placementId: string | null = null): Emit => {
-    const person = (entityId: string) => void out.push({ entityId, mapId, placementId, owner })
+    const { person, leaf } = at({ mapId, placementId, owner })
     return {
       person,
-      condition(when) {
-        if (!isDraftCondition(when)) return
-        for (const leaf of conditionLeaves(when as Condition)) if (isPersonCondition(leaf)) person(leaf.entityId)
-      },
+      condition: (when) => void (isDraftCondition(when) && conditionLeaves(when as Condition).forEach(leaf)),
     }
   }
   for (const def of data.entityLibrary ?? []) walkDefinition(def, from({ kind: 'thing', id: def.id }))
@@ -73,7 +101,6 @@ export function findPersonUsages(
       walkComponents(placement.overrides?.components, emit)
     }
   }
-  return out
 }
 
 /** The ids of everybody the project has: in the library, or made on a map for that one place. */

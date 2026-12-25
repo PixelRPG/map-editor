@@ -43,12 +43,14 @@ import {
 import { ActionPagesDialog } from './action-pages-dialog.ts'
 import { arrivalSummary } from './arrival-summary.ts'
 import type { ActionMapQuestion, ComponentRefOptions } from './component-inspector.ts'
+import { firstQuestion } from './condition-model.ts'
 import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
 import { actionCountLabel, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { friendsOffRow } from './friends-off-row.ts'
 import { personLabel, personPickerRow } from './person-picker-row.ts'
+import { taskLabel } from './task-picker-row.ts'
 import {
   type FriendJoinAction,
   type FriendLeaveAction,
@@ -732,6 +734,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         ownerWalks: this._ctx.ownerWalks(),
         hasThing: this._ctx.session.questions && this._ctx.hostRoutine() === null,
         repeats: this._isInRepeat(),
+        question: firstQuestion(this._refOptions),
         speaker: this._ctx.session.speakerAt(this._path),
       }),
     )
@@ -870,6 +873,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       (id) => this._placementLabel(id),
       language.words,
       (id) => personLabel(this._refOptions, id),
+      (id) => taskLabel(this._refOptions, id),
     )
   }
 

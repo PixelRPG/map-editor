@@ -8,7 +8,6 @@ import {
   type ComponentData,
   type ComponentSpec,
   type ComponentSpecRegistry,
-  type Condition,
   chasesHero,
   defaultComponentData,
   type EntityDefinition,
@@ -37,7 +36,7 @@ import {
 } from './entity-components-editor.model.ts'
 import { finishTyping, takeTyping } from '../common/project-field.ts'
 import { sayGone } from './keep-focus.ts'
-import { defaultLeaf } from './condition-model.ts'
+import { firstQuestion } from './condition-model.ts'
 import { type Words, wordsByCondition } from './other-words.model.ts'
 import { StateCard } from './state-card.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
@@ -539,7 +538,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     const words = this._components[at] as ComponentData & Words
     const list = this._components.find(({ type }) => type === 'actions') ?? defaultComponentData(spec)
     const actions = (list.actions ?? []) as ActionData[]
-    const block = wordsByCondition(words, actions, this._firstQuestion())
+    const block = wordsByCondition(words, actions, firstQuestion(this._refOptions))
     // On a map the thing keeps what its library entry has, so there the words are only emptied.
     const left = this._nonRemovableTypes.includes('dialogue') ? [{ ...words, lines: [] }] : []
     this._components.splice(at, 1, ...left)
@@ -550,12 +549,6 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._rebuild()
     this._emitChange()
     for (const editor of this._editors.values()) if (editor instanceof EventActionListEditor) editor.showNew(block.id)
-  }
-
-  /** A game with things to carry and nothing it remembers can only ask for a thing. */
-  private _firstQuestion(): Condition {
-    const { flags = [], items = [] } = this._refOptions
-    return defaultLeaf(flags.length === 0 && items.length > 0 ? 'has-item' : 'flag-is')
   }
 
   /**

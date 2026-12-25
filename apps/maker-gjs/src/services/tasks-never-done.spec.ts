@@ -91,6 +91,18 @@ export default async () => {
       expect(found(talk, { entityLibrary } as never)).toStrictEqual(NEVER)
     })
 
+    await it('names a task that waits for one of those', async () => {
+      const after = (taskId: string): Condition => ({ type: 'task-done', taskId })
+      const tasks = [
+        { id: 'look', title: 'Look', doneWhen: after('first') },
+        { id: 'first', title: 'First', doneWhen: FLAG },
+        { id: 'free', title: 'Free', doneWhen: { ...after('look'), equals: false } },
+        { id: 'lost', title: 'Lost', doneWhen: after('gone') },
+      ]
+      expect(found(FLAG, { tasks }).map(({ taskId }) => taskId)).toStrictEqual(['look', 'first'])
+      expect(found(FLAG, { tasks }, onMap(actions(setFlag(true))))).toStrictEqual([])
+    })
+
     await it('leaves what is gone to its own row, and says nothing while tasks are off', async () => {
       expect(found({ type: 'flag-is', flag: 'gone' })).toStrictEqual([])
       expect(found({ type: 'has-item', itemId: '' })).toStrictEqual([])

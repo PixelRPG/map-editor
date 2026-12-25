@@ -89,6 +89,8 @@ export interface ComponentRefOptions {
   flags?: ReadonlyArray<{ value: string; label: string; kind?: FlagKind }>
   /** The project's items by name and picture; the item pickers list these. */
   items?: ReadonlyArray<ItemChoice>
+  /** The project's tasks by what they say; a condition can ask about one. */
+  tasks?: ReadonlyArray<{ value: string; label: string }>
   /** The project's routines by name, with what the routine picker's rules read. */
   routines?: ReadonlyArray<RoutineChoice>
   /** Create a routine called `name` and return its id, or `null`. A function, like `createItem`. */
