@@ -59,7 +59,9 @@ export function summaryText(): SummaryText {
     // Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
     comesAlong: (who) => fill(_('%1$s comes along'), who),
     missingComesAlong: () => _('A thing that was removed comes along'),
-    friendGoesHome: () => _('The friend goes home'),
+    // Translators: the title of a goodbye; %1$s is a name or "This thing".
+    goesHome: (who) => fill(_('%1$s goes home'), who),
+    friendsGoHome: () => _('All friends go home'),
     // Translators: the title of the action that ends the game; %1$s is the text the player reads then.
     endGame: (words) => (words ? fill(_('The game ends: %1$s'), words) : _('The game ends')),
     newerAction: () => _('From a newer version'),

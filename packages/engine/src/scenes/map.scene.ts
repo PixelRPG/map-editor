@@ -32,7 +32,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { applyEditorViewMode, areObjectsVisible } from '../services/editor-view.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
-import { type FindPlacement, friendOfPlayer } from '../services/friend-home.ts'
+import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { SaveHost } from '../services/save-store.ts'
@@ -215,7 +215,7 @@ export class MapScene extends Scene {
     this.world.add(new TileEditorSystem(events))
     this.world.add(new SelectionHighlightSystem())
     this.world.add(new RouteOverlaySystem(mapResource, events))
-    this.world.add(new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry, () => this.awayId()))
+    this.world.add(new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry, () => this.awayIds()))
 
     this.addGameSystems()
 
@@ -382,16 +382,17 @@ export class MapScene extends Scene {
 
   /**
    * Who of this map comes along with the hero, so their place here is empty:
-   * `CompanionSystem` builds them where the hero arrives. `null` = nobody.
+   * `CompanionSystem` builds them where the hero arrives.
    */
-  private awayId(): string | null {
+  private awayIds(): ReadonlySet<string> {
     const { gameSystems = [], localPlayerId = LOCAL_PLAYER_ID } = this.options
-    if (!isRuntimeModeActive(this) || !gameSystems.some(({ id }) => id === COMPANION)) return null
+    if (!isRuntimeModeActive(this) || !gameSystems.some(({ id }) => id === COMPANION)) return new Set()
     const map = this.mapResource.mapData
     const here = (mapId: string, placementId: string) =>
       mapId === map?.id ? map.objectPlacements?.find(({ id }) => id === placementId) : undefined
     const { record } = SessionState.get(this, GameSaveStateComponent) ?? {}
-    return friendOfPlayer(record, localPlayerId, here, this.entityLibrary)?.placement.id ?? null
+    const friends = friendsOfPlayer(record, localPlayerId, here, this.entityLibrary)
+    return new Set(friends.map(({ placement }) => placement.id))
   }
 
   /** A flag still at its old `initial` has not been written: it starts from the new one. */

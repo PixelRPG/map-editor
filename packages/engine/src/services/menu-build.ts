@@ -125,18 +125,18 @@ export interface TeamHero {
   readonly worn: LocalizedText | null
 }
 
-/** Each hero this device plays and who comes along with them (by name, `''` for somebody without one), to be read. */
-export function teamPage(heroes: readonly TeamHero[], friend: LocalizedText | null = null): MenuPage {
+/** Each hero this device plays and everybody who comes along with them (by name, `''` for somebody without one), to be read. */
+export function teamPage(heroes: readonly TeamHero[], friends: readonly LocalizedText[] = []): MenuPage {
   const rows = heroes.map(({ name, stats, worn }, i): MenuRow => {
     const details: MenuDetail[] = []
     if (stats) details.push({ icon: 'heart', text: healthAndLevel(stats.hp, stats.maxHp, stats.level) })
     if (worn) details.push({ text: worn })
     return { id: `hero-${i}`, label: name || MENU_WORDS.you, kind: 'text', details }
   })
-  if (friend !== null) {
+  friends.forEach((friend, i) => {
     const details = friend ? [{ text: MENU_WORDS.comesAlong }] : []
-    rows.push({ id: 'friend', label: friend || MENU_WORDS.aFriend, kind: 'text', details })
-  }
+    rows.push({ id: `friend-${i}`, label: friend || MENU_WORDS.aFriend, kind: 'text', details })
+  })
   return withWayBack(TEAM_PAGE, rows.length > 1 ? MENU_WORDS.team : MENU_WORDS.you, rows)
 }
 

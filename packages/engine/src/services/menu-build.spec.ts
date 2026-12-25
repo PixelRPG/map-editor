@@ -154,18 +154,18 @@ export default async () => {
     await it('is a team only with two or more', async () => {
       const ana = { name: 'Ana', worn: null }
       expect(teamPage([ana]).title).toStrictEqual(MENU_WORDS.you)
-      expect(teamPage([ana], 'Ben').title).toStrictEqual(MENU_WORDS.team)
+      expect(teamPage([ana], ['Ben']).title).toStrictEqual(MENU_WORDS.team)
       const rowOf = (alone: boolean) => pauseMenu({ team: true, alone }).rows[1].label
       expect([rowOf(true), rowOf(false)]).toStrictEqual([MENU_WORDS.you, MENU_WORDS.team])
     })
 
     await it('names who comes along after the heroes, also somebody without a name', async () => {
-      const last = (friend: string | null) => teamPage([{ name: 'Ana', worn: null }], friend).rows.slice(2)
-      expect(last(null)).toStrictEqual([])
-      expect(last('Ben')).toStrictEqual([
-        { id: 'friend', label: 'Ben', kind: 'text', details: [{ text: MENU_WORDS.comesAlong }] },
+      const last = (...friends: string[]) => teamPage([{ name: 'Ana', worn: null }], friends).rows.slice(2)
+      expect(last()).toStrictEqual([])
+      expect(last('Ben', '')).toStrictEqual([
+        { id: 'friend-0', label: 'Ben', kind: 'text', details: [{ text: MENU_WORDS.comesAlong }] },
+        { id: 'friend-1', label: MENU_WORDS.aFriend, kind: 'text', details: [] },
       ])
-      expect(last('')).toStrictEqual([{ id: 'friend', label: MENU_WORDS.aFriend, kind: 'text', details: [] }])
     })
   })
 

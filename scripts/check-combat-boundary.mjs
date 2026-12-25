@@ -38,8 +38,10 @@ const COMBAT_MODULES = [
   'components/hostile-runtime.component.ts',
   'components/hit-blink.component.ts',
   'components/swing-arc.component.ts',
+  'components/friend-fight.component.ts',
   'systems/melee-attack.system.ts',
   'systems/hostile-ai.system.ts',
+  'systems/friend-fight.system.ts',
   'systems/knockback.system.ts',
   'systems/defeat.system.ts',
   'systems/attack-hint.system.ts',
@@ -59,6 +61,7 @@ const ALLOWED_CONSUMERS = [
   `${SRC}systems/attack-hint.system.spec.ts`,
   `${SRC}systems/hit-effect.system.spec.ts`,
   `${SRC}engine/slow-frames-in-a-run.spec.ts`,
+  `${SRC}engine/friend-fight-in-a-run.spec.ts`,
 ]
 
 const ALLOW_MARKER = 'combat-boundary-ok'

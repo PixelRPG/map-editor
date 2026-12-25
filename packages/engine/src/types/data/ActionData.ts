@@ -111,7 +111,7 @@ type ActionBody =
     }
   /**
    * Somebody comes along with the player who started the run, through doors
-   * too; whoever did so before goes home. With nobody picked yet (`''`) it
+   * too, behind those who do already. With nobody picked yet (`''`) it
    * loads and does nothing, as it does while the `companion` system is off.
    */
   | {
@@ -120,12 +120,26 @@ type ActionBody =
       target: FriendTarget
       /** Who comes along when `target` is `'placement'`, on the map the run is on. */
       targetPlacementId?: string
+      /** Whether they help in a fight; absent = no, as before there was this choice. */
+      helps?: boolean
     }
-  /** Whoever comes along goes home: they stand there again after the next door. */
-  | { id: string; type: 'friend-leave' }
+  /** Who came along goes home: they stand there again after the next door. */
+  | {
+      id: string
+      type: 'friend-leave'
+      /** Absent = everybody. */
+      target?: GoodbyeTarget
+      /** Who goes home when `target` is `'person'`, by definition id: they may live on another map. */
+      entityId?: string
+    }
 
 /** Who a `friend-join` brings along: whoever has the list, or a thing picked on the map. */
 export type FriendTarget = 'this' | 'placement'
+
+/** Who a `friend-leave` sends home, other than everybody: whoever has the list, or a chosen person. */
+export type GoodbyeTarget = 'this' | 'person'
+
+export const GOODBYE_TARGETS: readonly GoodbyeTarget[] = ['this', 'person']
 
 export const FRIEND_TARGETS: readonly FriendTarget[] = ['this', 'placement']
 
@@ -346,11 +360,16 @@ export function isActionData(value: unknown): value is ActionData {
     case 'repeat':
       return isRepeatTimes(a.times) && isActionList(a.actions)
     case 'stop':
-    case 'friend-leave':
       return true
+    case 'friend-leave':
+      return (
+        (a.target === undefined || GOODBYE_TARGETS.includes(a.target as GoodbyeTarget)) &&
+        (a.entityId === undefined || typeof a.entityId === 'string')
+      )
     case 'friend-join':
       return (
         FRIEND_TARGETS.includes(a.target as FriendTarget) &&
+        (a.helps === undefined || typeof a.helps === 'boolean') &&
         (a.targetPlacementId === undefined || typeof a.targetPlacementId === 'string')
       )
     case 'end-game':

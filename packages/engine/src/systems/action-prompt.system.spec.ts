@@ -146,6 +146,20 @@ export default async () => {
       expect(g.shown()).toBe('Talk')
     })
 
+    await it('finds what a friend stands on before the friend', async () => {
+      const friends = ['Mia', 'Rex'].map((name) => {
+        const friend = person(6, 5)
+        return friend.addComponent(new CompanionComponent({} as never, name, 0, { tileX: 6, tileY: 5 })), friend
+      })
+      const [ahead, keeper] = [sign(6, 5), person(5, 6)]
+      const targets = (...things: Entity[]) => actionTargets(things, { tileX: 5, tileY: 5, facing: 'right' })
+      expect(targets(...friends, ahead)[0] === ahead).toBe(true)
+      expect(targets(...friends, keeper)[0] === friends[0]).toBe(true)
+      // On the hero's own tile, as after a door, they are the last ones meant.
+      for (const friend of friends) Object.assign(friend.get(TileTransformComponent) ?? {}, { tileX: 5, tileY: 5 })
+      expect(targets(...friends, keeper)[0] === keeper).toBe(true)
+    })
+
     await it('names its key to somebody at a keyboard, and not where the button on the screen does', async () => {
       const g = game(sign(6, 5))
       const engine = {} as Engine
