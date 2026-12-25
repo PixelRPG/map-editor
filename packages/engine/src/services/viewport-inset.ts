@@ -62,6 +62,41 @@ export function openingTarget(
   return insetCameraTarget(middle, inset, zoom)
 }
 
+/** The part of the map one sees between the chrome, in world pixels. */
+export function uncoveredView(view: {
+  pos: Point2
+  zoom: number
+  resolution: { width: number; height: number }
+  inset: ViewportInset
+}): { left: number; top: number; width: number; height: number } {
+  const { pos, zoom, resolution, inset } = view
+  return {
+    left: pos.x - resolution.width / 2 / zoom,
+    top: pos.y + (inset.top - resolution.height / 2) / zoom,
+    width: resolution.width / zoom,
+    height: Math.max(0, resolution.height - inset.top - inset.bottom) / zoom,
+  }
+}
+
+/**
+ * How far to move the camera so that `box` is in `view`, and no further:
+ * somebody who goes along the map tile by tile keeps their place. A side that
+ * does not fit is in the middle.
+ */
+export function scrollAlong(
+  box: { left: number; top: number; width: number; height: number },
+  view: { left: number; top: number; width: number; height: number },
+): Point2 {
+  const along = (start: number, size: number, from: number, room: number): number => {
+    if (size > room) return start + size / 2 - (from + room / 2)
+    return Math.min(0, start - from) + Math.max(0, start + size - (from + room))
+  }
+  return {
+    x: along(box.left, box.width, view.left, view.width),
+    y: along(box.top, box.height, view.top, view.height),
+  }
+}
+
 /**
  * Where to move the camera so that a box of `size` world units around
  * `point` is in the uncovered part, or `null` when it already is: a map

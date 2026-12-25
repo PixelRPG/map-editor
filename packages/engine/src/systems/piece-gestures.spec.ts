@@ -21,7 +21,7 @@ import {
 // First, so that the commands are there before the scene that needs them.
 import '../commands/index.ts'
 import type { EditorTool } from '../components/index.ts'
-import { EditorModeComponent } from '../components/index.ts'
+import { EditorModeComponent, MapCursorComponent } from '../components/index.ts'
 import { CommandHistory } from '../engine/command-history.ts'
 import { EditOperations } from '../engine/edit-operations.ts'
 import { EditorSession } from '../engine/editor-session.ts'
@@ -30,7 +30,8 @@ import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import type { MapData } from '../types/data/index.ts'
-import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { EngineEvent, type EngineEventMap, type MapCursorAsk } from '../types/index.ts'
+import { whatLiesAt } from '../services/what-lies-there.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { CameraControlSystem } from './camera-control.system.ts'
 import { PointerGestureSystem } from './pointer-gesture.system.ts'
@@ -199,9 +200,31 @@ async function openMap(tool: EditorTool, change: (map: MapData) => void = () => 
     down.set(pointerId, false)
     pointers.emit('up', event(hand, x, y, pointerId) as never)
   }
+  const key = (ask: MapCursorAsk) => {
+    const view = { left: 0, top: 0, width: 128, height: 64 }
+    events.emit(EngineEvent.MAP_CURSOR_KEY, { view, ...ask } as EngineEventMap[EngineEvent.MAP_CURSOR_KEY])
+  }
+  const cursor = () => {
+    const at = SessionState.get(scene, MapCursorComponent)
+    return at?.shown ? `${at.x},${at.y}` : null
+  }
   return {
     session,
     history,
+    key,
+    cursor,
+    /** Put the cursor on a tile, without Shift. */
+    goTo: (x: number, y: number) => {
+      key({ kind: 'show' })
+      const [fromX, fromY] = (cursor() ?? '').split(',').map(Number)
+      key({ kind: 'step', dx: x - fromX, dy: y - fromY, held: false })
+    },
+    step: (dx: number, dy: number, held = false) => key({ kind: 'step', dx, dy, held }),
+    lies: (x: number, y: number) => {
+      const { tile, thing } = whatLiesAt(scene, { x, y })
+      return `${tile?.spriteId ?? '-'} ${thing?.id ?? '-'}`
+    },
+    ring: () => entities.find(({ name }) => name === 'map-cursor') as Actor,
     heard,
     press,
     hold,
@@ -273,6 +296,144 @@ export default async () => {
       expect(t.tiles('walls').length).toBe(3)
       expect(t.sent()).toBe(1)
     })
+  })
+
+  await describe('the map with the keys alone', async () => {
+    await it('has a cursor from the first key on, in the middle of what one sees, that stays on the map', async () => {
+      const t = await openMap('pencil')
+      expect(t.cursor()).toBe(null)
+      expect(t.ring().graphics.isVisible).toBe(false)
+      t.key({ kind: 'show' })
+      expect(t.cursor()).toBe('4,2')
+      expect(t.ring().graphics.isVisible).toBe(true)
+      t.step(-1, 0)
+      expect(t.cursor()).toBe('3,2')
+      expect(`${t.ring().pos.x},${t.ring().pos.y}`).toBe('48,32')
+      for (let i = 0; i < 9; i++) t.step(0, 1)
+      expect(t.cursor()).toBe('3,3')
+    })
+
+    await it('goes away for a pointer that moves or presses, and comes back where it was', async () => {
+      const t = await openMap('pencil')
+      t.move('mouse', 6, 0)
+      t.goTo(1, 2)
+      t.move('mouse', 6, 0)
+      expect(t.cursor()).toBe('1,2')
+      t.move('mouse', 6, 1)
+      expect(t.cursor()).toBe(null)
+      expect(t.ring().graphics.isVisible).toBe(false)
+      t.step(1, 0)
+      expect(t.cursor()).toBe('2,2')
+      t.press('finger', 6, 1)
+      expect(t.cursor()).toBe(null)
+    })
+
+    await it('lays and takes away a tile, one step back each', async () => {
+      const t = await openMap('pencil')
+      t.goTo(6, 2)
+      t.key({ kind: 'press' })
+      expect(t.tiles('grass')).toStrictEqual(['1,1:1', '2,1:2', '6,2:4'])
+      t.session.activeTool = 'eraser'
+      t.key({ kind: 'press' })
+      expect(t.tiles('grass')).toStrictEqual(['1,1:1', '2,1:2'])
+      t.history.undo()
+      t.history.undo()
+      expect(t.tiles('grass')).toStrictEqual(['1,1:1', '2,1:2'])
+      expect(t.sent()).toBe(2)
+    })
+
+    await it('draws a line with Shift, one step back for all of it', async () => {
+      const t = await openMap('pencil')
+      t.goTo(4, 3)
+      t.step(1, 0, true)
+      t.step(1, 0, true)
+      expect(t.sent()).toBe(0)
+      t.key({ kind: 'let-go' })
+      expect(t.sent()).toBe(1)
+      expect(t.tiles('grass').slice(2)).toStrictEqual(['4,3:4', '5,3:4', '6,3:4'])
+      t.step(1, 0)
+      expect(t.sent()).toBe(1)
+      t.history.undo()
+      expect(t.tiles('grass')).toStrictEqual(['1,1:1', '2,1:2'])
+    })
+
+    await it('takes a piece with a frame, and lays all of it', async () => {
+      const t = await openMap('eyedropper')
+      t.goTo(1, 1)
+      t.step(1, 0, true)
+      t.step(0, 1, true)
+      expect(t.framed().graphics.isVisible).toBe(true)
+      t.key({ kind: 'let-go' })
+      expect(t.framed().graphics.isVisible).toBe(false)
+      expect(t.heard).toStrictEqual(['2x2', '0 things'])
+      t.goTo(5, 2)
+      t.key({ kind: 'press' })
+      expect(t.tiles('grass')).toStrictEqual(['1,1:1', '2,1:2', '5,2:1', '6,2:2'])
+    })
+
+    await it('picks one tile, and fills', async () => {
+      const t = await openMap('eyedropper')
+      t.goTo(2, 1)
+      t.key({ kind: 'press' })
+      expect(t.heard).toStrictEqual(['tile 2'])
+      t.session.activeTool = 'fill'
+      t.goTo(0, 0)
+      t.key({ kind: 'press' })
+      expect(t.tiles('grass').length).toBe(32)
+      expect(t.sent()).toBe(1)
+    })
+
+    await it('only goes on with Shift where the tool has nothing to draw', async () => {
+      const t = await openMap('fill')
+      t.goTo(0, 0)
+      t.step(1, 0, true)
+      t.key({ kind: 'let-go' })
+      expect(t.cursor()).toBe('1,0')
+      expect(t.sent()).toBe(0)
+      expect(t.panned()).toBe(false)
+    })
+
+    await it('ends a line that a run or a mouse comes between', async () => {
+      const t = await openMap('eraser')
+      t.goTo(1, 1)
+      t.step(1, 0, true)
+      t.press('mouse', 7, 3)
+      expect(t.sent()).toBe(1)
+      expect(t.tiles('grass')).toStrictEqual([])
+    })
+
+    await it('says what lies there: the topmost picture and thing of what is shown', async () => {
+      const t = await openMap('pencil')
+      expect([t.lies(1, 1), t.lies(2, 1), t.lies(4, 1), t.lies(0, 0)]).toStrictEqual(['3 -', '2 -', '- sign', '- -'])
+    })
+
+    // The marker of a thing and the border of the Select tool are drawn on a canvas.
+    if (DOM_AVAILABLE) {
+      await it('places a thing', async () => {
+        const t = await openMap('object')
+        t.session.objectBrush = 'chest'
+        t.goTo(6, 3)
+        t.key({ kind: 'press' })
+        expect(t.things().length).toBe(2)
+        expect(t.things()[1].endsWith('6,3')).toBe(true)
+      })
+
+      await it('chooses a thing, and takes it along with Shift', async () => {
+        const t = await openMap('select')
+        t.goTo(4, 1)
+        t.key({ kind: 'press' })
+        expect(t.opened).toStrictEqual(['sign'])
+        t.step(1, 0, true)
+        t.step(0, 1, true)
+        expect(t.things()).toStrictEqual(['sign 4,1'])
+        t.key({ kind: 'let-go' })
+        expect(t.things()).toStrictEqual(['sign 5,2'])
+        t.step(0, 1, true)
+        t.putBack()
+        t.key({ kind: 'let-go' })
+        expect(t.things()).toStrictEqual(['sign 5,2'])
+      })
+    }
   })
 
   await describe('a frame with the mouse', async () => {
