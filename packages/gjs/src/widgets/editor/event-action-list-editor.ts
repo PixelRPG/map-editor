@@ -386,6 +386,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     })
   }
 
+  /** Add a question at the end of the own list, its card open and in sight. */
+  addQuestion(): void {
+    this._add(this._actions, 'ask')
+  }
+
   private _expandCard(id: string): void {
     for (const [row, action] of this._rowActions) {
       if (action === id && row instanceof Adw.ExpanderRow) row.set_expanded(true)

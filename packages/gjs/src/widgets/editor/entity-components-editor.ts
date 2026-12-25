@@ -464,7 +464,26 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _refreshActionLists(): void {
     for (const editor of this._editors.values()) {
       if (editor instanceof EventActionListEditor) this._tellAboutOwner(editor)
+      else if (editor instanceof ComponentInspector) editor.setOffersQuestion(this._canAsk())
     }
+  }
+
+  /** Whether a question put into the action list follows the words of this thing: the list of an enemy waits for its defeat. */
+  private _canAsk(): boolean {
+    return this._offeredRegistry().actions !== undefined && !runsWhenDefeated(this._components)
+  }
+
+  /** "Ask a question" beside the words: a step of the action list, which the thing gets if it has none yet. */
+  private _askQuestion(): void {
+    const spec = this._registry.actions
+    if (!spec) return
+    if (!this._components.some(({ type }) => type === 'actions')) {
+      this._components.push(defaultComponentData(spec))
+      this._rebuild()
+    }
+    // Its change is the one the host hears of, new list and all.
+    const list = [...this._editors.values()].find((editor) => editor instanceof EventActionListEditor)
+    list?.addQuestion()
   }
 
   /**
@@ -483,6 +502,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     inspector.setHiddenFields(this._hiddenKeysOf(spec.type))
     inspector.setPresentTypes(this._presentTypes())
     inspector.setSpec(spec)
+    inspector.connect('question-requested', () => this._askQuestion())
     return inspector
   }
 

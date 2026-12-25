@@ -63,6 +63,23 @@ export default async () => {
       ])
     })
 
+    await it('offers a question beside the words, and puts it behind the steps there are', async () => {
+      const types = (stored: ReturnType<typeof probe.askBesideWords>['stored']) =>
+        stored.map((components) =>
+          components.flatMap(({ type, actions }) =>
+            type === 'actions' ? (actions as ActionData[]).map((action) => action.type) : [],
+          ),
+        )
+      expect(types(probe.askBesideWords().stored)).toStrictEqual([['ask']])
+      const wait = { id: 'w', type: 'wait', ms: 500 }
+      const list = { type: 'actions', actions: [wait] }
+      expect(types(probe.askBesideWords(list).stored)).toStrictEqual([['wait', 'ask']])
+    })
+
+    await it('offers no question to an enemy, whose steps run when it is beaten', async () => {
+      expect(probe.askBesideWords({ type: 'hostile' }, { type: 'trigger', on: 'defeated' }).offered).toBe(false)
+    })
+
     await it('keeps the open card when a component the thing does not use is switched off', async () => {
       expect(probe.cardAcrossProjectChange('other-off')).toStrictEqual({ kept: true, open: true })
     })
