@@ -248,7 +248,12 @@ export default async () => {
   })
 
   await describe('the Roguelike starter tileset', async () => {
-    const sprites = roguelike.sprites as ReadonlyArray<{ id: number; solid?: boolean }>
+    const sprites = roguelike.sprites as ReadonlyArray<{
+      id: number
+      solid?: boolean
+      tags?: string[]
+      tileProperties?: { surface?: string; carries?: boolean }
+    }>
     const solid = (id: number): boolean => sprites[id]?.solid === true
     const terrain = (id: string) => roguelike.terrains.find((t) => t.id === id)
 
@@ -265,6 +270,30 @@ export default async () => {
         for (const [mask, sprite] of Object.entries(tiles)) {
           expect(solid(sprite)).toBe(mask !== '255')
         }
+      }
+    })
+
+    await it('lets one walk over its bridges, ladders and stairs, whatever lies below', async () => {
+      // The two posts have the tag of the pier as well, and one does not stand on a post.
+      const ways = (tag: string) => sprites.filter(({ id, tags }) => tags?.includes(tag) && ![965, 1022].includes(id))
+      for (const [tag, count] of [
+        ['pier', 3],
+        ['ladder', 3],
+        ['stairs', 32],
+      ] as const) {
+        const found = ways(tag)
+        expect([
+          found.length,
+          found.every(({ id, tileProperties }) => tileProperties?.carries && !solid(id)),
+        ]).toStrictEqual([count, true])
+      }
+      expect(ways('pier').every(({ tileProperties }) => tileProperties?.surface === 'wood')).toBe(true)
+    })
+
+    await it('stops one at the crates and at both halves of a chest', async () => {
+      for (const tag of ['crate', 'chest']) {
+        const found = sprites.filter(({ tags }) => tags?.includes(tag))
+        expect([found.length > 0, found.every(({ id }) => solid(id))]).toStrictEqual([true, true])
       }
     })
 

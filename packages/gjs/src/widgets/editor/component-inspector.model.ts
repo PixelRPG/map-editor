@@ -120,24 +120,6 @@ export function switchValueFor(field: FieldDescriptor, value: unknown): boolean 
   return typeof value === 'boolean' ? value : field.default === true
 }
 
-/**
- * The data a freshly added component would carry: its `type` plus every
- * field that names a `default`. What the header menu's "Reset" restores.
- *
- * A field without a default is OMITTED rather than nulled out — absent is
- * how the rest of the pipeline spells "never set" (validation reports a
- * missing `required` field, the generated row shows its own fallback), and
- * writing `undefined` into the payload would make it survive
- * JSON round-trips as a key with no value.
- */
-export function defaultComponentData(spec: Pick<ComponentSpec, 'type' | 'fields'>): ComponentData {
-  const data: ComponentData = { type: spec.type }
-  for (const field of spec.fields) {
-    if (field.default !== undefined) data[field.key] = field.default
-  }
-  return data
-}
-
 /** The edited row's current value, keyed by its field. */
 export interface EditedFieldValue {
   key: string

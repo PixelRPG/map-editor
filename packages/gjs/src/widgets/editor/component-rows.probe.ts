@@ -69,3 +69,28 @@ export function friendTitles(name: string): string[] {
   walk(editor)
   return titles
 }
+
+/** Makes a person who talks an enemy through the editor, and an ordinary person again: what each step hands over. */
+export function enemyAndBack(): { steps: string[][]; note: string | null; after: string | null } {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  const steps: string[][] = []
+  editor.connect('entity-changed', (_editor, json) => {
+    steps.push((JSON.parse(json) as { components: ComponentData[] }).components.map(({ type }) => type))
+  })
+  editor.setEntity({ id: 'p', name: 'Anna', components: [{ type: 'dialogue', text: 'Hello' } as ComponentData] })
+  const said = () => {
+    let found: string | null = null
+    const walk = (widget: Gtk.Widget) => {
+      if (widget instanceof ComponentInspector && widget.componentType === 'dialogue') found = widget.description
+      for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+    }
+    walk(editor)
+    return found
+  }
+  editor['_addComponent'](BUILT_IN_COMPONENT_SPECS.hostile)
+  const note = said()
+  editor['_removeComponent'](steps[0].indexOf('hostile'))
+  return { steps, note, after: said() }
+}

@@ -189,6 +189,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 
 - **People and routes** ask before they claim a tile.
 - **Enemies and pushed things** move by pixels (`PlacedStepper`, `services/placed-stepper.ts`). `MotionSystem` moves them first; the owner's update then takes back what went into a closed tile, each axis on its own, before anything is drawn. So a step, a late frame and any number of pushes obey one rule. What is checked is a box of ¾ of a tile around the point they stand on, whatever the size of the picture.
+- **A bridge opens what lies below it.** A picture with `TileProperties.carries` is walked on instead of whatever is painted under it, in its own layer, a lower one or a lower plane (`fromBridgeUp`, `resource/tile-collision.ts`). Everything else is a union: one solid picture closes the tile, and a flower on the water opens nothing. What is painted above the bridge still counts, and on the plane over the hero the mark says nothing, because one walks under that. In the starter's sheet the piers, stairs, ladders, open doors and open gates carry.
 - **The tile a thing holds moves with it** (`NPC_TILE_CHANGED`), with one exception: an enemy takes no tile a hero has a foot on, or the hero would stand in a wall. Until the hero steps off, it holds none (`HostileRuntimeComponent.yields`): the tile it came from would stay closed behind it, and with a chest or the edge of the map on the other sides the hero could not get away from it.
 
 **A move route is the claim itself.** `startMoveRoute(scene, actor, steps, { throughWalls })` (`services/move-route.ts`) attaches `MoveRouteComponent`, and taking it off gives the actor back. The steps are `MoveStep` (`types/data/move-route.ts`): walk 1 to 20 tiles, face a direction, pause. The component has no `ComponentSpec`, so it is never saved and never sent. The authored way to start one is the [`move-route`](action-sequencer.md#move-route) action.
@@ -316,7 +317,7 @@ declares `tasks`.
 
 `tasks` is switchable, off unless a project says so, and owns no component. A task is project data (`GameProjectData.tasks`, `types/data/TaskData.ts`): `id`, `title`, an optional `note`, `showWhen` (absent = the player knows about it from the start) and `doneWhen`, two [conditions](#conditional-states-and-the-flag-store). It gives the pause a page and the HUD a line.
 
-- **How a task stands is never stored.** `taskStatuses` (`services/task-list.ts`) reads it from the flags, the bag and the people each time the save record changes: `hidden`, `open` or `done`. A task about an item therefore opens again when the item is given away, and a save knows nothing about tasks. `hidden` comes before `done`: a task the player has not heard of stays unknown, even if it is done already.
+- **Done stays done.** `taskStatuses` (`services/task-list.ts`) reads how a task stands from the flags, the bag and the people each time the save record changes: `hidden`, `open` or `done`. The first time a task the player knows about is done, `TaskSystem` keeps its id in the player's own record (`doneTasks`, [who writes what](save-record.md#who-writes-what)), so it does not open again when the ticket is given away or the key is used up. Everybody in a session has their own; a new game has none. `hidden` comes before `done`: a task the player has not heard of stays unknown, even if it is done already, and it is not kept as done before they know of it. One they did know may be done while it is not shown any more (`TaskNewsComponent.known`): "Bring Inga the fish", shown as long as one has the fish, ends as it is handed over.
 - **The bag is the player's own**, as for a question in a scene. A flag that belongs to a thing has no value here, because no thing is asking.
 - **The line has no queue.** `TaskSystem` compares how the tasks stand with what the player was last told (`TaskNewsComponent.told`), so a task that opened and was done in one scene is one line and nothing is said twice. What is done comes first, then what is new, three seconds each.
 - **The line waits** while a text, a question, a scene, a menu or the end of the game is up, and a moment after it. Covered before it could be read it comes again in full. When it stops being true it goes at once.
@@ -401,6 +402,18 @@ The template enemy is made for a first fight: one heart of damage, two seconds b
 (the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
 distance, but still in front of the hero, where it is seen and where a swing reaches it. One that stands is a wall and
 holds the hero further off than that, so there it is enough to be against its tile (`isHeroAgainstTile`).
+
+**"Enemy" is a whole enemy.** A spec names what it `needs` and what it `startsAs` (`entity/component-spec.ts`):
+`hostile` needs `hurtbox`, and `hurtbox` needs a `stats` block of three hearts. `withAbility` (`entity/abilities.ts`)
+gives an ability together with what it lacks, `withoutAbility` takes back what it brought, unless somebody changed it,
+another ability needs it, or it was there before. The page of a thing and the template of a new enemy both ask there, so a
+person who becomes an enemy can be beaten like a new one, in one step with one Undo.
+
+- **Who walks a round goes on walking it** (`patrol`) and hurts by touch. Everybody else begins to chase the hero.
+- **A chaser is not talked to.** `hostile` marks one with `WontTalkComponent` and `triggerAt` gives the action button nothing there, so there is no "Talk" on somebody who
+  comes to hurt the hero, and their words say so in the editor. One who stands or walks a round still talks.
+- **Older games** may have an enemy that lacks these parts. The Checkup names it and gives it what is missing
+  (`services/half-enemies.ts` in the maker). One that is an enemy on its map only is named with the way to it.
 
 **Enemies and the world.** `HostileAiSystem` walks in a straight line to its goal and finds no way
 around anything. It slides along what is in the way and lines itself up with a gap it stands half in

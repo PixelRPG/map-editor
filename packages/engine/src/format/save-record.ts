@@ -123,6 +123,11 @@ export interface PlayerRecord {
    * nobody yet. Written only by `FlagSystem`.
    */
   talkedTo?: string[]
+  /**
+   * Ids of the tasks this player has done, each one once; absent = none yet.
+   * They stay done, whatever they asked for later. Written only by `TaskSystem`.
+   */
+  doneTasks?: string[]
 }
 
 /**
@@ -258,6 +263,7 @@ function playerRecordOf(value: unknown): PlayerRecord {
     ...(friend && { friend }),
     ...(moreFriends.length > 0 && { moreFriends }),
     ...('talkedTo' in raw && { talkedTo: idsOf(raw.talkedTo) }),
+    ...('doneTasks' in raw && { doneTasks: idsOf(raw.doneTasks) }),
   }
 }
 

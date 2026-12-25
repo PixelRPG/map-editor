@@ -36,6 +36,13 @@ export interface TileProperties {
   swimmable?: boolean
 
   /**
+   * One walks on this picture and not on what it lies over: a bridge. Nothing
+   * below it in the same cell blocks, be it water, a chasm or a wall. Says
+   * nothing on a layer above the hero: one walks under that.
+   */
+  carries?: boolean
+
+  /**
    * Explicit override for the footstep sound this tile triggers.
    * Skips the surface-derived default. Sound id is resolved by the
    * project's audio bank.
@@ -64,6 +71,7 @@ export function isTileProperties(value: unknown): value is TileProperties {
   const v = value as Record<string, unknown>
   if (v.walkable !== undefined && typeof v.walkable !== 'boolean') return false
   if (v.swimmable !== undefined && typeof v.swimmable !== 'boolean') return false
+  if (v.carries !== undefined && typeof v.carries !== 'boolean') return false
   if (v.surface !== undefined && typeof v.surface !== 'string') return false
   if (v.footstepSound !== undefined && typeof v.footstepSound !== 'string') return false
   if (v.encounterTable !== undefined && typeof v.encounterTable !== 'string') return false

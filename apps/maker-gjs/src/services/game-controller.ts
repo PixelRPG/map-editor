@@ -42,6 +42,7 @@ import { systemsOffButUsed } from './systems-off-but-used.ts'
 import { askForNobody } from './people-asked-for.ts'
 import { needGoneThings } from './things-steps-need.ts'
 import { unfinishedThings } from './unfinished-things.ts'
+import { halfEnemies, mendEnemies } from './half-enemies.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
@@ -136,6 +137,7 @@ export interface CreditRemoveHost {
   reportFlagInUse(name: string, count: number): void
   /** The enemies without a picture have one now; `undo` takes it back. */
   reportSeen(kind: UnseenKind, offer: UndoOffer): void
+  reportMended(offer: UndoOffer): void
   /** The sheet a picture is on could not be copied. */
   reportPictureFailed(): void
 }
@@ -182,6 +184,10 @@ export class GameController {
       giveHeroKit: () => {
         const kit = giveHeroKit(this.store)
         if (kit) host.reportFighting(kit, _('Ready the hero'), kit)
+      },
+      mendEnemies: () => {
+        const offer = mendEnemies(this.store)
+        if (offer) host.reportMended(offer)
       },
       givePictures: (kind) => void this._givePictures(host, kind),
       setStartMap: (mapId) => {
@@ -522,6 +528,7 @@ export class GameController {
         unreadEntries: unreadEntriesOf(data).map(unreadNameOf),
         hardToRead: this.skinCheck.hardToRead(resource),
         heroCannotFight: heroCannotFight(data),
+        halfEnemies: halfEnemies(data, maps),
         systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
         unseenEnemies: unseenEnemies(data).length,
         unseenPeople: unseenPeople(data).length,

@@ -173,6 +173,13 @@ export interface ComponentSpec {
   system: string
   fields: readonly FieldDescriptor[]
   editor: ComponentEditorMeta
+  /**
+   * Components without which this one does nothing, each with what it starts
+   * as. Whoever gives a thing this one gives those too (`entity/abilities.ts`).
+   */
+  needs?: readonly ComponentData[]
+  /** What is set from the start beside the defaults of the fields, for a thing with the components `beside`. */
+  startsAs?: (beside: readonly ComponentData[]) => Readonly<Record<string, unknown>>
   build: (data: ComponentData, ctx: SpawnContext) => Component | Component[] | null
   /**
    * Optional deep validator for data the flat field DSL can't fully

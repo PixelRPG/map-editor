@@ -1,6 +1,8 @@
+import { WontTalkComponent } from '../../components/wont-talk.component.ts'
 import { HostileComponent, type HostileBehaviour } from '../../components/index.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
+import { walksRound } from '../round.ts'
 import { N_ } from '../../utils/i18n.ts'
 
 /** Hostile — an entity that fights the player. */
@@ -50,6 +52,14 @@ export const hostileSpec: ComponentSpec = {
   type: 'hostile',
   system: 'combat-action',
   editor: { label: N_('Enemy'), icon: 'face-angry-symbolic', markerColor: '#dd4444', basic: true },
+  // One that cannot be hit is never beaten.
+  needs: [{ type: 'hurtbox' }],
+  startsAs: (beside) => ({
+    // Made for somebody's first fight: beaten is beaten.
+    respawn: false,
+    // Who walks a round goes on walking it.
+    ...(walksRound(beside) && { behaviour: 'patrol' }),
+  }),
   fields: [
     {
       key: 'behaviour',
@@ -104,5 +114,8 @@ export const hostileSpec: ComponentSpec = {
     { key: 'respawn', label: N_('Comes back'), input: 'bool', basic: true, default: DEFAULTS.respawn },
     { key: 'expReward', label: N_('Experience reward'), input: 'int', default: DEFAULTS.expReward, min: 0, max: 999 },
   ],
-  build: (data) => buildHostileComponent(data as HostileData),
+  build: (data) => {
+    const hostile = buildHostileComponent(data as HostileData)
+    return hostile.behaviour === 'chase' ? [hostile, new WontTalkComponent()] : hostile
+  },
 }

@@ -2,11 +2,11 @@ import {
   BUILT_IN_COMPONENT_SPECS,
   BUILT_IN_GAME_SYSTEMS,
   type ComponentData,
+  defaultComponentData,
   effectiveGameSystems,
   type EntityDefinition,
   type GameProjectData,
 } from '@pixelrpg/engine'
-import { defaultComponentData } from '@pixelrpg/gjs/component-data'
 
 import type { ProjectStore } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -64,7 +64,9 @@ export function heroCannotFight(project: Project | null): boolean {
 function missingKit(hero: EntityDefinition): ComponentData[] {
   const own = BUILT_IN_GAME_SYSTEMS[FIGHTING].components.filter((spec) => spec.type !== 'hostile')
   const present = new Set(hero.components.map((component) => component.type))
-  return [BUILT_IN_COMPONENT_SPECS.stats, ...own].filter((spec) => !present.has(spec.type)).map(defaultComponentData)
+  return [BUILT_IN_COMPONENT_SPECS.stats, ...own]
+    .filter((spec) => !present.has(spec.type))
+    .map((spec) => defaultComponentData(spec))
 }
 
 /** Give the hero what it lacks. `null` when there is no hero or nothing to give. */

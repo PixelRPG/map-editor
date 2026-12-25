@@ -2,17 +2,20 @@ import { type ActionData, blockBodies } from '../types/data/ActionData.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { RoutineDefinition } from '../types/data/routines.ts'
+import { chasesHero } from './round.ts'
 import { effectiveComponents } from './state-overlay.ts'
 
 /**
  * Whether the player can talk to a thing of this definition, by itself or in
  * one of its states: it says or asks something, sells something or has rooms.
- * What runs only on its defeat is no talk, see `EventActionSystem`.
+ * What runs only on its defeat is no talk, see `EventActionSystem`, and an
+ * enemy that comes running does not stop for one (`services/trigger-at.ts`).
  */
 export function definitionCanTalk(
   { components, states = [] }: Pick<EntityDefinition, 'components' | 'states'>,
   routines: readonly RoutineDefinition[] = [],
 ): boolean {
+  if (chasesHero(components)) return false
   const called = new Set<string>()
   const says = (list: readonly ActionData[]): boolean =>
     list.some((action) => {

@@ -7,6 +7,7 @@ import {
   N_,
   type ComponentData,
   type ComponentSpec,
+  defaultComponentData,
   type FieldDescriptor,
   type FieldOption,
   type FlagKind,
@@ -19,7 +20,6 @@ import {
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import {
-  defaultComponentData,
   fieldLabel,
   offeredOptions,
   overlayEditedField,
@@ -334,6 +334,11 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     this._data = defaultComponentData(this._spec)
     this._applyData()
     this.emit('data-changed', JSON.stringify(this._data))
+  }
+
+  /** What it edits, or `null` before a spec is set. */
+  get componentType(): string | null {
+    return this._spec?.type ?? null
   }
 
   /** Project-scoped options for the `*-ref` pickers; rebuilds if a spec is set. */
