@@ -137,6 +137,7 @@ class LanLoopbackBackend implements SessionBackend {
         peerCallbacks.push(cb)
       },
       setVisible() {},
+      renamed() {},
       close: async () => {
         const handle = this.hostHandle
         this.hostHandle = null
@@ -231,8 +232,7 @@ export default async () => {
 
         // — Host starts hosting
         const roomId = await host.startHosting({
-          sessionName: 'E2E',
-          projectName: 'E2E Project',
+          gameName: () => 'E2E',
           hostDisplayName: 'host-peer',
         })
         expect(host.getState().kind).toBe('hosting')

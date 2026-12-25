@@ -121,7 +121,6 @@ function makeProject(data: GameProjectData, maps: MapData[] = []): LoadedProject
   }
   return {
     projectPath: resource.path,
-    projectName: data.name,
     scenes: [],
     teleports: [],
     resource,

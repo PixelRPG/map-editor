@@ -28,7 +28,7 @@ class MockTransport implements SignallingTransport {
 
 class MockBackend implements SessionBackend {
   public browsing = false
-  public hostingArgs: { roomId: string; sessionName: string; projectName: string; hostDisplayName: string } | null =
+  public hostingArgs: { roomId: string; gameName: () => string; hostDisplayName: string } | null =
     null
   public lanConnectArgs: { host: string; port: number } | null = null
   public relayConnectArgs: { roomId: string; role: 'host' | 'joiner' } | null = null
@@ -39,6 +39,7 @@ class MockBackend implements SessionBackend {
   public hostingPort = 8089
   public answerMs = 0
   public visible: boolean | null = null
+  public renames = 0
 
   startBrowsing(onEvent: (event: LanDiscoveryEvent) => void): void {
     this.browsing = true
@@ -50,8 +51,7 @@ class MockBackend implements SessionBackend {
   }
   async startHosting(opts: {
     roomId: string
-    sessionName: string
-    projectName: string
+    gameName: () => string
     hostDisplayName: string
   }): Promise<HostingHandle> {
     this.hostingArgs = opts
@@ -60,6 +60,9 @@ class MockBackend implements SessionBackend {
       onPeerConnected: (cb) => this.peerCallbacks.push(cb),
       setVisible: (visible) => {
         this.visible = visible
+      },
+      renamed: () => {
+        this.renames++
       },
       close: async () => {
         this.hostingArgs = null
@@ -131,8 +134,7 @@ export default async () => {
       const service = new SessionService(openProject, backend, 'peer-test')
 
       const roomId = await service.startHosting({
-        sessionName: 'Test Session',
-        projectName: 'Test Project',
+        gameName: () => 'Test Session',
         hostDisplayName: 'Pascal',
       })
 
@@ -142,17 +144,30 @@ export default async () => {
       expect(state.kind).toBe('hosting')
       expect(state.roomId).toBe(roomId)
       expect(state.port).toBe(backend.hostingPort)
-      expect(backend.hostingArgs?.sessionName).toBe('Test Session')
+      expect(backend.hostingArgs?.gameName()).toBe('Test Session')
+    })
+
+    await it('tells the room about a new name, and only while there is a room', async () => {
+      const backend = new MockBackend()
+      const service = new SessionService(openProject, backend, 'peer-test')
+
+      service.gameRenamed()
+      await service.startHosting({ gameName: () => 'A', hostDisplayName: 'A' })
+      service.gameRenamed()
+      await service.leaveSession()
+      service.gameRenamed()
+
+      expect(backend.renames).toBe(1)
     })
 
     await it('rejects starting a second hosting flow while one is active', async () => {
       const backend = new MockBackend()
       const service = new SessionService(openProject, backend, 'peer-test')
 
-      await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
+      await service.startHosting({ gameName: () => 'A', hostDisplayName: 'A' })
       let threw = false
       try {
-        await service.startHosting({ sessionName: 'B', projectName: 'B', hostDisplayName: 'B' })
+        await service.startHosting({ gameName: () => 'B', hostDisplayName: 'B' })
       } catch {
         threw = true
       }
@@ -163,7 +178,7 @@ export default async () => {
       const backend = new MockBackend()
       const service = new SessionService(openProject, backend, 'peer-test')
 
-      await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
+      await service.startHosting({ gameName: () => 'A', hostDisplayName: 'A' })
       await service.leaveSession()
 
       expect(service.getState().kind).toBe('idle')
@@ -175,7 +190,7 @@ export default async () => {
       const service = new SessionService(openProject, backend, 'peer-test')
 
       service.startBrowsing()
-      await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
+      await service.startHosting({ gameName: () => 'A', hostDisplayName: 'A' })
       await service.leaveSession()
       expect(service.getState().kind).toBe('browsing')
     })
@@ -183,7 +198,7 @@ export default async () => {
     await it('says so when somebody comes and the connection does not get up', async () => {
       const backend = new MockBackend()
       const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
-      await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
+      await service.startHosting({ gameName: () => 'A', hostDisplayName: 'A' })
       let failed = 0
       service.on('guest-failed', () => failed++)
 
@@ -199,7 +214,7 @@ export default async () => {
     await it('turns a guest away when no project is open', async () => {
       const backend = new MockBackend()
       const service = new SessionService(() => null, backend, 'peer-test')
-      await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
+      await service.startHosting({ gameName: () => 'A', hostDisplayName: 'A' })
       const transport = new MockTransport()
       for (const cb of backend.peerCallbacks) cb(transport)
       expect(transport.closed).toBe(true)
@@ -403,7 +418,7 @@ export default async () => {
 
   await describe('SessionService — a game that is not in the list', async () => {
     const HIDDEN = advertisementOf(
-      { roomId: 'ukiu8fi3', sessionName: 'Demo', projectName: 'Demo', hostDisplayName: 'Mia' },
+      { roomId: 'ukiu8fi3', gameName: () => 'Demo', hostDisplayName: 'Mia' },
       9999,
       false,
     )
@@ -442,7 +457,7 @@ export default async () => {
       const service = new SessionService(openProject, backend, 'peer-test')
       service.setVisibleNearby(true)
       expect(backend.visible).toBe(null)
-      await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
+      await service.startHosting({ gameName: () => 'A', hostDisplayName: 'A' })
       service.setVisibleNearby(false)
       expect(backend.visible).toBe(false)
       expect(service.getState().kind).toBe('hosting')
@@ -452,7 +467,7 @@ export default async () => {
     await it('does not offer a host their own game, but the others', async () => {
       const backend = new MockBackend()
       const service = new SessionService(openProject, backend, 'peer-test')
-      const room = await service.startHosting({ sessionName: 'A', projectName: 'A', hostDisplayName: 'A' })
+      const room = await service.startHosting({ gameName: () => 'A', hostDisplayName: 'A' })
       const listed: string[] = []
       service.on('service-discovered', ({ name }) => listed.push(name))
       service.startBrowsing()

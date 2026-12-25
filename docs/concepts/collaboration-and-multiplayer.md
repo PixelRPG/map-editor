@@ -143,7 +143,7 @@ The TXT-record schema is the contract:
 
 **The host asks for the code.** A guest on the LAN connects to `ws://host:port/<pass>`, a hash of the room id (`roomPass`), and is turned away with close code 1008 without it. For a listed game the code is in the TXT record, so everybody on the network may come in; for a hidden one only who was told. This keeps strangers out, not an attacker who listens in on the network: the line is not encrypted and the code is short.
 
-The switch works while a game is shared (`HostingHandle.setVisible`). Somebody who types a code asks the network for up to 4 s (`SessionService.findNearby`), so it also works where no list is on screen. Code: `session-advertisement.ts`.
+The switch works while a game is shared (`HostingHandle.setVisible`). So does a rename, by either person: the name is read from the open project whenever the game is announced, and a visible game is announced again under the new one (`HostingHandle.renamed`). A hidden one says nothing new. Somebody who types a code asks the network for up to 4 s (`SessionService.findNearby`), so it also works where no list is on screen. Code: `session-advertisement.ts`.
 
 A future `gameMode=coop|versus|...` field can extend the `kind=play` variant without touching the editor flow.
 
