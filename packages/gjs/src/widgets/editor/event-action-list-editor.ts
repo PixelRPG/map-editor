@@ -16,6 +16,11 @@ import {
   type LocalizedText,
   type MoveRouteTarget,
   REPEAT_MAX_TIMES,
+  isInBounds,
+  mapBottom,
+  mapLeft,
+  mapRight,
+  mapTop,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
@@ -92,8 +97,8 @@ import {
   withOtherwise,
 } from './event-action-model.ts'
 
-/** Bounds shared by every numeric action field (tile coords, quantities, ms). */
-const COUNT_RANGE = { min: 0, max: 100000, step: 1 }
+/** A tile of a map: one that was given room on the left or above has some below 0. */
+const TILE_RANGE = { min: -100000, max: 100000, step: 1 }
 const QUANTITY_RANGE = { min: 1, max: 100000, step: 1 }
 const WAIT_RANGE = { min: 0, max: 100000, step: 50 }
 const FLAG_NUMBER_RANGE = { min: -100000, max: 100000, step: 1 }
@@ -1077,7 +1082,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const action = held()
     let showTarget = () => {}
     const tileRow = (title: string, key: 'targetTileX' | 'targetTileY') =>
-      spinRow(title, action[key], COUNT_RANGE, (value) => {
+      spinRow(title, action[key], TILE_RANGE, (value) => {
         patch({ [key]: value })
         showTarget()
       })
@@ -1262,21 +1267,22 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const action = list[index] as LookAction
     const map = this._refOptions.currentMap
     // A value the file holds outside the map is shown as it is, not clamped.
-    const spin = (title: string, key: 'tileX' | 'tileY', size: number | undefined) => {
+    const spin = (title: string, key: 'tileX' | 'tileY', first: number | undefined, end: number | undefined) => {
       const value = action[key] ?? 0
-      const max = size === undefined ? COUNT_RANGE.max : Math.max(size - 1, value)
-      return spinRow(title, value, { ...COUNT_RANGE, min: Math.min(0, value), max }, (next) => {
+      const min = first === undefined ? TILE_RANGE.min : Math.min(first, value)
+      const max = end === undefined ? TILE_RANGE.max : Math.max(end - 1, value)
+      return spinRow(title, value, { ...TILE_RANGE, min, max }, (next) => {
         const held = list[index] as LookAction
         this._patch(list, index, { tileX: held.tileX ?? 0, tileY: held.tileY ?? 0, [key]: next })
         afterEdit()
       })
     }
     const rows: Adw.PreferencesRow[] = [
-      spin(_('Tiles from the left'), 'tileX', map?.columns),
-      spin(_('Tiles from the top'), 'tileY', map?.rows),
+      spin(map?.origin ? _('Tile X') : _('Tiles from the left'), 'tileX', map && mapLeft(map), map && mapRight(map)),
+      spin(map?.origin ? _('Tile Y') : _('Tiles from the top'), 'tileY', map && mapTop(map), map && mapBottom(map)),
     ]
     const { tileX = 0, tileY = 0 } = action
-    if (map && (tileX < 0 || tileY < 0 || tileX >= map.columns || tileY >= map.rows)) {
+    if (map && !isInBounds(map, tileX, tileY)) {
       rows.push(this._warningRow(_('This place is outside the map. The game skips this step here.')))
     }
     return rows

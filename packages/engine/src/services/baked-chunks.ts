@@ -12,6 +12,7 @@ import {
   maxLodLevel,
   tileRangeOfChunk,
 } from './tile-chunks.ts'
+import { mapLeft, mapTop } from './map-bounds.ts'
 
 /**
  * Baking a tile plane into per-chunk textures.
@@ -389,14 +390,16 @@ function bakePending(
   if (dirty.size === 0) return
   const chunkW = grid.chunkTiles * map.tileWidth
   const chunkH = grid.chunkTiles * map.tileHeight
+  const left = mapLeft(grid) * map.tileWidth
+  const top = mapTop(grid) * map.tileHeight
   const pending = baked.scratchPending
   pending.length = 0
   for (let cy = view.y0; cy < view.y1; cy++) {
     for (let cx = view.x0; cx < view.x1; cx++) {
       const index = cy * grid.chunkColumns + cx
       if (!dirty.has(index)) continue
-      const dx = (cx + 0.5) * chunkW - centreX
-      const dy = (cy + 0.5) * chunkH - centreY
+      const dx = left + (cx + 0.5) * chunkW - centreX
+      const dy = top + (cy + 0.5) * chunkH - centreY
       baked.scratchDistance[index] = dx * dx + dy * dy
       pending.push(index)
     }
@@ -452,6 +455,8 @@ export function drawBakedChunks(
   )
   const chunkW = grid.chunkTiles * map.tileWidth
   const chunkH = grid.chunkTiles * map.tileHeight
+  const mapX = mapLeft(grid) * map.tileWidth
+  const mapY = mapTop(grid) * map.tileHeight
 
   // Screen pixels per world pixel, i.e. the camera zoom.
   const worldWidth = bounds.right - bounds.left
@@ -479,10 +484,10 @@ export function drawBakedChunks(
       if (shown !== level) baked.lastUsed[shown] = now
       const worldW = slot.width << shown
       const worldH = slot.height << shown
-      if (!slot.canvas && slot.placeholder)
-        ctx.drawRectangle(vec(cx * chunkW, cy * chunkH), worldW, worldH, slot.placeholder)
-      if (slot.canvas)
-        ctx.drawImage(slot.canvas, 0, 0, slot.width, slot.height, cx * chunkW, cy * chunkH, worldW, worldH)
+      const x = mapX + cx * chunkW
+      const y = mapY + cy * chunkH
+      if (!slot.canvas && slot.placeholder) ctx.drawRectangle(vec(x, y), worldW, worldH, slot.placeholder)
+      if (slot.canvas) ctx.drawImage(slot.canvas, 0, 0, slot.width, slot.height, x, y, worldW, worldH)
       for (let i = 0; i < slot.live.length; i++) drawTileLive(map, slot.live[i], ctx, elapsed, overlap)
     }
   }

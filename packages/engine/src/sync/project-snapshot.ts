@@ -33,6 +33,7 @@
  * the edits after the copy too:
  *
  * 2: an undo of tiles names the edit it takes back (`Operation.edit`).
+ * 3: a map can be made bigger and smaller, and can begin at another cell than (0,0).
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
@@ -46,7 +47,7 @@ import type { SnapshotOpWatermark } from './op-watermark.ts'
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 2
+export const PROJECT_SNAPSHOT_VERSION = 3
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */

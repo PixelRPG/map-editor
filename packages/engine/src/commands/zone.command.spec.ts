@@ -343,7 +343,7 @@ export default async () => {
         { zoneId: 'new', before: null, after: { name: 7 } },
         { zoneId: 'new', before: null, after: { name: 'New', music: { soundId: 'a', volume: 9 } } },
         { zoneId: 'pond', before: info, after: null },
-        { zoneId: 'pond', before: info, after: null, removed: { index: 0, cells: [[9, 9, 9]] } },
+        { zoneId: 'pond', before: info, after: null, removed: { index: 0, cells: [[1, 9, 3]] } },
         { zoneId: 'pond', before: info, after: null, removed: { index: 'x', cells: [] } },
       ]
       for (const payload of payloads) {

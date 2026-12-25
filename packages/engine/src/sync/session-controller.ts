@@ -1,5 +1,6 @@
 import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
 import { groundAfter, TileCommand } from '../commands/paint-tile.command.ts'
+import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import { editNameOf, tileHistoryOf } from '../services/tile-history.ts'
 import { decodeOperation } from './apply-operation.ts'
@@ -134,8 +135,8 @@ export class SessionController {
   }
 
   /** Send an edit that was not made through the engine: one on a map it does not show. */
-  send(command: Command, mapId: string): void {
-    if (!this.closed) this.session.sendOp(this.toOperation(command, 'apply', { mapId }))
+  send(command: Command, mapId: string, direction: CommandDirection = 'apply'): void {
+    if (!this.closed) this.session.sendOp(this.toOperation(command, direction, { mapId }))
   }
 
   /**
@@ -204,6 +205,8 @@ export class SessionController {
     direction: CommandDirection,
   ): Pick<Operation, 'kind' | 'payload' | 'direction' | 'edit'> {
     const { kind, payload } = command
+    // A new size lies over old tiles by its name too, but does not need the friend to know it.
+    if (command instanceof ResizeMapCommand) return { kind, payload, direction, edit: editNameOf(command) }
     if (!(command instanceof TileCommand)) return { kind, payload, direction }
     const edit = editNameOf(command)
     const map =

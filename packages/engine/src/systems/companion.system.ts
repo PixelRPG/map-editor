@@ -27,7 +27,7 @@ import type { FriendRecord } from '../format/save-record.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
 import { footOffsetY, type TileCoord } from '../services/actor-tile.ts'
-import { mapHeightPx } from '../services/depth-sort.ts'
+import { depthSpan } from '../services/depth-sort.ts'
 import { standFigure, turnFigure, walkFigure } from '../services/figure-picture.ts'
 import { type FindPlacement, friendOfPlayer, type KnownFriend } from '../services/friend-home.ts'
 import { rememberHome } from '../services/home-tile.ts'
@@ -231,7 +231,7 @@ export class CompanionSystem extends System {
       }),
     )
     // Among everybody who walks, whatever layer it was placed on.
-    applyActorDepth(entity, 'hero', mapHeightPx(this.game.mapResource.mapData), 0, feet)
+    applyActorDepth(entity, 'hero', depthSpan(this.game.mapResource.mapData), 0, feet)
   }
 
   private remember(scene: Scene, friend: FriendRecord | null): void {

@@ -20,6 +20,7 @@ import { fitPiece, stackAt } from './map-piece.ts'
 import { findSpriteInfoForTileId } from './sprite-info.resolver.ts'
 import { planTerrainEdit, terrainCatalogForMap } from './terrain-paint.service.ts'
 import { findTileMapForLayer, snapshotPreviousSprites } from './tile-paint.service.ts'
+import { isInBounds, type MapBounds } from './map-bounds.ts'
 
 /**
  * Pencil-tool hover preview — a half-transparent ghost of the armed
@@ -235,7 +236,7 @@ function resolvePreviewTarget(scene: Scene, hover: PencilPreviewHover): PreviewT
   const plane = layer?.plane ?? DEFAULT_LAYER_PLANE
 
   const mapData = mapResource.mapData
-  const bounds = mapData ? { columns: mapData.columns, rows: mapData.rows } : undefined
+  const bounds = mapData ?? undefined
 
   // The armed terrain wins, exactly as the click does
   // (`TileEditorSystem.applyMutatingTool`): the two are mutually
@@ -279,7 +280,7 @@ function resolveTerrainCells(
   mapResource: MapResource,
   layerId: string,
   terrain: TerrainAddress,
-  bounds: { columns: number; rows: number } | undefined,
+  bounds: MapBounds | undefined,
 ): PreviewCell[] | null {
   const catalog = terrainCatalogForMap(mapResource)
   const data = catalog.terrainAt(terrain)
@@ -289,7 +290,7 @@ function resolveTerrainCells(
   if (!found) return null
 
   const footprint = terrainFootprintCells(data, hover.coords.x, hover.coords.y).filter(
-    (cell) => !bounds || (cell.x >= 0 && cell.y >= 0 && cell.x < bounds.columns && cell.y < bounds.rows),
+    (cell) => !bounds || isInBounds(bounds, cell.x, cell.y),
   )
   if (footprint.length === 0) return null
 

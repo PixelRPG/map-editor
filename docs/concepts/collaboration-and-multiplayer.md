@@ -235,6 +235,7 @@ type EditorOp =
   | { kind: 'tile.paint';           payload: { layerId, tileX, tileY, spriteId /* global id */, previousSprites /* refs before, [] = empty */ } }
   | { kind: 'tile.erase';           payload: { layerId, tileX, tileY, previousSprites } }
   | { kind: 'tile.fill';            payload: { layerId, spriteId, cells: { tileX, tileY, previousSprites }[] } }
+  | { kind: 'map.resize';           payload: { before, after, fill?, gone? } }
   | { kind: 'tile.cells';           payload: { layerId, isGround?, cells: { layerId?, tileX, tileY, sprites, previousSprites }[] } }
   | { kind: 'object.place';         payload: { placement /* full ObjectPlacement — revert removes it */ } }
   | { kind: 'object.remove';        payload: { placement /* carried whole so revert can restore it */ } }
@@ -269,6 +270,20 @@ The `prev` fields are captured at op-creation time and ride along with the op. T
 
 1. **Local revert** — the issuer can restore the prior state without needing to fetch from anyone
 2. **Undo** — every op carries enough information to reverse itself, so the undo stack just keeps commands with their prevs (and undo replication re-sends them with `direction: 'revert'`)
+
+#### The size of a map
+
+`map.resize` (`commands/resize-map.command.ts`) moves the edges of a map and no cell (`MapData.origin`, see [editor-architecture](editor-architecture.md)). So a stroke or a new door that crosses it lands on the tile it was meant for.
+
+- **Each side counts for itself.** `before` and `after` say where the four edges were and go; a side where they are the same is left alone, and an undo leaves a side alone that somebody has moved since.
+- **What is cut travels in the step** (`gone`: tiles as piles and runs, things, zone cells), so the undo is the same on both sides, also for a friend who joined later. The sender looks again just before an undo or redo (`refresh`), the receiver never does.
+- **A thing the step does not name goes to the nearest cell** and is not deleted: its maker did not know of the cut. `attachPlacement` does the same with a thing that arrives later.
+- **New ground** is `MapData.floor`, sent along as `fill`. It lies over what was on these cells before as an edit of its own (`TileHistory.cover`), so an old undo brings nothing up from below.
+- **An undo never cuts off a friend's work** on ground that was added (`wouldTakeOthers`): it says that there is nothing to undo.
+- **A step that is wrong does nothing**: `resizeError` looks at the whole payload before the map is touched, also at how much it would unpack to.
+- **Before it happens** the dialog (`win.map-size`, `services/map-size.ts`) counts what would go, and refuses a cut that would leave the hero's start or an arrival (`findArrivals`) outside. That is asked once more when the person agrees, since a friend may have built meanwhile.
+- **Who plays the map gets it after the run**: `MapOpRouter` waits for `Engine.whenRunEnds`.
+- **An app that does not know this** cannot take part. It would refuse the edit and lose every tile left of or above (0,0) on its next save. `PROJECT_SNAPSHOT_VERSION` is 3 since then, so joining fails on either side.
 
 ### Game operation vocabulary
 
@@ -439,7 +454,7 @@ The queue has a limit (`MAX_WAITING_EDITS`, 5000), far above what two people mak
 - **Undo** belongs to the map and lasts as long as the project is open (`EditHistories`, see [`editor-architecture.md`](editor-architecture.md)). A step undone after a visit elsewhere takes away only itself, so what the friend changed meanwhile stays. An undo of the peer travels as an edit of its own and works on closed maps too.
 - **Cursors** say which map they are on. Leaving a map sends an empty one, so no pointer stays behind. "Follow" moves the camera only on the same map.
 - **Both change one thing on a map at once.** `PlaceObjectCommand` carries the thing before and after, and applies only the difference (`utils/json-edit.ts`), forwards and backwards. So one can move a sign while the other translates it, and an undo takes back only its own part. A thing somebody deleted meanwhile stays deleted. A list that grew or shrank counts as one value: the host's order decides. Records of the project follow the same rule, see [below](#two-people-edit-one-record).
-- **Both paint the same place at once.** The host's order counts. The host stamps each of its edits with how many of the guest's it has in (`Operation.seen`); the guest puts its own edits that the host had not seen on top again (`UnconfirmedOps`), which is what the host is about to do. Tiles go into the history below the guest's own new ones instead (see [Tiles](#editor-operation-vocabulary)). For the name of a layer and every change of the list of layers the guest first lifts its own edit off (`applyUnder`, `commands/lift.ts`): an undo asks what the name is, and a place in the list means something else once the friend added, moved or removed a layer. Done on top of its own result it would end differently from the host's.
+- **Both paint the same place at once.** The host's order counts. The host stamps each of its edits with how many of the guest's it has in (`Operation.seen`); the guest puts its own edits that the host had not seen on top again (`UnconfirmedOps`), which is what the host is about to do. Tiles go into the history below the guest's own new ones instead (see [Tiles](#editor-operation-vocabulary)). For the name of a layer, the size of the map and every change of the list of layers the guest first lifts its own edit off (`applyUnder`, `commands/lift.ts`): an undo asks what the name is, and a place in the list means something else once the friend added, moved or removed a layer. Done on top of its own result it would end differently from the host's.
 
 **When two games still drift apart, both are told.** Three seconds after the last edit of a map the host sends the map's fingerprint (`mapDigest`, `__session/map-check`). The guest compares it when both have the same edits in; if it differs, both are asked to end the session and begin a new one.
 

@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Logger } from 'excalibur'
+import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import {
   CompanionComponent,
   GroundEffectComponent,
@@ -725,6 +726,31 @@ export default async () => {
       file.record.players.local.friend = { ...ANN, mapId: 'nowhere' }
       await game.load(file)
       expect([game.follows(), game.where('p-ann')]).toStrictEqual([[], [[2, 1]]])
+    })
+
+    await it('is beside a hero whose ground was cut off since, and stays away while its own is gone', async () => {
+      const game = await together()
+      game.steer('down', 4)
+      game.rest()
+      const file = await game.save()
+      const cutTo = async (columns: number, rows: number) => {
+        game.engine.setRuntimeMode(false)
+        await game.engine.executeCommand(ResizeMapCommand.of(game.scene().mapResource, { columns, rows }))
+      }
+      expect(game.heroAt()).toStrictEqual([1, 5])
+      await cutTo(6, 3)
+      await game.load(file)
+      expect([game.heroAt(), game.where('p-ann'), game.follows()]).toStrictEqual([[1, 1], [[1, 1]], ['p-ann']])
+
+      // Her home at (2, 1) goes; the save keeps her name, and an undo brings her back.
+      await cutTo(2, 3)
+      await game.load(file)
+      expect([game.heroAt(), game.where('p-ann'), game.follows()]).toStrictEqual([[1, 1], [], []])
+      expect((await game.save()).record.players.local.friend).toStrictEqual(ANN)
+      game.engine.setRuntimeMode(false)
+      game.engine.undo()
+      await game.load(file)
+      expect([game.where('p-ann'), game.follows()]).toStrictEqual([[[1, 1]], ['p-ann']])
     })
 
     await it('stands at home while the switch is off, and the save keeps it', async () => {

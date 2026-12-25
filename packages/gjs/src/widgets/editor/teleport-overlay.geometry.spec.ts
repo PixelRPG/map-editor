@@ -115,6 +115,13 @@ export default async () => {
       })
     })
 
+    await it('counts the tiles of a map that begins left of and above (0,0) from its corner', async () => {
+      const card = { rect: { x: 100, y: 50, w: 50, h: 40 }, cols: 5, rows: 4, origin: { x: -3, y: -2 } }
+      expect(teleportEndpoint(card, { x: -3, y: -2 })).toStrictEqual({ x: 105, y: 55 })
+      expect(tileAtPoint(card, { x: 105, y: 55 })).toStrictEqual({ x: -3, y: -2 })
+      expect(tileAtPoint(card, { x: 999, y: 999 })).toStrictEqual({ x: 1, y: 1 })
+    })
+
     await describe('cardAtPoint', async () => {
       const cards = [
         { mapId: 'left', rect: { x: 0, y: 0, w: 100, h: 100 } },

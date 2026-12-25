@@ -2,6 +2,7 @@ import type { EventEmitter } from 'excalibur'
 import type { Command, HistoryStep } from '../commands/index.ts'
 import { liftNow } from '../commands/lift.ts'
 import { cellsNow, TileCommand } from '../commands/paint-tile.command.ts'
+import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import { runEdit } from '../commands/run-edit.ts'
 import { UndoStackComponent } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -72,7 +73,7 @@ export class CommandHistory {
   /** No step here leads to these commands any more. */
   private settle(gone: readonly JoinedCommand[]): void {
     const edits = Map.groupBy(
-      gone.filter(({ command }) => command instanceof TileCommand),
+      gone.filter(({ command }) => command instanceof TileCommand || command instanceof ResizeMapCommand),
       ({ mapId }) => mapId,
     )
     for (const [mapId, commands] of edits) {
@@ -119,6 +120,7 @@ export class CommandHistory {
       const onScreen = scene && mapId === this.maps.currentMapId()
       const map = onScreen ? scene.mapResource : this.maps.closedMap(mapId)
       if (!stillPossible(command, direction, this.histories.project, map?.mapData)) continue
+      if (map && command instanceof ResizeMapCommand) command.refresh(map, direction)
       const before = outlineOf(map?.mapData)
       if (onScreen) underStroke(scene, () => runEdit(command, direction, scene))
       else if (map) applyToClosedMap(map, { command, direction })
@@ -197,6 +199,7 @@ export class CommandHistory {
     let lift: Command | null = null
     let changed = false
     underStroke(scene, () => {
+      if (command instanceof ResizeMapCommand) command.refresh(scene.mapResource, direction)
       lift = liftNow(scene, command)
       const look = () => cellsNow(scene, command) ?? outlineOf(scene.mapResource?.mapData)
       const before = look()

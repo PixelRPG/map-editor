@@ -17,6 +17,8 @@
  * so it is specced without an engine and allocates nothing per call.
  */
 
+import { boundsOf, isInBounds, type MapBounds, mapLeft, mapTop } from './map-bounds.ts'
+
 /** Edge length of one region, in tiles. */
 export const COLLISION_REGION_TILES = 16
 
@@ -33,31 +35,26 @@ export const COLLISION_MARGIN_TILES = 4
  */
 export const COLLISION_LOOKAHEAD_S = 0.2
 
-/** The region layout of one tile grid. */
-export interface RegionGrid {
-  readonly columns: number
-  readonly rows: number
+/** The region layout of one map. Region (0,0) begins at the top left of the map. */
+export interface RegionGrid extends MapBounds {
   readonly regionTiles: number
   readonly regionColumns: number
   readonly regionRows: number
   readonly count: number
 }
 
-export function createRegionGrid(
-  columns: number,
-  rows: number,
-  regionTiles: number = COLLISION_REGION_TILES,
-): RegionGrid {
+export function createRegionGrid(bounds: MapBounds, regionTiles: number = COLLISION_REGION_TILES): RegionGrid {
+  const { columns, rows } = bounds
   const regionColumns = Math.max(1, Math.ceil(columns / regionTiles))
   const regionRows = Math.max(1, Math.ceil(rows / regionTiles))
-  return { columns, rows, regionTiles, regionColumns, regionRows, count: regionColumns * regionRows }
+  return { ...boundsOf(bounds), regionTiles, regionColumns, regionRows, count: regionColumns * regionRows }
 }
 
 /** Index of the region holding tile `(tileX, tileY)`, or -1 off the grid. */
 export function regionIndexOfTile(grid: RegionGrid, tileX: number, tileY: number): number {
-  if (tileX < 0 || tileY < 0 || tileX >= grid.columns || tileY >= grid.rows) return -1
-  const rx = Math.floor(tileX / grid.regionTiles)
-  const ry = Math.floor(tileY / grid.regionTiles)
+  if (!isInBounds(grid, tileX, tileY)) return -1
+  const rx = Math.floor((tileX - mapLeft(grid)) / grid.regionTiles)
+  const ry = Math.floor((tileY - mapTop(grid)) / grid.regionTiles)
   return ry * grid.regionColumns + rx
 }
 
@@ -74,12 +71,14 @@ export function markRegionsInRect(
   right: number,
   bottom: number,
 ): void {
+  const x = mapLeft(grid)
+  const y = mapTop(grid)
   const maxRx = grid.regionColumns - 1
   const maxRy = grid.regionRows - 1
-  const rx0 = clamp(Math.floor(left / grid.regionTiles), 0, maxRx)
-  const rx1 = clamp(Math.floor(right / grid.regionTiles), 0, maxRx)
-  const ry0 = clamp(Math.floor(top / grid.regionTiles), 0, maxRy)
-  const ry1 = clamp(Math.floor(bottom / grid.regionTiles), 0, maxRy)
+  const rx0 = clamp(Math.floor((left - x) / grid.regionTiles), 0, maxRx)
+  const rx1 = clamp(Math.floor((right - x) / grid.regionTiles), 0, maxRx)
+  const ry0 = clamp(Math.floor((top - y) / grid.regionTiles), 0, maxRy)
+  const ry1 = clamp(Math.floor((bottom - y) / grid.regionTiles), 0, maxRy)
   for (let ry = ry0; ry <= ry1; ry++) {
     for (let rx = rx0; rx <= rx1; rx++) mask[ry * grid.regionColumns + rx] = 1
   }

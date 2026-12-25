@@ -1,6 +1,7 @@
 import { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { TileCoord } from './actor-tile.ts'
+import { isInBounds, type MapBounds, mapLeft, mapTop } from './map-bounds.ts'
 import { getSpritesAt } from './map-editor-shadow.service.ts'
 import { isTileOpen } from './tile-entry.ts'
 import { tilePropertiesAt } from './tile-surface.ts'
@@ -14,14 +15,17 @@ import { tilePropertiesAt } from './tile-surface.ts'
 export function startTile(mapResource: MapResource, isTaken: (tile: TileCoord) => boolean): TileCoord {
   const map = mapResource.mapData
   if (!map) return { tileX: 0, tileY: 0 }
-  const middle = { tileX: Math.floor(map.columns / 2), tileY: Math.floor(map.rows / 2) }
+  const middle = {
+    tileX: mapLeft(map) + Math.floor(map.columns / 2),
+    tileY: mapTop(map) + Math.floor(map.rows / 2),
+  }
   const isFree = (tile: TileCoord): boolean => {
     const { tileX, tileY } = tile
     if (isTaken(tile) || !isTileOpen(mapResource, tileX, tileY, true)) return false
     return tilePropertiesAt(mapResource, tileX, tileY).surface !== 'water'
   }
   let bare: TileCoord | null = null
-  for (const tile of nearestFirst(middle, map.columns, map.rows)) {
+  for (const tile of nearestFirst(middle, map)) {
     if (!isFree(tile)) continue
     if (isPainted(mapResource, tile)) return tile
     bare ??= tile
@@ -30,15 +34,15 @@ export function startTile(mapResource: MapResource, isTaken: (tile: TileCoord) =
 }
 
 /** Every tile of the map, in rings around `middle`; within a ring the closest first, then row by row. */
-function* nearestFirst(middle: TileCoord, columns: number, rows: number): Iterable<TileCoord> {
-  for (let ring = 0; ring <= Math.max(columns, rows); ring++) {
+function* nearestFirst(middle: TileCoord, map: MapBounds): Iterable<TileCoord> {
+  for (let ring = 0; ring <= Math.max(map.columns, map.rows); ring++) {
     const tiles: TileCoord[] = []
     for (let dy = -ring; dy <= ring; dy++) {
       const isEdge = Math.abs(dy) === ring
       for (let dx = -ring; dx <= ring; dx += isEdge ? 1 : Math.max(1, 2 * ring)) {
         const tileX = middle.tileX + dx
         const tileY = middle.tileY + dy
-        if (tileX >= 0 && tileY >= 0 && tileX < columns && tileY < rows) tiles.push({ tileX, tileY })
+        if (isInBounds(map, tileX, tileY)) tiles.push({ tileX, tileY })
       }
     }
     const far = ({ tileX, tileY }: TileCoord) => (tileX - middle.tileX) ** 2 + (tileY - middle.tileY) ** 2

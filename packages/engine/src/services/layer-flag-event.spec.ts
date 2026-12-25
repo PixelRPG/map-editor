@@ -20,6 +20,7 @@ import {
   PlaceObjectCommand,
   RemoveLayerCommand,
   RemoveObjectCommand,
+  ResizeMapCommand,
   RenameLayerCommand,
   ReorderLayerCommand,
   SetLayerLockedCommand,
@@ -139,6 +140,10 @@ export default async () => {
       expect(placementsChange(new PlaceObjectCommand({ placement }))).toStrictEqual({ placementId: 'p1' })
       expect(placementsChange(new RemoveObjectCommand({ placement }))).toStrictEqual({ placementId: 'p1' })
       expect(placementsChange(nonLayerCommand)).toBe(null)
+      const size = { before: { columns: 4, rows: 4 }, after: { columns: 1, rows: 4 } }
+      const gone = { tiles: [], things: [placement], zones: [] }
+      expect(placementsChange(new ResizeMapCommand({ ...size, gone }))).toStrictEqual({ placementId: 'p1' })
+      expect(placementsChange(new ResizeMapCommand(size))).toBe(null)
     })
 
     await it('is announced for a tap on the canvas too, which goes past the engine façade', async () => {

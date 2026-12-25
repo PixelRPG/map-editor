@@ -61,9 +61,9 @@ function makeRig({
   scene.camera.zoom = EDITOR_ZOOM
 
   const hero = new Actor({ x: 800, y: 640, width: TILE, height: TILE })
-  const size = { width: columns * TILE, height: rows * TILE }
+  const area = { width: columns * TILE, height: rows * TILE }
   scene.camera.addStrategy(
-    new PlayCameraStrategy(hero, scene, { id: 'here', size, tile: { width: TILE, height: TILE } }),
+    new PlayCameraStrategy(hero, scene, { id: 'here', area, tile: { width: TILE, height: TILE } }),
   )
   if (carried) {
     applyRuntimeMode(scene, true)
@@ -92,7 +92,7 @@ function makeRig({
   }
   const play = () => SessionState.get(scene, PlayCameraComponent)
   frame()
-  return { scene, screen, hero, size, reduced, frame, scale, wheel, resize, play }
+  return { scene, screen, hero, size: area, reduced, frame, scale, wheel, resize, play }
 }
 
 type Rig = ReturnType<typeof makeRig>

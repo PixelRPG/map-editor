@@ -33,17 +33,6 @@ export function tileToWorldCenter(
 }
 
 /**
- * Whether tile `(tileX, tileY)` falls outside a `columns × rows` map — the
- * shared bounds guard for programmatic paint / object placement (the
- * headless equivalents of a pointer click). `columns`/`rows` are exclusive
- * upper bounds, so the last valid tile is `(columns - 1, rows - 1)`;
- * negative coords and zero-sized maps are always out of bounds.
- */
-export function isTileOutOfBounds(tileX: number, tileY: number, columns: number, rows: number): boolean {
-  return tileX < 0 || tileY < 0 || tileX >= columns || tileY >= rows
-}
-
-/**
  * Tile the world point `(worldX, worldY)` falls into on a grid of
  * `tileWidth × tileHeight` cells whose origin is `(0, 0)`.
  *
@@ -51,7 +40,7 @@ export function isTileOutOfBounds(tileX: number, tileY: number, columns: number,
  * just past the map's edge (the OSD coord readout shows it; clearing on
  * out-of-canvas is the caller's decision), so negative coordinates and
  * coordinates beyond `columns`/`rows` are real results. Pair with
- * {@link isTileOutOfBounds} where a bounded answer is needed. Callers
+ * `isInBounds` where a bounded answer is needed. Callers
  * with a non-zero grid origin subtract it before calling.
  */
 export function worldToTile(worldX: number, worldY: number, tileWidth: number, tileHeight: number): Point2 {

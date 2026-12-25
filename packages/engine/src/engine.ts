@@ -122,6 +122,7 @@ import {
   EngineStatus,
   type ProjectLoadOptions,
 } from './types/index.ts'
+import { boundsOf, mapPixelRect } from './services/map-bounds.ts'
 
 // The AI-assistant presence subsystem (cursor/awareness/follow/flash) lives
 // in AssistantPresenceController; these constants are defined there and
@@ -703,8 +704,7 @@ export class Engine {
     const scene = this.activeMapScene()
     const mapData = scene?.mapResource.mapData
     if (!scene || !mapData) return point
-    const size = { width: mapData.columns * mapData.tileWidth, height: mapData.rows * mapData.tileHeight }
-    return openingTarget(point, size, {
+    return openingTarget(point, mapPixelRect(mapData), {
       zoom: scene.camera.zoom,
       resolution: this.excalibur.screen.resolution,
       inset: this._viewportInset,
@@ -751,14 +751,17 @@ export class Engine {
     if (!scene || !mapData) return false
     const tw = mapData.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     const th = mapData.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const mapW = mapData.columns * tw
-    const mapH = mapData.rows * th
+    const map = mapPixelRect({ ...boundsOf(mapData), tileWidth: tw, tileHeight: th })
     const res = this.excalibur.screen.resolution
     const availH = Math.max(1, res.height - this._viewportInset.bottom - this._viewportInset.top)
-    const fit = wholeMapZoom({ width: res.width, height: availH }, { width: mapW, height: mapH }, FRAME_MARGIN)
+    const fit = wholeMapZoom({ width: res.width, height: availH }, map, FRAME_MARGIN)
     const zoom = clampZoom(fit, { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
     scene.camera.zoom = zoom
-    const target = insetCameraTarget({ x: mapW / 2, y: mapH / 2 }, this._viewportInset, zoom)
+    const target = insetCameraTarget(
+      { x: map.left + map.width / 2, y: map.top + map.height / 2 },
+      this._viewportInset,
+      zoom,
+    )
     scene.camera.pos = new Vector(target.x, target.y)
     return true
   }
@@ -1156,6 +1159,17 @@ export class Engine {
     if (!active) this.loader.stopped()
     else if (!this.isRuntimeMode()) this.loader.started()
     this.switchRuntimeMode(active)
+    if (!active) for (const tell of this.atRunEnd?.splice(0) ?? []) tell()
+  }
+
+  private atRunEnd?: Array<() => void>
+
+  /** Resolves when the run that is on ends; `null` when none is. */
+  whenRunEnds(): Promise<void> | null {
+    if (!this.isRuntimeMode()) return null
+    this.atRunEnd ??= []
+    const waiting = this.atRunEnd
+    return new Promise((resolve) => waiting.push(resolve))
   }
 
   private switchRuntimeMode(active: boolean, withSound = true): void {

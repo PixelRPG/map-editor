@@ -49,7 +49,15 @@ template $PixelRpgMapSidebar : Adw.Bin {
 
           Adw.ActionRow size_row {
             title: _("Size in tiles");
+            activatable: true;
+            action-name: "win.map-size";
+            tooltip-text: _("Give the map more or less room");
             styles ["property"]
+
+            [suffix]
+            Image {
+              icon-name: "go-next-symbolic";
+            }
           }
 
           Adw.ActionRow tile_size_row {
