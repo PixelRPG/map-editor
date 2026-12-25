@@ -958,9 +958,6 @@ msgstr "Spiel verändern"
 msgid "Change the words here"
 msgstr "Ändere hier den Text"
 
-msgid "Change these words to your own."
-msgstr "Schreib hier deine eigenen Worte hin."
-
 msgid "Change thing"
 msgstr "Ding ändern"
 
@@ -2199,9 +2196,6 @@ msgstr "Art"
 
 msgid "Knockback (tiles)"
 msgstr "Rückstoß (Kacheln)"
-
-msgid "Knows me"
-msgstr "Kennt mich"
 
 msgid "Language options"
 msgstr "Mehr zu dieser Sprache"
@@ -3665,9 +3659,6 @@ msgstr "Spielstände"
 
 msgid "Saves when this list is over"
 msgstr "Speichert, wenn diese Liste fertig ist"
-
-msgid "Say hello"
-msgstr "Hallo sagen"
 
 #. Translators: a button below what a person says; it asks when, and for the other words.
 msgid "Say something else when…"
@@ -5438,3 +5429,12 @@ msgstr "→ %s"
 #, javascript-format
 msgid "✓ %d/%d roles filled"
 msgstr "✓ %d/%d Rollen belegt"
+
+#~ msgid "Change these words to your own."
+#~ msgstr "Schreib hier deine eigenen Worte hin."
+
+#~ msgid "Knows me"
+#~ msgstr "Kennt mich"
+
+#~ msgid "Say hello"
+#~ msgstr "Hallo sagen"

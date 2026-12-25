@@ -959,9 +959,6 @@ msgstr ""
 msgid "Change the words here"
 msgstr ""
 
-msgid "Change these words to your own."
-msgstr ""
-
 msgid "Change thing"
 msgstr ""
 
@@ -2198,9 +2195,6 @@ msgid "Kind"
 msgstr ""
 
 msgid "Knockback (tiles)"
-msgstr ""
-
-msgid "Knows me"
 msgstr ""
 
 msgid "Language options"
@@ -3663,9 +3657,6 @@ msgid "Saves"
 msgstr ""
 
 msgid "Saves when this list is over"
-msgstr ""
-
-msgid "Say hello"
 msgstr ""
 
 #. Translators: a button below what a person says; it asks when, and for the other words.
