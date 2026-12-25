@@ -1,4 +1,4 @@
-import { isLayerDataVisible, type MapData } from '@pixelrpg/engine'
+import { isLayerDataVisible, type MapData, mapLeft, mapTop } from '@pixelrpg/engine'
 
 /**
  * Pure geometry + cache-key helpers for {@link MapPreview}, split out so they
@@ -26,6 +26,8 @@ export interface MapRect {
  */
 export function fingerprintMapData(mapData: MapData): number {
   let hash = ((mapData.columns * 73856093) ^ (mapData.rows * 19349663)) | 0
+  hash = (hash * 31 + mapLeft(mapData)) | 0
+  hash = (hash * 31 + mapTop(mapData)) | 0
   for (const layer of mapData.layers ?? []) {
     if (!isLayerDataVisible(layer) || !layer.sprites) continue
     hash = (hash * 31 + layer.sprites.length) | 0

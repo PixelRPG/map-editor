@@ -230,6 +230,7 @@ export default async () => {
           objectPlacements: [],
         },
         getFirstLayerId: () => LAYER,
+        getTileMapForPlane: () => tileMap,
         // biome-ignore lint/suspicious/noExplicitAny: stub mirrors only what both paths read
       } as any as MapResource
       // `Scene.entities` is a prototype getter over

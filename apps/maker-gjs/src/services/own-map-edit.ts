@@ -1,4 +1,15 @@
-import { type Command, type Engine, type MapData, type ObjectPlacement, PlaceObjectCommand } from '@pixelrpg/engine'
+import {
+  type Command,
+  boundsOf,
+  type EditHistories,
+  type Engine,
+  type MapBounds,
+  type MapData,
+  type ObjectPlacement,
+  PlaceObjectCommand,
+  ResizeMapCommand,
+  sameBounds,
+} from '@pixelrpg/engine'
 
 import { type ClosedMaps, editClosedMap } from './collab-map-ops.ts'
 import type { ProjectSyncSession } from './project-store-broadcast.ts'
@@ -9,6 +20,15 @@ export interface MapEditPorts {
   /** The engine there is now, whichever map it shows. */
   readonly engine: Pick<Engine, 'currentMapId' | 'releaseMap' | 'executeCommand' | 'whenSettled'> | null
   readonly session: Pick<ProjectSyncSession, 'sendMapEdit'> | null
+}
+
+/** {@link MapEditPorts}, and where the steps of each map are kept. */
+export interface MapStepPorts extends MapEditPorts {
+  readonly engine: Pick<
+    Engine,
+    'currentMapId' | 'releaseMap' | 'executeCommand' | 'whenSettled' | 'isRuntimeMode' | 'undo'
+  > | null
+  readonly histories: EditHistories
 }
 
 /** Answers the thing as it should be, or `null` to leave it. */
@@ -58,5 +78,51 @@ export function editMap(
   }
   editClosedMap(map, mapId, { command, direction: 'apply' }, now)
   now.session?.sendMapEdit(mapId, command)
+  return true
+}
+
+/** The map to do a whole step on now; `null` while it is loaded, opened or played. */
+function mapForStep(ports: MapStepPorts | null, mapId: string) {
+  const map = ports?.maps.find(mapId)
+  if (!ports || !map || map instanceof Promise || ports.engine?.whenSettled()) return null
+  const isOpen = ports.engine?.currentMapId === mapId
+  return isOpen && ports.engine?.isRuntimeMode() ? null : { ports, map, isOpen }
+}
+
+/**
+ * Give a map other edges, whether it is open or not. One step of that map
+ * either way: it can be undone in the map once it is open, and by
+ * {@link undoStep} before that. `null` when nothing was changed.
+ */
+export function resizeMap(ports: MapStepPorts | null, mapId: string, bounds: MapBounds): ResizeMapCommand | null {
+  const found = mapForStep(ports, mapId)
+  if (!found) return null
+  const { map, isOpen } = found
+  const { engine, session, histories } = found.ports
+  if (!isOpen) engine?.releaseMap(mapId)
+  const command = ResizeMapCommand.of(map, bounds)
+  if (!command.target(map.mapData, 'apply')) return null
+  if (isOpen) engine?.executeCommand(command)
+  else {
+    editClosedMap(map, mapId, { command, direction: 'apply' }, found.ports)
+    histories.record(mapId, command)
+    session?.sendMapEdit(mapId, command)
+  }
+  return sameBounds(boundsOf(map.mapData), command.payload.after) ? command : null
+}
+
+/** Take `command` back if it still is the newest step of its map. Answers whether the map changed. */
+export function undoStep(ports: MapStepPorts | null, mapId: string, command: ResizeMapCommand): boolean {
+  const found = mapForStep(ports, mapId)
+  if (!found || found.ports.histories.newest(mapId) !== command) return false
+  const { map, isOpen } = found
+  const { engine, session, histories } = found.ports
+  if (isOpen) return engine?.undo() ?? false
+  engine?.releaseMap(mapId)
+  if (command.wouldTakeOthers(map.mapData, 'revert')) return false
+  command.refresh(map, 'revert')
+  editClosedMap(map, mapId, { command, direction: 'revert' }, found.ports)
+  histories.stepBack(mapId)
+  session?.sendMapEdit(mapId, command, 'revert')
   return true
 }

@@ -1,5 +1,7 @@
 import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
+import { ANY_MAP } from '../services/map-bounds.ts'
+import { runsInside } from '../services/map-cut.ts'
 import { addCells, removeCells, sharedCells, unzonedCells } from '../services/zone-cells.ts'
 import type { MapData, ZoneData, ZoneInfo, ZoneRun } from '../types/data/index.ts'
 import { type MapMusic, sameMusic } from '../types/data/MapData.ts'
@@ -39,7 +41,8 @@ export class PaintZoneCommand implements Command<PaintZonePayload> {
   apply(scene: Scene): void {
     const map = this.mapOf(scene)
     if (!map) return
-    const { zoneId, cells } = this.payload
+    const { zoneId } = this.payload
+    const cells = runsInside(this.payload.cells, map)
     if (zoneId !== null && !map.zones?.some((zone) => zone.id === zoneId)) {
       console.warn(`[PaintZone] no zone has the id "${zoneId}" — command skipped`)
       return
@@ -54,7 +57,8 @@ export class PaintZoneCommand implements Command<PaintZonePayload> {
   revert(scene: Scene): void {
     const map = this.mapOf(scene)
     if (!map?.zones) return
-    const { zoneId, cells, previous } = this.payload
+    const { zoneId, previous } = this.payload
+    const cells = runsInside(this.payload.cells, map)
     const target = map.zones.find((zone) => zone.id === zoneId)
     const held = target ? sharedCells(cells, target.cells) : unzonedCells(map, cells)
     let left = held
@@ -70,7 +74,7 @@ export class PaintZoneCommand implements Command<PaintZonePayload> {
   private mapOf(scene: Scene): MapData | null {
     const map = openMap(scene)
     if (!map) return null
-    const problem = paintError(this.payload, map)
+    const problem = paintError(this.payload)
     if (problem) console.warn(`[PaintZone] ${problem} — command skipped`)
     return problem ? null : map
   }
@@ -148,7 +152,7 @@ export class EditZoneCommand implements Command<EditZonePayload> {
   private mapOf(scene: Scene): MapData | null {
     const map = openMap(scene)
     if (!map) return null
-    const problem = editError(this.payload, map)
+    const problem = editError(this.payload)
     if (problem) console.warn(`[EditZone] ${problem} — command skipped`)
     return problem ? null : map
   }
@@ -162,25 +166,28 @@ function openMap(scene: Scene): MapData | null {
 /**
  * A payload can come from a peer, and a zone that breaks the rules of the
  * format would keep the whole map from being saved. So both commands check
- * theirs before they touch the map.
+ * theirs before they touch the map: against {@link ANY_MAP}, and then they trim
+ * it to the map, which may have been cut since the edit was made.
  */
-function paintError(payload: PaintZonePayload, map: MapData): string | null {
+function paintError(payload: PaintZonePayload): string | null {
   if (!payload || !Array.isArray(payload.previous)) return 'the payload is not complete'
   for (const list of [payload.cells, ...payload.previous.map((entry) => entry?.cells)]) {
-    const problem = zoneCellsError(list, map)
+    const problem = zoneCellsError(list, ANY_MAP)
     if (problem) return problem
   }
   return null
 }
 
-function editError(payload: EditZonePayload, map: MapData): string | null {
+function editError(payload: EditZonePayload): string | null {
   if (!payload || !isStableId(payload.zoneId)) return 'the payload has no valid zone id'
   const { before, after, removed } = payload
   if (!before && !after) return 'the payload says neither what was nor what will be'
   const problem = (before ? zoneInfoError(before) : null) ?? (after ? zoneInfoError(after) : null)
   if (problem) return problem.message
   if (after) return null
-  return Number.isInteger(removed?.index) ? zoneCellsError(removed?.cells, map) : 'a delete must say what it removed'
+  return Number.isInteger(removed?.index)
+    ? zoneCellsError(removed?.cells, ANY_MAP)
+    : 'a delete must say what it removed'
 }
 
 function copyMusic({ soundId, volume }: MapMusic): MapMusic {
@@ -203,7 +210,7 @@ function buildZone(id: string, { name, music, mood }: ZoneInfo, cells: ZoneRun[]
 function insertZone(map: MapData, zone: ZoneData, index = Number.POSITIVE_INFINITY): void {
   const zones = map.zones ?? []
   if (zones.some((existing) => existing.id === zone.id)) return
-  map.zones = zones.toSpliced(Math.max(0, index), 0, { ...zone, cells: unzonedCells(map, zone.cells) })
+  map.zones = zones.toSpliced(Math.max(0, index), 0, { ...zone, cells: unzonedCells(map, runsInside(zone.cells, map)) })
 }
 
 function removeZone(map: MapData, zoneId: string): void {

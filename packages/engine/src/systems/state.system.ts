@@ -25,7 +25,7 @@ import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import { applyOverlay, effectiveComponents, matchState, type OverlayContext } from '../entity/state-overlay.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { mapHeightPx } from '../services/depth-sort.ts'
+import { depthSpan } from '../services/depth-sort.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -158,7 +158,7 @@ export class StateSystem extends System {
       },
       plane: layer?.plane ?? DEFAULT_LAYER_PLANE,
       elevation: layer?.elevation ?? 0,
-      mapHeight: mapHeightPx(mapData),
+      map: depthSpan(mapData),
       runtime: true,
     }
   }

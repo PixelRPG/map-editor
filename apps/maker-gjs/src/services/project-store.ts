@@ -86,6 +86,7 @@ import {
   firstGidOfAdded,
   MAP_REMOVE_KIND,
   type MapCreatePayload,
+  type MapBounds,
   type MapData,
   type MissingPicture,
   type MapEditorDataOp,
@@ -117,6 +118,7 @@ import {
   type SoundsSetOp,
   RecordOrder,
   type RecordOp,
+  type ResizeMapCommand,
 } from '@pixelrpg/engine'
 import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { importedSound, soundChoices } from '@pixelrpg/gjs/sound-picker'
@@ -125,7 +127,15 @@ import { EVERY_TEMPLATE } from './entity-templates.ts'
 import { FileExchange } from './file-exchange.ts'
 import { asPng } from './png-file.ts'
 import { SoundPreview } from './sound-preview.ts'
-import { changePlacement, editMap, type MapEditPorts, type PlacementChange } from './own-map-edit.ts'
+import {
+  changePlacement,
+  editMap,
+  type MapEditPorts,
+  type MapStepPorts,
+  type PlacementChange,
+  resizeMap,
+  undoStep,
+} from './own-map-edit.ts'
 import { type PlacedThing, placesOf, puttingBack, takenThingIds, takingOff } from './placed-things.ts'
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
@@ -464,7 +474,7 @@ export class ProjectStore {
   }
 
   /** Set by the window: the engine there is right now, or `null`. A map it shows is edited in it. */
-  liveEngine: () => (NonNullable<MapEditPorts['engine']> & Pick<Engine, 'gameProjectResource'>) | null = () => null
+  liveEngine: () => (NonNullable<MapStepPorts['engine']> & Pick<Engine, 'gameProjectResource'>) | null = () => null
 
   /**
    * Change one thing on a map from outside the map editor. `change` gets the
@@ -509,6 +519,28 @@ export class ProjectStore {
   takenThingIds(): Set<string> {
     const taken = this.data ? takenThingIds(this.data, this.mapDatas()) : []
     return new Set([...taken, ...this._deletedThings])
+  }
+
+  private _stepPorts(): MapStepPorts | null {
+    const project = this._project
+    if (!project) return null
+    const { resource, editHistories: histories } = project
+    return { maps: this._closedMaps(resource), engine: this.liveEngine(), session: this._session, histories }
+  }
+
+  /** Give a map other edges, see {@link resizeMap}; `null` when nothing was changed. */
+  resizeMap(mapId: string, bounds: MapBounds): ResizeMapCommand | null {
+    return resizeMap(this._stepPorts(), mapId, bounds)
+  }
+
+  /** Take a resize back while it is the newest step of its map. */
+  undoResize(mapId: string, command: ResizeMapCommand): boolean {
+    return undoStep(this._stepPorts(), mapId, command)
+  }
+
+  /** Whether `command` still is what an undo on this map would take back. */
+  isNewestStep(mapId: string, command: ResizeMapCommand): boolean {
+    return this._project?.editHistories.newest(mapId) === command
   }
 
   /** Gets and gives the sounds, licence texts and the title picture while a session is on. */

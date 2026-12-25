@@ -20,6 +20,7 @@ export interface MapActionsContext {
   startHere(): void
   /** Choose the music of the map that is open. */
   presentMapMusic(): void
+  presentMapSize(): void
   /** The split view whose `show-sidebar` `win.toggle-map-sidebar` flips. */
   mapSidebarOwner: GObject.Object
   /** F9: hide or show the side panel of the page one is on. */
@@ -94,6 +95,10 @@ export function installMapActions(
   const mapMusic = new Gio.SimpleAction({ name: 'map-music' })
   mapMusic.connect('activate', () => ctx.presentMapMusic())
   addAction(group, mapMusic)
+
+  const mapSize = new Gio.SimpleAction({ name: 'map-size' })
+  mapSize.connect('activate', () => ctx.presentMapSize())
+  addAction(group, mapSize)
 
   // A PropertyAction carries boolean state, so the header toggle shows
   // whether the sidebar is up without extra plumbing (F9).

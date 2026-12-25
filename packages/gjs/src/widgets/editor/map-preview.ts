@@ -4,7 +4,7 @@ import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
-import { GameProjectResource, type MapData, type MoodColour } from '@pixelrpg/engine'
+import { GameProjectResource, type MapData, type MoodColour, mapPixelRect } from '@pixelrpg/engine'
 import { BakeCache, buildCacheKey } from './bake-cache.ts'
 import { type BakePlacement, collectSheets, renderOps } from './map-preview.bake.ts'
 import { buildDrawOps, type DrawOp, type SheetRange } from './map-preview.ops.ts'
@@ -319,7 +319,8 @@ export class MapPreview extends Gtk.Widget {
     const region = new Graphene.Rect()
     region.init(0, 0, this._mapWidth * scale, this._mapHeight * scale)
     const ops = buildDrawOps(this._source.mapData, this._source.ranges)
-    return this._render(renderer, ops, { scale, offsetXMapPx: 0, offsetYMapPx: 0, region })
+    const { left, top } = mapPixelRect(this._source.mapData)
+    return this._render(renderer, ops, { scale, offsetXMapPx: -left, offsetYMapPx: -top, region })
   }
 
   private _render(renderer: Gsk.Renderer, ops: DrawOp[], placement: BakePlacement): Gdk.Texture | null {

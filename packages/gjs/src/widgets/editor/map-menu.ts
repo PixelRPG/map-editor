@@ -17,6 +17,7 @@ import type { MapConnectionKind } from './map-connections.model.ts'
 export function buildMapContextMenu(): Gio.Menu {
   const model = new Gio.Menu()
   model.append(_('Rename…'), 'win.rename-map')
+  model.append(_('Size…'), 'win.map-size')
   model.append(_('Copy'), 'win.duplicate-map')
   model.append(_('Start the game here'), 'win.start-map')
   model.append(_('Delete'), 'win.delete-map')

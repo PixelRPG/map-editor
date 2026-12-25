@@ -1,6 +1,6 @@
 import { formatError } from '@pixelrpg/engine'
 import type { SampleScene } from '@pixelrpg/gjs'
-import type { LoadedProject } from './project-loader.ts'
+import { cardCorner, type LoadedProject } from './project-loader.ts'
 
 /**
  * What the navigator needs from the window that hosts the scene editor.
@@ -145,11 +145,13 @@ export class SceneNavigator {
   refreshAtlasPosition(mapId: string): void {
     const project = this.ctx.getProject()
     if (!project) return
-    const editorData = project.resource.maps.get(mapId)?.mapData?.editorData
+    const mapData = project.resource.maps.get(mapId)?.mapData
+    const editorData = mapData?.editorData
     const scene = this._scenesById.get(mapId)
     if (!editorData || !scene) return
-    if (typeof editorData.atlasX === 'number') scene.x = editorData.atlasX
-    if (typeof editorData.atlasY === 'number') scene.y = editorData.atlasY
+    const { atlasX, atlasY } = editorData
+    if (typeof atlasX === 'number') scene.x = cardCorner(mapData, { x: atlasX, y: 0 }).x
+    if (typeof atlasY === 'number') scene.y = cardCorner(mapData, { x: 0, y: atlasY }).y
     this.ctx.refreshAtlasWorld(project)
   }
 

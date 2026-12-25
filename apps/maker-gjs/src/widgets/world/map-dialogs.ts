@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { MAX_MAP_SIDE, MIN_MAP_SIDE } from '@pixelrpg/engine'
 import { calmNumberRow, confirmDestructive, enterPressesBlue } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { nameList } from '../name-list.ts'
@@ -21,10 +22,6 @@ import {
  * Rename and Duplicate are not here: both are a name prompt, which
  * `promptRename` from `@pixelrpg/gjs` already is.
  */
-
-/** Smallest and largest custom map the dialog's spin rows allow (tiles). */
-const CUSTOM_MIN = 1
-const CUSTOM_MAX = 512
 
 /** `name` of the Custom toggle — not a {@link MAP_SIZE_PRESETS} key. */
 const CUSTOM = 'custom'
@@ -82,7 +79,7 @@ const PRESETS: readonly { key: MapSizePresetKey; label: () => string; caption: (
 ]
 
 /** `20 × 14` — the tile dimensions, with the typographic multiplication sign. */
-function sizeText(size: MapSize): string {
+export function sizeText(size: MapSize): string {
   return `${size.columns} × ${size.rows}`
 }
 
@@ -165,13 +162,13 @@ export function presentNewMapDialog(
   const columnsRow = calmNumberRow(
     new Adw.SpinRow({
       title: _('Columns'),
-      adjustment: new Gtk.Adjustment({ lower: CUSTOM_MIN, upper: CUSTOM_MAX, stepIncrement: 1, pageIncrement: 10 }),
+      adjustment: new Gtk.Adjustment({ lower: MIN_MAP_SIDE, upper: MAX_MAP_SIDE, stepIncrement: 1, pageIncrement: 10 }),
     }),
   )
   const rowsRow = calmNumberRow(
     new Adw.SpinRow({
       title: _('Rows'),
-      adjustment: new Gtk.Adjustment({ lower: CUSTOM_MIN, upper: CUSTOM_MAX, stepIncrement: 1, pageIncrement: 10 }),
+      adjustment: new Gtk.Adjustment({ lower: MIN_MAP_SIDE, upper: MAX_MAP_SIDE, stepIncrement: 1, pageIncrement: 10 }),
     }),
   )
   columnsRow.set_value(MAP_SIZE_PRESETS.small.columns)

@@ -37,6 +37,8 @@ interface PlacementFixture {
  */
 function makePlacementScene(initial: ObjectPlacement[] = []): PlacementFixture {
   const mapData = {
+    columns: 20,
+    rows: 20,
     layers: [{ id: 'l1', name: 'L', visible: true }],
     objectPlacements: [...initial],
   }

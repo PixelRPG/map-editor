@@ -10,7 +10,7 @@ import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
 import { deleteEntity } from './entity-deletion.ts'
 import { createThing } from './new-thing.ts'
-import { takenThingIds } from './placed-things.ts'
+import { puttingBack, takenThingIds } from './placed-things.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
@@ -117,6 +117,12 @@ export default async () => {
       map.objectPlacements?.push(place('a', { defId: made?.id }))
       expect(made?.left() === before).toBe(false)
     })
+  })
+
+  await it('nobody is put back on a place that is no longer on the map', async () => {
+    const back = puttingBack({ mapId: 'beach', placement: place('a', { defId: 'npc', tileX: 3 }) })
+    expect(back({ ...mapOf(), columns: 4, rows: 1 }) === null).toBe(false)
+    expect(back({ ...mapOf(), columns: 3, rows: 1 })).toBe(null)
   })
 
   await describe('deleting a person who stands on maps', async () => {

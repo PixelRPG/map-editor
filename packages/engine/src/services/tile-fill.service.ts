@@ -14,6 +14,7 @@ import {
 } from './terrain-paint.service.ts'
 import { floorOnLayer, holesOnLayer, layTile } from './tile-holes.ts'
 import { snapshotPreviousSprites } from './tile-paint.service.ts'
+import type { MapBounds } from './map-bounds.ts'
 
 /**
  * Shared bucket-fill command builder — the single place that turns a
@@ -48,7 +49,7 @@ function layerSignature(refs: ReadonlyArray<{ spriteSetId: string; spriteId: num
 export function resolveTileFillRegion(
   editor: MapEditorComponent,
   mapResource: MapResource,
-  bounds: { columns: number; rows: number },
+  bounds: MapBounds,
   layerId: string,
   originX: number,
   originY: number,
@@ -84,7 +85,7 @@ export function resolveTileFillRegion(
 export function buildTileFillCommand(
   editor: MapEditorComponent,
   mapResource: MapResource,
-  bounds: { columns: number; rows: number },
+  bounds: MapBounds,
   layerId: string,
   originX: number,
   originY: number,
@@ -123,7 +124,7 @@ export function buildTileFillCommand(
  */
 export function resolvePatternFillRegion(
   editor: MapEditorComponent,
-  bounds: { columns: number; rows: number },
+  bounds: MapBounds,
   layerId: string,
   originX: number,
   originY: number,
@@ -141,7 +142,7 @@ export function resolvePatternFillRegion(
 export function buildPatternFillCommand(request: {
   readonly editor: MapEditorComponent
   readonly mapResource: MapResource
-  readonly bounds: { columns: number; rows: number }
+  readonly bounds: MapBounds
   readonly layerId: string
   readonly originX: number
   readonly originY: number
@@ -194,7 +195,7 @@ export interface TerrainFillRegion {
  */
 export function resolveTerrainFillRegion(
   editor: MapEditorComponent,
-  bounds: { columns: number; rows: number },
+  bounds: MapBounds,
   layerId: string,
   originX: number,
   originY: number,
@@ -228,7 +229,7 @@ export function resolveTerrainFillRegion(
 export function buildTerrainFillCommand(request: {
   readonly editor: MapEditorComponent
   readonly mapResource: MapResource | null | undefined
-  readonly bounds: { columns: number; rows: number }
+  readonly bounds: MapBounds
   readonly layerId: string
   readonly originX: number
   readonly originY: number

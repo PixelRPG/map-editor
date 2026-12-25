@@ -29,6 +29,10 @@ export default async () => {
       expect(fingerprintMapData(makeMap())).toBe(fingerprintMapData(makeMap()))
     })
 
+    await it('changes when the map begins at another cell', async () => {
+      expect(fingerprintMapData(makeMap({ origin: { x: -1, y: 0 } }))).not.toBe(fingerprintMapData(makeMap()))
+    })
+
     await it('changes when a tile edit changes the content', async () => {
       const before = fingerprintMapData(makeMap())
       const after = fingerprintMapData(

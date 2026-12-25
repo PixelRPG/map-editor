@@ -9,6 +9,8 @@
  * allocates nothing.
  */
 
+import { boundsOf, isInBounds, type MapBounds, mapBottom, mapLeft, mapRight, mapTop } from './map-bounds.ts'
+
 /** Tiles per chunk edge. 16 × 16 px tiles bake to a 256 × 256 px texture. */
 export const CHUNK_TILES = 16
 
@@ -114,9 +116,8 @@ export function maxLodLevel(tileWidth: number, tileHeight: number): number {
   return level
 }
 
-export interface ChunkGrid {
-  columns: number
-  rows: number
+/** Chunk (0,0) begins at the top left of the map, wherever its {@link MapBounds.origin} is. */
+export interface ChunkGrid extends MapBounds {
   chunkTiles: number
   chunkColumns: number
   chunkRows: number
@@ -134,10 +135,10 @@ export function makeIndexRange(): IndexRange {
   return { x0: 0, y0: 0, x1: 0, y1: 0 }
 }
 
-export function makeChunkGrid(columns: number, rows: number, chunkTiles = CHUNK_TILES): ChunkGrid {
+export function makeChunkGrid(bounds: MapBounds, chunkTiles = CHUNK_TILES): ChunkGrid {
+  const { columns, rows } = bounds
   return {
-    columns,
-    rows,
+    ...boundsOf(bounds),
     chunkTiles,
     chunkColumns: Math.ceil(columns / chunkTiles),
     chunkRows: Math.ceil(rows / chunkTiles),
@@ -150,23 +151,24 @@ export function chunkCount(grid: ChunkGrid): number {
 
 /** Flat chunk index of a tile, or `-1` when the tile is off the map. */
 export function chunkIndexOfTile(grid: ChunkGrid, tileX: number, tileY: number): number {
-  if (tileX < 0 || tileY < 0 || tileX >= grid.columns || tileY >= grid.rows) return -1
-  return Math.floor(tileY / grid.chunkTiles) * grid.chunkColumns + Math.floor(tileX / grid.chunkTiles)
+  if (!isInBounds(grid, tileX, tileY)) return -1
+  const chunkX = Math.floor((tileX - mapLeft(grid)) / grid.chunkTiles)
+  return Math.floor((tileY - mapTop(grid)) / grid.chunkTiles) * grid.chunkColumns + chunkX
 }
 
 /** Tiles of one chunk, clamped to the map (the last chunk may be partial). */
 export function tileRangeOfChunk(grid: ChunkGrid, chunkX: number, chunkY: number, out: IndexRange): IndexRange {
-  out.x0 = chunkX * grid.chunkTiles
-  out.y0 = chunkY * grid.chunkTiles
-  out.x1 = Math.min(out.x0 + grid.chunkTiles, grid.columns)
-  out.y1 = Math.min(out.y0 + grid.chunkTiles, grid.rows)
+  out.x0 = mapLeft(grid) + chunkX * grid.chunkTiles
+  out.y0 = mapTop(grid) + chunkY * grid.chunkTiles
+  out.x1 = Math.min(out.x0 + grid.chunkTiles, mapRight(grid))
+  out.y1 = Math.min(out.y0 + grid.chunkTiles, mapBottom(grid))
   return out
 }
 
 /**
- * Chunks touched by a rectangle given in map-local pixels (map origin
- * already subtracted), clamped to the map. A rectangle wholly off the
- * map, or with no area, yields an empty range.
+ * Chunks touched by a rectangle given in map-local pixels (the position of
+ * the tile map already subtracted, cell (0,0) at 0), clamped to the map. A
+ * rectangle wholly off the map, or with no area, yields an empty range.
  */
 export function chunkRangeOfRect(
   grid: ChunkGrid,
@@ -180,12 +182,14 @@ export function chunkRangeOfRect(
 ): IndexRange {
   const chunkW = grid.chunkTiles * tileWidth
   const chunkH = grid.chunkTiles * tileHeight
-  out.x0 = Math.max(0, Math.floor(left / chunkW))
-  out.y0 = Math.max(0, Math.floor(top / chunkH))
+  const x = mapLeft(grid) * tileWidth
+  const y = mapTop(grid) * tileHeight
+  out.x0 = Math.max(0, Math.floor((left - x) / chunkW))
+  out.y0 = Math.max(0, Math.floor((top - y) / chunkH))
   // `right` / `bottom` are exclusive edges: a rect ending exactly on a
   // chunk border does not touch the next chunk.
-  out.x1 = Math.min(grid.chunkColumns, Math.ceil(right / chunkW))
-  out.y1 = Math.min(grid.chunkRows, Math.ceil(bottom / chunkH))
+  out.x1 = Math.min(grid.chunkColumns, Math.ceil((right - x) / chunkW))
+  out.y1 = Math.min(grid.chunkRows, Math.ceil((bottom - y) / chunkH))
   if (right <= left || bottom <= top || out.x1 <= out.x0 || out.y1 <= out.y0) {
     out.x1 = out.x0
     out.y1 = out.y0

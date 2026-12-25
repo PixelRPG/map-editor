@@ -38,10 +38,10 @@ import type { CharacterAnimationRole, CharacterDefinition, EntityDefinition, Fac
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { buildCharacterAnimations } from '../utils/character.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
-import { clampCameraFocus, type Extent } from '../utils/play-camera.ts'
+import { clampCameraFocus, type MapArea } from '../utils/play-camera.ts'
 import { pickFacing, roleFromState } from '../utils/player-input.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
-import { mapHeightPx } from '../services/depth-sort.ts'
+import { depthSpan } from '../services/depth-sort.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { type PlayView, readPlayView } from '../services/play-camera.ts'
 import { scenePicture } from '../services/scene-ui.ts'
@@ -59,6 +59,7 @@ import {
 } from '../services/actor-tile.ts'
 import { findPlayerSpawn } from '../services/player-spawn.ts'
 import { startTile } from '../services/start-tile.ts'
+import { boundsOf, mapPixelRect } from '../services/map-bounds.ts'
 
 const DEFAULT_FACING: Facing = 'down'
 const DEFAULT_SPEED_TILES_PER_SEC = 6
@@ -251,7 +252,7 @@ export class PlayerSystem extends System {
     actor.addComponent(new MovementComponent(speedPxPerSec / tw))
     // The foot is the bottom of the sprite, not of the 8 px foot collider
     // that replaced the actor's box above.
-    applyActorDepth(actor, 'hero', mapHeightPx(this.mapResource.mapData), 0, actorHeight / 2)
+    applyActorDepth(actor, 'hero', depthSpan(this.mapResource.mapData), 0, actorHeight / 2)
 
     scene.add(actor)
 
@@ -428,7 +429,7 @@ export class PlayerSystem extends System {
       const map = this.filmedMap()
       scene.camera.addStrategy(new PlayCameraStrategy(player, scene, map, this.reducedMotion))
       const view = readPlayView(scene, scene.engine, { width: 0, height: 0, offsetX: 0, offsetY: 0 })
-      this.showPlayer(scene, player, map.size, view)
+      this.showPlayer(scene, player, map.area, view)
     } catch (err) {
       this.logger.warn('[PlayerSystem] taking the camera failed:', err)
     }
@@ -446,11 +447,11 @@ export class PlayerSystem extends System {
     if (!SessionState.get(scene, CameraFocusComponent) && !scenePicture(scene)) return
     SessionState.unset(scene, CameraFocusComponent)
     const { drawWidth: width, drawHeight: height } = scene.engine
-    this.showPlayer(scene, player, this.filmedMap().size, { width, height, offsetX: 0, offsetY: 0 })
+    this.showPlayer(scene, player, this.filmedMap().area, { width, height, offsetX: 0, offsetY: 0 })
   }
 
   /** Put the camera where the follow would have it, at once. */
-  private showPlayer(scene: Scene, player: Actor, map: Extent, view: PlayView): void {
+  private showPlayer(scene: Scene, player: Actor, map: MapArea, view: PlayView): void {
     const focus = clampCameraFocus({ x: player.pos.x, y: player.pos.y }, map, view)
     scene.camera.pos = vec(focus.x + view.offsetX, focus.y + view.offsetY)
   }
@@ -478,7 +479,7 @@ export class PlayerSystem extends System {
     const height = map?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
     return {
       id: map?.id ?? '',
-      size: { width: (map?.columns ?? 0) * width, height: (map?.rows ?? 0) * height },
+      area: map ? mapPixelRect({ ...boundsOf(map), tileWidth: width, tileHeight: height }) : { width: 0, height: 0 },
       tile: { width, height },
     }
   }

@@ -630,7 +630,7 @@ export class TeleportOverlay extends Gtk.Widget {
     const cols = scene.rows[0]?.length || scene.cols || 0
     const rows = scene.rows.length || scene.previewRows || 0
     if (!cols || !rows) return null
-    return { rect, cols, rows }
+    return { rect, cols, rows, origin: scene.origin }
   }
 
   /**

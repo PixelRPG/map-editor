@@ -8,6 +8,7 @@ import {
   TERRAIN_MASK_FULL,
   resolveTerrainTile,
 } from '@pixelrpg/engine'
+import { savedAtlasPlace } from './project-loader.ts'
 import { uniqueIdFrom } from './project-store-sprite-sets.ts'
 import { mapReferenceForSpriteSet } from './starter-packs.ts'
 
@@ -207,7 +208,8 @@ export function duplicateMapData(source: MapData, id: string, name: string, slot
   const copy = JSON.parse(JSON.stringify(source)) as MapData
   copy.id = id
   copy.name = name
-  copy.editorData = { ...(copy.editorData ?? {}), atlasX: slot.x, atlasY: slot.y }
+  const place = savedAtlasPlace(copy, slot)
+  copy.editorData = { ...(copy.editorData ?? {}), atlasX: place.x, atlasY: place.y }
   return copy
 }
 

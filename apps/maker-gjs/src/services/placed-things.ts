@@ -1,6 +1,7 @@
 import {
   type Command,
   type GameProjectData,
+  isInBounds,
   type MapData,
   type ObjectPlacement,
   PlaceObjectCommand,
@@ -30,10 +31,13 @@ export function takingOff({ placement: { id } }: PlacedThing): (map: MapData) =>
   }
 }
 
-/** Puts one back where it was; `null` when it is there again. */
+/** Puts one back where it was; `null` when it is there again, or its place was cut off the map meanwhile. */
 export function puttingBack({ placement }: PlacedThing): (map: MapData) => Command | null {
-  return (map) =>
-    map.objectPlacements?.some(({ id }) => id === placement.id) ? null : new PlaceObjectCommand({ placement })
+  return (map) => {
+    const isBack = map.objectPlacements?.some(({ id }) => id === placement.id)
+    const hasRoom = isInBounds(map, placement.tileX, placement.tileY)
+    return isBack || !hasRoom ? null : new PlaceObjectCommand({ placement })
+  }
 }
 
 /**

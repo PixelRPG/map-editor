@@ -6,6 +6,7 @@ import type Gdk from '@girs/gdk-4.0'
 import {
   type ActiveZone,
   basePlacementDefinition,
+  boundsOf,
   type EditorTool,
   effectiveComponentRegistry,
   type EntityDefinition,
@@ -1670,7 +1671,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** The map the Selected page's lists are on, where one is open. */
   private _currentMapOption(): Pick<ComponentRefOptions, 'currentMap'> {
     const map = this._mapData
-    return map ? { currentMap: { id: map.id, columns: map.columns, rows: map.rows } } : {}
+    return map ? { currentMap: { id: map.id, ...boundsOf(map) } } : {}
   }
 
   /** The project has other things to choose from: the lists of the Selected page follow. */

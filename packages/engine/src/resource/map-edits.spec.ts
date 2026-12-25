@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Entity, EventEmitter, type Scene } from 'excalibur'
+import { EventEmitter, type Scene } from 'excalibur'
 
 import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
 import { CommandHistory } from '../engine/command-history.ts'
@@ -68,17 +68,8 @@ async function openMap() {
     preloadedSpriteSets: new Map([['tiles', spriteSet]]),
   })
   await mapResource.load()
-  const entities: Entity[] = []
-  const scene = Object.create(MapScene.prototype) as MapScene
-  Object.assign(scene, {
-    mapResource,
-    world: { entityManager: { entities } },
-    add: (entity: Entity) => void entities.push(entity),
-    spawnPlacement: () => {},
-    despawnPlacement: () => {},
-  })
-  mapResource.addToScene(scene)
   const events = new EventEmitter<EngineEventMap>()
+  const scene = new MapScene(mapResource, events)
   let reported = 0
   for (const event of [
     EngineEvent.COMMAND_EXECUTED,
@@ -176,6 +167,22 @@ const EDITS: Record<string, { payload: unknown; holds: (map: MapData) => boolean
       removed: { index: 0, cells: [[0, 0, 1]] },
     },
     holds: (map) => map.zones?.length === 1,
+  },
+  'map.resize': {
+    payload: {
+      before: { columns: 4, rows: 4 },
+      after: { columns: 5, rows: 3, origin: { x: 1, y: -1 } },
+      fill: { layerId: 'ground', sprite: ref(3) },
+      gone: {
+        tiles: [{ layerId: 'ground', stacks: [[FIRST_TILE]], runs: [[0, 0, 0, 0]] }],
+        things: [],
+        zones: [
+          { zoneId: 'pond', cells: [[0, 0, 0]] },
+          { zoneId: 'wood', cells: [[1, 0, 0]] },
+        ],
+      },
+    },
+    holds: (map) => map.columns === 5 && map.origin?.y === -1 && spriteAt(map, 5, -1) === 3 && !spriteAt(map, 0, 0),
   },
 }
 

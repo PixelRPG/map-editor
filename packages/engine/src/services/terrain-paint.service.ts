@@ -13,6 +13,7 @@ import type { TerrainAddress, TerrainBounds } from '../resource/terrain.ts'
 import type { SpriteSetData, TerrainData } from '../types/data/index.ts'
 import { floorOnLayer, type HoleTest, isBareFloor, layStack, type LayerFloor, onFloor } from './tile-holes.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
+import { isInBounds } from './map-bounds.ts'
 
 /**
  * The terrain planner — the ONE place that decides which sprite every
@@ -297,8 +298,7 @@ export function planTerrainEdit(request: TerrainPlanRequest): TerrainPlan {
 
 /** Whether `(x, y)` lies outside the map. Without bounds nothing is outside. */
 function outside(x: number, y: number, bounds?: TerrainBounds): boolean {
-  if (!bounds) return false
-  return x < 0 || y < 0 || x >= bounds.columns || y >= bounds.rows
+  return bounds !== undefined && !isInBounds(bounds, x, y)
 }
 
 /**

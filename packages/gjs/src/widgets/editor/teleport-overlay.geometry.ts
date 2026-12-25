@@ -21,6 +21,8 @@ export interface EndpointCard {
   rect: SceneRect
   cols: number
   rows: number
+  /** The map's cell at the top left. Absent = (0,0). */
+  origin?: { x: number; y: number }
 }
 
 /** Largest perpendicular bow (px) of a teleport curve. */
@@ -43,8 +45,8 @@ export function teleportEndpoint(card: EndpointCard, tile: { x: number; y: numbe
   const cols = Math.max(card.cols, 1)
   const rows = Math.max(card.rows, 1)
   return {
-    x: card.rect.x + ((tile.x + 0.5) / cols) * card.rect.w,
-    y: card.rect.y + ((tile.y + 0.5) / rows) * card.rect.h,
+    x: card.rect.x + ((tile.x - (card.origin?.x ?? 0) + 0.5) / cols) * card.rect.w,
+    y: card.rect.y + ((tile.y - (card.origin?.y ?? 0) + 0.5) / rows) * card.rect.h,
   }
 }
 
@@ -56,7 +58,7 @@ export function teleportEndpoint(card: EndpointCard, tile: { x: number; y: numbe
  * Clamped into the map rather than rejected: a drop a few pixels past
  * the card's edge is a drop on the edge tile, not a miss, and the
  * caller has already decided this is the card it landed on. A card
- * drawn with no area falls back to tile (0, 0) so the result stays a
+ * drawn with no area falls back to its first tile so the result stays a
  * real tile instead of `NaN`.
  */
 export function tileAtPoint(card: EndpointCard, point: OverlayPoint): { x: number; y: number } {
@@ -67,8 +69,8 @@ export function tileAtPoint(card: EndpointCard, point: OverlayPoint): { x: numbe
   const x = Math.floor(((point.x - card.rect.x) / width) * cols)
   const y = Math.floor(((point.y - card.rect.y) / height) * rows)
   return {
-    x: Math.min(Math.max(x, 0), cols - 1),
-    y: Math.min(Math.max(y, 0), rows - 1),
+    x: Math.min(Math.max(x, 0), cols - 1) + (card.origin?.x ?? 0),
+    y: Math.min(Math.max(y, 0), rows - 1) + (card.origin?.y ?? 0),
   }
 }
 
