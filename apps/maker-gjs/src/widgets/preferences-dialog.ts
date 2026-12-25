@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { calmScale, ColourDot } from '@pixelrpg/gjs'
+import { calmScale, ColourDot, SignalScope } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { COLLAB_COLOURS } from '../services/collab-identity.ts'
@@ -89,6 +89,7 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
   private declare _collab_assistant_row: Adw.SwitchRow
   private declare _show_tips_row: Adw.ButtonRow
 
+  private readonly signals = new SignalScope()
   private themeService: ThemeService | null = null
   /** Suppresses the name row's `changed` while this dialog writes into it. */
   private writingName = false
@@ -98,6 +99,8 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
     calmScale(this._volume_master_scale)
     calmScale(this._volume_music_scale)
     calmScale(this._volume_effects_scale)
+    // Each opening builds a new dialog, and what its handlers hold would keep the closed one.
+    this.connect('closed', () => this.signals.disconnectAll())
   }
 
   /** Bind the dialog to the app's theme service; call before presenting. */
@@ -118,7 +121,7 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
 
   /** "Show tips again" re-arms the first-run coach marks; call before presenting. */
   setCoachMarks(service: CoachMarksService): void {
-    this._show_tips_row.connect('activated', () => {
+    this.signals.connect(this._show_tips_row, 'activated', () => {
       service.reset()
       this.add_toast(new Adw.Toast({ title: _('Tips will show on your next new game') }))
     })
@@ -179,14 +182,14 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
     this.writingName = true
     this._collab_name_row.set_text(service.displayName)
     this.writingName = false
-    this._collab_name_row.connect('changed', () => {
+    this.signals.connect(this._collab_name_row, 'changed', () => {
       if (this.writingName) return
       service.displayName = this._collab_name_row.get_text()
     })
 
     this._collab_colour_button.set_child(new ColourDot(service.colour, SWATCH_PX))
     this._collab_colour_button.set_popover(this.buildColourPopover(service))
-    service.connect('notify::colour', () => {
+    this.signals.connect(service, 'notify::colour', () => {
       const dot = this._collab_colour_button.get_child()
       if (dot instanceof ColourDot) dot.setColor(service.colour)
     })
@@ -234,7 +237,7 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
       })
       if (group) button.set_group(group)
       else group = button
-      button.connect('toggled', () => {
+      this.signals.connect(button, 'toggled', () => {
         if (button.get_active()) {
           service.colour = colour
           popover.popdown()
