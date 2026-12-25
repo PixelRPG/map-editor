@@ -44,6 +44,7 @@ import { isEntityDefinition } from '../types/data/EntityDefinition.ts'
 import { isStableId } from '../types/data/stable-id.ts'
 import { sanitizeTasks, type TaskData } from '../types/data/TaskData.ts'
 import type { TitleConfig } from '../types/GameStartupConfig.ts'
+import { withRoom } from '../services/grown-sheet.ts'
 import { storedTitle } from '../services/title-config.ts'
 import { uiScreenErrors } from '../services/ui-screen.ts'
 import { uiHudErrors } from '../services/hud-choices.ts'
@@ -339,16 +340,23 @@ export interface FilePartOp {
   seq: number
 }
 
+/** A picture that is new on a sheet: a PNG that fits the cell of the sprite `id`. */
+export interface NewSheetPicture {
+  readonly id: number
+  readonly imageBase64: string
+}
+
 /**
  * Peer → peers: the descriptor of a sheet changed: a rename, an animation, a
- * ground brush, what a tile is. No picture, everybody has that one from the
- * add. `before` is the descriptor the edit started from; the receiver takes
- * over what differs ({@link applySpriteSetUpdate}). An update for a sheet the
- * receiver does not have is passed over.
+ * ground brush, what a tile is. `before` is the descriptor the edit started
+ * from; the receiver takes over what differs ({@link applySpriteSetUpdate}).
+ * An update for a sheet the receiver does not have is passed over. Everybody
+ * has the picture from the add, so only pictures that are new on the sheet
+ * come along, each alone: two people can add one in the same moment.
  */
 export interface SpriteSetUpdateOp {
   kind: typeof SPRITESET_UPDATE_KIND
-  payload: { data: SpriteSetData; before?: SpriteSetData }
+  payload: { data: SpriteSetData; before?: SpriteSetData; pictures?: readonly NewSheetPicture[] }
   peerId: string
   seq: number
 }
@@ -405,16 +413,22 @@ export interface MapCreateChunkOp {
   seq: number
 }
 
+/** What a map is called, as {@link MapReference} keeps it. */
+export type MapName = { name: string } & Pick<MapReference, 'names'>
+
 /**
  * Peer → peers: a map was renamed. Carries the whole new name, keyed by
  * the map's stable id — coarse + idempotent like the other `__project/*`
  * ops. The receiver renames BOTH the project-level {@link MapReference}
  * and the live {@link MapData} (the two names are denormalised copies);
  * the map's `path` is NOT derived from the name, so no file moves.
+ *
+ * `names`, the name in other languages, is there when it has some or had some.
+ * An older app reads `name` alone and does not learn of the others.
  */
 export interface MapRenameOp {
   kind: typeof MAP_RENAME_KIND
-  payload: { mapId: string; name: string; before?: string }
+  payload: { mapId: string; before?: string } & MapName & { beforeNames?: MapName['names'] }
   peerId: string
   seq: number
 }
@@ -1404,19 +1418,29 @@ export function applyMapSpriteSetsSet(
 }
 
 /** Build a map-rename envelope (whole new name, keyed by map id). */
+export function mapRenamePayload({
+  mapId,
+  to,
+  before,
+}: {
+  mapId: string
+  to: MapName
+  before?: Partial<MapName>
+}): MapRenameOp['payload'] {
+  const [names, beforeNames] = [to.names ?? {}, before?.names ?? {}]
+  const hasOthers = Object.keys({ ...names, ...beforeNames }).length > 0
+  return { ...upsert({ mapId, name: to.name }, before?.name), ...(hasOthers && { names, beforeNames }) }
+}
+
 export function createMapRenameOp(args: {
   peerId: string
   seq: number
   mapId: string
-  name: string
-  before?: string
+  to: MapName
+  before?: Partial<MapName>
 }): MapRenameOp {
-  return {
-    kind: MAP_RENAME_KIND,
-    payload: upsert({ mapId: args.mapId, name: args.name }, args.before),
-    peerId: args.peerId,
-    seq: args.seq,
-  }
+  const { peerId, seq, ...edit } = args
+  return { kind: MAP_RENAME_KIND, payload: mapRenamePayload(edit), peerId, seq }
 }
 
 /** Build a map-remove envelope. */
@@ -1488,10 +1512,13 @@ export function applyMapCreate(data: GameProjectData, reference: MapReference): 
 export function applyMapRename(
   data: GameProjectData,
   maps: Iterable<MapData>,
-  payload: MapRenameOp['payload'],
+  payload: { mapId: string } & MapName,
 ): MapData | null {
   for (const reference of data.maps ?? []) {
-    if (reference.id === payload.mapId) reference.name = payload.name
+    if (reference.id !== payload.mapId) continue
+    reference.name = payload.name
+    if (payload.names && Object.keys(payload.names).length > 0) reference.names = { ...payload.names }
+    else delete reference.names
   }
   for (const map of maps) {
     if (map.id !== payload.mapId) continue
@@ -1599,10 +1626,12 @@ export function createSpriteSetUpdateOp(args: {
   seq: number
   data: SpriteSetData
   before?: SpriteSetData
+  pictures?: readonly NewSheetPicture[]
 }): SpriteSetUpdateOp {
+  const { data, before, pictures = [] } = args
   return {
     kind: SPRITESET_UPDATE_KIND,
-    payload: upsert({ data: args.data }, args.before),
+    payload: upsert({ data, ...(pictures.length > 0 ? { pictures } : {}) }, before),
     peerId: args.peerId,
     seq: args.seq,
   }
@@ -1714,6 +1743,8 @@ export function applySpriteSetUpdate(
 function editedSheet(now: SpriteSetData, from: SpriteSetData, to: SpriteSetData, tell?: OnOverruled): SpriteSetData {
   // A copy: with no other change it is `now` itself, and that is not ours to write in.
   const result = { ...editedLike(now, withoutLists(from), withoutLists(to), tell) }
+  const isGrown = [from, to].some(({ sprites }) => sprites.length !== now.sprites.length)
+  if (!isGrown) result.sprites = editedLike(now.sprites, from.sprites, to.sprites, tell)
   for (const list of SHEET_LISTS) {
     const [before, after] = [from[list] ?? [], to[list] ?? []] as [{ id: string }[], { id: string }[]]
     if (sameJsonValue(before, after)) continue
@@ -1721,11 +1752,14 @@ function editedSheet(now: SpriteSetData, from: SpriteSetData, to: SpriteSetData,
     if (merged.length > 0) Object.assign(result, { [list]: merged })
     else delete result[list]
   }
-  return result
+  if (!isGrown) return result
+  // Pictures came or went, maybe on both sides: all of them stay, and the cells are as wide as the widest needs.
+  const sprites = editedById(now.sprites, from.sprites, to.sprites, tell)
+  return withRoom({ ...result, sprites, spriteWidth: Math.max(now.spriteWidth, result.spriteWidth) })
 }
 
 function withoutLists(sheet: SpriteSetData): SpriteSetData {
-  const rest = { ...sheet }
+  const rest = { ...sheet, sprites: [] }
   for (const list of SHEET_LISTS) delete rest[list]
   return rest
 }

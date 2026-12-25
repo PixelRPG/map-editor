@@ -1179,7 +1179,9 @@ Three shapes of this are easy to get wrong:
   acting only while the game has the focus: all of them while editing
   (the game reads no key then), only back in a test run (`takenFromGame`).
   Who has the focus in a test run is for `RunFocus` to say, see
-  [Runtime modes](runtime-modes.md#pause).
+  [Runtime modes](runtime-modes.md#pause). Tab, the arrows, Enter and Space on the
+  map are no actions but `MapKeys`', see [The map by keyboard](editor-architecture.md#the-map-by-keyboard);
+  the shortcuts window lists them as rows with `keys`.
 - **In a test run, back does one thing, decided at the press:** end a
   pause, else press Skip while the scene shows it, else back out of an open question that
   has a way out, else stop the run. Where the focus is makes no

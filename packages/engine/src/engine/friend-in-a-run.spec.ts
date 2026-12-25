@@ -667,6 +667,16 @@ export default async () => {
       ])
     })
 
+    await it('is there with its name in every language', async () => {
+      const game = await together({ german: { h1: 'Heldin', ann: 'Anna' } })
+      game.openTeam()
+      const labels = game.page().rows.map(({ label }) => label)
+      expect(labels.slice(1)).toStrictEqual([
+        { en: 'h1', de: 'Heldin' },
+        { en: 'ann', de: 'Anna' },
+      ])
+    })
+
     await it('is no reason for the page once it went home', async () => {
       const game = await together()
       game.engine.events.emit(EngineEvent.FRIEND_LEAVE_REQUESTED, { playerId: 'local' })

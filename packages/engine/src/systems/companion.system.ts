@@ -40,7 +40,13 @@ import {
 } from '../services/friend-line.ts'
 import { rememberHome } from '../services/home-tile.ts'
 import { isHeroOf } from '../services/save-snapshot.ts'
-import type { EntityDefinition } from '../types/data/index.ts'
+import {
+  type EntityDefinition,
+  type LocalizedText,
+  nameText,
+  type ProjectLanguages,
+  textLanguages,
+} from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { pickFacing } from '../utils/player-input.ts'
@@ -60,6 +66,8 @@ export interface CompanionWorld {
   readonly entityLibrary: readonly EntityDefinition[]
   readonly componentRegistry: ComponentSpecRegistry
   readonly localPlayerId: string
+  readonly languages?: ProjectLanguages
+  readonly plainTextLanguage?: string
   readonly findPlacement?: FindPlacement
 }
 
@@ -184,7 +192,7 @@ export class CompanionSystem extends System {
       world: store?.world,
       held: heldViewOf(store),
     }) as Actor
-    this.take(friend, home, definition.name)
+    this.take(friend, home, nameText(definition, textLanguages(this.game)))
     const state = friend.get(CompanionComponent)
     if (state) {
       state.footOffsetY = state.fullFootOffsetY
@@ -276,7 +284,7 @@ export class CompanionSystem extends System {
     return all.filter((known) => here.some((one) => isSameFriend(one, known)))
   }
 
-  private take(entity: Actor, home: FriendRecord, name: string): void {
+  private take(entity: Actor, home: FriendRecord, name: LocalizedText): void {
     const at = entity.get(TileTransformComponent)
     const feet = footOffsetOf(entity)
     entity.addComponent(
@@ -315,9 +323,10 @@ export class CompanionSystem extends System {
     return { mapId, placementId, entityId: definition.id }
   }
 
-  private nameOf({ mapId, placementId }: FriendRecord): string {
+  private nameOf({ mapId, placementId }: FriendRecord): LocalizedText {
     const placement = this.find(mapId, placementId)
-    return (placement && resolvePlacementDefinition(placement, this.game.entityLibrary)?.name) ?? ''
+    const definition = placement && resolvePlacementDefinition(placement, this.game.entityLibrary)
+    return definition ? nameText(definition, textLanguages(this.game)) : ''
   }
 
   private find(mapId: string, placementId: string) {

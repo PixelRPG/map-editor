@@ -13,6 +13,8 @@ import {
   insetCameraTarget,
   normalizeViewportInset,
   openingTarget,
+  scrollAlong,
+  uncoveredView,
   uncoverTarget,
   type ViewportInset,
 } from './viewport-inset.ts'
@@ -107,6 +109,32 @@ export default async () => {
 
     await it('moves for a figure off the canvas too', async () => {
       expect(uncoverTarget({ x: 900, y: 500 }, tile, view)).toStrictEqual({ x: 900, y: 460 })
+    })
+  })
+
+  await describe('scrollAlong', async () => {
+    const view = { left: 100, top: 100, width: 64, height: 48 }
+    const tile = (left: number, top: number) => ({ left, top, width: 16, height: 16 })
+
+    await it('stays while the tile is in view', async () => {
+      expect(scrollAlong(tile(100, 132), view)).toStrictEqual({ x: 0, y: 0 })
+    })
+
+    await it('goes as far as it has to, on each side', async () => {
+      expect(scrollAlong(tile(92, 140), view)).toStrictEqual({ x: -8, y: 8 })
+      expect(scrollAlong(tile(160, 90), view)).toStrictEqual({ x: 12, y: -10 })
+    })
+
+    await it('puts what is bigger than the view in the middle', async () => {
+      expect(scrollAlong({ left: 0, top: 100, width: 100, height: 48 }, view)).toStrictEqual({ x: -82, y: 0 })
+    })
+  })
+
+  await describe('uncoveredView', async () => {
+    await it('is what the chrome leaves, in world pixels', async () => {
+      const inset = normalizeViewportInset({ top: 80, bottom: 200 })
+      const view = { pos: { x: 500, y: 500 }, zoom: 2, resolution: { width: 360, height: 640 }, inset }
+      expect(uncoveredView(view)).toStrictEqual({ left: 410, top: 380, width: 180, height: 180 })
     })
   })
 }

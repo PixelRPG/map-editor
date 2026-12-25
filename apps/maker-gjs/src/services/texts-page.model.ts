@@ -124,7 +124,7 @@ export class TextsPageModel {
       original: originalWords(place.text, this.locale, languages),
       words: ownText(place.text, this.locale, languages) ?? '',
       owner: ownerOf({
-        mapId: place.placement?.mapId ?? null,
+        mapId: place.placement?.mapId ?? (place.owner.kind === 'map' ? place.owner.id : null),
         placementId: place.placement?.placementId ?? null,
         owner: place.owner,
       }),
@@ -192,9 +192,14 @@ function hasWords(text: LocalizedText, languages: TextLanguages): boolean {
   return localesOfText(text, languages).some((code) => !!ownText(text, code, languages))
 }
 
-/** An item and a task are called by their name: in the first language it must not be empty. */
-function isNameLeftEmpty({ owner, path }: TextPlace, text: LocalizedText, languages: TextLanguages): boolean {
-  const isName = path.length === 1 && ((owner.kind === 'item' && path[0] === 'name') || path[0] === 'title')
+/** A game, a map, a figure, an item and a task are called by their name: in the first language it must not be empty. */
+function isNameLeftEmpty(
+  { owner, path, isName: isPlaceName }: TextPlace,
+  text: LocalizedText,
+  languages: TextLanguages,
+): boolean {
+  const isName =
+    isPlaceName || (path.length === 1 && ((owner.kind === 'item' && path[0] === 'name') || path[0] === 'title'))
   return isName && ownText(text, languages.default, languages) === ''
 }
 

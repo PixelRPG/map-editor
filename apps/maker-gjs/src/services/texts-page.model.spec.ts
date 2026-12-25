@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { type GameProjectData, type MapData, textAt } from '@pixelrpg/engine'
+import { type GameProjectData, type MapData, projectTexts, textAt } from '@pixelrpg/engine'
 
 import type { LoadedProject } from './project-loader.ts'
 import type { ProjectStoreIo } from './project-store-persistence.ts'
@@ -15,8 +15,9 @@ function project(): GameProjectData {
     id: 'p',
     name: 'P',
     startup: { initialMapId: 'mill' },
-    maps: [{ id: 'mill', path: './maps/mill.json', type: 'map' }],
+    maps: [{ id: 'mill', name: 'Old mill', path: './maps/mill.json', type: 'map' }],
     spriteSets: [],
+    properties: {},
     languages: { default: 'en', others: ['de', 'fr'] },
     entityLibrary: [
       { id: 'keeper', name: 'Keeper', components: talk('Hello', { en: 'Bye', de: 'Tschüss' }) },
@@ -100,7 +101,8 @@ async function open(locale = 'de', change: (data: GameProjectData) => void = () 
   return { data, map, store, files, edited, page, row, originals }
 }
 
-const MISSING = ['Hello', 'Open', 'Locked', 'Key', 'Welcome', 'Find the key', 'Beware', 'Go away']
+const NAMES = ['P', 'Old mill']
+const MISSING = [...NAMES, 'Hello', 'Open', 'Locked', 'Key', 'Welcome', 'Find the key', 'Beware', 'Go away']
 
 export default async () => {
   await describe('the page of a language', async () => {
@@ -112,7 +114,7 @@ export default async () => {
       expect([ownerName, mapName]).toStrictEqual(['Keeper', 'Old mill'])
       expect(link).toStrictEqual({ action: 'win.focus-placement', target: ['mill', 'k'] })
       page.show('all')
-      expect(originals()).toStrictEqual(['Hello', 'Bye', ...MISSING.slice(1)])
+      expect(originals()).toStrictEqual([...NAMES, 'Hello', 'Bye', ...MISSING.slice(3)])
       expect(row('Bye').words).toBe('Tschüss')
     })
 
@@ -128,6 +130,8 @@ export default async () => {
       expect(textAt(keeper, ['components', 0, 'lines', 0])).toStrictEqual(words('Hello'))
       expect(textAt(gate, ['components', 1, 'actions', 0, 'then', 0, 'text'])).toStrictEqual(words('Open'))
       expect(textAt(gate, ['components', 1, 'actions', 0, 'otherwise', 0, 'text'])).toStrictEqual(words('Locked'))
+      expect(projectTexts(data).slice(0, 2)).toStrictEqual(NAMES.map(words))
+      expect(data.maps[0].names).toStrictEqual({ de: 'de Old mill' })
       expect(data.items?.[0].name).toStrictEqual(words('Key'))
       expect(textAt(data.routines?.[0], ['actions', 0, 'text'])).toStrictEqual(words('Welcome'))
       expect(data.tasks?.[0].title).toStrictEqual(words('Find the key'))
@@ -166,10 +170,11 @@ export default async () => {
       expect(row('Bye').words).toBe('Tschüss')
     })
 
-    await it('keeps the name of an item and a task', async () => {
+    await it('keeps the name of the game, a map, an item and a task', async () => {
       const { data, page } = await open('en')
       page.show('all')
       const byWords = (words: string) => page.rows.find((one) => one.words === words) ?? page.rows[0]
+      for (const name of NAMES) expect(page.write(byWords(name), '')).toBe(false)
       expect(page.write(byWords('Key'), '')).toBe(false)
       expect(page.write(byWords('Find the key'), ' ')).toBe(false)
       expect([data.items?.[0].name, data.tasks?.[0].title]).toStrictEqual(['Key', 'Find the key'])
@@ -214,7 +219,7 @@ export default async () => {
 
       // The words were put right: still the same line.
       lines('New', { en: 'Hello!', de: 'Hallo' }, { en: 'Bye', de: 'Tschüss' })
-      expect(page.rows[0]).toBe(mine)
+      expect(page.rows[2]).toBe(mine)
       expect(mine.original).toBe('Hello!')
 
       // Deleted, and the next line moves up into its place: that one is another text.
@@ -222,9 +227,9 @@ export default async () => {
       expect(mine.isGone).toBe(true)
       expect(page.write(mine, 'Oh')).toBe(false)
       expect(textAt(data.entityLibrary?.[0], ['components', 0, 'lines', 1])).toStrictEqual({ en: 'Bye', de: 'Tschüss' })
-      expect(page.rows[0]).toBe(mine)
+      expect(page.rows[2]).toBe(mine)
       page.show('missing')
-      expect(originals()).toStrictEqual(['New', ...MISSING.slice(1)])
+      expect(originals()).toStrictEqual([...NAMES, 'New', ...MISSING.slice(3)])
     })
 
     await it('knows older plain words after another language became the first', async () => {
@@ -233,7 +238,7 @@ export default async () => {
         one.plainTextLanguage = 'en'
       })
       page.show('all')
-      const hello = page.rows[0]
+      const hello = page.rows[2]
       expect([hello.original, hello.words]).toStrictEqual(['', 'Hello'])
       page.write(hello, 'Hi')
       expect(textAt(data.entityLibrary?.[0], ['components', 0, 'lines', 0])).toStrictEqual('Hi')

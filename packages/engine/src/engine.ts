@@ -3,6 +3,7 @@ import type { Command } from './commands/index.ts'
 import {
   type ActiveZone,
   DragIntentComponent,
+  MapCursorComponent,
   type EditorTool,
   type EditorViewFlags,
   DialogueStateComponent,
@@ -87,9 +88,12 @@ import {
   normalizeViewportInset,
   openingTarget,
   type ViewportInset,
+  scrollAlong,
+  uncoveredView,
   uncoverTarget,
 } from './services/viewport-inset.ts'
 import { revealEdit } from './services/history-reveal.ts'
+import { type TileContent, whatLiesAt } from './services/what-lies-there.ts'
 import { followUiSkin } from './services/scene-skin.ts'
 import {
   holdsTouchControl,
@@ -130,10 +134,11 @@ import {
   type ArrivalPickRequest,
   EngineEvent,
   type EngineEventMap,
+  type MapCursorAsk,
   EngineStatus,
   type ProjectLoadOptions,
 } from './types/index.ts'
-import { boundsOf, mapPixelRect } from './services/map-bounds.ts'
+import { boundsOf, mapPixelRect, nearestInBounds } from './services/map-bounds.ts'
 
 // The AI-assistant presence subsystem (cursor/awareness/follow/flash) lives
 // in AssistantPresenceController; these constants are defined there and
@@ -836,6 +841,46 @@ export class Engine {
   }
 
   /**
+   * A key for the tile cursor of the open map: `step` moves it, `press` is a tap
+   * with the tool in the hand, a `held` step is a drag of the mouse until
+   * `let-go`. The view goes along. The answer is the tile it is on, `null` while
+   * it is hidden or nothing is edited.
+   */
+  mapCursor(key: MapCursorAsk): { x: number; y: number } | null {
+    const scene = this.activeMapScene()
+    const mapData = scene?.mapResource.mapData
+    if (!scene || !mapData) return null
+    const { camera } = scene
+    const view = uncoveredView({
+      pos: camera.pos,
+      zoom: camera.zoom,
+      resolution: this.excalibur.screen.resolution,
+      inset: this._viewportInset,
+    })
+    const isPlain = key.kind === 'let-go' || key.kind === 'hide'
+    this.events.emit(EngineEvent.MAP_CURSOR_KEY, isPlain ? key : { ...key, view })
+    const cursor = SessionState.get(scene, MapCursorComponent)
+    if (!cursor?.shown) return null
+    const { x, y } = cursor
+    if (!isPlain) {
+      // One sees the tiles beside it as well, but nothing beside the map for them.
+      const from = nearestInBounds(mapData, x - 1, y - 1)
+      const to = nearestInBounds(mapData, x + 1, y + 1)
+      const around = { columns: to.x - from.x + 1, rows: to.y - from.y + 1, origin: from }
+      const { tileWidth, tileHeight } = mapData
+      const by = scrollAlong(mapPixelRect({ ...around, tileWidth, tileHeight }), view)
+      if (by.x || by.y) camera.pos = new Vector(camera.pos.x + by.x, camera.pos.y + by.y)
+    }
+    return { x, y }
+  }
+
+  /** The topmost picture and thing on a tile of the open map, `null` without a map. */
+  whatLiesAt(x: number, y: number): TileContent | null {
+    const scene = this.activeMapScene()
+    return scene ? whatLiesAt(scene, { x, y }) : null
+  }
+
+  /**
    * Frame the active map: centre the camera on it and zoom so the whole
    * map fits with a margin. A map opened for the first time (a new game)
    * would otherwise sit at 1x in a corner. Honours the viewport inset.
@@ -1372,7 +1417,9 @@ export class Engine {
       const resource = this.gameProjectResource
       if (!resource) return
       const synced = await resource.syncSpriteSets()
-      const resized = changed ? resource.spriteSets.get(changed.id)?.takeSize(changed.worldHeight) : false
+      const sheet = changed && resource.spriteSets.get(changed.id)
+      const isGrown = sheet && sheet.data.sprites.length !== changed.sprites.length
+      const resized = isGrown ? await sheet.takePictures(changed) : sheet?.takeSize(changed?.worldHeight)
       if ((!synced && !resized) || resource !== this.gameProjectResource) return
       this.redrawPictures(resource)
     })

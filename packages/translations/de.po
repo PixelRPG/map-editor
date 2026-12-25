@@ -239,6 +239,10 @@ msgstr[1] "%d andere Dinge sind auch so."
 msgid "%d of %d"
 msgstr "%d von %d"
 
+#, javascript-format
+msgid "%d of %d have pictures"
+msgstr "%d von %d haben Bilder"
+
 #. Translators: the number of stops that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
 #, javascript-format
 msgid "%d out of reach"
@@ -355,6 +359,11 @@ msgstr[1] "%d Zonen werden kleiner"
 msgid "%n frames"
 msgstr "%n Frames"
 
+msgid "%n picture"
+msgid_plural "%n pictures"
+msgstr[0] "%n Bild"
+msgstr[1] "%n Bilder"
+
 #, javascript-format
 msgid "%s (you)"
 msgstr "%s (du)"
@@ -435,6 +444,12 @@ msgstr "%s benutzt „%s“, deshalb ist es wieder da."
 #, javascript-format
 msgid "%s left. You are still sharing, with the same code."
 msgstr "%s ist gegangen. Du teilst weiter, mit demselben Code."
+
+#, javascript-format
+msgid "%s picture"
+msgid_plural "%s pictures"
+msgstr[0] "%s Bild"
+msgstr[1] "%s Bilder"
 
 #, javascript-format
 msgid "%s px"
@@ -1323,8 +1338,8 @@ msgstr "Wähle eine Kachel, um das gewählte Teil dorthin zu verschieben."
 msgid "Choose another set above."
 msgstr "Wähle oben ein anderes Set."
 
-msgid "Choose appearance image"
-msgstr "Bild für das Erscheinungsbild wählen"
+msgid "Choose drawings"
+msgstr "Zeichnungen auswählen"
 
 msgid "Choose one from your computer."
 msgstr "Wähle eins von deinem Computer."
@@ -1337,9 +1352,6 @@ msgstr "Wähle eins aus oder nimm ein eigenes Bild."
 
 msgid "Choose the tiles that already count as this ground — plain water next to a shore, say."
 msgstr "Wähle die Kacheln, die bereits als dieser Boden zählen — etwa einfaches Wasser neben einem Ufer."
-
-msgid "Choose tileset image"
-msgstr "Kachelsatz-Bild wählen"
 
 msgid "Choose what to sell"
 msgstr "Wähle, was verkauft wird"
@@ -1754,6 +1766,9 @@ msgstr "Ziehen, um Kacheln als Wände zu markieren"
 msgid "Drag to resize, tap to cycle"
 msgstr "Ziehen zum Ändern der Größe, Tippen zum Durchschalten"
 
+msgid "Draw a line or a frame, or move a thing"
+msgstr "Eine Linie oder einen Rahmen ziehen oder ein Ding verschieben"
+
 msgid "Draw a shape…"
 msgstr "Form zeichnen …"
 
@@ -2069,6 +2084,9 @@ msgstr "Aus einer neueren Version"
 
 msgid "From the start"
 msgstr "Von Anfang an"
+
+msgid "From tile to tile"
+msgstr "Von Kachel zu Kachel"
 
 msgid "Fruit apple apples vegetables"
 msgstr "Obst Apfel Äpfel Frucht Früchte Gemüse"
@@ -2463,6 +2481,9 @@ msgstr "Interface Sounds von Kenney (Ja, Nein)"
 msgid "Into slot %s"
 msgstr "Auf Platz %s"
 
+msgid "Into the map and out again"
+msgstr "In die Karte und wieder heraus"
+
 msgid "Inventory"
 msgstr "Beutel"
 
@@ -2814,6 +2835,9 @@ msgstr "Mach die Dinge, die dein Spiel verteilt"
 msgid "Make this small"
 msgstr "Klein machen"
 
+msgid "Map"
+msgstr "Karte"
+
 #, javascript-format
 msgid "Map %d"
 msgstr "Karte %d"
@@ -2830,6 +2854,11 @@ msgstr "Karte nicht gefunden"
 msgid "Map options"
 msgstr "Karten-Optionen"
 
+#. Translators: a map of the game, whose name follows; %s is that name.
+#, javascript-format
+msgid "Map “%s”"
+msgstr "Karte „%s“"
+
 msgid "Maps"
 msgstr "Karten"
 
@@ -2843,9 +2872,6 @@ msgstr "Rand"
 
 msgid "Mark areas of the map"
 msgstr "Bereiche der Karte markieren"
-
-msgid "Mark which part of each sprite blocks movement. The same box applies to every sprite."
-msgstr "Markiere, welcher Teil jedes Sprites die Bewegung blockiert. Dieselbe Box gilt für jeden Sprite."
 
 msgid "Marks your cursor and your name for everyone else"
 msgstr "Zeigt allen anderen deinen Mauszeiger und deinen Namen"
@@ -2993,6 +3019,9 @@ msgstr "Mein eigenes Spiel"
 
 msgid "Name"
 msgstr "Name"
+
+msgid "Name of the game"
+msgstr "Name des Spiels"
 
 msgid "Name, like “Has the key”"
 msgstr "Name, z. B. „Hat den Schlüssel“"
@@ -3464,6 +3493,9 @@ msgstr "Beim Betreten der Karte"
 msgid "On the body"
 msgstr "Am Körper"
 
+msgid "On the map"
+msgstr "Auf der Karte"
+
 msgid "On this map"
 msgstr "Auf dieser Karte"
 
@@ -3478,6 +3510,9 @@ msgstr "Danach ist eines aus deinem Beutel weg."
 
 msgid "One layer is locked or hidden, so its part is missing."
 msgstr "Eine Ebene ist gesperrt oder versteckt, darum fehlt ihr Teil."
+
+msgid "One more picture of this figure…"
+msgstr "Noch ein Bild dieser Figur …"
 
 msgid "One picture"
 msgstr "Ein Bild"
@@ -3585,6 +3620,9 @@ msgstr "Sonst …"
 
 msgid "Otter"
 msgstr "Otter"
+
+msgid "Out of the game to the buttons"
+msgstr "Aus dem Spiel zu den Knöpfen"
 
 #, javascript-format
 msgid "Over slot %s, the oldest"
@@ -3800,11 +3838,11 @@ msgstr "PixelRPG-Projekt (game-project.json)"
 msgid "Pixels"
 msgstr "Pixel"
 
-msgid "Pixels around the whole sheet"
-msgstr "Pixel rund um das ganze Sheet"
+msgid "Pixels around all the pictures"
+msgstr "Pixel rund um alle Bilder"
 
-msgid "Pixels between tiles"
-msgstr "Pixel zwischen den Kacheln"
+msgid "Pixels between the pictures"
+msgstr "Pixel zwischen den Bildern"
 
 msgid "Place"
 msgstr "Platz"
@@ -4694,12 +4732,18 @@ msgstr "Ausgeschaltet unter Spiel › Regeln"
 msgid "Swords, spears and tools"
 msgstr "Schwerter, Speere und Werkzeug"
 
+msgid "Tab leads out of the game."
+msgstr "Mit Tab kommst du aus dem Spiel heraus."
+
 msgid "Table tables desk"
 msgstr "Tisch Tische Schreibtisch"
 
 #, javascript-format
 msgid "Take %1$s× %2$s"
 msgstr "%1$s× %2$s nehmen"
+
+msgid "Take a drawing…"
+msgstr "Eine Zeichnung nehmen …"
 
 msgid "Take it out of these places first:"
 msgstr "Nimm sie zuerst an diesen Stellen heraus:"
@@ -4858,6 +4902,9 @@ msgstr "Das bist du"
 msgid "The answer picked when the player backs out."
 msgstr "Diese Antwort wird gewählt, wenn du zurückgehst."
 
+msgid "The arrow keys go from tile to tile, Enter uses the tool, Tab leads out of the map."
+msgstr "Mit den Pfeiltasten gehst du von Kachel zu Kachel, Enter benutzt das Werkzeug, mit Tab kommst du aus der Karte heraus."
+
 msgid "The basics every game has"
 msgstr "Das braucht jedes Spiel"
 
@@ -4993,6 +5040,9 @@ msgstr "Die Karte „%s“ ließ sich nicht öffnen"
 
 msgid "The new way is set"
 msgstr "Der neue Weg ist fertig"
+
+msgid "The part of the figure that others bump into. It is the same in every picture."
+msgstr "Der Teil der Figur, an den andere stoßen. Er ist in jedem Bild gleich."
 
 msgid "The parts of the picture"
 msgstr "Die Teile des Bildes"
@@ -5494,6 +5544,9 @@ msgstr "Helle Buchstaben nehmen"
 
 msgid "Use the default colours"
 msgstr "Standardfarben verwenden"
+
+msgid "Use the tool on this tile"
+msgstr "Das Werkzeug auf dieser Kachel benutzen"
 
 msgid "Use this colour"
 msgstr "Diese Farbe verwenden"

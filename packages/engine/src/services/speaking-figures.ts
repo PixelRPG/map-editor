@@ -5,6 +5,7 @@ import { MovementComponent } from '../components/movement.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { type ActionData, blockBodies } from '../types/data/ActionData.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
+import { isCalled } from '../types/data/NameText.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
 
 /**
@@ -15,22 +16,22 @@ import type { LocalizedText } from '../types/data/LocalizedText.ts'
 export function figuresCalled(
   speaker: string | null,
   things: Iterable<Entity>,
-  library: readonly Pick<EntityDefinition, 'id' | 'name'>[],
+  library: readonly Pick<EntityDefinition, 'id' | 'name' | 'names'>[],
 ): Entity[] {
   if (!speaker) return []
-  const kinds = new Set(library.filter(({ name }) => name === speaker).map(({ id }) => id))
+  const kinds = new Set(library.filter((def) => isCalled(def, speaker)).map(({ id }) => id))
   return [...things].filter((thing) => {
     const kind = thing.get(PlacementIdComponent)?.entityId
     return (
       (kind && kinds.has(kind)) ||
-      isCalled(thing.get(DialogueComponent)?.speaker, speaker) ||
+      speaksAs(thing.get(DialogueComponent)?.speaker, speaker) ||
       (thing.has(MovementComponent) && saysAs(thing.get(EventActionsComponent)?.actions ?? [], speaker))
     )
   })
 }
 
 /** In whatever language the run is. */
-function isCalled(name: LocalizedText | undefined, speaker: string): boolean {
+function speaksAs(name: LocalizedText | undefined, speaker: string): boolean {
   if (typeof name !== 'object') return name === speaker
   return Object.values(name).includes(speaker)
 }
@@ -39,7 +40,7 @@ function isCalled(name: LocalizedText | undefined, speaker: string): boolean {
 function saysAs(actions: readonly ActionData[], speaker: string): boolean {
   return actions.some(
     (action) =>
-      (action.type === 'show-text' && isCalled(action.speaker, speaker)) ||
+      (action.type === 'show-text' && speaksAs(action.speaker, speaker)) ||
       blockBodies(action).some((list) => saysAs(list, speaker)),
   )
 }

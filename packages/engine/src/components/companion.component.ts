@@ -1,5 +1,6 @@
 import { Component } from 'excalibur'
 import type { FriendRecord } from '../format/save-record.ts'
+import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 
 /** One tile of the way before a friend. */
@@ -45,7 +46,7 @@ export class CompanionComponent extends Component {
   constructor(
     /** Where it lives. */
     public home: FriendRecord,
-    public readonly name: string,
+    public readonly name: LocalizedText,
     /** What {@link footOffsetY} grows to. */
     public readonly fullFootOffsetY: number,
     at: TileCoord,

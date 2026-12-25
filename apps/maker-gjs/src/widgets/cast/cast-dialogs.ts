@@ -7,6 +7,7 @@ import {
   presentWithField,
   type PictureSizes,
   type NewCharacterDraft,
+  type NewPicture,
   type SpriteSetChoice,
   type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
@@ -63,8 +64,9 @@ export interface AnimationDialogContext {
 
 /** Where a finished animation goes — the sheet-owned mutators. */
 export interface AnimationActions {
-  add(animation: CharacterAnimation): void
-  edit(originalId: string, animation: CharacterAnimation): void
+  /** `pictures`: those of the animation that are not on the sheet yet. */
+  add(animation: CharacterAnimation, pictures: readonly NewPicture[]): void
+  edit(originalId: string, animation: CharacterAnimation, pictures: readonly NewPicture[]): void
 }
 
 /**
@@ -81,12 +83,12 @@ export function presentAnimationDialog(
   dialog.fullView = context.fullView
   dialog.setContext(context.character, context.spriteSet, context.existing ?? undefined)
   if (context.existing) {
-    dialog.connect('animation-edited', (_d: AddAnimationDialog, originalId: string, animation: CharacterAnimation) => {
-      actions.edit(originalId, animation)
+    dialog.connect('animation-edited', (_d, originalId, animation, pictures) => {
+      actions.edit(originalId, animation, pictures)
     })
   } else {
-    dialog.connect('animation-created', (_d: AddAnimationDialog, animation: CharacterAnimation) => {
-      actions.add(animation)
+    dialog.connect('animation-created', (_d, animation, pictures) => {
+      actions.add(animation, pictures)
     })
   }
   dialog.present(parent)

@@ -70,7 +70,7 @@ export interface GameRuleUsage {
   others: { kind: OtherUser; count: number }[]
 }
 
-export type OtherUser = Exclude<UsageOwner['kind'], 'thing'>
+export type OtherUser = Exclude<UsageOwner['kind'], 'thing' | 'game'>
 
 /** The order the kinds are told in. */
 const OTHER_USERS: readonly OtherUser[] = ['item', 'routine', 'task', 'map', 'area']

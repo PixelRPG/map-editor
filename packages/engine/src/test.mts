@@ -68,6 +68,7 @@ import projectRecordSuite from './sync/project-record.spec.js'
 import itemOperationsSuite from './sync/item-operations.spec.js'
 import itemsSuite from './types/data/items.spec.js'
 import actionEndsSuite from './types/data/action-ends.spec.js'
+import nameTextSuite from './types/data/name-text.spec.js'
 import routinesSuite from './types/data/routines.spec.js'
 import routineOperationsSuite from './sync/routine-operations.spec.js'
 import taskSystemSuite from './systems/task.system.spec.js'
@@ -151,6 +152,7 @@ import playedMoodSuite from './engine/mood-in-a-run.spec.js'
 import playedMusicSuite from './engine/music-in-a-run.spec.js'
 import menuLayoutSuite from './services/menu-layout.spec.js'
 import saveMenuSuite from './services/save-menu.spec.js'
+import grownSheetSuite from './services/grown-sheet.spec.js'
 import titleConfigSuite from './services/title-config.spec.js'
 import titleMenuSuite from './services/title-menu.spec.js'
 import pausedRunSuite from './scenes/paused-run.spec.js'
@@ -359,6 +361,7 @@ const PARTS = {
     itemOperationsSuite,
     actionEndsSuite,
     routinesSuite,
+    nameTextSuite,
     taskOperationsSuite,
     mapMusicValidationSuite,
     mapMoodValidationSuite,
@@ -533,6 +536,7 @@ const PARTS = {
     saveMenuSuite,
     playedMoodSuite,
     playedMusicSuite,
+    grownSheetSuite,
     titleConfigSuite,
     layerFlagEventSuite,
     chunkingSuite,

@@ -1,8 +1,11 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { CharacterAnimation, CharacterDefinition } from '@pixelrpg/engine'
+import { type CharacterAnimation, type CharacterDefinition, pngSize, type SpriteSetData } from '@pixelrpg/engine'
 
+import { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
+import { textureOf } from './drawing-picture.ts'
+import type { SheetPicture } from './sheet-profile.ts'
 import { AddAnimationDialog } from './add-animation-dialog.ts'
 import { chipsOf } from './sequence-strip.probe.ts'
 
@@ -82,6 +85,47 @@ export function runDialog(
   // It was never presented, so `close()` would do nothing.
   dialog.emit('closed')
   return { ...run, saved }
+}
+
+function block(width: number, height: number): SheetPicture {
+  return { data: new Uint8Array(width * height * 4).fill(90), width, height }
+}
+
+/** Take a drawing from a file into a walk of one picture, take `steps` and close: the walk, and the pictures that go with it. */
+export function takeDrawing(steps: readonly Step[]) {
+  Adw.init()
+  const data = {
+    id: 'hero',
+    name: 'Hero',
+    spriteWidth: 40,
+    spriteHeight: 60,
+    columns: 1,
+    rows: 1,
+    sprites: [{ id: 0, col: 0, row: 0 }],
+  } as unknown as SpriteSetData
+  const folder = GLib.Dir.make_tmp('drawing-XXXXXX')
+  const path = `${folder}/Step.png`
+  textureOf(block(300, 400)).save_to_png(path)
+  const dialog = new AddAnimationDialog()
+  const sheet = GdkSpriteSetResource.fromTexture(data, textureOf(block(40, 60)))
+  dialog.setContext(HERO, sheet, { id: 'walk-down', frames: [{ spriteId: 0, duration: 200 }] })
+  dialog.vfunc_map()
+  let edited: { frames: number[]; pictures: { id: number; size: number[] }[] } | null = null
+  dialog.connect('animation-edited', (_d, _id, { frames }, pictures) => {
+    const sized = pictures.map(({ id, png }) => {
+      const { width = 0, height = 0 } = pngSize(png) ?? {}
+      return { id, size: [width, height] }
+    })
+    edited = { frames: frames.map(({ spriteId }) => spriteId), pictures: sized }
+  })
+  dialog._sequence_strip.emit('add-requested')
+  dialog.takeFiles([path])
+  for (const step of steps) take(dialog, step)
+  dialog.vfunc_unmap()
+  dialog.emit('closed')
+  GLib.unlink(path)
+  GLib.rmdir(folder)
+  return edited
 }
 
 /** msgid → German, straight from the catalogue (single-line entries). */

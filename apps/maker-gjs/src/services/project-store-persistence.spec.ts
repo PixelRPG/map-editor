@@ -34,6 +34,7 @@ function makeIo(ok = true) {
     exists: () => false,
     readInFolder: () => null,
     addInFolder: () => ok,
+    regrownSheet: () => null,
     remove: (path) => {
       removed.push(path)
       return ok

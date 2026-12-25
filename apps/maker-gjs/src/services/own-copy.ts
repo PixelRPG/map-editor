@@ -9,6 +9,7 @@ import GLib from '@girs/glib-2.0'
 import { applyLanguagesSet, type GameProjectData, listedLocales } from '@pixelrpg/engine'
 import { copyNumber, folderNameFor, GAMES_FOLDER, numberedGameDir } from './new-game-folder.ts'
 import { newProjectId } from './new-project-id.ts'
+import { speakOnly } from './starter-words.ts'
 import { hasProjectFile, removeTree, scaffoldProjectFrom } from './project-scaffold.ts'
 
 /** Change the project file of the game in `dir`. Throws when it cannot be read or written. */
@@ -88,19 +89,28 @@ export function spokenFirst(
   return { default: locale, others: all.filter((code) => code !== locale) }
 }
 
+/** Change the game in `dir`, which still opens in the languages it was shipped in when that fails. */
+function chooseLanguages(dir: string, change: (project: GameProjectData) => void): void {
+  try {
+    rewriteProject(dir, change)
+  } catch (error) {
+    console.warn(`[OwnCopy] Could not choose the language of ${dir}:`, error)
+  }
+}
+
+/** Give the new game in `dir` one language, `locale` if the starter has it. */
+export function speakOneLanguage(dir: string, locale: string): void {
+  chooseLanguages(dir, (project) => speakOnly(project, locale))
+}
+
 /**
  * Make `locale` the first language of the game in `dir`, if it has it. What
  * is written on a sign is edited and played in the default language, so a
  * German child would otherwise have to change English words.
  */
 export function speakFirst(dir: string, locale: string): void {
-  try {
-    rewriteProject(dir, (project) => {
-      const languages = spokenFirst(project.languages, locale)
-      if (languages) applyLanguagesSet(project, languages)
-    })
-  } catch (error) {
-    // The copy still opens, in the language it was shipped in.
-    console.warn(`[OwnCopy] Could not choose the language of ${dir}:`, error)
-  }
+  chooseLanguages(dir, (project) => {
+    const languages = spokenFirst(project.languages, locale)
+    if (languages) applyLanguagesSet(project, languages)
+  })
 }

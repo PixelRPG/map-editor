@@ -15,6 +15,12 @@ export interface MapReference extends FileReference {
   name?: string
 
   /**
+   * The name in other languages; read both with `nameText`. Only here, not in
+   * the map itself.
+   */
+  names?: Readonly<Record<string, string>>
+
+  /**
    * Optional map category for organization
    */
   category?: string

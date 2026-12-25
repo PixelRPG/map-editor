@@ -1,11 +1,15 @@
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
-import type { ActionData, GameProjectData, LocalizedText, MapData } from '../types'
+import { resolvePlacementDefinition } from '../entity/data-access.ts'
+import type { ActionData, EntityDefinition, GameProjectData, LocalizedText, MapData } from '../types'
 import {
   isLocalizedText,
   listedLocales,
   localesOfText,
   ownText,
+  gameNamed,
+  type Named,
+  nameText,
   rawNamedBodies,
   type TextLanguages,
   textLanguages,
@@ -26,10 +30,12 @@ export interface TextPlace {
   readonly placement?: { readonly mapId: string; readonly placementId: string }
   readonly path: TextPath
   readonly text: LocalizedText
+  /** It is a name with its languages beside it, see `Named`; `path` leads to the name. */
+  readonly isName?: true
 }
 
 /** A text of one holder, before it is said whose it is. */
-type Found = Pick<TextPlace, 'path' | 'text'>
+type Found = Pick<TextPlace, 'path' | 'text' | 'isName'>
 
 /** What carries authored components: a library entry, a placement's inline definition, a placement's overrides. */
 interface TextSource {
@@ -39,6 +45,20 @@ interface TextSource {
 
 function add(found: Found[], path: TextPath, text: unknown): void {
   if (isLocalizedText(text)) found.push({ path, text })
+}
+
+/** An unnamed thing has nothing to translate. */
+function addName(found: Found[], path: TextPath, named: Named, languages: TextLanguages): void {
+  if (named.name?.trim()) found.push({ path: [...path, 'name'], text: nameText(named, languages), isName: true })
+}
+
+/**
+ * Whether a player can read what `def` is called: the hero and whoever may
+ * come along are on the team page. A sign or an enemy is nowhere called by its name.
+ */
+export function isNameShown(def: Pick<EntityDefinition, 'id' | 'components'>, heroId?: string): boolean {
+  const has = (type: string) => def.components?.some((component) => component?.type === type)
+  return def.id === heroId || (!!has('movement') && !has('hostile'))
 }
 
 function visitActions(found: Found[], path: TextPath, list: unknown): void {
@@ -92,8 +112,9 @@ function visitDefinition(found: Found[], path: TextPath, def: TextSource, regist
 }
 
 /**
- * Every authored text of the project with its place: the entity library,
- * items, routines, tasks, and every placement on `maps` (an inline
+ * Every authored text of the project with its place: the names of the game,
+ * its maps and its figures, the entity library, items, routines, tasks, and
+ * every placement on `maps` (an inline
  * definition, or the components of an override). THE one walker: whatever
  * counts, finds or rewrites texts reads it, so they cannot disagree about
  * what a text is. Sound names are not texts of the game: only the editor shows them.
@@ -104,13 +125,23 @@ export function textPlaces(
   registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS,
 ): TextPlace[] {
   const places: TextPlace[] = []
+  const languages = textLanguages(data)
+  const library = data.entityLibrary ?? []
   const hold = (holder: Omit<TextPlace, 'path' | 'text'>, visit: (found: Found[]) => void): void => {
     const found: Found[] = []
     visit(found)
     for (const text of found) places.push({ ...holder, ...text })
   }
-  for (const def of data.entityLibrary ?? []) {
-    hold({ owner: { kind: 'thing', id: def.id } }, (found) => visitDefinition(found, [], def, registry))
+  hold({ owner: { kind: 'game', id: data.id } }, (found) => addName(found, [], gameNamed(data), languages))
+  for (const { id, name, names } of data.maps ?? []) {
+    const named = { name: name ?? maps.find((map) => map.id === id)?.name, names }
+    hold({ owner: { kind: 'map', id } }, (found) => addName(found, [], named, languages))
+  }
+  for (const def of library) {
+    hold({ owner: { kind: 'thing', id: def.id } }, (found) => {
+      if (isNameShown(def, data.playerActorId)) addName(found, [], def, languages)
+      visitDefinition(found, [], def, registry)
+    })
   }
   for (const item of data.items ?? []) {
     hold({ owner: { kind: 'item', id: item.id } }, (found) => {
@@ -130,9 +161,17 @@ export function textPlaces(
   for (const map of maps) {
     for (const placement of map.objectPlacements ?? []) {
       const holder = { owner: placementOwner(placement), placement: { mapId: map.id, placementId: placement.id } }
+      const def = resolvePlacementDefinition(placement, library)
+      const isFigure = def !== null && isNameShown(def)
       hold(holder, (found) => {
-        if (placement.inline) visitDefinition(found, ['inline'], placement.inline, registry)
-        if (placement.overrides) visitDefinition(found, ['overrides'], placement.overrides, registry)
+        if (placement.inline) {
+          if (isFigure) addName(found, ['inline'], placement.inline, languages)
+          visitDefinition(found, ['inline'], placement.inline, registry)
+        }
+        if (placement.overrides) {
+          if (isFigure) addName(found, ['overrides'], placement.overrides, languages)
+          visitDefinition(found, ['overrides'], placement.overrides, registry)
+        }
       })
     }
   }

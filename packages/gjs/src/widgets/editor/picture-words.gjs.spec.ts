@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
 
 import { cellsCalled, type PictureSetData } from './picture-picker.model.ts'
-import { picturesToLookFor, pictureWords, sharedWords, SORTS, tagsWritten } from './picture-words.ts'
+import { firstWord, picturesToLookFor, pictureWords, sharedWords, SORTS, tagsWritten } from './picture-words.ts'
 
 type Finds = Readonly<Record<string, readonly [col: number, row: number]>>
 
@@ -128,6 +128,12 @@ export default async () => {
       expect(sharedWords([['flower-red']])).toStrictEqual(['Flowers red'])
       expect(sharedWords([['tree'], []])).toStrictEqual([])
       expect(sharedWords([])).toStrictEqual([])
+    })
+
+    await it('have one that is said for a tile', async () => {
+      expect(firstWord(['terrain', 'water'])).toBe('Water')
+      expect(firstWord(['terrain'])).toBe(null)
+      expect(firstWord()).toBe(null)
     })
 
     await it('are written with commas, and what was not on show stays', async () => {

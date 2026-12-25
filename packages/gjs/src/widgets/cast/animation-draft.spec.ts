@@ -28,12 +28,25 @@ const EDITS: Record<string, (draft: AnimationDraft) => boolean> = {
   later: (d) => d.shift(1),
   copy: (d) => d.copy(),
   swap: (d) => d.swap(9),
+  take: (d) => d.take([9, 10]),
   speed: (d) => d.setSpeed(AnimationSpeed.Fast),
   setAllDurations: (d) => d.setAllDurations(150),
 }
 
 export default async () => {
   await describe('AnimationDraft', async () => {
+    await it('takes several drawings in one step, at the end or in place of the selected picture', async () => {
+      const draft = new AnimationDraft(walk())
+      draft.take([9, 10])
+      expect([ids(draft), draft.selected]).toStrictEqual([[6, 7, 8, 9, 10], 3])
+      draft.undo()
+      expect(ids(draft)).toStrictEqual([6, 7, 8])
+      draft.select(1)
+      draft.take([9, 10], true)
+      expect([ids(draft), draft.frames[1].duration]).toStrictEqual([[6, 9, 10, 8], 100])
+      expect(draft.take([])).toBe(false)
+    })
+
     await it('starts on the first picture, and on none when there is none', async () => {
       expect(new AnimationDraft(walk()).selected).toBe(0)
       expect(new AnimationDraft().selected).toBe(-1)

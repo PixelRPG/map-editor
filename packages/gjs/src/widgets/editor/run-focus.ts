@@ -5,8 +5,8 @@ import Gtk from '@girs/gtk-4.0'
 
 import { SignalScope } from '../../utils/signal-scope.ts'
 
-const TAB_KEYS: ReadonlySet<number> = new Set([Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab, Gdk.KEY_KP_Tab])
-const ARROW_KEYS: ReadonlySet<number> = new Set([Gdk.KEY_Up, Gdk.KEY_Down, Gdk.KEY_Left, Gdk.KEY_Right])
+export const TAB_KEYS: ReadonlySet<number> = new Set([Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab, Gdk.KEY_KP_Tab])
+export const ARROW_KEYS: ReadonlySet<number> = new Set([Gdk.KEY_Up, Gdk.KEY_Down, Gdk.KEY_Left, Gdk.KEY_Right])
 
 /**
  * Keeps the keyboard with the game for the length of a run.
@@ -112,10 +112,7 @@ export class RunFocus {
     this.fresh = false
     this.recheck()
     if (!inGame) return false
-    const isBack = keyval === Gdk.KEY_ISO_Left_Tab || (state & Gdk.ModifierType.SHIFT_MASK) !== 0
-    this.window?.child_focus(isBack ? Gtk.DirectionType.TAB_BACKWARD : Gtk.DirectionType.TAB_FORWARD)
-    // GTK shows the focus when it handles the key itself; this one it never gets.
-    this.window?.set_focus_visible(true)
+    if (this.window) leaveByTab(this.window, keyval, state)
     return true
   }
 
@@ -153,6 +150,14 @@ export class RunFocus {
     if (isInOverlay(focus)) return true
     return !this.fresh && (focus === this.reached || isEditableText(focus))
   }
+}
+
+/** Tab leads out of the canvas, which would keep it. */
+export function leaveByTab(window: Gtk.Window, keyval: number, state: Gdk.ModifierType): void {
+  const isBack = keyval === Gdk.KEY_ISO_Left_Tab || (state & Gdk.ModifierType.SHIFT_MASK) !== 0
+  window.child_focus(isBack ? Gtk.DirectionType.TAB_BACKWARD : Gtk.DirectionType.TAB_FORWARD)
+  // GTK shows the focus when it handles the key itself; this one it never gets.
+  window.set_focus_visible(true)
 }
 
 function visibleDialog(window: Gtk.Window): Adw.Dialog | null {

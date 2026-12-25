@@ -6,6 +6,7 @@ import type { GameProjectData, MapData } from '../types'
 import { GameProjectFormat } from './GameProjectFormat'
 import { applyLanguagesSet } from '../sync/project-operations'
 import { localeLabel, localesToAdd, newText, textLanguages, withLocaleText } from '../types/data/index'
+import { withPlaceText } from './write-text'
 import { hasTextIn, isTextMissing, missingTextCount, projectTexts, textPlaces } from './project-texts'
 
 /** The suites run in the folder of their package. */
@@ -23,7 +24,7 @@ function project(entityLibrary: unknown[] = [], others: string[] = ['de']): Game
   return {
     version: '1.0.0',
     id: 'p',
-    name: 'P',
+    name: '',
     startup: { initialMapId: 'm', initialX: 0, initialY: 0, initialDirection: 'down' },
     maps: [],
     spriteSets: [],
@@ -101,6 +102,69 @@ export default async () => {
     })
   })
 
+  await describe('project texts — the names a player reads', async () => {
+    const figure = (id: string, name: string, ...types: string[]) => ({
+      id,
+      name,
+      components: types.map((type) => ({ type })),
+    })
+    const named = () => {
+      const data = project([
+        figure('hero', 'Ada'),
+        { ...figure('baker', 'Baker', 'movement'), names: { de: 'Bäcker' } },
+        figure('slime', 'Slime', 'movement', 'hostile'),
+        figure('post', 'Post'),
+      ])
+      data.name = 'Treasure'
+      data.playerActorId = 'hero'
+      data.maps = [{ id: 'm', name: 'Mill', path: 'm.json', type: 'map' }]
+      return data
+    }
+    const names = (data: GameProjectData, maps: MapData[] = []) => textPlaces(data, maps).filter(({ isName }) => isName)
+
+    await it('are those of the game, its maps, the hero and whoever may come along', async () => {
+      const found = names(named())
+      expect(found.map(({ text }) => text)).toStrictEqual(['Treasure', 'Mill', 'Ada', { en: 'Baker', de: 'Bäcker' }])
+      expect(found.map(({ owner }) => owner)).toStrictEqual([
+        { kind: 'game', id: 'p' },
+        { kind: 'map', id: 'm' },
+        { kind: 'thing', id: 'hero' },
+        { kind: 'thing', id: 'baker' },
+      ])
+      expect(missingTextCount(named(), [], 'de')).toBe(3)
+    })
+
+    await it('are found on a map that names a figure itself', async () => {
+      const maps = [
+        map([
+          place({ defId: 'baker', overrides: { name: 'Old baker' } }),
+          place({ id: 'p2', inline: figure('i', 'Miller', 'movement') }),
+          place({ id: 'p3', defId: 'post', overrides: { name: 'Big post' } }),
+        ]),
+      ]
+      expect(
+        names(named(), maps)
+          .slice(4)
+          .map(({ path, text }) => [path[0], text]),
+      ).toStrictEqual([
+        ['overrides', 'Old baker'],
+        ['inline', 'Miller'],
+      ])
+    })
+
+    await it('are written beside the name, on a map too', async () => {
+      const languages = textLanguages(named())
+      const text = { en: 'Baker', de: 'Bäckerin' }
+      const both = { name: 'Baker', names: { de: 'Bäckerin' } }
+      const write = (holder: object, path: string[]) => withPlaceText(holder, { path, isName: true }, text, languages)
+      expect(write({ id: 'b', name: 'Baker' }, ['name'])).toStrictEqual({ id: 'b', ...both } as never)
+      expect(write({ overrides: { name: 'Baker', x: 1 } }, ['overrides', 'name'])).toStrictEqual({
+        overrides: { x: 1, ...both },
+      } as never)
+      expect(write({ overrides: {} }, ['overrides', 'name'])).toBeNull()
+    })
+  })
+
   await describe('project texts — after another language became the default', async () => {
     const swapTo = (data: GameProjectData, first: string, others: string[]) =>
       applyLanguagesSet(data, { default: first, others })
@@ -155,20 +219,21 @@ export default async () => {
     await it('is still true in a saved game that is read again', async () => {
       const data = lines('Plain')
       data.maps = [{ id: 'm', name: 'M', path: 'maps/m.json', type: 'map' }]
+      data.name = 'P'
       swapTo(data, 'de', ['en'])
       const read = GameProjectFormat.deserialize(GameProjectFormat.serialize(data))
       expect(read).toStrictEqual(data)
       expect(textLanguages(read).plain).toBe('en')
-      expect(missingTextCount(read, [], 'de')).toBe(1)
+      expect(missingTextCount(read, [], 'de')).toBe(3)
       expect(() => GameProjectFormat.validate({ ...data, plainTextLanguage: 'x y' })).toThrow()
     })
   })
 
   await describe('project texts — every place', async () => {
-    await it('finds all 28 texts of the sample', async () => {
+    await it('finds all 35 texts of the sample', async () => {
       const data = readJson<GameProjectData>('game-project.json')
       const maps = data.maps.map(({ path }) => readJson<MapData>(path))
-      expect(projectTexts(data, maps).length).toBe(28)
+      expect(projectTexts(data, maps).length).toBe(35)
     })
 
     await it('finds item names, what using an item says and the greeting of an inn', async () => {

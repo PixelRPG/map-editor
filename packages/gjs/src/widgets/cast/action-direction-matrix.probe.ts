@@ -12,6 +12,23 @@ function buttonsIn(widget: Gtk.Widget): Gtk.Button[] {
   return own
 }
 
+function wordsIn(widget: Gtk.Widget): string[] {
+  const own = widget instanceof Gtk.Label ? [widget.get_label()] : []
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) own.push(...wordsIn(child))
+  return own
+}
+
+/** The words on the page with one walk of two pictures. */
+export function matrixWords(fullView: boolean): string[] {
+  Adw.init()
+  const matrix = new ActionDirectionMatrix()
+  const frames = [0, 1].map((spriteId) => ({ spriteId, duration: 200 }))
+  const animations = [{ id: 'walk-down', frames }]
+  matrix.setCharacter({ id: 'bird', name: 'Bird', kind: 'hero', spriteSetId: 'bird', animations })
+  matrix.fullView = fullView
+  return wordsIn(matrix)
+}
+
 /** What the page offers to mirror for `animations`, and what it asks for when each is tapped. */
 export function mirrorOffers(animations: CharacterAnimation[]): { labels: string[]; asked: string[] } {
   Adw.init()

@@ -39,6 +39,7 @@ export declare const InternalChildren: [
   "name_row",
   "file_row",
   "choose_button",
+  "more_row",
   "paper_row",
   "size_row",
   "hand_row",
@@ -76,6 +77,7 @@ export interface Children {
   _name_row: Adw.EntryRow;
   _file_row: Adw.ActionRow;
   _choose_button: Gtk.Button;
+  _more_row: Adw.ButtonRow;
   _paper_row: GObject.Object;
   _size_row: GObject.Object;
   _hand_row: Adw.ExpanderRow;

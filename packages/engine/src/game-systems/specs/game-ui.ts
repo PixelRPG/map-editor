@@ -4,7 +4,8 @@ import { MenuSystem } from '../../systems/menu.system.ts'
 import { SaveMenuSystem } from '../../systems/save-menu.system.ts'
 import { SaveSystem } from '../../systems/save.system.ts'
 import { TitleSystem } from '../../systems/title.system.ts'
-import type { GameSystemSpec } from '../game-system-spec.ts'
+import { type LocalizedText, nameText, textLanguages } from '../../types/data/index.ts'
+import type { GameSystemRuntimeContext, GameSystemSpec } from '../game-system-spec.ts'
 import { N_ } from '../../utils/i18n.ts'
 
 /**
@@ -33,7 +34,7 @@ export const gameUiGameSystem: GameSystemSpec = {
       sounds: ctx.sounds,
       tasks: ctx.tasks,
       localPlayerId: ctx.localPlayerId,
-      heroName: ctx.playerCharacter?.name,
+      heroName: heroNameOf(ctx),
       saves: ctx.saves,
     }),
     new SaveMenuSystem(ctx.events, ctx.languages, ctx.locale, ctx.saves, ctx.localPlayerId),
@@ -44,7 +45,13 @@ export const gameUiGameSystem: GameSystemSpec = {
       credits: ctx.credits,
     }),
     new GameOverSystem(ctx.events, ctx.saves, ctx.languages),
-    new EndingSystem(ctx.events, ctx.saves?.projectName, ctx.credits, ctx.items, ctx.languages),
+    new EndingSystem(ctx.events, ctx.saves?.title, ctx.credits, ctx.items, ctx.languages),
     new SaveSystem(ctx.events, ctx.mapResource, ctx.componentRegistry, ctx.localPlayerId, ctx.saves),
   ],
+}
+
+function heroNameOf(ctx: GameSystemRuntimeContext): LocalizedText | undefined {
+  const hero = ctx.playerCharacter
+  if (!hero) return undefined
+  return nameText(ctx.entityLibrary.find(({ id }) => id === hero.id) ?? hero, textLanguages(ctx))
 }

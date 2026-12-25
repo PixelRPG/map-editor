@@ -11,7 +11,7 @@ import {
   REQUIRED_ROLES,
   sidesToMirror,
 } from '@pixelrpg/engine'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 import { discardChildren, signalsOf } from '../../utils/discard.ts'
@@ -89,6 +89,7 @@ const CELL_ACTION_LABELS: Record<CellAction, () => string> = {
  */
 export class ActionDirectionMatrix extends Adw.Bin {
   private _character: CharacterDefinition | null = null
+  private _fullView = false
   private _spriteSet: GdkSpriteSetResource | null = null
   private _activeId: string | null = null
   private _cellsById = new Map<string, Gtk.Box>()
@@ -184,6 +185,13 @@ export class ActionDirectionMatrix extends Adw.Bin {
   setCharacter(character: CharacterDefinition | null, spriteSet: GdkSpriteSetResource | null = null): void {
     this._character = character
     this._spriteSet = spriteSet
+    this._rebuild()
+  }
+
+  /** In the simple view the cells count pictures, and leave the time to the page of the pictures. */
+  set fullView(value: boolean) {
+    if (this._fullView === value) return
+    this._fullView = value
     this._rebuild()
   }
 
@@ -352,7 +360,8 @@ export class ActionDirectionMatrix extends Adw.Bin {
 
     // Status pill — required-role coverage.
     const total = REQUIRED_ROLES.length
-    this._statusPill.set_label(_('✓ %d/%d roles filled').replace('%d', String(filled)).replace('%d', String(total)))
+    const pill = this._fullView ? _('✓ %d/%d roles filled') : _('%d of %d have pictures')
+    this._statusPill.set_label(pill.replace('%d', String(filled)).replace('%d', String(total)))
     this._statusPill.remove_css_class('success')
     this._statusPill.remove_css_class('warning')
     this._statusPill.add_css_class(filled === total ? 'success' : 'warning')
@@ -392,6 +401,7 @@ export class ActionDirectionMatrix extends Adw.Bin {
 
   private _captionFor(state: CellState, separator = ' · '): string {
     if (state.kind === 'empty') return _('Empty')
+    if (!this._fullView) return ngettext('%n picture', '%n pictures', state.frames).replace('%n', String(state.frames))
     const frames = state.frames === 1 ? _('1 frame') : _('%n frames').replace('%n', String(state.frames))
     return `${frames}${separator}${state.durationMs} ms`
   }

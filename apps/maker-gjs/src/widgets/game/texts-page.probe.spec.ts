@@ -71,6 +71,20 @@ export default async () => {
       })
     })
 
+    await it('goes to the next one that is still missing, and to the first after the last', async () => {
+      await opened((texts) => {
+        texts.type(1, 'Lang')
+        texts.leave(1)
+        texts.type(0, 'Hallo')
+        texts.enter(0)
+        expect(texts.focused()).toBe(2)
+        texts.type(2, '')
+        texts.type(3, 'Schlüssel')
+        texts.enter(3)
+        expect(texts.focused()).toBe(2)
+      })
+    })
+
     await it('loses nothing when the page is closed or the window saves', async () => {
       await opened((texts) => {
         texts.type(0, 'Hallo')

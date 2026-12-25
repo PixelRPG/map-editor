@@ -105,6 +105,7 @@ import {
   type ValueOp,
   type ValueRef,
   valueRefOf,
+  type NewSheetPicture,
   type SpriteSetAddPayload,
   type SpriteSetData,
   type SpriteSetReference,
@@ -119,7 +120,11 @@ import {
   PLAYER_SET_KIND,
   isRecordOp,
   isSameValue,
+  bytesToBase64,
+  freePictureIds,
+  grownSheet,
   isValueOp,
+  pngSize,
   projectDigest,
   projectMetaOf,
   type Command,
@@ -139,8 +144,16 @@ import {
   RecordOrder,
   type RecordOp,
   type ResizeMapCommand,
+  gameNamed,
+  isLocalizedText,
+  type MapName,
+  type Named,
+  sameJsonValue,
+  withGameNames,
+  withNameText,
+  withTypedName,
 } from '@pixelrpg/engine'
-import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
+import type { NewPicture, SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { importedSound, soundChoices } from '@pixelrpg/gjs/sound-picker'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
@@ -947,17 +960,26 @@ export class ProjectStore {
    * removed stays gone (`false`). That is also how an undo takes back only its
    * own part. The same holds for items, routines, tasks and flags below.
    */
-  upsertEntity(entity: EntityDefinition, source: EntityLibraryChangeSource, from?: EntityDefinition): boolean {
+  upsertEntity(edited: EntityDefinition, source: EntityLibraryChangeSource, from?: EntityDefinition): boolean {
     const data = this.data
     if (!data) return false
-    const previous = this.findEntity(entity.id)
+    const previous = this.findEntity(edited.id)
+    const entity = this._withTypedName(edited, previous)
     const stored = applyEntityUpsert(data, entity, from)
     if (!stored) return false
     this._persistProject()
     broadcastEntityUpsert(this._out, stored, startOf(previous, entity))
     this._events.emit('entity-library-changed', { source })
-    if (previous) speakersFollow(this, entity.id, previous.name)
+    if (previous) speakersFollow(this, previous)
     return true
+  }
+
+  /** Whoever edits a figure writes its name alone; which language that is counts once the first one changed. */
+  private _withTypedName(entity: EntityDefinition, previous: EntityDefinition | null): EntityDefinition {
+    const languages = this.languages()
+    const isTyped = entity.name !== previous?.name && sameJsonValue(entity.names, previous?.names)
+    if (languages.plain === languages.default || !isTyped) return entity
+    return withTypedName(entity, previous, entity.name, languages)
   }
 
   /**
@@ -995,8 +1017,29 @@ export class ProjectStore {
   /** Give the game another name; `false` for an empty one, which the file does not take. */
   renameProject(name: string): boolean {
     if (!this.data || !name.trim()) return false
-    this._setProjectMeta(name, { gameTitle: name })
+    const now = gameNamed(this.data)
+    this._putGameName(withTypedName(now, now, name, this.languages()))
     return true
+  }
+
+  /** The name of the game in all its languages, as the page of a language writes it. */
+  setGameName(text: LocalizedText): boolean {
+    if (!this.data) return false
+    this._putGameName(withNameText(gameNamed(this.data), text, this.languages()))
+    this._events.emit('project-meta-changed', undefined)
+    return true
+  }
+
+  private _putGameName(named: Named): void {
+    const { name = '' } = named
+    const old = this.data?.properties ?? {}
+    // Another language alone is no edit of the name: a friend may be giving it a new one.
+    const next = withGameNames(name === this.data?.name ? old : { ...old, gameTitle: name }, named)
+    this._setProjectMeta(
+      name,
+      next,
+      Object.keys(old).filter((key) => !(key in next)),
+    )
   }
 
   /** Change some of what the game says about itself (author, version, …); the rest stays. */
@@ -1376,9 +1419,23 @@ export class ProjectStore {
     if (!(data.maps ?? []).some((m) => m.id === mapId)) return false
     if (this.mapDatas().find((m) => m.id === mapId)?.name === trimmed) return false
     const before = this._mapName(mapId)
-    this._putMapName(mapId, trimmed)
-    broadcastMapRename(this._out, mapId, trimmed, before)
+    this._setMapName(mapId, withTypedName({ ...before }, before ?? null, trimmed, this.languages()))
     return true
+  }
+
+  /** The name of a map in all its languages, as the page of a language writes it. */
+  setMapName(mapId: string, text: LocalizedText): boolean {
+    const before = this._mapName(mapId)
+    if (!before) return false
+    this._setMapName(mapId, withNameText(before, text, this.languages()))
+    return true
+  }
+
+  private _setMapName(mapId: string, { name = '', names }: Named): void {
+    const before = this._mapName(mapId)
+    const to = names ? { name, names } : { name }
+    this._putMapName(mapId, to)
+    broadcastMapRename(this._out, mapId, to, before)
   }
 
   /**
@@ -1599,7 +1656,10 @@ export class ProjectStore {
     const now = this._valueNow(ref)
     const lost = this._lost()
     const next = this._order.receiveValue(now, this._theirValue(op), lost.tell)
-    if (isSameValue(now, next) || !this._putValue(ref, next)) return
+    if (isSameValue(now, next)) return
+    const isGrown = op.kind === SPRITESET_UPDATE_KIND && this._takeTheirPictures(op.payload, now, next)
+    if (!this._putValue(ref, next)) return
+    if (isGrown) void this._reloadPictures(ref.id)
     if (!lost.say()) this._writtenOver(op)
   }
 
@@ -1754,7 +1814,7 @@ export class ProjectStore {
   private _putValue({ what, id }: ValueRef, value: unknown): boolean {
     switch (what) {
       case 'map-name':
-        return typeof value === 'string' && this._putMapName(id, value)
+        return this._putMapName(id, value as MapName)
       case 'map-music':
         return this._putMapMusic(id, value as MapMusic | null)
       case 'map-mood':
@@ -1770,18 +1830,23 @@ export class ProjectStore {
     }
   }
 
-  private _mapName(mapId: string): string | undefined {
+  private _mapName(mapId: string): Named | undefined {
     const reference = this.data?.maps?.find(({ id }) => id === mapId)
     // The project file may leave the name to the map.
-    return reference && (reference.name ?? this.mapDatas().find(({ id }) => id === mapId)?.name)
+    const name = reference && (reference.name ?? this.mapDatas().find(({ id }) => id === mapId)?.name)
+    return reference && { name, ...(reference.names && { names: reference.names }) }
   }
 
   /** The reference and the map itself both carry the name. */
-  private _putMapName(mapId: string, name: string): boolean {
+  private _putMapName(mapId: string, { name, names }: MapName): boolean {
     const data = this.data
+    if (typeof name !== 'string' || (names !== undefined && (!isLocalizedText(names) || typeof names === 'string')))
+      return false
     if (!data?.maps?.some(({ id }) => id === mapId)) return false
-    const renamed = applyMapRename(data, this.mapDatas(), { mapId, name })
-    if (renamed) this._persistMap(renamed)
+    // The file of the map holds the one string alone.
+    const isInMapFile = this.mapDatas().some((map) => map.id === mapId && map.name !== name)
+    const renamed = applyMapRename(data, this.mapDatas(), { mapId, name, names })
+    if (renamed && isInMapFile) this._persistMap(renamed)
     this._persistProject()
     this._events.emit('maps-changed', { renamed: mapId })
     return true
@@ -1977,6 +2042,52 @@ export class ProjectStore {
   }
 
   /**
+   * Put the pictures a peer added into our picture of the sheet, before the
+   * descriptor names them. Answers whether the picture is another one now.
+   */
+  private _takeTheirPictures(
+    { pictures = [] }: { pictures?: readonly NewSheetPicture[] },
+    now: unknown,
+    next: unknown,
+  ): boolean {
+    const [from, to] = [now, next] as [SpriteSetData | undefined, SpriteSetData]
+    if (!from) return false
+    const isSameGrid = from.rows === to.rows && from.spriteWidth === to.spriteWidth
+    if (pictures.length === 0 && isSameGrid) return false
+    const places = new Set(to.sprites.map(({ id }) => id))
+    const added = pictures.flatMap(({ id, imageBase64 }) => {
+      const png = places.has(id) ? receivedFile('picture.png', 'picture', imageBase64) : null
+      return png ? [{ id, png }] : []
+    })
+    const isRead = this._regrow(from.id, from, to, added)
+    if (!isRead || added.length < pictures.length) {
+      this._events.emit('notice', { kind: 'files-left-out', names: [from.name || from.id] })
+    }
+    // One that cannot be read must not shift the others: the cells may be wider now.
+    return isRead || this._regrow(from.id, from, to, [])
+  }
+
+  /** Write the picture of a sheet anew, for the cells of `to` and with `pictures` in it. */
+  private _regrow(id: string, from: SpriteSetData, to: SpriteSetData, pictures: readonly NewPicture[]): boolean {
+    const paths = this._spriteSetPaths(id)
+    const image = paths && this.io.readBinary(paths.image)
+    const grown = image && this.io.regrownSheet(image, from, to, pictures)
+    return !!grown && this.io.writeBinary(paths.image, grown)
+  }
+
+  /** The file of a sheet has more pictures: read it again, and tell everybody who draws from it. */
+  private async _reloadPictures(id: string): Promise<void> {
+    const sheet = this.resource?.spriteSets.get(id)
+    if (!sheet?.data) return
+    try {
+      await sheet.takePictures(sheet.data)
+    } catch (error) {
+      console.warn('[ProjectStore] The picture of a sheet cannot be read again:', error)
+    }
+    this._events.emit('sprite-sets-changed', { spriteSetId: id })
+  }
+
+  /**
    * Store the descriptor a peer's edit makes and tell everybody who draws from
    * the sheet. Rides {@link _commitSpriteSet}, so one this project cannot
    * serialise or write leaves ours untouched.
@@ -2054,6 +2165,40 @@ export class ProjectStore {
         tilesetId: finalData.kind === 'character' ? null : id,
       })
     return { id, name: finalData.name }
+  }
+
+  /**
+   * Put more pictures on a sheet, with the edit that shows them: one step for
+   * who does it, and one op for the friend. `edit` gets the numbers they have
+   * now by those they came with. Answers these numbers, `null` when nothing
+   * was stored.
+   */
+  async addPictures(
+    spriteSetId: string,
+    pictures: readonly NewPicture[],
+    edit: (draft: SpriteSetData, ids: ReadonlyMap<number, number>) => boolean | void,
+  ): Promise<readonly number[] | null> {
+    const before = this.resource?.spriteSets.get(spriteSetId)?.data
+    if (!before) return null
+    const turn = this._session ? (this._session.isGuest ? 'guest' : 'host') : null
+    const ids = freePictureIds(before, pictures.length, turn)
+    const width = Math.max(...pictures.map(({ png }) => pngSize(png)?.width ?? 0))
+    const next = draftSpriteSetData(grownSheet(before, ids, width))
+    if (edit(next, new Map(pictures.map(({ id }, i) => [id, ids[i]]))) === false) return null
+    const added = pictures.map(({ png }, i) => ({ id: ids[i], png }))
+    if (!this._regrow(spriteSetId, before, next, added)) {
+      this._events.emit('notice', { kind: 'image-copy-failed' })
+      return null
+    }
+    // Without the descriptor nothing shows the new cells, unless the old ones got wider.
+    if (!this._commitSpriteSet(spriteSetId, () => next)) {
+      this._regrow(spriteSetId, next, before, [])
+      return null
+    }
+    const sent = added.map(({ id, png }) => ({ id, imageBase64: bytesToBase64(png) }))
+    broadcastSpriteSetUpdate(this._out, next, before, sent)
+    await this._reloadPictures(spriteSetId)
+    return ids
   }
 
   /** The sheets there are, and the ones whose file is missing: those come back, and are not another picture then. */
@@ -2564,7 +2709,7 @@ export class ProjectStore {
       this._events.emit('notice', { kind: 'map-save-failed' })
       return null
     }
-    const reference = mapReferenceFor(id, name, paths.referencePath)
+    const reference = withTypedName(mapReferenceFor(id, name, paths.referencePath), null, name, this.languages())
     applyMapCreate(data, reference)
     this._persistProject()
     broadcastMapCreate(this._session, reference, mapData)

@@ -20,7 +20,10 @@ import {
 } from './add-animation-dialog.model.ts'
 import { AnimationDraft } from './animation-draft.ts'
 import { animationTitle } from './animation-title.ts'
+import { choosePictures } from './choose-pictures.ts'
+import { readPictureFile } from './drawing-picture.ts'
 import { framePaintable } from './frame-paintable.ts'
+import { morePictures, type NewPicture } from './more-pictures.ts'
 import { OnionSkinPreview } from './onion-skin-preview.ts'
 import { SequenceStrip } from './sequence-strip.ts'
 
@@ -41,8 +44,8 @@ GObject.type_ensure(SequenceStrip.$gtype)
  * rather than replacing it at run time.
  */
 export interface AddAnimationDialogSignals extends Adw.Dialog.SignalSignatures {
-  'animation-created': (animation: CharacterAnimation) => void
-  'animation-edited': (animationId: string, animation: CharacterAnimation) => void
+  'animation-created': (animation: CharacterAnimation, pictures: readonly NewPicture[]) => void
+  'animation-edited': (animationId: string, animation: CharacterAnimation, pictures: readonly NewPicture[]) => void
 }
 
 /** What a tap on the sheet does. */
@@ -59,7 +62,8 @@ type SheetUse = 'add' | 'swap'
  *
  * Emits `animation-created` for a new custom animation with pictures and
  * `animation-edited` for one that was opened, an empty role included;
- * without frames it says that the last picture was taken out.
+ * without frames it says that the last picture was taken out. With either go
+ * the pictures that came from files and are not on the sheet yet.
  */
 export class AddAnimationDialog extends Adw.Dialog {
   declare _split: Adw.NavigationSplitView
@@ -87,11 +91,15 @@ export class AddAnimationDialog extends Adw.Dialog {
   declare _duration_adjustment: Gtk.Adjustment
   declare _same_time_row: Adw.ButtonRow
   declare _onion_row: Adw.SwitchRow
+  declare _file_button: Gtk.Button
+  declare _unreadable_label: Gtk.Label
   declare _palette: TilePalette
 
   private _character: CharacterDefinition | null = null
   private _spriteSet: GdkSpriteSetResource | null = null
   private _draft = new AnimationDraft()
+  /** From files, by the number they have on our copy of the sheet. */
+  private _newPictures: readonly NewPicture[] = []
   /** Id of the animation that was opened, `null` for a new one. */
   private _editingId: string | null = null
   private _fullView = false
@@ -100,6 +108,7 @@ export class AddAnimationDialog extends Adw.Dialog {
   /** The picture the figure shows. */
   private _shown = 0
   private _timer = 0
+  private _isHandedOut = false
   /** The controls are being set from the draft, not by a person. */
   private _syncing = false
   private _signals = new SignalScope()
@@ -135,6 +144,8 @@ export class AddAnimationDialog extends Adw.Dialog {
           'duration_adjustment',
           'same_time_row',
           'onion_row',
+          'file_button',
+          'unreadable_label',
           'palette',
         ],
         Properties: {
@@ -147,10 +158,10 @@ export class AddAnimationDialog extends Adw.Dialog {
           ),
         },
         Signals: {
-          'animation-created': { param_types: [GObject.TYPE_JSOBJECT] },
+          'animation-created': { param_types: [GObject.TYPE_JSOBJECT, GObject.TYPE_JSOBJECT] },
           // The ORIGINAL id first: the host finds the entry to replace by
           // it even when the name was changed.
-          'animation-edited': { param_types: [GObject.TYPE_STRING, GObject.TYPE_JSOBJECT] },
+          'animation-edited': { param_types: [GObject.TYPE_STRING, GObject.TYPE_JSOBJECT, GObject.TYPE_JSOBJECT] },
         },
       },
       AddAnimationDialog,
@@ -200,13 +211,21 @@ export class AddAnimationDialog extends Adw.Dialog {
     this._name_group.set_visible(!isRole)
     this._name_row.set_text(this._name())
 
-    this._sequence_strip.setSpriteSet(spriteSet)
-    this._palette.tileSize = sheetTileSize(cellAspectOf(spriteSet?.spriteSheet?.sprites[0]))
-    if (spriteSet?.spriteSheet) this._palette.setFromSpriteSheet(spriteSet.spriteSheet)
-    else this._palette.setTiles([])
+    this._newPictures = []
+    this._file_button.set_visible(!!spriteSet)
+    this._showSheet()
     this._shown = 0
     this._syncOnion()
     this._refresh()
+  }
+
+  private _showSheet(): void {
+    const sheet = this._spriteSet?.spriteSheet
+    this._sequence_strip.setSpriteSet(this._spriteSet)
+    this._palette.tileSize = sheetTileSize(cellAspectOf(sheet?.sprites[0]))
+    const drawn = new Set(this._spriteSet?.data.sprites.map(({ id }) => id))
+    if (sheet) this._palette.setFromSpriteSheet(sheet, undefined, null, drawn)
+    else this._palette.setTiles([])
   }
 
   vfunc_map(): void {
@@ -285,6 +304,7 @@ export class AddAnimationDialog extends Adw.Dialog {
   }
 
   private _wireSheet(): void {
+    this._signals.connect(this._file_button, 'clicked', () => void this._chooseFiles())
     this._signals.connect(this._palette, 'tile-selected', (_p: TilePalette, spriteId: number) => this._pick(spriteId))
     this._signals.connect(this._palette, 'tile-drag-started', (_p: TilePalette, spriteId: number) =>
       this._sequence_strip.armInsert(spriteId),
@@ -346,10 +366,34 @@ export class AddAnimationDialog extends Adw.Dialog {
 
   private _pick(spriteId: number): void {
     const use = this._sheetUse
-    this._edit(() => (use === 'swap' ? this._draft.swap(spriteId) : this._draft.append(spriteId)))
+    this._backToStrip(() => (use === 'swap' ? this._draft.swap(spriteId) : this._draft.append(spriteId)))
+  }
+
+  private _backToStrip(change: () => boolean): void {
+    this._edit(change)
     this._useSheetTo('add')
     this._split.set_show_content(false)
     this._sequence_strip.focusSelected()
+  }
+
+  private async _chooseFiles(): Promise<void> {
+    const parent = this.get_root() as Gtk.Window | null
+    const paths = await choosePictures(parent, { title: _('Choose drawings'), isMany: true })
+    if (paths.length > 0) this.takeFiles(paths)
+  }
+
+  /** Put the drawings of `paths` into the animation. The project gets those that are still in it when the dialog closes. */
+  takeFiles(paths: readonly string[]): void {
+    const files = paths.map(readPictureFile).filter((file) => file !== null)
+    const more = this._spriteSet && morePictures(this._spriteSet, files)
+    this._unreadable_label.set_visible(files.length < paths.length || !more)
+    if (!more) return
+    this._spriteSet = more.spriteSet
+    this._newPictures = [...this._newPictures, ...more.pictures]
+    this._showSheet()
+    const isSwap = this._sheetUse === 'swap'
+    const ids = more.pictures.map(({ id }) => id)
+    this._backToStrip(() => this._draft.take(ids, isSwap))
   }
 
   /** Show the draft: the strip, the figure, and what can be done now. */
@@ -434,12 +478,21 @@ export class AddAnimationDialog extends Adw.Dialog {
     return freeAnimationName(typed, this._editingId ?? _('New animation'), reserved)
   }
 
+  /** Store what is in it and close it: an app that ends closes no dialog. */
+  finish(): void {
+    this._handOut()
+    this.force_close()
+  }
+
   private _handOut(): void {
+    if (this._isHandedOut) return
+    this._isHandedOut = true
     const id = this._name(this._name_row.get_text())
     if (!this._draft.isChanged(id)) return
     const animation = this._draft.build(id)
-    if (this._editingId !== null) this.emit('animation-edited', this._editingId, animation)
-    else if (this._draft.frameCount > 0) this.emit('animation-created', animation)
+    const pictures = this._newPictures.filter(({ id }) => animation.frames.some(({ spriteId }) => spriteId === id))
+    if (this._editingId !== null) this.emit('animation-edited', this._editingId, animation, pictures)
+    else if (this._draft.frameCount > 0) this.emit('animation-created', animation, pictures)
   }
 }
 

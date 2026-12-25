@@ -49,6 +49,8 @@ export interface ObjectPlacement {
    */
   overrides?: {
     name?: string
+    /** {@link name} in other languages; without a name of its own those of the entry count. */
+    names?: Readonly<Record<string, string>>
     components?: ComponentData[]
   }
 

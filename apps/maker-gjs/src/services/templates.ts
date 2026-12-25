@@ -1,4 +1,4 @@
-import { N_ } from '@pixelrpg/engine'
+import { type GameProjectData, N_ } from '@pixelrpg/engine'
 import GLib from '@girs/glib-2.0'
 import { APP_FILES } from '../constants.ts'
 
@@ -100,6 +100,16 @@ export const STARTER_TEMPLATES: ProjectTemplate[] = [
 /** Convenience: look up the template used by the *New Project* flow. */
 export function findBlankTemplate(): ProjectTemplate | null {
   return STARTER_TEMPLATES.find((t) => t.isBlank) ?? null
+}
+
+/** The project of the blank starter as it is shipped; `null` when it cannot be read. */
+export function readBlankStarter(): GameProjectData | null {
+  try {
+    const path = findBlankTemplate()?.projectPath
+    return path ? JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1])) : null
+  } catch {
+    return null
+  }
 }
 
 /** Convenience: look up a template by id. */

@@ -53,9 +53,18 @@ async function house(things: unknown[], change: (data: GameProjectData) => void 
     const thing = store.findEntity(id)
     if (thing) store.upsertEntity({ ...thing, name }, 'objects')
   }
-  const onMap = () => JSON.stringify(map.mapData.objectPlacements).match(/(?<="speaker":")[^"]*/g)
-  const inLibrary = () => JSON.stringify([data.entityLibrary, data.routines]).match(/(?<="speaker":")[^"]*/g)
-  return { rename, onMap, inLibrary }
+  /** Every speaker: a plain name, or the JSON of its languages. */
+  const speakers = (holder: unknown) =>
+    (JSON.stringify(holder).match(/(?<="speaker":)("[^"]*"|\{[^}]*\})/g) ?? []).map((name) =>
+      name.replace(/^"|"$/g, ''),
+    )
+  const onMap = () => speakers(map.mapData.objectPlacements)
+  const inLibrary = () => speakers([data.entityLibrary, data.routines])
+  const translate = (id: string, de: string) => {
+    const thing = store.findEntity(id)
+    if (thing) store.upsertEntity({ ...thing, names: { de } }, 'objects')
+  }
+  return { rename, translate, onMap, inLibrary }
 }
 
 export default async () => {
@@ -68,6 +77,19 @@ export default async () => {
       rename('holm', 'Mrs Pell')
       expect(onMap()).toStrictEqual(['Mrs Pell', 'Mrs Pell', 'Voice'])
       expect(inLibrary()).toStrictEqual(['Mrs Pell', 'Mrs Pell', 'Mrs Pell'])
+    })
+
+    await it('speaks under it in the language it was written in, too', async () => {
+      const { rename, translate, onMap, inLibrary } = await house(
+        [placed('a', 'scene', { components: does(says('Mr Holm'), says('Voice', 't')) })],
+        (data) => void Object.assign(data, { languages: { default: 'en', others: ['de'] } }),
+      )
+      const words = (en: string) => JSON.stringify({ en, de: 'Herr Holm' })
+      translate('holm', 'Herr Holm')
+      expect(onMap()).toStrictEqual([words('Mr Holm'), 'Voice'])
+      rename('holm', 'Mr Hill')
+      expect(onMap()).toStrictEqual([words('Mr Hill'), 'Voice'])
+      expect(inLibrary()).toStrictEqual([words('Mr Hill'), words('Mr Hill'), words('Mr Hill')])
     })
 
     await it('keeps a name that only one map gives them', async () => {

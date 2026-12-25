@@ -10,15 +10,16 @@ const ENTER: ReadonlySet<number> = new Set([Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gd
 /**
  * Enter presses the blue button of `dialog`, also after a click on a size, a
  * picture or a number. GTK gives the key to whatever was clicked last, which
- * takes it and does nothing one can see. What needs Enter for itself keeps it.
+ * takes it and does nothing one can see. What needs Enter for itself keeps it,
+ * and so does a field `takes` answers true for.
  */
-export function enterPressesBlue<T extends Adw.Dialog>(dialog: T): T {
+export function enterPressesBlue<T extends Adw.Dialog>(dialog: T, takes?: (focus: Gtk.Widget) => boolean): T {
   const keys = new Gtk.EventControllerKey()
   keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
   signalsOf(dialog).connect(keys, 'key-pressed', (_keys, key: number, _code, state: Gdk.ModifierType) => {
     if (!ENTER.has(key) || state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK)) return false
     const focus = dialog.get_root()?.get_focus()
-    return !!focus?.is_ancestor(dialog) && pressBlue(dialog, focus)
+    return !!focus?.is_ancestor(dialog) && (takes?.(focus) || pressBlue(dialog, focus))
   })
   dialog.add_controller(keys)
   return dialog

@@ -177,6 +177,10 @@ export class SpriteSetResource {
   /** Load the picture and cut `data`'s sprites and animations out of it. */
   private async loadGraphics(data: SpriteSetData): Promise<void> {
     this.imageLoaders = await this.loadImages(data)
+    this.cutOut(data)
+  }
+
+  private cutOut(data: SpriteSetData): void {
     for (const [imageId, imageSource] of this.imageLoaders) {
       this.spriteSheets.set(imageId, createSpriteSheet(imageSource, data))
     }
@@ -201,6 +205,29 @@ export class SpriteSetResource {
   async retryPicture(): Promise<boolean> {
     if (this.pictureMissing) await this.loadGraphics(this.data)
     return !this.pictureMissing
+  }
+
+  private readings = 0
+
+  /**
+   * The sheet has more pictures now, `data` naming them, and its file was
+   * written anew: read it again, into this same object. What is there is drawn
+   * until then. Answers whether anything changed.
+   */
+  async takePictures(data: SpriteSetData): Promise<boolean> {
+    const reading = ++this.readings
+    const { image } = this.data
+    const isOwn = data === this.data
+    const images = await this.loadImages(image ? { ...data, image } : data)
+    // Read once more meanwhile: that one knows better.
+    if (reading !== this.readings || images.size === 0) return false
+    // The project may have changed its own sheet while the file was read.
+    const now = isOwn ? this.data : data
+    const next = image ? { ...now, image } : now
+    this.data = this.spriteSetData = next
+    this.imageLoaders = images
+    this.cutOut(next)
+    return true
   }
 
   /**

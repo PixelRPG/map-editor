@@ -9,6 +9,7 @@ import {
   isUsableGrid,
   otherGuesses,
   slugifySpriteSetName,
+  walkFrameMs,
 } from './sprite-set-import.model.ts'
 import { FigureLayout, figureLayoutFor, figureRoles } from './figure-guess.ts'
 
@@ -194,6 +195,15 @@ export default async () => {
         const all = [16, 32, 48, 64, 8].map(guess)
         expect(otherGuesses(all, guess(32).slicing).map((g) => g.slicing.spriteWidth)).toStrictEqual([16, 48, 64])
       })
+
+      await it('keeps one of the same cut that takes the picture for something else', async () => {
+        const all = [guess(16), guess(16)]
+        expect(otherGuesses(all, all[0].slicing, (g) => g === all[1])).toStrictEqual([all[1]])
+      })
+    })
+
+    await it('lets few pictures of a walk stay longer, so two drawings step and do not flicker', async () => {
+      expect([1, 2, 3, 4, 8].map(walkFrameMs)).toStrictEqual([200, 200, 130, 100, 100])
     })
 
     await describe('fitPicture', async () => {
