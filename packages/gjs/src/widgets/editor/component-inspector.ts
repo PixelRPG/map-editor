@@ -105,6 +105,8 @@ export interface ComponentRefOptions {
   currentMap?: MapBounds & { readonly id: string }
   /** The game does not use friends, so nobody comes along; absent = it does, or the host cannot know. */
   friendsOff?: boolean
+  /** The game has fighting, so a friend can help in it. */
+  hasFights?: boolean
   /**
    * Create an item called `name` and return its id, or `null` when it could
    * not be made. A function like `createFlag`, so it is invisible to the

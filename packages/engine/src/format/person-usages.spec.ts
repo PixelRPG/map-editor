@@ -16,6 +16,8 @@ const list = (entityId: string) => ({
   actions: [{ id: 'r', type: 'repeat', actions: [asks(entityId)] }],
 })
 
+const goodbye = (who: object) => ({ id: 'l', type: 'friend-leave', ...who })
+
 const project = {
   entityLibrary: [
     {
@@ -25,8 +27,8 @@ const project = {
       states: [{ id: 'open', when: along('ben'), components: [] }],
     },
   ],
-  items: [{ id: 'horn', use: { actions: [asks('ann')] } }],
-  routines: [{ id: 'party', name: 'Party', actions: [asks('ben')] }],
+  items: [{ id: 'horn', use: { actions: [asks('ann'), goodbye({ target: 'person', entityId: 'cat' })] } }],
+  routines: [{ id: 'party', name: 'Party', actions: [asks('ben'), goodbye({}), goodbye({ target: 'this' })] }],
   tasks: [{ id: 'visit', title: 'Visit', showWhen: along(''), doneWhen: { type: 'not', of: along('ann') } }],
 } as unknown as GameProjectData
 const maps = [
@@ -41,7 +43,7 @@ const maps = [
 
 export default async () => {
   await describe('who is asked about', async () => {
-    await it('is found wherever a condition is chosen', async () => {
+    await it('is found wherever a condition is chosen, and in a goodbye to one of them', async () => {
       const found = findPersonUsages(project, maps).map(({ entityId, owner, mapId, placementId }) =>
         [entityId, owner.kind, owner.id, mapId, placementId].filter((part) => part !== null).join(' '),
       )
@@ -49,6 +51,7 @@ export default async () => {
         'ann thing gate',
         'ben thing gate',
         'ann item horn',
+        'cat item horn',
         'ben routine party',
         ' task visit',
         'ann task visit',

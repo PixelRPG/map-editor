@@ -12,6 +12,7 @@ import {
   endsRun,
   type FlagKind,
   type FriendTarget,
+  type GoodbyeTarget,
   ITEM_SLOTS,
   type LocalizedText,
   type MoveRouteTarget,
@@ -47,8 +48,16 @@ import { flagDisplayName } from './flag-picker.model.ts'
 import { actionCountLabel, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { friendsOffRow } from './friends-off-row.ts'
-import { personLabel } from './person-picker-row.ts'
-import { type FriendJoinAction, FRIENDS, needsFriends, setFriendTarget } from './friend.model.ts'
+import { personLabel, personPickerRow } from './person-picker-row.ts'
+import {
+  type FriendJoinAction,
+  type FriendLeaveAction,
+  FRIENDS,
+  needsFriends,
+  setFriendTarget,
+  setGoodbyeTarget,
+  setHelps,
+} from './friend.model.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 import { type RoutineProblem, routineProblem } from './routine-picker.model.ts'
@@ -1080,14 +1089,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       case 'friend-join':
         return [...this._buildFriendRows(action), ...this._friendsOffRows()]
       case 'friend-leave':
-        return [
-          new Adw.ActionRow({
-            title: _('Whoever comes along stops here'),
-            subtitle: _('After the next door they are at home again'),
-            subtitleLines: 0,
-          }),
-          ...this._friendsOffRows(),
-        ]
+        return [...this._buildGoodbyeRows(action), ...this._friendsOffRows()]
       case 'end-game':
         return this._buildEndRows(list, index, patch)
       default:
@@ -1443,10 +1445,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const who = comboRow(_('Who comes along'), targets, action.target, (value) =>
       this._replaceLater(action.id, (held) => setFriendTarget(held as FriendJoinAction, value as FriendTarget)),
     )
-    if (action.target === 'this') {
-      if (this._ctx.hostRoutine() !== null) who.set_subtitle(_('The thing that runs this routine'))
-      else if (!this._ctx.session.questions) who.set_subtitle(_('The thing whose list opened the bag'))
-    }
+    if (action.target === 'this') this._sayWhoIsMeant(who)
     const rows: Adw.PreferencesRow[] = [who]
     if (action.target === 'placement') {
       rows.push(
@@ -1467,6 +1466,46 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       'self-cannot-walk': _('Give this thing “Movement” or pick another one: it cannot walk.'),
     }
     if (problem) rows.push(this._warningRow(warnings[problem]))
+    if (this._refOptions.hasFights) {
+      const helps = switchRow(_('Helps in a fight'), action.helps === true, (on) =>
+        this._replaceLater(action.id, (held) => setHelps(held as FriendJoinAction, on)),
+      )
+      helps.set_subtitle(_('Goes for enemies near the hero. Nothing can hurt a friend.'))
+      rows.push(helps)
+    }
+    return rows
+  }
+
+  /** A list that belongs to no thing of its own: which thing "this" is. */
+  private _sayWhoIsMeant(row: Adw.ComboRow): void {
+    if (this._ctx.hostRoutine() !== null) row.set_subtitle(_('The thing that runs this routine'))
+    else if (!this._ctx.session.questions) row.set_subtitle(_('The thing whose list opened the bag'))
+  }
+
+  private _buildGoodbyeRows(action: FriendLeaveAction): Adw.PreferencesRow[] {
+    const targets: { value: GoodbyeTarget | 'all'; label: string }[] = [
+      { value: 'all', label: _('All friends') },
+      { value: 'this', label: this._ctx.session.thingName || _('This thing') },
+      { value: 'person', label: _('Somebody else') },
+    ]
+    const who = comboRow(_('Who goes home'), targets, action.target ?? 'all', (value) =>
+      this._replaceLater(action.id, (held) =>
+        setGoodbyeTarget(held as FriendLeaveAction, value as GoodbyeTarget | 'all'),
+      ),
+    )
+    if (action.target === 'this') this._sayWhoIsMeant(who)
+    const rows: Adw.PreferencesRow[] = [who]
+    if (action.target === 'person') {
+      const pick = (entityId: string) => this._replaceLater(action.id, (held) => ({ ...held, entityId }) as ActionData)
+      rows.push(personPickerRow(this._refOptions, 'comes-along', action.entityId ?? '', pick).row)
+    }
+    rows.push(
+      new Adw.ActionRow({
+        title: _('Whoever goes home stops here'),
+        subtitle: _('After the next door they are at home again'),
+        subtitleLines: 0,
+      }),
+    )
     return rows
   }
 

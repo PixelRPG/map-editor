@@ -334,6 +334,7 @@ export default async () => {
         id: 'm',
         type: 'friend-join',
         target: 'this',
+        helps: true,
       })
       expect(isActionData(defaultAction('friend-join', 'm'))).toBe(true)
       expect(ACTION_SECTIONS['move-route']).toBe(ActionSection.MakeItHappen)

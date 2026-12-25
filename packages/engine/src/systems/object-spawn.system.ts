@@ -36,7 +36,7 @@ export class ObjectSpawnSystem extends System {
      */
     private readonly registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS,
     /** Who of this map is not at home, because they came along with the hero. */
-    private readonly awayId: () => string | null = () => null,
+    private readonly awayIds: () => ReadonlySet<string> = () => new Set(),
   ) {
     super()
   }
@@ -65,9 +65,9 @@ export class ObjectSpawnSystem extends System {
     const held = heldViewOf(store)
     // The editor shows what is on the map, not what a run has left of it.
     const removed = new Set(runtime ? world?.removedThings : [])
-    const away = this.awayId()
+    const away = this.awayIds()
     for (const placement of mapData.objectPlacements) {
-      if (removed.has(placement.id) || placement.id === away) continue
+      if (removed.has(placement.id) || away.has(placement.id)) continue
       const def = resolvePlacementDefinition(placement, this.entityLibrary)
       // Surface integrity gaps (dangling defId, incomplete required fields)
       // instead of silently skipping — these used to vanish without a trace.
