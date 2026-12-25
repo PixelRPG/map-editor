@@ -446,6 +446,9 @@ export class SceneEditorView extends ResponsiveEditorView {
     // camera, whose sheet is at its own detent.
     this._editor.connect('detent-changed', () => {
       this._pushViewportInset()
+      const isOpen = this._editor.sheetOpen
+      if (isOpen && !this._wasSheetOpen) this._pages.brush.showFirstFound()
+      this._wasSheetOpen = isOpen
       // The tips point at things the sheet lies over.
       this._holdTips()
     })
@@ -1642,6 +1645,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   setCursorTile(tileX: number | null, tileY: number | null): void {
     this._editor.setCursorTile(tileX, tileY)
   }
+
+  private _wasSheetOpen = false
 
   /** The map whose lists the pages show. */
   private _shownSceneId: string | null = null

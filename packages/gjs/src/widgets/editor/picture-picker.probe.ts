@@ -123,6 +123,37 @@ export async function searchFor(...typed: string[]) {
   return seen
 }
 
+/** Two trees among the pictures: what the field says and which picture has the mark, after each Enter. */
+export async function stepThroughTrees(enters: number) {
+  Adw.init()
+  const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  const picked: number[] = []
+  await presentPicturePicker(window, {
+    sets: [{ value: 'nature', label: 'Nature' }],
+    load: async () => {
+      const sheet = sheetOf(4, [0, 1, 3])
+      for (const at of [1, 3]) Object.assign(sheet.data.sprites[at], { name: 'Tree', tags: ['tree'] })
+      return sheet
+    },
+    current: { setId: 'nature', data: { type: 'visual', spriteId: 0 } },
+    onPick: ({ spriteId }) => picked.push(spriteId),
+  })
+  const dialog = window.get_visible_dialog() as Adw.Dialog
+  const entry = findA(dialog, Gtk.SearchEntry, (widget) => widget.placeholderText === 'Search')
+  const sheet = findA(dialog, TileSheet) as unknown as { _selectedSpan: { col: number } | null }
+  entry?.set_text('tree')
+  entry?.emit('search-changed')
+  const count = () => findA(dialog, Gtk.Label, (widget) => widget.has_css_class('numeric'))?.get_label()
+  const seen: unknown[] = [count()]
+  for (let i = 0; i < enters; i++) {
+    entry?.emit('activate')
+    seen.push([count(), sheet._selectedSpan?.col])
+  }
+  window.destroy()
+  return { seen, picked }
+}
+
 function findA<T extends Gtk.Widget>(
   widget: Gtk.Widget,
   type: new (...args: never[]) => T,

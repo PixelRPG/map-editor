@@ -60,7 +60,7 @@ export function deleteEntity(
     const deletion = { ...found, places: store.takeOffMaps(id) }
     store.removeEntity(id, source)
     changed()
-    host.reportEntityDeleted(deletedEntityLabel(deletion), entityDeletionOffer(store, source, deletion, changed))
+    host.reportEntityDeleted(deletedEntityLabel(deletion), entityDeletionOffer(store, source, deletion, changed), id)
   }
   const asked = captureEntityDeletion(store.entities(), id, data?.playerActorId)
   if (!asked) return
@@ -132,7 +132,8 @@ export function restoreEntityDeletion(
 export interface EntityDeleteHost {
   /** Ask before something is deleted that is used. */
   confirmEntityDelete(name: string, uses: EntityUses, onConfirmed: () => void): void
-  reportEntityDeleted(name: string, offer: UndoOffer): void
+  /** `id` is who comes back with the Undo. */
+  reportEntityDeleted(name: string, offer: UndoOffer, id: string): void
 }
 
 /** What a toast says about an animation. */

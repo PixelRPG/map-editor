@@ -39,6 +39,23 @@ export default async () => {
       chooser.close()
     })
 
+    await it('finds words from their start only: "end" is not in "friend"', async () => {
+      const chooser = probe.openActionChooser(false)
+      chooser.type('end')
+      expect(chooser.rows()).toStrictEqual(['The game ends'])
+      chooser.close()
+    })
+
+    await it('keeps the keyboard where the word is', async () => {
+      const chooser = probe.openActionChooser(true)
+      chooser.typeFromList('w')
+      expect(chooser.startsInField()).toBe(true)
+      expect(chooser.isMarked()).toBe(false)
+      chooser.clear()
+      expect(chooser.startsInField()).toBe(true)
+      chooser.close()
+    })
+
     await it('begins in the field for a mouse and on the list for a finger', async () => {
       const mouse = probe.openActionChooser(false)
       expect(mouse.startsInField()).toBe(true)

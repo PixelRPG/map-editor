@@ -18,6 +18,7 @@ import {
 } from './picture-picker.model.ts'
 import { picturesToLookFor, pictureWords } from './picture-words.ts'
 import { nothingFound, searchField } from './searchable-choices.ts'
+import { FoundSteps } from './found-steps.ts'
 import { readSheetAlpha } from './sheet-alpha.ts'
 import { TileSheet } from './tile-sheet.ts'
 import { type SheetGrid, sheetGridOf, spanOfIndex } from './tile-sheet.geometry.ts'
@@ -129,6 +130,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   const searched = sheets.map((s) => s && (options.searched?.(s) ?? s.data))
   const tags = new Set(searched.flatMap((s) => s?.sprites.flatMap((sprite) => sprite.tags ?? []) ?? []))
   const search = tags.size > 0 ? searchField(() => dialog.close()) : null
+  const steps = new FoundSteps()
 
   /** The found cells of set `at`. */
   const foundIn = (at: number): Set<number> => {
@@ -145,13 +147,19 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     if (!search?.get_text().trim()) {
       stack.set_visible_child_name('sheet')
       sheet.setFound(null)
+      steps.set(null)
       return
     }
     const found = foundIn(chooser.get_selected())
+    steps.set(found)
     stack.set_visible_child_name(found.size > 0 ? 'sheet' : 'nothing')
     if (found.size === 0) return
     sheet.setFound(found)
-    const rect = rectOf(Math.min(...found))
+    goTo(Math.min(...found))
+  }
+
+  const goTo = (cell: number) => {
+    const rect = rectOf(cell)
     if (!rect) return
     scroller.get_hadjustment().set_value(rect.x - TARGET_PX)
     scroller.get_vadjustment().set_value(rect.y - TARGET_PX)
@@ -168,15 +176,17 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
       home = stays
     })
     search.connect('activate', () => {
-      const found = foundIn(chooser.get_selected())
-      if (found.size === 0) return
-      sheet.selectTile(Math.min(...found))
-      sheet.grab_focus()
+      const cell = steps.next()
+      if (cell === null) return
+      sheet.selectTile(cell)
+      goTo(cell)
+      // The only one: the next Enter takes it. Else that goes on, and the arrow down leads to the pictures.
+      if (steps.isAlone) sheet.grab_focus()
     })
-    search.set_margin_start(12)
-    search.set_margin_end(12)
-    search.set_margin_bottom(6)
-    view.add_top_bar(search)
+    const row = new Gtk.Box({ spacing: 12, marginStart: 12, marginEnd: 12, marginBottom: 6 })
+    row.append(search)
+    row.append(steps.label)
+    view.add_top_bar(row)
   }
 
   sheet.connect('tile-selected', (_s: TileSheet, cell: number) => {

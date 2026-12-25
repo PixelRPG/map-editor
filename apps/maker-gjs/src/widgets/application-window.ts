@@ -16,6 +16,7 @@ import {
   createMapEditorDataOp,
   drawnSteps,
   effectiveGameSystems,
+  gameSystemUses,
   type EntityDefinition,
   type EditorTool,
   floorSpriteIdOf,
@@ -149,6 +150,8 @@ import { TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import type { UnseenKind } from '../services/thing-pictures.ts'
 import { type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
+import { BroughtSystems } from '../services/brought-systems.ts'
+import { MapMessages } from '../services/map-messages.ts'
 import { ViewRouter } from '../services/view-router.ts'
 import { SWIMMING, WaterHint } from '../services/water-hint.ts'
 import Template from './application-window.blp'
@@ -346,11 +349,23 @@ export class ApplicationWindow
   declare _shell_stack: Adw.ViewStack
   declare _toast_overlay: Adw.ToastOverlay
   declare _kept_overlay: Adw.ToastOverlay
+  declare _top_overlay: Adw.ToastOverlay
   declare _connection_chip: Gtk.Box
   declare _connection_label: Gtk.Label
 
   private signals = new SignalScope()
   private _liveToasts = new Set<Adw.Toast>()
+  /** Built with the first look at it: the overlays are there only after the template. */
+  private _messages: MapMessages | null = null
+  private get _mapMessages(): MapMessages {
+    this._messages ??= new MapMessages([this._kept_overlay, this._toast_overlay], this._top_overlay, {
+      isOnMap: () => this._router.currentView === 'map',
+      canvas: () => this._engineCtl.engine,
+      mapId: () => this._engineCtl.engine?.currentMapId ?? null,
+    })
+    return this._messages
+  }
+
   /** The toasts with an Undo in them, and the one rule for all of these. */
   private readonly _undoToasts = new UndoToasts<Adw.Toast>({
     page: () => this._openPage(),
@@ -821,7 +836,7 @@ export class ApplicationWindow
   /** Where a toast can be read and pressed: in the open dialog, if it has a place for one. */
   private _topToasts(): Adw.ToastOverlay {
     const child = this.get_visible_dialog()?.get_child()
-    return child instanceof Adw.ToastOverlay ? child : this._toast_overlay
+    return child instanceof Adw.ToastOverlay ? child : (this._mapMessages.place ?? this._toast_overlay)
   }
 
   private readonly _session = new SessionCoordinator({
@@ -1003,6 +1018,7 @@ export class ApplicationWindow
           'shell_stack',
           'toast_overlay',
           'kept_overlay',
+          'top_overlay',
           'connection_chip',
           'connection_label',
         ],
@@ -1102,7 +1118,7 @@ export class ApplicationWindow
           this._actions?.redo.set_enabled(canRedo)
         }
         // `mapEdited` comes before the step is off the stack, and a message may say what that step did.
-        this._undoToasts.refresh()
+        this._somethingChanged()
         // An undo may have taken back the only use of a flag "New…" just made.
         if (canRedo) this._projectStore.pruneUnusedPickerFlags()
         this._scheduleLayerRecount()
@@ -1167,7 +1183,7 @@ export class ApplicationWindow
         this._scene_editor_view.refreshZones()
         this._groundHint?.dismiss()
         this._mapPersistCtl.markEdited(mapId)
-        this._undoToasts.refresh()
+        this._somethingChanged()
         this._atlasStale = true
       },
       commandDone: (mapId, command, origin) => {
@@ -1178,11 +1194,12 @@ export class ApplicationWindow
       thingTouched: (placementId, byPeer) => this._scene_editor_view.thingTouched(placementId, byPeer),
       placementsChanged: (placementId, byPeer) => {
         if (byPeer) this._scene_editor_view.followPeerEdit(placementId)
+        else this._putItThere?.dismiss()
         // The sign may be gone, or back.
         this._refreshFirstSteps()
         this._projectStore.thingsChanged()
         this._remindOfKey()
-        this._undoToasts.refresh()
+        this._somethingChanged()
       },
       // Only a run can switch maps behind the window's back; outside one
       // this event is the echo of a load the window itself started, and
@@ -1366,7 +1383,7 @@ export class ApplicationWindow
       'map-mood-changed',
       'maps-changed',
     ] as const) {
-      this._projectStore.on(event, () => this._undoToasts.refresh())
+      this._projectStore.on(event, () => this._somethingChanged())
     }
     this._projectStore.on('notice', (notice) => this._showStoreNotice(notice))
     this._projectStore.isWritingOver = isWritingOver
@@ -1379,7 +1396,10 @@ export class ApplicationWindow
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
     this._projectStore.on('project-changed', () => this._forgetGateKey())
-    this._projectStore.on('project-changed', () => this._undoToasts.clear())
+    this._projectStore.on('project-changed', () => {
+      this._undoToasts.clear()
+      this._brought.clear()
+    })
     this._projectStore.on('entity-library-changed', refreshHiddenContent)
     // Tile-property edits (Solid / Surface), local or inbound from a peer,
     // may change live collision; with a scene open, refresh the engine so
@@ -1414,7 +1434,7 @@ export class ApplicationWindow
     })
     this._projectStore.on('closed-map-edited', ({ mapId }) => {
       this._mapPersistCtl.markEdited(mapId)
-      this._undoToasts.refresh()
+      this._somethingChanged()
       this._atlasStale = true
       this._refreshShownAtlas()
     })
@@ -1682,12 +1702,13 @@ export class ApplicationWindow
     this.saveEdits()
     this._places.reset()
     this._engineCtl.dispose()
-    this._undoToasts.refresh()
+    this._somethingChanged()
   }
 
   vfunc_map(): void {
     super.vfunc_map()
     this._places.start()
+    this._mapMessages.follow(this.signals)
 
     this.signals.connect(this, 'notify::visible-dialog', () => {
       this._scene_editor_view.setUnderDialog(this.get_visible_dialog() !== null)
@@ -2051,7 +2072,7 @@ export class ApplicationWindow
     if (this._fullView === value) return
     this._fullView = value
     this.notify('full-view')
-    this._undoToasts.refresh()
+    this._somethingChanged()
   }
 
   /**
@@ -2145,8 +2166,9 @@ export class ApplicationWindow
       setViewTool: (next) => this._scene_editor_view.setActiveTool(next),
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
       setViewObjectBrush: (defId) => {
+        this._putItThere?.dismiss()
         if (!this._scene_editor_view.setArmedObjectBrush(defId) || this._saysWhereItIs) return
-        this._showToast(
+        this._putItThere = this._showToast(
           forInput(this, {
             mouse: _('Click the map to put it there.'),
             finger: _('Tap the map to put it there.'),
@@ -2248,6 +2270,8 @@ export class ApplicationWindow
       togglePause: () => void this._togglePause(),
       setViewPlaying: (playing) => {
         this._scene_editor_view.setPlaying(playing)
+        if (playing) this._runBeganOn = this._engineCtl.engine?.currentMapId ?? null
+        else this._lookAroundAfterRun()
         // Sampled at once, so what the run left is not taken for a later pan.
         this._places.save()
         if (playing) {
@@ -2678,9 +2702,8 @@ export class ApplicationWindow
   /** The page that is open, down to the thing on it. */
   private _openPage(): string {
     const { chip } = this._library_view
-    const place = this._localPlace()
-    const part = place?.view === 'library' ? chip : place?.view === 'game' ? this._game_view.section : ''
-    return JSON.stringify([place?.view, place?.id, part])
+    const view = this._localPlace()?.view
+    return JSON.stringify([view, view === 'library' ? chip : view === 'game' ? this._game_view.section : ''])
   }
 
   /**
@@ -2692,6 +2715,7 @@ export class ApplicationWindow
    */
   private _broadcastPlace(): void {
     this._undoToasts.moved()
+    this._mapMessages.sync()
     this._session.connectedCollab()?.awareness.setLocalPlace(this._localPlace())
     this._pushPeerMarkers()
     // Our own Together row names where we are, and nothing else
@@ -3263,7 +3287,7 @@ export class ApplicationWindow
    * startup) is measured against a width of 0 minus its margins, which
    * GTK reports as a negative `for_size` CRITICAL and negative allocations.
    */
-  private _addToast(toast: Adw.Toast, overlay = this._toast_overlay): void {
+  private _addToast(toast: Adw.Toast, overlay = this._mapMessages.place ?? this._toast_overlay): void {
     this._liveToasts.add(toast)
     toast.connect('dismissed', () => {
       this._liveToasts.delete(toast)
@@ -3278,6 +3302,14 @@ export class ApplicationWindow
       overlay.add_toast(toast)
       return GLib.SOURCE_REMOVE
     })
+  }
+
+  private _runBeganOn: string | null = null
+
+  /** The engine gives back the view of the map a run began on. On another one, look where the person did last. */
+  private _lookAroundAfterRun(): void {
+    const mapId = this._engineCtl.engine?.currentMapId
+    if (this._loadedProject && mapId && mapId !== this._runBeganOn) this._places.show(this._loadedProject, mapId)
   }
 
   /** Close every toast on screen — `win.dismiss-toasts`. */
@@ -3326,6 +3358,8 @@ export class ApplicationWindow
 
   /** The name of the map and what to do there are said together, not one after the other. */
   private _saysWhereItIs = false
+  /** What to do with the thing in the hand; over once it is done. */
+  private _putItThere: Adw.Toast | null = null
 
   private _placeOnMap(defId: string): void {
     this._goToMapWith(defId, {
@@ -3339,7 +3373,7 @@ export class ApplicationWindow
           mouse: _('This is “%s”. Click where it should go.'),
           finger: _('This is “%s”. Tap where it should go.'),
         })
-        this._showToast(words.replace('%s', () => this._mapNameOf(mapId)))
+        this._putItThere = this._showToast(words.replace('%s', () => this._mapNameOf(mapId)))
       },
       chooseMap: (mapIds, onChosen) => {
         const maps = mapIds.map((id) => ({ id, name: this._mapNameOf(id) }))
@@ -3481,7 +3515,7 @@ export class ApplicationWindow
    * destructive flows in the redesign ask nothing first and answer
    * afterwards, so this toast IS the confirmation.
    */
-  private _showUndoToast(message: string, offer: UndoOffer, overlay = this._toast_overlay): Adw.Toast {
+  private _showUndoToast(message: string, offer: UndoOffer, overlay?: Adw.ToastOverlay): Adw.Toast {
     return this._undoToasts.offer(offer, (press) => {
       const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false })
       this._wrapOnPhone(toast, message, 14)
@@ -3495,7 +3529,7 @@ export class ApplicationWindow
    * An Undo toast for the newest step of the open map. The undo stack only
    * goes back from its end, so the toast is gone with the next step.
    */
-  private _offerStepBack(message: string, overlay = this._toast_overlay): void {
+  private _offerStepBack(message: string, overlay?: Adw.ToastOverlay): void {
     const newest = () => this._engineCtl.engine?.excalibur?.nextStep('undo') ?? null
     const step = newest()
     if (!step) return
@@ -3519,10 +3553,17 @@ export class ApplicationWindow
    * {@link EntityDeleteHost} — a character or thing left the library.
    * Undo re-upserts the snapshot the controller captured.
    */
-  reportEntityDeleted(name: string, offer: UndoOffer): void {
+  reportEntityDeleted(name: string, offer: UndoOffer, id: string): void {
     this._showDeleted(
       _('Deleted “%s”').replace('%s', () => name),
-      offer,
+      {
+        undo: () => {
+          offer.undo()
+          if (this._router.currentView === 'library') this._openEntity(id)
+          else this._showToast(_('“%s” is back').replace('%s', () => name))
+        },
+        left: () => offer.left(),
+      },
     )
   }
 
@@ -3531,6 +3572,7 @@ export class ApplicationWindow
     const isOn = () => this._isSystemOn(id)
     if (!system || !this._projectStore.data || isOn()) return
     this._projectStore.setGameSystemEnabled(id, true)
+    this._brought.bring(id)
     this._afterDialogs(() => {
       if (!isOn()) return
       this.reportSystemTurnedOn(_(system.editor.label), {
@@ -3539,6 +3581,25 @@ export class ApplicationWindow
       })
     })
   }
+
+  /** An Undo may not fit any more, and a part of the game may have lost what needed it. */
+  private _somethingChanged(): void {
+    this._undoToasts.refresh()
+    this._brought.refresh()
+  }
+
+  /** What an action switched on goes again with it. */
+  private readonly _brought = new BroughtSystems({
+    isOn: (id) => this._isSystemOn(id),
+    set: (id, on) => this._projectStore.setGameSystemEnabled(id, on),
+    isUsed: (id) => {
+      const { data } = this._projectStore
+      const maps = this._projectStore.mapDatas()
+      return (
+        data !== null && gameSystemUses(BUILT_IN_GAME_SYSTEMS[id], { project: data, maps }, 'what-stops').length > 0
+      )
+    },
+  })
 
   private _isSystemOn(id: string): boolean {
     return effectiveGameSystems(this._projectStore.data ?? {}).some((on) => on.id === id)

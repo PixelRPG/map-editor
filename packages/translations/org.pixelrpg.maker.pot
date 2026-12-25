@@ -266,6 +266,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d picture"
+msgid_plural "%d pictures"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d picture did not load"
 msgid_plural "%d pictures did not load"
 msgstr[0] ""
@@ -6381,6 +6387,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” is already in this project"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” is back"
 msgstr ""
 
 #, javascript-format

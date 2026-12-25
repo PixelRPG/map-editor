@@ -64,6 +64,21 @@ export function openItemThing() {
       return focus !== null && (focus === row() || focus.is_ancestor(row()))
     },
     shown: () => words()[row().selected],
+    /** Choose "New…" in the open list, as a person does, and see whether typing goes into the field. */
+    async asksForName() {
+      row().activate()
+      await settle()
+      // What the row does itself for a tap in its list.
+      const list = find<Gtk.Popover>(row(), (w) => w instanceof Gtk.Popover && w.get_mapped())
+      list?.popdown()
+      row().set_selected(words().indexOf('New…'))
+      await settle()
+      await settle()
+      const dialog = window.get_visible_dialog() as Adw.AlertDialog
+      const isTyping = window.get_focus()?.is_ancestor(dialog.extraChild as Gtk.Widget) ?? false
+      dialog.force_close()
+      return { wasOpen: list !== null, isTyping }
+    },
     async makeNew(name: string) {
       row().set_selected(words().indexOf('New…'))
       await settle()

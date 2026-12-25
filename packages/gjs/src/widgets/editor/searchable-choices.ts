@@ -4,6 +4,7 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import { usesFinger } from '../../utils/input-kind.ts'
+import { hasWord } from './picture-picker.model.ts'
 
 /** A longer list gets a search field: scrolling past this many is slower than typing. */
 export const SEARCHABLE_FROM = 12
@@ -37,6 +38,15 @@ export function searchField(leave: () => void): Gtk.SearchEntry {
     if (entry.get_text()) entry.set_text('')
     else leave()
   })
+  // Where the word is, the keyboard is. The cross in the field takes it away, and the next word would go
+  // nowhere. A dialog hands on what is typed elsewhere, and Enter would still go to what had the focus.
+  entry.connect('changed', () => {
+    const focus = entry.get_root()?.get_focus()
+    if (!entry.get_mapped() || focus === entry || focus?.is_ancestor(entry)) return
+    entry.grab_focus()
+    // Without this it is all marked, and the next letter replaces the first.
+    entry.set_position(-1)
+  })
   return entry
 }
 
@@ -59,7 +69,8 @@ export function nothingFound(examples: readonly string[]): Adw.StatusPage {
  * Put a search field above the choices of `dialog`, once there are enough of
  * them. Whoever has a keyboard types at once, and Enter takes the first hit;
  * for a finger the focus starts on the list, because a focused field raises the
- * phone's keyboard over it.
+ * phone's keyboard over it. Words are found from their start, as with the
+ * pictures: "end" is not in "friend".
  */
 export function addSearch(
   dialog: Adw.Dialog,
@@ -76,8 +87,8 @@ export function addSearch(
   const entry = searchField(() => dialog.close())
   const hits = () => rows.filter(({ row }) => row.get_visible())
   entry.connect('search-changed', () => {
-    const typed = entry.get_text().trim().toLocaleLowerCase()
-    for (const { row, text } of rows) row.set_visible(text.toLocaleLowerCase().includes(typed))
+    const typed = entry.get_text().trim()
+    for (const { row, text } of rows) row.set_visible(!typed || hasWord(text, typed))
     for (const { widget, rows: held, stays } of groups) {
       widget.set_visible(stays === true || held.some(({ row }) => row.get_visible()))
     }
