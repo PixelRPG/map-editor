@@ -1,6 +1,6 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { MapPreview } from '@pixelrpg/gjs'
+import { MapPreview, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import { buildGameMenuButton, type GameMenuActions } from './game-menu-button.ts'
@@ -19,7 +19,8 @@ const TIME_WORDS: TimeWords = {
 }
 
 export function recentTitle({ name, ownVersion }: RecentProjectEntry): string {
-  return ownVersion ? ownVersionName(name, ownVersion) : name
+  const title = name || _('Game without a name')
+  return ownVersion ? ownVersionName(title, ownVersion) : title
 }
 
 /** Whose work a copy from a shared session is; `null` for a game of one's own. */
@@ -50,11 +51,15 @@ export function whenChanged({ changedAt, openedAt, namesake }: RecentProjectEntr
  *
  * `menu` puts the game's own menu at the end; the dialog has none, because
  * the game it is opened over may be one of the list.
+ *
+ * `loadPicture` is handed what loads the picture, for a list that is longer
+ * than the screen; without it the picture is loaded right away.
  */
 export function buildRecentProjectRow(
   recent: RecentProjectEntry,
   onOpen: (path: string) => void,
   menu?: GameMenuActions,
+  loadPicture: (load: () => void) => void = (load) => void Promise.resolve().then(load),
 ): Adw.ActionRow {
   // Meta line: "<caption> · <N maps> · <when>" — parts drop out when
   // unknown (caption may be empty; sceneCount is absent on entries
@@ -89,9 +94,7 @@ export function buildRecentProjectRow(
   preview.set_size_request(48, 32)
   preview.add_css_class('engine-canvas')
   preview.valign = Gtk.Align.CENTER
-  void Promise.resolve()
-    .then(() => preview.loadProject(recent.path))
-    .catch(() => {})
+  loadPicture(() => void preview.loadProject(recent.path).catch(() => {}))
   row.add_prefix(preview)
   if (menu) {
     const button = buildGameMenuButton(recent, menu)
@@ -100,6 +103,6 @@ export function buildRecentProjectRow(
   } else {
     row.add_suffix(new Gtk.Image({ icon_name: 'go-next-symbolic', pixel_size: 12 }))
   }
-  row.connect('activated', () => onOpen(recent.path))
+  signalsOf(row).connect(row, 'activated', () => onOpen(recent.path))
   return row
 }

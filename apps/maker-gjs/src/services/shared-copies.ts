@@ -6,6 +6,7 @@ import type { ProjectSnapshot } from '@pixelrpg/engine'
 
 import { fileExists, readBinaryFile, writeJsonFile } from './file-io.ts'
 import { readGameFacts } from './own-game-files.ts'
+import { foldersIn } from './project-scaffold.ts'
 import { deleteRecursive, sandboxRoot, sanitiseRoomId, writeSnapshotTo } from './sandbox-path.ts'
 
 /** A guest's copy of somebody's game, as the list beside the copies remembers it. */
@@ -103,6 +104,16 @@ export class SharedCopies {
     return this.find(path)?.own ?? null
   }
 
+  /** The project file of every copy in the folder, whether the list knows it or not. */
+  all(): { path: string; ownVersion?: number }[] {
+    const known = new Map(this.read().map((entry) => [entry.dir, entry]))
+    return foldersIn(this.root()).map((dir) => {
+      const entry = known.get(dir)
+      const path = this.fileOf({ dir, file: entry?.file ?? 'game-project.json' })
+      return entry?.own ? { path, ownVersion: entry.own } : { path }
+    })
+  }
+
   private dropUnchanged(entry: CopyEntry): boolean {
     const dir = this.at(entry.dir)
     if (digestOf(dir) !== entry.digest) return false
@@ -125,7 +136,7 @@ export class SharedCopies {
     return GLib.build_filenamev([this.root(), dir])
   }
 
-  private fileOf({ dir, file }: CopyEntry): string {
+  private fileOf({ dir, file }: Pick<CopyEntry, 'dir' | 'file'>): string {
     return GLib.build_filenamev([this.root(), dir, file])
   }
 

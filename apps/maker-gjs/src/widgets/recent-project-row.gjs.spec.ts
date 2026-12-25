@@ -42,7 +42,12 @@ export default async () => {
 
       await it('says who built it: both, or the person alone', async () => {
         const line = (more: Partial<RecentProjectEntry>) =>
-          buildRecentProjectRow(entry({ missing: false, ...more }), () => {}).subtitle
+          buildRecentProjectRow(
+            entry({ missing: false, ...more }),
+            () => {},
+            undefined,
+            () => {},
+          ).subtitle
         expect(line({})).toBe('Built together')
         expect(line({ ownVersion: 1 })).toBe('You went on alone here')
         expect(line({ shared: false, caption: 'My own game' })).toBe('My own game')
@@ -51,9 +56,18 @@ export default async () => {
       await it('says the very moment of a change when another game has the same name', async () => {
         const changedAt = new Date(2020, 9, 3, 14, 32).getTime()
         const line = (namesake?: boolean) =>
-          buildRecentProjectRow(entry({ missing: false, shared: false, changedAt, namesake }), () => {}).subtitle
+          buildRecentProjectRow(
+            entry({ missing: false, shared: false, changedAt, namesake }),
+            () => {},
+            undefined,
+            () => {},
+          ).subtitle
         expect(line()?.includes('14:32')).toBe(false)
         expect(line(true)?.includes('14:32')).toBe(true)
+      })
+
+      await it('has a name for a game without one', async () => {
+        expect(buildRecentProjectRow(entry({ name: '' }), () => {}).title).toBe('Game without a name')
       })
     })
   })

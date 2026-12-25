@@ -15,6 +15,8 @@ export interface WelcomeRecents {
   readonly continueProject: RecentProjectEntry | null
   readonly rows: readonly RecentProjectEntry[]
   readonly missingCount: number
+  /** How many games there are in all, when some of them are not on the first screen; else `0`. */
+  readonly allCount: number
 }
 
 /** The join field accepts the same token shape `pixelrpg://join/<id>` carries. */
@@ -30,7 +32,11 @@ const JOIN_CODE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
  * Missing entries never get a row (a bookmark to an unmounted drive
  * cannot be opened); they are only counted, for the Tidy-up row.
  */
-export function buildWelcomeRecents(recents: readonly RecentProjectEntry[], maxRows: number): WelcomeRecents {
+export function buildWelcomeRecents(
+  recents: readonly RecentProjectEntry[],
+  maxRows: number,
+  games = 0,
+): WelcomeRecents {
   const present = markNamesakes(recents.filter((recent) => !recent.missing))
   const [continueProject, ...rest] = present
   const rows = rest.slice(0, Math.max(0, maxRows))
@@ -38,6 +44,7 @@ export function buildWelcomeRecents(recents: readonly RecentProjectEntry[], maxR
     continueProject: continueProject ?? null,
     rows,
     missingCount: recents.length - present.length,
+    allCount: games > rows.length + (continueProject ? 1 : 0) ? games : 0,
   }
 }
 

@@ -59,6 +59,21 @@ export default async () => {
     })
   })
 
+  await describe('the way to all games', async () => {
+    const recents = ['a', 'b', 'c'].map((name) => entry({ name }))
+
+    await it('is not in the way while every game is on the first screen', async () => {
+      expect(buildWelcomeRecents(recents, 4, 3).allCount).toBe(0)
+      expect(buildWelcomeRecents([], 4, 0).allCount).toBe(0)
+    })
+
+    await it('is there as soon as one is not, also when the list has forgotten all', async () => {
+      expect(buildWelcomeRecents(recents, 4, 4).allCount).toBe(4)
+      expect(buildWelcomeRecents(recents, 1, 3).allCount).toBe(3)
+      expect(buildWelcomeRecents([], 4, 1).allCount).toBe(1)
+    })
+  })
+
   await describe('markNamesakes', async () => {
     const marks = (...games: Parameters<typeof entry>[0][]) =>
       markNamesakes(games.map((game) => entry(game))).map(({ namesake }) => namesake === true)

@@ -1,12 +1,11 @@
 using Gtk 4.0;
 using Adw 1;
 
-// "Open Recent" from the primary menu. The welcome view already shows
-// the same list in its recents column, but that column is the welcome
-// view's: with a project open the menu item is the only way to reach
-// the list without closing the project first.
+// Every game of the person, from the welcome view (which has room for the
+// last few only) and from the primary menu, where a game is open and the
+// welcome view is not in sight.
 template $PixelRpgRecentProjectsDialog : Adw.Dialog {
-  title: _("Recent projects");
+  title: _("All my games");
   content-width: 440;
   content-height: 520;
 
@@ -14,7 +13,7 @@ template $PixelRpgRecentProjectsDialog : Adw.Dialog {
     [top]
     Adw.HeaderBar {}
 
-    content: Gtk.ScrolledWindow {
+    content: Gtk.ScrolledWindow scroller {
       hscrollbar-policy: never;
       propagate-natural-height: true;
 
@@ -31,8 +30,8 @@ template $PixelRpgRecentProjectsDialog : Adw.Dialog {
           styles ["boxed-list"]
 
           Adw.ActionRow empty_recents_row {
-            title: _("No recent projects");
-            subtitle: _("Projects you open show up here.");
+            title: _("No games yet");
+            subtitle: _("Games you make or open show up here.");
             sensitive: false;
           }
         }

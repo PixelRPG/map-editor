@@ -107,6 +107,7 @@ import { MissingPictures } from '../services/missing-pictures.ts'
 import { MapPersistenceController } from '../services/map-persistence-controller.ts'
 import { ObjectsController } from '../services/objects-controller.ts'
 import { buildPlaceMarkers, describePlace, markersAt, type PlaceMarkers } from '../services/peer-places.ts'
+import { countAllGames, loadAllGames } from '../services/all-games.ts'
 import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
@@ -830,7 +831,7 @@ export class ApplicationWindow
     showWelcome: () => {
       // Here and not when a project opens: every row reads its whole project
       // for the picture, which would take the time from the one being opened.
-      this._welcome_view.setRecentProjects(loadRecentProjects())
+      this._showGames()
       this._router.setView('welcome')
     },
     invalidateEngine: () => this._engineCtl.invalidateCache(),
@@ -841,7 +842,7 @@ export class ApplicationWindow
   private readonly _shelf = new GameShelf({
     getWindow: () => this,
     showNotice: (message) => void this._showNotice(message),
-    refresh: () => this._welcome_view.setRecentProjects(loadRecentProjects()),
+    refresh: () => this._showGames(),
   })
   /**
    * Per-mode controllers — thin lenses over the shared {@link ProjectStore}.
@@ -1525,8 +1526,8 @@ export class ApplicationWindow
     })
 
     // Render the user's persisted recent-projects list on every map.
-    // Cheap enough (synchronous JSON read) that we don't bother caching.
-    this._welcome_view.setRecentProjects(loadRecentProjects())
+    // Cheap enough (a file that did not change is not read again) to do it here.
+    this._showGames()
 
     this.signals.connect(this._atlas_view, 'scene-opened', (_v: AtlasView, id: string) => {
       this._scenes.open(id)
@@ -2632,10 +2633,15 @@ export class ApplicationWindow
     this._scenes.open(mapId)
   }
 
-  /** `win.open-recent-projects` — the primary menu's "Open Recent". */
+  /** The first screen's list: what was opened last, and the way to all the others. */
+  private _showGames(): void {
+    this._welcome_view.setRecentProjects(loadRecentProjects(), countAllGames())
+  }
+
+  /** `win.open-recent-projects` — all games, from the first screen and the primary menu. */
   private _presentRecentProjects(): void {
     const dialog = new RecentProjectsDialog()
-    dialog.setRecentProjects(loadRecentProjects())
+    dialog.setRecentProjects(loadAllGames())
     dialog.connect('recent-selected', (_d: RecentProjectsDialog, path: string) => {
       dialog.close()
       void this._projects.load(path)

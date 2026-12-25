@@ -55,44 +55,127 @@ export interface GameFacts {
   changedAt?: number
 }
 
-/** Unix ms of the last write of `path`; `0` when there is no such file. */
-function writtenAt(path: string): number {
+/** What tells one state of a file from another. */
+interface FileState {
+  /** The same for every way to the file, links included. */
+  id: string
+  /** Unix ms of the last write. */
+  writtenAt: number
+  size: number
+}
+
+/** `null` when there is no such file, or nobody may look at it. Links are followed. */
+function fileState(path: string): FileState | null {
   try {
     const info = Gio.File.new_for_path(path).query_info(
-      'time::modified,time::modified-usec',
+      'standard::type,standard::size,time::modified,time::modified-usec,id::file',
       Gio.FileQueryInfoFlags.NONE,
       null,
     )
-    const seconds = info.get_attribute_uint64('time::modified')
-    return seconds * 1000 + Math.floor(info.get_attribute_uint32('time::modified-usec') / 1000)
+    // Without a type nobody may look at it; and reading a pipe would wait for ever.
+    if (!info.has_attribute('standard::type') || info.get_file_type() !== Gio.FileType.REGULAR) return null
+    const usec = info.get_attribute_uint64('time::modified') * 1e6 + info.get_attribute_uint32('time::modified-usec')
+    return {
+      id: info.get_attribute_string('id::file') ?? path,
+      writtenAt: Math.floor(usec / 1000),
+      size: info.get_size(),
+    }
   } catch {
-    return 0
+    return null
   }
 }
 
-/** Read from the game's own files; `null` when its project file is gone or broken. */
-export function readGameFacts(projectPath: string): GameFacts | null {
+/** Which file `path` leads to, or `null` when there is none: two ways to one game have the same answer. */
+export function fileIdentity(path: string): string | null {
+  return fileState(path)?.id ?? null
+}
+
+/** What a project file says, and the files it lists. Kept until the file changes: the list may hold a hundred. */
+interface ReadProject {
+  state: FileState
+  facts: Omit<GameFacts, 'changedAt'> | null
+  listed: readonly string[]
+  /** Of a file that is damaged: the name that can still be read in it. */
+  tornName?: string
+}
+
+const alreadyRead = new Map<string, ReadProject>()
+
+function readProject(projectPath: string): ReadProject | null {
+  const state = fileState(projectPath)
+  if (!state) return null
+  const before = alreadyRead.get(projectPath)
+  if (before && before.state.id === state.id && before.state.size === state.size) {
+    if (before.state.writtenAt === state.writtenAt) return before
+  }
+  let text: string
   try {
-    const project = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(projectPath)[1])) as {
+    text = new TextDecoder().decode(GLib.file_get_contents(projectPath)[1])
+  } catch {
+    // It may be allowed again without the file changing.
+    return null
+  }
+  const read = { state, ...parseFacts(text, projectPath) }
+  alreadyRead.set(projectPath, read)
+  return read
+}
+
+function parseFacts(text: string, projectPath: string): Omit<ReadProject, 'state'> {
+  try {
+    const project = JSON.parse(text) as {
       name?: unknown
       maps?: { path?: unknown }[]
       spriteSets?: { path?: unknown }[]
       properties?: Record<string, unknown>
     } | null
-    if (!project) return null
+    if (!project) return { facts: null, listed: [] }
     const dir = GLib.path_get_dirname(projectPath)
-    const listed = [...(project.maps ?? []), ...(project.spriteSets ?? [])].flatMap(({ path }) =>
-      typeof path === 'string' ? [GLib.canonicalize_filename(path, dir)] : [],
-    )
     return {
-      ...(typeof project.name === 'string' && project.name.trim() ? { name: project.name } : {}),
-      ...(Array.isArray(project.maps) ? { sceneCount: project.maps.length } : {}),
-      caption: captionOf(project.properties, GLib.get_language_names()[0]?.split(/[_.@]/)[0] || 'en'),
-      changedAt: Math.max(...[projectPath, ...listed].map(writtenAt)),
+      listed: [...(project.maps ?? []), ...(project.spriteSets ?? [])].flatMap(({ path }) =>
+        typeof path === 'string' ? [GLib.canonicalize_filename(path, dir)] : [],
+      ),
+      facts: {
+        ...(typeof project.name === 'string' && project.name.trim() ? { name: project.name } : {}),
+        ...(Array.isArray(project.maps) ? { sceneCount: project.maps.length } : {}),
+        caption: captionOf(project.properties, GLib.get_language_names()[0]?.split(/[_.@]/)[0] || 'en'),
+      },
     }
   } catch {
-    return null
+    return { facts: null, listed: [], tornName: nameInTornFile(text) }
   }
+}
+
+/** The first complete name in a project file that is no longer whole: that of the game stands before all others. */
+export function nameInTornFile(text: string): string | undefined {
+  const quoted = /"name"\s*:\s*("(?:[^"\\]|\\.)*")/.exec(text)?.[1]
+  try {
+    return (JSON.parse(quoted ?? 'null') as string | null)?.trim() || undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Read from the game's own files; `null` when its project file is gone or broken. */
+export function readGameFacts(projectPath: string): GameFacts | null {
+  const read = readProject(projectPath)
+  if (!read?.facts) return null
+  const written = read.listed.map((path) => fileState(path)?.writtenAt ?? 0)
+  return { ...read.facts, changedAt: Math.max(read.state.writtenAt, ...written) }
+}
+
+/**
+ * Whether a game lies there. One whose project file is damaged counts while
+ * its name can be read: it does not open, but nobody should think it is gone.
+ */
+export function isGameFile(projectPath: string): boolean {
+  const read = readProject(projectPath)
+  return read?.facts?.sceneCount !== undefined || read?.tornName !== undefined
+}
+
+/** The name in a damaged project file and when it was written, for a list that says it will not open. */
+export function tornGameFacts(projectPath: string): GameFacts | null {
+  const read = readProject(projectPath)
+  return read?.tornName ? { name: read.tornName, changedAt: read.state.writtenAt } : null
 }
 
 /** `Copy of <name>`; a copy of a copy is numbered instead of being called a copy twice. */

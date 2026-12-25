@@ -2,8 +2,9 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { ngettext } from 'gettext'
-import { MapPreview, ProjectHeroIcon, SignalScope } from '@pixelrpg/gjs'
+import { gettext as _, ngettext } from 'gettext'
+import { discard, MapPreview, ProjectHeroIcon, SignalScope } from '@pixelrpg/gjs'
+import { countAllGames } from '../services/all-games.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
 import { forgetMissingRecents, loadRecentProjects } from '../services/recent-projects.ts'
@@ -161,16 +162,17 @@ export class WelcomeView extends Adw.Bin {
    * bookmarks point at files that are gone. Passing an empty array
    * leaves the whole Recent section hidden — the templates below it are
    * what a first-time user needs, and an empty list says nothing.
+   * `games` is how many there are in all: when that is more than fit here, a
+   * row leads to them.
    *
-   * Rows come from {@link buildRecentProjectRow}, shared with the "Open
-   * Recent" dialog.
+   * Rows come from {@link buildRecentProjectRow}, shared with that dialog.
    */
-  setRecentProjects(recents: RecentProjectEntry[]): void {
-    for (const row of this._recentRows) this._recents_list.remove(row)
+  setRecentProjects(recents: RecentProjectEntry[], games: number): void {
+    for (const row of this._recentRows) discard(this._recents_list, row)
     this._recentRows = []
     this._continue_slot.set_child(null)
 
-    const model = buildWelcomeRecents(recents, MAX_RECENT_ROWS)
+    const model = buildWelcomeRecents(recents, MAX_RECENT_ROWS, games)
 
     if (model.continueProject) {
       const card = buildContinueCard(
@@ -187,6 +189,7 @@ export class WelcomeView extends Adw.Bin {
       this._recents_list.append(row)
       this._recentRows.push(row)
     }
+    if (model.allCount > 0) this._appendAllGamesRow(model.allCount)
     if (model.missingCount > 0) this._appendTidyRow(model.missingCount)
 
     this._recents_section.set_visible(this._recentRows.length > 0)
@@ -245,6 +248,16 @@ export class WelcomeView extends Adw.Bin {
     this._sessions_list.set_visible(this._sessionRows.size > 0)
   }
 
+  private _appendAllGamesRow(count: number): void {
+    const row = new Adw.ButtonRow({
+      title: _('All my games (%d)').replace('%d', String(count)),
+      end_icon_name: 'go-next-symbolic',
+      action_name: 'win.open-recent-projects',
+    })
+    this._recents_list.append(row)
+    this._recentRows.push(row)
+  }
+
   private _appendTidyRow(missingCount: number): void {
     const label = ngettext(
       '%d game could not be found — Tidy up',
@@ -254,7 +267,7 @@ export class WelcomeView extends Adw.Bin {
     const tidy = new Adw.ButtonRow({ title: label })
     tidy.connect('activated', () => {
       forgetMissingRecents()
-      this.setRecentProjects(loadRecentProjects())
+      this.setRecentProjects(loadRecentProjects(), countAllGames())
     })
     this._recents_list.append(tidy)
     this._recentRows.push(tidy)
