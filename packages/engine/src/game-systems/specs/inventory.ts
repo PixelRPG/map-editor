@@ -1,5 +1,6 @@
 import { itemSpec } from '../../entity/specs/item.ts'
 import { EquipmentSystem } from '../../systems/equipment.system.ts'
+import { GAIN_SLOT, GainNewsSystem } from '../../systems/gain-news.system.ts'
 import { InventorySystem } from '../../systems/inventory.system.ts'
 import { ItemPickupSystem } from '../../systems/item-pickup.system.ts'
 import type { GameSystemSpec } from '../game-system-spec.ts'
@@ -16,7 +17,7 @@ import { N_ } from '../../utils/i18n.ts'
  *
  * The bag lives in the save record (`players[id].bag` / `.gold`);
  * `InventorySystem` is its single writer and `InventoryComponent` on the
- * player actor names whose bag it is. `ITEM_PICKED_UP` keeps its toast.
+ * player actor names whose bag it is. `GainNewsSystem` tells the player what came into it.
  * `EquipmentSystem` is the single writer of `players[id].equipped`: what
  * a player holds or wears is a slot naming an id from that player's bag.
  */
@@ -31,9 +32,12 @@ export const inventoryGameSystem: GameSystemSpec = {
   components: [itemSpec],
   reads: { actions: ['give-item', 'take-item', 'change-gold', 'equip', 'unequip', 'open-bag'] },
   pausePages: ['bag'],
+  // Under the line about tasks, for what one got often comes with something done.
+  hud: [{ id: GAIN_SLOT, kind: 'line', anchor: 'top', order: 11 }],
   runtime: (ctx) => [
     new ItemPickupSystem(ctx.events, ctx.items),
     new InventorySystem(ctx.events, ctx.items, ctx.localPlayerId),
     new EquipmentSystem(ctx.events, ctx.items, ctx.localPlayerId),
+    new GainNewsSystem(ctx.events, ctx.items, ctx.languages, ctx.locale, ctx.localPlayerId),
   ],
 }

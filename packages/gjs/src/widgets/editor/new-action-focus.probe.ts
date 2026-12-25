@@ -30,14 +30,18 @@ const titled =
   (widget: Gtk.Widget): boolean =>
     widget instanceof Adw.PreferencesRow && widget.title === title
 
-/** A thing in a window with a header, whose host sends everything again after an edit, as the app does. */
-export function openThing(components: ComponentData[]) {
+/**
+ * A thing in a window with a header, whose host sends everything again after
+ * an edit, as the Selected page does. The Library keeps quiet: `isQuiet`.
+ */
+export function openThing(components: ComponentData[], isQuiet = false, fixed: string[] = []) {
   Adw.init()
   const flags: { value: string; label: string; kind: 'yes-no' }[] = []
   let thing = { id: 'sign', name: 'Sign', components }
   const editor = new EntityComponentsEditor()
   const options = (): ComponentRefOptions => ({
     flags: [...flags],
+    items: [{ value: 'bell', label: 'Bell' }],
     createFlag: (name) => {
       flags.push({ value: name.toLowerCase(), label: name, kind: 'yes-no' })
       editor.setRefOptions(options())
@@ -46,10 +50,11 @@ export function openThing(components: ComponentData[]) {
   })
   editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
   editor.setRefOptions(options())
+  editor.setNonRemovableTypes(fixed)
   editor.setEntity(thing)
   editor.connect('entity-changed', (_e, json) => {
     thing = JSON.parse(json)
-    editor.setEntity(thing)
+    if (!isQuiet) editor.setEntity(thing)
   })
   const view = new Adw.ToolbarView({ content: new Gtk.ScrolledWindow({ child: editor }) })
   const header = new Adw.HeaderBar()
@@ -73,6 +78,40 @@ export function openThing(components: ComponentData[]) {
     async press(title: string) {
       row<Adw.ActionRow>(title)?.emit('activated')
       await settle()
+    },
+    /** Type into the row called `title`, without leaving it. */
+    async type(title: string, words: string) {
+      const entry = row<Adw.EntryRow>(title)
+      entry?.grab_focus()
+      entry?.set_text(words)
+      await settle()
+    },
+    /** What the row called `title` shows. */
+    shown: (title: string) => row<Adw.EntryRow>(title)?.get_text() ?? null,
+    lines: () => thing.components.find(({ type }) => type === 'dialogue')?.lines,
+    /** A click as a list box answers it: the focus and the press come in one go. */
+    async click(title: string) {
+      const button = row<Adw.ActionRow>(title)
+      button?.grab_focus()
+      button?.emit('activated')
+      await settle()
+    },
+    /** Open the list behind the row `title` of the open card, and type `words` there with Enter: its words before, and the row after. */
+    async page(title: string, words?: string) {
+      row<Adw.ActionRow>(title)?.emit('activated')
+      await settle()
+      await settle()
+      const dialog = window.get_visible_dialog()
+      const text = dialog && find<Adw.EntryRow>(dialog, titled('Text'))
+      const before = text?.get_text()
+      if (words !== undefined) {
+        text?.set_text(words)
+        // Enter, not leaving it: without a drawn frame the page is never shown, and never left.
+        ;(text?.get_delegate() as Gtk.Text | null)?.emit('activate')
+      }
+      dialog?.force_close()
+      await settle()
+      return { words: before, row: row<Adw.ActionRow>(title)?.subtitle }
     },
     /** Take `title` in the "Add action" chooser that is open. */
     async choose(title: string) {

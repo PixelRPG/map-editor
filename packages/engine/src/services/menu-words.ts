@@ -57,7 +57,9 @@ export const MENU_WORDS = {
   lookAgain: { en: 'Look for saves again', de: 'Noch einmal nach Spielständen suchen' },
   gameOver: { en: 'Out of hearts', de: 'Keine Herzen mehr' },
   gameOverTold: { en: "That was a tough one. Don't give up!", de: 'Das war ganz schön schwer. Nicht aufgeben!' },
-  tryAgain: { en: 'Try again', de: 'Noch einmal versuchen' },
+  /** The two ways on when a game is lost: each says where one goes on. */
+  fromLastSave: { en: 'Back to the last save', de: 'Zurück zum letzten Spielstand' },
+  fromTheStart: { en: 'Start from the beginning', de: 'Ganz von vorn anfangen' },
   toTitle: { en: 'To the title screen', de: 'Zum Startbildschirm' },
   saveNotOpened: { en: 'This save could not be opened', de: 'Dieser Spielstand ließ sich nicht öffnen' },
   theEnd: { en: 'The End', de: 'Ende' },
@@ -81,6 +83,21 @@ export const TASK_WORDS = {
   toDo: { en: 'To do', de: 'Zu tun' },
   done: { en: 'Done', de: 'Erledigt' },
 } as const satisfies Record<string, LocalizedText>
+
+/** What the player got, in one line at the top. */
+export function goldGained(amount: number): LocalizedText {
+  return { en: `You got ${amount} gold`, de: `Du hast ${amount} Gold bekommen` }
+}
+
+export function itemGained(name: string, qty: number): LocalizedText {
+  const count = qty > 1 ? `${qty} × ` : ''
+  return { en: `You got ${count}“${name}”`, de: `Du hast ${count}„${name}“ bekommen` }
+}
+
+/** Gear that went into the hand or on by itself. */
+export function nowInUse(name: string): LocalizedText {
+  return { en: `Now using “${name}”`, de: `Du nutzt jetzt „${name}“` }
+}
 
 /** The heading over the people of a role. */
 export const CREDIT_HEADINGS: Readonly<Record<CreditRole, LocalizedText>> = {

@@ -350,14 +350,14 @@ When the hero this device plays has no hit points left, the run is over. `GAME_O
 | Continue | a save can be loaded: the newest, as on the title, but the button says only the word (and that the save is from a newer version) | goes on from it; for two seconds nothing hurts the hero, who may stand beside the enemy |
 | To the title screen | the game was opened on its title page | `TITLE_REQUESTED`, then `Engine.openGame` |
 | New game | it was opened with `startup.title.skip` | a new game on the start map |
-| Try again | a test run in the maker | `NEW_GAME_REQUESTED { here: true }`: anew where the run began ([a new game](save-record.md#a-new-game)) |
+| Start from the beginning | a test run in the maker | `NEW_GAME_REQUESTED { here: true }`: anew where the run began ([a new game](save-record.md#a-new-game)) |
 
 - **Never a dead end.** One of the last three is always there, save or not. Waiting for the store, looking again and damaged saves are as on the title.
 - **The world stands still at once**, through the one gate of the pause. The page has no way back into the run: `Escape`, the start button and `Engine.resumeRun` do nothing. In the maker, Stop ends the run as ever.
 - **What is open closes** (`whenRunIsOver`): the text box, a question without an answer, the Skip control and every action list, none of which goes on. The music fades out, a short sound rings out. A push or a grace period is gone with the hero, who is built anew.
 - **Through a door:** a last hit while the next map loads ends the game there.
 - **Nothing is saved** of a hero who is defeated; the refusal is `defeated`.
-- **With others** only the own hero counts, and only this device shows the page. Everybody else plays on. A guest has no save here, so there is "Try again" alone: their own run begins anew where it began, with an empty bag, and the host's is untouched.
+- **With others** only the own hero counts, and only this device shows the page. Everybody else plays on. A guest has no save here, so there is "Start from the beginning" alone: their own run begins anew where it began, with an empty bag, and the host's is untouched.
 
 Specs: `systems/game-over.system.spec.ts`.
 
@@ -390,7 +390,7 @@ What plays belongs to the tile the hero stands on: the music of the zone there (
 
 | The hero | The music |
 |---|---|
-| arrives: a run begins, a door, a save, "Try again" | is the right one at once. `PLAYER_ARRIVED` says on which tile, and nothing is asked for before it, so the map's music is never heard before the zone's |
+| arrives: a run begins, a door, a save, "Start from the beginning" | is the right one at once. `PLAYER_ARRIVED` says on which tile, and nothing is asked for before it, so the map's music is never heard before the zone's |
 | steps on a tile with other music | follows after 600 ms, or not at all when the hero is back by then. Walking along a border therefore changes nothing. The wait is as long as a crossfade: there are two music decks, and a third sound inside of one fade would cut the first off |
 | steps on a tile with the same sound at another volume | plays on; the volume glides over after the same wait (at once with reduced motion) |
 
@@ -408,7 +408,7 @@ A map or a zone can have a mood: `evening`, `night`, `cave`, `fog`, or `clear` f
 
 | The hero | The mood |
 |---|---|
-| arrives: a run begins, a door, a save, "Try again" | is there in the first frame |
+| arrives: a run begins, a door, a save, "Start from the beginning" | is there in the first frame |
 | steps on a tile with another mood | changes over 600 ms from the colour that is on the screen. It does not wait as the music does: a colour can turn around half way, a third track cannot start inside a crossfade |
 
 - **Everything one reads or taps stays in full colour.** The mood is at `MOOD_Z`, over the world (up to 200) and under the name tags of others (950), the border of a fixed picture (990), the touch buttons (995), and the HUD, captions, text box and menus (999 and up). Something new to read belongs on the screen, not in the world, or the night dims it.
@@ -584,7 +584,7 @@ Text, the question rows, the menus, the Skip control, the sound captions, the HU
 
 **A talk leaves the hero and whoever they talk to in sight** (`services/talk-place.ts`). The box hangs at the bottom. A question is lifted just as far as its answers need to stand under it, so one reads the question first (`TalkPlace.room`). Where that covers one of the two or the pause button, the first place that covers nobody is taken: the answers on top of the box, in a column at the right or the left side, the box at the top edge with the answers under it, or both. The answers count as the box opens, so it does not move when they appear, and the longest stack counts, with the chosen answer shown in full. The box of a question is only as high as the question, and of the places that cover nobody one that cuts no answer wins, if need be with rows only as high as their words. A small fixed picture may still have no room for everything: then the place that covers least is taken, and long answers end in "…". The place is data on the session (`TalkPlaceComponent`), written by `DialogueSystem` alone when a box opens and again after the window changed; box, answers and Skip read it through `sceneDialogueGeometry`. Nothing moves the camera, so the map shows no void and no motion is added. It belongs to one screen: two players may see the box in different places.
 
-**The hero is see-through in front of what they use** (`HeroOpacitySystem`). A figure is taller than its tile, so below a sign, a chest or a door its head is over the thing. While the action button reaches a thing that is covered by four fifths or more, the hero is half see-through, until they step or turn away. The system is the only writer of the hero's opacity; the blink of a grace period reaches it as an `OpacityFactorComponent`.
+**The hero is see-through in front of what they use** (`HeroOpacitySystem`). A figure is taller than its tile, so below a sign, a chest or a door its head is over the thing. While the action button reaches a thing that is covered by four fifths or more, the hero is a quarter see-through, until they step or turn away: enough to make the thing out, and the hero keeps their colours. Not while a text or a question is up, which names who speaks, and not for a thing that is drawn in front of the hero (a counter). The system is the only writer of the hero's opacity; the blink of a grace period reaches it as an `OpacityFactorComponent`.
 
 On an upright phone the text box stays inside the picture instead of moving into the free space. The eye is on the game, the box covers no control, and its place is the one the author saw. At the usual phone densities the letters are at least about as large as in dynamic mode, whose scale is bound by the same width.
 
@@ -603,7 +603,7 @@ What the UI keeps off at the edges is one host fact, `UiInset` (`services/ui-ins
 - **Pips stay in their half of the screen**, at most ten in a row, so twenty are two even rows on a phone and on a desktop. Beside something in their way they wrap earlier, in even rows again.
 - **Three kinds of ground are taken**, all in `services/scene-ui.ts` in UI pixels: what the host covers (`coveredUi`), what the engine draws beside the slots and has claimed (`claimUi(scene, owner, rect)`, `null` gives it back) and the slots themselves, one block per anchor (`setOccupiedUi`). The order decides who yields: something with a claim is placed off `coveredUi`, the slots off both, and what comes and goes, like a sound caption, off `reservedUi`, which is all three. A slot at the top right so hangs under the maker's toolbar, and under a claimed button below that.
 - **Slots keep off the on-screen buttons** and off the ground below them, wherever the author hung the slot. They stay put while the buttons are away for a text or a scene. The ground where a thumb summons the stick is not kept free: it is a quarter of the screen, and a slot is not there to be pressed.
-- **The prompt hangs at the bottom centre of the safe area**, beside the buttons. It needs no room beside the text box: it is gone while a text, a question or a scene runs, and while the run is paused, where the action key picks a row. `HudSystem` sees to the pause, because `ActionPromptSystem` stands still then; every other slot stays.
+- **The prompt hangs at the bottom centre of the safe area**, beside the buttons. Where that is on the thing it names or on the hero, it goes to the nearest free spot beside them: the owner of a slot says in `setHudSlot` who and what its value speaks of, and `HudSystem` looks again as the map moves below it. It needs no room beside the text box: it is gone while a text, a question or a scene runs, and while the run is paused, where the action key picks a row. `HudSystem` sees to the pause, because `ActionPromptSystem` stands still then; every other slot stays.
 - **A line of news hangs at the top centre** (`line`, up to 240 UI pixels wide). It wraps instead of being cut, and has the highest `order` there, so hearts and purse never move for it. It is off the screen in a pause, and its time stands still.
 - **Full and empty differ without colour.** A pip icon has an `-empty` twin on the sheet (`PipIcon`). The built-in one is dark inside a light rim, at least 3 to 1 against the full one, and lets no map through.
 

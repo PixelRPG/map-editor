@@ -20,6 +20,8 @@ export interface CoachStep {
 export interface CoachStore {
   isSeen(id: string): boolean
   markSeen(id: string): void
+  /** Forget a tip that had to go before anybody could read it. */
+  markUnseen(id: string): void
 }
 
 /**
@@ -28,7 +30,8 @@ export interface CoachStore {
  * never swallow a stroke. One mark at a time; a
  * press anywhere under `root` dismisses it and brings up the next unseen
  * one. A step counts as seen the moment it is shown, so leaving the map
- * (which stops the marks) does not bring it back.
+ * (which stops the marks) does not bring it back. Only one that was held back
+ * counts as unseen again.
  */
 export class CoachMarks {
   private readonly _steps: readonly CoachStep[]
@@ -45,11 +48,15 @@ export class CoachMarks {
     private readonly _root: Gtk.Widget,
     steps: readonly CoachStep[],
     store: CoachStore,
+    /** Begins a run, which holds the tour: a press on it is done with no tip but its own. */
+    private readonly _play: () => Gtk.Widget | null = () => null,
   ) {
     this._steps = steps
     this._store = store
     const press = new Gtk.GestureClick({ button: 0, propagationPhase: Gtk.PropagationPhase.CAPTURE })
-    press.connect('pressed', () => this.dismiss())
+    press.connect('pressed', (_press, _count, x, y) => {
+      if (!this._leavesForRun(x, y)) this.dismiss()
+    })
     _root.add_controller(press)
     _root.connect('unmap', () => this.stop())
   }
@@ -71,8 +78,16 @@ export class CoachMarks {
       return
     }
     if (!this._touring) return
+    this._store.markUnseen(this._touring.id)
     this._queue.unshift(this._touring)
     this._close()
+  }
+
+  private _leavesForRun(x: number, y: number): boolean {
+    const play = this._play()
+    if (!play || !this._touring || this._touring.target() === play) return false
+    const pressed = this._root.pick(x, y, Gtk.PickFlags.DEFAULT)
+    return pressed === play || !!pressed?.is_ancestor(play)
   }
 
   /**

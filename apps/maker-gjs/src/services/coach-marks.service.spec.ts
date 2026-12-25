@@ -15,6 +15,14 @@ export default async () => {
       expect(service.isSeen('play')).toBe(false)
     })
 
+    await it('forgets a step that had to go, and only that step', async () => {
+      const service = new CoachMarksService()
+      service.markSeen('paint')
+      service.markSeen('play')
+      service.markUnseen('paint')
+      expect([service.isSeen('paint'), service.isSeen('play')]).toStrictEqual([false, true])
+    })
+
     await it('"Show tips again" forgets everything', async () => {
       const service = new CoachMarksService()
       service.markSeen('paint')

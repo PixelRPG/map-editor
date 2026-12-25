@@ -1,4 +1,4 @@
-import { Component } from 'excalibur'
+import { Component, type Entity } from 'excalibur'
 import type { SkinIcon } from '../services/skin-sheet.ts'
 
 /** Filled out of total, as the hearts show it. */
@@ -24,6 +24,8 @@ export type HudSlotValue = HudPips | HudLine | number | string
 export class HudStateComponent extends Component {
   /** By `HudSlotSpec.id`. A slot without a value is not on screen. */
   public readonly values = new Map<string, HudSlotValue>()
+  /** By slot id, who and what on the map its value speaks of. The slot keeps off them. */
+  public readonly about = new Map<string, readonly Entity[]>()
   /** Slots whose value changed since they were last drawn. */
   public readonly dirty = new Set<string>()
 }

@@ -3,7 +3,7 @@ import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { MAX_MAP_SIDE, MIN_MAP_SIDE } from '@pixelrpg/engine'
-import { calmNumberRow, confirmDestructive } from '@pixelrpg/gjs'
+import { calmNumberRow, confirmDestructive, enterPressesBlue } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import {
   MAP_SIZE_PRESETS,
@@ -132,7 +132,7 @@ export function presentNewMapDialog(
   },
   onCreate: (request: NewMapRequest) => void,
 ): void {
-  const dialog = new Adw.AlertDialog({ heading: _('New map') })
+  const dialog = enterPressesBlue(new Adw.AlertDialog({ heading: _('New map') }))
 
   const nameRow = new Adw.EntryRow({ title: _('Name'), text: options.suggestedName, activatesDefault: true })
   selectOnFirstTap(nameRow)

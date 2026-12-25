@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { comboRow, type ComponentRefOptions } from '@pixelrpg/gjs'
+import { comboRow, type ComponentRefOptions, enterPressesBlue } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
 import type { NewThingChoices } from '../../services/new-thing.ts'
@@ -36,6 +36,8 @@ export interface NewThingOptions {
   readonly pictureSheet?: ComponentRefOptions['pictureSheet']
   /** The project's keys, any of which may open a new gate. */
   readonly keys: readonly { value: string; label: string }[]
+  /** The one of them that opens no gate yet. */
+  readonly freeKey?: string
   /** What a new thing of a template can look like; nothing to choose for most. */
   readonly figuresOf?: (templateId: string) => readonly FigureCard[]
 }
@@ -57,6 +59,7 @@ export function presentNewThingDialog(
     contentWidth: DIALOG_WIDTH,
     contentHeight: DIALOG_HEIGHT,
   })
+  enterPressesBlue(dialog)
   const navigation = new Adw.NavigationView()
   dialog.set_child(navigation)
 
@@ -175,7 +178,7 @@ function templateImage(template: OfferedTemplate, pictureSheet: NewThingOptions[
 /** Page two: the name, opening on the suggestion for that template. */
 function namePage(
   template: OfferedTemplate,
-  { existingNames, keys, figuresOf }: NewThingOptions,
+  { existingNames, keys, freeKey = '', figuresOf }: NewThingOptions,
   onCreate: (choices: NewThingChoices) => void,
 ): Adw.NavigationPage {
   const suggestion = nextThingName(_(template.label), existingNames)
@@ -183,8 +186,8 @@ function namePage(
   const group = new Adw.PreferencesGroup()
   group.add(entry)
 
-  // One key opens one gate, so it starts on a key of its own.
-  let keyItemId = ''
+  // A key that waits for its gate comes first. Without one the gate gets a key of its own.
+  let keyItemId = freeKey
   if (template.id === LOCK_TEMPLATE_ID) {
     const options = [{ value: '', label: _('A new key') }, ...keys]
     group.add(

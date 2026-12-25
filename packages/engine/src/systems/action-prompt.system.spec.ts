@@ -83,6 +83,20 @@ function gameWithMaps(mapIds: readonly string[] | undefined, ...things: Entity[]
 
 export default async () => {
   await describe('ActionPromptSystem', async () => {
+    await it('says whose word it is, also when two things have the same', async () => {
+      const [right, above] = [sign(6, 5), sign(5, 4)]
+      const g = game(right, above)
+      const about = () => SessionState.get(g.scene, HudStateComponent)?.about.get(ACTION_PROMPT_SLOT)
+      expect(g.shown()).toBe('Read')
+      expect(about()?.[0] === right && about()?.[1] === g.hero).toBe(true)
+      g.turn('up')
+      expect(g.shown()).toBe('Read')
+      expect(about()?.[0] === above).toBe(true)
+      g.turn('down')
+      expect(g.shown()).toBe(null)
+      expect(about()).toBe(undefined)
+    })
+
     await it('names the thing the hero faces, and only that one', async () => {
       const g = game(sign(6, 5), person(5, 4))
       expect(g.shown()).toBe('Read')

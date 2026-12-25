@@ -53,6 +53,10 @@ export default async () => {
       expect(probe.cardAcrossProjectChange('flag')).toStrictEqual({ kept: true, open: true })
     })
 
+    await it('stays as it is when somebody is put on a map, and offers them', async () => {
+      expect(probe.cardAcrossNewThing()).toStrictEqual({ kept: true, offered: 2 })
+    })
+
     await it('shows the words of a sign first and keeps the order they are stored in', async () => {
       const { first, stored } = probe.editFirstCardOfSign()
       expect(first).toBe('Dialogue')

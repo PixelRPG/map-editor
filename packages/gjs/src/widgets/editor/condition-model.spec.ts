@@ -105,39 +105,39 @@ export default async () => {
     })
 
     await it('says the condition the way a child would', async () => {
-      expect(conditionSummary({ type: 'counter', flag: 'coins', op: '≥', value: 3 }, FLAGS)).toBe('Coins ≥ 3')
-      expect(conditionSummary({ type: 'flag-is', flag: 'key' }, FLAGS)).toBe('Has Key is Yes')
-      expect(conditionSummary({ flag: 'key', equals: false }, FLAGS)).toBe('Has Key is No')
-      expect(conditionSummary({ flag: 'mood', equals: 'happy' }, FLAGS)).toBe('Mood is “happy”')
+      expect(conditionSummary({ type: 'counter', flag: 'coins', op: '≥', value: 3 }, FLAGS)).toBe('“Coins” ≥ 3')
+      expect(conditionSummary({ type: 'flag-is', flag: 'key' }, FLAGS)).toBe('“Has Key” is yes')
+      expect(conditionSummary({ flag: 'key', equals: false }, FLAGS)).toBe('“Has Key” is no')
+      expect(conditionSummary({ flag: 'mood', equals: 'happy' }, FLAGS)).toBe('“Mood” is “happy”')
       expect(
         conditionSummary(
           { type: 'all', of: [{ flag: 'key' }, { type: 'counter', flag: 'coins', op: '≠', value: 0 }] },
           FLAGS,
         ),
-      ).toBe('Has Key is Yes and Coins ≠ 0')
+      ).toBe('“Has Key” is yes and “Coins” ≠ 0')
       expect(conditionSummary({ type: 'any', of: [{ flag: 'key' }, { flag: 'mood', equals: 'a' }] }, FLAGS)).toBe(
-        'Has Key is Yes or Mood is “a”',
+        '“Has Key” is yes or “Mood” is “a”',
       )
-      expect(conditionSummary({ type: 'not', of: { flag: 'key' } }, FLAGS)).toBe('Not: Has Key is Yes')
-      expect(conditionSummary({ flag: 'gone' }, FLAGS)).toBe('… is Yes')
-      expect(conditionSummary({ type: 'has-item', itemId: 'sword' }, FLAGS)).toBe('Has item sword')
+      expect(conditionSummary({ type: 'not', of: { flag: 'key' } }, FLAGS)).toBe('Not: “Has Key” is yes')
+      expect(conditionSummary({ flag: 'gone' }, FLAGS)).toBe('“…” is yes')
+      expect(conditionSummary({ type: 'has-item', itemId: 'sword' }, FLAGS)).toBe('“sword” is in the bag')
     })
 
     await it('says a state card\'s condition as one whole "When" sentence', async () => {
-      expect(whenSentence({ type: 'counter', flag: 'coins', op: '≥', value: 3 }, FLAGS)).toBe('When Coins ≥ 3')
-      expect(whenSentence({ flag: 'key' }, FLAGS)).toBe('When Has Key is Yes')
-      expect(whenSentence({ flag: 'key', equals: false }, FLAGS)).toBe('When Has Key is No')
-      expect(whenSentence({ flag: 'mood', equals: 'happy' }, FLAGS)).toBe('When Mood is “happy”')
+      expect(whenSentence({ type: 'counter', flag: 'coins', op: '≥', value: 3 }, FLAGS)).toBe('When “Coins” ≥ 3')
+      expect(whenSentence({ flag: 'key' }, FLAGS)).toBe('When “Has Key” is yes')
+      expect(whenSentence({ flag: 'key', equals: false }, FLAGS)).toBe('When “Has Key” is no')
+      expect(whenSentence({ flag: 'mood', equals: 'happy' }, FLAGS)).toBe('When “Mood” is “happy”')
       expect(
         whenSentence(
           { type: 'all', of: [{ flag: 'key' }, { type: 'counter', flag: 'coins', op: '≠', value: 0 }] },
           FLAGS,
         ),
-      ).toBe('When all of: Has Key is Yes; Coins ≠ 0')
+      ).toBe('When all of: “Has Key” is yes; “Coins” ≠ 0')
       expect(whenSentence({ type: 'any', of: [{ flag: 'key' }, { flag: 'mood', equals: 'a' }] }, FLAGS)).toBe(
-        'When any of: Has Key is Yes; Mood is “a”',
+        'When any of: “Has Key” is yes; “Mood” is “a”',
       )
-      expect(whenSentence({ type: 'not', of: { flag: 'key' } }, FLAGS)).toBe('When not: Has Key is Yes')
+      expect(whenSentence({ type: 'not', of: { flag: 'key' } }, FLAGS)).toBe('When not: “Has Key” is yes')
       expect(whenSentence({ type: 'has-item', itemId: 'sword' }, FLAGS)).toBe('When the player has item sword')
       expect(whenSentence(undefined, FLAGS)).toBe('Only when switched on by an action')
     })
@@ -146,15 +146,15 @@ export default async () => {
       expect(itemQty({})).toBe(1)
       expect(itemQty({ qty: 3 })).toBe(3)
       expect(itemQty({ qty: 0 })).toBe(1)
-      expect(conditionSummary({ type: 'has-item', itemId: 'rupee', qty: 3 }, FLAGS)).toBe('Has 3 × rupee')
-      expect(conditionSummary({ type: 'has-item', itemId: 'rupee', qty: 1 }, FLAGS)).toBe('Has item rupee')
+      expect(conditionSummary({ type: 'has-item', itemId: 'rupee', qty: 3 }, FLAGS)).toBe('3 × “rupee” in the bag')
+      expect(conditionSummary({ type: 'has-item', itemId: 'rupee', qty: 1 }, FLAGS)).toBe('“rupee” is in the bag')
       expect(whenSentence({ type: 'has-item', itemId: 'rupee', qty: 3 }, FLAGS)).toBe('When the player has 3 × rupee')
     })
 
     await it('treats a leaf with no flag picked yet as a leaf, not a group', async () => {
       const blank = defaultLeaf('flag-is')
       expect(leavesOf(blank)).toStrictEqual([blank])
-      expect(conditionSummary(blank, FLAGS)).toBe('… is Yes')
+      expect(conditionSummary(blank, FLAGS)).toBe('“…” is yes')
       const counter = defaultLeaf('counter')
       expect(leavesOf(counter)).toStrictEqual([counter])
       expect(typeof conditionSummary({ type: 'all', of: [blank, counter] }, FLAGS)).toBe('string')

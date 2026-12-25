@@ -12,13 +12,13 @@ export const TRY_AGAIN_ROW = 'try-again'
 const WITHOUT_SAVE: Readonly<Record<RunHome, MenuRow>> = {
   [RunHome.Title]: { id: TO_TITLE_ROW, label: MENU_WORDS.toTitle },
   [RunHome.Game]: { id: NEW_GAME_ROW, label: MENU_WORDS.newGame },
-  [RunHome.Map]: { id: TRY_AGAIN_ROW, label: MENU_WORDS.tryAgain },
+  [RunHome.Map]: { id: TRY_AGAIN_ROW, label: MENU_WORDS.fromTheStart },
 }
 
 /**
  * What a player reads whose hero has no hit points left. The cursor is on the
- * first way on. "Continue" says no more than that: they were playing a moment
- * ago, so which save it is, where and how long are no question here.
+ * first way on. Going on from a save says only that it is the last one: they were
+ * playing a moment ago, so where it was and how long are no question here.
  */
 export function gameOverPage(saves: OfferedSaves, home: RunHome): MenuPage {
   const told: MenuRow = { id: 'told', label: MENU_WORDS.gameOverTold, kind: 'text' }
@@ -32,7 +32,8 @@ export function gameOverPage(saves: OfferedSaves, home: RunHome): MenuPage {
 }
 
 /** Only what the player has to know before they pick it stays: that a newer version made the save, that it is loading. */
-function short({ details = [], ...row }: MenuRow): MenuRow {
+function short({ details = [], ...continueRow }: MenuRow): MenuRow {
+  const row = { ...continueRow, label: MENU_WORDS.fromLastSave }
   if (details.some(({ text }) => text === MENU_WORDS.oneMoment)) return { ...row, label: MENU_WORDS.oneMoment }
   const newer = details.filter(({ text }) => text === MENU_WORDS.saveNewer)
   return newer.length > 0 ? { ...row, details: newer } : row

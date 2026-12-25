@@ -81,6 +81,7 @@ export class ObjectsView extends Adw.Bin {
   askActionArrival: AskActionArrival | null = null
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
   private _keys: NewThingOptions['keys'] = []
+  private _freeKey: NewThingOptions['freeKey']
   private _fullView = false
   /** The gallery's shared context menu, built on the first press. */
   private _rowContextMenu: RowContextMenu | null = null
@@ -258,8 +259,9 @@ export class ObjectsView extends Adw.Bin {
   }
 
   /** The project's keys, for the question a new gate asks. */
-  setKeys(keys: NewThingOptions['keys']): void {
+  setKeys(keys: NewThingOptions['keys'], freeKey: NewThingOptions['freeKey']): void {
     this._keys = keys
+    this._freeKey = freeKey
   }
 
   /** Replace the object list + rebuild the gallery, one group per category. `byPeer`: somebody else changed it. */
@@ -435,6 +437,7 @@ export class ObjectsView extends Adw.Bin {
         existingNames: this._objects.map((o) => o.name),
         pictureSheet: this._refOptions?.pictureSheet,
         keys: this._keys,
+        freeKey: this._freeKey,
         figuresOf: loadFigures,
       },
       (templateId, { name = '', behaviour = '', keyItemId = '', figure = '' }) =>

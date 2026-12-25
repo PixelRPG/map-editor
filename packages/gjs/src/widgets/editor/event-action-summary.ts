@@ -35,7 +35,7 @@ export function summaryText(): SummaryText {
     saveGame: () => _('Save the game'),
     equip: (item) => fill(_('Equip %1$s'), item),
     unequip: (slot) => fill(_('Unequip %1$s'), isSlotId(slot) ? slotLabels()[slot] : slot),
-    // Translators: the title of a condition block; %1$s is a short condition ("Gate is Yes").
+    // Translators: the title of a condition block; %1$s is a short condition ("“Gate” is yes").
     ifBlock: (condition) => fill(_('If %1$s'), condition),
     conditionText: conditionText(),
     repeatBlock: (times) => ngettext('Repeat %d time', 'Repeat %d times', times).replace('%d', String(times)),

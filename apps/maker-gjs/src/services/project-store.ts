@@ -184,7 +184,7 @@ import {
   findEntityById,
   type RefOption,
 } from './project-store-entities.ts'
-import { RECORD_EVENTS } from './project-store-events.ts'
+import { CHOICE_EVENTS, RECORD_EVENTS } from './project-store-events.ts'
 import type {
   EntityLibraryChangeSource,
   ProjectSaveNotice,
@@ -327,6 +327,16 @@ export class ProjectStore {
     return this._events.on(event, listener)
   }
 
+  /** What {@link refOptions} answers may have changed: ask it again. */
+  onChoicesChanged(listener: () => void): void {
+    for (const event of CHOICE_EVENTS) this._events.on(event, listener)
+  }
+
+  /** The window tells it for the open map, which is edited in its engine. */
+  thingsChanged(): void {
+    this._events.emit('things-changed', undefined)
+  }
+
   /** The active project, or `null` when none is open. */
   get project(): LoadedProject | null {
     return this._project
@@ -441,7 +451,10 @@ export class ProjectStore {
   }
 
   private _closedMaps(resource: GameProjectResource) {
-    return closedMapsOf(resource, (mapId) => this._events.emit('closed-map-edited', { mapId }))
+    return closedMapsOf(resource, (mapId) => {
+      this._events.emit('closed-map-edited', { mapId })
+      this.thingsChanged()
+    })
   }
 
   /** Set by the window: the engine there is right now, or `null`. A map it shows is edited in it. */

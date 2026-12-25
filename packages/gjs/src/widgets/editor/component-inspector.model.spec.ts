@@ -85,8 +85,8 @@ export default async () => {
     await it('says what "once" means for a defeat', async () => {
       const once = BUILT_IN_COMPONENT_SPECS.trigger.fields.find(({ key }) => key === 'once') ?? field('bool')
       expect(fieldLabel(once, { type: 'trigger', on: 'defeated' })).toBe('Only the first time')
-      expect(fieldLabel(once, { type: 'trigger', on: 'auto' })).toBe('Fire once per visit')
-      expect(fieldLabel(once, null)).toBe('Fire once per visit')
+      expect(fieldLabel(once, { type: 'trigger', on: 'auto' })).toBe('Only once per visit')
+      expect(fieldLabel(once, null)).toBe('Only once per visit')
     })
   })
 

@@ -47,6 +47,15 @@ export function readDoorTeleport(components: readonly ComponentEntry[] | undefin
 }
 
 /**
+ * Whether these components make a way that starts at a step onto it and that a
+ * player cannot see: on the map it has a sign, in play it has nothing.
+ */
+export function isUnseenWay(components: readonly ComponentEntry[] | undefined): boolean {
+  const of = (type: string) => components?.find((component) => component.type === type)
+  return !!of('teleport') && of('trigger')?.on === 'walk-onto' && !of('visual')?.spriteSetId
+}
+
+/**
  * What the "Goes to" row has to say, as structure rather than text:
  *
  * - `unset` — the door names no map yet ("Nowhere yet"),
