@@ -4,7 +4,6 @@ import {
   MAP_CREATE_CHUNK_KIND,
   SKIN_PICTURE_CHUNK_KIND,
   SPRITESET_ADD_CHUNK_KIND,
-  SPRITESET_UPDATE_CHUNK_KIND,
 } from '@pixelrpg/engine'
 
 import { routeInboundOp } from './collab-inbound-route.ts'
@@ -34,15 +33,13 @@ export default async () => {
       expect(route.kind).toBe('project')
     })
 
-    await it('routes the four chunked kinds to their reassemblers', async () => {
+    await it('routes the three chunked kinds to their reassemblers', async () => {
       const add = routeInboundOp({ kind: SPRITESET_ADD_CHUNK_KIND, payload: {}, peerId: REMOTE, seq: 2 }, LOCAL)
-      const update = routeInboundOp({ kind: SPRITESET_UPDATE_CHUNK_KIND, payload: {}, peerId: REMOTE, seq: 3 }, LOCAL)
       // A map-create is a `__project/*` kind, so without its own branch
       // it would fall through to the plain project sink and arrive as an
       // unparsed chunk.
       const map = routeInboundOp({ kind: MAP_CREATE_CHUNK_KIND, payload: {}, peerId: REMOTE, seq: 4 }, LOCAL)
       expect(add.kind).toBe('sprite-set-add')
-      expect(update.kind).toBe('sprite-set-update')
       expect(map.kind).toBe('map-create')
       const picture = routeInboundOp({ kind: SKIN_PICTURE_CHUNK_KIND, payload: {}, peerId: REMOTE, seq: 5 }, LOCAL)
       expect(picture.kind).toBe('skin-picture')

@@ -41,7 +41,6 @@ import {
   applyStartupSet,
   chunkMapCreate,
   chunkSpriteSetAdd,
-  chunkSpriteSetUpdate,
   createEntityRemoveOp,
   createEntityUpsertOp,
   createMapEditorDataOp,
@@ -51,6 +50,7 @@ import {
   createPlayerSetOp,
   createProjectMetaUpdateOp,
   createSpriteSetRemoveOp,
+  createSpriteSetUpdateOp,
   createStartupSetOp,
   ENTITY_REMOVE_KIND,
   ENTITY_UPSERT_KIND,
@@ -71,12 +71,9 @@ import {
   PROJECT_META_UPDATE_KIND,
   PROJECT_OP_PREFIX,
   SPRITESET_REMOVE_KIND,
-  SPRITESET_UPDATE_CHUNK_KIND,
   type SpriteSetAddChunkOp,
   type SpriteSetAddPayload,
   SpriteSetAddReassembler,
-  type SpriteSetUpdateChunkOp,
-  type SpriteSetUpdatePayload,
 } from './project-operations.ts'
 
 function spriteSetData(id: string, _imageBase64Len = 8): SpriteSetData {
@@ -95,10 +92,6 @@ function spriteSetData(id: string, _imageBase64Len = 8): SpriteSetData {
 
 function stamp(op: Omit<SpriteSetAddChunkOp, 'peerId' | 'seq'>, seq: number): SpriteSetAddChunkOp {
   return { ...op, peerId: 'host', seq } as SpriteSetAddChunkOp
-}
-
-function stampUpdate(op: Omit<SpriteSetUpdateChunkOp, 'peerId' | 'seq'>, seq: number): SpriteSetUpdateChunkOp {
-  return { ...op, peerId: 'host', seq } as SpriteSetUpdateChunkOp
 }
 
 function entity(id: string, extra: Partial<EntityDefinition> = {}): EntityDefinition {
@@ -769,66 +762,35 @@ export default async () => {
     })
   })
 
-  await describe('chunkSpriteSetUpdate + OpChunkReassembler', async () => {
-    await it('round-trips a descriptor-only payload (no image bytes)', async () => {
-      const payload: SpriteSetUpdatePayload = { data: spriteSetData('hero') }
-      const chunks = chunkSpriteSetUpdate({ transferId: 'host:0', payload })
-      expect(chunks.length).toBe(1)
-      expect(chunks[0].kind).toBe(SPRITESET_UPDATE_CHUNK_KIND)
-      expect(isProjectOp(stampUpdate(chunks[0], 0))).toBe(true)
-
-      const re = new OpChunkReassembler<SpriteSetUpdatePayload>()
-      const result = re.accept(stampUpdate(chunks[0], 0))
-      expect(result).not.toBeNull()
-      expect(result?.data.id).toBe('hero')
-      // No image bytes ride along — only the descriptor.
-      expect((result as unknown as { imageBase64?: string }).imageBase64).toBeUndefined()
-    })
-
-    await it('splits a large descriptor into many chunks + reassembles', async () => {
-      // A fat descriptor (many sprites) forces >1 chunk (16 KiB budget each).
-      const big = spriteSetData('big')
-      big.sprites = Array.from({ length: 4000 }, (_v, i) => ({ id: i, col: i % 32, row: Math.floor(i / 32) }))
-      const chunks = chunkSpriteSetUpdate({ transferId: 'host:1', payload: { data: big } })
-      expect(chunks.length).toBeGreaterThan(1)
-
-      const re = new OpChunkReassembler<SpriteSetUpdatePayload>()
-      let result: SpriteSetUpdatePayload | null = null
-      for (let i = 0; i < chunks.length; i++) result = re.accept(stampUpdate(chunks[i], i)) ?? result
-      expect(result?.data.id).toBe('big')
-      expect(result?.data.sprites.length).toBe(4000)
-    })
-  })
-
-  await describe('tile-property edits ride spriteset.update.chunk', async () => {
-    await it('a solid-flag change produces a __project/spriteset.update.chunk op', async () => {
-      const data = spriteSetData('forest')
+  await describe('applySpriteSetUpdate', async () => {
+    await it('takes over only what the edit changed', async () => {
+      const before = { ...spriteSetData('forest'), terrains: [{ id: 'path', name: 'Path', tiles: { '255': 1 } }] }
+      const local = {
+        ...before,
+        name: 'Woods',
+        terrains: [...before.terrains, { id: 'water', name: 'Water', tiles: { '255': 2 } }],
+      }
+      const data = structuredClone(before)
       data.sprites[0].solid = true
-      const chunks = chunkSpriteSetUpdate({ transferId: 'host:7', payload: { data } })
-      expect(chunks.length).toBe(1)
-      // Lock the literal wire string — a peer on the other side matches on it.
-      expect(chunks[0].kind).toBe('__project/spriteset.update.chunk')
-      expect(isProjectOp(stampUpdate(chunks[0], 0))).toBe(true)
+      data.terrains = [
+        { ...data.terrains[0], name: 'Trail' },
+        { id: 'sand', name: 'Sand', tiles: { '255': 3 } },
+      ]
+      const { payload } = createSpriteSetUpdateOp({ peerId: 'p', seq: 0, data, before })
+      const merged = applySpriteSetUpdate(local, payload)
+      expect([merged.name, merged.sprites[0].solid]).toStrictEqual(['Woods', true])
+      expect(merged.terrains?.map(({ id, name }) => `${id} ${name}`).sort()).toStrictEqual([
+        'path Trail',
+        'sand Sand',
+        'water Water',
+      ])
+      expect(applySpriteSetUpdate(merged, payload)).toStrictEqual(merged)
     })
 
-    await it('applying a reassembled update lands solid + surface on the receiving descriptor', async () => {
-      // Sender: flip solid + set a surface on sprite 0, then chunk.
-      const sender = spriteSetData('forest')
-      sender.sprites[0].solid = true
-      sender.sprites[0].tileProperties = { surface: 'water' }
-      const chunks = chunkSpriteSetUpdate({ transferId: 'host:8', payload: { data: sender } })
-
-      // Receiver: reassemble the wire chunks + apply onto its own copy.
-      const re = new OpChunkReassembler<SpriteSetUpdatePayload>()
-      let payload: SpriteSetUpdatePayload | null = null
-      for (let i = 0; i < chunks.length; i++) payload = re.accept(stampUpdate(chunks[i], i)) ?? payload
-      expect(payload).not.toBeNull()
-
-      const local = spriteSetData('forest')
-      expect(local.sprites[0].solid).toBeUndefined()
-      const merged = applySpriteSetUpdate(local, payload as SpriteSetUpdatePayload)
-      expect(merged.sprites[0].solid).toBe(true)
-      expect(merged.sprites[0].tileProperties?.surface).toBe('water')
+    await it('leaves no empty list behind when the last brush goes', async () => {
+      const before = { ...spriteSetData('forest'), terrains: [{ id: 'path', name: 'Path', tiles: { '255': 1 } }] }
+      const { payload } = createSpriteSetUpdateOp({ peerId: 'p', seq: 0, data: spriteSetData('forest'), before })
+      expect('terrains' in applySpriteSetUpdate(before, payload)).toBe(false)
     })
 
     await it('applySpriteSetUpdate pins the local image descriptor', async () => {

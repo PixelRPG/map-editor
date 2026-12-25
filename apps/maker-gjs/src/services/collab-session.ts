@@ -10,7 +10,6 @@ import type {
   SignallingTransport,
   SkinPicturePayload,
   SpriteSetAddPayload,
-  SpriteSetUpdatePayload,
 } from '@pixelrpg/engine'
 import {
   ASSISTANT_PEER_ID,
@@ -21,10 +20,10 @@ import {
   chunkMapCreate,
   chunkSkinPicture,
   chunkSpriteSetAdd,
-  chunkSpriteSetUpdate,
   EngineEvent,
   isCoveredByWatermark,
   isRecordOp,
+  isValueOp,
   MAP_CHECK_KIND,
   MAP_DIFFERS_KIND,
   MapCreateReassembler,
@@ -193,19 +192,6 @@ export class CollabSession {
     this.spriteSetAdds.set(fn)
   }
   /**
-   * Sink for a completed sprite-set DESCRIPTOR update (rename / animation
-   * edit / tile-property change — no image bytes). The maker's
-   * `ProjectStore` registers itself here to overwrite the descriptor of a
-   * set it already has. Fed by a dedicated reassembler once all chunks of
-   * one transfer arrive.
-   */
-  get onSpriteSetUpdateReceived(): ((payload: SpriteSetUpdatePayload) => void) | null {
-    return this.spriteSetUpdates.get()
-  }
-  set onSpriteSetUpdateReceived(fn: ((payload: SpriteSetUpdatePayload) => void) | null) {
-    this.spriteSetUpdates.set(fn)
-  }
-  /**
    * Sink for a completed map-create transfer (a new map or a duplicate:
    * the project-level reference plus the whole map, which the peer has
    * no other way to get — maps are separate files and there is no
@@ -244,9 +230,6 @@ export class CollabSession {
   private maps: ClosedMaps | null = null
   private readonly projectOps: SinkBuffer<ProjectOp>
   private readonly spriteSetAdds = new SinkBuffer<SpriteSetAddPayload>(MAX_WAITING_FILES, () => this.drifted(true))
-  private readonly spriteSetUpdates = new SinkBuffer<SpriteSetUpdatePayload>(MAX_WAITING_FILES, () =>
-    this.drifted(true),
-  )
   private readonly mapCreates = new SinkBuffer<MapCreatePayload>(MAX_WAITING_FILES, () => this.drifted(true))
   private readonly skinPictures = new SinkBuffer<SkinPicturePayload>(MAX_WAITING_FILES, () => this.drifted(true))
   /** Nothing goes in or out any more, though the line may be open for the goodbye. */
@@ -280,7 +263,6 @@ export class CollabSession {
   /** Undoes what {@link setEngine} connected. */
   private readonly engineSubs: Array<() => void> = []
   private readonly spriteSetReassembler = new SpriteSetAddReassembler()
-  private readonly spriteSetUpdateReassembler = new OpChunkReassembler<SpriteSetUpdatePayload>()
   private readonly mapCreateReassembler = new MapCreateReassembler()
   private readonly skinPictureReassembler = new OpChunkReassembler<SkinPicturePayload>()
   private readonly subscriptions: Array<() => void> = []
@@ -426,7 +408,7 @@ export class CollabSession {
       if (map) tileHistoryOf(map.mapData).share()
     }
     const gameId = gameIdOf(folderOf(resource))
-    const projectNextSeq = this.projectRecord?.counts.own ?? 0
+    const projectNextSeq = this.projectRecord?.shared() ?? 0
     const opWatermark = { peerId: this.peerId, nextSeq: this.ownSeq, projectNextSeq }
     return { ...(await captureProjectSnapshot(resource, filesOf(resource))), opWatermark, gameId }
   }
@@ -448,11 +430,6 @@ export class CollabSession {
       case 'sprite-set-add': {
         const payload = this.spriteSetReassembler.accept(route.op)
         if (payload) this.spriteSetAdds.deliver(payload)
-        return
-      }
-      case 'sprite-set-update': {
-        const payload = this.spriteSetUpdateReassembler.accept(route.op)
-        if (payload) this.spriteSetUpdates.deliver(payload)
         return
       }
       case 'map-create': {
@@ -524,7 +501,7 @@ export class CollabSession {
   }
 
   private projectEdited(op: ProjectOp): void {
-    if (!this.isGuest && isRecordOp(op)) this.projectCheck.touch('')
+    if (!this.isGuest && (isRecordOp(op) || isValueOp(op))) this.projectCheck.touch('')
   }
 
   private isIdle(): boolean {
@@ -695,7 +672,8 @@ export class CollabSession {
     const op = build(this.stamper.next())
     // Asking for a file, or giving one, changes no game; edits of the record are confirmed.
     const isFile = op.kind === FILE_WANTED_KIND || op.kind === FILE_PART_KIND
-    if (isFile || (isRecordOp(op) && this.projectRecord)) this.peer.sendOp(op)
+    const isCounted = isRecordOp(op) || isValueOp(op)
+    if (isFile || (isCounted && this.projectRecord)) this.peer.sendOp(op)
     else this.sendUnconfirmed(op)
     this.projectEdited(op)
   }
@@ -731,20 +709,6 @@ export class CollabSession {
     if (this.over) return
     const transferId = this.stamper.nextTransferId('s')
     for (const chunk of chunkSpriteSetAdd({ transferId, payload })) {
-      this.sendUnconfirmed(this.stamper.stamp(chunk))
-    }
-  }
-
-  /**
-   * Broadcast a sprite-set DESCRIPTOR update (rename / animation edit /
-   * tile-property change) to peers — chunked like the add, but carrying
-   * only the descriptor (no image bytes; the image already exists on the
-   * peer). No-op once closed.
-   */
-  sendSpriteSetUpdate(payload: SpriteSetUpdatePayload): void {
-    if (this.over) return
-    const transferId = this.stamper.nextTransferId('u')
-    for (const chunk of chunkSpriteSetUpdate({ transferId, payload })) {
       this.sendUnconfirmed(this.stamper.stamp(chunk))
     }
   }
@@ -820,11 +784,9 @@ export class CollabSession {
     this.snapshotExchange.dispose()
     this.projectOps.clear()
     this.spriteSetAdds.clear()
-    this.spriteSetUpdates.clear()
     this.mapCreates.clear()
     this.skinPictures.clear()
     this.spriteSetReassembler.clear()
-    this.spriteSetUpdateReassembler.clear()
     this.mapCreateReassembler.clear()
     this.skinPictureReassembler.clear()
   }

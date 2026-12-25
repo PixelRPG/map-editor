@@ -71,7 +71,7 @@ export class TilesController {
     // Tile-property mutations (collision / Surface) delegate to the store —
     // the single owner of sprite-set descriptor writes + collab
     // broadcast — so a local edit persists, broadcasts a
-    // `__project/spriteset.update.chunk` to peers, and refreshes live
+    // `__project/spriteset.update` to peers, and refreshes live
     // engine collision through the host's `tile-properties-changed`
     // subscription. This controller only refreshes the inspector
     // afterwards so the panel reflects the new state.

@@ -35,18 +35,17 @@ import {
   ROUTINE_REMOVE_KIND,
   ROUTINE_UPSERT_KIND,
   SOUNDS_SET_KIND,
-  STARTUP_SET_KIND,
-  type StartupSetOp,
   TASK_ORDER_KIND,
   TASK_REMOVE_KIND,
   TASK_UPSERT_KIND,
   UI_SET_KIND,
 } from './project-operations.ts'
+import { isValueOp, type ValueOp, ValueOrder, type ValueRef } from './project-values.ts'
 
 /**
  * What two people edit in the project file without any side effect on other
- * files. Maps, sheets and the start map have files or places of their own and
- * are not in here.
+ * files. Maps, sheets and the start map have files or places of their own: see
+ * `project-values.ts`.
  */
 const FIELDS = [
   'name',
@@ -192,10 +191,11 @@ export class RecordOrder {
   private unconfirmed: RecordOp[] = []
   private readonly count: RecordCounts = { own: 0, peer: 0 }
   private start = 0
-  /** Our last choice of the start map. It is one value beside the record, whose maps have files of their own. */
-  private ownStartMap = -1
+  private readonly values: ValueOrder
 
-  constructor(private readonly isGuest: boolean) {}
+  constructor(private readonly isGuest: boolean) {
+    this.values = new ValueOrder(isGuest)
+  }
 
   get counts(): Readonly<RecordCounts> {
     return this.count
@@ -210,7 +210,18 @@ export class RecordOrder {
     this.count.peer = Math.max(this.count.peer, start)
     this.confirmed = this.isGuest && data ? asProject(copyRecord(data)) : null
     this.unconfirmed = []
-    this.ownStartMap = -1
+    this.values.restart()
+  }
+
+  /** The guest gets a copy of the project as it is now. Answers the number of our next edit. */
+  shared(): number {
+    this.values.restart()
+    return this.count.own
+  }
+
+  /** The fingerprint of the project: the record, and each value beside it that was edited. */
+  digest(data: ProjectRecord, read: (ref: ValueRef) => unknown): string {
+    return fingerprint(`${projectDigest(data)}\n${this.values.text(read)}`)
   }
 
   /** An edit of ours, already in our project. Answers it as it has to be sent. */
@@ -219,9 +230,9 @@ export class RecordOrder {
       this.count.own = op.seq + 1
       if (this.confirmed) this.unconfirmed.push(copy(op))
       if (this.unconfirmed.length > MAX_UNCONFIRMED) this.confirm(this.unconfirmed[0].seq + 1)
-    } else if (op.kind === STARTUP_SET_KIND) {
+    } else if (isValueOp(op)) {
       this.count.own = op.seq + 1
-      this.ownStartMap = op.seq
+      this.values.sent(copy(op))
     }
     return this.isGuest ? op : { ...op, seen: this.count.peer }
   }
@@ -248,15 +259,19 @@ export class RecordOrder {
     return isChanged
   }
 
-  /** The peer chose a start map: whether that counts, or a choice of ours that the host takes in later. */
-  receiveStartMap(op: StartupSetOp & { seen?: number }): boolean {
-    if (op.seq < this.start) return false
+  /**
+   * An edit of the peer on a value beside the record, `now` being the value as
+   * it is here. Answers what it has to be; `tell` as in {@link receive}.
+   */
+  receiveValue(now: unknown, op: ValueOp, tell?: OnOverruled): unknown {
+    if (op.seq < this.start) return now
     this.count.peer = Math.max(this.count.peer, op.seq + 1)
-    return !this.isGuest || op.seen === undefined || this.ownStartMap < op.seen
+    return this.values.receive(now, op, tell)
   }
 
   /** The host has all our edits below `seen`. */
   confirm(seen: number): void {
+    this.values.confirm(seen)
     if (!this.confirmed) return
     while (this.unconfirmed.length > 0 && this.unconfirmed[0].seq < seen) {
       applyRecordOp(this.confirmed, this.unconfirmed.shift() as RecordOp)

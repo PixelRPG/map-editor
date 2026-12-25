@@ -9,6 +9,7 @@ import {
   type ProjectOp,
   type RoutineDefinition,
   type SoundEntry,
+  type SpriteSetData,
   type TaskData,
 } from '@pixelrpg/engine'
 
@@ -19,6 +20,7 @@ import { editSkin } from './look-edit.ts'
 import { draftOfItem, EMPTY_ITEM_DRAFT, type ItemDraft, saveItemForm } from './items-edit.ts'
 import { createThing } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
+import { draftMapData } from './project-store-maps.ts'
 import { createTask } from './tasks-edit.ts'
 import { ProjectStore, type ProjectStoreNotice, type ProjectSyncSession } from './project-store.ts'
 import type { ProjectStoreIo } from './project-store-persistence.ts'
@@ -65,6 +67,25 @@ const game = (): GameProjectData =>
     }),
   )
 
+const maps = () =>
+  new Map(
+    ['map-1', 'map-2'].map((id) => [id, { mapData: draftMapData(id, id, { columns: 2, rows: 2 }, { x: 0, y: 0 }) }]),
+  )
+const tiles = () => ({
+  data: {
+    version: '1',
+    id: 'tiles',
+    name: 'Tiles',
+    spriteWidth: 16,
+    spriteHeight: 16,
+    columns: 2,
+    rows: 1,
+    sprites: [0, 1].map((col) => ({ id: col, col, row: 0 })),
+  } as SpriteSetData,
+})
+const theMap = (store: ProjectStore) => store.mapDatas()[0]
+const theSheet = (store: ProjectStore) => store.resource?.spriteSets.get('tiles')?.data
+
 /** What of the operations the app on one side understands: an older one knows whole records only. */
 type Version = 'new' | 'old'
 
@@ -83,7 +104,7 @@ class Person {
   readonly notices: ProjectStoreNotice[] = []
   other!: Person
   private seq = 0
-  private readonly session: ProjectSyncSession
+  readonly session: ProjectSyncSession
 
   constructor(isGuest: boolean, version: Version) {
     this.session = {
@@ -95,18 +116,21 @@ class Person {
         this.other.arriving.push(version === 'old' ? asOld(op) : (JSON.parse(JSON.stringify(op)) as ProjectOp))
       },
       sendSpriteSetAdd() {},
-      sendSpriteSetUpdate() {},
       sendMapCreate() {},
       sendSkinPicture() {},
       sendMapEdit() {},
       onProjectOpReceived: null,
       onSpriteSetAddReceived: null,
-      onSpriteSetUpdateReceived: null,
       onMapCreateReceived: null,
       onSkinPictureReceived: null,
     }
     this.store.setProject({
-      resource: { path: '/game/game-project.json', data: game(), spriteSets: new Map(), maps: new Map() },
+      resource: {
+        path: '/game/game-project.json',
+        data: game(),
+        spriteSets: new Map([['tiles', tiles()]]),
+        maps: maps(),
+      },
     } as unknown as LoadedProject)
     this.store.on('notice', (notice) => {
       if (notice.kind === 'overruled') this.notices.push(notice)
@@ -316,6 +340,27 @@ const NEW_ONES: Record<string, [make: (name: string) => Edit, list: (data: GameP
 }
 const LAMP: ItemDraft = { ...EMPTY_ITEM_DRAFT, name: 'Lamp' }
 
+// Node has no GLib to build the path of a file with.
+const itWithFiles = typeof GLib.path_get_dirname === 'function' ? it : it.skip
+
+/** Both make their edits, and hear of each other only then; `look` at both games, which must be the same. */
+function crossedFiles(one: Edit[], two: Edit[], look: (store: ProjectStore) => unknown): unknown[] {
+  return [
+    [one, two],
+    [two, one],
+  ].flatMap(([hosts, joins]) =>
+    [true, false].map((hostFirst) => {
+      const { host, guest } = pair()
+      for (const edit of hosts) edit(host.store)
+      for (const edit of joins) edit(guest.store)
+      for (const person of hostFirst ? [host, guest] : [guest, host]) person.receive()
+      expect(look(guest.store)).toStrictEqual(look(host.store))
+      expect(guest.session.projectRecord?.digest()).toBe(host.session.projectRecord?.digest())
+      return look(host.store)
+    }),
+  )
+}
+
 export default async () => {
   await describe('two people edit the project in the same moment', async () => {
     await it('keeps two fields of one thing, item, routine and task', async () => {
@@ -391,8 +436,6 @@ export default async () => {
       }
     })
 
-    // Node has no GLib to build the path of a map file with.
-    const itWithFiles = typeof GLib.path_get_dirname === 'function' ? it : it.skip
     await itWithFiles('gives two new maps of one name an id each', async () => {
       const { host, guest } = pair()
       const [one, two] = [host, guest].map(({ store }) => store.createMap('Cave', { columns: 4, rows: 4 }))
@@ -400,6 +443,79 @@ export default async () => {
       expect(one === two).toBe(false)
       host.store.setCollabSession(null)
       expect(host.store.createMap('Cave', { columns: 4, rows: 4 })).toBe('cave')
+    })
+
+    await itWithFiles('has one name, music and mood of a map, chosen by the guest', async () => {
+      const edits = (who: string): Edit[] => [
+        (store) => void store.renameMap('map-1', `Cave ${who}`),
+        (store) => void store.setMapMusic('map-1', { soundId: `song-${who}` }),
+        (store) => void store.setMapMood('map-1', who === 'a' ? 'night' : 'fog'),
+      ]
+      const of = (who: string) => [`Cave ${who}`, { soundId: `song-${who}` }, who === 'a' ? 'night' : 'fog']
+      const seen = crossedFiles(edits('a'), edits('b'), (store) => {
+        const { name, music, mood } = theMap(store)
+        return [name, music, mood]
+      })
+      expect(seen).toStrictEqual([of('b'), of('b'), of('a'), of('a')])
+    })
+
+    await itWithFiles('tells the host whose name of a map was written over', async () => {
+      const { host, guest } = pair()
+      host.store.renameMap('map-1', 'Cave')
+      guest.store.renameMap('map-1', 'Forest')
+      host.receive()
+      guest.receive()
+      expect(host.notices).toStrictEqual([{ kind: 'overruled', words: 'Cave', theirs: 'Forest' }])
+      expect(guest.notices).toStrictEqual([])
+    })
+
+    await itWithFiles('keeps every edit of one sheet', async () => {
+      const one: Edit[] = [
+        (store) => store.renameSpriteSet('tiles', 'Meadow'),
+        (store) => void store.setTerrain('tiles', { id: 'path', name: 'Path', tiles: { '255': 0 } }),
+      ]
+      const two: Edit[] = [
+        (store) => store.setTileSurface('tiles', 1, 'water'),
+        (store) => void store.setTerrain('tiles', { id: 'sand', name: 'Sand', tiles: { '255': 1 } }),
+      ]
+      const seen = crossedFiles(one, two, theSheet) as SpriteSetData[]
+      for (const { name, sprites, terrains } of seen) {
+        expect([name, sprites[1].tileProperties?.surface]).toStrictEqual(['Meadow', 'water'])
+        expect(terrains?.map(({ id }) => id).sort()).toStrictEqual(['path', 'sand'])
+      }
+    })
+
+    await itWithFiles('ends with the same maps and sheets however the edits cross', async () => {
+      let state = 11
+      const next = (below: number) => {
+        state = (state * 48271) % 2147483647
+        return state % below
+      }
+      const edits: ((n: number) => Edit)[] = [
+        (n) => (store) => void store.renameMap('map-1', `Map ${n}`),
+        (n) => (store) => void store.setMapMusic('map-2', n % 3 ? { soundId: `s${n}`, volume: n / 10 } : null),
+        (n) => (store) => void store.setMapMood('map-1', n % 3 ? (['night', 'fog', 'cave'] as const)[n % 3] : null),
+        (n) => (store) => void store.setStartMap(`map-${1 + (n % 3)}`),
+        (n) => (store) => store.renameSpriteSet('tiles', `Tiles ${n}`),
+        (n) => (store) => store.setTileSurface('tiles', n % 2, `kind-${n}`),
+        (n) => (store) => void store.setTerrain('tiles', { id: `t${n % 4}`, name: `T${n}`, tiles: { '255': n % 2 } }),
+        (n) => (store) => void store.removeTerrain('tiles', `t${n % 4}`),
+      ]
+      for (let round = 0; round < 60; round++) {
+        const { host, guest } = pair()
+        for (let step = 0; step < 24; step++) {
+          const person = next(2) ? host : guest
+          if (next(2)) edits[next(edits.length)](next(10))(person.store)
+          else person.receive(next(person.arriving.length + 1))
+        }
+        host.receive()
+        guest.receive()
+        // As it is saved: a list that was emptied may be there as `undefined` on one side.
+        const saved = ({ store }: Person) =>
+          JSON.parse(JSON.stringify([store.mapDatas(), theSheet(store), store.startMapId()]))
+        expect(saved(guest)).toStrictEqual(saved(host))
+        expect(guest.session.projectRecord?.digest()).toBe(host.session.projectRecord?.digest())
+      }
     })
 
     await it('makes plain ids as long as one works alone', async () => {

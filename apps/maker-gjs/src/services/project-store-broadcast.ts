@@ -21,6 +21,7 @@ import {
   createProjectMetaUpdateOp,
   createSoundsSetOp,
   createSpriteSetRemoveOp,
+  createSpriteSetUpdateOp,
   createStartupSetOp,
   createUiSetOp,
   type EntityDefinition,
@@ -46,7 +47,6 @@ import {
   type SoundEntry,
   type SpriteSetAddPayload,
   type SpriteSetData,
-  type SpriteSetUpdatePayload,
   type UiSetPayload,
 } from '@pixelrpg/engine'
 
@@ -76,14 +76,12 @@ export interface ProjectSyncSession {
   readonly isGuest?: boolean
   sendProjectOp(build: (ctx: { peerId: string; seq: number }) => ProjectOp): void
   sendSpriteSetAdd(payload: SpriteSetAddPayload): void
-  sendSpriteSetUpdate(payload: SpriteSetUpdatePayload): void
   sendMapCreate(payload: MapCreatePayload): void
   sendSkinPicture(payload: SkinPicturePayload): void
   /** An edit of ours on a map that no engine shows. */
   sendMapEdit(mapId: string, command: Command): void
   onProjectOpReceived: ((op: ProjectOp) => void) | null
   onSpriteSetAddReceived: ((payload: SpriteSetAddPayload) => void) | null
-  onSpriteSetUpdateReceived: ((payload: SpriteSetUpdatePayload) => void) | null
   onMapCreateReceived: ((payload: MapCreatePayload) => void) | null
   onSkinPictureReceived: ((payload: SkinPicturePayload) => void) | null
   /** Where edits of a map go that no engine shows. */
@@ -101,6 +99,8 @@ export type ProjectOpSender = Pick<ProjectSyncSession, 'sendProjectOp'>
 export interface SharedRecord {
   digest(): string
   readonly counts: Readonly<RecordCounts>
+  /** The guest gets a copy now. Answers the number of our next edit. */
+  shared(): number
   /** The host has all our edits below `seen`. */
   confirm(seen: number): void
 }
@@ -109,7 +109,6 @@ export interface SharedRecord {
 export interface ProjectOpSinks {
   projectOp: (op: ProjectOp) => void
   spriteSetAdd: (payload: SpriteSetAddPayload) => void
-  spriteSetUpdate: (payload: SpriteSetUpdatePayload) => void
   mapCreate: (payload: MapCreatePayload) => void
   skinPicture: (payload: SkinPicturePayload) => void
   closedMaps?: ClosedMaps
@@ -122,11 +121,10 @@ export interface ProjectOpSinks {
  * applier is ready for them.
  */
 export function bindProjectSinks(session: ProjectSyncSession, sinks: ProjectOpSinks | null): void {
-  // First, because setting a sink hands it what waited: the picture has to be there before the `ui.set` that names it.
+  // First, because setting a sink hands it what waited: the picture has to be there before the `ui.set` that names it, and a sheet before the edit of it.
   session.onSkinPictureReceived = sinks?.skinPicture ?? null
-  session.onProjectOpReceived = sinks?.projectOp ?? null
   session.onSpriteSetAddReceived = sinks?.spriteSetAdd ?? null
-  session.onSpriteSetUpdateReceived = sinks?.spriteSetUpdate ?? null
+  session.onProjectOpReceived = sinks?.projectOp ?? null
   session.onMapCreateReceived = sinks?.mapCreate ?? null
   // Last: an edit may be for a map that one of the others brings.
   session.closedMaps = sinks?.closedMaps ?? null
@@ -225,9 +223,14 @@ export function broadcastMapCreate(
   session?.sendMapCreate({ reference, mapData })
 }
 
-/** Broadcast a map rename; peers rename reference + live map by id. */
-export function broadcastMapRename(session: ProjectOpSender | null, mapId: string, name: string): void {
-  session?.sendProjectOp(({ peerId, seq }) => createMapRenameOp({ peerId, seq, mapId, name }))
+/** Broadcast a map rename, with the name `before`; peers rename reference + live map by id. */
+export function broadcastMapRename(
+  session: ProjectOpSender | null,
+  mapId: string,
+  name: string,
+  before?: string,
+): void {
+  session?.sendProjectOp(({ peerId, seq }) => createMapRenameOp({ peerId, seq, mapId, name, before }))
 }
 
 /** Broadcast a map deletion; peers drop the reference and the map file. */
@@ -235,14 +238,24 @@ export function broadcastMapRemove(session: ProjectOpSender | null, mapId: strin
   session?.sendProjectOp(({ peerId, seq }) => createMapRemoveOp({ peerId, seq, mapId }))
 }
 
-/** Broadcast a map's music (`null` = none); peers replace it wholesale. */
-export function broadcastMapMusic(session: ProjectOpSender | null, mapId: string, music: MapMusic | null): void {
-  session?.sendProjectOp(({ peerId, seq }) => createMapMusicSetOp({ peerId, seq, mapId, music }))
+/** Broadcast a map's music (`null` = none) and what it was `before`. */
+export function broadcastMapMusic(
+  session: ProjectOpSender | null,
+  mapId: string,
+  music: MapMusic | null,
+  before?: MapMusic | null,
+): void {
+  session?.sendProjectOp(({ peerId, seq }) => createMapMusicSetOp({ peerId, seq, mapId, music, before }))
 }
 
-/** Broadcast a map's mood (`null` = full light). */
-export function broadcastMapMood(session: ProjectOpSender | null, mapId: string, mood: MapMood | null): void {
-  session?.sendProjectOp(({ peerId, seq }) => createMapMoodSetOp({ peerId, seq, mapId, mood }))
+/** Broadcast a map's mood (`null` = full light) and what it was `before`. */
+export function broadcastMapMood(
+  session: ProjectOpSender | null,
+  mapId: string,
+  mood: MapMood | null,
+  before?: MapMood | null,
+): void {
+  session?.sendProjectOp(({ peerId, seq }) => createMapMoodSetOp({ peerId, seq, mapId, mood, before }))
 }
 
 /** Broadcast one map's whole sprite-set list; peers replace it wholesale. */
@@ -273,9 +286,13 @@ export function broadcastSpriteSetAdd(
   session?.sendSpriteSetAdd({ data, imageBase64 })
 }
 
-/** Broadcast a sprite set's DESCRIPTOR only — the peer already has the image. */
-export function broadcastSpriteSetUpdate(session: ProjectSyncSession | null, data: SpriteSetData): void {
-  session?.sendSpriteSetUpdate({ data })
+/** Broadcast a sheet's descriptor and the one `before`, so peers keep their own changes; they have the picture. */
+export function broadcastSpriteSetUpdate(
+  session: ProjectOpSender | null,
+  data: SpriteSetData,
+  before: SpriteSetData,
+): void {
+  session?.sendProjectOp(({ peerId, seq }) => createSpriteSetUpdateOp({ peerId, seq, data, before }))
 }
 
 /** Broadcast a created or edited flag; `before` is what the edit replaced, so peers keep their own changes. */
