@@ -105,7 +105,7 @@ export default async () => {
       expect(found('ree')).toStrictEqual([])
       expect(found('flower bed')).toStrictEqual([4])
       expect(found('rot blumen')).toStrictEqual([4])
-      expect(found('rot tanne')).toStrictEqual([])
+      expect(found('rot baum')).toStrictEqual([])
       expect(found(' ')).toStrictEqual([])
       expect(found('-')).toStrictEqual([])
     })
