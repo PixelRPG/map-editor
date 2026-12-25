@@ -500,8 +500,8 @@ export function placeFromAFullSheet(): { sheet: string; said: string[] } {
   settle()
   const view = (window as unknown as { _scene_editor_view: { inspectorCollapsed: boolean } })._scene_editor_view
   view.inspectorCollapsed = true
-  const detents = (view as unknown as { _editor: { _detents: { detent: string; setDetent(to: string): void } } })._editor
-    ._detents
+  const detents = (view as unknown as { _editor: { _detents: { detent: string; setDetent(to: string): void } } })
+    ._editor._detents
   detents.setDetent('full')
   window.activateAction('win', 'set-object-brush', GLib.Variant.new_string('chest'))
   const shown = { sheet: detents.detent, said: [...internals._liveToasts].map((toast) => toast.get_title() ?? '') }
