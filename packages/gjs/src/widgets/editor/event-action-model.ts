@@ -349,8 +349,10 @@ export function actionSummary(
   words: WordsOf = PLAIN_WORDS,
   personLabel: (id: string) => string = (id) => id,
 ): string {
-  const labels = [mapLabel, flagLabel, text, itemLabel, soundLabel, routineLabel, placementLabel, words] as const
-  if (a.once) return text.onlyOnce(actionSummary({ ...a, once: false }, ...labels))
+  if (a.once) {
+    const things = [itemLabel, soundLabel, routineLabel, placementLabel, words, personLabel] as const
+    return text.onlyOnce(actionSummary({ ...a, once: false }, mapLabel, flagLabel, text, ...things))
+  }
   switch (a.type) {
     case 'show-text': {
       const shown = words(a.text) || '…'

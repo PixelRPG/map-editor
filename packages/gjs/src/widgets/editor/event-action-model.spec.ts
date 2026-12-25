@@ -107,6 +107,11 @@ export default async () => {
       expect(actionSummary(gift, String)).toBe('Give 1× sword, only the first time')
       expect(isActionData(gift)).toBe(true)
       expect(isActionData({ ...gift, once: 'yes' })).toBe(false)
+      const asked = { ...defaultAction('if', '2'), condition: { type: 'comes-along', entityId: 'dog' } } as ActionData
+      const titleOf = (action: ActionData) =>
+        actionSummary(action, String, String, undefined, String, String, String, String, undefined, () => 'Rex')
+      expect(titleOf(asked)).toContain('Rex')
+      expect(titleOf({ ...asked, once: true })).toBe(`${titleOf(asked)}, only the first time`)
     })
 
     await it('summarises each action type for the row title', async () => {
