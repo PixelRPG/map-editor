@@ -19,7 +19,7 @@ const LOWEST_TILE = -100000
 export const teleportSpec: ComponentSpec = {
   type: 'teleport',
   system: 'core',
-  editor: { label: N_('Teleport'), icon: 'send-to-symbolic', markerColor: '#66ccff', basic: true },
+  editor: { label: N_('Where it leads'), icon: 'send-to-symbolic', markerColor: '#66ccff', basic: true },
   fields: [
     { key: 'targetMapId', label: N_('Target map'), input: 'map-ref', required: true, basic: true },
     {

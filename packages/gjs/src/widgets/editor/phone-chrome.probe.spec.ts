@@ -187,6 +187,13 @@ export default async () => {
       expect(probe.overflowMenu(false, 'Old_Forest $&').entries).toContain('Music: Old__Forest $&')
     })
 
+    await it('fits a phone: what is about the map in sight, the rest in two submenus', async () => {
+      const phone = probe.overflowMenu(true, '', 'phone').entries
+      expect(phone.length <= 12).toBe(true)
+      expect(phone).toContain('Size of the map…')
+      expect(phone.slice(-2)).toStrictEqual(['Zoom', 'More'])
+    })
+
     await it('names no keys to a finger, and leaves out the list of them', async () => {
       const mouse = probe.overflowMenu(false, '')
       const finger = probe.overflowMenu(true, '')

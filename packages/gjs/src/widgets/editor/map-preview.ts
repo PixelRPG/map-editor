@@ -6,7 +6,8 @@ import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { GameProjectResource, type MapData, type MoodColour, mapPixelRect } from '@pixelrpg/engine'
 import { BakeCache, buildCacheKey } from './bake-cache.ts'
-import { type BakePlacement, collectSheets, renderOps } from './map-preview.bake.ts'
+import { type BakePlacement, collectSheets, renderOps, wholeMap } from './map-preview.bake.ts'
+import { pictureMap } from './map-preview.picture.ts'
 import { buildDrawOps, type DrawOp, type SheetRange } from './map-preview.ops.ts'
 import { fingerprintMapData, fitBakeScale, fitDestRect } from './map-preview.geometry.ts'
 
@@ -23,6 +24,9 @@ interface BakedPreview {
  * proportional to the world.
  */
 const BAKE_MAX_EDGE = 512
+
+/** How much of the text's colour is in the room around a map. */
+const PALE_ALPHA = 0.06
 
 /** Baked textures kept across widget rebuilds (≤512px ≈ ≤1 MB each). */
 const BAKE_CACHE_MAX = 48
@@ -49,8 +53,8 @@ const BAKE_CACHE_MAX = 48
  * naive paint-every-tile path is too hot for the main loop):
  *
  * - The widget itself never paints individual tiles. Until its bake
- *   is ready it shows the accent colour + the map's own
- *   `backgroundColor`; then it paints the baked texture (O(1)).
+ *   is ready it is pale, or has the colour its host chose, with the map's
+ *   own `backgroundColor`; then it paints the baked texture (O(1)).
  * - Bakes run through a module-wide queue, ONE per main-loop idle at
  *   idle priority — 19 atlas cards become 19 short steps between
  *   frames instead of one multi-second stall.
@@ -71,6 +75,8 @@ export class MapPreview extends Gtk.Widget {
   private _mapWidth = 0
   private _mapHeight = 0
   private _accentColor: Gdk.RGBA
+  /** The host chose the colour, for the room beside the map too. */
+  private _hasAccent = false
   /** Map-declared fill behind the tiles (`MapData.backgroundColor`). */
   private _mapBackground: Gdk.RGBA | null = null
   private _tint: MoodColour | null = null
@@ -135,7 +141,9 @@ export class MapPreview extends Gtk.Widget {
   }
 
   set accentColor(value: string) {
-    if (this._accentColor.parse(value)) this.queue_draw()
+    if (!this._accentColor.parse(value)) return
+    this._hasAccent = true
+    this.queue_draw()
   }
 
   /**
@@ -148,7 +156,7 @@ export class MapPreview extends Gtk.Widget {
   }
 
   /**
-   * Load a project + its first map from disk. Resolves once the
+   * Load a project from disk and show the map that stands for it ({@link pictureMap}). Resolves once the
    * preview is ready to paint, even if loading failed (in which case
    * the widget renders the accent placeholder).
    *
@@ -169,12 +177,14 @@ export class MapPreview extends Gtk.Widget {
         preloadAllSpriteSets: true,
       })
       await resource.load()
-      const firstMap = Array.from(resource.maps.values())[0]?.mapData
-      if (!firstMap) {
+      const maps = Array.from(resource.maps.values()).flatMap(({ mapData }) => mapData ?? [])
+      const map = pictureMap(maps, resource.data.startup?.initialMapId)
+      if (!map) {
         this._loaded = true
+        this.queue_draw()
         return
       }
-      this._setSource(firstMap, await collectSheets(resource, firstMap.spriteSets ?? []))
+      this._setSource(map, await collectSheets(resource, map.spriteSets ?? []))
     } catch (error) {
       console.warn('[MapPreview] Failed to render preview:', error)
       this._loaded = true
@@ -219,17 +229,20 @@ export class MapPreview extends Gtk.Widget {
     const height = this.get_height()
     if (width <= 0 || height <= 0) return
 
+    const hasMap = this._loaded && this._mapWidth > 0 && this._mapHeight > 0
     const background = new Graphene.Rect()
     background.init(0, 0, width, height)
-    snapshot.append_color(this._accentColor, background)
+    snapshot.append_color(this._hasAccent ? this._accentColor : this._paleColour(), background)
 
-    if (!this._loaded || !this._mapWidth || !this._mapHeight) return
+    if (!hasMap) return
 
     const fit = fitDestRect(width, height, this._mapWidth, this._mapHeight)
     const dest = new Graphene.Rect()
     dest.init(fit.x, fit.y, fit.w, fit.h)
 
     if (this._baked) {
+      // Behind the holes of a map, which are black in the game too.
+      if (!this._hasAccent) snapshot.append_color(this._accentColor, dest)
       snapshot.append_scaled_texture(this._baked, Gsk.ScalingFilter.NEAREST, dest)
       this._drawTint(snapshot, dest)
       return
@@ -241,6 +254,13 @@ export class MapPreview extends Gtk.Widget {
     // repaints us when its texture lands.
     if (this._mapBackground) snapshot.append_color(this._mapBackground, dest)
     if (this._source) MapPreview._enqueue(this)
+  }
+
+  /** Beside the map and until it is read. A dark box says that something is broken, or that the map is black. */
+  private _paleColour(): Gdk.RGBA {
+    const colour = this.get_color()
+    colour.alpha = PALE_ALPHA
+    return colour
   }
 
   private _drawTint(snapshot: Gtk.Snapshot, dest: Graphene.Rect): void {
@@ -316,8 +336,7 @@ export class MapPreview extends Gtk.Widget {
     const renderer = this.get_native()?.get_renderer()
     if (!renderer || !this._source || !this._mapWidth || !this._mapHeight) return null
     const scale = fitBakeScale(this._mapWidth, this._mapHeight, BAKE_MAX_EDGE)
-    const region = new Graphene.Rect()
-    region.init(0, 0, this._mapWidth * scale, this._mapHeight * scale)
+    const region = wholeMap(this._mapWidth, this._mapHeight, scale)
     const ops = buildDrawOps(this._source.mapData, this._source.ranges)
     const { left, top } = mapPixelRect(this._source.mapData)
     return this._render(renderer, ops, { scale, offsetXMapPx: -left, offsetYMapPx: -top, region })

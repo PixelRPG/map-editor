@@ -31,7 +31,7 @@ export function buildWeaponComponent(data: WeaponData): WeaponComponent {
 export const weaponSpec: ComponentSpec = {
   type: 'weapon',
   system: 'combat-action',
-  editor: { label: N_('Weapon'), icon: 'edit-cut-symbolic', markerColor: '#ff9955', basic: true },
+  editor: { label: N_('Weapon'), icon: 'sword-symbolic', markerColor: '#ff9955', basic: true },
   fields: [
     { key: 'damage', label: N_('Damage'), input: 'int', basic: true, default: DEFAULTS.damage, min: 0, max: 99 },
     {

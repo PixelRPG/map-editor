@@ -82,6 +82,10 @@ standing on it (`startTile` in `services/start-tile.ts`). It follows from the ma
 "Play from the start", a friend and the browser player all begin on the same tile. The starters ship with a spawn point,
 which the editor draws as a flag.
 
+A map has **one** start, for every player: whoever joins begins there too. Placing or duplicating a second one
+moves the first, in one undo step (`asPlaced` in `services/start-flag.ts`). A map that has two all the same, from
+an older game or because two people placed one at the same moment, runs from the first, and the Checkup leads to the other.
+
 The map data stays untouched — ghost spawn is purely runtime state.
 
 ## Mode transitions
@@ -188,9 +192,10 @@ No step gets any time. `paused-run.spec.ts` names the table's systems and fails 
 |---|---|---|
 | Continue | always | ends the pause; cancel (`Escape`, B) picks it too. A tap beside the rows does nothing |
 | Bag | an enabled game system declares the page (`GameSystemSpec.pausePages`, here `inventory`) and the project has items | opens `bagPage` |
-| Team | the same for `stats`, and the hero has hit points | opens `teamPage` |
+| Team, or You while there is one hero and nobody comes along | the same for `stats` and `companion`, and the hero has hit points or somebody comes along | opens `teamPage` |
 | Tasks | `tasks` is switched on, also without a task: the page then says that there is nothing to do | opens `tasksPage`: the open ones in the author's order, the done ones below with a tick and the word |
 | Save | the host has a store (`Engine.saveStore`). Disabled with the reason of its `SaveRefusal`, for a guest too | opens `savePage` |
+| Load | a test run in the maker (`SaveStore.isForTestRun`), not for a guest: it has no title page to load from, and nothing to lose | opens `loadPage`, the same cards with the autosave; picking one closes the menu and loads it |
 | Options | something can be set here: another language, a sound of the project, or the side of the buttons | opens [`optionsPage`](#options) |
 | Quit | the game was opened on its title page, or the host said it can end a run (`Engine.setCanQuit`) | opens the question `quitMenu` |
 

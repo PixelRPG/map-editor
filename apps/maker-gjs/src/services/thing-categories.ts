@@ -32,7 +32,7 @@ export const OBJECTS_CATEGORY = 'object'
 const KNOWN_GROUPS: ReadonlyArray<readonly [key: string, label: string]> = [
   [OBJECTS_CATEGORY, N_('Things')],
   ['hero', N_('Heroes')],
-  ['npc', N_('NPCs')],
+  ['npc', N_('People')],
 ]
 
 /** The category an entity groups under. */

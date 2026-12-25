@@ -30,7 +30,7 @@ export default async () => {
         thing('link', 'hero'),
         thing('door'),
       ])
-      expect(groups.map((g) => g.label)).toStrictEqual(['Things', 'Heroes', 'NPCs'])
+      expect(groups.map((g) => g.label)).toStrictEqual(['Things', 'Heroes', 'People'])
       expect(groups[0].things.map((t) => t.id)).toStrictEqual(['chest', 'door'])
     })
 

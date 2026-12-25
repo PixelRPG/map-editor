@@ -21,6 +21,8 @@ import {
  */
 
 export const SAVE_PAGE = 'save'
+/** The saves to go on from, in a test run. */
+export const LOAD_PAGE = 'load'
 /** Asks before a save is written over. */
 export const SAVE_OVER_PAGE = 'save-over'
 /** What can be done about a save that does not load. */
@@ -70,6 +72,20 @@ export function savePage(cards: SaveCards, locale: string): MenuPage {
   const page = withWayBack(SAVE_PAGE, MENU_WORDS.save, rows)
   const first = lastUsed(cards) ?? SAVE_SLOT_IDS[0]
   return cards.unreadable ? page : { ...page, cursor: page.rows.findIndex(({ id }) => id === first) }
+}
+
+/** The same cards to go on from, the autosave too. One that does not load is there to be read. */
+export function loadPage(cards: SaveCards, locale: string): MenuPage {
+  const rows = SAVE_SLOT_IDS.map((slotId): MenuRow => {
+    const { id, label, details } = card(slotId, cards, locale)
+    const loads = !cards.unreadable && !cards.busy?.has(slotId) && isOk(slotId, cards)
+    return { id, label, details, ...(!loads && { kind: 'text' }) }
+  })
+  return withWayBack(LOAD_PAGE, MENU_WORDS.load, rows)
+}
+
+function isOk(slotId: SaveSlotId, { slots }: SaveCards): boolean {
+  return slots?.some((slot) => slot.slotId === slotId && slot.kind === 'ok') ?? false
 }
 
 /** The card this run was saved on last or goes on from; `undefined` for none. */

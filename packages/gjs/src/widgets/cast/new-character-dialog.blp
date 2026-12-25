@@ -73,13 +73,13 @@ template $PixelRpgNewCharacterDialog : Adw.Dialog {
               title: _("Type");
 
               model: Gtk.StringList {
-                strings [_("Hero"), _("NPC")]
+                strings [_("Hero"), _("Person")]
               };
             }
 
             Adw.SwitchRow player_row {
-              title: _("Player character");
-              subtitle: _("Spawns at the map's player spawn-point");
+              title: _("You play this one");
+              subtitle: _("Begins at the start of the map and goes where you send it.");
             }
           }
 

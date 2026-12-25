@@ -341,6 +341,12 @@ here could never reach a toast. In a run on the phone the class is
 `phone-run`: it lifts them above the two buttons the game draws for the
 thumb.
 
+Messages have one place on every page: the middle, above the row of
+buttons at the bottom edge (`application-window.css`). The window lifts
+them further over the phone's tabs (`above-tabs`) and over the bar of a
+picked map in World (`above-map-bar`). The words after an undo stand above
+the toast, and starting a run takes down what the editor said.
+
 ### Crossing the phone breakpoint
 
 The window can be narrowed and widened again with the map open. Leaving
@@ -443,6 +449,9 @@ decides (`utils/input-kind.ts`), before the first one the device: for a
 finger the "⋯" and the main menu are copied without shortcuts
 (`withoutKeys`), and "Keyboard shortcuts" is left out. The shortcuts
 themselves go on working.
+
+**On a phone the "⋯" keeps to the map**: what it shows, its music and size, and the run. Zoom and what is about
+the app (other games, Full view, Preferences, Quit) are one submenu each, or the list is longer than the screen.
 
 **The open map's music is an entry of its "⋯"**: "Music: none yet" or its
 name, and `win.map-music` opens the list. The World view's sidebar has the

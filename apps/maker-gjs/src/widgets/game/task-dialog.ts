@@ -14,6 +14,8 @@ export interface TaskPageData {
   /** Its place in the author's order, from 0. */
   readonly index: number
   readonly count: number
+  /** Nothing in the game ticks it off yet. */
+  readonly neverDone: boolean
   readonly languages: TextLanguages
   readonly refOptions: ComponentRefOptions
 }
@@ -172,7 +174,7 @@ export function presentTaskDialog(
     fromStart.set_active(!task.showWhen)
     shows.set_visible(task.showWhen !== undefined)
     const flag = refOptions.flags?.find(({ value }) => value === flagToSet(task.doneWhen))
-    next.set_visible(flag !== undefined)
+    next.set_visible(flag !== undefined && current.neverDone)
     const hint = flag
       ? _('Tick it off where it happens: add the action “%s” and choose “%s”.')
           .replace('%s', () => _('Set flag'))

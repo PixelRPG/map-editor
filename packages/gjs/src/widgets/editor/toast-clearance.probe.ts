@@ -4,6 +4,7 @@
  */
 
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { LONG_TASK } from './first-steps-card.probe.ts'
 import { loadPackageStyles } from './phone-chrome.probe.ts'
@@ -12,18 +13,39 @@ import { SceneEditor, type SceneEditorLayout } from './scene-editor.ts'
 
 export { hasDisplay } from './pixel-probe.ts'
 
-/** What a toast with a button lies on, and whether it reaches the words after an undo. */
+/** Whether an editor made for a phone, on a page that is not shown, lifts the messages of the page that is. */
+export function liftsWhileHidden(): boolean {
+  const editor = new SceneEditor()
+  const pages = new Gtk.Stack()
+  pages.add_named(new Gtk.Box(), 'first')
+  pages.add_named(editor, 'editor')
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 640, content: pages })
+  editor.setLayout('phone')
+  const lifts = window.has_css_class('sheet-peeking')
+  window.destroy()
+  return lifts
+}
+
+/**
+ * What a toast with a button lies on, and whether it reaches the words after an undo.
+ * `lifted`: how far the window's own style lifts a message (`application-window.css` of the maker).
+ */
 export function toastCovers(
   layout: SceneEditorLayout,
   width: number,
   height: number,
-  options: { sheet?: boolean; playing?: boolean; nothingUndone?: boolean } = {},
+  options: { sheet?: boolean; playing?: boolean; nothingUndone?: boolean; lifted?: number } = {},
 ): { covered: string[]; gapBelow: number } {
   loadPackageStyles()
   const settings = Gtk.Settings.get_default()
   const animated = settings?.gtk_enable_animations ?? true
   // A toast slides in on the frame clock, which broadway without a client never ticks.
   if (settings) settings.gtk_enable_animations = false
+
+  const display = Gdk.Display.get_default()
+  const windowStyle = new Gtk.CssProvider()
+  if (options.lifted) windowStyle.load_from_string(`toastoverlay > toast { margin-bottom: ${options.lifted}px; }`)
+  if (display) Gtk.StyleContext.add_provider_for_display(display, windowStyle, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
   const editor = new SceneEditor()
   const overlay = new Adw.ToastOverlay({ child: editor })
@@ -70,6 +92,7 @@ export function toastCovers(
 
   const gapBelow = overlay.get_height() - toast.bottom
   window.destroy()
+  if (display) Gtk.StyleContext.remove_provider_for_display(display, windowStyle)
   if (settings) settings.gtk_enable_animations = animated
   return { covered, gapBelow }
 }

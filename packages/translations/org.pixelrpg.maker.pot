@@ -372,6 +372,10 @@ msgid "%s emptied this at the same moment."
 msgstr ""
 
 #, javascript-format
+msgid "%s has more than one start"
+msgstr ""
+
+#, javascript-format
 msgid "%s is gone, the connection broke. A copy of the game stays with you, on the start page."
 msgstr ""
 
@@ -657,7 +661,7 @@ msgstr ""
 msgid "Add a door back"
 msgstr ""
 
-msgid "Add a hero or an NPC to get started."
+msgid "Add a hero or a person to get started."
 msgstr ""
 
 msgid "Add a language"
@@ -874,6 +878,9 @@ msgid "Beetle"
 msgstr ""
 
 msgid "Beetle figure, drawn for PixelRPG"
+msgstr ""
+
+msgid "Begins at the start of the map and goes where you send it."
 msgstr ""
 
 msgid "Behavior"
@@ -1874,7 +1881,17 @@ msgstr ""
 msgid "Go on anyway"
 msgstr ""
 
+#, javascript-format
+msgid "Go to %1$s (%2$s, %3$s)"
+msgstr ""
+
 msgid "Go to another map"
+msgstr ""
+
+msgid "Go to another place"
+msgstr ""
+
+msgid "Go to another place: nowhere yet"
 msgstr ""
 
 msgid "Go to the door"
@@ -1984,6 +2001,9 @@ msgstr ""
 msgid "Hearts"
 msgstr ""
 
+msgid "Hearts at the start"
+msgstr ""
+
 msgid "Hearts, strength and growing stronger"
 msgstr ""
 
@@ -2002,13 +2022,16 @@ msgstr ""
 msgid "Hero height"
 msgstr ""
 
-msgid "Hero · spawns at the map's player spawn-point"
+msgid "Hero · begins at the start of the map"
 msgstr ""
 
 msgid "Heroes"
 msgstr ""
 
 msgid "Hidden"
+msgstr ""
+
+msgid "Hidden door"
 msgstr ""
 
 msgid "Hidden spot"
@@ -2614,18 +2637,6 @@ msgid "My first map"
 msgstr ""
 
 msgid "My own game"
-msgstr ""
-
-msgid "NPC"
-msgstr ""
-
-msgid "NPC route"
-msgstr ""
-
-msgid "NPC · placed on maps"
-msgstr ""
-
-msgid "NPCs"
 msgstr ""
 
 msgid "Name"
@@ -3277,6 +3288,12 @@ msgstr ""
 msgid "People in the same Wi-Fi see your shared game in their list. Without this they need the code."
 msgstr ""
 
+msgid "Person"
+msgstr ""
+
+msgid "Person · stands where you put them"
+msgstr ""
+
 msgid "Phone"
 msgstr ""
 
@@ -3438,16 +3455,13 @@ msgstr ""
 msgid "Play together"
 msgstr ""
 
-msgid "Player"
-msgstr ""
-
-msgid "Player character"
-msgstr ""
-
 msgid "Players do not see them."
 msgstr ""
 
 msgid "Players do not see this way"
+msgstr ""
+
+msgid "Players find them in the pause menu."
 msgstr ""
 
 msgid "Plays nothing. Your volumes stay as they are."
@@ -3701,6 +3715,9 @@ msgstr ""
 msgid "Roofs, treetops, bridges you walk under"
 msgstr ""
 
+msgid "Round to walk"
+msgstr ""
+
 msgid "Routine"
 msgstr ""
 
@@ -3913,7 +3930,7 @@ msgstr ""
 msgid "Show tips again"
 msgstr ""
 
-msgid "Show under Characters — edit its look, speed and player flag there."
+msgid "Show under Characters — change its look and speed there."
 msgstr ""
 
 #. Also reachable from the tileset sheet (REDESIGN.md § 6.5); both
@@ -4041,18 +4058,6 @@ msgid "Sound is off in this game"
 msgstr ""
 
 msgid "Spacing"
-msgstr ""
-
-msgid "Spawn id"
-msgstr ""
-
-msgid "Spawn point"
-msgstr ""
-
-msgid "Spawns at the map's player spawn-point"
-msgstr ""
-
-msgid "Spawns at the map's player spawn-point and obeys keyboard input."
 msgstr ""
 
 msgid "Speaker (optional)"
@@ -4269,20 +4274,13 @@ msgstr ""
 msgid "Tasks are switched off"
 msgstr ""
 
+msgid "Tasks are switched on"
+msgstr ""
+
 msgid "Teal carpet"
 msgstr ""
 
 msgid "Teal rug"
-msgstr ""
-
-msgid "Teleport"
-msgstr ""
-
-#, javascript-format
-msgid "Teleport → %1$s (%2$s, %3$s)"
-msgstr ""
-
-msgid "Teleport: nowhere yet"
 msgstr ""
 
 msgid "Template not found"
@@ -4310,6 +4308,9 @@ msgstr ""
 #. and the tile it already sits on — all three are the user's
 #. tap, not an error, so a toast is the whole response.
 msgid "That one cannot move there."
+msgstr ""
+
+msgid "That's you"
 msgstr ""
 
 msgid "The answer picked when the player backs out."
@@ -5164,6 +5165,9 @@ msgstr ""
 msgid "Where it is drawn"
 msgstr ""
 
+msgid "Where it leads"
+msgstr ""
+
 msgid "Where should it go?"
 msgstr ""
 
@@ -5189,6 +5193,9 @@ msgid "Who or what"
 msgstr ""
 
 msgid "Who speaks"
+msgstr ""
+
+msgid "Who starts here"
 msgstr ""
 
 msgid "Who walks"
@@ -5265,6 +5272,9 @@ msgstr ""
 msgid "You left. A copy of the game stays with you, on the start page."
 msgstr ""
 
+msgid "You play this one"
+msgstr ""
+
 #, javascript-format
 msgid "You see gaps on %s."
 msgstr ""
@@ -5318,6 +5328,9 @@ msgid "Your hero picks it up by walking onto it."
 msgstr ""
 
 msgid "Your hero reads what you wrote on it."
+msgstr ""
+
+msgid "Your hero uses only one of them. Delete the other one."
 msgstr ""
 
 msgid "Your name"
@@ -5374,7 +5387,7 @@ msgstr ""
 msgid "credits win over"
 msgstr ""
 
-msgid "door travel go to map"
+msgid "door travel teleport map"
 msgstr ""
 
 msgid "frame"
