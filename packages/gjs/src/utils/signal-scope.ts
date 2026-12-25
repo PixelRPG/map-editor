@@ -11,6 +11,7 @@ import GObject from '@girs/gobject-2.0'
  */
 export class SignalScope {
   private bindings: Array<{ source: GObject.Object; id: number }> = []
+  private endings: Array<() => void> = []
 
   // biome-ignore lint/suspicious/noExplicitAny: GObject signal handlers have heterogeneous signatures; the scope deliberately accepts any tuple here, callers cast or use specific types at the call site.
   connect<T extends GObject.Object>(source: T, signal: string, handler: (...args: any[]) => void): void {
@@ -50,10 +51,16 @@ export class SignalScope {
     this.bindings.push(binding)
   }
 
+  /** Run `end` with the next {@link disconnectAll}: for what else goes together with the handlers. */
+  onEnd(end: () => void): void {
+    this.endings.push(end)
+  }
+
   disconnectAll(): void {
     for (const { source, id } of this.bindings) {
       source.disconnect(id)
     }
     this.bindings.length = 0
+    for (const end of this.endings.splice(0)) end()
   }
 }

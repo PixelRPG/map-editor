@@ -9,6 +9,7 @@ import {
   type ComponentRefOptions,
   type PeerDots,
   type PeerMarker,
+  discardChildren,
   finishTyping,
   sayIfGone,
 } from '@pixelrpg/gjs'
@@ -266,12 +267,7 @@ export class ObjectsView extends Adw.Bin {
     const open = this._objects.find((o) => o.id === this._activeId)
     if (this._detail && open && !objects.some((o) => o.id === open.id)) sayIfGone(this._detail, open.name, byPeer)
     this._objects = objects
-    let child = this._objects_groups.get_first_child()
-    while (child) {
-      const next = child.get_next_sibling()
-      this._objects_groups.remove(child)
-      child = next
-    }
+    discardChildren(this._objects_groups)
     // Characters live on their own page; Things lists what a map holds.
     const things = objects.filter((o) => !isCharacterEntity(o))
     this._peerDots.clear()

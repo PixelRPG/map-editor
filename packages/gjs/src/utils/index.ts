@@ -1,3 +1,4 @@
+export * from './discard.ts'
 export * from './release-gestures.ts'
 export * from './reparent.ts'
 export * from './scroll-into-view.ts'

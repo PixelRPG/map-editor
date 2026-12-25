@@ -3,6 +3,7 @@ import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
+import { discardChildren } from '../../utils/discard.ts'
 import { scrollIntoView } from '../../utils/scroll-into-view.ts'
 import { GalleryCard, type GalleryCardItem, type GalleryCardLabels } from './gallery-card.ts'
 import type { PeerMarker } from './peer-dots.ts'
@@ -64,6 +65,10 @@ export class CardGallery extends Adw.Bin {
   private _hoveredId: string | null = null
   /** Id of the card currently being dragged (drag-reorder), else null. */
   private _dragId: string | null = null
+  /** One for all cards: a function made beside a card would keep it. */
+  private readonly _endDrag = (): void => {
+    this._dragId = null
+  }
   /** Cards by item id, so `setActiveId` can move the selection ring. */
   private _cardsById = new Map<string, GalleryCard>()
   /** Latest presence, re-applied to the cards a `setItems` just replaced. */
@@ -279,12 +284,7 @@ export class CardGallery extends Adw.Bin {
   }
 
   private _clear(): void {
-    let child = this._flow.get_first_child()
-    while (child) {
-      const next = child.get_next_sibling()
-      this._flow.remove(child)
-      child = next
-    }
+    discardChildren(this._flow)
     this._cardsById.clear()
     this._hoveredId = null
   }
@@ -330,9 +330,7 @@ export class CardGallery extends Adw.Bin {
       (id) => {
         this._dragId = id
       },
-      () => {
-        this._dragId = null
-      },
+      this._endDrag,
     )
     card.reorderable = this._reorderable
     return card
