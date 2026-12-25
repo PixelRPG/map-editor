@@ -7,6 +7,7 @@ import Gtk from '@girs/gtk-4.0'
 import { GameProjectResource, type MapData, type MoodColour } from '@pixelrpg/engine'
 import { BakeCache, buildCacheKey } from './bake-cache.ts'
 import { type BakePlacement, collectSheets, renderOps } from './map-preview.bake.ts'
+import { pictureMap } from './map-preview.picture.ts'
 import { buildDrawOps, type DrawOp, type SheetRange } from './map-preview.ops.ts'
 import { fingerprintMapData, fitBakeScale, fitDestRect } from './map-preview.geometry.ts'
 
@@ -23,6 +24,9 @@ interface BakedPreview {
  * proportional to the world.
  */
 const BAKE_MAX_EDGE = 512
+
+/** How much of the text's colour the box has until its map is read. */
+const WAITING_ALPHA = 0.06
 
 /** Baked textures kept across widget rebuilds (≤512px ≈ ≤1 MB each). */
 const BAKE_CACHE_MAX = 48
@@ -48,8 +52,8 @@ const BAKE_CACHE_MAX = 48
  * Rendering strategy (the ported worlds have 100k+ tiles, so the
  * naive paint-every-tile path is too hot for the main loop):
  *
- * - The widget itself never paints individual tiles. Until its bake
- *   is ready it shows the accent colour + the map's own
+ * - The widget itself never paints individual tiles. It is pale until
+ *   its map is read; until its bake is ready it shows the accent colour + the map's own
  *   `backgroundColor`; then it paints the baked texture (O(1)).
  * - Bakes run through a module-wide queue, ONE per main-loop idle at
  *   idle priority — 19 atlas cards become 19 short steps between
@@ -148,7 +152,7 @@ export class MapPreview extends Gtk.Widget {
   }
 
   /**
-   * Load a project + its first map from disk. Resolves once the
+   * Load a project from disk and show the map that stands for it ({@link pictureMap}). Resolves once the
    * preview is ready to paint, even if loading failed (in which case
    * the widget renders the accent placeholder).
    *
@@ -169,12 +173,14 @@ export class MapPreview extends Gtk.Widget {
         preloadAllSpriteSets: true,
       })
       await resource.load()
-      const firstMap = Array.from(resource.maps.values())[0]?.mapData
-      if (!firstMap) {
+      const maps = Array.from(resource.maps.values()).flatMap(({ mapData }) => mapData ?? [])
+      const map = pictureMap(maps, resource.data.startup?.initialMapId)
+      if (!map) {
         this._loaded = true
+        this.queue_draw()
         return
       }
-      this._setSource(firstMap, await collectSheets(resource, firstMap.spriteSets ?? []))
+      this._setSource(map, await collectSheets(resource, map.spriteSets ?? []))
     } catch (error) {
       console.warn('[MapPreview] Failed to render preview:', error)
       this._loaded = true
@@ -221,7 +227,7 @@ export class MapPreview extends Gtk.Widget {
 
     const background = new Graphene.Rect()
     background.init(0, 0, width, height)
-    snapshot.append_color(this._accentColor, background)
+    snapshot.append_color(this._loaded ? this._accentColor : this._waitingColour(), background)
 
     if (!this._loaded || !this._mapWidth || !this._mapHeight) return
 
@@ -241,6 +247,13 @@ export class MapPreview extends Gtk.Widget {
     // repaints us when its texture lands.
     if (this._mapBackground) snapshot.append_color(this._mapBackground, dest)
     if (this._source) MapPreview._enqueue(this)
+  }
+
+  /** Pale, whatever the theme: a dark box says that something is broken, or that the map is black. */
+  private _waitingColour(): Gdk.RGBA {
+    const colour = this.get_color()
+    colour.alpha = WAITING_ALPHA
+    return colour
   }
 
   private _drawTint(snapshot: Gtk.Snapshot, dest: Graphene.Rect): void {
