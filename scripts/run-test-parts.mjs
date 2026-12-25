@@ -11,10 +11,10 @@
  * Run from the package directory: `node ../../scripts/run-test-parts.mjs [gjs|node]`.
  */
 import { spawn } from 'node:child_process'
-import { closeSync, mkdirSync, openSync, readFileSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
-import { failureLines, passedTests } from './test-output.mjs'
+import { failureLines, ignoredTests, passedTests } from './test-output.mjs'
 import { readParts, runJobs } from './test-parts.mjs'
 
 const LOG_DIR = join('dist', 'test-logs')
@@ -46,7 +46,9 @@ async function runPart(runtime, part) {
   const seconds = ((Date.now() - start) / 1000).toFixed(1)
   const lines = stripVTControlCharacters(readFileSync(log, 'utf8')).split('\n')
   const tests = passedTests(lines)
-  const result = { name: `${runtime} ${part}`, log, lines, tests, seconds, ok: status === 0 && tests > 0 }
+  const ignored = ignoredTests(lines).count
+  const result = { runtime, name: `${runtime} ${part}`, log, lines, tests, ignored, seconds }
+  result.ok = status === 0 && tests > 0
   console.log(`${result.ok ? '✔' : '✗'} ${result.name} finished after ${seconds} s`)
   return result
 }
@@ -61,8 +63,11 @@ for (const runtime of runtimes) {
   }
 }
 
-rmSync(LOG_DIR, { recursive: true, force: true })
 mkdirSync(LOG_DIR, { recursive: true })
+// Only its own: `run-display-tests.mjs` keeps its logs here too.
+for (const file of readdirSync(LOG_DIR)) {
+  if (runtimes.some((runtime) => file.startsWith(`${runtime}-`))) rmSync(join(LOG_DIR, file))
+}
 
 const jobs = runtimes.flatMap((runtime) => [...parts.keys()].map((part) => ({ runtime, part })))
 const results = await runJobs(jobs, ({ runtime, part }) => runPart(runtime, part))
@@ -74,13 +79,14 @@ for (const result of failed) {
   console.log(failureLines(result.lines).join('\n'))
 }
 
-console.log('\nEngine tests by part:')
-for (const { ok, name, tests, seconds } of results) {
-  console.log(`  ${ok ? '✔' : '✗'} ${name}: ${ok ? `${tests} tests` : 'FAILED'} (${seconds} s)`)
+console.log(`\nTests of ${basename(process.cwd())} by part:`)
+for (const { ok, name, tests, ignored, seconds } of results) {
+  console.log(`  ${ok ? '✔' : '✗'} ${name}: ${ok ? `${tests} passed, ${ignored} ignored` : 'FAILED'} (${seconds} s)`)
 }
 for (const runtime of runtimes) {
-  const sum = results.filter((r) => r.name.startsWith(`${runtime} `)).reduce((total, r) => total + r.tests, 0)
-  console.log(`  ${runtime}: ${sum} tests passed in the parts that succeeded`)
+  const good = results.filter((result) => result.runtime === runtime && result.ok)
+  const sum = (key) => good.reduce((total, result) => total + result[key], 0)
+  console.log(`  ${runtime}: ${sum('tests')} passed, ${sum('ignored')} ignored in the parts that succeeded`)
 }
 if (failed.length > 0) {
   console.log(`\n✗ ${failed.length} of ${results.length} parts failed`)
