@@ -11,7 +11,8 @@ import { isRunPaused } from '../services/run-pause.ts'
 import { type DrawnSkin, sceneSkin } from '../services/scene-skin.ts'
 import { sceneTouchLayout } from '../services/scene-touch.ts'
 import { claimedUi, coveredUi, scenePixelRatio, sceneSurface, setOccupiedUi } from '../services/scene-ui.ts'
-import { toUiRect, type UiRect, type UiSafeArea, uiSafeArea } from '../services/ui-anchor.ts'
+import { figuresOnScreen } from '../services/talk-place.ts'
+import { overlaps, toUiRect, type UiRect, type UiSafeArea, uiSafeArea } from '../services/ui-anchor.ts'
 import { getUiInset, type UiInset } from '../services/ui-inset.ts'
 import type { UiHud } from '../types/data/ProjectUi.ts'
 import { uiScale } from '../utils/pixel-scale.ts'
@@ -55,6 +56,8 @@ interface HudResource {
   paused: boolean
   shown: readonly HudSlotSpec[]
   readonly slots: Map<string, DrawnSlot>
+  /** Where each slot is, in UI pixels. */
+  places: ReadonlyMap<string, UiRect>
   /** By slot and value, for this screen. */
   readonly pictures: Map<string, DrawnValue>
 }
@@ -70,7 +73,8 @@ const resources = new WeakMap<Scene, HudResource>()
  *
  * A slot is drawn when its owner wrote a value not drawn lately, all of them when the
  * screen, its safe area, the skin, the font, what is covered or claimed or the project's `ui.hud` changed,
- * and otherwise a frame only compares. On screen during a run only; a `prompt` says what
+ * and otherwise a frame only compares. The map moves below the slots, so one that comes to lie on what it
+ * speaks of moves off it. On screen during a run only; a `prompt` says what
  * the action key does now and a `line` what has just happened, so they are off the screen while the run is paused.
  */
 export class HudSystem extends System {
@@ -114,8 +118,9 @@ export class HudSystem extends System {
       hud.choices === this.choices() &&
       hud.paused === isRunPaused(scene) &&
       sameScreen(scene, hud.screen)
-    if (settled && state.dirty.size === 0) return
-    if (settled && !hud.shown.some(({ id }) => state.dirty.has(id))) {
+    const covers = settled && coversItsFigures(scene, state, hud)
+    if (settled && !covers && state.dirty.size === 0) return
+    if (settled && !covers && !hud.shown.some(({ id }) => state.dirty.has(id))) {
       // Only slots nobody sees were written.
       state.dirty.clear()
       return
@@ -135,6 +140,7 @@ export class HudSystem extends System {
       safe: area.safe,
       fixed: [...coveredUi(scene), ...claimedUi(scene).values()],
       buttons: hud.screen.buttons.map((button) => buttonColumn(button, area, k, ratio)),
+      figures: new Map([...state.about.keys()].map((id) => [id, figuresOf(scene, state, id)])),
     }
 
     for (const slot of hud.shown) {
@@ -154,6 +160,7 @@ export class HudSystem extends System {
       const element = hud.slots.get(id)?.element
       if (element) element.pos = vec((area.originX + at.x * k) / ratio, (area.originY + at.y * k) / ratio)
     }
+    hud.places = places
     setOccupiedUi(scene, blocks)
   }
 
@@ -170,6 +177,7 @@ export class HudSystem extends System {
       paused,
       shown,
       slots: before?.slots ?? new Map(),
+      places: before?.places ?? new Map(),
       pictures: new Map(),
     }
     for (const [id, { element }] of hud.slots) {
@@ -180,6 +188,28 @@ export class HudSystem extends System {
     resources.set(scene, hud)
     return hud
   }
+}
+
+/** Who and what on the map the slot `id` speaks of, in UI pixels with a gap around each. */
+function figuresOf(scene: Scene, state: HudStateComponent, id: string): UiRect[] {
+  const about = state.about.get(id)
+  const surface = about && sceneSurface(scene)
+  if (!surface) return []
+  const { viewport, inset, ratio } = surface
+  const k = uiScale(viewport)
+  const area = uiSafeArea(viewport, k, inset)
+  return figuresOnScreen(scene, about, ratio).map((figure) => {
+    const { x, y, width, height } = toUiRect(figure, area, k, 1)
+    return { x: x - GAP, y: y - GAP, width: width + 2 * GAP, height: height + 2 * GAP }
+  })
+}
+
+function coversItsFigures(scene: Scene, state: HudStateComponent, hud: HudResource): boolean {
+  for (const id of state.about.keys()) {
+    const at = hud.slots.has(id) && hud.places.get(id)
+    if (at && figuresOf(scene, state, id).some((figure) => overlaps(at, figure))) return true
+  }
+  return false
 }
 
 function pictureKey(id: string, value: HudSlotValue): string {
