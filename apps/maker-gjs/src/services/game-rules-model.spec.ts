@@ -200,6 +200,17 @@ export default async () => {
       expect(friends && isUnused(friends.usage)).toBe(false)
     })
 
+    await it('tells what belongs to a system from what stops without it', async () => {
+      const project = {
+        entityLibrary: [{ id: 'dog', name: 'Dog', components: [{ type: 'npc-route', behavior: 'follow' }] }],
+      }
+      const friends = buildGameRulesModel({ project, maps: [map('m', ['dog'])] }).switchable.find(
+        (row) => row.id === 'companion',
+      )
+      expect(friends?.usage).toStrictEqual({ things: 1, placements: 1, maps: 1, others: [] })
+      expect(friends && isUnused(friends.stops)).toBe(true)
+    })
+
     await it('says that nothing uses a system only when that is so', async () => {
       const rows = (maps: GameRulesInput['maps']) => buildGameRulesModel({ maps }).switchable
       expect(rows([]).every(({ usage }) => isUnused(usage))).toBe(true)

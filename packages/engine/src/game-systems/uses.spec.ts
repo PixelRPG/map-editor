@@ -5,7 +5,7 @@ import zeldaLike from '../../../../games/zelda-like/game-project.json' with { ty
 import kokiri from '../../../../games/zelda-like/maps/kokiri-forest.json' with { type: 'json' }
 import type { ActionData, ComponentData, GameProjectData, MapData, ObjectPlacement } from '../types/data/index.ts'
 import { BUILT_IN_GAME_SYSTEMS } from './registry.ts'
-import { type GameSystemUsesInput, gameSystemUses, missedGameSystems } from './uses.ts'
+import { type GameSystemUsesInput, type GameSystemUsesOf, gameSystemUses, missedGameSystems } from './uses.ts'
 
 const JOIN: ActionData = { id: 'j', type: 'friend-join', target: 'this' }
 const LEAVE: ActionData = { id: 'l', type: 'friend-leave' }
@@ -22,8 +22,8 @@ const placed = (id: string, more: Partial<ObjectPlacement>): ObjectPlacement => 
 const map = (id: string, more: Partial<MapData> = {}) => ({ id, ...more })
 
 /** Each use as one word: whose it is, and where. */
-const users = (system: string, input: Partial<GameSystemUsesInput>) =>
-  gameSystemUses(BUILT_IN_GAME_SYSTEMS[system], { project: {}, ...input }).map(({ owner, mapId, placementId }) =>
+const users = (system: string, input: Partial<GameSystemUsesInput>, of?: GameSystemUsesOf) =>
+  gameSystemUses(BUILT_IN_GAME_SYSTEMS[system], { project: {}, ...input }, of).map(({ owner, mapId, placementId }) =>
     [`${owner.kind}:${owner.id}`, mapId, placementId].filter(Boolean).join(' '),
   )
 
@@ -82,6 +82,15 @@ export default async () => {
       ])
     })
 
+    await it('counts who follows the hero as a friend, though they go on without it', async () => {
+      const goes = (id: string, behavior: string) => thing(id, { type: 'npc-route', behavior })
+      const project = { entityLibrary: [goes('dog', 'follow'), goes('guard', 'still'), goes('cat', 'wander')] }
+      const maps = [map('m', { objectPlacements: [placed('p', { defId: 'dog' }), placed('q', { defId: 'cat' })] })]
+      expect(users('companion', { project, maps })).toStrictEqual(['thing:dog', 'thing:dog m p'])
+      expect(users('companion', { project, maps }, 'what-stops')).toStrictEqual([])
+      expect(missedGameSystems({ project, maps }).map(({ spec }) => spec.id)).toStrictEqual([])
+    })
+
     await it('finds a dark map and a dark area, and no full light', async () => {
       const area = (id: string, mood: 'night' | 'clear') => ({ id, name: id, cells: [], mood })
       const maps = [
@@ -115,6 +124,8 @@ export default async () => {
       ]
       const spriteSets = new Map([['s', { data: { sprites } }]])
       expect(users('swimming', { maps, spriteSets })).toStrictEqual(['map:pond pond', 'map:sea sea'])
+      // The pond is a wall without it, as many an author wants it.
+      expect(users('swimming', { maps, spriteSets }, 'what-stops')).toStrictEqual(['map:sea sea'])
     })
 
     await it('finds everything that can be heard, but not each floor', async () => {

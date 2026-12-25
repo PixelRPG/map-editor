@@ -38,9 +38,9 @@ interface GameSystemSpec {
 
 ## Who uses a system: one answer
 
-`gameSystemUses(spec, { project, maps, spriteSets })` (`game-systems/uses.ts`) lists everything in a project that does nothing while a system is off, once per thing, placement, item, routine, task, map and area. Game › Rules ("Used by"), the question before switching off and the Checkup all ask it; `missedGameSystems` is the Checkup's half: systems that are off and used.
+`gameSystemUses(spec, { project, maps, spriteSets })` (`game-systems/uses.ts`) lists everything in a project that belongs to a system, once per thing, placement, item, routine, task, map and area. Game › Rules ("Used by") shows all of it. The question before switching off and the Checkup are about what does nothing while the system is off (`'what-stops'`); `missedGameSystems` is the Checkup's half: systems that are off and missed.
 
-It knows no system by name. A system owns its components already, and declares the rest in `reads`: its `actions` (looked for at any depth, in things, states, routines and item uses), and small tests for what it reads off other data (`component`: a pickup's sound; `task`; `place`: a map's or area's mood and music; `tile`: water, footsteps). `reads` is required, so a new system cannot leave it out, and `registry.spec.ts` fails unless **every action type is claimed by exactly one system** and every switchable system names something that is there for it.
+It knows no system by name. A system owns its components already, and declares the rest in `reads`: its `actions` (looked for at any depth, in things, states, routines and item uses), and small tests for what it reads off other data (`component`: a pickup's sound; `task`; `place`: a map's or area's mood and music; `tile`: water, footsteps). `reads.asWell` names what belongs to it too but goes on in its own way without it: a person who follows the hero ("Friends"), water that is a wall until one can swim. `reads` is required, so a new system cannot leave it out, and `registry.spec.ts` fails unless **every action type is claimed by exactly one system** and every switchable system names something that is there for it.
 
 ## Ownership: a component cannot exist without a system
 

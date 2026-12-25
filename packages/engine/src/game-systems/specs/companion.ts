@@ -20,7 +20,11 @@ export const companionGameSystem: GameSystemSpec = {
     icon: 'system-users-symbolic',
   },
   components: [],
-  reads: { actions: ['friend-join', 'friend-leave'] },
+  reads: {
+    actions: ['friend-join', 'friend-leave'],
+    // They walk by themselves (`NpcMovementSystem`), but whoever made one has a friend.
+    asWell: { component: (data) => data.type === 'npc-route' && data.behavior === 'follow' },
+  },
   pausePages: ['team'],
   runtime: (ctx) => [new CompanionSystem(ctx)],
 }
