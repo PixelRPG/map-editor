@@ -1,5 +1,5 @@
 import type { Scene, Tile, TileMap } from 'excalibur'
-import { MapEditorComponent } from '../components/map-editor.component.ts'
+import type { MapEditorComponent } from '../components/map-editor.component.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { removeSpritesFromTileForLayer } from '../services/layer.manager.ts'
@@ -30,16 +30,18 @@ export interface PaintTilePayload {
 
 /** One cell of a tile edit: what it held before, and what the edit puts there. */
 interface CellEdit {
+  /** Absent = the layer of the edit. */
+  layerId?: string
   tileX: number
   tileY: number
   before: CellSprites
   after: CellSprites
 }
 
-type TileContext = { tileMap: TileMap; mapResource: MapResource }
+type TileContext = { tileMap: TileMap; mapResource: MapResource; editor: MapEditorComponent }
 
 /**
- * A change of cells on one layer. Doing it writes every cell. Undo and redo
+ * A change of cells. Doing it writes every cell. Undo and redo
  * write only the cells that still hold what this edit left there: a cell
  * somebody painted since stays theirs. The rule reads the map and not the
  * clock, so an undo that crosses a peer's stroke ends equal on both sides.
@@ -86,46 +88,55 @@ export abstract class TileCommand<P extends { layerId: string }> implements Comm
 
   /** `choose` answers what a cell gets, or `null` to leave it. */
   private write(scene: Scene, choose: (cell: CellEdit, now: CellSprites) => CellSprites | null): void {
-    const { layerId } = this.payload
-    const ctx = resolveContext(scene, layerId)
-    const editor = ctx?.tileMap.get(MapEditorComponent)
-    if (!ctx || !editor) return
-    for (const cell of this.edits(ctx.mapResource)) {
-      const tile = ctx.tileMap.getTile(cell.tileX, cell.tileY)
-      if (!tile) continue
-      const sprites = choose(cell, getSpritesAt(editor, cell.tileX, cell.tileY, layerId))
+    const map = scene instanceof MapScene ? scene.mapResource : null
+    if (!map) return
+    const contextOf = layerContexts(scene)
+    for (const cell of this.edits(map)) {
+      const layerId = cell.layerId ?? this.payload.layerId
+      const ctx = contextOf(layerId)
+      const tile = ctx?.tileMap.getTile(cell.tileX, cell.tileY)
+      if (!ctx || !tile) continue
+      const sprites = choose(cell, getSpritesAt(ctx.editor, cell.tileX, cell.tileY, layerId))
       if (sprites) writeCellSprites(ctx, tile, layerId, sprites)
     }
   }
 }
 
 /** Cells as an edit that puts exactly them there. */
-function putting(layerId: string, cells: readonly { tileX: number; tileY: number; sprites: CellSprites }[]) {
+function putting(layerId: string, cells: readonly Omit<PaintedCell, 'previousSprites'>[]) {
   return new PaintCellsCommand({ layerId, cells: cells.map((cell) => ({ ...cell, previousSprites: [] })) })
+}
+
+/** The cells of a tile edit, each with the layer it is on when that is not the layer of the edit. */
+function cellsOf({ payload }: TileCommand<{ layerId: string }>): Omit<PaintedCell, 'sprites'>[] {
+  const known = payload as PaintTilePayload | FillTilePayload | PaintCellsPayload
+  const cells: readonly Omit<PaintedCell, 'sprites'>[] = 'cells' in known ? known.cells : [known]
+  return cells.map(({ layerId, tileX, tileY, previousSprites }) => {
+    const elsewhere = layerId !== undefined && layerId !== known.layerId
+    return { ...(elsewhere ? { layerId } : {}), tileX, tileY, previousSprites }
+  })
 }
 
 /** What the cells of a tile edit hold at this moment, to put it back later; `null` for any other command. */
 export function cellsNow(scene: Scene, command: Command): PaintCellsCommand | null {
   if (!(command instanceof TileCommand)) return null
-  const { layerId, tiles } = command.footprint()
-  const editor = resolveContext(scene, layerId)?.tileMap.get(MapEditorComponent)
-  if (!editor) return null
-  const cells = tiles.map(({ tileX, tileY }) => ({
-    tileX,
-    tileY,
-    sprites: getSpritesAt(editor, tileX, tileY, layerId).map(copyTileSprite),
-  }))
-  return putting(layerId, cells)
+  const contextOf = layerContexts(scene)
+  const cells = cellsOf(command).flatMap(({ previousSprites: _, ...cell }) => {
+    const layerId = cell.layerId ?? command.payload.layerId
+    const editor = contextOf(layerId)?.editor
+    return editor
+      ? [{ ...cell, sprites: getSpritesAt(editor, cell.tileX, cell.tileY, layerId).map(copyTileSprite) }]
+      : []
+  })
+  return cells.length > 0 ? putting(command.payload.layerId, cells) : null
 }
 
 /** What the cells of a tile edit held when it was made; `null` for any other command. */
 export function cellsBefore(command: Command): PaintCellsCommand | null {
   if (!(command instanceof TileCommand)) return null
-  const payload = command.payload as PaintTilePayload | FillTilePayload
-  const cells = 'cells' in payload ? payload.cells : [payload]
   return putting(
-    payload.layerId,
-    cells.map(({ tileX, tileY, previousSprites }) => ({ tileX, tileY, sprites: previousSprites })),
+    command.payload.layerId,
+    cellsOf(command).map(({ previousSprites, ...cell }) => ({ ...cell, sprites: previousSprites })),
   )
 }
 
@@ -280,19 +291,25 @@ export function sameCellSprites(a: CellSprites, b: CellSprites): boolean {
  * conversion that could disagree with itself.
  */
 export interface PaintCellsPayload {
+  /** The layer of every cell that does not name its own. */
   layerId: string
   /**
    * Undo-label hint only — never read by `apply`/`revert`. The terrain
    * is named so the stack reads "Paint Path" instead of "Paint 9 tiles".
    */
   label?: { verb: 'paint' | 'erase' | 'fill' | 'stamp'; terrain?: { spriteSetId: string; terrainId: string } }
-  cells: Array<{
-    tileX: number
-    tileY: number
-    /** The cell's sprite list AFTER the edit. `[]` erases the cell on this layer. */
-    sprites: CellSprites
-    previousSprites: CellSprites
-  }>
+  cells: PaintedCell[]
+}
+
+/** One cell of a {@link PaintCellsPayload}. */
+export interface PaintedCell {
+  /** The layer this cell is on, where one edit reaches several: a copied piece of the map. */
+  layerId?: string
+  tileX: number
+  tileY: number
+  /** The cell's sprite list AFTER the edit. `[]` erases the cell on this layer. */
+  sprites: CellSprites
+  previousSprites: CellSprites
 }
 
 /**
@@ -323,7 +340,8 @@ export class PaintCellsCommand extends TileCommand<PaintCellsPayload> {
   }
 
   protected edits(): CellEdit[] {
-    return this.payload.cells.map(({ tileX, tileY, sprites, previousSprites }) => ({
+    return this.payload.cells.map(({ layerId, tileX, tileY, sprites, previousSprites }) => ({
+      layerId,
       tileX,
       tileY,
       before: previousSprites,
@@ -331,11 +349,10 @@ export class PaintCellsCommand extends TileCommand<PaintCellsPayload> {
     }))
   }
 
+  /** Every tile once, also where the edit reached it on several layers. */
   footprint(): CommandFootprint {
-    return {
-      layerId: this.payload.layerId,
-      tiles: this.payload.cells.map((cell) => ({ tileX: cell.tileX, tileY: cell.tileY })),
-    }
+    const tiles = new Map(this.payload.cells.map(({ tileX, tileY }) => [`${tileX},${tileY}`, { tileX, tileY }]))
+    return { layerId: this.payload.layerId, tiles: [...tiles.values()] }
   }
 }
 
@@ -359,9 +376,7 @@ function writeCellSprites(ctx: TileContext, tile: Tile, layerId: string, sprites
     removeSpritesFromTileForLayer(ctx.tileMap, ctx.mapResource, tile, layerId)
     return
   }
-  const editor = ctx.tileMap.get(MapEditorComponent)
-  if (!editor) return
-  setSpritesAt(editor, tile.x, tile.y, layerId, sprites)
+  setSpritesAt(ctx.editor, tile.x, tile.y, layerId, sprites)
   rebuildAllTileGraphics(ctx.tileMap, ctx.mapResource, tile)
   // A write can swap solid → walkable (or vice-versa); recompute so
   // collision matches what the user just saw.
@@ -399,5 +414,15 @@ function resolveContext(scene: Scene, layerId: string): TileContext | null {
     console.warn(`[PaintTile] no plane tilemap resolves for layer "${layerId}" — command skipped`)
     return null
   }
-  return { tileMap: found.tileMap, mapResource }
+  return { tileMap: found.tileMap, mapResource, editor: found.editor }
+}
+
+/** {@link resolveContext}, asked once per layer however many cells an edit has there. */
+function layerContexts(scene: Scene): (layerId: string) => TileContext | null {
+  const known = new Map<string, TileContext | null>()
+  return (layerId) => {
+    const context = known.has(layerId) ? (known.get(layerId) ?? null) : resolveContext(scene, layerId)
+    known.set(layerId, context)
+    return context
+  }
 }
