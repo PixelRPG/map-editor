@@ -37,7 +37,7 @@ import { isRunPaused } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
-import type { GameSystemSpec } from '../game-systems/game-system-spec.ts'
+import type { GameSystemRuntimeContext, GameSystemSpec } from '../game-systems/game-system-spec.ts'
 import {
   CameraControlSystem,
   MapEdgeSystem,
@@ -107,6 +107,8 @@ export interface MapSceneOptions {
   playerCharacter?: CharacterDefinition
   /** The player's sprite set, when it resolved. */
   playerSpriteSet?: SpriteSetResource
+  /** A picture of any sheet of the project. */
+  sprite?: GameSystemRuntimeContext['sprite']
   /**
    * The game systems this project runs — normally
    * `effectiveGameSystems(projectData)`. Each contributes its ECS
@@ -290,6 +292,7 @@ export class MapScene extends Scene {
         saves: options.saves,
         playerCharacter: options.playerCharacter,
         playerSpriteSet: options.playerSpriteSet,
+        sprite: options.sprite,
         hudSlots,
         touchButtons,
         pausePages,

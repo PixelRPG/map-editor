@@ -53,6 +53,8 @@ export interface FieldOption {
    * that is chosen already stays, and is shown, without it.
    */
   needs?: string
+  /** What else is set when somebody picks this choice; picking another one takes it away again. */
+  sets?: Readonly<Record<string, unknown>>
 }
 
 /**
@@ -86,8 +88,16 @@ export interface FieldDescriptor {
    * the project would not open.
    */
   keepsUnknown?: boolean
-  /** Another label while the field `key` of the same component holds `is`. */
-  labelIf?: { readonly key: string; readonly is: string; readonly label: string }
+  /**
+   * Another label while the field `key` of the same component holds one of
+   * `is`. `elseHidden`: without it the field shows in the full view only.
+   */
+  labelIf?: {
+    readonly key: string
+    readonly is: readonly string[]
+    readonly label: string
+    readonly elseHidden?: boolean
+  }
 }
 
 /** Editor presentation metadata for a component type. */

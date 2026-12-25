@@ -18,6 +18,8 @@ export interface HudGround {
   readonly buttons?: readonly UiRect[]
   /** By slot id, what on the map it speaks of: only that slot moves off it. */
   readonly figures?: ReadonlyMap<string, readonly UiRect[]>
+  /** By slot id, the one of its `figures` a slot that is `near` stands beside. */
+  readonly beside?: ReadonlyMap<string, UiRect>
 }
 
 /** How wide a slot may be drawn. */
@@ -42,9 +44,20 @@ export function placeHudSlots(
   const depth = new Map<HudAnchor, number>()
   // A stack counts as one block, so nothing squeezes in beside its shorter slots.
   const blocks = new Map<HudAnchor, UiRect>()
-  for (const { id, anchor } of slots) {
+  const figureOf = ({ id, near }: HudSlotSpec) => (near ? ground.beside?.get(id) : undefined)
+  // What comes and goes with the map moves nothing at the edge, so it looks for its place last.
+  const inOrder = [...slots.filter((slot) => !figureOf(slot)), ...slots.filter(figureOf)]
+  for (const slot of inOrder) {
+    const { id, anchor } = slot
     const size = sizeOf(id)
     if (!size) continue
+    const figure = figureOf(slot)
+    const spot = figure && besideOf(figure, size, safe, [...taken, ...(ground.figures?.get(id) ?? [])])
+    if (spot) {
+      places.set(id, spot)
+      taken.push(spot)
+      continue
+    }
     const x = anchor === 'top' || anchor === 'bottom' ? 0 : MARGIN
     const y = clearOf(fixed, anchor, size, { x, y: depth.get(anchor) ?? MARGIN }, safe)
     const at = placeUi(anchor, size, { x, y }, safe, [...taken, ...(ground.figures?.get(id) ?? [])])
@@ -55,6 +68,25 @@ export function placeHudSlots(
   }
   return { places, blocks: [...blocks.values()] }
 }
+
+/** Over `figure`, else under it, else to its right or left; `null` where none of them is free. */
+function besideOf(figure: UiRect, { width, height }: Extent, safe: UiRect, taken: readonly UiRect[]): UiRect | null {
+  const middleX = Math.round(figure.x + (figure.width - width) / 2)
+  const middleY = Math.round(figure.y + (figure.height - height) / 2)
+  // At the edge of the screen it moves along the thing rather than away from it.
+  const x = Math.min(Math.max(middleX, safe.x), safe.x + safe.width - width)
+  const spots = [
+    { x, y: figure.y - height },
+    { x, y: figure.y + figure.height },
+    { x: figure.x + figure.width, y: middleY },
+    { x: figure.x - width, y: middleY },
+  ].map((at) => ({ ...at, width, height }))
+  const isFree = (spot: UiRect) => isInside(spot, safe) && !taken.some((rect) => overlaps(rect, spot))
+  return spots.find(isFree) ?? null
+}
+
+const isInside = (a: UiRect, b: UiRect): boolean =>
+  a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height
 
 const takenAtFirst = ({ fixed = [], buttons = [] }: HudGround): UiRect[] => [...fixed, ...buttons]
 

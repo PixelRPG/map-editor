@@ -1,4 +1,5 @@
 import type { GameSaveRecord } from '../components/game-save-state.component.ts'
+import type { EntityDefinition } from '../types/data/EntityDefinition.ts'
 import { ASK_MAX_OPTIONS, type ActionData } from '../types/data/ActionData.ts'
 import {
   effectiveLanguages,
@@ -8,6 +9,7 @@ import {
 } from '../types/data/LocalizedText.ts'
 import { canConsume, gearSlot, type ItemDefinition } from '../types/data/items.ts'
 import { ITEM_SLOTS, type SlotId } from '../types/data/slots.ts'
+import type { SpriteRef } from '../types/MenuPage.ts'
 import { MENU_WORDS } from './menu-words.ts'
 import { pagedAsk } from './paged-ask.ts'
 
@@ -50,6 +52,8 @@ export const BAG_PAGE_SIZE = ASK_MAX_OPTIONS - 1
 /** What of a project a bag is read with. */
 export interface BagProject {
   readonly items?: readonly ItemDefinition[]
+  /** The things of the project; one that is there to be picked up lends its picture to an item without one. */
+  readonly library?: readonly EntityDefinition[]
   /** The default is the language of a name that is not there in the player's. */
   readonly languages?: ProjectLanguages
 }
@@ -236,6 +240,7 @@ export function bagMenu(
 export interface BagRow {
   readonly id: string
   readonly label: LocalizedText
+  readonly picture?: SpriteRef
   /** `use` plays the item's list, `gear` changes what is worn, `keep` is only carried. */
   readonly kind: 'use' | 'gear' | 'keep'
 }
@@ -246,8 +251,20 @@ export function bagRows(project: BagProject, record: Pick<GameSaveRecord, 'playe
   return bagEntries(project, record, playerId).map((entry) => {
     const idle = entryActions(entry, 'bag').length === 0
     const kind = idle ? 'keep' : entry.kind === 'use' ? 'use' : 'gear'
-    return { id: entryId(entry, 'bag'), label: entryLabel(entry, fallback), kind }
+    const picture = itemPicture(entry.item, project.library)
+    return { id: entryId(entry, 'bag'), label: entryLabel(entry, fallback), kind, ...(picture && { picture }) }
   })
+}
+
+/** What `item` looks like: its own picture, or the one of the thing a player picks it up as. */
+export function itemPicture(item: ItemDefinition, library: readonly EntityDefinition[] = []): SpriteRef | undefined {
+  if (item.icon) return item.icon
+  for (const { components } of library) {
+    if (!components.some((part) => part.type === 'item' && part.itemId === item.id)) continue
+    const visual = components.find(({ type }) => type === 'visual')
+    if (visual?.spriteSetId) return { spriteSetId: String(visual.spriteSetId), spriteId: Number(visual.spriteId ?? 0) }
+  }
+  return undefined
 }
 
 /** What picking the row `id` of {@link bagRows} runs; nothing when the bag no longer has it. */

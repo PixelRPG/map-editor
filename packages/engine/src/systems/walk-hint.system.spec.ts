@@ -1,7 +1,7 @@
 /** How one walks: said until the first steps, for fingers and for keys, and to nobody twice. Really played, so it needs a canvas. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import type { Engine as ExcaliburEngine } from 'excalibur'
+import { type Actor, type Engine as ExcaliburEngine, vec } from 'excalibur'
 
 import { ControlLockComponent, type HudLine, HudStateComponent } from '../components/index.ts'
 import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
@@ -10,6 +10,9 @@ import { MENU_WORDS } from '../services/menu-words.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { type PlayerOptions, StoragePlayerOptions } from '../services/player-options.ts'
 import { noteTouch } from '../services/scene-touch.ts'
+import { scenePixelRatio } from '../services/scene-ui.ts'
+import { figuresOnScreen } from '../services/talk-place.ts'
+import { overlaps } from '../services/ui-anchor.ts'
 import { WALK_HINT_SLOT } from '../services/walk-hint.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -80,6 +83,27 @@ export default async () => {
       SessionState.unset(game.scene(), ControlLockComponent)
       expect(game.line()).toBe(walkByKeys.en)
       expect(options.walksByKeys).toBe(false)
+    })
+
+    await it('keeps off the hero, who is what one looks for in the first picture', async () => {
+      const game = await play(new StoragePlayerOptions(), 'finger')
+      Object.assign(game.scene().engine.screen, { resolution: { width: 360, height: 640 } })
+      game.line()
+      const ratio = scenePixelRatio(game.scene())
+      const hero = game.heroes()[0] as Actor
+      const place = () => {
+        const drawn = game.scene().entities.find(({ name }) => name === `hud-${WALK_HINT_SLOT}`) as Actor
+        const { width, height } = drawn.graphics.localBounds
+        return { x: drawn.pos.x * ratio, y: drawn.pos.y * ratio, width: width * ratio, height: height * ratio }
+      }
+      const heroIsUnder = (hint: ReturnType<typeof place>) =>
+        figuresOnScreen(game.scene(), [hero], ratio).some((figure) => overlaps(hint, figure))
+      const first = place()
+      // The screen of this rig shows the world where it is.
+      hero.pos = vec((first.x + first.width / 2) / ratio, (first.y + first.height / 2) / ratio)
+      expect(heroIsUnder(first)).toBe(true)
+      game.line()
+      expect(heroIsUnder(place())).toBe(false)
     })
 
     await it('speaks the language of the run', async () => {

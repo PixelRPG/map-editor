@@ -1,0 +1,50 @@
+import type { Entity } from 'excalibur'
+import { CompanionComponent } from '../components/companion.component.ts'
+import { NpcRouteComponent } from '../components/npc-route.component.ts'
+import { TileTransformComponent } from '../components/tile-transform.component.ts'
+import type { Facing } from '../types/data/index.ts'
+import { actionWord } from './action-word.ts'
+import { adjacentTile, triggerAt } from './trigger-at.ts'
+
+/** Where the hero stands and looks. */
+export interface Stance {
+  readonly tileX: number
+  readonly tileY: number
+  readonly facing: Facing
+}
+
+/**
+ * What a press of the action button uses: everything on the tile the hero
+ * faces, and where nothing there answers, the nearest thing that does. Whoever
+ * stands beside or on somebody and presses means them.
+ */
+export function actionTargets(things: readonly Entity[], hero: Stance): readonly Entity[] {
+  const ahead = adjacentTile(hero.tileX, hero.tileY, hero.facing)
+  const faced = things.filter((thing) => triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button'))
+  if (faced.some((thing) => actionWord(thing))) return faced
+  let nearest: Entity | null = null
+  let least = Number.POSITIVE_INFINITY
+  for (const thing of things) {
+    const distance = farness(thing, hero, ahead)
+    if (distance >= least || !actionWord(thing)) continue
+    nearest = thing
+    least = distance
+  }
+  return nearest ? [...faced, nearest] : faced
+}
+
+/** Whether `thing` goes where the hero goes, so that being beside it says nothing. */
+export function followsHero(thing: Entity): boolean {
+  return thing.has(CompanionComponent) || thing.get(NpcRouteComponent)?.behavior === 'follow'
+}
+
+/** The own tile, beside, behind, over a corner; then whoever follows. Infinite = out of reach. */
+function farness(thing: Entity, hero: Stance, ahead: { tileX: number; tileY: number }): number {
+  const at = thing.get(TileTransformComponent)
+  if (!at || !triggerAt(thing, at.tileX, at.tileY, 'action-button')) return Number.POSITIVE_INFINITY
+  const [dx, dy] = [at.tileX - hero.tileX, at.tileY - hero.tileY]
+  if (Math.abs(dx) > 1 || Math.abs(dy) > 1) return Number.POSITIVE_INFINITY
+  // 1 toward what is ahead, -1 behind.
+  const forward = dx * (ahead.tileX - hero.tileX) + dy * (ahead.tileY - hero.tileY)
+  return 4 * Number(followsHero(thing)) + dx * dx + dy * dy - forward / 4
+}

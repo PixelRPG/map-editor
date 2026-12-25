@@ -3,6 +3,7 @@ import {
   type ComponentSpec,
   type FieldDescriptor,
   type FieldOption,
+  hasOtherLabel,
   N_,
   simpleViewFields,
 } from '@pixelrpg/engine'
@@ -202,8 +203,27 @@ export function offeredOptions(
 
 /** The label of `field` while its component holds `data` (a msgid). */
 export function fieldLabel(field: Pick<FieldDescriptor, 'label' | 'labelIf'>, data: ComponentData | null): string {
-  const { labelIf } = field
-  return labelIf && data?.[labelIf.key] === labelIf.is ? labelIf.label : field.label
+  return (hasOtherLabel(field, data) && field.labelIf?.label) || field.label
+}
+
+/** Whether a row of `field` has something to say in this view while its component holds `data`. */
+export function showsField(field: FieldDescriptor, data: ComponentData | null, fullView: boolean): boolean {
+  return fullView || !field.labelIf?.elseHidden || hasOtherLabel(field, data)
+}
+
+/** `after`, in which somebody picked a choice of `field`, with what comes with that choice instead of what came with the last one. */
+export function withChoiceSets(
+  field: FieldDescriptor,
+  before: ComponentData | null,
+  after: ComponentData,
+): ComponentData {
+  const setsOf = (data: ComponentData | null) => field.options?.find(({ value }) => value === data?.[field.key])?.sets
+  const last = setsOf(before)
+  const next = setsOf(after)
+  if (last === next) return after
+  const data: ComponentData = { ...after }
+  for (const [key, value] of Object.entries(last ?? {})) if (data[key] === value) delete data[key]
+  return { ...data, ...next }
 }
 
 /**

@@ -579,6 +579,7 @@ export class ProjectLoader {
       saves: this.saveHost(),
       playerCharacter,
       playerSpriteSet,
+      sprite: ({ spriteSetId, spriteId }) => this.resource?.spriteSets.get(spriteSetId)?.sprites[spriteId]?.clone(),
       gameSystems: effectiveGameSystems(projectData),
       gameSystemConfig: gameSystemConfigOf(projectData),
       componentRegistry: effectiveComponentRegistry(projectData),

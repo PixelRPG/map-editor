@@ -10,6 +10,8 @@ import {
 import {
   defaultComponentData,
   fieldLabel,
+  showsField,
+  withChoiceSets,
   offeredOptions,
   overlayEditedField,
   readJson,
@@ -81,11 +83,40 @@ export default async () => {
     })
   })
 
+  await describe('what comes with a choice', async () => {
+    const [on] = BUILT_IN_COMPONENT_SPECS.trigger.fields
+
+    await it('is set with it and goes with it, and nothing else does', async () => {
+      const pressed = { type: 'trigger', on: 'action-button', scriptId: 's' }
+      const entered = withChoiceSets(on, pressed, { ...pressed, on: 'auto' })
+      expect(entered).toStrictEqual({ type: 'trigger', on: 'auto', scriptId: 's', once: true })
+      expect(withChoiceSets(on, entered, { ...entered, on: 'walk-onto' })).toStrictEqual({
+        ...pressed,
+        on: 'walk-onto',
+      })
+      const everyTime = { type: 'trigger', on: 'auto' }
+      expect(withChoiceSets(on, everyTime, everyTime)).toBe(everyTime)
+    })
+
+    await it('hides in the simple view what has nothing to say', async () => {
+      const once = BUILT_IN_COMPONENT_SPECS.trigger.fields.find(({ key }) => key === 'once') ?? field('bool')
+      const shown = (data: Record<string, unknown>, fullView = false) =>
+        showsField(once, { type: 'trigger', ...data }, fullView)
+      expect([shown({ on: 'auto' }), shown({ on: 'defeated' }), shown({ on: 'walk-onto' })]).toStrictEqual([
+        true,
+        true,
+        false,
+      ])
+      expect(shown({ on: 'walk-onto' }, true)).toBe(true)
+    })
+  })
+
   await describe('fieldLabel', async () => {
-    await it('says what "once" means for a defeat', async () => {
+    await it('says what "once" means for a defeat and a scene', async () => {
       const once = BUILT_IN_COMPONENT_SPECS.trigger.fields.find(({ key }) => key === 'once') ?? field('bool')
       expect(fieldLabel(once, { type: 'trigger', on: 'defeated' })).toBe('Only the first time')
-      expect(fieldLabel(once, { type: 'trigger', on: 'auto' })).toBe('Only once per visit')
+      expect(fieldLabel(once, { type: 'trigger', on: 'auto' })).toBe('Only the first time')
+      expect(fieldLabel(once, { type: 'trigger', on: 'walk-onto' })).toBe('Only once per visit')
       expect(fieldLabel(once, null)).toBe('Only once per visit')
     })
   })

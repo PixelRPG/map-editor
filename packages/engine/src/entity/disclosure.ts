@@ -33,9 +33,16 @@ export function simpleViewFields(spec: Pick<ComponentSpec, 'fields'>): FieldDesc
   return spec.fields.filter((field) => field.basic === true)
 }
 
-/** The fields Simple view hides for a component. */
-export function hiddenFields(spec: Pick<ComponentSpec, 'fields'>): FieldDescriptor[] {
-  return spec.fields.filter((field) => field.basic !== true)
+/** Whether `field` goes by the label of its `labelIf` while its component holds `data`. */
+export function hasOtherLabel({ labelIf }: Pick<FieldDescriptor, 'labelIf'>, data: ComponentData | null): boolean {
+  return labelIf?.is.some((value) => value === data?.[labelIf.key]) ?? false
+}
+
+/** The fields Simple view hides for a component that holds `data`. */
+export function hiddenFields(spec: Pick<ComponentSpec, 'fields'>, data: ComponentData): FieldDescriptor[] {
+  return spec.fields.filter(
+    (field) => field.basic !== true || (field.labelIf?.elseHidden === true && !hasOtherLabel(field, data)),
+  )
 }
 
 /** Whether Simple view renders this component at all (rule 2). */
@@ -79,7 +86,7 @@ export function isSetOffDefault(field: Pick<FieldDescriptor, 'default'>, value: 
  */
 export function hiddenSettingsInComponent(spec: ComponentSpec, data: ComponentData): number {
   if (!isSimpleViewComponent(spec)) return 1
-  return hiddenFields(spec).filter((field) => isSetOffDefault(field, data[field.key])).length
+  return hiddenFields(spec, data).filter((field) => isSetOffDefault(field, data[field.key])).length
 }
 
 /**

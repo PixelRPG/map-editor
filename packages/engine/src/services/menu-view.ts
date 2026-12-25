@@ -1,8 +1,15 @@
-import { type PointerEvent, type Scene, ScreenElement, vec } from 'excalibur'
+import { type Graphic, type PointerEvent, type Scene, ScreenElement, vec } from 'excalibur'
 import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
-import type { MenuPage, MenuRow, MenuValue } from '../types/MenuPage.ts'
+import type { MenuPage, MenuRow, MenuValue, SpriteRef } from '../types/MenuPage.ts'
 import { type AskFrame, AskGraphic } from './ask-graphic.ts'
-import { type MenuLayout, menuLayout, menuRowRect, menuRowsShown } from './menu-layout.ts'
+import {
+  MENU_PICTURE_SIZE,
+  MENU_PICTURE_X,
+  type MenuLayout,
+  menuLayout,
+  menuRowRect,
+  menuRowsShown,
+} from './menu-layout.ts'
 import {
   MENU_ARROW_HEIGHT,
   MENU_ARROW_WIDTH,
@@ -32,6 +39,8 @@ export interface MenuDrawnFor {
   readonly locale: string
   /** The language of a text that is not there in `locale`. */
   readonly fallback: string
+  /** A picture of the project's sheets; absent, or `undefined` for one that is not there: the row shows none. */
+  readonly sprite?: (ref: SpriteRef) => Graphic | undefined
 }
 
 /** A picture on the screen; `frame.rows[0].idle` is what it shows. */
@@ -40,7 +49,16 @@ interface Piece {
   readonly frame: AskFrame
 }
 
+/** `x` and `y` are device pixels from the corner of the row. */
+interface RowPicture {
+  readonly element: ScreenElement
+  readonly x: number
+  readonly y: number
+}
+
 interface RowPiece extends Piece {
+  /** Beside the words, on its own: a sheet's picture need not be readable to a canvas. */
+  readonly picture: RowPicture | null
   /** Drawn when first needed. */
   readonly looks: Partial<Record<MenuRowLook, HTMLCanvasElement | null>>
 }
@@ -65,6 +83,7 @@ export function drawMenu(scene: Scene, drawnFor: MenuDrawnFor): DrawnMenu {
   const word = (text: LocalizedText | undefined) => text && resolveText(text, locale, fallback)
   const words = {
     title: word(page.title),
+    hasPictures: page.rows.some(({ picture }) => picture),
     rows: page.rows.map(({ label, value, details, disabled }) => ({
       label: word(label) ?? '',
       value: value && ('text' in value ? { text: word(value.text) ?? '' } : value),
@@ -90,8 +109,9 @@ export function drawMenu(scene: Scene, drawnFor: MenuDrawnFor): DrawnMenu {
       Z + 1,
       rasterMenuArrow(skin, k, 'down'),
     ),
-    rows: page.rows.map(({ id }, i) => ({
+    rows: page.rows.map(({ id, picture }, i) => ({
       ...add(scene, `${page.id}-${id}`, menuRowRect(layout, i, 0), ratio, Z + 1, null),
+      picture: rowPicture(scene, picture && drawnFor.sprite?.(picture), layout.rows[i].height, k, ratio),
       looks: {},
     })),
     first: 0,
@@ -109,12 +129,14 @@ export function showMenuRows(drawn: DrawnMenu, held: number | null): void {
   const end = first + menuRowsShown(layout, first)
   drawn.up.element.graphics.isVisible = first > 0
   drawn.down.element.graphics.isVisible = end < rows.length
-  drawn.rows.forEach(({ element, frame, looks }, i) => {
+  drawn.rows.forEach(({ element, frame, looks, picture }, i) => {
     const visible = i >= first && i < end
     element.graphics.isVisible = visible
+    if (picture) picture.element.graphics.isVisible = visible
     if (!visible) return
     const { x, y, width } = menuRowRect(layout, i, first)
     element.pos = vec(x / surface.ratio, y / surface.ratio)
+    if (picture) picture.element.pos = vec((x + picture.x) / surface.ratio, (y + picture.y) / surface.ratio)
     const look = i === held && canPickRow(rows[i]) ? 'held' : i === cursor ? 'selected' : 'idle'
     if (looks[look] === undefined) {
       looks[look] = rasterMenuRow(skin, layout.rows[i], width, layout.k, look, kindOf(rows[i]), advance)
@@ -197,7 +219,36 @@ function add(
   return { element, frame }
 }
 
+/** `graphic` in the picture's square of a row, as large as whole device pixels allow. */
+function rowPicture(
+  scene: Scene,
+  graphic: Graphic | undefined,
+  rowHeight: number,
+  k: number,
+  ratio: number,
+): RowPicture | null {
+  if (!graphic) return null
+  const box = MENU_PICTURE_SIZE * k
+  const fit = box / Math.max(graphic.width, graphic.height)
+  const scale = fit >= 1 ? Math.floor(fit) : fit
+  const element = new ScreenElement({
+    name: 'menu-picture',
+    z: Z + 2,
+    anchor: vec(0, 0),
+    scale: vec(scale / ratio, scale / ratio),
+  })
+  element.graphics.use(graphic)
+  scene.add(element)
+  const inBox = (size: number) => Math.floor((box - size * scale) / 2)
+  return {
+    element,
+    x: MENU_PICTURE_X * k + inBox(graphic.width),
+    y: Math.floor((rowHeight * k - box) / 2) + inBox(graphic.height),
+  }
+}
+
 /** Take the page off the screen. */
 export function eraseMenu({ window, up, down, rows }: DrawnMenu): void {
   for (const { element } of [window, up, down, ...rows]) element.kill()
+  for (const { picture } of rows) picture?.element.kill()
 }

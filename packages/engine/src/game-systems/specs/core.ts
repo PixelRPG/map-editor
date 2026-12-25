@@ -16,7 +16,6 @@ import { AskSystem } from '../../systems/ask.system.ts'
 import { DialogueSystem } from '../../systems/dialogue.system.ts'
 import { EventActionSystem } from '../../systems/event-action.system.ts'
 import { FlagSystem } from '../../systems/flag.system.ts'
-import { HeroOpacitySystem } from '../../systems/hero-opacity.system.ts'
 import { HudSystem } from '../../systems/hud.system.ts'
 import { InputSystem } from '../../systems/input.system.ts'
 import { MoveRouteSystem } from '../../systems/move-route.system.ts'
@@ -89,7 +88,7 @@ export const coreGameSystem: GameSystemSpec = {
   },
   touchButtons: [{ verb: 'action', order: 10 }],
   hud: [
-    { id: ACTION_PROMPT_SLOT, kind: 'prompt', icon: 'action', anchor: 'bottom', order: 0 },
+    { id: ACTION_PROMPT_SLOT, kind: 'prompt', icon: 'action', anchor: 'bottom', order: 0, near: true },
     { id: WALK_HINT_SLOT, kind: 'line', anchor: 'bottom', order: 2 },
   ],
   runtime: (ctx) => [
@@ -136,7 +135,7 @@ export const coreGameSystem: GameSystemSpec = {
     // After the sequencer: a door with a list waits for it.
     new TeleportSystem(ctx.events),
     // Opens the text box a `show-text` step asks for and closes the step.
-    new DialogueSystem(ctx.events),
+    new DialogueSystem(ctx.events, undefined, ctx.entityLibrary),
     // The rows of an `ask` step; its prompt rides the box above.
     new AskSystem(ctx.events),
     // After the three above: it offers to skip what they show this frame.
@@ -150,7 +149,6 @@ export const coreGameSystem: GameSystemSpec = {
     new WalkOnTileSystem(ctx.mapResource, ctx.events),
     // Lower priority like the drawer after it, so it names what this frame left in reach.
     new ActionPromptSystem(ctx.events, ctx.languages, ctx.locale, ctx.mapIds),
-    new HeroOpacitySystem(),
     // Here because any system may declare a slot and `core` is the one that is
     // always on. Its priority runs it after all of them.
     new HudSystem(ctx.hudSlots, ctx.hud),

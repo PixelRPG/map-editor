@@ -25,6 +25,9 @@ export const STICK_MAX_TRAVEL_PX = 40
  */
 export const STICK_DEAD_ZONE_PX = 10
 
+/** A finger that is gone again sooner, without having moved, was a tap and not a step. */
+export const STICK_TAP_MS = 180
+
 /** How long the stick stays visible after the thumb leaves. */
 export const STICK_HIDE_DELAY_MS = 300
 

@@ -20,7 +20,10 @@ import {
   ARRIVED_PAGE,
   arrivedPage,
   cardPage,
+  LOAD_OVER_PAGE,
   LOAD_PAGE,
+  loadChoiceOf,
+  loadOverPage,
   loadPage,
   SAVE_DAMAGED_PAGE,
   SAVE_OVER_PAGE,
@@ -32,7 +35,7 @@ import {
 } from '../services/save-menu.ts'
 import type { MenuPage } from '../types/MenuPage.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
-import type { SaveHost, SaveSlotId } from '../services/save-store.ts'
+import type { SaveHost, SaveSlotId, SaveSlotInfo } from '../services/save-store.ts'
 import { effectiveLanguages, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -152,6 +155,11 @@ export class SaveMenuSystem extends System {
   private respoken(cards: SaveCardsComponent, page: MenuPage): MenuPage | null {
     if (page.id === SAVE_PAGE && this.scene) return this.savePage(this.scene, cards)
     if (page.id === LOAD_PAGE) return loadPage(cards, this.spoken())
+    if (page.id === LOAD_OVER_PAGE && this.scene) {
+      const asked = page.rows.map(({ id }) => loadChoiceOf(id)).find(Boolean)
+      const slot = cards.slots?.find(({ slotId }) => slotId === asked)
+      return slot?.kind === 'ok' ? this.loadOverPage(this.scene, slot) : null
+    }
     if (page.id !== SAVE_OVER_PAGE && page.id !== SAVE_DAMAGED_PAGE) return null
     const choices = page.rows.flatMap(({ id }) => saveChoiceOf(id) ?? [])
     const slot = cards.slots?.find(({ slotId }) => slotId === choices[0]?.slotId)
@@ -171,6 +179,11 @@ export class SaveMenuSystem extends System {
     if (page === PAUSE_PAGE && row === SAVE_ROW) pushMenuPage(scene, this.savePage(scene, cards))
     if (page === PAUSE_PAGE && row === LOAD_ROW) pushMenuPage(scene, loadPage(cards, this.spoken()))
     if (page === LOAD_PAGE) this.pickLoad(scene, row)
+    if (page === LOAD_OVER_PAGE) {
+      const slotId = loadChoiceOf(row)
+      if (slotId) this.load(scene, slotId)
+      else if (row === BACK_ROW) popMenuPage(scene)
+    }
     if (page === QUIT_PAGE && row === SAVE_FIRST_ROW) {
       // Back in the question the harmless answer is the one a confirm picks.
       const question = topMenuPage(menu)
@@ -190,9 +203,20 @@ export class SaveMenuSystem extends System {
   private pickLoad(scene: Scene, row: string): void {
     if (row === BACK_ROW) popMenuPage(scene)
     const slot = this.cards()?.slots?.find(({ slotId, kind }) => slotId === row && kind === 'ok')
-    if (!slot) return
+    if (slot?.kind !== 'ok') return
+    // A test run has nothing to lose.
+    if (this.host?.store()?.isForTestRun) this.load(scene, slot.slotId)
+    else pushMenuPage(scene, this.loadOverPage(scene, slot))
+  }
+
+  private loadOverPage(scene: Scene, slot: SaveSlotInfo & { kind: 'ok' }): MenuPage {
+    const last = SessionState.get(scene, SaveSessionComponent)?.saves.lastSavedAt
+    return loadOverPage(slot, last === undefined ? null : Date.now() - last, this.spoken())
+  }
+
+  private load(scene: Scene, slotId: SaveSlotId): void {
     closeMenu(scene)
-    this.events.emit(EngineEvent.LOAD_REQUESTED, { slotId: slot.slotId })
+    this.events.emit(EngineEvent.LOAD_REQUESTED, { slotId })
   }
 
   private pickCard(scene: Scene, cards: SaveCardsComponent, row: string): void {

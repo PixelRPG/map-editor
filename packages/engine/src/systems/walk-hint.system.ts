@@ -68,8 +68,11 @@ export class WalkHintSystem extends System {
   }
 
   public onUpdate(_elapsedMs: number): void {
-    if (this.scene)
-      setHudSlot(this.scene, WALK_HINT_SLOT, this.isWanted(this.scene) ? { text: this.line(this.scene) } : null)
+    if (!this.scene) return
+    // It speaks of the hero, so it keeps off them: this is the first picture of a game.
+    if (this.isWanted(this.scene))
+      setHudSlot(this.scene, WALK_HINT_SLOT, { text: this.line(this.scene) }, [...(this.walkers?.entities ?? [])])
+    else setHudSlot(this.scene, WALK_HINT_SLOT, null)
   }
 
   private isWanted(scene: Scene): boolean {
