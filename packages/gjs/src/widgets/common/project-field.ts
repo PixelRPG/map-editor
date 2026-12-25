@@ -1,6 +1,8 @@
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
+import { signalsOf } from '../../utils/discard.ts'
+
 export interface ProjectFieldOptions {
   /**
    * Store the words. `false` = they could not be stored, and stay in the
@@ -43,7 +45,9 @@ const LEAVING = new Set<ProjectField>()
  * `Gtk.Editable` or a `Gtk.TextView`:
  *
  * - It follows the project while nobody is in it. A field with the cursor in it
- *   is never written to from outside.
+ *   is not written to from outside, except where its own words were stored
+ *   (Enter) and somebody else's count instead: it must not go on showing words
+ *   that are nowhere any more.
  * - It stores when it is left, on Enter and when it goes off screen, never
  *   letter by letter: a friend sees whole words, and one edit is one undo step.
  * - Where two people write the same field, the one who leaves it last wins, and
@@ -55,6 +59,8 @@ export class ProjectField {
   private shown: string
   /** What the project has. */
   private stored: string
+  /** The words in it were stored from here, and the cursor has not left since. */
+  private isStoredHere = false
   private isReleased = false
   /** The project answered to what is being stored. */
   private isAnswered = false
@@ -67,15 +73,15 @@ export class ProjectField {
     this.host = widget instanceof Gtk.TextView ? viewHost(widget) : editableHost(widget)
     this.shown = this.host.get()
     this.stored = this.shown
-    FIELDS.set(this.host.text, this)
     FIELDS.set(widget, this)
+    const signals = signalsOf(widget)
+    // GTK holds the widget, and an entry of its own would hold what the field writes to.
+    signals.onEnd(() => FIELDS.delete(widget))
     const focus = new Gtk.EventControllerFocus()
-    focus.connect('leave', () => this.commitSoon())
+    signals.connect(focus, 'leave', () => this.commitSoon())
     this.host.text.add_controller(focus)
-    if (this.host.text instanceof Gtk.Text)
-      this.host.text.connect('activate', () => this.commit())
-      // The same signal on both, but their union has no callable `connect`.
-    ;(widget as Gtk.Widget).connect('unmap', () => this.commit())
+    if (this.host.text instanceof Gtk.Text) signals.connect(this.host.text, 'activate', () => this.commit())
+    signals.connect(widget, 'unmap', () => this.commit())
   }
 
   /** There are words in it that the project does not have. */
@@ -96,12 +102,13 @@ export class ProjectField {
     }
     this.stored = words
     this.isAnswered = true
-    if (!this.hasCursor && !this.isTouched) this.put(words)
+    if (!this.isTouched && (this.isStoredHere || !this.hasCursor)) this.put(words)
   }
 
   /** The field is about another thing from now on: store what was typed for the old one first. */
   reset(words: string): void {
     this.isReleased = false
+    this.isStoredHere = false
     this.stored = words
     this.put(words)
   }
@@ -116,7 +123,10 @@ export class ProjectField {
     this.leaving = GLib.idle_add(GLib.PRIORITY_HIGH, () => {
       this.leaving = 0
       this.commit()
-      if (!this.hasCursor) this.options.left?.()
+      if (!this.hasCursor) {
+        this.isStoredHere = false
+        this.options.left?.()
+      }
       return GLib.SOURCE_REMOVE
     })
   }
@@ -141,6 +151,7 @@ export class ProjectField {
       if (this.options.write(words) === false) return
       // A host that does not answer took them as they are.
       if (!this.isAnswered) this.stored = words
+      this.isStoredHere = this.hasCursor
     }
     this.put(this.stored)
   }

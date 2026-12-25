@@ -333,6 +333,11 @@ msgstr "%s (deine Version %d)"
 msgid "%s (your version)"
 msgstr "%s (deine Version)"
 
+#. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
+#, javascript-format
+msgid "%s changed the same thing at the same moment. That choice counts now."
+msgstr "%s hat im selben Moment dasselbe geändert. Diese Wahl gilt jetzt."
+
 #, javascript-format
 msgid "%s copy"
 msgstr "%s Kopie"
@@ -340,6 +345,11 @@ msgstr "%s Kopie"
 #, javascript-format
 msgid "%s deleted the map “%s”."
 msgstr "%s hat die Karte „%s“ gelöscht."
+
+#. Translators: two people wrote in one field at once; %s is the other person, who emptied it.
+#, javascript-format
+msgid "%s emptied this at the same moment."
+msgstr "%s hat das im selben Moment geleert."
 
 #, javascript-format
 msgid "%s is gone, the connection broke. A copy of the game stays with you, on the start page."
@@ -384,6 +394,11 @@ msgid "%s tile visible"
 msgid_plural "%s tiles visible"
 msgstr[0] "%s Kachel sichtbar"
 msgstr[1] "%s Kacheln sichtbar"
+
+#. Translators: two people wrote in one field at once; first the other person, then what is in the field.
+#, javascript-format
+msgid "%s wrote here at the same moment. Now it says “%s”."
+msgstr "%s hat hier im selben Moment geschrieben. Jetzt steht da „%s“."
 
 #, javascript-format
 msgid "%s · playing"
@@ -1171,6 +1186,7 @@ msgstr "Verbindung wird hergestellt …"
 msgid "Continue"
 msgstr "Weiter"
 
+#. Translators: the button of a message; it copies words that could not be stored.
 msgid "Copy"
 msgstr "Kopieren"
 
@@ -1183,10 +1199,6 @@ msgstr "Karte kopieren"
 #, javascript-format
 msgid "Copy of %s"
 msgstr "Kopie von %s"
-
-#. Translators: the button of a message; it copies words that could not be stored.
-msgid "Copy text"
-msgstr "Text kopieren"
 
 msgid "Copy the invite link"
 msgstr "Einladungslink kopieren"

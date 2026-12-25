@@ -114,7 +114,7 @@ GameProjectData.gameSystems?: Record<string, { enabled: boolean; config?: Record
 
 Absent — or an absent entry — means off, so a project written before a system existed opens with it off rather than silently gaining it.
 
-Project-level data, so it rides the `__project/*` channel, not a `Command`: **`__project/systems.set`**, carrying the whole record, wholesale and idempotent, the same discipline as `__project/meta.update`. `ProjectStore.setGameSystemEnabled` is the single owner — persist, broadcast, remote-apply — per the transport-ready-primitives rule in `AGENTS.md`.
+Project-level data, so it rides the `__project/*` channel, not a `Command`: **`__project/systems.set`**, carrying the whole record and the one `before`, so two people can flip two switches in the same moment (the same discipline as `__project/meta.update`). `ProjectStore.setGameSystemEnabled` is the single owner — persist, broadcast, remote-apply — per the transport-ready-primitives rule in `AGENTS.md`.
 
 The per-system `config` bag is plumbed end to end (file → op → `runtime(ctx).config`) but no system declares a list of its settings yet (the one row for `heroGetsUp` is made by hand); a value a newer build wrote round-trips untouched.
 

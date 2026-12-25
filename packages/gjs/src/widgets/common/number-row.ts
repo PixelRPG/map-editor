@@ -1,6 +1,8 @@
 import type Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 
+import { signalsOf } from '../../utils/discard.ts'
+
 /** The number to show once the row is left. */
 const LATER = new WeakMap<Adw.SpinRow, () => void>()
 
@@ -28,7 +30,7 @@ export function calmNumberRow(row: Adw.SpinRow): Adw.SpinRow {
   // Here and not in `followNumber`: a controller added while the cursor is
   // already in the row never hears that it leaves.
   const focus = new Gtk.EventControllerFocus()
-  focus.connect('leave', () => {
+  signalsOf(row).connect(focus, 'leave', () => {
     LATER.get(row)?.()
     LATER.delete(row)
   })
@@ -54,7 +56,7 @@ function wheelOnlyWithFocus(widget: Gtk.Widget): void {
     const phase = focus.containsFocus ? Gtk.PropagationPhase.BUBBLE : Gtk.PropagationPhase.NONE
     for (const wheel of wheels) wheel.set_propagation_phase(phase)
   }
-  focus.connect('notify::contains-focus', followFocus)
+  signalsOf(widget).connect(focus, 'notify::contains-focus', followFocus)
   widget.add_controller(focus)
   followFocus()
 }

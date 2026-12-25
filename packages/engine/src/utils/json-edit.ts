@@ -5,6 +5,22 @@
 
 type Json = Record<string, unknown>
 
+/** A value somebody else had put where an edit now writes `next`: what they chose there no longer holds. */
+export interface Overruled {
+  /** Where it was, by key; in a list of records by the id. */
+  readonly path: readonly string[]
+  readonly was: unknown
+  readonly next: unknown
+}
+
+export type OnOverruled = (overruled: Overruled) => void
+
+/** Where in the value we are, and whom to tell. */
+interface Way {
+  readonly path: readonly string[]
+  readonly tell?: OnOverruled
+}
+
 /**
  * Structural equality. Comparing `JSON.stringify` would be shorter, but the
  * ORDER of keys would decide, and that depends on who built the object. A key
@@ -32,38 +48,74 @@ export function sameJsonValue(a: unknown, b: unknown): boolean {
  * the same as doing it once. Where both changed the very same value, `to`
  * wins; a list that grew or shrank on either side counts as one value, because
  * its positions no longer mean the same. A list of components is matched by type.
+ * `tell` hears of each value that `to` won over.
  */
-export function editedLike<T>(now: T, from: T, to: T): T {
-  return edited(now, from, to) as T
+export function editedLike<T>(now: T, from: T, to: T, tell?: OnOverruled): T {
+  return edited(now, from, to, { path: [], tell }) as T
 }
 
-function edited(now: unknown, from: unknown, to: unknown): unknown {
+/**
+ * {@link editedLike} for a list of records that each have an id. They are
+ * matched by it, in the order of `to`; a record somebody took away stays away.
+ */
+export function editedById<T extends { id: string }>(
+  now: readonly T[],
+  from: readonly T[],
+  to: readonly T[],
+  tell?: OnOverruled,
+): T[] {
+  const of = (list: readonly T[], id: string) => list.find((item) => item.id === id)
+  const wanted = to.flatMap((after) => {
+    const [before, item] = [of(from, after.id), of(now, after.id)]
+    if (!before) {
+      // Two new ones of one id are not two halves of the same.
+      if (item) overrule(item, undefined, after, { path: [after.id], tell })
+      return [after]
+    }
+    return item ? [edited(item, before, after, { path: [after.id], tell }) as T] : []
+  })
+  return [...wanted, ...now.filter(({ id }) => !of(to, id) && !of(from, id))]
+}
+
+function edited(now: unknown, from: unknown, to: unknown, way: Way): unknown {
   if (sameJsonValue(from, to)) return now
-  if (isObject(now) && isObject(from) && isObject(to)) return editedObject(now, from, to)
+  if (isObject(now) && isObject(from) && isObject(to)) return editedObject(now, from, to, way)
   if (Array.isArray(now) && Array.isArray(from) && Array.isArray(to)) {
-    if ([now, from, to].every(hasTypes)) return editedByType(now as Json[], from as Json[], to as Json[])
+    if ([now, from, to].every(hasTypes)) return editedByType(now as Json[], from as Json[], to as Json[], way)
     if (now.length === from.length && to.length === from.length)
-      return now.map((item, i) => edited(item, from[i], to[i]))
+      return now.map((item, i) => edited(item, from[i], to[i], below(way, String(i))))
   }
+  overrule(now, from, to, way)
   return to
 }
 
-function editedObject(now: Json, from: Json, to: Json): Json {
+function below({ path, tell }: Way, key: string): Way {
+  return { path: [...path, key], tell }
+}
+
+function overrule(now: unknown, from: unknown, to: unknown, { path, tell }: Way): void {
+  if (tell && !sameJsonValue(now, from) && !sameJsonValue(now, to)) tell({ path, was: now, next: to })
+}
+
+function editedObject(now: Json, from: Json, to: Json, way: Way): Json {
   const result = { ...now }
   for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
     if (sameJsonValue(from[key], to[key])) continue
-    if (to[key] === undefined) delete result[key]
-    else result[key] = edited(now[key], from[key], to[key])
+    if (to[key] !== undefined) result[key] = edited(now[key], from[key], to[key], below(way, key))
+    else {
+      overrule(now[key], from[key], undefined, below(way, key))
+      delete result[key]
+    }
   }
   return result
 }
 
 /** In the order of `to`, then what only `now` has: so the order does not depend on who came first. */
-function editedByType(now: readonly Json[], from: readonly Json[], to: readonly Json[]): Json[] {
+function editedByType(now: readonly Json[], from: readonly Json[], to: readonly Json[], way: Way): Json[] {
   const of = (list: readonly Json[], type: unknown) => list.find((item) => item.type === type)
   const wanted = to.flatMap((after) => {
     const [before, item] = [of(from, after.type), of(now, after.type)]
-    if (item) return [edited(item, before, after) as Json]
+    if (item) return [edited(item, before, after, below(way, String(after.type))) as Json]
     // Somebody took it away: only a change brings it back, with all it held.
     return sameJsonValue(before, after) ? [] : [after]
   })
