@@ -97,7 +97,7 @@ export function installCastActions(group: Gio.SimpleActionGroup, ctx: CastAction
   addAction(group, showAnimationMenu)
 
   // Empty target deletes the selected character, so one menu model serves
-  // both the detail "⋯" and a row's context menu. No confirmation dialog:
+  // both the detail "⋯" and a row's context menu. Asked first only on a map:
   // the toast's Undo is the way back.
   const deleteCharacter = Gio.SimpleAction.new('delete-character', GLib.VariantType.new('s'))
   deleteCharacter.connect('activate', (_a, parameter) => {

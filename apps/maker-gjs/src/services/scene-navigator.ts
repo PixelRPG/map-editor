@@ -14,9 +14,9 @@ import { cardCorner, type LoadedProject } from './project-loader.ts'
 export interface SceneNavigatorContext {
   getProject(): LoadedProject | null
   /** Tell the user the requested map has no scene in the atlas. */
-  reportMapMissing(): void
-  /** Tell the user the engine could not be brought up for this map. */
-  reportMapLoadFailed(): void
+  reportMapMissing(sceneId: string): void
+  /** The map did not come up. Leave the editor, and say so with a way to try again. */
+  leaveUnopenedMap(scene: SampleScene): void
   /** Switch the window to the scene-editor page. */
   showSceneEditorPage(): void
   /** Push the scene's header + floating chips into the editor view. */
@@ -94,12 +94,12 @@ export class SceneNavigator {
    * difference matters for anything that then EDITS the map: a write
    * driven off the engine being up would still read the outgoing map's
    * placements (REDESIGN § 6.2's trip home). Never called for a map
-   * that does not exist, and never called twice.
+   * that does not exist or did not open, and never called twice.
    */
   open(sceneId: string, onReady?: () => void): void {
     const scene = this._scenesById.get(sceneId)
     if (!scene) {
-      this.ctx.reportMapMissing()
+      this.ctx.reportMapMissing(sceneId)
       return
     }
     this._currentSceneId = sceneId
@@ -108,7 +108,7 @@ export class SceneNavigator {
 
     // Real-data hydration only happens once a project is loaded; plain
     // demo scenes fall back to the view's placeholders.
-    if (this.ctx.getProject()) void this._hydrate(sceneId, onReady)
+    if (this.ctx.getProject()) void this._hydrate(scene, onReady)
     else onReady?.()
   }
 
@@ -155,7 +155,8 @@ export class SceneNavigator {
     this.ctx.refreshAtlasWorld(project)
   }
 
-  private async _hydrate(sceneId: string, onReady?: () => void): Promise<void> {
+  private async _hydrate(scene: SampleScene, onReady?: () => void): Promise<void> {
+    const sceneId = scene.id
     const project = this.ctx.getProject()
     if (!project) {
       onReady?.()
@@ -170,9 +171,13 @@ export class SceneNavigator {
       await this.ctx.ensureEngineForMap(project.projectPath, sceneId)
     } catch (error) {
       console.error('[SceneNavigator] Failed to bring up engine:', formatError(error))
-      this.ctx.reportMapLoadFailed()
-      // Fall through: the inspector still gives the user a usable
-      // palette / layers / objects surface without a canvas.
+      // The engine is still on the map before it: with this one's name and
+      // layers around it, every edit would go into the wrong map.
+      if (this._currentSceneId === sceneId) {
+        this._currentSceneId = null
+        this.ctx.leaveUnopenedMap(scene)
+      }
+      return
     }
 
     this.ctx.onEngineReady()

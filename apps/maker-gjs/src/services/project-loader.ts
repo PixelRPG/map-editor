@@ -200,12 +200,12 @@ export function collectAtlasTeleports(
       if (!teleport) return []
       const label = (typeof teleport.label === 'string' ? teleport.label : undefined) ?? def?.name ?? ''
       const targetMapId = typeof teleport.targetMapId === 'string' ? teleport.targetMapId : ''
-      const target: Pick<SampleTeleport, 'to' | 'tx' | 'ty'> =
+      const target: Pick<SampleTeleport, 'to' | 'tx' | 'ty' | 'wants'> =
         knownMapIds.has(targetMapId) &&
         typeof teleport.targetTileX === 'number' &&
         typeof teleport.targetTileY === 'number'
           ? { to: targetMapId, tx: teleport.targetTileX, ty: teleport.targetTileY }
-          : { to: null, tx: 0, ty: 0 }
+          : { to: null, tx: 0, ty: 0, ...(targetMapId && !knownMapIds.has(targetMapId) ? { wants: targetMapId } : {}) }
       return [
         {
           from: data.id,

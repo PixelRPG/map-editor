@@ -1281,6 +1281,8 @@ export class Engine {
     // Every map, not only the open one: a map builds its tiles once and keeps them.
     for (const map of resource.maps.values()) {
       for (const tileMap of map.tileMaps()) refreshAllTileGraphics(tileMap, map)
+      // What a sheet says about its walls comes and goes with it.
+      map.refreshAllTileSolids()
     }
     const scene = this.activeMapScene()
     scene?.refreshPlacementGraphicsForMode(this.isRuntimeMode())

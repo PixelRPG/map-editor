@@ -16,6 +16,7 @@ import {
   type RoutineDefinition,
   rtcFactoryFor,
   type SoundEntry,
+  type SpriteSetAddPayload,
   type SpriteSetData,
   type TaskData,
 } from '@pixelrpg/engine'
@@ -114,15 +115,16 @@ function asOld(op: ProjectOp): ProjectOp {
 
 /** One person: a real store, and the edits that are still on their way to them. */
 class Person {
-  readonly store = new ProjectStore(IO)
-  readonly arriving: ProjectOp[] = []
+  readonly store: ProjectStore
+  readonly arriving: (ProjectOp | SpriteSetAddPayload)[] = []
   /** What this person was told. */
   readonly notices: ProjectStoreNotice[] = []
   other!: Person
   private seq = 0
   readonly session: ProjectSyncSession
 
-  constructor(isGuest: boolean, version: Version) {
+  constructor(isGuest: boolean, version: Version, io = IO) {
+    this.store = new ProjectStore(io)
     this.session = {
       isGuest,
       sendProjectOp: (build) => {
@@ -131,7 +133,7 @@ class Person {
         if (op.kind.startsWith('__project/file.')) return
         this.other.arriving.push(version === 'old' ? asOld(op) : (JSON.parse(JSON.stringify(op)) as ProjectOp))
       },
-      sendSpriteSetAdd() {},
+      sendSpriteSetAdd: (payload) => void this.other.arriving.push(JSON.parse(JSON.stringify(payload))),
       sendMapCreate() {},
       sendSkinPicture() {},
       sendMapEdit() {},
@@ -149,14 +151,17 @@ class Person {
       },
     } as unknown as LoadedProject)
     this.store.on('notice', (notice) => {
-      if (notice.kind === 'overruled') this.notices.push(notice)
+      if (['overruled', 'sheet-kept', 'sheet-back'].includes(notice.kind)) this.notices.push(notice)
     })
     this.store.setCollabSession(this.session)
   }
 
   /** Take in what has arrived, or the first `count` of it. */
   receive(count = this.arriving.length): void {
-    for (const op of this.arriving.splice(0, count)) this.session.onProjectOpReceived?.(op)
+    for (const op of this.arriving.splice(0, count)) {
+      if ('imageBase64' in op) this.session.onSpriteSetAddReceived?.(op)
+      else this.session.onProjectOpReceived?.(op)
+    }
   }
 
   get data(): GameProjectData {
@@ -167,6 +172,24 @@ class Person {
 
 /** A map is written to a path that GLib puts together; Node has none. */
 const hasGLibPaths = typeof (GLib as { path_get_dirname?: unknown }).path_get_dirname === 'function'
+
+/** Two people whose first map lists a sheet nobody draws with yet. */
+function sharedSheet(byGuest: boolean) {
+  const picture = GLib.file_get_contents('../../games/zelda-like/spritesets/tree-house-cozy.png')[1]
+  const io = { ...IO, writeBinary: () => true, remove: () => true, readBinary: () => picture }
+  const people = [false, true].map((isGuest) => new Person(isGuest, 'new', io as unknown as ProjectStoreIo))
+  const [host, guest] = people
+  host.other = guest
+  guest.other = host
+  for (const { store, data } of people) {
+    const ref = { id: 'tiles', type: 'spriteset' as const, firstGid: 1 }
+    data.spriteSets = [{ ...ref, path: './spritesets/tiles.json' }]
+    theMap(store).spriteSets = [{ ...ref, path: '../spritesets/tiles.json' }]
+    const map = store.resource?.maps.get('map-1')
+    if (map) Object.assign(map, { dropSpriteSet() {}, takeSpriteSets() {} })
+  }
+  return byGuest ? { deleter: guest, user: host } : { deleter: host, user: guest }
+}
 
 type Edit = (store: ProjectStore) => void
 type Look = (data: GameProjectData) => unknown
@@ -594,6 +617,52 @@ export default async () => {
       await new Promise((r) => setTimeout(r, 700))
       expect(other.differs()).toBe(true)
       for (const { session } of [first, second, other]) session.close()
+    })
+
+    await describe('one deletes a sheet the other one uses in the same moment', async () => {
+      const visual = { type: 'visual', spriteSetId: 'tiles', spriteId: 1 }
+      const uses: Record<string, Edit> = {
+        paints: (store) => {
+          theMap(store).layers[0].sprites = [{ x: 0, y: 0, spriteSetId: 'tiles', spriteId: 1 }]
+        },
+        'gives it to a person': (store) => void store.upsertEntity({ ...sign, components: [visual] }, 'cast'),
+      }
+      for (const [how, use] of Object.entries(uses)) {
+        for (const byGuest of [true, false]) {
+          for (const deleterFirst of [true, false]) {
+            const title = `${how}, ${byGuest ? 'guest' : 'host'} deletes and hears ${deleterFirst ? 'first' : 'last'}`
+            await itWithFiles(title, async () => {
+              const { deleter, user } = sharedSheet(byGuest)
+              expect(deleter.store.deleteSpriteSet('tiles')).toBe(true)
+              expect(theMap(deleter.store).spriteSets).toStrictEqual([])
+              use(user.store)
+              // A stroke is an edit of the map, and comes on its own way.
+              if (how === 'paints') use(deleter.store)
+              if (deleterFirst) deleter.receive()
+              user.receive()
+              deleter.receive()
+              user.receive()
+              for (const { store, data } of [deleter, user]) {
+                expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['tiles'])
+                expect(theMap(store).spriteSets?.map(({ id }) => id)).toStrictEqual(['tiles'])
+                expect(store.deleteSpriteSet('tiles')).toBe(false)
+              }
+              await new Promise((resolve) => setTimeout(resolve, 50))
+              expect(user.notices).toStrictEqual([{ kind: 'sheet-kept', name: 'Tiles' }])
+              expect(deleter.notices).toStrictEqual([{ kind: 'sheet-back', name: 'Tiles' }])
+            })
+          }
+        }
+      }
+
+      await itWithFiles('and is rid of it on both sides when nobody uses it', async () => {
+        const { deleter, user } = sharedSheet(true)
+        deleter.store.deleteSpriteSet('tiles')
+        user.receive()
+        expect(user.data.spriteSets).toStrictEqual([])
+        expect(theMap(user.store).spriteSets).toStrictEqual([])
+        expect([deleter.arriving, user.notices]).toStrictEqual([[], []])
+      })
     })
 
     await it('makes plain ids as long as one works alone', async () => {

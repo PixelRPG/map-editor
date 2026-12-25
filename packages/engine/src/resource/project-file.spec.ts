@@ -1,4 +1,4 @@
-/** A file of the game that does not read is named, whichever of the three kinds it is. */
+/** The one file without which there is no game is named when it does not read. */
 
 import { describe, expect, it } from '@gjsify/unit'
 import { GameProjectResource } from './GameProjectResource.ts'
@@ -55,11 +55,16 @@ async function failureWith(broken: string): Promise<unknown> {
 
 export default async () => {
   await describe('a file of the game that does not read', async () => {
-    for (const file of ['game-project.json', 'water.json', 'hills.json']) {
-      await it(`is named: ${file}`, async () => {
-        const error = await failureWith(file)
-        expect(error instanceof ProjectFileError).toBe(true)
-        expect((error as ProjectFileError).file).toBe(file)
+    await it('is named', async () => {
+      const error = await failureWith('game-project.json')
+      expect(error instanceof ProjectFileError).toBe(true)
+      expect((error as ProjectFileError).file).toBe('game-project.json')
+    })
+
+    // `open-with-missing-files.spec.ts` says what happens instead.
+    for (const file of ['water.json', 'hills.json']) {
+      await it(`does not keep the game shut: ${file}`, async () => {
+        expect(await failureWith(file)).toBeNull()
       })
     }
 

@@ -62,7 +62,17 @@ export type CheckupFact =
   /** A map no door leads into — reachable only by being the start map. */
   | { readonly kind: 'map-unreachable'; readonly mapId: string; readonly mapName: string }
   /** A sprite set whose picture did not load; `file` is `''` when it is not a file. */
-  | { readonly kind: 'picture-missing'; readonly name: string; readonly file: string }
+  | {
+      readonly kind: 'picture-missing'
+      readonly name: string
+      readonly file: string
+      /** The maps painted with it. */
+      readonly mapNames: readonly string[]
+    }
+  /** A map whose file could not be read. */
+  | { readonly kind: 'map-missing'; readonly name: string; readonly file: string }
+  /** Entries of the project file this build cannot read; `names` of those that have one. */
+  | { readonly kind: 'entries-unread'; readonly names: readonly string[]; readonly count: number }
   /** A text colour the project chose cannot be read on its windows. */
   | { readonly kind: 'hard-to-read' }
   /** Fighting is on, and the hero has nothing to hit with. */
@@ -121,6 +131,8 @@ export interface CheckupRow {
 export interface CheckupMap {
   readonly id: string
   readonly name?: string
+  /** The sprite sets it is painted with. */
+  readonly spriteSetIds?: readonly string[]
 }
 
 /**
@@ -133,6 +145,8 @@ export interface CheckupDoor {
   readonly to: string | null
   readonly placementId: string
   readonly label?: string
+  /** The map it names although that one is not open. */
+  readonly wants?: string
 }
 
 /** What {@link buildGameCheckup} reads — narrow, so a test passes literals. */
@@ -154,6 +168,10 @@ export interface GameCheckupInput {
   readonly characterIds?: Iterable<string>
   /** The sprite sets whose picture did not load (`GameProjectResource.missingPictures`). */
   readonly missingPictures?: Iterable<{ readonly spriteSetId: string; readonly name: string; readonly file: string }>
+  /** The maps whose file could not be read (`GameProjectResource.missingMaps`). */
+  readonly missingMaps?: Iterable<{ readonly mapId: string; readonly name: string; readonly file: string }>
+  /** What each entry of the project file that does not read is called, `''` for one without a name. */
+  readonly unreadEntries?: readonly string[]
   /** `true` when the project's own text colours are hard to read on its windows (`SkinCheck`). */
   readonly hardToRead?: boolean
   /** `true` when fighting is on for a hero who cannot hit (`heroCannotFight`). */
@@ -194,8 +212,8 @@ export const CHECKUP_MAX_ROWS_PER_KIND = 5
  * Build the Checkup rows for a project: problems first, then hints, and
  * a single `ready` row when there is neither.
  *
- * Order within the problems is fixed — hero, start map, doors, pictures, text
- * colours — so the group does not reshuffle while someone works through it.
+ * Order within the problems is fixed — hero, start map, what did not open,
+ * doors, pictures, text colours — so the group does not reshuffle while someone works through it.
  */
 export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   const maps = [...(input.maps ?? [])]
@@ -217,7 +235,11 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
-  if (!input.startMapId || !names.has(input.startMapId)) {
+  const missingMaps = [...(input.missingMaps ?? [])]
+  // Choosing another map would not help: the right one is back when its file is.
+  const isMissing = (id: string | null | undefined) => missingMaps.some(({ mapId }) => mapId === id)
+
+  if (!input.startMapId || !(names.has(input.startMapId) || isMissing(input.startMapId))) {
     problems.push({
       id: 'no-start-map',
       fact: { kind: 'no-start-map', mapCount: maps.length },
@@ -229,7 +251,22 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
-  const dangling = doors.filter((door) => door.to === null)
+  for (const { mapId, name, file } of missingMaps) {
+    problems.push({
+      id: `map-missing:${mapId}`,
+      fact: { kind: 'map-missing', name, file },
+      severity: 'problem',
+      link: null,
+    })
+  }
+
+  const unread = input.unreadEntries ?? []
+  if (unread.length > 0) {
+    const fact = { kind: 'entries-unread', names: unread.filter((name) => name !== ''), count: unread.length } as const
+    problems.push({ id: 'entries-unread', fact, severity: 'problem', link: null })
+  }
+
+  const dangling = doors.filter((door) => door.to === null && !isMissing(door.wants))
   for (const door of dangling.slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
     problems.push({
       id: `door-goes-nowhere:${door.from}:${door.placementId}`,
@@ -265,9 +302,12 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   }
 
   for (const { spriteSetId, name, file } of input.missingPictures ?? []) {
+    const mapNames = maps
+      .filter((map) => map.spriteSetIds?.includes(spriteSetId))
+      .map((map) => names.get(map.id) ?? map.id)
     problems.push({
       id: `picture-missing:${spriteSetId}`,
-      fact: { kind: 'picture-missing', name, file },
+      fact: { kind: 'picture-missing', name, file, mapNames },
       severity: 'problem',
       link: null,
     })
