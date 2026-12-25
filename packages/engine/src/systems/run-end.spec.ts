@@ -18,6 +18,8 @@ import {
   TriggerComponent,
 } from '../components/index.ts'
 import { MapResource } from '../resource/MapResource.ts'
+import { watchGamepads } from '../services/gamepads.ts'
+import { standInPad } from '../services/pad-for-specs.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import type { ActionData } from '../types/data/ActionData.ts'
@@ -70,7 +72,6 @@ async function playtest(actions: ActionData[], heldAtStart: Keys[] = []) {
   await loadPixelFont()
   const keys = new Set<Keys>(heldAtStart)
   const buttons = new Set<Buttons>()
-  const pad = { isButtonHeld: (button: Buttons) => buttons.has(button) }
   const scene = new Scene()
   scene.engine = {
     drawWidth: 640,
@@ -81,8 +82,9 @@ async function playtest(actions: ActionData[], heldAtStart: Keys[] = []) {
       contentAreaOffset: { x: 0, y: 0 },
       worldToScreenCoordinates: (at: Vector) => at,
     },
-    input: { keyboard: { isHeld: (key: Keys) => keys.has(key) }, gamepads: { at: () => pad } },
+    input: { keyboard: { isHeld: (key: Keys) => keys.has(key) } },
   } as unknown as Engine
+  watchGamepads(scene.engine, () => [standInPad(buttons)])
   const events = new EventEmitter<EngineEventMap>()
   SessionState.set(scene, new SpawnOverrideComponent(4, 4, 'up'))
   const thing = new Entity()
@@ -137,17 +139,14 @@ const DEVICES: Record<string, (game: Playtest, held: boolean) => void> = {
 export default async () => {
   await describe('run end — one press does one thing', async () => {
     for (const closer of ['keyboard', 'touch', 'gamepad']) {
-      // A controller has no action button in the world, so the keyboard opens for it.
-      const opener = closer === 'gamepad' ? 'keyboard' : closer
-
       await it(`a sign closed by ${closer} stays closed while the button is held`, async () => {
         if (!DOM_AVAILABLE) return
         const game = await playtest(SIGN)
         game.tick()
-        DEVICES[opener](game, true)
+        DEVICES[closer](game, true)
         game.tick()
         expect(game.drawn()).toStrictEqual(['dialogue-box'])
-        DEVICES[opener](game, false)
+        DEVICES[closer](game, false)
         game.tick()
         DEVICES[closer](game, true)
         game.tick(5)
@@ -156,7 +155,7 @@ export default async () => {
 
         DEVICES[closer](game, false)
         game.tick()
-        DEVICES[opener](game, true)
+        DEVICES[closer](game, true)
         game.tick()
         expect(game.opened()).toBe(2)
       })
@@ -210,10 +209,11 @@ export default async () => {
             expect(SessionState.get(game.scene, CameraFocusComponent)).toBe(null)
             // A stopped run puts the camera back on the hero; a restarted one follows them anyway.
             if (name === 'Stop') expect(game.scene.camera.pos.x > 0).toBe(true)
-            // A controller press afterwards answers nothing that is gone.
+            // A press afterwards answers nothing that is gone: it is a new talk, if there is a run.
             DEVICES.gamepad(game, true)
             game.tick()
-            expect(game.drawn()).toStrictEqual([])
+            expect(game.drawn()).toStrictEqual(name === 'Stop' ? [] : [...shown])
+            expect(game.opened()).toBe(name === 'Stop' ? 1 : 2)
           })
         }
       }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Play the example game on the built page in real browsers, with real keys and
- * fingers: `node scripts/play-in-browser.mjs [chrome] [firefox] [keys] [finger]`,
+ * fingers and a stand-in for a gamepad: `node scripts/play-in-browser.mjs [chrome] [firefox] [keys] [finger] [pad]`,
  * all of it when nothing is named. Fails on a step that does not happen, on any error in the
  * console and on any file asked for in vain. What was on screen then is in
  * `apps/game-browser/dist/played/`. Build the page first.
@@ -123,14 +123,54 @@ function keyboard(page) {
     skip: () => press('Escape'),
     leaveShop: () => press('Escape'),
     pause: () => press('KeyP'),
-    async pick(row) {
-      const { menu } = await until(page, `a menu with "${row}"`, ({ menu }) => menu?.rows.includes(row))
-      const steps = menu.rows.indexOf(row) - menu.cursor
-      for (let i = 0; i < Math.abs(steps); i++) await press(steps > 0 ? 'ArrowDown' : 'ArrowUp')
-      await until(page, `the cursor on "${row}"`, ({ menu }) => menu?.rows[menu.cursor] === row)
-      await press('Enter')
-    },
+    pick: (row) =>
+      pickByCursor(page, row, {
+        up: () => press('ArrowUp'),
+        down: () => press('ArrowDown'),
+        take: () => press('Enter'),
+      }),
   }
+}
+
+const PAD = { act: 0, start: 9, up: 12, down: 13 }
+
+/** A player with a gamepad. No browser lets one be plugged in from here, so what the page is told of pads is stood in for. */
+async function gamepad(page) {
+  // In the second place: the first one may be empty.
+  await page.evaluate(`(() => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }))
+    window.pad = { index: 1, connected: true, mapping: 'standard', timestamp: 0, buttons, axes: [0, 0, 0, 0] }
+    navigator.getGamepads = () => [null, window.pad]
+    return true
+  })()`)
+  const lean = (dx, dy) => page.evaluate(`Boolean(window.pad.axes = [${dx}, ${dy}, 0, 0])`)
+  const button = (which, pressed) => page.evaluate(`Boolean(window.pad.buttons[${which}] = { pressed: ${pressed} })`)
+  const press = async (which) => {
+    await button(which, true)
+    await frames(page, 2)
+    await button(which, false)
+    await frames(page, 2)
+  }
+  return {
+    // Half way will do: the stick knows no slow walk.
+    steer: ([, dx, dy]) => lean(dx / 2, dy / 2),
+    stop: () => lean(0, 0),
+    act: () => press(PAD.act),
+    turnPage: () => press(PAD.act),
+    pause: () => press(PAD.start),
+    pick: (row) =>
+      pickByCursor(page, row, { up: () => press(PAD.up), down: () => press(PAD.down), take: () => press(PAD.act) }),
+    pullOut: () => page.evaluate('Boolean(navigator.getGamepads = () => [null, null])'),
+  }
+}
+
+/** Go to a row of the menu and take it. */
+async function pickByCursor(page, row, { up, down, take }) {
+  const { menu } = await until(page, `a menu with "${row}"`, ({ menu }) => menu?.rows.includes(row))
+  const steps = menu.rows.indexOf(row) - menu.cursor
+  for (let i = 0; i < Math.abs(steps); i++) await (steps > 0 ? down() : up())
+  await until(page, `the cursor on "${row}"`, ({ menu }) => menu?.rows[menu.cursor] === row)
+  await take()
 }
 
 /**
@@ -447,6 +487,34 @@ async function playDrawing(page, hands, picture) {
   if (height !== SHOWN_HEIGHT) throw new Error(`The hero is ${height} high on the map, not ${SHOWN_HEIGHT}`)
 }
 
+/** A walk to the sign, a talk and a pause with a gamepad, which is then pulled out in the middle of a walk. */
+async function playPad(page, _hands, picture) {
+  await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
+  const hands = await gamepad(page)
+  await hands.pick('new-game')
+  await until(page, 'the run', ({ menu, paused }) => !menu && !paused)
+  await picture('pad-walk')
+  await talk(page, hands, 12, 7, 'the words of the sign', ({ dialogue }) => Boolean(dialogue?.text))
+  await picture('pad-talk')
+  await readOn(page, hands)
+  await frames(page, 10)
+  if ((await look(page)).dialogueOpen) throw new Error('The press that closed the text began the talk again')
+  await picture('pad-talk-over')
+  await hands.pause()
+  await until(page, 'the pause', ({ menu, paused }) => paused && menu)
+  await picture('pad-pause')
+  await hands.pick('continue')
+  await until(page, 'the run going on', ({ menu, paused }) => !menu && !paused)
+  await hands.steer(WAYS.left)
+  await frames(page, 5)
+  await hands.pullOut()
+  await frames(page, 5)
+  const { feet } = await look(page)
+  await frames(page, 10)
+  const { feet: later } = await look(page)
+  if (later.x !== feet.x) throw new Error('The hero walks on without the gamepad')
+}
+
 /** Wait until that is true on the page. While one page gives way to the next there is nothing to ask. */
 async function sees(page, what, expression) {
   const end = Date.now() + STEP_MS
@@ -509,7 +577,7 @@ async function playOpening(page, _hands, picture, served, folder) {
 }
 
 async function playOnce(name, phone, game = EXAMPLE, steps = play, what = '', languages = undefined) {
-  const label = `${name}, ${phone ? 'phone and finger' : 'desktop and keys'}${what && `, ${what}`}`
+  const label = `${name}, ${what === 'gamepad' ? 'desktop and gamepad' : `${phone ? 'phone and finger' : 'desktop and keys'}${what && `, ${what}`}`}`
   const started = Date.now()
   const served = await serveGame(game)
   let page
@@ -550,9 +618,9 @@ async function playOnce(name, phone, game = EXAMPLE, steps = play, what = '', la
 }
 
 const asked = process.argv.slice(2)
-const HANDS = ['keys', 'finger']
+const HANDS = ['keys', 'finger', 'pad']
 const unknown = asked.filter((word) => !BROWSERS[word] && !HANDS.includes(word))
-if (unknown.length) throw new Error(`Neither a browser this knows nor "keys" or "finger": ${unknown.join(', ')}`)
+if (unknown.length) throw new Error(`Neither a browser this knows nor "keys", "finger" or "pad": ${unknown.join(', ')}`)
 const named = asked.filter((word) => BROWSERS[word])
 const only = HANDS.filter((word) => asked.includes(word))
 const wants = (word) => only.length === 0 || only.includes(word)
@@ -564,6 +632,7 @@ const outcomes = await Promise.all(
     !wants('keys') || (await playOnce(name, false)),
     !wants('finger') || (await playOnce(name, true)),
     only.length > 0 || (await playOnce(name, false, drawing, playDrawing, 'own drawing')),
+    !wants('pad') || (await playOnce(name, false, join(ROOT, 'games/blank-starter'), playPad, 'gamepad')),
     only.length > 0 || (await playOnce(name, true, brokenStarter(), playOpening, 'broken and mended', 'de-AT,en')),
   ]),
 )

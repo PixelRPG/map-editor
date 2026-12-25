@@ -101,6 +101,7 @@ import {
 } from './services/scene-touch.ts'
 import { steadyClock } from './services/frame-steps.ts'
 import { watchKeyTimes } from './services/key-times.ts'
+import { watchGamepads } from './services/gamepads.ts'
 import { watchKeyboard } from './services/keyboard-seen.ts'
 import { RunHome, setRunHome } from './services/run-home.ts'
 import { topMenuPage } from './services/menu-state.ts'
@@ -311,6 +312,7 @@ export class Engine {
     steadyClock(this.excalibur, () => keys.forget())
     watchTouch(this.excalibur)
     watchKeyboard(this.excalibur)
+    watchGamepads(this.excalibur)
 
     const activeScene = () => this.activeMapScene()
     // The loader host is an object literal, so its getter cannot use

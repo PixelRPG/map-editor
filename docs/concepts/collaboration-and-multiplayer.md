@@ -109,7 +109,7 @@ Plumbing is maker-side: `CollabSession.sendProjectOp` (stamps peer id + seq, sen
 
 ### 5. Input-source abstraction makes split-screen and network multiplayer identical
 
-**Shipped (v1, single local player):** `InputSourceComponent` on the session singleton is the player's current *intent vector* — pure data (`moveX`/`moveY` normalised, `actionHeld`), written each tick by `InputSystem` (`systems/input.system.ts`, the single device-facing system; it polls the local keyboard and resets the intent to neutral outside runtime mode) and consumed by `PlayerSystem`, which never touches a device. That satisfies transport-ready rule 3: any other writer — a remote peer's input frames, a replay, an AI driver — can drive the player by writing the same component.
+**Shipped (v1, single local player):** `InputSourceComponent` on the session singleton is the player's current *intent vector* — pure data (`moveX`/`moveY` normalised, `actionHeld`), written each tick by `InputSystem` (`systems/input.system.ts`, the single device-facing system; it polls the local keyboard and gamepads and resets the intent to neutral outside runtime mode) and consumed by `PlayerSystem`, which never touches a device. That satisfies transport-ready rule 3: any other writer — a remote peer's input frames, a replay, an AI driver — can drive the player by writing the same component.
 
 **Planned (with split-screen / phase 4):** the component moves from the session singleton onto each *player entity* and gains a source descriptor so several players can coexist:
 

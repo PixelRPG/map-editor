@@ -11,7 +11,7 @@ import {
   TouchInputComponent,
 } from '../components/index.ts'
 import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
-import { noteKeyboard } from '../services/keyboard-seen.ts'
+import { noteGamepad, noteKeyboard } from '../services/keyboard-seen.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { isAttackPressed } from '../utils/player-input.ts'
@@ -129,6 +129,15 @@ export default async () => {
       game.engine.noteTouch()
       expect(game.at(3)).toBe(null)
       // A touch screen with a keyboard: the first key brings it back.
+      noteKeyboard(game.scene().engine)
+      expect(game.at(3)).toBe(EN)
+    })
+
+    await it('follows the hand from the keys to a gamepad and back', async () => {
+      const game = await play()
+      game.engine.noteTouch()
+      noteGamepad(game.scene().engine)
+      expect(game.at(3)).toBe(MENU_WORDS.attackByPad.en)
       noteKeyboard(game.scene().engine)
       expect(game.at(3)).toBe(EN)
     })
