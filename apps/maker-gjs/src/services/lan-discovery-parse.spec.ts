@@ -1,66 +1,46 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { parseAvahiBrowseLine } from './lan-discovery-parse.ts'
+import { parseFound } from './lan-discovery-parse.ts'
+
+const bytes = (...entries: string[]) => entries.map((entry) => new TextEncoder().encode(entry))
+const found = (over: { name?: unknown; host?: unknown; address?: unknown; port?: unknown; txt?: unknown } = {}) => {
+  const at = { name: 'Forest', host: 'bob.local', address: '192.168.1.42', port: 8088, txt: [], ...over }
+  return [2, 0, at.name, '_pixelrpg._tcp', 'local', at.host, 0, at.address, at.port, at.txt, 4]
+}
 
 export default async () => {
-  await describe('parseAvahiBrowseLine', async () => {
-    await it('parses a resolution line with TXT records', async () => {
-      const event = parseAvahiBrowseLine(
-        '=;eth0;IPv4;Bob%27s Project;_pixelrpg._tcp;local;bob.local;192.168.1.42;8088;' +
-          '"version=1" "kind=edit" "room=a3f2-bb91" "host=Bob" "project=Forest" "peers=1/4" "started=1716968400"',
-      )
-      expect(event).toStrictEqual({
-        kind: 'resolved',
-        service: {
-          name: 'Bob%27s Project',
-          host: 'bob.local',
-          address: '192.168.1.42',
-          port: 8088,
-          txt: {
-            version: '1',
-            kind: 'edit',
-            room: 'a3f2-bb91',
-            host: 'Bob',
-            project: 'Forest',
-            peers: '1/4',
-            started: '1716968400',
-          },
-        },
+  await describe('parseFound', async () => {
+    await it('reads a game with all it says', async () => {
+      const txt = bytes('version=1', 'kind=edit', 'room=a3f2', 'host=Bob', 'project=Forest', 'peers=1/4')
+      expect(parseFound(found({ txt }))).toStrictEqual({
+        name: 'Forest',
+        host: 'bob.local',
+        address: '192.168.1.42',
+        port: 8088,
+        txt: { version: '1', kind: 'edit', room: 'a3f2', host: 'Bob', project: 'Forest', peers: '1/4' },
       })
     })
 
-    await it('parses a withdrawal line', async () => {
-      const event = parseAvahiBrowseLine('-;eth0;IPv4;Bob%27s Project;_pixelrpg._tcp;local')
-      expect(event).toStrictEqual({ kind: 'gone', serviceName: 'Bob%27s Project' })
+    await it('takes names as they are, whatever is in them', async () => {
+      const name = 'Zoë\'s "Höhle"; <b>1</b> & \\032'
+      const service = parseFound(found({ name, txt: bytes(`project=${name}`, 'host=a=b') }))
+      expect(service?.name).toBe(name)
+      expect(service?.txt.project).toBe(name)
+      expect(service?.txt.host).toBe('a=b')
     })
 
-    await it('returns null for announce-only `+` lines (we only act on resolved)', async () => {
-      const event = parseAvahiBrowseLine('+;eth0;IPv4;Bob%27s Project;_pixelrpg._tcp;local')
-      expect(event).toBeNull()
+    await it('leaves out what has no key, and survives bytes that are no text', async () => {
+      const txt = [...bytes('valid=ok', 'no-equals', '=no-key'), new Uint8Array([0x6b, 0x3d, 0xff]), 'k2=text']
+      expect(parseFound(found({ txt }))?.txt).toStrictEqual({ valid: 'ok', k: '\ufffd' })
     })
 
-    await it('returns null for malformed / partial lines', async () => {
-      expect(parseAvahiBrowseLine('')).toBeNull()
-      expect(parseAvahiBrowseLine('garbage')).toBeNull()
-      expect(parseAvahiBrowseLine('=;eth0;IPv4;name')).toBeNull()
-      expect(parseAvahiBrowseLine('=;eth0;IPv4;n;t;d;h;a;bad-port;""')).toBeNull()
-      expect(parseAvahiBrowseLine('=;eth0;IPv4;n;t;d;h;a;99999;""')).toBeNull()
-    })
-
-    await it('handles empty TXT', async () => {
-      const event = parseAvahiBrowseLine('=;eth0;IPv4;n;t;d;h;a;1234;')
-      expect(event).toStrictEqual({
-        kind: 'resolved',
-        service: { name: 'n', host: 'h', address: 'a', port: 1234, txt: {} },
-      })
-    })
-
-    await it('ignores TXT entries without `=`', async () => {
-      const event = parseAvahiBrowseLine('=;eth0;IPv4;n;t;d;h;a;1234;"valid=ok" "no-equals" "=no-key"')
-      expect(event).toStrictEqual({
-        kind: 'resolved',
-        service: { name: 'n', host: 'h', address: 'a', port: 1234, txt: { valid: 'ok' } },
-      })
+    await it('is nothing without a place to go to', async () => {
+      expect(parseFound([])).toBeNull()
+      expect(parseFound(found({ name: '' }))).toBeNull()
+      expect(parseFound(found({ address: '' }))).toBeNull()
+      expect(parseFound(found({ port: 0 }))).toBeNull()
+      expect(parseFound(found({ port: 99999 }))).toBeNull()
+      expect(parseFound(found({ port: '8088' }))).toBeNull()
     })
   })
 }

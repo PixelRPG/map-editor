@@ -2,6 +2,7 @@
 import '@pixelrpg/engine/node-test-globals'
 import { run } from '@gjsify/unit'
 import mapAskSuite from './widgets/scene-editor/map-ask.model.spec.js'
+import appFilesSuite from './app-files.spec.js'
 import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
 import playtestActionsSuite from './actions/playtest-actions.gjs.spec.js'
@@ -53,7 +54,6 @@ import lanSignallingIntegrationSuite from './services/lan-signalling-integration
 import lanSignallingTimeoutSuite from './services/lan-signalling-timeout.spec.js'
 import mapEditorDataSuite from './services/map-editor-data.spec.js'
 import mapPersistenceControllerSuite from './services/map-persistence-controller.spec.js'
-import orphanPublisherCleanupSuite from './services/orphan-publisher-cleanup.spec.js'
 import participantRosterSuite from './services/participant-roster.spec.js'
 import peerPlacesSuite from './services/peer-places.spec.js'
 import pixelrpgUrlSuite from './services/pixelrpg-url.spec.js'
@@ -148,6 +148,7 @@ run({
   connectionIndicatorSuite,
   accelsSuite,
   mapAskSuite,
+  appFilesSuite,
   actionRegistrySuite,
   assistantPausePolicySuite,
   assistantStateServiceSuite,
@@ -229,7 +230,6 @@ run({
   unfinishedThingsSuite,
   newThingDraftSuite,
   newThingSuite,
-  orphanPublisherCleanupSuite,
   participantRosterSuite,
   peerPlacesSuite,
   pixelrpgUrlSuite,

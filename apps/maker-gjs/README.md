@@ -41,11 +41,12 @@ UI is defined declaratively in Blueprint (`.blp`) files; widget classes wire sig
 
 ## Build pipeline
 
-`gjsify run build` runs three steps:
+`gjsify run build` runs four steps:
 
 1. `build:resources` — `gjsify gresource` packs Blueprint UI + CSS + assets into the `.gresource` file
 2. `build:barrels` — `gjsify barrels` regenerates `index.ts` barrel exports
 3. `build:app` — `gjsify build` bundles `src/main.ts` to a single executable `org.pixelrpg.maker`
+4. `build:payload` — lays the program and every file it reads while it runs into `dist/app/`, the directory `gjsify run flatpak:build` packs
 
 ## Related
 

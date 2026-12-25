@@ -127,7 +127,7 @@ This is the load-bearing piece that lets multiplayer be incremental — with the
 
 Two-layer service discovery, shared verbatim between editor sessions and (future) multiplayer game lobbies. Same code path, different `kind` tag.
 
-**Layer A — LAN auto-discovery via Avahi (mDNS).** Hosts publish `_pixelrpg._tcp.local` on the local subnet with the tools of Avahi (`avahi-publish-service`, `avahi-browse`). The Welcome view browses the same service type and renders any found sessions inline ("Bob's Project · pair-editing · 2/4 peers"). Click → joiner connects directly to the host's local WebRTC offer endpoint with no public relay involved.
+**Layer A — LAN auto-discovery via Avahi (mDNS).** Hosts publish `_pixelrpg._tcp.local` on the local subnet through the Avahi daemon, spoken to over the system bus (`org.freedesktop.Avahi`: `avahi-bus.ts`, `lan-discovery.ts`). It is the same way for the app from a checkout and for the Flatpak, which has no command line tools of the host and may talk to this one bus name. Without a daemon nothing is listed or announced, nobody waits for an answer, and joining by code goes on to the relay. The Welcome view browses the same service type and renders any found sessions inline ("Bob's Project · pair-editing · 2/4 peers"). Click → joiner connects directly to the host's local WebRTC offer endpoint with no public relay involved.
 
 The TXT-record schema is the contract:
 
@@ -141,7 +141,7 @@ The TXT-record schema is the contract:
 | `peers` | `<n>/<max>` | Current vs allowed peer count. |
 | `started` | `<unix-ts>` | When the session opened. |
 
-**The announcement ends with the app.** `avahi-publish-service` is a child process. It is started through `setpriv --pdeathsig TERM`, so the kernel ends it also when the app is killed or crashes (`endingWithParent` in `lan-discovery.ts`). Without `setpriv` the next start of the app clears it away (`orphan-publisher-cleanup.ts`).
+**The announcement ends with the app.** It belongs to the app's connection to the system bus. When the app quits, is killed or crashes, that connection closes and the daemon takes the announcement back. If the daemon restarts, the app announces again.
 
 **A hidden game** ("Visible to devices nearby" off) is announced all the same, so that its code works, but with `version`, `kind` and `find` only, under a service name made from `find`. `find` is four letters of a hash of the room id: a browser that knows the code recognises it, everybody else learns neither code, game nor person, and it is in no list.
 
@@ -548,7 +548,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 2 | Editor op vocabulary — `PaintTileCommand` + `EraseTileCommand` are the first entries; the op-log IS the undo log via `Engine.executeCommand` + `undo` + `redo`. Hook into `editor-architecture.md` Phase 5 is now bi-directional reference. | **landed** (initial vocab; grows as more editor mutations land) |
 | 3a | **LAN + relay signalling** — `lan-signalling.ts` (in-app WebSocket server over `@gjsify/{ws,http}`) + `relay-signalling.ts` (relay client) + the standalone `apps/signalling-server/` relay. Room-keyed, stateless. | **landed** (LAN verified; relay server + client built, but the default relay endpoint is a placeholder — no deployed relay, so `session-service.ts` skips it) |
 | 3b | **`packages/engine/src/sync/`** — `PeerSession` wrapping `@gjsify/webrtc` `RTCPeerConnection` + `RTCDataChannel`; reliable (op) + unreliable (awareness) channels. Platform-indep. | **landed** |
-| 3c | **`apps/maker-gjs/src/services/lan-discovery.ts`** — Avahi publish + browse. Welcome-view "Sessions on this network" pane + the Together dialog (`together-dialog.ts`; was `share-dialog.ts` until redesign step 8.1). | **landed** |
+| 3c | **`apps/maker-gjs/src/services/lan-discovery.ts`** — Avahi publish + browse over D-Bus (`avahi-bus.ts`). Welcome-view "Sessions on this network" pane + the Together dialog (`together-dialog.ts`; was `share-dialog.ts` until redesign step 8.1). | **landed** |
 | 3d | **Op-log broadcast** — `SessionController` relays `COMMAND_EXECUTED`/`COMMAND_REVERTED` onto `PeerSession`; inbound ops feed `applyRemote`. **Verified live: host paint → joiner sync.** | **landed** |
 | 3e | **Join-by-room-id + snapshot-on-join** — `SessionService.joinByRoomId` + `SnapshotExchange` (host captures full project, chunked over the wire; joiner sandboxes + loads). Edits made meanwhile wait and are deduped via the snapshot's `opWatermark`. LAN path verified. | **landed** (LAN); `pixelrpg://` URL parse/build shipped (`pixelrpg-url.ts`) — the `x-scheme-handler` `.desktop` registration + a deployed relay are still pending |
 | 3f | **A session outlives the engine** — maps opened and left on either side, edits to maps that are not on screen, a goodbye message, a fingerprint per map. | **landed** |

@@ -12,7 +12,6 @@
   </description>
   <developer id="studio.artandcode">
     <name translate="no">Pascal Garber</name>
-    <email>pascal@artandcode.studio</email>
   </developer>
   <launchable type="desktop-id">org.pixelrpg.maker.desktop</launchable>
   <url type="homepage">https://github.com/PixelRPG/map-editor</url>

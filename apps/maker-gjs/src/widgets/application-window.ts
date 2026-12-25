@@ -124,7 +124,7 @@ import { captureWidgetPng } from '../services/screenshot.ts'
 import type { ConnectionIndicator } from '../services/connection-indicator.ts'
 import { SessionCoordinator } from '../services/session-coordinator.ts'
 import { type SessionSnapshot, toSessionSnapshot } from '../services/session-snapshot.ts'
-import { PREFIX } from '../constants.ts'
+import { APP_FILES } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { NameAsker } from '../services/name-asker.ts'
 import { TestRun } from '../services/test-run.ts'
@@ -395,7 +395,7 @@ export class ApplicationWindow
       engine.setPlayerOptions(this._playerOptions)
       engine.setCanQuit(true)
       // Where the engine package's `assets/sounds` live, for `builtin:` sounds.
-      engine.setSoundAssetRoot(`${PREFIX}/../../packages/engine`)
+      engine.setSoundAssetRoot(APP_FILES.engine)
       return engine
     },
     () => this._loadedProject?.resource.data,

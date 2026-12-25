@@ -12,15 +12,14 @@
     "build:barrels": "gjsify barrels src src/widgets --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '^test\\.mts$' --exclude '^test\\.display\\.mts$' --exclude '\\.probe\\.' --exclude '\\.d\\.blp\\.ts$' --exclude '^i18n\\.ts$'",
     "check:barrels": "gjsify barrels --check src src/widgets --exclude '\\.spec\\.' --exclude '\\.test\\.' --exclude '\\.test-data\\.' --exclude '^test\\.mts$' --exclude '^test\\.display\\.mts$' --exclude '\\.probe\\.' --exclude '\\.d\\.blp\\.ts$' --exclude '^i18n\\.ts$'",
     "build:app": "gjsify build src/main.ts --app gjs --globals auto,dom --shebang --outfile org.pixelrpg.maker",
-    "build": "gjsify run build:resources && gjsify run build:schemas && gjsify run build:barrels && gjsify run build:app",
+    "build:payload": "gjsify clear dist/app && gjsify copy org.pixelrpg.maker data/org.pixelrpg.maker.data.gresource data/gschemas.compiled dist/app/ && gjsify copy ../../games/blank-starter ../../games/zelda-like ../../games/starter-packs.json dist/app/games/ && gjsify copy ../../packages/engine/assets/sounds dist/app/engine/assets/",
+    "build": "gjsify run build:resources && gjsify run build:schemas && gjsify run build:barrels && gjsify run build:app && gjsify run build:payload",
     "check": "gjsify run build:barrels && tsc",
     "start": "gjsify run org.pixelrpg.maker",
     "start:debug": "GTK_DEBUG=interactive gjsify run org.pixelrpg.maker",
     "test": "gjsify test && gjsify run test:display",
     "test:display": "gjsify test --runtime gjs --entry src/test.display.mts --outdir dist/display",
-    "flatpak:init": "gjsify flatpak init --force",
-    "flatpak:check": "gjsify flatpak check",
-    "flatpak:build": "gjsify flatpak build org.pixelrpg.maker.json --install --repo repo --bundle org.pixelrpg.maker.flatpak --install-deps-from flathub"
+    "flatpak:build": "gjsify ship --target flatpak"
   },
   "keywords": [
     "pixelrpg",
@@ -64,6 +63,34 @@
   },
   "gjsify": {
     "ship": {
+      "binaryName": "pixelrpg-maker",
+      "bundle": "dist/app/org.pixelrpg.maker",
+      "bundledTypelibs": {
+        "linux-x64": [
+          "../../node_modules/@gjsify/webgl-linux-x64/prebuilds/linux-x64",
+          "../../node_modules/@gjsify/webrtc-native-linux-x64/prebuilds/linux-x64",
+          "../../node_modules/@gjsify/gamepad-native-linux-x64/prebuilds/linux-x64"
+        ],
+        "linux-arm64": [
+          "../../node_modules/@gjsify/webgl-linux-arm64/prebuilds/linux-arm64",
+          "../../node_modules/@gjsify/webrtc-native-linux-arm64/prebuilds/linux-arm64",
+          "../../node_modules/@gjsify/gamepad-native-linux-arm64/prebuilds/linux-arm64"
+        ]
+      },
+      "flatpak": {
+        "runtime": "gnome",
+        "runtimeVersion": "51",
+        "finishArgs": [
+          "--device=dri",
+          "--share=ipc",
+          "--share=network",
+          "--socket=fallback-x11",
+          "--socket=wayland",
+          "--socket=pulseaudio",
+          "--filesystem=home",
+          "--system-talk-name=org.freedesktop.Avahi"
+        ]
+      },
       "localeDir": "../../packages/translations/dist/locale",
       "extraFiles": {
         "share/licenses/org.pixelrpg.maker/fusion-pixel/OFL.txt": "../../packages/engine/assets/fonts/fusion-pixel/OFL.txt",
@@ -76,21 +103,10 @@
       "appId": "org.pixelrpg.maker",
       "kind": "app",
       "name": "PixelRPG Maker",
-      "runtime": "gnome",
-      "runtimeVersion": "51",
       "command": "org.pixelrpg.maker",
-      "finishArgs": [
-        "--device=dri",
-        "--share=ipc",
-        "--socket=fallback-x11",
-        "--socket=wayland",
-        "--socket=pulseaudio",
-        "--filesystem=home"
-      ],
       "developer": {
         "id": "studio.artandcode",
-        "name": "Pascal Garber",
-        "email": "pascal@artandcode.studio"
+        "name": "Pascal Garber"
       },
       "summary": "Experimental tile-based map editor",
       "description": [

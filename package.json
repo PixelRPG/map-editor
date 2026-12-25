@@ -13,6 +13,7 @@
     "check:test-globals": "node scripts/check-test-globals.mjs",
     "check:icons": "node scripts/check-icons.mjs",
     "check:assets": "node scripts/check-declared-assets.mjs",
+    "check:installed": "node scripts/check-installed-app.mjs",
     "check:phantom-deps": "node scripts/check-phantom-deps.mjs",
     "check:layer-visibility": "node scripts/check-layer-visibility.mjs",
     "check:mode-routes": "node scripts/check-mode-routes.mjs",
@@ -32,8 +33,6 @@
     "format": "biome check --write packages apps scripts",
     "lint": "biome ci packages apps scripts",
     "check:format": "biome format packages apps scripts",
-    "flatpak:init": "gjsify workspace @pixelrpg/maker-gjs flatpak:init",
-    "flatpak:check": "gjsify workspace @pixelrpg/maker-gjs flatpak:check",
     "flatpak:build": "gjsify workspace @pixelrpg/maker-gjs flatpak:build"
   },
   "author": "Pascal Garber <pascal@artandcode.studio>",

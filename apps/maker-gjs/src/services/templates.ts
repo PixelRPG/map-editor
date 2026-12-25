@@ -1,6 +1,6 @@
 import { N_ } from '@pixelrpg/engine'
 import GLib from '@girs/glib-2.0'
-import { PREFIX } from '../constants.ts'
+import { APP_FILES } from '../constants.ts'
 
 /**
  * Descriptor for a starter template surfaced in the welcome view.
@@ -26,7 +26,7 @@ export interface ProjectTemplate {
   caption: string
   /**
    * Absolute filesystem path to the template's `game-project.json`.
-   * Resolved from the maker's `PREFIX` (i.e. `apps/maker-gjs/`).
+   * Under {@link TEMPLATES_ROOT}.
    */
   projectPath: string
   /** Tint colour used as the card preview fallback (e.g. blank scenes). */
@@ -37,7 +37,7 @@ export interface ProjectTemplate {
   kind: 'example' | 'starter'
 }
 
-export const TEMPLATES_ROOT = `${PREFIX}/../../games`
+export const TEMPLATES_ROOT = APP_FILES.games
 
 /**
  * Captions live in each template's `package.json`, which xgettext does not

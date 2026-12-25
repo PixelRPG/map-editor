@@ -1,4 +1,7 @@
 import Gio from '@girs/gio-2.0'
+import system from 'system'
+
+import { locateAppFiles } from './app-files.ts'
 
 /**
  * Application ID, e.g. "org.pixelrpg.maker"
@@ -13,6 +16,11 @@ export const LIBDIR = __LIBDIR__
 export const DATADIR = __DATADIR__
 export const BINDIR = __BINDIR__
 export const PKGDATADIR = __PKGDATADIR__
+
+/** The games, sounds and icons that come with the app. */
+export const APP_FILES = locateAppFiles(system.programPath, { app: PREFIX, data: PKGDATADIR }, (path) =>
+  Gio.File.new_for_path(path).query_exists(null),
+)
 
 export const ROOT_DIR = Gio.File.new_for_path(PREFIX)
 

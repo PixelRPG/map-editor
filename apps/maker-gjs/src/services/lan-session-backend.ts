@@ -42,18 +42,8 @@ export class LanSessionBackend implements SessionBackend {
 
   startBrowsing(onEvent: (event: LanDiscoveryEvent) => void): void {
     if (this.browser) return
-    const browser = new LanBrowser()
-    try {
-      browser.start(onEvent)
-      this.browser = browser
-    } catch (err) {
-      // `avahi-browse` missing → surface to the caller, which decides.
-      // `SessionService.startBrowsing` catches this and stays idle so the
-      // Welcome view falls back to an empty "Sessions on this network"
-      // pane instead of the process taking an unhandled exception.
-      this.browser = null
-      throw err
-    }
+    this.browser = new LanBrowser()
+    this.browser.start(onEvent)
   }
 
   stopBrowsing(): void {

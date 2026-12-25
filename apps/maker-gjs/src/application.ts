@@ -6,11 +6,10 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { installDevtools } from '@gjsify/devtools'
 import applicationStyle from './application.css'
-import { APPLICATION_ID, PACKAGE_VERSION, PKGDATADIR, RESOURCES_PATH } from './constants.ts'
+import { APP_FILES, APPLICATION_ID, PACKAGE_VERSION, RESOURCES_PATH } from './constants.ts'
 import { sanitizeInstanceId } from './instance-id.ts'
 import { CollabIdentityService } from './services/collab-identity.service.ts'
 import { ControlDbusService } from './services/control-dbus.service.ts'
-import { cleanupOrphanedPublishers } from './services/orphan-publisher-cleanup.ts'
 import { lookupAppSettings } from './services/app-settings.ts'
 import { playerIdentity } from './services/player-identity.ts'
 import { CoachMarksService } from './services/coach-marks.service.ts'
@@ -175,18 +174,6 @@ export class Application extends Adw.Application {
     } catch (error) {
       console.warn(`[Application] @gjsify/devtools setup skipped: ${error}`)
     }
-    // Defensive: kill any `avahi-publish-service` subprocess left
-    // behind by a previous maker that crashed without invoking
-    // `LanPublisher.close()`. Skipped when the scan returns
-    // `killed=0` so a clean startup is silent; logged when we
-    // actually drop a ghost.
-    const cleanup = cleanupOrphanedPublishers()
-    if (cleanup.killed > 0) {
-      console.log(
-        `[Application] cleaned up ${cleanup.killed} orphaned avahi-publish-service subprocess(es) ` +
-          `from a previous run (scanned ${cleanup.scanned} pids, ${cleanup.errors} errors)`,
-      )
-    }
   }
 
   /**
@@ -217,7 +204,7 @@ export class Application extends Adw.Application {
    * resolve under `/org/pixelrpg/maker/…`. */
   protected initResources(): void {
     try {
-      const path = `${PKGDATADIR}/${APPLICATION_ID}.data.gresource`
+      const path = `${APP_FILES.data}/${APPLICATION_ID}.data.gresource`
       const resource = Gio.Resource.load(path)
       Gio.resources_register(resource)
     } catch (error) {
@@ -267,8 +254,7 @@ export class Application extends Adw.Application {
         null,
       )
       aboutDialog.set_version(PACKAGE_VERSION)
-      // Not in the metainfo because `gjsify flatpak init` regenerates
-      // that file from package.json. CC0 asks for no credit; the
+      // CC0 asks for no credit; the
       // starter project ships Kenney's art, so we credit it anyway
       // (`docs/design/ui-redesign/TERRAIN.md` § 8.1).
       aboutDialog.set_artists(['Kenney Vleugels https://kenney.nl'])

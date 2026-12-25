@@ -10,6 +10,9 @@ import { roomKey } from './session-advertisement.ts'
  */
 export type DiscoveredByRoom = Map<string, DiscoveredService>
 
+/** What the network says of one game. */
+type ServiceEvent = Exclude<LanDiscoveryEvent, { kind: 'looking' }>
+
 /** What the caller should re-emit after folding a discovery event in. */
 export type DiscoveryOutcome =
   | { kind: 'discovered'; service: DiscoveredService }
@@ -26,7 +29,7 @@ export type DiscoveryOutcome =
  * eviction leaves a stale room → a paste-link join dials a host that has
  * left, instead of falling back to the relay.
  */
-export function applyDiscoveryEvent(index: DiscoveredByRoom, event: LanDiscoveryEvent): DiscoveryOutcome {
+export function applyDiscoveryEvent(index: DiscoveredByRoom, event: ServiceEvent): DiscoveryOutcome {
   if (event.kind === 'resolved') {
     const { room, find } = event.service.txt
     if (find) {

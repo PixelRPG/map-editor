@@ -1,8 +1,7 @@
-import Gio from '@girs/gio-2.0'
-import GLib from '@girs/glib-2.0'
-
+import { type AvahiBus, AvahiError, systemAvahi } from './avahi-bus.ts'
 import { scopedLogger } from './collab-log.ts'
-import { type DiscoveredService, type LanDiscoveryEvent, parseAvahiBrowseLine } from './lan-discovery-parse.ts'
+import { type DiscoveredService, type LanDiscoveryEvent, parseFound } from './lan-discovery-parse.ts'
+import { SerialQueue } from './serial-queue.ts'
 
 const log = scopedLogger('lan-discovery')
 
@@ -13,18 +12,24 @@ const log = scopedLogger('lan-discovery')
  */
 export const SERVICE_TYPE = '_pixelrpg._tcp'
 
-/**
- * Argv for the long-running `avahi-browse` subprocess. Exported as
- * a constant so unit tests can lock in the contract: NO `-t` flag
- * (terminate after initial dump) — without that guard the browser
- * exits after its first scan and the LanBrowser stops receiving
- * events for hosts that publish later.
- *
- * Flags:
- *   -r   resolve every appeared service (gives us address + TXT)
- *   -p   parseable line-oriented output (one event per line)
- */
-export const AVAHI_BROWSE_ARGS: readonly string[] = ['avahi-browse', '-r', '-p', SERVICE_TYPE] as const
+const SERVER = 'org.freedesktop.Avahi.Server'
+const ENTRY_GROUP = 'org.freedesktop.Avahi.EntryGroup'
+const SERVICE_BROWSER = 'org.freedesktop.Avahi.ServiceBrowser'
+const SERVICE_RESOLVER = 'org.freedesktop.Avahi.ServiceResolver'
+
+/** Every network interface, and every protocol: `AVAHI_IF_UNSPEC`, `AVAHI_PROTO_UNSPEC`. */
+const ANY = -1
+/** `AVAHI_PROTO_INET`: the host listens on IPv4 only. */
+const IPV4 = 0
+/** `AVAHI_SERVER_RUNNING` and `AVAHI_ENTRY_GROUP_COLLISION`. */
+const SERVER_RUNNING = 2
+const GROUP_COLLISION = 3
+/** A DNS label holds no more. */
+const NAME_BYTES = 63
+/** Nor one entry of a TXT record. */
+const TXT_BYTES = 255
+/** How many names to try when others on the network have the same one. */
+const NAME_TRIES = 12
 
 export interface SessionAdvertisement {
   /** Human-readable session label shown in the joiner's UI. */
@@ -52,170 +57,236 @@ export interface HiddenSessionTxt {
   find: string
 }
 
-let hasSetpriv: boolean | undefined
-
-/**
- * `argv` so that the kernel ends the program together with this app, also when
- * the app is killed and can no longer do it: `setpriv` asks for that and then
- * becomes the program, same pid. Without it the program runs as it is, and the
- * next start clears it away (`orphan-publisher-cleanup.ts`).
- *
- * Throws when the program is missing: `setpriv` would start and fail unheard.
- */
-export function endingWithParent(argv: readonly string[]): string[] {
-  if (!GLib.find_program_in_path(argv[0])) throw new Error(`${argv[0]} not found`)
-  hasSetpriv ??= GLib.find_program_in_path('setpriv') !== null
-  return hasSetpriv ? ['setpriv', '--pdeathsig', 'TERM', '--', ...argv] : [...argv]
+/** `text` cut so that it is no longer than `max` bytes, never in the middle of a letter. */
+export function fitBytes(text: string, max: number): string {
+  const encoder = new TextEncoder()
+  let fitting = ''
+  let used = 0
+  for (const letter of text) {
+    used += encoder.encode(letter).length
+    if (used > max) break
+    fitting += letter
+  }
+  return fitting
 }
 
 /**
- * Owns one `avahi-publish-service` subprocess that advertises the
- * local maker's session over mDNS. Removing the advertisement is as
- * simple as killing the child — Avahi automatically retracts the
- * record set within a couple of seconds. Idempotent close.
- *
- * Why not the Avahi GIR (`@girs/avahi-0.6`)? The GIR exposes only
- * `add_record`, not the high-level `ga_entry_group_add_service`, so
- * publishing a service would require hand-composing SRV / TXT / PTR
- * records. The CLI tool from `avahi-tools` ships on every Avahi
- * install and the subprocess wrapping stays under 30 lines —
- * pragmatic win over the GIR path.
+ * Announces one shared game over mDNS. The daemon keeps the announcement only
+ * as long as this app is connected to it, so a killed app takes it along.
+ * Without a daemon nothing is announced and the code of the game still works.
  */
 export class LanPublisher {
-  private process: Gio.Subprocess | null = null
+  private readonly queue = new SerialQueue()
+  private stops: Array<() => void> = []
+  private name = ''
+  private group: string | null = null
+  private started = false
   private closed = false
 
-  /** Start advertising. Throws if the `avahi-publish-service` binary is missing. */
+  constructor(
+    private readonly bus: AvahiBus = systemAvahi,
+    private readonly serviceType = SERVICE_TYPE,
+  ) {}
+
   publish(ad: SessionAdvertisement): void {
     if (this.closed) throw new Error('LanPublisher: already closed')
-    if (this.process) throw new Error('LanPublisher: already publishing')
-
-    const args = ['avahi-publish-service', ad.name, SERVICE_TYPE, String(ad.port), ...txtToArgs(ad.txt)]
-    try {
-      this.process = Gio.Subprocess.new(
-        endingWithParent(args),
-        Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE,
-      )
-    } catch (err) {
-      throw new Error(
-        `LanPublisher: failed to start avahi-publish-service — is the avahi-tools package installed? (${
-          err instanceof Error ? err.message : String(err)
-        })`,
-      )
-    }
+    if (this.started) throw new Error('LanPublisher: already publishing')
+    this.started = true
+    this.name = fitBytes(ad.name, NAME_BYTES)
+    this.stops = [
+      this.bus.onSignal(ENTRY_GROUP, (path, signal, [state]) => {
+        if (path !== this.group || signal !== 'StateChanged' || state !== GROUP_COLLISION) return
+        this.step(async () => {
+          await this.takeOtherName()
+          await this.announce(ad)
+        })
+      }),
+      // The daemon renames the device when two have the same name; what was announced is void then.
+      this.bus.onSignal(SERVER, (_path, signal, [state]) => {
+        if (signal === 'StateChanged' && state === SERVER_RUNNING && this.group) this.step(() => this.announce(ad))
+      }),
+      this.bus.watch(
+        () => this.step(() => this.announce(ad)),
+        () => {
+          this.group = null
+        },
+      ),
+    ]
   }
 
   /** Stop advertising. Idempotent. */
   close(): void {
     if (this.closed) return
     this.closed = true
-    if (!this.process) return
-    try {
-      // SIGINT is the documented exit signal for avahi-publish-service.
-      // SIGINT (2) is the documented graceful-shutdown signal for
-      // avahi-publish-service. The number is hard-coded — `GLib.SIGINT`
-      // is not exposed through the @girs typings.
-      this.process.send_signal(2)
-    } catch {
-      // Process may already be gone — best-effort.
+    for (const stop of this.stops) stop()
+    // Behind a step that is still under way, which may be about to get a group.
+    void this.queue.run(async () => {
+      const group = this.group
+      this.group = null
+      if (group) await this.bus.call(group, ENTRY_GROUP, 'Free').catch(() => undefined)
+    })
+  }
+
+  private step(task: () => Promise<void>): void {
+    void this.queue
+      .run(async () => {
+        if (!this.closed) await task()
+      })
+      .catch((err: unknown) => log.warn('the game is not announced on the network', err))
+  }
+
+  private async announce(ad: SessionAdvertisement): Promise<void> {
+    if (this.group) await this.bus.call(this.group, ENTRY_GROUP, 'Reset')
+    else [this.group] = (await this.bus.call('/', SERVER, 'EntryGroupNew')) as [string]
+    const group = this.group
+    const txt = Object.entries(ad.txt).map(([key, value]) =>
+      new TextEncoder().encode(fitBytes(`${key}=${value}`, TXT_BYTES)),
+    )
+    for (let tries = 1; ; tries++) {
+      try {
+        const values = [ANY, ANY, 0, this.name, this.serviceType, '', '', ad.port, txt]
+        await this.bus.call(group, ENTRY_GROUP, 'AddService', { signature: '(iiussssqaay)', values })
+        break
+      } catch (err) {
+        if (!(err instanceof AvahiError) || err.reason !== 'CollisionError' || tries === NAME_TRIES) throw err
+        await this.takeOtherName()
+      }
     }
-    this.process = null
+    await this.bus.call(group, ENTRY_GROUP, 'Commit')
+  }
+
+  /** `My game` is `My game #2` where there is one already. */
+  private async takeOtherName(): Promise<void> {
+    const args = { signature: '(s)', values: [this.name] }
+    ;[this.name] = (await this.bus.call('/', SERVER, 'GetAlternativeServiceName', args)) as [string]
   }
 }
 
+interface SeenService {
+  name: string
+  resolver: string | null
+  service: DiscoveredService | null
+}
+
 /**
- * Owns one `avahi-browse` subprocess streaming resolution events for
- * the editor's service type, parses each line and dispatches
- * `service-discovered` / `service-gone` callbacks. Forwarder is
- * the {@link parseAvahiBrowseLine} helper — keeps the streaming
- * shape minimal here.
+ * Looks for shared games on the network and tells about each one as it comes,
+ * changes and goes. One game is seen once per network interface and protocol;
+ * it is gone when it is gone on all of them.
  */
 export class LanBrowser {
-  private process: Gio.Subprocess | null = null
-  // The avahi-browse subprocess's stdout pipe — held so it stays alive
-  // for the lifetime of the reader and is dropped on close().
-  // biome-ignore lint/correctness/noUnusedPrivateClassMembers: write-only by design — the field exists to pin the stream against GC
-  private stdoutPipe: Gio.InputStream | null = null
-  private closed = false
+  private stops: Array<() => void> = []
+  private browser: string | null = null
+  private readonly seen = new Map<string, SeenService>()
   private onEvent: ((event: LanDiscoveryEvent) => void) | null = null
+  private closed = false
 
-  /**
-   * Begin browsing. Subsequent events are delivered via `onEvent`.
-   * Throws on missing binary; caller surfaces gracefully (the
-   * Welcome view falls back to an empty "Sessions on this network"
-   * pane rather than crashing).
-   */
+  constructor(
+    private readonly bus: AvahiBus = systemAvahi,
+    private readonly serviceType = SERVICE_TYPE,
+  ) {}
+
   start(onEvent: (event: LanDiscoveryEvent) => void): void {
     if (this.closed) throw new Error('LanBrowser: already closed')
-    if (this.process) throw new Error('LanBrowser: already running')
+    if (this.onEvent) throw new Error('LanBrowser: already running')
     this.onEvent = onEvent
-
-    const args = [...AVAHI_BROWSE_ARGS]
-    log.info(`starting browser: ${args.join(' ')}`)
-    try {
-      this.process = Gio.Subprocess.new(
-        endingWithParent(args),
-        Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE,
-      )
-    } catch (err) {
-      this.onEvent = null
-      throw new Error(
-        `LanBrowser: failed to start avahi-browse — is the avahi-tools package installed? (${
-          err instanceof Error ? err.message : String(err)
-        })`,
-      )
-    }
-
-    const stdout = this.process.get_stdout_pipe()
-    if (!stdout) {
-      this.close()
-      throw new Error('LanBrowser: no stdout pipe on avahi-browse subprocess')
-    }
-    this.stdoutPipe = stdout
-    const reader = new Gio.DataInputStream({ base_stream: stdout })
-    this.readNext(reader)
+    this.stops = [
+      this.bus.onSignal(SERVICE_BROWSER, (path, signal, args) => {
+        if (path !== this.browser) return
+        if (signal === 'ItemNew') void this.appeared(args)
+        if (signal === 'ItemRemove') this.disappeared(args)
+      }),
+      this.bus.onSignal(SERVICE_RESOLVER, (path, signal, args) => {
+        if (signal === 'Found') this.found(path, args)
+      }),
+      this.bus.watch(
+        () => void this.look(),
+        () => {
+          log.info('no Avahi daemon: games nearby are not listed, their codes still work')
+          this.forgetAll()
+          this.onEvent?.({ kind: 'looking', possible: false })
+        },
+      ),
+    ]
   }
 
   /** Stop browsing. Idempotent. */
   close(): void {
     if (this.closed) return
     this.closed = true
-    if (this.process) {
-      try {
-        this.process.force_exit()
-      } catch {
-        /* best-effort */
-      }
-      this.process = null
-    }
-    this.stdoutPipe = null
+    for (const stop of this.stops) stop()
     this.onEvent = null
+    if (this.browser) this.free(this.browser, SERVICE_BROWSER)
+    for (const { resolver } of this.seen.values()) if (resolver) this.free(resolver, SERVICE_RESOLVER)
+    this.browser = null
+    this.seen.clear()
   }
 
-  private readNext(reader: Gio.DataInputStream): void {
-    reader.read_line_async(GLib.PRIORITY_DEFAULT, null, (source, result) => {
-      if (this.closed) return
-      try {
-        const [line] = (source as Gio.DataInputStream).read_line_finish(result)
-        if (line === null) {
-          // EOF — avahi-browse died (binary went away?). Stop the loop.
-          this.close()
-          return
-        }
-        const decoded = typeof line === 'string' ? line : new TextDecoder().decode(line)
-        const event = parseAvahiBrowseLine(decoded)
-        if (event && this.onEvent) this.onEvent(event)
-        this.readNext(reader)
-      } catch {
-        // Read error — assume the subprocess is gone, drop quietly.
-        this.close()
-      }
-    })
+  private async look(): Promise<void> {
+    try {
+      const values = [ANY, ANY, this.serviceType, '', 0]
+      const answer = await this.bus.call('/', SERVER, 'ServiceBrowserNew', { signature: '(iissu)', values })
+      const path = answer[0] as string
+      if (this.closed) return this.free(path, SERVICE_BROWSER)
+      this.browser = path
+      this.onEvent?.({ kind: 'looking', possible: true })
+    } catch (err) {
+      log.warn('cannot look for games nearby', err)
+      this.onEvent?.({ kind: 'looking', possible: false })
+    }
+  }
+
+  private async appeared(args: unknown[]): Promise<void> {
+    const key = seenKey(args)
+    if (this.seen.has(key)) return
+    const [iface, protocol, name, type, domain] = args
+    const item: SeenService = { name: name as string, resolver: null, service: null }
+    this.seen.set(key, item)
+    try {
+      const values = [iface, protocol, name, type, domain, IPV4, 0]
+      const answer = await this.bus.call('/', SERVER, 'ServiceResolverNew', { signature: '(iisssiu)', values })
+      const path = answer[0] as string
+      if (this.seen.get(key) === item) item.resolver = path
+      else this.free(path, SERVICE_RESOLVER)
+    } catch (err) {
+      log.warn('cannot ask a game nearby where it is', err)
+    }
+  }
+
+  private found(resolver: string, args: unknown[]): void {
+    const item = [...this.seen.values()].find((one) => one.resolver === resolver)
+    const service = item && parseFound(args)
+    if (!service) return
+    item.service = service
+    this.onEvent?.({ kind: 'resolved', service })
+  }
+
+  private disappeared(args: unknown[]): void {
+    const key = seenKey(args)
+    const item = this.seen.get(key)
+    if (!item) return
+    this.seen.delete(key)
+    if (item.resolver) this.free(item.resolver, SERVICE_RESOLVER)
+    if (!item.service) return
+    const other = [...this.seen.values()].find((one) => one.name === item.name && one.service)?.service
+    this.onEvent?.(other ? { kind: 'resolved', service: other } : { kind: 'gone', serviceName: item.name })
+  }
+
+  private forgetAll(): void {
+    const names = new Set([...this.seen.values()].filter((item) => item.service).map((item) => item.name))
+    this.browser = null
+    this.seen.clear()
+    for (const serviceName of names) this.onEvent?.({ kind: 'gone', serviceName })
+  }
+
+  private free(path: string, iface: string): void {
+    // The daemon may have gone, and the object with it.
+    this.bus.call(path, iface, 'Free').catch(() => undefined)
   }
 }
 
-function txtToArgs(txt: SessionTxt | HiddenSessionTxt): string[] {
-  return Object.entries(txt).map(([key, value]) => `${key}=${value}`)
+/** Interface, protocol, name: what makes one sighting of a service. */
+function seenKey([iface, protocol, name]: unknown[]): string {
+  return `${iface};${protocol};${name}`
 }
 
 export type { DiscoveredService, LanDiscoveryEvent }
