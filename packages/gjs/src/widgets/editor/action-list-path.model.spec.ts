@@ -9,6 +9,7 @@ import {
   resolveList,
   type MapAnswer,
   withMapAnswer,
+  speakerAt,
 } from './action-list-path.model.ts'
 import { MissingActionReason, missingActionReasons, pickableActionTypes } from './event-action-model.ts'
 
@@ -238,6 +239,28 @@ export default async () => {
       expect(withMapAnswer(root, at('go'), way)?.[0]).toStrictEqual({ ...go, steps: way.steps } as ActionData)
       expect(withMapAnswer(root, at('look'), place)?.[1]).toStrictEqual({ ...look, tileX: 3, tileY: 4 } as ActionData)
       expect([withMapAnswer(root, at('go'), place), withMapAnswer(root, at('hero'), place)]).toStrictEqual([null, null])
+    })
+
+    await it('knows who speaks beside a new text, and else around it', async () => {
+      const say = (id: string, speaker?: string) => ({ id, type: 'show-text', text: 'Hi', speaker }) as ActionData
+      const ask = (actions: ActionData[]) =>
+        ({ id: 'q', type: 'ask', prompt: '?', options: [{ id: 'yes', label: 'Yes', actions }] }) as ActionData
+      const inIf = (...then: ActionData[]) =>
+        // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block
+        [say('far', 'Bird'), { id: 'if', type: 'if', condition: { type: 'flag-is' }, then }] as ActionData[]
+      const answer: ActionPath = [
+        { action: 'if', body: 'then' },
+        { action: 'q', body: 'yes' },
+      ]
+      expect(speakerAt(inIf(say('a', 'Holm'), ask([]), say('b', 'Pell')), answer)).toBe('Holm')
+      expect(speakerAt(inIf(ask([]), say('b', 'Pell')), answer)).toBe('Pell')
+      expect(speakerAt(inIf(say('a', 'Holm'), ask([say('c', 'Tilly'), say('d')])), answer)).toBe('Tilly')
+      expect(speakerAt(inIf(ask([])), answer)).toBe('Bird')
+      expect(speakerAt([ask([])], [{ action: 'q', body: 'yes' }])).toBeUndefined()
+
+      const session = new ActionListSession(true, () => {})
+      session.thingSpeaker = 'Tilly'
+      expect(session.speakerAt([])).toBe('Tilly')
     })
   })
 }

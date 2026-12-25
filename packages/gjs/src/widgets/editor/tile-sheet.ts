@@ -75,6 +75,8 @@ export class TileSheet extends Gtk.Widget {
   /** Tile index → what that tile blocks, for the "Show walls" hatch. */
   private _collision: ReadonlyMap<number, TileCollisionRef> | null = null
   private _showWalls = false
+  /** What somebody searched for; everything else is drawn pale. */
+  private _found: ReadonlySet<number> | null = null
 
   static {
     GObject.registerClass(
@@ -212,6 +214,7 @@ export class TileSheet extends Gtk.Widget {
     // A frame describes a block of THIS sheet; keeping it across a swap
     // would outline whatever happens to sit at those coordinates next.
     this._frames = []
+    this._found = null
     this._clearDrag()
     this.queue_resize()
     this.queue_draw()
@@ -228,6 +231,12 @@ export class TileSheet extends Gtk.Widget {
    */
   setFrames(frames: readonly SheetFrame[]): void {
     this._frames = [...frames]
+    this.queue_draw()
+  }
+
+  /** Draw everything pale but these tiles; `null` draws all of the sheet as it is. */
+  setFound(found: ReadonlySet<number> | null): void {
+    this._found = found
     this.queue_draw()
   }
 
@@ -289,6 +298,8 @@ export class TileSheet extends Gtk.Widget {
       dest,
     )
 
+    this._snapshotFound(snapshot, grid, texture, dest)
+
     // Over the artwork, under the selection ring: the hatch is about the
     // tiles, the ring is about the tool.
     this._snapshotWalls(snapshot, grid)
@@ -301,6 +312,23 @@ export class TileSheet extends Gtk.Widget {
     const span = this._marquee ?? this._selectedSpan
     const ring = spanRect(grid, this._scale, span)
     if (ring) this._drawRing(snapshot, ring, accent)
+  }
+
+  /** Pale over the whole sheet, and the found tiles once more on top. */
+  private _snapshotFound(snapshot: Gtk.Snapshot, grid: SheetGrid, texture: Gdk.Texture, dest: Graphene.Rect): void {
+    if (!this._found) return
+    const pale = this._namedColor('window_bg_color', '#ffffff').copy()
+    pale.alpha = 0.8
+    snapshot.append_color(pale, dest)
+    for (const index of this._found) {
+      const cell = spanRect(grid, this._scale, spanOfIndex(grid, index))
+      if (!cell) continue
+      const clip = new Graphene.Rect()
+      clip.init(cell.x, cell.y, cell.width, cell.height)
+      snapshot.push_clip(clip)
+      snapshot.append_scaled_texture(texture, Gsk.ScalingFilter.NEAREST, dest)
+      snapshot.pop()
+    }
   }
 
   /**

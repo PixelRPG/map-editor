@@ -2,9 +2,11 @@ import { describe, expect, it } from '@gjsify/unit'
 import {
   BUILT_IN_GAME_SYSTEMS,
   effectiveGameSystems,
+  ENTITY_UPSERT_KIND,
   GAME_SYSTEMS_SET_KIND,
   type GameProjectData,
   getComponentData,
+  ITEM_UPSERT_KIND,
   type ProjectOp,
 } from '@pixelrpg/engine'
 
@@ -172,6 +174,42 @@ export default async () => {
       expect(data.items ?? []).toStrictEqual([])
       store.upsertItem({ id: 'bell', name: 'Bell', kind: 'thing' })
       createThing(store, packs, 'item', plain, { name: 'Bell' })!.undo()
+      expect(data.items?.map(({ id }) => id)).toStrictEqual(['bell'])
+    })
+  })
+
+  await describe('new thing — a chest and what is inside', async () => {
+    const given = (data: GameProjectData) =>
+      (getComponentData(data.entityLibrary![0], 'actions') as { actions: { itemId?: string }[] }).actions[0].itemId
+
+    await it('holds the chosen item, a new one, or waits for it', async () => {
+      const bell = { id: 'bell', name: 'Bell', kind: 'thing' as const }
+      const chosen = { ...newGame(), items: [bell] }
+      createThing(makeStore(chosen).store, packs, 'chest', plain, { itemId: 'bell' })
+      expect([given(chosen), chosen.items.length]).toStrictEqual(['bell', 1])
+
+      const made = { ...newGame(), items: [bell] }
+      const { store, sent } = makeStore(made)
+      createThing(store, packs, 'chest', plain, { newItem: 'Crown' })
+      expect(made.items.map(({ name }) => name)).toStrictEqual(['Bell', 'Crown'])
+      expect(given(made)).toBe((made.items[1] as { id: string }).id)
+      // A friend must know the item when the chest arrives.
+      const kinds = sent.map(({ kind }) => kind)
+      expect(kinds.indexOf(ITEM_UPSERT_KIND)).toBeGreaterThan(-1)
+      expect(kinds.indexOf(ITEM_UPSERT_KIND)).toBeLessThan(kinds.indexOf(ENTITY_UPSERT_KIND))
+
+      const later = newGame()
+      createThing(makeStore(later).store, packs, 'chest', plain)
+      expect([given(later), later.items]).toStrictEqual(['', undefined])
+    })
+
+    await it('takes the new item back with the chest, and leaves one that was there', async () => {
+      const data = newGame()
+      const { store } = makeStore(data)
+      createThing(store, packs, 'chest', plain, { newItem: 'Crown' })!.undo()
+      expect(data.items ?? []).toStrictEqual([])
+      store.upsertItem({ id: 'bell', name: 'Bell', kind: 'thing' })
+      createThing(store, packs, 'chest', plain, { newItem: 'bell' })!.undo()
       expect(data.items?.map(({ id }) => id)).toStrictEqual(['bell'])
     })
   })

@@ -385,6 +385,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._ctx.session.refreshAll()
   }
 
+  /** Who says the words the thing has beside this list. */
+  setOwnerSpeaker(speaker: LocalizedText | undefined): void {
+    this._ctx.session.thingSpeaker = speaker
+  }
+
   /** Say that this list is routine `id`'s own, so the picker can refuse a call that comes back to it. */
   setRoutineId(id: string): void {
     if (id === this._hostRoutine) return
@@ -718,6 +723,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         ownerWalks: this._ctx.ownerWalks(),
         hasThing: this._ctx.session.questions && this._ctx.hostRoutine() === null,
         repeats: this._isInRepeat(),
+        speaker: this._ctx.session.speakerAt(this._path),
       }),
     )
     this._expanded.add(id)

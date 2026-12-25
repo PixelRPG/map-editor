@@ -43,6 +43,8 @@ import { type SoundEntry, sanitizeSounds } from '../types/data/SoundEntry.ts'
 import { isEntityDefinition } from '../types/data/EntityDefinition.ts'
 import { isStableId } from '../types/data/stable-id.ts'
 import { sanitizeTasks, type TaskData } from '../types/data/TaskData.ts'
+import type { TitleConfig } from '../types/GameStartupConfig.ts'
+import { storedTitle } from '../services/title-config.ts'
 import { uiScreenErrors } from '../services/ui-screen.ts'
 import { uiHudErrors } from '../services/hud-choices.ts'
 import { resolveUiSkin, uiSkinErrors } from '../services/ui-skin.ts'
@@ -97,6 +99,7 @@ export const MAP_CREATE_CHUNK_KIND = '__project/map.create.chunk'
 export const MAP_RENAME_KIND = '__project/map.rename'
 export const MAP_REMOVE_KIND = '__project/map.remove'
 export const STARTUP_SET_KIND = '__project/startup.set'
+export const TITLE_SET_KIND = '__project/title.set'
 export const LANGUAGES_SET_KIND = '__project/languages.set'
 export const UI_SET_KIND = '__project/ui.set'
 export const SKIN_PICTURE_CHUNK_KIND = '__project/ui.skin-picture.chunk'
@@ -448,6 +451,17 @@ export interface StartupSetOp {
 }
 
 /**
+ * Peer → peers: the title page changed (`startup.title`, `null` = as it is
+ * without one). The picture comes as a file of its own, see {@link FileWantedOp}.
+ */
+export interface TitleSetOp {
+  kind: typeof TITLE_SET_KIND
+  payload: { title: TitleConfig | null; before?: TitleConfig | null }
+  peerId: string
+  seq: number
+}
+
+/**
  * Peer → peers: the languages the game's own text is written in changed.
  * Carries the WHOLE {@link ProjectLanguages} and the block `before`, and the language of plain strings once the project
  * records one (an older version sends none). The receiver validates both
@@ -606,6 +620,7 @@ export type ProjectOp = (
   | MapRenameOp
   | MapRemoveOp
   | StartupSetOp
+  | TitleSetOp
   | SpriteSetAddChunkOp
   | SpriteSetUpdateOp
   | SpriteSetRemoveOp
@@ -1424,6 +1439,17 @@ export function createStartupSetOp(args: {
   }
 }
 
+/** Build a title-set envelope. */
+export function createTitleSetOp(args: {
+  peerId: string
+  seq: number
+  title: TitleConfig | null
+  before?: TitleConfig | null
+}): TitleSetOp {
+  const { title, before, peerId, seq } = args
+  return { kind: TITLE_SET_KIND, payload: upsert({ title }, before), peerId, seq }
+}
+
 /**
  * Add or replace a map reference in project data IN PLACE, keyed by id
  * (so re-applying a duplicate transfer is idempotent). The id and
@@ -1500,6 +1526,15 @@ export function applyStartupSet(data: GameProjectData, initialMapId: string): bo
   if (!data.startup) return false
   if (!(data.maps ?? []).some((m) => m.id === initialMapId)) return false
   data.startup.initialMapId = initialMapId
+  return true
+}
+
+/** Set the title page IN PLACE. What is not usable counts as absent. */
+export function applyTitleSet(data: GameProjectData, title: TitleConfig | null): boolean {
+  if (!data.startup) return false
+  const stored = storedTitle(title)
+  if (stored) data.startup.title = stored
+  else delete data.startup.title
   return true
 }
 

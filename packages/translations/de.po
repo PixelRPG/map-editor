@@ -1011,6 +1011,9 @@ msgstr "Zusammen gebaut"
 msgid "Built with Excalibur.js running natively in GJS through gjsify's Web/DOM compatibility layer, and a GTK4/libadwaita UI."
 msgstr "Gebaut mit Excalibur.js, das über die Web-/DOM-Kompatibilitätsschicht von gjsify nativ in GJS läuft, und einer GTK4/libadwaita-Oberfläche."
 
+msgid "Bush hedge plant"
+msgstr "Busch Strauch Hecke Pflanze"
+
 msgid "Button"
 msgstr "Knopf"
 
@@ -1031,6 +1034,9 @@ msgstr "Abbrechen"
 
 msgid "Cancel answer"
 msgstr "Antwort beim Abbrechen"
+
+msgid "Carpet rug"
+msgstr "Teppich Matte"
 
 msgid "Cave"
 msgstr "Höhle"
@@ -1103,6 +1109,9 @@ msgstr "Inzwischen steht da: „%s“"
 msgid "Changed the look"
 msgstr "Aussehen geändert"
 
+msgid "Changed the title page"
+msgstr "Titelseite geändert"
+
 msgid "Changes it"
 msgstr "Ändert sie"
 
@@ -1154,6 +1163,9 @@ msgstr "Truhe"
 msgid "Chest is open"
 msgstr "Truhe ist offen"
 
+msgid "Chest treasure box"
+msgstr "Truhe Schatz Kiste"
+
 msgid "Child"
 msgstr "Kind"
 
@@ -1204,6 +1216,9 @@ msgstr "Wähle oben ein anderes Set."
 
 msgid "Choose appearance image"
 msgstr "Bild für das Erscheinungsbild wählen"
+
+msgid "Choose one from your computer."
+msgstr "Wähle eins von deinem Computer."
 
 msgid "Choose one to preview it · ⋯ to edit pictures or clear."
 msgstr "Wähle eine für die Vorschau · ⋯ zum Bearbeiten der Bilder oder Leeren."
@@ -1457,6 +1472,9 @@ msgstr "Daten (JSON)"
 msgid "Decide"
 msgstr "Entscheiden"
 
+msgid "Decide later"
+msgstr "Später entscheiden"
+
 msgid "Default"
 msgstr "Standard"
 
@@ -1559,6 +1577,9 @@ msgstr "Erledigt: Finde die Laterne"
 msgid "Door"
 msgstr "Tür"
 
+msgid "Door gate"
+msgstr "Tür Tor"
+
 msgid "Door is open"
 msgstr "Tür ist offen"
 
@@ -1634,6 +1655,9 @@ msgstr "Jedes Mal"
 
 msgid "Earlier"
 msgstr "Früher"
+
+msgid "Earth dirt ground"
+msgstr "Erde Boden Dreck"
 
 msgid "Edges"
 msgstr "Ränder"
@@ -1745,6 +1769,9 @@ msgstr "Projekt konnte nicht geladen werden"
 msgid "Fast"
 msgstr "Schnell"
 
+msgid "Fence"
+msgstr "Zaun"
+
 msgid "Fight"
 msgstr "Kämpfen"
 
@@ -1815,11 +1842,17 @@ msgstr "Flaggen"
 msgid "Floor"
 msgstr "Boden"
 
+msgid "Floor ground"
+msgstr "Boden Fußboden"
+
 msgid "Floor tile"
 msgstr "Bodenkachel"
 
 msgid "Floors, grass, water, paths"
 msgstr "Böden, Gras, Wasser, Wege"
+
+msgid "Flowers flower bed"
+msgstr "Blumen Blume Beet Blumenbeet"
 
 msgid "Fog"
 msgstr "Nebel"
@@ -2027,6 +2060,9 @@ msgstr "Grafiken"
 msgid "Grass"
 msgstr "Gras"
 
+msgid "Grass meadow lawn"
+msgstr "Gras Wiese Rasen"
+
 msgid "Green"
 msgstr "Grün"
 
@@ -2130,6 +2166,9 @@ msgstr "Halte eine Kachel und zieh, um mehr zu nehmen. Auch auf der Karte."
 
 msgid "Holds"
 msgstr "Enthält"
+
+msgid "House building wall roof window"
+msgstr "Haus Gebäude Wand Mauer Dach Fenster"
 
 msgid "How does it swing?"
 msgstr "Wie schlägt es zu?"
@@ -2437,6 +2476,9 @@ msgstr "Verlassen"
 
 msgid "Leave and join again. Then you both have the same game."
 msgstr "Geh raus und mach noch einmal mit. Danach habt ihr beide wieder das gleiche Spiel."
+
+msgid "Leaves"
+msgstr "Blätter Laub Blatt"
 
 msgid "Left"
 msgstr "Links"
@@ -2777,6 +2819,9 @@ msgstr "Neu in deinem Spiel: %s"
 msgid "New item"
 msgstr "Neuer Gegenstand"
 
+msgid "New item…"
+msgstr "Neuer Gegenstand …"
+
 msgid "New layer"
 msgstr "Neue Ebene"
 
@@ -2990,6 +3035,11 @@ msgstr "Noch nicht gewählt"
 
 msgid "Not configured"
 msgstr "Nicht konfiguriert"
+
+#. Translators: %s is a list of words, like "Tree, House, Water".
+#, javascript-format
+msgid "Not every picture has a name. You can look for: %s"
+msgstr "Nicht jedes Bild hat einen Namen. Danach kannst du suchen: %s"
 
 msgid "Not everything is saved"
 msgstr "Nicht alles ist gespeichert"
@@ -3361,6 +3411,9 @@ msgstr "Teil jedes Spiels."
 msgid "Path"
 msgstr "Weg"
 
+msgid "Path way road"
+msgstr "Weg Pfad Straße"
+
 msgid "Paths and areas"
 msgstr "Wege und Flächen"
 
@@ -3459,6 +3512,9 @@ msgstr "Bild"
 #, javascript-format
 msgid "Picture %d"
 msgstr "Bild %d"
+
+msgid "Picture of the title page"
+msgstr "Bild der Titelseite"
 
 msgid "Pictures"
 msgstr "Bilder"
@@ -3598,6 +3654,9 @@ msgstr[1] "Polygon, %d Ecken"
 
 msgid "Pool"
 msgstr "Becken"
+
+msgid "Pool water"
+msgstr "Becken Wasser Pool"
 
 msgid "Position"
 msgstr "Position"
@@ -3837,6 +3896,9 @@ msgstr "Routinen"
 msgid "Rows"
 msgstr "Zeilen"
 
+msgid "Rug carpet"
+msgstr "Matte Teppich"
+
 msgid "Rules"
 msgstr "Regeln"
 
@@ -3870,6 +3932,9 @@ msgstr "Gleiche Zeit für alle Bilder"
 
 msgid "Sand"
 msgstr "Sand"
+
+msgid "Sand beach desert"
+msgstr "Sand Strand Wüste"
 
 msgid "Save"
 msgstr "Speichern"
@@ -4061,6 +4126,9 @@ msgstr "Erscheint, wenn"
 msgid "Sign"
 msgstr "Schild"
 
+msgid "Sign board"
+msgstr "Schild Tafel"
+
 msgid "Signs, doors and people stay where they are."
 msgstr "Schilder, Türen und Leute bleiben, wo sie sind."
 
@@ -4207,9 +4275,6 @@ msgstr "Starte hier und geh dann zum Schild"
 msgid "Start here, then walk up to your chest"
 msgstr "Starte hier und geh dann zu deiner Truhe"
 
-#. Built before the rows so their handlers can close it — the rows go
-#. into the group after it is already inside the page, which libadwaita
-#. is happy with.
 msgid "Start map"
 msgstr "Startkarte"
 
@@ -4251,6 +4316,9 @@ msgstr "Danach fragt noch: %s."
 
 msgid "Stone"
 msgstr "Stein"
+
+msgid "Stone rock paving"
+msgstr "Stein Fels Steine Pflaster"
 
 msgid "Stop"
 msgstr "Stopp"
@@ -4488,6 +4556,9 @@ msgstr "Die Verbindung zu %s ist abgebrochen. Du teilst weiter, mit demselben Co
 #, javascript-format
 msgid "The copy is called “%s”"
 msgstr "Die Kopie heißt „%s“"
+
+msgid "The first thing players see. A test run begins without it."
+msgstr "Das sehen alle zuerst, die dein Spiel spielen. Beim Ausprobieren kommt sie nicht."
 
 msgid "The friend goes home"
 msgstr "Der Freund geht nach Hause"
@@ -4904,6 +4975,9 @@ msgstr "Die Tipps erscheinen bei deinem nächsten neuen Spiel"
 msgid "Title"
 msgstr "Titel"
 
+msgid "Title page"
+msgstr "Titelseite"
+
 msgid "Together"
 msgstr "Gemeinsam"
 
@@ -4945,6 +5019,10 @@ msgstr "Eckblöcke oben rechts"
 
 msgid "Touch damage"
 msgstr "Schaden bei Berührung"
+
+#. Translators: this and the next ones are words somebody may type to find pictures, as many as you like, with spaces between them. The first word is shown as an example of what one can look for.
+msgid "Tree forest fir"
+msgstr "Baum Bäume Wald Tanne"
 
 msgid "Try again"
 msgstr "Neu laden"
@@ -5201,6 +5279,9 @@ msgstr "Läuft herum"
 msgid "Water"
 msgstr "Wasser"
 
+msgid "Water lake sea river"
+msgstr "Wasser See Meer Fluss"
+
 msgid "Water stops your hero now."
 msgstr "Jetzt hält Wasser deine Spielfigur auf."
 
@@ -5231,6 +5312,9 @@ msgstr "Wie sieht es aus?"
 
 msgid "What happens when you use it"
 msgstr "Was passiert, wenn du es benutzt"
+
+msgid "What is inside?"
+msgstr "Was ist drin?"
 
 msgid "What is it?"
 msgstr "Was ist das?"
@@ -5607,6 +5691,12 @@ msgstr "Kunst"
 msgid "at %d, %d"
 msgstr "bei %d, %d"
 
+msgid "autumn"
+msgstr "Herbst"
+
+msgid "blue"
+msgstr "blau blaue blaues"
+
 msgid "camera show"
 msgstr "Kamera zeigen schauen"
 
@@ -5636,6 +5726,9 @@ msgstr "bekommen schenken Geschenk Belohnung Schatz Truhe"
 
 msgid "go run move step path"
 msgstr "laufen gehen bewegen Schritt Weg"
+
+msgid "green"
+msgstr "grün grüne grüner"
 
 msgid "hearts life health eat drink"
 msgstr "Herzen Leben gesund essen trinken"
@@ -5682,11 +5775,21 @@ msgstr[1] "auf %d Karten"
 msgid "one screen"
 msgstr "ein Bildschirm"
 
+msgid "orange"
+msgstr "orange"
+
 msgid "pause time"
 msgstr "Pause Zeit"
 
 msgid "placed on maps"
 msgstr "auf Karten platziert"
+
+msgid "purple"
+msgstr "lila violett"
+
+#. Translators: this and the next ones are colours somebody may type to find pictures; all the forms of the word help.
+msgid "red"
+msgstr "rot rote rotes"
 
 msgid "remember switch note"
 msgstr "merken Schalter Notiz"
@@ -5699,6 +5802,9 @@ msgstr "jemand, der auf keiner Karte ist"
 
 msgid "take off"
 msgstr "ausziehen weglegen"
+
+msgid "teal"
+msgstr "türkis"
 
 #. Translators: goes into "Click where %s walks next."
 msgid "the player"
@@ -5716,6 +5822,9 @@ msgstr "anziehen tragen Schwert"
 
 msgid "when check flag condition"
 msgstr "wenn falls prüfen Flagge Bedingung"
+
+msgid "white"
+msgstr "weiß weiße weißes"
 
 msgid "who"
 msgstr "Wer"

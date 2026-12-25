@@ -1,9 +1,15 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { comboRow, type ComponentRefOptions, enterPressesBlue, type SpriteSetImportResult } from '@pixelrpg/gjs'
+import {
+  comboRow,
+  type ComponentRefOptions,
+  enterPressesBlue,
+  promptNewItem,
+  type SpriteSetImportResult,
+} from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
-import { LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
+import { CHEST_TEMPLATE_ID, LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
 import { ITEM_TEMPLATE_ID, type NewThingChoices } from '../../services/new-thing.ts'
 import { choicesFor } from '../../services/behaviour-choice.ts'
 import { figureFor } from '../../services/figures.ts'
@@ -13,7 +19,8 @@ import { type AskOwnPicture, type FigureCard, FigureChoiceGroup } from './figure
 
 /**
  * The "New thing" dialog of REDESIGN.md § 6.6: page one a grid of
- * template cards (picture + name + one line), page two the name.
+ * template cards (picture + name + one line), page two the name. A chest
+ * asks what is inside between the two.
  *
  * Built imperatively like `door-target-dialog.ts` and
  * `add-component-dialog.ts` — a throwaway form with no state worth
@@ -41,7 +48,7 @@ export interface NewThingOptions {
   readonly pictureSheet?: ComponentRefOptions['pictureSheet']
   /** The project's keys, any of which may open a new gate. */
   readonly keys: readonly { value: string; label: string }[]
-  /** Every item of the project, any of which a new thing to pick up may give. */
+  /** Every item of the project, any of which a new thing to pick up may give or a chest may hold. */
   readonly items: readonly { value: string; label: string }[]
   /** The one of them that opens no gate yet. */
   readonly freeKey?: string
@@ -62,6 +69,8 @@ export function presentNewThingDialog(
   parent: Gtk.Widget,
   options: NewThingOptions,
   onCreate: (templateId: string, answers: NewThingAnswers) => void,
+  /** Go straight on with this template, without the grid. */
+  only?: OfferedTemplate,
 ): void {
   const dialog = new Adw.Dialog({
     title: _('New thing'),
@@ -72,21 +81,60 @@ export function presentNewThingDialog(
   const navigation = new Adw.NavigationView()
   dialog.set_child(navigation)
 
-  navigation.add(
-    templatePage(options, (template) => {
-      // Built fresh per pick, so going Back and choosing another
-      // template re-derives the suggested name instead of showing the
-      // first template's.
-      navigation.push(
-        namePage(template, options, (answers) => {
-          dialog.close()
-          onCreate(template.id, answers)
-        }),
-      )
-    }),
-  )
+  // Built fresh per pick, so going Back and choosing another template
+  // re-derives the suggested name instead of showing the first template's.
+  const nameIt = (template: OfferedTemplate, inside?: Inside) =>
+    namePage(template, options, inside, (answers) => {
+      dialog.close()
+      onCreate(template.id, answers)
+    })
+  const pageFor = (template: OfferedTemplate) =>
+    asksWhatIsInside(template.id)
+      ? insidePage(template, options.items, (inside) => navigation.push(nameIt(template, inside)))
+      : nameIt(template)
+  navigation.add(only ? pageFor(only) : templatePage(options, (template) => navigation.push(pageFor(template))))
 
   dialog.present(parent)
+}
+
+/** Whether a new `templateId` first asks which item it holds. */
+export function asksWhatIsInside(templateId: string): boolean {
+  return templateId === CHEST_TEMPLATE_ID
+}
+
+/** What a chest holds: an item of the project, or the name of a new one. */
+type Inside = Pick<NewThingAnswers, 'itemId' | 'newItem'> & { readonly label: string }
+
+/** The page of a chest before its name: the row IS the choice. */
+function insidePage(
+  template: OfferedTemplate,
+  items: NewThingOptions['items'],
+  onPick: (inside?: Inside) => void,
+): Adw.NavigationPage {
+  const group = new Adw.PreferencesGroup({ title: _('What is inside?') })
+  const add = new Adw.ButtonRow({ title: _('New item…'), startIconName: 'list-add-symbolic' })
+  add.connect('activated', () => {
+    void promptNewItem(add).then((name) => {
+      if (name) onPick({ newItem: name, label: name })
+    })
+  })
+  group.add(add)
+  for (const { value, label } of items) {
+    const row = new Adw.ActionRow({ title: label, useMarkup: false, activatable: true })
+    row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
+    row.connect('activated', () => onPick({ itemId: value, label }))
+    group.add(row)
+  }
+
+  const later = new Gtk.Button({ label: _('Decide later'), cssClasses: ['flat'] })
+  later.connect('clicked', () => onPick())
+  const header = new Adw.HeaderBar()
+  header.pack_end(later)
+  const page = new Adw.PreferencesPage()
+  page.add(group)
+  const view = new Adw.ToolbarView({ content: page })
+  view.add_top_bar(header)
+  return new Adw.NavigationPage({ title: _(template.label), child: view })
 }
 
 /** Page one: every offered template as a card. */
@@ -184,19 +232,25 @@ function templateImage(template: OfferedTemplate, pictureSheet: NewThingOptions[
   return image
 }
 
-/** Page two: the name, opening on the suggestion for that template. */
+/** The last page: the name, opening on the suggestion for that template. */
 function namePage(
   template: OfferedTemplate,
   { existingNames, keys, freeKey = '', items, figuresOf, askOwnPicture }: NewThingOptions,
+  inside: Inside | undefined,
   onCreate: (answers: NewThingAnswers) => void,
 ): Adw.NavigationPage {
   const suggestion = nextThingName(_(template.label), existingNames)
   const entry = new Adw.EntryRow({ title: _('Name'), text: suggestion })
   const group = new Adw.PreferencesGroup()
   group.add(entry)
+  if (inside) {
+    const row = new Adw.ActionRow({ title: _('What is inside?'), subtitle: inside.label, useMarkup: false })
+    row.add_css_class('property')
+    group.add(row)
+  }
 
   // A key that waits for its gate comes first. Without one the gate gets a key of its own.
-  let itemId = template.id === LOCK_TEMPLATE_ID ? freeKey : ''
+  let itemId = template.id === LOCK_TEMPLATE_ID ? freeKey : (inside?.itemId ?? '')
   if (template.id === LOCK_TEMPLATE_ID) {
     const options = [{ value: '', label: _('A new key') }, ...keys]
     group.add(
@@ -239,6 +293,7 @@ function namePage(
       name: resolveThingName(entry.get_text(), suggestion),
       behaviour: choice?.getBehaviour(),
       itemId,
+      newItem: inside?.newItem,
       figure: figure?.getFigure(),
       ownPicture: figure?.getOwnPicture(),
     })

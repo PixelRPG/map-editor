@@ -20,7 +20,12 @@ import { choicesFor, type OfferedChoices, withChoice } from '../services/behavio
 import { canBeCastMember } from '../services/entity-visuals.ts'
 import { loadFigures } from '../services/starter-pack-catalog.ts'
 import { groupThingsByCategory } from '../services/thing-categories.ts'
-import { type NewThingAnswers, type NewThingOptions, presentNewThingDialog } from './objects/new-thing-dialog.ts'
+import {
+  asksWhatIsInside,
+  type NewThingAnswers,
+  type NewThingOptions,
+  presentNewThingDialog,
+} from './objects/new-thing-dialog.ts'
 import { presentOwnPicture } from './tiles/tiles-dialogs.ts'
 import type { ObjectDetailActions, ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { buildObjectRow } from './objects/object-gallery.ts'
@@ -190,8 +195,13 @@ export class ObjectsView extends Adw.Bin {
       },
       entityChanged: (json) => this.emit('object-changed', json),
       // § 4.9: on the empty state one tap creates and opens the thing,
-      // so the tiles do NOT detour through the dialog's name page.
-      createFromTemplate: (templateId) => this.emit('object-create-requested', templateId, null),
+      // so the tiles do NOT detour through the dialog's name page. A chest
+      // has something to ask.
+      createFromTemplate: (templateId) => {
+        const template = asksWhatIsInside(templateId) && this._templates.find(({ id }) => id === templateId)
+        if (template) this.presentNewThing(template)
+        else this.emit('object-create-requested', templateId, null)
+      },
       placeOnMap: () => {
         if (this._activeId) this.activate_action('win.place-thing', GLib.Variant.new_string(this._activeId))
       },
@@ -425,13 +435,13 @@ export class ObjectsView extends Adw.Bin {
   /**
    * Present the two-page "New thing" dialog (§ 6.6) — template grid,
    * then the name. Public: the "New thing" row lives in the Library
-   * host's sidebar.
+   * host's sidebar. `only` skips the grid.
    *
    * The names it steps past are EVERY entry in the library, characters
    * included: one project, one namespace, and a thing called "Hero"
    * beside the hero is the confusion the suggestion exists to avoid.
    */
-  presentNewThing(): void {
+  presentNewThing(only?: OfferedTemplate): void {
     presentNewThingDialog(
       this,
       {
@@ -445,6 +455,7 @@ export class ObjectsView extends Adw.Bin {
         askOwnPicture: (parent, onChosen) => presentOwnPicture(parent, onChosen, this._refOptions?.pictureSizes),
       },
       (templateId, answers) => this.emit('object-create-requested', templateId, answers),
+      only,
     )
   }
 }
