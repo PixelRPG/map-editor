@@ -8,6 +8,7 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
 import { noteInput } from '../../utils/input-kind.ts'
+import { pumpUntil } from './pixel-probe.ts'
 import { presentAddActionDialog } from './add-action-dialog.ts'
 
 function settle(): void {
@@ -43,6 +44,20 @@ export function openActionChooser(finger: boolean) {
     startsInField: () => {
       const focus = dialog.get_focus()
       return focus !== null && (focus === entry || focus.is_ancestor(entry))
+    },
+    /** The keyboard goes elsewhere, and a letter typed there is handed to the field. */
+    typeFromList: (letter: string) => {
+      pumpUntil(() => entry.get_mapped(), 'the dialog')
+      all(content, (w) => w instanceof Adw.ActionRow)[0].grab_focus()
+      entry.set_text(letter)
+      settle()
+    },
+    isMarked: () => (entry.get_delegate() as Gtk.Text).get_selection_bounds()[0],
+    /** The cross in the field. */
+    clear: () => {
+      all(content, (w) => w instanceof Adw.ActionRow)[0].grab_focus()
+      entry.set_text('')
+      settle()
     },
     type: (words: string) => {
       entry.set_text(words)

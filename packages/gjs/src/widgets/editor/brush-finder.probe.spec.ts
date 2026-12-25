@@ -39,6 +39,29 @@ export default async () => {
       phone.close()
     })
 
+    await it('says how many tiles there are, and Enter takes one after the other', async () => {
+      const phone = probe.openPhone(probe.HOUSES)
+      phone.page.openFind()
+      phone.type('house')
+      expect(phone.count()).toBe('3 pictures')
+      for (let i = 0; i < 4; i++) phone.enter()
+      expect(phone.heard).toStrictEqual(['tile 2', 'tile 4', 'tile 9', 'tile 2'])
+      expect(phone.count()).toBe('1 of 3')
+      expect(phone.isTyping()).toBe(true)
+      phone.close()
+    })
+
+    await it('keeps the word for the next time, and goes to the first tile again', async () => {
+      const phone = probe.openPhone()
+      phone.page.openFind()
+      phone.type('tree')
+      phone.treeAt()
+      phone.scrollAway()
+      phone.page.showFirstFound()
+      expect(phone.treeAt().below).toBeGreaterThanOrEqual(0)
+      phone.close()
+    })
+
     await it('goes on after a tile was taken, and gives the keys back', async () => {
       const phone = probe.openPhone()
       phone.page.openFind()

@@ -84,13 +84,20 @@ export default async () => {
         later: (ms, then) => void waiting.push({ at: now + ms, then }),
       })
       const shown = new Set<string>()
+      const undone: string[] = []
+      let press = () => {}
+      let version = 1
       return {
         toasts,
         shown,
+        undone,
+        press: () => press(),
+        change: () => void version++,
         remove: (name: string) =>
           toasts.offer(
-            { undo() {}, left: () => true },
-            () => {
+            { undo: () => void undone.push(name), left: () => version },
+            (pressed) => {
+              press = pressed
               shown.add(name)
               return { dismiss: () => void shown.delete(name) }
             },
@@ -114,7 +121,41 @@ export default async () => {
       wait(1000)
       wait(STAYS_MS * 30)
       expect([...shown]).toStrictEqual(['Mr Holm'])
+    })
+
+    await it('stays ten seconds more on another page, and is there again on the way back', async () => {
+      const { remove, open, wait, shown, press, undone } = shelf()
+      remove('Mr Holm')
+      open('People')
+      wait(STAYS_MS * 3)
       open('Game')
+      wait(STAYS_MS - 1)
+      expect([...shown]).toStrictEqual(['Mr Holm'])
+      wait(1)
+      expect([...shown]).toStrictEqual([])
+      open('People')
+      expect([...shown]).toStrictEqual(['Mr Holm'])
+      press()
+      expect(undone).toStrictEqual(['Mr Holm'])
+      expect([...shown]).toStrictEqual([])
+    })
+
+    await it('does not come back once it was closed or no longer fits', async () => {
+      const { remove, open, wait, shown, toasts, change } = shelf()
+      const toast = remove('Mr Holm')
+      wait(1000)
+      toast.dismiss()
+      toasts.closed(toast)
+      open('Game')
+      open('Mr Holm')
+      expect([...shown]).toStrictEqual([])
+      remove('Mrs Holm')
+      wait(1000)
+      open('Game')
+      wait(STAYS_MS)
+      change()
+      toasts.refresh()
+      open('Mr Holm')
       expect([...shown]).toStrictEqual([])
     })
 

@@ -116,6 +116,12 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       const found = (page._sheet as unknown as { _found: ReadonlySet<number> | null })._found
       return found && [...found]
     },
+    count: () => finder.steps.label.get_label(),
+    /** Look at the top of the sheet of tiles, where the tree is not. */
+    scrollAway() {
+      page._sheet_scroller.get_hadjustment().set_value(0)
+      outer.get_vadjustment().set_value(0)
+    },
     isTyping: () => window.get_focus()?.is_ancestor(finder.field) ?? false,
     raise: () => editor.fillWithSheet(),
     height: () => editor.detent,
@@ -168,6 +174,15 @@ export const LONG_WORDS: TilesetChipDescriptor[] = [
         (word, id) => cell(id, word),
       ),
     },
+  },
+]
+
+/** Three houses on one sheet. */
+export const HOUSES: TilesetChipDescriptor[] = [
+  {
+    id: 'outside',
+    name: 'Outside',
+    pictures: { columns: SHEET.columns, sprites: [cell(4, 'house'), cell(2, 'house'), cell(9, 'house')] },
   },
 ]
 

@@ -1326,6 +1326,7 @@ export class Engine {
     if (!active) this.loader.disposeAudio()
     else if (withSound) void this.loader.loadAudio()
     applyRuntimeMode(scene, active)
+    refreshWallOverlayFor(scene)
     if (active) wakePauseButton(this.excalibur)
     // What was edited while the run was on waited until here.
     if (!active) this.loader.updateScene(scene)

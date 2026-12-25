@@ -265,6 +265,12 @@ msgstr[0] "%d Person hat kein Bild"
 msgstr[1] "%d Personen haben kein Bild"
 
 #, javascript-format
+msgid "%d picture"
+msgid_plural "%d pictures"
+msgstr[0] "%d Bild"
+msgstr[1] "%d Bilder"
+
+#, javascript-format
 msgid "%d picture did not load"
 msgid_plural "%d pictures did not load"
 msgstr[0] "%d Bild lädt nicht"
@@ -6357,6 +6363,10 @@ msgstr "„%s“ hat noch keine Runde"
 #, javascript-format
 msgid "“%s” is already in this project"
 msgstr "„%s“ ist schon in diesem Projekt"
+
+#, javascript-format
+msgid "“%s” is back"
+msgstr "„%s“ ist wieder da"
 
 #, javascript-format
 msgid "“%s” is gone."

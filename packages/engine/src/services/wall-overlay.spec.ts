@@ -12,7 +12,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { Actor, Entity, Scene } from 'excalibur'
 
-import { EditorViewModeComponent, MapEditorComponent } from '../components/index.ts'
+import { EditorViewModeComponent, MapEditorComponent, RuntimeModeComponent } from '../components/index.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
@@ -209,6 +209,19 @@ export default async () => {
       const actor = f.overlayActor()
       if (!actor) throw new Error('overlay actor missing')
       expect(actor.graphics.isVisible).toBe(false)
+    })
+
+    await it('hides during a run, and is back after it', async () => {
+      const f = makeFixture()
+      showWalls(f, true)
+      refreshWallOverlayFor(f.scene)
+      const actor = f.overlayActor()
+      SessionState.set(f.scene, new RuntimeModeComponent())
+      refreshWallOverlayFor(f.scene)
+      expect(actor?.graphics.isVisible).toBe(false)
+      SessionState.unset(f.scene, RuntimeModeComponent)
+      refreshWallOverlayFor(f.scene)
+      expect(actor?.graphics.isVisible).toBe(true)
     })
 
     await it('reuses the graphic until the map changes', async () => {
