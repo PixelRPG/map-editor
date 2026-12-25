@@ -129,6 +129,7 @@ export class ProjectField {
 
   private storeAgain(words: string): void {
     this.host.put(words)
+    this.host.select([words.length, words.length])
     this.commit()
   }
 
