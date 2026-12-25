@@ -1657,9 +1657,12 @@ export class ProjectStore {
     const lost = this._lost()
     const next = this._order.receiveValue(now, this._theirValue(op), lost.tell)
     if (isSameValue(now, next)) return
-    const isGrown = op.kind === SPRITESET_UPDATE_KIND && this._takeTheirPictures(op.payload, now, next)
-    if (!this._putValue(ref, next)) return
-    if (isGrown) void this._reloadPictures(ref.id)
+    const oldPicture = op.kind === SPRITESET_UPDATE_KIND ? this._takeTheirPictures(op.payload, now, next) : null
+    if (!this._putValue(ref, next)) {
+      if (oldPicture) this._putPictureBack(ref.id, oldPicture)
+      return
+    }
+    if (oldPicture) void this._reloadPictures(ref.id)
     if (!lost.say()) this._writtenOver(op)
   }
 
@@ -2043,36 +2046,47 @@ export class ProjectStore {
 
   /**
    * Put the pictures a peer added into our picture of the sheet, before the
-   * descriptor names them. Answers whether the picture is another one now.
+   * descriptor names them. Answers what the picture was when it is another one now.
    */
   private _takeTheirPictures(
     { pictures = [] }: { pictures?: readonly NewSheetPicture[] },
     now: unknown,
     next: unknown,
-  ): boolean {
+  ): Uint8Array | null {
     const [from, to] = [now, next] as [SpriteSetData | undefined, SpriteSetData]
-    if (!from) return false
+    if (!from) return null
     const isSameGrid = from.rows === to.rows && from.spriteWidth === to.spriteWidth
-    if (pictures.length === 0 && isSameGrid) return false
+    if (pictures.length === 0 && isSameGrid) return null
     const places = new Set(to.sprites.map(({ id }) => id))
     const added = pictures.flatMap(({ id, imageBase64 }) => {
       const png = places.has(id) ? receivedFile('picture.png', 'picture', imageBase64) : null
       return png ? [{ id, png }] : []
     })
-    const isRead = this._regrow(from.id, from, to, added)
-    if (!isRead || added.length < pictures.length) {
+    const old = this._regrow(from.id, from, to, added)
+    if (!old || added.length < pictures.length) {
       this._events.emit('notice', { kind: 'files-left-out', names: [from.name || from.id] })
     }
     // One that cannot be read must not shift the others: the cells may be wider now.
-    return isRead || this._regrow(from.id, from, to, [])
+    return old ?? this._regrow(from.id, from, to, [])
   }
 
-  /** Write the picture of a sheet anew, for the cells of `to` and with `pictures` in it. */
-  private _regrow(id: string, from: SpriteSetData, to: SpriteSetData, pictures: readonly NewPicture[]): boolean {
+  /** Write the picture of a sheet anew, for the cells of `to` and with `pictures` in it. Answers what it was, `null` when nothing was written. */
+  private _regrow(
+    id: string,
+    from: SpriteSetData,
+    to: SpriteSetData,
+    pictures: readonly NewPicture[],
+  ): Uint8Array | null {
     const paths = this._spriteSetPaths(id)
     const image = paths && this.io.readBinary(paths.image)
     const grown = image && this.io.regrownSheet(image, from, to, pictures)
-    return !!grown && this.io.writeBinary(paths.image, grown)
+    return grown && this.io.writeBinary(paths.image, grown) ? image : null
+  }
+
+  /** The descriptor was not stored: the picture has to fit the one that stays. */
+  private _putPictureBack(id: string, image: Uint8Array): void {
+    const paths = this._spriteSetPaths(id)
+    if (paths) this.io.writeBinary(paths.image, image)
   }
 
   /** The file of a sheet has more pictures: read it again, and tell everybody who draws from it. */
@@ -2186,13 +2200,13 @@ export class ProjectStore {
     const next = draftSpriteSetData(grownSheet(before, ids, width))
     if (edit(next, new Map(pictures.map(({ id }, i) => [id, ids[i]]))) === false) return null
     const added = pictures.map(({ png }, i) => ({ id: ids[i], png }))
-    if (!this._regrow(spriteSetId, before, next, added)) {
+    const oldPicture = this._regrow(spriteSetId, before, next, added)
+    if (!oldPicture) {
       this._events.emit('notice', { kind: 'image-copy-failed' })
       return null
     }
-    // Without the descriptor nothing shows the new cells, unless the old ones got wider.
     if (!this._commitSpriteSet(spriteSetId, () => next)) {
-      this._regrow(spriteSetId, next, before, [])
+      this._putPictureBack(spriteSetId, oldPicture)
       return null
     }
     const sent = added.map(({ id, png }) => ({ id, imageBase64: bytesToBase64(png) }))

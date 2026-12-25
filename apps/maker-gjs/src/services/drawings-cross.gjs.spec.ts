@@ -243,6 +243,32 @@ export default async () => {
         }
       })
 
+      await it('of a friend that are huge when they are opened stay closed', async () => {
+        const { host, guest } = together()
+        const small = [1, 2].map((id) => ({ id, png: png(14, 100) }))
+        await guest.walkWith(small, 0, 1, 2)
+        const [op] = host.arriving as unknown as { payload: { pictures: { imageBase64: string }[] } }[]
+        const huge = textureOf(block(4096, 2100, 100))
+          .save_to_png_bytes()
+          .get_data() as Uint8Array
+        for (const picture of op.payload.pictures) picture.imageBase64 = GLib.base64_encode(huge)
+        await host.receive()
+        expect(host.steps).toStrictEqual([0, 0, 0])
+        expect(host.notices.map(({ kind }) => kind)).toStrictEqual(['files-left-out'])
+      })
+
+      await it('of a friend leave our picture as it was when the sheet cannot be stored', async () => {
+        const { host, guest } = together()
+        const old = readPictureFile(host.image) as PictureFile
+        await guest.walkWith([{ id: 1, png: png(14, 100) }], 0, 1)
+        const [op] = host.arriving as unknown as { payload: { data: object } }[]
+        Object.assign(op.payload.data, { worldHeight: -1 })
+        await host.receive()
+        const now = readPictureFile(host.image) as PictureFile
+        expect(host.sheet.sprites.length).toBe(1)
+        expect([...pixelsOf(now.texture).data]).toStrictEqual([...pixelsOf(old.texture).data])
+      })
+
       await it('of a friend that cannot be read leave the sheet whole, and are named', async () => {
         const { host, guest } = together()
         await guest.walkWith([{ id: 1, png: png(14, 100) }], 0, 1)
