@@ -185,14 +185,15 @@ export function badgePopScale(progress: number): number {
 /**
  * Symbolic icon per tool — the same table the tool chooser uses, so the
  * disc and the checked toggle always show the same glyph.
- * `color-fill-symbolic` is a bundled app icon (the Adwaita theme has no
- * bucket-fill glyph).
+ * `color-fill-symbolic` and `tool-*-symbolic` are bundled app icons: on a
+ * phone the picture is all a tool shows, and the theme has no bucket, no
+ * pointer and no eraser.
  */
 export const TOOL_ICONS: Record<EditorTool, string> = {
-  select: 'edit-select-symbolic',
+  select: 'tool-select-symbolic',
   pencil: 'document-edit-symbolic',
   fill: 'color-fill-symbolic',
-  eraser: 'edit-clear-all-symbolic',
+  eraser: 'tool-erase-symbolic',
   eyedropper: 'color-select-symbolic',
-  object: 'view-grid-symbolic',
+  object: 'tool-thing-symbolic',
 }
