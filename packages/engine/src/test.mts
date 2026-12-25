@@ -196,6 +196,7 @@ import combatActionSuite from './systems/combat-action.spec.js'
 import walkersSuite from './systems/walkers.spec.js'
 import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
 import touchedInARunSuite from './engine/touched-in-a-run.spec.js'
+import cornersInARunSuite from './engine/corners-in-a-run.spec.js'
 import slowFramesInARunSuite from './engine/slow-frames-in-a-run.spec.js'
 import frameStepsSuite from './services/frame-steps.spec.js'
 import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
@@ -207,6 +208,7 @@ import givenOnceInARunSuite from './engine/given-once-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
 import friendFightInARunSuite from './engine/friend-fight-in-a-run.spec.js'
 import clearWaySuite from './services/clear-way.spec.js'
+import roundCornerSuite from './services/round-corner.spec.js'
 import friendsInARunSuite from './engine/friends-in-a-run.spec.js'
 import talkingInARunSuite from './engine/talking-in-a-run.spec.js'
 import canTalkSuite from './entity/can-talk.spec.js'
@@ -549,6 +551,7 @@ const PARTS = {
     solidThingSystemSuite,
     moveRouteSystemSuite,
     combatActionSuite,
+    cornersInARunSuite,
     slowFramesInARunSuite,
     frameStepsSuite,
     edgeInARunSuite,
@@ -628,6 +631,7 @@ const PARTS = {
     friendInARunSuite,
     friendsInARunSuite,
     clearWaySuite,
+    roundCornerSuite,
     friendFightInARunSuite,
     personUsagesSuite,
     talkingInARunSuite,
