@@ -3824,9 +3824,6 @@ msgstr "Ding entfernen"
 msgid "Remove this shape"
 msgstr "Diese Form entfernen"
 
-msgid "Remove what no tile here uses. It stays in the game."
-msgstr "Entferne, was hier keine Kachel braucht. Es bleibt im Spiel."
-
 #, javascript-format
 msgid "Removed flag “%s”"
 msgstr "Flagge „%s“ entfernt"
@@ -5338,6 +5335,9 @@ msgstr "Was ist drin?"
 
 msgid "What is it?"
 msgstr "Was ist das?"
+
+msgid "What is not used here can be removed. It stays in the game."
+msgstr "Was hier nicht benutzt wird, kannst du entfernen. Es bleibt im Spiel."
 
 msgid "What is there to do?"
 msgstr "Was gibt es zu tun?"

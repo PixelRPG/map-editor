@@ -3823,9 +3823,6 @@ msgstr ""
 msgid "Remove this shape"
 msgstr ""
 
-msgid "Remove what no tile here uses. It stays in the game."
-msgstr ""
-
 #, javascript-format
 msgid "Removed flag “%s”"
 msgstr ""
@@ -5336,6 +5333,9 @@ msgid "What is inside?"
 msgstr ""
 
 msgid "What is it?"
+msgstr ""
+
+msgid "What is not used here can be removed. It stays in the game."
 msgstr ""
 
 msgid "What is there to do?"

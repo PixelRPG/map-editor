@@ -93,10 +93,10 @@ export class AddGraphicsDialog extends Adw.Dialog {
   private _sheetRow({ id, name, tiles, isFloor }: MapSheet): Adw.ActionRow {
     const row = new Adw.ActionRow({ title: name, subtitle: useText(tiles, isFloor), useMarkup: false })
     if (tiles === 0 && isFloor) return row
-    const signal = tiles > 0 ? 'tiles-shown' : 'sheet-taken-off'
     const button = new Gtk.Button({ label: tiles > 0 ? _('Show me') : _('Remove'), valign: Gtk.Align.CENTER })
     button.connect('clicked', () => {
-      this.emit(signal, id)
+      if (tiles > 0) this.emit('tiles-shown', id)
+      else this.emit('sheet-taken-off', id)
       this.close()
     })
     row.add_suffix(button)
