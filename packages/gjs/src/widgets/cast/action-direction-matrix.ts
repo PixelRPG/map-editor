@@ -8,6 +8,7 @@ import { type CharacterAnimation, type CharacterDefinition, REQUIRED_ROLES } fro
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
+import { discardChildren, signalsOf } from '../../utils/discard.ts'
 import {
   type CellAction,
   type CellState,
@@ -266,7 +267,7 @@ export class ActionDirectionMatrix extends Adw.Bin {
   private _addEnterKey(widget: Gtk.Widget, animId: string): void {
     const key = new Gtk.EventControllerKey()
     key.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-    key.connect('key-pressed', (_c, keyval) => {
+    signalsOf(widget).connect(key, 'key-pressed', (_c, keyval) => {
       if (keyval !== Gdk.KEY_Return && keyval !== Gdk.KEY_KP_Enter) return false
       if ((widget.get_root() as Gtk.Root | null)?.get_focus() !== widget) return false
       this.emit('edit-animation-requested', animId)
@@ -280,13 +281,8 @@ export class ActionDirectionMatrix extends Adw.Bin {
     return this._spriteSet?.data?.characterAnimations ?? this._character.animations ?? []
   }
 
-  private _clear(box: Gtk.Widget): void {
-    let child = box.get_first_child()
-    while (child) {
-      const next = child.get_next_sibling()
-      ;(box as Gtk.Box).remove(child)
-      child = next
-    }
+  private _clear(box: Gtk.Box): void {
+    discardChildren(box)
   }
 
   private _rebuild(): void {

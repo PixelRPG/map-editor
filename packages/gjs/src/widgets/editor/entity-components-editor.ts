@@ -14,6 +14,7 @@ import {
   definitionCanWalk,
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
+import { discard } from '../../utils/discard.ts'
 import { whenShown } from '../../utils/when-shown.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
@@ -304,7 +305,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     if (def.id !== this._id) {
       // Words typed for the thing shown until now are stored for that one.
       finishTyping(this)
-      for (const widget of this._rendered) this._box.remove(widget)
+      for (const widget of this._rendered) discard(this._box, widget)
       this._drawn.clear()
       this._rendered = []
     }
@@ -380,7 +381,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     const words = takeTyping(widget)
     if (words) sayGone(this, widget instanceof Adw.PreferencesGroup ? widget.title : '', words, false)
     if (widget instanceof StateCard) widget.leave()
-    this._box.remove(widget)
+    discard(this._box, widget)
   }
 
   private _presentTypes(): string[] {

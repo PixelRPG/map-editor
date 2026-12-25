@@ -6,6 +6,7 @@ import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
 import type { SampleScene, SampleTeleport } from '../../__demo__/world-sample'
+import { discard, signalsOf } from '../../utils/discard.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import type { PeerMarker } from '../common/peer-dots.ts'
 import {
@@ -1000,7 +1001,7 @@ export class AtlasCanvas extends Adw.Bin {
   }
 
   private _rebuildCards(): void {
-    for (const [, card] of this._cards) this._surface.remove(card)
+    for (const [, card] of this._cards) discard(this._surface, card)
     this._cards.clear()
     this._drawn.clear()
     this._offsets.clear()
@@ -1050,8 +1051,7 @@ export class AtlasCanvas extends Adw.Bin {
    * selection, so the menu must never open against a different map than
    * the one that was pressed.
    *
-   * The controllers live on the card and die with it on the next
-   * `_rebuildCards`; only the popover is shared.
+   * The controllers go with their card; only the popover is shared.
    */
   private _wireContextMenu(sceneId: string, card: SceneCard): void {
     const open = (x: number, y: number): void => {
@@ -1061,11 +1061,13 @@ export class AtlasCanvas extends Adw.Bin {
     }
 
     const longPress = new Gtk.GestureLongPress()
-    longPress.connect('pressed', (_g: Gtk.GestureLongPress, x: number, y: number) => open(x, y))
+    signalsOf(card).connect(longPress, 'pressed', (_g: Gtk.GestureLongPress, x: number, y: number) => open(x, y))
     card.add_controller(longPress)
 
     const secondary = new Gtk.GestureClick({ button: Gdk.BUTTON_SECONDARY })
-    secondary.connect('pressed', (_g: Gtk.GestureClick, _n: number, x: number, y: number) => open(x, y))
+    signalsOf(card).connect(secondary, 'pressed', (_g: Gtk.GestureClick, _n: number, x: number, y: number) =>
+      open(x, y),
+    )
     card.add_controller(secondary)
   }
 

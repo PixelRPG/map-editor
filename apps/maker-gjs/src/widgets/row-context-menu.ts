@@ -3,6 +3,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
+import { signalsOf } from '@pixelrpg/gjs'
 
 /** One entry of a row's context menu: a label and the `win.*` action it fires. */
 export interface RowMenuItem {
@@ -23,7 +24,7 @@ export interface RowMenuItem {
  * so a row that is rebuilt (the roster is rebuilt on every change) never
  * leaves a stale menu behind.
  *
- * The gestures live on the rows and die with them; only the popover
+ * The gestures go with their row once the list lets go of it with `discard`; only the popover
  * outlives a rebuild, and the host drops it in `vfunc_unmap` — a
  * `set_parent`ed popover is a real child and has to be taken off by
  * hand, or the parent is finalized with children still attached.
@@ -48,11 +49,11 @@ export class RowContextMenu {
     }
 
     const longPress = new Gtk.GestureLongPress()
-    longPress.connect('pressed', (_g: Gtk.GestureLongPress, x: number, y: number) => open(x, y))
+    signalsOf(row).connect(longPress, 'pressed', (_g: Gtk.GestureLongPress, x: number, y: number) => open(x, y))
     row.add_controller(longPress)
 
     const secondary = new Gtk.GestureClick({ button: Gdk.BUTTON_SECONDARY })
-    secondary.connect('pressed', (_g: Gtk.GestureClick, _n: number, x: number, y: number) => open(x, y))
+    signalsOf(row).connect(secondary, 'pressed', (_g: Gtk.GestureClick, _n: number, x: number, y: number) => open(x, y))
     row.add_controller(secondary)
   }
 
