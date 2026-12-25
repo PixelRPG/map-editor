@@ -91,7 +91,7 @@ export class DefeatSystem extends System {
       }),
       this.events.on(EngineEvent.SAVE_LOADED, () => {
         const hero = findPlayerActor(scene)
-        if (hero) this.spare(hero, scene)
+        if (hero) this.spare(hero, scene, false)
       }),
       // The end of a run puts everybody back, so nobody is still due.
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
@@ -234,15 +234,15 @@ export class DefeatSystem extends System {
     const live = entity.get(StatsRuntimeComponent)
     if (live) live.hp = live.maxHp
 
-    this.spare(entity, scene)
+    this.spare(entity, scene, true)
   }
 
-  /** Nothing hurts `hero` for a moment. */
-  private spare(hero: Entity, scene: Scene): void {
+  /** Nothing hurts `hero` for a moment. `isShown` = they blink meanwhile. */
+  private spare(hero: Entity, scene: Scene, isShown: boolean): void {
     const untilMs = combatSession(scene).nowMs + GRACE_MS
     const until = hero.get(InvulnerableUntilComponent)
-    if (until) until.untilMs = untilMs
-    else hero.addComponent(new InvulnerableUntilComponent(untilMs))
+    if (until) Object.assign(until, { untilMs, isShown })
+    else hero.addComponent(new InvulnerableUntilComponent(untilMs, isShown))
   }
 
   /** The player's runtime entity id, or `null` before the hero spawned. */

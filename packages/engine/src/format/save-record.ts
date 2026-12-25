@@ -50,8 +50,9 @@ export interface WorldRecord {
   defeatedOnce?: string[]
   /**
    * The actions with `once` that ran: `<placement id>/<action id>`, with the
-   * routine between them where the action is a routine's. Absent = none.
-   * Written only by `EventActionSystem`.
+   * routine between them where the action is a routine's. A `<placement id>`
+   * alone is a whole list that began on entering the map. Absent = none.
+   * Written by `EventActionSystem`, and by `TriggerSystem` for the lists.
    */
   doneOnce?: string[]
   /** Placement id → component data, for specs with `saved: 'world'`. Written only by `captureSnapshot`. */

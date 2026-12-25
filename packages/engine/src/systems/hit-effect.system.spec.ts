@@ -9,7 +9,6 @@ import { CombatSessionComponent } from '../components/combat-session.component.t
 import { HitBlinkComponent } from '../components/hit-blink.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
-import { OpacityFactorComponent } from '../components/opacity-factor.component.ts'
 import { PlayerActorComponent, PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { SwingArcComponent } from '../components/swing-arc.component.ts'
@@ -193,7 +192,7 @@ export default async () => {
       const seen: number[] = []
       for (let i = 0; i < 7; i++) {
         game.step(i === 0 ? 1 : HERO_BLINK_HALF_MS)
-        seen.push(game.hero.get(OpacityFactorComponent).factor)
+        seen.push(game.hero.graphics.opacity)
       }
       return { ...game, seen }
     }
@@ -210,13 +209,24 @@ export default async () => {
       expect([seen[0] < 1, seen[6]]).toStrictEqual([true, 1])
     })
 
+    await it('does not blink when no hit came before it', async () => {
+      const game = rig()
+      game.hero.addComponent(new InvulnerableUntilComponent(6 * HERO_BLINK_HALF_MS, false))
+      const seen = new Set<number>()
+      for (let i = 0; i < 14; i++) {
+        game.step(HERO_BLINK_HALF_MS / 2)
+        seen.add(game.hero.graphics.opacity)
+      }
+      expect([...seen]).toStrictEqual([1])
+    })
+
     await it('is there again when it ends before its time', async () => {
       const { hero, step } = factors(true)
       hero.addComponent(new InvulnerableUntilComponent(1e6), true)
       step(1)
-      expect(hero.get(OpacityFactorComponent).factor < 1).toBe(true)
+      expect(hero.graphics.opacity < 1).toBe(true)
       hero.removeComponent(InvulnerableUntilComponent, true)
-      expect(hero.get(OpacityFactorComponent).factor).toBe(1)
+      expect(hero.graphics.opacity).toBe(1)
     })
   })
 }

@@ -45,7 +45,7 @@ export interface PauseMenuInput {
   readonly tasks?: boolean
   /** Saving works here; `refusal` says why not at this moment. */
   readonly save?: { readonly refusal: SaveRefusal | null }
-  /** A save can be gone back to from here: in a test run, which has no title page and nothing to lose. */
+  /** A save can be gone back to from here. */
   readonly load?: boolean
   /** There is something to choose. */
   readonly options?: boolean
@@ -108,9 +108,9 @@ export function quitMenu(saving?: QuitSaving): MenuPage {
  * is always possible. A row for each thing, so an empty bag says so in one.
  */
 export function bagPage(things: readonly BagRow[], refusal: HeroRefusal | null): MenuPage {
-  const rows = things.map(({ id, label, kind }): MenuRow => {
-    if (kind === 'keep') return { id, label, kind: 'text' }
-    return refusal ? { id, label, disabled: USE_REFUSED[refusal] } : { id, label }
+  const rows = things.map(({ kind, ...row }): MenuRow => {
+    if (kind === 'keep') return { ...row, kind: 'text' }
+    return refusal ? { ...row, disabled: USE_REFUSED[refusal] } : row
   })
   if (rows.length === 0) rows.push({ id: 'empty', label: MENU_WORDS.bagEmpty, kind: 'text' })
   return withWayBack(BAG_PAGE, MENU_WORDS.yourBag, rows)

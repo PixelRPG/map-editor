@@ -11,8 +11,8 @@ export default async () => {
       expect(clearColour(null, false, LIGHT)).toBe(LIGHT)
     })
 
-    await it('is black in a run, however light the host is', async () => {
-      expect(clearColour(null, true, LIGHT).toHex()).toBe(Color.Black.toHex())
+    await it('is a calm dark in a run, not black, however light the host is', async () => {
+      expect(clearColour(null, true, LIGHT).toHex()).toBe(Color.fromHex('#15192b').toHex())
       expect(clearColour(null, true, Color.Transparent).a).toBe(1)
     })
 

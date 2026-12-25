@@ -949,6 +949,9 @@ msgstr ""
 msgid "Below the hero"
 msgstr ""
 
+msgid "Beside the thing"
+msgstr ""
+
 msgid "Better defence"
 msgstr ""
 
@@ -3559,6 +3562,9 @@ msgstr ""
 msgid "Play together"
 msgstr ""
 
+msgid "Players can read it in their bag."
+msgstr ""
+
 msgid "Players do not see them."
 msgstr ""
 
@@ -4728,6 +4734,12 @@ msgstr ""
 msgid "This happens after what it says."
 msgstr ""
 
+msgid "This happens every time one enters the map."
+msgstr ""
+
+msgid "This happens on entering the map, only the first time."
+msgstr ""
+
 msgid "This happens when it is defeated."
 msgstr ""
 
@@ -5226,6 +5238,9 @@ msgid "What is there to do?"
 msgstr ""
 
 msgid "What is this area called?"
+msgstr ""
+
+msgid "What is written on it"
 msgstr ""
 
 msgid "What it does"

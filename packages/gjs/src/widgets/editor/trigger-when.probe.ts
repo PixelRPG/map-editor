@@ -41,7 +41,8 @@ export function openWhen(on: string, types: readonly string[], options: { fighti
     said: () => row().subtitle,
     choose: (word: string) => row().set_selected(words().indexOf(word)),
     refill: (next: string) => editor.setEntity(thing([...components.slice(0, -1), { type: 'trigger', on: next }])),
-    has: (title: string) => find(editor, (w) => w instanceof Adw.PreferencesRow && w.title === title) !== null,
+    has: (title: string) =>
+      find(editor, (w) => w instanceof Adw.PreferencesRow && w.title === title && w.visible) !== null,
     stored: () => stored,
     /** What stands under the title of the action list. */
     aboutActions: () => {

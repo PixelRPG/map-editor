@@ -7,6 +7,11 @@ export interface StickHold {
   readonly pointerId: number
   readonly origin: StickPoint
   readonly knob: StickPoint
+  /** Where the finger came down; the stick may stand beside it, to be on the screen as a whole. */
+  readonly from: StickPoint
+  readonly heldMs: number
+  /** The finger has moved or stayed, so it is no tap. Until then nobody walks. */
+  readonly steers: boolean
 }
 
 /** A finger that went down on a button, and whether it is still on it. */

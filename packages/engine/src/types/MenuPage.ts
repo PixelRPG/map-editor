@@ -1,6 +1,12 @@
 import type { SkinIcon } from '../services/skin-sheet.ts'
 import type { LocalizedText } from './data/LocalizedText.ts'
 
+/** One picture of a sheet of the project. */
+export interface SpriteRef {
+  readonly spriteSetId: string
+  readonly spriteId: number
+}
+
 /** A line under the label of a row. */
 export interface MenuDetail {
   readonly icon?: SkinIcon
@@ -15,6 +21,8 @@ export interface MenuRow {
   /** Unique on its page. */
   readonly id: string
   readonly label: LocalizedText
+  /** A small picture before the label. */
+  readonly picture?: SpriteRef
   /** `text` is there to be read: no button, and nothing to pick. Absent = a button. */
   readonly kind?: 'text'
   /**

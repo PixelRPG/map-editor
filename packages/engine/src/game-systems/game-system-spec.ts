@@ -1,4 +1,4 @@
-import type { EventEmitter, System } from 'excalibur'
+import type { EventEmitter, Graphic, System } from 'excalibur'
 import type { ComponentSpec, ComponentSpecRegistry } from '../entity/component-spec.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
@@ -22,6 +22,7 @@ import type { FindPlacement } from '../services/friend-home.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
 import type { CreditEntry } from '../types/data/CreditEntry.ts'
+import type { SpriteRef } from '../types/MenuPage.ts'
 import type { EngineEventMap } from '../types/engine-events.ts'
 import type { HudSlotSpec } from './hud-slot-spec.ts'
 import type { TouchButtonSpec } from '../services/touch-layout.ts'
@@ -119,6 +120,8 @@ export interface GameSystemRuntimeContext {
   readonly playerCharacter?: CharacterDefinition
   /** The player's sprite set, when it resolved. */
   readonly playerSpriteSet?: SpriteSetResource
+  /** A picture of any sheet of the project, not only of those of the map; a new one each time. */
+  readonly sprite?: (ref: SpriteRef) => Graphic | undefined
   /** What every enabled system declares in {@link GameSystemSpec.hud}; absent = nothing to show. */
   readonly hudSlots?: readonly HudSlotSpec[]
   /** What every enabled system declares in {@link GameSystemSpec.touchButtons}. */

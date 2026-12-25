@@ -23,6 +23,15 @@ export default async () => {
       expect(when.has('Only the first time')).toBe(true)
     })
 
+    await it('tells a new scene only the first time, and says so at its actions', async () => {
+      const when = probe.openWhen('walk-onto', ['actions'])
+      when.choose('On entering the map')
+      expect(when.stored()).toStrictEqual({ type: 'trigger', on: 'auto', once: true })
+      expect(when.has('Only the first time')).toBe(true)
+      expect(when.aboutActions()).toBe('This happens on entering the map, only the first time.')
+      expect(probe.openWhen('auto', ['actions']).aboutActions()).toBe('This happens every time one enters the map.')
+    })
+
     await it('says what is chosen, also when that is the first of the list', async () => {
       expect(probe.openWhen('walk-onto', []).said()).toBe('Walk onto')
       expect(probe.openWhen('auto', []).said()).toBe('On entering the map')

@@ -16,6 +16,7 @@ import { PlayerSessionComponent } from '../components/player-session.component.t
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
+import { actionTargets, followsHero } from '../services/action-target.ts'
 import { actionWord } from '../services/action-word.ts'
 import { KEY_OF_VERB } from '../services/key-words.ts'
 import { keyboardInUse } from '../services/keyboard-seen.ts'
@@ -37,9 +38,10 @@ export const ACTION_PROMPT_SLOT = 'prompt'
 
 /**
  * Names what the action button would do now, in the `prompt` HUD slot: the
- * word of the thing on the tile the hero faces, the one `TriggerSystem` would
- * fire (`triggerAt`). Nothing in reach, a run that holds the controls or a
- * hero walked by a route leaves the slot empty.
+ * word of the thing `TriggerSystem` would fire (`actionTargets`). Nothing in
+ * reach, a run that holds the controls or a hero walked by a route leaves the
+ * slot empty, and so does somebody who follows, unless the hero faces them:
+ * they are always beside the hero.
  *
  * Somebody at a keyboard who has no button on the screen reads the key with it.
  *
@@ -130,9 +132,11 @@ export class ActionPromptSystem extends System {
     const facing = hero?.get(PlayerActorComponent)?.facing
     const session = SessionState.get(scene, PlayerSessionComponent)
     if (!hero || !facing || !session || session.lastTileX === null || session.lastTileY === null) return null
-    const { tileX, tileY } = adjacentTile(session.lastTileX, session.lastTileY, facing)
-    for (const thing of this.things?.entities ?? []) {
-      const word = triggerAt(thing, tileX, tileY, 'action-button') && this.wordOf(thing)
+    const { lastTileX: tileX, lastTileY: tileY } = session
+    const ahead = adjacentTile(tileX, tileY, facing)
+    for (const thing of actionTargets(this.things?.entities ?? [], { tileX, tileY, facing })) {
+      if (followsHero(thing) && !triggerAt(thing, ahead.tileX, ahead.tileY, 'action-button')) continue
+      const word = this.wordOf(thing)
       if (word) return { word, about: [thing, hero] }
     }
     return null

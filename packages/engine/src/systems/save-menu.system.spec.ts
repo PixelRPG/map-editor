@@ -253,13 +253,13 @@ export default async () => {
     const has = async (options: Parameters<typeof paused>[0]) =>
       (await paused(options)).page().rows.some(({ id }) => id === 'load')
 
-    await it('is there in a test run only, and for no guest', async () => {
+    await it('is there where the game can be saved, and for no guest', async () => {
       expect([
         await has({ store: testRun() }),
         await has({}),
         await has({ store: null }),
         await has({ store: testRun(), guest: true }),
-      ]).toStrictEqual([true, false, false, false])
+      ]).toStrictEqual([true, true, false, false])
     })
 
     await it('goes on from a save that loads, the autosave too, and shows the others', async () => {
@@ -279,6 +279,21 @@ export default async () => {
       expect([g.page().id, asked.length]).toStrictEqual(['pause', 0])
       await g.pick('load')
       await g.pick('auto')
+      expect([asked, g.menu() ?? null]).toStrictEqual([['auto'], null])
+    })
+
+    await it('asks outside a test run, because what came after the last save is lost', async () => {
+      const g = await paused({})
+      const asked: string[] = []
+      g.engine.events.on(EngineEvent.LOAD_REQUESTED, ({ slotId }) => asked.push(slotId))
+      await g.pick('load')
+      await g.pick('auto')
+      const { id, rows, cursor } = g.page()
+      expect([id, rows[cursor].id, asked.length]).toStrictEqual(['load-over', 'back', 0])
+      await g.pick('back')
+      expect(g.page().id).toBe('load')
+      await g.pick('auto')
+      await g.pick('load-auto')
       expect([asked, g.menu() ?? null]).toStrictEqual([['auto'], null])
     })
 

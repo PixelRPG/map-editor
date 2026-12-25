@@ -159,9 +159,30 @@ export default async () => {
       expect(game.engine.getRuntimeSnapshot()?.hp?.hp).toBe(3)
     })
 
+    await it('tells a scene marked "only the first time" once in the whole game, on any visit and after a save', async () => {
+      const game = await play([
+        { id: 'a', tileX: 4, def: autoThing('intro', [count(1)], { once: true }) },
+        { id: 'b', tileX: 5, def: autoThing('weather', [count(10)]) },
+        { id: 'c', tileX: 3, def: autoThing('silent', [], { once: true }) },
+      ])
+      expect(game.counted()).toBe(11)
+      await game.door('cave')
+      await game.door('room')
+      game.frame(8)
+      expect(game.counted()).toBe(21)
+      const file = await game.save()
+      // What had nothing to tell can still get something.
+      expect(file.record.world.doneOnce).toStrictEqual(['a'])
+      await game.engine.loadSave(file)
+      await game.door('cave')
+      await game.door('room')
+      game.frame(8)
+      expect(game.counted()).toBe(31)
+    })
+
     await it('starts no list again that began by itself on this visit, and those that had not', async () => {
       const story = autoThing('story', [count(1), { type: 'show-text', text: 'Once' }])
-      const late = autoThing('late', [count(10)], { once: true })
+      const late = autoThing('late', [count(10)])
       const game = await play([
         { id: 'a', tileX: 4, def: story },
         { id: 'b', tileX: 5, def: late },

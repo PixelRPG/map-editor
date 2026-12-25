@@ -7,7 +7,9 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
-import { EMPTY_ITEM_DRAFT } from '../../services/items-edit.ts'
+import type { ActionData } from '@pixelrpg/engine'
+
+import { EMPTY_ITEM_DRAFT, type ItemDraft } from '../../services/items-edit.ts'
 import { presentItemDialog } from './item-dialog.ts'
 
 export { hasDisplay } from '../display.probe.ts'
@@ -136,4 +138,37 @@ export async function pictureOfItem() {
   form.dialog.force_close()
   window.destroy()
   return { before, after, saved }
+}
+
+/** Write on an item that heals, and save; then what the form of one that begins with something else offers. */
+export function writingOnItem() {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 720 })
+  const host = new Adw.Bin()
+  window.set_content(host)
+  window.present()
+  const open = (useActions: ActionData[], onSave: (draft: ItemDraft) => boolean) => {
+    const draft = { ...EMPTY_ITEM_DRAFT, name: 'Letter', useActions }
+    const form = presentItemDialog(
+      host,
+      { title: 'Change item', draft, saveLabel: 'Save', refOptions: {}, fullView: false },
+      onSave,
+    )
+    settle()
+    const row = all(form.dialog).find((w): w is Adw.EntryRow => w instanceof Adw.EntryRow && w.title !== 'Name')
+    if (!row) throw new Error('item form without its row for words')
+    return { form, row }
+  }
+  let saved: ActionData[] = []
+  const letter = open([], (draft) => {
+    saved = draft.useActions
+    return true
+  })
+  letter.row.set_text('Come at noon.')
+  ;(letter.form.dialog.get_default_widget() as Gtk.Button).emit('clicked')
+  letter.form.dialog.force_close()
+  const potion = open([{ id: 'heal', type: 'heal', amount: 1 }], () => true)
+  const offersWords = potion.row.get_mapped()
+  potion.form.dialog.force_close()
+  window.destroy()
+  return { saved, offersWords }
 }
