@@ -150,6 +150,8 @@ async function openMap(tool: EditorTool, change: (map: MapData) => void = () => 
     session.activeTool = 'pencil'
   })
 
+  events.on(EngineEvent.THING_NOT_ERASED, ({ placementId }) => void heard.push(`${placementId} stays`))
+
   const edits = new EditOperations({
     activeScene: () => scene,
     session,
@@ -287,9 +289,13 @@ export default async () => {
 
     await it('counts the things in it, and says when nothing is there to take', async () => {
       const t = await openMap('eyedropper')
-      t.drag('mouse', [4, 0], [6, 3])
-      expect(t.heard).toStrictEqual(['nothing', '1 things'])
+      t.drag('mouse', [5, 0], [6, 3])
+      expect(t.heard).toStrictEqual(['nothing', '0 things'])
       expect(t.session.activeTool).toBe('eyedropper')
+      // The sign has no picture here, and its marker is drawn on a canvas.
+      if (typeof document === 'undefined') return
+      t.drag('mouse', [4, 0], [6, 3])
+      expect(t.heard).toStrictEqual(['nothing', '0 things', '3x4', '1 things'])
     })
 
     await it('ends at the edge of the map when the mouse goes on', async () => {
@@ -614,6 +620,42 @@ export default async () => {
       t.move('finger', 5, 3)
       t.press('finger', 1, 3, 1)
       expect(t.tiles('grass').length).toBe(2)
+    })
+  })
+
+  await describe('the eraser over a thing', async () => {
+    const stand = { id: 'tree', layerId: 'grass', tileX: 2, tileY: 1, defId: 'sign' }
+    const withTree = (map: MapData) => void map.objectPlacements?.push(stand)
+
+    await it('takes the tiles and says once a stroke that the thing stays', async () => {
+      const t = await openMap('eraser', withTree)
+      t.drag('mouse', [1, 1], [5, 1])
+      expect(t.tiles('grass')).toStrictEqual([])
+      expect(t.things()).toStrictEqual(['sign 4,1', 'tree 2,1'])
+      expect(t.heard).toStrictEqual(['tree stays'])
+    })
+
+    await it('says it of a tap too, also where no tile is, and nothing beside a thing', async () => {
+      const t = await openMap('eraser')
+      t.drag('mouse', [4, 1], [4, 1])
+      expect(t.heard).toStrictEqual(['sign stays'])
+      t.drag('mouse', [1, 1], [2, 1])
+      expect(t.heard).toStrictEqual(['sign stays'])
+    })
+
+    await it('is the only one that says it', async () => {
+      const t = await openMap('pencil', withTree)
+      t.drag('mouse', [1, 1], [5, 1])
+      expect(t.heard).toStrictEqual([])
+    })
+
+    await it('says nothing of a thing nobody can delete now', async () => {
+      const t = await openMap('eraser', (map) => {
+        map.layers.push({ id: 'shut', name: 'Shut', visible: true, locked: true, plane: 'hero', sprites: [] })
+        for (const thing of map.objectPlacements ?? []) thing.layerId = 'shut'
+      })
+      t.drag('mouse', [4, 1], [5, 1])
+      expect(t.heard).toStrictEqual([])
     })
   })
 }

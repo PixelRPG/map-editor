@@ -1112,7 +1112,7 @@ export class ApplicationWindow
           this._scene_editor_view.adoptPiece(piece, instead)
           this._paintWithPicked()
         }
-        if (words && bare) this._offerWithoutThings(words, () => adopt(bare, stamp))
+        if (words && bare) this._offer(words, _('Without things'), () => adopt(bare, stamp))
         else if (words) this._showToast(words)
         if (stamp) adopt(stamp)
       },
@@ -1122,6 +1122,7 @@ export class ApplicationWindow
         if (project) void this._scene_editor_view.refreshTilesets(project, mapId)
       },
       pieceLaid: ({ mapId, ...laid }) => this._sayHowLaid(mapId, laidWords(laid), laid.sheetGone),
+      thingNotErased: (placementId) => this._offerToDelete(placementId),
       selectPlacement: (placementId, quiet) => {
         this._scene_editor_view.highlightPlacement(placementId)
         if (placementId && !quiet) this._scene_editor_view.revealForSelection()
@@ -3213,15 +3214,28 @@ export class ApplicationWindow
     return toast
   }
 
-  /** A piece of the map was taken with its things. Somebody who wants the ground alone says so here. */
-  private _offerWithoutThings(words: string, onChosen: () => void): void {
-    const toast = new Adw.Toast({ title: words, buttonLabel: _('Without things'), useMarkup: false })
+  private _notErasedToast: Adw.Toast | null = null
+
+  /** The eraser takes tiles only. Whoever rubs over a thing gets it deleted with one more tap. */
+  private _offerToDelete(placementId: string): void {
+    const name = this._scene_editor_view.placementName(placementId)
+    if (name === null) return
+    // One stroke after the other must not queue up.
+    this._notErasedToast?.dismiss()
+    const words = _('The eraser leaves “%s” there.').replace('%s', () => name)
+    this._notErasedToast = this._offer(words, _('Delete'), () => this._scene_editor_view.deletePlacement(placementId))
+  }
+
+  /** Say something with one thing to do about it. */
+  private _offer(words: string, buttonLabel: string, onChosen: () => void): Adw.Toast {
+    const toast = new Adw.Toast({ title: words, buttonLabel, useMarkup: false })
     this._wrapOnPhone(toast, words, 14)
     toast.connect('button-clicked', () => {
       toast.dismiss()
       onChosen()
     })
     this._addToast(toast)
+    return toast
   }
 
   /** The name of the map and what to do there are said together, not one after the other. */

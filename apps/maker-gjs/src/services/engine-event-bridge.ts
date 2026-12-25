@@ -29,6 +29,8 @@ export interface EngineEventBridgeContext {
   bringSheets(mapId: string, spriteSetIds: readonly string[]): void
   /** A piece was laid; say what of it could not go where it was taken from. */
   pieceLaid(laid: EngineEventMap[EngineEvent.PIECE_LAID]): void
+  /** The eraser went over a thing, which stays: say so and offer to delete it. */
+  thingNotErased(placementId: string): void
   /**
    * Mirror a canvas selection into the inspector's Selected page. A hit
    * also reveals the inspector (project-wide policy in
@@ -126,6 +128,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('piece-taken', (taken) => ctx.afterFrame(() => ctx.adoptPiece(taken)))
   engine.on('piece-sheets-wanted', ({ mapId, spriteSetIds }) => ctx.bringSheets(mapId, spriteSetIds))
   engine.on('piece-laid', (laid) => ctx.afterFrame(() => ctx.pieceLaid(laid)))
+  engine.on('thing-not-erased', ({ placementId }) => ctx.afterFrame(() => ctx.thingNotErased(placementId)))
   engine.on('placement-selected', ({ placementId, quiet }) => ctx.selectPlacement(placementId, quiet))
   // A removal by tap, key, undo or a friend all end here; no event names it.
   engine.on('selection-changed', (ids) => {

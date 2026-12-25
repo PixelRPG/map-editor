@@ -26,6 +26,7 @@ function wire() {
     adoptPiece: ({ things }) => toasts.push(`piece:${things}`),
     bringSheets: (mapId, ids) => toasts.push(`sheets:${mapId}:${ids}`),
     pieceLaid: ({ moved }) => toasts.push(`laid:${moved}`),
+    thingNotErased: (id) => toasts.push(`stays:${id}`),
     selectPlacement: (id, quiet) => toasts.push(`selected:${id}:${quiet}`),
     selectionEmptied: () => toasts.push('emptied'),
     requestPlacementContext: (x, y) => toasts.push(`menu:${x},${y}`),
@@ -86,6 +87,13 @@ export default async () => {
       expect(b.toasts).toStrictEqual(['sheets:m:town'])
       b.endFrame()
       expect(b.toasts).toStrictEqual(['sheets:m:town', 'piece:2', 'laid:overlay'])
+    })
+
+    await it('says after the frame that the eraser left a thing', async () => {
+      const b = wire()
+      b.fire('thing-not-erased', { placementId: 'chest' })
+      b.endFrame()
+      expect(b.toasts).toStrictEqual(['stays:chest'])
     })
 
     await it('says after the frame that nothing is selected any more, and not while something is', async () => {

@@ -4560,6 +4560,10 @@ msgstr "Die Verbindung zu %s ist abgebrochen. Du teilst weiter, mit demselben Co
 msgid "The copy is called “%s”"
 msgstr "Die Kopie heißt „%s“"
 
+#, javascript-format
+msgid "The eraser leaves “%s” there."
+msgstr "Der Radierer lässt „%s“ stehen."
+
 msgid "The first thing players see. A test run begins without it."
 msgstr "Das sehen alle zuerst, die dein Spiel spielen. Beim Ausprobieren kommt sie nicht."
 

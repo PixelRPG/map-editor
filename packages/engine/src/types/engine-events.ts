@@ -32,6 +32,7 @@ export enum EngineEvent {
   PIECE_TAKEN = 'piece-taken',
   PIECE_SHEETS_WANTED = 'piece-sheets-wanted',
   PIECE_LAID = 'piece-laid',
+  THING_NOT_ERASED = 'thing-not-erased',
   PLACEMENT_SELECTED = 'placement-selected',
   PLACEMENT_CONTEXT_REQUESTED = 'placement-context-requested',
   PLACEMENT_MOVE_REQUESTED = 'placement-move-requested',
@@ -185,6 +186,8 @@ export interface EngineEventMap {
    * project has a picture sheet of the piece no more. Mostly all is well.
    */
   [EngineEvent.PIECE_LAID]: { mapId: string; moved: readonly LayerPlane[]; closed: boolean; sheetGone: boolean }
+  /** The eraser went over a thing, which stays: it takes tiles. Once per stroke, for the first one it met. */
+  [EngineEvent.THING_NOT_ERASED]: { placementId: string }
   /**
    * Emitted by `TileEditorSystem` when the user clicks the canvas
    * with the `'select'` tool active. `placementId` is the stable id

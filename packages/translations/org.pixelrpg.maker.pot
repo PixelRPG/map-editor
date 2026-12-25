@@ -4559,6 +4559,10 @@ msgstr ""
 msgid "The copy is called “%s”"
 msgstr ""
 
+#, javascript-format
+msgid "The eraser leaves “%s” there."
+msgstr ""
+
 msgid "The first thing players see. A test run begins without it."
 msgstr ""
 

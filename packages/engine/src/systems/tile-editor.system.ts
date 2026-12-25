@@ -123,6 +123,8 @@ interface StrokeDrag {
    * would need an editor component it cannot have.
    */
   session: StrokeSession | null
+  /** The first thing the eraser met. */
+  thingId: string | null
 }
 
 /**
@@ -791,8 +793,10 @@ export class TileEditorSystem extends System {
   /** A single tap of the pencil or the eraser: build it, dispatch it, report it. */
   private applyBrush(ctx: ToolContext, tool: BrushTool): void {
     const brush = this.buildBrushCommand(ctx, tool)
+    const thingId = tool === 'eraser' ? this.movableThingAt(ctx.hit.coords)?.id : undefined
+    if (brush) this.dispatchCommand(brush.command)
+    if (thingId) this.events.emit(EngineEvent.THING_NOT_ERASED, { placementId: thingId })
     if (!brush) return
-    this.dispatchCommand(brush.command)
     this.events.emit(EngineEvent.TILE_PLACED, {
       coords: ctx.hit.coords,
       tileId: brush.tileId,
@@ -925,6 +929,7 @@ export class TileEditorSystem extends System {
       step: this.strokeSampleStep(),
       last: { x: screenPos.x, y: screenPos.y },
       session: null,
+      thingId: null,
     }
     setOpenStroke(scene, this.openedStroke)
     this.paintStroke([screenPos])
@@ -996,6 +1001,7 @@ export class TileEditorSystem extends System {
       })
     }
     if (!stroke.session.claim(hit.coords.x, hit.coords.y)) return
+    if (tool === 'eraser') stroke.thingId ??= this.movableThingAt(hit.coords)?.id ?? null
     const brush = this.buildBrushCommand(this.toolContext(scene, hit, stroke.layerId), tool)
     if (!brush) return
     stroke.session.apply(brush.command)
@@ -1016,8 +1022,9 @@ export class TileEditorSystem extends System {
     if (!stroke?.session || !stroke.layerId) return
     const command = stroke.session.toCommand()
     const origin = stroke.session.lastOrigin
+    if (command) this.dispatchCommand(command)
+    if (stroke.thingId) this.events.emit(EngineEvent.THING_NOT_ERASED, { placementId: stroke.thingId })
     if (!command) return
-    this.dispatchCommand(command)
     if (origin) this.events.emit(EngineEvent.TILE_PLACED, { coords: origin, tileId: 0, layerId: stroke.layerId })
   }
 
@@ -1039,7 +1046,7 @@ export class TileEditorSystem extends System {
       return
     }
     if (stroke.layerId === null) this.zones.openStroke(this.activeTool())
-    this.stroke = { ...stroke, session: null }
+    this.stroke = { ...stroke, session: null, thingId: null }
     setOpenStroke(this.scene, this.openedStroke)
   }
 

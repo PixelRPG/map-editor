@@ -1064,8 +1064,18 @@ export class SceneEditorView extends ResponsiveEditorView {
     return selected.length === 1 ? selected[0] : null
   }
 
+  /** What a thing on the open map is called; `null` when it is gone. */
+  placementName(placementId: string): string | null {
+    return this._definitionOf(placementId)?.name ?? null
+  }
+
+  /** Delete one thing of the open map, with the way back. */
+  deletePlacement(placementId: string): void {
+    this._removePlacement(placementId)
+  }
+
   private _removePlacement(placementId: string): boolean {
-    const name = this._definitionOf(placementId)?.name ?? ''
+    const name = this.placementName(placementId) ?? ''
     if (!this._engine?.excalibur?.removeObject(placementId)) return false
     this.emit('thing-deleted', name)
     return true

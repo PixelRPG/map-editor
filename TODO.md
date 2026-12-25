@@ -9,7 +9,6 @@ Conventions:
 
 ## Editor / tooling
 
-- **Erase on a thing takes the ground below it.** A tap of the pencil on a thing chooses the thing; Erase still makes a hole under it. Should it choose the thing too, or delete it?
 - **A flag that was already left behind keeps its old name** — a task's flag follows the title only while it still carries the title before this change (`hasItsOwnName`, `tasks-edit.ts`). One that fell behind earlier looks the same as a name somebody typed, so it stays until it is renamed in Flags. A name typed exactly as "<title>: done" counts as automatic. *owner: maker*
 - **The Follow banner goes under a full-height sheet on a phone** — it lies on nothing, but Stop is reachable only after the sheet is pulled down. *owner: gjs*
 - **The item editor writes a name in the first language only** — the other languages are written on the page of a language (Game › Languages). *owner: maker*
