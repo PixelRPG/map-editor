@@ -23,6 +23,7 @@ import { PreviewCache } from './cast-controller-preview-cache.ts'
 import { listAssignableSpriteSets, listCharacterViewModels } from './cast-controller-view-model.ts'
 import { deleteEntity, type AnimationClearHost, type EntityDeleteHost } from './entity-deletion.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
+import { pictureSizes } from './picture-sizes.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 
 /** Typed event map for {@link CastController.on}. */
@@ -183,7 +184,7 @@ export class CastController {
     // The "all components" disclosure needs the character's raw entity +
     // the project ref-picker options.
     getCharacterEntity: (id: string) => this.entityForCharacter(id),
-    getRefOptions: () => this.store.refOptions(),
+    getRefOptions: () => ({ ...this.store.refOptions(), pictureSizes: pictureSizes(this.store) }),
     // The project's EFFECTIVE registry — a component whose game system is
     // off is not offered in the disclosure's Add menu.
     getComponentRegistry: () => this.store.componentRegistry(),

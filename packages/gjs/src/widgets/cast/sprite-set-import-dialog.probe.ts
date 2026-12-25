@@ -16,6 +16,8 @@ interface Inside {
   _margin_row: Adw.SpinRow
   _collider_h_row: Adw.SpinRow
   _hand_row: Adw.ExpanderRow
+  _size_row: Adw.ComboRow
+  _collision_group: Gtk.Widget
   _turn_button: Gtk.Button
   _settings_column: Gtk.Box
   _others_row: Gtk.Box
@@ -107,4 +109,36 @@ export function importWidth(kind: SpriteSetKind, width: number, height: number):
   GLib.unlink(path)
   GLib.rmdir(folder)
   return Math.max(...asked)
+}
+
+/** What is drawn in the middle of a picture of `width` × `height`, and what "Import" makes of it. */
+export function importDrawing(width: number, height: number, size?: number) {
+  Adw.init()
+  const folder = GLib.Dir.make_tmp('sheet-XXXXXX')
+  const path = `${folder}/sheet.png`
+  const data = new Uint8Array(width * height * 4)
+  for (let y = height >> 2; y < height; y++)
+    data.fill(90, (y * width + (width >> 2)) * 4, (y * width + (width >> 1)) * 4)
+  Gdk.MemoryTexture.new(width, height, Gdk.MemoryFormat.R8G8B8A8, new GLib.Bytes(data), width * 4).save_to_png(path)
+  const dialog = new SpriteSetImportDialog()
+  dialog.kind = 'character'
+  dialog.vfunc_map()
+  const inside = dialog as unknown as Inside
+  inside._loadImage(path)
+  if (size !== undefined) inside._size_row.set_selected(size)
+  const result = inside._buildResult()
+  dialog.vfunc_unmap()
+  GLib.unlink(path)
+  GLib.rmdir(folder)
+  const stored = result?.image && Gdk.Texture.new_from_bytes(new GLib.Bytes(result.image))
+  const { spriteWidth, spriteHeight, worldHeight, columns, rows, characterAnimations } = result?.data ?? {}
+  return {
+    asksForSize: inside._size_row.get_visible(),
+    asksForCollision: inside._collision_group.get_visible(),
+    cell: [spriteWidth, spriteHeight],
+    grid: [columns, rows],
+    stored: stored ? [stored.get_width(), stored.get_height()] : null,
+    worldHeight,
+    roles: characterAnimations?.length,
+  }
 }

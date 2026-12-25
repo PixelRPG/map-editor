@@ -1744,7 +1744,7 @@ export class ProjectStore {
    * puts it on the open map and says that instead.
    */
   async importSpriteSet(
-    { data, sourcePath }: SpriteSetImportResult,
+    { data, sourcePath, image }: SpriteSetImportResult,
     { quiet = false, isPack = false, isForMap = false }: { quiet?: boolean; isPack?: boolean; isForMap?: boolean } = {},
   ): Promise<SpriteSetChoice | null> {
     const notify = (notice: ProjectStoreNotice) => {
@@ -1759,7 +1759,8 @@ export class ProjectStore {
     const licence = licenceFileOf(`spritesets/${id}.json`, finalData)
     if (licence) this._mayGive.add(licence)
 
-    if (!this.io.copy(sourcePath, paths.image)) {
+    const isThere = image ? this.io.writeBinary(paths.image, image) : this.io.copy(sourcePath, paths.image)
+    if (!isThere) {
       notify({ kind: 'image-copy-failed' })
       return null
     }
@@ -2028,6 +2029,16 @@ export class ProjectStore {
       const draft = draftSpriteSetData(current)
       return mutator(draft) === false ? null : draft
     })
+  }
+
+  /** Say how tall the pictures of a sheet stand in the game, in map pixels. */
+  setWorldHeight(spriteSetId: string, worldHeight: number): boolean {
+    const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
+      if (data.worldHeight === worldHeight) return false
+      data.worldHeight = worldHeight
+    })
+    if (changed) this._events.emit('sprite-sets-changed', { spriteSetId })
+    return changed
   }
 
   /**

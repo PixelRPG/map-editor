@@ -1,6 +1,6 @@
 import { Animation, type AnimationStrategy, type ImageSource, Logger, type Sprite, SpriteSheet } from 'excalibur'
 import type { AnimationData, SpriteDataSet, SpriteSetData } from '../types/index.ts'
-import { spriteSheetSpacingOf } from '../utils/sprite-set.utils.ts'
+import { shownCellSize, spriteSheetSpacingOf } from '../utils/sprite-set.utils.ts'
 
 /**
  * Turning a parsed {@link SpriteSetData} descriptor plus its loaded
@@ -25,8 +25,8 @@ const logger = Logger.getInstance()
  * `rows`/`columns`/`spriteWidth`/`spriteHeight`, offset by its
  * `margin`/`spacing` (see {@link spriteSheetSpacingOf}).
  *
- * Each sprite's `destSize` is pinned to the cell size so transparency
- * and pixel-art scaling survive later cloning.
+ * Each sprite's `destSize` is pinned to the size it stands at in the game
+ * ({@link shownCellSize}) so transparency and scaling survive later cloning.
  */
 export function createSpriteSheet(imageSource: ImageSource, data: SpriteSetData): SpriteSheet {
   const hasImage = Boolean(data.image)
@@ -34,6 +34,7 @@ export function createSpriteSheet(imageSource: ImageSource, data: SpriteSetData)
   const columns = hasImage ? data.columns : 0
   const tileWidth = hasImage ? data.spriteWidth : 0
   const tileHeight = hasImage ? data.spriteHeight : 0
+  const shown = shownCellSize({ spriteWidth: tileWidth, spriteHeight: tileHeight, worldHeight: data.worldHeight })
   const spacing = hasImage ? spriteSheetSpacingOf(data) : undefined
 
   const spriteSheet = SpriteSheet.fromImageSource({
@@ -46,8 +47,8 @@ export function createSpriteSheet(imageSource: ImageSource, data: SpriteSetData)
     for (let col = 0; col < columns; col++) {
       const sprite = spriteSheet.getSprite(col, row)
       if (sprite) {
-        sprite.destSize.width = tileWidth
-        sprite.destSize.height = tileHeight
+        sprite.destSize.width = shown.width
+        sprite.destSize.height = shown.height
       }
     }
   }

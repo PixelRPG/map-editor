@@ -163,6 +163,7 @@ import {
 import { type MapSizeAnswer, presentMapSizeDialog } from './world/map-size-dialog.ts'
 import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
 import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
+import { pictureSizes } from '../services/picture-sizes.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
 // references in the blueprint resolve at parse time.
@@ -1261,6 +1262,7 @@ export class ApplicationWindow
     this._scene_editor_view.soundOptions = soundOptions
     this._scene_editor_view.idMark = () => this._projectStore.idMark()
     this._atlas_view.soundOptions = soundOptions
+    this._library_view.tilesView.pictureSizes = pictureSizes(this._projectStore)
     const { castView, objectsView } = this._library_view
     for (const view of [this._scene_editor_view, castView, objectsView, this._game_view]) {
       view.askOnMap = (home, ask) => this._askOnMap(home, ask)
@@ -1287,8 +1289,9 @@ export class ApplicationWindow
       this._projectStore.on(event, () => this._engineCtl.engine?.projectChanged())
     }
     // An open map draws from sheets of its own: also what a peer sent, which comes after the thing it is for.
-    this._projectStore.on('sprite-sets-changed', () => {
-      this._engineCtl.engine?.spriteSetsChanged()
+    this._projectStore.on('sprite-sets-changed', ({ spriteSetId }) => {
+      const sheet = spriteSetId ? this._projectStore.resource?.spriteSets.get(spriteSetId)?.data : undefined
+      this._engineCtl.engine?.spriteSetsChanged(sheet)
       const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
       if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
     })

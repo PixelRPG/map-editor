@@ -23,9 +23,9 @@ export function sunkAnimation(animation: Animation, sunkPx: number): SunkAnimati
   const copy = animation.clone()
   copy.frames = animation.frames.map((frame) => {
     const graphic = frame.graphic?.clone()
-    // A sprite's `height` is the size it is drawn at; without the second line the whole picture would be squeezed into it.
+    // A sprite's `height` is the size it is drawn at; without this the whole picture would be squeezed into what is left.
+    if (graphic instanceof Sprite) graphic.sourceView.height *= 1 - cutPx / graphic.height
     if (graphic) graphic.height -= cutPx
-    if (graphic instanceof Sprite) graphic.sourceView.height -= cutPx
     return { ...frame, graphic }
   })
   return { animation: copy, cutPx }

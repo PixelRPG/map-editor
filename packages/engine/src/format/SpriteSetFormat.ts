@@ -27,6 +27,11 @@ export class SpriteSetFormat {
       }
     }
 
+    const { worldHeight } = data
+    if (worldHeight !== undefined && !(Number.isFinite(worldHeight) && worldHeight > 0)) {
+      throw new Error('worldHeight must be a number above 0')
+    }
+
     if (!Array.isArray(data.sprites)) {
       throw new Error('Sprites must be an array')
     }

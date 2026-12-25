@@ -15,6 +15,7 @@ import projectFieldProbeSuite from './widgets/common/project-field.probe.spec.js
 import numberRowProbeSuite from './widgets/common/number-row.probe.spec.js'
 import rightInspectorProbeSuite from './widgets/editor/right-inspector.probe.spec.js'
 import addAnimationDialogProbeSuite from './widgets/cast/add-animation-dialog.probe.spec.js'
+import drawingSizeRowProbeSuite from './widgets/cast/drawing-size-row.probe.spec.js'
 import spriteSetImportDialogProbeSuite from './widgets/cast/sprite-set-import-dialog.probe.spec.js'
 import sequenceStripProbeSuite from './widgets/cast/sequence-strip.probe.spec.js'
 import coachMarksProbeSuite from './widgets/common/coach-marks.probe.spec.js'
@@ -63,6 +64,7 @@ run({
   projectFieldProbeSuite,
   rightInspectorProbeSuite,
   addAnimationDialogProbeSuite,
+  drawingSizeRowProbeSuite,
   spriteSetImportDialogProbeSuite,
   sequenceStripProbeSuite,
   brushBadgeProbeSuite,

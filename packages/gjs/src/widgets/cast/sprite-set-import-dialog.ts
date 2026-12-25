@@ -10,10 +10,13 @@ import { gettext as _, ngettext } from 'gettext'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import type { DirectionRole } from './character-animation.ts'
 import { CollisionPreview } from './collision-preview.ts'
+import { cutOut, isLargePicture, isOneDrawing, shrunkPicture, visibleBox } from './drawing.model.ts'
+import { pixelsOf, type StandingFigure, textureOf } from './drawing-picture.ts'
+import { DrawingSizeRow } from './drawing-size-row.ts'
 import { FIGURE_ORDERS, type FigureRoles, figureLayoutFor, figureRoles, guessFigure } from './figure-guess.ts'
 import { guessTiles } from './sheet-guess.ts'
 import type { SheetPicture } from './sheet-profile.ts'
-import { SheetView } from './sheet-view.ts'
+import { type Area, SheetView } from './sheet-view.ts'
 import {
   cellOrigin,
   colliderBound,
@@ -34,6 +37,7 @@ import { calmNumberRow } from '../common/number-row.ts'
 // Referenced by name in the template — ensure the gtypes exist before it parses.
 GObject.type_ensure(SheetView.$gtype)
 GObject.type_ensure(CollisionPreview.$gtype)
+GObject.type_ensure(DrawingSizeRow.$gtype)
 
 /** The tile size asked first when the picture shows none of its own. */
 const USUAL_TILE_SIZE = 16
@@ -51,6 +55,9 @@ const THUMBNAIL_SIZE = 80
 /** A thumbnail shows this many cells of the biggest guess, so all are compared on the same corner. */
 const THUMBNAIL_CELLS = 3
 
+/** The largest edge a picture may be cut at by hand while it is smaller itself. */
+const MAX_CELL = 1024
+
 interface Guess {
   readonly slicing: Required<SheetSlicing>
   readonly sure: boolean
@@ -62,6 +69,8 @@ export interface SpriteSetImportResult {
   data: SpriteSetData
   /** Absolute path of the source image the user picked — the caller copies it into the project. */
   sourcePath: string
+  /** A drawing made smaller on the way in, as PNG: this goes into the project instead of the file. */
+  image?: Uint8Array
 }
 
 /**
@@ -104,6 +113,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   declare _height_row: Adw.SpinRow
   declare _spacing_row: Adw.SpinRow
   declare _margin_row: Adw.SpinRow
+  declare _size_row: DrawingSizeRow
   declare _hand_row: Adw.ExpanderRow
   declare _collision_row: Adw.SwitchRow
   declare _collider_x_row: Adw.SpinRow
@@ -124,7 +134,11 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   declare _others_row: Gtk.Box
 
   private _texture: Gdk.Texture | null = null
+  private _pixels: SheetPicture | null = null
   private _sourcePath: string | null = null
+  private _hero: StandingFigure | null = null
+  /** Somebody said how large; pixel art keeps its own size until then. */
+  private _sizeChosen = false
   private _imageName = _('No file chosen')
   /** The name taken from the file, so the next file may replace it. */
   private _seededName = ''
@@ -161,6 +175,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
           'height_row',
           'spacing_row',
           'margin_row',
+          'size_row',
           'hand_row',
           'collision_row',
           'collider_x_row',
@@ -244,6 +259,12 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     this._applyKind()
   }
 
+  /** Who a drawing is compared with. */
+  set hero(value: StandingFigure | null) {
+    this._hero = value
+    this._refreshSize()
+  }
+
   /**
    * Tailor the (shared) dialog to its kind: title, and no shared collision
    * box for tilesets (their collision is per tile, set after import).
@@ -283,6 +304,9 @@ export class SpriteSetImportDialog extends Adw.Dialog {
 
   private _wireInputs(): void {
     this._signals.connect(this._name_row, 'changed', () => this._refreshValidity())
+    this._signals.connect(this._size_row, 'size-chosen', () => {
+      this._sizeChosen = true
+    })
     const onSizeChanged = () => {
       if (this._syncing) return
       this._handSized = true
@@ -350,7 +374,11 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       this._name_row.set_text(this._seededName)
     }
     this._turns = 0
-    this._guesses = this._guess(texture)
+    this._sizeChosen = false
+    this._pixels = pixelsOf(texture)
+    this._width_row.get_adjustment().set_upper(Math.max(MAX_CELL, texture.get_width()))
+    this._height_row.get_adjustment().set_upper(Math.max(MAX_CELL, texture.get_height()))
+    this._guesses = this._guess(this._pixels)
     const [best] = this._guesses
     if (!this._handSized) {
       this._setSlicing(best.slicing)
@@ -366,19 +394,14 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     if (first) this._import_button.grab_focus()
   }
 
-  private _guess(texture: Gdk.Texture): readonly Guess[] {
-    const downloader = Gdk.TextureDownloader.new(texture)
-    downloader.set_format(Gdk.MemoryFormat.R8G8B8A8)
-    const [bytes, stride] = downloader.download_bytes()
-    const picture: SheetPicture = {
-      data: bytes.toArray(),
-      width: texture.get_width(),
-      height: texture.get_height(),
-      stride,
-    }
+  private _guess(picture: SheetPicture): readonly Guess[] {
     if (this._kind !== 'character') return guessTiles(picture, USUAL_TILE_SIZE)
     const figures = guessFigure(picture)
     if (figures[0].sure) return figures
+    if (isOneDrawing(picture)) {
+      const whole = { spriteWidth: picture.width, spriteHeight: picture.height, spacing: 0, margin: 0 }
+      return [{ slicing: whole, sure: true }, ...figures.filter(({ columns, rows }) => columns * rows > 1)]
+    }
     // A sheet laid out in a way no figure rule knows still shows its cells.
     const cells = guessTiles(picture, USUAL_TILE_SIZE).map(({ slicing }) => ({ slicing, sure: false }))
     return [...figures, ...cells]
@@ -438,6 +461,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   /** Redraw everything that hangs off the picture and the size. */
   private _refresh(): void {
     this._refreshPicture()
+    this._refreshSize()
     this._refreshOthers()
     this._refreshWalk()
     this._refreshPreview()
@@ -460,6 +484,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
 
   /** "24 × 12 tiles, 16 px each". */
   private _summary(grid: SpriteGrid): string {
+    if (this._isDrawing()) return _('One drawing')
     const count = grid.columns * grid.rows
     const text =
       this._kind === 'character'
@@ -469,6 +494,34 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       .replace('%s', String(grid.columns))
       .replace('%s', String(grid.rows))
       .replace('%s', sizeText(this._slicing()))
+  }
+
+  /** One figure fills the whole picture: no cells, no collision box, nothing to walk with. */
+  private _isDrawing(): boolean {
+    const { columns, rows } = this._grid()
+    const { spriteWidth, spriteHeight } = this._slicing()
+    if (this._kind !== 'character' || columns * rows !== 1) return false
+    return spriteWidth === this._texture?.get_width() && spriteHeight === this._texture.get_height()
+  }
+
+  /** The part of the picture that will stand on the map: a large drawing without the air around it, else one cell. */
+  private _standing(): Area {
+    const { spriteWidth: width, spriteHeight: height, margin } = this._slicing()
+    const cell = { x: margin, y: margin, width, height }
+    return this._pixels && this._isDrawing() && isLargePicture(width, height) ? visibleBox(this._pixels, cell) : cell
+  }
+
+  private _refreshSize(): void {
+    const isDrawing = this._isDrawing()
+    const isLarge = isLargePicture(this._spriteWidth, this._spriteHeight)
+    const asks = this._kind === 'character' && isUsableGrid(this._grid()) && (isDrawing || isLarge)
+    this._size_row.set_visible(asks)
+    this._collision_group.set_visible(this._kind === 'character' && !isDrawing)
+    if (!asks || !this._texture) return
+    const area = this._standing()
+    const own = isLarge ? undefined : area.height
+    const worldHeight = this._sizeChosen ? this._size_row.worldHeight : own
+    this._size_row.setPicture({ texture: this._texture, area, worldHeight, hero: this._hero })
   }
 
   private _refreshOthers(): void {
@@ -642,8 +695,10 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   private _buildSpriteSetData(grid: SpriteGrid): SpriteSetData {
     const id = slugifySpriteSetName(this._name_row.get_text())
     // Tilesets carry no shared collider — collision is per-tile.
-    const collider = this._kind === 'character' && this._collision_row.get_active() ? this._buildCollider() : null
+    const boxed = this._kind === 'character' && !this._isDrawing() && this._collision_row.get_active()
+    const collider = boxed ? this._buildCollider() : null
     const figure = this._figure()
+    const isLarge = this._kind === 'character' && isLargePicture(this._spriteWidth, this._spriteHeight)
     const sprites: SpriteDataSet[] = []
     for (const cell of iterateSpriteGrid({
       columns: grid.columns,
@@ -670,6 +725,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       margin: this._margin,
       spacing: this._spacing,
       sprites,
+      ...(this._sizeChosen || isLarge ? { worldHeight: this._size_row.worldHeight } : {}),
       ...(figure ? { characterAnimations: figureAnimations(figure.roles) } : {}),
     }
   }
@@ -689,9 +745,14 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   private _buildResult(): SpriteSetImportResult | null {
     const grid = this._grid()
     if (!this._texture || !this._sourcePath || !isUsableGrid(grid)) return null
+    const data = this._buildSpriteSetData(grid)
+    const { _pixels: pixels, _sourcePath: sourcePath } = this
+    if (!pixels || !this._isDrawing() || !isLargePicture(pixels.width, pixels.height)) return { data, sourcePath }
+    const drawing = shrunkPicture(cutOut(pixels, this._standing()))
     return {
-      data: this._buildSpriteSetData(grid),
-      sourcePath: this._sourcePath,
+      data: { ...data, spriteWidth: drawing.width, spriteHeight: drawing.height },
+      sourcePath,
+      image: textureOf(drawing).save_to_png_bytes().get_data() ?? undefined,
     }
   }
 }

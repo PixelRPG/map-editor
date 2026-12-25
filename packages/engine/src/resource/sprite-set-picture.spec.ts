@@ -63,6 +63,32 @@ export default async () => {
     })
   })
 
+  await describe('how large the pictures of a sheet stand', async () => {
+    const sizes = (set: SpriteSetResource) => [
+      ...Object.values(set.sprites).map(({ width, height }) => [width, height]),
+      ...(set.animations.swim?.frames ?? []).map(({ graphic }) => [graphic?.width, graphic?.height]),
+    ]
+    const swimming = { ...DATA, animations: [{ id: 'swim', name: 'Swim', frames: [{ spriteId: 1, duration: 100 }] }] }
+
+    await it('is what the sheet says', async () => {
+      const set = setWithFile({ good: true }, { ...swimming, worldHeight: 32 } as unknown as SpriteSetData)
+      await set.load()
+      expect(sizes(set)).toStrictEqual([32, 32, 32].map((edge) => [edge, edge]))
+    })
+
+    await it('follows a new choice in the sprites that are already cut', async () => {
+      const set = setWithFile({ good: true }, swimming as unknown as SpriteSetData)
+      await set.load()
+      expect(sizes(set)).toStrictEqual([16, 16, 16].map((edge) => [edge, edge]))
+      expect(set.takeSize(undefined)).toBe(false)
+      expect(set.takeSize(48)).toBe(true)
+      expect(sizes(set)).toStrictEqual([48, 48, 48].map((edge) => [edge, edge]))
+      expect(set.sprites[1]?.sourceView.width).toBe(16)
+      expect(set.takeSize(undefined)).toBe(true)
+      expect(sizes(set)).toStrictEqual([16, 16, 16].map((edge) => [edge, edge]))
+    })
+  })
+
   await describe('GameProjectResource.missingPictures', async () => {
     await it('names the set and its file, and only while the picture is missing', async () => {
       const file = { good: false }
