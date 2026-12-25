@@ -36,9 +36,20 @@ export function isOwnGame(projectPath: string, documents = documentsDir()): bool
   )
 }
 
+/**
+ * The line under a game's name. A game we ship can bring it in another
+ * language as well, as `description.de`; the author writing their own
+ * description takes those away.
+ */
+export function captionOf(properties: Readonly<Record<string, unknown>> | undefined, locale: string): string {
+  const said = properties?.[`description.${locale}`] ?? properties?.description
+  return typeof said === 'string' ? said : ''
+}
+
 /** What the list of games says of one, as its own files have it now. */
 export interface GameFacts {
   name?: string
+  caption?: string
   sceneCount?: number
   /** Unix ms: the last time one of its files was written. */
   changedAt?: number
@@ -66,6 +77,7 @@ export function readGameFacts(projectPath: string): GameFacts | null {
       name?: unknown
       maps?: { path?: unknown }[]
       spriteSets?: { path?: unknown }[]
+      properties?: Record<string, unknown>
     } | null
     if (!project) return null
     const dir = GLib.path_get_dirname(projectPath)
@@ -75,6 +87,7 @@ export function readGameFacts(projectPath: string): GameFacts | null {
     return {
       ...(typeof project.name === 'string' && project.name.trim() ? { name: project.name } : {}),
       ...(Array.isArray(project.maps) ? { sceneCount: project.maps.length } : {}),
+      caption: captionOf(project.properties, GLib.get_language_names()[0]?.split(/[_.@]/)[0] || 'en'),
       changedAt: Math.max(...[projectPath, ...listed].map(writtenAt)),
     }
   } catch {

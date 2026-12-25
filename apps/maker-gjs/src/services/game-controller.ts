@@ -405,6 +405,8 @@ export class GameController {
         break
       case 'description':
         props.description = value
+        // Translations of the old line are not translations of this one.
+        for (const key of Object.keys(props)) if (key.startsWith('description.')) delete props[key]
         break
       case 'tileSize': {
         const n = Number.parseInt(value, 10)

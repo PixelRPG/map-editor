@@ -10,7 +10,7 @@ import { describe, expect, it, on } from '@gjsify/unit'
 import { emptySaveRecord, type SaveFile, SaveWrite } from '@pixelrpg/engine'
 import { FileSaveStore } from './file-save-store.ts'
 import { GameShelf } from './game-shelf.ts'
-import { binGame, gameCopyName, isOwnGame, readGameFacts } from './own-game-files.ts'
+import { binGame, captionOf, gameCopyName, isOwnGame, readGameFacts } from './own-game-files.ts'
 import type { RecentProject } from './recent-projects.ts'
 
 const exists = (path: string): boolean => GLib.file_test(path, GLib.FileTest.EXISTS)
@@ -77,6 +77,13 @@ function shelfWith(answers: { sure?: boolean; bin?: (path: string) => boolean } 
 export default async () => {
   await on('Gjs', async () => {
     await describe('what the list of games says of one', async () => {
+      await it('says the line under the name in the language it has it in', async () => {
+        const properties = { description: 'A forest', 'description.de': 'Ein Wald' }
+        expect(captionOf(properties, 'de')).toBe('Ein Wald')
+        expect(captionOf(properties, 'fr')).toBe('A forest')
+        expect(captionOf(undefined, 'de')).toBe('')
+      })
+
       await it('counts the maps and takes the time of the last write, without opening the game', async () => {
         const path = makeGame(`${GLib.dir_make_tmp('pixelrpg-facts-XXXXXX')}/Forest`, 'Forest')
         const map = `${GLib.path_get_dirname(path)}/maps/two.json`
@@ -88,7 +95,12 @@ export default async () => {
         const later = 2_000_000_000
         Gio.File.new_for_path(map).set_attribute_uint64('time::modified', later, Gio.FileQueryInfoFlags.NONE, null)
 
-        expect(readGameFacts(path)).toStrictEqual({ name: 'Forest', sceneCount: 2, changedAt: later * 1000 })
+        expect(readGameFacts(path)).toStrictEqual({
+          name: 'Forest',
+          sceneCount: 2,
+          caption: '',
+          changedAt: later * 1000,
+        })
         GLib.file_set_contents(path, '{ broken')
         expect(readGameFacts(path)).toBeNull()
       })
