@@ -87,12 +87,12 @@ export default async () => {
     await it('a new person does not stand where a deleted one still does', async () => {
       const store = new ProjectStore(IO)
       const data = project()
-      const maps = new Map([['beach', { mapData: mapOf(place('a', { defId: 'npc' })) }]])
+      const maps = new Map([['beach', { mapData: mapOf(place('a', { defId: 'person' })) }]])
       store.setProject({
         resource: { path: '/g/p.json', data, spriteSets: new Map(), maps },
       } as unknown as LoadedProject)
       const made = createThing(store, [], 'npc', (msgid) => msgid)
-      expect(made?.id).toBe('npc-2')
+      expect(made?.id).toBe('person-2')
     })
 
     await it('the id of a deleted thing stays taken while the game is open', async () => {
