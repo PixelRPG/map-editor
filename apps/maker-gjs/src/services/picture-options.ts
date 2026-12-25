@@ -3,8 +3,11 @@ import { type ComponentRefOptions, firstSpriteId, loadPictureSheet } from '@pixe
 import { presentOwnPicture } from '../widgets/tiles/tiles-dialogs.ts'
 import { pictureSizes } from './picture-sizes.ts'
 import type { ProjectStore } from './project-store.ts'
+import { searchedPictures } from './starter-names.ts'
 
-type PictureOptions = Required<Pick<ComponentRefOptions, 'pictureSheet' | 'pictureSizes' | 'importPicture'>>
+type PictureOptions = Required<
+  Pick<ComponentRefOptions, 'pictureSheet' | 'searchedPictures' | 'pictureSizes' | 'importPicture'>
+>
 
 /** What every page that asks "what does it look like" needs of the project's pictures. */
 export function pictureOptions(store: ProjectStore): PictureOptions {
@@ -12,6 +15,7 @@ export function pictureOptions(store: ProjectStore): PictureOptions {
   const sizes = pictureSizes(store)
   return {
     pictureSheet,
+    searchedPictures,
     pictureSizes: sizes,
     importPicture(parent, onImported) {
       const data = store.data

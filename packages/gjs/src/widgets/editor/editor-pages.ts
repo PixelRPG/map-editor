@@ -69,7 +69,7 @@ export class EditorPages {
     this._slots = slots
     if (!slots) return
     slots.brush.set_child(this.brush)
-    slots.brushHead.set_child(this.brush.planeChips)
+    slots.brushHead.set_child(this.brush.head)
     slots.layers.set_child(this.layers)
     slots.selected.set_child(this.selected)
     slots.memory.set_child(this.memory)

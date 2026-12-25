@@ -24,6 +24,7 @@ export interface EditingActionsContext {
   setSelectedPlacements(placementIds: readonly string[]): void
   /** Show the Zones page and let the tools draw `zoneId`; `null` chooses none. */
   editZones(zoneId: string | null): void
+  findTiles(): void
   /** Fill the Selected page from the placement (or clear it on `null`). */
   highlightPlacement(placementId: string | null): void
   /**
@@ -124,6 +125,10 @@ export function installEditingActions(
   const editZones = Gio.SimpleAction.new('edit-zones', GLib.VariantType.new('s'))
   editZones.connect('activate', (_a, parameter) => ctx.editZones(parameter?.get_string()[0] || null))
   addAction(group, editZones)
+
+  const findTiles = new Gio.SimpleAction({ name: 'find-tiles' })
+  findTiles.connect('activate', () => ctx.findTiles())
+  addAction(group, findTiles)
 
   // The driveable equivalent of a select-tool canvas click, so external
   // tooling can exercise the selection → Objects-row → Props flow.

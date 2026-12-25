@@ -1,0 +1,121 @@
+/** Whoever paints finds the tile by a word, on a phone. Needs GTK and a display. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('the search of the brush sheet', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./brush-finder.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display: a word finds a tile')
+      return
+    }
+
+    await it('leaves the hits in colour and goes to the first of them, right below the field', async () => {
+      const phone = probe.openPhone()
+      phone.page.openFind()
+      phone.type('tree')
+      expect(phone.found()).toStrictEqual([probe.TREE])
+      expect(phone.chips()).toStrictEqual([])
+      const { below, across, tile } = phone.treeAt()
+      expect(below).toBeLessThanOrEqual(2 * tile)
+      expect(across).toBeGreaterThanOrEqual(0)
+      expect(across).toBeLessThanOrEqual(2 * tile)
+      phone.close()
+    })
+
+    await it('shows the ground brush first, and Enter takes that one', async () => {
+      const phone = probe.openPhone()
+      phone.page.openFind()
+      phone.type('water')
+      expect(phone.chips()).toStrictEqual(['water'])
+      expect(phone.page._terrain_row.is_ancestor(phone.page.head)).toBe(true)
+      expect(phone.found()).toStrictEqual([3])
+      phone.enter()
+      expect(phone.heard).toStrictEqual(['ground water'])
+      phone.close()
+    })
+
+    await it('goes on after a tile was taken, and gives the keys back', async () => {
+      const phone = probe.openPhone()
+      phone.page.openFind()
+      expect(phone.isTyping()).toBe(true)
+      phone.type('tree')
+      phone.tap(probe.TREE)
+      expect(phone.heard).toStrictEqual([`tile ${probe.TREE}`])
+      expect(phone.isTyping()).toBe(false)
+      expect(phone.found()).toStrictEqual([probe.TREE])
+      phone.close()
+    })
+
+    await it('leads to the other tileset of the map, and looks there for the same word', async () => {
+      const phone = probe.openPhone()
+      phone.page.openFind()
+      phone.type('chair')
+      expect(phone.page._sheet_scroller.get_visible()).toBe(false)
+      expect(phone.finder.answer.get_visible()).toBe(true)
+      expect(phone.heard).toStrictEqual([])
+      phone.enter()
+      expect(phone.heard).toStrictEqual(['tileset inside'])
+      expect(phone.found()).toStrictEqual([7])
+      expect(phone.page._sheet_scroller.get_visible()).toBe(true)
+      phone.type('dragon')
+      expect(phone.finder.answer.get_first_child()?.get_css_classes().includes('compact')).toBe(true)
+      phone.close()
+    })
+
+    await it('Escape clears the word first, then everything is as before', async () => {
+      const phone = probe.openPhone()
+      const before = phone.rows()
+      phone.page.openFind()
+      expect(phone.rows()).toStrictEqual([false, false, false, false])
+      phone.type('water')
+      phone.escape()
+      expect(phone.page.isFinding).toBe(true)
+      expect(phone.found()).toBeNull()
+      expect(phone.chips()).toStrictEqual(['path', 'water'])
+      phone.escape()
+      expect(phone.page.isFinding).toBe(false)
+      expect(phone.rows()).toStrictEqual(before)
+      expect(phone.page._terrain_row.get_prev_sibling()).toBe(phone.page._tileset_row)
+      expect(phone.isTyping()).toBe(false)
+      phone.close()
+    })
+
+    await it('ends with the things and the zones, which have no tiles', async () => {
+      const phone = probe.openPhone()
+      phone.page.openFind()
+      phone.type('tree')
+      phone.page.mode = 'things'
+      expect(phone.page.isFinding).toBe(false)
+      expect(phone.finder.openButton.get_visible()).toBe(false)
+      phone.page.openFind()
+      expect(phone.page.mode).toBe('tiles')
+      expect(phone.page.isFinding).toBe(true)
+      phone.close()
+    })
+
+    await it('leaves more room for the tiles than there is without it', async () => {
+      const phone = probe.openPhone()
+      const before = phone.aboveTiles()
+      phone.page.openFind()
+      // Two rows of tiles more, with the row of ground brushes at its fullest.
+      expect(before - phone.aboveTiles()).toBeGreaterThan(100)
+      phone.raise()
+      expect(phone.height()).toBe('full')
+      phone.close()
+    })
+
+    await it('is not offered where no tile has a name', async () => {
+      const phone = probe.openPhone()
+      phone.page.setTilesets([{ id: 'outside', name: 'Outside' }], 'outside')
+      expect(phone.finder.openButton.get_visible()).toBe(false)
+      phone.page.openFind()
+      expect(phone.page.isFinding).toBe(false)
+      phone.close()
+    })
+  })
+}

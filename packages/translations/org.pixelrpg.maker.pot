@@ -1914,6 +1914,9 @@ msgstr ""
 msgid "Find the lantern"
 msgstr ""
 
+msgid "Find tiles"
+msgstr ""
+
 msgid "Fireplace fire oven stove"
 msgstr ""
 
@@ -5076,6 +5079,9 @@ msgid "This is different now. Nothing was redone."
 msgstr ""
 
 msgid "This is different now. Nothing was undone."
+msgstr ""
+
+msgid "This is in another tileset of the map:"
 msgstr ""
 
 msgid "This is your copy"
