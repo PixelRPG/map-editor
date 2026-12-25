@@ -48,7 +48,7 @@ async function main(): Promise<void> {
   const projectPath = new URL('game/game-project.json', document.baseURI).href
   await engine.loadProject(projectPath)
   namePage(engine, document)
-  await engine.openGame()
+  if (!(await engine.openGame())) throw new Error('The project has no map to begin on')
   await uncover()
 }
 
@@ -69,7 +69,6 @@ function waitForPictureOnPage(engine: Engine, canvas: HTMLCanvasElement): void {
   const text = document.getElementById('lost-text')
   const button = document.getElementById('lost-reload')
   if (!box || !text || !button) return
-  button.addEventListener('click', () => window.location.reload())
   waitForPicture(engine, { canvas, box, text, button }, document)
 }
 
@@ -84,4 +83,6 @@ function deviceStorage(): OptionStorage | undefined {
 
 main().catch((err) => {
   console.error('[game-browser] bootstrap failed:', err)
+  // index.html says it, since it can do so without this file too.
+  window.dispatchEvent(new Event('gamefailed'))
 })

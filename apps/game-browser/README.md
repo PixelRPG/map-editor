@@ -22,7 +22,7 @@ In the browser's console `pixelrpg` is the engine, and `pixelrpg.getRuntimeSnaps
 ## Test
 
 - `test` needs a built `dist/`: it checks that every built-in sound is where the page asks for it.
-- `test:play` plays the example game on the built page in Chrome and in Firefox, each at 800x450 with keys and at 360x640 with a finger: title, new game, a sign, a shop, the language, a door, save, reload, continue; then a few steps in the blank starter with a hero whose sheet has a `worldHeight`; then the page while it loads. It fails on any error in the console and on any file that is not there; the pictures are in `dist/played/`. `node scripts/play-in-browser.mjs firefox` runs one browser, `keys` or `finger` behind it one game; `CHROME` and `FIREFOX` name the programs. `SLOWDOWN=8 node scripts/play-in-browser.mjs chrome` plays it on a processor eight times slower: run that after changing how the suite walks or talks. CI plays once with a finger at 4. Both get a throwaway profile.
+- `test:play` plays the example game on the built page in Chrome and in Firefox, each at 800x450 with keys and at 360x640 with a finger: title, new game, a sign, a shop, the language, a door, save, reload, continue; then a few steps in the blank starter with a hero whose sheet has a `worldHeight`; then a broken game that is mended, on a browser set to German: the words for it, "Try again", the page while it loads. It fails on any error in the console and on any file that is not there; the pictures are in `dist/played/`. `node scripts/play-in-browser.mjs firefox` runs one browser, `keys` or `finger` behind it one game; `CHROME` and `FIREFOX` name the programs. `SLOWDOWN=8 node scripts/play-in-browser.mjs chrome` plays it on a processor eight times slower: run that after changing how the suite walks or talks. CI plays once with a finger at 4. Both get a throwaway profile.
 - `test:browser` runs, in a headless Chrome, the specs that need real layout: the canvas keeps the window's shape when a phone is turned.
 
 CI runs all three. `check:browser-imports` keeps modules of GJS and Node out of the engine and this app.
@@ -31,7 +31,7 @@ CI runs all three. `check:browser-imports` keeps modules of GJS and Node out of 
 
 `src/main.ts` calls `engine.openGame()`: the title page with Continue, New game and the project's picture, or the game at once with `startup.title.skip` (see [The title page](../../docs/concepts/runtime-modes.md#the-title-page)). Saves are kept in IndexedDB. The host never says it can quit, because it has nowhere to go to; "Quit" in the pause leads back to the title page.
 
-While `main.js` and the project load, `public/index.html` shows the name of the game. It asks for `game-project.json` itself, so the name is there before the engine is.
+While `main.js` and the project load, `public/index.html` shows the name of the game, and it says so when the game cannot be opened. It asks for `game-project.json` itself, so the name is there before the engine is.
 
 The browser holds audio back until the first key press or tap; the host resumes it then (`src/unlock-audio.ts`).
 

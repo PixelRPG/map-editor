@@ -34,7 +34,7 @@ function fileFor(path, folder) {
 /**
  * @param folder a folder with a `game-project.json`
  * @returns `url`, the paths asked for in vain so far in `missing`, `hold` a path
- *   unanswered until what it returns is called, and `close`
+ *   unanswered until what it returns is called, with `false` for a file that is not there, and `close`
  */
 export async function serveGame(folder, port = 0) {
   const project = resolve(folder)
@@ -49,7 +49,7 @@ export async function serveGame(folder, port = 0) {
     } catch {
       // Not a path at all: answered like a file that is not there.
     }
-    await held.get(path)
+    if ((await held.get(path)) === false) return response.writeHead(404).end()
     const file = path && fileFor(path, project)
     if (!file || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
       missing.push(path ?? request.url)
@@ -68,9 +68,9 @@ export async function serveGame(folder, port = 0) {
     hold(path) {
       let release
       held.set(path, new Promise((done) => (release = done)))
-      return () => {
+      return (isThere = true) => {
         held.delete(path)
-        release()
+        release(isThere)
       }
     },
     close() {

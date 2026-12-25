@@ -399,6 +399,13 @@ function starterCopy() {
   return folder
 }
 
+/** The blank starter with a project file that ends too soon. */
+function brokenStarter() {
+  const folder = starterCopy()
+  writeFileSync(join(folder, 'game-project.json'), '{ "name": ')
+  return folder
+}
+
 /** The blank starter with a hero who stands smaller on the map than on the sheet, as a child's own drawing does. */
 function starterWithDrawing() {
   const folder = starterCopy()
@@ -441,20 +448,52 @@ async function sees(page, what, expression) {
   }
 }
 
-/** The page on a slow line, until the game is there. */
-async function playOpening(page, _hands, picture, served) {
-  await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
-  const release = served.hold('/main.js')
-  await page.reload()
-  await sees(page, 'the name of the game while it loads', `document.getElementById('wait-name')?.textContent`)
+/** Wait for the words that nothing can be played, and press "Try again" under them. */
+async function tryAgain(page) {
+  await sees(page, 'that the game cannot be opened', `!document.getElementById('lost').hidden`)
+  const said = await page.evaluate(`document.getElementById('lost').innerText`)
+  if (!/^Das Spiel lässt sich nicht öffnen.*\s+Noch einmal versuchen$/s.test(said)) throw new Error(`It says: ${said}`)
+  const [x, y] = await page.evaluate(`(() => {
+    const { left, top, width, height } = document.getElementById('lost-reload').getBoundingClientRect()
+    return [left + width / 2, top + height / 2]
+  })()`)
+  await page.fingerDown(x, y)
+  await page.fingerUp()
+}
+
+/** A broken game, mended, on a line that is slow and fails once, on a device that is set to Austrian German. */
+async function playOpening(page, _hands, picture, served, folder) {
+  await sees(page, 'that the game cannot be opened', `!document.getElementById('lost').hidden`)
+  await picture('broken')
+  // The reason is for the console, and it is there.
+  if (!page.errors.splice(0).some((text) => text.includes('game-project.json'))) throw new Error('No reason is given')
+
+  const mended = readFileSync(join(ROOT, 'games/blank-starter/game-project.json'), 'utf8')
+  writeFileSync(join(folder, 'game-project.json'), mended)
+  const name = JSON.stringify(JSON.parse(mended).name)
+  const named = [
+    page,
+    'the name of the game while it loads',
+    `document.getElementById('wait-name')?.textContent === ${name}`,
+  ]
+  let release = served.hold('/main.js')
+  await tryAgain(page)
+  await sees(...named)
   await picture('loading')
+  release(false)
+  await sees(page, 'that the game cannot be opened', `!document.getElementById('lost').hidden`)
+  page.errors.splice(0)
+
+  release = served.hold('/main.js')
+  await tryAgain(page)
+  await sees(...named)
   release()
   await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
   await sees(page, 'the title page alone', `getComputedStyle(document.getElementById('wait')).visibility === 'hidden'`)
   await picture('opened')
 }
 
-async function playOnce(name, phone, game = EXAMPLE, steps = play, what = '') {
+async function playOnce(name, phone, game = EXAMPLE, steps = play, what = '', languages = undefined) {
   const label = `${name}, ${phone ? 'phone and finger' : 'desktop and keys'}${what && `, ${what}`}`
   const started = Date.now()
   const served = await serveGame(game)
@@ -462,16 +501,16 @@ async function playOnce(name, phone, game = EXAMPLE, steps = play, what = '') {
   let trouble = null
   const rates = []
   try {
-    page = await BROWSERS[name](
-      served.url,
-      phone ? { width: 360, height: 640, touch: true } : { width: 800, height: 450 },
-    )
+    page = await BROWSERS[name](served.url, {
+      ...(phone ? { width: 360, height: 640, touch: true } : { width: 800, height: 450 }),
+      languages,
+    })
     const picture = async (step) => {
       rates.push(Math.round(await page.evaluate('window.pixelrpg?.excalibur.clock.fpsSampler.fps ?? 0')))
       writeFileSync(join(PICTURES, `${name}-${phone ? 'phone' : 'desktop'}-${step}.png`), await page.shot())
     }
     try {
-      await steps(page, phone ? finger(page) : keyboard(page), picture, served)
+      await steps(page, phone ? finger(page) : keyboard(page), picture, served, game)
     } catch (error) {
       trouble = error.message
       await picture('failed').catch(() => {})
@@ -510,7 +549,7 @@ const outcomes = await Promise.all(
     !wants('keys') || (await playOnce(name, false)),
     !wants('finger') || (await playOnce(name, true)),
     only.length > 0 || (await playOnce(name, false, drawing, playDrawing, 'own drawing')),
-    only.length > 0 || (await playOnce(name, true, EXAMPLE, playOpening, 'slow line')),
+    only.length > 0 || (await playOnce(name, true, brokenStarter(), playOpening, 'broken and mended', 'de-AT,en')),
   ]),
 )
 for (const folder of copies) rmSync(folder, { recursive: true, force: true })
