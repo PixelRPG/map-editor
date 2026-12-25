@@ -454,6 +454,7 @@ Every text field that shows something of the project is a `ProjectField` (`packa
 - **A page stores before it stops listening:** `finishTyping(this)` stands first in its `vfunc_unmap`.
 - **The thing is gone:** `sayGone` closes what is open and says who removed it. Words that were not stored yet come with a button that copies them.
 - The words are stored in an idle right after the focus has moved. Storing inside the focus change can remove the widget the focus is on its way to, and GTK then hangs.
+- **A switch keeps its row.** Game › Rules makes its rows once and only tells them what changed (`RulesList`). A row made anew while somebody presses it would swallow the press, and the friend's change comes at just that moment.
 
 The spec is one table over every kind of page, `apps/maker-gjs/src/widgets/typing-together.probe.spec.ts`.
 
