@@ -141,6 +141,7 @@ export class BrushPage extends Adw.Bin {
   declare _sheet_hint: Gtk.Label
   declare _sheet: TileSheet
   declare _empty_state: Adw.StatusPage
+  declare _other_sheets: Gtk.Button
   declare _starter_shelf: StarterPackShelf
   declare _empty_shelf: StarterPackShelf
   declare _object_palette: TilePalette
@@ -187,6 +188,7 @@ export class BrushPage extends Adw.Bin {
           'sheet_hint',
           'sheet',
           'empty_state',
+          'other_sheets',
           'starter_shelf',
           'empty_shelf',
           'object_palette',
@@ -394,6 +396,11 @@ export class BrushPage extends Adw.Bin {
     this._starter_shelf.setCards(cards)
     this._empty_shelf.setCards(cards)
     this._syncShelves()
+  }
+
+  /** Whether the game has tilesets this map does not have; an empty page leads to them. */
+  setHasOtherSheets(has: boolean): void {
+    this._other_sheets.set_visible(has)
   }
 
   /** Spinner on one card while the host copies the pack; `null` clears it. */

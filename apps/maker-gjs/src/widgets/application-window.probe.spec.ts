@@ -194,6 +194,10 @@ export default async () => {
       ])
     })
 
+    await it('paints with the sheet taken while the map opens, until it is off the map', async () => {
+      expect(await probe.sheetTakenWhileTheMapOpens()).toStrictEqual(['plum', 'plum', 'roguelike'])
+    })
+
     await it('keeps a piece of the map in hand on another map, and in the strip after that', async () => {
       expect(await probe.pieceInHand()).toStrictEqual({
         taken: {

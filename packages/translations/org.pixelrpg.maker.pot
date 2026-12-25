@@ -533,6 +533,9 @@ msgstr ""
 msgid "A new key"
 msgstr ""
 
+msgid "A new one"
+msgstr ""
+
 msgid "A number"
 msgstr ""
 
@@ -872,6 +875,9 @@ msgid "Below the hero"
 msgstr ""
 
 msgid "Better defence"
+msgstr ""
+
+msgid "Bigger tiles"
 msgstr ""
 
 msgid "Blank"
@@ -1490,9 +1496,6 @@ msgid "Draw the parts of this tile the hero bumps into."
 msgstr ""
 
 msgid "Draw with"
-msgstr ""
-
-msgid "Drawn from"
 msgstr ""
 
 msgid "Drop chance"
@@ -2498,6 +2501,9 @@ msgstr ""
 msgid "More tiles"
 msgstr ""
 
+msgid "More tiles for this map"
+msgstr ""
+
 msgid "More ways to play"
 msgstr ""
 
@@ -3154,6 +3160,9 @@ msgstr ""
 msgid "Paint the middle of the boxes lighter or darker."
 msgstr ""
 
+msgid "Paint with it"
+msgstr ""
+
 #, javascript-format
 msgid "Paint with “%s”"
 msgstr ""
@@ -3261,13 +3270,13 @@ msgstr ""
 msgid "Picture %d"
 msgstr ""
 
-msgid "Picture number"
-msgstr ""
-
 msgid "Pictures"
 msgstr ""
 
 msgid "Pictures (PNG)"
+msgstr ""
+
+msgid "Pictures in this game"
 msgstr ""
 
 #, javascript-format
@@ -3906,6 +3915,9 @@ msgstr ""
 msgid "Small"
 msgstr ""
 
+msgid "Smaller tiles"
+msgstr ""
+
 msgid "Snow"
 msgstr ""
 
@@ -4120,6 +4132,9 @@ msgid "Take it out of these places first:"
 msgstr ""
 
 msgid "Take item"
+msgstr ""
+
+msgid "Take the picture away"
 msgstr ""
 
 msgid "Takes it"
@@ -4426,6 +4441,9 @@ msgid "There is nothing to point at yet."
 msgstr ""
 
 msgid "These look like ground brushes. Switch off the ones you do not want."
+msgstr ""
+
+msgid "These pictures cannot be opened"
 msgstr ""
 
 msgid "These two doors no longer lead anywhere"
@@ -5074,6 +5092,9 @@ msgstr ""
 msgid "Where your hero starts on a map."
 msgstr ""
 
+msgid "Which item is it?"
+msgstr ""
+
 msgid "Which key opens it?"
 msgstr ""
 
@@ -5444,6 +5465,11 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” is not finished yet"
+msgstr ""
+
+#. Translators: %s is the name of a sheet of tiles that was just put on the open map.
+#, javascript-format
+msgid "“%s” is on this map now"
 msgstr ""
 
 #, javascript-format

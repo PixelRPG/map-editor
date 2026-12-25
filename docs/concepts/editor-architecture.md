@@ -321,6 +321,8 @@ Every way to another game asks the same question while the window stays: a file,
 
 A sprite set is two files, and the picture can be missing or broken while the JSON is fine. The sprite *definitions* (`SpriteSetResource.data.sprites`) then still say which tiles exist, so every question about a tile's identity is answered from them, never from the decoded graphics: painting, saving, undo and sync work as usual and only the drawing is empty. Asking the graphics instead is how a painted tile was once dropped while the save looked good.
 
+**Which sheets a map has.** The "+" beside the tileset chips (`win.add-tiles`, `more-tiles-dialog.ts`) offers every sheet of the game that the map lacks (`sheetsNotOnMap`), the starter packs, and an import that lands on this map. One tap puts a sheet on the map (`ProjectStore.putSheetOnMap`) and takes it in hand; the toast's Undo holds until a tile of it lies there. Tiles bigger or smaller than a square of the map are drawn in their own size, and the card says so. A sheet that was deleted stays in the map's list: the map loads without it, and its tiles show nothing.
+
 The maker's `MissingPictures` says which picture it is: a toast when the project opens and when a map with that sheet is opened, and a row in the Checkup. "Try again" (`win.retry-pictures`) reads the files again into the same resources, in the store's copy and in the engine's, and redraws the open map. It changes no project data, so nothing is broadcast.
 
 ### Performance + error-handling open questions

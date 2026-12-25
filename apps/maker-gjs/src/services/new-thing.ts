@@ -57,8 +57,8 @@ export interface NewThingChoices {
   readonly name?: string
   /** One of {@link choicesFor} the template. */
   readonly behaviour?: string
-  /** The item that opens a new gate; without one a key is made for it. */
-  readonly keyItemId?: string
+  /** The item that opens a new gate, or that a new thing to pick up gives; without one it is made along with it. */
+  readonly itemId?: string
   /** Id of the starter pack whose figure a new person or enemy wears; without one, any that fits. */
   readonly figure?: string
 }
@@ -143,9 +143,12 @@ function withKey(entity: EntityDefinition, itemId: string): EntityDefinition {
 /** What the packs call the picture of a gate's key. */
 export const KEY_PICTURE = 'key'
 
+/** The template of a thing to pick up. */
+export const ITEM_TEMPLATE_ID = 'item'
+
 /** Whether a new `templateId` gets a key of its own. */
 export function makesKey(templateId: string, choices?: NewThingChoices): boolean {
-  return templateId === LOCK_TEMPLATE_ID && !choices?.keyItemId
+  return templateId === LOCK_TEMPLATE_ID && !choices?.itemId
 }
 
 /**
@@ -170,7 +173,7 @@ function makeKey(
   packs: readonly StarterPack[],
   translate: (msgid: string) => string,
 ): MadeKey | null {
-  const template = findEntityTemplate('item', data)
+  const template = findEntityTemplate(ITEM_TEMPLATE_ID, data)
   if (!template) return null
   const picture = thingPicture(packs, data, KEY_PICTURE)
   const library = data.entityLibrary ?? []
@@ -185,9 +188,41 @@ function makeKey(
   if (!made) return null
   const id = uniqueIdFrom(name, new Set(library.map((e) => e.id)), 'key', store.idMark())
   const thing = seedThing(id, template, name, picture)
-  for (const component of thing.components) if (component.type === 'item') component.itemId = made.item.id
-  store.upsertEntity(thing, 'objects')
-  return { item: made.item, thing }
+  const giving = thatGives(thing, made.item)
+  store.upsertEntity(giving, 'objects')
+  return { item: made.item, thing: giving }
+}
+
+/** `thing`, picked up as `item` and looking like it. */
+function thatGives(thing: EntityDefinition, { id, icon }: ItemDefinition): EntityDefinition {
+  const components = thing.components.map((component) => {
+    if (component.type === 'item') return { ...component, itemId: id }
+    return component.type === 'visual' && icon ? { ...component, ...icon } : component
+  })
+  return { ...thing, components }
+}
+
+/**
+ * What a thing called `name` gives: the item that was chosen, the one that
+ * already has that name, or a new one. Without this the thing had a name and
+ * gave nothing until somebody found the second place to say what it is.
+ */
+function itemFor(
+  store: NewThingStore,
+  data: GameProjectData,
+  { name, itemId, picture }: { name: string; itemId?: string; picture: ThingPicture | null },
+): { item: ItemDefinition; isNew: boolean } | null {
+  const same = (a: string) => a.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase()
+  const items = store.items()
+  const known = items.find(({ id }) => id === itemId) ?? items.find((item) => namesOf(item).some(same))
+  if (known) return { item: known, isNew: false }
+  const made = store.upsertItem({
+    id: newItemId(items, name, store.idMark()),
+    name: newText(name, textLanguages(data)),
+    kind: 'thing',
+    ...(picture ? { icon: { spriteSetId: picture.spriteSetId, spriteId: picture.ids[0] } } : {}),
+  })
+  return made && { item: made.item, isNew: true }
 }
 
 function namesOf({ name }: ItemDefinition): string[] {
@@ -203,7 +238,7 @@ export function createThing(
   packs: readonly StarterPack[],
   templateId: string,
   translate: (msgid: string) => string,
-  { name, behaviour, keyItemId, figure }: NewThingChoices = {},
+  { name, behaviour, itemId, figure }: NewThingChoices = {},
 ): CreatedThing | null {
   const data = store.data
   if (!data) return null
@@ -216,15 +251,21 @@ export function createThing(
   // Before the thing: a peer must know the system when the thing arrives.
   const fighting: FightingReport | null = isEnemy ? readyForEnemy(store) : null
   const undoSystem = fighting?.undo ?? (turnedOn && !isEnemy ? turnSystemOn(store, turnedOn.id) : null)
-  const key = makesKey(template.id, { keyItemId }) ? makeKey(store, data, packs, translate) : null
+  const key = makesKey(template.id, { itemId }) ? makeKey(store, data, packs, translate) : null
   const taken = new Set((data.entityLibrary ?? []).map((e) => e.id))
   const id = uniqueIdFrom(template.label, taken, 'object', store.idMark())
   const newFlags: FlagData[] = (template.flags ?? []).filter((flag) => !store.flags().some((f) => f.id === flag.id))
   for (const flag of newFlags) store.upsertFlag({ ...flag, name: translate(flag.name) })
   const picture = thingPicture(packs, data, template.id, figure)
-  const plain = seedThing(id, template, name ?? translate(template.label), picture)
-  const opener = keyItemId || key?.item.id
-  const seeded = template.id === LOCK_TEMPLATE_ID && opener ? withKey(plain, opener) : plain
+  const called = name ?? translate(template.label)
+  const plain = seedThing(id, template, called, picture)
+  const opener = itemId || key?.item.id
+  const gives = template.id === ITEM_TEMPLATE_ID ? itemFor(store, data, { name: called, itemId, picture }) : null
+  const seeded = gives
+    ? thatGives(plain, gives.item)
+    : template.id === LOCK_TEMPLATE_ID && opener
+      ? withKey(plain, opener)
+      : plain
   store.upsertEntity(behaviour ? withChoice(seeded, behaviour) : seeded, 'objects')
 
   return {
@@ -243,6 +284,7 @@ export function createThing(
       if (store.data !== data) return
       store.removeEntity(id, 'objects')
       if (key) takeKeyBack(store, key)
+      if (gives?.isNew) store.removeItem(gives.item.id)
       // One that a second chest made meanwhile uses stays: the store refuses.
       for (const flag of newFlags) store.removeFlag(flag.id)
       // A second shop or enemy made meanwhile still needs it.

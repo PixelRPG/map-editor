@@ -75,15 +75,15 @@ import {
   UI_SET_KIND,
   type UiSetPayload,
   type ProjectLanguages,
+  type Engine,
   type GameProjectData,
   type GameProjectResource,
   MAP_EDITOR_DATA_KIND,
-  MAP_SPRITESETS_SET_KIND,
   type MapMood,
   type MapMusic,
-  type MapSpriteSetsSetOp,
   getSpriteGidSpan,
   nextFirstGid,
+  firstGidOfAdded,
   MAP_REMOVE_KIND,
   type MapCreatePayload,
   type MapBounds,
@@ -233,6 +233,7 @@ import {
   writeTileSurface,
 } from './project-store-sprite-sets.ts'
 import { TypedEmitter } from './typed-emitter.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 
 export { uniqueIdFrom } from './project-store-sprite-sets.ts'
 
@@ -458,7 +459,7 @@ export class ProjectStore {
   }
 
   /** Set by the window: the engine there is right now, or `null`. A map it shows is edited in it. */
-  liveEngine: () => MapStepPorts['engine'] = () => null
+  liveEngine: () => (NonNullable<MapStepPorts['engine']> & Pick<Engine, 'gameProjectResource'>) | null = () => null
 
   /**
    * Change one thing on a map from outside the map editor. `change` gets the
@@ -1332,8 +1333,6 @@ export class ProjectStore {
       this._applyRemoteSpriteSetRemove(op.payload.spriteSetId)
     } else if (op.kind === MAP_EDITOR_DATA_KIND) {
       this._applyRemoteMapEditorData(op.payload)
-    } else if (op.kind === MAP_SPRITESETS_SET_KIND) {
-      this._applyRemoteMapSpriteSets(op.payload)
     } else if (op.kind === FILE_WANTED_KIND) {
       this._files?.give(op)
     } else if (op.kind === FILE_PART_KIND) {
@@ -1458,6 +1457,8 @@ export class ProjectStore {
         return this.mapMusic(id)
       case 'map-mood':
         return this.mapMood(id)
+      case 'map-sheets':
+        return this.resource?.maps.get(id)?.mapData?.spriteSets
       case 'start-map':
         return this.startMapId()
       case 'sheet':
@@ -1474,6 +1475,8 @@ export class ProjectStore {
         return this._putMapMusic(id, value as MapMusic | null)
       case 'map-mood':
         return this._putMapMood(id, value as MapMood | null)
+      case 'map-sheets':
+        return this._putMapSheets(id, value as SpriteSetReference[])
       case 'start-map':
         return this._putStartMap(value as string)
       case 'sheet':
@@ -1569,24 +1572,17 @@ export class ProjectStore {
     return this.mapDatas().find((m) => m.id === mapId)?.mood ?? null
   }
 
-  /**
-   * Apply an inbound map sprite-set list from a peer: replace the map's
-   * references, persist the map file, and notify. Idempotent; does NOT
-   * re-broadcast. The set itself arrives through the chunked add.
-   */
-  private _applyRemoteMapSpriteSets(payload: MapSpriteSetsSetOp['payload']): void {
-    const resource = this.resource
-    if (!resource) return
-    const mapDatas = [...resource.maps.values()].flatMap((m) => (m.mapData ? [m.mapData] : []))
-    const patched = applyMapSpriteSetsSet(mapDatas, payload)
-    if (!patched) return
-    const live = resource.maps.get(payload.mapId)?.getAllSpriteSetResources()
-    for (const ref of patched.spriteSets ?? []) {
-      const set = resource.spriteSets.get(ref.id)
-      if (set && live) live.set(ref.id, set)
-    }
+  /** The sheets a map draws from. One that is still on its way from a peer joins the map when it is here. */
+  private _putMapSheets(mapId: string, spriteSets: readonly SpriteSetReference[]): boolean {
+    const map = this.resource?.maps.get(mapId)
+    const were = map?.mapData?.spriteSets ?? []
+    const patched = applyMapSpriteSetsSet(this.mapDatas(), { mapId, spriteSets })
+    if (!map || !patched) return false
+    for (const { id } of were) if (!patched.spriteSets.some((ref) => ref.id === id)) map.dropSpriteSet(id)
+    map.takeSpriteSets()
     this._persistMap(patched)
     this._events.emit('sprite-sets-changed', {})
+    return true
   }
 
   /**
@@ -1687,11 +1683,12 @@ export class ProjectStore {
    * select, or `null` if the copy/write failed. Broadcasts the set to
    * peers (chunked — carries the image bytes). `quiet` leaves it to the
    * caller to say how it went. `isPack` keeps the id: a pack is found by it,
-   * and two people who add the same one add the same thing.
+   * and two people who add the same one add the same thing. `isForMap`: the caller
+   * puts it on the open map and says that instead.
    */
   async importSpriteSet(
     { data, sourcePath }: SpriteSetImportResult,
-    { quiet = false, isPack = false }: { quiet?: boolean; isPack?: boolean } = {},
+    { quiet = false, isPack = false, isForMap = false }: { quiet?: boolean; isPack?: boolean; isForMap?: boolean } = {},
   ): Promise<SpriteSetChoice | null> {
     const notify = (notice: ProjectStoreNotice) => {
       if (!quiet) this._events.emit('notice', notice)
@@ -1728,7 +1725,12 @@ export class ProjectStore {
       if (bytes) broadcastSpriteSetAdd(this._session, finalData, GLib.base64_encode(asPng(bytes)))
     }
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
-    notify({ kind: 'sprite-set-imported', name: finalData.name })
+    if (!isForMap)
+      notify({
+        kind: 'sprite-set-imported',
+        name: finalData.name,
+        tilesetId: finalData.kind === 'character' ? null : id,
+      })
     return { id, name: finalData.name }
   }
 
@@ -1787,20 +1789,48 @@ export class ProjectStore {
     }
   }
 
+  /**
+   * Put one sheet of the project on a map, and say how to take it off again.
+   * That holds as long as no tile of it lies there, whoever laid it. `null`
+   * when there is nothing to add, or nothing to add it to.
+   */
+  putSheetOnMap(mapId: string, spriteSetId: string): UndoOffer | null {
+    if (this.isSheetOnMap(mapId, spriteSetId)) return null
+    this.attachSheets(mapId, [spriteSetId])
+    if (!this.isSheetOnMap(mapId, spriteSetId)) return null
+    return {
+      left: () => this.isSheetOnMap(mapId, spriteSetId) && !this._hasTileOf(mapId, spriteSetId),
+      undo: () => this._setMapSheets(mapId, (refs) => refs.filter(({ id }) => id !== spriteSetId)),
+    }
+  }
+
+  isSheetOnMap(mapId: string, spriteSetId: string): boolean {
+    return this._sheetsOfMap(mapId).some(({ id }) => id === spriteSetId)
+  }
+
+  /** The engine has a map object of its own, and a stroke is in ours only once the map is saved. */
+  private _hasTileOf(mapId: string, spriteSetId: string): boolean {
+    const maps = [this.liveEngine()?.gameProjectResource?.getMapResource(mapId), this.resource?.maps.get(mapId)]
+    return maps.some((map) => map?.hasTileOf(spriteSetId))
+  }
+
+  private _sheetsOfMap(mapId: string): readonly SpriteSetReference[] {
+    return this.resource?.maps.get(mapId)?.mapData?.spriteSets ?? []
+  }
+
   private _attachToMap(mapId: string, spriteSetId: string): void {
-    const resource = this.resource
-    const mapResource = resource?.maps.get(mapId)
-    const mapData = mapResource?.mapData
-    if (!mapData) return
-    const refs = mapData.spriteSets ?? []
-    const next = attachSpriteSetReference(refs, mapReferenceForSpriteSet(spriteSetId, this._gidBehind(refs)))
-    if (next === refs) return
-    mapData.spriteSets = [...next]
-    const live = resource?.spriteSets.get(spriteSetId)
-    if (live) mapResource.getAllSpriteSetResources().set(spriteSetId, live)
-    this._persistMap(mapData)
-    broadcastMapSpriteSets(this._out, mapData.id, mapData.spriteSets)
-    this._events.emit('sprite-sets-changed', { spriteSetId })
+    const firstGid = firstGidOfAdded(spriteSetId, this._sheetsOfMap(mapId), (id) => this._gidSpan(id))
+    this._setMapSheets(mapId, (refs) => attachSpriteSetReference(refs, mapReferenceForSpriteSet(spriteSetId, firstGid)))
+  }
+
+  private _setMapSheets(
+    mapId: string,
+    change: (refs: readonly SpriteSetReference[]) => readonly SpriteSetReference[],
+  ): void {
+    const before = this._sheetsOfMap(mapId)
+    const next = change(before)
+    if (next === before || !this._putMapSheets(mapId, next)) return
+    broadcastMapSpriteSets(this._out, mapId, next, before)
   }
 
   private _readSpriteSetFile(path: string): SpriteSetData | null {
@@ -2192,10 +2222,12 @@ export class ProjectStore {
   }
 
   private _gidBehind(references: readonly SpriteSetReference[]): number {
-    return nextFirstGid(references, (id) => {
-      const set = this.resource?.spriteSets.get(id)
-      return set?.data?.sprites ? getSpriteGidSpan(set) : 0
-    })
+    return nextFirstGid(references, (id) => this._gidSpan(id))
+  }
+
+  private _gidSpan(id: string): number {
+    const set = this.resource?.spriteSets.get(id)
+    return set?.data?.sprites ? getSpriteGidSpan(set) : 0
   }
 
   /**

@@ -117,6 +117,45 @@ export default async () => {
     })
   })
 
+  await describe('new thing — something to pick up', async () => {
+    const itemOf = (data: GameProjectData, name: string) => {
+      const thing = data.entityLibrary!.find((e) => e.name === name)!
+      return { gives: getComponentData(thing, 'item')?.itemId, look: getComponentData(thing, 'visual')?.spriteId }
+    }
+
+    await it('is an item of that name at once', async () => {
+      const data = newGame()
+      createThing(makeStore(data).store, packs, 'item', plain, { name: 'Sword' })
+      expect(data.items?.map(({ name, kind }) => ({ name, kind }))).toStrictEqual([{ name: 'Sword', kind: 'thing' }])
+      expect(itemOf(data, 'Sword').gives).toBe(data.items![0].id)
+    })
+
+    await it('gives the chosen item and looks like it', async () => {
+      const icon = { spriteSetId: 'roguelike', spriteId: 7 }
+      const data = { ...newGame(), items: [{ id: 'bell', name: 'Bell', kind: 'thing' as const, icon }] }
+      createThing(makeStore(data).store, packs, 'item', plain, { name: 'Loud bell', itemId: 'bell' })
+      expect(itemOf(data, 'Loud bell')).toStrictEqual({ gives: 'bell', look: 7 })
+      expect(data.items.length).toBe(1)
+    })
+
+    await it('takes the item that has the name already, and makes no second one', async () => {
+      const data = { ...newGame(), items: [{ id: 'k', name: 'Old Key', kind: 'key' as const }] }
+      createThing(makeStore(data).store, packs, 'item', plain, { name: 'old key' })
+      expect(itemOf(data, 'old key').gives).toBe('k')
+      expect(data.items.length).toBe(1)
+    })
+
+    await it('takes the item it made back with it, and leaves one that was there', async () => {
+      const data = newGame()
+      const { store } = makeStore(data)
+      createThing(store, packs, 'item', plain, { name: 'Sword' })!.undo()
+      expect(data.items ?? []).toStrictEqual([])
+      store.upsertItem({ id: 'bell', name: 'Bell', kind: 'thing' })
+      createThing(store, packs, 'item', plain, { name: 'Bell' })!.undo()
+      expect(data.items?.map(({ id }) => id)).toStrictEqual(['bell'])
+    })
+  })
+
   await describe('new thing — a gate and its key', async () => {
     await it('makes the key along with it: an item, and a thing that gives it', async () => {
       const data = newGame()
@@ -147,7 +186,7 @@ export default async () => {
 
     await it('takes a key the project has, and makes none', async () => {
       const data = { ...newGame(), items: [{ id: 'old', name: 'Old key', kind: 'key' as const }] }
-      const created = createThing(makeStore(data).store, packs, 'lock', plain, { keyItemId: 'old' })!
+      const created = createThing(makeStore(data).store, packs, 'lock', plain, { itemId: 'old' })!
       expect([created.keyThingId, data.items.length, data.entityLibrary?.length]).toStrictEqual([null, 1, 1])
       expect(JSON.stringify(data.entityLibrary)).toContain('"itemId":"old"')
     })
@@ -160,7 +199,7 @@ export default async () => {
         { id: 'toms', name: "Tom's key", kind: 'key' },
       ]
       expect(freeKey(data, [])).toBe('toms')
-      createThing(makeStore(data).store, packs, 'lock', plain, { keyItemId: 'toms' })
+      createThing(makeStore(data).store, packs, 'lock', plain, { itemId: 'toms' })
       expect(freeKey(data, [])).toBe(undefined)
     })
 
@@ -174,7 +213,7 @@ export default async () => {
       const data = newGame()
       const { store } = makeStore(data)
       const first = createThing(store, packs, 'lock', plain)!
-      const second = createThing(store, packs, 'lock', plain, { name: 'Other', keyItemId: data.items![0].id })!
+      const second = createThing(store, packs, 'lock', plain, { name: 'Other', itemId: data.items![0].id })!
       first.undo()
       expect(data.items?.map((i) => i.name)).toStrictEqual(['Key'])
       expect(data.entityLibrary?.map((e) => e.id).sort()).toStrictEqual([second.id, first.keyThingId].sort())

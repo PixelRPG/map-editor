@@ -14,7 +14,6 @@ import {
   BUILT_IN_GAME_SYSTEMS,
   createMapEditorDataOp,
   effectiveGameSystems,
-  effectiveLanguages,
   type EntityDefinition,
   type EditorTool,
   floorSpriteIdOf,
@@ -117,7 +116,7 @@ import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-cat
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
-import { placeOnMap } from '../services/place-on-map.ts'
+import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
 import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
@@ -154,6 +153,8 @@ import {
   type TilesetChoice,
 } from './world/map-dialogs.ts'
 import { type MapSizeAnswer, presentMapSizeDialog } from './world/map-size-dialog.ts'
+import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
+import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
 // references in the blueprint resolve at parse time.
@@ -1177,7 +1178,11 @@ export class ApplicationWindow
       this._projectStore.on(event, () => this._engineCtl.engine?.projectChanged())
     }
     // An open map draws from sheets of its own: also what a peer sent, which comes after the thing it is for.
-    this._projectStore.on('sprite-sets-changed', () => this._engineCtl.engine?.spriteSetsChanged())
+    this._projectStore.on('sprite-sets-changed', () => {
+      this._engineCtl.engine?.spriteSetsChanged()
+      const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
+      if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
+    })
     // Whatever an Undo in a toast would write over, whoever changed it.
     for (const event of [
       'entity-library-changed',
@@ -2105,7 +2110,12 @@ export class ApplicationWindow
       showToast,
       showGraphics: () => this._showLibrary('graphics'),
       presentAppearanceImport: () => library.tilesView.presentAppearanceImportDialog(),
-      presentTilesetImport: () => library.tilesView.presentTilesetImportDialog(),
+      presentTilesetImport: () => {
+        if (this._router.currentView === 'map') this._importForMap()
+        else library.tilesView.presentTilesetImportDialog()
+      },
+      presentMoreTiles: () => this._presentMoreTiles(),
+      paintWithSheet: (spriteSetId) => void this._paintWithSheet(spriteSetId),
       presentAddGraphics: () => library.tilesView.presentAddGraphicsDialog(),
       focusTileset: (id) => library.tilesView.focusTileset(id),
       focusAppearance: (id) => library.tilesView.focusAppearance(id),
@@ -2682,6 +2692,51 @@ export class ApplicationWindow
     void this._scene_editor_view.loadTileset(project, spriteSetId, ref?.firstGid ?? 1)
   }
 
+  /** `win.add-tiles` — what else the open map could be painted with. */
+  private _presentMoreTiles(): void {
+    const project = this._loadedProject
+    const mapId = this._scenes.currentSceneId
+    if (!project || !mapId) return
+    void presentMoreTilesDialog(this, project, mapId, {
+      sheet: (id) => this.activateAction('win', 'add-tileset', id),
+      pack: (id) => this.activateAction('win', 'add-starter-pack', id),
+      import: () => this._importForMap(),
+    })
+  }
+
+  /** Import a picture to paint this map with: it is on the map and in the hand at once. */
+  private _importForMap(): void {
+    presentSpriteSetImport(this, 'tileset', (result) => {
+      void this._projectStore.importSpriteSet(result, { isForMap: true }).then((sheet) => {
+        if (sheet) return this._paintWithSheet(sheet.id)
+      })
+    })
+  }
+
+  /**
+   * `win.add-tileset(id)` — put a sheet of the game on the open map, if it is
+   * not there yet, and paint with it.
+   */
+  private async _paintWithSheet(spriteSetId: string): Promise<void> {
+    const project = this._loadedProject
+    const mapId = this._scenes.currentSceneId
+    if (!project || !mapId) return
+    const offer = this._projectStore.putSheetOnMap(mapId, spriteSetId)
+    if (!this._projectStore.isSheetOnMap(mapId, spriteSetId)) {
+      this._showToast(_('These pictures cannot be opened'))
+      return
+    }
+    await this._scene_editor_view.showAddedTileset(project, mapId, spriteSetId)
+    if (!offer) return
+    const name = project.resource.spriteSets.get(spriteSetId)?.data?.name || spriteSetId
+    // Translators: %s is the name of a sheet of tiles that was just put on the open map.
+    const words = _('“%s” is on this map now')
+    this._showUndoToast(
+      words.replace('%s', () => name),
+      offer,
+    )
+  }
+
   /**
    * `win.add-starter-pack(id)` — put a starter pack on the open scene's
    * map and paint with it. The store does the copy, the credit and the
@@ -2782,6 +2837,13 @@ export class ApplicationWindow
       this._showNotice(text, { label: _('Open'), press: () => this._openEntity(notice.entityId) })
     } else if (notice.kind === 'project-save-failed') {
       this._showNotice(text, { label: _('Save'), press: () => this._saveAgain() })
+    } else if (notice.kind === 'sprite-set-imported' && notice.tilesetId) {
+      const id = notice.tilesetId
+      const paint = () => void this._paintWithSheet(id)
+      this._showNotice(text, {
+        label: _('Paint with it'),
+        press: () => this._goToMapWith(id, { arm: paint, armOnOpened: paint }),
+      })
     } else if (notice.kind === 'files-left-out') {
       this._showNotice(text)
     } else if (notice.kind === 'overruled') {
@@ -2909,6 +2971,23 @@ export class ApplicationWindow
   private _saysWhereItIs = false
 
   private _placeOnMap(defId: string): void {
+    this._goToMapWith(defId, {
+      arm: (id) => this.activateAction('win', 'set-object-brush', id),
+      armOnOpened: (id, mapId) => {
+        this._saysWhereItIs = true
+        this.activateAction('win', 'set-object-brush', id)
+        this._saysWhereItIs = false
+        const words = forInput(this, {
+          // Translators: %s is the name of the map that was just opened to put a thing on.
+          mouse: _('This is “%s”. Click where it should go.'),
+          finger: _('This is “%s”. Tap where it should go.'),
+        })
+        this._showToast(words.replace('%s', () => this._mapNameOf(mapId)))
+      },
+    })
+  }
+
+  private _goToMapWith(id: string, take: Pick<PlaceOnMapContext, 'arm' | 'armOnOpened'>): void {
     placeOnMap(
       {
         currentMapId: () => this._scenes.currentSceneId,
@@ -2918,21 +2997,10 @@ export class ApplicationWindow
             .map(({ id }) => ({ id, wasOpened: this._places.remembered(id) !== null })),
         startMapId: () => this._projectStore.startMapId(),
         openMap: (mapId, ready) => this._scenes.open(mapId, ready),
-        arm: (id) => this.activateAction('win', 'set-object-brush', id),
-        armOnOpened: (id, mapId) => {
-          this._saysWhereItIs = true
-          this.activateAction('win', 'set-object-brush', id)
-          this._saysWhereItIs = false
-          const words = forInput(this, {
-            // Translators: %s is the name of the map that was just opened to put a thing on.
-            mouse: _('This is “%s”. Click where it should go.'),
-            finger: _('This is “%s”. Tap where it should go.'),
-          })
-          this._showToast(words.replace('%s', () => this._mapNameOf(mapId)))
-        },
+        ...take,
         reportNoMap: () => this._showToast(_('Make a map first')),
       },
-      defId,
+      id,
     )
   }
 

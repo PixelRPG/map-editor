@@ -532,6 +532,9 @@ msgstr "Einen Moment"
 msgid "A new key"
 msgstr "Ein neuer Schlüssel"
 
+msgid "A new one"
+msgstr "Ein neuer"
+
 msgid "A number"
 msgstr "Eine Zahl"
 
@@ -872,6 +875,9 @@ msgstr "Unter der Heldenfigur"
 
 msgid "Better defence"
 msgstr "Bessere Abwehr"
+
+msgid "Bigger tiles"
+msgstr "Größere Kacheln"
 
 msgid "Blank"
 msgstr "Leer"
@@ -1490,9 +1496,6 @@ msgstr "Zeichne die Teile dieser Kachel, an die die Heldenfigur stößt."
 
 msgid "Draw with"
 msgstr "Zeichnen mit"
-
-msgid "Drawn from"
-msgstr "Sprite-Satz"
 
 msgid "Drop chance"
 msgstr "Chance auf Beute"
@@ -2498,6 +2501,9 @@ msgstr "Text geht weiter"
 msgid "More tiles"
 msgstr "Mehr Kacheln"
 
+msgid "More tiles for this map"
+msgstr "Mehr Kacheln für diese Karte"
+
 msgid "More ways to play"
 msgstr "Weitere Spielmöglichkeiten"
 
@@ -3155,6 +3161,9 @@ msgstr "Male Boden, Wände und Wasser"
 msgid "Paint the middle of the boxes lighter or darker."
 msgstr "Mal die Mitte der Kästen heller oder dunkler."
 
+msgid "Paint with it"
+msgstr "Damit malen"
+
 #, javascript-format
 msgid "Paint with “%s”"
 msgstr "Mit „%s“ malen"
@@ -3262,14 +3271,14 @@ msgstr "Bild"
 msgid "Picture %d"
 msgstr "Bild %d"
 
-msgid "Picture number"
-msgstr "Bildnummer"
-
 msgid "Pictures"
 msgstr "Bilder"
 
 msgid "Pictures (PNG)"
 msgstr "Bilder (PNG)"
+
+msgid "Pictures in this game"
+msgstr "Bilder in diesem Spiel"
 
 #, javascript-format
 msgid "Piece %s"
@@ -3907,6 +3916,9 @@ msgstr "Langsam, aber weiter"
 msgid "Small"
 msgstr "Klein"
 
+msgid "Smaller tiles"
+msgstr "Kleinere Kacheln"
+
 msgid "Snow"
 msgstr "Schnee"
 
@@ -4122,6 +4134,9 @@ msgstr "Nimm sie zuerst an diesen Stellen heraus:"
 
 msgid "Take item"
 msgstr "Gegenstand nehmen"
+
+msgid "Take the picture away"
+msgstr "Bild wegnehmen"
 
 msgid "Takes it"
 msgstr "Nimmt ihn weg"
@@ -4428,6 +4443,9 @@ msgstr "Es gibt noch nichts, worauf man zeigen könnte."
 
 msgid "These look like ground brushes. Switch off the ones you do not want."
 msgstr "Das sieht nach Boden-Pinseln aus. Schalte die aus, die du nicht möchtest."
+
+msgid "These pictures cannot be opened"
+msgstr "Diese Bilder lassen sich nicht öffnen"
 
 msgid "These two doors no longer lead anywhere"
 msgstr "Diese beiden Türen führen nirgendwohin mehr"
@@ -5075,6 +5093,9 @@ msgstr "Wo soll es hin?"
 msgid "Where your hero starts on a map."
 msgstr "Hier fängt deine Spielfigur auf einer Karte an."
 
+msgid "Which item is it?"
+msgstr "Welcher Gegenstand ist es?"
+
 msgid "Which key opens it?"
 msgstr "Welcher Schlüssel?"
 
@@ -5446,6 +5467,11 @@ msgstr "„%s“ ist jetzt im Papierkorb"
 #, javascript-format
 msgid "“%s” is not finished yet"
 msgstr "„%s“ ist noch nicht fertig"
+
+#. Translators: %s is the name of a sheet of tiles that was just put on the open map.
+#, javascript-format
+msgid "“%s” is on this map now"
+msgstr "„%s“ ist jetzt auf dieser Karte"
 
 #, javascript-format
 msgid "“%s” is still used in %d place(s) (characters or maps). Deleting it and its image may break them. This cannot be undone."

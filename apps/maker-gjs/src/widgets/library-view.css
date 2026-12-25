@@ -1,0 +1,7 @@
+/* The sidebar has room for the three names, but not for them and Adwaita's 14 px between them. */
+.library-chips toggle label {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 3px;
+  padding-right: 3px;
+}

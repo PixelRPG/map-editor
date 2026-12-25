@@ -124,6 +124,8 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'new-spriteset',
     'new-tileset',
     'add-graphics',
+    'add-tiles',
+    'add-tileset',
     'open-tileset',
     'open-appearance',
     'select-tileset',

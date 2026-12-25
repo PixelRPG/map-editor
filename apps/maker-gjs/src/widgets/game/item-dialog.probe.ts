@@ -5,7 +5,7 @@
 
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 
 import { EMPTY_ITEM_DRAFT } from '../../services/items-edit.ts'
 import { presentItemDialog } from './item-dialog.ts'
@@ -38,7 +38,6 @@ export function savingAGoneItem() {
       title: 'Change item',
       draft: { ...EMPTY_ITEM_DRAFT, name: 'Key' },
       saveLabel: 'Save',
-      sheets: [],
       refOptions: {},
       fullView: false,
     },
@@ -83,7 +82,6 @@ export function firstLetterGoesTo(name: string): string | null {
       title: 'Add item',
       draft: { ...EMPTY_ITEM_DRAFT, name },
       saveLabel: 'Add',
-      sheets: [],
       refOptions: {},
       fullView: false,
     },
@@ -97,4 +95,45 @@ export function firstLetterGoesTo(name: string): string | null {
   form.dialog.force_close()
   window.destroy()
   return title
+}
+
+/** Open an item with a picture, take the picture away and save. */
+export async function pictureOfItem() {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 720 })
+  const host = new Adw.Bin()
+  window.set_content(host)
+  window.present()
+  let saved: { spriteSetId: string; spriteId: number } | null = null
+  const form = presentItemDialog(
+    host,
+    {
+      title: 'Change item',
+      draft: { ...EMPTY_ITEM_DRAFT, name: 'Sword', spriteSetId: 'swords', spriteId: 3 },
+      saveLabel: 'Save',
+      refOptions: { spriteSets: [{ value: 'swords', label: 'Sword pictures' }] },
+      fullView: false,
+    },
+    ({ spriteSetId, spriteId }) => {
+      saved = { spriteSetId, spriteId }
+      return true
+    },
+  )
+  settle()
+  const rows = all(form.dialog).filter((w): w is Adw.ActionRow => w instanceof Adw.ActionRow)
+  const row = rows.find((r) => r.title === 'Picture')
+  const takeAway = row && all(row).find((w): w is Gtk.Button => w instanceof Gtk.Button)
+  if (!row || !takeAway) throw new Error('item form without its picture row')
+  const now = () => ({
+    says: row.subtitle,
+    canTakeAway: takeAway.get_visible(),
+    asksForANumber: rows.some((r) => r.title === 'Picture number'),
+  })
+  const before = now()
+  takeAway.emit('clicked')
+  settle()
+  const after = now()
+  ;(form.dialog.get_default_widget() as Gtk.Button).emit('clicked')
+  form.dialog.force_close()
+  window.destroy()
+  return { before, after, saved }
 }

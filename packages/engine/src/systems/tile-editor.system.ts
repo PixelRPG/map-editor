@@ -1069,14 +1069,19 @@ export class TileEditorSystem extends System {
     })
   }
 
-  /** Object tool: stamp the armed "object brush" (a library entity id) at the clicked tile. */
+  /**
+   * Object tool: stamp the armed "object brush" (a library entity id) at the
+   * clicked tile and select it: whoever looks at the selection next wants that
+   * one. Quietly and with the brush still in hand, so ten in a row stay ten taps.
+   */
   private applyObjectStamp(ctx: ToolContext): void {
     const defId = SessionState.get(ctx.scene, ActiveObjectComponent)?.defId ?? null
     if (!defId) return
+    const id = makePlacementId(ctx.hit.coords.x, ctx.hit.coords.y)
     this.dispatchCommand(
       new PlaceObjectCommand({
         placement: {
-          id: makePlacementId(ctx.hit.coords.x, ctx.hit.coords.y),
+          id,
           layerId: ctx.layerId,
           tileX: ctx.hit.coords.x,
           tileY: ctx.hit.coords.y,
@@ -1084,6 +1089,7 @@ export class TileEditorSystem extends System {
         },
       }),
     )
+    this.selectPlacement(ctx.hit.coords, id, true)
     this.events.emit(EngineEvent.TILE_PLACED, { coords: ctx.hit.coords, tileId: 0, layerId: ctx.layerId })
   }
 

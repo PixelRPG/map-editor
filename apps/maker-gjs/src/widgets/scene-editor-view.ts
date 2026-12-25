@@ -99,6 +99,7 @@ import { toLayerDescriptors } from '../services/layer-descriptors.ts'
 import { planeTarget } from '../services/layer-draft.ts'
 import { layerToOpen } from '../services/map-places-store.ts'
 import { loadTilesetPacks } from '../services/starter-pack-catalog.ts'
+import { sheetsNotOnMap } from '../services/map-sheets.ts'
 import { shelfModel } from '../services/starter-packs.ts'
 import type { LoadedProject } from '../services/project-loader.ts'
 import { ResponsiveEditorView, type ResponsiveEditorViewSignals } from './responsive-editor-view.ts'
@@ -300,8 +301,11 @@ export class SceneEditorView extends ResponsiveEditorView {
    * 0-based sprite indices, so this offset bridges the two.
    */
   private _tilesetFirstGid = 1
+  private _tilesetRun = 0
   /** Sprite set the sheet currently shows, so a collision refresh can tell whether it is the one that changed. */
   private _tilesetSpriteSetId: string | null = null
+  /** The sheet somebody took to paint with; a map that is still filling its pages leaves it in hand. */
+  private _takenSheet: { readonly sceneId: string; readonly spriteSetId: string } | null = null
   /**
    * The loaded tileset's terrain brushes as the chips show them, keyed
    * by terrain id. Rebuilt per {@link loadTileset}: a terrain id is only
@@ -1561,9 +1565,11 @@ export class SceneEditorView extends ResponsiveEditorView {
     // one whose `firstGid` we need to offset against. Fall back to the
     // project-level list if the map doesn't pin a set.
     const loaded = await this._populateTilesets(project, mapData)
-    this._refreshStarterShelf(project, mapData)
     this._startPagesAtTop(sceneId)
-    const mapSpriteSetRef = mapData.spriteSets?.find(({ id }) => loaded.has(id))
+    if (!loaded) return
+    this._refreshStarterShelf(project, mapData)
+    const mapSpriteSetRef =
+      this._takenSheetRef(sceneId, mapData, loaded) ?? mapData.spriteSets?.find(({ id }) => loaded.has(id))
     const firstSet = mapSpriteSetRef ?? project.resource.data?.spriteSets?.find(({ id }) => loaded.has(id))
     if (firstSet) {
       await this.loadTileset(project, firstSet.id, mapSpriteSetRef?.firstGid ?? 1, true)
@@ -1574,13 +1580,28 @@ export class SceneEditorView extends ResponsiveEditorView {
     }
   }
 
-  /** Show the tilesets the map got with a piece that needed them. The brush in hand stays. */
+  /**
+   * Show the tilesets the map has now: it got one with a piece that needed it,
+   * somebody put one on it or took one off, or one has finished loading. The
+   * brush in hand stays, unless its tileset is gone.
+   */
   async refreshTilesets(project: LoadedProject, sceneId: string): Promise<void> {
     const mapData = project.resource.maps.get(sceneId)?.mapData
     if (!mapData) return
-    await this._populateTilesets(project, mapData)
+    const loaded = await this._populateTilesets(project, mapData)
+    if (!loaded) return
     this._refreshStarterShelf(project, mapData)
-    if (this._tilesetSpriteSetId) this._pages.brush.selectTileset(this._tilesetSpriteSetId)
+    const refs = mapData.spriteSets ?? project.resource.data?.spriteSets ?? []
+    const shown = refs.find(({ id }) => id === this._tilesetSpriteSetId && loaded.has(id))
+    const first = this._takenSheetRef(sceneId, mapData, loaded) ?? refs.find(({ id }) => loaded.has(id))
+    if (shown) {
+      this._tilesetFirstGid = shown.firstGid ?? 1
+      this._pages.brush.selectTileset(shown.id)
+    } else if (first) await this.loadTileset(project, first.id, first.firstGid ?? 1, true)
+    else {
+      this._tilesetSpriteSetId = null
+      this._pages.brush.setSheet(null, null)
+    }
     // Its tiles have ids on this map only now, which Fill asks for.
     const piece = this._pieceInHand
     if (piece !== null) this._armPiece(piece)
@@ -1593,6 +1614,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   async showAddedTileset(project: LoadedProject, sceneId: string, spriteSetId: string): Promise<void> {
     const mapData = project.resource.maps.get(sceneId)?.mapData
     if (!mapData) return
+    this._takenSheet = { sceneId, spriteSetId }
     await this._populateTilesets(project, mapData)
     this._refreshStarterShelf(project, mapData)
     await this.loadTileset(
@@ -1600,6 +1622,16 @@ export class SceneEditorView extends ResponsiveEditorView {
       spriteSetId,
       mapData.spriteSets?.find(({ id }) => id === spriteSetId)?.firstGid ?? 1,
     )
+    // It was tapped to paint with: the next touch of the map does that.
+    this._armPaintingTool()
+  }
+
+  /** Where the map has the sheet somebody took for it. Forgets it when the map has it no more. */
+  private _takenSheetRef(sceneId: string, mapData: MapData, loaded: ReadonlySet<string>) {
+    const taken = this._takenSheet?.sceneId === sceneId ? this._takenSheet.spriteSetId : null
+    const ref = mapData.spriteSets?.find(({ id }) => id === taken && loaded.has(id))
+    if (!ref) this._takenSheet = null
+    return ref
   }
 
   /** The Selected page's ref options from the project as it is now — also after the flag list changed. */
@@ -1669,6 +1701,8 @@ export class SceneEditorView extends ResponsiveEditorView {
       new Set((mapData.spriteSets ?? []).map((r) => r.id)),
     )
     this._pages.brush.setStarterPacks(cards.map((card, i) => ({ ...card, preview: entries[i].preview })))
+    const packIds = new Set(entries.map(({ pack }) => pack.id))
+    this._pages.brush.setHasOtherSheets(sheetsNotOnMap(project.resource, mapData, packIds).length > 0)
   }
 
   /**
@@ -1677,9 +1711,11 @@ export class SceneEditorView extends ResponsiveEditorView {
    * references has to appear here even when its sheet fails to load —
    * except that a chip without a sheet has nothing to show, so an
    * unloadable set is dropped rather than offered as a dead end.
-   * Answers the ids of the sets that do have a sheet.
+   * Answers the ids of the sets that do have a sheet, or `null` when the
+   * chips were filled anew meanwhile, and what was read here is old.
    */
-  private async _populateTilesets(project: LoadedProject, mapData: MapData): Promise<ReadonlySet<string>> {
+  private async _populateTilesets(project: LoadedProject, mapData: MapData): Promise<ReadonlySet<string> | null> {
+    const run = ++this._tilesetRun
     const refs = mapData.spriteSets ?? project.resource.data?.spriteSets ?? []
     const chips: TilesetChipDescriptor[] = []
     for (const ref of refs) {
@@ -1693,6 +1729,7 @@ export class SceneEditorView extends ResponsiveEditorView {
         sheet: gdkSet.imageTexture?.texture ?? null,
       })
     }
+    if (run !== this._tilesetRun) return null
     this._pages.brush.setTilesets(chips, null)
     return new Set(chips.map(({ id }) => id))
   }
@@ -1768,6 +1805,11 @@ export class SceneEditorView extends ResponsiveEditorView {
       const texture = gdkSet.imageTexture?.texture ?? null
       const layout = gdkSet.data
       if (!gdkSet.spriteSheet || !texture || !layout) return
+      if (this._takenSheet && this._takenSheet.spriteSetId !== spriteSetId) {
+        // The map only fills its pages: what somebody took meanwhile goes first.
+        if (keepPiece) return
+        this._takenSheet = null
+      }
       this._tilesetFirstGid = firstGid
       this._tilesetSpriteSetId = spriteSetId
       this._tilesetProjectPath = project.projectPath

@@ -27,7 +27,7 @@ export function enterOnFirstCard(): string | null {
   const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
   window.set_content(new Gtk.Box())
   window.present()
-  presentNewThingDialog(window, { templates: ENTITY_TEMPLATES, existingNames: [], keys: [] }, () => {})
+  presentNewThingDialog(window, { templates: ENTITY_TEMPLATES, existingNames: [], keys: [], items: [] }, () => {})
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
   const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
   const cell = grid?.get_child_at_index(0)
@@ -45,8 +45,8 @@ export function gateKey(freeKey?: string): string | undefined {
   let key: string | undefined
   const templates = ENTITY_TEMPLATES.filter(({ id }) => id === 'lock')
   const keys = [{ value: 'toms', label: "Tom's key" }]
-  presentNewThingDialog(window, { templates, existingNames: [], keys, freeKey }, (_id, { keyItemId }) => {
-    key = keyItemId
+  presentNewThingDialog(window, { templates, existingNames: [], keys, freeKey, items: [] }, (_id, { itemId }) => {
+    key = itemId
   })
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
   const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
@@ -74,7 +74,7 @@ export function newPersonWithFigure(id: string) {
     }))
   }
   let created: { template: string; behaviour?: string; figure?: string } | null = null
-  const options = { templates: ENTITY_TEMPLATES.slice(0, 1), existingNames: [], keys: [], figuresOf }
+  const options = { templates: ENTITY_TEMPLATES.slice(0, 1), existingNames: [], keys: [], items: [], figuresOf }
   presentNewThingDialog(window, options, (template, { behaviour, figure }) => {
     created = { template, behaviour, figure }
   })
@@ -99,6 +99,35 @@ export function newPersonWithFigure(id: string) {
   create?.emit('clicked')
   window.destroy()
   return { asked, offered, suggested, created }
+}
+
+/** Open the card for a thing to pick up and choose `item`, with or without a name typed before; what comes out. */
+export function newItemThing(item: number, typed?: string) {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.set_content(new Gtk.Box())
+  window.present()
+  const items = [
+    { value: 'sword', label: 'Sword' },
+    { value: 'bell', label: 'Bell' },
+  ]
+  const templates = ENTITY_TEMPLATES.filter(({ id }) => id === 'item')
+  let made: { name?: string; itemId?: string } | null = null
+  presentNewThingDialog(window, { templates, existingNames: [], keys: [], items }, (_template, { name, itemId }) => {
+    made = { name, itemId }
+  })
+  const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
+  const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
+  const cell = grid?.get_child_at_index(0)
+  if (cell) grid?.emit('child-activated', cell)
+  const page = pages?.get_visible_page()
+  const name = page && find(page, (widget) => widget instanceof Adw.EntryRow)
+  if (typed !== undefined) name?.set_text(typed)
+  const which = page && find(page, (widget) => widget instanceof Adw.ComboRow)
+  which?.set_selected(item)
+  const create = page && find(page, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'Create')
+  create?.emit('clicked')
+  window.destroy()
+  return made
 }
 
 /** The pick after a suggestion, after another, after a click on a third, and after one more suggestion. */

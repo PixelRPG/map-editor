@@ -130,8 +130,11 @@ template $PixelRpgLibraryView : $PixelRpgResponsiveEditorView {
             child: Adw.InlineViewSwitcher chips {
               stack: pages;
               display-mode: labels;
-              homogeneous: true;
+              // Three equal chips would each be as wide as the longest name
+              // needs, which the sidebar is not: the names were cut.
+              homogeneous: false;
               can-shrink: true;
+              styles ["library-chips"]
             };
           }
 
