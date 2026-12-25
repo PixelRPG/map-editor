@@ -35,7 +35,7 @@ export interface EngineEventBridgeContext {
    * `docs/concepts/responsive-chrome.md`); an empty-tile click leaves it
    * alone, since there is nothing to show.
    */
-  selectPlacement(placementId: string | null): void
+  selectPlacement(placementId: string | null, quiet: boolean): void
   /** Nothing is selected any more: a removed thing was, maybe by a friend or an undo. */
   selectionEmptied(): void
   /**
@@ -135,7 +135,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('piece-taken', (taken) => ctx.afterFrame(() => ctx.adoptPiece(taken)))
   engine.on('piece-sheets-wanted', ({ mapId, spriteSetIds }) => ctx.bringSheets(mapId, spriteSetIds))
   engine.on('piece-laid', (laid) => ctx.afterFrame(() => ctx.pieceLaid(laid)))
-  engine.on('placement-selected', ({ placementId }) => ctx.selectPlacement(placementId))
+  engine.on('placement-selected', ({ placementId, quiet }) => ctx.selectPlacement(placementId, quiet))
   // A removal by tap, key, undo or a friend all end here; no event names it.
   engine.on('selection-changed', (ids) => {
     if (ids.length === 0) ctx.afterFrame(() => ctx.selectionEmptied())

@@ -26,7 +26,7 @@ function wire() {
     adoptPiece: ({ things }) => toasts.push(`piece:${things}`),
     bringSheets: (mapId, ids) => toasts.push(`sheets:${mapId}:${ids}`),
     pieceLaid: ({ moved }) => toasts.push(`laid:${moved}`),
-    selectPlacement: noop,
+    selectPlacement: (id, quiet) => toasts.push(`selected:${id}:${quiet}`),
     selectionEmptied: () => toasts.push('emptied'),
     requestPlacementContext: noop,
     placementMoved: (id) => toasts.push(`moved:${id}`),
@@ -103,6 +103,13 @@ export default () => {
       expect(b.toasts).toStrictEqual([])
       b.endFrame()
       expect(b.toasts).toStrictEqual(['emptied'])
+    })
+
+    it('says whether a selected thing may open the panel', () => {
+      const b = wire()
+      b.fire('placement-selected', { placementId: 'sign', quiet: false })
+      b.fire('placement-selected', { placementId: 'sign', quiet: true })
+      expect(b.toasts).toStrictEqual(['selected:sign:false', 'selected:sign:true'])
     })
 
     it('refreshes live state on a flag change without a toast', () => {

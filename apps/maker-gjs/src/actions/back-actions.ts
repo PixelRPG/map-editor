@@ -20,6 +20,8 @@ export interface BackActionsContext {
   stopRun(): void
   /** Press the button of the bar that asks for a tap: Done, or Cancel. */
   endPick(): void
+  /** Put the thing the mouse is moving back where it was. */
+  putThingBack(): void
   /** Step 2 — collapse the editor's phone sheet to its peek bar. */
   collapseSheet(): void
   /** Step 3 — drop the map selection. */
@@ -69,6 +71,9 @@ export function installBackActions(
         break
       case 'close-sidebar':
         ctx.closeSidebar()
+        break
+      case 'put-thing-back':
+        ctx.putThingBack()
         break
       case 'end-pick':
         ctx.endPick()

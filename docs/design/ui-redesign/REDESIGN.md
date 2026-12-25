@@ -260,6 +260,7 @@ split holding every view's sidebar.
   gesture. Order of what one "back" undoes:
   1. Live Run running → Stop. While the game offers to skip a scene, that comes first: the
      scene is skipped and the run goes on. The Stop button itself always stops.
+     A thing on its way under the mouse goes back before anything else.
   2. Sheet at half/full → collapse to peek.
   3. Selection → clear.
   4. Pushed page → pop.
@@ -759,8 +760,8 @@ selection actions — no sheet opens, the map stays visible:
 │ Chest ·  [Edit] [Copy] [Move] [🗑] │
 ```
 
-- *Edit* opens the sheet at Half on Selected. *Move* arms a one-shot drag (or just drag the
-  selected placement). *Delete* removes with an "Undo" toast, no dialog.
+- *Edit* opens the sheet at Half on Selected. *Move* waits for one tap on the new place (a mouse just drags the
+  thing). *Delete* removes with an "Undo" toast, no dialog.
 - Tapping empty map clears the selection and restores the recent strip.
 - This replaces the phone's auto-opening inspector drawer; on phone the right
   `Adw.OverlaySplitView` is never used (**REMOVED** on phone, resolves `phone/08`).
@@ -772,10 +773,10 @@ restores the strip, so "tapping empty map" needs no second code path. The four v
 `win.edit-placement` / `win.copy-placement` / `win.move-placement` / `win.delete-placement`;
 Copy and Move are words rather than icons because Adwaita ships no symbolic for either. *Move*
 is the one-shot **tap**, not the drag: arming writes `PendingPlacementMoveComponent` on the
-editor session, the next select-tool tap is consumed as the target and answered by
+editor session, the next tap with any tool is consumed as the target and answered by
 `Engine.movePlacement` (which keeps the placement id, so the undoable
-`PlaceObjectCommand` is a same-id replace), and a refused move says so in a toast. The drag half
-waits on the drag router that stroke painting needs — see `TODO.md`. The auto-open suppression
+`PlaceObjectCommand` is a same-id replace), and a refused move says so in a toast. With a
+mouse the drag does it too (§5.5). The auto-open suppression
 lives in `SceneEditorView.revealForSelection()`, which declines while `inspector-collapsed`;
 `docs/concepts/responsive-chrome.md` § "Right inspector — auto-open policy" is the project-wide
 statement of that exception.
@@ -793,6 +794,7 @@ statement of that exception.
 | Long press on a tile, then drag, any tool | a frame grows with the finger; what is in it becomes the brush | the frame names its size, "6 × 4" |
 | Pick, dragged with a mouse | the same frame | the middle button moves the view, with every tool |
 | Drag with a piece of the map in the hand, Paint | the piece follows and is laid once, where it is let go | under a finger the preview is seen only this way |
+| Drag from a thing with a mouse, Select | the thing moves, one command on release | a ghost goes from tile to tile and stops at the edge. The selected one of a pile goes, else the topmost. Several selected: only the dragged one. Escape or another button puts it back. A thing on a locked layer pans. A finger always pans |
 | Long press on a placement | select + context menu (`Gtk.PopoverMenu` at the finger) | Edit, Copy, Move, Delete; "Goes to… ›" for doors waits on the §6.2 picker |
 | Two-finger tap | undo | a transient OSD names it: "Undid: Paint" |
 | Three-finger tap | redo | |

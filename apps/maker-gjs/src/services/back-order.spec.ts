@@ -12,6 +12,7 @@ const idle: BackState = {
   inMap: false,
   picking: false,
   sheetOpen: false,
+  movingThing: false,
   hasSelection: false,
   toolTaken: false,
   pushedPage: false,
@@ -32,6 +33,7 @@ export default async () => {
         'leave-question',
         'stop-run',
         'close-sidebar',
+        'put-thing-back',
         'end-pick',
         'collapse-sheet',
         'clear-selection',
@@ -40,6 +42,12 @@ export default async () => {
         'leave-map',
         'none',
       ])
+    })
+
+    await it('puts back the thing under the mouse first, and only on the map', async () => {
+      const moving = state({ inMap: true, movingThing: true, sheetOpen: true, hasSelection: true })
+      expect(resolveBackStep(moving, true)).toBe('put-thing-back')
+      expect(resolveBackStep(state({ movingThing: true }))).toBe('none')
     })
 
     await it('stops a Live Run before anything else', async () => {

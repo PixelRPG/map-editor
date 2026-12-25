@@ -94,6 +94,9 @@ export interface EngineSignals extends Adw.Bin.SignalSignatures {
   [EngineEvent.ERROR]: (detail: string) => void
 }
 
+/** The pointer over a thing the mouse can move, and while it moves one. */
+const GRIP_CURSORS = { none: null, open: 'grab', closed: 'grabbing' } as const
+
 /**
  * GJS engine widget.
  *
@@ -1008,7 +1011,12 @@ export class Engine extends Adw.Bin {
 
       try {
         const engine = new ExcaliburEngine(canvas)
-        this._excaliburSubscriptions.push(...forwardEngineEvents(engine, this))
+        this._excaliburSubscriptions.push(
+          ...forwardEngineEvents(engine, this),
+          engine.events.on(EngineEvent.PLACEMENT_GRIP_CHANGED, ({ grip }) =>
+            widget.set_cursor_from_name(GRIP_CURSORS[grip]),
+          ),
+        )
         this._excalibur = engine
         engine.setLocalPlayerId(this._localPlayerId)
         engine.setSoundAssetRoot(this._soundAssetRoot)

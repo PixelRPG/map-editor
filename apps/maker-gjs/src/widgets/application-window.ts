@@ -959,9 +959,9 @@ export class ApplicationWindow
         if (project) void this._scene_editor_view.refreshTilesets(project, mapId)
       },
       pieceLaid: ({ mapId, ...laid }) => this._sayHowLaid(mapId, laidWords(laid), laid.sheetGone),
-      selectPlacement: (placementId) => {
+      selectPlacement: (placementId, quiet) => {
         this._scene_editor_view.highlightPlacement(placementId)
-        if (placementId) this._scene_editor_view.revealForSelection()
+        if (placementId && !quiet) this._scene_editor_view.revealForSelection()
       },
       selectionEmptied: () => this._scene_editor_view.dropEmptiedSelection(),
       requestPlacementContext: (screenX, screenY) => this._scene_editor_view.showPlacementMenu(screenX, screenY),
@@ -1904,6 +1904,7 @@ export class ApplicationWindow
         inMap: this._router.currentView === 'map',
         picking: this._scene_editor_view.isPicking,
         sheetOpen: this._scene_editor_view.sheetOpen,
+        movingThing: this._engineCtl.engine?.excalibur?.isDraggingThing() ?? false,
         hasSelection: this._scene_editor_view.hasSelection(),
         toolTaken: this._actions !== null && stringState(this._actions.tool) !== 'select',
         pushedPage: pushedPageFor(this._router.currentView ?? '', {
@@ -1916,6 +1917,7 @@ export class ApplicationWindow
       leaveQuestion: () => this._engineCtl.engine?.leaveQuestion(),
       stopRun: () => this._stopRun(),
       endPick: () => this._scene_editor_view.endPick(),
+      putThingBack: () => void this._engineCtl.engine?.excalibur?.putThingBack(),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
       clearSelection: () => void this._scene_editor_view.clearSelection(),
       putToolAway: () => this._actions?.tool.change_state(GLib.Variant.new_string('select')),
