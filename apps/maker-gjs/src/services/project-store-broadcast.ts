@@ -1,6 +1,6 @@
 import {
   type Command,
-  CommandDirection,
+  type CommandDirection,
   type CreditEntry,
   createCreditsSetOp,
   createEntityRemoveOp,

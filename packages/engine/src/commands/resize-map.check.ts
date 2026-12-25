@@ -5,8 +5,8 @@ import { isObjectPlacement } from '../types/data/ObjectPlacement.ts'
 import { zoneCellsError } from '../types/data/ZoneData.ts'
 import type { ResizeMapPayload } from './resize-map.command.ts'
 
-/** No layer has more cells than this. */
-const MOST_CELLS = MAX_MAP_SIDE * MAX_MAP_SIDE
+/** As many tiles as sixteen full layers of the largest map: more than any cut takes, and still quickly laid. */
+const MOST_TILES = 16 * MAX_MAP_SIDE * MAX_MAP_SIDE
 
 /** Whole numbers within the limits of a map. */
 export function isMapSize(bounds: MapBounds | undefined): bounds is MapBounds {
@@ -33,6 +33,7 @@ export function resizeError(payload: ResizeMapPayload | null | undefined): strin
   if (gone.order !== undefined && !(Array.isArray(gone.order) && gone.order.every(isId))) return 'the order has no ids'
   if (!gone.things.every(isObjectPlacement) || hasTwice(gone.things.map(({ id }) => id))) return 'a thing is wrong'
   if (!gone.tiles.every(isPacked) || hasTwice(gone.tiles.map(({ layerId }) => layerId))) return 'the tiles are wrong'
+  if (gone.tiles.reduce((sum, packed) => sum + tilesIn(packed), 0) > MOST_TILES) return 'there are too many tiles'
   const zones = gone.zones.every((zone) => isId(zone?.zoneId) && zoneCellsError(zone.cells, ANY_MAP) === null)
   return zones ? null : 'a zone is wrong'
 }
@@ -50,19 +51,21 @@ function hasTwice(ids: readonly string[]): boolean {
   return new Set(ids).size < ids.length
 }
 
+/** How many there are once unpacked. An empty pile counts too: its cells are walked over all the same. */
+function tilesIn({ stacks, runs }: PackedTiles): number {
+  return runs.reduce((sum, [stack, , first, last]) => sum + (last - first + 1) * Math.max(1, stacks[stack].length), 0)
+}
+
 /** Every pile of tiles is one, and the runs come one after the other, so that they name no cell twice. */
 function isPacked(value: PackedTiles | null): boolean {
   if (!isId(value?.layerId) || !Array.isArray(value.stacks) || !Array.isArray(value.runs)) return false
   if (!value.stacks.every((stack) => Array.isArray(stack) && stack.every(isTile))) return false
-  let cells = 0
   let [row, column] = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY]
   for (const run of value.runs) {
     if (!Array.isArray(run) || run.length !== 4 || !run.every(Number.isInteger)) return false
     const [stack, y, first, last] = run as [number, number, number, number]
     if (!value.stacks[stack] || first > last || y < row || (y === row && first <= column)) return false
     if (!isInBounds(ANY_MAP, first, y) || !isInBounds(ANY_MAP, last, y)) return false
-    cells += last - first + 1
-    if (cells > MOST_CELLS) return false
     row = y
     column = last
   }

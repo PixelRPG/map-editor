@@ -242,6 +242,12 @@ msgid "%d out of reach"
 msgstr ""
 
 #, javascript-format
+msgid "%d painted tile goes"
+msgid_plural "%d painted tiles go"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d people in this session"
 msgstr ""
 
@@ -298,6 +304,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d thing goes"
+msgid_plural "%d things go"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d tile"
 msgid_plural "%d tiles"
 msgstr[0] ""
@@ -316,6 +328,12 @@ msgstr[1] ""
 #, javascript-format
 msgid "%d zone"
 msgid_plural "%d zones"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%d zone gets smaller"
+msgid_plural "%d zones get smaller"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -481,6 +499,10 @@ msgid "A creature that chases the player and hurts on contact."
 msgstr ""
 
 msgid "A door goes nowhere"
+msgstr ""
+
+#, javascript-format
+msgid "A door on “%s” leads there. Let it lead somewhere else first."
 msgstr ""
 
 msgid "A flag is"
@@ -936,6 +958,9 @@ msgid "Cancel answer"
 msgstr ""
 
 msgid "Cave"
+msgstr ""
+
+msgid "Change"
 msgstr ""
 
 msgid "Change a value to try the game with it."
@@ -1789,6 +1814,12 @@ msgid "Give item"
 msgstr ""
 
 msgid "Give the boxes a colour."
+msgstr ""
+
+msgid "Give the map more or less room"
+msgstr ""
+
+msgid "Give the map more tiles on a side. A number below 0 takes some away."
 msgstr ""
 
 msgid "Give this code to a friend in the same Wi-Fi, or send them the link."
@@ -3852,7 +3883,17 @@ msgstr ""
 msgid "Size in tiles"
 msgstr ""
 
+msgid "Size of the map…"
+msgstr ""
+
+#, javascript-format
+msgid "Size of “%s”"
+msgstr ""
+
 msgid "Size, gaps and border"
+msgstr ""
+
+msgid "Size…"
 msgstr ""
 
 msgid "Skipped by the game"
@@ -3889,6 +3930,9 @@ msgstr ""
 msgid "Somebody else is building there already. Try again later."
 msgstr ""
 
+msgid "Somebody has built there since, so it stays."
+msgstr ""
+
 msgid "Something else"
 msgstr ""
 
@@ -3896,6 +3940,9 @@ msgid "Something happens when your hero walks here."
 msgstr ""
 
 msgid "Something in it is still to be chosen. The game skips that part."
+msgstr ""
+
+msgid "Something in your game brings the hero there. Change that first."
 msgstr ""
 
 msgid "Something small that brings luck"
@@ -4024,6 +4071,9 @@ msgid "Stop sharing"
 msgstr ""
 
 msgid "Stop sharing and share again. Then you both have the same game."
+msgstr ""
+
+msgid "Stop the game first."
 msgstr ""
 
 msgid "Stop the playtest"
@@ -4257,6 +4307,9 @@ msgstr ""
 msgid "The hero gets up again"
 msgstr ""
 
+msgid "The hero starts there. Move the start first."
+msgstr ""
+
 msgid "The hero swims in water"
 msgstr ""
 
@@ -4267,6 +4320,10 @@ msgid "The letters are hard to read on your picture"
 msgstr ""
 
 msgid "The letters have their own colours"
+msgstr ""
+
+#, javascript-format
+msgid "The map now has %s tiles"
 msgstr ""
 
 msgid "The map the hero wakes up on."
@@ -4302,6 +4359,9 @@ msgid "The player picks one and it happens."
 msgstr ""
 
 msgid "The size is bigger than the picture"
+msgstr ""
+
+msgid "The size stayed as it was."
 msgstr ""
 
 msgid "The sound of steps, and which tiles are water."

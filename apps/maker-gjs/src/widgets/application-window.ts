@@ -9,6 +9,7 @@ import {
   ASSISTANT_PEER_ID,
   chosenLocale,
   type AwarenessPlace,
+  boundsOf,
   buildAgentMapData,
   BUILT_IN_GAME_SYSTEMS,
   createMapEditorDataOp,
@@ -35,6 +36,7 @@ import {
   Engine,
   GdkSpriteSetResource,
   mapCaption,
+  MapPreview,
   mapSelectionFacts,
   presentMusicPicker,
   promptRename,
@@ -142,9 +144,17 @@ import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
+import { boundsAfter, cutCheck, type SideChange } from '../services/map-size.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
-import { confirmMapDelete, type NewMapRequest, presentNewMapDialog, type TilesetChoice } from './world/map-dialogs.ts'
+import {
+  confirmMapDelete,
+  type NewMapRequest,
+  presentNewMapDialog,
+  sizeText,
+  type TilesetChoice,
+} from './world/map-dialogs.ts'
+import { type MapSizeAnswer, presentMapSizeDialog } from './world/map-size-dialog.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
 // references in the blueprint resolve at parse time.
@@ -1375,6 +1385,54 @@ export class ApplicationWindow
     )
   }
 
+  /** `win.map-size`: the open map in the editor, the chosen one on World. */
+  private _presentMapSize(change?: SideChange): void {
+    const project = this._loadedProject
+    const data = project?.resource.data
+    const isOpen = this._router.currentView === 'map'
+    if (isOpen && this._isTestRunOn()) return
+    const mapId = isOpen ? this._scenes.currentSceneId : this._selectedScene()?.id
+    const resource = mapId ? project?.resource.maps.get(mapId) : undefined
+    if (!project || !data || !mapId || !resource?.mapData) return
+    if (isOpen) this._engineCtl.engine?.excalibur?.finishStroke(true)
+    resource.syncShadowToMapData()
+    const map = resource.mapData
+    const check = cutCheck(map, data, this._projectStore.mapDatas())
+    const preview = new MapPreview()
+    void preview.setFromResource(project.resource, mapId)
+    presentMapSizeDialog(this, { name: map.name, map: boundsOf(map), preview, change, check }, (answer) => {
+      if (this._loadedProject === project) this._changeMapSize(mapId, answer)
+    })
+  }
+
+  private _changeMapSize(mapId: string, { change, loss }: MapSizeAnswer): void {
+    const resource = this._loadedProject?.resource.maps.get(mapId)
+    const data = this._loadedProject?.resource.data
+    if (!resource?.mapData || !data) return
+    // Somebody else may have worked on the map meanwhile: never take more than was said.
+    resource.syncShadowToMapData()
+    const bounds = boundsAfter(resource.mapData, change)
+    const now = cutCheck(resource.mapData, data, this._projectStore.mapDatas())(bounds)
+    if (now.block || JSON.stringify(now.loss) !== JSON.stringify(loss)) {
+      this._presentMapSize(change)
+      return
+    }
+    const step = this._projectStore.resizeMap(mapId, bounds)
+    if (!step) {
+      this._showToast(_('The size stayed as it was.'))
+      return
+    }
+    this._showUndoToast(_('The map now has %s tiles').replace('%s', sizeText(bounds)), {
+      undo: () => {
+        if (this._isTestRunOn()) this._showToast(_('Stop the game first.'))
+        else if (!this._projectStore.undoResize(mapId, step)) {
+          this._showToast(_('Somebody has built there since, so it stays.'))
+        }
+      },
+      left: () => this._projectStore.isNewestStep(mapId, step),
+    })
+  }
+
   /** Give a map its music, or none with an empty id, and offer the way back. */
   private _chooseMapMusic(mapId: string, soundId: string): void {
     const previous = this._projectStore.mapMusic(mapId)
@@ -2096,6 +2154,7 @@ export class ApplicationWindow
       confirmDeleteMap: () => this._confirmDeleteMap(),
       startHere: () => this._startMapHere(),
       presentMapMusic: () => this._presentMapMusic(),
+      presentMapSize: () => this._presentMapSize(),
       mapSidebarOwner: this._atlas_view.sidebarSplit,
       toggleSidebar: () => {
         const view = this._router.currentView

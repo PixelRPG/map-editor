@@ -240,6 +240,11 @@ export default async () => {
         ({ after }) => Object.assign(after, { origin: { x: 2 ** 53, y: 0 } }),
         ({ gone }) => gone?.tiles[0].runs.push([0, 9, 0, 1e9]),
         ({ gone }) => gone?.tiles[0].runs.push([99, 9, 0, 1]),
+        ({ gone }) => {
+          const packed = gone?.tiles[0]
+          const pile = Array(9000).fill(packed?.stacks[0][0])
+          return packed?.runs.push([packed.stacks.push(pile) - 1, 9, 0, 511])
+        },
         ({ gone }) => gone?.tiles.push(gone.tiles[0]),
         ({ gone }) => gone?.things.push(gone.things[0]),
         ({ gone }) => gone?.things.push({ id: 'x' } as never),

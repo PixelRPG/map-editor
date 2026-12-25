@@ -280,6 +280,8 @@ The `prev` fields are captured at op-creation time and ride along with the op. T
 - **A thing the step does not name goes to the nearest cell** and is not deleted: its maker did not know of the cut. `attachPlacement` does the same with a thing that arrives later.
 - **New ground** is `MapData.floor`, sent along as `fill`. It lies over what was on these cells before as an edit of its own (`TileHistory.cover`), so an old undo brings nothing up from below.
 - **An undo never cuts off a friend's work** on ground that was added (`wouldTakeOthers`): it says that there is nothing to undo.
+- **A step that is wrong does nothing**: `resizeError` looks at the whole payload before the map is touched, also at how much it would unpack to.
+- **Before it happens** the dialog (`win.map-size`, `services/map-size.ts`) counts what would go, and refuses a cut that would leave the hero's start or an arrival (`findArrivals`) outside. That is asked once more when the person agrees, since a friend may have built meanwhile.
 - **Who plays the map gets it after the run**: `MapOpRouter` waits for `Engine.whenRunEnds`.
 - **An app that does not know this** cannot take part. It would refuse the edit and lose every tile left of or above (0,0) on its next save. `PROJECT_SNAPSHOT_VERSION` is 3 since then, so joining fails on either side.
 

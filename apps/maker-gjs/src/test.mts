@@ -123,6 +123,7 @@ import newThingDraftSuite from './services/new-thing-draft.spec.js'
 import newThingSuite from './services/new-thing.spec.js'
 import projectStoreBroadcastSuite from './services/project-store-broadcast.spec.js'
 import projectStoreEntitiesSuite from './services/project-store-entities.spec.js'
+import mapSizeSuite from './services/map-size.spec.js'
 import projectStoreMapsSuite from './services/project-store-maps.spec.js'
 import projectStorePersistenceSuite from './services/project-store-persistence.spec.js'
 import projectStoreSpriteSetsSuite from './services/project-store-sprite-sets.spec.js'
@@ -239,6 +240,7 @@ run({
   projectLoaderSuite,
   projectStoreBroadcastSuite,
   projectStoreEntitiesSuite,
+  mapSizeSuite,
   projectStoreMapsSuite,
   projectStorePersistenceSuite,
   projectStoreSpriteSetsSuite,

@@ -54,6 +54,7 @@ import entityValidateSuite from './entity/validate.spec.js'
 import characterAnimationsSuite from './format/character-animations.spec.js'
 import creditsValidationSuite from './format/credits-validation.spec.js'
 import flagUsagesSuite from './format/flag-usages.spec.js'
+import arrivalsSuite from './format/arrivals.spec.js'
 import routineUsagesSuite from './format/routine-usages.spec.js'
 import migrateFlagsSuite from './format/migrate-flags.spec.js'
 import flagOperationsSuite from './sync/flag-operations.spec.js'
@@ -466,6 +467,7 @@ const PARTS = {
     gameSaveStateSuite,
     gameSystemsRegistrySuite,
     entityValidateSuite,
+    arrivalsSuite,
     routineUsagesSuite,
     routineOperationsSuite,
     taskListSuite,
