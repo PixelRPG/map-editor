@@ -297,7 +297,10 @@ export class EditOperations {
       // same rule `duplicatePlacement` follows for the copy it makes.
       ...(inline ? { inline: { ...inline, id } } : { defId: defId ?? undefined }),
     }
-    const payload = asPlaced(placement, scene.mapResource?.mapData, scene.entityLibrary)
+    const payload = asPlaced(placement, scene.mapResource?.mapData, scene.entityLibrary, (layerId) =>
+      this.layers.isLocked(layerId),
+    )
+    if (!payload) return null
     this.execute(new PlaceObjectCommand(payload), request.origin)
     return payload.placement.id
   }
@@ -389,7 +392,8 @@ export class EditOperations {
     // An inline definition's id is conventionally the placement's, so
     // the copy needs its own rather than a twin of the source's.
     if (placement.inline) placement.inline = { ...placement.inline, id: placement.id }
-    const payload = asPlaced(placement, mapData, scene?.entityLibrary ?? [])
+    const payload = asPlaced(placement, mapData, scene?.entityLibrary ?? [], (layerId) => this.layers.isLocked(layerId))
+    if (!payload) return null
     this.execute(new PlaceObjectCommand(payload), origin)
     return payload.placement.id
   }

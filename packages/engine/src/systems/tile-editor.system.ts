@@ -1096,9 +1096,11 @@ export class TileEditorSystem extends System {
     if (!defId) return
     const { x: tileX, y: tileY } = ctx.hit.coords
     const placement = { id: makePlacementId(tileX, tileY), layerId: ctx.layerId, tileX, tileY, defId }
-    this.dispatchCommand(
-      new PlaceObjectCommand(asPlaced(placement, ctx.scene.mapResource?.mapData, ctx.scene.entityLibrary)),
+    const payload = asPlaced(placement, ctx.scene.mapResource?.mapData, ctx.scene.entityLibrary, (layerId) =>
+      this.isLayerLocked(layerId),
     )
+    if (!payload) return
+    this.dispatchCommand(new PlaceObjectCommand(payload))
     this.events.emit(EngineEvent.TILE_PLACED, { coords: ctx.hit.coords, tileId: 0, layerId: ctx.layerId })
   }
 
