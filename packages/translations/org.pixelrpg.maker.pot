@@ -522,6 +522,9 @@ msgstr ""
 msgid "A new key"
 msgstr ""
 
+msgid "A new one"
+msgstr ""
+
 msgid "A number"
 msgstr ""
 
@@ -5026,6 +5029,9 @@ msgid "Who or what"
 msgstr ""
 
 msgid "Who speaks"
+msgstr ""
+
+msgid "Which item is it?"
 msgstr ""
 
 msgid "Who walks"

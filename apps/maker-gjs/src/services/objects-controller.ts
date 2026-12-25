@@ -63,11 +63,11 @@ export class ObjectsController {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
     view.connect(
       'object-create-requested',
-      (_v: ObjectsView, templateId: string, name: string, behaviour: string, keyItemId: string, figure: string) =>
+      (_v: ObjectsView, templateId: string, name: string, behaviour: string, itemId: string, figure: string) =>
         this.createFromTemplate(templateId, {
           name: name || undefined,
           behaviour: behaviour || undefined,
-          keyItemId: keyItemId || undefined,
+          itemId: itemId || undefined,
           figure: figure || undefined,
         }),
     )
@@ -121,7 +121,10 @@ export class ObjectsController {
     this.view.setComponentRegistry(this.store.componentRegistry())
     this.view.setTemplates(this._templates(this.store.data))
     const { items = [], languages } = this.store.data
-    this.view.setKeys(itemChoices({ items: items.filter((item) => item.kind === 'key'), languages }))
+    this.view.setItems(
+      itemChoices({ items, languages }),
+      itemChoices({ items: items.filter((item) => item.kind === 'key'), languages }),
+    )
     this.view.setObjects(this._objects(), byPeer)
   }
 

@@ -521,6 +521,9 @@ msgstr "Einen Moment"
 msgid "A new key"
 msgstr "Ein neuer Schlüssel"
 
+msgid "A new one"
+msgstr "Ein neuer"
+
 msgid "A number"
 msgstr "Eine Zahl"
 
@@ -5028,6 +5031,9 @@ msgstr "Wer oder was"
 
 msgid "Who speaks"
 msgstr "Wer spricht"
+
+msgid "Which item is it?"
+msgstr "Welcher Gegenstand ist es?"
 
 msgid "Who walks"
 msgstr "Wer geht"
