@@ -2352,10 +2352,12 @@ msgstr ""
 msgid "Make a character for the player to be."
 msgstr ""
 
+msgid "Make a map first"
+msgstr ""
+
 msgid "Make a map for the game to start on."
 msgstr ""
 
-msgid "Make a new thing in the Library"
 msgstr ""
 
 msgid "Make default"
@@ -3007,12 +3009,6 @@ msgid "Open Recent"
 msgstr ""
 
 msgid "Open a game from a file…"
-msgstr ""
-
-msgid "Open a map first to place a character"
-msgstr ""
-
-msgid "Open a map first to place a thing"
 msgstr ""
 
 msgid "Open a project before sharing it."
@@ -4417,6 +4413,15 @@ msgstr ""
 
 msgid "This never happens: the list ends before it."
 msgstr ""
+#. Translators: %s is the name of the map that was just opened to put a thing on.
+#, javascript-format
+msgid "This is “%s”. Click where it should go."
+msgstr ""
+
+#, javascript-format
+msgid "This is “%s”. Tap where it should go."
+msgstr ""
+
 
 msgid "This picture could not be read."
 msgstr ""

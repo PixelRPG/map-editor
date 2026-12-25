@@ -114,6 +114,7 @@ import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-cat
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
+import { placeOnMap } from '../services/place-on-map.ts'
 import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
@@ -1856,7 +1857,7 @@ export class ApplicationWindow
       setViewTool: (next) => this._scene_editor_view.setActiveTool(next),
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
       setViewObjectBrush: (defId) => {
-        if (!this._scene_editor_view.setArmedObjectBrush(defId)) return
+        if (!this._scene_editor_view.setArmedObjectBrush(defId) || this._saysWhereItIs) return
         this._showToast(
           forInput(this, {
             mouse: _('Click the map to put it there.'),
@@ -2005,9 +2006,7 @@ export class ApplicationWindow
       focusCharacter: (id) => library.castView.focusCharacter(id),
       focusCharacterBySheet: (sheetId) => library.castView.focusCharacterBySheet(sheetId),
       presentNewAnimation: (sheetId) => library.castView.presentNewAnimationForSheet(sheetId),
-      currentSceneId: () => this._scenes.currentSceneId,
-      openScene: (sceneId) => this._scenes.open(sceneId),
-      armObjectBrush: (defId) => this.activateAction('win', 'set-object-brush', defId),
+      placeOnMap: (defId) => this._placeOnMap(defId),
       showAnimationMenu: (animId) => library.castView.popupAnimationMenu(animId),
       deleteCharacter: (id) => library.castView.deleteCharacter(id),
     })
@@ -2035,9 +2034,7 @@ export class ApplicationWindow
       focusObject: (id) => library.objectsView.focusObject(id),
       toggleCastMember: (id) => this._objectsCtl?.toggleCastMember(id),
       deleteThing: (id) => library.objectsView.deleteThing(id),
-      currentSceneId: () => this._scenes.currentSceneId,
-      openScene: (sceneId) => this._scenes.open(sceneId),
-      armObjectBrush: (defId) => this.activateAction('win', 'set-object-brush', defId),
+      placeOnMap: (defId) => this._placeOnMap(defId),
     })
 
     const { renameMap, duplicateMap, deleteMap, startMap } = installMapActions(group, {
@@ -2783,6 +2780,37 @@ export class ApplicationWindow
     const toast = this._plainToast(message)
     this._addToast(toast)
     return toast
+  }
+
+  /** The name of the map and what to do there are said together, not one after the other. */
+  private _saysWhereItIs = false
+
+  private _placeOnMap(defId: string): void {
+    placeOnMap(
+      {
+        currentMapId: () => this._scenes.currentSceneId,
+        maps: () =>
+          this._places
+            .ordered(this._scenes.scenes)
+            .map(({ id }) => ({ id, wasOpened: this._places.remembered(id) !== null })),
+        startMapId: () => this._projectStore.startMapId(),
+        openMap: (mapId, ready) => this._scenes.open(mapId, ready),
+        arm: (id) => this.activateAction('win', 'set-object-brush', id),
+        armOnOpened: (id, mapId) => {
+          this._saysWhereItIs = true
+          this.activateAction('win', 'set-object-brush', id)
+          this._saysWhereItIs = false
+          const words = forInput(this, {
+            // Translators: %s is the name of the map that was just opened to put a thing on.
+            mouse: _('This is “%s”. Click where it should go.'),
+            finger: _('This is “%s”. Tap where it should go.'),
+          })
+          this._showToast(words.replace('%s', () => this._mapNameOf(mapId)))
+        },
+        reportNoMap: () => this._showToast(_('Make a map first')),
+      },
+      defId,
+    )
   }
 
   private _paintWithPicked(): void {
