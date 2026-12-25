@@ -83,10 +83,16 @@ export default async () => {
     await it('takes the paper from a drawing, and leaves it when somebody says so', async () => {
       const asked = { asks: true, goes: true }
       // The oval is 24 × 36 px on a paper of 40 × 48 px, and stands on its feet.
-      const gone = { ...asked, cell: [24, 36], stored: [24, 36], cornerIsClear: true }
+      const gone = { ...asked, cell: [24, 36], worldHeight: undefined, stored: [24, 36], cornerIsClear: true }
       expect(probe.importOnPaper('character', onPaper(40, 48, 1))).toStrictEqual(gone)
-      const kept = { ...asked, cell: [40, 48], stored: null, cornerIsClear: null }
+      const kept = { ...asked, cell: [40, 48], worldHeight: undefined, stored: null, cornerIsClear: null }
       expect(probe.importOnPaper('character', onPaper(40, 48, 1), false)).toStrictEqual(kept)
+    })
+
+    await it('measures a large drawing without the air that is left where the paper was', async () => {
+      // The oval is 120 × 180 px on a paper of 200 × 240 px: all of it stands as tall as the hero.
+      const large = probe.importOnPaper('character', onPaper(200, 240, 1))
+      expect(large).toMatchObject({ cell: [120, 180], stored: [120, 180], worldHeight: 24 })
     })
 
     await it('never takes it from tiles, and from a sheet only when somebody says so', async () => {

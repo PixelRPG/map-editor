@@ -170,6 +170,7 @@ export function importOnPaper(kind: SpriteSetKind, { data, width, height }: Shee
     asks,
     goes,
     cell: [result?.data.spriteWidth, result?.data.spriteHeight],
+    worldHeight: result?.data.worldHeight,
     stored: stored ? [stored.width, stored.height] : null,
     cornerIsClear: stored ? stored.data[3] === 0 : null,
   }
