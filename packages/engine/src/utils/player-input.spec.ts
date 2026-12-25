@@ -9,7 +9,8 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 
-import { type InputIntent, mergeInputIntents } from './player-input.ts'
+import { Keys } from 'excalibur'
+import { type InputIntent, isActionPressed, isConfirmTapped, mergeInputIntents } from './player-input.ts'
 
 const NEUTRAL: InputIntent = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false }
 
@@ -18,6 +19,19 @@ function intent(partial: Partial<InputIntent>): InputIntent {
 }
 
 export default async () => {
+  await describe('the keys that act', async () => {
+    for (const key of [Keys.Space, Keys.Enter, Keys.NumpadEnter]) {
+      await it(`count ${key}, held or already let go`, async () => {
+        expect(isActionPressed({ isHeld: (asked) => asked === key })).toBe(true)
+        expect(isConfirmTapped({ isHeld: () => false, wasPressed: (asked) => asked === key })).toBe(true)
+      })
+    }
+
+    await it('count no other', async () => {
+      expect(isActionPressed({ isHeld: (asked) => asked === Keys.P })).toBe(false)
+    })
+  })
+
   await describe('mergeInputIntents — keyboard + touch', async () => {
     await it('passes the keyboard through when there is no touch producer', async () => {
       const merged = mergeInputIntents(intent({ moveX: -1, actionHeld: true }), null)
