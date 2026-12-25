@@ -1,4 +1,7 @@
-/** Chrome through the DevTools protocol. `CHROME` names the program when it is not `google-chrome`. */
+/**
+ * Chrome through the DevTools protocol. `CHROME` names the program when it is
+ * not `google-chrome`; `SLOWDOWN=4` makes the page's processor four times slower.
+ */
 import { connect, startBrowser } from './wire.mjs'
 
 const KEYS = {
@@ -45,6 +48,8 @@ export async function openChrome(address, { width, height, touch = false, ratio 
   await Promise.all([page('Runtime.enable'), page('Log.enable'), page('Page.enable')])
   await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: ratio, mobile: touch })
   if (touch) await page('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+  const slowdown = Number(process.env.SLOWDOWN ?? 1)
+  if (slowdown > 1) await page('Emulation.setCPUThrottlingRate', { rate: slowdown })
   await page('Page.navigate', { url: address })
 
   const key = (type, code) => {

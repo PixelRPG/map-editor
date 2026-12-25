@@ -18,9 +18,13 @@ import { serveGame } from './serve-game.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PICTURES = join(ROOT, 'apps/game-browser/dist/played')
 const BROWSERS = { chrome: openChrome, firefox: openFirefox }
-const STEP_MS = 15_000
-/** A new menu page takes no finger for 350 ms (`PAGE_SETTLE_MS`). */
+const STEP_MS = 60_000
+/** For a way and for a talk: a slow machine needs several goes at one tile. */
+const WAY_MS = 60_000
+/** A new menu page takes no finger for 350 ms by the clock (`PAGE_SETTLE_MS`). */
 const SETTLE_MS = 450
+/** So many frames without a step, and something is in the way. */
+const STUCK_FRAMES = 15
 const WAYS = {
   left: ['ArrowLeft', -1, 0],
   right: ['ArrowRight', 1, 0],
@@ -28,8 +32,62 @@ const WAYS = {
   down: ['ArrowDown', 0, 1],
 }
 
+/** Where the hero's feet are, in tiles, as the page works it out. */
+const FEET = `(() => {
+  const scene = window.pixelrpg?.excalibur.currentScene
+  const center = scene?.actors.find(({ name }) => name === 'player')?.collider.bounds.center
+  const map = scene?.mapResource?.mapData
+  return center && map ? { x: center.x / map.tileWidth, y: center.y / map.tileHeight } : null
+})()`
+
 /** The run as the engine tells it, `null` before there is one. */
-const look = (page) => page.evaluate('window.pixelrpg?.getRuntimeSnapshot() ?? null')
+const look = (page) =>
+  page.evaluate(`(() => {
+    const run = window.pixelrpg?.getRuntimeSnapshot() ?? null
+    return run && { ...run, feet: ${FEET} }
+  })()`)
+
+const mapOf = (run) => run?.players.local.mapId
+
+/**
+ * Let the page draw that often. The game reads its input once a frame, so a
+ * press has to last for frames: a time that is enough here is none on a slow machine.
+ */
+const frames = (page, count) =>
+  page.evaluate(`new Promise((done) => {
+    let left = ${count}
+    const next = () => (left-- ? requestAnimationFrame(next) : done(true))
+    next()
+  })`)
+
+/**
+ * Wait until the hero is that `near` to the middle of a row or column, or the
+ * next frame takes it past, and tell where; `null` when it stands still or its map is left.
+ * The page looks, frame by frame, since each word between here and there costs one.
+ */
+const comesTo = (page, axis, middle, sign, near) =>
+  page.evaluate(`new Promise((done) => {
+    const scene = window.pixelrpg.excalibur.currentScene
+    let at = ${FEET}?.${axis}
+    let still = 0
+    const next = () => {
+      const now = window.pixelrpg.excalibur.currentScene === scene ? ${FEET}?.${axis} : undefined
+      if (now === undefined) return done(null)
+      const stride = Math.abs(now - at)
+      at = now
+      still = stride < 0.001 ? still + 1 : 0
+      if (stride && (${middle} - now) * ${sign} <= Math.max(stride, ${near})) return done(now)
+      if (still === ${STUCK_FRAMES}) return done(null)
+      requestAnimationFrame(next)
+    }
+    requestAnimationFrame(next)
+  })`)
+
+/** Long enough by the clock for a new page to take a finger, however slow the frames are. */
+async function settle(page) {
+  await frames(page, 2)
+  await wait(SETTLE_MS)
+}
 
 /** Wait until `is` holds for the run. */
 async function until(page, what, is, ms = STEP_MS) {
@@ -49,9 +107,9 @@ async function until(page, what, is, ms = STEP_MS) {
 function keyboard(page) {
   const press = async (code) => {
     await page.keyDown(code)
-    await wait(90)
+    await frames(page, 2)
     await page.keyUp(code)
-    await wait(90)
+    await frames(page, 2)
   }
   return {
     steer: ([code]) => page.keyDown(code),
@@ -89,9 +147,9 @@ function rowOnPhone({ rows }, row) {
 function finger(page) {
   const tap = async ([x, y]) => {
     await page.fingerDown(x, y)
-    await wait(90)
+    await frames(page, 2)
     await page.fingerUp()
-    await wait(90)
+    await frames(page, 2)
   }
   const [x, y] = PHONE.stick
   return {
@@ -106,63 +164,126 @@ function finger(page) {
     pause: () => tap(PHONE.pause),
     async pick(row) {
       const { menu } = await until(page, `a menu with "${row}"`, ({ menu }) => menu?.rows.includes(row))
-      await wait(SETTLE_MS)
+      await settle(page)
       await tap(rowOnPhone(menu, row))
     },
   }
 }
 
-/** Walk along one axis until the hero stands on that column (`x`) or row (`y`). A slow machine overshoots, so it takes small steps back. */
-async function walk(page, hands, axis, to) {
-  for (let turn = 0; turn < 12; turn++) {
-    const ahead = to - (await look(page)).playerTile[axis]
-    if (!ahead) return
-    const way = axis === 'x' ? (ahead > 0 ? WAYS.right : WAYS.left) : ahead > 0 ? WAYS.down : WAYS.up
-    await hands.steer(way)
-    try {
-      if (turn > 0) await wait(50)
-      else await until(page, `${axis} = ${to}`, ({ playerTile }) => playerTile && (to - playerTile[axis]) * ahead <= 0)
-      // From the edge into the tile, or the next turn brushes what stands beside it.
-      if (turn === 0) await wait(60)
-    } finally {
+/** Steer until the hero comes near to that middle, and let go. The page looks from before the first step on. */
+async function steerTo(page, hands, axis, middle, sign, near = 0) {
+  const way = wayTo(axis, sign)
+  const coming = comesTo(page, axis, middle, sign, near)
+  await hands.steer(way)
+  return coming.finally(() => hands.stop(way))
+}
+
+const wayTo = (axis, sign) => Object.values(WAYS).find(([, dx, dy]) => (axis === 'x' ? dx : dy) === sign)
+
+/**
+ * Walk along one axis until the feet are well inside that column (`x`) or row
+ * (`y`), and tell whether they got there: something may be in the way. At ten
+ * frames a second one frame is more than half a tile, and the hero goes on for
+ * some until the word to stop is there. So it is let go that much earlier, and
+ * only flicked where the middle is nearer than that.
+ */
+async function walk(page, hands, axis, to, end = Date.now() + WAY_MS) {
+  const middle = to + 0.5
+  let coast = 0
+  for (let turn = 0; Date.now() < end; turn++) {
+    const { feet, playerTile } = await look(page)
+    const ahead = middle - feet[axis]
+    // Near the middle, or the next way brushes what stands beside it; after some goes the tile will do.
+    if (playerTile[axis] === to && (Math.abs(ahead) < 0.3 || turn > 5)) return true
+    const sign = Math.sign(ahead)
+    if (Math.abs(ahead) <= coast) {
+      const way = wayTo(axis, sign)
+      await hands.steer(way)
       await hands.stop(way)
+      await frames(page, 2)
+      // Too short for the game to see: the next one is held.
+      if ((await look(page)).feet[axis] === feet[axis]) coast = 0
+      continue
     }
-    await wait(100)
+    const left = await steerTo(page, hands, axis, middle, sign, coast)
+    await frames(page, 2)
+    const now = await look(page)
+    if (left === null) return now.playerTile[axis] === to
+    coast = Math.abs(now.feet[axis] - left)
   }
-  throw new Error(`The hero does not stop at ${axis} = ${to}`)
+  return false
 }
 
-/** Walk to a tile, one axis after the other; on the way along one the hero may slip off the other. */
-async function goTo(page, hands, x, y) {
-  for (let turn = 0; turn < 4; turn++) {
-    await walk(page, hands, 'y', y)
-    await walk(page, hands, 'x', x)
-    if ((await look(page)).playerTile.y === y) return
+/**
+ * Walk to a tile, one axis after the other, and the other one first where that
+ * does not get there. A step too far may lead through a door, which ends the way.
+ */
+async function goTo(page, hands, x, y, end = Date.now() + WAY_MS) {
+  const to = { x, y }
+  const map = mapOf(await look(page))
+  for (let turn = 0; Date.now() < end; turn++) {
+    for (const axis of turn % 2 ? ['x', 'y'] : ['y', 'x']) await walk(page, hands, axis, to[axis], end)
+    const run = await look(page)
+    if (mapOf(run) !== map || (run.playerTile.x === x && run.playerTile.y === y)) return
   }
-  throw new Error(`The hero does not get to ${x}, ${y}`)
+  const { playerTile } = await look(page)
+  throw new Error(`The hero does not get to ${x}, ${y}, but stands at ${playerTile.x}, ${playerTile.y}`)
 }
 
-/** Stand on a tile, turn, press the action, and once more from the start where it missed. */
-async function talk(page, hands, [x, y], way, what, is) {
-  for (let turn = 0; ; turn++) {
-    await goTo(page, hands, x, y)
-    await hands.steer(WAYS[way])
-    await wait(100)
-    await hands.stop(WAYS[way])
-    await wait(100)
+/** Look that way. The hero takes a step along unless something stands there. */
+async function turn(page, hands, name) {
+  if ((await look(page)).facing === name) return
+  await hands.steer(WAYS[name])
+  try {
+    await until(page, `the hero looking ${name}`, ({ facing }) => facing === name)
+  } finally {
+    await hands.stop(WAYS[name])
+  }
+  await frames(page, 2)
+}
+
+/**
+ * Stand above or below a thing, turn to it and press the action, until it
+ * answers. The hero stays on the side it is on: long frames take it through
+ * the thing now and then, and the thing would be in its way back.
+ */
+async function talk(page, hands, x, y, what, is) {
+  const end = Date.now() + WAY_MS
+  while (Date.now() < end) {
+    const below = (await look(page)).feet.y > y + 0.5
+    const beside = below ? y + 1 : y - 1
+    const way = below ? 'up' : 'down'
+    await goTo(page, hands, x, beside, end)
+    await turn(page, hands, way)
+    const { playerTile, facing } = await look(page)
+    if (playerTile.x !== x || playerTile.y !== beside || facing !== way) continue
     await hands.act()
-    try {
-      return await until(page, what, is, 3000)
-    } catch (error) {
-      if (turn === 3) throw error
-    }
+    if ((await look(page)).dialogueOpen) return until(page, what, is)
   }
+  throw new Error(`No answer at ${x}, ${y}: ${what}`)
+}
+
+/**
+ * Go through a door two rows above that tile, far enough not to stumble into
+ * it. Whoever ends up beside it goes back and tries again.
+ */
+async function goThroughDoor(page, hands, x, y, map) {
+  const end = Date.now() + WAY_MS
+  const inside = (run) => mapOf(run) === map
+  while (Date.now() < end) {
+    await goTo(page, hands, x, y, end)
+    // The row behind the door: the wall or the next map ends the walk before that.
+    if (!inside(await look(page))) await steerTo(page, hands, 'y', y - 3, -1)
+    // The next map may still be on its way.
+    if (await until(page, map, inside, 3000).catch(() => null)) return
+  }
+  throw new Error(`Not reached: the map "${map}"`)
 }
 
 /** The scene the forest opens with, up to where the player has the hero. */
 async function skipOpening(page, hands) {
   await until(page, 'the opening scene', ({ skipOffered }) => skipOffered)
-  await wait(SETTLE_MS)
+  await settle(page)
   await hands.skip()
   await until(page, 'the end of the scene', (run) => !run.skipOffered && !run.dialogueOpen && !run.paused)
 }
@@ -173,13 +294,11 @@ async function readOn(page, hands) {
   while ((await look(page)).dialogueOpen) {
     if (Date.now() > end) throw new Error('The text box does not close')
     await hands.act()
-    await wait(200)
   }
 }
 
 /** The game from its title page to a run that goes on after a reload. */
 async function play(page, hands, picture) {
-  const mapOf = ({ players }) => players.local.mapId
   await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
   await picture('title')
   await hands.pick('new-game')
@@ -188,16 +307,14 @@ async function play(page, hands, picture) {
   await picture('walk-hint')
 
   await goTo(page, hands, 71, 59)
-  await talk(page, hands, [71, 58], 'up', 'the words of the sign', ({ dialogue }) =>
-    dialogue?.text.startsWith('Welcome to'),
-  )
+  await talk(page, hands, 71, 57, 'the words of the sign', ({ dialogue }) => dialogue?.text.startsWith('Welcome to'))
   await picture('talk')
   // The text box hides the hint as well, so look when it is closed.
   await readOn(page, hands)
   await walkHint(page, false, 'after the first steps')
 
   await goTo(page, hands, 80, 61)
-  await talk(page, hands, [80, 63], 'down', 'the question of the shop', ({ ask }) => ask?.rowsOpen)
+  await talk(page, hands, 80, 64, 'the question of the shop', ({ ask }) => ask?.rowsOpen)
   await picture('question')
   await hands.leaveShop()
   await readOn(page, hands)
@@ -212,13 +329,11 @@ async function play(page, hands, picture) {
   await hands.pick('continue')
 
   await goTo(page, hands, 87, 61)
-  await goTo(page, hands, 79, 67)
-  await goTo(page, hands, 76, 68)
-  await hands.steer(WAYS.up)
-  await until(page, 'the room behind the door', (run) => mapOf(run) === 'tree-house').finally(() => hands.stop(WAYS.up))
+  await goTo(page, hands, 82, 68)
+  await goThroughDoor(page, hands, 76, 69, 'tree-house')
   await picture('room')
   // At rest, so that the place compared below is not one in the middle of a stride.
-  await wait(200)
+  await frames(page, 3)
   await until(page, 'the hero at rest', ({ players, playerTile }) => {
     const { tileX, tileY } = players.local
     return tileX === playerTile.x && tileY === playerTile.y
@@ -240,13 +355,15 @@ async function play(page, hands, picture) {
   const on = await until(page, 'the run going on', ({ menu, paused }) => !menu && !paused)
   // Long enough for the hint to come, if it did.
   await wait(500)
+  await frames(page, 2)
   await walkHint(page, false, 'after the reload')
   await picture('goes-on')
   const place = (run) => JSON.stringify([mapOf(run), run.playerTile])
   if (place(on) !== place(saved)) throw new Error(`Saved at ${place(saved)}, goes on at ${place(on)}`)
   const locale = await page.evaluate('window.pixelrpg.playLocale')
   if (locale !== 'de') throw new Error(`German was chosen, after the reload it is "${locale}"`)
-  await walk(page, hands, 'y', on.playerTile.y - 1)
+  const up = on.playerTile.y - 1
+  if (!(await walk(page, hands, 'y', up))) throw new Error('The hero does not walk after the reload')
 }
 
 const EXAMPLE = join(ROOT, 'games/zelda-like')
@@ -293,13 +410,16 @@ async function playOnce(name, phone, game = EXAMPLE, steps = play) {
   const served = await serveGame(game)
   let page
   let trouble = null
+  const rates = []
   try {
     page = await BROWSERS[name](
       served.url,
-      phone ? { width: 360, height: 640, touch: true } : { width: 1280, height: 720 },
+      phone ? { width: 360, height: 640, touch: true } : { width: 800, height: 450 },
     )
-    const picture = async (step) =>
+    const picture = async (step) => {
+      rates.push(Math.round(await page.evaluate('window.pixelrpg?.excalibur.clock.fpsSampler.fps ?? 0')))
       writeFileSync(join(PICTURES, `${name}-${phone ? 'phone' : 'desktop'}-${step}.png`), await page.shot())
+    }
     try {
       await steps(page, phone ? finger(page) : keyboard(page), picture)
     } catch (error) {
@@ -316,7 +436,9 @@ async function playOnce(name, phone, game = EXAMPLE, steps = play) {
   ]
   await page?.close()
   served.close()
-  console.log(`${problems.length ? '✖' : '✔'} ${label} (${((Date.now() - started) / 1000).toFixed(1)} s)`)
+  const speed = rates.length ? `, ${Math.min(...rates)} to ${Math.max(...rates)} frames a second` : ''
+  const took = `${((Date.now() - started) / 1000).toFixed(1)} s${speed}`
+  console.log(`${problems.length ? '✖' : '✔'} ${label} (${took})`)
   for (const problem of problems) console.error(`  ${problem}`)
   return problems.length === 0
 }
