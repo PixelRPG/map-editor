@@ -4,14 +4,9 @@ import type Gtk from '@girs/gtk-4.0'
 
 import { mapCaption } from './map-caption.ts'
 import { buildMapContextMenu } from './map-menu.ts'
-import type { MapSelectionFacts } from './map-summary.model.ts'
+import { type MapSelectionFacts, sameFacts } from './map-summary.model.ts'
 
 import Template from './map-selection-bar.blp'
-
-function sameFacts(a: MapSelectionFacts | null, b: MapSelectionFacts | null): boolean {
-  if (a === null || b === null) return a === b
-  return a.cols === b.cols && a.rows === b.rows && a.doors === b.doors && a.things === b.things
-}
 
 /**
  * The selected map's name, its facts and what can be done with it —

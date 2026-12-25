@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Play the example game on the built page in real browsers, with real keys and
- * fingers: `node scripts/play-in-browser.mjs [chrome] [firefox]`, both when
- * none is named. Fails on a step that does not happen, on any error in the
+ * fingers: `node scripts/play-in-browser.mjs [chrome] [firefox] [keys] [finger]`,
+ * all of it when nothing is named. Fails on a step that does not happen, on any error in the
  * console and on any file asked for in vain. What was on screen then is in
  * `apps/game-browser/dist/played/`. Build the page first.
  */
@@ -115,6 +115,7 @@ function keyboard(page) {
     steer: ([code]) => page.keyDown(code),
     stop: ([code]) => page.keyUp(code),
     act: () => press('Space'),
+    turnPage: () => press('Space'),
     skip: () => press('Escape'),
     leaveShop: () => press('Escape'),
     pause: () => press('KeyP'),
@@ -128,19 +129,28 @@ function keyboard(page) {
   }
 }
 
-/** Where a finger finds things on a phone of 360 × 640, in CSS pixels. */
-const PHONE = {
-  stick: [90, 520],
-  act: [304, 576],
-  skip: [328, 526],
-  pause: [328, 36],
-  closeShop: [180, 607],
-}
-
-/** The middle of a row on that phone: a page stands in the middle, its rows are 48 high and 4 apart. */
-function rowOnPhone({ rows }, row) {
-  const top = 320 - (44 + 52 * rows.length) / 2
-  return [180, top + 60 + 52 * rows.indexOf(row)]
+/**
+ * The middle of something the game has drawn on the screen under that name, in
+ * CSS pixels: once it is seen. For one of its rows: `row` of `rows`.
+ */
+async function middleOf(page, name, row = 0, rows = 1) {
+  const end = Date.now() + STEP_MS
+  for (;;) {
+    const at = await page.evaluate(`(() => {
+      const { currentScene, screen } = window.pixelrpg.excalibur
+      const element = currentScene.actors.find(({ name, graphics }) => name === '${name}' && graphics.isVisible)
+      if (!element) return null
+      const { left, top, width, height } = element.graphics.localBounds
+      const middle = element.pos.clone()
+      middle.x += left + width / 2
+      middle.y += top + (height * ${row + 0.5}) / ${rows}
+      const { x, y } = screen.screenToPageCoordinates(middle)
+      return [x, y]
+    })()`)
+    if (at) return at
+    if (Date.now() > end) throw new Error(`Not on the screen: ${name}`)
+    await wait(30)
+  }
 }
 
 /** A player with one finger. */
@@ -151,21 +161,30 @@ function finger(page) {
     await page.fingerUp()
     await frames(page, 2)
   }
-  const [x, y] = PHONE.stick
+  /** Where the stick was shown at the start of the game; later it hides until a thumb is there. */
+  let thumb = null
+  const tapOn = async (...thing) => tap(await middleOf(page, ...thing))
   return {
     async steer([, dx, dy]) {
+      thumb ??= await middleOf(page, 'touch-stick-base')
+      const [x, y] = thumb
       await page.fingerDown(x, y)
       await page.fingerMove(x + dx * 45, y + dy * 45)
     },
     stop: () => page.fingerUp(),
-    act: () => tap(PHONE.act),
-    skip: () => tap(PHONE.skip),
-    leaveShop: () => tap(PHONE.closeShop),
-    pause: () => tap(PHONE.pause),
+    act: () => tapOn('touch-action'),
+    turnPage: () => tapOn('dialogue-box'),
+    skip: () => tapOn('skip-control'),
+    async leaveShop() {
+      const { ask } = await until(page, 'the rows of the shop', ({ ask }) => ask?.rowsOpen)
+      // "Close" is the last one.
+      await tapOn('ask-rows', ask.count - 1, ask.count)
+    },
+    pause: () => tapOn('touch-pause'),
     async pick(row) {
       const { menu } = await until(page, `a menu with "${row}"`, ({ menu }) => menu?.rows.includes(row))
       await settle(page)
-      await tap(rowOnPhone(menu, row))
+      await tapOn(`${menu.page}-${row}`)
     },
   }
 }
@@ -293,7 +312,7 @@ async function readOn(page, hands) {
   const end = Date.now() + STEP_MS
   while ((await look(page)).dialogueOpen) {
     if (Date.now() > end) throw new Error('The text box does not close')
-    await hands.act()
+    await hands.turnPage()
   }
 }
 
@@ -443,17 +462,21 @@ async function playOnce(name, phone, game = EXAMPLE, steps = play) {
   return problems.length === 0
 }
 
-const names = process.argv.slice(2)
-const unknown = names.filter((name) => !BROWSERS[name])
-if (unknown.length) throw new Error(`Not a browser this knows: ${unknown.join(', ')}`)
+const asked = process.argv.slice(2)
+const HANDS = ['keys', 'finger']
+const unknown = asked.filter((word) => !BROWSERS[word] && !HANDS.includes(word))
+if (unknown.length) throw new Error(`Neither a browser this knows nor "keys" or "finger": ${unknown.join(', ')}`)
+const named = asked.filter((word) => BROWSERS[word])
+const only = HANDS.filter((word) => asked.includes(word))
+const wants = (word) => only.length === 0 || only.includes(word)
 mkdirSync(PICTURES, { recursive: true })
 const drawing = starterWithDrawing()
 // Browsers side by side, the games of each in turn: a machine of CI has few cores.
 const outcomes = await Promise.all(
-  (names.length ? names : Object.keys(BROWSERS)).map(async (name) => [
-    await playOnce(name, false),
-    await playOnce(name, true),
-    await playOnce(name, false, drawing, playDrawing),
+  (named.length ? named : Object.keys(BROWSERS)).map(async (name) => [
+    !wants('keys') || (await playOnce(name, false)),
+    !wants('finger') || (await playOnce(name, true)),
+    only.length > 0 || (await playOnce(name, false, drawing, playDrawing)),
   ]),
 )
 rmSync(drawing, { recursive: true, force: true })

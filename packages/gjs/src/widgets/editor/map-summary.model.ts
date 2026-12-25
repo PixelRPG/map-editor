@@ -106,6 +106,11 @@ export function mapSelectionFacts(scene: SummarizedScene, teleports: readonly Sc
   }
 }
 
+export function sameFacts(a: MapSelectionFacts | null, b: MapSelectionFacts | null): boolean {
+  if (a === null || b === null) return a === b
+  return (Object.keys(a) as (keyof MapSelectionFacts)[]).every((fact) => a[fact] === b[fact])
+}
+
 /**
  * Join caption fragments with the Adwaita middle dot, dropping the
  * empty ones so a map with nothing on it reads "176 × 148" rather than

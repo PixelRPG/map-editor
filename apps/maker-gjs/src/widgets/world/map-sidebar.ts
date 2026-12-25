@@ -252,6 +252,8 @@ export class MapSidebar extends Adw.Bin {
     // The verbs act on the selected map, so the row under the menu is
     // selected first.
     signalsOf(row).connect(menu, 'notify::active', () => {
+      // It would lie on the first entry of the open menu.
+      menu.set_has_tooltip(!menu.active)
       if (menu.active && this._selectedId !== id) this.emit('map-menu-requested', id)
     })
     row.add_suffix(menu)

@@ -53,6 +53,7 @@ async function roseOnMaps() {
   const stores = { host: storeOf(host), guest: storeOf(rig.guest) }
   const asked: (readonly string[])[] = []
   const askers: (readonly string[])[] = []
+  const needers: (readonly string[])[] = []
   const offers: UndoOffer[] = []
   const remove = (store: ProjectStore, id = 'npc') =>
     deleteEntity(
@@ -61,6 +62,7 @@ async function roseOnMaps() {
         confirmEntityDelete(_name, uses, onConfirmed) {
           asked.push(uses.maps)
           askers.push(uses.askers)
+          needers.push(uses.needers)
           onConfirmed()
         },
         reportEntityDeleted: (_name, offer) => void offers.push(offer),
@@ -69,7 +71,7 @@ async function roseOnMaps() {
       id,
       () => {},
     )
-  return { rig, stores, asked, askers, offers, remove }
+  return { rig, stores, asked, askers, needers, offers, remove }
 }
 
 const roses = (side: Side) =>
@@ -152,6 +154,22 @@ export default async () => {
         await rig.close()
       })
     }
+
+    await it('names the scenes that need them', async () => {
+      const { rig, stores, needers, remove } = await roseOnMaps()
+      const [{ id }] = roses(rig.host)
+      const walk = {
+        id: 'w',
+        type: 'move-route' as const,
+        target: 'placement' as const,
+        targetPlacementId: id,
+        steps: [],
+      }
+      if (stores.host.data) stores.host.data.routines = [{ id: 'greet', name: 'Greet', actions: [walk] }]
+      remove(stores.host)
+      expect(needers).toStrictEqual([['Greet']])
+      await rig.close()
+    })
 
     await it('works on the map that is open too, here or at the friend', async () => {
       const { rig, stores, offers, remove } = await roseOnMaps()
