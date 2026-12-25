@@ -362,6 +362,11 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     restoreFocus()
   }
 
+  /** See {@link PlaceKeeper}. */
+  holdPlace(widget: Gtk.Widget): () => void {
+    return rememberFocus(this, () => this._trackedRows, undefined, widget)
+  }
+
   private _redraw(): void {
     this._clearRows()
     this._rows = []

@@ -3,6 +3,7 @@ import { gettext as _ } from 'gettext'
 import { comboRow } from '../common/preference-rows.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { cleanNewItemName, existingItemId, isNewItemChoice, itemPickerOptions } from './item-picker.model.ts'
+import { returnTo } from './keep-focus.ts'
 import { promptNewItem } from './new-item-dialog.ts'
 
 /** The stored id behind each entry of a picker row, in list order. */
@@ -72,9 +73,12 @@ async function createItemFor(
 ): Promise<void> {
   const create = refOptions.createItem
   if (!create) return
+  const back = returnTo(row)
   const name = await promptNewItem(row)
   if (!name) return
   // A name that is already an item picks that item: two items of one name would read as one.
   const id = existingItemId(name, items) ?? (cleanNewItemName(name, items) ? create(name) : null)
-  if (id) onCreated(id)
+  if (!id) return
+  onCreated(id)
+  back()
 }

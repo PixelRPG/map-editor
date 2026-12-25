@@ -48,7 +48,6 @@ Conventions:
   - **The Selected page starts in Full view** — `SelectedPage` defaults to it and the window pushes the tier only when it changes, so in Simple view it shows the advanced fields until the setting is switched once. *owner: maker*
   - **Actions and routines do not lead to each other** — the row of "Run a routine" has no way to the routine, and a routine made there is empty until it is found in Game › Routines. *owner: gjs*
   - **The action chooser is one long list** — "If", "Run a routine", "Walk" and "Look at" are at its end; the thing picker beside it opens without focus in its search and lists every grass tile. *owner: gjs*
-  - **After "New flag" the keyboard focus goes to the header**, and after "Show text" it is not in the text. *owner: gjs*
   - **A sign comes with a Dialogue** that must be removed before it can run actions ("Event", the near-twin of "Trigger", is Full view only). *owner: engine + gjs*
   - **The selection frame stays too long** — in Play while the thing is selected, and after deleting it until the next repaint of that place. *owner: engine*
   - **Things on a hidden layer are still solid and active in Play** (`kokiri-forest` has a sign, a shop and an inn there). *owner: engine*

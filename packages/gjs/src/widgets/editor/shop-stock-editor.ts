@@ -124,6 +124,11 @@ export class ShopStockEditor extends Adw.PreferencesGroup {
     restoreFocus()
   }
 
+  /** See {@link PlaceKeeper}. */
+  holdPlace(widget: Gtk.Widget): () => void {
+    return rememberFocus(this, () => this._rows, undefined, widget)
+  }
+
   private _redraw(): void {
     for (const row of this._rows) this.remove(row)
     this._rows = []
