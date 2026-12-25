@@ -361,7 +361,8 @@ offered while the system is off.
 
 The template enemy is made for a first fight: one heart of damage, two seconds between two hits
 (the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
-distance, but still in front of the hero, where it is seen and where a swing reaches it.
+distance, but still in front of the hero, where it is seen and where a swing reaches it. One that stands is a wall and
+holds the hero further off than that, so there it is enough to be against its tile (`isHeroAgainstTile`).
 
 **Enemies and the world.** `HostileAiSystem` walks in a straight line to its goal and finds no way
 around anything. It slides along what is in the way and lines itself up with a gap it stands half in

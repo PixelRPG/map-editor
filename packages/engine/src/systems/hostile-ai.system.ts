@@ -1,5 +1,6 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
+import { CollisionComponent } from '../components/collision.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { HostileRuntimeComponent } from '../components/hostile-runtime.component.ts'
@@ -57,7 +58,7 @@ const SLIDE_PER_SEC = 8
  * an ordinary placement with one more component on it, which is why it
  * can be built with the object brush and needs no map data of its own.
  *
- * - `stationary` — never moves; still hurts on contact.
+ * - `stationary` — never moves; whoever pushes against it is hurt.
  * - `patrol` — walks its `npc-route` waypoints in a loop, ignoring the
  *   player. Falls back to standing still when the route is empty.
  * - `chase` — walks up to the player once inside `aggroTiles`, and stands
@@ -313,6 +314,15 @@ export class HostileAiSystem extends System {
     }
   }
 
+  /**
+   * One that walks comes near enough by itself. One that stands is a wall, and a
+   * wall stops the hero further off than that, so there it is enough to be against it.
+   */
+  private touches(actor: Actor, runtime: HostileRuntimeComponent, tileWidth: number): boolean {
+    if (distance(actor.pos, this.playerFeet) <= CONTACT_TILES * tileWidth) return true
+    return !runtime.gait.moving && actor.has(CollisionComponent) && this.stepper.isAgainst(actor, this.playerFeet)
+  }
+
   /** Emit contact damage when the hostile is touching a hittable player. */
   private tryContactHit(
     actor: Actor,
@@ -327,7 +337,7 @@ export class HostileAiSystem extends System {
     // presence-as-data rule a swing obeys, read from the other side.
     if (!player.get(HurtboxComponent)) return
     if (nowMs < runtime.nextAttackAtMs) return
-    if (distance(actor.pos, this.playerFeet) > CONTACT_TILES * tileWidth) return
+    if (!this.touches(actor, runtime, tileWidth)) return
     if (isInvulnerable(player, nowMs)) return
 
     runtime.nextAttackAtMs = nowMs + hostile.attackEveryMs
