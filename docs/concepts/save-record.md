@@ -440,7 +440,7 @@ the game begins with. On the open map the scene stays, and with it the undo stac
 
 `Engine.restart()` is the same, begun where the run that is on began (`RunBeginning` in `ProjectLoader`): on that map,
 whatever door or save it went through since, on its spawn point, or on a map without one on its
-[start tile](runtime-modes.md#ghost-spawn-replaces-the-real-spawn). Outside a run it begins on the open map. `win.restart`, `win.play-from-start` and "Try again" call it. The maker
+[start tile](runtime-modes.md#ghost-spawn-replaces-the-real-spawn). Outside a run it begins on the open map. `win.restart`, `win.play-from-start` and "Start from the beginning" call it. The maker
 follows it back to that map as it follows a door. A run needs the map editor's engine, so from
 the other pages `win.play-from-start` first opens the start map (and says so instead where there is no start map
 or no hero), and the end of that run leads back to the page it began on (`PlayFromStart`, maker). F5 (`win.play`) does the same on the Game page, which has that button, and nothing on a

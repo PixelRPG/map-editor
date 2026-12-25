@@ -234,7 +234,7 @@ export default async () => {
       await end(game, async () => {
         const [, go] = game.page().rows
         // One word on the button, whichever save it is.
-        expect([resolveText(go.label, 'en', 'en'), go.details]).toStrictEqual(['Continue', undefined])
+        expect([resolveText(go.label, 'en', 'en'), go.details]).toStrictEqual(['Back to the last save', undefined])
         await game.pick('continue-game')
         game.frame()
         expect([game.mapId(), game.over(), game.menu(), isRunPaused(game.scene()), game.hp()]).toStrictEqual([

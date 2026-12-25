@@ -72,14 +72,15 @@ export class SolidThingSystem extends System {
     this.query.entityAdded$.subscribe(this.onAdded)
     this.query.entityRemoved$.subscribe(this.onRemoved)
     // A walking person takes its solid tile along: the mover announces each
-    // tile it claims, so nothing here looks at a person per frame.
+    // tile it claims, so nothing here looks at a person per frame. One that
+    // `yields` holds none until it announces the next.
     if (this.events) {
       this.subscriptions.add(
-        this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId }) => {
+        this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId, yields }) => {
           const moved = this.scene?.world.entityManager.getById(entityId)
-          if (!moved || !this.held.has(moved)) return
+          if (!moved || !this.solid || !moved.has(CollisionComponent)) return
           this.release(moved)
-          this.hold(moved)
+          if (!yields) this.hold(moved)
         }),
       )
     }

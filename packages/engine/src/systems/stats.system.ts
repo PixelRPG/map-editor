@@ -212,8 +212,12 @@ export class StatsSystem extends System {
    * fits it and is still in the bag counts, so a record that names
    * something it should not cannot raise a number. The live maximum moves
    * by the CHANGE in the `maxHp` bonus, so level-ups stay in it.
+   *
+   * A player's only: an enemy has no bag, and would else be made as strong as
+   * the sword of the hero who walks in.
    */
   private sumGear(entity: Entity): void {
+    if (!entity.has(PlayerComponent)) return
     const authored = entity.get(StatsComponent)
     const live = entity.get(StatsRuntimeComponent)
     if (!authored || !live) return

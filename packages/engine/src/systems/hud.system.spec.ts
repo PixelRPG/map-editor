@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Engine, Scene, type ScreenElement } from 'excalibur'
+import { Actor, Color, type Engine, Scene, type ScreenElement, type Vector, vec } from 'excalibur'
 
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { HudStateComponent } from '../components/hud-state.component.ts'
@@ -116,6 +116,41 @@ export default async () => {
       tick()
       expect(graphic('hearts')).toBe(hearts)
       expect(graphic('coins') === coins).toBe(false)
+    })
+
+    await drawn('moves off the thing it names and the hero, and only where it lies on them', async () => {
+      const { scene, screen, tick, set, rect } = await game()
+      Object.assign(screen, { worldToScreenCoordinates: (at: Vector) => at })
+      const figure = (x: number, y: number) => {
+        const actor = new Actor({ pos: vec(x, y), width: 16, height: 16, color: Color.Red })
+        scene.add(actor)
+        return actor
+      }
+      const door = figure(180, 100)
+      const hero = figure(180, 84)
+      setHudSlot(scene, 'prompt', 'Open', [door, hero])
+      set('hearts', { filled: 3, total: 3 })
+      tick()
+      const free = rect('prompt')
+      expect(free.bottom).toBe(640 - 8)
+
+      // The map has moved, and nothing was written.
+      door.pos = vec(180, 620)
+      hero.pos = vec(180, 604)
+      tick()
+      const moved = rect('prompt')
+      for (const { pos } of [door, hero]) {
+        const isBeside = moved.right <= pos.x - 8 || moved.left >= pos.x + 8
+        expect(isBeside || moved.bottom <= pos.y - 8 || moved.top >= pos.y + 8).toBe(true)
+      }
+      expect(moved).not.toStrictEqual(free)
+      tick()
+      expect(rect('prompt')).toStrictEqual(moved)
+
+      // The same word for another thing goes back to its place.
+      setHudSlot(scene, 'prompt', 'Open', [figure(20, 20)])
+      tick()
+      expect(rect('prompt')).toStrictEqual(free)
     })
 
     await drawn('keeps off the on-screen buttons, at the bottom and in their corner', async () => {

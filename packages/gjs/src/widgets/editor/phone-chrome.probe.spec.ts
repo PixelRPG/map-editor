@@ -171,6 +171,10 @@ export default async () => {
       expect(nothing).toContain('Nothing selected')
     })
 
+    await it('says that players do not see a way without a picture', async () => {
+      expect(probe.probeUnseenWay()).toStrictEqual([true, false, false])
+    })
+
     await it('shows all of "Nothing selected" in the phone sheet at half height', async () => {
       const { page, room } = probe.probeEmptySelectedInSheet()
       console.log(`[phone-chrome] empty Selected page ${page} px in ${room} px of sheet`)

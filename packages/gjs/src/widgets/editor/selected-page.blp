@@ -82,6 +82,21 @@ template $PixelRpgSelectedPage : Adw.Bin {
             }
           }
 
+          // Only a way without a picture has this row. A word and no warning:
+          // a secret way is one, too.
+          Adw.ActionRow unseen_row {
+            title: _("Players do not see this way");
+            subtitle: _("Paint a path or a sign here to show it, or leave it a secret.");
+            subtitle-lines: 0;
+            visible: false;
+
+            [prefix]
+            Gtk.Image {
+              icon-name: "view-conceal-symbolic";
+              styles ["dim-label"]
+            }
+          }
+
           // Only somebody who walks a round has this row. The host counts
           // the stops and says it in a sentence, as with a door.
           Adw.ActionRow round_row {

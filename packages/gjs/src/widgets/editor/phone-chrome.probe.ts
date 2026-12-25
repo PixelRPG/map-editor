@@ -499,6 +499,31 @@ export function probeSelectedEmpty(): { filled: number; empty: number } {
   return { filled, empty: height() }
 }
 
+/** Whether the Selected page says that nobody sees the way: a path, the same with a picture, a sign. */
+export function probeUnseenWay(): boolean[] {
+  const page = new SelectedPage()
+  page.setComponentRegistry(effectiveComponentRegistry(undefined))
+  const step = { type: 'trigger', on: 'walk-onto' }
+  const way = { type: 'teleport', targetMapId: 'cave', targetTileX: 1, targetTileY: 1 }
+  const picture = { type: 'visual', spriteSetId: 'tiles', spriteId: 3 }
+  return [[step, way], [step, way, picture], [step]].map((components) => {
+    page.setPlacement({
+      placementId: 'p-way',
+      defId: null,
+      kind: 'Path',
+      tileX: 1,
+      tileY: 2,
+      layerName: 'Objects',
+      paintable: null,
+      baseComponentTypes: [],
+      doorTarget: null,
+      round: null,
+      definition: { id: 'way', name: 'Path', components },
+    } as never)
+    return page._unseen_row.visible
+  })
+}
+
 /** The words of the empty Selected page while the map waits for a thing, for the hero, and for nothing. */
 export function probeSelectedAsks(): string[] {
   const page = new SelectedPage()

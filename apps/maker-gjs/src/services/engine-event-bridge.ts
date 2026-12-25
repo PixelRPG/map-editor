@@ -86,18 +86,8 @@ export interface EngineEventBridgeContext {
    * you leave a mode you never explicitly entered the way out of.
    */
   pointerInput(): void
-  /**
-   * The running game handed the player an item. The window words and
-   * shows the toast (`run-toast-texts.ts`), held back while the in-game
-   * text box is open (`RunToastQueue`): on a phone both sit at the bottom edge.
-   */
-  itemPickedUp(itemId: string, qty: number): void
-  /** A player's purse got fuller, by `amount`. Whose it is decides who is told. */
-  goldGained(playerId: string, amount: number): void
   /** A chest or pickup of the running game had no item to give. The window says so to the author. */
   itemMissing(): void
-  /** A player's gear changed; `auto` = the pickup equipped itself (one toast, see `PickupToasts`). */
-  equipmentChanged(itemId: string | null, auto: boolean): void
   /** The in-game text box closed. */
   dialogueClosed(): void
   /**
@@ -119,9 +109,8 @@ export interface EngineEventBridgeContext {
 /**
  * Forward the {@link EngineController}'s events into the window's UI.
  *
- * Runtime event-script effects fire in runtime mode only. `item-picked-up`
- * and a `gold-changed` upwards surface as a toast until an inventory layer exists (see TODO.md); sound
- * is the engine's `audio` system, not the window's. `flag-set` has no toast: the Game memory panel shows the
+ * Runtime event-script effects fire in runtime mode only. What the player got the game says
+ * itself (`GainNewsSystem`), so it is no toast here; sound is the engine's `audio` system, not the window's. `flag-set` has no toast: the Game memory panel shows the
  * value live. `show-text` is not among them: the engine draws its own
  * in-game text box.
  */
@@ -164,17 +153,10 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
     ctx.afterFrame(() => ctx.placementsChanged(placementId, byPeer))
   })
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
-  engine.on('item-picked-up', ({ itemId, qty }) => ctx.itemPickedUp(itemId, qty))
   engine.on('item-missing', () => ctx.itemMissing())
-  engine.on('equipment-changed', ({ itemId, auto }) => {
-    ctx.equipmentChanged(itemId, auto === true)
-    ctx.heldChanged()
-  })
+  engine.on('equipment-changed', () => ctx.heldChanged())
   engine.on('inventory-changed', () => ctx.heldChanged())
-  engine.on('gold-changed', ({ playerId, amount }) => {
-    if (amount > 0) ctx.goldGained(playerId, amount)
-    ctx.heldChanged()
-  })
+  engine.on('gold-changed', () => ctx.heldChanged())
   engine.on('flag-set', ({ flag, value, thing }) => ctx.flagSet(flag, value, thing))
   engine.on('thing-triggered', ({ placementId }) => ctx.thingSetOff(placementId))
   engine.on('dialogue-closed', () => ctx.dialogueClosed())

@@ -2918,10 +2918,6 @@ msgstr "Jetzt kann man deine Personen sehen."
 msgid "Now hide the key"
 msgstr "Schlüssel fehlt"
 
-#, javascript-format
-msgid "Now using “%s”."
-msgstr "Du nutzt jetzt „%s“."
-
 msgid "Nowhere"
 msgstr "Nirgends"
 
@@ -3124,6 +3120,9 @@ msgstr "Malen"
 
 msgid "Paint a kind of ground — the edges sort themselves out"
 msgstr "Male eine Bodenart — die Kanten ergeben sich von selbst"
+
+msgid "Paint a path or a sign here to show it, or leave it a secret."
+msgstr "Mal hier einen Weg oder ein Schild hin, damit man ihn sieht, oder lass ihn geheim."
 
 msgid "Paint something on the ground"
 msgstr "Male etwas auf den Boden"
@@ -3352,6 +3351,9 @@ msgstr "Spielfigur"
 
 msgid "Players do not see them."
 msgstr "Wer spielt, sieht sie nicht."
+
+msgid "Players do not see this way"
+msgstr "Spieler sehen diesen Weg nicht"
 
 msgid "Plays nothing. Your volumes stay as they are."
 msgstr "Es ist nichts zu hören. Deine Lautstärken bleiben, wie sie sind."
@@ -4005,8 +4007,8 @@ msgstr "Bleibt stehen"
 msgid "Steady"
 msgstr "Gleichmäßig"
 
-msgid "Step on it and your hero is somewhere else."
-msgstr "Tritt darauf, und deine Spielfigur ist woanders."
+msgid "Step on it and your hero is somewhere else. Players do not see it."
+msgstr "Tritt darauf, und deine Spielfigur ist woanders. Spieler sehen es nicht."
 
 msgid "Stone"
 msgstr "Stein"
@@ -4925,6 +4927,9 @@ msgstr "Was man beim Spielen ändern kann"
 msgid "What should we call you?"
 msgstr "Wie sollen wir dich nennen?"
 
+msgid "What the hero got"
+msgstr "Was die Spielfigur bekommt"
+
 msgid "What the player sees at the edge of the screen."
 msgstr "Was am Rand des Bildschirms zu sehen ist."
 
@@ -5097,19 +5102,8 @@ msgstr "Du bist dabei! Deine eigene Version bleibt: „%s“. Du findest sie auf
 msgid "You are not sharing any more."
 msgstr "Du teilst jetzt nicht mehr."
 
-#, javascript-format
-msgid "You got %d gold."
-msgstr "Du hast %d Gold bekommen."
-
-#, javascript-format
-msgid "You got %d × “%s”."
-msgstr "Du hast %d × „%s“ bekommen."
-
-#. Two sentences, not ngettext: xgettext requires both plural forms to
-#. take the same arguments, and "You got “x”." has no count to take.
-#, javascript-format
-msgid "You got “%s”."
-msgstr "Du hast „%s“ bekommen."
+msgid "You got 10 gold"
+msgstr "Du hast 10 Gold bekommen"
 
 msgid "You joined with this code."
 msgstr "Mit diesem Code machst du mit."
