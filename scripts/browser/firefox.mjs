@@ -14,7 +14,7 @@ const KEYS = {
   ArrowDown: '\uE015',
 }
 
-export async function openFirefox(address, { width, height, touch = false, ratio = 1 }) {
+export async function openFirefox(address, { width, height, touch = false, ratio = 1, languages = 'en-US,en' }) {
   const { url, close, pid } = await startBrowser(
     process.env.FIREFOX ?? 'firefox',
     'firefox',
@@ -22,6 +22,7 @@ export async function openFirefox(address, { width, height, touch = false, ratio
       writeFileSync(
         join(profile, 'user.js'),
         `user_pref('dom.w3c_touch_events.enabled', ${touch ? 1 : 0});
+user_pref('intl.accept_languages', '${languages}');
 user_pref('webgl.force-enabled', true);
 user_pref('datareporting.policy.dataSubmissionEnabled', false);
 user_pref('app.update.disabledForTesting', true);

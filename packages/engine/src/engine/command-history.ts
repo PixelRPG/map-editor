@@ -70,9 +70,13 @@ export class CommandHistory {
   ) {
     // The first to hear it, so everybody else finds the map with its steps.
     events.on(EngineEvent.MAP_LOADED, ({ mapId }) => this.showStepsOf(mapId))
-    events.on(EngineEvent.COMMAND_EXECUTED, ({ redo, abandoned = [] }) => {
+    events.on(EngineEvent.COMMAND_EXECUTED, ({ command, partOf, redo, abandoned = [] }) => {
       if (redo) return
       const here = this.maps.currentMapId()
+      if (partOf) {
+        if (here !== null) this.histories.join(partOf, { mapId: here, command })
+        return
+      }
       const left = here === null ? [] : abandoned.map((command) => ({ mapId: here, command }))
       this.settle([...left, ...this.histories.trim()])
     })
@@ -122,23 +126,29 @@ export class CommandHistory {
     SessionState.notifyMutation(ctx.scene, ctx.stack)
   }
 
-  /** Whether any of them changed its map. */
-  private stepJoined(step: Command, direction: 'redo' | 'revert', origin?: string): boolean {
+  /** Whether any of them changed its map, and what of the friend's work stayed. */
+  private stepJoined(step: Command, direction: 'redo' | 'revert', origin?: string): Omit<Outcome, 'command'> {
     let changed = false
+    let kept: FriendsWork | undefined
     for (const { mapId, command } of this.histories.joinedTo(step)) {
       const scene = this.activeScene()
       const onScreen = scene && mapId === this.maps.currentMapId()
       const map = onScreen ? scene.mapResource : this.maps.closedMap(mapId)
       if (!stillPossible(command, direction, this.histories.project, map?.mapData)) continue
-      if (map && command instanceof ResizeMapCommand) command.refresh(map, direction)
-      const before = outlineOf(map?.mapData)
-      if (onScreen) underStroke(scene, () => runEdit(command, direction, scene))
-      else if (map) applyToClosedMap(map, { command, direction })
-      else continue
-      changed ||= outlineOf(map?.mapData) !== before
+      if (onScreen) {
+        const done = this.run(scene, command, direction, origin)
+        changed ||= done.changed
+        kept ??= done.kept
+        continue
+      }
+      if (!map) continue
+      if (command instanceof ResizeMapCommand) command.refresh(map, direction)
+      const before = outlineOf(map.mapData)
+      applyToClosedMap(map, { command, direction })
+      changed ||= outlineOf(map.mapData) !== before
       this.report(command, direction, { origin, mapId })
     }
-    return changed
+    return { changed, kept }
   }
 
   /**
@@ -149,10 +159,10 @@ export class CommandHistory {
    * origin-agnostic — AI edits land on the host's stack so the human
    * can Ctrl+Z an AI mistake.
    */
-  execute(command: Command, origin?: string): void {
+  execute(command: Command, origin?: string, partOf?: Command): void {
     const scene = this.activeScene()
     if (!scene) return
-    executeCommandOnScene(scene, this.events, command, origin)
+    executeCommandOnScene(scene, this.events, command, origin, partOf)
   }
 
   /**
@@ -214,8 +224,9 @@ export class CommandHistory {
     const { command: done, changed, kept } = command ? this.run(ctx.scene, command, direction, origin) : UNDONE
     ctx.stack.cursor += direction === 'revert' ? -1 : 1
     SessionState.notifyMutation(ctx.scene, ctx.stack)
-    const joinedChanged = this.stepJoined(step, direction, origin)
-    return { command: done ?? step, changed: changed || joinedChanged, ...(kept ? { kept } : {}) }
+    const joined = this.stepJoined(step, direction, origin)
+    const stayed = kept ?? joined.kept
+    return { command: done ?? step, changed: changed || joined.changed, ...(stayed ? { kept: stayed } : {}) }
   }
 
   /** Do one half of `step` on the map on screen and tell everybody. */

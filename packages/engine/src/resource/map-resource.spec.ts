@@ -51,9 +51,11 @@ export default async () => {
       )
       expect(failed).toBe(null)
       expect([...map.getAllSpriteSetResources().keys()]).toStrictEqual(['ground'])
-      expect([map.hasTileOf('gone'), map.hasTileOf('ground')]).toStrictEqual([true, false])
+      const seen = () => [map.tilesOf('gone'), map.tilesOf('ground')]
+      const cell = { layerId: 'floor', tileX: sprites[0].x, tileY: sprites[0].y }
+      expect(seen()).toStrictEqual([[cell], []])
       map.ensureTileMaps()
-      expect([map.hasTileOf('gone'), map.hasTileOf('ground')]).toStrictEqual([true, false])
+      expect(seen()).toStrictEqual([[cell], []])
     })
   })
 

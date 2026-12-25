@@ -1,16 +1,9 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import type { MapBounds } from '@pixelrpg/engine'
+import { boundsAfter, type MapBounds, NO_CHANGE, type SideChange, sideLimits } from '@pixelrpg/engine'
 import { calmNumberRow, enterPressesBlue, type MapPreview } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
-import {
-  boundsAfter,
-  type CutBlock,
-  type CutLoss,
-  NO_CHANGE,
-  type SideChange,
-  sideLimits,
-} from '../../services/map-size.ts'
+import { type CutBlock, type CutLoss } from '../../services/map-size.ts'
 import { sizeText } from './map-dialogs.ts'
 import { MapSizePicture } from './map-size-picture.ts'
 

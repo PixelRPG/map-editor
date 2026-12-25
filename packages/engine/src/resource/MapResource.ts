@@ -312,13 +312,18 @@ export class MapResource implements Loadable<TileMap> {
     return taken
   }
 
-  /** Whether a tile of the sheet lies on the map right now, unsaved strokes included. */
-  hasTileOf(spriteSetId: string): boolean {
+  /** The tiles of the sheet that lie on the map right now, unsaved strokes included. */
+  tilesOf(spriteSetId: string): { layerId: string; tileX: number; tileY: number }[] {
     const isOf = (ref: { spriteSetId?: string }) => ref.spriteSetId === spriteSetId
     if (this.tileMapsByPlane.size === 0)
-      return (this._mapData?.layers ?? []).some((layer) => (layer.sprites ?? []).some(isOf))
-    return [...this.tileMapsByPlane.values()].some((tileMap) =>
-      Object.values(tileMap.get(MapEditorComponent)?.sprites ?? {}).some((refs) => refs.some(isOf)),
+      return (this._mapData?.layers ?? []).flatMap((layer) =>
+        (layer.sprites ?? []).filter(isOf).map(({ x, y }) => ({ layerId: layer.id, tileX: x, tileY: y })),
+      )
+    return [...this.tileMapsByPlane.values()].flatMap((tileMap) =>
+      Object.entries(tileMap.get(MapEditorComponent)?.sprites ?? {}).flatMap(([cell, refs]) => {
+        const [tileX, tileY] = cell.split(',').map(Number)
+        return refs.filter(isOf).map(({ layerId }) => ({ layerId, tileX, tileY }))
+      }),
     )
   }
 

@@ -2,10 +2,12 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import {
-  buildPieceCommand,
   EngineEvent,
+  executeCommandOnScene,
   isPieceStamp,
+  layPiece,
   type MapScene,
+  PlaceObjectCommand,
   type SpriteSetReference,
   takePiece,
 } from '@pixelrpg/engine'
@@ -47,9 +49,10 @@ function copy({ engine }: Side, size: number, x: number, y: number): void {
     scene.mapResource?.mapData?.spriteSets?.push(sheet)
   }
   engine.events.once(EngineEvent.PIECE_SHEETS_WANTED, bring)
-  const command = buildPieceCommand({ scene, stamp, origin: { x, y }, events: engine.events })
-  if (!command) throw new Error('nothing was laid')
-  engine.executeCommand(command)
+  const laid = layPiece({ scene, stamp, origin: { x, y }, events: engine.events }, (command, partOf) =>
+    executeCommandOnScene(scene, engine.events, command, undefined, partOf),
+  )
+  if (!laid) throw new Error('nothing was laid')
 }
 
 /** How many tiles each layer has in the row `y`. */
@@ -76,6 +79,58 @@ export default async () => {
       expect(filled(rig.guest, 32)).toStrictEqual([0, 0])
       expect(rig.guest.digest('room')).toBe(rig.host.digest('room'))
       await rig.close()
+    })
+
+    await it('has its things with it on both sides, and an undo takes them off again', async () => {
+      const rig = await together(3)
+      rig.host.engine?.executeCommand(
+        new PlaceObjectCommand({ placement: { id: 'chest-1', layerId: 'walls', tileX: 1, tileY: 1, defId: 'chest' } }),
+      )
+      await settle()
+      const before = rig.host.digest('room')
+      copy(rig.host, 3, 5, 0)
+      await settle()
+      const chests = rig.guest.map('room').objectPlacements?.filter(({ layerId }) => layerId === 'walls')
+      expect(chests?.map(({ tileX, tileY }) => [tileX, tileY])).toStrictEqual([
+        [1, 1],
+        [6, 1],
+      ])
+      expect(rig.guest.digest('room')).toBe(rig.host.digest('room'))
+      rig.host.engine?.undo()
+      await settle()
+      expect(rig.host.digest('room')).toBe(before)
+      expect(rig.guest.digest('room')).toBe(before)
+      await rig.close()
+    })
+
+    await it('leaves a thing of it that the friend named since, and says so', async () => {
+      for (const isCrossing of [false, true]) {
+        const rig = await together(3)
+        rig.host.engine?.executeCommand(
+          new PlaceObjectCommand({
+            placement: { id: 'chest-1', layerId: 'walls', tileX: 1, tileY: 1, defId: 'chest' },
+          }),
+        )
+        await settle()
+        copy(rig.host, 3, 5, 0)
+        await settle()
+        const copied = rig.guest.map('room').objectPlacements?.find(({ tileX }) => tileX === 6)
+        if (!copied) throw new Error('no copy')
+        const later: string[] = []
+        rig.host.engine?.events.on(EngineEvent.FRIENDS_WORK_KEPT, ({ work }) => later.push(work))
+        rig.guest.change('room', copied.id, (one) => ({ ...one, overrides: { name: 'Gold' } }))
+        if (!isCrossing) await settle()
+        const step = rig.host.engine?.stepByHand('undo')
+        await settle()
+        expect([step?.kept ?? [], later].flat()).toStrictEqual(['thing-changed'])
+        for (const side of [rig.host, rig.guest]) {
+          const names = side.map('room').objectPlacements?.map(({ tileX, overrides }) => [tileX, overrides?.name])
+          expect(names?.filter(([, name]) => name)).toStrictEqual([[6, 'Gold']])
+          expect(filled(side, 0)).toStrictEqual([3, 3])
+        }
+        expect(rig.guest.digest('room')).toBe(rig.host.digest('room'))
+        await rig.close()
+      }
     })
 
     await it('leaves what the friend painted on it since', async () => {

@@ -3,7 +3,7 @@ import { GdkSpriteSetResource, type StarterPackCard } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { LoadedProject } from '../../services/project-loader.ts'
-import { type SheetFit, sheetsNotOnMap } from '../../services/map-sheets.ts'
+import { type MapSheet, type SheetFit, sheetsNotOnMap } from '../../services/map-sheets.ts'
 import { loadTilesetPacks } from '../../services/starter-pack-catalog.ts'
 import { shelfModel } from '../../services/starter-packs.ts'
 import { AddGraphicsDialog } from './add-graphics-dialog.ts'
@@ -20,12 +20,22 @@ function fitText(fit: SheetFit): string {
   }
 }
 
-/** Everything the open map could be painted with and is not yet, to put on it with one tap. */
+/**
+ * Everything the open map could be painted with and is not yet, to put on it
+ * with one tap, and the sheets it has, to take off or to find.
+ */
 export async function presentMoreTilesDialog(
   parent: Gtk.Widget,
   { resource }: LoadedProject,
   mapId: string,
-  on: { sheet(spriteSetId: string): void; pack(packId: string): void; import(): void },
+  onMap: readonly MapSheet[],
+  on: {
+    sheet(spriteSetId: string): void
+    takeOff(spriteSetId: string): void
+    showTiles(spriteSetId: string): void
+    pack(packId: string): void
+    import(): void
+  },
 ): Promise<void> {
   const map = resource.maps.get(mapId)?.mapData
   if (!map) return
@@ -47,9 +57,12 @@ export async function presentMoreTilesDialog(
   dialog.offerForMap(
     sheets,
     cards.map((card, i) => ({ ...card, name: _(card.name), preview: packs[i].preview })),
+    onMap,
   )
   dialog.connect('sheet-selected', (_d: AddGraphicsDialog, id: string) => on.sheet(id))
   dialog.connect('pack-selected', (_d: AddGraphicsDialog, id: string) => on.pack(id))
+  dialog.connect('sheet-taken-off', (_d: AddGraphicsDialog, id: string) => on.takeOff(id))
+  dialog.connect('tiles-shown', (_d: AddGraphicsDialog, id: string) => on.showTiles(id))
   dialog.connect('import-requested', () => on.import())
   dialog.present(parent)
 }

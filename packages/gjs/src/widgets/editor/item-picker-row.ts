@@ -1,8 +1,18 @@
 import type Adw from '@girs/adw-1'
+import Gtk from '@girs/gtk-4.0'
+import Pango from '@girs/pango-1.0'
 import { gettext as _ } from 'gettext'
+import { signalsOf } from '../../utils/discard.ts'
 import { comboRow } from '../common/preference-rows.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
-import { cleanNewItemName, existingItemId, isNewItemChoice, itemPickerOptions } from './item-picker.model.ts'
+import {
+  cleanNewItemName,
+  existingItemId,
+  isNewItemChoice,
+  type ItemChoice,
+  itemPickerOptions,
+} from './item-picker.model.ts'
+import { drawItemPicture, ITEM_PICTURE_PX } from './item-picture.ts'
 import { returnTo } from './keep-focus.ts'
 import { promptNewItem } from './new-item-dialog.ts'
 
@@ -56,7 +66,54 @@ export function itemPickerRow(
     row,
     options.map((o) => o.value),
   )
+  if (options.some(({ picture }) => picture)) showPictures(row, options, refOptions.pictureSheet)
   return row
+}
+
+/** Put the picture of each item before its name, in the row and in its list. */
+function showPictures(
+  row: Adw.ComboRow,
+  options: readonly ItemChoice[],
+  pictureSheet: ComponentRefOptions['pictureSheet'],
+): void {
+  const chosen = new Gtk.Image({ pixelSize: ITEM_PICTURE_PX, valign: Gtk.Align.CENTER })
+  const showChosen = () => {
+    const picture = options[row.get_selected()]?.picture
+    // Not only hidden: the row keeps a gap for whatever is in front of its title.
+    if (chosen.get_parent()) row.remove(chosen)
+    if (picture) row.add_prefix(chosen)
+    void drawItemPicture(chosen, picture, pictureSheet)
+  }
+  showChosen()
+
+  const lines = new Map<Gtk.ListItem, Gtk.Image>()
+  const showTicks = () => {
+    for (const [line, tick] of lines) tick.set_opacity(line.get_position() === row.get_selected() ? 1 : 0)
+  }
+  const factory = new Gtk.SignalListItemFactory()
+  const signals = signalsOf(row)
+  signals.connect(factory, 'setup', (_factory: Gtk.SignalListItemFactory, line: Gtk.ListItem) => {
+    const box = new Gtk.Box({ spacing: 9 })
+    const tick = new Gtk.Image({ iconName: 'object-select-symbolic' })
+    box.append(new Gtk.Image({ pixelSize: ITEM_PICTURE_PX }))
+    box.append(new Gtk.Label({ xalign: 0, hexpand: true, ellipsize: Pango.EllipsizeMode.END }))
+    box.append(tick)
+    line.set_child(box)
+    lines.set(line, tick)
+  })
+  signals.connect(factory, 'bind', (_factory: Gtk.SignalListItemFactory, line: Gtk.ListItem) => {
+    const { label, picture } = options[line.get_position()]
+    const image = line.get_child()?.get_first_child() as Gtk.Image
+    const name = image.get_next_sibling() as Gtk.Label
+    void drawItemPicture(image, picture, pictureSheet)
+    name.set_label(label)
+    showTicks()
+  })
+  row.set_list_factory(factory)
+  row.connect('notify::selected', () => {
+    showChosen()
+    showTicks()
+  })
 }
 
 /** Move a picker row to `value` without telling `onPick`; an id the list lacks leaves it where it is. */

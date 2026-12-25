@@ -2751,10 +2751,10 @@ export default async () => {
           for (const { id } of map.spriteSets) if (resource.spriteSets.has(id)) live.add(id)
         },
         dropSpriteSet: (id: string) => live.delete(id),
-        hasTileOf: () => false,
+        tilesOf: () => [],
       })
       // As in the window: what is painted is on the engine's own map object until the map is saved.
-      const canvas = { hasTileOf: (id: string) => painted.has(id) }
+      const canvas = { tilesOf: (id: string) => (painted.has(id) ? [{}] : []) }
       store.liveEngine = () =>
         ({ gameProjectResource: { getMapResource: (id: string) => (id === 'cave' ? canvas : undefined) } }) as never
       const session = makeSession()
@@ -2861,6 +2861,31 @@ export default async () => {
       expect([...live]).toStrictEqual(['ground'])
       expect(offer?.left() === was).toBe(false)
       expect(session.sent).toHaveLength(2)
+    })
+
+    await it('are taken off by hand when nothing of them lies there, and come back with Undo', async () => {
+      const { store, data, map, live, painted, session } = town()
+      painted.add('ground')
+      expect(store.sheetsOfMap('cave').map(({ id, tiles }) => [id, tiles])).toStrictEqual([['ground', 1]])
+      expect(store.takeSheetOffMap('cave', 'ground')).toBe(null)
+      painted.clear()
+      Object.assign(map, { floor: { layerId: 'ground', spriteSetId: 'ground', spriteId: 0 } })
+      expect(store.takeSheetOffMap('cave', 'ground')).toBe(null)
+      Object.assign(map, { floor: undefined })
+      const offer = store.takeSheetOffMap('cave', 'ground')
+      expect([map.spriteSets.length, live.size, data.spriteSets.length]).toStrictEqual([0, 0, 3])
+      expect(session.sent.map(({ kind }) => kind)).toStrictEqual(['__project/map.spritesets.set'])
+      expect(offer?.left()).toBe(true)
+      offer?.undo()
+      expect([map.spriteSets.map(({ id }) => id), offer?.left()]).toStrictEqual([['ground'], false])
+    })
+
+    await it('count what is on the canvas now, not what was saved last', async () => {
+      const { store, painted } = town()
+      Object.assign(store.project?.resource.maps.get('cave') ?? {}, { tilesOf: () => [{}] })
+      const [engine] = [store.liveEngine()]
+      store.liveEngine = () => ({ ...engine, currentMapId: 'cave' }) as never
+      expect([painted.size, store.sheetsOfMap('cave')[0].tiles]).toStrictEqual([0, 0])
     })
 
     await it('stay away when the project has them no more or could not read them', async () => {

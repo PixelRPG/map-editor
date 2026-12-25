@@ -303,6 +303,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d thing comes along."
+msgid_plural "%d things come along."
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d thing goes"
 msgid_plural "%d things go"
 msgstr[0] ""
@@ -849,6 +855,9 @@ msgstr ""
 msgid "Answer %d"
 msgstr ""
 
+msgid "Anvil smith"
+msgstr ""
+
 msgid "Any of these"
 msgstr ""
 
@@ -858,10 +867,16 @@ msgstr ""
 msgid "Appearances"
 msgstr ""
 
+msgid "Arch arches doorway"
+msgstr ""
+
 msgid "Area with corners"
 msgstr ""
 
 msgid "Arrive facing"
+msgstr ""
+
+msgid "Arrow arrows"
 msgstr ""
 
 msgid "As large as the hero"
@@ -907,6 +922,9 @@ msgstr ""
 msgid "Autumn leaves"
 msgstr ""
 
+msgid "Axe axes"
+msgstr ""
+
 msgid "Back"
 msgstr ""
 
@@ -922,10 +940,28 @@ msgstr ""
 msgid "Bag"
 msgstr ""
 
+msgid "Banner banners flag flags"
+msgstr ""
+
+msgid "Bar bars"
+msgstr ""
+
+msgid "Barrel barrels"
+msgstr ""
+
+msgid "Bars prison cage"
+msgstr ""
+
 msgid "Basics"
 msgstr ""
 
+msgid "Bed beds sleep"
+msgstr ""
+
 msgid "Beetle"
+msgstr ""
+
+msgid "Beetle bug insect"
 msgstr ""
 
 msgid "Beetle figure, drawn for PixelRPG"
@@ -947,6 +983,12 @@ msgid "Below"
 msgstr ""
 
 msgid "Below the hero"
+msgstr ""
+
+msgid "Bench benches"
+msgstr ""
+
+msgid "Berries berry"
 msgstr ""
 
 msgid "Beside the thing"
@@ -976,7 +1018,16 @@ msgstr ""
 msgid "Blue flower bed"
 msgstr ""
 
+msgid "Boat boats ship"
+msgstr ""
+
 msgid "Body"
+msgstr ""
+
+msgid "Book books"
+msgstr ""
+
+msgid "Bottle bottles potion drink juice"
 msgstr ""
 
 msgid "Bottom half blocks"
@@ -997,6 +1048,9 @@ msgstr ""
 msgid "Bottom-right corner blocks"
 msgstr ""
 
+msgid "Bowl bowls soup"
+msgstr ""
+
 msgid "Bring one of your own."
 msgstr ""
 
@@ -1012,16 +1066,25 @@ msgstr ""
 msgid "Built with Excalibur.js running natively in GJS through gjsify's Web/DOM compatibility layer, and a GTK4/libadwaita UI."
 msgstr ""
 
-msgid "Bush hedge plant"
+msgid "Bush bushes hedge plant"
 msgstr ""
 
 msgid "Button"
+msgstr ""
+
+msgid "Button buttons switch"
 msgstr ""
 
 msgid "Buying, selling and resting"
 msgstr ""
 
 msgid "By position"
+msgstr ""
+
+msgid "Cactus cacti"
+msgstr ""
+
+msgid "Campfire fire wood"
 msgstr ""
 
 msgid "Can be hit"
@@ -1036,10 +1099,19 @@ msgstr ""
 msgid "Cancel answer"
 msgstr ""
 
+msgid "Candle candles light"
+msgstr ""
+
 msgid "Carpet rug"
 msgstr ""
 
+msgid "Cart carts wagon"
+msgstr ""
+
 msgid "Cave"
+msgstr ""
+
+msgid "Chair chairs stool armchair seat"
 msgstr ""
 
 msgid "Change"
@@ -1161,16 +1233,22 @@ msgstr ""
 msgid "Chest"
 msgstr ""
 
-msgid "Chest is open"
+msgid "Chest chests treasure box"
 msgstr ""
 
-msgid "Chest treasure box"
+msgid "Chest is open"
 msgstr ""
 
 msgid "Child"
 msgstr ""
 
 msgid "Child figure, drawn for PixelRPG"
+msgstr ""
+
+msgid "Child kid girl"
+msgstr ""
+
+msgid "Chimney chimneys"
 msgstr ""
 
 msgid "Choose Paint here"
@@ -1310,6 +1388,9 @@ msgstr ""
 msgid "Click your chest"
 msgstr ""
 
+msgid "Clock clocks watch time"
+msgstr ""
+
 msgid "Close"
 msgstr ""
 
@@ -1325,6 +1406,9 @@ msgstr ""
 msgid "Clothes and armour"
 msgstr ""
 
+msgid "Coal charcoal"
+msgstr ""
+
 msgid "Code"
 msgstr ""
 
@@ -1335,6 +1419,9 @@ msgid "Coin"
 msgstr ""
 
 msgid "Coins"
+msgstr ""
+
+msgid "Coins coin money gold"
 msgstr ""
 
 msgid "Collision"
@@ -1410,6 +1497,9 @@ msgstr ""
 msgid "Corn figure, drawn for PixelRPG"
 msgstr ""
 
+msgid "Corn maize"
+msgstr ""
+
 msgid "Corner size"
 msgstr ""
 
@@ -1446,6 +1536,9 @@ msgstr ""
 msgid "Could not set where this door leads"
 msgstr ""
 
+msgid "Crate crates box boxes"
+msgstr ""
+
 msgid "Create"
 msgstr ""
 
@@ -1453,6 +1546,15 @@ msgid "Create a new map"
 msgstr ""
 
 msgid "Credits"
+msgstr ""
+
+msgid "Cup cups mug glass goblet tea coffee"
+msgstr ""
+
+msgid "Cupboard cupboards wardrobe closet"
+msgstr ""
+
+msgid "Curtain curtains"
 msgstr ""
 
 msgid "Custom"
@@ -1578,7 +1680,7 @@ msgstr ""
 msgid "Door"
 msgstr ""
 
-msgid "Door gate"
+msgid "Door doors gate"
 msgstr ""
 
 msgid "Door is open"
@@ -1632,6 +1734,9 @@ msgid "Draw the parts of this tile the hero bumps into."
 msgstr ""
 
 msgid "Draw with"
+msgstr ""
+
+msgid "Drawers drawer dresser"
 msgstr ""
 
 msgid "Drop chance"
@@ -1691,6 +1796,9 @@ msgid "Editing"
 msgstr ""
 
 msgid "Editing with you"
+msgstr ""
+
+msgid "Egg eggs"
 msgstr ""
 
 msgid "Emptied meanwhile."
@@ -1770,7 +1878,7 @@ msgstr ""
 msgid "Fast"
 msgstr ""
 
-msgid "Fence"
+msgid "Fence fences"
 msgstr ""
 
 msgid "Fight"
@@ -1812,6 +1920,9 @@ msgstr ""
 msgid "Find the lantern"
 msgstr ""
 
+msgid "Fireplace fire oven stove"
+msgstr ""
+
 msgid "First choose a thing, then click the map"
 msgstr ""
 
@@ -1819,6 +1930,9 @@ msgid "First choose a thing, then tap the map"
 msgstr ""
 
 msgid "First steps"
+msgstr ""
+
+msgid "Fish fishes"
 msgstr ""
 
 msgid "Fit"
@@ -1851,6 +1965,9 @@ msgstr ""
 msgid "Floors, grass, water, paths"
 msgstr ""
 
+msgid "Flowers flower"
+msgstr ""
+
 msgid "Flowers flower bed"
 msgstr ""
 
@@ -1872,6 +1989,9 @@ msgid "Following %s"
 msgstr ""
 
 msgid "Follows the player"
+msgstr ""
+
+msgid "Food meal"
 msgstr ""
 
 msgid "For every tile of this brush"
@@ -1913,6 +2033,9 @@ msgstr ""
 msgid "From the start"
 msgstr ""
 
+msgid "Fruit apple apples vegetables"
+msgstr ""
+
 msgid "Full light"
 msgstr ""
 
@@ -1943,10 +2066,16 @@ msgstr ""
 msgid "Gate"
 msgstr ""
 
+msgid "Gate gates"
+msgstr ""
+
 msgid "Gate is open"
 msgstr ""
 
 msgid "Gear"
+msgstr ""
+
+msgid "Gems gem jewel diamond crystal"
 msgstr ""
 
 msgid "Gentle"
@@ -2037,6 +2166,9 @@ msgstr ""
 msgid "Gold"
 msgstr ""
 
+msgid "Gold treasure"
+msgstr ""
+
 #. Translators: %s is a list of maps.
 #, javascript-format
 msgid "Gone from these maps too: %s."
@@ -2054,6 +2186,9 @@ msgstr ""
 msgid "Granny figure, drawn for PixelRPG"
 msgstr ""
 
+msgid "Granny grandmother woman"
+msgstr ""
+
 msgid "Graphics"
 msgstr ""
 
@@ -2061,6 +2196,9 @@ msgid "Grass"
 msgstr ""
 
 msgid "Grass meadow lawn"
+msgstr ""
+
+msgid "Grave graves gravestone cross"
 msgstr ""
 
 msgid "Green"
@@ -2269,6 +2407,9 @@ msgstr ""
 msgid "Initial facing"
 msgstr ""
 
+msgid "Ink feather pen"
+msgstr ""
+
 msgid "Inn"
 msgstr ""
 
@@ -2421,6 +2562,9 @@ msgstr ""
 msgid "Key"
 msgstr ""
 
+msgid "Key keys"
+msgstr ""
+
 msgid "Keyboard Shortcuts"
 msgstr ""
 
@@ -2433,7 +2577,16 @@ msgstr ""
 msgid "Kind"
 msgstr ""
 
+msgid "Kitchen cooking"
+msgstr ""
+
 msgid "Knockback (tiles)"
+msgstr ""
+
+msgid "Ladder ladders"
+msgstr ""
+
+msgid "Lamp lamps lantern light"
 msgstr ""
 
 msgid "Language options"
@@ -2502,7 +2655,13 @@ msgstr ""
 msgid "Let the assistant build alongside you"
 msgstr ""
 
+msgid "Letter letters paper"
+msgstr ""
+
 msgid "Level"
+msgstr ""
+
+msgid "Lever levers switch"
 msgstr ""
 
 msgid "Library"
@@ -2538,6 +2697,9 @@ msgid "Lock layer"
 msgstr ""
 
 msgid "Lock or unlock layer"
+msgstr ""
+
+msgid "Logs log wood"
 msgstr ""
 
 msgid "Longer"
@@ -2642,6 +2804,9 @@ msgstr ""
 msgid "Measure frame times"
 msgstr ""
 
+msgid "Meat roast chicken"
+msgstr ""
+
 msgid "Medium"
 msgstr ""
 
@@ -2651,10 +2816,16 @@ msgstr ""
 msgid "Merchant figure, drawn for PixelRPG"
 msgstr ""
 
+msgid "Merchant trader shop hat"
+msgstr ""
+
 msgid "Mia"
 msgstr ""
 
 msgid "Milliseconds"
+msgstr ""
+
+msgid "Mirror mirrors"
 msgstr ""
 
 msgid "Missing flag"
@@ -2746,6 +2917,9 @@ msgstr ""
 msgid "Movement speed"
 msgstr ""
 
+msgid "Mushroom mushrooms"
+msgstr ""
+
 msgid "Music"
 msgstr ""
 
@@ -2785,6 +2959,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Needed by %s"
+msgstr ""
+
+msgid "Net nets"
 msgstr ""
 
 msgid "Never"
@@ -3069,6 +3246,9 @@ msgstr ""
 msgid "Not today"
 msgstr ""
 
+msgid "Not used"
+msgstr ""
+
 msgid "Not used by any map"
 msgstr ""
 
@@ -3232,6 +3412,9 @@ msgid "On entering the map"
 msgstr ""
 
 msgid "On the body"
+msgstr ""
+
+msgid "On this map"
 msgstr ""
 
 msgid "On which map?"
@@ -3398,6 +3581,15 @@ msgstr ""
 msgid "Paint zone"
 msgstr ""
 
+msgid "Painting picture"
+msgstr ""
+
+msgid "Pan pans pot pots"
+msgstr ""
+
+msgid "Panel panels frame"
+msgstr ""
+
 msgid "Paper"
 msgstr ""
 
@@ -3446,6 +3638,9 @@ msgid "People in the same Wi-Fi see your game in their list. Without this they n
 msgstr ""
 
 msgid "People in the same Wi-Fi see your shared game in their list. Without this they need the code."
+msgstr ""
+
+msgid "People person character"
 msgstr ""
 
 msgid "Person"
@@ -3531,6 +3726,12 @@ msgstr ""
 msgid "Pieces"
 msgstr ""
 
+msgid "Pier jetty bridge"
+msgstr ""
+
+msgid "Pillar pillars column"
+msgstr ""
+
 msgid "Pink"
 msgstr ""
 
@@ -3585,7 +3786,13 @@ msgstr ""
 msgid "Plain"
 msgstr ""
 
+msgid "Planks boards wood"
+msgstr ""
+
 msgid "Plate behind the coins"
+msgstr ""
+
+msgid "Plate plates dish dishes"
 msgstr ""
 
 msgid "Play"
@@ -3642,6 +3849,9 @@ msgstr ""
 msgid "Plum figure, drawn for PixelRPG"
 msgstr ""
 
+msgid "Plum plums fruit"
+msgstr ""
+
 msgid "Polygon"
 msgstr ""
 
@@ -3658,6 +3868,9 @@ msgid "Pool water"
 msgstr ""
 
 msgid "Position"
+msgstr ""
+
+msgid "Potatoes potato"
 msgstr ""
 
 msgid "Preferences"
@@ -3718,6 +3931,9 @@ msgid "RPG Audio by Kenney (door, chest, pick up)"
 msgstr ""
 
 msgid "Rabbit"
+msgstr ""
+
+msgid "Rail rails tracks train"
 msgstr ""
 
 msgid "Reach (tiles)"
@@ -3869,13 +4085,22 @@ msgstr ""
 msgid "Right half blocks"
 msgstr ""
 
+msgid "Rock rocks stone mountain"
+msgstr ""
+
 msgid "Rocks, signs, things you walk around"
 msgstr ""
 
 msgid "Roguelike/RPG pack by Kenney"
 msgstr ""
 
+msgid "Roof roofs house"
+msgstr ""
+
 msgid "Roofs, treetops, bridges you walk under"
+msgstr ""
+
+msgid "Rope ropes"
 msgstr ""
 
 msgid "Round to walk"
@@ -3916,6 +4141,9 @@ msgid "Run “%1$s”"
 msgstr ""
 
 msgid "Runs after your hero when they come near."
+msgstr ""
+
+msgid "Sack sacks bag flour"
 msgstr ""
 
 msgid "Same as the map"
@@ -3969,12 +4197,18 @@ msgstr ""
 msgid "Say who made the pictures and sounds"
 msgstr ""
 
+msgid "Scientist man"
+msgstr ""
+
 msgid "Script"
 msgstr ""
 
 #. Full view only, like the component: a basic field inside a
 #. non-basic component would be a row Simple view could never reach.
 msgid "Script id"
+msgstr ""
+
+msgid "Scroll scrolls map paper"
 msgstr ""
 
 msgid "Search"
@@ -4036,6 +4270,9 @@ msgid "Share “%s” and a friend can edit it with you."
 msgstr ""
 
 msgid "Sharing did not start. Please try again."
+msgstr ""
+
+msgid "Shelf shelves bookcase"
 msgstr ""
 
 msgid "Shop"
@@ -4122,13 +4359,16 @@ msgstr ""
 msgid "Shows when"
 msgstr ""
 
+msgid "Shutters shutter"
+msgstr ""
+
 msgid "Sign"
 msgstr ""
 
-msgid "Sign board"
+msgid "Sign signs board"
 msgstr ""
 
-msgid "Signs, doors and people stay where they are."
+msgid "Sink washbasin"
 msgstr ""
 
 msgid "Size"
@@ -4151,6 +4391,9 @@ msgid "Size…"
 msgstr ""
 
 msgid "Skipped by the game"
+msgstr ""
+
+msgid "Skull skulls skeleton"
 msgstr ""
 
 #, javascript-format
@@ -4256,7 +4499,16 @@ msgstr ""
 msgid "Squirrel"
 msgstr ""
 
+msgid "Stairs steps staircase"
+msgstr ""
+
+msgid "Stall market shop"
+msgstr ""
+
 msgid "Stands still"
+msgstr ""
+
+msgid "Star stars"
 msgstr ""
 
 msgid "Start"
@@ -4294,6 +4546,9 @@ msgid "States are checked from top to bottom. The first one whose condition hold
 msgstr ""
 
 msgid "Stats"
+msgstr ""
+
+msgid "Statue statues"
 msgstr ""
 
 msgid "Stays put"
@@ -4356,6 +4611,9 @@ msgstr ""
 msgid "Stronger attacks"
 msgstr ""
 
+msgid "Stump tree wood"
+msgstr ""
+
 msgid "Surface"
 msgstr ""
 
@@ -4378,6 +4636,9 @@ msgid "Switched off in Game › Rules"
 msgstr ""
 
 msgid "Swords, spears and tools"
+msgstr ""
+
+msgid "Table tables desk"
 msgstr ""
 
 #, javascript-format
@@ -4493,7 +4754,13 @@ msgstr ""
 msgid "Teal rug"
 msgstr ""
 
+msgid "Teapot tea pot"
+msgstr ""
+
 msgid "Template not found"
+msgstr ""
+
+msgid "Tent tents"
 msgstr ""
 
 msgid "Test in"
@@ -4556,7 +4823,15 @@ msgstr ""
 msgid "The copy is called “%s”"
 msgstr ""
 
+#, javascript-format
+msgid "The eraser leaves “%s” there."
+msgstr ""
+
 msgid "The first thing players see. A test run begins without it."
+msgstr ""
+
+#. Translators: below the name of a sheet of tiles: the eraser puts a tile of it down.
+msgid "The floor of this map"
 msgstr ""
 
 msgid "The friend goes home"
@@ -4946,6 +5221,9 @@ msgstr ""
 msgid "This tile has a custom shape."
 msgstr ""
 
+msgid "Throne thrones king queen"
+msgstr ""
+
 #, javascript-format
 msgid "Tick it off where it happens: add the action “%s” and choose “%s”."
 msgstr ""
@@ -5041,11 +5319,17 @@ msgstr ""
 msgid "Top-right corner blocks"
 msgstr ""
 
+msgid "Torch torches fire light"
+msgstr ""
+
 msgid "Touch damage"
 msgstr ""
 
+msgid "Towel towels"
+msgstr ""
+
 #. Translators: this and the next ones are words somebody may type to find pictures, as many as you like, with spaces between them. The first word is shown as an example of what one can look for.
-msgid "Tree forest fir"
+msgid "Tree trees forest fir"
 msgstr ""
 
 msgid "Try again"
@@ -5291,6 +5575,9 @@ msgstr ""
 msgid "Walks the same way again and again."
 msgstr ""
 
+msgid "Wall walls house building"
+msgstr ""
+
 msgid "Wall — the whole tile blocks"
 msgstr ""
 
@@ -5304,6 +5591,9 @@ msgid "Water"
 msgstr ""
 
 msgid "Water lake sea river"
+msgstr ""
+
+msgid "Water lily lilies"
 msgstr ""
 
 msgid "Water stops your hero now."
@@ -5320,6 +5610,9 @@ msgid "Weapon"
 msgstr ""
 
 msgid "Wearing"
+msgstr ""
+
+msgid "Weathervane rooster"
 msgstr ""
 
 msgid "Web address"
@@ -5341,6 +5634,9 @@ msgid "What is inside?"
 msgstr ""
 
 msgid "What is it?"
+msgstr ""
+
+msgid "What is not used here can be removed. It stays in the game."
 msgstr ""
 
 msgid "What is there to do?"
@@ -5538,6 +5834,9 @@ msgstr ""
 msgid "Width"
 msgstr ""
 
+msgid "Window windows"
+msgstr ""
+
 msgid "Windows"
 msgstr ""
 
@@ -5545,6 +5844,9 @@ msgid "With a fixed size every player sees the same part of the map, with a bord
 msgstr ""
 
 msgid "Without a text it says “The End”. Saved games stay as they are."
+msgstr ""
+
+msgid "Without things"
 msgstr ""
 
 msgid "Wood"
@@ -5830,7 +6132,7 @@ msgstr ""
 msgid "take off"
 msgstr ""
 
-msgid "teal"
+msgid "teal blue"
 msgstr ""
 
 #. Translators: goes into "Click where %s walks next."
@@ -5857,6 +6159,9 @@ msgid "who"
 msgstr ""
 
 msgid "windows"
+msgstr ""
+
+msgid "yellow"
 msgstr ""
 
 msgid "yesterday"
@@ -5939,6 +6244,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” is not finished yet"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” is off this map"
 msgstr ""
 
 #. Translators: %s is the name of a sheet of tiles that was just put on the open map.

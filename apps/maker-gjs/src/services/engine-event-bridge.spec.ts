@@ -26,6 +26,8 @@ function wire() {
     adoptPiece: ({ things }) => toasts.push(`piece:${things}`),
     bringSheets: (mapId, ids) => toasts.push(`sheets:${mapId}:${ids}`),
     pieceLaid: ({ moved }) => toasts.push(`laid:${moved}`),
+    thingNotErased: (id) => toasts.push(`stays:${id}`),
+    mapEdgeDragged: (change) => toasts.push(`edge:${JSON.stringify(change)}`),
     selectPlacement: (id, quiet) => toasts.push(`selected:${id}:${quiet}`),
     selectionEmptied: () => toasts.push('emptied'),
     requestPlacementContext: (x, y) => toasts.push(`menu:${x},${y}`),
@@ -87,6 +89,22 @@ export default async () => {
       expect(b.toasts).toStrictEqual(['sheets:m:town'])
       b.endFrame()
       expect(b.toasts).toStrictEqual(['sheets:m:town', 'piece:2', 'laid:overlay'])
+    })
+
+    await it('says after the frame that the eraser left a thing', async () => {
+      const b = wire()
+      b.fire('thing-not-erased', { placementId: 'chest' })
+      b.endFrame()
+      expect(b.toasts).toStrictEqual(['stays:chest'])
+    })
+
+    await it('changes the size after the frame in which an edge was let go', async () => {
+      const b = wire()
+      const change = { top: 0, bottom: 0, left: 0, right: 3 }
+      b.fire('map-edge-dragged', { change })
+      expect(b.toasts).toStrictEqual([])
+      b.endFrame()
+      expect(b.toasts).toStrictEqual([`edge:${JSON.stringify(change)}`])
     })
 
     await it('says after the frame that nothing is selected any more, and not while something is', async () => {

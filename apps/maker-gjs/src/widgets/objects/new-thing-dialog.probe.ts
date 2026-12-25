@@ -215,3 +215,35 @@ export function newChest(row: string | null) {
   window.destroy()
   return made
 }
+
+/** The page of a new chest with one item that has a picture: each row, and what its picture was drawn from. */
+export async function chestPictures(): Promise<string[]> {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.set_content(new Gtk.Box())
+  window.present()
+  const only = ENTITY_TEMPLATES.find(({ id }) => id === 'chest')
+  const items = [
+    { value: 'bell', label: 'Bell', picture: { spriteSetId: 'town', spriteId: 4 } },
+    { value: 'rope', label: 'Rope' },
+  ]
+  const drawn = new Map<unknown, string>()
+  const pictureSheet = async (set: string) => ({
+    getSprite: (id: number) => ({
+      createPaintable: () => {
+        const paintable = Gdk.Paintable.new_empty(16, 16)
+        drawn.set(paintable, `${set} ${id}`)
+        return paintable
+      },
+    }),
+  })
+  const options = { templates: [], existingNames: [], keys: [], items, pictureSheet } as unknown as NewThingOptions
+  presentNewThingDialog(window, options, () => {}, only)
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  const shown = items.map(({ label }) => {
+    const row = find(window, (w): w is Adw.ActionRow => w instanceof Adw.ActionRow && w.get_title() === label)
+    const image = row && find(row, (w): w is Gtk.Image => w instanceof Gtk.Image)
+    return `${label}: ${drawn.get(image?.get_paintable()) ?? ''}`
+  })
+  window.destroy()
+  return shown
+}

@@ -37,6 +37,7 @@ import { fileURLToPath } from 'node:url'
 import { inflateSync } from 'node:zlib'
 import { defaultTerrainLayout, terrainTilesForPreset } from '../packages/engine/src/resource/terrain-presets.ts'
 import { TerrainPreset } from '../packages/engine/src/types/data/TerrainData.ts'
+import { TAGS } from './roguelike-tags.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const GAME = join(ROOT, 'games/blank-starter')
@@ -246,7 +247,7 @@ const FILLS = [
  * The § 6.5 list: the handful of things a beginner looks for by name.
  * Every cell of a rect gets the SAME name and tags, so searching
  * "tree" returns the whole group rather than one arbitrary quarter of
- * one tree. Naming all 1767 tiles is explicitly not the goal.
+ * one tree. Every other thing has only a tag, in `roguelike-tags.mjs`.
  */
 const NAMED = [
   {
@@ -262,13 +263,22 @@ const NAMED = [
     name: 'Bush',
     tags: ['nature', 'bush'],
     rects: [
-      [19, 9, 22, 11],
-      [24, 9, 26, 11],
+      [19, 9, 21, 11],
+      [24, 9, 24, 11],
     ],
   },
-  { name: 'Sign', tags: ['prop', 'sign'], rects: [[19, 0, 22, 0]] },
-  { name: 'House', tags: ['building', 'house'], rects: [[13, 12, 40, 24]] },
-  { name: 'Door', tags: ['building', 'door'], rects: [[40, 7, 47, 7]] },
+  {
+    name: 'Cactus',
+    tags: ['nature', 'cactus'],
+    rects: [
+      [22, 9, 22, 11],
+      [25, 9, 26, 10],
+    ],
+  },
+  { name: 'Water lily', tags: ['nature', 'lily'], rects: [[25, 11, 26, 11]] },
+  { name: 'Sign', tags: ['prop', 'sign'], rects: [[19, 0, 21, 0]] },
+  { name: 'House', tags: ['building'], rects: [[13, 12, 40, 24]] },
+  { name: 'Shutters', tags: ['building', 'shutters'], rects: [[40, 7, 47, 7]] },
   { name: 'Chest', tags: ['prop', 'chest'], rects: [[38, 9, 39, 11]] },
   { name: 'Fence', tags: ['prop', 'fence'], rects: [[45, 23, 53, 24]] },
 ]
@@ -280,7 +290,7 @@ const NAMED = [
  * one fact that can disagree. `false` is never written — absent means
  * free, which is what the only other committed tileset does.
  *
- * Free by default and therefore absent from this table: the doors
+ * Free by default and therefore absent from this table: the shutters
  * (40–47, 7), the dark arches below them, the mine rails (41–48,
  * 18–22), the loose items of rows 15–17 and rows 25–30, which are UI
  * nine-slice panels rather than map tiles.
@@ -332,6 +342,9 @@ const FREE = [
  * which here is water — and a water brush on water shows no shore.
  */
 const START_FILL = [5, 0]
+
+/** Our own gold key, in a cell the pack leaves empty. */
+const KEY = [38, 4]
 
 // ---------------------------------------------------------------------------
 // Build the descriptor
@@ -418,6 +431,15 @@ function buildSprites(image, terrains) {
       if (spec.surface) surfaceOf(id, spec.surface)
       if (spec.solid) describe(id, { solid: true })
       if (spec.swimmable) sprites[id].tileProperties = { ...sprites[id].tileProperties, swimmable: true }
+    }
+  }
+
+  // Tags are for the search alone, so they come on top of what is there.
+  blank.delete(idOf(...KEY))
+  for (const [tag, rects] of Object.entries(TAGS)) {
+    for (const [col, row] of rects.flatMap(cellsOf)) {
+      const id = idOf(col, row)
+      describe(id, { tags: [...new Set([...(sprites[id].tags ?? []), tag])] })
     }
   }
 
@@ -519,7 +541,7 @@ function main() {
 
   const overlay = terrains.filter((t) => t.overlay).map((t) => t.id)
   console.log(`${sprites.length} sprites, ${terrains.length} terrains (overlay: ${overlay.join(', ') || 'none'})`)
-  console.log(`${sprites.filter((s) => s.solid).length} solid, ${sprites.filter((s) => s.name).length} named`)
+  console.log(`${sprites.filter((s) => s.solid).length} solid, ${sprites.filter((s) => s.tags).length} with a tag`)
   console.log(`${fill.length} tiles of grass in ${mapPath}`)
 }
 

@@ -6,7 +6,7 @@ import type { TouchHand } from './touch-layout.ts'
 
 /** How the person at this device plays, whatever the game. */
 export interface PlayerOptionValues extends AudioSettingsValues {
-  /** The language they read, as a locale code. Empty = never chosen, so each game speaks its default. */
+  /** The language they read, as a locale code. Empty = never chosen, see {@link chosenLocale}. */
   readonly gameLanguage: string
   /** The hand on the on-screen buttons. */
   readonly handed: TouchHand
@@ -23,6 +23,8 @@ export interface PlayerOptionValues extends AudioSettingsValues {
  * whatever else the host shows them in.
  */
 export interface PlayerOptions extends PlayerOptionValues, AudioSettings {
+  /** The languages this device is set to, the best first. None = each game speaks its default until one is chosen. */
+  readonly deviceLanguages?: readonly string[]
   /** Change some of them. Listeners hear of it before this returns, and only if one is another value now. */
   set(values: Partial<PlayerOptionValues>): void
 }
@@ -39,12 +41,34 @@ export function isTouchHand(value: unknown): value is TouchHand {
   return value === 'right' || value === 'left'
 }
 
-/** The language a game is played in; `undefined` = its default, also where it does not have the chosen one. */
+/** What decides the language of a game. */
+export type LanguageWish = Pick<PlayerOptions, 'gameLanguage' | 'deviceLanguages'>
+
+/**
+ * The language a game is played in: the one the player chose, else the first
+ * of their device that the game has. `undefined` = the game's default.
+ */
 export function chosenLocale(
-  { gameLanguage }: Pick<PlayerOptionValues, 'gameLanguage'>,
+  { gameLanguage, deviceLanguages = [] }: LanguageWish,
   languages: ProjectLanguages | undefined,
 ): string | undefined {
-  return listedLocales(languages).includes(gameLanguage) ? gameLanguage : undefined
+  const listed = listedLocales(languages)
+  if (listed.includes(gameLanguage)) return gameLanguage
+  for (const wanted of deviceLanguages) {
+    const found = localeFor(wanted, listed)
+    if (found) return found
+  }
+  return undefined
+}
+
+/** `de-AT` finds itself, then `de`, then any other German. */
+function localeFor(wanted: string, listed: readonly string[]): string | undefined {
+  const parts = wanted.split('-')
+  for (let length = parts.length; length > 0; length--) {
+    const code = parts.slice(0, length).join('-')
+    if (listed.includes(code)) return code
+  }
+  return listed.find((code) => code.split('-')[0] === parts[0])
 }
 
 /** The slice of `Storage` that {@link StoragePlayerOptions} needs. */
@@ -80,7 +104,10 @@ export function memoryStorage(): OptionStorage {
 export class StoragePlayerOptions implements PlayerOptions {
   private readonly listeners = new Set<() => void>()
 
-  constructor(private readonly storage: OptionStorage = memoryStorage()) {}
+  constructor(
+    private readonly storage: OptionStorage = memoryStorage(),
+    readonly deviceLanguages: readonly string[] = [],
+  ) {}
 
   get volumeMaster(): number {
     return this.unit('volumeMaster')

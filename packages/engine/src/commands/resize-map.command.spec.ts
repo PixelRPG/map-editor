@@ -245,7 +245,7 @@ export default async () => {
 
       const cut = ResizeMapCommand.of(mine.map, { columns: 2, rows: 3 })
       both(cut, 'apply')
-      expect([mine, theirs].map(({ map }) => map.hasTileOf('big'))).toStrictEqual([false, false])
+      expect([mine, theirs].map(({ map }) => map.tilesOf('big'))).toStrictEqual([[], []])
       both(cut, 'revert')
       expect(theirs.digest()).toBe(painted)
 

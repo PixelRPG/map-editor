@@ -30,6 +30,9 @@ import {
   type SaveSlotId,
   type SpriteSetData,
   tilePropertiesAt,
+  type TileStamp,
+  boundsAfter,
+  type SideChange,
 } from '@pixelrpg/engine'
 import {
   type ActionMapAsk,
@@ -106,7 +109,7 @@ import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip } from '../services/library-chip.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
-import { laidWords, takenWords } from '../services/piece-words.ts'
+import { laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
 import { itemMissingToastText } from '../services/run-toast-texts.ts'
@@ -156,7 +159,7 @@ import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
-import { boundsAfter, cutCheck, type SideChange } from '../services/map-size.ts'
+import { cutCheck } from '../services/map-size.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import {
@@ -1108,11 +1111,16 @@ export class ApplicationWindow
         this._paintWithPicked()
       },
       adoptPiece: (taken) => {
+        const { stamp } = taken
         const words = takenWords(taken)
-        if (words) this._showToast(words)
-        if (!taken.stamp) return
-        this._scene_editor_view.adoptPiece(taken.stamp)
-        this._paintWithPicked()
+        const bare = stamp && withoutThings(stamp)
+        const adopt = (piece: TileStamp, instead?: TileStamp) => {
+          this._scene_editor_view.adoptPiece(piece, instead)
+          this._paintWithPicked()
+        }
+        if (words && bare) this._offer(words, _('Without things'), () => adopt(bare, stamp))
+        else if (words) this._showToast(words)
+        if (stamp) adopt(stamp)
       },
       bringSheets: (mapId, spriteSetIds) => {
         this._projectStore.attachSheets(mapId, spriteSetIds)
@@ -1120,6 +1128,12 @@ export class ApplicationWindow
         if (project) void this._scene_editor_view.refreshTilesets(project, mapId)
       },
       pieceLaid: ({ mapId, ...laid }) => this._sayHowLaid(mapId, laidWords(laid), laid.sheetGone),
+      thingNotErased: (placementId) => this._offerToDelete(placementId),
+      mapEdgeDragged: (change) => {
+        const mapId = this._scenes.currentSceneId
+        // With nothing to lose agreed to, whatever would go is asked about first.
+        if (mapId) this._changeMapSize(mapId, { change, loss: { things: 0, tiles: 0, zones: 0 } })
+      },
       selectPlacement: (placementId, quiet) => {
         this._scene_editor_view.highlightPlacement(placementId)
         if (placementId && !quiet) this._scene_editor_view.revealForSelection()
@@ -2879,11 +2893,24 @@ export class ApplicationWindow
     const project = this._loadedProject
     const mapId = this._scenes.currentSceneId
     if (!project || !mapId) return
-    void presentMoreTilesDialog(this, project, mapId, {
+    void presentMoreTilesDialog(this, project, mapId, this._projectStore.sheetsOfMap(mapId), {
       sheet: (id) => this.activateAction('win', 'add-tileset', id),
+      takeOff: (id) => this._takeSheetOffMap(mapId, id),
+      showTiles: (id) => this._scene_editor_view.showTilesOf(id),
       pack: (id) => this.activateAction('win', 'add-starter-pack', id),
       import: () => this._importForMap(),
     })
+  }
+
+  private _takeSheetOffMap(mapId: string, spriteSetId: string): void {
+    const name = this._projectStore.sheetsOfMap(mapId).find(({ id }) => id === spriteSetId)?.name
+    const offer = this._projectStore.takeSheetOffMap(mapId, spriteSetId)
+    // Translators: %s is the name of a sheet of tiles that was just taken off the open map.
+    if (offer)
+      this._showUndoToast(
+        _('“%s” is off this map').replace('%s', () => name ?? spriteSetId),
+        offer,
+      )
   }
 
   /** Import a picture to paint this map with: it is on the map and in the hand at once. */
@@ -3231,6 +3258,30 @@ export class ApplicationWindow
 
   private _showToast(message: string): Adw.Toast {
     const toast = this._plainToast(message)
+    this._addToast(toast)
+    return toast
+  }
+
+  private _notErasedToast: Adw.Toast | null = null
+
+  /** The eraser takes tiles only. Whoever rubs over a thing gets it deleted with one more tap. */
+  private _offerToDelete(placementId: string): void {
+    const name = this._scene_editor_view.placementName(placementId)
+    if (name === null) return
+    // One stroke after the other must not queue up.
+    this._notErasedToast?.dismiss()
+    const words = _('The eraser leaves “%s” there.').replace('%s', () => name)
+    this._notErasedToast = this._offer(words, _('Delete'), () => this._scene_editor_view.deletePlacement(placementId))
+  }
+
+  /** Say something with one thing to do about it. */
+  private _offer(words: string, buttonLabel: string, onChosen: () => void): Adw.Toast {
+    const toast = new Adw.Toast({ title: words, buttonLabel, useMarkup: false })
+    this._wrapOnPhone(toast, words, 14)
+    toast.connect('button-clicked', () => {
+      toast.dismiss()
+      onChosen()
+    })
     this._addToast(toast)
     return toast
   }
