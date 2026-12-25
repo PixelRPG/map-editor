@@ -15,6 +15,17 @@ const placeOf = ({ spriteWidth, spriteHeight, columns, spacing = 0, margin = 0 }
   height: spriteHeight,
 })
 
+/** How large the picture of a sheet is, gaps and border included. `null` when the numbers make none: a friend's app may send any. */
+export function sheetSize(grid: Grid): { width: number; height: number } | null {
+  const { spriteWidth, spriteHeight, columns, rows, spacing = 0, margin = 0 } = grid
+  const isSize = [spriteWidth, spriteHeight, columns, rows].every((n) => Number.isSafeInteger(n) && n > 0)
+  if (!isSize || ![spacing, margin].every((n) => Number.isSafeInteger(n) && n >= 0)) return null
+  return {
+    width: columns * spriteWidth + (columns - 1) * spacing + 2 * margin,
+    height: rows * spriteHeight + (rows - 1) * spacing + 2 * margin,
+  }
+}
+
 /**
  * `sheet`, cut as `from` says, laid out anew as `to` says, with the pictures
  * `added` in their cells. Each stays in the middle of its cell and on its lower
@@ -26,9 +37,9 @@ export function relaidSheet(
   to: Grid,
   added: ReadonlyMap<number, SheetPicture>,
 ): SheetPicture {
-  const last = placeOf(to, to.columns * to.rows - 1)
-  const margin = to.margin ?? 0
-  const result = blank(last.x + last.width + margin, last.y + last.height + margin)
+  const size = sheetSize(to)
+  if (!size) throw new RangeError('a sheet without a size')
+  const result = blank(size.width, size.height)
   const put = (id: number, picture: SheetPicture, box: ReturnType<typeof placeOf>) => {
     const cell = placeOf(to, id)
     paste(result, { picture, box }, centred(box, cell.width, cell.height, cell.x, cell.y))

@@ -194,6 +194,18 @@ export default async () => {
         expect(host.steps).toStrictEqual(guest.steps)
       })
 
+      await it('of a friend never make a picture that fills the memory', async () => {
+        for (const part of [{ spacing: 100_000 }, { margin: 100_000 }, { spriteWidth: 100_000 }]) {
+          const { host, guest } = together()
+          await guest.walkWith([{ id: 1, png: png(14, 100) }], 0, 1)
+          const [op] = host.arriving as unknown as { payload: { data: object } }[]
+          Object.assign(op.payload.data, part)
+          await host.receive()
+          const { width, height } = pixelsOf((readPictureFile(host.image) as PictureFile).texture)
+          expect([width, height]).toStrictEqual([10, 20])
+        }
+      })
+
       await it('of a friend that cannot be read leave the sheet whole, and are named', async () => {
         const { host, guest } = together()
         await guest.walkWith([{ id: 1, png: png(14, 100) }], 0, 1)

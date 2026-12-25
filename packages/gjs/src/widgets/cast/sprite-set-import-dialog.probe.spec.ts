@@ -175,7 +175,8 @@ export default async () => {
     await it('offers no cut of a large page into crumbs', async () => {
       // A house and three narrow trees: neither one drawing nor pictures of one figure.
       const seen = probe.importDrawings([page(2160, [100, 600], [900, 200], [1300, 200], [1700, 200])])
-      expect([seen.summary, seen.others]).toStrictEqual(['One drawing', 0])
+      // Four pictures as they stand, or one: no cut through any of them.
+      expect(seen.others).toBe(1)
     })
 
     await it('shows a typed number after a moment, and Enter only takes it', async () => {

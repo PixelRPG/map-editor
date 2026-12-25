@@ -11,7 +11,7 @@ import {
   tidySheet,
 } from './drawn-figure.model.ts'
 import { visibleBox } from './drawing.model.ts'
-import { relaidSheet } from './sheet-layout.ts'
+import { relaidSheet, sheetSize } from './sheet-layout.ts'
 import type { SheetPicture } from './sheet-profile.ts'
 
 type Rgba = readonly [number, number, number, number]
@@ -180,6 +180,12 @@ export default async () => {
       expect(colourAt(hostFirst, 7, 19)).toStrictEqual([...GREEN])
       expect(colourAt(hostFirst, 0, 39)).toStrictEqual([...RED])
       expect(colourAt(hostFirst, 7, 59)).toStrictEqual([...WHITE])
+    })
+
+    await it('knows how large a sheet is with gaps and border, and that some numbers make none', async () => {
+      expect(sheetSize({ ...grid(3, 2, 10), spacing: 1000, margin: 5 })).toStrictEqual({ width: 2040, height: 1050 })
+      const wrong = [{ rows: 0 }, { columns: 1.5 }, { spriteWidth: Number.NaN }, { spacing: -1 }, { margin: Infinity }]
+      expect(wrong.map((part) => sheetSize({ ...grid(1, 1, 10), ...part }))).toStrictEqual(wrong.map(() => null))
     })
 
     await it('keeps gaps and border of the sheet', async () => {
