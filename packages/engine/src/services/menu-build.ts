@@ -17,6 +17,7 @@ export const BAG_ROW = 'bag'
 export const TEAM_ROW = 'team'
 export const TASKS_ROW = 'tasks'
 export const SAVE_ROW = 'save'
+export const LOAD_ROW = 'load'
 export const OPTIONS_ROW = 'options'
 export const KEYS_ROW = 'keys'
 export const QUIT_ROW = 'quit'
@@ -38,10 +39,14 @@ export interface PauseMenuInput {
   readonly bag?: boolean
   /** There is a hero with something to tell. */
   readonly team?: boolean
+  /** There is only that one hero, who is no team. */
+  readonly alone?: boolean
   /** The project keeps a list of what there is to do. The page says so when it is empty. */
   readonly tasks?: boolean
   /** Saving works here; `refusal` says why not at this moment. */
   readonly save?: { readonly refusal: SaveRefusal | null }
+  /** A save can be gone back to from here: in a test run, which has no title page and nothing to lose. */
+  readonly load?: boolean
   /** There is something to choose. */
   readonly options?: boolean
   /** The host has somewhere to go to when the run ends. */
@@ -54,17 +59,18 @@ export interface PauseMenuInput {
  * What a paused run shows. Built once per pause: what it depends on stands
  * still with the game.
  */
-export function pauseMenu({ bag, team, tasks, save, options, quit, keys }: PauseMenuInput = {}): MenuPage {
+export function pauseMenu({ bag, team, alone, tasks, save, load, options, quit, keys }: PauseMenuInput = {}): MenuPage {
   const rows: MenuRow[] = [
     { id: CONTINUE_ROW, label: MENU_WORDS.continue, ...(keys && { details: [{ text: MENU_WORDS.pauseKey }] }) },
   ]
   if (bag) rows.push({ id: BAG_ROW, label: MENU_WORDS.bag })
-  if (team) rows.push({ id: TEAM_ROW, label: MENU_WORDS.team })
+  if (team) rows.push({ id: TEAM_ROW, label: alone ? MENU_WORDS.you : MENU_WORDS.team })
   if (tasks) rows.push({ id: TASKS_ROW, label: MENU_WORDS.tasks })
   if (save) {
     const disabled = save.refusal ? SAVE_REFUSED[save.refusal] : undefined
     rows.push({ id: SAVE_ROW, label: MENU_WORDS.save, ...(disabled && { disabled }) })
   }
+  if (load) rows.push({ id: LOAD_ROW, label: MENU_WORDS.load })
   if (options) rows.push({ id: OPTIONS_ROW, label: OPTION_WORDS.options })
   if (keys) rows.push({ id: KEYS_ROW, label: MENU_WORDS.keys })
   if (quit) rows.push({ id: QUIT_ROW, label: MENU_WORDS.quit })
@@ -131,7 +137,7 @@ export function teamPage(heroes: readonly TeamHero[], friend: string | null = nu
     const details = friend ? [{ text: MENU_WORDS.comesAlong }] : []
     rows.push({ id: 'friend', label: friend || MENU_WORDS.aFriend, kind: 'text', details })
   }
-  return withWayBack(TEAM_PAGE, MENU_WORDS.team, rows)
+  return withWayBack(TEAM_PAGE, rows.length > 1 ? MENU_WORDS.team : MENU_WORDS.you, rows)
 }
 
 /** What there is to do, and below it what is done, in the order given. Nothing here can be picked. */
