@@ -2924,6 +2924,10 @@ msgstr "Versatz X"
 msgid "Offset Y"
 msgstr "Versatz Y"
 
+#. Translators: the first heading of the "Add action" list, above what most people look for.
+msgid "Often used"
+msgstr "Oft gebraucht"
+
 #, javascript-format
 msgid "On %s"
 msgstr "Auf %s"
@@ -2991,6 +2995,10 @@ msgstr "Es kann immer nur eine Person mitmachen."
 
 msgid "Only the first time"
 msgstr "Nur beim ersten Mal"
+
+#. Translators: a heading in the list of things, above grass, stones and the like, which do nothing.
+msgid "Only to look at"
+msgstr "Nur zum Anschauen"
 
 msgid "Only when switched on by an action"
 msgstr "Nur, wenn eine Aktion es einschaltet"
@@ -5161,6 +5169,9 @@ msgstr "ein Wald"
 msgid "a village"
 msgstr "ein Dorf"
 
+msgid "again times loop"
+msgstr "nochmal mal Schleife"
+
 msgid "art"
 msgstr "Kunst"
 
@@ -5169,14 +5180,44 @@ msgstr "Kunst"
 msgid "at %d, %d"
 msgstr "bei %d, %d"
 
+msgid "camera show"
+msgstr "Kamera zeigen schauen"
+
+msgid "choose answer yes no talk"
+msgstr "wählen Auswahl Antwort ja nein reden"
+
+msgid "credits win over"
+msgstr "Abspann gewonnen Schluss vorbei Ende"
+
+msgid "door travel go to map"
+msgstr "Tür reisen gehen Karte Ort"
+
 msgid "frame"
 msgstr "Frame"
 
 msgid "frames"
 msgstr "Frames"
 
+msgid "friend follow"
+msgstr "Freund folgen mitgehen"
+
+msgid "get present reward"
+msgstr "bekommen schenken Geschenk Belohnung"
+
+msgid "go run move step path"
+msgstr "laufen gehen bewegen Schritt Weg"
+
+msgid "hearts life health"
+msgstr "Herzen Leben gesund"
+
+msgid "inventory items"
+msgstr "Tasche Inventar Gegenstände"
+
 msgid "last week"
 msgstr "letzte Woche"
+
+msgid "list again same"
+msgstr "Liste nochmal dasselbe"
 
 msgid "look down"
 msgstr "nach unten schauen"
@@ -5190,6 +5231,18 @@ msgstr "nach rechts schauen"
 msgid "look up"
 msgstr "nach oben schauen"
 
+msgid "lose pay away"
+msgstr "verlieren bezahlen weg"
+
+msgid "money coins pay"
+msgstr "Geld Münzen bezahlen"
+
+msgid "noise tone"
+msgstr "Geräusch Ton Sound"
+
+msgid "number points count flag"
+msgstr "Zahl Punkte zählen Flagge"
+
 #, javascript-format
 msgid "on %d map"
 msgid_plural "on %d maps"
@@ -5199,8 +5252,20 @@ msgstr[1] "auf %d Karten"
 msgid "one screen"
 msgstr "ein Bildschirm"
 
+msgid "pause time"
+msgstr "Pause Zeit"
+
 msgid "placed on maps"
 msgstr "auf Karten platziert"
+
+msgid "remember switch note"
+msgstr "merken Schalter Notiz"
+
+msgid "say talk speak words"
+msgstr "sagen reden sprechen Worte"
+
+msgid "take off"
+msgstr "ausziehen weglegen"
 
 #, javascript-format
 msgid "today, %s"
@@ -5208,6 +5273,12 @@ msgstr "heute, %s"
 
 msgid "wait"
 msgstr "warten"
+
+msgid "wear put on sword"
+msgstr "anziehen tragen Schwert"
+
+msgid "when check flag condition"
+msgstr "wenn falls prüfen Flagge Bedingung"
 
 msgid "who"
 msgstr "Wer"

@@ -183,28 +183,29 @@ export function isKnownAction(action: ActionData): boolean {
 
 /** The headings of the "Add action" chooser, in the order they are shown. */
 export enum ActionSection {
-  Talk = 'talk',
-  ChangeTheGame = 'change-the-game',
-  MakeItHappen = 'make-it-happen',
+  /** What most lists are made of, whatever it does; it stands nowhere else. */
+  Usual = 'usual',
   Decide = 'decide',
+  MakeItHappen = 'make-it-happen',
+  ChangeTheGame = 'change-the-game',
 }
 
 /** The chooser section of each action type; a type without one does not compile. */
 export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
-  'show-text': ActionSection.Talk,
-  ask: ActionSection.Talk,
-  'set-flag': ActionSection.ChangeTheGame,
+  'show-text': ActionSection.Usual,
+  ask: ActionSection.Usual,
+  'set-flag': ActionSection.Usual,
   'change-counter': ActionSection.ChangeTheGame,
-  'give-item': ActionSection.ChangeTheGame,
-  'take-item': ActionSection.ChangeTheGame,
+  'give-item': ActionSection.Usual,
+  'take-item': ActionSection.Usual,
   'change-gold': ActionSection.ChangeTheGame,
   heal: ActionSection.ChangeTheGame,
   equip: ActionSection.ChangeTheGame,
   unequip: ActionSection.ChangeTheGame,
   'open-bag': ActionSection.ChangeTheGame,
   'save-game': ActionSection.ChangeTheGame,
-  teleport: ActionSection.MakeItHappen,
-  'play-sfx': ActionSection.MakeItHappen,
+  teleport: ActionSection.Usual,
+  'play-sfx': ActionSection.Usual,
   wait: ActionSection.MakeItHappen,
   'camera-look-at': ActionSection.MakeItHappen,
   'move-route': ActionSection.MakeItHappen,

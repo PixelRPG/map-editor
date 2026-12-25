@@ -20,6 +20,7 @@ import sequenceStripProbeSuite from './widgets/cast/sequence-strip.probe.spec.js
 import coachMarksProbeSuite from './widgets/common/coach-marks.probe.spec.js'
 import componentRowsProbeSuite from './widgets/editor/component-rows.probe.spec.js'
 import brushBadgeProbeSuite from './widgets/editor/brush-badge.probe.spec.js'
+import choicesProbeSuite from './widgets/editor/searchable-choices.probe.spec.js'
 import depthGlyphProbeSuite from './widgets/editor/depth-glyph.probe.spec.js'
 import eventActionFocusProbeSuite from './widgets/editor/event-action-focus.probe.spec.js'
 import firstStepsCardProbeSuite from './widgets/editor/first-steps-card.probe.spec.js'
@@ -59,6 +60,7 @@ run({
   spriteSetImportDialogProbeSuite,
   sequenceStripProbeSuite,
   brushBadgeProbeSuite,
+  choicesProbeSuite,
   depthGlyphProbeSuite,
   eventActionFocusProbeSuite,
   firstStepsCardProbeSuite,

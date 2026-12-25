@@ -1,0 +1,68 @@
+/**
+ * The widget half of `searchable-choices.probe.spec.ts`, loaded lazily so
+ * the node test bundle never sees `gi://`.
+ */
+
+import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
+import Gtk from '@girs/gtk-4.0'
+
+import { noteInput } from '../../utils/input-kind.ts'
+import { presentAddActionDialog } from './add-action-dialog.ts'
+
+function settle(): void {
+  const context = GLib.MainContext.default()
+  for (let i = 0; i < 200 && context.iteration(false); i++);
+}
+
+function all<T extends Gtk.Widget>(widget: Gtk.Widget | null, match: (w: Gtk.Widget) => w is T): T[] {
+  const found: T[] = []
+  for (let child = widget?.get_first_child() ?? null; child; child = child.get_next_sibling()) {
+    if (match(child)) found.push(child)
+    found.push(...all(child, match))
+  }
+  return found
+}
+
+/** The "Add action" chooser over a window. */
+export function openActionChooser(finger: boolean) {
+  Adw.init()
+  noteInput(finger)
+  const anchor = new Gtk.Box()
+  const window = new Adw.Window({ content: anchor, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  settle()
+  const chosen: string[] = []
+  const dialog = presentAddActionDialog(anchor, { depth: 0, questions: true }, (type) => chosen.push(type))
+  settle()
+  const content = dialog.get_child()
+  const [entry] = all(content, (w) => w instanceof Gtk.SearchEntry)
+  const shown = <T extends Gtk.Widget>(widgets: T[]) => widgets.filter((w) => w.get_visible())
+  return {
+    chosen,
+    startsInField: () => {
+      const focus = dialog.get_focus()
+      return focus !== null && (focus === entry || focus.is_ancestor(entry))
+    },
+    type: (words: string) => {
+      entry.set_text(words)
+      entry.emit('search-changed')
+      settle()
+    },
+    enter: () => {
+      entry.emit('activate')
+      settle()
+    },
+    rows: () => {
+      const groups = shown(all(content, (w) => w instanceof Adw.PreferencesGroup))
+      return groups.flatMap((group) => shown(all(group, (w) => w instanceof Adw.ActionRow))).map((row) => row.title)
+    },
+    headings: () =>
+      shown(all(content, (w) => w instanceof Adw.PreferencesGroup)).map((group) => group.title || group.description),
+    close: () => {
+      dialog.force_close()
+      window.destroy()
+      settle()
+    },
+  }
+}

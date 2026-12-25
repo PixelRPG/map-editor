@@ -5,14 +5,14 @@ import { gettext as _ } from 'gettext'
 import type { ListPlace } from './action-list-path.model.ts'
 import { presentChoiceDialog } from './choice-dialog.ts'
 import { ACTION_ICONS, actionMenuSections, MissingActionReason, missingActionReasons } from './event-action-model.ts'
-import { actionLabel, sectionLabel } from './event-action-summary.ts'
+import { actionLabel, actionSearchWords, sectionLabel } from './event-action-summary.ts'
 
 /**
  * The "Add action" chooser of a list at `place`: one heading per section
  * ({@link actionMenuSections}), then one dimmed row per reason a type is
  * missing, so a short list is explained rather than silent. A dialog, not
- * a menu: seventeen rows of 48 px scroll where a 360×720 window cuts a
- * menu off, and each choice is one tap.
+ * a menu: two dozen rows of 48 px scroll and can be searched where a 360×720
+ * window cuts a menu off, and each choice is one tap.
  */
 export function presentAddActionDialog(
   parent: Gtk.Widget,
@@ -26,6 +26,7 @@ export function presentAddActionDialog(
       choices: types.map((type) => ({
         label: actionLabel(type),
         icon: ACTION_ICONS[type],
+        searchWords: actionSearchWords(type),
         choose: () => onChoose(type),
       })),
     })),
