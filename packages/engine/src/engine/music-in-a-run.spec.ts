@@ -329,7 +329,7 @@ export default async () => {
       expect(g.news()).toStrictEqual(['pond, fade 0'])
     })
 
-    await it('does not come back once the game is over, and "Try again" begins with the right one', async () => {
+    await it('does not come back once the game is over, and "Start from the beginning" begins with the right one', async () => {
       const g = await game()
       g.play()
       g.news()

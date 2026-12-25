@@ -350,14 +350,14 @@ When the hero this device plays has no hit points left, the run is over. `GAME_O
 | Continue | a save can be loaded: the newest, as on the title, but the button says only the word (and that the save is from a newer version) | goes on from it; for two seconds nothing hurts the hero, who may stand beside the enemy |
 | To the title screen | the game was opened on its title page | `TITLE_REQUESTED`, then `Engine.openGame` |
 | New game | it was opened with `startup.title.skip` | a new game on the start map |
-| Try again | a test run in the maker | `NEW_GAME_REQUESTED { here: true }`: anew where the run began ([a new game](save-record.md#a-new-game)) |
+| Start from the beginning | a test run in the maker | `NEW_GAME_REQUESTED { here: true }`: anew where the run began ([a new game](save-record.md#a-new-game)) |
 
 - **Never a dead end.** One of the last three is always there, save or not. Waiting for the store, looking again and damaged saves are as on the title.
 - **The world stands still at once**, through the one gate of the pause. The page has no way back into the run: `Escape`, the start button and `Engine.resumeRun` do nothing. In the maker, Stop ends the run as ever.
 - **What is open closes** (`whenRunIsOver`): the text box, a question without an answer, the Skip control and every action list, none of which goes on. The music fades out, a short sound rings out. A push or a grace period is gone with the hero, who is built anew.
 - **Through a door:** a last hit while the next map loads ends the game there.
 - **Nothing is saved** of a hero who is defeated; the refusal is `defeated`.
-- **With others** only the own hero counts, and only this device shows the page. Everybody else plays on. A guest has no save here, so there is "Try again" alone: their own run begins anew where it began, with an empty bag, and the host's is untouched.
+- **With others** only the own hero counts, and only this device shows the page. Everybody else plays on. A guest has no save here, so there is "Start from the beginning" alone: their own run begins anew where it began, with an empty bag, and the host's is untouched.
 
 Specs: `systems/game-over.system.spec.ts`.
 
@@ -390,7 +390,7 @@ What plays belongs to the tile the hero stands on: the music of the zone there (
 
 | The hero | The music |
 |---|---|
-| arrives: a run begins, a door, a save, "Try again" | is the right one at once. `PLAYER_ARRIVED` says on which tile, and nothing is asked for before it, so the map's music is never heard before the zone's |
+| arrives: a run begins, a door, a save, "Start from the beginning" | is the right one at once. `PLAYER_ARRIVED` says on which tile, and nothing is asked for before it, so the map's music is never heard before the zone's |
 | steps on a tile with other music | follows after 600 ms, or not at all when the hero is back by then. Walking along a border therefore changes nothing. The wait is as long as a crossfade: there are two music decks, and a third sound inside of one fade would cut the first off |
 | steps on a tile with the same sound at another volume | plays on; the volume glides over after the same wait (at once with reduced motion) |
 
@@ -408,7 +408,7 @@ A map or a zone can have a mood: `evening`, `night`, `cave`, `fog`, or `clear` f
 
 | The hero | The mood |
 |---|---|
-| arrives: a run begins, a door, a save, "Try again" | is there in the first frame |
+| arrives: a run begins, a door, a save, "Start from the beginning" | is there in the first frame |
 | steps on a tile with another mood | changes over 600 ms from the colour that is on the screen. It does not wait as the music does: a colour can turn around half way, a third track cannot start inside a crossfade |
 
 - **Everything one reads or taps stays in full colour.** The mood is at `MOOD_Z`, over the world (up to 200) and under the name tags of others (950), the border of a fixed picture (990), the touch buttons (995), and the HUD, captions, text box and menus (999 and up). Something new to read belongs on the screen, not in the world, or the night dims it.

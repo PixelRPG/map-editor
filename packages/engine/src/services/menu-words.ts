@@ -57,7 +57,9 @@ export const MENU_WORDS = {
   lookAgain: { en: 'Look for saves again', de: 'Noch einmal nach Spielständen suchen' },
   gameOver: { en: 'Out of hearts', de: 'Keine Herzen mehr' },
   gameOverTold: { en: "That was a tough one. Don't give up!", de: 'Das war ganz schön schwer. Nicht aufgeben!' },
-  tryAgain: { en: 'Try again', de: 'Noch einmal versuchen' },
+  /** The two ways on when a game is lost: each says where one goes on. */
+  fromLastSave: { en: 'Back to the last save', de: 'Zurück zum letzten Speichern' },
+  fromTheStart: { en: 'Start from the beginning', de: 'Ganz von vorn anfangen' },
   toTitle: { en: 'To the title screen', de: 'Zum Startbildschirm' },
   saveNotOpened: { en: 'This save could not be opened', de: 'Dieser Spielstand ließ sich nicht öffnen' },
   theEnd: { en: 'The End', de: 'Ende' },
