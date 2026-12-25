@@ -217,11 +217,22 @@ async function play(page, hands, picture) {
   await hands.steer(WAYS.up)
   await until(page, 'the room behind the door', (run) => mapOf(run) === 'tree-house').finally(() => hands.stop(WAYS.up))
   await picture('room')
+  // At rest, so that the place compared below is not one in the middle of a stride.
+  await wait(200)
+  await until(page, 'the hero at rest', ({ players, playerTile }) => {
+    const { tileX, tileY } = players.local
+    return tileX === playerTile.x && tileY === playerTile.y
+  })
 
   await hands.pause()
   await hands.pick('save')
+  // Until the slots are read the cards say "One moment…" and take no press.
+  await until(page, 'the cards of the slots', ({ saves }) => saves !== null)
   await hands.pick('1')
-  const saved = await until(page, 'the save', ({ saves }) => saves?.slots.some(({ kind }) => kind === 'ok'))
+  // In slot 1: the door has made an autosave of its own.
+  const saved = await until(page, 'the save', ({ saves }) =>
+    saves?.slots.some(({ slotId, kind }) => slotId === '1' && kind === 'ok'),
+  )
   await page.reload()
   await until(page, 'the title page after a reload', ({ menu }) => menu?.rows.includes('continue-game'))
   await picture('title-again')
