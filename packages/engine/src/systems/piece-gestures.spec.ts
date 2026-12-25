@@ -6,9 +6,11 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import {
+  type Actor,
   type Entity,
   EventEmitter,
   Graphic,
+  type GraphicsGroup,
   PointerButton,
   PointerType,
   type Scene,
@@ -167,8 +169,7 @@ async function openMap(tool: EditorTool) {
     panned: () => camera.x !== 0 || camera.y !== 0,
     framed: () =>
       entities.find(({ name }) => name === 'piece-frame') as unknown as { graphics: { isVisible: boolean } },
-    ghost: () =>
-      entities.find(({ name }) => name === 'tile-paint-preview') as unknown as { graphics: { isVisible: boolean } },
+    ghost: () => entities.find(({ name }) => name === 'tile-paint-preview') as Actor,
     tiles: (layerId: string) => {
       mapResource.syncShadowToMapData()
       const { sprites = [] } = mapData.layers.find(({ id }) => id === layerId) ?? {}
@@ -302,6 +303,30 @@ export default async () => {
       expect(t.ghost().graphics.isVisible).toBe(false)
       expect(t.tiles('grass')).toStrictEqual(['1,1:1', '2,1:2', '5,3:1', '6,3:2'])
       expect(t.panned()).toBe(false)
+    })
+
+    await it('shows the whole of it, also over the edge of the map, and only once drawn', async () => {
+      const t = await openMap('eyedropper')
+      t.drag('mouse', [1, 1], [2, 1])
+      const shown = () => t.ghost().graphics.current as GraphicsGroup
+      t.move('mouse', 3, 2)
+      const inside = shown()
+      // Grass and wall over each other are one picture: the wall hides the grass.
+      expect(inside.members.length).toBe(2)
+      t.move('mouse', 7, 3)
+      expect(t.ghost().graphics.isVisible).toBe(true)
+      expect(shown()).toBe(inside)
+      expect([t.ghost().pos.x, t.ghost().pos.y]).toStrictEqual([7 * 16, 3 * 16])
+      t.press('mouse', 7, 3)
+      t.lift('mouse', 7, 3)
+      expect(t.tiles('grass')).toStrictEqual(['1,1:1', '2,1:2', '7,3:1'])
+    })
+
+    await it('shows a block of the sheet whole over the edge too', async () => {
+      const t = await openMap('pencil')
+      t.session.activeStamp = { columns: 2, rows: 2, spriteIds: [1, 2, 3, 4] }
+      t.move('mouse', 7, 3)
+      expect((t.ghost().graphics.current as GraphicsGroup).members.length).toBe(4)
     })
 
     await it('is not laid when a second finger comes', async () => {
