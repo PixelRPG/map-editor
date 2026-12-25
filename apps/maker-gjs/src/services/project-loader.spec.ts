@@ -106,7 +106,17 @@ export default async () => {
       // a broken stub rather than vanishing (REDESIGN.md § 6.2).
       const maps = [makeMap('overworld', [{ id: 'p1', layerId: 'l1', tileX: 3, tileY: 4, inline: teleportDef }])]
       expect(collectAtlasTeleports(maps, [])).toStrictEqual([
-        { from: 'overworld', fx: 3, fy: 4, to: null, tx: 0, ty: 0, label: 'Cave Door', placementId: 'p1' },
+        {
+          from: 'overworld',
+          fx: 3,
+          fy: 4,
+          to: null,
+          tx: 0,
+          ty: 0,
+          wants: 'cave',
+          label: 'Cave Door',
+          placementId: 'p1',
+        },
       ])
     })
 

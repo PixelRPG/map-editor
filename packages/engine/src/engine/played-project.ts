@@ -25,7 +25,7 @@ import {
   applyRoutineUpsert,
 } from '../sync/project-operations.ts'
 import type { EntityDefinition, GameProjectData, MapData } from '../types/data/index.ts'
-import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { EngineEvent, type EngineEventMap, type ProjectLoadOptions } from '../types/index.ts'
 import type { Command } from '../commands/index.ts'
 import { RemoteCursorRenderer } from '../sync/index.ts'
 import { AssistantPresenceController } from '../services/assistant-presence.ts'
@@ -154,8 +154,8 @@ function fakeExcalibur() {
   }
 }
 
-/** @param prepare changes the maps before the engine builds any of their tiles. */
-export async function open(prepare?: (maps: Record<string, MapData>) => void) {
+/** @param prepare changes the maps before the engine builds any of their tiles. One it takes out cannot be read. */
+export async function open(prepare?: (maps: Record<string, MapData>) => void, options?: ProjectLoadOptions) {
   const data = makeProject()
   const maps: Record<string, MapData> = { room: map('room'), cave: map('cave') }
   prepare?.(maps)
@@ -206,7 +206,7 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void) {
   })
   engine.setPlayerOptions(undefined)
   ;(engine as unknown as { hearBeginRequests(): void }).hearBeginRequests()
-  await engine.loadProject('game-project.json', { projectData: data, mapData: (id) => maps[id] })
+  await engine.loadProject('game-project.json', { projectData: data, mapData: (id) => maps[id], ...options })
 
   const texts: string[] = []
   events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void texts.push(String(text)))

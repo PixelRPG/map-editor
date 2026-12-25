@@ -92,6 +92,8 @@ export class CastView extends Adw.Bin {
   private _characters: CharacterDefinition[] = []
   private _sheets: SpriteSetChoice[] = []
   private _activeCharacterId: string | null = null
+  /** The character that was open went away under somebody; nobody is open until they pick. */
+  private _wasTaken = false
   private _spriteSetsById = new Map<string, GdkSpriteSetResource | null>()
   /** charId → its roster row, so selection + active-id stay in sync. */
   private _rows = new Map<string, CastRosterRow>()
@@ -327,13 +329,15 @@ export class CastView extends Adw.Bin {
     byPeer = false,
   ): void {
     const open = this._currentCharacter()
-    if (this._detail && open && !characters.some((c) => c.id === open.id)) sayIfGone(this._detail, open.name, byPeer)
+    if (this._detail && open && !characters.some((c) => c.id === open.id))
+      this._wasTaken = sayIfGone(this._detail, open.name, byPeer)
     this._characters = characters
     this._spriteSetsById = spriteSetsById
     if (this._activeCharacterId && !characters.find((c) => c.id === this._activeCharacterId)) {
       this._setActiveId(null)
     }
-    if (!this._activeCharacterId && characters.length > 0) {
+    // Not another one where it was taken from somebody: they would go on writing in that.
+    if (!this._activeCharacterId && !this._wasTaken && characters.length > 0) {
       this._setActiveId(characters[0].id)
     }
     this._rebuildRoster()
@@ -448,13 +452,14 @@ export class CastView extends Adw.Bin {
     const had = this._activeCharacterId !== null
     const was = this._activeCharacterId
     this._activeCharacterId = id
+    if (id !== null) this._wasTaken = false
     if (had !== (id !== null)) this.notify('has-active')
     if (was !== id) this.notify('active-item-id')
   }
 
   /**
-   * Delete a character, or the open one when no id is given. No
-   * confirmation dialog: the controller's toast carries the Undo, which
+   * Delete a character, or the open one when no id is given. Asked
+   * first only when it stands on a map: the controller's toast carries the Undo, which
    * is both less friction for the common case and a real way back from
    * a mistake. Public — the entry is `win.delete-character`, so the
    * detail's "⋯" and a row's context menu share one path.

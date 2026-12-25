@@ -51,6 +51,18 @@ export default async () => {
       expect(game.observe()).toStrictEqual(OLD)
     })
 
+    await it('does not open when the map it starts on cannot be read', async () => {
+      const failure = await open((maps) => void delete maps.room).catch((error: Error) => error.name)
+      expect(failure).toBe('ProjectFileError')
+    })
+
+    await it('opens for a host that goes on to another map, whatever the start map is like', async () => {
+      const game = await open((maps) => void delete maps.room, { startMapMayFail: true })
+      expect(game.engine.currentMapId).toBeNull()
+      await game.engine.loadMap('cave')
+      expect(game.engine.currentMapId).toBe('cave')
+    })
+
     await it('has every kind of edit in the next run, with the map left open', async () => {
       const game = await open()
       game.editAll()

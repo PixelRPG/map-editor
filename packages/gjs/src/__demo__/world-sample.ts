@@ -63,6 +63,8 @@ export interface SampleTeleport {
   ty: number
   label: string
   placementId: string
+  /** The map it names although that one is not open. */
+  wants?: string
 }
 
 /** Whispering Forest — 14×12 grass + path + small cluster of houses. */

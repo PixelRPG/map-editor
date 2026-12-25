@@ -1,4 +1,4 @@
-import type { ComponentData, EntityDefinition, GameProjectData, MapData } from '@pixelrpg/engine'
+import type { ComponentData, EntityDefinition, GameProjectData } from '@pixelrpg/engine'
 
 import { behaviourOf, offersBehaviour } from './behaviour-choice.ts'
 import { figureFor } from './figures.ts'
@@ -18,7 +18,7 @@ import type { UndoOffer } from './undo-toasts.ts'
 
 export type PictureStore = Pick<
   ProjectStore,
-  'data' | 'mapDatas' | 'addStarterPack' | 'deleteSpriteSet' | 'credits' | 'setCredits' | 'upsertEntity'
+  'data' | 'addStarterPack' | 'deleteSpriteSet' | 'credits' | 'setCredits' | 'upsertEntity'
 >
 
 type PackFiles = Pick<StarterPackEntry, 'pack' | 'descriptorPath'>
@@ -74,23 +74,11 @@ export async function bringPack(store: PictureStore, { pack, descriptorPath }: P
     name: pack.name,
     undo() {
       if (store.data !== data) return true
-      if (isDrawnWith(added.spriteSetId, data, store.mapDatas())) return false
-      store.deleteSpriteSet(added.spriteSetId)
+      if (!store.deleteSpriteSet(added.spriteSetId)) return false
       if (!credited.has(pack.credit.id)) store.setCredits(store.credits().filter(({ id }) => id !== pack.credit.id))
       return true
     },
   }
-}
-
-/** Whether anything in the project shows a picture of the sheet, or a map paints with it. */
-function isDrawnWith(id: string, project: GameProjectData, maps: readonly MapData[]): boolean {
-  const { spriteSets: _own, ...rest } = project
-  return maps.some((map) => map.spriteSets?.some((ref) => ref.id === id)) || names(rest, id) || names(maps, id)
-}
-
-function names(value: unknown, id: string): boolean {
-  if (typeof value !== 'object' || value === null) return false
-  return Object.entries(value).some(([key, inner]) => (key === 'spriteSetId' ? inner === id : names(inner, id)))
 }
 
 const isBareVisual = (component: ComponentData) => component.type === 'visual' && !component.spriteSetId

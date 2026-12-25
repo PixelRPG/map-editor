@@ -346,8 +346,13 @@ export class SceneCard extends Gtk.Button {
    * built-in `MiniMap` (sample-data path).
    */
   setPreviewWidget(widget: Gtk.Widget | null): void {
-    if (!this._preview_slot) return
+    if (!this._preview_slot || this._preview_slot.get_child() === (widget ?? this._map)) return
     this._preview_slot.set_child(widget ?? this._map)
+  }
+
+  /** What the card shows of the map now. */
+  get previewWidget(): Gtk.Widget | null {
+    return this._preview_slot?.get_child() ?? null
   }
 
   get sceneName(): string {

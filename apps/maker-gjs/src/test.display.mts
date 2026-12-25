@@ -10,6 +10,7 @@ import actionAskerSuite from './services/action-asker.gjs.spec.js'
 import arrivalFlowSuite from './services/arrival-flow.gjs.spec.js'
 import gameShelfSuite from './services/game-shelf.gjs.spec.js'
 import joinControllerSuite from './services/join-controller.gjs.spec.js'
+import mapPlacesSuite from './services/map-places.gjs.spec.js'
 import nameAskerSuite from './services/name-asker.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
 import checkupListSuite from './widgets/game/checkup-list.gjs.spec.js'
@@ -58,6 +59,7 @@ run({
   coverKeySuite,
   gameShelfSuite,
   joinControllerSuite,
+  mapPlacesSuite,
   nameAskerSuite,
   newThingPicturesSuite,
   checkupListSuite,

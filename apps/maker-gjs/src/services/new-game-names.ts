@@ -47,11 +47,6 @@ export function nameNewGame(dir: string, credits = creditNames()): void {
       for (const category of project.mapCategories ?? []) category.name = _('World')
       for (const entity of project.entityLibrary ?? []) entity.name = entities[entity.id] ?? entity.name
       for (const credit of project.credits ?? []) credit.name = credits[credit.id] ?? credit.name
-      for (const flag of project.flags ?? []) flag.name = _('Knows me')
-      for (const routine of project.routines ?? []) {
-        routine.name = _('Say hello')
-        routine.note = _('Change these words to your own.')
-      }
     })
     rewrite<MapData>(file('maps/blank-scene.json'), (map) => {
       map.name = mapName

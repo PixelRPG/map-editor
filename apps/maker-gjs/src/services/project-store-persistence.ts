@@ -207,7 +207,7 @@ function withSavedVersions(
   const bytes = exists ? io.readBinary(projectPath) : null
   if (exists && !bytes)
     throw new Error(`"${projectPath}" cannot be read, so what it has of the refused entities is unknown`)
-  const inFile = bytes ? GameProjectFormat.deserialize(new TextDecoder().decode(bytes)).entityLibrary : []
+  const inFile = bytes ? GameProjectFormat.open(new TextDecoder().decode(bytes)).entityLibrary : []
   const entityLibrary = data.entityLibrary?.flatMap((def) => {
     if (!refused.includes(def)) return [def]
     console.warn(`[ProjectStore] "${def?.id}" is not saved: ${GameProjectFormat.entityError(def)}`)

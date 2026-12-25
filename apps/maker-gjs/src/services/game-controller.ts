@@ -10,6 +10,8 @@ import {
   textLanguages,
   type UiSkin,
   missingTextCount,
+  unreadEntriesOf,
+  unreadNameOf,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import type Gdk from '@girs/gdk-4.0'
@@ -455,11 +457,13 @@ export class GameController {
       checkup: buildGameCheckup({
         playerActorId: heroId,
         startMapId,
-        maps: mapOptions,
+        maps: maps.map((map) => ({ ...mapOption(map), spriteSetIds: map.spriteSets?.map(({ id }) => id) })),
         doors,
         arrivalsInWalls: arrivalsInWalls(doors, resource.maps),
         characterIds: characters.map((c) => c.id),
         missingPictures: resource.missingPictures(),
+        missingMaps: resource.missingMaps(),
+        unreadEntries: unreadEntriesOf(data).map(unreadNameOf),
         hardToRead: this.skinCheck.hardToRead(resource),
         heroCannotFight: heroCannotFight(data),
         systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),

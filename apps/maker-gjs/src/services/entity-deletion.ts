@@ -1,4 +1,5 @@
 import type { EntityDefinition } from '@pixelrpg/engine'
+import type { PlacedThing } from './placed-things.ts'
 import type { EntityLibraryChangeSource } from './project-store-events.ts'
 import type { ProjectStore } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -10,7 +11,7 @@ import type { UndoOffer } from './undo-toasts.ts'
  * they ride no undo stack — REDESIGN.md § 4.4 still asks for a Delete that
  * is "undoable by toast". The snapshot taken here IS that undo: restoring
  * it is a plain, idempotent `entity.upsert` (plus `player.set` when the
- * deleted entity happened to be the hero), which broadcasts to peers like
+ * deleted entity happened to be the hero, and the places it had on maps), which broadcasts to peers like
  * any other library write.
  *
  * The capture half is pure so it can be unit-tested headlessly; the apply
@@ -24,6 +25,38 @@ export interface EntityDeletion {
   readonly entity: EntityDefinition
   /** Whether the project's `playerActorId` pointed at it. */
   readonly wasPlayer: boolean
+  /** Where it stood on maps. */
+  readonly places?: readonly PlacedThing[]
+}
+
+/**
+ * Delete a thing or person of the library, and take it off every map: left
+ * there it would be invisible, and nobody could find it to delete it. The
+ * toast's Undo is the way back (REDESIGN.md § 4.4). Only one that stands on a
+ * map is asked about first, for those maps are not on screen.
+ */
+export function deleteEntity(
+  store: ProjectStore,
+  host: EntityDeleteHost,
+  source: EntityLibraryChangeSource,
+  id: string,
+  changed: () => void,
+): void {
+  const data = store.data
+  const remove = () => {
+    // The question was open for a while.
+    const found = store.data === data && captureEntityDeletion(store.entities(), id, data?.playerActorId)
+    if (!found) return
+    const deletion = { ...found, places: store.takeOffMaps(id) }
+    store.removeEntity(id, source)
+    changed()
+    host.reportEntityDeleted(deletedEntityLabel(deletion), entityDeletionOffer(store, source, deletion, changed))
+  }
+  const asked = captureEntityDeletion(store.entities(), id, data?.playerActorId)
+  if (!asked) return
+  const maps = store.mapsWith(id)
+  if (maps.length > 0) host.confirmEntityDelete(deletedEntityLabel(asked), maps, remove)
+  else remove()
 }
 
 /**
@@ -77,6 +110,7 @@ export function restoreEntityDeletion(
   deletion: EntityDeletion,
 ): void {
   store.upsertEntity(deletion.entity, source)
+  store.putOnMaps(deletion.places ?? [])
   if (deletion.wasPlayer && !store.data?.playerActorId) store.setPlayerActor(deletion.entity.id, source)
 }
 
@@ -86,6 +120,8 @@ export function restoreEntityDeletion(
  * owns the toast overlay; the controllers only hold this slice of it.
  */
 export interface EntityDeleteHost {
+  /** Ask before something is deleted that stands on the maps named `maps`. */
+  confirmEntityDelete(name: string, maps: readonly string[], onConfirmed: () => void): void
   reportEntityDeleted(name: string, offer: UndoOffer): void
 }
 

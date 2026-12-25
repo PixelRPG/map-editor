@@ -1001,17 +1001,23 @@ export class AtlasCanvas extends Adw.Bin {
   }
 
   private _rebuildCards(): void {
-    for (const [, card] of this._cards) discard(this._surface, card)
+    // A card that stays is only told what is new: a friend draws while
+    // somebody drags one here, and a new card would let go of it.
+    const kept = new Map(this._cards)
     this._cards.clear()
     this._drawn.clear()
     this._offsets.clear()
 
     for (const scene of this._scenes) {
-      const card = new SceneCard()
+      const held = kept.get(scene.id)
+      kept.delete(scene.id)
+      const card = held ?? new SceneCard()
       card.setScene(scene)
       card.startMap = scene.id === this._startMapId
       card.setPeers(this._peerMarkers.get(scene.id) ?? [])
       this._injectPreviewIfAvailable(card, scene)
+      this._cards.set(scene.id, card)
+      if (held) continue
       card.connect('clicked', () => {
         if (card.isDragging) return
         this.selectedId = scene.id
@@ -1022,10 +1028,10 @@ export class AtlasCanvas extends Adw.Bin {
       })
       this._wireDrag(scene.id, card)
       this._wireContextMenu(scene.id, card)
-      this._cards.set(scene.id, card)
       // Placed for real by the next layout pass.
       this._surface.put(card, 0, 0)
     }
+    for (const card of kept.values()) discard(this._surface, card)
   }
 
   /**
@@ -1038,9 +1044,12 @@ export class AtlasCanvas extends Adw.Bin {
    * map.
    */
   private _injectPreviewIfAvailable(card: SceneCard, scene: SampleScene): void {
-    if (!this._projectResource?.maps.get(scene.id)) return
-    const preview = new MapPreview()
-    card.setPreviewWidget(preview)
+    if (!this._projectResource?.maps.get(scene.id)) {
+      card.setPreviewWidget(null)
+      return
+    }
+    const preview = card.previewWidget instanceof MapPreview ? card.previewWidget : new MapPreview()
+    if (card.previewWidget !== preview) card.setPreviewWidget(preview)
     void preview.setFromResource(this._projectResource, scene.id)
   }
 

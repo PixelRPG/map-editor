@@ -171,7 +171,7 @@ export default async () => {
       ])
     })
 
-    await it('finds the one flag of each shipped game', async () => {
+    await it('finds the one flag of the example, and none in a new game', async () => {
       expect(
         findFlagUsages(
           zeldaLike as unknown as GameProjectData,
@@ -180,7 +180,7 @@ export default async () => {
       ).toBe(1)
       expect(
         findFlagUsages(blankStarter as unknown as GameProjectData, [blankScene] as unknown as MapData[]).size,
-      ).toBe(1)
+      ).toBe(0)
     })
   })
 }

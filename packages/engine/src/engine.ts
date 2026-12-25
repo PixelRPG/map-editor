@@ -309,6 +309,7 @@ export class Engine {
       host: {
         getActiveScene: activeScene,
         getCamera: () => this.excalibur.currentScene?.camera ?? null,
+        aimAt: (point) => this._aimAt(point),
       },
       createRenderer: (awareness) => new RemoteCursorRenderer(this, awareness),
     })
@@ -693,13 +694,21 @@ export class Engine {
     const mapData = scene?.mapResource.mapData
     const centre = scene && placementTileCentre(mapData, placementId)
     if (!scene || !mapData || !centre) return false
-    const { x, y } = openingTarget(centre, mapPixelRect(mapData), {
+    const { x, y } = this._aimAt(centre)
+    scene.camera.pos = new Vector(x, y)
+    return true
+  }
+
+  /** Where the camera looks at a point of the map from, with as little beside the map or behind the chrome as can be. */
+  private _aimAt(point: { x: number; y: number }): { x: number; y: number } {
+    const scene = this.activeMapScene()
+    const mapData = scene?.mapResource.mapData
+    if (!scene || !mapData) return point
+    return openingTarget(point, mapPixelRect(mapData), {
       zoom: scene.camera.zoom,
       resolution: this.excalibur.screen.resolution,
       inset: this._viewportInset,
     })
-    scene.camera.pos = new Vector(x, y)
-    return true
   }
 
   /**
@@ -1272,6 +1281,8 @@ export class Engine {
     // Every map, not only the open one: a map builds its tiles once and keeps them.
     for (const map of resource.maps.values()) {
       for (const tileMap of map.tileMaps()) refreshAllTileGraphics(tileMap, map)
+      // What a sheet says about its walls comes and goes with it.
+      map.refreshAllTileSolids()
     }
     const scene = this.activeMapScene()
     scene?.refreshPlacementGraphicsForMode(this.isRuntimeMode())
