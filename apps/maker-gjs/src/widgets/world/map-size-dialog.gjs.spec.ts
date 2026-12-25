@@ -84,6 +84,16 @@ export default async () => {
         dialog.close()
       })
 
+      await it('says what a number takes away while it is typed', async () => {
+        const dialog = ask()
+        dialog.rows[3].set_text('-4')
+        expect(dialog.rows[3].get_value()).toBe(0)
+        expect(dialog.says()).toContain('4 things go')
+        dialog.answer('change')
+        expect(dialog.answers[0].change.right).toBe(-4)
+        dialog.close()
+      })
+
       await it('leaves one tile, whatever the other side takes', async () => {
         const dialog = ask()
         const [, , left, right] = dialog.rows

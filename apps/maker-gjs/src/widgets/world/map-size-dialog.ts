@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { MapBounds } from '@pixelrpg/engine'
-import { calmNumberRow, type MapPreview } from '@pixelrpg/gjs'
+import { calmNumberRow, enterPressesBlue, type MapPreview } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import {
   boundsAfter,
@@ -58,9 +58,7 @@ export function presentMapSizeDialog(
   { name, map, preview, change = NO_CHANGE, check }: MapSizeQuestion,
   onAgreed: (answer: MapSizeAnswer) => void,
 ): void {
-  const dialog = new Adw.AlertDialog({
-    heading: _('Size of “%s”').replace('%s', () => name),
-  })
+  const dialog = enterPressesBlue(new Adw.AlertDialog({ heading: _('Size of “%s”').replace('%s', () => name) }))
   const hint = _('Give the map more tiles on a side. A number below 0 takes some away.')
   const picture = new MapSizePicture(map, preview)
   const size = new Gtk.Label({ cssClasses: ['heading', 'numeric'], marginTop: 6 })
@@ -85,10 +83,10 @@ export function presentMapSizeDialog(
     row.set_value(change[side as keyof SideChange])
   }
   const chosen = (): SideChange => ({
-    top: Math.round(sides.top.get_value()),
-    bottom: Math.round(sides.bottom.get_value()),
-    left: Math.round(sides.left.get_value()),
-    right: Math.round(sides.right.get_value()),
+    top: numberIn(sides.top),
+    bottom: numberIn(sides.bottom),
+    left: numberIn(sides.left),
+    right: numberIn(sides.right),
   })
 
   let loss = { things: 0, tiles: 0, zones: 0 }
@@ -122,13 +120,27 @@ export function presentMapSizeDialog(
   dialog.set_default_response('change')
   dialog.set_close_response('cancel')
   refresh()
-  for (const row of Object.values(sides)) row.connect('notify::value', refresh)
+  for (const row of Object.values(sides)) {
+    row.connect('notify::value', refresh)
+    row.connect('changed', refresh)
+  }
   dialog.connect('response', (_dialog: Adw.AlertDialog, response: string) => {
     if (response === 'change') onAgreed({ change: chosen(), loss })
   })
   // Not into the first number: on a phone that would bring up the keyboard over the picture.
   dialog.set_focus(picture.widget)
   dialog.present(parent)
+}
+
+/**
+ * What stands in the row, also while it is typed. GTK takes that over only when
+ * the row is left, so a press on the button would be the first to say what goes.
+ */
+function numberIn(row: Adw.SpinRow): number {
+  const typed = row.get_text().trim()
+  if (!/^-?\d+$/.test(typed)) return Math.round(row.get_value())
+  const { lower, upper } = row.get_adjustment()
+  return Math.min(Math.max(Number(typed), lower), upper)
 }
 
 function sideRow(title: string): Adw.SpinRow {
