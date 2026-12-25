@@ -42,5 +42,23 @@ export default async () => {
       expect(thing.focused()).toBe('Flag')
       thing.close()
     })
+
+    await it('leads from the words of a sign to its actions, and keeps the words', async () => {
+      const thing = probe.openThing([
+        { type: 'dialogue', lines: ['Hello'] },
+        { type: 'trigger', on: 'action-button' },
+      ])
+      await thing.press('Let something happen after that')
+      expect(thing.types()).toStrictEqual(['dialogue', 'trigger', 'actions'])
+      expect(thing.has('Let something happen after that')).toBe(false)
+      expect(thing.focused()).toBe('Add action')
+      thing.close()
+    })
+
+    await it('offers that only below words', async () => {
+      const thing = probe.openThing([{ type: 'trigger', on: 'action-button' }])
+      expect(thing.has('Let something happen after that')).toBe(false)
+      thing.close()
+    })
   })
 }
