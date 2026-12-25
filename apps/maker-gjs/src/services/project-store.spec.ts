@@ -2290,6 +2290,14 @@ export default async () => {
       expect(flags()).toStrictEqual(['Lantern found'])
     })
 
+    await it('renames a flag that a friend with another language made', async () => {
+      const { store, add, task, flags } = edits()
+      const id = add('Blumen holen')
+      store.upsertFlag({ ...store.flags()[0], name: 'Blumen holen: erledigt' })
+      saveTask(store, { ...task(id), title: 'Pick ten flowers' }, flagName)
+      expect(flags()).toStrictEqual(['Pick ten flowers: done'])
+    })
+
     await it('drops the flag a task was made with once it waits for another one', async () => {
       const { store, add, task, flags } = edits()
       const id = add('Rest')

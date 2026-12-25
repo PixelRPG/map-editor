@@ -42,6 +42,18 @@ export function tasksOn(project: Pick<GameProjectData, 'gameSystems'>): boolean 
   return effectiveGameSystems(project).some(({ id }) => id === TASKS)
 }
 
+/**
+ * The name of a task's flag in every language the app speaks: a friend with
+ * another language may have made the task. `tasks-edit.spec` holds it to the
+ * catalogues.
+ */
+export const TASK_FLAG_NAMES: readonly string[] = ['%s: done', '%s: erledigt']
+
+/** Whether nobody has renamed the flag of the task called `title`. */
+function hasItsOwnName(flag: FlagData, title: string, flagName: TaskFlagName): boolean {
+  return flag.name === flagName(title) || TASK_FLAG_NAMES.some((made) => flag.name === made.replace('%s', () => title))
+}
+
 /** The title as the author reads it: in the project's own language. */
 export function taskTitle(task: Pick<TaskData, 'title'>, project: Pick<GameProjectData, 'languages'>): string {
   const { default: locale } = effectiveLanguages(project.languages)
@@ -89,7 +101,7 @@ export function saveTask(store: TaskStore, task: TaskData, flagName: TaskFlagNam
   store.upsertTask(task)
   const before = taskTitle(previous, data).trim()
   const flag = store.flags().find(({ id }) => id === taskFlagId(task.id))
-  if (flag && title !== before && flag.name === flagName(before)) {
+  if (flag && title !== before && hasItsOwnName(flag, before, flagName)) {
     store.upsertFlag({ ...flag, name: flagName(title) })
   }
   return true
@@ -107,7 +119,7 @@ export function dropLeftoverFlag(store: TaskStore, taskId: string, flagName: Tas
   const task = store.tasks().find(({ id }) => id === taskId)
   const flag = store.flags().find(({ id }) => id === taskFlagId(taskId))
   if (!data || !task || !flag || !isCondition(task.doneWhen)) return
-  if (flag.name === flagName(taskTitle(task, data).trim())) store.removeFlag(flag.id)
+  if (hasItsOwnName(flag, taskTitle(task, data).trim(), flagName)) store.removeFlag(flag.id)
 }
 
 /** One place up (`-1`) or down (`1`) in the author's order. */
