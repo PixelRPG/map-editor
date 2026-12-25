@@ -29,6 +29,9 @@ export class AssistantStateService {
   private _color: string = DEFAULT_ASSISTANT_INFO.color
   private _paused = false
 
+  /** `words` puts the name the app gives the assistant into the person's language. */
+  constructor(private readonly words: (name: string) => string = (name) => name) {}
+
   /** Whether the assistant participant is currently present. */
   get present(): boolean {
     return this._present
@@ -36,7 +39,8 @@ export class AssistantStateService {
 
   /** The assistant's display name. */
   get name(): string {
-    return this._name
+    // One a driver chose stays as it is.
+    return this._name === DEFAULT_ASSISTANT_INFO.displayName ? this.words(this._name) : this._name
   }
 
   /** The assistant's display colour (CSS hex). */
@@ -71,6 +75,6 @@ export class AssistantStateService {
 
   /** Immutable snapshot for re-pushing into a fresh engine / status output. */
   snapshot(): AssistantStateSnapshot {
-    return { present: this._present, name: this._name, color: this._color, paused: this._paused }
+    return { present: this._present, name: this.name, color: this._color, paused: this._paused }
   }
 }

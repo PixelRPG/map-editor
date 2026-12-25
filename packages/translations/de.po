@@ -550,6 +550,10 @@ msgstr "Ein breiter 8×6-Block mit allen Kanten und Ecken."
 msgid "A word or text"
 msgstr "Ein Wort oder Text"
 
+#. Translators: the name of the AI that helps to build the game.
+msgid "AI Assistant"
+msgstr "KI-Assistent"
+
 msgid "AI assistant is now editing with you"
 msgstr "Der KI-Assistent bearbeitet jetzt mit dir"
 

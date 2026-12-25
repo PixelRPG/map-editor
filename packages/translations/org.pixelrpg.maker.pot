@@ -551,6 +551,10 @@ msgstr ""
 msgid "A word or text"
 msgstr ""
 
+#. Translators: the name of the AI that helps to build the game.
+msgid "AI Assistant"
+msgstr ""
+
 msgid "AI assistant is now editing with you"
 msgstr ""
 

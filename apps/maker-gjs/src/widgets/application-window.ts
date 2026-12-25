@@ -349,7 +349,10 @@ export class ApplicationWindow
    * push-down caches of these (it is disposed/recreated per scene);
    * networked human peers come from the live CollabSession awareness.
    */
-  private readonly _assistantState = new AssistantStateService()
+  private readonly _assistantState = new AssistantStateService(
+    // Translators: the name of the AI that helps to build the game.
+    () => _('AI Assistant'),
+  )
   /** What the running game remembers; the Game memory page reads it, only during a run. */
   private readonly _liveState = new LiveStateService(() => {
     const snap = this._engineCtl.engine?.getRuntimeSnapshot()
