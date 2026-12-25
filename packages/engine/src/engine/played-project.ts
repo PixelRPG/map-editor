@@ -192,7 +192,7 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void) {
     assistant,
     layers,
     zones: new ZoneOperations(scene, execute),
-    edits: new EditOperations({ activeScene: scene, session, layers, assistant, execute }),
+    edits: new EditOperations({ activeScene: scene, session, layers, assistant, events, execute }),
     viewMode: new ViewModeController(excalibur as unknown as ExcaliburEngine, scene, events),
     _backdropColor: Color.Transparent,
     _localPlayerId: 'local',

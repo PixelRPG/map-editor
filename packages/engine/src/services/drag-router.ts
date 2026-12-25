@@ -11,12 +11,16 @@
  */
 
 import type { EditorTool } from '../components/active-tool.component.ts'
+import type { DragSource } from '../types/engine-events.ts'
 
 /**
- * The things a one-finger drag can be. `'spent'` is a stroke that ended before
- * the finger lifted: it draws no more, and must not begin to pan either.
+ * The things a one-finger drag can be. `'frame'` draws a frame around a piece
+ * of the map to take it. `'carry'` moves a piece in the hand and lays it where
+ * the finger lifts: smeared like a tile it would lie on itself in every cell.
+ * `'spent'` is a stroke that ended before the finger lifted: it draws no more,
+ * and must not begin to pan either.
  */
-export type DragIntent = 'pan' | 'stroke' | 'spent'
+export type DragIntent = 'pan' | 'stroke' | 'frame' | 'carry' | 'spent'
 
 /**
  * The CONTINUOUS tools: the ones a drag paints with rather than
@@ -45,6 +49,13 @@ export interface DragIntentQuery {
   /** Whether the editor tools are live at all (see `EditorModeComponent`). */
   readonly editing: boolean
   readonly tool: EditorTool
+  readonly source: DragSource
+  /** Whether a held finger has begun a frame already. */
+  readonly framing: boolean
+  /** Whether zones are edited, which are no tiles to take or lay. */
+  readonly zones: boolean
+  /** Whether a piece of a map is in the hand. */
+  readonly piece: boolean
   /**
    * Whether a stroke could not draw: its layer is padlocked, or zones are
    * edited and none is armed. Such a drag pans rather than doing nothing:
@@ -61,7 +72,14 @@ export interface DragIntentQuery {
  * combination can leave a drag doing nothing at all.
  */
 export function resolveDragIntent(query: DragIntentQuery): DragIntent {
-  if (!query.editing) return 'pan'
+  if (!query.editing || query.source === 'middle') return 'pan'
+  if (query.framing) return 'frame'
+  if (!query.zones) {
+    // A finger moves the view first of all; it holds still to draw the frame.
+    if (query.tool === 'eyedropper' && query.source === 'mouse') return 'frame'
+    // Every layer of the piece asks for itself whether it is locked.
+    if (query.tool === 'pencil' && query.piece) return 'carry'
+  }
   if (!isBrushTool(query.tool)) return 'pan'
   if (query.blocked) return 'pan'
   return 'stroke'

@@ -1,0 +1,235 @@
+import type { EventEmitter } from 'excalibur'
+import { PaintCellsCommand, type PaintedCell } from '../commands/paint-tile.command.ts'
+import type { MapEditorComponent } from '../components/map-editor.component.ts'
+import type { MapResource } from '../resource/MapResource.ts'
+import type { TerrainBounds } from '../resource/terrain.ts'
+import type { MapPiece, PieceLayer, PieceStamp, TileStamp } from '../resource/tile-stamp.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
+import type { MapData } from '../types/data/index.ts'
+import { DEFAULT_LAYER_PLANE, LAYER_PLANES, type LayerData, type LayerPlane } from '../types/data/LayerData.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { isLayerDataVisible } from './layer-visibility.ts'
+import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
+import { findTileIdForSpriteInfo } from './sprite-info.resolver.ts'
+import { planTerrainEdit, terrainCatalogForMap } from './terrain-paint.service.ts'
+import { floorOnLayer, holesOnLayer } from './tile-holes.ts'
+import { findTileMapForLayer } from './tile-paint.service.ts'
+
+/**
+ * Taking a piece of the map into the hand and laying it down again: which
+ * tiles are in it, and which layer of the map in front gets which part.
+ */
+
+/**
+ * The most tiles a piece has in each direction. Measured on a map with three
+ * layers: at 32 it is laid in 40 ms and the preview leaves 60 frames a second,
+ * at 64 it is 170 ms and about 40 frames.
+ */
+export const MAX_PIECE_SIDE = 32
+
+export interface TilePoint {
+  readonly x: number
+  readonly y: number
+}
+
+export interface PieceArea extends TilePoint {
+  readonly columns: number
+  readonly rows: number
+}
+
+/** The frame from `from` to `to`, both in it, which ends early where it would get too big. */
+export function pieceAreaBetween(from: TilePoint, to: TilePoint): PieceArea {
+  const most = MAX_PIECE_SIDE - 1
+  const reach = (a: number, b: number) => Math.max(-most, Math.min(b - a, most))
+  const across = reach(from.x, to.x)
+  const down = reach(from.y, to.y)
+  return {
+    x: Math.min(from.x, from.x + across),
+    y: Math.min(from.y, from.y + down),
+    columns: Math.abs(across) + 1,
+    rows: Math.abs(down) + 1,
+  }
+}
+
+export interface TakenPiece {
+  /** `null` when no open layer has a tile in the frame. */
+  readonly stamp: TileStamp | null
+  /** How many things to be seen stand in the frame. They stay where they are. */
+  readonly things: number
+}
+
+/** What lies in `area` on every layer that is shown and not locked. */
+export function takePiece(scene: MapScene, area: PieceArea): TakenPiece {
+  const map = scene.mapResource
+  const data = map?.mapData
+  if (!map || !data) return { stamp: null, things: 0 }
+  const shown = new Set(data.layers.filter(isLayerDataVisible).map(({ id }) => id))
+  const inside = (x: number, y: number) =>
+    x >= area.x && y >= area.y && x < area.x + area.columns && y < area.y + area.rows
+  const things = (data.objectPlacements ?? []).filter(
+    ({ layerId, tileX, tileY }) => shown.has(layerId) && inside(tileX, tileY),
+  ).length
+  const layers = LAYER_PLANES.flatMap((plane) =>
+    layersOn(data, plane).flatMap((layer, level): PieceLayer[] => {
+      const editor = isOpen(layer) ? findTileMapForLayer(scene, layer.id)?.editor : null
+      const cells = editor ? cellsIn(editor, layer.id, area) : []
+      return cells.some((cell) => cell.length > 0) ? [{ layerId: layer.id, plane, level, cells }] : []
+    }),
+  )
+  if (layers.length === 0) return { stamp: null, things }
+  return { stamp: seenOn(map, { mapId: data.id, layers }, area), things }
+}
+
+/** `stamp` with the global ids its tiles have on `map`; one that is no piece stays as it is. */
+export function stampOnMap(map: MapResource, stamp: TileStamp): TileStamp {
+  return stamp.piece ? seenOn(map, stamp.piece, stamp) : stamp
+}
+
+function seenOn(map: MapResource, piece: MapPiece, { columns, rows }: { columns: number; rows: number }): TileStamp {
+  const spriteIds = Array.from({ length: columns * rows }, (_, index) => {
+    const top = piece.layers.flatMap(({ cells }) => cells[index] ?? []).at(-1)
+    return top ? (findTileIdForSpriteInfo(map, top.spriteSetId, top.spriteId) ?? 0) : 0
+  })
+  return { columns, rows, spriteIds, piece }
+}
+
+function cellsIn(editor: MapEditorComponent, layerId: string, area: PieceArea): TileSprite[][] {
+  return Array.from({ length: area.columns * area.rows }, (_, index) => {
+    const x = area.x + (index % area.columns)
+    const y = area.y + Math.floor(index / area.columns)
+    return getSpritesAt(editor, x, y, layerId).map(copyTileSprite)
+  })
+}
+
+function layersOn({ layers }: MapData, plane: LayerPlane): LayerData[] {
+  return layers.filter((layer) => (layer.plane ?? DEFAULT_LAYER_PLANE) === plane)
+}
+
+function isOpen(layer: LayerData): boolean {
+  return isLayerDataVisible(layer) && !layer.locked
+}
+
+/** One layer of the map in front, and what of the piece goes there, the lowest first. */
+export interface PieceTarget {
+  readonly layerId: string
+  readonly plane: LayerPlane
+  readonly parts: readonly PieceLayer[]
+}
+
+export interface PieceFit {
+  readonly targets: readonly PieceTarget[]
+  /** Planes of the piece this map has no layer for. Their parts went to the nearest plane it has. */
+  readonly moved: readonly LayerPlane[]
+  /** Whether a part is left out because its layer here is locked or hidden. */
+  readonly closed: boolean
+}
+
+/** Where else a part goes on a map without its plane, the nearest first. */
+const NEAREST: Readonly<Record<LayerPlane, readonly LayerPlane[]>> = {
+  ground: ['hero', 'overlay'],
+  hero: ['ground', 'overlay'],
+  overlay: ['hero', 'ground'],
+}
+
+/** The layer of `data` a part of the piece belongs on. */
+function layerFor(data: MapData, piece: MapPiece, part: PieceLayer): LayerData | undefined {
+  const own = piece.mapId === data.id ? data.layers.find(({ id }) => id === part.layerId) : undefined
+  if (own) return own
+  const same = layersOn(data, part.plane)
+  if (same.length > 0) return same[Math.min(part.level, same.length - 1)]
+  for (const plane of NEAREST[part.plane]) {
+    const others = layersOn(data, plane)
+    // As near to its own depth as this plane gets.
+    if (others.length > 0)
+      return LAYER_PLANES.indexOf(plane) < LAYER_PLANES.indexOf(part.plane) ? others.at(-1) : others[0]
+  }
+  return undefined
+}
+
+/** Which layer of `data` gets which part of `piece`. */
+export function fitPiece(data: MapData, piece: MapPiece): PieceFit {
+  const parts = new Map<LayerData, PieceLayer[]>()
+  const moved = new Set<LayerPlane>()
+  let closed = false
+  for (const part of piece.layers) {
+    const layer = layerFor(data, piece, part)
+    if (!layer) continue
+    if (!isOpen(layer)) {
+      closed = true
+      continue
+    }
+    if (layer.id !== part.layerId && (layer.plane ?? DEFAULT_LAYER_PLANE) !== part.plane) moved.add(part.plane)
+    parts.set(layer, [...(parts.get(layer) ?? []), part])
+  }
+  const targets = LAYER_PLANES.flatMap((plane) => layersOn(data, plane)).flatMap((layer): PieceTarget[] => {
+    const own = parts.get(layer)
+    return own ? [{ layerId: layer.id, plane: layer.plane ?? DEFAULT_LAYER_PLANE, parts: own }] : []
+  })
+  return { targets, moved: [...moved], closed }
+}
+
+/** The tiles `target` gets at one cell of the piece, the lowest first. */
+export function stackAt({ parts }: PieceTarget, index: number): TileSprite[] {
+  return parts.flatMap(({ cells }) => cells[index] ?? [])
+}
+
+/** The sheets of the piece that `data` does not name yet. */
+function sheetsMissing(data: MapData, targets: readonly PieceTarget[]): string[] {
+  const known = new Set((data.spriteSets ?? []).map(({ id }) => id))
+  const used = targets.flatMap(({ parts }) => parts.flatMap(({ cells }) => cells.flat()))
+  return [...new Set(used.map(({ spriteSetId }) => spriteSetId))].filter((id) => !known.has(id))
+}
+
+export interface LayPieceRequest {
+  readonly scene: MapScene
+  readonly stamp: PieceStamp
+  /** Where the top left cell of the piece lands. */
+  readonly origin: TilePoint
+  readonly bounds?: TerrainBounds
+  readonly events: EventEmitter<EngineEventMap>
+}
+
+/**
+ * The one command that lays a piece, `null` when it changes nothing. A sheet
+ * this map does not have is asked for first; when the host cannot bring it,
+ * nothing is laid, because half a house is worse than none.
+ */
+export function buildPieceCommand({ scene, stamp, origin, bounds, events }: LayPieceRequest): PaintCellsCommand | null {
+  const map = scene.mapResource
+  if (!map?.mapData) return null
+  const { targets, moved, closed } = fitPiece(map.mapData, stamp.piece)
+  const wanted = sheetsMissing(map.mapData, targets)
+  if (wanted.length > 0) {
+    events.emit(EngineEvent.PIECE_SHEETS_WANTED, { mapId: map.mapData.id, spriteSetIds: wanted })
+    map.takeSpriteSets()
+    if (sheetsMissing(map.mapData, targets).length > 0) {
+      events.emit(EngineEvent.PIECE_LAID, { mapId: map.mapData.id, moved: [], closed: false, sheetGone: true })
+      return null
+    }
+  }
+  const catalog = terrainCatalogForMap(map)
+  const cells = targets.flatMap((target): PaintedCell[] => {
+    const { layerId } = target
+    const editor = findTileMapForLayer(scene, layerId)?.editor
+    if (!editor) return []
+    const intents = Array.from({ length: stamp.columns * stamp.rows }, (_, index) => ({
+      kind: 'stack' as const,
+      x: origin.x + (index % stamp.columns),
+      y: origin.y + Math.floor(index / stamp.columns),
+      sprites: stackAt(target, index),
+    })).filter(({ sprites }) => sprites.length > 0)
+    const plan = planTerrainEdit({
+      editor,
+      layerId,
+      catalog,
+      bounds,
+      hasHoles: holesOnLayer(map, layerId),
+      floor: floorOnLayer(map, layerId),
+      intents,
+    })
+    return plan.cells.map((cell) => ({ layerId, ...cell }))
+  })
+  events.emit(EngineEvent.PIECE_LAID, { mapId: map.mapData.id, moved, closed, sheetGone: false })
+  const layerId = cells[0]?.layerId
+  return layerId ? new PaintCellsCommand({ layerId, label: { verb: 'stamp' }, cells }) : null
+}

@@ -2,7 +2,8 @@ import type { SaveLoadFailure, SavePlace } from '../services/save-load.ts'
 import type { SaveFailure } from '../services/save-refusal.ts'
 import type { SaveReplace, SaveSlotId } from '../services/save-store.ts'
 import type { Command, CommandDirection } from '../commands/types.ts'
-import type { Facing, SlotId } from './data/index.ts'
+import type { TileStamp } from '../resource/tile-stamp.ts'
+import type { Facing, LayerPlane, SlotId } from './data/index.ts'
 import type { ResolvedUiSkin } from '../services/ui-skin.ts'
 import type { EngineStatus } from './engine-status.ts'
 import type { ProjectLoadOptions } from './project-options.ts'
@@ -28,6 +29,9 @@ export enum EngineEvent {
   TILE_HOVERED = 'tile-hovered',
   TILE_PLACED = 'tile-placed',
   TILE_PICKED = 'tile-picked',
+  PIECE_TAKEN = 'piece-taken',
+  PIECE_SHEETS_WANTED = 'piece-sheets-wanted',
+  PIECE_LAID = 'piece-laid',
   PLACEMENT_SELECTED = 'placement-selected',
   PLACEMENT_CONTEXT_REQUESTED = 'placement-context-requested',
   PLACEMENT_MOVE_REQUESTED = 'placement-move-requested',
@@ -113,6 +117,9 @@ export enum EngineEvent {
  */
 export type MoveRouteEnd = 'completed' | 'time-limit' | 'stopped' | 'map-changed' | 'despawned' | 'replaced'
 
+/** What a drag is made with. `'held'` is a finger that rested before it moved. */
+export type DragSource = 'mouse' | 'middle' | 'finger' | 'held'
+
 export interface EngineEventMap {
   [EngineEvent.STATUS_CHANGED]: { status: EngineStatus }
   [EngineEvent.PROJECT_LOADED]: { projectPath: string; options?: ProjectLoadOptions }
@@ -151,6 +158,25 @@ export interface EngineEventMap {
     globalTileId: number
     terrainId?: string
   }
+  /**
+   * A frame drawn on the map has a piece of it in it. Like
+   * {@link EngineEvent.TILE_PICKED} it only reports: the host arms the stamp.
+   * `things` counts the signs, doors and people in the frame, which are not
+   * taken; `atLimit` says that the frame ended before the pointer did.
+   */
+  [EngineEvent.PIECE_TAKEN]: { stamp: TileStamp | null; things: number; atLimit: boolean }
+  /**
+   * A piece is about to be laid on a map that does not have these sheets. A
+   * host that can gives them to the map before it returns.
+   */
+  [EngineEvent.PIECE_SHEETS_WANTED]: { mapId: string; spriteSetIds: string[] }
+  /**
+   * What laying a piece could not do as it was taken: `moved` are the planes
+   * the map has no layer for, `closed` means a part was left out because its
+   * layer is locked or hidden, `sheetGone` that nothing was laid because the
+   * project has a picture sheet of the piece no more. Mostly all is well.
+   */
+  [EngineEvent.PIECE_LAID]: { mapId: string; moved: readonly LayerPlane[]; closed: boolean; sheetGone: boolean }
   /**
    * Emitted by `TileEditorSystem` when the user clicks the canvas
    * with the `'select'` tool active. `placementId` is the stable id
@@ -568,9 +594,11 @@ export interface EngineEventMap {
    * Drag intent confirmed — the pointer crossed the drag threshold
    * after a press. `screenPos` is the ORIGINAL press position (the
    * anchor), not where the threshold was crossed, so pan/select
-   * gestures can compute their delta from a stable origin.
+   * gestures can compute their delta from a stable origin. `source` is
+   * what drags: the middle button always moves the view, and a finger that
+   * was held still first means something else than one that did not.
    */
-  [EngineEvent.POINTER_DRAG_START]: { screenPos: { x: number; y: number } }
+  [EngineEvent.POINTER_DRAG_START]: { screenPos: { x: number; y: number }; source: DragSource }
   /**
    * Subsequent pointer-move while a drag is in progress. `deltaX` /
    * `deltaY` are the screen-space delta since the previous

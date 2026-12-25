@@ -472,7 +472,8 @@ hand stay: a path beside a flower does not make a stone bed of it.
 nearest), `terrainFootprint(table)`, `terrainIndexOf(spriteSet)`, `applyPreset`.
 
 **Planner** — `services/terrain-paint.service.ts`: given the shadow state, a layer and a
-list of intents (`set terrain T at cells…`, `clear at cells…`, `set plain tile…`), it
+list of intents (`set terrain T at cells…`, `clear at cells…`, `set plain tile…`,
+`set stack…` for a copied piece of the map), it
 computes the after-state of every touched cell and of the ring around them, and returns
 only the cells whose sprite list actually changes, each with its `previousSprites`. It
 reads neighbours **only on the same layer**.
@@ -485,6 +486,8 @@ interface PaintCellsPayload {
   /** Label only: "Paint Path", "Erase Water". */
   label?: { verb: 'paint' | 'erase' | 'fill' | 'stamp'; terrain?: { spriteSetId: string; terrainId: string } }
   cells: Array<{
+    /** Only where a cell is on another layer than the payload: a piece of the map (stacks on several). */
+    layerId?: string
     tileX: number
     tileY: number
     sprites: Array<{ spriteSetId: string; spriteId: number; animationId?: string }>

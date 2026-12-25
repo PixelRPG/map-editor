@@ -1,4 +1,5 @@
 import { Component } from 'excalibur'
+import type { DragSource } from '../types/engine-events.ts'
 
 /**
  * Pointer-gesture state for {@link PointerGestureSystem}.
@@ -26,4 +27,6 @@ export class PointerGestureSessionComponent extends Component {
   public lastX = 0
   public lastY = 0
   public dragging = false
+  /** What is pressed; `'held'` once the host has recognised a long press. */
+  public source: DragSource = 'mouse'
 }

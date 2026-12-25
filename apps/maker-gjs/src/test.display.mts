@@ -15,6 +15,7 @@ import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
 import checkupListSuite from './widgets/game/checkup-list.gjs.spec.js'
 import collabIdentitySuite from './services/collab-identity.gjs.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
+import pieceWordsSuite from './services/piece-words.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
@@ -54,6 +55,7 @@ run({
   checkupListSuite,
   collabIdentitySuite,
   ownCopySuite,
+  pieceWordsSuite,
   projectLifecycleSuite,
   sessionCoordinatorSuite,
   sessionSentencesSuite,

@@ -252,13 +252,16 @@ export function wireChannelDelivery(a: FakeDataChannel, b: FakeDataChannel): voi
   const bSend = b.send.bind(b)
   a.send = (frame: string) => {
     aSend(frame)
-    queueMicrotask(() => b.deliver(frame))
+    if (fits(frame)) queueMicrotask(() => b.deliver(frame))
   }
   b.send = (frame: string) => {
     bSend(frame)
-    queueMicrotask(() => a.deliver(frame))
+    if (fits(frame)) queueMicrotask(() => a.deliver(frame))
   }
 }
+
+/** The real channel loses a longer frame without a word: see `chunking.ts`. */
+const fits = (frame: string) => new TextEncoder().encode(frame).length <= 64 * 1024
 
 export interface ConnectedSessionPair {
   host: PeerSession

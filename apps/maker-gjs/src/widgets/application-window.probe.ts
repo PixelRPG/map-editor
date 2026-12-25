@@ -15,6 +15,8 @@ import { MapPreview } from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
+import type Gdk from '@girs/gdk-4.0'
+import type { TileStamp } from '@pixelrpg/engine'
 import type { BrushMemory } from '../services/recent-brushes-store.ts'
 import { PlayerOptionsService } from '../services/player-options.service.ts'
 import { CoachMarksService } from '../services/coach-marks.service.ts'
@@ -298,6 +300,77 @@ export function tipSides(): Record<'phone' | 'wide', Gtk.PositionType[]> {
   return result
 }
 
+/** The parts of the scene view that hold the brush, over an engine that only remembers it. */
+interface BrushParts {
+  _engine: object | null
+  _activeBrushKey: string | null
+  _recentBrushKeys: string[]
+  _activeTool: string
+  _editor: { brushLabel: string; brushBadge: { tilePaintable: object | null } }
+  brushMemory: BrushMemory
+  populateFromProject(project: object, sceneId: string): Promise<void>
+  loadTileset(project: object, id: string, firstGid: number): Promise<void>
+  adoptPiece(stamp: TileStamp): void
+  _setActiveTile(id: number): void
+}
+
+/** Take a piece of the map, open another map, tap the tileset, pick the piece from the strip again. */
+export async function pieceInHand() {
+  const { window, internals } = openWindow()
+  const view = internals._scene_editor_view as unknown as BrushParts
+  let hand: TileStamp | null = null
+  Object.defineProperty(view, '_engine', {
+    configurable: true,
+    value: {
+      excalibur: {
+        getActiveTile: () => hand?.spriteIds[0] ?? null,
+        getActiveStamp: () => hand,
+        getActiveTerrain: () => null,
+        getActiveLayer: () => null,
+        getSelectedPlacements: () => [],
+      },
+      getActiveZone: () => null,
+      setActiveTile: (tile: number) => (hand = { columns: 1, rows: 1, spriteIds: [tile] }),
+      // The engine reads the ids of a piece anew for every map.
+      setActiveStamp: (stamp: TileStamp) => (hand = { ...stamp, spriteIds: [...stamp.spriteIds] }),
+      setActiveTerrain: () => {},
+      setActiveLayer: () => {},
+    },
+  })
+  const saved: string[][] = []
+  view.brushMemory = { load: () => [], save: (_path, _set, keys) => void saved.push([...keys]) }
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+  await view.populateFromProject(project, 'blank-scene')
+  const tile = { spriteSetId: 'roguelike', spriteId: 5 }
+  const piece = {
+    mapId: 'blank-scene',
+    layers: [{ layerId: 'l', plane: 'ground' as const, level: 0, cells: [[tile]] }],
+  }
+  view._activeTool = 'pencil'
+  view.adoptPiece({ columns: 1, rows: 1, spriteIds: [6], piece })
+  const deadline = Date.now() + 5000
+  while (!view._editor.brushBadge.tilePaintable && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20))
+  const strip = () => ({ hand: view._activeBrushKey, strip: view._recentBrushKeys.slice(0, 2) })
+  const taken = {
+    ...strip(),
+    label: view._editor.brushLabel,
+    picture: (view._editor.brushBadge.tilePaintable as Gdk.Paintable).get_intrinsic_height(),
+  }
+  hand = null
+  await view.populateFromProject(project, 'blank-scene')
+  const otherMap = strip()
+  await view.loadTileset(project, 'roguelike', 1)
+  const tileset = strip()
+  const phone = internals._scene_editor_view as unknown as {
+    _editor: { recentTiles: { emit(signal: 'brush-selected', key: string): void } }
+  }
+  phone._editor.recentTiles.emit('brush-selected', 'piece:1')
+  const again = strip()
+  Object.defineProperty(view, '_engine', { value: null })
+  window.destroy()
+  return { taken, otherMap, tileset, again, saved: saved.flat().some((key) => key.startsWith('piece:')) }
+}
+
 /** Open a map, take a brush, open the map again; report the brush in hand and the strip each time. */
 export async function brushAfterReopening(): Promise<{ hand: string | null; strip: string[] }[]> {
   const { window, internals } = openWindow()
@@ -313,6 +386,7 @@ export async function brushAfterReopening(): Promise<{ hand: string | null; stri
   let hand: { tile: number | null; terrain: object | null } = { tile: null, terrain: null }
   const excalibur = {
     getActiveTile: () => hand.tile,
+    getActiveStamp: () => null,
     getActiveTerrain: () => hand.terrain,
     getActiveLayer: () => null,
     getSelectedPlacements: () => [],

@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import type { Actor, Entity } from 'excalibur'
+import { type Actor, type Entity, EventEmitter } from 'excalibur'
 import { BUILT_IN_COMMANDS, type Command } from '../commands/index.ts'
 import { ActiveToolComponent, NpcRouteComponent, PlacementIdComponent } from '../components/index.ts'
 import { roundStops } from '../entity/round.ts'
@@ -12,7 +12,7 @@ import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
 import { TileEditorSystem } from '../systems/tile-editor.system.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
-import { EngineEvent } from '../types/index.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { EditOperations } from './edit-operations.ts'
 import type { EditorSession } from './editor-session.ts'
@@ -53,6 +53,7 @@ async function draw({ walks = PERSON, walls = [], locked = false }: Setup = {}) 
       session: inner.session,
       layers: { isLocked: () => locked } as unknown as LayerOperations,
       assistant: { isPaused: () => false, isActive: () => false, flashTile: () => {} },
+      events: new EventEmitter<EngineEventMap>(),
       execute: (command, origin) => inner.history.execute(command, origin),
     }),
   })

@@ -71,6 +71,7 @@ import sandboxPathSuite from './services/sandbox-path.spec.js'
 import sessionEndingSuite from './services/session-ending.spec.js'
 import sessionProjectCheckSuite from './services/session-project-check.spec.js'
 import sessionMapsSuite from './services/session-maps.spec.js'
+import pieceTogetherSuite from './services/piece-together.spec.js'
 import sessionUndoSuite from './services/session-undo.spec.js'
 import sessionTextsSuite from './services/session-texts.spec.js'
 import sessionServiceSuite from './services/session-service.spec.js'
@@ -250,6 +251,7 @@ run({
   sessionDiscoveryIndexSuite,
   sessionEndingSuite,
   sessionMapsSuite,
+  pieceTogetherSuite,
   sessionUndoSuite,
   sessionProjectCheckSuite,
   sessionTextsSuite,

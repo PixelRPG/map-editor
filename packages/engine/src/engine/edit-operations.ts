@@ -1,6 +1,8 @@
-import type { TileMap } from 'excalibur'
+import type { EventEmitter, TileMap } from 'excalibur'
 import { type Command, PlaceObjectCommand, RemoveObjectCommand } from '../commands/index.ts'
 import type { MapEditorComponent } from '../components/index.ts'
+import { isPieceStamp } from '../resource/tile-stamp.ts'
+import { buildPieceCommand } from '../services/map-piece.ts'
 import { makePlacementId } from '../services/placement-id.ts'
 import { buildEraseCommand, buildTerrainPaintCommand } from '../services/terrain-paint.service.ts'
 import { buildTileFillCommand } from '../services/tile-fill.service.ts'
@@ -17,6 +19,7 @@ import { basePlacementDefinition, resolvePlacementDefinition } from '../entity/d
 import { type PlacementOverrides, placementOverridesFrom } from '../entity/placement-overrides.ts'
 import { roundStops, tapStop, withRoundStops } from '../entity/round.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
+import type { EngineEventMap } from '../types/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { EditorSession } from './editor-session.ts'
 import type { LayerOperations } from './layer-operations.ts'
@@ -96,6 +99,7 @@ export interface EditOperationsOptions {
   readonly session: EditorSession
   readonly layers: LayerOperations
   readonly assistant: EditAttribution
+  readonly events: EventEmitter<EngineEventMap>
   readonly execute: (command: Command, origin?: string) => void
 }
 
@@ -123,6 +127,7 @@ export class EditOperations {
   private readonly session: EditorSession
   private readonly layers: LayerOperations
   private readonly assistant: EditAttribution
+  private readonly events: EventEmitter<EngineEventMap>
   private readonly execute: (command: Command, origin?: string) => void
 
   constructor(options: EditOperationsOptions) {
@@ -130,6 +135,7 @@ export class EditOperations {
     this.session = options.session
     this.layers = options.layers
     this.assistant = options.assistant
+    this.events = options.events
     this.execute = options.execute
   }
 
@@ -152,35 +158,37 @@ export class EditOperations {
     const stamp = request.spriteId === undefined ? this.session.activeStamp : null
     const bounds = resolveMapBounds(scene.mapResource?.mapData, target.tileMap)
     const spriteId = stamp ? null : (this.#resolveSpriteId(request.spriteId) ?? null)
-    const command = stamp
-      ? buildTileStampCommand({
-          editor: target.editor,
-          layerId: target.layerId,
-          originX: request.tileX,
-          originY: request.tileY,
-          stamp,
-          bounds,
-          // So the stamp's global ids resolve to refs and a block laid
-          // into a terrain re-resolves the ring around it (§6.2).
-          mapResource: scene.mapResource,
-        })
-      : spriteId && spriteId > 0
-        ? buildTilePaintCommand(
-            target.editor,
-            target.layerId,
-            request.tileX,
-            request.tileY,
-            spriteId,
-            scene.mapResource,
-          )
-        : buildEraseCommand({
+    const command = isPieceStamp(stamp)
+      ? buildPieceCommand({ scene, stamp, origin: { x: request.tileX, y: request.tileY }, bounds, events: this.events })
+      : stamp
+        ? buildTileStampCommand({
             editor: target.editor,
-            mapResource: scene.mapResource,
             layerId: target.layerId,
-            tileX: request.tileX,
-            tileY: request.tileY,
+            originX: request.tileX,
+            originY: request.tileY,
+            stamp,
             bounds,
+            // So the stamp's global ids resolve to refs and a block laid
+            // into a terrain re-resolves the ring around it (§6.2).
+            mapResource: scene.mapResource,
           })
+        : spriteId && spriteId > 0
+          ? buildTilePaintCommand(
+              target.editor,
+              target.layerId,
+              request.tileX,
+              request.tileY,
+              spriteId,
+              scene.mapResource,
+            )
+          : buildEraseCommand({
+              editor: target.editor,
+              mapResource: scene.mapResource,
+              layerId: target.layerId,
+              tileX: request.tileX,
+              tileY: request.tileY,
+              bounds,
+            })
     // A stamp entirely off the map builds nothing, nor does an erase on the bare floor.
     if (!command) return false
     this.execute(command, request.origin)

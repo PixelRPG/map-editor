@@ -185,6 +185,22 @@ export default async () => {
       ])
     })
 
+    await it('keeps a piece of the map in hand on another map, and in the strip after that', async () => {
+      expect(await probe.pieceInHand()).toStrictEqual({
+        taken: {
+          hand: 'piece:1',
+          strip: ['piece:1', 'tile:0'],
+          label: 'Paint · Piece 1 × 1',
+          // No bigger than a swatch: the strip grows with the picture in it.
+          picture: 40,
+        },
+        otherMap: { hand: 'piece:1', strip: ['piece:1', 'tile:0'] },
+        tileset: { hand: 'tile:0', strip: ['tile:0', 'piece:1'] },
+        again: { hand: 'piece:1', strip: ['piece:1', 'tile:0'] },
+        saved: false,
+      })
+    })
+
     await it('opens another map with its lists at the top, and leaves the same map’s where they are', async () => {
       expect(probe.pageScrollAcrossMaps()).toStrictEqual([
         [80, 80, 80],

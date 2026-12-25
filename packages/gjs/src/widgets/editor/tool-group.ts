@@ -13,6 +13,8 @@ interface ToolEntry {
   label: () => string
   /** The key that arms it, shown in the tooltip. */
   key: string
+  /** What else it can do that nothing on the screen says; the tooltip's second line. */
+  help?: () => string
 }
 
 /**
@@ -26,7 +28,12 @@ const TOOLS: readonly ToolEntry[] = [
   { id: 'pencil', label: () => _('Paint'), key: 'B' },
   { id: 'fill', label: () => _('Fill'), key: 'G' },
   { id: 'eraser', label: () => _('Erase'), key: 'E' },
-  { id: 'eyedropper', label: () => _('Pick'), key: 'I' },
+  {
+    id: 'eyedropper',
+    label: () => _('Pick'),
+    key: 'I',
+    help: () => _('Drag over the map to copy a piece of it'),
+  },
   { id: 'object', label: () => _('Thing'), key: 'O' },
 ] as const
 
@@ -171,7 +178,7 @@ export class ToolGroup extends Adw.Bin {
       const toggle = new Adw.Toggle({
         name: entry.id,
         icon_name: TOOL_ICONS[entry.id],
-        tooltip: `${entry.label()} (${entry.key})`,
+        tooltip: [`${entry.label()} (${entry.key})`, entry.help?.()].filter(Boolean).join('\n'),
       })
       if (this._showLabels) toggle.set_label(entry.label())
       this._group.add(toggle)

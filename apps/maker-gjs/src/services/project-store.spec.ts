@@ -2635,4 +2635,51 @@ export default async () => {
       expect(there.session.sent).toHaveLength(0)
     })
   })
+
+  await describe('the sheets of a copied piece', async () => {
+    if (!hasGLibPaths) {
+      await it.skip('needs GLib paths (GJS): come to the map, or stay away')
+      return
+    }
+    const set = (sprites: number) => ({ data: { sprites: Array.from({ length: sprites }, (_, id) => ({ id })) } })
+    const ref = (id: string) => ({ id, path: `../spritesets/${id}.json`, type: 'spriteset' as const, firstGid: 1 })
+
+    /** A project with two loaded sheets and one that is only listed, and a map that has the first. */
+    function town() {
+      const map = { ...makeMapData('cave', 'Cave'), spriteSets: [ref('ground')] }
+      const { store, data } = makeStore(
+        makeProjectData({ spriteSets: [ref('ground'), ref('houses'), ref('broken')] }),
+        'ok',
+        [map],
+      )
+      const live = new Map()
+      const resource = store.project?.resource as unknown as {
+        spriteSets: Map<string, unknown>
+        maps: Map<string, { getAllSpriteSetResources?: () => Map<string, unknown> }>
+      }
+      resource.spriteSets.set('ground', set(4)).set('houses', set(9))
+      Object.assign(resource.maps.get('cave') ?? {}, { getAllSpriteSetResources: () => live })
+      const session = makeSession()
+      store.setCollabSession(session)
+      return { store, data, map, live, session }
+    }
+
+    await it('come to the map behind the ones it has, and to a friend', async () => {
+      const { store, map, live, session } = town()
+      store.attachSheets('cave', ['houses', 'ground'])
+      expect(map.spriteSets.map(({ id, firstGid }) => [id, firstGid])).toStrictEqual([
+        ['ground', 1],
+        ['houses', 5],
+      ])
+      expect([...live.keys()]).toStrictEqual(['houses'])
+      expect(session.sent.map(({ kind }) => kind)).toStrictEqual(['__project/map.spritesets.set'])
+    })
+
+    await it('stay away when the project has them no more or could not read them', async () => {
+      const { store, map, session } = town()
+      store.attachSheets('cave', ['broken', 'gone'])
+      expect(map.spriteSets.map(({ id }) => id)).toStrictEqual(['ground'])
+      expect(session.sent).toHaveLength(0)
+    })
+  })
 }
