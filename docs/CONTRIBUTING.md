@@ -144,14 +144,18 @@ Fix every error *and* warning. CI does not distinguish.
 2. `gjsify system-check`, verifies the system dependencies
 3. `biome ci packages apps`, lint and format
 4. `gjsify upgrade --check`, dependency declarations consistent
-5. `gjsify foreach check -v -t`, type-check
-6. `gjsify foreach build -v -t`, build
-7. `gjsify foreach check:barrels -v -t`, barrel-drift guard
-8. `node scripts/check-spec-registration.mjs`, the spec trap above
-9. through 13, the five test suites, as separate steps
+5. `gjsify blueprint types --check packages apps`, the types of every template are current
+6. `gjsify foreach check -v -t`, type-check
+7. `gjsify foreach build -v -t`, build
+8. `gjsify foreach check:barrels -v -t`, barrel-drift guard
+9. `node scripts/check-spec-registration.mjs`, the spec trap above
+10. through 14, the five test suites, as separate steps
 
-If you touch a barrel by hand, step 7 will catch it. Regenerate with
+If you touch a barrel by hand, step 8 will catch it. Regenerate with
 `gjsify foreach check -v -t` rather than editing barrels directly.
+
+Every `.blp` has a generated `.d.blp.ts` beside it, and a build writes it too. After you
+change a template, commit both. `gjsify blueprint types packages apps` makes them.
 
 ## Commits and pull requests
 
