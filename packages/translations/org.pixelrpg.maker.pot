@@ -2355,7 +2355,7 @@ msgstr ""
 msgid "Keep open"
 msgstr ""
 
-msgid "Keeps close to your hero."
+msgid "Keeps close to your hero, but goes through no door. The action “Comes along” does both."
 msgstr ""
 
 msgid "Key"
@@ -5567,10 +5567,10 @@ msgstr ""
 msgid "choose answer yes no talk"
 msgstr ""
 
-msgid "credits win over"
+msgid "credits win over finish"
 msgstr ""
 
-msgid "door travel teleport map"
+msgid "door travel teleport map room house cave"
 msgstr ""
 
 msgid "frame"
@@ -5579,16 +5579,19 @@ msgstr ""
 msgid "frames"
 msgstr ""
 
-msgid "friend follow"
+msgid "friend follow come with take along dog"
 msgstr ""
 
-msgid "get present reward"
+msgid "friend follow leave stay send away"
+msgstr ""
+
+msgid "get present gift reward treasure chest"
 msgstr ""
 
 msgid "go run move step path"
 msgstr ""
 
-msgid "hearts life health"
+msgid "hearts life health eat drink"
 msgstr ""
 
 msgid "inventory items"
@@ -5642,7 +5645,7 @@ msgstr ""
 msgid "remember switch note"
 msgstr ""
 
-msgid "say talk speak words"
+msgid "say talk speak words tell sign"
 msgstr ""
 
 msgid "somebody who is on no map"

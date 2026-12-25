@@ -328,7 +328,7 @@ declares `tasks`.
 
 ## A friend who comes along
 
-`companion` is switchable, off unless a project says so, and owns no component. Somebody the hero talks to comes along, also through doors, and goes home again ([the two actions](action-sequencer.md#a-friend)). Who may: whoever is placed on a map and has `movement` with a speed above 0. Who does is `PlayerRecord.friend` in the [save record](save-record.md#the-record), written by `CompanionSystem` alone. One friend at a time: a second one sends the first home.
+`companion` is switchable, off unless a project says so, and owns no component. Somebody the hero talks to comes along, also through doors, and goes home again ([the two actions](action-sequencer.md#a-friend)). Who may: whoever is placed on a map and has `movement` with a speed above 0. Who does is `PlayerRecord.friend` in the [save record](save-record.md#the-record), written by `CompanionSystem` alone. One friend at a time: a second one sends the first home. `npc-route` with `follow` is something else: any number of people, each on the map they were placed on. It ends at a door, and its card says so and names the action.
 
 - **It steps onto the tile the hero has just left** (`PLAYER_TILE_CHANGED.previous`). So it needs no way finder and meets no wall, and it cannot get stuck. It takes up to twice the hero's pace with tiles to catch up on, and cuts a loop short where the way passes by it again.
 - **It blocks nobody**, so a hero who turns back changes places with it. On one tile the hero is drawn in front.

@@ -27,6 +27,7 @@ import eventActionFocusProbeSuite from './widgets/editor/event-action-focus.prob
 import firstStepsCardProbeSuite from './widgets/editor/first-steps-card.probe.spec.js'
 import followBannerProbeSuite from './widgets/editor/follow-banner.probe.spec.js'
 import mapPreviewFilesSuite from './widgets/editor/map-preview.files.gjs.spec.js'
+import actionSearchSuite from './widgets/editor/event-action-summary.gjs.spec.js'
 import mapPreviewProbeSuite from './widgets/editor/map-preview.probe.spec.js'
 import mapSelectionBarProbeSuite from './widgets/editor/map-selection-bar.probe.spec.js'
 import moodPickerProbeSuite from './widgets/editor/mood-picker.probe.spec.js'
@@ -76,6 +77,7 @@ run({
   firstStepsCardProbeSuite,
   followBannerProbeSuite,
   mapPreviewFilesSuite,
+  actionSearchSuite,
   mapPreviewProbeSuite,
   mapSelectionBarProbeSuite,
   moodPickerProbeSuite,

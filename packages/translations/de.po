@@ -2355,8 +2355,8 @@ msgstr "Nur zum Aufbewahren"
 msgid "Keep open"
 msgstr "Offen lassen"
 
-msgid "Keeps close to your hero."
-msgstr "Bleibt in der Nähe deiner Spielfigur."
+msgid "Keeps close to your hero, but goes through no door. The action “Comes along” does both."
+msgstr "Bleibt in der Nähe deiner Spielfigur, geht aber durch keine Tür. Die Aktion „Kommt mit“ kann beides."
 
 msgid "Key"
 msgstr "Schlüssel"
@@ -5568,11 +5568,11 @@ msgstr "Kamera zeigen schauen"
 msgid "choose answer yes no talk"
 msgstr "wählen Auswahl Antwort ja nein reden"
 
-msgid "credits win over"
-msgstr "Abspann gewonnen Schluss vorbei Ende"
+msgid "credits win over finish"
+msgstr "Abspann gewinnen gewonnen Schluss vorbei Ende fertig"
 
-msgid "door travel teleport map"
-msgstr "tür reise teleport karte gehen"
+msgid "door travel teleport map room house cave"
+msgstr "tür reise teleport karte gehen Raum Haus Höhle"
 
 msgid "frame"
 msgstr "Frame"
@@ -5580,17 +5580,20 @@ msgstr "Frame"
 msgid "frames"
 msgstr "Frames"
 
-msgid "friend follow"
-msgstr "Freund folgen mitgehen"
+msgid "friend follow come with take along dog"
+msgstr "Freund folgen mitgehen mitkommen mitnehmen begleiten Hund"
 
-msgid "get present reward"
-msgstr "bekommen schenken Geschenk Belohnung"
+msgid "friend follow leave stay send away"
+msgstr "Freund folgen wegschicken dableiben bleiben zurück"
+
+msgid "get present gift reward treasure chest"
+msgstr "bekommen schenken Geschenk Belohnung Schatz Truhe"
 
 msgid "go run move step path"
 msgstr "laufen gehen bewegen Schritt Weg"
 
-msgid "hearts life health"
-msgstr "Herzen Leben gesund"
+msgid "hearts life health eat drink"
+msgstr "Herzen Leben gesund essen trinken"
 
 msgid "inventory items"
 msgstr "Tasche Inventar Gegenstände"
@@ -5643,8 +5646,8 @@ msgstr "auf Karten platziert"
 msgid "remember switch note"
 msgstr "merken Schalter Notiz"
 
-msgid "say talk speak words"
-msgstr "sagen reden sprechen Worte"
+msgid "say talk speak words tell sign"
+msgstr "sagen reden sprechen Worte erzählen Schild"
 
 msgid "somebody who is on no map"
 msgstr "jemand, der auf keiner Karte ist"
