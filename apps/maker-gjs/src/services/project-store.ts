@@ -31,6 +31,10 @@ import {
   applySpriteSetReference,
   applySpriteSetRemove,
   applyStartupSet,
+  applyTitleSet,
+  storedTitle,
+  TITLE_SET_KIND,
+  type TitleConfig,
   type ColliderShape,
   type ComponentSpecRegistry,
   newText,
@@ -182,6 +186,7 @@ import {
   broadcastSpriteSetRemove,
   broadcastSpriteSetUpdate,
   broadcastStartupSet,
+  broadcastTitle,
   type ProjectOpSender,
   type ProjectSyncSession,
   type SharedRecord,
@@ -580,7 +585,7 @@ export class ProjectStore {
     const inside = path && resource ? projectPathFrom('', path) : null
     if (!resource || !inside || this._mayGive.has(inside)) return false
     if (!this.io.exists(`${folderOf(resource)}/${inside}`)) return false
-    const mark = /^sounds\/.*-([0-9a-f]{16})\.\w+$/.exec(inside)?.[1]
+    const mark = /^(?:sounds|title)\/.*-([0-9a-f]{16})\.\w+$/.exec(inside)?.[1]
     const bytes = mark ? this.io.readInFolder(folderOf(resource), inside, MAX_FILE_BYTES.sound) : null
     if (bytes && contentMark(bytes) === mark) {
       this._mayGive.add(inside)
@@ -619,6 +624,8 @@ export class ProjectStore {
       done: ({ arrived, leftOut }) => {
         // It was built while they were missing.
         if (arrived.length > 0) this._forgetPreview()
+        const picture = this.title()?.image?.path
+        if (picture && arrived.includes(picture)) this._events.emit('maps-changed', { startupChanged: true })
         if (leftOut.length > 0)
           this._events.emit('notice', { kind: 'files-left-out', names: leftOut.map(this._fileName) })
       },
@@ -1401,6 +1408,36 @@ export class ProjectStore {
     return true
   }
 
+  /** The title page of the game, `null` for the usual one. */
+  title(): TitleConfig | null {
+    return this.data?.startup?.title ?? null
+  }
+
+  /** Change the title page. Persists, broadcasts and notifies; `false` when nothing changed. */
+  setTitle(title: TitleConfig | null): boolean {
+    const [before, next] = [this.title(), storedTitle(title)]
+    if (isSameValue(before, next) || !this._putTitle(next)) return false
+    broadcastTitle(this._out, next, before)
+    return true
+  }
+
+  /**
+   * Copy a picture for the title page into the project, `png` being checked
+   * already. Nothing shows it until {@link setTitle} names it. Files are never
+   * removed: Undo and other people's projects may still name them.
+   */
+  addTitlePicture(name: string, png: Uint8Array): ImageReference | null {
+    const resource = this.resource
+    if (!resource) return null
+    const path = `title/picture-${contentMark(png)}.png`
+    if (!writeSkinPicture(this.io, resource.path, path, png)) {
+      this._events.emit('notice', { kind: 'image-copy-failed' })
+      return null
+    }
+    this._mayGive.add(path)
+    return { id: name, type: 'image', path }
+  }
+
   // ────────────────────────────────────────────────────────────
   // Remote-op application (single applier)
   // ────────────────────────────────────────────────────────────
@@ -1533,10 +1570,19 @@ export class ProjectStore {
 
   /** What the peer sends of a sheet names no file of ours that it was not given. */
   private _theirValue(op: ValueOp): ValueOp {
+    if (op.kind === TITLE_SET_KIND) {
+      const { title, before } = op.payload
+      return { ...op, payload: { ...(before === undefined ? {} : { before }), title: this._theirTitle(title) } }
+    }
     if (op.kind !== SPRITESET_UPDATE_KIND) return op
     const { data, before } = op.payload
     const payload = { data: this._theirSheet(data), ...(before ? { before: this._theirSheet(before) } : {}) }
     return { ...op, payload }
+  }
+
+  private _theirTitle(title: TitleConfig | null): TitleConfig | null {
+    const stored = storedTitle(title)
+    return this._isNotTheirs(stored?.image?.path) ? storedTitle({ skip: stored?.skip }) : stored
   }
 
   private _valueNow({ what, id }: ValueRef): unknown {
@@ -1551,6 +1597,8 @@ export class ProjectStore {
         return this.resource?.maps.get(id)?.mapData?.spriteSets
       case 'start-map':
         return this.startMapId()
+      case 'title':
+        return this.title()
       case 'sheet':
         return this.resource?.spriteSets.get(id)?.data
     }
@@ -1569,6 +1617,8 @@ export class ProjectStore {
         return this._putMapSheets(id, value as SpriteSetReference[])
       case 'start-map':
         return this._putStartMap(value as string)
+      case 'title':
+        return this._putTheirTitle(value as TitleConfig | null)
       case 'sheet':
         return this._putTheirSheet(id, value as SpriteSetData)
     }
@@ -1611,6 +1661,21 @@ export class ProjectStore {
     if (!this.data || !applyStartupSet(this.data, mapId)) return false
     this._persistProject()
     this._events.emit('maps-changed', { startupChanged: true })
+    return true
+  }
+
+  private _putTitle(title: TitleConfig | null): boolean {
+    if (!this.data || !applyTitleSet(this.data, title)) return false
+    this._persistProject()
+    this._events.emit('maps-changed', { startupChanged: true })
+    return true
+  }
+
+  /** The friend's picture is a file of its own, which is not here yet. */
+  private _putTheirTitle(title: TitleConfig | null): boolean {
+    if (!this._putTitle(title)) return false
+    const picture = this.title()?.image?.path
+    if (picture) this._files?.want([picture])
     return true
   }
 

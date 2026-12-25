@@ -90,3 +90,48 @@ function buttonCalled(widget: Gtk.Widget, label: string): Gtk.Button | null {
   }
   return null
 }
+
+/** Two sets, a tree in the second: which set is shown and what is on the page after each of `typed`. */
+export async function searchFor(...typed: string[]) {
+  Adw.init()
+  const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  await presentPicturePicker(window, {
+    sets: [
+      { value: 'people', label: 'People' },
+      { value: 'nature', label: 'Nature' },
+    ],
+    load: async (id) => {
+      const sheet = sheetOf(4, [0, 3])
+      if (id === 'nature') Object.assign(sheet.data.sprites[3], { name: 'Tree', tags: ['tree'] })
+      return sheet
+    },
+    current: { setId: 'people', data: { type: 'visual', spriteId: 0 } },
+    onPick: () => {},
+  })
+  const dialog = window.get_visible_dialog() as Adw.Dialog
+  // The drop-down has a search field of its own.
+  const entry = findA(dialog, Gtk.SearchEntry, (widget) => widget.placeholderText === 'Search')
+  const sets = findA(dialog, Gtk.DropDown)
+  const stack = findA(dialog, Gtk.Stack, (widget) => widget.get_child_by_name('sheet') !== null)
+  const seen = typed.map((words) => {
+    entry?.set_text(words)
+    entry?.emit('search-changed')
+    return [sets?.get_selected(), stack?.get_visible_child_name()]
+  })
+  window.destroy()
+  return seen
+}
+
+function findA<T extends Gtk.Widget>(
+  widget: Gtk.Widget,
+  type: new (...args: never[]) => T,
+  fits: (widget: T) => boolean = () => true,
+): T | null {
+  if (widget instanceof type && fits(widget)) return widget
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+    const hit = findA(child, type, fits)
+    if (hit) return hit
+  }
+  return null
+}

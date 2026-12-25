@@ -27,6 +27,17 @@ export default async () => {
       thing.close()
     })
 
+    await it('lets a new text be said by whoever says the words', async () => {
+      const thing = probe.openThing([
+        { type: 'dialogue', lines: ['Hello'], speaker: 'Granny' },
+        { type: 'actions', actions: [] },
+      ])
+      await thing.press('Add action')
+      await thing.choose('Show text')
+      expect((thing.actions()[0] as { speaker?: string }).speaker).toBe('Granny')
+      thing.close()
+    })
+
     await it('says the words of the language being written in the title', async () => {
       const text = { en: 'Hello', de: 'Hallo' }
       const list = [{ id: 'a', type: 'show-text', text }]

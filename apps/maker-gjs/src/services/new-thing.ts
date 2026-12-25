@@ -30,7 +30,13 @@ import {
   readyForEnemy,
   turnSystemOn,
 } from './hero-kit.ts'
-import { findEntityTemplate, type EntityTemplate, LOCK_TEMPLATE_ID, type OfferedTemplate } from './entity-templates.ts'
+import {
+  CHEST_TEMPLATE_ID,
+  findEntityTemplate,
+  type EntityTemplate,
+  LOCK_TEMPLATE_ID,
+  type OfferedTemplate,
+} from './entity-templates.ts'
 import { nextThingName } from './new-thing-draft.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import type { StarterPack, ThingPictureIds } from './starter-packs.ts'
@@ -59,8 +65,13 @@ export interface NewThingChoices {
   readonly name?: string
   /** One of {@link choicesFor} the template. */
   readonly behaviour?: string
-  /** The item that opens a new gate, or that a new thing to pick up gives; without one it is made along with it. */
+  /**
+   * The item that opens a new gate, or that a new thing to pick up gives; without one it is made along with it.
+   * What is in a new chest; without one the chest waits for it.
+   */
   readonly itemId?: string
+  /** The name of an item to make for a new chest. */
+  readonly newItem?: string
   /** Id of the starter pack whose figure a new person or enemy wears; without one, any that fits. */
   readonly figure?: string
   /** A picture of the person's own, in the project by now; it goes before any figure and any item's picture. */
@@ -138,8 +149,8 @@ function usersOf(system: GameSystemSpec | undefined, { entityLibrary = [], playe
     .map(({ id }) => id)
 }
 
-/** The gate `entity`, opened by `itemId`: every step and condition that names no item yet names this one. */
-function withKey(entity: EntityDefinition, itemId: string): EntityDefinition {
+/** `entity` with `itemId`, which opens a gate or lies in a chest: every step and condition that names no item yet names this one. */
+function withItem(entity: EntityDefinition, itemId: string): EntityDefinition {
   const fill = (key: string, value: unknown) => (key === 'itemId' && value === '' ? itemId : value)
   return JSON.parse(JSON.stringify(entity, fill)) as EntityDefinition
 }
@@ -242,7 +253,7 @@ export function createThing(
   packs: readonly StarterPack[],
   templateId: string,
   translate: (msgid: string) => string,
-  { name, behaviour, itemId, figure, picture: own }: NewThingChoices = {},
+  { name, behaviour, itemId, newItem, figure, picture: own }: NewThingChoices = {},
 ): CreatedThing | null {
   const data = store.data
   if (!data) return null
@@ -262,13 +273,15 @@ export function createThing(
   const picture = own ?? thingPicture(packs, data, template.id, figure)
   const called = name ?? translate(template.label)
   const plain = seedThing(id, template, called, picture)
-  const opener = itemId || key?.item.id
-  const gives = template.id === ITEM_TEMPLATE_ID ? itemFor(store, data, { name: called, itemId, picture }) : null
-  const seeded = gives
-    ? thatGives(plain, gives.item, own !== undefined)
-    : template.id === LOCK_TEMPLATE_ID && opener
-      ? withKey(plain, opener)
-      : plain
+  const isChest = template.id === CHEST_TEMPLATE_ID
+  const gives =
+    template.id === ITEM_TEMPLATE_ID
+      ? itemFor(store, data, { name: called, itemId, picture })
+      : isChest && newItem
+        ? itemFor(store, data, { name: newItem, picture: null })
+        : null
+  const named = isChest || template.id === LOCK_TEMPLATE_ID ? gives?.item.id || itemId || key?.item.id : undefined
+  const seeded = named ? withItem(plain, named) : gives ? thatGives(plain, gives.item, own !== undefined) : plain
   store.upsertEntity(behaviour ? withChoice(seeded, behaviour) : seeded, 'objects')
 
   return {

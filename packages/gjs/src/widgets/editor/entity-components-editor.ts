@@ -558,6 +558,7 @@ export class EntityComponentsEditor extends Adw.Bin {
    */
   private _tellAboutOwner(list: EventActionListEditor): void {
     list.setOwnerWalks(definitionCanWalk({ components: this._components, states: this._states }))
+    list.setOwnerSpeaker((this._components.find(({ type }) => type === 'dialogue') as Partial<Words>)?.speaker)
     list.set_description(this._whenItRuns())
   }
 
