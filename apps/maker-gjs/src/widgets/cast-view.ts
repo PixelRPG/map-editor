@@ -227,10 +227,10 @@ export class CastView extends Adw.Bin {
       { all: this._filter_all, heroes: this._filter_heroes, npcs: this._filter_npcs },
       (filter) => this._setFilter(filter),
     )
-    wireRosterSelection(this.signals, this._roster_list, (charId) => {
-      if (this._syncingSelection) return
-      this._selectCharacter(charId)
-    })
+    const select = (charId: string) => {
+      if (!this._syncingSelection) this._selectCharacter(charId)
+    }
+    wireRosterSelection(this.signals, this._roster_list, select, () => this.emit('detail-requested'))
   }
 
   vfunc_unmap(): void {

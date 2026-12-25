@@ -23,6 +23,7 @@ import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
 import longNameProbeSuite from './widgets/cast/long-name.probe.spec.js'
+import rosterTapProbeSuite from './widgets/cast/roster-tap.probe.spec.js'
 import largePictureProbeSuite from './widgets/large-picture.probe.spec.js'
 import choicesFollowSuite from './services/choices-follow.gjs.spec.js'
 import coverKeySuite from './widgets/game/cover-key.gjs.spec.js'
@@ -75,6 +76,7 @@ run({
   applicationWindowProbeSuite,
   gameViewProbeSuite,
   longNameProbeSuite,
+  rosterTapProbeSuite,
   largePictureProbeSuite,
   heartsEmptyRowProbeSuite,
   keptRowsProbeSuite,

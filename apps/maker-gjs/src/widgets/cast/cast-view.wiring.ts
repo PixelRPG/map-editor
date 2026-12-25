@@ -40,11 +40,18 @@ export function wireRoleFilter(
   }
 }
 
-export function wireRosterSelection(scope: SignalScope, list: Gtk.ListBox, onSelect: (charId: string) => void): void {
+/** `onOpen` comes with every tap: one on the row that is already chosen selects nothing, and still wants its page. */
+export function wireRosterSelection(
+  scope: SignalScope,
+  list: Gtk.ListBox,
+  onSelect: (charId: string) => void,
+  onOpen: () => void,
+): void {
   scope.connect(list, 'row-selected', (_l: Gtk.ListBox, row: Gtk.ListBoxRow | null) => {
     if (!(row instanceof CastRosterRow) || !row.characterId) return
     onSelect(row.characterId)
   })
+  scope.connect(list, 'row-activated', () => onOpen())
 }
 
 /** Field edits the character inspector reports for the active character. */
