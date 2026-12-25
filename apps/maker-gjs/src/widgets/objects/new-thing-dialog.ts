@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { comboRow, type ComponentRefOptions } from '@pixelrpg/gjs'
+import { comboRow, type ComponentRefOptions, enterPressesBlue } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
 import type { NewThingChoices } from '../../services/new-thing.ts'
@@ -57,6 +57,7 @@ export function presentNewThingDialog(
     contentWidth: DIALOG_WIDTH,
     contentHeight: DIALOG_HEIGHT,
   })
+  enterPressesBlue(dialog)
   const navigation = new Adw.NavigationView()
   dialog.set_child(navigation)
 

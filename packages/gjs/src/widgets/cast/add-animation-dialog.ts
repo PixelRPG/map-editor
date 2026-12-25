@@ -24,6 +24,7 @@ import { OnionSkinPreview } from './onion-skin-preview.ts'
 import { SequenceStrip } from './sequence-strip.ts'
 
 import Template from './add-animation-dialog.blp'
+import { enterPressesBlue } from '../common/enter-presses.ts'
 import { calmNumberRow } from '../common/number-row.ts'
 
 GObject.type_ensure(TilePalette.$gtype)
@@ -165,6 +166,7 @@ export class AddAnimationDialog extends Adw.Dialog {
 
   constructor() {
     super()
+    enterPressesBlue(this)
     calmNumberRow(this._duration_row)
     this._duration_adjustment.configure(MIN_FRAME_MS, MIN_FRAME_MS, MAX_FRAME_MS, 10, 100, 0)
     this._addUndoKey()

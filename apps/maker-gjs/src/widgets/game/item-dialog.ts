@@ -9,7 +9,14 @@ import {
   MODIFIER_LIMIT,
   type SwingId,
 } from '@pixelrpg/engine'
-import { type ActionPlace, calmNumberRow, type ComponentRefOptions, finishTyping, whenShown } from '@pixelrpg/gjs'
+import {
+  type ActionPlace,
+  calmNumberRow,
+  type ComponentRefOptions,
+  enterPressesBlue,
+  finishTyping,
+  whenShown,
+} from '@pixelrpg/gjs'
 import { gettext as _, pgettext } from 'gettext'
 
 import {
@@ -262,6 +269,7 @@ export function presentItemDialog(
   view.add_top_bar(goneBanner)
   dialog.set_child(new Adw.ToastOverlay({ child: view }))
   dialog.set_default_widget(save)
+  enterPressesBlue(dialog)
 
   const sync = (): void => {
     draft.name = nameRow.get_text()
