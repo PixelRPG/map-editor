@@ -389,6 +389,20 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._wireEditorSignals()
   }
 
+  /** The sheet the Brush page paints with, or `null` when there is none. */
+  get sheetInHand(): string | null {
+    return this._tilesetSpriteSetId
+  }
+
+  /**
+   * The sheet in the hand was deleted. The page goes on to another one, and the
+   * next tap would paint with a tile nobody picked. A piece brings its own tiles.
+   */
+  private _disarmPaintingTool(): void {
+    if (this._pieceInHand !== null || (this._activeTool !== 'pencil' && this._activeTool !== 'fill')) return
+    this.activate_action('win.set-tool', GLib.Variant.new_string('select'))
+  }
+
   /**
    * A tile was picked: the next tap has to paint it. Pencil and fill both do,
    * so only another tool gives way, as `win.set-terrain-brush` does it.
@@ -1642,6 +1656,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   async refreshTilesets(project: LoadedProject, sceneId: string): Promise<void> {
     const mapData = project.resource.maps.get(sceneId)?.mapData
     if (!mapData) return
+    if (this._tilesetSpriteSetId && !project.resource.spriteSets.has(this._tilesetSpriteSetId))
+      this._disarmPaintingTool()
     const loaded = await this._populateTilesets(project, mapData)
     if (!loaded) return
     this._refreshStarterShelf(project, mapData)

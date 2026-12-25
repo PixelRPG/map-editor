@@ -56,6 +56,8 @@ export type ProjectStoreNotice =
   | ProjectSaveNotice
   /** `tilesetId`: one can paint with it. */
   | { kind: 'sprite-set-imported'; name: string; tilesetId: string | null }
+  /** The friend deleted a sheet nothing is drawn with. Said while it is still here. */
+  | { kind: 'sheet-deleted'; name: string; spriteSetId: string }
   /** The friend deleted a sheet that something here is drawn with: it stays. */
   | { kind: 'sheet-kept'; name: string }
   /** A sheet deleted here came back, because the friend had just used it. */

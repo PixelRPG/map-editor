@@ -1673,6 +1673,7 @@ export class ProjectStore {
   private _applyRemoteSpriteSetRemove(id: string): void {
     if (!this._isListed(id)) return
     if (!isUsed(this.sheetUsers(id))) {
+      this._events.emit('notice', { kind: 'sheet-deleted', name: this._sheetName(id), spriteSetId: id })
       this._dropSpriteSet(id)
       return
     }

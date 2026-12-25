@@ -2985,8 +2985,14 @@ export class ApplicationWindow
     this._session.setBrowsing(this._router.currentView === 'welcome')
   }
 
+  /** Only who has a sheet in the hand misses it when the friend deletes it. */
+  private _isPaintingWith(spriteSetId: string): boolean {
+    return this._router.currentView === 'map' && this._scene_editor_view.sheetInHand === spriteSetId
+  }
+
   /** Say what the store could not do, with the way to set it right. */
   private _showStoreNotice(notice: ProjectStoreNotice): void {
+    if (notice.kind === 'sheet-deleted' && !this._isPaintingWith(notice.spriteSetId)) return
     const text = this._noticeText(notice)
     if (notice.kind === 'entity-save-failed') {
       this._showNotice(text, { label: _('Open'), press: () => this._openEntity(notice.entityId) })
@@ -2999,7 +3005,7 @@ export class ApplicationWindow
         label: _('Paint with it'),
         press: () => this._goToMapWith(id, { arm: paint, armOnOpened: paint }),
       })
-    } else if (notice.kind === 'files-left-out' || notice.kind === 'sheet-kept' || notice.kind === 'sheet-back') {
+    } else if (['files-left-out', 'sheet-deleted', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
       this._showNotice(text)
     } else if (notice.kind === 'overruled') {
       this._showNotice(text, notice.words ? this._copyButton(notice.words) : undefined)
@@ -3046,6 +3052,9 @@ export class ApplicationWindow
         return _('“%s” could not be saved. Everything else is safe.').replace('%s', () => notice.name)
       case 'map-save-failed':
         return _('Could not save the map')
+      case 'sheet-deleted':
+        // Translators: first the name of the other person, then of a picture with tiles that was in the hand here.
+        return this._ofFriend(_('%s deleted the tiles “%s”.'), notice.name)
       case 'sheet-kept':
         // Translators: first the name of the other person, then of a picture both have in their game.
         return this._ofFriend(_('%s deleted “%s”. It stays, because it is still in use.'), notice.name)
