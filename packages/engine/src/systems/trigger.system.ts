@@ -4,6 +4,7 @@ import {
   AutoDueComponent,
   CompanionComponent,
   DefeatListComponent,
+  EventActionsComponent,
   GameSaveStateComponent,
   LOCAL_PLAYER_ID,
   PlacementIdComponent,
@@ -46,7 +47,8 @@ type TriggerQuery = Query<typeof TriggerComponent | typeof TileTransformComponen
  * - `action-button` — fires when `player-action-pressed` arrives: what the
  *   player faces, else the nearest thing beside them ({@link actionTargets}).
  * - `auto` — fires without the player doing anything: once when a run
- *   begins on this map, and once each time a run enters it. It waits one
+ *   begins on this map, and once each time a run enters it; with `once` only
+ *   the first time in the whole game (`WorldRecord.doneOnce`). It waits one
  *   frame, so the hero stands there and the map has been drawn. Several
  *   fire one after another in the order the map lists them, one per frame
  *   and each when no blocking run is left; leaving the map drops those still waiting.
@@ -170,7 +172,9 @@ export class TriggerSystem extends System {
     this.auto = 'marked'
     const wentOff = this.wentOff()
     for (const entity of this.triggerQuery?.entities ?? []) {
-      if (entity.get(TriggerComponent)?.on !== 'auto' || this.isIn(wentOff, entity)) continue
+      const trigger = entity.get(TriggerComponent)
+      if (trigger?.on !== 'auto' || this.isIn(wentOff, entity)) continue
+      if (trigger.once && this.isDoneForGood(entity)) continue
       // What begins by itself belongs to the place it was put on, not to a friend who comes by.
       if (!entity.has(CompanionComponent)) entity.addComponent(new AutoDueComponent())
     }
@@ -188,7 +192,9 @@ export class TriggerSystem extends System {
     entity.removeComponent(AutoDueComponent, true)
     const trigger = entity.get(TriggerComponent)
     // Marked at entry, so the thing may no longer be `auto` by now.
-    if (trigger?.on === 'auto') this.fire(entity, trigger, 'auto')
+    if (trigger?.on !== 'auto') return
+    if (trigger.once) this.rememberScene(entity)
+    this.fire(entity, trigger, 'auto')
   }
 
   private isHeldUp(): boolean {
@@ -234,6 +240,23 @@ export class TriggerSystem extends System {
     })
     SessionState.notifyMutation(this.scene, store)
     return true
+  }
+
+  private isDoneForGood(entity: Entity): boolean {
+    const id = entity.get(PlacementIdComponent)?.id
+    const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
+    return id !== undefined && store?.world.doneOnce?.includes(id) === true
+  }
+
+  /** Write down that the list of `entity` has been told. A state without a list tells nothing, so a later one still can. */
+  private rememberScene(entity: Entity): void {
+    const id = entity.get(PlacementIdComponent)?.id
+    const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
+    if (!this.scene || !store || id === undefined || !entity.get(EventActionsComponent)?.actions.length) return
+    store.commit(({ world }) => {
+      world.doneOnce = [...(world.doneOnce ?? []), id]
+    })
+    SessionState.notifyMutation(this.scene, store)
   }
 
   private dropAuto(): void {

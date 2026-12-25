@@ -4719,6 +4719,12 @@ msgstr ""
 msgid "This happens after what it says."
 msgstr ""
 
+msgid "This happens every time one enters the map."
+msgstr ""
+
+msgid "This happens on entering the map, only the first time."
+msgstr ""
+
 msgid "This happens when it is defeated."
 msgstr ""
 

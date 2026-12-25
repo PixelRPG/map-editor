@@ -11,6 +11,7 @@ interface TriggerData extends ComponentData {
   scriptId?: string
 }
 
+/** A scene on entering a map is told once unless the author wants it otherwise; one from before has no mark and is told on every visit. */
 export const triggerSpec: ComponentSpec = {
   type: 'trigger',
   system: 'core',
@@ -28,7 +29,7 @@ export const triggerSpec: ComponentSpec = {
         { value: 'walk-onto', label: N_('Walk onto') },
         { value: 'walk-off', label: N_('Walk off') },
         { value: 'action-button', label: N_('Action button') },
-        { value: 'auto', label: N_('On entering the map') },
+        { value: 'auto', label: N_('On entering the map'), sets: { once: true } },
         { value: 'defeated', label: N_('It is defeated'), needs: 'hostile' },
         { value: 'none', label: N_('Never') },
       ],
@@ -37,7 +38,8 @@ export const triggerSpec: ComponentSpec = {
       key: 'once',
       label: N_('Only once per visit'),
       input: 'bool',
-      labelIf: { key: 'on', is: 'defeated', label: N_('Only the first time') },
+      basic: true,
+      labelIf: { key: 'on', is: ['auto', 'defeated'], label: N_('Only the first time'), elseHidden: true },
     },
     { key: 'scriptId', label: N_('Script'), input: 'text' },
   ],

@@ -4720,6 +4720,12 @@ msgstr "Dieses Spiel wird nicht mehr geteilt."
 msgid "This happens after what it says."
 msgstr "Das passiert, nachdem es gesprochen hat."
 
+msgid "This happens every time one enters the map."
+msgstr "Das passiert jedes Mal, wenn man die Karte betritt."
+
+msgid "This happens on entering the map, only the first time."
+msgstr "Das passiert beim Betreten der Karte, nur beim ersten Mal."
+
 msgid "This happens when it is defeated."
 msgstr "Das passiert, wenn es besiegt ist."
 
