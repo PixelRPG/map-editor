@@ -33,9 +33,15 @@ export function holesOnLayer(mapResource: MapResource | null | undefined, layerI
  * the ground a flower would show the empty map around it.
  */
 export function layTile(before: CellSprites, sprite: TileSprite, hasHoles: HoleTest): CellSprites {
-  if (!hasHoles(sprite)) return [sprite]
+  return layStack(before, [sprite], hasHoles)
+}
+
+/** {@link layTile} for tiles that lie on each other, the lowest first. */
+export function layStack(before: CellSprites, stack: readonly TileSprite[], hasHoles: HoleTest): CellSprites {
+  const laid = stack.map(copyTileSprite)
+  if (laid.some((sprite) => !hasHoles(sprite))) return laid
   const ground = before.find((other) => !hasHoles(other))
-  return ground ? [ground, sprite] : [sprite]
+  return ground ? [ground, ...laid] : laid
 }
 
 /** What lies under everything on one layer, and which tiles let it show. */

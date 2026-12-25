@@ -341,6 +341,7 @@ export class Engine {
       session: this.session,
       layers: this.layers,
       assistant: this.assistant,
+      events: this.events,
       execute: (command, origin) => this.executeCommand(command, origin),
     })
 
