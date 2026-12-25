@@ -396,7 +396,13 @@ export default async () => {
 
   await describe('two people edit one map at random', async () => {
     for (const start of [1091, 1119, 31, 32, 33, 34]) {
-      await it(`ends with the same map whatever both do at once: ${start}`, async () => {
+      const title = `ends with the same map whatever both do at once: ${start}`
+      // The engine needs a document, and the guest's copy of the game a folder.
+      if (!DOM_AVAILABLE) {
+        await it.skip(`needs GJS: ${title}`)
+        continue
+      }
+      await it(title, async () => {
         const wrong: string[] = []
         let seed = start
         const pick = (below: number) => {
