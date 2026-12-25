@@ -38,6 +38,10 @@ export default async () => {
       ])
     })
 
+    await it('finds a figure on a sheet of its own by what its set is called', async () => {
+      expect(await probe.searchFor('person')).toStrictEqual([[0, 'sheet']])
+    })
+
     await it('goes from picture to picture with the arrow keys', async () => {
       const picker = await probe.openPicker()
       picker.right()

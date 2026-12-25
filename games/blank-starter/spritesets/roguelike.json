@@ -145,60 +145,91 @@
     {
       "id": 9,
       "col": 9,
-      "row": 0
+      "row": 0,
+      "tags": [
+        "floor",
+        "stone"
+      ]
     },
     {
       "id": 10,
       "col": 10,
       "row": 0,
+      "tags": [
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 11,
       "col": 11,
       "row": 0,
+      "tags": [
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 12,
       "col": 12,
       "row": 0,
+      "tags": [
+        "fireplace"
+      ],
       "solid": true
     },
     {
       "id": 13,
       "col": 13,
       "row": 0,
+      "tags": [
+        "fireplace"
+      ],
       "solid": true
     },
     {
       "id": 14,
       "col": 14,
       "row": 0,
+      "tags": [
+        "fireplace"
+      ],
       "solid": true
     },
     {
       "id": 15,
       "col": 15,
       "row": 0,
+      "tags": [
+        "anvil"
+      ],
       "solid": true
     },
     {
       "id": 16,
       "col": 16,
       "row": 0,
+      "tags": [
+        "sign"
+      ],
       "solid": true
     },
     {
       "id": 17,
       "col": 17,
       "row": 0,
+      "tags": [
+        "sign"
+      ],
       "solid": true
     },
     {
       "id": 18,
       "col": 18,
       "row": 0,
+      "tags": [
+        "sign"
+      ],
       "solid": true
     },
     {
@@ -238,10 +269,8 @@
       "id": 22,
       "col": 22,
       "row": 0,
-      "name": "Sign",
       "tags": [
-        "prop",
-        "sign"
+        "barrel"
       ],
       "solid": true
     },
@@ -249,204 +278,309 @@
       "id": 23,
       "col": 23,
       "row": 0,
+      "tags": [
+        "barrel"
+      ],
       "solid": true
     },
     {
       "id": 24,
       "col": 24,
       "row": 0,
+      "tags": [
+        "barrel"
+      ],
       "solid": true
     },
     {
       "id": 25,
       "col": 25,
       "row": 0,
+      "tags": [
+        "barrel"
+      ],
       "solid": true
     },
     {
       "id": 26,
       "col": 26,
       "row": 0,
+      "tags": [
+        "barrel"
+      ],
       "solid": true
     },
     {
       "id": 27,
       "col": 27,
       "row": 0,
+      "tags": [
+        "barrel"
+      ],
       "solid": true
     },
     {
       "id": 28,
       "col": 28,
       "row": 0,
+      "tags": [
+        "kitchen",
+        "sink"
+      ],
       "solid": true
     },
     {
       "id": 29,
       "col": 29,
       "row": 0,
+      "tags": [
+        "kitchen"
+      ],
       "solid": true
     },
     {
       "id": 30,
       "col": 30,
       "row": 0,
+      "tags": [
+        "kitchen",
+        "plate"
+      ],
       "solid": true
     },
     {
       "id": 31,
       "col": 31,
       "row": 0,
+      "tags": [
+        "kitchen",
+        "bottle"
+      ],
       "solid": true
     },
     {
       "id": 32,
       "col": 32,
       "row": 0,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 33,
       "col": 33,
       "row": 0,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 34,
       "col": 34,
       "row": 0,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 35,
       "col": 35,
       "row": 0,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 36,
       "col": 36,
       "row": 0,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 37,
       "col": 37,
       "row": 0,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 38,
       "col": 38,
       "row": 0,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 39,
       "col": 39,
       "row": 0,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 40,
       "col": 40,
       "row": 0,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 41,
       "col": 41,
       "row": 0,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 42,
       "col": 42,
       "row": 0,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 43,
       "col": 43,
       "row": 0,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 44,
       "col": 44,
       "row": 0,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 45,
       "col": 45,
       "row": 0,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 46,
       "col": 46,
       "row": 0,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 47,
       "col": 47,
       "row": 0,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 48,
       "col": 48,
       "row": 0,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 49,
       "col": 49,
       "row": 0,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 50,
       "col": 50,
       "row": 0,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 51,
       "col": 51,
       "row": 0,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 52,
       "col": 52,
       "row": 0,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 53,
       "col": 53,
       "row": 0,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 54,
       "col": 54,
       "row": 0,
+      "tags": [
+        "curtain-orange"
+      ],
       "solid": true
     },
     {
       "id": 55,
       "col": 55,
       "row": 0,
+      "tags": [
+        "curtain-green"
+      ],
       "solid": true
     },
     {
       "id": 56,
       "col": 56,
       "row": 0,
+      "tags": [
+        "curtain-teal"
+      ],
       "solid": true
     },
     {
@@ -579,54 +713,83 @@
     {
       "id": 66,
       "col": 9,
-      "row": 1
+      "row": 1,
+      "tags": [
+        "floor",
+        "stone",
+        "grass"
+      ]
     },
     {
       "id": 67,
       "col": 10,
       "row": 1,
+      "tags": [
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 68,
       "col": 11,
       "row": 1,
+      "tags": [
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 69,
       "col": 12,
       "row": 1,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 70,
       "col": 13,
       "row": 1,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 71,
       "col": 14,
       "row": 1,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 72,
       "col": 15,
       "row": 1,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 73,
       "col": 16,
       "row": 1,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 74,
       "col": 17,
       "row": 1,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
@@ -639,228 +802,349 @@
       "id": 76,
       "col": 19,
       "row": 1,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 77,
       "col": 20,
       "row": 1,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 78,
       "col": 21,
       "row": 1,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 79,
       "col": 22,
       "row": 1,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 80,
       "col": 23,
       "row": 1,
+      "tags": [
+        "drawers"
+      ],
       "solid": true
     },
     {
       "id": 81,
       "col": 24,
       "row": 1,
+      "tags": [
+        "drawers"
+      ],
       "solid": true
     },
     {
       "id": 82,
       "col": 25,
       "row": 1,
+      "tags": [
+        "table",
+        "drawers"
+      ],
       "solid": true
     },
     {
       "id": 83,
       "col": 26,
       "row": 1,
+      "tags": [
+        "table",
+        "drawers"
+      ],
       "solid": true
     },
     {
       "id": 84,
       "col": 27,
       "row": 1,
+      "tags": [
+        "crate"
+      ],
       "solid": true
     },
     {
       "id": 85,
       "col": 28,
       "row": 1,
+      "tags": [
+        "kitchen"
+      ],
       "solid": true
     },
     {
       "id": 86,
       "col": 29,
       "row": 1,
+      "tags": [
+        "shelf",
+        "kitchen"
+      ],
       "solid": true
     },
     {
       "id": 87,
       "col": 30,
       "row": 1,
+      "tags": [
+        "shelf",
+        "kitchen",
+        "plate"
+      ],
       "solid": true
     },
     {
       "id": 88,
       "col": 31,
       "row": 1,
+      "tags": [
+        "shelf",
+        "kitchen",
+        "plate"
+      ],
       "solid": true
     },
     {
       "id": 89,
       "col": 32,
       "row": 1,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 90,
       "col": 33,
       "row": 1,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 91,
       "col": 34,
       "row": 1,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 92,
       "col": 35,
       "row": 1,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 93,
       "col": 36,
       "row": 1,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 94,
       "col": 37,
       "row": 1,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 95,
       "col": 38,
       "row": 1,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 96,
       "col": 39,
       "row": 1,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 97,
       "col": 40,
       "row": 1,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 98,
       "col": 41,
       "row": 1,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 99,
       "col": 42,
       "row": 1,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 100,
       "col": 43,
       "row": 1,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 101,
       "col": 44,
       "row": 1,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 102,
       "col": 45,
       "row": 1,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 103,
       "col": 46,
       "row": 1,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 104,
       "col": 47,
       "row": 1,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 105,
       "col": 48,
       "row": 1,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 106,
       "col": 49,
       "row": 1,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 107,
       "col": 50,
       "row": 1,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 108,
       "col": 51,
       "row": 1,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 109,
       "col": 52,
       "row": 1,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 110,
       "col": 53,
       "row": 1,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 111,
       "col": 54,
       "row": 1,
+      "tags": [
+        "curtain-orange"
+      ],
       "solid": true
     },
     {
       "id": 112,
       "col": 55,
       "row": 1,
+      "tags": [
+        "curtain-green"
+      ],
       "solid": true
     },
     {
       "id": 113,
       "col": 56,
       "row": 1,
+      "tags": [
+        "curtain-teal"
+      ],
       "solid": true
     },
     {
@@ -941,308 +1225,473 @@
     {
       "id": 119,
       "col": 5,
-      "row": 2
+      "row": 2,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 120,
       "col": 6,
-      "row": 2
+      "row": 2,
+      "tags": [
+        "floor",
+        "stone"
+      ]
     },
     {
       "id": 121,
       "col": 7,
-      "row": 2
+      "row": 2,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 122,
       "col": 8,
-      "row": 2
+      "row": 2,
+      "tags": [
+        "floor",
+        "planks"
+      ]
     },
     {
       "id": 123,
       "col": 9,
-      "row": 2
+      "row": 2,
+      "tags": [
+        "floor",
+        "planks"
+      ]
     },
     {
       "id": 124,
       "col": 10,
       "row": 2,
+      "tags": [
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 125,
       "col": 11,
       "row": 2,
+      "tags": [
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 126,
       "col": 12,
       "row": 2,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 127,
       "col": 13,
       "row": 2,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 128,
       "col": 14,
       "row": 2,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 129,
       "col": 15,
       "row": 2,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 130,
       "col": 16,
       "row": 2,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 131,
       "col": 17,
       "row": 2,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 132,
       "col": 18,
       "row": 2,
+      "tags": [
+        "bench"
+      ],
       "solid": true
     },
     {
       "id": 133,
       "col": 19,
       "row": 2,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 134,
       "col": 20,
       "row": 2,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 135,
       "col": 21,
       "row": 2,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 136,
       "col": 22,
       "row": 2,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 137,
       "col": 23,
       "row": 2,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 138,
       "col": 24,
       "row": 2,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 139,
       "col": 25,
       "row": 2,
+      "tags": [
+        "sack"
+      ],
       "solid": true
     },
     {
       "id": 140,
       "col": 26,
       "row": 2,
+      "tags": [
+        "sack"
+      ],
       "solid": true
     },
     {
       "id": 141,
       "col": 27,
       "row": 2,
+      "tags": [
+        "sack",
+        "potato"
+      ],
       "solid": true
     },
     {
       "id": 142,
       "col": 28,
       "row": 2,
+      "tags": [
+        "cupboard",
+        "kitchen"
+      ],
       "solid": true
     },
     {
       "id": 143,
       "col": 29,
       "row": 2,
+      "tags": [
+        "shelf",
+        "kitchen",
+        "bottle"
+      ],
       "solid": true
     },
     {
       "id": 144,
       "col": 30,
       "row": 2,
+      "tags": [
+        "kitchen",
+        "towel"
+      ],
       "solid": true
     },
     {
       "id": 145,
       "col": 31,
       "row": 2,
+      "tags": [
+        "kitchen",
+        "towel"
+      ],
       "solid": true
     },
     {
       "id": 146,
       "col": 32,
       "row": 2,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 147,
       "col": 33,
       "row": 2,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 148,
       "col": 34,
       "row": 2,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 149,
       "col": 35,
       "row": 2,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 150,
       "col": 36,
       "row": 2,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 151,
       "col": 37,
       "row": 2,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 152,
       "col": 38,
       "row": 2,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 153,
       "col": 39,
       "row": 2,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 154,
       "col": 40,
       "row": 2,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 155,
       "col": 41,
       "row": 2,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 156,
       "col": 42,
       "row": 2,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 157,
       "col": 43,
       "row": 2,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 158,
       "col": 44,
       "row": 2,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 159,
       "col": 45,
       "row": 2,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 160,
       "col": 46,
       "row": 2,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 161,
       "col": 47,
       "row": 2,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 162,
       "col": 48,
       "row": 2,
+      "tags": [
+        "mushroom"
+      ],
       "solid": true
     },
     {
       "id": 163,
       "col": 49,
       "row": 2,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 164,
       "col": 50,
       "row": 2,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 165,
       "col": 51,
       "row": 2,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 166,
       "col": 52,
       "row": 2,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 167,
       "col": 53,
       "row": 2,
+      "tags": [
+        "banner-red"
+      ],
       "solid": true
     },
     {
       "id": 168,
       "col": 54,
       "row": 2,
+      "tags": [
+        "curtain-orange"
+      ],
       "solid": true
     },
     {
       "id": 169,
       "col": 55,
       "row": 2,
+      "tags": [
+        "curtain-green"
+      ],
       "solid": true
     },
     {
       "id": 170,
       "col": 56,
       "row": 2,
+      "tags": [
+        "curtain-teal"
+      ],
       "solid": true
     },
     {
@@ -1318,308 +1767,476 @@
     {
       "id": 176,
       "col": 5,
-      "row": 3
+      "row": 3,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 177,
       "col": 6,
-      "row": 3
+      "row": 3,
+      "tags": [
+        "floor",
+        "stone"
+      ]
     },
     {
       "id": 178,
       "col": 7,
-      "row": 3
+      "row": 3,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 179,
       "col": 8,
-      "row": 3
+      "row": 3,
+      "tags": [
+        "floor",
+        "planks"
+      ]
     },
     {
       "id": 180,
       "col": 9,
-      "row": 3
+      "row": 3,
+      "tags": [
+        "floor",
+        "planks"
+      ]
     },
     {
       "id": 181,
       "col": 10,
       "row": 3,
+      "tags": [
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 182,
       "col": 11,
       "row": 3,
+      "tags": [
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 183,
       "col": 12,
       "row": 3,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 184,
       "col": 13,
       "row": 3,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 185,
       "col": 14,
       "row": 3,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 186,
       "col": 15,
       "row": 3,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 187,
       "col": 16,
       "row": 3,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 188,
       "col": 17,
       "row": 3,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 189,
       "col": 18,
       "row": 3,
+      "tags": [
+        "bench"
+      ],
       "solid": true
     },
     {
       "id": 190,
       "col": 19,
       "row": 3,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 191,
       "col": 20,
       "row": 3,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 192,
       "col": 21,
       "row": 3,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 193,
       "col": 22,
       "row": 3,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 194,
       "col": 23,
       "row": 3,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 195,
       "col": 24,
       "row": 3,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 196,
       "col": 25,
       "row": 3,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 197,
       "col": 26,
       "row": 3,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 198,
       "col": 27,
       "row": 3,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 199,
       "col": 28,
       "row": 3,
+      "tags": [
+        "cupboard"
+      ],
       "solid": true
     },
     {
       "id": 200,
       "col": 29,
       "row": 3,
+      "tags": [
+        "mirror"
+      ],
       "solid": true
     },
     {
       "id": 201,
       "col": 30,
       "row": 3,
+      "tags": [
+        "mirror"
+      ],
       "solid": true
     },
     {
       "id": 202,
       "col": 31,
       "row": 3,
+      "tags": [
+        "kitchen",
+        "pan"
+      ],
       "solid": true
     },
     {
       "id": 203,
       "col": 32,
       "row": 3,
+      "tags": [
+        "door",
+        "bars"
+      ],
       "solid": true
     },
     {
       "id": 204,
       "col": 33,
       "row": 3,
+      "tags": [
+        "door",
+        "bars"
+      ],
       "solid": true
     },
     {
       "id": 205,
       "col": 34,
       "row": 3,
+      "tags": [
+        "door",
+        "bars"
+      ],
       "solid": true
     },
     {
       "id": 206,
       "col": 35,
       "row": 3,
+      "tags": [
+        "door",
+        "bars"
+      ],
       "solid": true
     },
     {
       "id": 207,
       "col": 36,
       "row": 3,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 208,
       "col": 37,
       "row": 3,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 209,
       "col": 38,
       "row": 3,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 210,
       "col": 39,
       "row": 3,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 211,
       "col": 40,
       "row": 3,
+      "tags": [
+        "bars",
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 212,
       "col": 41,
       "row": 3,
+      "tags": [
+        "bars",
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 213,
       "col": 42,
       "row": 3,
+      "tags": [
+        "bars",
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 214,
       "col": 43,
       "row": 3,
+      "tags": [
+        "bars",
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 215,
       "col": 44,
       "row": 3,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 216,
       "col": 45,
       "row": 3,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 217,
       "col": 46,
       "row": 3,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 218,
       "col": 47,
       "row": 3,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 219,
       "col": 48,
       "row": 3,
+      "tags": [
+        "mushroom"
+      ],
       "solid": true
     },
     {
       "id": 220,
       "col": 49,
       "row": 3,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 221,
       "col": 50,
       "row": 3,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 222,
       "col": 51,
       "row": 3,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 223,
       "col": 52,
       "row": 3,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 224,
       "col": 53,
       "row": 3,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 225,
       "col": 54,
       "row": 3,
+      "tags": [
+        "curtain-orange"
+      ],
       "solid": true
     },
     {
       "id": 226,
       "col": 55,
       "row": 3,
+      "tags": [
+        "curtain-green"
+      ],
       "solid": true
     },
     {
       "id": 227,
       "col": 56,
       "row": 3,
+      "tags": [
+        "curtain-teal"
+      ],
       "solid": true
     },
     {
@@ -1695,200 +2312,314 @@
     {
       "id": 233,
       "col": 5,
-      "row": 4
+      "row": 4,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 234,
       "col": 6,
-      "row": 4
+      "row": 4,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 235,
       "col": 7,
-      "row": 4
+      "row": 4,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 236,
       "col": 8,
-      "row": 4
+      "row": 4,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 237,
       "col": 9,
-      "row": 4
+      "row": 4,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 238,
       "col": 10,
       "row": 4,
+      "tags": [
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 239,
       "col": 11,
       "row": 4,
+      "tags": [
+        "stall",
+        "meat",
+        "food"
+      ],
       "solid": true
     },
     {
       "id": 240,
       "col": 12,
       "row": 4,
+      "tags": [
+        "stall",
+        "bottle"
+      ],
       "solid": true
     },
     {
       "id": 241,
       "col": 13,
       "row": 4,
+      "tags": [
+        "gold",
+        "gem",
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 242,
       "col": 14,
       "row": 4,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 243,
       "col": 15,
       "row": 4,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 244,
       "col": 16,
       "row": 4,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 245,
       "col": 17,
       "row": 4,
+      "tags": [
+        "cot"
+      ],
       "solid": true
     },
     {
       "id": 246,
       "col": 18,
       "row": 4,
+      "tags": [
+        "bench"
+      ],
       "solid": true
     },
     {
       "id": 247,
       "col": 19,
       "row": 4,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 248,
       "col": 20,
       "row": 4,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 249,
       "col": 21,
       "row": 4,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 250,
       "col": 22,
       "row": 4,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 251,
       "col": 23,
       "row": 4,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 252,
       "col": 24,
       "row": 4,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 253,
       "col": 25,
       "row": 4,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 254,
       "col": 26,
       "row": 4,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 255,
       "col": 27,
       "row": 4,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 256,
       "col": 28,
       "row": 4,
+      "tags": [
+        "cupboard"
+      ],
       "solid": true
     },
     {
       "id": 257,
       "col": 29,
       "row": 4,
+      "tags": [
+        "table",
+        "mirror"
+      ],
       "solid": true
     },
     {
       "id": 258,
       "col": 30,
       "row": 4,
+      "tags": [
+        "table",
+        "drawers",
+        "mirror"
+      ],
       "solid": true
     },
     {
       "id": 259,
       "col": 31,
       "row": 4,
+      "tags": [
+        "kitchen",
+        "pan"
+      ],
       "solid": true
     },
     {
       "id": 260,
       "col": 32,
       "row": 4,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 261,
       "col": 33,
       "row": 4,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 262,
       "col": 34,
       "row": 4,
+      "tags": [
+        "door",
+        "bars"
+      ],
       "solid": true
     },
     {
       "id": 263,
       "col": 35,
       "row": 4,
+      "tags": [
+        "door",
+        "bars"
+      ],
       "solid": true
     },
     {
       "id": 264,
       "col": 36,
       "row": 4,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 265,
       "col": 37,
       "row": 4,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 266,
       "col": 38,
-      "row": 4
+      "row": 4,
+      "tags": [
+        "gold",
+        "key"
+      ]
     },
     {
       "id": 267,
@@ -1899,102 +2630,153 @@
       "id": 268,
       "col": 40,
       "row": 4,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 269,
       "col": 41,
       "row": 4,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 270,
       "col": 42,
       "row": 4,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 271,
       "col": 43,
       "row": 4,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 272,
       "col": 44,
       "row": 4,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 273,
       "col": 45,
       "row": 4,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 274,
       "col": 46,
       "row": 4,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 275,
       "col": 47,
       "row": 4,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 276,
       "col": 48,
       "row": 4,
+      "tags": [
+        "mushroom"
+      ],
       "solid": true
     },
     {
       "id": 277,
       "col": 49,
       "row": 4,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 278,
       "col": 50,
       "row": 4,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 279,
       "col": 51,
       "row": 4,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 280,
       "col": 52,
       "row": 4,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 281,
       "col": 53,
       "row": 4,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 282,
       "col": 54,
       "row": 4,
+      "tags": [
+        "curtain-orange"
+      ],
       "solid": true
     },
     {
       "id": 283,
       "col": 55,
       "row": 4,
+      "tags": [
+        "curtain-green"
+      ],
       "solid": true
     },
     {
       "id": 284,
       "col": 56,
       "row": 4,
+      "tags": [
+        "curtain-teal"
+      ],
       "solid": true
     },
     {
@@ -2052,308 +2834,468 @@
     {
       "id": 290,
       "col": 5,
-      "row": 5
+      "row": 5,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 291,
       "col": 6,
-      "row": 5
+      "row": 5,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 292,
       "col": 7,
-      "row": 5
+      "row": 5,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 293,
       "col": 8,
-      "row": 5
+      "row": 5,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 294,
       "col": 9,
-      "row": 5
+      "row": 5,
+      "tags": [
+        "floor"
+      ]
     },
     {
       "id": 295,
       "col": 10,
       "row": 5,
+      "tags": [
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 296,
       "col": 11,
       "row": 5,
+      "tags": [
+        "stall",
+        "food"
+      ],
       "solid": true
     },
     {
       "id": 297,
       "col": 12,
       "row": 5,
+      "tags": [
+        "stall",
+        "bottle-teal"
+      ],
       "solid": true
     },
     {
       "id": 298,
       "col": 13,
       "row": 5,
+      "tags": [
+        "gold",
+        "gem",
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 299,
       "col": 14,
       "row": 5,
+      "tags": [
+        "weathervane"
+      ],
       "solid": true
     },
     {
       "id": 300,
       "col": 15,
       "row": 5,
+      "tags": [
+        "weathervane"
+      ],
       "solid": true
     },
     {
       "id": 301,
       "col": 16,
       "row": 5,
+      "tags": [
+        "weathervane"
+      ],
       "solid": true
     },
     {
       "id": 302,
       "col": 17,
       "row": 5,
+      "tags": [
+        "weathervane"
+      ],
       "solid": true
     },
     {
       "id": 303,
       "col": 18,
       "row": 5,
+      "tags": [
+        "bench"
+      ],
       "solid": true
     },
     {
       "id": 304,
       "col": 19,
       "row": 5,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 305,
       "col": 20,
       "row": 5,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 306,
       "col": 21,
       "row": 5,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 307,
       "col": 22,
       "row": 5,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 308,
       "col": 23,
       "row": 5,
+      "tags": [
+        "drawers"
+      ],
       "solid": true
     },
     {
       "id": 309,
       "col": 24,
       "row": 5,
+      "tags": [
+        "drawers"
+      ],
       "solid": true
     },
     {
       "id": 310,
       "col": 25,
       "row": 5,
+      "tags": [
+        "drawers"
+      ],
       "solid": true
     },
     {
       "id": 311,
       "col": 26,
       "row": 5,
+      "tags": [
+        "cupboard"
+      ],
       "solid": true
     },
     {
       "id": 312,
       "col": 27,
       "row": 5,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 313,
       "col": 28,
       "row": 5,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 314,
       "col": 29,
       "row": 5,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 315,
       "col": 30,
       "row": 5,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 316,
       "col": 31,
       "row": 5,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 317,
       "col": 32,
       "row": 5,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 318,
       "col": 33,
       "row": 5,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 319,
       "col": 34,
       "row": 5,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 320,
       "col": 35,
       "row": 5,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 321,
       "col": 36,
       "row": 5,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 322,
       "col": 37,
       "row": 5,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 323,
       "col": 38,
       "row": 5,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 324,
       "col": 39,
       "row": 5,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 325,
       "col": 40,
       "row": 5,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 326,
       "col": 41,
       "row": 5,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 327,
       "col": 42,
       "row": 5,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 328,
       "col": 43,
       "row": 5,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 329,
       "col": 44,
       "row": 5,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 330,
       "col": 45,
       "row": 5,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 331,
       "col": 46,
       "row": 5,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 332,
       "col": 47,
       "row": 5,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 333,
       "col": 48,
       "row": 5,
+      "tags": [
+        "mushroom"
+      ],
       "solid": true
     },
     {
       "id": 334,
       "col": 49,
       "row": 5,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 335,
       "col": 50,
       "row": 5,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 336,
       "col": 51,
       "row": 5,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 337,
       "col": 52,
       "row": 5,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 338,
       "col": 53,
       "row": 5,
+      "tags": [
+        "banner-teal"
+      ],
       "solid": true
     },
     {
       "id": 339,
       "col": 54,
       "row": 5,
+      "tags": [
+        "curtain-orange"
+      ],
       "solid": true
     },
     {
       "id": 340,
       "col": 55,
       "row": 5,
+      "tags": [
+        "curtain-green"
+      ],
       "solid": true
     },
     {
       "id": 341,
       "col": 56,
       "row": 5,
+      "tags": [
+        "curtain-teal"
+      ],
       "solid": true
     },
     {
@@ -2455,276 +3397,426 @@
       "id": 352,
       "col": 10,
       "row": 6,
+      "tags": [
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 353,
       "col": 11,
       "row": 6,
+      "tags": [
+        "stall",
+        "meat",
+        "food"
+      ],
       "solid": true
     },
     {
       "id": 354,
       "col": 12,
       "row": 6,
+      "tags": [
+        "stall",
+        "bottle-red"
+      ],
       "solid": true
     },
     {
       "id": 355,
       "col": 13,
       "row": 6,
+      "tags": [
+        "gold",
+        "gem",
+        "stall"
+      ],
       "solid": true
     },
     {
       "id": 356,
       "col": 14,
       "row": 6,
+      "tags": [
+        "crate",
+        "fruit"
+      ],
       "solid": true
     },
     {
       "id": 357,
       "col": 15,
       "row": 6,
+      "tags": [
+        "shelf",
+        "stall",
+        "fruit"
+      ],
       "solid": true
     },
     {
       "id": 358,
       "col": 16,
       "row": 6,
+      "tags": [
+        "shelf",
+        "stall",
+        "fruit"
+      ],
       "solid": true
     },
     {
       "id": 359,
       "col": 17,
       "row": 6,
+      "tags": [
+        "shelf",
+        "stall",
+        "fruit"
+      ],
       "solid": true
     },
     {
       "id": 360,
       "col": 18,
       "row": 6,
+      "tags": [
+        "chair"
+      ],
       "solid": true
     },
     {
       "id": 361,
       "col": 19,
       "row": 6,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 362,
       "col": 20,
       "row": 6,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 363,
       "col": 21,
       "row": 6,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 364,
       "col": 22,
       "row": 6,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 365,
       "col": 23,
       "row": 6,
+      "tags": [
+        "drawers"
+      ],
       "solid": true
     },
     {
       "id": 366,
       "col": 24,
       "row": 6,
+      "tags": [
+        "cupboard"
+      ],
       "solid": true
     },
     {
       "id": 367,
       "col": 25,
       "row": 6,
+      "tags": [
+        "cupboard"
+      ],
       "solid": true
     },
     {
       "id": 368,
       "col": 26,
       "row": 6,
+      "tags": [
+        "cupboard"
+      ],
       "solid": true
     },
     {
       "id": 369,
       "col": 27,
       "row": 6,
+      "tags": [
+        "table"
+      ],
       "solid": true
     },
     {
       "id": 370,
       "col": 28,
       "row": 6,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 371,
       "col": 29,
       "row": 6,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 372,
       "col": 30,
       "row": 6,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 373,
       "col": 31,
       "row": 6,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 374,
       "col": 32,
       "row": 6,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 375,
       "col": 33,
       "row": 6,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 376,
       "col": 34,
       "row": 6,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 377,
       "col": 35,
       "row": 6,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 378,
       "col": 36,
       "row": 6,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 379,
       "col": 37,
       "row": 6,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 380,
       "col": 38,
       "row": 6,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 381,
       "col": 39,
       "row": 6,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 382,
       "col": 40,
       "row": 6,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 383,
       "col": 41,
       "row": 6,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 384,
       "col": 42,
       "row": 6,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 385,
       "col": 43,
       "row": 6,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 386,
       "col": 44,
       "row": 6,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 387,
       "col": 45,
       "row": 6,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 388,
       "col": 46,
       "row": 6,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 389,
       "col": 47,
       "row": 6,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 390,
       "col": 48,
       "row": 6,
+      "tags": [
+        "mushroom"
+      ],
       "solid": true
     },
     {
       "id": 391,
       "col": 49,
       "row": 6,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 392,
       "col": 50,
       "row": 6,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 393,
       "col": 51,
       "row": 6,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 394,
       "col": 52,
       "row": 6,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 395,
       "col": 53,
       "row": 6,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 396,
       "col": 54,
       "row": 6,
+      "tags": [
+        "fireplace"
+      ],
       "solid": true
     },
     {
       "id": 397,
       "col": 55,
       "row": 6,
+      "tags": [
+        "fireplace"
+      ],
       "solid": true
     },
     {
@@ -2900,78 +3992,119 @@
       "id": 412,
       "col": 13,
       "row": 7,
+      "tags": [
+        "crate",
+        "fruit"
+      ],
       "solid": true
     },
     {
       "id": 413,
       "col": 14,
       "row": 7,
+      "tags": [
+        "crate",
+        "fruit"
+      ],
       "solid": true
     },
     {
       "id": 414,
       "col": 15,
       "row": 7,
+      "tags": [
+        "crate"
+      ],
       "solid": true
     },
     {
       "id": 415,
       "col": 16,
       "row": 7,
+      "tags": [
+        "torch"
+      ],
       "solid": true
     },
     {
       "id": 416,
       "col": 17,
       "row": 7,
+      "tags": [
+        "torch"
+      ],
       "solid": true
     },
     {
       "id": 417,
       "col": 18,
       "row": 7,
+      "tags": [
+        "torch"
+      ],
       "solid": true
     },
     {
       "id": 418,
       "col": 19,
       "row": 7,
+      "tags": [
+        "candle"
+      ],
       "solid": true
     },
     {
       "id": 419,
       "col": 20,
       "row": 7,
+      "tags": [
+        "candle"
+      ],
       "solid": true
     },
     {
       "id": 420,
       "col": 21,
       "row": 7,
+      "tags": [
+        "candle"
+      ],
       "solid": true
     },
     {
       "id": 421,
       "col": 22,
       "row": 7,
+      "tags": [
+        "candle"
+      ],
       "solid": true
     },
     {
       "id": 422,
       "col": 23,
       "row": 7,
+      "tags": [
+        "mirror"
+      ],
       "solid": true
     },
     {
       "id": 423,
       "col": 24,
       "row": 7,
+      "tags": [
+        "mirror"
+      ],
       "solid": true
     },
     {
       "id": 424,
       "col": 25,
       "row": 7,
+      "tags": [
+        "mirror"
+      ],
       "solid": true
     },
     {
@@ -2989,199 +4122,267 @@
       "id": 427,
       "col": 28,
       "row": 7,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 428,
       "col": 29,
       "row": 7,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 429,
       "col": 30,
       "row": 7,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 430,
       "col": 31,
       "row": 7,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 431,
       "col": 32,
       "row": 7,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 432,
       "col": 33,
       "row": 7,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 433,
       "col": 34,
       "row": 7,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 434,
       "col": 35,
       "row": 7,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 435,
       "col": 36,
       "row": 7,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 436,
       "col": 37,
       "row": 7,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 437,
       "col": 38,
       "row": 7,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 438,
       "col": 39,
       "row": 7,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 439,
       "col": 40,
       "row": 7,
-      "name": "Door",
+      "name": "Shutters",
       "tags": [
         "building",
-        "door"
+        "shutters",
+        "window"
       ]
     },
     {
       "id": 440,
       "col": 41,
       "row": 7,
-      "name": "Door",
+      "name": "Shutters",
       "tags": [
         "building",
-        "door"
+        "shutters",
+        "window"
       ]
     },
     {
       "id": 441,
       "col": 42,
       "row": 7,
-      "name": "Door",
+      "name": "Shutters",
       "tags": [
         "building",
-        "door"
+        "shutters",
+        "window"
       ]
     },
     {
       "id": 442,
       "col": 43,
       "row": 7,
-      "name": "Door",
+      "name": "Shutters",
       "tags": [
         "building",
-        "door"
+        "shutters",
+        "window"
       ]
     },
     {
       "id": 443,
       "col": 44,
       "row": 7,
-      "name": "Door",
+      "name": "Shutters",
       "tags": [
         "building",
-        "door"
+        "shutters",
+        "window"
       ]
     },
     {
       "id": 444,
       "col": 45,
       "row": 7,
-      "name": "Door",
+      "name": "Shutters",
       "tags": [
         "building",
-        "door"
+        "shutters",
+        "window"
       ]
     },
     {
       "id": 445,
       "col": 46,
       "row": 7,
-      "name": "Door",
+      "name": "Shutters",
       "tags": [
         "building",
-        "door"
+        "shutters",
+        "window"
       ]
     },
     {
       "id": 446,
       "col": 47,
       "row": 7,
-      "name": "Door",
+      "name": "Shutters",
       "tags": [
         "building",
-        "door"
+        "shutters",
+        "window"
       ]
     },
     {
       "id": 447,
       "col": 48,
-      "row": 7
+      "row": 7,
+      "tags": [
+        "mushroom"
+      ]
     },
     {
       "id": 448,
       "col": 49,
       "row": 7,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 449,
       "col": 50,
       "row": 7,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 450,
       "col": 51,
       "row": 7,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 451,
       "col": 52,
       "row": 7,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 452,
       "col": 53,
       "row": 7,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 453,
       "col": 54,
       "row": 7,
+      "tags": [
+        "fireplace"
+      ],
       "solid": true
     },
     {
       "id": 454,
       "col": 55,
       "row": 7,
+      "tags": [
+        "fireplace"
+      ],
       "solid": true
     },
     {
@@ -3340,84 +4541,126 @@
       "id": 469,
       "col": 13,
       "row": 8,
+      "tags": [
+        "campfire"
+      ],
       "solid": true
     },
     {
       "id": 470,
       "col": 14,
       "row": 8,
+      "tags": [
+        "campfire"
+      ],
       "solid": true
     },
     {
       "id": 471,
       "col": 15,
       "row": 8,
+      "tags": [
+        "campfire"
+      ],
       "solid": true
     },
     {
       "id": 472,
       "col": 16,
       "row": 8,
+      "tags": [
+        "torch"
+      ],
       "solid": true
     },
     {
       "id": 473,
       "col": 17,
       "row": 8,
+      "tags": [
+        "torch"
+      ],
       "solid": true
     },
     {
       "id": 474,
       "col": 18,
       "row": 8,
+      "tags": [
+        "torch"
+      ],
       "solid": true
     },
     {
       "id": 475,
       "col": 19,
       "row": 8,
+      "tags": [
+        "candle"
+      ],
       "solid": true
     },
     {
       "id": 476,
       "col": 20,
       "row": 8,
+      "tags": [
+        "candle"
+      ],
       "solid": true
     },
     {
       "id": 477,
       "col": 21,
       "row": 8,
+      "tags": [
+        "candle"
+      ],
       "solid": true
     },
     {
       "id": 478,
       "col": 22,
       "row": 8,
+      "tags": [
+        "candle"
+      ],
       "solid": true
     },
     {
       "id": 479,
       "col": 23,
       "row": 8,
+      "tags": [
+        "mirror"
+      ],
       "solid": true
     },
     {
       "id": 480,
       "col": 24,
       "row": 8,
+      "tags": [
+        "mirror"
+      ],
       "solid": true
     },
     {
       "id": 481,
       "col": 25,
       "row": 8,
+      "tags": [
+        "mirror"
+      ],
       "solid": true
     },
     {
       "id": 482,
       "col": 26,
       "row": 8,
+      "tags": [
+        "clock"
+      ],
       "solid": true
     },
     {
@@ -3429,48 +4672,72 @@
       "id": 484,
       "col": 28,
       "row": 8,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 485,
       "col": 29,
       "row": 8,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 486,
       "col": 30,
       "row": 8,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 487,
       "col": 31,
       "row": 8,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 488,
       "col": 32,
       "row": 8,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 489,
       "col": 33,
       "row": 8,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 490,
       "col": 34,
       "row": 8,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
       "id": 491,
       "col": 35,
       "row": 8,
+      "tags": [
+        "door"
+      ],
       "solid": true
     },
     {
@@ -3482,110 +4749,167 @@
       "id": 493,
       "col": 37,
       "row": 8,
+      "tags": [
+        "ladder"
+      ],
       "solid": true
     },
     {
       "id": 494,
       "col": 38,
       "row": 8,
+      "tags": [
+        "ladder"
+      ],
       "solid": true
     },
     {
       "id": 495,
       "col": 39,
       "row": 8,
+      "tags": [
+        "ladder"
+      ],
       "solid": true
     },
     {
       "id": 496,
       "col": 40,
-      "row": 8
+      "row": 8,
+      "tags": [
+        "window"
+      ]
     },
     {
       "id": 497,
       "col": 41,
-      "row": 8
+      "row": 8,
+      "tags": [
+        "window"
+      ]
     },
     {
       "id": 498,
       "col": 42,
-      "row": 8
+      "row": 8,
+      "tags": [
+        "window"
+      ]
     },
     {
       "id": 499,
       "col": 43,
-      "row": 8
+      "row": 8,
+      "tags": [
+        "window"
+      ]
     },
     {
       "id": 500,
       "col": 44,
       "row": 8,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 501,
       "col": 45,
       "row": 8,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 502,
       "col": 46,
       "row": 8,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 503,
       "col": 47,
       "row": 8,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 504,
       "col": 48,
       "row": 8,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 505,
       "col": 49,
       "row": 8,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 506,
       "col": 50,
       "row": 8,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 507,
       "col": 51,
       "row": 8,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 508,
       "col": 52,
       "row": 8,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 509,
       "col": 53,
       "row": 8,
+      "tags": [
+        "banner-green"
+      ],
       "solid": true
     },
     {
       "id": 510,
       "col": 54,
       "row": 8,
+      "tags": [
+        "fireplace"
+      ],
       "solid": true
     },
     {
       "id": 511,
       "col": 55,
       "row": 8,
+      "tags": [
+        "fireplace"
+      ],
       "solid": true
     },
     {
@@ -3861,10 +5185,10 @@
       "id": 535,
       "col": 22,
       "row": 9,
-      "name": "Bush",
+      "name": "Cactus",
       "tags": [
         "nature",
-        "bush"
+        "cactus"
       ],
       "solid": true
     },
@@ -3875,7 +5199,8 @@
       "name": "Tree",
       "tags": [
         "nature",
-        "tree"
+        "tree",
+        "fruit"
       ],
       "solid": true
     },
@@ -3886,7 +5211,8 @@
       "name": "Bush",
       "tags": [
         "nature",
-        "bush"
+        "bush",
+        "berries"
       ],
       "solid": true
     },
@@ -3894,10 +5220,10 @@
       "id": 538,
       "col": 25,
       "row": 9,
-      "name": "Bush",
+      "name": "Cactus",
       "tags": [
         "nature",
-        "bush"
+        "cactus"
       ],
       "solid": true
     },
@@ -3905,10 +5231,10 @@
       "id": 539,
       "col": 26,
       "row": 9,
-      "name": "Bush",
+      "name": "Cactus",
       "tags": [
         "nature",
-        "bush"
+        "cactus"
       ],
       "solid": true
     },
@@ -3926,52 +5252,82 @@
     {
       "id": 541,
       "col": 28,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "flower-teal"
+      ]
     },
     {
       "id": 542,
       "col": 29,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "flower-red"
+      ]
     },
     {
       "id": 543,
       "col": 30,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "flower-purple"
+      ]
     },
     {
       "id": 544,
       "col": 31,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "flower-white"
+      ]
     },
     {
       "id": 545,
       "col": 32,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "gem"
+      ]
     },
     {
       "id": 546,
       "col": 33,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "gem-teal"
+      ]
     },
     {
       "id": 547,
       "col": 34,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "gem-purple"
+      ]
     },
     {
       "id": 548,
       "col": 35,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "gem-yellow"
+      ]
     },
     {
       "id": 549,
       "col": 36,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "gem-orange"
+      ]
     },
     {
       "id": 550,
       "col": 37,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "chest"
+      ]
     },
     {
       "id": 551,
@@ -3998,93 +5354,141 @@
     {
       "id": 553,
       "col": 40,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "window"
+      ]
     },
     {
       "id": 554,
       "col": 41,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "window"
+      ]
     },
     {
       "id": 555,
       "col": 42,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "window"
+      ]
     },
     {
       "id": 556,
       "col": 43,
-      "row": 9
+      "row": 9,
+      "tags": [
+        "window"
+      ]
     },
     {
       "id": 557,
       "col": 44,
       "row": 9,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 558,
       "col": 45,
       "row": 9,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 559,
       "col": 46,
       "row": 9,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 560,
       "col": 47,
       "row": 9,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 561,
       "col": 48,
       "row": 9,
+      "tags": [
+        "window"
+      ],
       "solid": true
     },
     {
       "id": 562,
       "col": 49,
       "row": 9,
+      "tags": [
+        "skull"
+      ],
       "solid": true
     },
     {
       "id": 563,
       "col": 50,
       "row": 9,
+      "tags": [
+        "egg"
+      ],
       "solid": true
     },
     {
       "id": 564,
       "col": 51,
       "row": 9,
+      "tags": [
+        "grave"
+      ],
       "solid": true
     },
     {
       "id": 565,
       "col": 52,
       "row": 9,
+      "tags": [
+        "grave"
+      ],
       "solid": true
     },
     {
       "id": 566,
       "col": 53,
       "row": 9,
+      "tags": [
+        "grave"
+      ],
       "solid": true
     },
     {
       "id": 567,
       "col": 54,
       "row": 9,
+      "tags": [
+        "fireplace"
+      ],
       "solid": true
     },
     {
       "id": 568,
       "col": 55,
       "row": 9,
+      "tags": [
+        "fireplace"
+      ],
       "solid": true
     },
     {
@@ -4359,10 +5763,10 @@
       "id": 592,
       "col": 22,
       "row": 10,
-      "name": "Bush",
+      "name": "Cactus",
       "tags": [
         "nature",
-        "bush"
+        "cactus"
       ],
       "solid": true
     },
@@ -4373,7 +5777,8 @@
       "name": "Tree",
       "tags": [
         "nature",
-        "tree"
+        "tree",
+        "fruit"
       ],
       "solid": true
     },
@@ -4384,7 +5789,8 @@
       "name": "Bush",
       "tags": [
         "nature",
-        "bush"
+        "bush",
+        "berries"
       ],
       "solid": true
     },
@@ -4392,10 +5798,10 @@
       "id": 595,
       "col": 25,
       "row": 10,
-      "name": "Bush",
+      "name": "Cactus",
       "tags": [
         "nature",
-        "bush"
+        "cactus"
       ],
       "solid": true
     },
@@ -4403,10 +5809,10 @@
       "id": 596,
       "col": 26,
       "row": 10,
-      "name": "Bush",
+      "name": "Cactus",
       "tags": [
         "nature",
-        "bush"
+        "cactus"
       ],
       "solid": true
     },
@@ -4424,52 +5830,82 @@
     {
       "id": 598,
       "col": 28,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "lily"
+      ]
     },
     {
       "id": 599,
       "col": 29,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "painting"
+      ]
     },
     {
       "id": 600,
       "col": 30,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "painting"
+      ]
     },
     {
       "id": 601,
       "col": 31,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "painting"
+      ]
     },
     {
       "id": 602,
       "col": 32,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "crate"
+      ]
     },
     {
       "id": 603,
       "col": 33,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "crate"
+      ]
     },
     {
       "id": 604,
       "col": 34,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "crate"
+      ]
     },
     {
       "id": 605,
       "col": 35,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "crate"
+      ]
     },
     {
       "id": 606,
       "col": 36,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "crate"
+      ]
     },
     {
       "id": 607,
       "col": 37,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "crate"
+      ]
     },
     {
       "id": 608,
@@ -4496,91 +5932,144 @@
     {
       "id": 610,
       "col": 40,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "chest"
+      ]
     },
     {
       "id": 611,
       "col": 41,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "chair",
+        "throne"
+      ]
     },
     {
       "id": 612,
       "col": 42,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "chair",
+        "throne"
+      ]
     },
     {
       "id": 613,
       "col": 43,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "chair",
+        "throne",
+        "gold"
+      ]
     },
     {
       "id": 614,
       "col": 44,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "coin"
+      ]
     },
     {
       "id": 615,
       "col": 45,
-      "row": 10
+      "row": 10,
+      "tags": [
+        "gold",
+        "coin"
+      ]
     },
     {
       "id": 616,
       "col": 46,
       "row": 10,
+      "tags": [
+        "tent"
+      ],
       "solid": true
     },
     {
       "id": 617,
       "col": 47,
       "row": 10,
+      "tags": [
+        "tent"
+      ],
       "solid": true
     },
     {
       "id": 618,
       "col": 48,
       "row": 10,
+      "tags": [
+        "tent"
+      ],
       "solid": true
     },
     {
       "id": 619,
       "col": 49,
       "row": 10,
+      "tags": [
+        "tent"
+      ],
       "solid": true
     },
     {
       "id": 620,
       "col": 50,
       "row": 10,
+      "tags": [
+        "statue"
+      ],
       "solid": true
     },
     {
       "id": 621,
       "col": 51,
       "row": 10,
+      "tags": [
+        "grave"
+      ],
       "solid": true
     },
     {
       "id": 622,
       "col": 52,
       "row": 10,
+      "tags": [
+        "grave"
+      ],
       "solid": true
     },
     {
       "id": 623,
       "col": 53,
       "row": 10,
+      "tags": [
+        "grave"
+      ],
       "solid": true
     },
     {
       "id": 624,
       "col": 54,
       "row": 10,
+      "tags": [
+        "fireplace"
+      ],
       "solid": true
     },
     {
       "id": 625,
       "col": 55,
       "row": 10,
+      "tags": [
+        "fireplace"
+      ],
       "solid": true
     },
     {
@@ -4838,10 +6327,10 @@
       "id": 649,
       "col": 22,
       "row": 11,
-      "name": "Bush",
+      "name": "Cactus",
       "tags": [
         "nature",
-        "bush"
+        "cactus"
       ],
       "solid": true
     },
@@ -4852,7 +6341,8 @@
       "name": "Tree",
       "tags": [
         "nature",
-        "tree"
+        "tree",
+        "fruit"
       ],
       "solid": true
     },
@@ -4863,7 +6353,8 @@
       "name": "Bush",
       "tags": [
         "nature",
-        "bush"
+        "bush",
+        "berries"
       ],
       "solid": true
     },
@@ -4871,10 +6362,10 @@
       "id": 652,
       "col": 25,
       "row": 11,
-      "name": "Bush",
+      "name": "Water lily",
       "tags": [
         "nature",
-        "bush"
+        "lily"
       ],
       "solid": true
     },
@@ -4882,10 +6373,10 @@
       "id": 653,
       "col": 26,
       "row": 11,
-      "name": "Bush",
+      "name": "Water lily",
       "tags": [
         "nature",
-        "bush"
+        "lily"
       ],
       "solid": true
     },
@@ -4903,52 +6394,82 @@
     {
       "id": 655,
       "col": 28,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "lily"
+      ]
     },
     {
       "id": 656,
       "col": 29,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "painting"
+      ]
     },
     {
       "id": 657,
       "col": 30,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "painting"
+      ]
     },
     {
       "id": 658,
       "col": 31,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "painting"
+      ]
     },
     {
       "id": 659,
       "col": 32,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "crate"
+      ]
     },
     {
       "id": 660,
       "col": 33,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "crate"
+      ]
     },
     {
       "id": 661,
       "col": 34,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "crate"
+      ]
     },
     {
       "id": 662,
       "col": 35,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "crate"
+      ]
     },
     {
       "id": 663,
       "col": 36,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "crate"
+      ]
     },
     {
       "id": 664,
       "col": 37,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "crate"
+      ]
     },
     {
       "id": 665,
@@ -4975,95 +6496,150 @@
     {
       "id": 667,
       "col": 40,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "chest"
+      ]
     },
     {
       "id": 668,
       "col": 41,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "gold",
+        "coin"
+      ]
     },
     {
       "id": 669,
       "col": 42,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "gold",
+        "coin"
+      ]
     },
     {
       "id": 670,
       "col": 43,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "gold",
+        "coin"
+      ]
     },
     {
       "id": 671,
       "col": 44,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "coin"
+      ]
     },
     {
       "id": 672,
       "col": 45,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "gold",
+        "coin"
+      ]
     },
     {
       "id": 673,
       "col": 46,
       "row": 11,
+      "tags": [
+        "tent"
+      ],
       "solid": true
     },
     {
       "id": 674,
       "col": 47,
       "row": 11,
+      "tags": [
+        "tent"
+      ],
       "solid": true
     },
     {
       "id": 675,
       "col": 48,
       "row": 11,
+      "tags": [
+        "tent"
+      ],
       "solid": true
     },
     {
       "id": 676,
       "col": 49,
       "row": 11,
+      "tags": [
+        "tent"
+      ],
       "solid": true
     },
     {
       "id": 677,
       "col": 50,
       "row": 11,
+      "tags": [
+        "statue"
+      ],
       "solid": true
     },
     {
       "id": 678,
       "col": 51,
       "row": 11,
+      "tags": [
+        "grave"
+      ],
       "solid": true
     },
     {
       "id": 679,
       "col": 52,
       "row": 11,
+      "tags": [
+        "grave"
+      ],
       "solid": true
     },
     {
       "id": 680,
       "col": 53,
       "row": 11,
+      "tags": [
+        "grave"
+      ],
       "solid": true
     },
     {
       "id": 681,
       "col": 54,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "bottle"
+      ]
     },
     {
       "id": 682,
       "col": 55,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "bottle-red"
+      ]
     },
     {
       "id": 683,
       "col": 56,
-      "row": 11
+      "row": 11,
+      "tags": [
+        "bottle-yellow"
+      ]
     },
     {
       "id": 684,
@@ -5229,7 +6805,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5240,7 +6816,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5251,7 +6827,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5262,7 +6838,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5273,7 +6849,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5284,7 +6860,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5295,7 +6871,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5306,7 +6882,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5317,7 +6893,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5328,7 +6904,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5339,7 +6915,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5350,7 +6926,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5361,7 +6937,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5372,7 +6948,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5383,7 +6959,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5394,7 +6970,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5405,7 +6981,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5416,7 +6992,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5427,7 +7003,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5438,7 +7014,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5449,7 +7025,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5460,7 +7036,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5471,7 +7047,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5482,7 +7058,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5493,7 +7069,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5504,7 +7080,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5515,7 +7091,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5526,7 +7102,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5534,94 +7110,153 @@
       "id": 725,
       "col": 41,
       "row": 12,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 726,
       "col": 42,
       "row": 12,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 727,
       "col": 43,
       "row": 12,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 728,
       "col": 44,
       "row": 12,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 729,
       "col": 45,
       "row": 12,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 730,
       "col": 46,
       "row": 12,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 731,
       "col": 47,
       "row": 12,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 732,
       "col": 48,
       "row": 12,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 733,
       "col": 49,
       "row": 12,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 734,
       "col": 50,
       "row": 12,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 735,
       "col": 51,
       "row": 12,
+      "tags": [
+        "rope"
+      ],
       "solid": true
     },
     {
       "id": 736,
       "col": 52,
       "row": 12,
+      "tags": [
+        "rope"
+      ],
       "solid": true
     },
     {
       "id": 737,
       "col": 53,
       "row": 12,
+      "tags": [
+        "pier"
+      ],
       "solid": true
     },
     {
       "id": 738,
       "col": 54,
-      "row": 12
+      "row": 12,
+      "tags": [
+        "bottle-teal"
+      ]
     },
     {
       "id": 739,
       "col": 55,
-      "row": 12
+      "row": 12,
+      "tags": [
+        "bottle-teal"
+      ]
     },
     {
       "id": 740,
       "col": 56,
-      "row": 12
+      "row": 12,
+      "tags": [
+        "meat",
+        "food"
+      ]
     },
     {
       "id": 741,
@@ -5794,7 +7429,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5805,7 +7440,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5816,7 +7451,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5827,7 +7462,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5838,7 +7473,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5849,7 +7484,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5860,7 +7495,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5871,7 +7506,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5882,7 +7517,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5893,7 +7528,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5904,7 +7539,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5915,7 +7550,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5926,7 +7561,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5937,7 +7572,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5948,7 +7583,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5959,7 +7594,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5970,7 +7605,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5981,7 +7616,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -5992,7 +7627,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6003,7 +7638,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6014,7 +7649,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6025,7 +7660,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6036,7 +7671,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6047,7 +7682,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6058,7 +7693,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6069,7 +7704,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6080,7 +7715,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6091,7 +7726,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6099,94 +7734,147 @@
       "id": 782,
       "col": 41,
       "row": 13,
+      "tags": [
+        "shelf"
+      ],
       "solid": true
     },
     {
       "id": 783,
       "col": 42,
       "row": 13,
+      "tags": [
+        "shelf"
+      ],
       "solid": true
     },
     {
       "id": 784,
       "col": 43,
       "row": 13,
+      "tags": [
+        "shelf"
+      ],
       "solid": true
     },
     {
       "id": 785,
       "col": 44,
       "row": 13,
+      "tags": [
+        "shelf"
+      ],
       "solid": true
     },
     {
       "id": 786,
       "col": 45,
       "row": 13,
+      "tags": [
+        "shelf"
+      ],
       "solid": true
     },
     {
       "id": 787,
       "col": 46,
       "row": 13,
+      "tags": [
+        "shelf"
+      ],
       "solid": true
     },
     {
       "id": 788,
       "col": 47,
       "row": 13,
+      "tags": [
+        "shelf"
+      ],
       "solid": true
     },
     {
       "id": 789,
       "col": 48,
       "row": 13,
+      "tags": [
+        "shelf"
+      ],
       "solid": true
     },
     {
       "id": 790,
       "col": 49,
       "row": 13,
+      "tags": [
+        "shelf"
+      ],
       "solid": true
     },
     {
       "id": 791,
       "col": 50,
       "row": 13,
+      "tags": [
+        "shelf"
+      ],
       "solid": true
     },
     {
       "id": 792,
       "col": 51,
       "row": 13,
+      "tags": [
+        "rope",
+        "fish"
+      ],
       "solid": true
     },
     {
       "id": 793,
       "col": 52,
       "row": 13,
+      "tags": [
+        "rope",
+        "fish"
+      ],
       "solid": true
     },
     {
       "id": 794,
       "col": 53,
       "row": 13,
+      "tags": [
+        "pier"
+      ],
       "solid": true
     },
     {
       "id": 795,
       "col": 54,
-      "row": 13
+      "row": 13,
+      "tags": [
+        "plate"
+      ]
     },
     {
       "id": 796,
       "col": 55,
-      "row": 13
+      "row": 13,
+      "tags": [
+        "meat",
+        "food",
+        "plate"
+      ]
     },
     {
       "id": 797,
       "col": 56,
-      "row": 13
+      "row": 13,
+      "tags": [
+        "food",
+        "plate"
+      ]
     },
     {
       "id": 798,
@@ -6342,7 +8030,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6353,7 +8041,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6364,7 +8052,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6375,7 +8063,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6386,7 +8074,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6397,7 +8085,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6408,7 +8096,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6419,7 +8107,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6430,7 +8118,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6441,7 +8129,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6452,7 +8140,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6463,7 +8151,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6474,7 +8162,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6485,7 +8173,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6496,7 +8184,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6507,7 +8195,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6518,7 +8206,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6529,7 +8217,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6540,7 +8228,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6551,7 +8239,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6562,7 +8250,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6573,7 +8261,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6584,7 +8272,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6595,7 +8283,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6606,7 +8294,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6617,7 +8305,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6628,7 +8316,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6639,7 +8327,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6647,94 +8335,154 @@
       "id": 839,
       "col": 41,
       "row": 14,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 840,
       "col": 42,
       "row": 14,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 841,
       "col": 43,
       "row": 14,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 842,
       "col": 44,
       "row": 14,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 843,
       "col": 45,
       "row": 14,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 844,
       "col": 46,
       "row": 14,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 845,
       "col": 47,
       "row": 14,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 846,
       "col": 48,
       "row": 14,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 847,
       "col": 49,
       "row": 14,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 848,
       "col": 50,
       "row": 14,
+      "tags": [
+        "shelf",
+        "book"
+      ],
       "solid": true
     },
     {
       "id": 849,
       "col": 51,
       "row": 14,
+      "tags": [
+        "rope",
+        "net"
+      ],
       "solid": true
     },
     {
       "id": 850,
       "col": 52,
       "row": 14,
+      "tags": [
+        "rope",
+        "net"
+      ],
       "solid": true
     },
     {
       "id": 851,
       "col": 53,
       "row": 14,
+      "tags": [
+        "pier"
+      ],
       "solid": true
     },
     {
       "id": 852,
       "col": 54,
-      "row": 14
+      "row": 14,
+      "tags": [
+        "bottle-green"
+      ]
     },
     {
       "id": 853,
       "col": 55,
-      "row": 14
+      "row": 14,
+      "tags": [
+        "cup"
+      ]
     },
     {
       "id": 854,
       "col": 56,
-      "row": 14
+      "row": 14,
+      "tags": [
+        "cup"
+      ]
     },
     {
       "id": 855,
@@ -6903,7 +8651,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6914,7 +8662,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6925,7 +8673,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6936,7 +8684,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6947,7 +8695,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6958,7 +8706,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6969,7 +8717,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6980,7 +8728,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -6991,7 +8739,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7002,7 +8750,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7013,7 +8761,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7024,7 +8772,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7035,7 +8783,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7046,7 +8794,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7057,7 +8805,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7068,7 +8816,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7079,7 +8827,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7090,7 +8838,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7101,7 +8849,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7112,7 +8860,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7123,7 +8871,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7134,7 +8882,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7145,7 +8893,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7156,7 +8904,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7167,7 +8915,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7178,7 +8926,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7189,7 +8937,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7200,89 +8948,139 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
     {
       "id": 896,
       "col": 41,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "letter"
+      ]
     },
     {
       "id": 897,
       "col": 42,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "letter"
+      ]
     },
     {
       "id": 898,
       "col": 43,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "scroll"
+      ]
     },
     {
       "id": 899,
       "col": 44,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "scroll"
+      ]
     },
     {
       "id": 900,
       "col": 45,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "ink"
+      ]
     },
     {
       "id": 901,
       "col": 46,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "book-red"
+      ]
     },
     {
       "id": 902,
       "col": 47,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "book-red"
+      ]
     },
     {
       "id": 903,
       "col": 48,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "book-green"
+      ]
     },
     {
       "id": 904,
       "col": 49,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "book-teal"
+      ]
     },
     {
       "id": 905,
       "col": 50,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "book-red"
+      ]
     },
     {
       "id": 906,
       "col": 51,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "book-green"
+      ]
     },
     {
       "id": 907,
       "col": 52,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "book-teal"
+      ]
     },
     {
       "id": 908,
       "col": 53,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "boat"
+      ]
     },
     {
       "id": 909,
       "col": 54,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "meat",
+        "food",
+        "plate"
+      ]
     },
     {
       "id": 910,
       "col": 55,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "teapot"
+      ]
     },
     {
       "id": 911,
       "col": 56,
-      "row": 15
+      "row": 15,
+      "tags": [
+        "cup"
+      ]
     },
     {
       "id": 912,
@@ -7451,7 +9249,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7462,7 +9260,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7473,7 +9271,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7484,7 +9282,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7495,7 +9293,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7506,7 +9304,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7517,7 +9315,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7528,7 +9326,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7539,7 +9337,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7550,7 +9348,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7561,7 +9359,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7572,7 +9370,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7583,7 +9381,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7594,7 +9392,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7605,7 +9403,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7616,7 +9414,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7627,7 +9425,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7638,7 +9436,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7649,7 +9447,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7660,7 +9458,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7671,7 +9469,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7682,7 +9480,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7693,7 +9491,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7704,7 +9502,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7715,7 +9513,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7726,7 +9524,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7737,7 +9535,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -7748,59 +9546,89 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
     {
       "id": 953,
       "col": 41,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "lever"
+      ]
     },
     {
       "id": 954,
       "col": 42,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "lever"
+      ]
     },
     {
       "id": 955,
       "col": 43,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "lever"
+      ]
     },
     {
       "id": 956,
       "col": 44,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 957,
       "col": 45,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 958,
       "col": 46,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 959,
       "col": 47,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 960,
       "col": 48,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 961,
       "col": 49,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 962,
       "col": 50,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 963,
@@ -7815,22 +9643,37 @@
     {
       "id": 965,
       "col": 53,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "pier",
+        "rope"
+      ]
     },
     {
       "id": 966,
       "col": 54,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "food",
+        "plate"
+      ]
     },
     {
       "id": 967,
       "col": 55,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "bowl"
+      ]
     },
     {
       "id": 968,
       "col": 56,
-      "row": 16
+      "row": 16,
+      "tags": [
+        "food",
+        "bowl"
+      ]
     },
     {
       "id": 969,
@@ -7983,7 +9826,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -7994,7 +9837,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8005,7 +9848,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8016,7 +9859,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8027,7 +9870,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "arch"
       ]
     },
     {
@@ -8037,7 +9880,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "arch"
       ]
     },
     {
@@ -8047,7 +9890,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "arch"
       ]
     },
     {
@@ -8057,7 +9900,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8068,7 +9911,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8079,7 +9922,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8090,7 +9933,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8101,7 +9944,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "arch"
       ]
     },
     {
@@ -8111,7 +9954,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "arch"
       ]
     },
     {
@@ -8121,7 +9964,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "arch"
       ]
     },
     {
@@ -8131,7 +9974,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8142,7 +9985,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8153,7 +9996,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8164,7 +10007,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8175,7 +10018,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "arch"
       ]
     },
     {
@@ -8185,7 +10028,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "arch"
       ]
     },
     {
@@ -8195,7 +10038,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "arch"
       ]
     },
     {
@@ -8205,7 +10048,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8216,7 +10059,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8227,7 +10070,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8238,7 +10081,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8249,7 +10092,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "arch"
       ]
     },
     {
@@ -8259,7 +10102,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "arch"
       ]
     },
     {
@@ -8269,88 +10112,139 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "arch"
       ]
     },
     {
       "id": 1010,
       "col": 41,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "lever"
+      ]
     },
     {
       "id": 1011,
       "col": 42,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "lever"
+      ]
     },
     {
       "id": 1012,
       "col": 43,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "lever"
+      ]
     },
     {
       "id": 1013,
       "col": 44,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1014,
       "col": 45,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1015,
       "col": 46,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1016,
       "col": 47,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1017,
       "col": 48,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1018,
       "col": 49,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1019,
       "col": 50,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1020,
       "col": 51,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "lamp"
+      ]
     },
     {
       "id": 1021,
       "col": 52,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "lamp"
+      ]
     },
     {
       "id": 1022,
       "col": 53,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "pier",
+        "rope"
+      ]
     },
     {
       "id": 1023,
       "col": 54,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "cup"
+      ]
     },
     {
       "id": 1024,
       "col": 55,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "food",
+        "bowl"
+      ]
     },
     {
       "id": 1025,
       "col": 56,
-      "row": 17
+      "row": 17,
+      "tags": [
+        "food",
+        "bowl"
+      ]
     },
     {
       "id": 1026,
@@ -8511,7 +10405,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8522,7 +10416,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8533,7 +10427,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8544,7 +10438,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8555,7 +10449,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -8566,7 +10460,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -8577,7 +10471,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -8588,7 +10482,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8599,7 +10493,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8610,7 +10504,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8621,7 +10515,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8632,7 +10526,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -8643,7 +10537,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -8654,7 +10548,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -8665,7 +10559,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8676,7 +10570,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8687,7 +10581,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8698,7 +10592,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8709,7 +10603,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -8720,7 +10614,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -8731,7 +10625,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -8742,7 +10636,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8753,7 +10647,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8764,7 +10658,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8775,7 +10669,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "stairs"
       ],
       "solid": true
     },
@@ -8786,7 +10680,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -8797,7 +10691,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -8808,78 +10702,117 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
     {
       "id": 1067,
       "col": 41,
-      "row": 18
+      "row": 18,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1068,
       "col": 42,
-      "row": 18
+      "row": 18,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1069,
       "col": 43,
-      "row": 18
+      "row": 18,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1070,
       "col": 44,
-      "row": 18
+      "row": 18,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1071,
       "col": 45,
-      "row": 18
+      "row": 18,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1072,
       "col": 46,
-      "row": 18
+      "row": 18,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1073,
       "col": 47,
-      "row": 18
+      "row": 18,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1074,
       "col": 48,
-      "row": 18
+      "row": 18,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1075,
       "col": 49,
       "row": 18,
+      "tags": [
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1076,
       "col": 50,
       "row": 18,
+      "tags": [
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1077,
       "col": 51,
       "row": 18,
+      "tags": [
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1078,
       "col": 52,
       "row": 18,
+      "tags": [
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1079,
       "col": 53,
-      "row": 18
+      "row": 18,
+      "tags": [
+        "boat"
+      ]
     },
     {
       "id": 1080,
@@ -9063,7 +10996,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9074,7 +11007,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9085,7 +11018,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "chimney"
       ],
       "solid": true
     },
@@ -9096,7 +11029,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9107,7 +11040,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9118,7 +11051,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9129,7 +11062,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9140,7 +11073,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9151,7 +11084,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9162,7 +11095,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "chimney"
       ],
       "solid": true
     },
@@ -9173,7 +11106,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9184,7 +11117,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9195,7 +11128,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9206,7 +11139,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9217,7 +11150,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9228,7 +11161,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9239,7 +11172,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "chimney"
       ],
       "solid": true
     },
@@ -9250,7 +11183,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9261,7 +11194,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9272,7 +11205,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9283,7 +11216,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9294,7 +11227,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9305,7 +11238,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9316,7 +11249,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "chimney"
       ],
       "solid": true
     },
@@ -9327,7 +11260,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9338,7 +11271,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9349,7 +11282,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9360,95 +11293,143 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
     {
       "id": 1124,
       "col": 41,
-      "row": 19
+      "row": 19,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1125,
       "col": 42,
-      "row": 19
+      "row": 19,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1126,
       "col": 43,
-      "row": 19
+      "row": 19,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1127,
       "col": 44,
-      "row": 19
+      "row": 19,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1128,
       "col": 45,
-      "row": 19
+      "row": 19,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1129,
       "col": 46,
-      "row": 19
+      "row": 19,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1130,
       "col": 47,
-      "row": 19
+      "row": 19,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1131,
       "col": 48,
-      "row": 19
+      "row": 19,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1132,
       "col": 49,
       "row": 19,
+      "tags": [
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1133,
       "col": 50,
       "row": 19,
+      "tags": [
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1134,
       "col": 51,
       "row": 19,
+      "tags": [
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1135,
       "col": 52,
       "row": 19,
+      "tags": [
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1136,
       "col": 53,
-      "row": 19
+      "row": 19,
+      "tags": [
+        "stump"
+      ]
     },
     {
       "id": 1137,
       "col": 54,
       "row": 19,
+      "tags": [
+        "rock"
+      ],
       "solid": true
     },
     {
       "id": 1138,
       "col": 55,
       "row": 19,
+      "tags": [
+        "rock"
+      ],
       "solid": true
     },
     {
       "id": 1139,
       "col": 56,
       "row": 19,
+      "tags": [
+        "rock"
+      ],
       "solid": true
     },
     {
@@ -9602,7 +11583,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9613,7 +11594,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9624,7 +11605,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "chimney"
       ],
       "solid": true
     },
@@ -9635,7 +11616,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9646,7 +11627,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9657,7 +11638,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9668,7 +11649,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9679,7 +11660,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9690,7 +11671,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9701,7 +11682,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "chimney"
       ],
       "solid": true
     },
@@ -9712,7 +11693,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9723,7 +11704,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9734,7 +11715,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9745,7 +11726,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9756,7 +11737,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9767,7 +11748,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9778,7 +11759,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "chimney"
       ],
       "solid": true
     },
@@ -9789,7 +11770,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9800,7 +11781,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9811,7 +11792,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9822,7 +11803,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9833,7 +11814,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9844,7 +11825,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "pillar"
       ],
       "solid": true
     },
@@ -9855,7 +11836,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "chimney"
       ],
       "solid": true
     },
@@ -9866,7 +11847,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9877,7 +11858,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9888,7 +11869,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
@@ -9899,95 +11880,143 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "wall"
       ],
       "solid": true
     },
     {
       "id": 1181,
       "col": 41,
-      "row": 20
+      "row": 20,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1182,
       "col": 42,
-      "row": 20
+      "row": 20,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1183,
       "col": 43,
-      "row": 20
+      "row": 20,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1184,
       "col": 44,
-      "row": 20
+      "row": 20,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1185,
       "col": 45,
-      "row": 20
+      "row": 20,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1186,
       "col": 46,
-      "row": 20
+      "row": 20,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1187,
       "col": 47,
-      "row": 20
+      "row": 20,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1188,
       "col": 48,
-      "row": 20
+      "row": 20,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1189,
       "col": 49,
       "row": 20,
+      "tags": [
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1190,
       "col": 50,
       "row": 20,
+      "tags": [
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1191,
       "col": 51,
       "row": 20,
+      "tags": [
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1192,
       "col": 52,
       "row": 20,
+      "tags": [
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1193,
       "col": 53,
-      "row": 20
+      "row": 20,
+      "tags": [
+        "stump"
+      ]
     },
     {
       "id": 1194,
       "col": 54,
       "row": 20,
+      "tags": [
+        "rock"
+      ],
       "solid": true
     },
     {
       "id": 1195,
       "col": 55,
       "row": 20,
+      "tags": [
+        "rock"
+      ],
       "solid": true
     },
     {
       "id": 1196,
       "col": 56,
       "row": 20,
+      "tags": [
+        "rock"
+      ],
       "solid": true
     },
     {
@@ -10157,7 +12186,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10168,7 +12197,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10179,7 +12208,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10190,7 +12219,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10201,7 +12230,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10212,7 +12241,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10223,7 +12252,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10234,7 +12263,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10245,7 +12274,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10256,7 +12285,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10267,7 +12296,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10278,7 +12307,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10289,7 +12318,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10300,7 +12329,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10311,7 +12340,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10322,7 +12351,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10333,7 +12362,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10344,7 +12373,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10355,7 +12384,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10366,7 +12395,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10377,7 +12406,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10388,7 +12417,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10399,7 +12428,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10410,7 +12439,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10421,7 +12450,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10432,7 +12461,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10443,7 +12472,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10454,95 +12483,148 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
     {
       "id": 1238,
       "col": 41,
-      "row": 21
+      "row": 21,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1239,
       "col": 42,
-      "row": 21
+      "row": 21,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1240,
       "col": 43,
-      "row": 21
+      "row": 21,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1241,
       "col": 44,
-      "row": 21
+      "row": 21,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1242,
       "col": 45,
-      "row": 21
+      "row": 21,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1243,
       "col": 46,
-      "row": 21
+      "row": 21,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1244,
       "col": 47,
-      "row": 21
+      "row": 21,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1245,
       "col": 48,
-      "row": 21
+      "row": 21,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1246,
       "col": 49,
       "row": 21,
+      "tags": [
+        "gold",
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1247,
       "col": 50,
       "row": 21,
+      "tags": [
+        "gold",
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1248,
       "col": 51,
       "row": 21,
+      "tags": [
+        "gold",
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1249,
       "col": 52,
       "row": 21,
+      "tags": [
+        "gold",
+        "cart"
+      ],
       "solid": true
     },
     {
       "id": 1250,
       "col": 53,
-      "row": 21
+      "row": 21,
+      "tags": [
+        "stump",
+        "axe"
+      ]
     },
     {
       "id": 1251,
       "col": 54,
       "row": 21,
+      "tags": [
+        "rock"
+      ],
       "solid": true
     },
     {
       "id": 1252,
       "col": 55,
       "row": 21,
+      "tags": [
+        "rock"
+      ],
       "solid": true
     },
     {
       "id": 1253,
       "col": 56,
       "row": 21,
+      "tags": [
+        "rock"
+      ],
       "solid": true
     },
     {
@@ -10712,7 +12794,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10723,7 +12805,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10734,7 +12816,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10745,7 +12827,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10756,7 +12838,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10767,7 +12849,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10778,7 +12860,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10789,7 +12871,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10800,7 +12882,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10811,7 +12893,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10822,7 +12904,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10833,7 +12915,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10844,7 +12926,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10855,7 +12937,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10866,7 +12948,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10877,7 +12959,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10888,7 +12970,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10899,7 +12981,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10910,7 +12992,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10921,7 +13003,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10932,7 +13014,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10943,7 +13025,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10954,7 +13036,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10965,7 +13047,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10976,7 +13058,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10987,7 +13069,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -10998,7 +13080,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11009,34 +13091,49 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
     {
       "id": 1295,
       "col": 41,
-      "row": 22
+      "row": 22,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1296,
       "col": 42,
-      "row": 22
+      "row": 22,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1297,
       "col": 43,
-      "row": 22
+      "row": 22,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1298,
       "col": 44,
-      "row": 22
+      "row": 22,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1299,
       "col": 45,
-      "row": 22
+      "row": 22,
+      "tags": [
+        "rail"
+      ]
     },
     {
       "id": 1300,
@@ -11057,47 +13154,75 @@
       "id": 1303,
       "col": 49,
       "row": 22,
+      "tags": [
+        "cart",
+        "coal"
+      ],
       "solid": true
     },
     {
       "id": 1304,
       "col": 50,
       "row": 22,
+      "tags": [
+        "cart",
+        "coal"
+      ],
       "solid": true
     },
     {
       "id": 1305,
       "col": 51,
       "row": 22,
+      "tags": [
+        "cart",
+        "coal"
+      ],
       "solid": true
     },
     {
       "id": 1306,
       "col": 52,
       "row": 22,
+      "tags": [
+        "cart",
+        "coal"
+      ],
       "solid": true
     },
     {
       "id": 1307,
       "col": 53,
-      "row": 22
+      "row": 22,
+      "tags": [
+        "logs"
+      ]
     },
     {
       "id": 1308,
       "col": 54,
       "row": 22,
+      "tags": [
+        "rock"
+      ],
       "solid": true
     },
     {
       "id": 1309,
       "col": 55,
       "row": 22,
+      "tags": [
+        "rock"
+      ],
       "solid": true
     },
     {
       "id": 1310,
       "col": 56,
       "row": 22,
+      "tags": [
+        "rock"
+      ],
       "solid": true
     },
     {
@@ -11251,7 +13376,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11262,7 +13387,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11273,7 +13398,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11284,7 +13409,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11295,7 +13420,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11306,7 +13431,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11317,7 +13442,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11328,7 +13453,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11339,7 +13464,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11350,7 +13475,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11361,7 +13486,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11372,7 +13497,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11383,7 +13508,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11394,7 +13519,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11405,7 +13530,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11416,7 +13541,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11427,7 +13552,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11438,7 +13563,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11449,7 +13574,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11460,7 +13585,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11471,7 +13596,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11482,7 +13607,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11493,7 +13618,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11504,7 +13629,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11515,7 +13640,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11526,7 +13651,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11537,7 +13662,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11548,29 +13673,41 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
     {
       "id": 1352,
       "col": 41,
-      "row": 23
+      "row": 23,
+      "tags": [
+        "star"
+      ]
     },
     {
       "id": 1353,
       "col": 42,
-      "row": 23
+      "row": 23,
+      "tags": [
+        "star"
+      ]
     },
     {
       "id": 1354,
       "col": 43,
-      "row": 23
+      "row": 23,
+      "tags": [
+        "star"
+      ]
     },
     {
       "id": 1355,
       "col": 44,
-      "row": 23
+      "row": 23,
+      "tags": [
+        "star"
+      ]
     },
     {
       "id": 1356,
@@ -11590,7 +13727,8 @@
       "name": "Fence",
       "tags": [
         "prop",
-        "fence"
+        "fence",
+        "gate"
       ],
       "solid": true
     },
@@ -11675,18 +13813,30 @@
       "id": 1365,
       "col": 54,
       "row": 23,
+      "tags": [
+        "rock",
+        "water"
+      ],
       "solid": true
     },
     {
       "id": 1366,
       "col": 55,
       "row": 23,
+      "tags": [
+        "rock",
+        "water"
+      ],
       "solid": true
     },
     {
       "id": 1367,
       "col": 56,
       "row": 23,
+      "tags": [
+        "rock",
+        "water"
+      ],
       "solid": true
     },
     {
@@ -11808,7 +13958,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11819,7 +13969,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11830,7 +13980,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11841,7 +13991,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11852,7 +14002,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11873,7 +14023,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11884,7 +14034,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11895,7 +14045,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11906,7 +14056,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11917,7 +14067,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11938,7 +14088,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11949,7 +14099,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11960,7 +14110,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11971,7 +14121,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -11982,7 +14132,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -12003,7 +14153,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -12014,7 +14164,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -12025,7 +14175,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -12036,7 +14186,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -12047,7 +14197,7 @@
       "name": "House",
       "tags": [
         "building",
-        "house"
+        "roof"
       ],
       "solid": true
     },
@@ -12099,7 +14249,8 @@
       "name": "Fence",
       "tags": [
         "prop",
-        "fence"
+        "fence",
+        "gate"
       ],
       "solid": true
     },
@@ -12184,299 +14335,479 @@
       "id": 1422,
       "col": 54,
       "row": 24,
+      "tags": [
+        "rock",
+        "water"
+      ],
       "solid": true
     },
     {
       "id": 1423,
       "col": 55,
       "row": 24,
+      "tags": [
+        "rock",
+        "water"
+      ],
       "solid": true
     },
     {
       "id": 1424,
       "col": 56,
       "row": 24,
+      "tags": [
+        "rock",
+        "water"
+      ],
       "solid": true
     },
     {
       "id": 1425,
       "col": 0,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1426,
       "col": 1,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1427,
       "col": 2,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1428,
       "col": 3,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1429,
       "col": 4,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1430,
       "col": 5,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1431,
       "col": 6,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1432,
       "col": 7,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1433,
       "col": 8,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1434,
       "col": 9,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1435,
       "col": 10,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1436,
       "col": 11,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1437,
       "col": 12,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1438,
       "col": 13,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1439,
       "col": 14,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1440,
       "col": 15,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1441,
       "col": 16,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1442,
       "col": 17,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1443,
       "col": 18,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1444,
       "col": 19,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1445,
       "col": 20,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1446,
       "col": 21,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1447,
       "col": 22,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1448,
       "col": 23,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1449,
       "col": 24,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1450,
       "col": 25,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1451,
       "col": 26,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1452,
       "col": 27,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1453,
       "col": 28,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1454,
       "col": 29,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1455,
       "col": 30,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1456,
       "col": 31,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1457,
       "col": 32,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1458,
       "col": 33,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1459,
       "col": 34,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1460,
       "col": 35,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1461,
       "col": 36,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1462,
       "col": 37,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1463,
       "col": 38,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1464,
       "col": 39,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1465,
       "col": 40,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1466,
       "col": 41,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1467,
       "col": 42,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1468,
       "col": 43,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1469,
       "col": 44,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1470,
       "col": 45,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1471,
       "col": 46,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1472,
       "col": 47,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1473,
       "col": 48,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1474,
       "col": 49,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1475,
       "col": 50,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1476,
       "col": 51,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1477,
       "col": 52,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1478,
       "col": 53,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1479,
       "col": 54,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1480,
       "col": 55,
-      "row": 25
+      "row": 25,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1481,
@@ -12486,282 +14817,450 @@
     {
       "id": 1482,
       "col": 0,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1483,
       "col": 1,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1484,
       "col": 2,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1485,
       "col": 3,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1486,
       "col": 4,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1487,
       "col": 5,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1488,
       "col": 6,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1489,
       "col": 7,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1490,
       "col": 8,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1491,
       "col": 9,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1492,
       "col": 10,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1493,
       "col": 11,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1494,
       "col": 12,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1495,
       "col": 13,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1496,
       "col": 14,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1497,
       "col": 15,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1498,
       "col": 16,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1499,
       "col": 17,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1500,
       "col": 18,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1501,
       "col": 19,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1502,
       "col": 20,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1503,
       "col": 21,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1504,
       "col": 22,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1505,
       "col": 23,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1506,
       "col": 24,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1507,
       "col": 25,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1508,
       "col": 26,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1509,
       "col": 27,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1510,
       "col": 28,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1511,
       "col": 29,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1512,
       "col": 30,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1513,
       "col": 31,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1514,
       "col": 32,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1515,
       "col": 33,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1516,
       "col": 34,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1517,
       "col": 35,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1518,
       "col": 36,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1519,
       "col": 37,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1520,
       "col": 38,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1521,
       "col": 39,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1522,
       "col": 40,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1523,
       "col": 41,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1524,
       "col": 42,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1525,
       "col": 43,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1526,
       "col": 44,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1527,
       "col": 45,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1528,
       "col": 46,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1529,
       "col": 47,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1530,
       "col": 48,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1531,
       "col": 49,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1532,
       "col": 50,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1533,
       "col": 51,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1534,
       "col": 52,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1535,
       "col": 53,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1536,
       "col": 54,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1537,
       "col": 55,
-      "row": 26
+      "row": 26,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1538,
@@ -12771,282 +15270,450 @@
     {
       "id": 1539,
       "col": 0,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1540,
       "col": 1,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1541,
       "col": 2,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1542,
       "col": 3,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1543,
       "col": 4,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1544,
       "col": 5,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1545,
       "col": 6,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1546,
       "col": 7,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1547,
       "col": 8,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1548,
       "col": 9,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1549,
       "col": 10,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1550,
       "col": 11,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1551,
       "col": 12,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1552,
       "col": 13,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1553,
       "col": 14,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1554,
       "col": 15,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1555,
       "col": 16,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1556,
       "col": 17,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1557,
       "col": 18,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1558,
       "col": 19,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1559,
       "col": 20,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1560,
       "col": 21,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1561,
       "col": 22,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1562,
       "col": 23,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1563,
       "col": 24,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1564,
       "col": 25,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1565,
       "col": 26,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1566,
       "col": 27,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1567,
       "col": 28,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1568,
       "col": 29,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1569,
       "col": 30,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1570,
       "col": 31,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1571,
       "col": 32,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1572,
       "col": 33,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1573,
       "col": 34,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1574,
       "col": 35,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1575,
       "col": 36,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1576,
       "col": 37,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1577,
       "col": 38,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1578,
       "col": 39,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1579,
       "col": 40,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1580,
       "col": 41,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1581,
       "col": 42,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1582,
       "col": 43,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1583,
       "col": 44,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1584,
       "col": 45,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1585,
       "col": 46,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1586,
       "col": 47,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1587,
       "col": 48,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1588,
       "col": 49,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1589,
       "col": 50,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1590,
       "col": 51,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1591,
       "col": 52,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1592,
       "col": 53,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1593,
       "col": 54,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1594,
       "col": 55,
-      "row": 27
+      "row": 27,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1595,
@@ -13056,282 +15723,450 @@
     {
       "id": 1596,
       "col": 0,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1597,
       "col": 1,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1598,
       "col": 2,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1599,
       "col": 3,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1600,
       "col": 4,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1601,
       "col": 5,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1602,
       "col": 6,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1603,
       "col": 7,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1604,
       "col": 8,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1605,
       "col": 9,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1606,
       "col": 10,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1607,
       "col": 11,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1608,
       "col": 12,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1609,
       "col": 13,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1610,
       "col": 14,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1611,
       "col": 15,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1612,
       "col": 16,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1613,
       "col": 17,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1614,
       "col": 18,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1615,
       "col": 19,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1616,
       "col": 20,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1617,
       "col": 21,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1618,
       "col": 22,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1619,
       "col": 23,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1620,
       "col": 24,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1621,
       "col": 25,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1622,
       "col": 26,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1623,
       "col": 27,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1624,
       "col": 28,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1625,
       "col": 29,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1626,
       "col": 30,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1627,
       "col": 31,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1628,
       "col": 32,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1629,
       "col": 33,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1630,
       "col": 34,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1631,
       "col": 35,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1632,
       "col": 36,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1633,
       "col": 37,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1634,
       "col": 38,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1635,
       "col": 39,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1636,
       "col": 40,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1637,
       "col": 41,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1638,
       "col": 42,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1639,
       "col": 43,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1640,
       "col": 44,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1641,
       "col": 45,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1642,
       "col": 46,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1643,
       "col": 47,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1644,
       "col": 48,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1645,
       "col": 49,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1646,
       "col": 50,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1647,
       "col": 51,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1648,
       "col": 52,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1649,
       "col": 53,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1650,
       "col": 54,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1651,
       "col": 55,
-      "row": 28
+      "row": 28,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1652,
@@ -13341,182 +16176,290 @@
     {
       "id": 1653,
       "col": 0,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1654,
       "col": 1,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1655,
       "col": 2,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1656,
       "col": 3,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1657,
       "col": 4,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1658,
       "col": 5,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1659,
       "col": 6,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1660,
       "col": 7,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1661,
       "col": 8,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1662,
       "col": 9,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1663,
       "col": 10,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1664,
       "col": 11,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1665,
       "col": 12,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1666,
       "col": 13,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1667,
       "col": 14,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1668,
       "col": 15,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1669,
       "col": 16,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1670,
       "col": 17,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1671,
       "col": 18,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1672,
       "col": 19,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1673,
       "col": 20,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1674,
       "col": 21,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1675,
       "col": 22,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1676,
       "col": 23,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1677,
       "col": 24,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1678,
       "col": 25,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1679,
       "col": 26,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1680,
       "col": 27,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1681,
       "col": 28,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1682,
       "col": 29,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1683,
       "col": 30,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1684,
       "col": 31,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1685,
       "col": 32,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1686,
       "col": 33,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1687,
       "col": 34,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1688,
       "col": 35,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1689,
@@ -13526,7 +16469,10 @@
     {
       "id": 1690,
       "col": 37,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1691,
@@ -13536,7 +16482,10 @@
     {
       "id": 1692,
       "col": 39,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1693,
@@ -13546,77 +16495,122 @@
     {
       "id": 1694,
       "col": 41,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1695,
       "col": 42,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1696,
       "col": 43,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1697,
       "col": 44,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1698,
       "col": 45,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1699,
       "col": 46,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1700,
       "col": 47,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1701,
       "col": 48,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1702,
       "col": 49,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1703,
       "col": 50,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1704,
       "col": 51,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1705,
       "col": 52,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1706,
       "col": 53,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1707,
       "col": 54,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1708,
       "col": 55,
-      "row": 29
+      "row": 29,
+      "tags": [
+        "arrow"
+      ]
     },
     {
       "id": 1709,
@@ -13626,182 +16620,290 @@
     {
       "id": 1710,
       "col": 0,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1711,
       "col": 1,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1712,
       "col": 2,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1713,
       "col": 3,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1714,
       "col": 4,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1715,
       "col": 5,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1716,
       "col": 6,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1717,
       "col": 7,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1718,
       "col": 8,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1719,
       "col": 9,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1720,
       "col": 10,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1721,
       "col": 11,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1722,
       "col": 12,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1723,
       "col": 13,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1724,
       "col": 14,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1725,
       "col": 15,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1726,
       "col": 16,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1727,
       "col": 17,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1728,
       "col": 18,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1729,
       "col": 19,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1730,
       "col": 20,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1731,
       "col": 21,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1732,
       "col": 22,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1733,
       "col": 23,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1734,
       "col": 24,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1735,
       "col": 25,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1736,
       "col": 26,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1737,
       "col": 27,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1738,
       "col": 28,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1739,
       "col": 29,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1740,
       "col": 30,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1741,
       "col": 31,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1742,
       "col": 32,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1743,
       "col": 33,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1744,
       "col": 34,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1745,
       "col": 35,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1746,
@@ -13811,7 +16913,10 @@
     {
       "id": 1747,
       "col": 37,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1748,
@@ -13821,7 +16926,10 @@
     {
       "id": 1749,
       "col": 39,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "bar"
+      ]
     },
     {
       "id": 1750,
@@ -13831,77 +16939,122 @@
     {
       "id": 1751,
       "col": 41,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1752,
       "col": 42,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1753,
       "col": 43,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1754,
       "col": 44,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1755,
       "col": 45,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1756,
       "col": 46,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1757,
       "col": 47,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1758,
       "col": 48,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1759,
       "col": 49,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "panel"
+      ]
     },
     {
       "id": 1760,
       "col": 50,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1761,
       "col": 51,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1762,
       "col": 52,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1763,
       "col": 53,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1764,
       "col": 54,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1765,
       "col": 55,
-      "row": 30
+      "row": 30,
+      "tags": [
+        "button"
+      ]
     },
     {
       "id": 1766,

@@ -92,13 +92,22 @@ export default async () => {
           { id: 4, col: 1, row: 1, name: 'Red flower bed', tags: ['bed-red'] },
         ],
       }
-      const german = (tag: string) => ({ tree: 'Baum Tanne', 'bed-red': 'Blumen rot' })[tag] ?? ''
+      const german = (tag: string) => ({ tree: 'Baum Tanne', 'bed-red': 'Blumen Tannengrün rot' })[tag] ?? ''
       const found = (typed: string) => [...cellsCalled(sheet, typed, german)]
       expect(found('tree')).toStrictEqual([0])
       expect(found(' TANNE ')).toStrictEqual([0])
       expect(found('blume')).toStrictEqual([4])
+      // The whole word is meant before a longer one.
+      expect(found('tann')).toStrictEqual([0, 4])
       expect(found('dragon')).toStrictEqual([])
+      // In the middle of "Tanne" and of "Tree": a word is found from its start.
+      expect(found('anne')).toStrictEqual([])
+      expect(found('ree')).toStrictEqual([])
+      expect(found('flower bed')).toStrictEqual([4])
+      expect(found('rot blumen')).toStrictEqual([4])
+      expect(found('rot tanne')).toStrictEqual([])
       expect(found(' ')).toStrictEqual([])
+      expect(found('-')).toStrictEqual([])
     })
   })
 }

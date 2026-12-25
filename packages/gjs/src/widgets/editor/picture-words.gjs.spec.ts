@@ -1,0 +1,125 @@
+/** What a child types finds the picture on the starter's own sheet, in both languages. */
+
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from '@gjsify/unit'
+
+import { cellsCalled, type PictureSetData } from './picture-picker.model.ts'
+import { picturesToLookFor, pictureWords } from './picture-words.ts'
+
+type Finds = Readonly<Record<string, readonly [col: number, row: number]>>
+
+const ENGLISH: Finds = {
+  chair: [21, 4],
+  table: [19, 6],
+  bed: [15, 1],
+  lamp: [51, 17],
+  torch: [17, 7],
+  barrel: [22, 0],
+  pot: [31, 3],
+  apple: [23, 9],
+  fish: [51, 13],
+  potion: [54, 12],
+  clock: [26, 8],
+  mirror: [23, 7],
+  cart: [49, 18],
+  tent: [46, 10],
+  grave: [51, 9],
+  skull: [49, 9],
+  beds: [15, 1],
+  books: [46, 15],
+  'blue flower': [28, 9],
+}
+
+const GERMAN: Finds = {
+  Stuhl: [21, 4],
+  Tisch: [19, 6],
+  Bett: [15, 1],
+  Lampe: [51, 17],
+  Kerze: [19, 7],
+  Schrank: [28, 3],
+  Regal: [43, 13],
+  Buch: [46, 15],
+  Kiste: [32, 10],
+  Fass: [22, 0],
+  Topf: [31, 3],
+  Apfel: [23, 9],
+  Fleisch: [54, 15],
+  Fisch: [51, 13],
+  Ei: [50, 9],
+  Flasche: [54, 12],
+  Axt: [53, 21],
+  Schild: [19, 0],
+  Schlüssel: [38, 4],
+  Münze: [45, 10],
+  Fenster: [40, 0],
+  Tür: [32, 0],
+  Treppe: [13, 17],
+  Leiter: [39, 8],
+  Brücke: [53, 12],
+  Stühle: [21, 4],
+  Schränke: [28, 3],
+  Bücher: [46, 15],
+  Fässer: [22, 0],
+  Türen: [32, 0],
+}
+
+/** Nobody drew these, and nothing else may come up for them. */
+const NOT_THERE = ['bread', 'sword', 'shovel', 'pickaxe', 'boots', 'heart']
+const NICHT_DA = ['Brot', 'Käse', 'Schwert', 'Hammer', 'Helm', 'Krone', 'Ring', 'Brunnen', 'Drache']
+
+/** Tags that only say what sort of thing it is. */
+const SORTS = ['terrain', 'nature', 'prop', 'building']
+
+/** The suites run in the folder of their package. */
+const read = (path: string) => new TextDecoder().decode(readFileSync(path))
+const sheet: PictureSetData = JSON.parse(read('../../games/blank-starter/spritesets/roguelike.json'))
+const german = new Map(
+  [...read('../translations/de.po').matchAll(/^msgid "(.+)"\nmsgstr "(.+)"$/gm)].map(([, said, translated]) => [
+    said,
+    translated,
+  ]),
+)
+const germanWords = (tag: string) =>
+  tag
+    .split('-')
+    .map((part) => german.get(pictureWords(part)) ?? '')
+    .join(' ')
+
+const tags = new Set(sheet.sprites.flatMap((sprite) => sprite.tags ?? []))
+
+export default async () => {
+  await describe('the pictures of the starter', async () => {
+    const languages = [
+      { finds: ENGLISH, not: NOT_THERE, wordsOf: pictureWords },
+      { finds: GERMAN, not: NICHT_DA, wordsOf: germanWords },
+    ]
+    for (const { finds, not, wordsOf } of languages) {
+      for (const [typed, [col, row]] of Object.entries(finds)) {
+        await it(`are found by "${typed}"`, async () => {
+          expect(cellsCalled(sheet, typed, wordsOf).has(row * sheet.columns + col)).toBe(true)
+        })
+      }
+      await it(`are not found by "${not.join('", "')}"`, async () => {
+        expect(not.filter((typed) => cellsCalled(sheet, typed, wordsOf).size > 0)).toStrictEqual([])
+      })
+    }
+
+    await it('are only the doors for "Tür", nothing turquoise', async () => {
+      const found = cellsCalled(sheet, 'Tür', germanWords)
+      const called = sheet.sprites.filter(({ row, col }) => found.has(row * sheet.columns + col))
+      expect(called.every((sprite) => sprite.tags?.includes('door'))).toBe(true)
+    })
+
+    await it('have words for every tag, in English and in German', async () => {
+      const parts = [...new Set([...tags].flatMap((tag) => tag.split('-')))].filter((part) => !SORTS.includes(part))
+      expect(parts.filter((part) => !pictureWords(part))).toStrictEqual([])
+      expect(parts.filter((part) => !germanWords(part))).toStrictEqual([])
+    })
+
+    await it('give only a few examples when nothing was found', async () => {
+      const examples = picturesToLookFor(tags)
+      expect(examples.length).toBe(18)
+      expect(examples[0]).toBe('Tree')
+    })
+  })
+}
