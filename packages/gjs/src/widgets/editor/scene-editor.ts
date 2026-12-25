@@ -192,6 +192,7 @@ export class SceneEditor extends Adw.Bin {
   private _badge = new BrushBadge({ size: BADGE_SIZES.wide })
   private _toolGroup = new ToolGroup()
   private _rosterChip = new RosterChip()
+  private _musicName = ''
   private _mapSwitcher = new MapSwitcher()
   private _phoneBadgeButton = new Gtk.Button()
 
@@ -681,6 +682,13 @@ export class SceneEditor extends Adw.Bin {
   }
 
   get brushLabel(): string {
+  /** The name of the music the map plays, empty for none: its entry in the "⋯" says it. */
+  setMusicName(name: string): void {
+    if (name === this._musicName) return
+    this._musicName = name
+    this._updateOverflowMenu()
+  }
+
     return this._brushLabel ?? ''
   }
 
@@ -1176,6 +1184,13 @@ export class SceneEditor extends Adw.Bin {
     const maps = this._mapSwitcher.maps
     if (!this._playing && !this._picking && !this._mapSwitcher.visible && maps.length > 1) {
       const submenu = new Gio.Menu()
+    if (!this._playing && !this._picking) {
+      const music = new Gio.Menu()
+      const label = this._musicName ? _('Music: %s').replace('%s', () => this._musicName) : _('Music: none yet')
+      music.append(label.replaceAll('_', '__'), 'win.map-music')
+      root.append_section(null, music)
+    }
+
       for (const map of maps) {
         const item = Gio.MenuItem.new(map.name.replaceAll('_', '__'), null)
         item.set_action_and_target_value('win.open-scene-by-id', GLib.Variant.new_string(map.id))

@@ -438,6 +438,10 @@ camera pans past the map's edge.
 the bar, where Play rests; `SceneEditor.liftPlay` moves Play up by the
 height of the bubble until the tip goes (`CoachStep.makeRoom`).
 
+**The open map's music is an entry of its "⋯"**: "Music: none yet" or its
+name, and `win.map-music` opens the list. The World view's sidebar has the
+same choice; both go through `ProjectStore.setMapMusic`.
+
 `pin-sidebar: true` is **load-bearing**: without it, libadwaita
 auto-resets `show-sidebar` to `false` as part of the
 collapsed↔persistent transition — which defeats the

@@ -136,6 +136,7 @@ export class SceneEditorStory extends StoryWidget {
       'restart',
       'back-to-atlas',
       'share-session',
+      'map-music',
       'show-help-overlay',
       'toggle-assistant-paused',
     ]) {

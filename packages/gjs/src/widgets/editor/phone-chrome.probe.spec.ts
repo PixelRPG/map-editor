@@ -177,6 +177,11 @@ export default async () => {
       expect(page).toBeLessThanOrEqual(room)
     })
 
+    await it('says in the menu over a map what music it has', async () => {
+      expect(probe.overflowMenu(false, '').entries).toContain('Music: none yet')
+      expect(probe.overflowMenu(false, 'Old_Forest $&').entries).toContain('Music: Old__Forest $&')
+    })
+
     await it('has Play out of the way of a tip above the bar, on a phone only', async () => {
       expect(probe.liftedPlay('phone', 60)).toStrictEqual([60, 0])
       expect(probe.liftedPlay('wide', 60)).toStrictEqual([0, 0])

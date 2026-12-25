@@ -563,6 +563,11 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.setMaps(maps, currentId, resource)
   }
 
+  /** The name of the open map's music, empty for none. */
+  setMusicName(name: string): void {
+    this._editor.setMusicName(name)
+  }
+
   /** Show the current zoom in the transient bottom-centre readout. */
   setZoom(zoom: number): void {
     this._editor.setZoom(zoom)
@@ -595,12 +600,12 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.setEngine(widget)
     this._engine = engine ?? null
     this._pushCoveredAreas()
+    this._pushViewportInset()
     this.refreshZones()
   }
 
   /** What a run shows keeps off the pills the editor draws over the canvas. */
   private _pushCoveredAreas(): void {
-    this._pushViewportInset()
     this._engine?.setCoveredAreas(this._editor.coveredAreas)
   }
 
@@ -1358,12 +1363,12 @@ export class SceneEditorView extends ResponsiveEditorView {
           target: () => this._editor.brushBadge,
           // On a phone above the bar: beside the badge are the tools.
           position: () => (this._editor.layout === 'phone' ? Gtk.PositionType.TOP : Gtk.PositionType.BOTTOM),
+          makeRoom: (bubblePx) => this._editor.liftPlay(bubblePx),
         },
         {
           id: 'play',
           text: _('Press Play to try your game'),
           target: () => this._editor.floatingPlay,
-          makeRoom: (bubblePx) => this._editor.liftPlay(bubblePx),
           // On a phone Undo is beside Play.
           position: () => (this._editor.layout === 'phone' ? Gtk.PositionType.TOP : Gtk.PositionType.LEFT),
         },

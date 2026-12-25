@@ -3,7 +3,13 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { SoundKind } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
-import { choicePickerRow, type PickerRow, TARGET_PX } from './choice-picker-row.ts'
+import {
+  type ChoiceListOptions,
+  choicePickerRow,
+  type PickerRow,
+  presentChoices,
+  TARGET_PX,
+} from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { isPlayableSoundFile, type SoundChoice, soundDisplayName } from './sound-picker.model.ts'
 
@@ -21,6 +27,54 @@ function previewButton(): Gtk.Button {
   })
 }
 
+function soundsOf(refOptions: ComponentRefOptions, kind: SoundKind): SoundChoice[] {
+  return (refOptions.sounds ?? []).filter((s) => s.kind === kind)
+}
+
+/** The list of sounds to choose from, each with a preview, and the way to a new one. */
+function soundList(refOptions: ComponentRefOptions, kind: SoundKind, title: string): ChoiceListOptions {
+  return {
+    title,
+    choices: () => soundsOf(refOptions, kind),
+    emptyText: _('There are no sounds yet.'),
+    add: refOptions.importSound
+      ? {
+          title: _('Add a sound…'),
+          run: (anchor, picked) =>
+            chooseSoundFile(anchor, (path) => {
+              const id = refOptions.importSound?.(kind, path) ?? null
+              if (id) picked(id)
+            }),
+        }
+      : undefined,
+    choiceSuffix: (id) => {
+      const preview = previewButton()
+      preview.connect('clicked', () => refOptions.previewSound?.(id))
+      return preview
+    },
+  }
+}
+
+/** The list of music on its own, for a place without a row. "No music" is in it while there is some to take away. */
+export function presentMusicPicker(
+  parent: Gtk.Widget,
+  refOptions: ComponentRefOptions,
+  current: string,
+  onPick: (soundId: string) => void,
+): void {
+  const list = soundList(refOptions, 'music', _('Music'))
+  const none = current ? [{ value: '', label: _('No music') }] : []
+  const options: ChoiceListOptions = {
+    ...list,
+    choices: () => [...none, ...list.choices()],
+    choiceSuffix: (id) => (id ? (list.choiceSuffix?.(id) ?? null) : null),
+    onStop: () => refOptions.stopSound?.(),
+  }
+  presentChoices(parent, options, current, (id) => {
+    if (id !== current) onPick(id)
+  })
+}
+
 /**
  * The sound picker row of the action list and the inspector: the chosen
  * sound by name (never its id), a preview button, and a "⋯" menu that
@@ -34,7 +88,7 @@ export function soundPickerRow(
   onPick: (soundId: string) => void,
   { none = _('(None)'), place }: { none?: string; place?: string } = {},
 ): SoundPickerRow {
-  const choices = (): SoundChoice[] => (refOptions.sounds ?? []).filter((s) => s.kind === kind)
+  const choices = () => soundsOf(refOptions, kind)
   const play = previewButton()
   let value = current
   const stop = () => {
@@ -48,27 +102,10 @@ export function soundPickerRow(
   })
 
   const picker = choicePickerRow({
-    title,
     current,
     describe: (id) => soundDisplayName(choices(), id, _('Missing sound')) || none,
-    choices,
-    emptyText: _('There are no sounds yet.'),
-    add: refOptions.importSound
-      ? {
-          title: _('Add a sound…'),
-          run: (anchor, picked) =>
-            chooseSoundFile(anchor, (path) => {
-              const id = refOptions.importSound?.(kind, path) ?? null
-              if (id) picked(id)
-            }),
-        }
-      : undefined,
+    ...soundList(refOptions, kind, title),
     suffixes: [play],
-    choiceSuffix: (id) => {
-      const preview = previewButton()
-      preview.connect('clicked', () => refOptions.previewSound?.(id))
-      return preview
-    },
     onRefresh: (id) => {
       value = id
       play.set_sensitive(id !== '' && choices().some((c) => c.value === id))

@@ -3,11 +3,13 @@ import Gdk from '@girs/gdk-4.0'
 import type Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 import { effectiveComponentRegistry, SaveRefusal } from '@pixelrpg/engine'
+import type Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { bindtextdomain, textdomain } from 'gettext'
 
 import packageStyle from '../../index.css'
 
+import { noteInput } from '../../utils/input-kind.ts'
 import type { ChromeStage } from './chrome-stages.ts'
 import { EditorPages } from './editor-pages.ts'
 import { pumpUntil, solidPaintable, solidPaintableRect } from './pixel-probe.ts'
@@ -536,6 +538,26 @@ export function probePickBanner(): { round: number; withNote: number; door: numb
   const pills = editor.topInset
   window.destroy()
   return { round, withNote, door, pills }
+}
+
+/** The entries of the "⋯" over a map, and how many of them bring their own (empty) keys. */
+export function overflowMenu(finger: boolean, music: string): { entries: string[]; noKeys: number } {
+  noteInput(finger)
+  const editor = new SceneEditor()
+  editor.fullView = true
+  editor.setMusicName(music)
+  const entries: string[] = []
+  let noKeys = 0
+  const read = (model: Gio.MenuModel | null): void => {
+    for (let i = 0; model && i < model.get_n_items(); i++) {
+      const label = model.get_item_attribute_value(i, 'label', null)
+      if (label) entries.push(label.get_string()[0])
+      if (model.get_item_attribute_value(i, 'accel', null)?.get_string()[0] === '') noKeys++
+      read(model.get_item_link(i, 'section'))
+    }
+  }
+  read(editor._overflow_button.get_menu_model())
+  return { entries, noKeys }
 }
 
 /** How far Play moves up for a tip of `px` above the bar, and how far up it still is after it. */

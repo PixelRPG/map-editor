@@ -2506,6 +2506,13 @@ msgid "Mute"
 msgstr "Stumm"
 
 msgid "My first map"
+#, javascript-format
+msgid "Music: %s"
+msgstr "Musik: %s"
+
+msgid "Music: none yet"
+msgstr "Musik: noch keine"
+
 msgstr "Meine erste Karte"
 
 msgid "My own game"
@@ -2666,6 +2673,9 @@ msgid "No pictures yet"
 msgstr "Noch keine Bilder"
 
 msgid "No pictures yet. Add one with +."
+msgid "No music"
+msgstr "Keine Musik"
+
 msgstr "Noch keine Bilder. Mit + fügst du eins hinzu."
 
 #. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.

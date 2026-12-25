@@ -2506,6 +2506,13 @@ msgid "Mute"
 msgstr ""
 
 msgid "My first map"
+#, javascript-format
+msgid "Music: %s"
+msgstr ""
+
+msgid "Music: none yet"
+msgstr ""
+
 msgstr ""
 
 msgid "My own game"
@@ -2665,6 +2672,9 @@ msgstr ""
 msgid "No pictures yet"
 msgstr ""
 
+
+msgid "No music"
+msgstr ""
 msgid "No pictures yet. Add one with +."
 msgstr ""
 
