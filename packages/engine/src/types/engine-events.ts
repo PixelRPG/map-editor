@@ -117,6 +117,9 @@ export enum EngineEvent {
  */
 export type MoveRouteEnd = 'completed' | 'time-limit' | 'stopped' | 'map-changed' | 'despawned' | 'replaced'
 
+/** What a drag is made with. `'held'` is a finger that rested before it moved. */
+export type DragSource = 'mouse' | 'middle' | 'finger' | 'held'
+
 export interface EngineEventMap {
   [EngineEvent.STATUS_CHANGED]: { status: EngineStatus }
   [EngineEvent.PROJECT_LOADED]: { projectPath: string; options?: ProjectLoadOptions }
@@ -591,9 +594,11 @@ export interface EngineEventMap {
    * Drag intent confirmed — the pointer crossed the drag threshold
    * after a press. `screenPos` is the ORIGINAL press position (the
    * anchor), not where the threshold was crossed, so pan/select
-   * gestures can compute their delta from a stable origin.
+   * gestures can compute their delta from a stable origin. `source` is
+   * what drags: the middle button always moves the view, and a finger that
+   * was held still first means something else than one that did not.
    */
-  [EngineEvent.POINTER_DRAG_START]: { screenPos: { x: number; y: number } }
+  [EngineEvent.POINTER_DRAG_START]: { screenPos: { x: number; y: number }; source: DragSource }
   /**
    * Subsequent pointer-move while a drag is in progress. `deltaX` /
    * `deltaY` are the screen-space delta since the previous

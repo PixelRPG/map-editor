@@ -11,6 +11,9 @@ import { createEraserPreviewActor, refreshEraserPreview } from '../services/eras
 import { createFillPreviewActor, refreshFillPreview } from '../services/fill-preview.ts'
 import { createObjectPreviewActor, refreshObjectPreview } from '../services/object-preview.ts'
 import { createPencilPreviewActor, type PencilPreviewHover, refreshPencilPreview } from '../services/pencil-preview.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
+import type { PieceArea } from '../services/map-piece.ts'
+import { createPieceFrameActor, refreshPieceFrame } from '../services/piece-frame.ts'
 import { createSelectHoverBorderActor, refreshSelectHoverBorder } from '../services/select-hover-border.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -42,6 +45,7 @@ export class HoverOverlays {
   private selectBorderActor: Actor | null = null
   private fillActor: Actor | null = null
   private eraserActor: Actor | null = null
+  private frameActor: Actor | null = null
   private hover: PencilPreviewHover | null = null
 
   /**
@@ -66,6 +70,8 @@ export class HoverOverlays {
     scene.add(this.fillActor)
     this.eraserActor = createEraserPreviewActor()
     scene.add(this.eraserActor)
+    this.frameActor = createPieceFrameActor()
+    scene.add(this.frameActor)
 
     // The pencil ghost and the fill region follow tool, armed brush —
     // tile or terrain — and target layer; the object ghost follows
@@ -125,6 +131,11 @@ export class HoverOverlays {
   setHover(hover: PencilPreviewHover | null): void {
     this.hover = hover
     this.refresh()
+  }
+
+  /** Draw the frame of a piece being taken, or none with `null`. `below` is where its size stands. */
+  setFrame(area: PieceArea | null, below: boolean): void {
+    if (this.frameActor && this.scene) refreshPieceFrame(this.frameActor, this.scene as MapScene, area, below)
   }
 
   private refresh(): void {
