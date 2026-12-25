@@ -195,7 +195,7 @@ No step gets any time. `paused-run.spec.ts` names the table's systems and fails 
 | Team, or You while there is one hero and nobody comes along | the same for `stats` and `companion`, and the hero has hit points or somebody comes along | opens `teamPage` |
 | Tasks | `tasks` is switched on, also without a task: the page then says that there is nothing to do | opens `tasksPage`: the open ones in the author's order, the done ones below with a tick and the word |
 | Save | the host has a store (`Engine.saveStore`). Disabled with the reason of its `SaveRefusal`, for a guest too | opens `savePage` |
-| Load | a test run in the maker (`SaveStore.isForTestRun`), not for a guest: it has no title page to load from, and nothing to lose | opens `loadPage`, the same cards with the autosave; picking one closes the menu and loads it |
+| Load | the host has a store, not for a guest | opens `loadPage`, the same cards with the autosave. Picking one asks first (`loadOverPage`), and says when the game was last saved: what came after is lost. A test run in the maker (`SaveStore.isForTestRun`) has nothing to lose and loads at once |
 | Options | something can be set here: another language, a sound of the project, or the side of the buttons | opens [`optionsPage`](#options) |
 | Quit | the game was opened on its title page, or the host said it can end a run (`Engine.setCanQuit`) | opens the question `quitMenu` |
 

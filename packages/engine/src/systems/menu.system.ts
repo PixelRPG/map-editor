@@ -297,7 +297,7 @@ export class MenuSystem extends System {
       alone: !hasFriend && heroes.length < 2,
       tasks: pages.includes('tasks'),
       save: saves?.store() ? { refusal: saveRefusal(scene, { isGuest: saves.isGuest(), localPlayerId }) } : undefined,
-      load: saves?.store()?.isForTestRun === true && !saves.isGuest(),
+      load: saves !== undefined && saves.store() !== null && !saves.isGuest(),
       options: optionRows(optionsOf(this.context(scene))).length > 0,
       quit: canQuit(scene.engine) || runHome(scene.engine) === RunHome.Title,
       keys: keysAreNamed(scene.engine),

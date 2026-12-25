@@ -45,7 +45,7 @@ export interface PauseMenuInput {
   readonly tasks?: boolean
   /** Saving works here; `refusal` says why not at this moment. */
   readonly save?: { readonly refusal: SaveRefusal | null }
-  /** A save can be gone back to from here: in a test run, which has no title page and nothing to lose. */
+  /** A save can be gone back to from here. */
   readonly load?: boolean
   /** There is something to choose. */
   readonly options?: boolean

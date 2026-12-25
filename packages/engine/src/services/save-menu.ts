@@ -2,7 +2,15 @@ import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import { SaveDamage } from '../format/save-file.ts'
 import { BACK_ROW, CONTINUE_ROW, withWayBack } from './menu-build.ts'
-import { ARRIVED_ELSEWHERE, MENU_WORDS, playTime, SAVE_FAILED_WORDS, SAVE_SLOT_NAMES, savedTime } from './menu-words.ts'
+import {
+  ARRIVED_ELSEWHERE,
+  lastSaved,
+  MENU_WORDS,
+  playTime,
+  SAVE_FAILED_WORDS,
+  SAVE_SLOT_NAMES,
+  savedTime,
+} from './menu-words.ts'
 import type { SavePlace } from './save-load.ts'
 import type { SaveFailure } from './save-refusal.ts'
 import {
@@ -21,10 +29,12 @@ import {
  */
 
 export const SAVE_PAGE = 'save'
-/** The saves to go on from, in a test run. */
+/** The saves to go on from. */
 export const LOAD_PAGE = 'load'
 /** Asks before a save is written over. */
 export const SAVE_OVER_PAGE = 'save-over'
+/** Asks before the run is given up for a save. */
+export const LOAD_OVER_PAGE = 'load-over'
 /** What can be done about a save that does not load. */
 export const SAVE_DAMAGED_PAGE = 'save-damaged'
 /** After a load, when the hero stands somewhere else. */
@@ -55,6 +65,7 @@ const WRITE = 'write-'
 const WRITE_NEWER = 'write-newer-'
 const WRITE_DAMAGED = 'write-damaged-'
 const OLDER = 'older-'
+const LOAD = 'load-'
 
 /** As many lines as a filled card has, so the page keeps its size when the answer comes. */
 const WAITING: readonly MenuDetail[] = [{ text: MENU_WORDS.oneMoment }, { text: '\u00a0' }, { text: '\u00a0' }]
@@ -153,6 +164,29 @@ export function cardPage(slot: SaveSlotInfo, locale: string, canWrite = true): M
   const over = { id: `${newer ? WRITE_NEWER : WRITE}${slotId}`, label: MENU_WORDS.saveOver }
   const title = newer ? MENU_WORDS.saveOverNewerQuestion : MENU_WORDS.saveOverQuestion
   return question(SAVE_OVER_PAGE, title, [content, over], MENU_WORDS.keepSave)
+}
+
+/**
+ * Asks before the save of `slot` takes the place of the run: what came after the
+ * last save is lost, and `sinceSaveMs` says when that was (`null` = never).
+ */
+export function loadOverPage(
+  slot: SaveSlotInfo & { kind: 'ok' },
+  sinceSaveMs: number | null,
+  locale: string,
+): MenuPage {
+  const { slotId, header } = slot
+  const rows: MenuRow[] = [
+    { id: 'content', label: SAVE_SLOT_NAMES[slotId], kind: 'text', details: headerLines(header, locale) },
+    { id: 'lost', label: MENU_WORDS.loadLoses, kind: 'text', details: [{ text: lastSaved(sinceSaveMs) }] },
+    { id: `${LOAD}${slotId}`, label: MENU_WORDS.load },
+  ]
+  return question(LOAD_OVER_PAGE, MENU_WORDS.loadQuestion, rows, MENU_WORDS.keepPlaying)
+}
+
+/** The save a row of {@link loadOverPage} is for. */
+export function loadChoiceOf(id: string): SaveSlotId | undefined {
+  return SAVE_SLOT_IDS.find((slotId) => id === `${LOAD}${slotId}`)
 }
 
 /** Tells the player that the hero does not stand where they were. */
