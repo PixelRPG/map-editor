@@ -58,6 +58,7 @@ const ALLOWED_CONSUMERS = [
   `${SRC}systems/walkers.spec.ts`,
   `${SRC}systems/attack-hint.system.spec.ts`,
   `${SRC}systems/hit-effect.system.spec.ts`,
+  `${SRC}engine/slow-frames-in-a-run.spec.ts`,
 ]
 
 const ALLOW_MARKER = 'combat-boundary-ok'

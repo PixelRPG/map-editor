@@ -25,6 +25,8 @@ import {
 } from '../utils/player-input.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { frameStep } from '../services/frame-steps.ts'
+import { keyTimes } from '../services/key-times.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 
 const NEUTRAL: InputIntent = { moveX: 0, moveY: 0, actionHeld: false, attackHeld: false }
@@ -103,6 +105,8 @@ export class InputSystem extends System {
     // hero, so a missing keyboard contributes neutral rather than
     // short-circuiting the whole merge.
     const devices = devicesOf(scene)
+    // As they were in this step of the frame, or a tap is a whole long frame of walking, or nothing.
+    if (devices.kb) devices.kb = keyTimes(scene.engine)?.during(devices.kb, frameStep(scene.engine)) ?? devices.kb
     const muted = this.stillMuted(scene, devices)
     const kb = devices.kb && withoutKeys(devices.kb, muted?.keys)
     const keyboard = kb ? this.readKeyboard(kb) : NEUTRAL
@@ -181,7 +185,7 @@ export class InputSystem extends System {
 const direction = (move: number): number => (Math.abs(move) > 0.5 ? Math.sign(move) : 0)
 
 interface Devices {
-  readonly kb?: KeyboardLike
+  kb?: KeyboardLike
   readonly pad?: GamepadLike
 }
 
