@@ -1140,6 +1140,9 @@ msgstr ""
 msgid "Click the map to paint"
 msgstr ""
 
+msgid "Click the map to put it there."
+msgstr ""
+
 msgid "Click the map where the chest should stand"
 msgstr ""
 

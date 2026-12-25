@@ -14,7 +14,6 @@ const SOLID_PALETTE = ['#3d6b3a', '#3a5e7b', '#7a5a3a', '#6b3a3a', '#4a4a6b', '#
 export interface LoadedProject {
   /** Project source path on disk (handy for engine.loadProject). */
   projectPath: string
-  /** Display name of the project (from `game-project.json#/name`). */
   /** Atlas scene cards derived from the project's map list. */
   scenes: SampleScene[]
   /** Teleports between scenes, sourced from the project's `teleports[]` array. */

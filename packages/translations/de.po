@@ -1139,6 +1139,9 @@ msgstr "Klick oder tippe auf die Karte, um „%s“ dorthin zu setzen."
 msgid "Click the map to paint"
 msgstr "Klick auf die Karte, um zu malen"
 
+msgid "Click the map to put it there."
+msgstr "Klick auf die Karte, um es dorthin zu stellen."
+
 msgid "Click the map where the chest should stand"
 msgstr "Klick auf die Karte, wo die Truhe stehen soll"
 

@@ -23,19 +23,19 @@ export declare const GTypeName: "WelcomeView";
  */
 export declare const InternalChildren: [
   "continue_slot",
-  "recents_section",
-  "recents_list",
   "templates_wrap",
   "open_button",
+  "recents_section",
+  "recents_list",
   "sessions_list",
 ];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _continue_slot: Adw.Bin;
-  _recents_section: Gtk.Box;
-  _recents_list: Gtk.ListBox;
   _templates_wrap: Adw.WrapBox;
   _open_button: Gtk.Button;
+  _recents_section: Gtk.Box;
+  _recents_list: Gtk.ListBox;
   _sessions_list: Gtk.ListBox;
 }

@@ -73,6 +73,11 @@ export interface SceneEditorSignals extends Adw.Bin.SignalSignatures {
   'sheet-page-changed': () => void
 }
 
+/** Where the first row under the top pills begins, as `scene-editor.blp` has it. */
+const UNDER_PILLS_PX = 78
+/** The same below the follow banner, which is 58 px high. */
+const UNDER_FOLLOW_BANNER_PX = UNDER_PILLS_PX + 58 + 8
+
 /**
  * Scene-editor content surface: the striped backdrop, the engine slot,
  * and the floating chrome over it.
@@ -93,11 +98,6 @@ export interface SceneEditorSignals extends Adw.Bin.SignalSignatures {
  * widgets. The engine canvas is not one of them: it tears down in
  * `vfunc_unroot`, so it keeps one parent for the life of the view.
  */
-/** Where the first row under the top pills begins, as `scene-editor.blp` has it. */
-const UNDER_PILLS_PX = 78
-/** The same below the follow banner, which is 58 px high. */
-const UNDER_FOLLOW_BANNER_PX = UNDER_PILLS_PX + 58 + 8
-
 export class SceneEditor extends Adw.Bin {
   declare connect: GObject.SignalMethods<this, SceneEditorSignals>['connect']
   declare connect_after: GObject.SignalMethods<this, SceneEditorSignals>['connect_after']
