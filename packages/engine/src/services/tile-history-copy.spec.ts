@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { historyCopyError } from '../sync/received-history.ts'
+import { historyCopyError, historyLength } from '../sync/received-history.ts'
 import type { TileSprite } from './map-editor-shadow.service.ts'
 import { packHistory, type TileHistoryCopy, unpackHistory } from './tile-history-copy.ts'
 import { TileHistory } from './tile-history.ts'
@@ -114,8 +114,22 @@ export default async () => {
       ]) {
         expect(typeof historyCopyError(bad)).toBe('string')
       }
-      const long = [0, 0, 399, 0, ...Array.from({ length: 21_000 }, () => [0, 0, 1]).flat()]
-      expect(historyCopyError(runs(long))).toBe('it is too long')
+      // Short to send, and without end to unpack.
+      const [cover] = good.covers
+      const whole = Array.from({ length: 5 }, (_, y) => [y, -1_000_000, 1_000_000])
+      const pile = { layerId: 'ground', stacks: [tile(1)], runs: whole.map((run) => [0, ...run]) }
+      for (const long of [
+        runs([0, 0, 399, 0, ...Array.from({ length: 21_000 }, () => [0, 0, 1]).flat()]),
+        { ...runs([0, -4000, 4000, good.stacks.length]), stacks: [...good.stacks, row(0, 999).flatMap(tile)] },
+        { ...good, covers: [{ ...cover, on: whole }] },
+        { ...good, covers: [{ ...cover, off: whole }] },
+      ]) {
+        expect(historyCopyError(long)).toBe('it is too long')
+      }
+      expect(
+        typeof historyCopyError({ ...good, covers: [{ ...cover, ground: { ...cover.ground, ground: pile } }] }),
+      ).toBe('string')
+      expect(historyLength(good)).toBe(42)
     })
   })
 }

@@ -1,16 +1,21 @@
-import { isId, isTile, newGroundError } from '../commands/resize-map.check.ts'
+import { isId, isTile, newGroundError, tilesIn } from '../commands/resize-map.check.ts'
 import { ANY_MAP, isInBounds } from '../services/map-bounds.ts'
 import type { PastRun, TileHistoryCopy } from '../services/tile-history-copy.ts'
 import { zoneCellsError } from '../types/data/ZoneData.ts'
 
-/** More than four people can still undo, who all have painted as much as their steps can hold. */
-const MOST_MARKS = 8_000_000
+/**
+ * How much the histories of one game may hold once unpacked, see
+ * {@link historyLength}. Four people whose steps are full have 480,000 cells to
+ * undo, and a map of the largest size has 262,144 cells in each layer.
+ */
+export const MOST_HISTORY = 8_000_000
 
 /**
  * Why `value` is no history of tiles, or `null` when it is. It comes from
  * somebody else, and a few huge numbers would keep the app busy for ever.
+ * `room`: how long it may be.
  */
-export function historyCopyError(value: unknown): string | null {
+export function historyCopyError(value: unknown, room = MOST_HISTORY): string | null {
   const { stacks, edits, open, covers, layers } = (value ?? {}) as { [K in keyof TileHistoryCopy]?: unknown }
   if (!Array.isArray(stacks) || !stacks.every((stack) => Array.isArray(stack) && stack.every(isTile))) {
     return 'its tiles are wrong'
@@ -23,12 +28,18 @@ export function historyCopyError(value: unknown): string | null {
   }
   const sound = layers.every(({ runs }) => runs.every(isRunOf(edits.length, stacks.length)))
   if (!sound || new Set(layers.map(({ layerId }) => layerId)).size < layers.length) return 'its cells are wrong'
-  const marks = layers.flatMap(({ runs }) => runs as PastRun[]).reduce((sum, run) => sum + marksIn(run), 0)
-  return marks <= MOST_MARKS ? null : 'it is too long'
+  return historyLength(value as TileHistoryCopy) <= room ? null : 'it is too long'
 }
 
-function marksIn([, first, last, ...past]: PastRun): number {
-  return (last - first + 1) * (1 + (past.length - 1) / 3)
+/** How many cells and tiles a sound copy has once unpacked. */
+export function historyLength({ stacks, covers, layers }: TileHistoryCopy): number {
+  const sum = (numbers: readonly number[]) => numbers.reduce((total, number) => total + number, 0)
+  const tilesOf = (stack: number) => Math.max(1, stacks[stack]?.length ?? 0)
+  const past = ([, first, last, ground, ...marks]: PastRun) =>
+    (last - first + 1) * (tilesOf(ground) + sum(marks.map((number, at) => (at % 3 === 1 ? tilesOf(number) : 0))))
+  const covered = ({ ground: { ground }, on, off }: TileHistoryCopy['covers'][number]) =>
+    1 + (ground ? tilesIn(ground) : 0) + sum([...on, ...off].map(([, first, last]) => last - first + 1))
+  return sum(covers.map(covered)) + sum(layers.map(({ runs }) => sum(runs.map(past))))
 }
 
 function isIndex(value: unknown, length: number): value is number {

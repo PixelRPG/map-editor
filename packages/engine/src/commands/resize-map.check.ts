@@ -61,7 +61,7 @@ function hasTwice(ids: readonly string[]): boolean {
 }
 
 /** How many there are once unpacked. An empty pile counts too: its cells are walked over all the same. */
-function tilesIn({ stacks, runs }: PackedTiles): number {
+export function tilesIn({ stacks, runs }: PackedTiles): number {
   return runs.reduce((sum, [stack, , first, last]) => sum + (last - first + 1) * Math.max(1, stacks[stack].length), 0)
 }
 
