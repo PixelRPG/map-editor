@@ -1,10 +1,13 @@
 import { Actor, Color, type Scene, Vector } from 'excalibur'
 
+import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { Engine } from '../engine.ts'
 import { NameTagGraphic } from '../services/name-tag-graphic.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { createSelectionRing, findPlacementActor } from '../services/selection-highlight.ts'
 import { EngineEvent } from '../types/engine-events.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { type AwarenessManager, type AwarenessPeerState, DEFAULT_PEER_COLOR } from './awareness.ts'
 
 /**
@@ -36,6 +39,8 @@ import { type AwarenessManager, type AwarenessPeerState, DEFAULT_PEER_COLOR } fr
  *     somewhere else and we don't want a stale dot left behind.
  *   - On a peer who plays — dot and rings are removed until they build
  *     again: a run is their own, so nothing they do in it is on this map.
+ *   - While the game runs here — the same for everybody: whoever plays has
+ *     a game before them, not a map somebody builds on.
  *   - On `peer-left` — actor is removed.
  *
  * Re-binds across `MAP_LOADED` so the renderer keeps working
@@ -47,10 +52,11 @@ export class RemoteCursorRenderer {
   private readonly selectionPools = new Map<string, Map<string, { ring: Actor; target: Actor }>>()
   private readonly disposers: Array<() => void> = []
   private closed = false
+  private stopWatchingRun = () => {}
 
   constructor(
     private readonly engine: Engine,
-    awareness: AwarenessManager,
+    private readonly awareness: AwarenessManager,
   ) {
     this.disposers.push(awareness.on('peer-changed', (peer) => this.applyPeer(peer)))
     this.disposers.push(awareness.on('peer-left', ({ peerId }) => this.removePeer(peerId)))
@@ -65,16 +71,30 @@ export class RemoteCursorRenderer {
           this.actors.clear()
           this.selectionPools.clear()
           for (const peer of awareness.getPeers()) this.applyPeer(peer)
+          this.watchRun()
         })
         return () => sub.close()
       })(),
     )
+    this.watchRun()
+    this.disposers.push(() => this.stopWatchingRun())
     // A thing that was moved or changed has a new actor: the frame goes there.
     const things = engine.events.on(EngineEvent.PLACEMENTS_CHANGED, () => {
       const scene = this.engine.excalibur?.currentScene
       if (scene) for (const peer of awareness.getPeers()) this.applyPeerSelection(scene, peer)
     })
     this.disposers.push(() => things.close())
+  }
+
+  /** A run begins or ends on the map that is open. */
+  private watchRun(): void {
+    this.stopWatchingRun()
+    const scene = this.engine.excalibur?.currentScene
+    this.stopWatchingRun = scene
+      ? SessionState.subscribe(scene, RuntimeModeComponent, () => {
+          for (const peer of this.awareness.getPeers()) this.applyPeer(peer)
+        })
+      : () => {}
   }
 
   /** Drop every actor + subscription. Idempotent. */
@@ -106,7 +126,7 @@ export class RemoteCursorRenderer {
     // No cursor yet OR peer is editing a different scene — make
     // sure we don't have a stale cursor actor lying around.
     const activeMapId = (scene as { mapResource?: { mapData?: { id?: string } } }).mapResource?.mapData?.id
-    if (!peer.cursor || peer.info.place?.playing || peer.cursor.sceneId !== activeMapId) {
+    if (!peer.cursor || isSomebodyPlaying(scene, peer) || peer.cursor.sceneId !== activeMapId) {
       this.removeActor(peer.peerId)
       return
     }
@@ -150,7 +170,7 @@ export class RemoteCursorRenderer {
    * are silently skipped.
    */
   private applyPeerSelection(scene: Scene, peer: AwarenessPeerState): void {
-    const want = peer.info.place?.playing ? [] : (peer.selection?.placementIds ?? [])
+    const want = isSomebodyPlaying(scene, peer) ? [] : (peer.selection?.placementIds ?? [])
     let pool = this.selectionPools.get(peer.peerId)
     if (!pool) {
       pool = new Map()
@@ -192,6 +212,10 @@ export class RemoteCursorRenderer {
     this.actors.delete(peerId)
   }
 }
+
+/** The friend tries the game out, or the person here does. */
+const isSomebodyPlaying = (scene: Scene, { info }: AwarenessPeerState): boolean =>
+  info.place?.playing === true || isRuntimeModeActive(scene)
 
 /**
  * Receiver-side counterpart to the sender-side debug flag in

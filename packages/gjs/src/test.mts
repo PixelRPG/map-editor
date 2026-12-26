@@ -62,6 +62,8 @@ import lootModelSuite from './widgets/editor/loot.model.spec.js'
 import branchMovesModelSuite from './widgets/editor/branch-moves.model.spec.js'
 import questionOutlineModelSuite from './widgets/editor/question-outline.model.spec.js'
 import otherWordsModelSuite from './widgets/editor/other-words.model.spec.js'
+import talkBackModelSuite from './widgets/editor/talk-back.model.spec.js'
+import rosterChipGeometrySuite from './widgets/editor/roster-chip.geometry.spec.js'
 import talkModelSuite from './widgets/editor/talk.model.spec.js'
 import goAwayModelSuite from './widgets/editor/go-away.model.spec.js'
 import friendModelSuite from './widgets/editor/friend.model.spec.js'
@@ -146,6 +148,8 @@ run({
   branchMovesModelSuite,
   questionOutlineModelSuite,
   otherWordsModelSuite,
+  talkBackModelSuite,
+  rosterChipGeometrySuite,
   talkModelSuite,
   goAwayModelSuite,
   friendModelSuite,

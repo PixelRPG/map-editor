@@ -219,6 +219,22 @@ export default async () => {
       }
     })
 
+    await it('leads out of a wall the hero arrived in, and into none after', async () => {
+      const block: [number, number][] = [3, 4, 5, 6, 7].flatMap((y) => [4, 5, 6].map((x): [number, number] => [x, y]))
+      const game = await play({ hero: [5, 5], walls: [...block, [9, 4], [9, 5], [9, 6]] })
+      game.wait(500)
+      expect(game.tile()).toStrictEqual([5, 5])
+      game.tap(10, 5)
+      game.wait(4000, 17, () => {
+        const [x, y] = game.tile()
+        if (x === 9 && y > 3 && y < 7) throw new Error('through a wall')
+      })
+      expect(game.tile()).toStrictEqual([10, 5])
+      game.tap(5, 5)
+      game.wait(4000)
+      expect(block.some(([x, y]) => x === game.tile()[0] && y === game.tile()[1])).toBe(false)
+    })
+
     await it('goes as near as it can, and says no where that is where the hero is', async () => {
       const walls: [number, number][] = Array.from({ length: SIZE }, (_, y) => [5, y])
       const game = await play({ walls })

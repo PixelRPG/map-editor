@@ -25,6 +25,14 @@ export class PlayerActorComponent extends Component {
   /** How deep the picture shown now is sunk: `GroundEffectComponent.sunkPx` as of the last swap. */
   public currentSunkPx = 0
   public sunkPictures: SunkPictures | null = null
+  /**
+   * The hero arrived in something solid: a door or the start leads into a wall
+   * or into water. Nothing blocks them until they stand free, else the walls
+   * push them to and fro.
+   */
+  public isInWall = true
+  /** Where the feet arrived, until it was looked whether there is room for them. */
+  public arrivedAt: { readonly x: number; readonly y: number } | null = null
 
   constructor(
     public animationsByRole: Partial<Record<CharacterAnimationRole, Animation>>,

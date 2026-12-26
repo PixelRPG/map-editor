@@ -36,6 +36,9 @@ Conventions:
 - **Library gallery gaps (REDESIGN § 4.4)** — (a) a phone shows one column of cards, not two with a floating "New …" button; (b) the 56 px compact rows of the design do not exist, the sidebar shows cards; (c) Characters and Things have no search field of their own, `Ctrl+F` knows them all; (d) on a phone the empty state of Things (diagram and the Door · Chest · Sign · Item tiles) is out of reach, because it lives in the detail half of the split view. Where an empty collection's page belongs is one question for all three chips. *owner: gjs + maker*
 - **The Game title card has no "Export…" (REDESIGN § 4.5)** — the button needs an export pipeline first: what a bundle contains, where it is written, which platforms it runs on. Also: the control plane cannot activate a row, so no driver reaches the pickers of the start map and the hero or the switch-off dialog of the rules; and "Show game folder" has the path of the project file as its subtitle. *owner: maker + engine*
 - **Two bits of § 4.4's character detail are not built** — (a) the big name is a label, not a field that appears on tap: the Basics group edits it already, and two editors for one field drift; worth it once the groups collapse. (b) The "⋯" of a character sits in the detail header and not beside "Place on map". *owner: maker*
+- **The list behind the map's name jumps** — `ApplicationWindow._refreshMapList` gives the maps last opened first, as the other lists do, so a small game has "Meadow" in another place each time. Wanted: the order of the project there, or only while there are few maps. *owner: human, why: a decision about all lists of maps*
+- **"All my games" has no "New game"** — with a project open one has to know "Close Project". *owner: maker, why: small, needs a place in `recent-projects-dialog.blp` and what happens to the open game*
+- **A door is drawn over the hero's head while its text is open** — `TalkFrontSystem` puts in front whoever speaks; a door has no face to show. *owner: engine, why: needs a rule for what counts as a speaker*
 - **"Blank" and "Event" have no child-facing name** — the one-line descriptions in the "New thing" grid are simple words now, the card titles are not. *owner: human + maker, why: needs the product voice decided for scripts and triggers*
 - **The tools lose their names while the side panel is open** (window of 1280 px): six names need some 300 px more than the bar has left. The name of the chosen tool stays, the others have a tooltip. *owner: maker, why: needs names below the signs, so another height of the bar*
 - **A layer row has no drag handle** — REDESIGN § 6.3 draws a `≡` beside the name; the whole row drags instead. At 360 px a row with three 44 px buttons has no room for a fourth target, so the row needs another layout first, probably a name on two lines. *owner: gjs*
@@ -181,7 +184,8 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
   run of the maker 1500 sounds of half a second made 190 MB of it; a game in the browser does not use it. One line before
   the pipeline is given up, `pipeline.get_bus().remove_watch()`, mended it in a trial (81 MB before, 84 after). The same
   function stops the pipeline in an idle of `PRIORITY_LOW`, which never comes while the main loop is always busy.
-  Not worked around here. *owner: gjsify*
+  Each sound also keeps two files open for ever, so an app with the usual limit of 1024 stands still for good after some
+  480 sounds. gjsify #2920 mends both; what is left here is the bump to the release that has it. *owner: gjsify*
 
 ## Cleanup / debt
 

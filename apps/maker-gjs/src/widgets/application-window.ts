@@ -63,6 +63,7 @@ import {
   presentMusicPicker,
   projectFieldAt,
   isWritingOver,
+  keepOutOfFields,
   promptRename,
   readDoorTeleport,
   returnTo,
@@ -137,7 +138,6 @@ import {
   type EntityDeleteHost,
   type EntityUses,
   stepWithDeletion,
-  type TalkHost,
 } from '../services/entity-deletion.ts'
 import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
 import { GateKeyReminder } from '../services/gate-key-reminder.ts'
@@ -424,7 +424,7 @@ function startOf(words: string): string {
  */
 export class ApplicationWindow
   extends Adw.ApplicationWindow
-  implements EntityDeleteHost, TalkHost, AnimationChangeHost, NewThingHost, FightingHost, RenameHost, PartRemovalHost
+  implements EntityDeleteHost, AnimationChangeHost, NewThingHost, FightingHost, RenameHost, PartRemovalHost
 {
   declare _welcome_view: WelcomeView
   declare _atlas_view: AtlasView
@@ -689,6 +689,7 @@ export class ApplicationWindow
       this._scene_editor_view.setScene(scene)
       this._broadcastPlace()
     },
+    sceneRenamed: (scene) => this._scene_editor_view.nameScene(scene),
     followScene: (scene) => {
       this._scene_editor_view.followScene(scene)
       this._broadcastPlace()
@@ -1333,6 +1334,7 @@ export class ApplicationWindow
     super({ application })
     quitOverDialogs(this, () => application.activate_action('quit', null))
     speakInDialogs(this, () => this._toasts.dialogChanged())
+    keepOutOfFields(this)
     this._projectStore.setAudioSettings(this._playerOptions)
     this._scene_editor_view.memoryWriter.playLocale = () => this._playLocale()
     this._installActions()
@@ -1598,7 +1600,7 @@ export class ApplicationWindow
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
     this._scene_editor_view.onRenamed = (renamed) => this.reportRenamed(renamed)
-    this._scene_editor_view.offerUndo = (words, offer) => this.reportTalkTakenOut(words, offer)
+    this._scene_editor_view.offerUndo = (words, offer) => this._reportTalkTakenOut(words, offer)
     this._scene_editor_view.onThingShown = () => this._toasts.pageMoved()
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
@@ -4508,8 +4510,8 @@ export class ApplicationWindow
     )
   }
 
-  /** {@link TalkHost}: its Undo goes with the page of the thing, which it writes through. */
-  reportTalkTakenOut(words: string, offer: UndoOffer): void {
+  /** On a map the Undo of a talk goes with the page of the thing: the arrow has it after that. */
+  private _reportTalkTakenOut(words: string, offer: UndoOffer): void {
     this._toasts.showDeleted(words, offer, undefined, UndoLife.Page)
   }
 

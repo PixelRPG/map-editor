@@ -35,12 +35,30 @@ export default async () => {
     await it('finds them, and leaves a trunk, free ground and a door to nowhere alone', async () => {
       const doors = [door('a', 3), door('b', 4), door('c', 5), door('d', 3, null), door('e', 3, 'gone')]
       expect(arrivalsInWalls(doors, new Map([['house', house]]))).toStrictEqual([
-        { mapId: 'village', placementId: 'a', name: 'Door a' },
+        { mapId: 'village', placementId: 'a', name: 'Door a', isForEver: false },
       ])
     })
 
+    await it('says for ever only where the map is solid all over and no door leads away', async () => {
+      const all = Array.from({ length: 81 }, (_, i) => ({
+        x: i % 9,
+        y: Math.floor(i / 9),
+        spriteSetId: 's',
+        spriteId: 1,
+      }))
+      const lake = {
+        ...house,
+        mapData: { ...house.mapData, layers: [{ id: 'l', sprites: all }] },
+      } as unknown as MapResource
+      const maps = new Map([['house', lake]])
+      const isForEver = (doors: Parameters<typeof arrivalsInWalls>[0]) =>
+        arrivalsInWalls(doors, maps).map((found) => found.isForEver)
+      expect(isForEver([door('a', 3)])).toStrictEqual([true])
+      expect(isForEver([door('a', 3), { ...door('b', 3, 'village'), from: 'house' }])).toStrictEqual([false])
+    })
+
     await it('is one problem in the Checkup, which leads to every door', async () => {
-      const found = ['a', 'b'].map((placementId) => ({ mapId: 'village', placementId, name: 'Door' }))
+      const found = ['a', 'b'].map((placementId) => ({ mapId: 'village', placementId, name: 'Door', isForEver: true }))
       const maps = [{ id: 'village', name: 'Village' }]
       const rows = buildGameCheckup({ playerActorId: 'h', startMapId: 'village', maps, arrivalsInWalls: found })
       const way = (door: string) => ({ action: 'win.focus-placement' as const, target: ['village', door] as const })
@@ -48,7 +66,7 @@ export default async () => {
       expect(rows).toStrictEqual([
         {
           id: 'arrives-in-wall',
-          fact: { kind: 'arrives-in-wall', name: 'Door', mapName: 'Village', others: 1 },
+          fact: { kind: 'arrives-in-wall', name: 'Door', mapName: 'Village', others: 1, isForEver: true },
           severity: 'problem',
           link: way('a'),
           places: [
@@ -57,6 +75,9 @@ export default async () => {
           ],
         },
       ])
+      const free = found.map((door) => ({ ...door, isForEver: false }))
+      const [hint] = buildGameCheckup({ playerActorId: 'h', startMapId: 'village', maps, arrivalsInWalls: free })
+      expect([hint.id, hint.severity]).toStrictEqual(['arrives-in-wall-for-now', 'hint'])
     })
   })
 }

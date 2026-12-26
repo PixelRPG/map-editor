@@ -75,7 +75,7 @@ Awareness is **separate** from the op-log. It rides over an unreliable channel b
 
 Presence carries a **place** as well as a cursor: `AwarenessPeerInfo.place` is `{ view, id? }`, set through `AwarenessManager.setLocalPlace` and preserved across a `setLocalInfo` that does not mention one. It sits on the *info* frame rather than on `AwarenessCursor` deliberately — a place changes when someone navigates, not when they move the mouse, and hanging it off the cursor would have made "which map is Bob in" unanswerable until Bob jiggled his pointer. Both halves are **opaque strings to the engine**: the maker fills `view` from its own navigation vocabulary and `id` with a scene or library-item id, so `packages/engine` never learns the app's view model. It is what the maker's peer dots (redesign step 8.2) and Follow-between-maps read.
 
-A place can say `playing`. For that time the friend has no dot and no frames on the map of the others, their disc on the roster chip has a play mark, and Follow does not go where they tap. A run is one's own and not shared: where the hero stands in it is not where the friend builds, and a dot that follows it would look like playing together, which is phases 4 to 7.
+A place can say `playing`. For that time the friend has no dot and no frames on the map of the others, and they have none in the game of the friend, their disc on the roster chip has a play mark, and Follow does not go where they tap. A run is one's own and not shared: where the hero stands in it is not where the friend builds, and a dot that follows it would look like playing together, which is phases 4 to 7.
 
 #### Project-op channel — project-level edits (no scene)
 
