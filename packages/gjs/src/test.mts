@@ -14,6 +14,7 @@ import '@pixelrpg/engine/needs-test-home'
 import { run } from '@gjsify/unit'
 
 import findWordsSuite from './utils/find-words.spec.js'
+import hasDisplaySuite from './utils/has-display.gjs.spec.js'
 import placeholdersSuite from './utils/placeholders.spec.js'
 import uiLocaleSuite from './utils/ui-locale.spec.js'
 import addAnimationDialogModelSuite from './widgets/cast/add-animation-dialog.model.spec.js'
@@ -99,6 +100,7 @@ import zoneListModelSuite from './widgets/editor/zone-list.model.spec.js'
 run({
   picturePickerModelSuite,
   findWordsSuite,
+  hasDisplaySuite,
   addAnimationDialogModelSuite,
   animationCellModelSuite,
   animationDraftSuite,
