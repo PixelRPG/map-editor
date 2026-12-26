@@ -39,6 +39,7 @@ export function buildParticipantRoster(
       name: peer.info.displayName,
       color: peer.info.color,
       isAI: peer.peerId === assistantPeerId,
+      ...(peer.info.place?.playing && { isPlaying: true }),
     })
   }
   return participants

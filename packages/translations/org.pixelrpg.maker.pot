@@ -580,6 +580,11 @@ msgstr ""
 msgid "%s is on this map right now."
 msgstr ""
 
+#. Translators: %s is a friend who tries the game out while we build together.
+#, javascript-format
+msgid "%s is playing right now"
+msgstr ""
+
 #. Translators: a friend, and the name of the game both built.
 #, javascript-format
 msgid "%s is sharing “%s” again."

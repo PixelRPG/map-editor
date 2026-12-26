@@ -60,5 +60,32 @@ export default async () => {
       expect(framed()[0] === caller()[0]).toBe(true)
       renderer.close()
     })
+
+    await it('is not there while the friend plays, nor is their dot', async () => {
+      const { engine, scene } = await open()
+      const cursor = { sceneId: engine.currentMapId ?? '', x: 20, y: 20 }
+      const build = { ...TOM, cursor, info: { ...TOM.info, place: { view: 'map' } } }
+      const play = { ...build, info: { ...TOM.info, place: { view: 'map', playing: true as const } } }
+      let tell = (_peer: typeof build | typeof play) => {}
+      const awareness = {
+        on: (name: string, listener: typeof tell) => {
+          if (name === 'peer-changed') tell = listener
+          return () => {}
+        },
+        getPeers: () => [],
+      }
+      const before = scene().actors.length
+      const renderer = new RemoteCursorRenderer(engine, awareness as unknown as AwarenessManager)
+      const drawn = (peer: typeof build | typeof play) => {
+        tell(peer)
+        return scene().actors.filter((actor) => !actor.isKilled).length - before
+      }
+      expect(drawn(build)).toBe(2)
+      expect(drawn(play)).toBe(0)
+      // A tap in the run is no dot on the map.
+      expect(drawn({ ...play, cursor: { ...cursor, x: 60 } })).toBe(0)
+      expect(drawn(build)).toBe(2)
+      renderer.close()
+    })
   })
 }
