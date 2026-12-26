@@ -54,7 +54,9 @@ class LookOfNewItem {
   }
 
   async pictureOf(name: string): Promise<Picture | null> {
-    return this._picked ?? (await this._finding)(name)
+    const find = await this._finding
+    // Asked only now: somebody may have picked one while the sheets were read.
+    return this._picked ?? find(name)
   }
 
   /** The row with the picture and a few others to choose from, below the field for the name. */

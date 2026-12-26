@@ -1,6 +1,5 @@
 import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
-import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { MODIFIER_LIMIT } from '@pixelrpg/engine'
 import {
@@ -10,6 +9,7 @@ import {
   type ComponentRefOptions,
   enterPressesBlue,
   fewCarriedPictures,
+  focusWhenPushed,
   type ItemChoice,
   itemPickerRow,
   itemPictureImage,
@@ -174,19 +174,8 @@ function insidePage(
   ]
   const start = addSearch(dialog, view, page, groups, dialog)
   const navPage = new Adw.NavigationPage({ title: _(template.label), child: view })
-  if (start) focusWhenShown(navPage, start)
+  if (start) focusWhenPushed(navPage, start)
   return navPage
-}
-
-function focusWhenShown(page: Adw.NavigationPage, widget: Gtk.Widget): void {
-  signalsOf(page).connect(page, 'shown', () => {
-    // The push animation is still running when `shown` fires, and a
-    // grab during it lands nowhere.
-    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-      widget.grab_focus()
-      return GLib.SOURCE_REMOVE
-    })
-  })
 }
 
 /** Page one: every offered template as a card. */
@@ -311,7 +300,11 @@ function namePage(
   let picked: Picture | null = null
   const sameName = (label: string) => label.trim().toLocaleLowerCase() === entry.get_text().trim().toLocaleLowerCase()
   const known = () => items.find(({ value, label }) => (itemId ? value === itemId : sameName(label)))
-  const chosenPicture = () => picked ?? (known() ? null : (pictureForName?.(entry.get_text()) ?? null))
+  const chosenPicture = () => {
+    // Without the row nobody sees one: a person or a chest does not look like its name.
+    if (picked || !look || known()) return picked
+    return pictureForName?.(entry.get_text()) ?? null
+  }
   const look =
     givesItem(template.id) && pictures
       ? pictureRow({
@@ -396,6 +389,6 @@ function namePage(
   view.add_top_bar(header)
 
   const navPage = new Adw.NavigationPage({ title: _(template.label), child: view })
-  focusWhenShown(navPage, entry)
+  focusWhenPushed(navPage, entry)
   return navPage
 }

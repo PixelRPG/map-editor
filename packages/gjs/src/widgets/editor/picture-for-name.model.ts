@@ -1,7 +1,7 @@
 // Which picture fits a new item by its name. GTK- and gettext-free so it can be specced.
 
-import { searchedText } from '../../utils/find-words.ts'
-import { hasWord, type Picture, type PictureSetData } from './picture-picker.model.ts'
+import { type SearchedText, searchedText, type TypedWords, typedWords } from '../../utils/find-words.ts'
+import { fits, once, type Picture, type PictureSetData } from './picture-picker.model.ts'
 
 /**
  * What the tags of the starter's sheets show that one can pick up and carry.
@@ -19,6 +19,34 @@ const kindOf = (tag: string) => tag.split('-')[0]
 
 type SpriteOf = PictureSetData['sprites'][number]
 
+/** A picture that fits. The fewer tags it has, the less there is on it besides. */
+interface Best extends Picture {
+  readonly tags: number
+  /** Which one it is of all: of two that are as good, the first. */
+  readonly place: number
+}
+
+const better = (a: Best | null, b: Best): Best =>
+  a && (a.tags < b.tags || (a.tags === b.tags && a.place < b.place)) ? a : b
+
+/**
+ * The best picture of each tag and of each name. A sheet has
+ * thousands of pictures and a hundred different tags: only those are compared with a name.
+ */
+function bestPictures(sets: ReadonlyArray<{ readonly id: string; readonly data: PictureSetData }>) {
+  const byTag = new Map<string, Best>()
+  const byName = new Map<string, Best>()
+  let place = 0
+  for (const { id, data } of sets) {
+    for (const { id: spriteId, name, tags = [] } of data.sprites) {
+      const picture = { spriteSetId: id, spriteId, tags: tags.length, place: place++ }
+      for (const tag of tags) byTag.set(tag, better(byTag.get(tag) ?? null, picture))
+      if (name) byName.set(name, better(byName.get(name) ?? null, picture))
+    }
+  }
+  return { byTag, byName }
+}
+
 /**
  * The picture for something called `name`, or `null` where no picture is called
  * so. The whole name goes first ("Blue gem"), then its words from the left
@@ -30,32 +58,32 @@ export function pictureForName(
   name: string,
   wordsOf: (tag: string) => string,
 ): Picture | null {
-  const isUsable = (tag: string) => CARRIED.has(kindOf(tag)) || !wordsOf(tag)
-  const whole = (tag: string) => hasWord(`${tag} ${wordsOf(tag)}`, name, true)
-  // Without the colour: a "Red sock" is not every red thing.
-  const oneOf = (word: string) => (tag: string) => hasWord(`${kindOf(tag)} ${wordsOf(kindOf(tag))}`, word, true)
-  const first = (fits: (tag: string) => boolean, isCalled: (sprite: SpriteOf) => boolean): Picture | null => {
-    let best: (Picture & { readonly tags: number }) | null = null
-    for (const { id, data } of sets) {
-      for (const sprite of data.sprites) {
-        const tags = sprite.tags ?? []
-        if (!isCalled(sprite) && !tags.some((tag) => isUsable(tag) && fits(tag))) continue
-        // The fewer words a picture has, the less there is on it besides.
-        if (!best || tags.length < best.tags) best = { spriteSetId: id, spriteId: sprite.id, tags: tags.length }
-      }
-    }
-    return best && { spriteSetId: best.spriteSetId, spriteId: best.spriteId }
+  const { byTag, byName } = bestPictures(sets)
+  const usable = [...byTag].filter(([tag]) => CARRIED.has(kindOf(tag)) || !wordsOf(tag))
+  const textOf = once((tag) => searchedText(`${tag} ${wordsOf(tag)}`))
+  const best = (called: readonly Best[]): Picture | null => {
+    const found = called.reduce<Best | null>(better, null)
+    return found && { spriteSetId: found.spriteSetId, spriteId: found.spriteId }
   }
+  const tagged = (isIt: (tag: string) => boolean) => usable.filter(([tag]) => isIt(tag)).map(([, picture]) => picture)
+
+  const whole = typedWords(name)
+  const named = [...byName].filter(([text]) => fits(searchedText(text), whole, true)).map(([, picture]) => picture)
+  const byWhole = best([...tagged((tag) => fits(textOf(tag), whole, true)), ...named])
+  if (byWhole) return byWhole
+
   const words = name.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2)
+  // Without the colour: a "Red sock" is not every red thing.
+  const byWord = (isIt: (text: SearchedText) => boolean) => best(tagged((tag) => isIt(textOf(kindOf(tag)))))
+  const isOne = (word: TypedWords) => (text: SearchedText) => fits(text, word, true)
   // "Goldschlüssel" is a key. The end says what it is; the shortest words end too many others.
-  const endOf = (word: string) => (tag: string) =>
-    searchedText(`${kindOf(tag)} ${wordsOf(kindOf(tag))}`).some((spellings) =>
-      spellings.some((end) => end.length >= 4 && word.endsWith(end)),
-    )
-  const byWhole = first(whole, (sprite) => hasWord(sprite.name ?? '', name, true))
-  const byWord = (fits: (word: string) => (tag: string) => boolean) =>
-    words.reduce<Picture | null>((found, word) => found ?? first(fits(word), () => false), null)
-  return byWhole ?? byWord(oneOf) ?? byWord((word) => endOf(word.toLowerCase()))
+  const isEndOf = (word: string) => (text: SearchedText) =>
+    text.some((spellings) => spellings.some((end) => end.length >= 4 && word.endsWith(end)))
+  const firstOf = (tests: ReadonlyArray<(text: SearchedText) => boolean>) =>
+    tests.reduce<Picture | null>((found, isIt) => found ?? byWord(isIt), null)
+  return (
+    firstOf(words.map((word) => isOne(typedWords(word)))) ?? firstOf(words.map((word) => isEndOf(word.toLowerCase())))
+  )
 }
 
 /** Who the picture is for: something, or somebody who walks and looks around. */

@@ -133,18 +133,42 @@ const COLOURS = (): Readonly<Record<string, string>> => ({
   autumn: _('autumn'),
 })
 
-/** Both lists, without what every object brings along: a sheet may be tagged `constructor`. */
-const allWords = (): Readonly<Record<string, string | undefined>> =>
-  Object.assign(Object.create(null), WORDS(), COLOURS())
+interface WordLists {
+  /** A word in the language they are in: another one there means that the language changed. */
+  readonly spokenAs: string
+  readonly things: Readonly<Record<string, string>>
+  readonly colours: Readonly<Record<string, string>>
+  /** Both, without what every object brings along: a sheet may be tagged `constructor`. */
+  readonly all: Readonly<Record<string, string | undefined>>
+  /** What {@link pictureWords} answered before. */
+  readonly ofTags: Map<string, string>
+}
+
+let lists: WordLists | null = null
+
+/** Put together once for a language: a search asks for hundreds of tags with every letter somebody types. */
+export function wordLists(): WordLists {
+  const spokenAs = _('Tree trees forest fir')
+  if (lists?.spokenAs !== spokenAs) {
+    const [things, colours] = [WORDS(), COLOURS()]
+    lists = { spokenAs, things, colours, all: Object.assign(Object.create(null), things, colours), ofTags: new Map() }
+  }
+  return lists
+}
 
 /** What somebody may type to find a picture tagged `tag`. */
 export function pictureWords(tag: string): string {
-  const words = allWords()
-  return tag
-    .split('-')
-    .map((part) => words[part] ?? '')
-    .filter(Boolean)
-    .join(' ')
+  const { all, ofTags } = wordLists()
+  let words = ofTags.get(tag)
+  if (words === undefined) {
+    words = tag
+      .split('-')
+      .map((part) => all[part] ?? '')
+      .filter(Boolean)
+      .join(' ')
+    ofTags.set(tag, words)
+  }
+  return words
 }
 
 /** The tags for what somebody puts up to stop others. */
@@ -161,9 +185,10 @@ export const SORTS = ['terrain', 'nature', 'prop', 'building']
  * most: the ones somebody made up, then one for each kind in the order of the list.
  */
 export function picturesToLookFor(tags: ReadonlySet<string>): string[] {
+  const { things, all } = wordLists()
   const parts = new Set([...tags].flatMap((tag) => tag.split('-')))
-  const shown = Object.entries(WORDS()).filter(([part]) => parts.has(part))
-  const known = new Set([...SORTS, ...Object.keys(WORDS()), ...Object.keys(COLOURS())])
+  const shown = Object.entries(things).filter(([part]) => parts.has(part))
+  const known = new Set([...SORTS, ...Object.keys(all)])
   const own = [...tags].filter((tag) => tag.split('-').some((part) => !known.has(part)))
   return [...new Set([...own, ...shown.map(([, words]) => words.split(' ')[0])])].slice(0, MOST_EXAMPLES)
 }
@@ -171,14 +196,15 @@ export function picturesToLookFor(tags: ReadonlySet<string>): string[] {
 /** The word a tile tagged `tag` shows; `null` for a tag that only sorts. */
 function wordOfTag(tag: string): string | null {
   if (SORTS.includes(tag)) return null
-  const words = allWords()
+  const words = wordLists().all
   const parts = tag.split('-').map((part) => words[part]?.split(' ')[0])
   return parts.every(Boolean) ? parts.join(' ') : tag
 }
 
 /** The tag of the list `word` is the word for: then its other forms find the tile too, in every language. */
 function tagOfWord(word: string): string {
-  const known = Object.entries({ ...WORDS(), ...COLOURS() })
+  const { things, colours } = wordLists()
+  const known = Object.entries({ ...things, ...colours })
   return known.find(([, words]) => isSame(words.split(' ')[0], word))?.[0] ?? word
 }
 
