@@ -4,6 +4,7 @@ import type { TilesView } from '../widgets/tiles-view.ts'
 import type { CastController } from './cast-controller.ts'
 import type { ProjectStore } from './project-store.ts'
 import type { SheetUsers } from './sheet-users.ts'
+import type { TileChange } from './tile-change.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import { spriteSetLabel } from './figures.ts'
 
@@ -14,8 +15,18 @@ export interface DeleteHost {
   reportNamed(count: number, offer: UndoOffer): void
   /** `count` tiles became bridges, or are none any more. */
   reportBridges(count: number, on: boolean, offer: UndoOffer): void
+  /** `count` tiles stop the hero in another way now: as a whole, in part or not at all. */
+  reportWalls(count: number, now: WallKind, offer: UndoOffer): void
   /** Some tiles are one picture now, or are none any more, or another part of it is above the hero. */
   reportPiece(did: PieceEdit['did'], offer: UndoOffer): void
+}
+
+/** What tiles are for the hero after a change. */
+export type WallKind = 'wall' | 'part' | 'free'
+
+function wallKindOf(preset: string): WallKind {
+  if (preset === CollisionPreset.Free) return 'free'
+  return preset === CollisionPreset.Wall ? 'wall' : 'part'
 }
 
 /** What somebody said about a picture of more than one tile. */
@@ -102,6 +113,10 @@ export class TilesController {
     if (offer) this.host.reportDeleted(name, offer)
   }
 
+  private _reportWalls(change: TileChange | null, now: WallKind): void {
+    if (change && change.count > 0) this.host.reportWalls(change.count, now, change)
+  }
+
   /** Wire once into `TilesView.bindCallbacks`. */
   readonly callbacks = {
     // Tile-property mutations (collision / Surface) delegate to the store —
@@ -112,24 +127,26 @@ export class TilesController {
     // subscription. This controller only refreshes the inspector
     // afterwards so the panel reflects the new state.
     setCollision: (spriteSetId: string, spriteId: number, preset: string) => {
-      this.store.sheets.setTileCollision(spriteSetId, spriteId, preset)
+      const change = this.store.sheets.setTileCollision(spriteSetId, spriteId, preset)
       this.view.refreshInspectorForSelection()
       // The palette's "Show walls" hatch reads the same descriptors, so
       // it has to be re-described too — the inspector only speaks for
       // the one selected tile.
       this.view.refreshTileCollision()
+      this._reportWalls(change, wallKindOf(preset))
     },
     // One Wall-brush stroke: a single batched write, so a 1024-tile set
     // costs one persist + one peer op rather than one per tile. No tile
     // is selected in paint mode, so only the hatch needs refreshing.
     setCollisions: (spriteSetId: string, spriteIds: number[], preset: string) => {
-      this.store.sheets.setTileCollisions(spriteSetId, spriteIds, preset)
+      const change = this.store.sheets.setTileCollisions(spriteSetId, spriteIds, preset)
       this.view.refreshTileCollision()
+      this._reportWalls(change, wallKindOf(preset))
     },
     setBridges: (spriteSetId: string, spriteIds: number[], on: boolean) => {
       const offer = this.store.sheets.setTileBridges(spriteSetId, spriteIds, on)
       this.view.refreshInspectorForSelection()
-      if (offer) this.host.reportBridges(spriteIds.length, on, offer)
+      if (offer) this.host.reportBridges(offer.count, on, offer)
     },
     changePieces: (spriteSetId: string, { did, change, walls }: PieceEdit) => {
       const offer = this.store.sheets.changePieces(spriteSetId, change, walls)
@@ -139,9 +156,10 @@ export class TilesController {
     // pictogram (if any) matches, so the inspector AND the hatch both
     // have to be re-read.
     setShapes: (spriteSetId: string, spriteId: number, shapes: ColliderShape[]) => {
-      this.store.sheets.setTileShapes(spriteSetId, spriteId, shapes)
+      const change = this.store.sheets.setTileShapes(spriteSetId, spriteId, shapes)
       this.view.refreshInspectorForSelection()
       this.view.refreshTileCollision()
+      this._reportWalls(change, 'part')
     },
     setSurface: (spriteSetId: string, spriteId: number, surface: string | null) => {
       this.store.sheets.setTileSurface(spriteSetId, spriteId, surface)

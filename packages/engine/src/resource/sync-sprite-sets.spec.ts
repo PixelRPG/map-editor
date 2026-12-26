@@ -35,6 +35,30 @@ async function withoutFiles<T>(run: () => Promise<T>): Promise<T> {
 }
 
 export default async () => {
+  await describe('GameProjectResource.addMap', async () => {
+    await it('has a new map at once, with its sheets, and a copy of what it was given', async () => {
+      const { data, resource } = project('ground')
+      data.maps = ['new', 'm'].map((id) => ({ id, path: `./maps/${id}.json`, type: 'map' as const }))
+      const layers = [{ id: 'l', name: 'Ground', visible: true, sprites: [] }]
+      const size = { columns: 2, rows: 2, tileWidth: 16, tileHeight: 16 }
+      const mapData = { id: 'new', name: 'New', version: '1', ...size, layers, spriteSets: [ref('ground')] } as MapData
+      resource.addMap(mapData)
+      layers[0].name = 'Painted since'
+      const map = resource.maps.get('new')
+      expect(map?.mapData.layers[0].name).toBe('Ground')
+      expect(map?.getAllSpriteSetResources().get('ground')).toBe(resource.spriteSets.get('ground'))
+      expect([...resource.maps.keys()]).toStrictEqual(['new', 'm'])
+      // Nothing is read: there is no such file.
+      expect(await resource.loadMap('new')).toBe(map)
+    })
+
+    await it('takes none that the project does not name', async () => {
+      const { data, resource } = project()
+      data.maps = []
+      expect(() => resource.addMap({ id: 'new' } as MapData)).toThrow()
+    })
+  })
+
   await describe('GameProjectResource.syncSpriteSets', async () => {
     await it('loads a new sheet for things and for the map that paints with it', async () => {
       await withoutFiles(async () => {

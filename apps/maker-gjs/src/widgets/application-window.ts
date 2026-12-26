@@ -77,6 +77,7 @@ import {
   revealNamed,
   revealWords,
   START_BUTTON_NAME,
+  PRESENCE_ROW_NAME,
   stateRowName,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
@@ -177,7 +178,7 @@ import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { GameNameQuestion } from '../services/game-name-question.ts'
 import { NameAsker } from '../services/name-asker.ts'
 import { TestRun } from '../services/test-run.ts'
-import { type PieceEdit, TilesController } from '../services/tiles-controller.ts'
+import { type PieceEdit, TilesController, type WallKind } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import type { UnseenKind } from '../services/thing-pictures.ts'
 import { isWorthTaking, othersCalled, type Renamed, type RenameHost, takeAlong } from '../services/same-name.ts'
@@ -1430,7 +1431,7 @@ export class ApplicationWindow
         this._scene_editor_view.syncZoneDialog()
       })
     }
-    this._scene_editor_view.itemCreator = (name) => this._projectStore.createItem(name)
+    this._scene_editor_view.itemCreator = (name, look) => this._projectStore.createItem(name, look)
     this._scene_editor_view.routineCreator = (name) => this._projectStore.createRoutine(name)
     const soundOptions = () => {
       const { sounds, previewSound, stopSound, importSound, recordSound } = this._projectStore.refOptions()
@@ -3106,6 +3107,7 @@ export class ApplicationWindow
       if (currentView === 'map') this._scene_editor_view.showSheetPage('selected')
       const page = () => this._pageOf(currentView)
       if (row.kind === 'state') revealNamed(page, stateRowName(row.state), isStillHere)
+      else if (row.kind === 'presence') revealNamed(page, PRESENCE_ROW_NAME, isStillHere)
       else if (row.kind === 'start') revealNamed(page, START_BUTTON_NAME, isStillHere)
       else showWords()
     }
@@ -3414,7 +3416,7 @@ export class ApplicationWindow
         label: _('Paint with it'),
         press: () => this._goToMapWith(id, { arm: paint, armOnOpened: paint }),
       })
-    } else if (['files-left-out', 'sheet-deleted', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
+    } else if (['files-left-out', 'tiles-kept', 'sheet-deleted', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
       this._toasts.showNotice(text)
     } else if (notice.kind === 'overruled') {
       const { words, takeMine } = notice
@@ -3461,6 +3463,14 @@ export class ApplicationWindow
               '%d files did not come along. They are too large or broken.',
               notice.names.length,
             ).replace('%d', String(notice.names.length))
+      case 'tiles-kept':
+        return notice.isAll
+          ? _('This is different now. Nothing was undone.')
+          : ngettext(
+              '%d tile stays. Somebody changed it since.',
+              '%d tiles stay. Somebody changed them since.',
+              notice.count,
+            ).replace('%d', String(notice.count))
       case 'overruled':
         return this._overruledText(notice)
       case 'sound-copy-failed':
@@ -3550,7 +3560,18 @@ export class ApplicationWindow
     const message = on
       ? ngettext('%d tile is a bridge now', '%d tiles are bridges now', count)
       : ngettext('%d tile is no bridge any more', '%d tiles are no bridges any more', count)
-    this._toasts.showUndoToast(message.replace('%d', String(count)), offer)
+    this._toasts.showStroke(message.replace('%d', String(count)), offer)
+  }
+
+  /** {@link DeleteHost}: some tiles are walls now, or no longer. */
+  reportWalls(count: number, now: WallKind, offer: UndoOffer): void {
+    const message = {
+      wall: () => ngettext('%d tile is a wall now', '%d tiles are walls now', count),
+      // Translators: a part of each tile stops the hero, the rest is free.
+      part: () => ngettext('%d tile is partly a wall now', '%d tiles are partly walls now', count),
+      free: () => ngettext('%d tile is free to walk on now', '%d tiles are free to walk on now', count),
+    }[now]()
+    this._toasts.showStroke(message.replace('%d', String(count)), offer)
   }
 
   /** {@link DeleteHost}: tiles became one picture, or single ones again. */

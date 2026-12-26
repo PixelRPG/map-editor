@@ -11,8 +11,7 @@ import {
   sellPrice,
 } from '@pixelrpg/engine'
 
-import { ownLists } from './own-lists.ts'
-import type { UsageOwnersInput } from './usage-owner.model.ts'
+import { type InGameInput, listsInGame } from './lists-in-game.ts'
 
 /** Somebody on a map who wants gold. */
 export interface GoldKeeper {
@@ -21,16 +20,16 @@ export interface GoldKeeper {
   readonly name: string
 }
 
-export interface GoldInVainInput extends UsageOwnersInput {
-  readonly project: UsageOwnersInput['project'] & Pick<GameProjectData, 'gameSystems'>
+export interface GoldInVainInput extends InGameInput {
+  readonly project: InGameInput['project'] & Pick<GameProjectData, 'gameSystems'>
 }
 
 type StockLine = { readonly itemId: string; readonly price?: number }
 
 /**
  * The shops and inns on the maps that want gold, in a game where no gold can
- * be got: no step gives any, and no shop buys something the hero can have for
- * nothing. Only what is certain is named; whether the hero ever gets to such a
+ * be got: nobody who is in the game gives any, and no shop buys something the
+ * hero can have for nothing. Only what is certain is named; whether the hero ever gets to such a
  * step is not asked.
  */
 export function goldInVain(input: GoldInVainInput): GoldKeeper[] {
@@ -70,7 +69,7 @@ function canGetGold(input: GoldInVainInput, items: readonly ItemDefinition[], is
     else if (action.type === 'give-item') free.add(action.itemId)
     for (const body of blockBodies(action)) body.forEach(visit)
   }
-  for (const { components, lists } of ownLists(input)) {
+  for (const { components, lists } of listsInGame(input)) {
     for (const list of lists) list.forEach(visit)
     for (const { type, itemId, dropItemId, stock } of components) {
       if (type === 'item') free.add(itemId)

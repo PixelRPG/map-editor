@@ -7,6 +7,7 @@ import Gtk from '@girs/gtk-4.0'
 import { BUILT_IN_COMPONENT_SPECS, type ComponentData } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 
+import { noteInput } from '../../utils/input-kind.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
 import { itemPickerRow } from './item-picker-row.ts'
@@ -112,6 +113,61 @@ export function openItemThing() {
     },
     close: () => window.destroy(),
   }
+}
+
+/** Texts speak of a click from here on. */
+export const useMouse = () => noteInput(false)
+
+/** Three cells of a town: a fish, coins and a wall. */
+const TOWN = {
+  data: {
+    id: 'town',
+    columns: 3,
+    sprites: [['fish'], ['coin'], ['wall']].map((tags, i) => ({ id: i + 1, col: i, row: 0, tags })),
+  },
+  getSprite: () => null,
+}
+
+/** "New…" on the page of a thing from `template`: what is said while `names` are typed, then what is made after a click on the last of the few pictures if `picks`. */
+export async function newWithPicture(template: string, names: readonly string[], picks = false) {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  const made: unknown[] = []
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  editor.setRefOptions({
+    items: [{ value: 'net', label: 'Net', picture: { spriteSetId: 'town', spriteId: 3 } }],
+    spriteSets: [{ value: 'town', label: 'Town' }],
+    pictureSheet: async () => TOWN as never,
+    createItem: (name, look) => {
+      made.push([name, look?.picture?.spriteId, look?.isWeapon])
+      return null
+    },
+  })
+  editor.setEntity({ id: 'a', name: 'A', components: [{ type: 'item', itemId: '' }], editorData: { template } })
+  const window = new Adw.Window({ content: editor })
+  window.present()
+  find<Adw.ActionRow>(editor, (w) => w instanceof Adw.ActionRow && w.title === 'Item')?.activate()
+  await settle()
+  rowsIn(window.get_visible_dialog() as Adw.Dialog)[0]?.activate()
+  const dialog = window.get_visible_dialog() as Adw.AlertDialog
+  const entry = find<Gtk.Entry>(dialog, (w) => w instanceof Gtk.Entry) as Gtk.Entry
+  const flow = find<Gtk.FlowBox>(dialog, (w) => w instanceof Gtk.FlowBox) as Gtk.FlowBox
+  const said: unknown[] = []
+  for (const name of names) {
+    entry.set_text(name)
+    await settle()
+    const few = flow.get_parent()?.visible && flow.visible
+    said.push([rowsIn(dialog)[0]?.subtitle, few])
+  }
+  const button = flow.get_child_at_index(1)?.get_child()
+  if (picks && button instanceof Gtk.Button) button.emit('clicked')
+  await settle()
+  const { heading } = dialog
+  dialog.emit('response', 'create')
+  dialog.force_close()
+  await settle()
+  window.destroy()
+  return { heading, said, made }
 }
 
 /** What the picture of a row was drawn from, with one item that has one, then after another is picked, and in its list. */

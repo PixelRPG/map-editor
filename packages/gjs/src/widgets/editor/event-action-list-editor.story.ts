@@ -89,6 +89,13 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     { id: 'friend-4', type: 'friend-leave' },
     { id: 'friend-5', type: 'friend-leave', target: 'person', entityId: 'gone' },
   ],
+  // Who is gone after it: this thing, another one, one nobody picked yet, one that was removed.
+  gone: [
+    { id: 'away-1', type: 'go-away', target: 'this' },
+    { id: 'away-2', type: 'go-away', target: 'placement', targetPlacementId: 'chest-1' },
+    { id: 'away-3', type: 'go-away', target: 'placement', targetPlacementId: '' },
+    { id: 'away-4', type: 'go-away', target: 'placement', targetPlacementId: 'gone' },
+  ],
   // The end with a step behind it that never runs.
   ending: [
     { id: 'show-text-1', type: 'show-text', text: 'You did it!' },
@@ -158,6 +165,7 @@ export class EventActionListEditorStory extends StoryWidget {
             { value: 'ask', label: 'Question (ask with two answers)' },
             { value: 'blocks', label: 'Blocks (if + repeat + routine + stop)' },
             { value: 'deep', label: 'Three deep (open If, Repeat, Ask)' },
+            { value: 'gone', label: 'Somebody goes away' },
             { value: 'ending', label: 'Ending (with a step behind it)' },
             { value: 'empty', label: 'Empty (no actions)' },
             { value: 'routines', label: 'Routines (picked, none, removed, runs itself)' },

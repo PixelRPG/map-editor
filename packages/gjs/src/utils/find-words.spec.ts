@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { matchOf, meantWords, searchedText, typedWords, WordMatch } from './find-words.ts'
+import { findAmong, matchOf, meantWords, searchedText, typedWords, WordMatch } from './find-words.ts'
 
 const match = (text: string, typed: string) => matchOf(searchedText(text), typedWords(typed))
 
@@ -10,6 +10,14 @@ export default async () => {
       expect(match('Old stone', 'sto')).toBe(WordMatch.Part)
       expect(match('Stein', 'ei')).toBe(null)
       expect(match('My friend', 'end')).toBe(null)
+    })
+
+    await it('hands out a list with what is called just so first, and forgives a slip', async () => {
+      const find = findAmong(['Türkis', 'Alte Tür', 'Haus', 'Tür'])
+      expect(find('')).toStrictEqual([0, 1, 2, 3])
+      expect(find('tür')).toStrictEqual([1, 3, 0])
+      expect(find('Huas')).toStrictEqual([2])
+      expect([find('Baum'), find('…')]).toStrictEqual([[], []])
     })
 
     await it('wants every word that was typed, in any order', async () => {

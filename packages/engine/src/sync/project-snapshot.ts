@@ -36,6 +36,7 @@
  * 3: a map can be made bigger and smaller, and can begin at another cell than (0,0).
  * 4: a condition can ask about a person (`comes-along`, `talked-to`).
  * 5: a condition can ask about a task (`task-done`).
+ * 6: somebody can go away (`go-away`), and be there only at times (`presence`).
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
@@ -49,7 +50,7 @@ import type { SnapshotOpWatermark } from './op-watermark.ts'
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 5
+export const PROJECT_SNAPSHOT_VERSION = 6
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */

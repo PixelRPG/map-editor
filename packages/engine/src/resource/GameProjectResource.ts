@@ -1,5 +1,6 @@
 import { Logger } from 'excalibur'
 import { GameProjectFormat } from '../format/GameProjectFormat'
+import { MapFormat } from '../format/MapFormat.ts'
 import { migrateMapFlags } from '../format/migrate-flags'
 import { migrateMapItems } from '../format/migrate-items'
 import { dropStandIns } from '../format/unread-entries.ts'
@@ -217,13 +218,7 @@ export class GameProjectResource {
       })
 
       await resource.load()
-      // An old map still names flags by their typed text; the project owns the ids.
-      if (resource.mapData && migrateMapFlags(this.data, resource.mapData)) this.flagsMigrated = true
-      if (resource.mapData && migrateMapItems(this.data, resource.mapData)) this.itemsMigrated = true
-      dropStandIns(this.data)
-      this.mapResources.set(mapId, resource)
-      this.sortMaps()
-      this.unreadMaps.delete(mapId)
+      this.keepMap(mapId, resource)
       this.logger.debug(`Loaded map: ${mapId} from ${fullPath}`)
       return resource
     } catch (error) {
@@ -231,6 +226,33 @@ export class GameProjectResource {
       this.unreadMaps.add(mapId)
       throw error
     }
+  }
+
+  private keepMap(mapId: string, resource: MapResource): void {
+    // An old map still names flags by their typed text; the project owns the ids.
+    if (resource.mapData && migrateMapFlags(this.data, resource.mapData)) this.flagsMigrated = true
+    if (resource.mapData && migrateMapItems(this.data, resource.mapData)) this.itemsMigrated = true
+    dropStandIns(this.data)
+    this.mapResources.set(mapId, resource)
+    this.sortMaps()
+    this.unreadMaps.delete(mapId)
+  }
+
+  /**
+   * Take in a new map the project already names, from a copy of its data. It is
+   * there at once: while a file is read, whoever asks what is on the maps
+   * would miss it.
+   */
+  addMap(mapData: MapData): void {
+    const { id } = mapData
+    const entry = this.data.maps.find((map) => map.id === id)
+    if (!entry) throw new Error(`Map with ID ${id} not found in game project`)
+    const resource = new MapResource(joinPaths(this.baseDir, entry.path), {
+      headless: this.headless,
+      preloadedSpriteSets: this.spriteSetResources,
+    })
+    resource.useData(MapFormat.deserialize(JSON.stringify(mapData)))
+    this.keepMap(id, resource)
   }
 
   /**

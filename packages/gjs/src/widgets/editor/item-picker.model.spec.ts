@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { cleanNewItemName, existingItemId, itemDisplayName } from './item-picker.model.ts'
+import { cleanNewItemName, existingItemId, itemDisplayName, itemsLike } from './item-picker.model.ts'
 
 const items = [
   { value: 'potion', label: 'Potion' },
@@ -24,6 +24,12 @@ export default async () => {
     await it('finds an item by name, case-blind', async () => {
       expect(existingItemId('COIN', items)).toBe('coin')
       expect(existingItemId('nope', items)).toBe(null)
+    })
+
+    await it('counts only a weapon as the weapon of that name', async () => {
+      const axe = { value: 'axe', label: 'Axe', isWeapon: true }
+      expect(itemsLike([...items, axe], true)).toStrictEqual([axe])
+      expect(itemsLike(items, false)).toStrictEqual(items)
     })
   })
 }

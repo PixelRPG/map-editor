@@ -93,6 +93,7 @@ function walkComponents(
     else if (component.type === 'shop' && Array.isArray(component.stock)) {
       for (const line of component.stock) if (line) emit(visit, where, 'shop', line, 'itemId', stateIndex, null)
     } else if (component.type === 'actions') walkActions(component.actions, visit, where, stateIndex, null)
+    else if (component.type === 'presence') walkCondition(component.when, visit, where, stateIndex)
   }
 }
 

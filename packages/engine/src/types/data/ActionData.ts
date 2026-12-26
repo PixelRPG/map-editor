@@ -110,6 +110,18 @@ type ActionBody =
       throughWalls?: boolean
     }
   /**
+   * Somebody is gone from here on, for the whole playthrough, like a chest that
+   * was taken: any thing on the map, not only people. With nobody picked yet
+   * (`''`) it loads and does nothing.
+   */
+  | {
+      id: string
+      type: 'go-away'
+      target: GoAwayTarget
+      /** Who goes when `target` is `'placement'`, on the map the run is on. */
+      targetPlacementId?: string
+    }
+  /**
    * Somebody comes along with the player who started the run, through doors
    * too, behind those who do already. With nobody picked yet (`''`) it
    * loads and does nothing, as it does while the `companion` system is off.
@@ -132,6 +144,11 @@ type ActionBody =
       /** Who goes home when `target` is `'person'`, by definition id: they may live on another map. */
       entityId?: string
     }
+
+/** Who a `go-away` takes off the map: whoever has the list, or a thing picked on the map. */
+export type GoAwayTarget = 'this' | 'placement'
+
+const GO_AWAY_TARGETS: readonly GoAwayTarget[] = ['this', 'placement']
 
 /** Who a `friend-join` brings along: whoever has the list, or a thing picked on the map. */
 export type FriendTarget = 'this' | 'placement'
@@ -292,6 +309,7 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'wait',
   'camera-look-at',
   'move-route',
+  'go-away',
   'friend-join',
   'friend-leave',
   'end-game',
@@ -361,6 +379,11 @@ export function isActionData(value: unknown): value is ActionData {
       return isRepeatTimes(a.times) && isActionList(a.actions)
     case 'stop':
       return true
+    case 'go-away':
+      return (
+        GO_AWAY_TARGETS.includes(a.target as GoAwayTarget) &&
+        (a.targetPlacementId === undefined || typeof a.targetPlacementId === 'string')
+      )
     case 'friend-leave':
       return (
         (a.target === undefined || GOODBYE_TARGETS.includes(a.target as GoodbyeTarget)) &&

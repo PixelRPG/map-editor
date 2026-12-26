@@ -12,6 +12,7 @@ import {
   endsRun,
   type FlagKind,
   type FriendTarget,
+  type GoAwayTarget,
   type GoodbyeTarget,
   ITEM_SLOTS,
   type LocalizedText,
@@ -69,6 +70,7 @@ import {
   setGoodbyeTarget,
   setHelps,
 } from './friend.model.ts'
+import { type GoAwayAction, setAwayTarget } from './go-away.model.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 import { type RoutineProblem, routineProblem } from './routine-picker.model.ts'
@@ -87,6 +89,7 @@ import {
   moveProblems,
   type MovePlaceFacts,
   setMoveTarget,
+  thingProblem,
   walkerProblem,
   type WalkerProblem,
 } from './move-route.model.ts'
@@ -1247,6 +1250,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         return this._buildLookRows(list, index, afterEdit)
       case 'move-route':
         return this._buildMoveRows(list, index)
+      case 'go-away':
+        return this._buildAwayRows(action)
       case 'friend-join':
         return [...this._buildFriendRows(action), ...this._friendsOffRows()]
       case 'friend-leave':
@@ -1640,6 +1645,38 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return rows
   }
 
+  /** "Somebody goes away": who, and for how long. */
+  private _buildAwayRows(action: GoAwayAction): Adw.PreferencesRow[] {
+    const targets: { value: GoAwayTarget; label: string }[] = [
+      { value: 'this', label: this._ctx.session.thingName || _('This thing') },
+      { value: 'placement', label: _('Another thing') },
+    ]
+    const who = comboRow(_('Who goes away'), targets, action.target, (value) =>
+      this._replaceLater(action.id, (held) => setAwayTarget(held as GoAwayAction, value as GoAwayTarget)),
+    )
+    if (action.target === 'this') this._sayWhoIsMeant(who)
+    const rows: Adw.PreferencesRow[] = [who]
+    if (action.target === 'placement') {
+      const pick = (targetPlacementId: string) =>
+        this._replaceLater(action.id, (held) => ({ ...held, targetPlacementId }) as ActionData)
+      const picked = action.targetPlacementId ?? ''
+      rows.push(thingPickerRow(this._refOptions, _('Thing'), picked, pick, `${action.id}/thing`).row)
+    }
+    const problem = thingProblem(action, this._placeFacts())
+    if (problem === 'removed') rows.push(this._warningRow(_('Pick another thing, or the game skips this step.')))
+    if (problem === 'other-map')
+      rows.push(this._warningRow(_('Pick a thing on this map, or the game skips this step here.')))
+    rows.push(
+      new Adw.ActionRow({
+        title: _('Gone until somebody starts a new game'),
+        subtitle: _('What follows in this list still happens'),
+        titleLines: 0,
+        subtitleLines: 0,
+      }),
+    )
+    return rows
+  }
+
   /** A list that belongs to no thing of its own: which thing "this" is. */
   private _sayWhoIsMeant(row: Adw.ComboRow): void {
     if (this._ctx.hostRoutine() !== null) row.set_subtitle(_('The thing that starts this scene'))
@@ -1726,6 +1763,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     if (action.type === 'call-routine') return this._routineProblem(action.routineId) !== null
     if (action.type === 'move-route') return this._moveProblems(action).length > 0
     if (needsFriends(action.type) && this._refOptions.friendsOff) return true
+    if (action.type === 'go-away') return thingProblem(action, this._placeFacts()) !== null
     if (action.type === 'friend-join') return walkerProblem(action, this._placeFacts()) !== null
     if (action.type !== 'camera-look-at' || action.target !== 'placement' || !action.targetPlacementId) return false
     const { placements, currentMap } = this._refOptions

@@ -8,6 +8,7 @@ import {
   type ComponentData,
   type ComponentSpec,
   type ComponentSpecRegistry,
+  type Condition,
   chasesHero,
   defaultComponentData,
   type EntityDefinition,
@@ -20,6 +21,7 @@ import {
   isPerson,
   missingNeeds,
   missingTrigger,
+  isDraftCondition,
   type Named,
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
@@ -57,6 +59,7 @@ import {
   staysOpen,
 } from './door-lock.model.ts'
 import { sayGone } from './keep-focus.ts'
+import { PresenceGroup } from './presence-group.ts'
 import { questionOf } from './condition-model.ts'
 import { leadingTexts } from './event-action-model.ts'
 import { type Words, withOtherWords } from './other-words.model.ts'
@@ -64,6 +67,9 @@ import { StateCard } from './state-card.ts'
 import { TalkGroup } from './talk-group.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { ShopStockEditor } from './shop-stock-editor.ts'
+
+/** The template of a thing that gives a weapon. */
+const WEAPON_TEMPLATE = 'weapon'
 
 /** A per-component editor widget in the stack — the generic inspector or a bespoke one. */
 type ComponentEditor = ComponentInspector | EventActionListEditor | ShopStockEditor
@@ -107,6 +113,9 @@ const TALK_ROW = 'talk'
 /** The key of the button that locks a door. */
 const LOCK_ROW = 'lock'
 
+/** The key of the row that says when the thing is there. */
+const PRESENCE_ROW = 'presence'
+
 /** The key of the row that says that nothing sets this thing off, and mends it. */
 const START_ROW = 'start'
 
@@ -121,7 +130,10 @@ const ADDED_MARGIN = 12
  * declares. Typed against that list, so adding a key without a factory
  * (or the reverse) fails the type-check rather than the user.
  */
-const BESPOKE_EDITORS: Record<BespokeEditorKey, () => EventActionListEditor | ShopStockEditor> = {
+const BESPOKE_EDITORS: Record<
+  Exclude<BespokeEditorKey, 'presence.when'>,
+  () => EventActionListEditor | ShopStockEditor
+> = {
   'actions.actions': () => new EventActionListEditor(),
   'shop.stock': () => new ShopStockEditor(),
 }
@@ -349,6 +361,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     for (const editor of this._editors.values()) editor.setRefOptions(options)
     this._refreshLockRow()
     this._talkGroup?.setRefOptions(options)
+    this._refreshPresenceRow()
     for (const child of this._rendered) if (child instanceof StateCard) child.setRefOptions(options)
   }
 
@@ -449,6 +462,9 @@ export class EntityComponentsEditor extends Adw.Bin {
     if (this._mayAddActions() && isDoor(this._lockable())) {
       this._keep(LOCK_ROW, before.get(LOCK_ROW) ?? { widget: this._buildLockRow(), place: { index: -1 } })
     }
+    if (this._hasPresence()) {
+      this._keep(PRESENCE_ROW, before.get(PRESENCE_ROW) ?? { widget: this._buildPresenceRow(), place: { index: -1 } })
+    }
     this._renderStateConditions(before)
     for (const [key, { widget }] of before) if (!this._drawn.has(key)) this._drop(widget)
     this._refreshMoreRow()
@@ -531,6 +547,36 @@ export class EntityComponentsEditor extends Adw.Bin {
     })
   }
 
+  /** The hero is always there, and so is a spot where one arrives. */
+  private _hasPresence(): boolean {
+    if (this._isHero || !this._offeredRegistry().presence) return false
+    return !this._components.some(({ type }) => type === 'spawn-point')
+  }
+
+  private _buildPresenceRow(): PresenceGroup {
+    return new PresenceGroup((when) => {
+      this._setPresence(when)
+      this._emitChange()
+    })
+  }
+
+  /** On a map, "always" has to say so where the library entry says something else. */
+  private _setPresence(when: Condition | undefined): void {
+    const at = this._components.findIndex(({ type }) => type === 'presence')
+    const isKept = when !== undefined || this._nonRemovableTypes.includes('presence')
+    const next = isKept ? [{ type: 'presence', ...(when && { when }) }] : []
+    this._components = [...this._components]
+    this._components.splice(at < 0 ? this._components.length : at, at < 0 ? 0 : 1, ...next)
+    this._rebuild()
+  }
+
+  private _refreshPresenceRow(): void {
+    const group = this._drawn.get(PRESENCE_ROW)?.widget
+    if (!(group instanceof PresenceGroup)) return
+    const when = this._components.find(({ type }) => type === 'presence')?.when
+    group.showWhen(isDraftCondition(when) ? (when as Condition) : undefined, this._refOptions)
+  }
+
   private _lockable(): LockableThing {
     return { components: this._components, states: this._states }
   }
@@ -593,7 +639,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _drop(widget: Gtk.Widget): void {
     const words = takeTyping(widget)
     if (words) sayGone(this, widget instanceof Adw.PreferencesGroup ? widget.title : '', words, false)
-    if (widget instanceof StateCard || widget instanceof TalkGroup) widget.leave()
+    if (widget instanceof StateCard || widget instanceof TalkGroup || widget instanceof PresenceGroup) widget.leave()
     discard(this._box, widget)
   }
 
@@ -632,7 +678,7 @@ export class EntityComponentsEditor extends Adw.Bin {
    * an ability they gave a thing does nothing.
    */
   private _buildRow(comp: ComponentData, place: RowPlace): Gtk.Widget | null {
-    if (this._excludedTypes.includes(comp.type)) return null
+    if (this._excludedTypes.includes(comp.type) || comp.type === 'presence') return null
     const spec = this._registry[comp.type]
     if (!spec) {
       const facts = dormantComponentFacts(comp.type, this._registry)
@@ -655,7 +701,8 @@ export class EntityComponentsEditor extends Adw.Bin {
       this._emitChange()
     }
     const bespokeKey = bespokeEditorKeyFor(spec)
-    const editor = bespokeKey ? BESPOKE_EDITORS[bespokeKey]() : this._buildInspector(spec)
+    const editor =
+      bespokeKey && bespokeKey !== 'presence.when' ? BESPOKE_EDITORS[bespokeKey]() : this._buildInspector(spec)
     if (editor instanceof ComponentInspector) editor.setPerson(this._person())
     if (editor instanceof EventActionListEditor) {
       editor.connect('walk-preview-changed', (_w: EventActionListEditor, walks: string) =>
@@ -678,6 +725,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _refreshActionLists(): void {
     this._refreshLockRow()
     this._refreshTalk()
+    this._refreshPresenceRow()
     for (const editor of this._editors.values()) {
       if (editor instanceof EventActionListEditor) this._tellAboutOwner(editor)
       else if (editor instanceof ComponentInspector) {
@@ -833,6 +881,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     inspector.fullView = this._fullView
     inspector.setHiddenFields(this._hiddenKeysOf(spec.type))
     inspector.setPresentTypes(this._presentTypes())
+    inspector.setIsWeapon(this._entity.editorData?.template === WEAPON_TEMPLATE)
     inspector.setSpec(spec)
     signalsOf(inspector).connect(inspector, 'question-requested', () => this._addStep('ask'))
     signalsOf(inspector).connect(inspector, 'other-words-requested', () => this._sayOtherWords())
@@ -957,8 +1006,10 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   /** What the chooser would offer right now, grouped by owning system. */
   private _addableGroups(): AddableComponentGroup[] {
+    // When it is there has a row of its own.
+    const { presence: _presence, ...offered } = this._offeredRegistry()
     return addableComponentGroups(
-      this._offeredRegistry(),
+      offered,
       this._components.map((c) => c.type),
     )
   }
