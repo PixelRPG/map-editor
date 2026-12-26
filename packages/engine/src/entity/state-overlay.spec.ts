@@ -20,6 +20,7 @@ import {
   TileTransformComponent,
   TriggerFiredComponent,
 } from '../components/index.ts'
+import { zFor } from '../components/tilemap-plane.component.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
@@ -242,6 +243,23 @@ export default async () => {
       expect(before > 0).toBe(true)
       expect(after).toBe(picture(door) / 2)
       expect(after).not.toBe(before)
+    })
+
+    await it('lets the hero walk over a tall thing that no longer blocks', async () => {
+      if (!domAvailable) return
+      const { spawn, tick, set } = rig()
+      const collision = { type: 'collision', blocking: false }
+      const states = [{ id: 'open', when: { flag: 'door-open' }, components: [collision] }]
+      const gate = { id: 'gate', name: 'Gate', components: [opened, { type: 'collision' }], states }
+      const actor = spawn(gate, placement('gate-1', DOOR_X, 'ground'))
+      tick()
+      expect(actor.z).toBeGreaterThan(zFor('hero'))
+      set('door-open', true)
+      tick()
+      expect(actor.z).toBe(zFor('ground'))
+      set('door-open', false)
+      tick()
+      expect(actor.z).toBeGreaterThan(zFor('hero'))
     })
 
     await it('builds a thing in its state when it spawns after the flag was set', async () => {

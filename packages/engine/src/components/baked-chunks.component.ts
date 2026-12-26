@@ -45,6 +45,8 @@ export class BakedChunksComponent extends Component {
   /** Dirty visible chunks of the current draw, nearest the view centre first. */
   public readonly scratchPending: number[] = []
   public readonly scratchDistance: Float64Array
+  /** Grows with every change of what the tiles show. */
+  public revision = 0
 
   constructor(public readonly grid: ChunkGrid) {
     super()
@@ -53,11 +55,13 @@ export class BakedChunksComponent extends Component {
   }
 
   markTileDirty(tileX: number, tileY: number): void {
+    this.revision++
     const index = chunkIndexOfTile(this.grid, tileX, tileY)
     if (index >= 0) for (const set of this.dirty) set.add(index)
   }
 
   markAllDirty(): void {
+    this.revision++
     for (const set of this.dirty) for (let i = 0, n = chunkCount(this.grid); i < n; i++) set.add(i)
   }
 

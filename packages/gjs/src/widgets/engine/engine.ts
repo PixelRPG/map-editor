@@ -47,7 +47,7 @@ import { attachLongPress } from './long-press.ts'
 import { attachMultiFingerTap } from './multi-finger-tap.ts'
 import { restWhenStill, watchInput } from './rest-when-still.ts'
 import { attachPinchZoom } from './pinch-zoom.ts'
-import { hasTouchscreen, watchTouchSeen } from './touch-seen.ts'
+import { hasTouchscreen, watchHand } from './touch-seen.ts'
 import { EngineUnavailableError } from './engine-unavailable.error.ts'
 import Template from './engine.blp'
 
@@ -165,9 +165,10 @@ export class Engine extends Adw.Bin {
 
   /** Whether a Live Run is in progress. */
   private _playing = false
-  /** Whether a finger was used in this window; the engine is created later than the first one. */
-  private _touchSeen = false
-  /** Reports that finger; on the toplevel, see {@link _watchTouch}. */
+  private _hasTouchscreen = false
+  /** What this window was pressed with last, `null` before that; the engine is created later than the first press. */
+  private _playsByFinger: boolean | null = null
+  /** Reports those presses; on the toplevel, see {@link _watchTouch}. */
   private _touchWatcher: Gtk.EventController | null = null
 
   public status: EngineStatus = EngineStatus.INITIALIZING
@@ -1073,7 +1074,7 @@ export class Engine extends Adw.Bin {
         engine.setSaveStore(this._openSaveStore)
         this._followAnimationSetting()
         this._pushInsets()
-        if (this._touchSeen) engine.noteTouch()
+        this._tellHand()
         engine.setCoveredAreas(this._coveredAreas)
         engine.setCanQuit(this._canQuit)
         await engine.initialize()
@@ -1160,24 +1161,26 @@ export class Engine extends Adw.Bin {
   }
 
   /**
-   * Tell the engine about a touchscreen, or else once a finger is used
-   * anywhere in the window: whoever
-   * starts a run by tapping Play needs its controls from the first frame,
-   * and the canvas alone would only learn of it at the next tap.
+   * Tell the engine what is in the hand anywhere in the window: whoever starts a
+   * run by tapping Play needs its controls from the first frame, and the canvas
+   * alone would only learn of it at the next tap.
    */
   private _watchTouch(): void {
     this._releaseTouchWatcher()
     const root = this.get_root() as unknown as Gtk.Widget | null
-    if (!root || this._touchSeen) return
-    if (hasTouchscreen(root)) {
-      this._touchSeen = true
-      this._excalibur?.noteTouch()
-      return
-    }
-    this._touchWatcher = watchTouchSeen(root, () => {
-      this._touchSeen = true
-      this._excalibur?.noteTouch()
+    if (!root) return
+    this._hasTouchscreen = hasTouchscreen(root)
+    this._touchWatcher = watchHand(root, (finger) => {
+      this._playsByFinger = finger
+      this._tellHand()
     })
+    this._tellHand()
+  }
+
+  private _tellHand(): void {
+    if (this._hasTouchscreen) this._excalibur?.noteTouchscreen()
+    if (this._playsByFinger) this._excalibur?.noteTouch()
+    else if (this._playsByFinger === false) this._excalibur?.noteClick()
   }
 
   private _releaseTouchWatcher(): void {
@@ -1277,8 +1280,6 @@ export class Engine extends Adw.Bin {
     const widget = this._widget
     if (!widget) return
     this._widget = null
-    // fixed upstream in gjsify: the bridge takes its canvas out of the document itself
-    widget.canvas?.parentNode?.removeChild(widget.canvas)
     this._canvasContainer.remove(widget)
     releaseGestures(widget)
   }

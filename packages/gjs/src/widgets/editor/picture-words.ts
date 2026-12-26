@@ -73,7 +73,7 @@ const WORDS = (): Readonly<Record<string, string>> => ({
   cactus: _('Cactus cacti'),
   lily: _('Water lily lilies'),
   mushroom: _('Mushroom mushrooms'),
-  rock: _('Rock rocks stone mountain'),
+  rock: _('Rock rocks stone stones mountain cave'),
   stump: _('Stump tree wood'),
   axe: _('Axe axes'),
   sword: _('Sword swords weapon blade dagger'),
@@ -100,9 +100,10 @@ const WORDS = (): Readonly<Record<string, string>> => ({
   pool: _('Pool water'),
   grass: _('Grass meadow lawn'),
   path: _('Path way road'),
-  stone: _('Stone rock paving'),
+  // Not "rock": it is a floor, and who looks for a rock wants to be stopped by it.
+  stone: _('Stone stones paving'),
   sand: _('Sand beach desert'),
-  dirt: _('Earth dirt ground'),
+  dirt: _('Earth dirt ground cave'),
   floor: _('Floor ground'),
   planks: _('Planks boards wood'),
   leaves: _('Leaves'),
@@ -145,6 +146,9 @@ export function pictureWords(tag: string): string {
     .filter(Boolean)
     .join(' ')
 }
+
+/** The tags for what somebody puts up to stop others. */
+export const WALL_TAGS = ['rock', 'wall', 'fence', 'bush', 'pillar', 'bars', 'gate']
 
 /** More examples than this nobody reads, and on a phone they fill the page. */
 export const MOST_EXAMPLES = 18

@@ -104,7 +104,7 @@ definition's `baseComponents: readonly ComponentData[]`, and its narrower `baseA
 
 K5's rule is that a sorted thing's z follows the bottom edge of its **picture**. A `visual` overlay
 can change the picture's height — a closed chest is one tile, an open door is two — so the rebuild
-re-runs `applyActorDepth(actor, plane, mapHeightPx, elevation, footOffset)` with the foot derived
+re-runs `applyActorDepth(actor, plane, map, elevation, footOffset)` with the foot derived
 from the graphic now in use rather than from the actor's tile-sized box. `DepthSortComponent.footOffset`
 becomes writable for this; it is the only field the rebuild mutates on a survivor.
 
@@ -112,6 +112,8 @@ Two cases fall out of calling that one function rather than writing z by hand:
 
 - A state that changes `depth` from `sorted` to `in-front` (or back) gets `DepthSortComponent` added
   or removed by `applyActorDepth`, which already owns that decision.
+- On a layer below the hero a tall thing hides them only while it blocks the way, so a `collision` overlay
+  re-runs it too: an open gate is walked over.
 - A standing thing's z is written once by the rebuild; a moving thing's is re-written by
   `DepthSortSystem` on its next tick anyway.
 

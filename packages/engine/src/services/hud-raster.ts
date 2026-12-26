@@ -15,6 +15,9 @@ const PIPS_PER_ROW = 10
 /** What the eye takes in at a glance, however wide the screen is. */
 const LINE_WIDTH = 240
 const MAX_LINES = 3
+/** Around the dark line of the icons, whatever the skin: one of the two is seen on any ground. */
+const PIP_EDGE = 1
+const PIP_EDGE_COLOUR = '#ece6d8'
 
 /** A slot drawn once: a canvas of `width × height` UI pixels. */
 export interface HudPicture {
@@ -69,7 +72,7 @@ export function rasterHudSlot(
   return typeof value === 'object' ? null : rasterLine(drawn, slot.icon, String(value), k, room)
 }
 
-/** Pips stand on the map itself: each icon has its own outline, unlike letters. */
+/** Pips stand on the map itself: a light line runs around them, for a bed as dark as their own outline. */
 function rasterPips(
   drawn: DrawnSkin,
   icon: Extract<HudSlotSpec, { kind: 'pips' }>['icon'],
@@ -79,15 +82,40 @@ function rasterPips(
   room: number,
 ): HudPicture | null {
   if (total < 1) return null
-  const columns = pipColumns(total, room)
-  const size = { width: columns * SKIN_ICON_SIZE, height: Math.ceil(total / columns) * SKIN_ICON_SIZE }
+  const columns = pipColumns(total, room - 2 * PIP_EDGE)
+  const size = {
+    width: columns * SKIN_ICON_SIZE + 2 * PIP_EDGE,
+    height: Math.ceil(total / columns) * SKIN_ICON_SIZE + 2 * PIP_EDGE,
+  }
   const surface = rasterGround(drawn, null, size, k)
   if (!surface) return null
   for (let i = 0; i < total; i++) {
-    const x = (i % columns) * SKIN_ICON_SIZE
-    const y = Math.floor(i / columns) * SKIN_ICON_SIZE
+    const x = PIP_EDGE + (i % columns) * SKIN_ICON_SIZE
+    const y = PIP_EDGE + Math.floor(i / columns) * SKIN_ICON_SIZE
     drawIcon(drawn, surface.ctx, i < filled ? icon : `${icon}-empty`, x, y, k)
   }
+  return withEdge(drawn, surface, k)
+}
+
+/** The same picture with {@link PIP_EDGE} of a light colour around all that is drawn in it. */
+function withEdge(drawn: DrawnSkin, picture: HudPicture, k: number): HudPicture | null {
+  const { canvas, width, height } = picture
+  const surface = rasterGround(drawn, null, { width, height }, k)
+  if (!surface) return null
+  const { ctx } = surface
+  const step = PIP_EDGE * k
+  for (const [x, y] of [
+    [-step, 0],
+    [step, 0],
+    [0, -step],
+    [0, step],
+  ])
+    ctx.drawImage(canvas, x, y)
+  ctx.globalCompositeOperation = 'source-in'
+  ctx.fillStyle = PIP_EDGE_COLOUR
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.drawImage(canvas, 0, 0)
   return surface
 }
 

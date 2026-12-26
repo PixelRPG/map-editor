@@ -144,6 +144,7 @@ import mapSidebarModelSuite from './widgets/world/map-sidebar.model.spec.js'
 import layerDescriptorsSuite from './services/layer-descriptors.spec.js'
 import layerDraftSuite from './services/layer-draft.spec.js'
 import libraryChipSuite from './services/library-chip.spec.js'
+import libraryPageStoreSuite from './services/library-page-store.spec.js'
 import firstEnemySuite from './services/first-enemy-in-a-run.spec.js'
 import placedThingsSuite from './services/placed-things.spec.js'
 import sheetUsersSuite from './services/sheet-users.spec.js'
@@ -159,6 +160,7 @@ import bridgeNoticeSuite from './services/bridge-notice.spec.js'
 import heroKitSuite from './services/hero-kit.spec.js'
 import newThingDraftSuite from './services/new-thing-draft.spec.js'
 import newThingSuite from './services/new-thing.spec.js'
+import readyMadeSuite from './services/ready-made.spec.js'
 import projectStoreBroadcastSuite from './services/project-store-broadcast.spec.js'
 import projectStoreEntitiesSuite from './services/project-store-entities.spec.js'
 import newMapHandSuite from './services/new-map-hand.spec.js'
@@ -336,6 +338,7 @@ const PARTS = {
     gameSectionSuite,
     mapSidebarModelSuite,
     libraryChipSuite,
+    libraryPageStoreSuite,
     mapEditorDataSuite,
     firstEnemySuite,
     endSignalsSuite,
@@ -350,6 +353,7 @@ const PARTS = {
     unfinishedThingsSuite,
     newThingDraftSuite,
     newThingSuite,
+    readyMadeSuite,
     participantRosterSuite,
     pixelrpgUrlSuite,
     playerOptionsSummarySuite,

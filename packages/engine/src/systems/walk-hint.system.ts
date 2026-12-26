@@ -14,7 +14,12 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
-const WORDS = { keys: MENU_WORDS.walkByKeys, pad: MENU_WORDS.walkByPad, finger: MENU_WORDS.walkByFinger }
+const WORDS = {
+  keys: MENU_WORDS.walkByKeys,
+  mouse: MENU_WORDS.walkByKeys,
+  pad: MENU_WORDS.walkByPad,
+  finger: MENU_WORDS.walkByFinger,
+}
 
 /** One tile can be an accident; after so many the hero goes where the player wants. */
 const FIRST_STEPS = 2

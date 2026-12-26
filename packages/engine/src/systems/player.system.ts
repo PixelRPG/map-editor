@@ -42,7 +42,7 @@ import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { clampCameraFocus, type MapArea } from '../utils/play-camera.ts'
 import { pickFacing, roleFromState } from '../utils/player-input.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
-import { depthSpan } from '../services/depth-sort.ts'
+import { depthMap } from '../services/tile-cover.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { type PlayView, readPlayView } from '../services/play-camera.ts'
 import { scenePicture } from '../services/scene-ui.ts'
@@ -257,7 +257,7 @@ export class PlayerSystem extends System {
     actor.addComponent(new MovementComponent(speedPxPerSec / tw))
     // The foot is the bottom of the sprite, not of the 8 px foot collider
     // that replaced the actor's box above.
-    applyActorDepth(actor, 'hero', depthSpan(this.mapResource.mapData), 0, actorHeight / 2)
+    applyActorDepth(actor, 'hero', depthMap(this.mapResource), 0, actorHeight / 2)
 
     scene.add(actor)
 

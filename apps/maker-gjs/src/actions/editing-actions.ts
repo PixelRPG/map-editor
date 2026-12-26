@@ -25,6 +25,8 @@ export interface EditingActionsContext {
   /** Show the Zones page and let the tools draw `zoneId`; `null` chooses none. */
   editZones(zoneId: string | null): void
   findTiles(): void
+  /** Put a ready-made house or cave into the hand. */
+  takeReadyMade(id: string): void
   /** Fill the Selected page from the placement (or clear it on `null`). */
   highlightPlacement(placementId: string | null): void
   /**
@@ -129,6 +131,11 @@ export function installEditingActions(
   const findTiles = new Gio.SimpleAction({ name: 'find-tiles' })
   findTiles.connect('activate', () => ctx.findTiles())
   addAction(group, findTiles)
+
+  // A tap on the picture of a whole house among what the search found.
+  const takeReadyMade = Gio.SimpleAction.new('take-ready-made', GLib.VariantType.new('s'))
+  takeReadyMade.connect('activate', (_a, parameter) => ctx.takeReadyMade(parameter?.get_string()[0] ?? ''))
+  addAction(group, takeReadyMade)
 
   // The driveable equivalent of a select-tool canvas click, so external
   // tooling can exercise the selection → Objects-row → Props flow.

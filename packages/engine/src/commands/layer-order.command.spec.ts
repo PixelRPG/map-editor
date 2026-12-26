@@ -42,6 +42,7 @@ function makeScene(layers?: LayerData[]): Fixture {
     getSpriteSetResource: () => undefined,
     refreshTileSolidFromEditor: () => {},
     refreshBridges: () => {},
+    getTileMapForPlane: () => undefined,
     // biome-ignore lint/suspicious/noExplicitAny: test stub mirrors only the surface the commands exercise
   } as any as MapResource
 

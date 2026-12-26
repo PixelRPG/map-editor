@@ -495,6 +495,7 @@ export async function pieceInHand() {
       excalibur: {
         getActiveTile: () => hand?.spriteIds[0] ?? null,
         getActiveStamp: () => hand,
+        getBrushStops: () => null,
         getActiveTerrain: () => null,
         getActiveLayer: () => null,
         getSelectedPlacements: () => [],
@@ -561,6 +562,7 @@ export async function brushAfterReopening() {
   const excalibur = {
     getActiveTile: () => hand.tile,
     getActiveStamp: () => hand.stamp ?? null,
+    getBrushStops: () => null,
     getActiveTerrain: () => hand.terrain,
     getActiveLayer: () => null,
     getSelectedPlacements: () => [],

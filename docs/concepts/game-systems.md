@@ -186,6 +186,8 @@ Combat measures between the same points (`actorFoot`): the swing starts at the h
 
 **What a swing hits is a body, not a point** (`isInSwing`, `utils/combat.ts`). In front of the hero's edge it is enough to touch the box of ¾ of a tile that everybody who walks freely is; on the hero's own spot only the feet of the target count, so nobody at their side is hit. A hero is stopped by the *tile* an enemy holds, up to most of a tile off its line. By its feet alone such an enemy could neither be hit nor come closer to. For the same reason **a swing throws straight** the way the hero faces, not away from their feet: thrown aside, the enemy would leave the line it was hit on. It comes to rest where the push ends, not on the middle of a tile, and holds the tile its middle is on, so the hero can always step after it. A body slam still throws from feet to feet.
 
+**Whoever strikes means the enemy beside them** (`MeleeAttackSystem.turnToEnemy`). A hit throws the hero past the enemy, or it walks round them, and the next blow would go into the air. So the hero turns to the nearest hostile in reach as the button goes down, unless one is in front already, and never against the way the player walks. A friend is nobody to turn to. It is the same for the key, the button on the screen and the gamepad.
+
 ## Who moves an actor
 
 A moving actor has one writer at a time: the system that sets its velocity, its tile and, for the hero, the way it faces. Which one that is follows from what the actor carries, never from a flag beside it.
@@ -426,7 +428,7 @@ touched by hand is theirs from then on.
 The template enemy is made for a first fight: one heart of damage, two and a half seconds between two hits
 (the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). Three hearts so last five seconds for a hero who
 does nothing. Enemies take turns: after a touch nobody hurts the hero for the interval of the one that did (`CombatSessionComponent.safeUntilMs`),
-so two beside the hero hurt no faster than one. The 0.8 seconds after a text are the same rule, and the longer of the two counts. `invulnerable` alone does not do that, its grace is over after 0.8 seconds. A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
+so two beside the hero hurt no faster than one. The 1.5 seconds after a text are the same rule, and the longer of the two counts. `invulnerable` alone does not do that, its grace is over after 0.8 seconds. A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
 distance, but still in front of the hero, where it is seen and where a swing reaches it. One that stands is a wall and
 holds the hero further off than that, so there it is enough to be against its tile (`isHeroAgainstTile`).
 
@@ -439,7 +441,7 @@ person who becomes an enemy can be beaten like a new one, in one step with one U
 - **Who walks a round goes on walking it** (`patrol`) and hurts by touch. Everybody else begins to chase the hero.
 - **A chaser is not talked to.** `hostile` marks one with `WontTalkComponent` and `triggerAt` gives the action button nothing there, so there is no "Talk" on somebody who
   comes to hurt the hero, and their words say so in the editor. One who stands or walks a round still talks.
-- **Nobody hits while the player reads**, answers, shops, looks at a menu or watches a scene, nor for 0.8 seconds after it; a chaser waits where it is
+- **Nobody hits while the player reads**, answers, shops, looks at a menu or watches a scene, nor for 1.5 seconds after it; a chaser waits where it is
   ([`action-sequencer.md`](action-sequencer.md)).
 - **Words and actions bring what sets them off.** `dialogue`, `actions`, `shop` and `inn` need a `trigger` (the action button), `item` and `teleport` one that
   waits for a step, and on an enemy it waits for the defeat. The page names what came along. The hero gets none: nobody presses the button at themselves.
@@ -463,12 +465,12 @@ from every hero. A drop lies on the last tile
 the enemy held.
 
 **Finding the attack.** While an enemy is within 4 tiles, `AttackHintSystem` writes the slot
-`attack-hint`: "Press X to hit". After the first swing it is quiet for the rest of the run;
+`attack-hint`: "Press X to hit", or "Click the enemy to hit" to somebody who clicked last. After the first swing it is quiet for the rest of the run;
 `AttackFoundComponent` remembers that and the loader hands it on through a door. It says nothing
-during a talk, to a hero without a weapon, or once touch is in use, because then the button is on
-the screen. A device with a touchscreen counts as touch in use from the start: the maker asks the
-seat (`hasTouchscreen`), the browser page asks `navigator.maxTouchPoints`. A controller is not
-named: it has no attack button yet.
+during a talk, to a hero without a weapon, or to somebody who plays with fingers, because then the button is on
+the screen. A device with a touchscreen counts as played with fingers until a key or a mouse is used: the
+maker asks the seat (`hasTouchscreen`), the browser page asks `navigator.maxTouchPoints`. A gamepad's button is
+named by its place.
 
 **When it is defeated.** A trigger with `on: 'defeated'` starts the thing's list when its hit points are
 gone ("When… › It is defeated" in the editor, offered only on a thing with `hostile`). The enemy template

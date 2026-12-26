@@ -16,7 +16,7 @@
  * a CollabTimeoutError naming "reach connected state".
  */
 
-import { describe, expect, it } from '@gjsify/unit'
+import { describe, expect, it, on } from '@gjsify/unit'
 import {
   CHANNEL_AWARENESS,
   CHANNEL_OP,
@@ -26,6 +26,7 @@ import {
   createSnapshotResponseOp,
   type Engine,
   FakeRTCPeerConnection,
+  type GameProjectResource,
   InMemoryTransport,
   type MapCreatePayload,
   type Operation,
@@ -328,6 +329,43 @@ export default async () => {
 
       expect(applied.map((c) => (c.payload as { tileX: number }).tileX)).toStrictEqual([2, 3])
       session.close('test')
+    })
+
+    // Node has a stub for the folder of the project.
+    await on('Gjs', async () => {
+      await it('waits for a sheet that comes while somebody who is back proves who they are', async () => {
+        const spriteSets = new Map<string, unknown>()
+        const refs: { id: string; path: string }[] = []
+        const resource = {
+          path: '/nowhere/game-project.json',
+          data: { id: 'p', maps: [], spriteSets: refs },
+          maps: new Map(),
+          spriteSets,
+          missingPictures: () => [],
+          resolvePath: () => '/nowhere/new.json',
+        } as unknown as GameProjectResource
+        const session = new CollabSession({
+          role: 'host',
+          peerId: 'host',
+          signalling: silentTransport(),
+          rtcFactory: rtcFactoryFor(new FakeRTCPeerConnection()),
+          project: () => resource,
+        })
+        const [link] = session['links']
+        let proven = () => {}
+        link.proof = new Promise<void>((resolve) => {
+          proven = resolve
+        })
+        const copy = session.capture(link)
+        await new Promise((r) => setTimeout(r, 20))
+        refs.push({ id: 'new', path: './spritesets/new.json' })
+        link.proof = null
+        proven()
+        await new Promise((r) => setTimeout(r, 20))
+        spriteSets.set('new', { data: { id: 'new', name: 'New' } })
+        expect((await copy)?.spriteSets.map(({ data }) => data.name)).toStrictEqual(['New'])
+        session.close('test')
+      })
     })
 
     await it('close() forgets what waits, and takes no engine any more', async () => {

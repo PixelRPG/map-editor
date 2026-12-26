@@ -276,10 +276,10 @@ export default async () => {
       set('hearts', { filled: 5, total: 5 })
       tick()
       const five = rect('hearts')
-      expect(five).toStrictEqual({ left: 8, top: 8, right: 88, bottom: 24 })
+      expect(five).toStrictEqual({ left: 8, top: 8, right: 90, bottom: 26 })
       set('hearts', { filled: 10, total: 10 })
       tick()
-      expect(rect('hearts')).toStrictEqual({ left: 8, top: 8, right: 88, bottom: 40 })
+      expect(rect('hearts')).toStrictEqual({ left: 8, top: 8, right: 90, bottom: 42 })
     })
 
     await drawn('moves what the host covers into a fixed picture', async () => {

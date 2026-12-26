@@ -28,6 +28,8 @@ import {
   type MapMood,
   isPieceStamp,
   type MapResource,
+  type ObjectPlacement,
+  resolvePlacementDefinition,
   resolvePlayerCharacter,
   unreadEntriesOf,
   type RuntimeSnapshot,
@@ -59,6 +61,7 @@ import {
   projectFieldAt,
   isWritingOver,
   promptRename,
+  readDoorTeleport,
   returnTo,
   SignalScope,
   soundDisplayName,
@@ -123,10 +126,12 @@ import type { AnimationChange, AnimationChangeHost, EntityDeleteHost, EntityUses
 import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
 import type { GateKey, NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
-import { isChipInTier, type LibraryChip } from '../services/library-chip.ts'
+import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
+import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
-import { laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
+import { type KnownThing, laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
+import { doorForHouse } from '../services/ready-made.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
 import { itemMissingToastText, oldBridgeToastText, targetMissingToastText } from '../services/run-toast-texts.ts'
@@ -458,6 +463,9 @@ export class ApplicationWindow
     add: (kind, fileName, bytes, own) => this._projectStore.addSound(kind, fileName, bytes, own),
     report: (problem, fileName) => void this._showNotice(this._soundFileText(problem, fileName)),
   })
+  /** While the app and not a person picks the page of the Library. */
+  private _isLibraryOpening = false
+
   private get _loadedProject(): LoadedProject | null {
     return this._projectStore.project
   }
@@ -804,6 +812,12 @@ export class ApplicationWindow
       reportFailed: () => this._showToast(_('Could not set where this door leads')),
     }
     this._arrivals.start(asker)
+  }
+
+  private _knownThing(placement: ObjectPlacement): KnownThing {
+    const definition = resolvePlacementDefinition(placement, this._projectStore.data?.entityLibrary ?? [])
+    const mapId = readDoorTeleport(definition?.components)?.targetMapId
+    return { name: definition?.name ?? _('Thing'), leadsTo: mapId ? this._mapNameOf(mapId) : null }
   }
 
   private _selectPlacement(placementId: string): void {
@@ -1181,13 +1195,13 @@ export class ApplicationWindow
       },
       adoptPiece: (taken) => {
         const { stamp } = taken
-        const words = takenWords(taken)
+        const words = takenWords(taken, (placement) => this._knownThing(placement))
         const bare = stamp && withoutThings(stamp)
         const adopt = (piece: TileStamp, instead?: TileStamp) => {
-          this._scene_editor_view.adoptPiece(piece, instead)
+          this._scene_editor_view.adoptPiece(piece, { instead })
           this._paintWithPicked()
         }
-        if (words && bare) this._offer(words, _('Without things'), () => adopt(bare, stamp))
+        if (words && bare) this._offer(words, _('Leave out'), () => adopt(bare, stamp)).set_timeout(10)
         else if (words) this._showToast(words)
         if (stamp) adopt(stamp)
       },
@@ -1892,12 +1906,15 @@ export class ApplicationWindow
         this._actions.mode.set_state(GLib.Variant.new_string(page))
       }
       if (page === 'game') this._gameCtl?.refresh()
+      if (page === 'library') this._openLibraryPage()
       this._broadcastPlace()
     })
     // The Library's own chip clicks flow back into `win.library-chip`, so
     // an external driver reading the action state sees what is on screen.
     this.signals.connect(this._library_view, 'notify::chip', () => {
       this._actions?.libraryChip.set_state(GLib.Variant.new_string(this._library_view.chip))
+      const path = this._loadedProject?.projectPath
+      if (path && !this._isLibraryOpening) saveLibraryPage(path, this._library_view.chip)
       this._undoToasts.moved()
     })
     // Same for the Game page's section list.
@@ -2290,13 +2307,7 @@ export class ApplicationWindow
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
       setViewObjectBrush: (defId) => {
         this._putItThere?.dismiss()
-        if (!this._scene_editor_view.setArmedObjectBrush(defId) || this._saysWhereItIs) return
-        this._putItThere = this._showToast(
-          forInput(this, {
-            mouse: _('Click the map to put it there.'),
-            finger: _('Tap the map to put it there.'),
-          }),
-        )
+        if (this._scene_editor_view.setArmedObjectBrush(defId) && !this._saysWhereItIs) this._sayTapTheMap()
       },
       // The view owns the engine write here, unlike the object brush:
       // the terrain address needs the sprite set the sheet has open,
@@ -2307,6 +2318,7 @@ export class ApplicationWindow
       findTiles: () => {
         if (this._router.currentView === 'map') this._scene_editor_view.openFind()
       },
+      takeReadyMade: (id) => this._takeReadyMade(id),
       highlightPlacement: (id) => this._scene_editor_view.highlightPlacement(id),
       revealInspector: () => this._scene_editor_view.revealForSelection(),
       // The view decides where "Selected" lives — phone sheet or wide
@@ -3132,6 +3144,17 @@ export class ApplicationWindow
     this._landOnChip(chip)
   }
 
+  /** Show the page the Library opens on. It counts as used once somebody picks a page. */
+  private _openLibraryPage(): void {
+    const project = this._loadedProject
+    const data = project?.resource.data
+    if (!project || !data) return
+    const last = loadLibraryPage(project.projectPath)
+    this._isLibraryOpening = true
+    this._library_view.chip = openingChip(last, data.entityLibrary ?? [], data.playerActorId, this._fullView)
+    this._isLibraryOpening = false
+  }
+
   /**
    * The one way onto a Library chip from outside the header: the
    * `win.library-chip` action and every deep link. A chip the current
@@ -3746,6 +3769,23 @@ export class ApplicationWindow
         reportNoMap: () => this._showToast(_('Make a map first')),
       },
       id,
+    )
+  }
+
+  private _takeReadyMade(id: string): void {
+    const doorOf = (sheet: SpriteSetData) => doorForHouse(this._projectStore, sheet, _)
+    if (!this._scene_editor_view.takeReadyMade(id, doorOf)) return
+    this._paintWithPicked()
+    this._putItThere?.dismiss()
+    this._sayTapTheMap()
+  }
+
+  private _sayTapTheMap(): void {
+    this._putItThere = this._showToast(
+      forInput(this, {
+        mouse: _('Click the map to put it there.'),
+        finger: _('Tap the map to put it there.'),
+      }),
     )
   }
 

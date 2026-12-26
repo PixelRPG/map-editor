@@ -99,6 +99,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'set-terrain-brush',
     'edit-zones',
     'find-tiles',
+    'take-ready-made',
     'select-placement',
     'edit-placement',
     'copy-placement',

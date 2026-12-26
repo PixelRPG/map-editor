@@ -113,6 +113,11 @@ into the pages that have a split to collapse (`library-view.blp`); the
 window's `show-inspector` is not bound to it, because nothing behind the
 Library's header is a drawer.
 
+The Library opens on the page last used in this game
+(`services/library-page-store.ts`, on this machine only). Before anybody picked
+one it opens where the people are: somebody made on a map is under Things, and
+Characters may hold nobody but the hero (`openingChip`, `services/library-chip.ts`).
+
 The animation editor (`AddAnimationDialog`) uses the same pattern inside a
 dialog, with its own breakpoint because a dialog is narrower than its
 window: from 720 px the sprite sheet stays beside the strip, below that
@@ -151,7 +156,10 @@ created a hidden-UI dead end.
   pencil does the same, except for a click *on a thing*: that selects it.
   In a finished game the ground under each thing was the ground
   beside it, so whoever points at a person means the person. A stroke
-  across a thing still paints below it.
+  across a thing still paints below it. A thing nobody sees in the game
+  (a hidden spot, a hidden door, the start) does not count: the pencil
+  paints below it, because stairs have to come under a hidden door.
+  "Select" or a held finger takes it.
 - **Eyedropper.** Auto-switches to pencil after a pick; no
   inspector content to show.
 - **Drag-start selections.** A drag-and-drop motion (atlas card
@@ -439,7 +447,9 @@ so pushing this onto the op-log would drag their camera around.
 their measured height, so a map that opens is not half behind them:
 `Engine.openAtPlacement` (pure half: `openingTarget`) centres a map that
 fits whole in what is left, and lets a bigger one begin at the lower edge
-of the pills when its hero starts in the top rows.
+of the pills when its hero starts in the top rows. A small map opens at the
+largest whole step at which all of it is seen, four at most (`openingZoom`,
+`utils/zoom.ts`); *Reset zoom* still means a pixel for a pixel.
 
 **So is the bar of a round.** While a round is
 drawn, `topInset` is the height of that bar, and

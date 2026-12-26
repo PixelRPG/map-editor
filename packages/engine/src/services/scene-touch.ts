@@ -10,17 +10,41 @@ import { type TouchHand, type TouchLayout, touchControlAt, touchLayout } from '.
 import type { UiRect } from './ui-anchor.ts'
 import { getHostInset, type UiInset } from './ui-inset.ts'
 
-/** Engines a finger has touched. Never taken back: controls that vanish in a run are worse than idle ones. */
-const touched = new WeakSet<ExcaliburEngine>()
+/**
+ * What is known of fingers on an engine; nothing = there is no touch screen that anybody knows of.
+ * `offered`: there is one, and nobody has used it yet. `resting`: somebody plays with something else just now.
+ */
+const fingers = new WeakMap<ExcaliburEngine, 'offered' | 'used' | 'resting'>()
 
-/** A finger was used: from now on a run shows its controls. */
+/** A finger was used: a run shows its controls until a mouse takes over. */
 export function noteTouch(engine: ExcaliburEngine): void {
-  touched.add(engine)
+  fingers.set(engine, 'used')
 }
 
-/** Whether anybody has touched the screen, so that a run has its controls on it. */
+/** The device has a touch screen: a run shows its controls until it is played with something else. */
+export function noteTouchscreen(engine: ExcaliburEngine): void {
+  if (!fingers.has(engine)) fingers.set(engine, 'offered')
+}
+
+/** A mouse is in the hand. It does with a click what the buttons do, and they would only lie on the map. */
+export function noteMouse(engine: ExcaliburEngine): void {
+  if (fingers.has(engine)) fingers.set(engine, 'resting')
+}
+
+/** A key was pressed. Fingers and keys go together, but a finger has to have been there. */
+export function noteKeys(engine: ExcaliburEngine): void {
+  if (fingers.get(engine) === 'offered') fingers.set(engine, 'resting')
+}
+
+/** Whether fingers play just now, so that a run has its controls on the screen. */
 export function touchInUse(engine: ExcaliburEngine): boolean {
-  return touched.has(engine)
+  const known = fingers.get(engine)
+  return known === 'offered' || known === 'used'
+}
+
+/** Whether there is a touch screen, whatever is in the hand just now. */
+export function hasTouch(engine: ExcaliburEngine): boolean {
+  return fingers.has(engine)
 }
 
 /** How long the pause button stays for a mouse that rests. */
@@ -50,11 +74,32 @@ export function setTouchHand(engine: ExcaliburEngine, hand: TouchHand): void {
   hands.set(engine, hand)
 }
 
-/** Notice the first finger on `engine`'s canvas, whatever it is there for. */
+/** So far a mouse has to go to be in a hand, in CSS pixels. A browser reports moves of one that lies still. */
+const MOUSE_MOVED_PX = 4
+
+/** Notice fingers and mouse on `engine`'s canvas, whatever they are there for. */
 export function watchTouch(engine: ExcaliburEngine): void {
-  engine.input.pointers.on('down', (event) => {
-    if (event.pointerType === PointerType.Touch) noteTouch(engine)
+  const down = new Set<number>()
+  let mouseAt: { x: number; y: number } | null = null
+  const { pointers } = engine.input
+  pointers.on('down', ({ pointerId, pointerType }) => {
+    if (pointerType === PointerType.Mouse) {
+      if (down.size === 0) noteMouse(engine)
+    } else if (pointerType === PointerType.Touch) {
+      down.add(pointerId)
+      mouseAt = null
+      noteTouch(engine)
+    }
   })
+  pointers.on('move', ({ pointerType, screenPos: { x, y } }) => {
+    // Under a finger that steers, nothing goes away.
+    if (pointerType !== PointerType.Mouse || down.size > 0) return
+    mouseAt ??= { x, y }
+    if (Math.hypot(x - mouseAt.x, y - mouseAt.y) < MOUSE_MOVED_PX) return
+    mouseAt = { x, y }
+    noteMouse(engine)
+  })
+  for (const end of ['up', 'cancel'] as const) pointers.on(end, ({ pointerId }) => void down.delete(pointerId))
 }
 
 interface LaidOut {
@@ -69,13 +114,16 @@ interface LaidOut {
   readonly free: TouchLayout
   /** The same pause button, as an object too. */
   readonly locked: TouchLayout
+  readonly buttonsOverMap: readonly UiRect[]
 }
+
+const NOTHING: readonly UiRect[] = []
 
 const layouts = new WeakMap<Scene, LaidOut>()
 
 /**
  * The controls as they are now, the same object until something moves them;
- * `null` while no run is on or it is paused. For somebody who has not touched
+ * `null` while no run is on or it is paused. For somebody without a finger on
  * the screen it is the pause button alone, and `null` while the mouse rests;
  * not during a text or a scene, where whoever reads moves nothing and needs a
  * way out most.
@@ -96,6 +144,15 @@ export function pauseButtonRect(scene: Scene): UiRect | null {
   return layOut(scene)?.free.pause ?? null
 }
 
+/**
+ * What lies over the map of a run and takes the press meant for it, in CSS pixels: the
+ * buttons, and what the host draws there. The same list until something moves, also
+ * during a text or while the pause button has gone for a resting mouse.
+ */
+export function buttonsOverMap(scene: Scene): readonly UiRect[] {
+  return layOut(scene)?.buttonsOverMap ?? NOTHING
+}
+
 function layOut(scene: Scene): LaidOut | null {
   const engine = scene.engine
   const controls = SessionState.get(scene, TouchControlsComponent)
@@ -106,7 +163,7 @@ function layOut(scene: Scene): LaidOut | null {
   const covered = getCoveredAreas(engine)
   const picture = scenePicture(scene)
   const handed = hands.get(engine)
-  const isTouched = touched.has(engine)
+  const isTouched = touchInUse(engine)
   let last = layouts.get(scene)
   const same =
     last?.width === width &&
@@ -124,7 +181,8 @@ function layOut(scene: Scene): LaidOut | null {
     const request = { ...surface, covered, picture, handed, verbs: controls.verbs, mouse: !isTouched }
     const free = touchLayout(request)
     const locked = { ...touchLayout({ ...request, locked: true }), pause: free.pause }
-    last = { width, height, ratio, inset, covered, picture, handed, touched: isTouched, free, locked }
+    const buttonsOverMap = [...free.buttons, free.pause, ...covered]
+    last = { width, height, ratio, inset, covered, picture, handed, touched: isTouched, free, locked, buttonsOverMap }
     layouts.set(scene, last)
   }
   return last
