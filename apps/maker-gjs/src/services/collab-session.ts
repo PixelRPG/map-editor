@@ -32,7 +32,9 @@ import {
   MAP_CHECK_KIND,
   MAP_DIFFERS_KIND,
   MapCreateReassembler,
+  MAP_REMOVE_KIND,
   MAX_FILE_BYTES,
+  SPRITESET_REMOVE_KIND,
   mapDigest,
   OpChunkReassembler,
   type PeerRole,
@@ -459,11 +461,13 @@ export class CollabSession {
         return
       case 'sprite-set-add': {
         const payload = this.spriteSetReassembler.accept(route.op)
+        this.uncountedEdit(false)
         if (payload) this.spriteSetAdds.deliver(payload)
         return
       }
       case 'map-create': {
         const payload = this.mapCreateReassembler.accept(route.op)
+        this.uncountedEdit(false)
         if (payload) this.mapCreates.deliver(payload)
         return
       }
@@ -474,7 +478,7 @@ export class CollabSession {
       }
       case 'project':
         this.projectOps.deliver(route.op)
-        this.projectEdited(route.op)
+        this.projectEdited(route.op, false)
         return
       case 'command':
         this.router.push(op as Operation)
@@ -540,8 +544,15 @@ export class CollabSession {
     if (!this.isGuest) this.check.touch(mapId)
   }
 
-  private projectEdited(op: ProjectOp): void {
-    if (!this.isGuest && (isRecordOp(op) || isValueOp(op))) this.projectCheck.touch('')
+  private projectEdited(op: ProjectOp, own: boolean): void {
+    if (op.kind === SPRITESET_REMOVE_KIND || op.kind === MAP_REMOVE_KIND) this.uncountedEdit(own)
+    else if (!this.isGuest && (isRecordOp(op) || isValueOp(op))) this.projectCheck.touch('')
+  }
+
+  /** A whole sheet or map came or went. The counts of the check know only edits. */
+  private uncountedEdit(own: boolean): void {
+    this.projectCheck.outdate(own)
+    if (!this.isGuest) this.projectCheck.touch('')
   }
 
   private isIdle(): boolean {
@@ -732,7 +743,7 @@ export class CollabSession {
     const isCounted = isRecordOp(op) || isValueOp(op)
     if (isFile || (isCounted && this.projectRecord)) this.peer.sendOp(op)
     else this.sendUnconfirmed(op)
-    this.projectEdited(op)
+    this.projectEdited(op, true)
   }
 
   private sendUnconfirmed(op: Parameters<PeerSession['sendOp']>[0]): void {
@@ -769,6 +780,7 @@ export class CollabSession {
     for (const chunk of chunkSpriteSetAdd({ transferId, payload })) {
       this.sendUnconfirmed(this.stamper.stamp(chunk))
     }
+    this.uncountedEdit(true)
   }
 
   /**
@@ -783,6 +795,7 @@ export class CollabSession {
     for (const chunk of chunkMapCreate({ transferId, payload })) {
       this.sendUnconfirmed(this.stamper.stamp(chunk))
     }
+    this.uncountedEdit(true)
   }
 
   /** Send peers the picture the windows are drawn from, chunked like a sprite-set add. No-op once closed. */
