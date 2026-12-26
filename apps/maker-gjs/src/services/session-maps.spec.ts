@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
+import { until } from '@pixelrpg/engine/until'
 
 import { type Rig, stroke, twoGames, wait, WAITING_EDITS } from './two-games.test-data.ts'
 
@@ -141,7 +142,7 @@ export default async () => {
         await wait(1)
         host.paint(i, i)
       }
-      for (let i = 0; i < 100 && !guest.session; i++) await wait(5)
+      await until(() => !!guest.session)
       await settle()
       expect(Object.keys(guest.row('room'))).toStrictEqual(['0', '1', '2', '3', '4', '5'])
       same(rig)
@@ -187,7 +188,7 @@ export default async () => {
       host.paint(1, 1)
       await host.switchMap('cave')
       host.paint(1, 1)
-      await wait(3_200)
+      await until(() => host.differs > 0 && guest.differs > 0)
       expect([host.differs, guest.differs]).toStrictEqual([1, 1])
       await rig.close()
     })

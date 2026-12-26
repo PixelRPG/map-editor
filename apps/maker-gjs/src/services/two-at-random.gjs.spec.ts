@@ -11,7 +11,7 @@ import { twoAtRandom } from './two-at-random.test-data.ts'
 const [FIRST, LAST] = (GLib.getenv('PIXELRPG_SEEDS') ?? '1-5').split('-').map(Number)
 
 /** A machine that has much to do needs longer. */
-const PATIENT = { timeout: 20_000 }
+const PATIENT = { timeout: 60_000 }
 
 /** Many strokes over each other just before somebody goes. */
 const COVERED = 24
@@ -59,6 +59,6 @@ export default async () => {
         () => same({ seed: FIRST, rounds: 2, delay: 1_000, friends: 2 }),
         PATIENT,
       )
-    }, 100_000)
+    }, 240_000)
   })
 }

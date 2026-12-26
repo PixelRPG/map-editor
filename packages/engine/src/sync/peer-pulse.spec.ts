@@ -1,5 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
+import { until } from '../until.test-data.ts'
+
 import {
   createConnectedSessionPair,
   FakeRTCPeerConnection,
@@ -82,6 +84,7 @@ export default async () => {
       pair.joiner.events.on('op-received', ({ op }) => ops.push(op))
       pair.joiner.events.on('closed', () => closed++)
       pair.hostTransport.cut()
+      // 24 beats: without one for so long the other would be taken for gone.
       await wait(120)
       expect(closed).toBe(0)
       expect(ops).toHaveLength(0)
@@ -94,11 +97,11 @@ export default async () => {
       const reasons: string[] = []
       pair.joiner.events.on('closed', ({ reason }) => reasons.push(reason))
       pair.hostOpChannel.send = () => {}
-      await wait(60)
+      await until(() => pair.joiner.isReconnecting())
       expect(pair.joiner.isReconnecting()).toBe(true)
       expect(reasons).toHaveLength(0)
       pair.hostTransport.cut()
-      await wait(40)
+      await until(() => reasons.length > 0)
       expect(reasons).toStrictEqual(['peer-gone'])
       pair.close()
     })

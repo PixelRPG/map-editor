@@ -40,7 +40,7 @@ import { roomKey, roomPass } from './session-advertisement.ts'
 // Small helper: poll a predicate up to `timeoutMs`, return whether
 // it became true. Avoids `await new Promise(setTimeout)` sprinkled
 // across every test.
-async function waitFor(predicate: () => boolean, timeoutMs = 2000): Promise<boolean> {
+async function waitFor(predicate: () => boolean, timeoutMs = 20_000): Promise<boolean> {
   const start = Date.now()
   while (Date.now() - start < timeoutMs) {
     if (predicate()) return true

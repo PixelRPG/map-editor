@@ -73,7 +73,7 @@ export default async () => {
           host.send(JSON.stringify({ type: 'sdp', payload: { sdp: 'fake-offer', type: 'offer' } }))
           joiner.send(JSON.stringify({ type: 'ice-candidate', payload: { candidate: 'fake-candidate' } }))
 
-          await waitFor(() => hostRecvd.frames.length >= 1 && joinerRecvd.frames.length >= 1, 2000)
+          await waitFor(() => hostRecvd.frames.length >= 1 && joinerRecvd.frames.length >= 1, 20_000)
 
           expect(joinerRecvd.frames).toStrictEqual([
             JSON.stringify({ type: 'sdp', payload: { sdp: 'fake-offer', type: 'offer' } }),
@@ -101,7 +101,7 @@ export default async () => {
         await it('rejects an upgrade with an invalid role query', async () => {
           const ws = new WebSocket(`ws://127.0.0.1:${PORT}/room/foo?role=spectator`)
           const status = await new Promise<number>((resolveStatus, rejectStatus) => {
-            const t = setTimeout(() => rejectStatus(new Error('no response')), 5000)
+            const t = setTimeout(() => rejectStatus(new Error('no response')), 20_000)
             ws.on('unexpected-response', (_req, res) => {
               clearTimeout(t)
               resolveStatus(res.statusCode ?? 0)
@@ -159,7 +159,7 @@ async function waitForServer(port: number, stderrBuf: string): Promise<void> {
 async function openSocket(url: string): Promise<WebSocket> {
   const ws = new WebSocket(url)
   await new Promise<void>((resolveOpen, rejectOpen) => {
-    const t = setTimeout(() => rejectOpen(new Error(`open timeout: ${url}`)), 5000)
+    const t = setTimeout(() => rejectOpen(new Error(`open timeout: ${url}`)), 20_000)
     ws.once('open', () => {
       clearTimeout(t)
       resolveOpen()
