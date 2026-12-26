@@ -1,5 +1,6 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
+import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 
 import { controllersOf } from './controllers.ts'
@@ -56,16 +57,18 @@ function listen(window: Gtk.Widget): () => void {
     touched = field.text
     speakAgain = hush(field.text, field.outer)
   })
-  signals.connect(finger, 'released', () => {
+  signals.connect(finger, 'released', (_gesture, _count: number, x: number, y: number) => {
     const text = touched
     step?.tap()
     // The list around the field would answer the tap too, and select everything.
     if (text || step) finger.set_state(Gtk.EventSequenceState.CLAIMED)
     lifted()
     if (!text) return
+    // Before the field opens: it may scroll then.
+    const position = positionAt(text, window, x, y)
     // With everything selected, the next key would replace it all.
     text.grab_focus_without_selecting()
-    text.set_position(-1)
+    text.set_position(position)
   })
   // After `released`, which GTK sends from its own answer to `end`.
   const last = finger.connect_after('end', lifted)
@@ -160,6 +163,18 @@ function textOf(field: Gtk.Widget): Gtk.Text | null {
   // A number row hands on to its spin button, and that to its text.
   const inner = (field as Adw.EntryRow | Adw.SpinRow | Gtk.SpinButton).get_delegate()
   return inner ? textOf(inner as unknown as Gtk.Widget) : null
+}
+
+/** Between which letters of `text` a finger on `window` is; the end (`-1`) where nobody can say. */
+function positionAt(text: Gtk.Text, window: Gtk.Widget, x: number, y: number): number {
+  const [ok, at] = window.compute_point(text, new Graphene.Point({ x, y }))
+  if (!ok) return -1
+  // Every place is looked at: in a language from right to left they do not go up.
+  const places = Array.from({ length: text.get_text_length() + 1 }, (_, position) => {
+    const [strong] = text.compute_cursor_extents(position)
+    return Math.abs(strong.get_x() - at.x)
+  })
+  return places.lastIndexOf(Math.min(...places))
 }
 
 /**
