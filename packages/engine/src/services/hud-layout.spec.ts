@@ -4,6 +4,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import type { HudAnchor, HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { hudSlotRoom, placeHudSlots } from './hud-layout.ts'
+import { overlaps } from './ui-anchor.ts'
 
 const safe = { x: 0, y: 0, width: 320, height: 180 }
 const slot = (id: string, anchor: HudAnchor): HudSlotSpec => ({ id, anchor, order: 0, kind: 'counter', icon: 'coin' })
@@ -36,6 +37,34 @@ export default async () => {
       const pips = { id: 'p', anchor: 'top-left', order: 0, kind: 'pips', icon: 'heart' } as const
       expect(hudSlotRoom(pips, { safe })).toBe(152)
       expect(hudSlotRoom(pips, { safe, fixed: [{ x: 120, y: 0, width: 40, height: 40 }] })).toBe(112)
+    })
+
+    const news: HudSlotSpec = { id: 'news', anchor: 'top', order: 0, kind: 'line', news: true }
+    const above = { x: 150, y: 0, width: 16, height: 30 }
+
+    await it('puts a line of news at the lower edge where the hero stands at the upper one', async () => {
+      const at = (hero: (typeof above)[], fixed: (typeof above)[] = [], slot = news) =>
+        placeHudSlots([slot], () => SIZE, { safe, hero, fixed }).places.get('news') as typeof above
+      expect(at([]).y).toBe(8)
+      expect(at([{ ...above, y: 80 }]).y).toBe(8)
+      expect(at([above]).y).toBe(148)
+      expect(at([above], [], { ...news, news: undefined }).y).toBe(8)
+      const box = { x: 60, y: 120, width: 200, height: 60 }
+      const second = { ...above, y: 150 }
+      // Neither onto the text box nor from one hero onto the other.
+      for (const place of [at([above], [box]), at([above, second])]) expect(overlaps(above, place)).toBe(false)
+      expect(overlaps(at([above], [box]), box)).toBe(false)
+      expect(overlaps(at([above, second]), second)).toBe(false)
+    })
+
+    await it('leaves a line that is being read where it is, and puts the next beside it', async () => {
+      const kept = new Map([['news', { x: 130, y: 148, ...SIZE }]])
+      const second = { ...news, id: 'second', order: 1 }
+      const { places } = placeHudSlots([news, second], () => SIZE, { safe, hero: [], kept })
+      expect(places.get('news')?.y).toBe(148)
+      expect(places.get('second')?.y).toBe(8)
+      const both = placeHudSlots([news, second], () => SIZE, { safe, hero: [above], kept }).places
+      expect(both.get('second')?.y).toBe(122)
     })
   })
 }

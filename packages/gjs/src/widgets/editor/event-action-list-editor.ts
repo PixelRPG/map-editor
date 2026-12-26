@@ -15,6 +15,7 @@ import {
   type GoodbyeTarget,
   ITEM_SLOTS,
   type LocalizedText,
+  type Named,
   type MoveRouteTarget,
   REPEAT_MAX_TIMES,
   isInBounds,
@@ -26,7 +27,7 @@ import {
 import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
 import { localizedEntryRow } from './language-text-row.ts'
-import { TextLanguageState } from './text-language.model.ts'
+import { speakerWritten, TextLanguageState } from './text-language.model.ts'
 import { type CrumbWords, pageCrumbs } from './action-crumbs.model.ts'
 import { ActionListPage } from './action-list-page.ts'
 import { presentAddActionDialog } from './add-action-dialog.ts'
@@ -397,8 +398,14 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   /** Who says the words the thing has beside this list. */
-  setOwnerSpeaker(speaker: LocalizedText | undefined): void {
-    this._ctx.session.thingSpeaker = speaker
+  setOwnerSpeaker(speaker: LocalizedText | undefined, person: Named | null = null): void {
+    const { session } = this._ctx
+    const own = () => JSON.stringify(session.ownSpeaker(this._textLanguage.languages))
+    const before = own()
+    session.thingSpeaker = speaker
+    session.person = person
+    // The open texts show it.
+    if (own() !== before) this._textLanguage.refreshAll()
   }
 
   /** Say that this list is routine `id`'s own, so the picker can refuse a call that comes back to it. */
@@ -993,6 +1000,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       this._patch(list, index, fields)
       afterEdit()
     }
+    const ownSpeaker = () => this._ctx.session.ownSpeaker(this._textLanguage.languages)
     switch (action.type) {
       case 'show-text':
         return [
@@ -1003,8 +1011,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
           ),
           this._textRow(
             _('Speaker (optional)'),
-            () => (list[index] as typeof action).speaker,
-            (v) => patch({ speaker: v === '' ? undefined : v }),
+            () => (list[index] as typeof action).speaker ?? ownSpeaker(),
+            (v) => patch({ speaker: speakerWritten((list[index] as typeof action).speaker, v, ownSpeaker()) }),
           ),
         ]
       case 'teleport':

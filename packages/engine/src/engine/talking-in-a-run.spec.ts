@@ -28,13 +28,14 @@ const say = (text: string) => ({ id: `say-${text}`, type: 'show-text', text })
 const talkedTo = (entityId: string) => ({ type: 'talked-to', entityId }) as const
 
 /** Granny stands in the room and in the cave, and says something else once she was talked to. */
-async function play(actions: unknown[], components: unknown[] = []) {
+async function play(actions: unknown[], components: unknown[] = [], editorData?: unknown) {
   const game = await open()
   const { engine, data, maps } = game
   applyEntityUpsert(data, {
     id: 'granny',
     name: 'Granny',
     components: [{ type: 'trigger', on: 'action-button' }, { type: 'actions', actions }, ...components],
+    editorData,
     states: [{ id: 'again', when: talkedTo('granny'), components: [{ type: 'actions', actions: [say('Again!')] }] }],
   } as unknown as EntityDefinition)
   applyGameSystemsSet(data, { economy: { enabled: true } })
@@ -44,13 +45,18 @@ async function play(actions: unknown[], components: unknown[] = []) {
   await engine.loadMap('room')
   engine.setSaveStore(memorySaves())
   const said: string[] = []
-  engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(text))
+  const speakers: unknown[] = []
+  engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text, speaker }) => {
+    said.push(text)
+    speakers.push(speaker)
+  })
   const granny = () => game.entities().find((e) => e.isActive && e.get(PlacementIdComponent)?.entityId === 'granny')
   engine.setRuntimeMode(true)
   game.frame(3)
   const rig = {
     ...game,
     said,
+    speakers,
     talk() {
       const entityId = granny()?.id
       if (entityId === undefined) throw new Error('no granny')
@@ -187,6 +193,14 @@ export default async () => {
         holds(runConditionState(record, null, 'you')),
         holds(conditionStateFor(record.world, null, heldViewOf(record))),
       ]).toStrictEqual([false, true, true])
+    })
+
+    await it('names the person in the box, and nobody for a thing', async () => {
+      const person = await play([say('Hello')], [], { template: 'npc' })
+      person.talk()
+      const thing = await play([say('Hello')])
+      thing.talk()
+      expect([person.speakers, thing.speakers]).toStrictEqual([['Granny'], [undefined]])
     })
   })
 }

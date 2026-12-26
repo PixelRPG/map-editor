@@ -17,6 +17,8 @@ import {
   definitionCanWalk,
   withAbility,
   withoutAbility,
+  isPerson,
+  type Named,
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { discard } from '../../utils/discard.ts'
@@ -138,6 +140,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _editors = new Map<number, ComponentEditor>()
   private _id = ''
   private _name = ''
+  private _names: Named['names']
   private _editorData: EntityDefinition['editorData']
   private _states: EntityDefinition['states']
   private _stateCards = new Map<string, StateCard>()
@@ -305,11 +308,13 @@ export class EntityComponentsEditor extends Adw.Bin {
   setEntity(def: EntityDefinition): void {
     if (this._sameShape(def)) {
       this._name = def.name
+      this._names = def.names
       this._editorData = def.editorData
       this._components = def.components.map((c) => ({ ...c }))
       this._silent = true
       for (const [index, editor] of this._editors) {
         if (editor instanceof EventActionListEditor) editor.setOwnerName(def.name, true)
+        else if (editor instanceof ComponentInspector) editor.setPerson(this._person())
         editor.setData(this._components[index])
       }
       this._silent = false
@@ -326,6 +331,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     }
     this._id = def.id
     this._name = def.name
+    this._names = def.names
     this._editorData = def.editorData
     this._states = def.states
     this._components = def.components.map((c) => ({ ...c }))
@@ -524,6 +530,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     }
     const bespokeKey = bespokeEditorKeyFor(spec)
     const editor = bespokeKey ? BESPOKE_EDITORS[bespokeKey]() : this._buildInspector(spec)
+    if (editor instanceof ComponentInspector) editor.setPerson(this._person())
     if (editor instanceof EventActionListEditor) {
       editor.connect('walk-preview-changed', (_w: EventActionListEditor, walks: string) =>
         this.emit('walk-preview-changed', walks),
@@ -604,8 +611,14 @@ export class EntityComponentsEditor extends Adw.Bin {
    */
   private _tellAboutOwner(list: EventActionListEditor): void {
     list.setOwnerWalks(definitionCanWalk({ components: this._components, states: this._states }))
-    list.setOwnerSpeaker((this._components.find(({ type }) => type === 'dialogue') as Partial<Words>)?.speaker)
+    const words = this._components.find(({ type }) => type === 'dialogue') as Partial<Words> | undefined
+    list.setOwnerSpeaker(words?.speaker, this._person())
     list.set_description(this._whenItRuns())
+  }
+
+  /** Under which name the game lets this thing speak by itself; `null` for one that is nobody. */
+  private _person(): Named | null {
+    return isPerson({ editorData: this._editorData }) ? { name: this._name, names: this._names } : null
   }
 
   /** Words nobody will ever hear say so. */

@@ -44,6 +44,21 @@ export function textWritten(
 }
 
 /**
+ * What to keep of a speaker's row that shows `own`, the name the game would say
+ * by itself, while nothing is written (`before`). Taken out in one language, it
+ * is out in all: the empty text says "no name", nothing at all says `own`.
+ */
+export function speakerWritten(
+  before: LocalizedText | undefined,
+  next: LocalizedText,
+  own: LocalizedText | undefined,
+): LocalizedText | undefined {
+  if (own === undefined) return next === '' ? undefined : next
+  if (before !== undefined || typeof own === 'string' || typeof next === 'string') return next
+  return Object.keys(own).some((locale) => own[locale] && !next[locale]) ? '' : next
+}
+
+/**
  * The language the text rows of ONE editor are writing in. Shared by
  * every row of that editor, so switching on one row switches them all.
  * Rows register a refresh callback; the editor clears them when it

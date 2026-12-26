@@ -3,6 +3,7 @@
 import type { ActionData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
+const WORDS_SPEAKER = 'Who speaks'
 const LANGUAGES = { default: 'en', others: ['de'], plain: 'en' }
 
 /** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
@@ -50,6 +51,52 @@ export default async () => {
       expect(thing.has('Show text: Moin')).toBe(true)
       expect(thing.actions()[0]).toStrictEqual({ id: 'a', type: 'show-text', text: { en: 'Hello', de: 'Moin' } })
       thing.close()
+    })
+
+    const PELL = { name: 'Mrs Pell', names: { de: 'Frau Pell' }, editorData: { template: 'npc' } } as const
+    const SPEAKER = 'Speaker (optional)'
+
+    await it('shows under which name a person says a text, and keeps it out where it is taken out', async () => {
+      const list = [{ id: 'a', type: 'show-text', text: 'Hello' }]
+      const thing = probe.openThing([{ type: 'actions', actions: list }], false, [], LANGUAGES, undefined, PELL)
+      const speaker = () => (thing.actions()[0] as { speaker?: unknown }).speaker
+      expect(thing.shown(SPEAKER)).toBe('Mrs Pell')
+      expect(speaker()).toBeUndefined()
+      await thing.switchLanguage(SPEAKER)
+      expect(thing.shown(SPEAKER)).toBe('Frau Pell')
+      thing.close()
+
+      const plain = probe.openThing([{ type: 'actions', actions: list }], false, [], undefined, undefined, PELL)
+      await plain.type(SPEAKER, '')
+      await plain.type('Text', 'Well')
+      expect((plain.actions()[0] as { speaker?: unknown }).speaker).toBe('')
+      expect(plain.shown(SPEAKER)).toBe('')
+      await plain.type(SPEAKER, 'Granny')
+      await plain.type('Text', 'Well')
+      expect((plain.actions()[0] as { speaker?: unknown }).speaker).toBe('Granny')
+      plain.close()
+    })
+
+    await it('does the same for the words a person has, and names nobody for a thing', async () => {
+      const words = [{ type: 'dialogue', lines: ['Hello'] }]
+      const person = probe.openThing(words, false, [], undefined, undefined, PELL)
+      expect(person.shown(WORDS_SPEAKER)).toBe('Mrs Pell')
+      await person.type(WORDS_SPEAKER, '')
+      await person.type('Line 1', 'Well')
+      expect([person.speaker(), person.shown(WORDS_SPEAKER)]).toStrictEqual(['', ''])
+      person.close()
+
+      const sign = probe.openThing([
+        ...words,
+        { type: 'actions', actions: [{ id: 'a', type: 'show-text', text: 'Hi' }] },
+      ])
+      expect([sign.shown(WORDS_SPEAKER), sign.shown(SPEAKER)]).toStrictEqual(['', ''])
+      await sign.type(SPEAKER, 'Bird')
+      await sign.type('Text', 'Well')
+      await sign.type(SPEAKER, '')
+      await sign.type('Text', 'Well')
+      expect((sign.actions()[0] as { speaker?: unknown }).speaker).toBeUndefined()
+      sign.close()
     })
 
     await it('is back on the flag after "New…" made one', async () => {

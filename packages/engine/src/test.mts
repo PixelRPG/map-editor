@@ -232,6 +232,8 @@ import uiAnchorSuite from './services/ui-anchor.spec.js'
 import uiInsetSuite from './services/ui-inset.spec.js'
 import flagWriteSuite from './services/flag-write.spec.js'
 import inventoryWriteSuite from './services/inventory-write.spec.js'
+import talkFrontSystemSuite from './systems/talk-front.system.spec.js'
+import spokenNamesSuite from './systems/spoken-names.spec.js'
 import dialogueSpeakSuite from './systems/dialogue-speak.spec.js'
 import eventActionSystemSuite from './systems/event-action.system.spec.js'
 import actionBlocksSuite from './systems/action-blocks.spec.js'
@@ -403,6 +405,8 @@ const PARTS = {
     inventoryWriteSuite,
     cameraLookAtSuite,
     dialogueSpeakSuite,
+    talkFrontSystemSuite,
+    spokenNamesSuite,
     skipSceneSuite,
     hudSuite,
     hudLayoutSuite,

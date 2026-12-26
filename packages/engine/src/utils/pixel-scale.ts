@@ -92,7 +92,7 @@ export interface UiViewport extends Extent {
   /** Device pixels from the top left of the screen; absent = 0. */
   readonly x?: number
   readonly y?: number
-  /** Device pixels per UI pixel; absent = the largest the design fits at. */
+  /** Device pixels per UI pixel; absent = {@link uiScale} finds it. */
   readonly k?: number
 }
 
@@ -101,12 +101,23 @@ export function uiDesignFor(viewport: Extent): Extent {
 }
 
 /**
+ * So much of the step to the next whole scale may be missing. A window that is
+ * short of it by the bars of a browser would else show its words at half the
+ * size (one instead of two); with it, UI is laid out on four fifths of the
+ * design at least, and what no longer fits there moves its rows.
+ */
+const UI_SHORT_OF = 0.4
+
+/**
  * Device pixels per UI pixel for in-game text and other UI drawn on top of
- * the picture. One rule with {@link pixelScale}, against {@link uiDesignFor},
- * unless the surface names its own.
+ * the picture: the largest whole number at which {@link uiDesignFor} fits, or
+ * falls no more than {@link UI_SHORT_OF} short, unless the surface names its own.
  */
 export function uiScale(viewport: UiViewport): number {
-  return viewport.k ?? pixelScale({ viewport, content: uiDesignFor(viewport) })
+  if (viewport.k !== undefined) return viewport.k
+  const { width, height } = uiDesignFor(viewport)
+  const fit = Math.min(viewport.width / width, viewport.height / height)
+  return Math.max(1, Math.floor(fit + UI_SHORT_OF) || 1)
 }
 
 /**
