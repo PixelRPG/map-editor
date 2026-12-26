@@ -176,7 +176,7 @@ Three things to read off it:
 **`atlas` has no frames of its own, by design.** The World page is pure GTK —
 `Gtk.ScrolledWindow` + `Gtk.Fixed` in `packages/gjs/src/widgets/editor/atlas-canvas.ts` — not an
 Excalibur canvas. The single sample in that row is the *editor's* engine still ticking behind the
-World page after `back-to-atlas`, which is itself worth knowing (and is optimisation O5). Atlas
+World page after `back-to-atlas`, which no longer happens (O5, § 6.7). Atlas
 scroll smoothness is a GTK question and this rig cannot answer it.
 
 ### Scene composition (constant across all scenarios)
@@ -365,7 +365,7 @@ fix that belongs in `gjsify/gjsify` (`@gjsify/webgl`, the canvas/rAF shims, GLAr
 | **O2** | ✅ **Take the static tile grid out of the broadphase scan.** The premise above ("stop re-transforming static colliders") was **already fixed upstream in 1.0** and is a large part of the 61 → 25 ms drop. What was left is per-frame *iteration*, and the fix is one call: `PlaneTileMap` puts its `Fixed` body to sleep. **Measured: `run` p50 37.57 → 19.01 ms, `CollisionSystem.update` 23.47 → 4.26 ms.** | app | **−49 % `run` p50; −82 % collision** | § 6.3 |
 | **O3** | ✅ **Build colliders lazily / per plane — skipped, with reason.** Per-plane is already free: `TileMap._updateColliders` only emits a box for a tile with `isSolid`, so a plane with no blocking tiles costs nothing today (the three maps are built, not three *collider sets*). The lazy half targets the 5423 boxes themselves, but after O2 the entire `CollisionSystem.update` is 4.26 ms of a 20.5 ms frame and `run` p50 now matches `idle` — so the whole reachable prize is under 4 ms, against a per-frame rebuild cost and a real correctness risk (a fast body leaving the built region). Revisit only if a map lands where `run` is measurably worse than `idle` again. | app | None left worth taking | § 6.3 |
 | **O4** | ✅ **Re-measure `compositeStrategy`** once on 1.0, where the default flips to `'separate'`. **Measured: no effect** — `run` p50 36.80 ms (`'together'`) vs 37.57 ms (`'separate'`), ~2 %, inside this bench's run-to-run spread. Now set explicitly in `tilemap-builder.ts` to `'separate'`. | ex-config | None, either way | § 6.2; a measurement that came back neutral |
-| **O5** | **Idle the editor engine behind the World page.** The `atlas` scenario shows the editor still ticking a 69 ms frame while the user is looking at a GTK-only page. | app | ~100 % of a frame's cost, while the atlas is open | §1, `atlas` row |
+| **O5** | ✅ **The engine behind the World page: there is none any more.** Leaving a map lets its engine go, and the World page takes 2 to 3 % of a core (§ 6.7). What did draw on was the open map nobody touches; it rests now. | app | A third of the processor's work beside an open map | § 6.7 |
 | **O6** | **Drop the bridge's unconditional tick callback + last-frame replay** when a real rAF frame is pending. | core-gjsify | ~1 % of frames; correctness/efficiency, not smoothness | §2.3 |
 | **O7** | **Investigate the pan `gap`** (16 ms mean / 22 ms p95, with physics off too). Likely pointer-event delivery cost in the bridge or GTK motion handling. | core-gjsify (probable) + app | Up to ~10 ms on drag frames | §2.4 |
 | **O8** | ✅ **`System.dispose()` adoption.** Landed as more than the lifetime hook it was filed as: nothing retired a `MapScene`, so every visited map left twelve live systems subscribed to engine-lifetime emitters and one drag panned once per map seen. `retireScene` now calls `world.clearSystems()` before `removeScene`, and each system releases its handles through a `SubscriptionScope`. | app | A **correctness** fix (pan speed no longer scales with maps visited); 0 ms on the bench, plus one scene's worth of retained memory per switch | § 6.4 |
@@ -405,7 +405,7 @@ noise**: collision is genuinely active there, which is O2's job.
 | E0 | ✅ **Baseline benchmark, kept as a repeatable script.** Probe + driver + both result sets land with this document. | "not smooth" was unactionable | Probe is inert without `PIXELRPG_FRAME_PROBE`. Rollback = delete two files. |
 | E1 | ✅ **O1: collision only while a run is active.** `setCollisionActive(scene, active)` (`services/collision-mode.ts`) is the one switch: it flips the scene's physics world and every `PlaneTileMap` (`resource/plane-tile-map.ts`, builds its boxes only while on — stock `TileMap` rebuilds its composite even with physics off). `applyRuntimeMode` is the single caller that ties it to the run state; `MapScene` starts it off. Spec: `services/collision-mode.spec.ts` (no colliders idle, hero walks through walls in the editor, is stopped in a run, a wall painted mid-run is honoured, second run correct; wall hatching reads tile data and is unaffected). | ~3.8× frame time | Rollback = drop the `setCollisionActive` call in `applyRuntimeMode`/`MapScene`. "Edit while the game runs" changes that one call site. |
 | E2 | ✅ **Re-run the bench, commit the numbers.** `scripts/bench/results/o1-collision-in-run.json`; table in § 6.1. | proves E1 | none |
-| E3 | **O5: idle the engine behind the World page.** | a full frame cost per tick while the atlas is open | **Risk:** REDESIGN risk 4 — `SceneEditorView` must stay rooted. Idling must not be unrooting. Rollback = one flag. |
+| E3 | ✅ **O5: nothing left behind the World page; the engine rests on the open map instead.** `FrameRest`, see `docs/concepts/editor-architecture.md`. | § 6.7 | Rollback = do not install `restWhenStill`. |
 | E4 | ✅ **O3: build collision geometry lazily / per plane — not done, deliberately.** Re-measured after E5 instead of built: the target had shrunk below the cost of the mechanism. Reason recorded in § 5 (O3) and § 6.3. | nothing left to resolve | n/a |
 | E5 | ✅ **O2: static colliders during Live Run.** `PlaneTileMap.sleepBody()` parks the tilemap's `Fixed` body in Excalibur's dormant state at construction, which lifts every tile proxy out of `broadphase`'s neighbour scan. Specs in `services/collision-mode.spec.ts`. | the remaining Live Run cost | **Risk (as predicted):** a *moving* tilemap would be wrongly treated as static. A `TileMap` cannot move under its own motion — it has no velocity integration path and the editor never animates one — and a future moving tilemap would set `isSleeping = false`, which the body's own `wake()` guard refuses for a non-`Active` type; so such a feature must flip the body to `Active` anyway and would be caught there. Rollback = delete the call. |
 
@@ -606,10 +606,14 @@ slower, 360×640 at ratio 2, 20 s of walking. The old and the new page in turns 
 | large | "New game" to the first step | 4,500 (4,325–5,251) | 1,323 (1,272–1,336) |
 | large | walking, a frame | 631 (544–680) | 37 (36–39) |
 | large | walking, slowest 5 % | 838 (691–1,105) | 67 (57–93) |
-| large | a text writes itself, a frame | 618 (504–808) | 34 (34–35) |
+| large | a text writes itself, a frame | 599 (530–854) | 39 (33–110) |
 | example | title page to be used | 4,090 (3,953–4,459) | 2,696 (2,616–4,892) |
 | example | "New game" to the first step | 1,761 (1,556–2,676) | 526 (516–1,031) |
 | example | walking, work per frame | 13.6 (12.6–14.1) | 7.8 (7.1–13.1) |
+
+The row about the text is from a later series: three runs before and seven after (load 11 to 24). It swings
+so far because a frame of just over 25 ms is cut into two steps, so a little load tips it over; the first
+three runs after had said 34 (34–35).
 
 A new game from the blank starter, a fight with three enemies and a bag of forty rows held 16.7 ms
 before and after; what differs there is inside the scatter.
@@ -634,6 +638,82 @@ Heap and page elements stay level after that; three listeners of a small keyboar
 **The maker's test run** got faster with it (`frame-bench.py`, large map, 1280×800, three pairs in turns):
 the update of a `run` frame takes 3.8, 3.7 and 2.5 ms instead of 258, 29 and 51, and p50 is 16.7 ms instead of
 250, 33 and 52. Idle in the editor: update 2 to 3 ms instead of 13 to 16.
+
+### 6.7 The maker on a weak computer
+
+`scripts/bench/slow-maker.py`: the maker with two cores of this computer and 60 % of the time of one, 4 GB, and
+either no graphics card (everything is drawn in software) or this computer's (`--graphics`). It walks through
+starting, opening a game and a map, painting, testing, the World page and the Library, about a minute a game.
+
+**What the numbers mean.** They compare two builds, run in turns. No old laptop was measured: its cores are
+slower in other ways, its graphics are weak but there. It should lie between the two series. All numbers are
+medians (lowest–highest); the machine was shared (load 10 to 45), and times that depend on a single frame swing
+by a third. What the maker computed (`cpu`) swings least.
+
+**An open map nobody touches**, share of one core (the quota is 60 %):
+
+| | before | after |
+|---|---|---|
+| example, in software, three pairs | 58 % (58–58) | 37 % (36–41) |
+| example, with graphics, three pairs | 49 % (46–53) | 31 % (28–39) |
+| starter, with graphics, one run | 31 % | 9 % |
+
+The example has a flower and eight waters that step at different times, so it still draws up to twenty times a
+second. In software a frame takes over 100 ms, and the engine leaves twice as much time to the rest of the editor:
+the water steps less often there than before. Only what is in sight counts: in a corner of the example without
+water the share is 8 to 13 %, and was 19 to 44 while water scrolled away still asked for its next step (two pairs).
+
+**Building a map** (example, 176×148 cells in three planes, in software, ms, the builds in turns). It is one
+piece of work, and the window stands still for it.
+
+| | runs | the tiles | the whole map |
+|---|---|---|---|
+| before | 5 | 1,104 (990–1,299) | 1,452 (1,263–1,814) |
+| one picture per sprite instead of one per tile | 7 | 979 (672–1,008) | 1,247 (886–1,291) |
+| and a tile only for a cell that holds something | 8 | 469 (347–522) | 754 (601–875) |
+
+A sprite on a tile keeps nothing that differs from tile to tile, and each copy made a promise and two watchers.
+Putting the pictures on the tiles went from 322 (301–368) to 71 (52–87); collecting the garbage swings the rest.
+Excalibur makes a `Tile` for every cell of every plane, 78,000 here, and a fourth of them hold anything.
+`PlaneTileMap` makes one when `getTile` is first asked for that cell.
+
+**Work that was in one piece or for nobody** (example, in software, four rounds in turns; the last one from a profile):
+
+| | before | after |
+|---|---|---|
+| back to the World page after an edit, longest stand-still | 414 (316–419) ms | 176 (147–192) ms |
+| opening a game, all times over 100 ms together | 1,235 (919–1,331) ms | 753 (741–858) ms |
+| counting the maps that use a sheet | 72 ms | 19 ms |
+
+The picture of a map is drawn in pieces of a few hundredths of a second, each over the one before, and comes out the
+same. The Game page is built when somebody asks for it (`docs/concepts/editor-architecture.md`).
+
+**The walk before and after**, with graphics, in turns (example three rounds, large map two; load 32 to 43). "Longest"
+is the longest time the window answered nobody.
+
+| | example before | example after | large before | large after |
+|---|---|---|---|---|
+| opening a game, ready, ms | 1,020 (826–1,301) | 714 (590–793) | 926 (875–977) | 869 (856–882) |
+| opening a map, ready, ms | 3,720 (2,872–4,234) | 1,537 (1,421–1,712) | 10,481 (10,082–10,879) | 4,265 (4,009–4,521) |
+| opening a map, longest, ms | 3,221 (2,470–3,659) | 1,091 (1,001–1,209) | 9,981 (9,771–10,191) | 3,793 (3,571–4,016) |
+| the tenth map, longest, ms | 1,345 (1,231–1,500) | 208 (179–223) | – | – |
+| back to the World page, longest, ms | 267 (220–308) | 104 (68–121) | 1,102 (1,080–1,124) | 257 (252–261) |
+| the World page, nothing done, share of a core | 12 % (12–16) | 3 % (2–3) | 40 % (39–40) | 3 % (3) |
+| memory with the map open, MB | 474 | 360 | 1,046 | 698 |
+
+In software (example, two rounds before and three after): opening a map 4,592 (3,780–5,404) → 2,381 (2,192–2,592) ms,
+the longest stand-still in it 3,557 → 1,425, back to the World page 500 (433–568) → 181 (116–188).
+
+A stroke, the zoom and the Library did not change beyond their scatter, and the Game page takes 0.1 to 0.2 s longer
+the first time it is shown, because it is built then. The starter was quick before; only its rest differs. The
+program starts in 2 to 4 s either way. "Before" is the state this work began from, "after" has what others changed
+since then in it.
+
+**What is left.** In software the first pictures of a map after it opened take up to a second each. A list of 60
+actions takes about half a second, 8 ms a row, two fifths of it the "⋯" button; a list of ten is not felt. The three
+Library pages are filled when a game opens, in pieces of 100 to 200 ms, a quarter of a second in all. Turning Full
+view on builds the open thing again, also when its page is hidden. The very first map after an installation waits
+about a second longer, because GStreamer makes a list of its plug-ins; the runs here start with that list made.
 
 ---
 

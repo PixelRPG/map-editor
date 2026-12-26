@@ -5,9 +5,9 @@ import GLib from '@girs/glib-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
-import { GameProjectResource } from '@pixelrpg/engine'
+import { GameProjectResource, type MapData } from '@pixelrpg/engine'
 
-import { renderOps, wholeMap } from './map-preview.bake.ts'
+import { type BakePlacement, renderInPieces, wholeMap } from './map-preview.bake.ts'
 import { keepPicture, keptPicture } from './map-preview.disk.ts'
 import { fitBakeScale } from './map-preview.geometry.ts'
 import type { DrawOp } from './map-preview.ops.ts'
@@ -29,6 +29,20 @@ function sheet(columns: number, rows: number): Gdk.Texture {
   return Gdk.MemoryTexture.new(width, rows * TILE, Gdk.MemoryFormat.R8G8B8A8, bytes, width * 4)
 }
 
+/** Draw all of `ops`: a look at the clock every 64 tiles, and it is `isOver` or not. Also says in how many pieces. */
+function drawAll(
+  renderer: Gsk.Renderer,
+  ops: DrawOp[],
+  placement: BakePlacement,
+  isOver = false,
+): { picture: Gdk.Texture | null; pieces: number } {
+  const work = renderInPieces(renderer, ops, placement, { width: 0, height: 0 }, null, () => () => isOver)
+  for (let pieces = 1; ; pieces++) {
+    const { done, value } = work.next()
+    if (done) return { picture: value ?? null, pieces }
+  }
+}
+
 /** Draw the `tiles` of a sheet with 3 columns and 2 rows side by side with `renderer`. */
 function draw(tiles: number[], renderer: Gsk.Renderer): Gdk.Texture | null {
   const texture = sheet(3, 2)
@@ -39,16 +53,16 @@ function draw(tiles: number[], renderer: Gsk.Renderer): Gdk.Texture | null {
     ...{ sw: TILE, sh: TILE, tx: i * TILE, ty: 0, tw: TILE, th: TILE },
   }))
   const region = new Graphene.Rect().init(0, 0, tiles.length * TILE, TILE)
-  return renderOps(renderer, ops, { scale: 1, offsetXMapPx: 0, offsetYMapPx: 0, region }, 0, 0, null)
+  return drawAll(renderer, ops, { scale: 1, offsetXMapPx: 0, offsetYMapPx: 0, region }).picture
 }
 
 /** Draw with the renderer of a computer without a graphics card. */
-function withCairo(paint: (renderer: Gsk.Renderer) => Gdk.Texture | null): Gdk.Texture | null {
+function withCairo<T>(paint: (renderer: Gsk.Renderer) => T): T {
   const renderer = new Gsk.CairoRenderer()
   renderer.realize_for_display(Gdk.Display.get_default() as Gdk.Display)
-  const texture = paint(renderer)
+  const result = paint(renderer)
   renderer.unrealize()
-  return texture
+  return result
 }
 
 function readPixels(texture: Gdk.Texture): { pixels: Uint8Array; stride: number } {
@@ -71,7 +85,7 @@ export function pixelsWithHoles(columns: number, rows: number, tile: number): nu
   const scale = fitBakeScale(width, height, 512)
   const region = wholeMap(width, height, scale)
   const placement = { scale, offsetXMapPx: 0, offsetYMapPx: 0, region }
-  const picture = withCairo((renderer) => renderOps(renderer, ops, placement, width, height, null))
+  const picture = withCairo((renderer) => drawAll(renderer, ops, placement).picture)
   if (!picture) return -1
   const { pixels, stride } = readPixels(picture)
   let holes = 0
@@ -101,6 +115,7 @@ export function drawnFrom(tiles: number[]): number[] {
     else if (node instanceof Gsk.ClipNode || node instanceof Gsk.TransformNode) walk(node.get_child())
   }
   const renderer = {
+    is_realized: () => true,
     render_texture: (node: Gsk.RenderNode) => {
       walk(node)
       return null
@@ -108,6 +123,53 @@ export function drawnFrom(tiles: number[]): number[] {
   }
   draw(tiles, renderer as unknown as Gsk.Renderer)
   return widths
+}
+
+/** A map of half see-through tiles in three layers, drawn at once and in pieces: how many, and how many bytes differ. */
+export function drawnInPieces(): { pieces: number; different: number } {
+  const pixels = new Uint8Array(4 * 4 * 4).map((_byte, i) => (i % 4 === 3 ? 90 + i : (i * 37) % 90))
+  const format = Gdk.MemoryFormat.R8G8B8A8_PREMULTIPLIED
+  const texture = Gdk.MemoryTexture.new(4, 4, format, new GLib.Bytes(pixels), 16)
+  const ops: DrawOp[] = Array.from({ length: 3 * 400 }, (_, i) => ({
+    texture,
+    ...{ sx: i % 3, sy: i % 2, sw: TILE, sh: TILE, tw: 16, th: 16 },
+    tx: (i % 20) * 16,
+    ty: Math.floor((i % 400) / 20) * 16,
+  }))
+  const placement = { scale: 0.7, offsetXMapPx: 0, offsetYMapPx: 0, region: wholeMap(320, 320, 0.7) }
+  const [atOnce, inPieces] = withCairo((renderer) =>
+    [false, true].map((isOver) => drawAll(renderer, ops, placement, isOver)),
+  )
+  if (!atOnce.picture || !inPieces.picture) return { pieces: 0, different: -1 }
+  const [a, b] = [atOnce.picture, inPieces.picture].map((picture) => readPixels(picture).pixels)
+  return { pieces: inPieces.pieces, different: a.filter((byte, i) => byte !== b[i]).length }
+}
+
+interface Baking {
+  _setSource(map: MapData, ranges: never[]): void
+  _runBake(): Generator<void, void>
+  _baked: Gdk.Texture | null
+}
+
+/** The size of the picture of a map that was edited while it was drawn: after that work, and after the next. */
+export function editedWhileDrawn(): (number[] | null)[] {
+  const map = (columns: number) =>
+    ({ id: 'm', columns, rows: 1, tileWidth: 8, tileHeight: 8, layers: [], backgroundColor: '#ff0000' }) as unknown
+  const preview = new MapPreview()
+  const window = new Gtk.Window({ child: preview })
+  window.present()
+  const baking = preview as unknown as Baking
+  const size = () => (baking._baked ? [baking._baked.get_width(), baking._baked.get_height()] : null)
+  baking._setSource(map(3) as MapData, [])
+  const first = baking._runBake()
+  first.next()
+  baking._setSource(map(5) as MapData, [])
+  for (const _piece of first);
+  const afterFirst = size()
+  for (const _piece of baking._runBake());
+  const sizes = [afterFirst, size()]
+  window.destroy()
+  return sizes
 }
 
 /** What `MapPreview` still knows after the app was closed: nothing but the disk. */
