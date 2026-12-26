@@ -1,0 +1,127 @@
+/** Both pages of the Library, from what an editor hands over to the message. GJS only: the controllers draw pictures. */
+
+import { describe, expect, it, on } from '@gjsify/unit'
+import type { EntityDefinition } from '@pixelrpg/engine'
+
+import type { CastView } from '../widgets/cast-view.ts'
+import type { ObjectsView } from '../widgets/objects-view.ts'
+import { CastController } from './cast-controller.ts'
+import { ObjectsController } from './objects-controller.ts'
+import type { LoadedProject } from './project-loader.ts'
+import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
+import type { UndoOffer } from './undo-toasts.ts'
+
+const say = (id: string, text: string) => ({ id, type: 'show-text', text })
+const mia = (lines: string[], ...actions: object[]) =>
+  ({
+    id: 'mia',
+    name: 'Mia',
+    components: [
+      { type: 'dialogue', lines },
+      { type: 'actions', actions },
+    ],
+  }) as unknown as EntityDefinition
+
+/** Mia is open on a page of the Library; `edit` is what its editor does. */
+function open(page: 'things' | 'characters', start: EntityDefinition) {
+  const io = {
+    writeText: () => true,
+    pathInFolder: (folder: string, path: string) => folder + path,
+    exists: () => false,
+  } as unknown as ProjectStoreIo
+  const store = new ProjectStore(io)
+  const said: { message: string; offer: UndoOffer; of: string }[] = []
+  const host = {
+    reportPartRemoved: (message: string, offer: UndoOffer, of: string) => said.push({ message, offer, of }),
+  }
+  const heard = new Map<string, (view: unknown, json: string) => void>()
+  const view = new Proxy({ connect: (name: string, then: () => void) => void heard.set(name, then) } as object, {
+    get: (own, name) => (own as Record<PropertyKey, unknown>)[name] ?? (() => undefined),
+  })
+  if (page === 'things') new ObjectsController(view as ObjectsView, store, host as never)
+  else new CastController(view as CastView, store, host as never)
+  const data = { id: 'game', name: 'Game', version: '1', maps: [], spriteSets: [], entityLibrary: [start] }
+  const resource = { path: '/tmp/none/game-project.json', data, spriteSets: new Map(), maps: new Map() }
+  store.setProject({ projectPath: resource.path, scenes: [], teleports: [], resource } as unknown as LoadedProject)
+  return {
+    store,
+    said,
+    mia: () => store.findEntity('mia'),
+    edit: (next: EntityDefinition) =>
+      heard.get(page === 'things' ? 'object-changed' : 'character-entity-changed')?.(view, JSON.stringify(next)),
+  }
+}
+
+export default async () => {
+  await on('Gjs', async () => {
+    await describe('what is removed on a page of the Library', async () => {
+      for (const page of ['things', 'characters'] as const) {
+        await it(`has a message that names it and brings it back, for ${page}`, async () => {
+          const before = mia(['Hi', 'Bye'], say('a', 'Look at that'))
+          const { edit, said, mia: now } = open(page, before)
+          edit(mia(['Hi'], say('a', 'Look at that')))
+          expect(said.map(({ message, of }) => [message, of])).toStrictEqual([['Removed “Bye”', 'mia']])
+          said[0].offer.undo()
+          expect(now()).toStrictEqual(before)
+          edit(mia(['Hi', 'Bye']))
+          expect(said[1].message).toBe('Removed “Look at that”')
+          said[1].offer.undo()
+          expect(now()).toStrictEqual(before)
+          // Taking it back is no delete.
+          expect(said.length).toBe(2)
+        })
+      }
+
+      await it('names an ability, and not what it had brought along', async () => {
+        const whole = mia(['Hi'])
+        const { edit, said, mia: now } = open('things', whole)
+        edit({ ...whole, components: whole.components.slice(1) })
+        expect(said[0].message).toBe('Removed “Dialogue”')
+        said[0].offer.undo()
+        expect(now()).toStrictEqual(whole)
+      })
+
+      await it('leaves alone what was written since', async () => {
+        const { edit, said, mia: now } = open('things', mia(['Hi', 'Bye'], say('a', 'One'), say('b', 'Two')))
+        edit(mia(['Hi'], say('a', 'One'), say('b', 'Two')))
+        const { offer } = said[0]
+        const was = offer.left()
+        edit({ ...mia(['Hello'], say('a', 'One'), say('b', 'Three')), name: 'Anna' })
+        expect(offer.left()).toBe(was)
+        offer.undo()
+        const anna = { ...mia(['Hello', 'Bye'], say('a', 'One'), say('b', 'Three')), name: 'Anna' }
+        expect(now()).toStrictEqual(anna)
+        expect(offer.left()).toBe(!was)
+      })
+
+      await it('comes back one after the other', async () => {
+        const start = mia(['One', 'Two', 'Three'])
+        const { edit, said, mia: now } = open('characters', start)
+        edit(mia(['One', 'Two']))
+        edit(mia(['One']))
+        expect(said.map(({ offer }) => offer.left())).toStrictEqual([true, true])
+        said[1].offer.undo()
+        expect(now()).toStrictEqual(mia(['One', 'Two']))
+        expect(said[0].offer.left()).toBe(true)
+        said[0].offer.undo()
+        expect(now()).toStrictEqual(start)
+      })
+
+      await it('brings back all lines that went at once', async () => {
+        const start = mia(['One', 'Two'])
+        const { edit, said, mia: now } = open('things', start)
+        edit(mia([]))
+        expect(said[0].message).toBe('Removed')
+        said[0].offer.undo()
+        expect(now()).toStrictEqual(start)
+      })
+
+      await it('is not offered for somebody who is gone', async () => {
+        const { store, edit, said } = open('things', mia(['Hi', 'Bye']))
+        edit(mia(['Hi']))
+        store.removeEntity('mia', 'objects')
+        expect(said[0].offer.left()).toBe(false)
+      })
+    })
+  })
+}

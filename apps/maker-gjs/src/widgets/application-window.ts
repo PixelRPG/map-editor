@@ -169,6 +169,7 @@ import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-cat
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
 import { MapPlaces } from '../services/map-places.ts'
+import type { PartRemovalHost } from '../services/part-removal.ts'
 import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
 import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
@@ -413,7 +414,7 @@ function startOf(words: string): string {
  */
 export class ApplicationWindow
   extends Adw.ApplicationWindow
-  implements EntityDeleteHost, TalkHost, AnimationChangeHost, NewThingHost, FightingHost, RenameHost
+  implements EntityDeleteHost, TalkHost, AnimationChangeHost, NewThingHost, FightingHost, RenameHost, PartRemovalHost
 {
   declare _welcome_view: WelcomeView
   declare _atlas_view: AtlasView
@@ -3769,6 +3770,11 @@ export class ApplicationWindow
       const waiting = who === null ? _('Reconnecting…') : _('Waiting for %s…').replace('%s', () => who)
       this._connection_label.set_label(waiting)
     }
+  }
+
+  /** {@link PartRemovalHost}: a line, an action or a whole ability was taken out in the Library. */
+  reportPartRemoved(message: string, offer: UndoOffer, entityId: string): void {
+    this._toasts.showStroke(message, offer, entityId)
   }
 
   /** {@link DeleteHost}: a sheet or a map is gone. */

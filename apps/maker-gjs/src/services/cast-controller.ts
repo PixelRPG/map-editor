@@ -38,6 +38,7 @@ import {
   type EntityDeleteHost,
   type TalkHost,
 } from './entity-deletion.ts'
+import { offerRemovedPart, type PartRemovalHost } from './part-removal.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import { pictureOptions } from './picture-options.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -97,6 +98,7 @@ export class CastController {
       TalkHost &
       AnimationChangeHost &
       RenameHost &
+      PartRemovalHost &
       Pick<NewThingHost, 'reportPictureFailed'>,
   ) {
     view.bindCallbacks(this.callbacks)
@@ -144,8 +146,10 @@ export class CastController {
    */
   upsertCharacterEntity(entity: EntityDefinition): void {
     // Somebody removed it meanwhile: storing would bring it back.
-    if (!this.store.findEntity(entity.id)) return
+    const before = this.store.findEntity(entity.id)
+    if (!before) return
     this.store.upsertEntity(entity, 'cast')
+    offerRemovedPart(this.store, this.host, 'cast', before, () => void this.refresh())
     void this.refresh()
   }
 

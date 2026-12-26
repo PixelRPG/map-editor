@@ -1096,6 +1096,9 @@ msgstr ""
 msgid "Answer %d"
 msgstr ""
 
+msgid "Answer removed"
+msgstr ""
+
 msgid "Answers"
 msgstr ""
 
@@ -1771,6 +1774,9 @@ msgid "Comes with it"
 msgstr ""
 
 msgid "Computer"
+msgstr ""
+
+msgid "Condition removed"
 msgstr ""
 
 msgid "Connecting…"
@@ -3193,6 +3199,9 @@ msgid "Line %d"
 msgstr ""
 
 msgid "Line options"
+msgstr ""
+
+msgid "Line removed"
 msgstr ""
 
 msgid "Listen"
@@ -4847,6 +4856,9 @@ msgstr ""
 msgid "Remove this shape"
 msgstr ""
 
+msgid "Removed"
+msgstr ""
+
 #, javascript-format
 msgid "Removed item “%s”"
 msgstr ""
@@ -5403,6 +5415,9 @@ msgid "Step by step"
 msgstr ""
 
 msgid "Step on it and your hero is somewhere else. Players do not see it."
+msgstr ""
+
+msgid "Step removed"
 msgstr ""
 
 msgid "Steps"

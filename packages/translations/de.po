@@ -1095,6 +1095,9 @@ msgstr "Ein anderes Ding"
 msgid "Answer %d"
 msgstr "Antwort %d"
 
+msgid "Answer removed"
+msgstr "Antwort entfernt"
+
 msgid "Answers"
 msgstr "Antworten"
 
@@ -1771,6 +1774,9 @@ msgstr "Ist schon dabei"
 
 msgid "Computer"
 msgstr "Computer"
+
+msgid "Condition removed"
+msgstr "Bedingung entfernt"
 
 msgid "Connecting…"
 msgstr "Verbindung wird hergestellt …"
@@ -3194,6 +3200,9 @@ msgstr "Zeile %d"
 
 msgid "Line options"
 msgstr "Zeilenoptionen"
+
+msgid "Line removed"
+msgstr "Zeile entfernt"
 
 msgid "Listen"
 msgstr "Anhören"
@@ -4848,6 +4857,9 @@ msgstr "Ding entfernen"
 msgid "Remove this shape"
 msgstr "Diese Form entfernen"
 
+msgid "Removed"
+msgstr "Entfernt"
+
 #, javascript-format
 msgid "Removed item “%s”"
 msgstr "Gegenstand „%s“ entfernt"
@@ -5405,6 +5417,9 @@ msgstr "Schritt für Schritt"
 
 msgid "Step on it and your hero is somewhere else. Players do not see it."
 msgstr "Tritt darauf, und deine Spielfigur ist woanders. Spieler sehen es nicht."
+
+msgid "Step removed"
+msgstr "Schritt entfernt"
 
 msgid "Steps"
 msgstr "Schritte"
