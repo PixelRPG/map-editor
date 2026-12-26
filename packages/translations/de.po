@@ -563,10 +563,6 @@ msgid "%s has to leave and join again, with the same code."
 msgstr "%s muss einmal gehen und mit demselben Code wieder mitmachen."
 
 #, javascript-format
-msgid "%s is gone, the connection broke. A copy of the game stays with you, on the start page."
-msgstr "%s ist weg, die Verbindung ist abgebrochen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
-
-#, javascript-format
 msgid "%s is in this session"
 msgstr "%s ist in dieser Sitzung"
 
@@ -5715,10 +5711,15 @@ msgstr "Die Verbindung zu %s ist abgebrochen. Mit demselben Code geht es wieder 
 msgid "The connection to %s broke. You are still sharing, with the same code."
 msgstr "Die Verbindung zu %s ist abgebrochen. Du teilst weiter, mit demselben Code."
 
-#. Translators: %s is the friend whose game it is.
+#. Translators: %s is the friend whose game it is. Short: with its button it lies over the map of a phone.
 #, javascript-format
-msgid "The connection to %s was too slow. A copy of the game stays with you, on the start page."
-msgstr "Die Verbindung zu %s war zu langsam. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
+msgid "The connection to %s broke. You keep a copy."
+msgstr "Keine Verbindung zu %s. Du hast eine Kopie."
+
+#. Translators: %s is the friend whose game it is. Short: with its button it lies over the map of a phone.
+#, javascript-format
+msgid "The connection to %s was too slow. You keep a copy."
+msgstr "Die Verbindung zu %s war zu langsam. Du hast eine Kopie."
 
 #, javascript-format
 msgid "The copy is called “%s”"

@@ -564,10 +564,6 @@ msgid "%s has to leave and join again, with the same code."
 msgstr ""
 
 #, javascript-format
-msgid "%s is gone, the connection broke. A copy of the game stays with you, on the start page."
-msgstr ""
-
-#, javascript-format
 msgid "%s is in this session"
 msgstr ""
 
@@ -5714,9 +5710,14 @@ msgstr ""
 msgid "The connection to %s broke. You are still sharing, with the same code."
 msgstr ""
 
-#. Translators: %s is the friend whose game it is.
+#. Translators: %s is the friend whose game it is. Short: with its button it lies over the map of a phone.
 #, javascript-format
-msgid "The connection to %s was too slow. A copy of the game stays with you, on the start page."
+msgid "The connection to %s broke. You keep a copy."
+msgstr ""
+
+#. Translators: %s is the friend whose game it is. Short: with its button it lies over the map of a phone.
+#, javascript-format
+msgid "The connection to %s was too slow. You keep a copy."
 msgstr ""
 
 #, javascript-format
