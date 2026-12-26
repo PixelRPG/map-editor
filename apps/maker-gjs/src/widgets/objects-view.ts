@@ -36,7 +36,7 @@ import { DeletedRow } from './deleted-row.ts'
 import type { ObjectDetailActions, ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { markText } from './find/found-row.ts'
 import { buildObjectRow } from './objects/object-gallery.ts'
-import { ThingsSearch } from './objects/things-search.ts'
+import { groupOfRows, LibrarySearch } from './library-search.ts'
 import Template from './objects-view.blp'
 import { RowContextMenu } from './row-context-menu.ts'
 
@@ -85,6 +85,7 @@ export class ObjectsView extends Adw.Bin {
   declare _deleted_row: DeletedRow
   declare _nothing_found: Gtk.Label
   declare _search_place: Adw.Clamp
+  declare _none_slot: Gtk.Box
 
   /** The content half, joined by {@link attachDetail}. */
   private _detail: ObjectDetailPane | null = null
@@ -110,6 +111,7 @@ export class ObjectsView extends Adw.Bin {
   private _switches: NewThingOptions['switches'] = []
   private _freeKey: NewThingOptions['freeKey']
   private _fullView = false
+  private _collapsed = false
   /** The gallery's shared context menu, built on the first press. */
   private _rowContextMenu: RowContextMenu | null = null
   /** One presence cluster per listed thing, rebuilt with the rows. */
@@ -122,8 +124,16 @@ export class ObjectsView extends Adw.Bin {
       {
         GTypeName: 'ObjectsView',
         Template,
-        InternalChildren: ['list_stack', 'deleted_row', 'nothing_found', 'objects_groups', 'search_place'],
+        InternalChildren: ['list_stack', 'deleted_row', 'nothing_found', 'objects_groups', 'search_place', 'none_slot'],
         Properties: {
+          // True on a phone, where the detail pane is out of sight.
+          'inspector-collapsed': GObject.ParamSpec.boolean(
+            'inspector-collapsed',
+            'Inspector collapsed',
+            'Whether the Library is collapsed to one pane (narrow)',
+            GObject.ParamFlags.READWRITE,
+            false,
+          ),
           'full-view': GObject.ParamSpec.boolean(
             'full-view',
             'Full view',
@@ -182,10 +192,10 @@ export class ObjectsView extends Adw.Bin {
   declare connect_after: GObject.SignalMethods<this, ObjectsViewSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, ObjectsViewSignals>['emit']
 
-  private readonly _search = new ThingsSearch(
-    (id) => this.focusObject(id),
-    (isNothing) => this._nothing_found.set_visible(isNothing),
-  )
+  private readonly _search = new LibrarySearch({
+    open: (id) => this.focusObject(id),
+    shown: ({ isNothing }) => this._nothing_found.set_visible(isNothing),
+  })
 
   constructor() {
     super()
@@ -203,6 +213,8 @@ export class ObjectsView extends Adw.Bin {
     this._detail = detail
     this._page = new UntilShown(detail)
     detail.bindActions(this._detailActions())
+    this._offerTemplates()
+    this._placeEmptyPage()
     this._refreshDetail()
   }
 
@@ -260,9 +272,26 @@ export class ObjectsView extends Adw.Bin {
     super.vfunc_unmap()
   }
 
-  /** The slim empty state's button — drill into the detail's tiles. */
-  _onEmptyStartClicked(): void {
-    this.emit('detail-requested')
+  get inspectorCollapsed(): boolean {
+    return this._collapsed ?? false
+  }
+
+  set inspectorCollapsed(value: boolean) {
+    if (this._collapsed === value) return
+    this._collapsed = value
+    this.notify('inspector-collapsed')
+    this._placeEmptyPage()
+  }
+
+  private _placeEmptyPage(): void {
+    if (!this._detail) return
+    const isInList = this._collapsed && !this._hasThings()
+    this._detail.placeEmptyPage(this._none_slot, isInList)
+    this._list_stack.set_visible(!isInList)
+  }
+
+  private _offerTemplates(): void {
+    this._detail?.setTemplates(templatesForView(this._templates, this._fullView))
   }
 
   get fullView(): boolean {
@@ -273,6 +302,7 @@ export class ObjectsView extends Adw.Bin {
     if (this._fullView === value) return
     this._fullView = value
     this.notify('full-view')
+    this._offerTemplates()
     this._refreshDetail()
   }
 
@@ -312,7 +342,7 @@ export class ObjectsView extends Adw.Bin {
    */
   setTemplates(templates: readonly OfferedTemplate[]): void {
     this._templates = templates
-    this._refreshDetail()
+    this._offerTemplates()
   }
 
   /** The project's items, its switches and the key no gate asks for yet, for the question a new gate or a new thing to pick up asks. */
@@ -339,6 +369,7 @@ export class ObjectsView extends Adw.Bin {
     const things = objects.filter((o) => !isCharacterEntity(o))
     const groups = groupThingsByCategory(things)
     this._list.fillWith(() => this._rebuildList(groups))
+    this._placeEmptyPage()
     // The vanish check runs against ALL objects, not just the things:
     // flipping the open thing into a character takes it out of the
     // gallery but should keep its detail open, mid-edit.
@@ -364,12 +395,13 @@ export class ObjectsView extends Adw.Bin {
         this._rowMenu().attach(row, obj.id, () => this._open(obj.id))
         this._peerDots.set(obj.id, peerDots)
         this._rows.set(obj.id, row)
-        return { id: obj.id, name: obj.name || obj.id, row }
+        return { id: obj.id, name: obj.name || obj.id, also: () => this._leads.get(obj.id) ?? '', row }
       })
       // Not above: what a row calls would hold the group, and the group its rows, for ever.
       for (const { row } of rows) widget.add(row)
       this._objects_groups.append(widget)
-      return { widget, lines: rows }
+      // The group makes a list for its rows. There is no heading without a thing.
+      return groupOfRows(widget, rows[0].row.get_parent() as Gtk.ListBox, rows)
     })
     this.refreshMarks()
     this._search.setGroups(lines)
@@ -381,9 +413,13 @@ export class ObjectsView extends Adw.Bin {
   /** What tells the things apart; set once by the window. */
   marksOf: ((things: readonly EntityDefinition[]) => ReadonlyMap<string, ThingMark>) | null = null
 
+  /** By id, the names of the maps a door leads to. */
+  private _leads: ReadonlyMap<string, string> = new Map()
+
   /** Something was put on a map, or leads somewhere else: only the second lines change. */
   refreshMarks(): void {
     const marks = this.marksOf?.(this._objects) ?? new Map<string, ThingMark>()
+    this._leads = new Map([...marks].map(([id, { leadsTo }]) => [id, leadsTo.join(' ')]))
     for (const [id, row] of this._rows) {
       const mark = marks.get(id)
       row.set_subtitle(mark ? markText(mark) : '')
@@ -541,7 +577,7 @@ export class ObjectsView extends Adw.Bin {
         refOptions: this._refOptions,
       })
     } else if (this._hasThings()) detail.showEmpty()
-    else detail.showNoThings(templatesForView(this._templates, this._fullView))
+    else detail.showNoThings()
   }
 
   /** An enemy of a project that does not fight is asleep: its behaviour is kept and not asked for. */

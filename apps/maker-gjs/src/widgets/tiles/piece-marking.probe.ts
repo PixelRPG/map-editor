@@ -23,9 +23,7 @@ interface Editor {
 
 interface Parts {
   _brush_group: Adw.ToggleGroup
-  _palette_scroller: Gtk.Widget
-  _piece_scroller: Gtk.Widget
-  _piece_sheet: TileSheet
+  _sheet: TileSheet
   _piece_editor: Gtk.Widget & Editor
   _inspector: Gtk.Widget
 }
@@ -83,14 +81,17 @@ export async function openMarking(pieces: SheetPiece[], walls: number[] = []) {
     columns,
     pieces: () => set.data?.pieces,
     brush: (name: string) => parts._brush_group.set_active_name(name),
-    /** The palette, the whole sheet, the inspector and the question about a picture: which are to be seen. */
-    seen: () =>
-      [parts._palette_scroller, parts._piece_scroller, parts._inspector, editor].map((part) => part.get_visible()),
+    /** Whether the inspector and the question about a picture are to be seen, and how many pictures are framed. */
+    seen: () => [
+      parts._inspector.get_visible(),
+      editor.get_visible(),
+      (parts._sheet as unknown as { _frames: unknown[] })._frames.length,
+    ],
     mark(span: SheetSpan) {
-      parts._piece_sheet.emit('tile-selected', span.row * columns + span.col)
-      parts._piece_sheet.emit('stamp-selected', { span, indices: [] })
+      parts._sheet.emit('tile-selected', span.row * columns + span.col)
+      parts._sheet.emit('stamp-selected', { span, indices: [] })
     },
-    tapOne: (index: number) => parts._piece_sheet.emit('tile-selected', index),
+    tapOne: (index: number) => parts._sheet.emit('tile-selected', index),
     title: () => editor._title_label.get_label(),
     above: () => editor._above_row.get_value(),
     setAbove: (rows: number) => editor._above_row.set_value(rows),

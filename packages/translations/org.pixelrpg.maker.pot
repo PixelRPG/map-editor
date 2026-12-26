@@ -946,9 +946,6 @@ msgstr ""
 msgid "Add a door back"
 msgstr ""
 
-msgid "Add a hero or a person to get started."
-msgstr ""
-
 msgid "Add a language"
 msgstr ""
 
@@ -1651,9 +1648,6 @@ msgstr ""
 msgid "Choose one from your computer."
 msgstr ""
 
-msgid "Choose one to preview it · ⋯ to edit pictures or clear."
-msgstr ""
-
 msgid "Choose the pictures of an animation of your own"
 msgstr ""
 
@@ -2093,6 +2087,9 @@ msgid "Down"
 msgstr ""
 
 msgid "Drag across the tile to place a rectangle."
+msgstr ""
+
+msgid "Drag for many. With a finger, hold first and then drag."
 msgstr ""
 
 msgid "Drag from the centre outwards to place a circle."
@@ -3336,6 +3333,9 @@ msgstr ""
 msgid "Make a character for the player to be."
 msgstr ""
 
+msgid "Make a hero you play, and people to meet."
+msgstr ""
+
 msgid "Make a map first"
 msgstr ""
 
@@ -3740,9 +3740,6 @@ msgstr ""
 msgid "No character wears this appearance yet — give it to a character to edit its animations"
 msgstr ""
 
-msgid "No characters"
-msgstr ""
-
 msgid "No colour"
 msgstr ""
 
@@ -3907,6 +3904,9 @@ msgid "Nobody gives “%s”"
 msgstr ""
 
 msgid "Nobody has asked yet"
+msgstr ""
+
+msgid "Nobody here yet."
 msgstr ""
 
 msgid "Nobody in the game gives it."
@@ -4553,6 +4553,9 @@ msgstr ""
 msgid "Pick a character from the list to see its details."
 msgstr ""
 
+msgid "Pick a picture from the list to see all of it."
+msgstr ""
+
 msgid "Pick a thing from the list to edit it."
 msgstr ""
 
@@ -5152,12 +5155,6 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-msgid "Search graphics"
-msgstr ""
-
-msgid "Search graphics…"
-msgstr ""
-
 msgid "Seconds"
 msgstr ""
 
@@ -5481,9 +5478,6 @@ msgstr ""
 msgid "Start fresh"
 msgstr ""
 
-msgid "Start from a template"
-msgstr ""
-
 msgid "Start here, then walk up to the sign"
 msgstr ""
 
@@ -5685,6 +5679,9 @@ msgstr ""
 msgid "Tap all the tiles that belong to it"
 msgstr ""
 
+msgid "Tap one to see it move at the top. Its menu changes the pictures."
+msgstr ""
+
 msgid "Tap the button and make a noise."
 msgstr ""
 
@@ -5698,6 +5695,15 @@ msgid "Tap the map where the chest should stand"
 msgstr ""
 
 msgid "Tap the sign"
+msgstr ""
+
+msgid "Tap the tiles that are a bridge."
+msgstr ""
+
+msgid "Tap the tiles the hero can walk on."
+msgstr ""
+
+msgid "Tap the tiles the hero cannot walk through."
 msgstr ""
 
 msgid "Tap to set or remove a stop."
@@ -6656,13 +6662,16 @@ msgid "Used by"
 msgstr ""
 
 #, javascript-format
+msgid "Used by %d character"
+msgid_plural "Used by %d characters"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "Used by %d map"
 msgid_plural "Used by %d maps"
 msgstr[0] ""
 msgstr[1] ""
-
-msgid "Used by 1 character"
-msgstr ""
 
 #, javascript-format
 msgid "Used by: %s."
@@ -7138,6 +7147,9 @@ msgstr ""
 msgid "Who goes home"
 msgstr ""
 
+msgid "Who is in your game?"
+msgstr ""
+
 msgid "Who or what"
 msgstr ""
 
@@ -7472,9 +7484,6 @@ msgstr ""
 msgid "again times loop"
 msgstr ""
 
-msgid "art"
-msgstr ""
-
 #. Translators: the top-left corner of a collider, in tile pixels.
 #, javascript-format
 msgid "at %d, %d"
@@ -7558,6 +7567,10 @@ msgstr ""
 msgid "lose pay away"
 msgstr ""
 
+#. Translators: said by a screen reader of a tile that is one of those somebody collected or that are bridges.
+msgid "marked"
+msgstr ""
+
 msgid "money coins pay"
 msgstr ""
 
@@ -7595,9 +7608,6 @@ msgid "orange"
 msgstr ""
 
 msgid "pause time"
-msgstr ""
-
-msgid "placed on maps"
 msgstr ""
 
 msgid "purple"
@@ -7656,9 +7666,6 @@ msgid "when check flag condition"
 msgstr ""
 
 msgid "white"
-msgstr ""
-
-msgid "who"
 msgstr ""
 
 msgid "windows"

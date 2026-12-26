@@ -70,5 +70,22 @@ export default async () => {
       expect(gone(ask(yes, { id: 'n', label: '', actions: [] }), ask(yes))).toStrictEqual([])
       expect(gone(ask(yes, { id: 'n', label: '', actions: [say('a', 'Hi')] }), ask(yes)).length).toBe(1)
     })
+
+    await it('is the one thing that was picked for a field, when nothing else changed', async () => {
+      const key = (rest: object) => thing({ type: 'item', qty: 1, ...rest })
+      expect(gone(key({ itemId: 'key' }), key({}))).toStrictEqual([['components/item/itemId', 1]])
+      const rings = (...sounds: string[]) =>
+        thing(does(...sounds.map((sound, i) => ({ id: `s${i}`, type: 'play-sfx', sound }))))
+      expect(gone(rings('bell', 'dog'), rings('bell', ''))).toStrictEqual([['components/actions/actions/s1/sound', 1]])
+      const when = (itemId: string) => thing({ type: 'presence', when: { type: 'has-item', itemId } })
+      expect(gone(when('key'), when(''))).toStrictEqual([['components/presence/when/itemId', 1]])
+    })
+
+    await it('is nothing where another one was picked, a text was emptied or a choice took its field along', async () => {
+      const act = (rest: object) => thing(does({ id: 'a', ...rest }))
+      expect(gone(act({ itemId: 'key' }), act({ itemId: 'coin' }))).toStrictEqual([])
+      expect(gone(act({ text: 'Hi' }), act({ text: '' }))).toStrictEqual([])
+      expect(gone(act({ target: 'person', entityId: 'mia' }), act({ target: 'all' }))).toStrictEqual([])
+    })
   })
 }

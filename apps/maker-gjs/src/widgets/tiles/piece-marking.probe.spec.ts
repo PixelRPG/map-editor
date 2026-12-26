@@ -15,14 +15,14 @@ export default async () => {
       return
     }
 
-    await it('shows the sheet in one while it is asked, and the tiles again afterwards', async () => {
-      const page = await probe.openMarking([])
-      expect(page.seen()).toStrictEqual([true, false, true, false])
+    await it('frames the pictures of the sheet while it is asked, and no longer afterwards', async () => {
+      const page = await probe.openMarking([TREE])
+      expect(page.seen()).toStrictEqual([true, false, 0])
       page.brush('piece')
-      expect(page.seen()).toStrictEqual([false, true, false, true])
+      expect(page.seen()).toStrictEqual([false, true, 1])
       expect([page.title(), page.offers()]).toStrictEqual(['What belongs together?', [false, false, false]])
       page.brush('select')
-      expect(page.seen()).toStrictEqual([true, false, true, false])
+      expect(page.seen()).toStrictEqual([true, false, 0])
       page.close()
     })
 

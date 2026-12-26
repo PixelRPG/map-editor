@@ -1,14 +1,10 @@
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { CharacterDefinition, EntityDefinition } from '@pixelrpg/engine'
-import { CharacterPreview, type GdkSpriteSetResource, type PeerMarker, PeerDots } from '@pixelrpg/gjs'
+import { type GdkSpriteSetResource, type PeerMarker, PeerDots, standingPicture } from '@pixelrpg/gjs'
 
 import { characterRole } from './cast-detail.ts'
 import Template from './roster-row.blp'
-
-// Force registration so the blueprint's `$PixelRpgCharacterPreview` ref
-// resolves when this template is parsed.
-GObject.type_ensure(CharacterPreview.$gtype)
 
 /**
  * One row of the Cast roster. Carries the character id the list selection
@@ -16,7 +12,7 @@ GObject.type_ensure(CharacterPreview.$gtype)
  * a right-click / long-press context menu with `win.delete-character`.
  */
 export class CastRosterRow extends Gtk.ListBoxRow {
-  declare _avatar: CharacterPreview
+  declare _picture: Gtk.Image
   declare _peers_slot: Gtk.Box
 
   /** Built on the first non-empty {@link setPeers} — see there. */
@@ -31,7 +27,7 @@ export class CastRosterRow extends Gtk.ListBoxRow {
       {
         GTypeName: 'CastRosterRow',
         Template,
-        InternalChildren: ['avatar', 'peers_slot'],
+        InternalChildren: ['picture', 'peers_slot'],
         Properties: {
           'character-id': GObject.ParamSpec.string(
             'character-id',
@@ -77,7 +73,8 @@ export class CastRosterRow extends Gtk.ListBoxRow {
     this.characterName = character.name
     this.roleLabel = characterRole(character, entity)
     this.player = character.isPlayer === true
-    this._avatar.setCharacter(character, spriteSet)
+    const picture = standingPicture(spriteSet, character.animations)
+    if (picture) this._picture.set_from_paintable(picture)
   }
 
   /**

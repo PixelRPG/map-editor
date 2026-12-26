@@ -1,11 +1,14 @@
 import type { CharacterAnimation, CharacterDefinition } from '@pixelrpg/engine'
 
 /**
- * Pure view-model logic behind the Sheets (Tiles) view: gallery search /
+ * Pure view-model logic behind the Sheets (Tiles) view: gallery
  * sort, drag-reorder index math, and the synthetic character an appearance
  * sheet is previewed through. GTK- and gettext-free so it is unit-testable
  * (the view itself subclasses `Adw.Bin` and can't be imported headlessly).
  */
+
+/** So many tilesets are worth an order of their own; fewer are seen at a glance. */
+export const SORTABLE_FROM = 8
 
 /** Sort orders the gallery's sort dropdown offers, in dropdown row order. */
 export const TILESET_SORTS = ['default', 'name', 'size', 'usage'] as const
@@ -22,35 +25,23 @@ export function isBuiltInSpriteSet(id: string): boolean {
   return id.startsWith('built-in:')
 }
 
-/** The fields the gallery's search + sort read off one tileset. */
+/** The fields the gallery's sort reads off one tileset. */
 export interface TilesetSortKey {
   name: string
   spriteWidth: number
   mapUsers: number
 }
 
-/** Search text + sort order the gallery is currently showing. */
-export interface TilesetQuery {
-  search: string
-  sort: TilesetSort
-}
-
 /**
- * Apply the gallery's search filter and sort order. `default` keeps the
- * caller's order (the project's `spriteSets[]` order); every other order is
- * a stable sort of the filtered list, so equal keys stay in project order.
+ * The tilesets in the order of `sort`. `default` keeps the caller's order
+ * (the project's `spriteSets[]` order); every other order is a stable sort,
+ * so equal keys stay in project order.
  */
-export function filterSortTilesets<T>(
-  entries: readonly T[],
-  keyOf: (entry: T) => TilesetSortKey,
-  query: TilesetQuery,
-): T[] {
-  const needle = query.search.trim().toLowerCase()
-  const filtered = needle ? entries.filter((entry) => keyOf(entry).name.toLowerCase().includes(needle)) : [...entries]
-  if (query.sort === 'name') filtered.sort((a, b) => keyOf(a).name.localeCompare(keyOf(b).name))
-  else if (query.sort === 'size') filtered.sort((a, b) => keyOf(b).spriteWidth - keyOf(a).spriteWidth)
-  else if (query.sort === 'usage') filtered.sort((a, b) => keyOf(b).mapUsers - keyOf(a).mapUsers)
-  return filtered
+export function sortTilesets<T>(entries: readonly T[], keyOf: (entry: T) => TilesetSortKey, sort: TilesetSort): T[] {
+  if (sort === 'name') return entries.toSorted((a, b) => keyOf(a).name.localeCompare(keyOf(b).name))
+  if (sort === 'size') return entries.toSorted((a, b) => keyOf(b).spriteWidth - keyOf(a).spriteWidth)
+  if (sort === 'usage') return entries.toSorted((a, b) => keyOf(b).mapUsers - keyOf(a).mapUsers)
+  return [...entries]
 }
 
 /**

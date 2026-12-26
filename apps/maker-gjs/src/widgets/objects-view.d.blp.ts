@@ -24,6 +24,7 @@ export declare const GTypeName: "ObjectsView";
  */
 export declare const InternalChildren: [
   "search_place",
+  "none_slot",
   "list_stack",
   "nothing_found",
   "objects_groups",
@@ -33,6 +34,7 @@ export declare const InternalChildren: [
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _search_place: Adw.Clamp;
+  _none_slot: Gtk.Box;
   _list_stack: Gtk.Stack;
   _nothing_found: Gtk.Label;
   _objects_groups: Gtk.Box;

@@ -24,6 +24,8 @@ export declare const GTypeName: "PixelRpgTilesDetailPane";
  */
 export declare const InternalChildren: [
   "detail_stack",
+  "none_slot",
+  "none_page",
   "empty_shelf",
   "tile_split",
   "side_slot",
@@ -32,11 +34,11 @@ export declare const InternalChildren: [
   "piece_editor",
   "walls_toggle",
   "brush_group",
+  "terrains_box",
   "terrains_row",
-  "palette_scroller",
-  "palette",
-  "piece_scroller",
-  "piece_sheet",
+  "brush_hint",
+  "sheet_scroller",
+  "sheet",
   "tile_sheet",
   "sheet_title",
   "sheet_close",
@@ -50,6 +52,8 @@ export declare const InternalChildren: [
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _detail_stack: Gtk.Stack;
+  _none_slot: Gtk.Box;
+  _none_page: GObject.Object;
   _empty_shelf: GObject.Object;
   _tile_split: Adw.OverlaySplitView;
   _side_slot: Gtk.Box;
@@ -58,11 +62,11 @@ export interface Children {
   _piece_editor: GObject.Object;
   _walls_toggle: Gtk.ToggleButton;
   _brush_group: Adw.ToggleGroup;
+  _terrains_box: Gtk.Box;
   _terrains_row: Adw.ActionRow;
-  _palette_scroller: Gtk.ScrolledWindow;
-  _palette: GObject.Object;
-  _piece_scroller: Gtk.ScrolledWindow;
-  _piece_sheet: GObject.Object;
+  _brush_hint: Gtk.Label;
+  _sheet_scroller: Gtk.ScrolledWindow;
+  _sheet: GObject.Object;
   _tile_sheet: Gtk.Revealer;
   _sheet_title: Gtk.Label;
   _sheet_close: Gtk.Button;

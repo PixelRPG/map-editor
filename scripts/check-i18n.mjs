@@ -9,7 +9,8 @@
  *  - re-running the extraction changes the committed `.pot` or any `.po` (stale catalogue), or
  *  - a `.po` has an untranslated or fuzzy entry, or `msgfmt --check` rejects it, or
  *  - a source puts somebody's words between “ and ” by itself: German has other marks, so that
- *    is a string like any other, `_('“%s”')`.
+ *    is a string like any other, `_('“%s”')`, or
+ *  - a source translates a template with a value in it: no catalogue has that sentence.
  *
  * Fix: `npm run i18n:extract`, translate the new entries in `de.po`, commit both.
  */
@@ -57,6 +58,8 @@ for (const root of ['packages/gjs/src', 'apps/maker-gjs/src']) {
     if (!f.endsWith('.ts') || /\.(spec|probe|test-data|d)\.ts$/.test(f) || ENGLISH_ONLY.includes(basename(f))) continue
     const lines = readFileSync(join(repo, root, f), 'utf8').split('\n')
     lines.forEach((line, i) => {
+      if (/\b_\(`[^`]*\$\{/.test(line))
+        problems.push(`${root}/${f}:${i + 1} translates a template — use %s or ngettext`)
       if (line.includes('“${')) problems.push(`${root}/${f}:${i + 1} quotes in English — use _('“%s”')`)
     })
   }
