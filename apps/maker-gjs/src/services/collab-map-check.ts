@@ -17,6 +17,8 @@ export interface MapCheckDeps {
   ask(check: Check): void
   /** Guest: ours is another one. */
   differs(mapId: string): void
+  /** Guest: ours is the same, with every edit of either side in it. */
+  same(): void
 }
 
 /**
@@ -93,7 +95,9 @@ export class MapCheck {
       // An edit of either side is newer than this question: another one follows.
       if (check.nextSeq !== peer || check.seen !== own) continue
       const digest = this.deps.digest(mapId)
-      if (digest && digest !== check.digest) this.deps.differs(mapId)
+      if (!digest) continue
+      if (digest === check.digest) this.deps.same()
+      else this.deps.differs(mapId)
     }
   }
 }

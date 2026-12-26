@@ -1,4 +1,5 @@
 import type { DiscoveredService } from './lan-discovery-parse.ts'
+import type { EndedBy } from './collab-link.ts'
 import type { SharedCopies } from './shared-copies.ts'
 import { leadsBack, type WayBack } from './way-back.ts'
 
@@ -11,8 +12,8 @@ export interface WayBackHost {
   isOnTheirOwn(): boolean
   /** The games nearby that are known right now. */
   getNearby(): Iterable<DiscoveredService>
-  /** Whether a game nearby answers to this code, shown to everybody or not. */
-  isNearby(code: string): boolean
+  /** The game nearby that answers to this code, shown to everybody or not. */
+  findByCode(code: string): DiscoveredService | null
   /** Look for games nearby, or no longer. */
   setLooking(looking: boolean): void
   /** The way back is another one, or gone. */
@@ -39,6 +40,13 @@ export class WayBackController {
   /** They know that the friend is there. */
   private _told = false
   private _quiet: ReturnType<typeof setTimeout> | null = null
+  /**
+   * The port of the share they were in. Each share has another one, also with
+   * the same code, and the network goes on telling of the old one for seconds.
+   */
+  private _left: number | null = null
+  /** The friend ended that one. */
+  private _isOver = false
 
   constructor(
     private readonly host: WayBackHost,
@@ -63,8 +71,11 @@ export class WayBackController {
     this.look()
   }
 
-  /** The connection broke: somebody still nearby is no news for a moment. */
-  lost(): void {
+  /** A broken connection leads back into the same share, but somebody still nearby is no news for a moment. */
+  ended(by: 'me' | EndedBy): void {
+    this._isOver = by === 'peer'
+    if (by === 'me' || by === 'peer') return
+    this._left = null
     this.release()
     this._quiet = setTimeout(() => {
       this._quiet = null
@@ -72,9 +83,11 @@ export class WayBackController {
     }, this.justLostMs)
   }
 
-  /** They are in: the next time counts anew. */
-  connected(): void {
+  /** They are in, by this port if it is known: the next time counts anew. */
+  connected(port: number | null): void {
     this.release()
+    this._left = port
+    this._isOver = false
     this._told = false
   }
 
@@ -82,7 +95,7 @@ export class WayBackController {
   look(): void {
     const back = this._back
     if (!back || this._quiet) return
-    if (!this.isShared(back)) {
+    if (!this.isShared(back, this._left)) {
       this._told = false
       return
     }
@@ -117,16 +130,28 @@ export class WayBackController {
   }
 
   private join(back: WayBack, alone?: () => void): Promise<unknown> {
-    const nearby = [...this.host.getNearby()]
+    const nearby = [...this.host.getNearby()].filter(({ port }) => port !== this.over)
     // Anybody can take the name of a friend, so the code goes first, also where it is not listed.
     const service =
       nearby.find(({ txt }) => txt.room === back.code) ??
-      (this.host.isNearby(back.code) ? undefined : nearby.find((game) => leadsBack(back, game))) ??
+      (this.isFound(back, this.over) ? undefined : nearby.find((game) => leadsBack(back, game))) ??
       null
     return this.host.join(back, service, alone)
   }
 
-  private isShared(back: WayBack): boolean {
-    return this.host.isNearby(back.code) || [...this.host.getNearby()].some((game) => leadsBack(back, game))
+  /** The share that is no more, whatever the network says. */
+  private get over(): number | null {
+    return this._isOver ? this._left : null
+  }
+
+  private isFound(back: WayBack, except: number | null): boolean {
+    const game = this.host.findByCode(back.code)
+    return game !== null && game.port !== except
+  }
+
+  /** `except`: the port of a share that does not count. */
+  private isShared(back: WayBack, except = this.over): boolean {
+    if (this.isFound(back, except)) return true
+    return [...this.host.getNearby()].some((game) => game.port !== except && leadsBack(back, game))
   }
 }

@@ -23,6 +23,7 @@ import { ENTITY_TEMPLATES, type OfferedTemplate, templatesForView } from '../ser
 import { choicesFor, type OfferedChoices, withChoice } from '../services/behaviour-choice.ts'
 import { canBeCastMember } from '../services/entity-visuals.ts'
 import { loadFigures, loadPictureToCome } from '../services/starter-pack-catalog.ts'
+import type { ThingMark } from '../services/tell-apart.ts'
 import { groupThingsByCategory, type ThingGroup } from '../services/thing-categories.ts'
 import {
   asksWhatIsInside,
@@ -33,6 +34,7 @@ import {
 import { presentOwnPicture } from './tiles/tiles-dialogs.ts'
 import { DeletedRow } from './deleted-row.ts'
 import type { ObjectDetailActions, ObjectDetailPane } from './objects/object-detail-pane.ts'
+import { markText } from './find/found-row.ts'
 import { buildObjectRow } from './objects/object-gallery.ts'
 import { ThingsSearch } from './objects/things-search.ts'
 import Template from './objects-view.blp'
@@ -369,10 +371,23 @@ export class ObjectsView extends Adw.Bin {
       this._objects_groups.append(widget)
       return { widget, lines: rows }
     })
+    this.refreshMarks()
     this._search.setGroups(lines)
     this._applyPeers()
     this._markActive()
     this._list_stack.set_visible_child_name(groups.length > 0 ? 'list' : 'empty')
+  }
+
+  /** What tells the things apart; set once by the window. */
+  marksOf: ((things: readonly EntityDefinition[]) => ReadonlyMap<string, ThingMark>) | null = null
+
+  /** Something was put on a map, or leads somewhere else: only the second lines change. */
+  refreshMarks(): void {
+    const marks = this.marksOf?.(this._objects) ?? new Map<string, ThingMark>()
+    for (const [id, row] of this._rows) {
+      const mark = marks.get(id)
+      row.set_subtitle(mark ? markText(mark) : '')
+    }
   }
 
   /**

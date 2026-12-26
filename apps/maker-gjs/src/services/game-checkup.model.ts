@@ -74,7 +74,14 @@ export type CheckupFact =
   /** Texts without words in one of the game's languages; `label` is the language's own name. */
   | { readonly kind: 'texts-missing'; readonly code: string; readonly label: string; readonly count: number }
   /** A door that puts the hero into a wall. `others` doors do that, too. */
-  | { readonly kind: 'arrives-in-wall'; readonly name: string; readonly mapName: string; readonly others: number }
+  | {
+      readonly kind: 'arrives-in-wall'
+      readonly name: string
+      readonly mapName: string
+      readonly others: number
+      /** The hero never gets out (`ArrivalInWall.isForEver`); else they can walk out. */
+      readonly isForEver: boolean
+    }
   /** Walls keep the hero from a gate or a door, or from getting through. `others` are like that, too. */
   | {
       readonly kind: 'walled-in'
@@ -175,6 +182,9 @@ export type CheckupFact =
   | { readonly kind: 'round-and-round'; readonly name: string; readonly mapName: string; readonly certain: boolean }
   /** More of them than the group lists one by one. */
   | { readonly kind: 'more-no-stops'; readonly count: number }
+  | { readonly kind: 'more-tasks-never-done'; readonly count: number }
+  | { readonly kind: 'more-items-nobody-gives'; readonly count: number }
+  | { readonly kind: 'more-too-few-keys'; readonly count: number }
   /** Nobody ever gets to the end of the game, or it has none yet. */
   | EndFact
   /** Maps that lead to each other, and nothing leads there from the start; `others` besides the one named. */
@@ -331,6 +341,16 @@ interface Placed {
   readonly name: string
 }
 
+/** Everything beyond the rows a kind has of its own, as one row that opens to all of them. */
+function moreRow(
+  kind: 'more-tasks-never-done' | 'more-items-nobody-gives' | 'more-too-few-keys',
+  severity: CheckupSeverity,
+  all: readonly UsageOwnerRow[],
+): CheckupRow[] {
+  const places = all.slice(CHECKUP_MAX_ROWS_PER_KIND)
+  return places.length > 0 ? [{ id: kind, fact: { kind, count: places.length }, severity, link: null, places }] : []
+}
+
 const ifSeveral = (places: readonly UsageOwnerRow[]): Pick<CheckupRow, 'places'> =>
   places.length > 1 ? { places } : {}
 
@@ -475,15 +495,17 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
-  const [inWall, ...othersInWall] = input.arrivalsInWalls ?? []
-  if (inWall) {
-    const { mapId, placementId, name } = inWall
-    problems.push({
-      id: 'arrives-in-wall',
-      fact: { kind: 'arrives-in-wall', name, mapName: names.get(mapId) ?? mapId, others: othersInWall.length },
-      severity: 'problem',
+  for (const isForEver of [true, false]) {
+    const inWalls = (input.arrivalsInWalls ?? []).filter((door) => door.isForEver === isForEver)
+    if (inWalls.length === 0) continue
+    const [{ mapId, placementId, name }] = inWalls
+    const mapName = names.get(mapId) ?? mapId
+    ;(isForEver ? problems : hints).push({
+      id: isForEver ? 'arrives-in-wall' : 'arrives-in-wall-for-now',
+      fact: { kind: 'arrives-in-wall', name, mapName, others: inWalls.length - 1, isForEver },
+      severity: isForEver ? 'problem' : 'hint',
       link: { action: 'win.focus-placement', target: [mapId, placementId] },
-      ...ifSeveral((input.arrivalsInWalls ?? []).map(onMap)),
+      ...ifSeveral(inWalls.map(onMap)),
     })
   }
 
@@ -630,7 +652,8 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
-  for (const { taskId, title, itemNobodyGives } of input.tasksNeverDone ?? []) {
+  const neverDone = [...(input.tasksNeverDone ?? [])]
+  for (const { taskId, title, itemNobodyGives } of neverDone.slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
     problems.push({
       id: `task-never-done:${taskId}`,
       fact: { kind: 'task-never-done', title, ...(itemNobodyGives && { itemNobodyGives }) },
@@ -638,6 +661,16 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       link: { action: 'win.edit-task', target: taskId },
     })
   }
+
+  const taskPlaces = neverDone.map(
+    ({ taskId, title }): UsageOwnerRow => ({
+      ownerKind: 'task',
+      ownerName: title,
+      mapName: null,
+      link: { action: 'win.edit-task', target: taskId },
+    }),
+  )
+  problems.push(...moreRow('more-tasks-never-done', 'problem', taskPlaces))
 
   for (const row of selfTeleportRows(input.selfTeleports, names)) {
     ;(row.severity === 'problem' ? problems : hints).push(row)
@@ -668,8 +701,19 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
+  // By the item, where it is asked for first: that is what one looks for.
+  const byItem = (itemName: string, { mapName, link }: UsageOwnerRow): UsageOwnerRow => ({
+    ownerKind: 'thing',
+    ownerName: itemName,
+    mapName,
+    link,
+  })
+  const ungivenPlaces = ungiven.map(({ itemName, askers }) => byItem(itemName, askers[0]))
+  hints.push(...moreRow('more-items-nobody-gives', 'hint', ungivenPlaces))
+
   // A hint: that only one of two gates can be opened can be meant.
-  for (const { itemName, count, gates } of (input.tooFewKeys ?? []).slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
+  const tooFewKeys = input.tooFewKeys ?? []
+  for (const { itemName, count, gates } of tooFewKeys.slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
     hints.push({
       id: `too-few-keys:${itemName}`,
       fact: { kind: 'too-few-keys', itemName, count, gates: gates.length },
@@ -678,6 +722,9 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       ...ifSeveral(gates),
     })
   }
+
+  const tooFewPlaces = tooFewKeys.map(({ itemName, gates }) => byItem(itemName, gates[0]))
+  hints.push(...moreRow('more-too-few-keys', 'hint', tooFewPlaces))
 
   const [asker, ...otherAskers] = input.askForNobody ?? []
   if (asker) {
@@ -740,7 +787,7 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   }
 
   // A hint: the game runs, only not from where the second one stands.
-  for (const { mapId, placementId } of (input.startsTooMany ?? []).slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
+  for (const { mapId, placementId } of input.startsTooMany ?? []) {
     hints.push({
       id: `two-starts:${mapId}`,
       fact: { kind: 'two-starts', mapName: names.get(mapId) ?? mapId },

@@ -32,6 +32,7 @@ import type { LibraryView } from './library-view.ts'
 import type { RecentProjectsDialog } from './recent-projects-dialog.ts'
 // The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
+import { presentStartMapDialog } from './game/game-dialogs.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import { presentNewMapDialog, selectOnFirstTap } from './world/map-dialogs.ts'
 
@@ -61,7 +62,7 @@ interface Internals {
   _showStoreNotice(notice: { kind: 'project-save-failed' }): void
   _revealFullView(): void
   _gateKey: { thingsChanged(): void }
-  _mapRemoved(mapId: string, byPeer: boolean): void
+  _mapRemoved(mapId: string, friend: string | null): void
   _router: { currentView: string | null; setView(name: string): void }
   _closeQuestion: Adw.AlertDialog | null
   _atlasRefresh: number
@@ -162,7 +163,7 @@ export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page
   ])
   internals._router.setView('map')
   scenes._currentSceneId = 'cave'
-  internals._mapRemoved(which === 'here' ? 'cave' : 'room', byPeer)
+  internals._mapRemoved(which === 'here' ? 'cave' : 'room', byPeer ? 'Somebody' : null)
   const label = [...internals._toasts._liveToasts].at(-1)?.get_custom_title() as Gtk.Label | null | undefined
   const answer = { page: internals._router.currentView, text: label?.get_label() ?? null }
   window.destroy()
@@ -1705,6 +1706,43 @@ export function doorToNewMap(): { rows: string[]; answer: unknown } {
   settle()
   window.destroy()
   return { rows: rows.map((row) => row.title), answer }
+}
+
+/** The two lists of 30 maps: which one stands first, and what is left after "map 2" is typed. */
+export function longListsOfMaps(): { first: string; hits: number }[] {
+  const maps = Array.from({ length: 30 }, (_, i) => ({ id: `m${i}`, name: `Map ${i}`, subtitle: '' }))
+  const projectResource = null
+  const lists = [
+    (over: Gtk.Widget) =>
+      presentDoorTargetDialog(
+        over,
+        { maps, projectResource, currentTargetMapId: 'm17', doorBack: 'none' },
+        () => {},
+        () => {},
+      ),
+    (over: Gtk.Widget) => presentStartMapDialog(over, { maps, projectResource, currentMapId: 'm17' }, () => {}),
+  ]
+  return lists.map((present) => {
+    const { window } = openWindow()
+    window.present()
+    settle()
+    present(window)
+    settle()
+    const rows: Adw.ActionRow[] = []
+    const fields: Gtk.SearchEntry[] = []
+    const walk = (widget: Gtk.Widget): void => {
+      if (widget instanceof Adw.ActionRow && widget.title.startsWith('Map ')) rows.push(widget)
+      if (widget instanceof Gtk.SearchEntry) fields.push(widget)
+      for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+    }
+    if (window.visibleDialog) walk(window.visibleDialog)
+    fields[0]?.set_text('map 2')
+    fields[0]?.emit('search-changed')
+    settle()
+    const answer = { first: rows[0].title, hits: rows.filter((row) => row.get_visible()).length }
+    window.destroy()
+    return answer
+  })
 }
 
 /** The choice for a door with a room to make: what it offers in order, and what was asked for by a tap on the room. */

@@ -41,6 +41,14 @@ export default async () => {
       expect(there).toStrictEqual({ isInSight: true, isOpen: true })
     }, 30_000)
 
+    await it('opens the row of what the game remembers', async () => {
+      expect(await probe.goToRemembered('met-the-snail-coach-683cf2d9')).toBe('Met the snail coach')
+    }, 30_000)
+
+    await it('goes back to where one searched with the button of a phone, and can search from every page', async () => {
+      expect(await probe.backOnAPhone()).toStrictEqual({ back: 'game', canFind: [true, true] })
+    }, 30_000)
+
     await it('leads to when a state is on, and to what is missing where nothing starts', async () => {
       expect(await probe.goToRowOf({ kind: 'state', state: 'wet' })).toContain('When')
       expect(await probe.goToRowOf({ kind: 'start' })).toBe('Nothing happens here in the game yet')

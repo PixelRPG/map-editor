@@ -171,7 +171,7 @@ export function presentRoutineDialog(
   for (const group of [nameGroup, editor, usedIn, removeGroup]) page.add(group)
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(new Adw.HeaderBar())
-  dialog.set_child(new Adw.ToastOverlay({ child: view }))
+  dialog.set_child(view)
   dialog.connect('closed', () => {
     name.commit()
     note.commit()

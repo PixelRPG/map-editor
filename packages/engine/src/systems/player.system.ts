@@ -35,6 +35,7 @@ import { opensTheWay } from '../entity/opens-the-way.ts'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
 import { SightComponent } from '../components/sight.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { PlaneTileMap } from '../resource/plane-tile-map.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { buildPlaceholderAnimations } from '../runtime/placeholder-character.ts'
 import { type PlayCameraMap, PlayCameraStrategy } from '../runtime/play-camera.strategy.ts'
@@ -187,6 +188,7 @@ export class PlayerSystem extends System {
 
     const inRuntime = isRuntimeModeActive(scene)
 
+    this.lookForRoom(player, pc)
     this.handleModeTransition(scene, player, pc, session, inRuntime)
     player.graphics.isVisible = inRuntime
 
@@ -266,6 +268,9 @@ export class PlayerSystem extends System {
     // that replaced the actor's box above.
     applyActorDepth(actor, 'hero', depthMap(this.mapResource), 0, actorHeight / 2)
 
+    actor.on('precollision', ({ other, contact }) => {
+      if (pc.isInWall && other.owner instanceof PlaneTileMap) contact.cancel()
+    })
     scene.add(actor)
 
     this.player = actor
@@ -427,6 +432,8 @@ export class PlayerSystem extends System {
       const at = actorSpawnPosition(tile.tileX, tile.tileY, pc.footOffsetY, tw, th)
       player.pos.x = at.x
       player.pos.y = at.y
+      pc.isInWall = true
+      pc.arrivedAt = { x: at.x, y: at.y + pc.footOffsetY }
       pc.facing = tile.facing ?? pc.facing
       const role: CharacterAnimationRole = `idle-${pc.facing}`
       const initialGraphic = pc.animationsByRole[role]
@@ -510,6 +517,18 @@ export class PlayerSystem extends System {
     if (this.footTo.y !== pos.y + pc.footOffsetY) pos.y = this.footTo.y - pc.footOffsetY
   }
 
+  /**
+   * Whether the hero still stands in what they arrived in. Asked a frame after
+   * the arrival, for only then the walls around that place are built, and about
+   * the place itself: whoever walks on at once must not get into a wall beside it.
+   */
+  private lookForRoom(player: Actor, pc: PlayerActorComponent): void {
+    if (!pc.isInWall) return
+    const { x, y } = pc.arrivedAt ?? { x: player.pos.x, y: player.pos.y + pc.footOffsetY }
+    pc.arrivedAt = null
+    pc.isInWall = !isRoomFor(this.mapResource, { x, y, halfX: this.footHalf.x, halfY: this.footHalf.y })
+  }
+
   /** This scene's map the way the run camera needs it; without map data nothing is clamped. */
   private filmedMap(): PlayCameraMap {
     const map = this.mapResource.mapData
@@ -550,7 +569,7 @@ export class PlayerSystem extends System {
     const heading = { x: Math.sign(vel.x), y: Math.sign(vel.y) }
     // Walls let go of who touches little of them, and slopes lead on by themselves.
     const gone = (pos.x - oldPos.x) * heading.x + (pos.y - oldPos.y) * heading.y
-    if (seconds <= 0 || gone > (speed * seconds) / 4) return []
+    if (pc.isInWall || seconds <= 0 || gone > (speed * seconds) / 4) return []
     const feet = { x: pos.x, y: pos.y + pc.footOffsetY, halfX: this.footHalf.x, halfY: this.footHalf.y }
     const aside = wayRoundCorner(feet, heading, (box) => isRoomFor(this.mapResource, box))
     const ahead = { ...feet, x: feet.x + heading.x, y: feet.y + heading.y }

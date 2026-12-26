@@ -165,6 +165,34 @@ export default async () => {
       expect(rows[0].link).toStrictEqual({ action: 'win.edit-task', target: 'look' })
     })
 
+    await it('collapses more tasks, wanted items and missing keys than it lists, and loses none', async () => {
+      const many = Array.from({ length: CHECKUP_MAX_ROWS_PER_KIND + 2 }, (_, i) => i)
+      const placeOf = (i: number) => ({
+        ownerKind: 'thing' as const,
+        ownerName: `Gate ${i}`,
+        mapName: 'Town',
+        link: { action: 'win.focus-placement', target: ['town', `p${i}`] as const },
+      })
+      const rows = buildGameCheckup({
+        ...healthy,
+        tasksNeverDone: many.map((i) => ({ taskId: `t${i}`, title: `Task ${i}` })),
+        itemsNobodyGives: many.map((i) => ({ itemName: `Item ${i}`, askers: [placeOf(i)] })),
+        tooFewKeys: many.map((i) => ({ itemName: `Key ${i}`, count: 1, gates: [placeOf(i), placeOf(i)] })),
+      })
+      expect(rows.length).toBe(3 * (CHECKUP_MAX_ROWS_PER_KIND + 1))
+      const more = (kind: string) =>
+        rows.find(({ id }) => id === kind)?.places?.map(({ ownerName, link }) => [ownerName, link?.target])
+      expect(more('more-tasks-never-done')).toStrictEqual([
+        ['Task 5', 't5'],
+        ['Task 6', 't6'],
+      ])
+      expect(more('more-items-nobody-gives')).toStrictEqual([
+        ['Item 5', ['town', 'p5']],
+        ['Item 6', ['town', 'p6']],
+      ])
+      expect(more('more-too-few-keys')?.map(([name]) => name)).toStrictEqual(['Key 5', 'Key 6'])
+    })
+
     await it('names an item nobody gives, and leads to who asks for it', async () => {
       const link = { action: 'win.focus-placement', target: ['town', 'p'] } as const
       const asker = { ownerKind: 'thing', ownerName: 'Olaf', mapName: 'Town', link } as const

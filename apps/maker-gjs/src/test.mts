@@ -19,6 +19,7 @@ import peopleAskedForSuite from './services/people-asked-for.spec.js'
 import answersAskedForSuite from './services/answers-asked-for.spec.js'
 import thingsStepsNeedSuite from './services/things-steps-need.spec.js'
 import findInGameSuite from './services/find-in-game.model.spec.js'
+import tellApartSuite from './services/tell-apart.spec.js'
 import findReturnSuite from './services/find-return.spec.js'
 import playFromStartSuite from './services/play-from-start.spec.js'
 import windowActionsSuite from './actions/window-actions.gjs.spec.js'
@@ -83,9 +84,11 @@ import togetherModelSuite from './services/together-model.spec.js'
 import playerOptionsSummarySuite from './services/player-options-summary.model.spec.js'
 import projectCrossingSuite from './services/project-crossing.spec.js'
 import projectLoaderSuite from './services/project-loader.spec.js'
+import folderDigestSuite from './services/folder-digest.gjs.spec.js'
 import sharedCopiesSuite from './services/shared-copies.gjs.spec.js'
 import whoChangedSuite from './services/who-changed.spec.js'
 import wayBackControllerSuite from './services/way-back-controller.spec.js'
+import thingsCalledSuite from './services/things-called.spec.js'
 import sharingCodesSuite from './services/sharing-codes.gjs.spec.js'
 import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
@@ -306,7 +309,9 @@ const PARTS = {
     linkRowSuite,
     recentProjectsSuite,
     sharedCopiesSuite,
+    folderDigestSuite,
     sharingCodesSuite,
+    thingsCalledSuite,
     sandboxPathSuite,
   },
   // Everything one person does alone.
@@ -435,6 +440,7 @@ const PARTS = {
     thingsStepsNeedSuite,
     playFromStartSuite,
     findInGameSuite,
+    tellApartSuite,
     findReturnSuite,
     windowActionsSuite,
     newGameFolderSuite,

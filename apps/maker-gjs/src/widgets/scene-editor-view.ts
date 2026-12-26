@@ -76,10 +76,12 @@ import {
   firstWord,
   forInput,
   sayIfGone,
+  type TalkTakenOut,
   type ZoneDialog,
   zoneRows,
 } from '@pixelrpg/gjs'
 import type { Renamed } from '../services/same-name.ts'
+import type { UndoOffer } from '../services/undo-toasts.ts'
 import {
   blockBrushKey,
   isPieceKey,
@@ -266,8 +268,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   askOnMap: AskOnMap | null = null
   /** Set by the window: a thing on the open map got another name. */
   onRenamed: ((renamed: Renamed) => void) | null = null
-  /** See `ComponentRefOptions.offerUndo`. */
-  offerUndo: ComponentRefOptions['offerUndo'] | null = null
+  /** Say that a talk was taken out of a thing on the map, with the way back. */
+  offerUndo: ((words: string, offer: UndoOffer) => void) | null = null
   /** Another thing of the map is shown, or none. */
   onThingShown: (() => void) | null = null
   /** Set by the window: asks which item opens a door of the library. */
@@ -1131,6 +1133,18 @@ export class SceneEditorView extends ResponsiveEditorView {
     return placement ? resolvePlacementDefinition(placement, this._entityLibrary) : null
   }
 
+  private _offerTalkBack({ words, isMissing, putBack }: TalkTakenOut): void {
+    const placementId = this._selectedPlacementId()
+    if (!placementId) return
+    this.offerUndo?.(words, {
+      left: () => isMissing(this._definitionOf(placementId)),
+      undo: () => {
+        const now = this._definitionOf(placementId)
+        if (now) this._applyPlacementEdit(placementId, JSON.stringify(putBack(now)))
+      },
+    })
+  }
+
   private _roundSummary(placementId: string, definition: EntityDefinition): string | null {
     return roundSummaryFor(definition, () => this._engine?.excalibur?.missedStopCount(placementId) ?? 0)
   }
@@ -1627,8 +1641,7 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /** Header title + the floating chips. */
   setScene(scene: SampleScene): void {
-    this.sceneName = scene.name
-    this._editor.mapName = scene.name
+    this.nameScene(scene)
     this._editor.setZoom(1)
     // The caption stays empty until the first pointer-move arrives over
     // the canvas — see `setCursorTile`. Writing `0, 0` here would stick
@@ -1646,9 +1659,14 @@ export class SceneEditorView extends ResponsiveEditorView {
    * looking at.
    */
   followScene(scene: SampleScene): void {
-    this.sceneName = scene.name
-    this._editor.mapName = scene.name
+    this.nameScene(scene)
     this._editor.setCursorTile(null, null)
+  }
+
+  /** The name of the map in the header and on the canvas, and nothing else. */
+  nameScene({ name }: SampleScene): void {
+    this.sceneName = name
+    this._editor.mapName = name
   }
 
   /**
@@ -1808,7 +1826,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name, look) => this.itemCreator?.(name, look) ?? null,
       createRoutine: (name) => this.routineCreator?.(name) ?? null,
-      offerUndo: (words, offer) => this.offerUndo?.(words, offer),
+      onTalkTakenOut: (talk) => this._offerTalkBack(talk),
       askOnMap: (ask) => {
         const placementId = this._selectedPlacementId()
         const mapId = this._mapData?.id

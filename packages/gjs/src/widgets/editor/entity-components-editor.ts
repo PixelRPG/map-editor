@@ -72,6 +72,7 @@ import { clip } from './action-crumbs.model.ts'
 import { leadingTexts, type ShowTextAction } from './event-action-model.ts'
 import { asPlainWords, type Words, withOtherWords } from './other-words.model.ts'
 import { talkOf, withoutCase } from './talk.model.ts'
+import { isTalkMissing, isWords, takenTalk, TalkOrder, withTalkBack, withWordsOf } from './talk-back.model.ts'
 import { StateCard } from './state-card.ts'
 import { TalkGroup } from './talk-group.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
@@ -118,15 +119,6 @@ const THEN_ROW = 'then-actions'
 
 /** The key of the words that stand in the list of actions, see {@link TalkGroup}. */
 const TALK_ROW = 'talk'
-
-const isWords = (type: string): boolean => type === 'dialogue' || type === 'actions'
-
-/** The words and actions as one value to compare: on a map the host puts their fields into another order. */
-function wordsKey(components: readonly ComponentData[]): string {
-  const words = components.find(({ type }) => type === 'dialogue')
-  const list = components.find(({ type }) => type === 'actions')
-  return JSON.stringify([words?.lines ?? [], words?.speaker ?? null, list?.actions ?? []])
-}
 
 /** As much of the words as a message has room for on a phone. */
 const TAKEN_OUT_LENGTH = 40
@@ -269,6 +261,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS
   /** The hero, whom nobody sets off: a trigger would let them talk to themselves. */
   private _isHero = false
+  private readonly _talkOrder = new TalkOrder()
   /** The ability that was added last, and what came along with it. */
   private _cameAlong: { readonly type: string; readonly labels: readonly string[] } | null = null
   /** Suppresses `entity-changed` while the host populates. */
@@ -850,6 +843,7 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   /** On a map the emptied words stay behind as an ability of their own, which would say that it says nothing. */
   private _refreshTalk(): void {
+    this._talkOrder.see(this._id, this._components)
     const group = this._talkGroup
     const isTalk = group?.showTalk(this._talk()) ?? false
     const words = this._editors.get(this._components.findIndex(({ type }) => type === 'dialogue'))
@@ -941,13 +935,16 @@ export class EntityComponentsEditor extends Adw.Bin {
     // A friend may have changed it while the question was open.
     const found = this._id === thing ? withoutCase(this._talk(), id) : null
     if (!found) return
-    const before = this._words()
+    const taken = takenTalk(this._components, id, this._talkOrder.after(thing, id))
     this._putWords(this._wordsWith(found.actions))
     if (this._talkGroup?.visible) this._talkGroup.rest()
     else this._reveal('dialogue', false)
-    this._refOptions.offerUndo?.(takenOutWords(found.texts), {
-      left: () => (this._id === thing ? wordsKey(this._words()) : null),
-      undo: () => this._putWords(before),
+    if (!taken) return
+    this._refOptions.onTalkTakenOut?.({
+      words: takenOutWords(found.texts),
+      of: thing,
+      isMissing: (now) => isTalkMissing(now, taken),
+      putBack: (now) => withTalkBack(now, taken),
     })
   }
 
@@ -968,17 +965,12 @@ export class EntityComponentsEditor extends Adw.Bin {
     })
   }
 
-  /** What the thing says and does when one talks to it. */
-  private _words(): ComponentData[] {
-    return this._components.filter(({ type }) => isWords(type))
-  }
-
   /** The same with `actions`: as plain words where these can hold what is left. */
   private _wordsWith(actions: ActionData[]): ComponentData[] {
     const list = this._components.find(({ type }) => type === 'actions')
     const held = this._components.find(({ type }) => type === 'dialogue')
     const plain = talkOf(actions) ? null : asPlainWords(actions)
-    if (!list) return this._words()
+    if (!list) return this._components.filter(isWords)
     if (!plain) return [...(held ? [held] : []), { ...list, actions }]
     const { speaker: _speaker, ...kept } = held ?? ({ type: 'dialogue' } as ComponentData)
     const staysEmpty = this._nonRemovableTypes.includes('actions')
@@ -989,12 +981,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   }
 
   private _putWords(words: readonly ComponentData[]): void {
-    const at = Math.max(
-      0,
-      this._components.findIndex(({ type }) => isWords(type)),
-    )
-    const others = this._components.filter(({ type }) => !isWords(type))
-    this._components = [...others.slice(0, at), ...words, ...others.slice(at)]
+    this._components = withWordsOf(this._components, words)
     this._rebuild()
     this._emitChange()
   }

@@ -174,6 +174,10 @@ A run is the same on a slow device as on a fast one. Three rules, all in `packag
 
 What a system gets as `elapsedMs` is the length of the step; adding it up gives the time of the run. Pictures are drawn once a frame and move on by the whole of it. Nothing in a system may assume one update per drawn frame, or read `clock.elapsed()`.
 
+## Arriving in a wall
+
+A door or the start may lead into a wall or into water: somebody painted a lake there later. The hero rests where they arrive, and no tile holds them until their feet are free (`PlayerActorComponent.isInWall`, asked by `PlayerSystem.lookForRoom` one frame after the arrival, when the walls around it are built). From then on every wall counts again. A tap leads out as well (`isInWall` in `findWay`), and into no wall after. Things that block still do. The Checkup says that the hero cannot get out only of a map that is solid all over and has no door (`arrivalsInWalls`); any other arrival in a wall is a hint.
+
 ## Round a corner
 
 A hero who is held in one direction and hangs with the feet on a corner goes to the side, past it, and on (`wayRoundCorner` in `services/round-corner.ts`, called by `PlayerSystem`). Without it one stands still from about a quarter of a tile beside the middle of an opening one tile wide.

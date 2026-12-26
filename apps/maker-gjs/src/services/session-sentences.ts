@@ -17,9 +17,10 @@ export function endSentence({ role, by, peerName }: SessionEnd): string {
       : {
           me: _('You left. A copy of the game stays with you, on the start page.'),
           peer: _('%s stopped sharing. A copy of the game stays with you, on the start page.'),
-          lost: _('%s is gone, the connection broke. A copy of the game stays with you, on the start page.'),
-          // Translators: %s is the friend whose game it is.
-          slow: _('The connection to %s was too slow. A copy of the game stays with you, on the start page.'),
+          // Translators: %s is the friend whose game it is. Short: with its button it lies over the map of a phone.
+          lost: _('The connection to %s broke. You keep a copy.'),
+          // Translators: %s is the friend whose game it is. Short: with its button it lies over the map of a phone.
+          slow: _('The connection to %s was too slow. You keep a copy.'),
         }
   return sentences[by].replace('%s', () => peerName ?? _('Somebody'))
 }
@@ -33,6 +34,12 @@ export function leftSentence({ by, peerName }: Pick<SessionEnd, 'by' | 'peerName
     slow: _('%s could not keep up and is out. The same code lets them in again.'),
   }
   return sentences[by].replace('%s', () => peerName ?? _('Somebody'))
+}
+
+/** What a host reads who opens a game again that was shared when it closed. */
+export function builtTogetherSentence(friends: readonly string[]): string {
+  // Translators: %s is a friend or several, "Ben" or "Ben, Ida". They built in this game together the last time.
+  return _('You were building here with %s.').replace('%s', () => friends.join(', '))
 }
 
 /** What a guest reads who is out of the game, once the friend is there again. */

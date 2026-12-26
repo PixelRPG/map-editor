@@ -253,6 +253,7 @@ export default async () => {
 
       expect(backend.lanConnectArgs?.host).toBe('10.0.0.1')
       expect(backend.lanConnectArgs?.port).toBe(8089)
+      expect(service.joinedPort).toBe(8089)
     })
 
     await it('joinByRoomId calls backend.connectRelay with the room id', async () => {

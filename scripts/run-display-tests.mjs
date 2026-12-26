@@ -22,6 +22,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync } from 'node:f
 import { basename, delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
+import { claim } from './one-run.mjs'
 import { annotate, failureLines, ignoredTests, outOfTime, passedTests } from './test-output.mjs'
 import { packagesWithTests, RUN_LIMIT, readParts, runTasks } from './test-parts.mjs'
 
@@ -117,6 +118,7 @@ const packages = PACKAGES.map((dir) => {
   if (!parts?.size) throw new Error(`${dir}/${ENTRY} declares no PARTS`)
   return { dir, parts: [...parts.keys()] }
 })
+claim(packages.map(({ dir }) => join(dir, OUT)))
 const results = []
 await runTasks(
   packages.map((one) => () => build(one)),

@@ -10,6 +10,10 @@ import { SceneCard } from './scene-card.ts'
 
 export { hasDisplay } from './pixel-probe.ts'
 
+interface Drawn {
+  readonly _drawnCards: Map<string, SceneRect>
+}
+
 /** The zoom right after the viewport reports its first size, and once that is over. */
 export function fitOnFirstSize(): { during: number; after: number } {
   Adw.init()
@@ -24,6 +28,32 @@ export function fitOnFirstSize(): { during: number; after: number } {
   const during = canvas.zoom
   pumpUntil(() => canvas.zoom !== 1, 'the first fit')
   return { during, after: canvas.zoom }
+}
+
+/** Whether a fit shows all of 30 small maps that lie in rows of three, and leaves each beside its neighbours. */
+export function fitOfThirtyMaps(): { fits: boolean; keepsRows: boolean } {
+  loadPackageStyles()
+  const canvas = new AtlasCanvas()
+  const maps = Array.from({ length: 30 }, (_, i) => ({
+    ...{ id: `${i}`, name: `Map ${i}`, rows: [], cols: 20, previewRows: 14, tilePx: 2, events: 0, placed: true },
+    ...{ x: (i % 3) * 360, y: Math.floor(i / 3) * 240 },
+  }))
+  canvas.setWorld(maps, [])
+  const window = new Adw.Window({ content: canvas, defaultWidth: 1000, defaultHeight: 700 })
+  window.present()
+  const { h, v } = canvas.adjustments
+  pumpUntil(() => h.page_size > 1 && v.page_size > 1, 'the view')
+  canvas.fit()
+  const cards = maps.map(({ id }) => (canvas as unknown as Drawn)._drawnCards.get(id) as SceneRect)
+  const right = Math.max(...cards.map(({ x, w }) => x + w)) - Math.min(...cards.map(({ x }) => x))
+  const down = Math.max(...cards.map(({ y, h }) => y + h)) - Math.min(...cards.map(({ y }) => y))
+  const keepsRows = cards.every((card, i) => {
+    const [next, below] = [cards[i + 1], cards[i + 3]]
+    return (i % 3 === 2 || next.x >= card.x + card.w) && (!below || below.y >= card.y + card.h)
+  })
+  const answer = { fits: right <= h.page_size && down <= v.page_size, keepsRows }
+  window.destroy()
+  return answer
 }
 
 /** Where the camera stands with two maps far apart after one is focused, and where a fit puts it. */
@@ -58,7 +88,7 @@ export function cameraAfterFocus(zoomFirst: boolean): { focused: number; fitted:
 /**
  * Where the card of a new map comes to lie in a world of 40 maps, `step` apart:
  * whether it is in the view as it is, whether it is after it is shown, whether it
- * is clear of the others, and how many card sizes from the map it is for.
+ * is clear of the others, and whether it is right beside the map it is for.
  */
 export function newMapInAWorld(step: { x: number; y: number }, zoom: number) {
   loadPackageStyles()
@@ -85,13 +115,16 @@ export function newMapInAWorld(step: { x: number; y: number }, zoom: number) {
     if (!card) throw new Error('no card')
     return card
   }
+  const isClear = (card: SceneRect) =>
+    [...drawn._drawnCards].every(
+      ([id, o]) =>
+        id === 'new' || !(card.x < o.x + o.w && o.x < card.x + card.w && card.y < o.y + o.h && o.y < card.y + card.h),
+    )
   const next = lay('3')
+  const isNextClear = isClear(next)
   const [a, b] = [middle(next), middle(drawn._drawnCards.get('3') ?? next)]
   canvas.setWorld(maps, [])
   const card = lay(null)
-  const others = [...drawn._drawnCards].filter(([id]) => id !== 'new').map(([, rect]) => rect)
-  const isOn = (o: SceneRect) =>
-    card.x < o.x + o.w && o.x < card.x + card.w && card.y < o.y + o.h && o.y < card.y + card.h
   const at = middle(card)
   const isInView = () => {
     const view = canvas.viewportRect()
@@ -103,8 +136,8 @@ export function newMapInAWorld(step: { x: number; y: number }, zoom: number) {
   window.destroy()
   return {
     atOnce,
-    isClear: !others.some(isOn),
-    beside: Math.round(Math.hypot(a.x - b.x, a.y - b.y) / Math.hypot(next.w, next.h)),
+    isClear: isNextClear && isClear(card),
+    isBeside: Math.hypot(a.x - b.x, a.y - b.y) < 1.5 * Math.hypot(next.w, next.h),
   }
 }
 

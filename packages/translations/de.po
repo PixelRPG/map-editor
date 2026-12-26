@@ -283,6 +283,12 @@ msgstr[0] "%d weiterer Schritt"
 msgstr[1] "%d weitere Schritte"
 
 #, javascript-format
+msgid "%d more task that nobody can finish"
+msgid_plural "%d more tasks that nobody can finish"
+msgstr[0] "%d weitere Aufgabe, die niemand schaffen kann"
+msgstr[1] "%d weitere Aufgaben, die niemand schaffen kann"
+
+#, javascript-format
 msgid "%d more thing is like that."
 msgid_plural "%d more things are like that."
 msgstr[0] "%d anderes Ding ist auch so."
@@ -485,6 +491,17 @@ msgstr "%s (deine Version %d)"
 msgid "%s (your version)"
 msgstr "%s (deine Version)"
 
+#, javascript-format
+msgid "%s added %d map."
+msgid_plural "%s added %d maps."
+msgstr[0] "%s hat %d Karte angelegt."
+msgstr[1] "%s hat %d Karten angelegt."
+
+#. Translators: first a friend, then a new map.
+#, javascript-format
+msgid "%s added the map “%s”."
+msgstr "%s hat die Karte „%s“ angelegt."
+
 #. Translators: %s is a list of names in quotation marks; %d counts the ones that are not named.
 #, javascript-format
 msgid "%s and %d more"
@@ -496,6 +513,17 @@ msgstr[1] "%s und noch %d"
 #, javascript-format
 msgid "%s asks for “%s”. Let somebody give it, or put it on a map."
 msgstr "%s verlangt „%s“. Lass es jemanden hergeben oder leg es auf eine Karte."
+
+#, javascript-format
+msgid "%s brought back %d map."
+msgid_plural "%s brought back %d maps."
+msgstr[0] "%s hat %d Karte zurückgeholt."
+msgstr[1] "%s hat %d Karten zurückgeholt."
+
+#. Translators: first a friend, then a map that was deleted and is here again.
+#, javascript-format
+msgid "%s brought back the map “%s”."
+msgstr "%s hat die Karte „%s“ zurückgeholt."
 
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
 #, javascript-format
@@ -525,6 +553,13 @@ msgstr "%s kam nicht mehr hinterher und ist raus. Mit demselben Code geht es wie
 msgid "%s could not keep up and is out. You are still sharing, with the same code."
 msgstr "%s kam nicht mehr hinterher und ist raus. Du teilst weiter, mit demselben Code."
 
+#, javascript-format
+msgid "%s deleted %d map."
+msgid_plural "%s deleted %d maps."
+msgstr[0] "%s hat %d Karte gelöscht."
+msgstr[1] "%s hat %d Karten gelöscht."
+
+#. Translators: first a friend, then a map.
 #, javascript-format
 msgid "%s deleted the map “%s”."
 msgstr "%s hat die Karte „%s“ gelöscht."
@@ -561,10 +596,6 @@ msgstr "%s hat mehr als einen Start"
 #, javascript-format
 msgid "%s has to leave and join again, with the same code."
 msgstr "%s muss einmal gehen und mit demselben Code wieder mitmachen."
-
-#, javascript-format
-msgid "%s is gone, the connection broke. A copy of the game stays with you, on the start page."
-msgstr "%s ist weg, die Verbindung ist abgebrochen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
 #, javascript-format
 msgid "%s is in this session"
@@ -758,7 +789,7 @@ msgstr "Ein großer Bildschirm zeigt mehr von der Karte"
 msgid "A copy of the game stays with you, on the start page."
 msgstr "Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
-msgid "A creature that chases the player and hurts on contact."
+msgid "A creature that chases the hero and hurts on contact."
 msgstr "Ein Wesen, das die Spielfigur jagt und bei Berührung wehtut."
 
 msgid "A door goes nowhere"
@@ -1521,7 +1552,7 @@ msgstr "Figuren"
 msgid "Charm"
 msgstr "Glücksbringer"
 
-msgid "Chases the player"
+msgid "Chases the hero"
 msgstr "Jagt die Spielfigur"
 
 msgid "Chases your hero"
@@ -1612,6 +1643,9 @@ msgstr "Nimm dort zuerst einen anderen Klang. Dann kannst du diesen entfernen."
 
 msgid "Choose drawings"
 msgstr "Zeichnungen auswählen"
+
+msgid "Choose for each when it is done."
+msgstr "Wähle für jede, wann sie erledigt ist."
 
 msgid "Choose one from your computer."
 msgstr "Wähle eins von deinem Computer."
@@ -2369,7 +2403,7 @@ msgstr "Folgt"
 msgid "Following %s"
 msgstr "Folgt %s"
 
-msgid "Follows the player"
+msgid "Follows the hero"
 msgstr "Folgt der Spielfigur"
 
 msgid "Food meal"
@@ -2553,6 +2587,11 @@ msgstr "Geht an und aus"
 
 msgid "Goes to"
 msgstr "Führt nach"
+
+#. Translators: %s is the name of a map; for a door.
+#, javascript-format
+msgid "Goes to %s"
+msgstr "Führt nach %s"
 
 #. No "›": the entry opens a dialog, and §5.5's chevron described a
 #. submenu the flow does not use.
@@ -3462,6 +3501,9 @@ msgstr "Mehr"
 msgid "More actions"
 msgstr "Weitere Aktionen"
 
+msgid "More gates and doors use it up than your game has."
+msgstr "Mehr Tore und Türen verbrauchen ihn, als dein Spiel hat."
+
 msgid "More hearts"
 msgstr "Mehr Herzen"
 
@@ -3852,6 +3894,13 @@ msgstr "In dieses Spiel passt gerade niemand mehr hinein. Versuch es noch einmal
 msgid "Nobody else is here yet."
 msgstr "Noch ist niemand sonst hier."
 
+#. Translators: about items of the game, like a letter or a key.
+#, javascript-format
+msgid "Nobody gives %d more item"
+msgid_plural "Nobody gives %d more items"
+msgstr[0] "Niemand gibt %d weiteren Gegenstand"
+msgstr[1] "Niemand gibt %d weitere Gegenstände"
+
 #. Translators: %s is an item of the game, like a letter or a key.
 #, javascript-format
 msgid "Nobody gives “%s”"
@@ -4150,6 +4199,10 @@ msgstr "Auf %s. Es startet von selbst und führt zur selben Karte, wo es von Neu
 #, javascript-format
 msgid "On %s. The hero cannot get out there. Choose again where it leads."
 msgstr "Auf %s. Von dort kommt die Spielfigur nicht mehr weg. Wähle neu, wohin sie führt."
+
+#, javascript-format
+msgid "On %s. The hero stands in it until you walk out. Choose again where it leads."
+msgstr "Auf %s. Die Spielfigur steckt darin, bis du herausläufst. Wähle neu, wohin sie führt."
 
 #, javascript-format
 msgid "On %s. There are walls all around it. Take one of them away."
@@ -5140,6 +5193,9 @@ msgstr "Station setzen"
 msgid "Settings (JSON)"
 msgstr "Einstellungen (JSON)"
 
+msgid "Share again"
+msgstr "Wieder teilen"
+
 msgid "Share this project and a friend can edit it with you."
 msgstr "Teile dieses Projekt, und ein Freund oder eine Freundin kann mit dir daran arbeiten."
 
@@ -5310,6 +5366,9 @@ msgstr "Manche Kacheln sind Wände"
 
 msgid "Somebody"
 msgstr "Jemand"
+
+msgid "Somebody asks for each of them. Let somebody give it, or put it on a map."
+msgstr "Nach jedem davon fragt jemand. Lass ihn jemanden geben oder leg ihn auf eine Karte."
 
 msgid "Somebody changed these actions by hand. Change them above."
 msgstr "Jemand hat diese Aktionen von Hand geändert. Ändere sie oben."
@@ -5781,10 +5840,15 @@ msgstr "Die Verbindung zu %s ist abgebrochen. Mit demselben Code geht es wieder 
 msgid "The connection to %s broke. You are still sharing, with the same code."
 msgstr "Die Verbindung zu %s ist abgebrochen. Du teilst weiter, mit demselben Code."
 
-#. Translators: %s is the friend whose game it is.
+#. Translators: %s is the friend whose game it is. Short: with its button it lies over the map of a phone.
 #, javascript-format
-msgid "The connection to %s was too slow. A copy of the game stays with you, on the start page."
-msgstr "Die Verbindung zu %s war zu langsam. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
+msgid "The connection to %s broke. You keep a copy."
+msgstr "Keine Verbindung zu %s. Du hast eine Kopie."
+
+#. Translators: %s is the friend whose game it is. Short: with its button it lies over the map of a phone.
+#, javascript-format
+msgid "The connection to %s was too slow. You keep a copy."
+msgstr "Die Verbindung zu %s war zu langsam. Du hast eine Kopie."
 
 #, javascript-format
 msgid "The copy is called “%s”"
@@ -5845,6 +5909,12 @@ msgstr "Das Spiel beginnt jetzt auf „%s“"
 
 msgid "The game remembers"
 msgstr "Das Spiel merkt sich"
+
+msgid "The game remembers it"
+msgstr "Das merkt sich das Spiel"
+
+msgid "The game remembers nothing yet."
+msgstr "Das Spiel merkt sich noch nichts."
 
 msgid "The game remembers nothing yet. As soon as it does, it stands here."
 msgstr "Das Spiel merkt sich noch nichts. Sobald es das tut, steht es hier."
@@ -6073,6 +6143,12 @@ msgstr "Es gibt noch keine Klänge."
 
 msgid "There are no things on the maps yet."
 msgstr "Auf den Karten gibt es noch keine Dinge."
+
+#, javascript-format
+msgid "There are not enough of %d more item"
+msgid_plural "There are not enough of %d more items"
+msgstr[0] "Von %d weiteren Gegenstand gibt es nicht genug"
+msgstr[1] "Von %d weiteren Gegenständen gibt es nicht genug"
 
 #. Translators: %s is an item of the game, like a key.
 #, javascript-format
@@ -7167,6 +7243,9 @@ msgstr "Du bist dabei! Deine eigene Version bleibt: „%s“. Du findest sie auf
 msgid "You are not sharing any more."
 msgstr "Du teilst jetzt nicht mehr."
 
+msgid "You are sharing again."
+msgstr "Du teilst wieder."
+
 #. Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.
 msgid "You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall."
 msgstr "Ein Haus baust du selbst: erst eine Wand, darüber ein Dach. Dann kommt eine „Tür“ aus „Dinge“ auf die Wand."
@@ -7202,6 +7281,9 @@ msgstr "Mit diesem Code machst du mit."
 msgid "You left. A copy of the game stays with you, on the start page."
 msgstr "Du bist gegangen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
+msgid "You make them in Game › Tasks."
+msgstr "Du machst sie unter Spiel › Aufgaben."
+
 msgid "You play this one"
 msgstr "Du spielst diese Figur"
 
@@ -7219,6 +7301,11 @@ msgstr "„%s“ siehst du beim Spielen. Hier beim Bauen bleibt es hell."
 
 msgid "You went on alone here"
 msgstr "Hier hast du allein weitergebaut"
+
+#. Translators: %s is a friend or several, "Ben" or "Ben, Ida". They built in this game together the last time.
+#, javascript-format
+msgid "You were building here with %s."
+msgstr "Du hast hier mit %s gebaut."
 
 #, javascript-format
 msgid "You were on “%s”."
@@ -7259,6 +7346,9 @@ msgstr "Dein Spiel hat noch kein Ende"
 
 msgid "Your game has no name of its own yet."
 msgstr "Dein Spiel hat noch keinen eigenen Namen."
+
+msgid "Your game has no tasks yet"
+msgstr "Dein Spiel hat noch keine Aufgaben"
 
 msgid "Your games are not the same any more"
 msgstr "Eure Spiele sind nicht mehr gleich"

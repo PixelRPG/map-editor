@@ -1,6 +1,7 @@
 /** Which message gives way to which, and when. */
 
 import Adw from '@girs/adw-1'
+import type Gtk from '@girs/gtk-4.0'
 import { afterEach, describe, expect, it } from '@gjsify/unit'
 import { Matter } from '../services/matters.ts'
 import type { ToastHost, ToastWindow } from './window-toasts.ts'
@@ -25,14 +26,22 @@ export default async () => {
       isOpen.clear()
     })
 
-    const setUp = (host: Partial<ToastHost> = {}, dialogChild: Adw.ToastOverlay | null = null) => {
+    const setUp = (
+      host: Partial<ToastHost> = {},
+      dialog: { place: Adw.ToastOverlay | null; width?: number } | null = null,
+    ) => {
+      const inFront = { dialog }
       const overlays = { toast: new Adw.ToastOverlay(), kept: new Adw.ToastOverlay(), top: new Adw.ToastOverlay() }
       // They are on no screen, and a message waits for a place with a width.
       for (const overlay of Object.values(overlays)) overlay.get_width = () => 1200
       const copied: string[] = []
       const window = {
         get_width: () => 1200,
-        get_visible_dialog: () => dialogChild && { get_child: () => dialogChild },
+        get_visible_dialog: () =>
+          inFront.dialog && {
+            get_child: () => inFront.dialog?.place,
+            get_content_width: () => inFront.dialog?.width ?? 420,
+          },
         get_clipboard: () => ({ set: (words: string) => copied.push(words) }),
       } as unknown as ToastWindow
       const toasts = new WindowToasts(window, {
@@ -43,13 +52,18 @@ export default async () => {
         barsBelow: () => ({ tabs: false, mapBar: false, pageEndsThere: false }),
         isTextBoxOpen: () => false,
         peerName: () => 'Mia',
+        thingsCalled: () => 0,
         ...host,
       })
       const live = (toasts as unknown as { _liveToasts: Set<Adw.Toast> })._liveToasts
       isOpen.add(live)
       const said = () =>
         [...live].map((toast) => (toast.get_custom_title() as { label?: string } | null)?.label ?? toast.get_title())
-      return { toasts, overlays, said, live, copied, window }
+      const present = (next: typeof dialog) => {
+        inFront.dialog = next
+        toasts.dialogChanged()
+      }
+      return { toasts, overlays, said, live, copied, present }
     }
 
     await it('lifts what is said over a delete that stays, until that is gone', async () => {
@@ -107,30 +121,46 @@ export default async () => {
       expect(said()).toStrictEqual([])
     })
 
-    await it('is said over an open dialog, and in the window once that is closed', async () => {
-      const inDialog = new Adw.ToastOverlay()
-      inDialog.get_width = () => 400
-      let close = () => {}
-      const dialog = {
-        get_child: () => inDialog,
-        connect: (_name: string, then: () => void) => {
-          close = then
-          return 1
-        },
-        disconnect: () => {},
+    await it('waits on the page of its thing while another one is open, and something is removed there too', async () => {
+      let thing = 'mia'
+      const { toasts, said, live } = setUp({ thing: () => thing })
+      const undone: string[] = []
+      const remove = (words: string) =>
+        toasts.showStroke(words, { left: () => !undone.includes(words), undo: () => undone.push(words) }, thing)
+      const look = (at: string) => {
+        thing = at
+        toasts.pageMoved()
       }
-      const { toasts, overlays, said, live, window } = setUp()
-      window.get_visible_dialog = () => dialog as never
+      const press = (words: string) => [...live].find((toast) => toast.get_title() === words)?.emit('button-clicked')
+      for (const words of ['Hi', 'Bye']) remove(words)
+      look('anna')
+      remove('Moo')
+      expect(said()).toStrictEqual(['Moo'])
+      look('mia')
+      expect(said()).toContain('Bye')
+      press('Bye')
+      press('Hi')
+      look('anna')
+      press('Moo')
+      expect(undone).toStrictEqual(['Bye', 'Hi', 'Moo'])
+      expect(said()).toStrictEqual([])
+    })
+
+    await it('takes the Undo of a stroke along when its dialog closes, to where those of the window are', async () => {
+      const place = new Adw.ToastOverlay()
+      place.get_width = () => 400
+      const { toasts, overlays, said, live, present } = setUp({}, { place })
       const places: string[] = []
-      inDialog.add_toast = () => void places.push('dialog')
+      place.add_toast = () => void places.push('dialog')
       overlays.kept.add_toast = () => void places.push('window')
       const undone: string[] = []
-      toasts.showStroke('Removed “Hi”', { left: () => undone.length === 0, undo: () => undone.push('Hi') }, 'mia')
-      window.get_visible_dialog = () => null as never
-      close()
+      const offer = { left: () => undone.length === 0, undo: () => undone.push('Hi') }
+      toasts.showStroke('Removed “Hi”', offer, 'mia')
+      present(null)
       expect(places).toStrictEqual(['dialog', 'window'])
-      expect(said().at(-1)).toBe('Removed “Hi”')
-      ;[...live].at(-1)?.emit('button-clicked')
+      expect(said()).toStrictEqual(['Removed “Hi”'])
+      expect(overlays.toast.has_css_class('above-kept')).toBe(true)
+      ;[...live][0].emit('button-clicked')
       expect(undone).toStrictEqual(['Hi'])
     })
 
@@ -281,6 +311,26 @@ export default async () => {
       expect(toasts.showToast('Saved').get_priority()).toBe(Adw.ToastPriority.NORMAL)
     })
 
+    await it('says that something is back, and keeps the words that were typed into it', async () => {
+      for (const words of ['', 'Once upon a time']) {
+        // The page says it before the thing has left the game, where another one has the same name.
+        let count = 2
+        const { toasts, said, live, copied } = setUp({ thingsCalled: () => count })
+        toasts.sayGone('Ida', words, true)
+        const step = (now: number) => {
+          count = now
+          toasts.somethingChanged()
+          return said()
+        }
+        expect(step(1)).toStrictEqual(['Mia removed “Ida”.'])
+        expect(step(2)).toStrictEqual(['“Ida” is back'])
+        const [toast] = [...live]
+        expect(toast.get_button_label()).toBe(words ? 'Copy my words' : null)
+        if (words) toast.emit('button-clicked')
+        expect(copied).toStrictEqual(words ? [words] : [])
+      }
+    })
+
     await it('waits for a place with a width', async () => {
       const { toasts, overlays } = setUp()
       const added: string[] = []
@@ -293,11 +343,49 @@ export default async () => {
       expect(added).toStrictEqual(['Saved'])
     })
 
-    await it('speaks in the open dialog when that has a place for it', async () => {
-      const inDialog = new Adw.ToastOverlay()
-      expect(setUp({}, inDialog).toasts.topToasts()).toBe(inDialog)
-      const { toasts, overlays } = setUp()
-      expect(toasts.topToasts()).toBe(overlays.toast)
+    /** A place on no screen that tells what was put there. */
+    const listening = (overlay = new Adw.ToastOverlay()) => {
+      const added: Adw.Toast[] = []
+      const add = overlay.add_toast.bind(overlay)
+      overlay.get_width = () => 400
+      overlay.add_toast = (toast) => {
+        added.push(toast)
+        add(toast)
+      }
+      return { overlay, added }
+    }
+
+    await it('answers in the open dialog, and goes on in the window when that closes', async () => {
+      const [inDialog, other] = [listening(), listening()]
+      const { toasts, overlays, live, present } = setUp({}, { place: inDialog.overlay })
+      const behind = listening(overlays.toast)
+      const answer = toasts.showNotice('Mia is not sharing this game right now. Are you in the same Wi-Fi?')
+      const title = answer.get_custom_title() as Gtk.Label
+      expect([inDialog.added, behind.added]).toStrictEqual([[answer], []])
+      expect(title.get_max_width_chars()).toBe(24)
+      // One more dialog over it.
+      present({ place: other.overlay })
+      expect(other.added).toStrictEqual([answer])
+      present(null)
+      expect(behind.added).toStrictEqual([answer])
+      expect([live.has(answer), answer.get_custom_title() === title, title.get_max_width_chars()]).toStrictEqual([
+        ...[true, true, 48],
+      ])
+      answer.dismiss()
+      expect(live.size).toBe(0)
+      // What is over stays over.
+      present({ place: other.overlay })
+      expect(other.added.length).toBe(1)
+    })
+
+    await it('waits for the answer to a question, which has no place for more', async () => {
+      const { toasts, overlays, live, present } = setUp({}, { place: null })
+      const { added } = listening(overlays.toast)
+      const [kept, gone] = [toasts.showToast('Saved'), toasts.showToast('Copied')]
+      toasts.takeAway(gone)
+      expect([added, [...live]]).toStrictEqual([[], [kept]])
+      present(null)
+      expect(added).toStrictEqual([kept])
     })
   })
 }

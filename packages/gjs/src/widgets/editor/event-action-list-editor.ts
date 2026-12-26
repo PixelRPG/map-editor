@@ -2187,7 +2187,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
    * The flag picker (see {@link flagPickerRow}). A flag of another kind
    * swaps the value editor and the value with it.
    */
-  private _flagRow(list: ActionData[], index: number, afterEdit: () => void, onlyKind?: FlagKind): Adw.ComboRow {
+  private _flagRow(list: ActionData[], index: number, afterEdit: () => void, onlyKind?: FlagKind): Adw.ActionRow {
     const held = () => list[index] as Extract<ActionData, { type: 'set-flag' | 'change-counter' }>
     // Store a pick; true when the value editor has to change with it.
     const store = (id: string): boolean => {

@@ -5,7 +5,7 @@ import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { FlagRow, FlagUsageRow } from '../../services/game-flags.model.ts'
-import { linkNaming } from '../../services/link-row.ts'
+import { linkNaming, listedRowName } from '../../services/link-row.ts'
 import { type KeptRow, KeptRows } from './kept-rows.ts'
 import { UsageRow } from './usage-row.ts'
 
@@ -41,6 +41,7 @@ export class FlagListRow implements KeptRow<FlagRow> {
 
   constructor(row: FlagRow, callbacks: FlagRowCallbacks) {
     this._row = row
+    this.widget.set_name(listedRowName(row.id))
     const signals = signalsOf(this.widget)
     signals.connect(this._rename, 'activated', () => callbacks.onRename(this._row))
     // Added, not set: the row has classes of its own, which give it its height.

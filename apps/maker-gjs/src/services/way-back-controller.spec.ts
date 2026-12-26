@@ -20,7 +20,7 @@ function guest(answer: WayBackAnswer = null) {
     path: null as string | null,
     onTheirOwn: true,
     nearby: [] as DiscoveredService[],
-    hidden: [] as string[],
+    hidden: null as DiscoveredService | null,
     looking: false,
   }
   const said: string[] = []
@@ -32,7 +32,7 @@ function guest(answer: WayBackAnswer = null) {
       getProjectPath: () => at.path,
       isOnTheirOwn: () => at.onTheirOwn,
       getNearby: () => at.nearby,
-      isNearby: (code) => at.hidden.includes(code),
+      findByCode: (code) => at.nearby.find(({ txt }) => txt.room === code) ?? at.hidden,
       setLooking: (looking) => {
         at.looking = looking
       },
@@ -103,7 +103,8 @@ export default async () => {
 
     await it('does not say so while the connection broke only just now', async () => {
       const { wayBack, said, open, nearby } = guest()
-      wayBack.lost()
+      wayBack.connected(1)
+      wayBack.ended('lost')
       open(COPY)
       nearby(SHARED)
       expect(said).toStrictEqual([])
@@ -111,11 +112,48 @@ export default async () => {
       expect(said).toStrictEqual([TOLD])
     })
 
+    await it('offers only a share that began after the last one ended', async () => {
+      const again = { ...SHARED, port: 2 }
+      const [hidden, hiddenAgain] = [1, 2].map((port) => ({ ...game({ find: '1234' }), port }))
+      for (const by of ['peer', 'me'] as const) {
+        const { wayBack, at, said, open, nearby } = guest()
+        wayBack.connected(SHARED.port)
+        // The state is back before anybody says how it ended.
+        open(COPY)
+        nearby(SHARED)
+        wayBack.ended(by)
+        nearby(SHARED)
+        at.hidden = hidden
+        nearby()
+        expect(said).toStrictEqual([])
+        at.hidden = null
+        nearby(SHARED, again)
+        expect(said).toStrictEqual([TOLD])
+        nearby()
+        at.hidden = hiddenAgain
+        wayBack.look()
+        expect(said).toStrictEqual([TOLD, TOLD])
+      }
+    })
+
+    await it('knocks at no share its host ended, but at one they only left', async () => {
+      for (const by of ['peer', 'me'] as const) {
+        const { wayBack, at, open, joined, asked } = guest('back')
+        wayBack.connected(SHARED.port)
+        wayBack.ended(by)
+        open(COPY)
+        at.nearby = [SHARED]
+        await wayBack.pick(COPY, () => {})
+        expect(asked).toStrictEqual([by === 'me'])
+        expect(joined[0].service).toBe(by === 'me' ? SHARED : null)
+      }
+    })
+
     await it('tells again when it breaks a second time', async () => {
       const { wayBack, said, open, nearby } = guest()
       open(COPY)
       nearby(SHARED)
-      wayBack.connected()
+      wayBack.connected(null)
       wayBack.refresh()
       expect(said.length).toBe(2)
     })
@@ -125,7 +163,7 @@ export default async () => {
       expect(leadsBack(MIAS, game({ room: 'new', host: 'Mia', project: 'Cave' }))).toBe(false)
       expect(leadsBack({ ...MIAS, who: null }, game({ room: 'new', project: 'Meadow' }))).toBe(false)
       const { at, said, open, joined, press } = guest()
-      at.hidden = ['abc']
+      at.hidden = game({ find: '1234' })
       open(COPY)
       expect(said).toStrictEqual([TOLD])
       press()
@@ -140,9 +178,9 @@ export default async () => {
       at.nearby = [namesake, SHARED]
       await wayBack.goBack()
       at.nearby = [namesake]
-      at.hidden = ['abc']
+      at.hidden = game({ find: '1234' })
       await wayBack.goBack()
-      at.hidden = []
+      at.hidden = null
       await wayBack.goBack()
       expect(joined.map(({ service }) => service)).toStrictEqual([SHARED, null, namesake])
     })

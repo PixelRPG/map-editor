@@ -102,6 +102,24 @@ export default async () => {
       }
     })
 
+    for (const isSure of [true, false]) {
+      const what = isSure
+        ? 'once the host has everything that was made here'
+        : 'never after a file, which nobody confirms'
+      await it(`tells the guest ${what}`, async () => {
+        const { rig, guest } = await together()
+        let times = 0
+        rig.guest.service.on('in-step', () => times++)
+        if (!isSure) rig.guest.session?.sendSkinPicture({ path: 'ui/skin-1.png', imageBase64: 'AA==' })
+        guest.createItem('Lamp')
+        await wait(20)
+        expect(times).toBe(0)
+        await hostAsks(rig)
+        expect(times).toBe(isSure ? 1 : 0)
+        await rig.close()
+      })
+    }
+
     await it('is said on both sides', async () => {
       const { rig, guest } = await together()
       // Something no edit did: what the check is there for.

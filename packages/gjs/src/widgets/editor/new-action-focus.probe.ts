@@ -13,9 +13,12 @@ import {
 } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 
-import type { ComponentRefOptions, UndoWay } from './component-inspector.ts'
+import { keepOutOfFields } from '../../utils/calm-focus.ts'
+import type { ComponentRefOptions, TalkTakenOut } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
+import { asPlainWords } from './other-words.model.ts'
 import { TalkGroup } from './talk-group.ts'
+import { talkOf, withoutCase } from './talk.model.ts'
 import { lookIntoCards, lookIntoMenus, openCardOf } from './open-cards.probe.ts'
 
 function find<T extends Gtk.Widget>(widget: Gtk.Widget, match: (w: Gtk.Widget) => boolean): T | null {
@@ -94,7 +97,7 @@ export function openThing(
   who: Partial<EntityDefinition> = {},
 ) {
   Adw.init()
-  const offers: { words: string; offer: UndoWay; was: unknown }[] = []
+  const talks: TalkTakenOut[] = []
   const flags: { value: string; label: string; kind: 'yes-no' }[] = [...(door?.flags ?? [])]
   let thing: EntityDefinition = { id: 'sign', name: 'Sign', components, states: door?.states, ...who }
   const editor = new EntityComponentsEditor()
@@ -102,7 +105,7 @@ export function openThing(
     flags: [...flags],
     items: [{ value: 'bell', label: 'Bell' }],
     languages,
-    offerUndo: (words, offer) => offers.push({ words, offer, was: offer.left() }),
+    onTalkTakenOut: (talk) => talks.push(talk),
     ...(door ? { askForLock: (onChosen) => onChosen(door.gate) } : {}),
     createFlag: (name) => {
       flags.push({ value: name.toLowerCase(), label: name, kind: 'yes-no' })
@@ -123,6 +126,8 @@ export function openThing(
   header.pack_start(new Gtk.Button({ label: 'In the header' }))
   view.add_top_bar(header)
   const window = new Adw.Window({ content: view, defaultWidth: 360, defaultHeight: 640 })
+  // As the window of the app does.
+  keepOutOfFields(window)
   window.present()
 
   const row = <T extends Gtk.Widget = Adw.PreferencesRow>(title: string) =>
@@ -180,6 +185,17 @@ export function openThing(
       if (when) find<Gtk.Button>(when, (w) => w instanceof Gtk.Button)?.emit('clicked')
       return this.answerWarning(answer)
     },
+    /** The same, done by somebody else: the thing arrives without that talk. */
+    async friendTakesOut(at: number) {
+      const list = thing.components.find(({ type }) => type === 'actions')
+      const id = talkOf((list?.actions ?? []) as ActionData[])?.cases[at - 1]?.id ?? ''
+      const left = withoutCase((list?.actions ?? []) as ActionData[], id)?.actions ?? []
+      const plain = talkOf(left) ? null : asPlainWords(left)
+      const words = plain ? [{ type: 'dialogue', ...plain.words }] : [{ type: 'actions', actions: left }]
+      thing = { ...thing, components: words as ComponentData[] }
+      editor.setEntity(thing)
+      await settle()
+    },
     /** What the open warning says, and answer it. */
     async answerWarning(answer?: 'confirm' | 'cancel') {
       await settle()
@@ -199,10 +215,11 @@ export function openThing(
       button?.activate_action('row.remove', null)
       await settle()
     },
-    /** The offers of an Undo so far: their words, and whether each still stands. */
-    undos: () => offers.map(({ words, offer, was }) => [words, offer.left() === was]),
+    /** The talks that were taken out so far: their words, and whether each can come back. */
+    undos: () => talks.map(({ words, isMissing }) => [words, isMissing(thing)]),
     async undo() {
-      offers.at(-1)?.offer.undo()
+      thing = talks.at(-1)?.putBack(thing) ?? thing
+      editor.setEntity(thing)
       await settle()
     },
     show: (other: EntityDefinition) => editor.setEntity(other),
@@ -260,6 +277,19 @@ export function openThing(
     async focused(title: string | null): Promise<string | null> {
       await until(() => focused() === title)
       return focused()
+    },
+    /** Put the keyboard on the button "Say something else when…" of the talks, or on the bin of talk `at`. */
+    async rest(at: number | null) {
+      const group = find(editor, (w) => w instanceof TalkGroup)
+      const when = group && at !== null ? rowsIn(talksIn(group)[at])[0] : null
+      if (when) find<Gtk.Button>(when, (w) => w instanceof Gtk.Button)?.grab_focus()
+      else row('Say something else when…')?.grab_focus()
+      await settle()
+    },
+    /** What the next letter would go into, or `null` for none: the title of its row. */
+    async typesInto(): Promise<string | null> {
+      for (let i = 0; i < 4; i++) await settle()
+      return window.get_focus() instanceof Gtk.Text ? (focused() ?? 'another one') : null
     },
     async press(title: string) {
       row<Adw.ActionRow>(title)?.emit('activated')
@@ -392,12 +422,13 @@ export function openThing(
       await settle()
     },
     async makeFlag(name: string) {
-      const flag = openCardOf(row<Adw.ComboRow>('What'))
-      const model = flag?.model as Gtk.StringList
-      const words = Array.from({ length: model.get_n_items() }, (_unused, i) => model.get_string(i))
+      const flag = openCardOf(row<Adw.ActionRow>('What'))
       flag?.grab_focus()
-      flag?.set_selected(words.indexOf('New…'))
+      flag?.emit('activated')
       await settle()
+      const list = window.get_visible_dialog()
+      if (list) find<Adw.ActionRow>(list, titled('New…'))?.emit('activated')
+      await until(() => window.get_visible_dialog() instanceof Adw.AlertDialog)
       const dialog = window.get_visible_dialog() as Adw.AlertDialog
       const entry = find<Gtk.Entry>(dialog.extraChild as Gtk.Widget, (w) => w instanceof Gtk.Entry)
       entry?.set_text(name)

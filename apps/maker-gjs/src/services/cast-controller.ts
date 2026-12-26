@@ -10,7 +10,13 @@ import {
   type SpriteSetData,
   withoutUnusedPictures,
 } from '@pixelrpg/engine'
-import { GdkSpriteSetResource, firstSpriteId, type SpriteSetChoice, type NewPicture } from '@pixelrpg/gjs'
+import {
+  GdkSpriteSetResource,
+  firstSpriteId,
+  type SpriteSetChoice,
+  type NewPicture,
+  type TalkTakenOut,
+} from '@pixelrpg/gjs'
 import type { CastView } from '../widgets/cast-view.ts'
 import {
   appendAnimation,
@@ -36,9 +42,8 @@ import {
   type AnimationChange,
   type AnimationChangeHost,
   type EntityDeleteHost,
-  type TalkHost,
 } from './entity-deletion.ts'
-import { offerRemovedPart, type PartRemovalHost } from './part-removal.ts'
+import { offerRemovedPart, offerTalkBack, type PartRemovalHost } from './part-removal.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import { pictureOptions } from './picture-options.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -95,7 +100,6 @@ export class CastController {
     private readonly view: CastView,
     private readonly store: ProjectStore,
     private readonly host: EntityDeleteHost &
-      TalkHost &
       AnimationChangeHost &
       RenameHost &
       PartRemovalHost &
@@ -219,7 +223,8 @@ export class CastController {
     getRefOptions: () => ({
       ...this.store.refOptions(),
       ...pictureOptions(this.store),
-      offerUndo: (words, offer) => this.host.reportTalkTakenOut(words, offer),
+      onTalkTakenOut: (talk: TalkTakenOut) =>
+        offerTalkBack(this.store, this.host, 'cast', talk, () => void this.refresh()),
     }),
     // The project's EFFECTIVE registry — a component whose game system is
     // off is not offered in the disclosure's Add menu.

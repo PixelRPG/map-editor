@@ -13,6 +13,13 @@ export default async () => {
       return
     }
 
+    await it('says below a name what tells it apart, and follows what changes on the maps', async () => {
+      expect(probe.linesOfTwoMums()).toStrictEqual([
+        ['', 'On no map · Goes to Cave'],
+        ['', 'Village and 2 more · Goes to Cave'],
+      ])
+    })
+
     await it('opens again when the friend who took it away brings it back', async () => {
       for (const page of probe.openLibrary()) {
         page.library('fairy', 'miller')

@@ -19,6 +19,10 @@ export default async () => {
       expect(after !== 1).toBe(true)
     })
 
+    await it('shows a whole world of 30 maps, each beside its neighbours', async () => {
+      expect(probe.fitOfThirtyMaps()).toStrictEqual({ fits: true, keepsRows: true })
+    })
+
     await it('keeps every map in view when one of them is focused', async () => {
       const { focused, fitted } = probe.cameraAfterFocus(false)
       expect(focused).toBe(fitted)
@@ -30,9 +34,9 @@ export default async () => {
     })
 
     await it('puts a new map where one looks, or beside the map it is for, on no other card', async () => {
-      const good = { atOnce: true, isClear: true, beside: 1 }
+      const good = { atOnce: true, isClear: true, isBeside: true }
       expect(probe.newMapInAWorld({ x: 400, y: 300 }, 1)).toStrictEqual(good)
-      // Here the cards are drawn bigger than they are.
+      // Here the cards are drawn a little bigger than they are.
       expect(probe.newMapInAWorld({ x: 900, y: 500 }, 0.4)).toStrictEqual(good)
       // No room between the maps: it lies at the edge of them all.
       expect(probe.newMapInAWorld({ x: 160, y: 110 }, 1).isClear).toBe(true)

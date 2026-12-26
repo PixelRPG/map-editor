@@ -30,26 +30,49 @@ const SAME_PRESS_MS = 100
 export function keepFocusOutOfToasts(window: Gtk.Window, page: () => Gtk.Widget | null, signals: SignalScope): void {
   let walkedAt = 0
   let pending = 0
+  const walked = (key: number) => {
+    if (WALKING_KEYS.has(key)) walkedAt = Date.now()
+    return false
+  }
   const keys = new Gtk.EventControllerKey({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
   window.add_controller(keys)
+  if (window instanceof Adw.ApplicationWindow) hearInDialogs(window, walked, signals)
   signals.onEnd(() => {
     window.remove_controller(keys)
     if (pending) GLib.source_remove(pending)
     pending = 0
   })
-  signals.connect(keys, 'key-pressed', (_keys: Gtk.EventControllerKey, key: number) => {
-    if (WALKING_KEYS.has(key)) walkedAt = Date.now()
-    return false
-  })
+  signals.connect(keys, 'key-pressed', (_keys: Gtk.EventControllerKey, key: number) => walked(key))
   signals.connect(window, 'notify::focus-widget', () => {
     if (Date.now() - walkedAt < SAME_PRESS_MS || pending || !isInToast(window.get_focus())) return
     // Not in the middle of GTK's own way to it.
     pending = GLib.idle_add(GLib.PRIORITY_HIGH, () => {
       pending = 0
-      if (isInToast(window.get_focus()) && !page()?.child_focus(Gtk.DirectionType.TAB_FORWARD)) window.set_focus(null)
+      if (isInToast(window.get_focus()) && !(inDialog(window) ?? page())?.child_focus(Gtk.DirectionType.TAB_FORWARD))
+        window.set_focus(null)
       return GLib.SOURCE_REMOVE
     })
   })
+}
+
+/** The window hears no key while a dialog is open. */
+function hearInDialogs(window: Adw.ApplicationWindow, walked: (key: number) => boolean, signals: SignalScope): void {
+  const heard = new WeakSet<Adw.Dialog>()
+  signals.connect(window, 'notify::visible-dialog', () => {
+    const dialog = window.get_visible_dialog()
+    if (!dialog || heard.has(dialog)) return
+    heard.add(dialog)
+    const keys = new Gtk.EventControllerKey({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
+    keys.connect('key-pressed', (_keys, key) => walked(key))
+    dialog.add_controller(keys)
+  })
+}
+
+/** What the open dialog shows, beside its messages. */
+function inDialog(window: Gtk.Window): Gtk.Widget | null {
+  const dialog = window instanceof Adw.ApplicationWindow ? window.get_visible_dialog() : null
+  const child = dialog?.get_child()
+  return child instanceof Adw.ToastOverlay ? child.get_child() : (child ?? null)
 }
 
 /** libadwaita has no type for the widget of a message: it is what an overlay holds beside its child. */
