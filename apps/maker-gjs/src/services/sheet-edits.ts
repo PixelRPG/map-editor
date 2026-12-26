@@ -149,20 +149,32 @@ export class SheetEdits {
    * `tiles` is what saving the brush says about its tiles (walkable, and
    * "What is it?"). It goes into the same write, so one Save costs one
    * persist and peers get one update with the brush and its tiles.
+   * `onWalls` hears which tiles block in another way now, with the way back
+   * for these alone: the brush stays, and what its tiles are.
    */
-  setTerrain(spriteSetId: string, terrain: TerrainData, tiles?: TerrainTileWrite): boolean {
+  setTerrain(
+    spriteSetId: string,
+    terrain: TerrainData,
+    tiles?: TerrainTileWrite,
+    onWalls?: (change: TileChange) => void,
+  ): boolean {
     const id = terrain.id?.trim()
     if (!id || Object.keys(terrain.tiles ?? {}).length === 0) return false
     const written: TerrainData = { ...terrain, id }
-    const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
-      const terrains = data.terrains ?? []
-      const at = terrains.findIndex((existing) => existing.id === id)
-      data.terrains = at < 0 ? [...terrains, written] : terrains.map((existing, i) => (i === at ? written : existing))
-      if (tiles) writeTerrainTiles(data, tiles)
-    })
+    let changed = false
+    const save = () => {
+      changed = this.mutateSpriteSetData(spriteSetId, (data) => {
+        const terrains = data.terrains ?? []
+        const at = terrains.findIndex((existing) => existing.id === id)
+        data.terrains = at < 0 ? [...terrains, written] : terrains.map((existing, i) => (i === at ? written : existing))
+        if (tiles) writeTerrainTiles(data, tiles)
+      })
+    }
+    const walls = this._withWayBack(spriteSetId, tiles?.spriteIds ?? [], save, ({ key }) => key !== 'surface')
     if (!changed) return false
     this._events.emit('terrains-changed', { spriteSetId })
     if (tiles) this._events.emit('tile-properties-changed', { spriteSetId })
+    if (walls) onWalls?.(walls)
     return true
   }
 
@@ -278,15 +290,25 @@ export class SheetEdits {
     spriteIds: readonly number[],
     change: (def: SpriteSetData['sprites'][number], data: SpriteSetData) => void,
   ): TileChange | null {
+    return this._withWayBack(spriteSetId, spriteIds, () => this._mutateSpriteTiles(spriteSetId, spriteIds, change))
+  }
+
+  /** What `write` made of the tiles, as far as it `counts`. */
+  private _withWayBack(
+    spriteSetId: string,
+    spriteIds: readonly number[],
+    write: () => void,
+    counts: (fact: ReturnType<typeof changedFacts>[number]) => boolean = () => true,
+  ): TileChange | null {
     const resource = this.resource
     const tiles = () =>
       new Map((resource?.spriteSets.get(spriteSetId)?.data?.sprites ?? []).map((def) => [def.id, def]))
     const before = tiles()
-    this._mutateSpriteTiles(spriteSetId, spriteIds, change)
+    write()
     const after = tiles()
     const changed = [...new Set(spriteIds)].flatMap((id) => {
       const [old, now] = [before.get(id), after.get(id)]
-      const facts = old && now ? changedFacts(old, now) : []
+      const facts = old && now ? changedFacts(old, now).filter(counts) : []
       return old && now && facts.length > 0
         ? [{ id, key: `${spriteSetId}/${id}`, facts, isMet: blocksOtherwise(old, now) }]
         : []

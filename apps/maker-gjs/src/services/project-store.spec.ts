@@ -94,6 +94,7 @@ import {
   tasksOn,
   taskTitle,
 } from './tasks-edit.ts'
+import type { TileChange } from './tile-change.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /**
@@ -1938,6 +1939,35 @@ export default async () => {
       expect(io.writes).toHaveLength(1)
       expect(session.sentSpriteSets).toHaveLength(1)
       expect(events).toStrictEqual(['terrains-changed', 'tile-properties-changed'])
+    })
+
+    await it('setTerrain hands out the way back for its walls, and only for these', async () => {
+      if (!hasGLibPaths) return
+      const { store, io, engineSet } = makeStoreWithSpriteSet()
+      store.sheets.setTileCollision('tiles', 0, 'half-bottom')
+      const { solid, colliders } = structuredClone(engineSet.data.sprites[0])
+      const changes: TileChange[] = []
+      const brush = { id: 'water', name: 'Water', tiles: { '255': 1 } }
+      const save = (collision?: string) =>
+        store.sheets.setTerrain('tiles', brush, { spriteIds: [0, 1], collision, surface: 'water' }, (change) =>
+          changes.push(change),
+        )
+
+      save('wall')
+      expect(changes.map(({ count }) => count)).toStrictEqual([2])
+      // Saved once more: its tiles are walls already.
+      save('wall')
+      save()
+      expect(changes).toHaveLength(1)
+
+      const writes = io.writes.length
+      changes[0].undo()
+      const [half, free] = engineSet.data.sprites
+      expect([half.solid, half.colliders]).toStrictEqual([solid, colliders])
+      expect(free.solid).toBeUndefined()
+      expect([half, free].map(({ tileProperties }) => tileProperties?.surface)).toStrictEqual(['water', 'water'])
+      expect(engineSet.data.terrains).toHaveLength(1)
+      expect(io.writes).toHaveLength(writes + 1)
     })
 
     await it('setTerrain without a surface answer keeps what each tile says', async () => {
