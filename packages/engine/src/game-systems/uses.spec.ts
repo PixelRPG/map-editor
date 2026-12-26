@@ -101,6 +101,16 @@ export default async () => {
       expect(users('atmosphere', { maps })).toStrictEqual(['map:cave cave', 'area:a m'])
     })
 
+    await it('finds the steps that change music and mood', async () => {
+      const entityLibrary = [
+        thing('piper', actions({ id: 'a', type: 'change-music', to: 'silence' })),
+        thing('witch', actions({ id: 'b', type: 'change-mood', mood: 'night' })),
+      ]
+      expect(users('audio', { project: { entityLibrary } })).toStrictEqual(['thing:piper'])
+      expect(users('atmosphere', { project: { entityLibrary } })).toStrictEqual(['thing:witch'])
+      expect(missedGameSystems({ project: { entityLibrary } }).map(({ spec }) => spec.id)).toContain('atmosphere')
+    })
+
     await it('finds the tasks', async () => {
       const tasks = [{ id: 't', title: 'T', doneWhen: { flag: 'f' } }] as unknown as GameProjectData['tasks']
       expect(users('tasks', { project: { tasks } })).toStrictEqual(['task:t'])

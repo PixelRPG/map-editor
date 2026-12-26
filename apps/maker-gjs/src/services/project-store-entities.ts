@@ -37,6 +37,8 @@ import { spriteSetLabel, type SpriteSetNaming } from './figures.ts'
 
 /** The game system that lets somebody come along with the hero. */
 const FRIENDS = 'companion'
+const SOUND = 'audio'
+const MOODS = 'atmosphere'
 /** The one with enemies to beat on the map. */
 const FIGHTING = 'combat-action'
 
@@ -153,14 +155,18 @@ export function buildRefOptions(
   }
 }
 
-/** What the action lists have to know about friends; each is said only while it holds. */
-export function friendsOption(project: Pick<GameProjectData, 'gameSystems'> | undefined): {
+/** What the action lists have to know about the game systems; each is said only while it holds. */
+export function systemsOption(project: Pick<GameProjectData, 'gameSystems'> | undefined): {
   friendsOff?: true
+  soundOff?: true
+  moodsOff?: true
   hasFights?: true
 } {
   const systems = new Set(project && effectiveGameSystems(project).map(({ id }) => id))
   return {
     ...(project && !systems.has(FRIENDS) && { friendsOff: true }),
+    ...(project && !systems.has(SOUND) && { soundOff: true }),
+    ...(project && !systems.has(MOODS) && { moodsOff: true }),
     ...(systems.has(FIGHTING) && { hasFights: true }),
   }
 }

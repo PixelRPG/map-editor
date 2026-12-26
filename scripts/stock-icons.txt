@@ -11,6 +11,7 @@ applications-graphics-symbolic
 applications-system-symbolic
 audio-input-microphone-symbolic
 audio-volume-high-symbolic
+audio-x-generic-symbolic
 avatar-default-symbolic
 changes-allow-symbolic
 changes-prevent-symbolic

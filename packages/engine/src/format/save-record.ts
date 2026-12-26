@@ -1,4 +1,6 @@
 import type { FlagValue } from '../types/data/EntityDefinition.ts'
+import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
+import type { MapMood } from '../types/data/MapMood.ts'
 import type { SlotId } from '../types/data/slots.ts'
 
 /**
@@ -55,6 +57,13 @@ export interface WorldRecord {
    * Written by `EventActionSystem`, and by `TriggerSystem` for the lists.
    */
   doneOnce?: string[]
+  /**
+   * Map id → the music an action gave it instead of its own; `null` = none is
+   * to play. Absent = every map has its own. Written only by `AudioSystem`.
+   */
+  mapMusic?: Record<string, MapMusic | null>
+  /** Map id → the mood an action gave it instead of its own. Written only by `MoodSystem`. */
+  mapMood?: Record<string, MapMood>
   /** Placement id → component data, for specs with `saved: 'world'`. Written only by `captureSnapshot`. */
   components: Record<string, SavedComponents>
 }
@@ -241,6 +250,8 @@ function worldRecordOf(value: unknown): WorldRecord {
     removedThings: idsOf(raw.removedThings),
     ...('defeatedOnce' in raw ? { defeatedOnce: idsOf(raw.defeatedOnce) } : {}),
     ...('doneOnce' in raw ? { doneOnce: idsOf(raw.doneOnce) } : {}),
+    ...('mapMusic' in raw ? { mapMusic: mapMusicOf(raw.mapMusic) } : {}),
+    ...('mapMood' in raw ? { mapMood: mapMoodOf(raw.mapMood) } : {}),
     components: Object.fromEntries(entriesOf(raw.components).map(([id, data]) => [id, savedComponentsOf(data)])),
   }
 }
@@ -295,6 +306,17 @@ export function friendsOf({ friend, moreFriends = [] }: PlayerRecord): readonly 
 
 function idsOf(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []
+}
+
+function mapMusicOf(value: unknown): Record<string, MapMusic | null> {
+  const isMusic = (entry: [string, unknown]): entry is [string, MapMusic | null] =>
+    entry[1] === null || mapMusicError(entry[1]) === null
+  return Object.fromEntries(entriesOf(value).filter(isMusic))
+}
+
+/** A mood of a newer build stays, as it does in a map. */
+function mapMoodOf(value: unknown): Record<string, MapMood> {
+  return Object.fromEntries(entriesOf(value).filter(([, mood]) => typeof mood === 'string')) as Record<string, MapMood>
 }
 
 /** Every entry as it is, whatever its type is called: the check belongs to the spec that applies it. */

@@ -204,7 +204,7 @@ import {
 } from './project-store-broadcast.ts'
 import {
   buildRefOptions,
-  friendsOption,
+  systemsOption,
   peopleNames,
   placementChoices,
   taskChoices,
@@ -728,7 +728,7 @@ export class ProjectStore {
         this.routines(),
         placementChoices(this.mapDatas(), this.entities(), this.data?.routines),
       ),
-      ...friendsOption(resource?.data),
+      ...systemsOption(resource?.data),
       languages: this.languages(),
       tasks: taskChoices(this.tasks(), this.languages().default),
       peopleNames: () => peopleNames(this.data),
