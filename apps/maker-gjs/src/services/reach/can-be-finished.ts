@@ -6,7 +6,6 @@ import {
   type ConditionLeaf,
   evaluateCondition,
   findArrivals,
-  type GameProjectData,
 } from '@pixelrpg/engine'
 
 import { answerId } from '../answers-asked-for.ts'
@@ -43,48 +42,84 @@ export type EndOutOfReach =
       readonly givenAt?: UsagePlace
     }
 
+type Waits = Extract<EndOutOfReach, { why: 'waits' }>
+
+/** Nobody on any map ends the game. That is no fault: most games in the making have no end. */
+export interface NoEndYet {
+  readonly why: 'none-yet'
+  /** A gate the hero gets to that never opens, whatever they do. */
+  readonly shut: { readonly gate: UsagePlace; readonly waits: Waits } | null
+}
+
 const PEOPLE = ['item', 'comes-along', 'talked-to', 'answered'] as const
 /** What may be handed to the hero to see whether it helps, the plainest first. */
 const HELP = [['item'], PEOPLE, [...PEOPLE, 'flag']] as const
 
 /**
- * Why the end of the game cannot be reached; `null` when it can be, when there
- * is none, and whenever that is not certain.
+ * Why the end of the game cannot be reached, or that there is none yet; `null`
+ * when it can be, and whenever that is not certain.
  *
  * Once the walk is stuck it is told that the hero has what is asked for in
  * vain. If that leads to the end, one of those things is the reason; if not,
  * a wall is.
  */
-export function* whyNoEnd(input: ReachInput): Generator<void, EndOutOfReach | null> {
-  if (
-    !hasAnEnd(
-      input.project,
-      input.maps.flatMap(({ mapData }) => mapData ?? []),
-    )
-  )
-    return null
+export function* whyNoEnd(input: ReachInput): Generator<void, EndOutOfReach | NoEndYet | null> {
   const world = yield* readWorld(input)
   if (!world) return null
   const ends = endsOf(world)
-  if (ends.length === 0) return null
   const plain = yield* walk(world)
+  if (ends.length === 0) return { why: 'none-yet', shut: world.hasPartsOff ? null : yield* whatStaysShut(world, plain) }
   if (plain.ended) return null
   // A game system that is off and would make the difference has a row of its own.
   const asIfOn = world.hasPartsOff ? yield* readWorld(input, BUILT_IN_COMPONENT_SPECS) : null
   if (asIfOn && (yield* walk(asIfOn)).ended) return null
 
+  const { waits, furthest } = yield* whatHelps(world, plain, ({ ended }) => ended)
+  return furthest ? whereTheWallIs(world, furthest, ends) : waits
+}
+
+/** How many gates are looked at: each takes some walks. */
+const MOST_GATES = 8
+
+/** The gate that is shut for the plainest reason: nobody does what it waits for, or only somebody behind it. */
+function* whatStaysShut(world: ReachWorld, plain: Walked): Generator<void, NoEndYet['shut']> {
+  const gates = [...plain.met].filter((thing) => thing.isGate && !plain.open.has(thing))
+  let found: NoEndYet['shut'] = null
+  for (const gate of gates.slice(0, MOST_GATES)) {
+    const { waits } = yield* whatHelps(world, plain, ({ open }) => open.has(gate))
+    // An item nobody gives has a row of its own.
+    if (!waits || (waits.giver === 'nobody' && 'itemId' in waits.leaf)) continue
+    if (!found || GIVERS.indexOf(waits.giver) < GIVERS.indexOf(found.waits.giver)) {
+      found = { gate: gate.place, waits }
+    }
+    if (waits.giver === GIVERS[0]) break
+  }
+  return found
+}
+
+const GIVERS: readonly Waits['giver'][] = ['nobody', 'behind', 'apart']
+
+/**
+ * What the hero lacks to get where `isThere` holds. With `furthest`, how far
+ * they get with all that is asked for, it is nothing they could have.
+ */
+function* whatHelps(
+  world: ReachWorld,
+  plain: Walked,
+  isThere: (walked: Walked) => boolean,
+): Generator<void, { waits: Waits | null; furthest?: Walked }> {
   let granted = new Set<WaitKey>()
   let walked = plain
   for (const kinds of HELP) {
     granted = new Set(keysToHelp(walked, kinds, granted))
-    for (let before = -1; !walked.ended && before < granted.size; ) {
+    for (let before = -1; !isThere(walked) && before < granted.size; ) {
       before = granted.size
       walked = yield* walk(world, { granted })
-      if (!walked.ended) granted = new Set([...granted, ...keysToHelp(walked, kinds, granted)])
+      if (!isThere(walked)) granted = new Set([...granted, ...keysToHelp(walked, kinds, granted)])
     }
-    if (walked.ended) return yield* whatIsMissing(world, plain, granted)
+    if (isThere(walked)) return { waits: yield* whatIsMissing(world, plain, granted, isThere) }
   }
-  return whereTheWallIs(world, walked, ends)
+  return { waits: null, furthest: walked }
 }
 
 const keysToHelp = ({ asked }: Walked, kinds: readonly string[], had: ReadonlySet<WaitKey>): WaitKey[] => [
@@ -92,12 +127,13 @@ const keysToHelp = ({ asked }: Walked, kinds: readonly string[], had: ReadonlySe
   ...[...asked.keys()].filter((key) => kinds.includes(key.slice(0, key.indexOf(':')))),
 ]
 
-/** With all of `granted` the game can be finished: which of it is the reason, and where is it? */
+/** With all of `granted` the hero gets there: which of it is the reason, and where is it? */
 function* whatIsMissing(
   world: ReachWorld,
   plain: Walked,
   granted: ReadonlySet<WaitKey>,
-): Generator<void, EndOutOfReach | null> {
+  isThere: (walked: Walked) => boolean,
+): Generator<void, Waits | null> {
   const needed = new Set(granted)
   // What somebody the hero gets to would do, if only they had the rest, is not the reason but its result.
   const results = [...granted].filter((key) => [...plain.met].some((thing) => givesKey(world, thing, key, plain)))
@@ -106,7 +142,7 @@ function* whatIsMissing(
   const groups = [all]
   for (let keys = groups.pop(); keys; keys = groups.pop()) {
     for (const key of keys) needed.delete(key)
-    if ((yield* walk(world, { granted: needed })).ended) continue
+    if (isThere(yield* walk(world, { granted: needed }))) continue
     for (const key of keys) needed.add(key)
     const half = Math.ceil(keys.length / 2)
     if (keys.length > 1) groups.push(keys.slice(half), keys.slice(0, half))
@@ -118,13 +154,7 @@ function* whatIsMissing(
 }
 
 /** Who has what `key` stands for; `all` is what the hero gets to with everything that is needed. */
-function whyWaited(
-  world: ReachWorld,
-  plain: Walked,
-  all: Walked,
-  key: WaitKey,
-  seen: readonly WaitKey[] = [],
-): EndOutOfReach {
+function whyWaited(world: ReachWorld, plain: Walked, all: Walked, key: WaitKey, seen: readonly WaitKey[] = []): Waits {
   const asked = plain.asked.get(key) as Asked
   const { leaf, place: asker, row } = asked
   const givers = world.things.filter((thing) => gives(world, thing, asked))
@@ -169,23 +199,6 @@ function whereTheWallIs(world: ReachWorld, { maps, met }: Walked, ends: readonly
   }
   const lastMapId = [...maps.keys()].at(-1)
   return lastMapId === undefined ? null : { why: 'no-way', endMapId, lastMapId }
-}
-
-/** Cheap: whether anything says "End the game" at all. Most games in the making have none. */
-function hasAnEnd(
-  project: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines'>,
-  maps: readonly unknown[],
-): boolean {
-  const holds = (value: unknown): boolean => {
-    if (typeof value !== 'object' || value === null) return false
-    if ((value as { type?: unknown }).type === 'end-game') return true
-    return Object.values(value).some(holds)
-  }
-  const { entityLibrary, items, routines } = project
-  return (
-    [entityLibrary, items, routines].some(holds) ||
-    maps.some((map) => holds((map as { objectPlacements?: unknown }).objectPlacements))
-  )
 }
 
 /** Who ends the game: things on a map, and whoever gives the item that does. */

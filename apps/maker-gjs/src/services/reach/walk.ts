@@ -43,6 +43,8 @@ export interface Walked {
   readonly maps: ReadonlyMap<string, Uint8Array>
   /** Whom they get to. */
   readonly met: ReadonlySet<ReachThing>
+  /** The gates that are open by then. */
+  readonly open: ReadonlySet<ReachThing>
   /** What is asked in vain, each key once, where it is asked first. */
   readonly asked: ReadonlyMap<WaitKey, Asked>
 }
@@ -163,7 +165,7 @@ class Walker {
   }
 
   result(): Walked {
-    return { ended: this._ended, maps: this._maps, met: this._met, asked: this._asked }
+    return { ended: this._ended, maps: this._maps, met: this._met, open: this._open, asked: this._asked }
   }
 
   /** The hero first, then who stands on the maps, in the order in which one gets there. */

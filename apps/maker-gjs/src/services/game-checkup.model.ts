@@ -42,8 +42,8 @@ import type { StartTooMany } from './starts-too-many.ts'
 import type { EndFact, EndFinding } from './reach/end-finding.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
-/** How a row reads: a blocker, a smell worth saying, or the all-clear. */
-export type CheckupSeverity = 'problem' | 'hint' | 'ready'
+/** How a row reads: a blocker, a smell worth saying, the all-clear, or something to know that is no fault. */
+export type CheckupSeverity = 'problem' | 'hint' | 'ready' | 'note'
 
 /**
  * One thing the checkup found. Discriminated so the widget's `switch`
@@ -169,7 +169,7 @@ export type CheckupFact =
   | { readonly kind: 'round-and-round'; readonly name: string; readonly mapName: string; readonly certain: boolean }
   /** More of them than the group lists one by one. */
   | { readonly kind: 'more-no-stops'; readonly count: number }
-  /** Nobody ever gets to the end of the game. */
+  /** Nobody ever gets to the end of the game, or it has none yet. */
   | EndFact
   /** More unreachable maps than the group lists one by one. */
   | { readonly kind: 'more-unreachable'; readonly count: number }
@@ -234,7 +234,7 @@ export interface GameCheckupInput {
   readonly doors?: Iterable<CheckupDoor>
   /** Doors that put the hero into a wall (`arrivalsInWalls`). */
   readonly arrivalsInWalls?: readonly ArrivalInWall[]
-  /** That the game cannot be finished, and why (`endFinding`). */
+  /** That the game cannot be finished, and why, or that it has no end yet (`endFinding`). */
   readonly noEnd?: EndFinding | null
   /** Gates and doors with walls in the hero's way (`walledIn`). */
   readonly walledIn?: readonly WalledIn[]
@@ -404,7 +404,8 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
 
   // It says more than the rows about the same gate, item or map, so those stay out below.
   const { noEnd } = input
-  if (noEnd) problems.push(noEnd.row)
+  if (noEnd?.row.severity === 'problem') problems.push(noEnd.row)
+  if (noEnd?.shut) hints.push(noEnd.shut)
 
   for (const { mapId, name, file } of missingMaps) {
     problems.push({
@@ -774,10 +775,12 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
+  // Below the rest, and never in the way of "Ready to play".
+  const notes = noEnd?.row.severity === 'note' ? [noEnd.row] : []
   if (problems.length === 0 && hints.length === 0) {
-    return [{ id: 'ready', fact: { kind: 'ready' }, severity: 'ready', link: null }]
+    return [{ id: 'ready', fact: { kind: 'ready' }, severity: 'ready', link: null }, ...notes]
   }
-  return [...problems, ...hints]
+  return [...problems, ...hints, ...notes]
 }
 
 /** Whether a hero is set at all, and how many characters there are to choose from. */

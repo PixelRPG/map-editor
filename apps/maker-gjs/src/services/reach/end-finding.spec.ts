@@ -3,7 +3,7 @@ import type { ConditionLeaf, GameProjectData, MapData } from '@pixelrpg/engine'
 
 import { buildGameCheckup, type GameCheckupInput } from '../game-checkup.model.ts'
 import type { UsagePlace } from '../usage-owner.model.ts'
-import type { EndOutOfReach } from './can-be-finished.ts'
+import type { EndOutOfReach, NoEndYet } from './can-be-finished.ts'
 import { endFinding } from './end-finding.ts'
 
 const at = (placementId: string): UsagePlace => ({
@@ -20,8 +20,8 @@ const maps = [
   { id: 'one', name: 'Meadow', objectPlacements: ['gate', 'chest', 'dragon'].map((id) => ({ id, defId: id })) },
   { id: 'two', name: 'Island' },
 ] as unknown as MapData[]
-const found = (reason: EndOutOfReach | null) => endFinding(reason, { project, maps, characterIds: [] })
-const rows = (reason: EndOutOfReach, more: GameCheckupInput = {}) => {
+const found = (reason: EndOutOfReach | NoEndYet | null) => endFinding(reason, { project, maps, characterIds: [] })
+const rows = (reason: EndOutOfReach | NoEndYet, more: GameCheckupInput = {}) => {
   const all = buildGameCheckup({ playerActorId: 'h', startMapId: 'one', maps, ...more, noEnd: found(reason) })
   return all.map(({ id }) => id)
 }
@@ -34,6 +34,33 @@ export default async () => {
       expect(found(null)).toBe(null)
       const ready = buildGameCheckup({ playerActorId: 'h', startMapId: 'one', maps: [maps[0]], noEnd: null })
       expect(ready.map(({ id }) => id)).toStrictEqual(['ready'])
+    })
+
+    await it('is a note below the rest for a game without an end, and leaves it ready to play', async () => {
+      const none = { why: 'none-yet', shut: null } as const
+      expect(found(none)?.row.severity).toBe('note')
+      const connected = { maps: [maps[0]] }
+      expect(rows(none, connected)).toStrictEqual(['ready', 'no-end-yet'])
+      expect(rows(none)).toStrictEqual(['map-unreachable:two', 'no-end-yet'])
+    })
+
+    await it('names a gate of such a game that never opens, and leads to it', async () => {
+      const shut = { gate: at('gate'), waits: { ...waits, giver: 'behind', givenAt: at('chest') } } as const
+      const finding = found({ why: 'none-yet', shut })
+      expect(finding?.shut?.severity).toBe('hint')
+      expect(finding?.shut?.link).toStrictEqual({
+        action: 'win.focus-placement',
+        target: ['one', 'gate'],
+        row: waits.row,
+      })
+      expect(finding?.shut?.places?.map(({ ownerName }) => ownerName)).toStrictEqual(['GATE', 'CHEST'])
+      const { fact } = finding?.shut ?? {}
+      expect(fact?.kind === 'stays-shut' && [fact.name, fact.waits.name, fact.waits.giverName]).toStrictEqual([
+        'GATE',
+        'Old key',
+        'CHEST',
+      ])
+      expect(rows({ why: 'none-yet', shut })).toStrictEqual(['stays-shut', 'map-unreachable:two', 'no-end-yet'])
     })
 
     await it('is a problem that leads to the wall, or to the map without a way in', async () => {

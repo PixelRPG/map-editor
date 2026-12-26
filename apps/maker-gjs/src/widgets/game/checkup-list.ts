@@ -5,6 +5,7 @@ import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupFact, CheckupLink, CheckupRow, CheckupSeverity } from '../../services/game-checkup.model.ts'
 import { nameList } from '../name-list.ts'
+import type { WaitsFact } from '../../services/reach/end-finding.ts'
 import { usageTitle } from './usage-title.ts'
 
 /**
@@ -41,6 +42,7 @@ const SEVERITY_LOOKS: Record<CheckupSeverity, SeverityLook> = {
   problem: { icon: 'dialog-warning-symbolic', cssClass: 'warning' },
   hint: { icon: 'dialog-information-symbolic', cssClass: null },
   ready: { icon: 'object-select-symbolic', cssClass: 'success' },
+  note: { icon: 'dialog-information-symbolic', cssClass: 'dim-label' },
 }
 
 function lostRef({ ref, refId }: Extract<CheckupFact, { kind: 'task-lost-ref' }>): string {
@@ -107,17 +109,19 @@ function noEnd(fact: Extract<CheckupFact, { kind: 'no-end' }>): string {
         fact.endMapName,
         fact.lastMapName,
       )
-    case 'waits': {
-      const { ownerKind, ownerName } = fact.asker
-      const asker = ownerKind === 'thing' ? _('“%s”').replace('%s', () => ownerName) : usageTitle(fact.asker)
-      return `${withNames(waitsFor(fact), asker, fact.name, fact.answer ?? '')} ${whoGives(fact)}`
-    }
+    case 'waits':
+      return waitsInVain(fact)
   }
 }
 
-type Waiting = Extract<CheckupFact, { kind: 'no-end'; why: 'waits' }>
+/** Two sentences: who waits for what, and why that never comes. */
+function waitsInVain(fact: WaitsFact): string {
+  const { ownerKind, ownerName } = fact.asker
+  const asker = ownerKind === 'thing' ? _('“%s”').replace('%s', () => ownerName) : usageTitle(fact.asker)
+  return `${withNames(waitsFor(fact), asker, fact.name, fact.answer ?? '')} ${whoGives(fact)}`
+}
 
-function waitsFor({ waitsFor }: Waiting): string {
+function waitsFor({ waitsFor }: WaitsFact): string {
   switch (waitsFor) {
     case 'item':
       // Translators: %1$s is a gate or a person, with quotes around it; %2$s is an item.
@@ -137,7 +141,7 @@ function waitsFor({ waitsFor }: Waiting): string {
   }
 }
 
-function whoGives({ giver, waitsFor, giverName }: Waiting): string {
+function whoGives({ giver, waitsFor, giverName }: WaitsFact): string {
   if (giver === 'behind') {
     if (waitsFor === 'item' && giverName) {
       // Translators: %s is a person or a thing that has an item.
@@ -512,6 +516,20 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
     }
     case 'no-end':
       return { title: _('Nobody can finish the game'), subtitle: noEnd(fact) }
+    case 'no-end-yet':
+      return {
+        title: _('Your game has no end yet'),
+        // Translators: %s is the title of a step, “The game ends”.
+        subtitle: _(
+          'You can play it all the same. Once somebody does “%s”, this page checks the way there, too.',
+        ).replace('%s', () => _('The game ends')),
+      }
+    case 'stays-shut':
+      return {
+        // Translators: %s is a gate or a door.
+        title: _('“%s” never opens').replace('%s', () => fact.name),
+        subtitle: waitsInVain(fact.waits),
+      }
     case 'map-unreachable':
       return {
         title: _('Nothing leads to %s').replace('%s', fact.mapName),

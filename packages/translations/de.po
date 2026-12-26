@@ -7059,6 +7059,11 @@ msgstr "Du hast dieses Spiel zusammen mit %s gebaut."
 msgid "You can bring the map back for %d days."
 msgstr "Du kannst die Karte %d Tage lang zurückholen."
 
+#. Translators: %s is the title of a step, “The game ends”.
+#, javascript-format
+msgid "You can play it all the same. Once somebody does “%s”, this page checks the way there, too."
+msgstr "Du kannst es trotzdem spielen. Sobald bei jemandem „%s“ vorkommt, prüft diese Seite auch den Weg dorthin."
+
 msgid "You got 10 gold"
 msgstr "Du hast 10 Gold bekommen"
 
@@ -7122,6 +7127,9 @@ msgstr "Dein Spiel hat eine eigene Farbe."
 
 msgid "Your game has its own picture for the boxes. If you pick another one, it takes its place."
 msgstr "Dein Spiel hat ein eigenes Bild für die Kästen. Such dir ein anderes aus, um es zu ersetzen."
+
+msgid "Your game has no end yet"
+msgstr "Dein Spiel hat noch kein Ende"
 
 msgid "Your game has no name of its own yet."
 msgstr "Dein Spiel hat noch keinen eigenen Namen."
@@ -7621,6 +7629,11 @@ msgstr "„%s“ ist zu groß. Ein Klang darf höchstens %d MB haben."
 #, javascript-format
 msgid "“%s” may send the hero round and round"
 msgstr "„%s“ schickt die Spielfigur vielleicht immer im Kreis"
+
+#. Translators: %s is a gate or a door.
+#, javascript-format
+msgid "“%s” never opens"
+msgstr "„%s“ geht nie auf"
 
 #, javascript-format
 msgid "“%s” puts the hero into a wall"
