@@ -47,14 +47,14 @@ export default async () => {
       await thing.switchLanguage('Text')
       expect(thing.has('Show text: Hallo')).toBe(true)
       await thing.type('Text', 'Moin')
-      await thing.type('Speaker (optional)', '')
+      await thing.type('Who speaks', '')
       expect(thing.has('Show text: Moin')).toBe(true)
       expect(thing.actions()[0]).toStrictEqual({ id: 'a', type: 'show-text', text: { en: 'Hello', de: 'Moin' } })
       thing.close()
     })
 
     const PELL = { name: 'Mrs Pell', names: { de: 'Frau Pell' }, editorData: { template: 'npc' } } as const
-    const SPEAKER = 'Speaker (optional)'
+    const SPEAKER = 'Who speaks'
 
     await it('shows under which name a person says a text, and keeps it out where it is taken out', async () => {
       const list = [{ id: 'a', type: 'show-text', text: 'Hello' }]
@@ -103,7 +103,7 @@ export default async () => {
       const thing = probe.openThing([{ type: 'actions', actions: [setFlag] }])
       await thing.makeFlag('Lamp')
       expect((thing.actions()[0] as { flag: string }).flag).toBe('lamp')
-      expect(await thing.focused('Flag')).toBe('Flag')
+      expect(await thing.focused('What')).toBe('What')
       thing.close()
     })
 
@@ -113,7 +113,7 @@ export default async () => {
       const block = { id: 'i', type: 'if', condition, otherwise: [], then: [] } as unknown as ActionData
       const thing = probe.openThing([{ type: 'actions', actions: [block] }])
       await thing.makeFlag('Lamp')
-      expect(await thing.focused('Flag')).toBe('Flag')
+      expect(await thing.focused('What')).toBe('What')
       thing.close()
     })
 
@@ -252,59 +252,94 @@ export default async () => {
       door.close()
     })
 
-    await it('says something else by a condition, and keeps the words just typed', async () => {
-      const granny = [
-        { type: 'dialogue', lines: [''], speaker: 'Granny' },
-        { type: 'trigger', on: 'action-button' },
-      ]
-      const thing = probe.openThing(granny, true)
+    const OTHER = 'Say something else when…'
+    const granny = (...lines: string[]) => [
+      { type: 'dialogue', lines, speaker: 'Granny' },
+      { type: 'trigger', on: 'action-button' },
+    ]
+    type Said = { text: string; speaker?: string }
+    type Block = { condition: object; then: Said[]; otherwise: Said[] }
+    const blocks = (thing: { actions(): ActionData[] }) => thing.actions() as unknown as Block[]
+
+    await it('says something else by a condition, and keeps the words just typed at the top', async () => {
+      const thing = probe.openThing(granny(''), true)
       await thing.type('Line 1', 'Where is my bell?')
-      await thing.click('Say something else when…')
+      await thing.click(OTHER)
       expect(thing.types()).toStrictEqual(['trigger', 'actions'])
-      const [block] = thing.actions() as unknown as { condition: object; otherwise: { text: string }[] }[]
-      expect(block.condition).toStrictEqual({ type: 'has-item', itemId: '' })
-      expect(block.otherwise.map(({ text }) => text)).toStrictEqual(['Where is my bell?'])
-      const then = await thing.page('Then', 'Oh, my bell!')
-      expect(then).toStrictEqual({ words: '', row: '1 action' })
-      expect(thing.shown('Then it says')).toBe('Oh, my bell!')
-      const otherwise = await thing.page('Otherwise')
-      expect(otherwise).toStrictEqual({ words: 'Where is my bell?', row: '1 action' })
+      await thing.answerWhen('Bell')
+      expect(await thing.focused('Line 1')).toBe('Line 1')
+      expect(thing.talk()).toStrictEqual([
+        [null, 'Where is my bell?'],
+        ['When “Bell” is in the bag', ''],
+      ])
+      await thing.inTalk(1, { line: 0, words: 'Oh, my bell!' })
+      await thing.inTalk(0, { line: 0, words: 'Have you seen my bell?' })
+      // Leaving a line stores it.
+      await thing.inTalk(1, { line: 0, words: 'Oh, my bell!' })
+      const [block] = blocks(thing)
+      expect(block.condition).toStrictEqual({ type: 'has-item', itemId: 'bell' })
+      expect(block.otherwise.map(({ text }) => text)).toStrictEqual(['Have you seen my bell?'])
+      expect(block.then.map(({ text, speaker }) => [text, speaker])).toStrictEqual([['Oh, my bell!', 'Granny']])
+      expect(thing.shown('Otherwise it says')).toBe('Have you seen my bell?')
       thing.close()
     })
 
-    await it('shows both sentences beside the question, and lets one write them there', async () => {
-      const lines = ['Where is my bell?', 'Please!']
-      const thing = probe.openThing(
-        [
-          { type: 'dialogue', lines },
-          { type: 'trigger', on: 'action-button' },
-        ],
-        true,
-      )
-      await thing.click('Say something else when…')
-      expect([thing.offers('Then it says'), thing.shown('Then it says')]).toStrictEqual([true, ''])
-      expect([thing.offers('Otherwise it says'), thing.shown('Otherwise it says')]).toStrictEqual([true, lines[0]])
-      await thing.type('Otherwise it says', 'Have you seen my bell?')
-      await thing.type('Then it says', 'Oh, my bell!')
-      await thing.click('Then')
-      const texts = (list: object[]) => list.map((action) => (action as { text: string }).text)
-      const [block] = thing.actions() as unknown as { then: object[]; otherwise: object[] }[]
-      expect(texts(block.then)).toStrictEqual(['Oh, my bell!'])
-      expect(texts(block.otherwise)).toStrictEqual(['Have you seen my bell?', 'Please!'])
+    await it('adds and removes a line of each talk, and one more talk before the others', async () => {
+      const thing = probe.openThing(granny('Hello', 'Well'))
+      await thing.click(OTHER)
+      await thing.answerWhen('Bell')
+      await thing.inTalk(1, { press: 'Add a line' })
+      expect(await thing.focused('Line 2')).toBe('Line 2')
+      await thing.inTalk(1, { line: 1, words: 'Thank you!' })
+      await thing.click(OTHER)
+      await thing.answerWhen('')
+      expect(thing.talk()).toStrictEqual([
+        [null, 'Hello', 'Well'],
+        ['When “…” is in the bag', ''],
+        ['When “Bell” is in the bag', '', 'Thank you!'],
+      ])
+      expect(thing.actions().length).toBe(1)
       thing.close()
     })
 
-    await it('puts it before what happened after the words, and leaves the ability of a thing on a map', async () => {
+    await it('follows the list below, and goes when that is no such talk any more', async () => {
+      const block = {
+        id: 'if',
+        type: 'if',
+        condition: { type: 'has-item', itemId: 'bell' },
+        // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block
+        then: [{ id: 'a', type: 'show-text', text: 'Yes' }],
+        otherwise: [{ id: 'b', type: 'show-text', text: 'No' }],
+      } as ActionData
+      const thing = probe.openThing([{ type: 'actions', actions: [block] }])
+      await thing.type('Otherwise it says', 'Not yet')
+      await thing.type('Then it says', 'Yes!')
+      expect(thing.talk()[0]).toStrictEqual([null, 'Not yet'])
+      thing.close()
+
+      const gate = probe.openThing([{ type: 'actions', actions: [setFlag, block] }])
+      expect(gate.talk()).toStrictEqual([])
+      gate.close()
+      const door = probe.openThing([{ type: 'teleport' }, { type: 'actions', actions: [block] }])
+      expect(door.talk()).toStrictEqual([])
+      door.close()
+      const greeting = probe.openThing([
+        { type: 'dialogue', lines: ['Hi'] },
+        { type: 'actions', actions: [block] },
+      ])
+      expect([greeting.talk(), greeting.hasDialogue()]).toStrictEqual([[], true])
+      greeting.close()
+    })
+
+    await it('puts it before what happened after the words, and hides the emptied words of a thing on a map', async () => {
       const lines = [{ type: 'dialogue', lines: ['Hello'] }]
       const thing = probe.openThing([...lines, { type: 'actions', actions: [setFlag] }], false, ['dialogue'])
-      await thing.click('Say something else when…')
+      await thing.click(OTHER)
+      await thing.answerWhen('Bell')
       expect(thing.types()).toStrictEqual(['dialogue', 'actions'])
       expect(thing.lines()).toStrictEqual([])
       expect(thing.actions().map(({ type }) => type)).toStrictEqual(['if', 'set-flag'])
-      expect(thing.has('Say something else when…')).toBe(false)
-      // An empty line alone would look as if the words were gone.
-      expect(thing.says('What it says is below, under “Actions”: it says different things there.')).toBe(true)
-      expect(thing.shown('Otherwise it says')).toBe('Hello')
+      expect([thing.talk()[0], thing.hasDialogue()]).toStrictEqual([[null, 'Hello'], false])
       thing.close()
     })
 
@@ -334,7 +369,7 @@ export default async () => {
       // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block
       const block = { id: 'if', type: 'if', condition: { type: 'has-item', itemId: 'bell' }, then: [] } as object
       const thing = probe.openThing([{ type: 'actions', actions: [block as ActionData, ASK] }])
-      const question = 'Ask: Will you help me? (2)'
+      const question = 'Ask: Will you help me?'
       expect(thing.places(question)).toStrictEqual(['Then', 'Otherwise'])
       expect(thing.places('If “Bell” is in the bag')).toStrictEqual(['Yes', 'No'])
       await thing.put(question, 'Otherwise')
@@ -342,8 +377,8 @@ export default async () => {
       expect(thing.has(question)).toBe(false)
 
       await thing.open('Otherwise')
-      expect(thing.places(question)).toStrictEqual(['Take out of here'])
-      await thing.put(question, 'Take out of here')
+      expect(thing.places(question)).toStrictEqual(['Put below “If “Bell” is in the…”'])
+      await thing.put(question, 'Put below “If “Bell” is in the…”')
       expect(thing.actions().map(({ id }) => id)).toStrictEqual(['if', 'ask'])
       expect(thing.isPageOpen()).toBe(false)
       expect(await thing.focused(question)).toBe(question)

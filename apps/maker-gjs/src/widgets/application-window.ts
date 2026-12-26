@@ -48,6 +48,7 @@ import {
   type ActionMapAsk,
   type ActionMapQuestion,
   type ActionPlace,
+  type AskingPlace,
   type CollaboratorEntry,
   Engine,
   GdkSpriteSetResource,
@@ -198,7 +199,10 @@ import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
 import { type DeletedMap, DeletedMaps } from '../services/deleted-maps.ts'
-import { DELETED_MAPS_DISK } from '../services/deleted-maps.disk.ts'
+import { deletedMapsDisk } from '../services/deleted-maps.disk.ts'
+import { EarlierDays, keepingDays } from '../services/earlier-days.ts'
+import { DEFAULT_PROJECT_STORE_IO } from '../services/project-store-persistence.ts'
+import { dateOf, offerEarlierDays, presentEarlierDays } from './earlier-days-dialog.ts'
 import { presentDeletedMaps, tellWhatIsNotMended } from './world/deleted-maps-dialog.ts'
 import { isWhole } from '../services/map-comes-back.ts'
 import type { WelcomeView } from './welcome-view.ts'
@@ -460,7 +464,10 @@ export class ApplicationWindow
    * lenses over it; this window only handles the store events that need
    * window-owned resources (the live engine, map-file IO, dialogs).
    */
-  private readonly _projectStore = new ProjectStore(undefined, new DeletedMaps(DELETED_MAPS_DISK))
+  private readonly _earlierDays = new EarlierDays()
+  /** Everything that is written into the open game goes through here. */
+  private readonly _gameFiles = keepingDays(DEFAULT_PROJECT_STORE_IO, this._earlierDays)
+  private readonly _projectStore = new ProjectStore(this._gameFiles, new DeletedMaps(deletedMapsDisk()))
   private readonly _sounds: SoundMaker<Gtk.Widget> = new SoundMaker<Gtk.Widget>({
     // Only somebody who wants a sound needs GStreamer's encoders.
     tools: () => import('../services/sound-files.gst.ts'),
@@ -531,20 +538,23 @@ export class ApplicationWindow
   // editor-data writes). Injected accessors read this window's live state;
   // the op plumbing for editor-data changes stays here (collab is the
   // window's concern).
-  private _mapPersistCtl = new MapPersistenceController({
-    getMapResource: (mapId) => this._loadedProject?.resource.maps.get(mapId) ?? null,
-    projectPath: () => this._loadedProject?.resource.path ?? '',
-    collectPaintedTiles: (mapId) => this._collectPaintedTiles(mapId),
-    isStroking: () => this._engineCtl.engine?.excalibur?.isStroking() ?? false,
-    showSaveFailed: (part, mapId) =>
-      part === 'edits'
-        ? this._toasts.showNotice(this._mapNotSaved(mapId))
-        : this._toasts.showToast(_('Could not save map position')),
-    sendMapEditorDataChange: (mapId, editorData) =>
-      this._session
-        .connectedCollab()
-        ?.sendProjectOp(({ peerId, seq }) => createMapEditorDataOp({ peerId, seq, mapId, editorData })),
-  })
+  private _mapPersistCtl = new MapPersistenceController(
+    {
+      getMapResource: (mapId) => this._loadedProject?.resource.maps.get(mapId) ?? null,
+      projectPath: () => this._loadedProject?.resource.path ?? '',
+      collectPaintedTiles: (mapId) => this._collectPaintedTiles(mapId),
+      isStroking: () => this._engineCtl.engine?.excalibur?.isStroking() ?? false,
+      showSaveFailed: (part, mapId) =>
+        part === 'edits'
+          ? this._toasts.showNotice(this._mapNotSaved(mapId))
+          : this._toasts.showToast(_('Could not save map position')),
+      sendMapEditorDataChange: (mapId, editorData) =>
+        this._session
+          .connectedCollab()
+          ?.sendProjectOp(({ peerId, seq }) => createMapEditorDataOp({ peerId, seq, mapId, editorData })),
+    },
+    this._gameFiles,
+  )
   // AI-assistant presence + collaborators-bar roster + camera-follow +
   // the live-session awareness subscriptions. The window keeps thin
   // delegations for the Control plane's public API.
@@ -980,7 +990,7 @@ export class ApplicationWindow
         },
         reportFailed: () =>
           this._toasts.addToast(
-            this._toasts.plainToast(_('That did not work: the action is gone.')),
+            this._toasts.plainToast(_('That did not work: it is not there any more.')),
             this._toasts.topToasts(),
           ),
       }),
@@ -998,8 +1008,8 @@ export class ApplicationWindow
     }
   }
 
-  /** Go to the page or dialog `home` names and open the action at `place` there. */
-  private _showAction(home: ActionHome, place: ActionPlace, then: () => void): void {
+  /** Go to the page or dialog `home` names and open what asked at `place` there. */
+  private _showAction(home: ActionHome, place: AskingPlace, then: () => void): void {
     switch (home.kind) {
       case 'placement':
         this._selectPlacement(home.placementId)
@@ -1017,11 +1027,11 @@ export class ApplicationWindow
       }
       case 'routine':
         this._router.setView('game')
-        this._game_view.showRoutineAction(home.id, place, then)
+        if (place) this._game_view.showRoutineAction(home.id, place, then)
         return
       case 'item':
         this._router.setView('game')
-        this._game_view.showItemAction(home, place, then)
+        if (place) this._game_view.showItemAction(home, place, then)
     }
   }
 
@@ -1128,8 +1138,14 @@ export class ApplicationWindow
       const toast = this._toasts.showStartFreshToast(message, startFresh)
       return () => toast.dismiss()
     },
+    offerEarlier: (message, path) => {
+      if (!this._earlierDays.hasAny(path)) return false
+      offerEarlierDays(this, message, () => this._presentEarlierDays(path))
+      return true
+    },
     setProject: (project) => {
       this._mapPersistCtl.forget()
+      this._earlierDays.open(project?.projectPath ?? null)
       this._projectStore.setProject(project)
       // Now, and not only on the way in: the page shown until then would be filled first.
       this._openLibraryPage()
@@ -1478,7 +1494,8 @@ export class ApplicationWindow
     this._scene_editor_view.memoryWriter.saveLoader = (slotId) => void this._loadRun(slotId)
     this._scene_editor_view.memoryWriter.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
-    this._projectStore.onFlagCreated = (flag) => this._toasts.showToast(_('Added flag “%s”').replace('%s', flag.name))
+    this._projectStore.onFlagCreated = (flag) =>
+      this._toasts.showToast(_('The game can remember “%s” now').replace('%s', flag.name))
     this._projectStore.on('map-music-changed', ({ mapId }) => {
       this._atlas_view.refreshMusic(mapId)
       this._refreshMusicName()
@@ -1957,6 +1974,9 @@ export class ApplicationWindow
     })
     this.signals.connect(this._welcome_view, 'game-forget', (_v: WelcomeView, path: string) => {
       this._shelf.forget(path)
+    })
+    this.signals.connect(this._welcome_view, 'game-earlier', (_v: WelcomeView, path: string) => {
+      this._presentEarlierDays(path)
     })
 
     // Render the user's persisted recent-projects list on every map.
@@ -3258,6 +3278,18 @@ export class ApplicationWindow
     this._welcome_view.setRecentProjects(loadRecentProjects(), countAllGames())
   }
 
+  /** The days on which a game was different. One is opened as a game of its own, never over this one. */
+  private _presentEarlierDays(path: string): void {
+    presentEarlierDays(this, {
+      days: this._earlierDays.list(path),
+      writeTo: (day, folder) => this._earlierDays.writeTo(path, day, folder),
+      onOpen: (day) => {
+        const copy = this._shelf.copyDay(path, day, dateOf(day))
+        if (copy) void this._projects.load(copy)
+      },
+    })
+  }
+
   /** `win.open-recent-projects` — all games, from the first screen and the primary menu. */
   private _presentRecentProjects(): void {
     const dialog = new RecentProjectsDialog()
@@ -4123,7 +4155,7 @@ export class ApplicationWindow
   /** {@link CreditRemoveHost} — a flag was removed; Undo puts it back. */
   reportFlagRemoved(name: string, offer: UndoOffer): void {
     this._toasts.showDeleted(
-      _('Removed flag “%s”').replace('%s', () => name),
+      _('The game no longer remembers “%s”').replace('%s', () => name),
       offer,
     )
   }
@@ -4202,7 +4234,7 @@ export class ApplicationWindow
   /** {@link RoutineRemoveHost} — a routine was removed; Undo puts it back. */
   reportRoutineRemoved(name: string, offer: UndoOffer): void {
     this._toasts.showDeleted(
-      _('Removed routine “%s”').replace('%s', () => name),
+      _('Removed scene “%s”').replace('%s', () => name),
       offer,
     )
   }
@@ -4247,14 +4279,14 @@ export class ApplicationWindow
 
   /** {@link CreditRemoveHost} — a used flag stays; the Flags list says where. */
   reportFlagNameTaken(name: string): void {
-    this._toasts.showToast(_('There is already a flag called “%s”.').replace('%s', () => name))
+    this._toasts.showToast(_('There is already one called “%s”.').replace('%s', () => name))
   }
 
   reportFlagInUse(name: string, count: number): void {
     this._toasts.showToast(
       ngettext(
-        '“%s” is still used in %d place. See Game › Flags.',
-        '“%s” is still used in %d places. See Game › Flags.',
+        '“%s” is still used in %d place. See Game › What it remembers.',
+        '“%s” is still used in %d places. See Game › What it remembers.',
         count,
       )
         .replace('%s', name)

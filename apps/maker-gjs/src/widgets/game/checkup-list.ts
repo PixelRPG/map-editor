@@ -47,7 +47,9 @@ function lostRef({ ref, refId }: Extract<CheckupFact, { kind: 'task-lost-ref' }>
   const isOpen = refId === ''
   switch (ref) {
     case 'flag':
-      return isOpen ? _('No flag is picked yet.') : _('There is no flag “%s” any more.').replace('%s', () => refId)
+      return isOpen
+        ? _('It does not say yet what the game remembers.')
+        : _('The game does not know “%s” any more.').replace('%s', () => refId)
     case 'item':
       return isOpen ? _('No item is picked yet.') : _('There is no item “%s” any more.').replace('%s', () => refId)
     case 'person':

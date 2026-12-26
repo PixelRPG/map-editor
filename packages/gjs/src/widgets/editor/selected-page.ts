@@ -7,11 +7,12 @@ import { type ComponentSpecRegistry, type EntityDefinition, renamedThing } from 
 import { gettext as _ } from 'gettext'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { finishTyping, ProjectField } from '../common/project-field.ts'
-import type { ActionPlace } from './action-list-path.model.ts'
+import type { AskingPlace } from './action-list-path.model.ts'
 import type { ArrivalSummary } from './arrival-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { fieldsOfGoesTo, isUnseenWay } from './door-target.model.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
+import { tilePlace } from './tile-place.ts'
 
 import Template from './selected-page.blp'
 
@@ -118,6 +119,7 @@ export class SelectedPage extends Adw.Bin {
   declare _delete_row: Adw.ButtonRow
 
   private readonly _name: ProjectField
+  private _map: ComponentRefOptions['currentMap']
   private _placement: SelectedPlacementDescriptor | null = null
   private _runtimeStates: Readonly<Record<string, string | null>> | null = null
   /**
@@ -229,10 +231,18 @@ export class SelectedPage extends Adw.Bin {
   /** Project-scoped picker options for the `*-ref` component fields. */
   setRefOptions(options: ComponentRefOptions): void {
     this._editor.setRefOptions(options)
+    this._map = options.currentMap
+    this._sayPlace()
+  }
+
+  private _sayPlace(): void {
+    if (!this._placement) return
+    const { tileX, tileY, layerName } = this._placement
+    this._position_row.set_subtitle(`${tilePlace(tileX, tileY, this._map)} · ${layerName}`)
   }
 
   /** Show the action at `place` of the selected thing open; `done` runs after that. */
-  revealAction(place: ActionPlace, done?: () => void): void {
+  revealAction(place: AskingPlace, done?: () => void): void {
     this._editor.revealAction(place, done)
   }
 
@@ -293,7 +303,8 @@ export class SelectedPage extends Adw.Bin {
     if (isOther) this._name.reset(desc.definition.name)
     else this._name.show(desc.definition.name)
     this.kind = desc.kind
-    this._position_row.set_subtitle(`(${desc.tileX}, ${desc.tileY}) · ${desc.layerName}`)
+    this._kind_row.set_visible(desc.defId !== null)
+    this._sayPlace()
     this._door_row.set_visible(!!desc.doorTarget)
     this._door_row.set_subtitle(desc.doorTarget?.summary ?? '')
     this._door_warning.set_visible(desc.doorTarget?.broken === true)

@@ -52,7 +52,7 @@ export interface ViewActionsContext {
   showShortcuts(): void
   /** Open the credit dialog on Game › About: `''` adds, an id edits that entry. */
   editCredit(target: string): void
-  /** Open a routine's page on Game › Routines: `''` asks for a new one's name. */
+  /** Open a routine's page on Game › Scenes: `''` asks for a new one's name. */
   editRoutine(routineId: string): void
   /** Open a routine's page over whatever is on screen; closing it leads back there. */
   visitRoutine(routineId: string): void

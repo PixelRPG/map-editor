@@ -90,6 +90,7 @@ Three houses and a cave come as pieces of a map (`apps/maker-gjs/src/services/re
 
 - **Which room:** the tiles around the door say so (`outside`: words of the sheet, or cells where the sheet calls them something else). A door that stands alone gets the first room.
 - **No question and no trip:** the map has its name, its furniture and the door back from the start, so it reaches a friend as one new map. The first door is pointed at it by the same command as any other choice (`ArrivalFlow`, `MapChoice.arrival`), and the person stays on their map.
+- **Also found by a search:** "room" and "furniture" on the Brush page find them as pieces (`SHELF`), for a map somebody made before its door. Such a room has a door of the game in its doorway, which leads nowhere until somebody says so.
 - **One undo:** a map is no command, so `RoomsMade` remembers which step led a door to which room. When that step is undone the map is deleted, when it is redone the map comes back, both by `ProjectStore.removeMap` and its way back. It stays when it is not as it was made, whoever changed it, and when another door leads there.
 - **Eight tiles wide and high**, the most a phone held upright shows whole.
 - **One more:** add an entry to `READY_MADE` or `ROOMS`; the specs beside them say whether it is closed all around, can be walked and has every tile. Its name needs a German one.
@@ -436,7 +437,7 @@ The Undo of a delete has no clock of its own: it stays while the page is open on
 
 - **It is the Undo of the toast, later:** the same `__project/map.create` with the same id, so the doors that still name the map lead there again. A new map does not get the id of one that can come back, or those doors would lead to the wrong place, and a new thing not the id of one that stands on it.
 - **It fits into the game as it is now** (`map-comes-back.ts`): tiles of a sheet that is gone and things whose entry in the Library is gone are left out. What could not be mended is said in a dialog, also doors to maps that are gone and that no door leads to the map any more. Does another map lie at its place in the atlas, it goes beside it.
-- **The maps are with the app, not in the game:** `pixelrpg/deleted-maps/` in the user data folder. Whoever gives a game away or copies it would else give away what they took out. The price: after its folder was moved or renamed, a game finds them no more. It is not the cache, where `putLeftOversAway` puts unused pictures: some programs empty caches, and a map is somebody's work.
+- **The maps are with the app, not in the game:** `deleted-maps/` in the folder the app keeps for this game ([What the app keeps of a game](#what-the-app-keeps-of-a-game)). Whoever gives a game away or copies it would else give away what they took out.
 - **With a friend** each side keeps the maps it saw go, whoever deleted them, and whoever has one in the list may bring it back. It is an edit like any other. Somebody who joins later does not get the list of the host.
 - **A ready-made room that an undo took away** is not listed: redo brings it back. On the side of a friend it is.
 
@@ -483,6 +484,23 @@ One unfinished or wrong entry never keeps the rest of the game from being saved.
 `ProjectStore.unsaved` says what is missing. The window names it once, until the cause changes, and offers to open it; every way out of a map and the loss of focus try again (`saveEdits()`). Closing the window or quitting with something unsaved asks first (`ApplicationWindow.mayClose`), for a map the disk refused as well.
 
 Every way to another game asks the same question while the window stays: a file, a recent game, a template, a new game, a fresh copy, joining a shared game and closing the project all go through `ProjectLifecycle.leave()`. It asks before anything is copied or connected, and once more only when something else could not be saved while the new game loaded. Whoever stays keeps the open game untouched. Going on drops the refused maps (`MapPersistenceController.forget()`), so they are never written into the next project. A call over the Control plane is refused with `unsaved-changes` instead.
+
+### What the app keeps of a game
+
+`KeptGames` (`services/kept-games.ts`) has one folder per game under `pixelrpg/kept/` in the user data folder: its deleted maps and how it used to be. Not in the folder of the game, which people give away, and not in the cache, which some programs empty.
+
+**Which game is which.** A game is known by its id (`GameProjectData.id`) and by its folder on this disk (`id::file`), with the path as a help. So it is found again after its folder was renamed, moved or taken to another disk. A torn project file has no id to read; then the folder or the path is enough. Deleted maps that were filed by path alone are taken over when their game is opened.
+
+**A folder copied by hand** has the same id as the original, and is a game of its own all the same: its folder is another one, and the original is still there. It begins with nothing kept, and the original keeps what it has, whichever of the two is opened first. Only when the original is gone does the copy count as the same game in a new place, and has its earlier days. A copy made with "Copy" has an id of its own and never has them.
+
+**How it used to be** (`EarlierDays`, `services/earlier-days.ts`): own games only, for 30 days, one state for each day somebody built.
+
+- **When:** before the first save of a later day (`keepingDays` wraps the `ProjectStoreIo` through which everything is written into the open game). At that moment the folder is what it was when the last work ended. When the game is opened would be as good, but would also cost those who only play. The time of the last change in the files says which day it was, so nothing else has to be remembered, and a day without a change makes no state.
+- **What:** every file of the folder, each content once (`files/<sha256>`, JSON packed), and `days/<time>.json` with the list, written last. Until that is there, there is no such day: a kill at any step leaves the days before whole. Deleting goes the other way round.
+- **Not kept:** while a save has failed, when the project file, a map or a tileset is missing or damaged, and when less than 100 MB would stay free on the disk. Whatever goes wrong here, the save that comes next goes on, and nobody is told.
+- **How much:** 300 MB for all games together. Above that the oldest days go first, but never the last one of a game. The 30 days count from when a state was put away, so after the holidays the day before them is still there.
+- **The way back:** "How it used to be" in the menu of a game on the first screen, only when there is such a day, and in a dialog when a game did not open. "Open as a copy" makes a game of its own with the day in its name. Nothing is ever written over the open game, so friends in a session see nothing of it.
+- **Going away:** a deleted game takes its days and its deleted maps along for good, which the question says, also when the game is taken back from the bin. A game whose files are gone loses them with "Remove from this list", else after the 30 days.
 
 ### A sheet whose picture did not load
 

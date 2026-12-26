@@ -30,11 +30,16 @@ export default async () => {
 
     await it('offers every game a menu a finger finds, for a foreign folder only to leave the list', async () => {
       const { offers, finger, said } = probe.menus()
-      expect(offers).toStrictEqual([['Copy', 'Delete'], ['Copy', 'Delete'], ['Remove from this list']])
+      expect(offers).toStrictEqual([
+        ['Copy', 'Delete'],
+        ['How it used to be', 'Copy', 'Delete'],
+        ['Remove from this list'],
+      ])
       expect(finger).toBe(true)
       expect(said).toStrictEqual([
         'copy /games/Mine/game-project.json',
         'delete /games/Mine/game-project.json',
+        'earlier /games/Also mine/game-project.json',
         'copy /games/Also mine/game-project.json',
         'delete /games/Also mine/game-project.json',
         'forget /games/Elsewhere/game-project.json',

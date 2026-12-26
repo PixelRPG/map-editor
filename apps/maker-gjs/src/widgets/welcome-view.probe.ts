@@ -40,7 +40,10 @@ function openView() {
   Adw.init()
   const view = new WelcomeView()
   // The first is the big card, the others are rows.
-  view.setRecentProjects([game('Mine', true), game('Also mine', true), game('Elsewhere', false)], 3)
+  view.setRecentProjects(
+    [game('Mine', true), { ...game('Also mine', true), earlier: true }, game('Elsewhere', false)],
+    3,
+  )
   return view
 }
 
@@ -68,6 +71,7 @@ export function menus(): { offers: string[][]; finger: boolean; said: string[] }
   view.connect('game-copy', (_v, path) => void said.push(`copy ${path}`))
   view.connect('game-delete', (_v, path) => void said.push(`delete ${path}`))
   view.connect('game-forget', (_v, path) => void said.push(`forget ${path}`))
+  view.connect('game-earlier', (_v, path) => void said.push(`earlier ${path}`))
   const buttons = menuButtons(view._continue_slot).concat(menuButtons(view._recents_list))
   const offers = buttons.map((button) => {
     const model = button.menuModel

@@ -1,10 +1,16 @@
 import type Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
-import { type ActionData, BLOCK_MAX_DEPTH } from '@pixelrpg/engine'
+import { ACTION_TYPES, type ActionData, BLOCK_MAX_DEPTH } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import type { ListPlace } from './action-list-path.model.ts'
 import { presentChoiceDialog } from './choice-dialog.ts'
-import { ACTION_ICONS, actionMenuSections, MissingActionReason, missingActionReasons } from './event-action-model.ts'
+import {
+  ACTION_ICONS,
+  actionMenuSections,
+  MissingActionReason,
+  missingActionReasons,
+  missingReason,
+} from './event-action-model.ts'
 import { actionLabel, actionSearchWords, sectionLabel } from './event-action-summary.ts'
 
 /**
@@ -30,7 +36,12 @@ export function presentAddActionDialog(
         choose: () => onChoose(type),
       })),
     })),
-    notes: missingActionReasons(place).map(missingNote),
+    notes: missingActionReasons(place).map((reason) => ({
+      text: missingNote(reason),
+      searchWords: ACTION_TYPES.filter((type) => missingReason(type, place) === reason)
+        .map((type) => `${actionLabel(type)}\n${actionSearchWords(type)}`)
+        .join('\n'),
+    })),
   })
 }
 

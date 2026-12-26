@@ -5,7 +5,7 @@ import type { EntityDefinition, SpriteSetData } from '@pixelrpg/engine'
 import type { NewThingStore } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
-import { cellsOf, doorForHouse, doorPicture, READY_MADE, readyMadeStamp } from './ready-made.ts'
+import { cellsOf, doorForHouse, doorPicture, READY_MADE, readyMadeStamp, SHELF } from './ready-made.ts'
 
 const STARTER = JSON.parse(
   new TextDecoder().decode(readFileSync('../../games/blank-starter/spritesets/roguelike.json')),
@@ -98,6 +98,18 @@ export default async () => {
       )
       expect(ways).toStrictEqual([[3, 4]])
       expect(rows.flat().filter((stops) => !stops).length).toBeGreaterThan(8)
+    })
+  })
+
+  await describe('a room somebody looks for', async () => {
+    await it('is found by what is in it, and has the door of the game in its doorway', async () => {
+      const found = (word: string) => SHELF.filter(({ words }) => words.split(' ').includes(word)).map(({ id }) => id)
+      expect(found('Room')).toStrictEqual(['room-house', 'room-cave'])
+      expect(found('furniture')).toStrictEqual(['room-house'])
+      for (const room of SHELF.filter(({ id }) => id.startsWith('room-'))) {
+        const [thing] = readyMadeStamp(room, STARTER, 'my-door')?.piece.things ?? []
+        expect([thing.x, thing.y]).toStrictEqual([4, 7])
+      }
     })
   })
 

@@ -5,7 +5,7 @@ import Gtk from '@girs/gtk-4.0'
 import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import { isCharacterEntity } from '@pixelrpg/engine'
 import {
-  type ActionPlace,
+  type AskingPlace,
   type ComponentRefOptions,
   type PeerDots,
   type PeerMarker,
@@ -278,7 +278,7 @@ export class ObjectsView extends Adw.Bin {
   }
 
   /** Show the action at `place` of the open thing; `then` runs once it is on screen. */
-  revealAction(place: ActionPlace, then: () => void): void {
+  revealAction(place: AskingPlace, then: () => void): void {
     this._page?.catchUp()
     this._detail?.revealAction(place, then)
   }

@@ -35,6 +35,11 @@ const HOUSE = N_('House houses building home village')
 // Translators: words somebody may type to find a ready-made cave, as many as you like, with spaces between them. The first word is shown as an example.
 const CAVE = N_('Cave caves cavern')
 
+// Translators: words somebody may type to find a room with a bed, a table and a fireplace, as many as you like, with spaces between them.
+const ROOM = N_('Room rooms furniture bed table indoors inside')
+// Translators: words somebody may type to find the inside of a cave, as many as you like, with spaces between them.
+const CAVE_ROOM = N_('Room rooms cave caves cavern inside')
+
 /** Only the ridge of a roof is above the hero: the rest stops them, or one would walk through the house. */
 export const READY_MADE: readonly ReadyMade[] = [
   {
@@ -110,7 +115,7 @@ export const READY_MADE: readonly ReadyMade[] = [
 ]
 
 /** A room somebody gets behind a door with one tap: a map of its own, as big as its drawings. */
-export interface ReadyMadeRoom extends Pick<ReadyMade, 'id' | 'name' | 'tiles'> {
+export interface ReadyMadeRoom extends Omit<ReadyMade, 'above'> {
   /** What the choice says about it, under "Make a room inside". */
   readonly about: string
   /** Where the door back out stands: a cell with floor only. */
@@ -130,6 +135,7 @@ export const ROOMS: readonly ReadyMadeRoom[] = [
   {
     id: 'room-house',
     name: N_('Inside the house'),
+    words: ROOM,
     about: N_('With a bed, a fireplace and a door back out'),
     tiles: [
       `8,3 8,3 8,3 8,3 8,3 8,3 8,3 8,3
@@ -164,6 +170,7 @@ export const ROOMS: readonly ReadyMadeRoom[] = [
   {
     id: 'room-cave',
     name: N_('Inside the cave'),
+    words: CAVE_ROOM,
     about: N_('With rocks, a torch and a door back out'),
     tiles: [
       `6,0 6,0 6,0 6,0 6,0 6,0 6,0 6,0
@@ -189,6 +196,9 @@ export const ROOMS: readonly ReadyMadeRoom[] = [
     outside: { tags: ['rock'], cells: '23,19 24,19 25,19 23,20 24,20 25,20' },
   },
 ]
+
+/** All that somebody finds and lays themselves: a room too, on a map that is there already. */
+export const SHELF: readonly ReadyMade[] = [...READY_MADE, ...ROOMS]
 
 /** The starter's door, shut and open, in its sheet. */
 const DOOR = ['38,2', '37,1']

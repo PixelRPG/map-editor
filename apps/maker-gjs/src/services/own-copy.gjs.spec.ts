@@ -44,6 +44,7 @@ function lifecycleOn(documents: string, loads = true, locale = 'en') {
       return () => {}
     },
     showNotice: () => {},
+    offerEarlier: () => false,
     offerStartFresh: (message: string, startFresh: () => void) => {
       offers.push({ message, startFresh })
       return () => {}
@@ -201,7 +202,7 @@ export default async () => {
 
         expect(project.languages).toStrictEqual({ default: 'de', others: [] })
         expect(project.plainTextLanguage).toBeUndefined()
-        expect(names).toStrictEqual(['My pond', 'My pond', 'My first map', 'My first map', 'Hero', 'Hero'])
+        expect(names).toStrictEqual(['My pond', 'My pond', 'Meadow', 'Meadow', 'Hero', 'Hero'])
       })
     })
 

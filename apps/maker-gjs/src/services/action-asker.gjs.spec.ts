@@ -4,7 +4,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { ActionData, EntityDefinition, RoutineDefinition } from '@pixelrpg/engine'
 import type { MapAnswer } from '@pixelrpg/gjs'
 
-import { type ActionAskerContext, type ActionHome, actionAsker } from './action-asker.ts'
+import { type ActionAskerContext, type ActionHome, actionAsker, withEntityMapAnswer } from './action-asker.ts'
 import type { ItemDraft } from './items-edit.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
@@ -126,6 +126,19 @@ export default async () => {
       const { answer, log } = rig({ kind: 'entity', id: 'gone' })
       answer()
       expect(log.at(-1)).toBe('failed')
+    })
+
+    await it('writes where a thing itself leads, and keeps what nobody asked for again', async () => {
+      const way = { type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0, facing: 'up' }
+      const trigger = { type: 'trigger', on: 'walk-onto' }
+      const door = { id: 'way', name: 'Way', components: [trigger, way] } as unknown as EntityDefinition
+      // As the file has it, where a label nobody wrote is no key at all.
+      expect(JSON.parse(JSON.stringify(withEntityMapAnswer(door, null, ANSWER)?.components))).toStrictEqual([
+        trigger,
+        { type: 'teleport', targetMapId: 'cave', targetTileX: 4, targetTileY: 7, facing: 'up' },
+      ])
+      expect(withEntityMapAnswer(door, null, { kind: 'look', tile: { x: 1, y: 1 } })).toBe(null)
+      expect(withEntityMapAnswer({ ...door, components: [] }, null, ANSWER)).toBe(null)
     })
   })
 }

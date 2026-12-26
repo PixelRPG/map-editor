@@ -10,6 +10,8 @@ export interface GameMenuActions {
   onCopy(path: string): void
   onDelete(path: string): void
   onForget(path: string): void
+  /** Show the days on which it was different. */
+  onEarlier(path: string): void
 }
 
 /** A finger needs this much. */
@@ -26,6 +28,7 @@ export function buildGameMenuButton(recent: RecentProjectEntry, actions: GameMen
         ['delete', _('Delete'), actions.onDelete],
       ]
     : [['forget', _('Remove from this list'), actions.onForget]]
+  if (recent.earlier) entries.unshift(['earlier', _('How it used to be'), actions.onEarlier])
   const menu = new Gio.Menu()
   const group = new Gio.SimpleActionGroup()
   for (const [name, label, run] of entries) {

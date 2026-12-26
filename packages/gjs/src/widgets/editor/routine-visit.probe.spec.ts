@@ -1,4 +1,4 @@
-/** From "Run a routine" to the routine. Needs GTK and a display. */
+/** From "Play a scene" to the routine. Needs GTK and a display. */
 
 import { describe, expect, it } from '@gjsify/unit'
 
@@ -6,7 +6,7 @@ import { describe, expect, it } from '@gjsify/unit'
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
 export default async () => {
-  await describe('"Run a routine" — the way to the routine', async () => {
+  await describe('"Play a scene" — the way to the routine', async () => {
     const rig = isGjs ? await import('./pixel-probe.ts') : null
     const probe = isGjs ? await import('./routine-visit.probe.ts') : null
     if (!rig?.hasDisplay() || !probe) {

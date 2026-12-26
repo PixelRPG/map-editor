@@ -9,7 +9,8 @@ import { promptNewFlag } from './new-flag-dialog.ts'
 
 /**
  * The flag picker row both the action list and the condition editor use:
- * the project's flags by name, "New…" last. Picking "New…" asks for a name,
+ * the project's flags by name, "New…", and last what each door or chest
+ * remembers for itself. Picking "New…" asks for a name,
  * a kind and a scope, creates the flag through the host and picks it; the
  * value handed to `onPick` is always the flag's id, never its name.
  *
@@ -29,11 +30,13 @@ export function flagPickerRow(
   const options = flagPickerOptions(flags, current, {
     none: _('Not chosen yet'),
     create: _('New…'),
-    missing: _('Missing flag'),
+    // Translators: what a door or a chest remembers for itself; %s is like “Door is open”.
+    own: (label) => _('%s, each on its own').replace('%s', () => label),
+    missing: _('Not there any more'),
   })
   let settled = current
   let reverting = false
-  const row = comboRow(_('Flag'), options, current, (value) => {
+  const row = comboRow(_('What'), options, current, (value) => {
     if (reverting) return
     if (!isNewFlagChoice(value)) {
       settled = value

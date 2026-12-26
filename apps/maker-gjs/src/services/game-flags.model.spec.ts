@@ -66,6 +66,14 @@ export default async () => {
       expect(rows.map((r) => r.isListed)).toStrictEqual([true, true, true, false])
     })
 
+    await it('puts what each thing remembers on its own last', async () => {
+      const open = { id: 'open', name: 'Door is open', kind: 'yes-no', initial: false, scope: 'thing' } as const
+      const flags = [open, ...(project.flags ?? [])]
+      const rows = buildFlagRows({ project: { ...project, flags }, maps, characterIds: ['hero'] })
+      expect(rows.map((r) => r.id)).toStrictEqual(['key', 'idle', 'spare', 'ghost', 'open'])
+      expect(rows.map((r) => r.isOwn)).toStrictEqual([false, false, false, false, true])
+    })
+
     await it('leaves an unused flag with no usages', async () => {
       const rows = buildFlagRows({ project, maps, characterIds: ['hero'] })
       expect(rows[2].usages.length).toBe(0)
