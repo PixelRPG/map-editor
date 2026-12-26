@@ -11,6 +11,7 @@ import { withDoorTarget, withDoorTargetComponents, withoutDoorTarget } from './d
 import { setAnswerActions, setAnswerLabel, setCancelOption } from './event-action-model.ts'
 import { setGoodbyeTarget, setHelps } from './friend.model.ts'
 import { setAwayTarget } from './go-away.model.ts'
+import { setMusicChange } from './music-and-mood.model.ts'
 import { type MoveAction, setMoveTarget } from './move-route.model.ts'
 import { setStockItem, setStockPrice } from './shop-stock.model.ts'
 
@@ -45,6 +46,7 @@ const EDITS: Record<string, () => unknown> = {
   'who walks': () =>
     setMoveTarget({ id: 'm', type: 'move-route', target: 'player', steps: [], ...newer } as MoveAction, 'placement'),
   'who goes away': () => setAwayTarget({ id: 'a', type: 'go-away', target: 'this', ...newer } as never, 'placement'),
+  'what music plays': () => setMusicChange({ id: 'a', type: 'change-music', to: 'map', ...newer } as never, 'sound'),
   'who says goodbye': () =>
     setGoodbyeTarget({ id: 'g', type: 'friend-leave', target: 'person', entityId: 'x', ...newer } as never, 'all'),
   'whether a friend helps': () => setHelps({ id: 'h', type: 'friend-join', helps: true, ...newer } as never, false),

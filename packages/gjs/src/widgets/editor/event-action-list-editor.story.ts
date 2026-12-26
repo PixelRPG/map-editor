@@ -96,6 +96,15 @@ const SAMPLE_ACTIONS: Record<string, ActionData[]> = {
     { id: 'away-3', type: 'go-away', target: 'placement', targetPlacementId: '' },
     { id: 'away-4', type: 'go-away', target: 'placement', targetPlacementId: 'gone' },
   ],
+  // What plays and what light there is: chosen, none, the map's own, and nothing picked yet.
+  mood: [
+    { id: 'music-1', type: 'change-music', to: 'sound', soundId: 'forest' },
+    { id: 'music-2', type: 'change-music', to: 'silence' },
+    { id: 'music-3', type: 'change-music', to: 'map' },
+    { id: 'music-4', type: 'change-music', to: 'sound', soundId: '' },
+    { id: 'mood-1', type: 'change-mood', mood: 'night' },
+    { id: 'mood-2', type: 'change-mood', mood: 'map' },
+  ],
   // The end with a step behind it that never runs.
   ending: [
     { id: 'show-text-1', type: 'show-text', text: 'You did it!' },

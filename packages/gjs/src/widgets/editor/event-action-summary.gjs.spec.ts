@@ -14,6 +14,11 @@ export default async () => {
       expect(found('gift')).toStrictEqual(['give-item'])
     })
 
+    await it('finds other music and another mood by what one would say', async () => {
+      for (const typed of ['music', 'song', 'silence']) expect(found(typed)).toContain('change-music')
+      for (const typed of ['dark', 'night', 'light', 'fog', 'mood']) expect(found(typed)).toContain('change-mood')
+    })
+
     await it('finds how somebody is gone from the map, and not the goodbye of a friend', async () => {
       for (const typed of ['away', 'gone', 'leave', 'disappear', 'fly', 'send away']) {
         expect(found(typed)).toContain('go-away')

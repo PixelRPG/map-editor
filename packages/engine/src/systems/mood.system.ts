@@ -1,10 +1,21 @@
 import { Actor, Color, type EventEmitter, type Scene, System, SystemType, vec, type World } from 'excalibur'
+import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { zFor } from '../components/tilemap-plane.component.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { MoodGraphic } from '../services/mood-graphic.ts'
-import { MOOD_CHANGE_MS, MOOD_COLOURS, type MoodColour, mixMoods, moodAt, NO_MOOD } from '../services/mood-plan.ts'
+import {
+  MOOD_CHANGE_MS,
+  MOOD_COLOURS,
+  type MoodColour,
+  mixMoods,
+  moodAt,
+  NO_MOOD,
+  withHeldMood,
+} from '../services/mood-plan.ts'
 import type { MapData } from '../types/data/MapData.ts'
+import type { MapMood } from '../types/data/MapMood.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
@@ -32,6 +43,9 @@ export interface MoodSystemOptions {
  * {@link MOOD_CHANGE_MS}, always from the colour that is on the screen, so a
  * hero who turns around on a border turns the colour around with them.
  *
+ * A `change-mood` action gives the map another mood ({@link withHeldMood}): it is
+ * written into the save record here and seen at once, over the same time.
+ *
  * There is nothing to draw where there is no mood, and a frame between two
  * changes only compares a number. A pause does not step this system, so it
  * holds a change where it is. The editor stays in full light.
@@ -45,6 +59,8 @@ export class MoodSystem extends System {
   private from: MoodColour = NO_MOOD
   private shown: MoodColour = NO_MOOD
   private wanted: MoodColour = NO_MOOD
+  /** Where the hero of this scene stands; `null` before it arrived. */
+  private tile: TileCoord | null = null
   /** How much of the change is still to come; 0 = none. */
   private leftMs = 0
 
@@ -59,10 +75,13 @@ export class MoodSystem extends System {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
     this.subscriptions.add(
-      this.events.on(EngineEvent.PLAYER_ARRIVED, (tile) => this.change(this.colourAt(tile), true)),
-      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (tile) => this.change(this.colourAt(tile), false)),
+      this.events.on(EngineEvent.PLAYER_ARRIVED, (tile) => this.changeTo(tile, true)),
+      this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (tile) => this.changeTo(tile, false)),
+      this.events.on(EngineEvent.MOOD_CHANGE_REQUESTED, ({ mood }) => this.holdMood(mood)),
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
-        if (!running) this.change(NO_MOOD, true)
+        if (running) return
+        this.tile = null
+        this.change(NO_MOOD, true)
       }),
     )
   }
@@ -79,9 +98,28 @@ export class MoodSystem extends System {
     this.show(mixMoods(this.from, this.wanted, 1 - this.leftMs / MOOD_CHANGE_MS))
   }
 
+  private changeTo(tile: TileCoord, atOnce: boolean): void {
+    this.tile = tile
+    this.change(this.colourAt(tile), atOnce)
+  }
+
+  /** From now on this map has another mood, until the next such step. */
+  private holdMood(mood: MapMood | 'map'): void {
+    const map = this.options.map()
+    const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
+    if (!map || !this.scene || !store || !isRuntimeModeActive(this.scene)) return
+    store.commit(({ world }) => {
+      const { [map.id]: _, ...others } = world.mapMood ?? {}
+      world.mapMood = mood === 'map' ? others : { ...others, [map.id]: mood }
+    })
+    SessionState.notifyMutation(this.scene, store)
+    if (this.tile) this.changeTo(this.tile, false)
+  }
+
   private colourAt(tile: TileCoord): MoodColour {
     const map = this.options.map()
-    const mood = map && moodAt(map, tile)
+    const held = map && this.scene && SessionState.get(this.scene, GameSaveStateComponent)?.world.mapMood?.[map.id]
+    const mood = map && moodAt(withHeldMood(map, held), tile)
     return mood ? MOOD_COLOURS[mood] : NO_MOOD
   }
 

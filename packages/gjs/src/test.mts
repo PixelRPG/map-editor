@@ -63,6 +63,7 @@ import goAwayModelSuite from './widgets/editor/go-away.model.spec.js'
 import friendModelSuite from './widgets/editor/friend.model.spec.js'
 import moveRouteModelSuite from './widgets/editor/move-route.model.spec.js'
 import walkPreviewModelSuite from './widgets/editor/walk-preview.model.spec.js'
+import musicAndMoodModelSuite from './widgets/editor/music-and-mood.model.spec.js'
 import moodPickerModelSuite from './widgets/editor/mood-picker.model.spec.js'
 import soundPickerModelSuite from './widgets/editor/sound-picker.model.spec.js'
 import shopStockModelSuite from './widgets/editor/shop-stock.model.spec.js'
@@ -127,6 +128,7 @@ run({
   flagPickerModelSuite,
   itemPickerModelSuite,
   moodPickerModelSuite,
+  musicAndMoodModelSuite,
   soundPickerModelSuite,
   routinePickerModelSuite,
   cameraLookModelSuite,

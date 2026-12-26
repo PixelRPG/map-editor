@@ -6,6 +6,7 @@ import type { GameProjectData, MapData } from '../types'
 import { findSoundUsages } from './sound-usages'
 
 const sfx = (sound: string) => ({ id: sound, type: 'play-sfx', sound })
+const music = (to: string, soundId: string) => ({ id: soundId, type: 'change-music', to, soundId })
 
 const project = {
   entityLibrary: [
@@ -22,7 +23,12 @@ const project = {
           ],
         },
       ],
-      states: [{ id: 's', components: [{ type: 'actions', actions: [sfx('later')] }] }],
+      states: [
+        {
+          id: 's',
+          components: [{ type: 'actions', actions: [sfx('later'), music('sound', 'sad'), music('silence', 'old')] }],
+        },
+      ],
     },
   ],
   items: [{ id: 'horn', name: 'Horn', use: { actions: [sfx('toot')] } }],
@@ -55,6 +61,7 @@ export default async () => {
         ['swish', 'swing - - thing:bell'],
         ['deep', 'play-sfx - - thing:bell'],
         ['later', 'play-sfx - - thing:bell'],
+        ['sad', 'change-music - - thing:bell'],
         ['toot', 'play-sfx - - item:horn', 'play-sfx - - routine:r'],
         ['song', 'music m - map:m', 'music m - area:z'],
         ['here', 'play-sfx m p thing:bell'],

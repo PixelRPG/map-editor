@@ -34,6 +34,7 @@ import { hasTimeAhead } from '../services/skip-offer.ts'
 import { isPerceptualAction, type PerceptualAction, skipPolicyOf } from '../services/skip-policy.ts'
 import {
   type ActionData,
+  AS_THE_MAP,
   type AskOption,
   CAMERA_EASE_DEFAULT_MS,
   CAMERA_EASE_MAX_MS,
@@ -46,6 +47,7 @@ import { evaluateCondition } from '../types/data/Condition.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import type { MapData } from '../types/data/MapData.ts'
+import { isMapMood } from '../types/data/MapMood.ts'
 import { type RoutineDefinition, routineMayAsk } from '../types/data/routines.ts'
 import {
   effectiveLanguages,
@@ -65,6 +67,7 @@ type RunQuery = Query<typeof ActionRunComponent>
 
 type CameraLookAction = Extract<ActionData, { type: 'camera-look-at' }>
 type MoveRouteAction = Extract<ActionData, { type: 'move-route' }>
+type ChangeMusicAction = Extract<ActionData, { type: 'change-music' }>
 type GoAwayAction = Extract<ActionData, { type: 'go-away' }>
 type FriendJoinAction = Extract<ActionData, { type: 'friend-join' }>
 type FriendLeaveAction = Extract<ActionData, { type: 'friend-leave' }>
@@ -632,6 +635,14 @@ export class EventActionSystem extends System {
       case 'play-sfx':
         this.events.emit(EngineEvent.PLAY_SFX_REQUESTED, { sound: action.sound })
         return DONE
+      case 'change-music':
+        return this.changeMusic(run, action)
+      case 'change-mood':
+        if (action.mood !== AS_THE_MAP && !isMapMood(action.mood)) {
+          return this.skip(run, `the mood "${action.mood as string}"`, 'this version does not know it')
+        }
+        this.events.emit(EngineEvent.MOOD_CHANGE_REQUESTED, { mood: action.mood })
+        return DONE
       case 'wait':
         if (action.ms <= 0) return DONE
         run.pending = { kind: 'timer', remainingMs: action.ms }
@@ -700,6 +711,13 @@ export class EventActionSystem extends System {
         // A type of a newer version, from a file or from somebody else in the session. It is kept.
         return this.skip(run, `"${(action satisfies never as ActionData).type}"`, 'this version does not know it')
     }
+  }
+
+  private changeMusic(run: ActionRunComponent, { to, soundId }: ChangeMusicAction): StepOutcome {
+    if (to === 'sound' && !soundId) return this.skip(run, 'other music', 'no sound is picked')
+    const music = to === 'sound' && soundId ? { soundId } : to === AS_THE_MAP ? AS_THE_MAP : null
+    this.events.emit(EngineEvent.MUSIC_CHANGE_REQUESTED, { music })
+    return DONE
   }
 
   private showText(run: ActionRunComponent, text: string, speaker?: string): StepOutcome {

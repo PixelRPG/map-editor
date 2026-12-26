@@ -1,5 +1,6 @@
 import { type Condition, isDraftCondition } from './Condition.ts'
 import { isLocalizedText, type LocalizedText } from './LocalizedText.ts'
+import type { MapMood } from './MapMood.ts'
 import { type MoveStep, moveStepsError } from './move-route.ts'
 import { isSlotId, type SlotId } from './slots.ts'
 
@@ -34,6 +35,23 @@ type ActionBody =
   | { id: string; type: 'set-flag'; flag: string; value: boolean | number | string }
   | { id: string; type: 'change-counter'; flag: string; amount: number }
   | { id: string; type: 'play-sfx'; sound: string }
+  /**
+   * Other music on the map the run is on, from here on and for the whole
+   * playthrough, until another such step. An area with music of its own keeps
+   * it. With no sound picked yet (`''`) it loads and does nothing.
+   */
+  | {
+      id: string
+      type: 'change-music'
+      to: MusicChange
+      /** The sound of the bank when `to` is `'sound'`. */
+      soundId?: string
+    }
+  /**
+   * Another mood on the map the run is on, as `change-music` has other music.
+   * A mood of a newer version stays in the file and does nothing.
+   */
+  | { id: string; type: 'change-mood'; mood: MapMood | typeof AS_THE_MAP }
   | { id: string; type: 'wait'; ms: number }
   | { id: string; type: 'heal'; amount: number | 'full' }
   | { id: string; type: 'open-bag' }
@@ -144,6 +162,14 @@ type ActionBody =
       /** Who goes home when `target` is `'person'`, by definition id: they may live on another map. */
       entityId?: string
     }
+
+/** What a step says that gives a map back its own music or mood. */
+export const AS_THE_MAP = 'map'
+
+/** What a `change-music` asks for: a sound, no music at all, or what the map itself has. */
+export type MusicChange = 'sound' | 'silence' | typeof AS_THE_MAP
+
+const MUSIC_CHANGES: readonly MusicChange[] = ['sound', 'silence', AS_THE_MAP]
 
 /** Who a `go-away` takes off the map: whoever has the list, or a thing picked on the map. */
 export type GoAwayTarget = 'this' | 'placement'
@@ -306,6 +332,8 @@ export const ACTION_TYPES: readonly ActionData['type'][] = [
   'save-game',
   'teleport',
   'play-sfx',
+  'change-music',
+  'change-mood',
   'wait',
   'camera-look-at',
   'move-route',
@@ -348,6 +376,10 @@ export function isActionData(value: unknown): value is ActionData {
       return typeof a.flag === 'string' && typeof a.amount === 'number' && Number.isFinite(a.amount)
     case 'play-sfx':
       return typeof a.sound === 'string'
+    case 'change-music':
+      return MUSIC_CHANGES.includes(a.to as MusicChange) && (a.soundId === undefined || typeof a.soundId === 'string')
+    case 'change-mood':
+      return typeof a.mood === 'string'
     case 'wait':
       return typeof a.ms === 'number'
     case 'heal':

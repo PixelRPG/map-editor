@@ -37,6 +37,7 @@
  * 4: a condition can ask about a person (`comes-along`, `talked-to`).
  * 5: a condition can ask about a task (`task-done`).
  * 6: somebody can go away (`go-away`), and be there only at times (`presence`).
+ * 7: an action can change music and mood. An older app would take the sound for unused.
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
@@ -50,7 +51,7 @@ import type { SnapshotOpWatermark } from './op-watermark.ts'
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 6
+export const PROJECT_SNAPSHOT_VERSION = 7
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */

@@ -974,6 +974,12 @@ msgstr ""
 msgid "Always there"
 msgstr ""
 
+msgid "An area with its own mood keeps it"
+msgstr ""
+
+msgid "An area with its own music keeps it"
+msgstr ""
+
 msgid "An example game — look around and change it"
 msgstr ""
 
@@ -1314,6 +1320,12 @@ msgstr ""
 msgid "Change the game"
 msgstr ""
 
+msgid "Change the mood"
+msgstr ""
+
+msgid "Change the music"
+msgstr ""
+
 msgid "Change the words here"
 msgstr ""
 
@@ -1368,6 +1380,13 @@ msgstr ""
 
 #, javascript-format
 msgid "Changes it, on %s"
+msgstr ""
+
+msgid "Changes the music to it"
+msgstr ""
+
+#, javascript-format
+msgid "Changes the music to it, on %s"
 msgstr ""
 
 #. The host's detail header takes its title from here — also when the
@@ -3667,6 +3686,10 @@ msgstr ""
 msgid "Not painted yet"
 msgstr ""
 
+#. Not "(None)": that would be the silence of the choice above.
+msgid "Not picked yet"
+msgstr ""
+
 msgid "Not saved"
 msgstr ""
 
@@ -4035,6 +4058,9 @@ msgid "Orange carpet"
 msgstr ""
 
 msgid "Orange rug"
+msgstr ""
+
+msgid "Other music"
 msgstr ""
 
 msgid "Others bump into it"
@@ -5123,6 +5149,9 @@ msgstr ""
 msgid "Stays on its spot and does not run after anybody."
 msgstr ""
 
+msgid "Stays on this map until a step changes it again"
+msgstr ""
+
 msgid "Stays put"
 msgstr ""
 
@@ -5576,6 +5605,31 @@ msgstr ""
 
 #, javascript-format
 msgid "The map “%s” did not open"
+msgstr ""
+
+#. Translators: the title of an action; %1$s is a mood, such as "Night" or "Full light".
+#, javascript-format
+msgid "The mood changes: %1$s"
+msgstr ""
+
+msgid "The mood of the map"
+msgstr ""
+
+msgid "The mood of the map comes back"
+msgstr ""
+
+#. Translators: the title of an action; %1$s is the name of a piece of music.
+#, javascript-format
+msgid "The music changes: %1$s"
+msgstr ""
+
+msgid "The music of the map"
+msgstr ""
+
+msgid "The music of the map plays again"
+msgstr ""
+
+msgid "The music stops"
 msgstr ""
 
 msgid "The new way is set"
@@ -6408,6 +6462,9 @@ msgstr ""
 msgid "What players can change"
 msgstr ""
 
+msgid "What plays"
+msgstr ""
+
 msgid "What should the game remember?"
 msgstr ""
 
@@ -6916,6 +6973,9 @@ msgstr ""
 msgid "credits win over finish"
 msgstr ""
 
+msgid "dark night light bright day fog cave evening weather"
+msgstr ""
+
 msgid "door travel teleport map room house cave"
 msgstr ""
 
@@ -7024,6 +7084,9 @@ msgid "somebody"
 msgstr ""
 
 msgid "somebody who is on no map"
+msgstr ""
+
+msgid "song tune melody background quiet silence sad happy"
 msgstr ""
 
 msgid "take off"
