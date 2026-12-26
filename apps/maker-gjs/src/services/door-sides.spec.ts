@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition, MapResource } from '@pixelrpg/engine'
-import { doorRoom, standingRoom } from './door-sides.ts'
+import { doorRoom, standingRoom, wayBackOf } from './door-sides.ts'
 
 const kind = (id: string, ...components: object[]) => ({ id, name: id, components }) as unknown as EntityDefinition
 const CHEST = kind('chest', { type: 'collision' })
@@ -44,6 +44,23 @@ export default async () => {
       expect(doorRoom(map, LIBRARY, at, TRAP).fits({ x: 5, y: 6 })).toBe(true)
       // Two things on one tile hide each other, solid or not.
       expect(doorRoom(map, LIBRARY, at, DOOR).fits({ x: 6, y: 5 })).toBe(false)
+    })
+
+    await it('knows the way back the app has laid, and leaves one alone that somebody put there', async () => {
+      const teleport = { type: 'teleport', targetMapId: 'village', targetTileX: 9, targetTileY: 6 }
+      const lying = (tileX: number, more: object) => ({ id: `at-${tileX}`, layerId: 'l', tileX, tileY: 4, ...more })
+      const way = (to: object = {}) => ({ inline: kind('way', { ...teleport, ...to }) })
+      const cave = (...objectPlacements: object[]) => ({ mapData: { id: 'cave', objectPlacements } }) as MapResource
+      const door = { mapId: 'village', tile: { x: 9, y: 5 }, teleport: { targetTileX: 3, targetTileY: 3 } }
+      const found = (...things: object[]) => wayBackOf(door, cave(...things))?.placement.id ?? null
+      expect(found(lying(3, way()))).toBe('at-3')
+      expect(wayBackOf(door, cave(lying(3, way())))?.mapId).toBe('cave')
+      // Too far from the arrival, to another map, to another door, and one of the library.
+      expect(found(lying(5, way()), lying(3, way({ targetMapId: 'hill' })), lying(3, way({ targetTileX: 2 })))).toBe(
+        null,
+      )
+      expect(found(lying(3, { defId: 'door' }))).toBe(null)
+      expect(wayBackOf({ ...door, teleport: {} }, cave(lying(3, way())))).toBe(null)
     })
   })
 }

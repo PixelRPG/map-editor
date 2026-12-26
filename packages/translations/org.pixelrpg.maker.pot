@@ -3409,6 +3409,12 @@ msgstr ""
 msgid "Nobody can see them in the game."
 msgstr ""
 
+msgid "Nobody can stand there. It leads to the nearest free place."
+msgstr ""
+
+msgid "Nobody can stand there. The door leads to the nearest free place."
+msgstr ""
+
 msgid "Nobody else is here yet."
 msgstr ""
 

@@ -589,6 +589,17 @@ export class ProjectStore {
     return places
   }
 
+  /** Take one thing off its map. The command that did it, or `null` when it was gone. */
+  takeOffMap(place: PlacedThing): Command | null {
+    let done: Command | null = null
+    const take = takingOff(place)
+    editMap(this._mapEditPorts(), place.mapId, (map) => {
+      done = take(map)
+      return done
+    })
+    return done
+  }
+
   putOnMaps(places: readonly PlacedThing[]): void {
     for (const place of places) editMap(this._mapEditPorts(), place.mapId, puttingBack(place))
   }

@@ -9,6 +9,7 @@ import {
   withDoorTargetComponents,
 } from '@pixelrpg/gjs'
 import type { ActionHome } from './action-asker.ts'
+import type { PlacedThing } from './placed-things.ts'
 import type { DoorTargetChoice } from '../widgets/scene-editor/door-target-dialog.ts'
 
 /**
@@ -47,7 +48,8 @@ export interface ArrivalAsker {
   comeBack(then: () => void): void
   /** The person tapped Cancel in the pick banner. */
   reportCancelled(): void
-  reportSet(answer: MapAnswer): void
+  /** `moved`: nobody could stand on the tile that was tapped, so it is the nearest free one. */
+  reportSet(answer: MapAnswer, moved: boolean): void
   /** The answer could not be stored. */
   reportFailed(): void
   /** The person went somewhere else instead of answering. */
@@ -70,8 +72,14 @@ export interface MapChoice extends DoorTargetChoice {
 export interface ArrivalFlowContext {
   /** Where the hero can stand next to `tile` of a map; `null` for a map that is gone. */
   standingRoom(mapId: string, tile: Tile): DoorSide | null
-  /** Where the door `definition` can be put next to `tile` of a map. */
-  doorRoom(mapId: string, tile: Tile, definition: EntityDefinition): DoorSide | null
+  /** Where the door `definition` can be put next to `tile` of a map, once the thing `without` is gone. */
+  doorRoom(mapId: string, tile: Tile, definition: EntityDefinition, without?: string): DoorSide | null
+  /** The tile of a map a hero sent to `tile` can stand on, once the thing `without` is gone. */
+  freeArrival(mapId: string, tile: Tile, without?: string): Tile
+  /** The way back that was laid when the door on `mapId` was last told where it leads. */
+  wayBackOf(mapId: string, door: DoorInfo): PlacedThing | null
+  /** Take a thing off a map, open or not; the command that did it, or `null`. */
+  takeOff(thing: PlacedThing): Command | null
   /** Find the map to answer on, with the map picker if there is a choice; the callback fires only if there is one. */
   askForMap(asker: ArrivalAsker, onChoose: (choice: MapChoice) => void): void
   /** Open a map in the scene editor, calling back once it is hydrated. */
@@ -124,6 +132,8 @@ interface PendingPick {
  * goes down while the target map is still active, the teleport write
  * happens after the trip home, and the first is then joined to the second:
  * one undo there takes back everything the one choice did, on both maps.
+ * The way back of the choice before belongs to it as well: it goes in the
+ * same step, or it would lead home from where nobody arrives any more.
  */
 export class ArrivalFlow {
   private _pending: PendingPick | null = null
@@ -219,7 +229,7 @@ export class ArrivalFlow {
   private _store({ asker }: PendingPick, answer: MapAnswer | null): void {
     const isSet = answer !== null && asker.answer(answer)
     asker.comeBack(() => {
-      if (isSet) asker.reportSet(answer)
+      if (isSet) asker.reportSet(answer, false)
       else if (answer) asker.reportFailed()
     })
   }
@@ -279,21 +289,28 @@ export class ArrivalFlow {
     if (request.askId !== pending.askId || request.targetMapId !== pending.targetMapId) return
 
     const { asker, targetMapId } = pending
-    const arrival: Tile = { x: request.coords.x, y: request.coords.y }
+    const tapped: Tile = { x: request.coords.x, y: request.coords.y }
     this._disarm()
 
-    const doorBack = pending.addDoorBack ? this._placeDoorBack(asker, targetMapId, arrival) : null
+    const old = asker.door && asker.mapId !== null ? this.ctx.wayBackOf(asker.mapId, asker.door) : null
+    const going = old?.mapId === targetMapId ? old.placement.id : undefined
+    const arrival = asker.question.kind === 'look' ? tapped : this.ctx.freeArrival(targetMapId, tapped, going)
+    const moved = arrival.x !== tapped.x || arrival.y !== tapped.y
+    const doorBack = pending.addDoorBack ? this._placeDoorBack(asker, targetMapId, arrival, going) : null
     const answer: MapAnswer =
       asker.question.kind === 'look'
         ? { kind: 'look', tile: arrival }
         : { kind: 'arrival', mapId: targetMapId, tile: arrival }
 
     this._goHome(pending, () => {
+      // Before the answer, so that the answer is the newest step, which the others join.
+      const gone = old && this.ctx.takeOff(old)
       const isSet = asker.answer(answer)
+      if (isSet && gone) this.ctx.joinNewestStep(old.mapId, gone)
       if (isSet && doorBack) this.ctx.joinNewestStep(targetMapId, doorBack)
       asker.comeBack(() => {
         if (!isSet) return asker.reportFailed()
-        asker.reportSet(answer)
+        asker.reportSet(answer, moved)
         if (pending.addDoorBack && !doorBack) this.ctx.reportDoorBackFailed()
       })
     })
@@ -321,10 +338,15 @@ export class ArrivalFlow {
    * writing to another layer would put the door somewhere the person
    * cannot see it.
    */
-  private _placeDoorBack({ door, mapId }: ArrivalAsker, targetMapId: string, arrival: Tile): Command | null {
+  private _placeDoorBack(
+    { door, mapId }: ArrivalAsker,
+    targetMapId: string,
+    arrival: Tile,
+    going?: string,
+  ): Command | null {
     if (!door || mapId === null) return null
     const source = this.ctx.standingRoom(mapId, door.tile)
-    const beside = this.ctx.doorRoom(targetMapId, arrival, door.definition)
+    const beside = this.ctx.doorRoom(targetMapId, arrival, door.definition, going)
     const plan = source && beside && planDoorBack({ source, arrival: beside, facing: door.teleport.facing })
     if (!plan) return null
     const definition: EntityDefinition = {

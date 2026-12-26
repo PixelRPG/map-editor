@@ -35,7 +35,7 @@ export interface ActionAskerContext {
   keepItemForm(home: Extract<ActionHome, { kind: 'item' }>, place: ActionPlace): void
   reportCancelled(): void
   /** `offer` takes the answer back; `null` when that is the newest step of the open map. */
-  reportSet(answer: MapAnswer, offer: UndoOffer | null): void
+  reportSet(answer: MapAnswer, offer: UndoOffer | null, moved: boolean): void
   reportFailed(): void
 }
 
@@ -98,7 +98,7 @@ export function actionAsker(home: ActionHome, ask: ActionMapAsk, ctx: ActionAske
     answer: store,
     comeBack: (then) => ctx.show(shown, place, then),
     reportCancelled: () => ctx.reportCancelled(),
-    reportSet: (answer) => ctx.reportSet(answer, offer),
+    reportSet: (answer, moved) => ctx.reportSet(answer, offer, moved),
     reportFailed: () => ctx.reportFailed(),
     abandoned: () => {
       if (shown.kind === 'item') ctx.keepItemForm(shown, place)

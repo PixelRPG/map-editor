@@ -3,6 +3,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { Command, EntityDefinition, MoveStep } from '@pixelrpg/engine'
 import { type ArrivalAsker, ArrivalFlow } from './arrival-flow.ts'
+import type { PlacedThing } from './placed-things.ts'
 
 const definition = {
   id: 'door-def',
@@ -20,16 +21,28 @@ function rig({
   mapId = 'village' as string | null,
   isDoor = true,
   shut = '',
+  free = ARRIVAL,
+  old = null as string | null,
 } = {}) {
   const log: string[] = []
   let open = 'village'
   let armed = ''
   let placed: EntityDefinition | null = null
   const command = { kind: 'object.place' } as Command
+  const removed = { kind: 'object.remove' } as Command
   const say = (what: string) => void log.push(`${open}: ${what}`)
   const flow = new ArrivalFlow({
     standingRoom: (id, tile) => ({ tile, bounds: BOUNDS, fits: () => id !== shut }),
     doorRoom: (id, tile) => ({ tile, bounds: BOUNDS, fits: () => id !== shut }),
+    freeArrival: (id, _tile, without) => {
+      if (without) say(`look at ${id} without ${without}`)
+      return free
+    },
+    wayBackOf: () => (old === null ? null : ({ mapId: old, placement: { id: 'old' } } as PlacedThing)),
+    takeOff: ({ mapId: from, placement }) => {
+      say(`take ${placement.id} off ${from}`)
+      return removed
+    },
     askForMap: (_asker, onChoose) => onChoose({ targetMapId: target, addDoorBack }),
     openMap: (id, onReady) => {
       open = id
@@ -48,7 +61,7 @@ function rig({
       say('place')
       return room ? command : null
     },
-    joinNewestStep: (id, joined) => say(`join ${id} ${joined === command}`),
+    joinNewestStep: (id, joined) => say(`join ${id} ${joined === removed ? 'old' : joined === command}`),
     reportDoorBackFailed: () => say('no door back'),
   })
   const asker: ArrivalAsker = {
@@ -65,7 +78,7 @@ function rig({
       then()
     },
     reportCancelled: () => say('cancelled'),
-    reportSet: () => say('set'),
+    reportSet: (_answer, moved) => say(moved ? 'set beside it' : 'set'),
     reportFailed: () => say('failed'),
     abandoned: () => say('abandoned'),
   }
@@ -95,6 +108,38 @@ export default async () => {
         'village: set',
       ])
       expect(back()?.targetMapId).toBe('village')
+    })
+
+    await it('goes to the nearest free tile when nobody can stand on the one that was tapped, and says so', async () => {
+      const { log, tap, back } = rig({ free: { x: 3, y: 6 } })
+      tap()
+      expect(log).toContain('village: point at cave 3,6')
+      expect(log.at(-1)).toBe('village: set beside it')
+      expect(back()?.targetMapId).toBe('village')
+    })
+
+    await it('takes the way back of the choice before along, whatever map it is on, in the one step', async () => {
+      const same = rig({ old: 'cave' })
+      same.tap()
+      expect(same.log).toStrictEqual([
+        'village: leave',
+        // Its tile is free again, for the arrival and for the new one.
+        'cave: look at cave without old',
+        'cave: place',
+        'village: take old off cave',
+        'village: point at cave 3,3',
+        'village: join cave old',
+        'village: join cave true',
+        'village: come back',
+        'village: set',
+      ])
+      const other = rig({ old: 'cellar', addDoorBack: false })
+      other.tap()
+      expect(other.log.slice(1, 4)).toStrictEqual([
+        'village: take old off cellar',
+        'village: point at cave 3,3',
+        'village: join cellar old',
+      ])
     })
 
     await it('joins nothing without a door back, wanted or not', async () => {
@@ -175,6 +220,9 @@ export default async () => {
       const flow = new ArrivalFlow({
         standingRoom: () => null,
         doorRoom: () => null,
+        freeArrival: (_id, tile) => tile,
+        wayBackOf: () => null,
+        takeOff: () => null,
         askForMap: (_asker, onChoose) => onChoose({ targetMapId: 'cave', addDoorBack: false, ownerId: 'ann' }),
         openMap: (id, onReady) => {
           say(`open ${id}`)
