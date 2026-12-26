@@ -1982,8 +1982,9 @@ export class ProjectStore {
     const paths = this._spriteSetPaths(id)
     const bytes = paths && this.io.readBinary(paths.image)
     const data = this.resource?.spriteSets.get(id)?.data
-    if (data && bytes)
-      broadcastSpriteSetAdd(this._session, { ...data, id }, GLib.base64_encode(asPng(bytes)), { isBack: true })
+    // One that may not go out, or is gone, is left out as on joining: they have the sheet, and are told.
+    const picture = bytes ? GLib.base64_encode(asPng(bytes)) : ''
+    if (data) broadcastSpriteSetAdd(this._session, { ...data, id }, picture, { isBack: true })
     // Their maps lost the sheet's name with it.
     for (const { id: mapId, spriteSets = [] } of this.mapDatas()) {
       const without = spriteSets.filter((ref) => ref.id !== id)
