@@ -15,6 +15,8 @@ import {
   isRecordOp,
   isValueOp,
   type LostEdit,
+  type Overruled,
+  overruledOnMap,
   MAP_CHECK_KIND,
   MAP_COPY_KIND,
   MAP_DIFFERS_KIND,
@@ -101,6 +103,8 @@ export interface CollabLinkOwner {
   mapWrittenOver(mapId: string, command: Command): void
   mapEdited(mapId: string, payload: unknown): void
   mapEditLost(lost: LostEdit): void
+  /** The other person changed the same as we did in the same moment, and theirs counts. */
+  mapOverruled(all: readonly Overruled[]): void
   /** The games are no longer the same. At most once for each line. */
   drifted(link: CollabLink): void
   /** Guest: the host has everything that was made here. */
@@ -566,8 +570,13 @@ export class CollabLink {
     if (op.mapId) this.owner.mapEdited(op.mapId, op.payload)
     const command = op.over && op.mapId ? decodeOperation(op)?.command : undefined
     if (op.mapId && command) this.owner.mapWrittenOver(op.mapId, command)
-    const lost = removedUnderOnMap(op, this.underway.unseenBy(op))
+    const unseen = this.underway.unseenBy(op)
+    const lost = removedUnderOnMap(op, unseen)
     if (lost) this.owner.mapEditLost(lost)
+    // Of a guest's edits only those lost that the host had before this one; the others are on top of it.
+    const before = this.owner.isGuest ? unseen.filter(({ seq }) => seq < (op.seen ?? 0)) : unseen
+    const overruled = overruledOnMap(op, before)
+    if (overruled.length > 0) this.owner.mapOverruled(overruled)
   }
 
   // ── Whether both have the same game ──

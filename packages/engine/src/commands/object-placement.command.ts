@@ -1,11 +1,18 @@
 import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
-import { bringLayerBack, bringThingBack, forgetTaken, noteDeleted, undoThing } from '../services/friends-work.ts'
+import {
+  bringLayerBack,
+  bringThingBack,
+  forgetTaken,
+  noteDeleted,
+  tellThingKept,
+  undoThing,
+} from '../services/friends-work.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { attachPlacement, detachPlacement } from '../services/placement-store.service.ts'
-import { withSoundLists } from '../types/data/action-list.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
-import { editedLike, sameJsonValue } from '../utils/json-edit.ts'
+import { sameJsonValue } from '../utils/json-edit.ts'
+import { editedThing, thingTakenBack } from '../utils/placement-edit.ts'
 import { showPaintOf } from './paint-tile.command.ts'
 import type { Command, CommandFootprint } from './types.ts'
 
@@ -35,7 +42,8 @@ export interface ObjectPlacementPayload {
  * A replace changes only what differs between `replaced` and `placement`:
  * two people may work on one thing at once, one moving it while the other
  * translates its words, and neither edit nor its undo may take the other's
- * along. Somebody who deleted the thing meanwhile has the last word. Like every {@link Command} the payload is pure,
+ * along. Where both changed the same, the later edit counts, and an undo or
+ * redo leaves it alone. Somebody who deleted the thing meanwhile has the last word. Like every {@link Command} the payload is pure,
  * JSON-serialisable data (stable ids only) so it doubles as the undo
  * entry AND the wire message for peers.
  */
@@ -63,14 +71,15 @@ export class PlaceObjectCommand implements Command<ObjectPlacementPayload> {
     }
     const { replaced } = this.payload
     if (!replaced) put(scene, placement)
-    else if (existing) put(scene, withSoundLists(editedLike(existing, replaced, placement), placement))
+    else if (existing) put(scene, editedThing(existing, replaced, placement))
   }
 
-  /** A thing that is still there stayed because a friend changed it, and it stays like that. */
+  /** What a friend changed since stays, and a new thing that is still there stayed because of that. */
   reapply(scene: Scene): void {
     if (!(scene instanceof MapScene)) return
     const { placement, replaced } = this.payload
-    if (replaced || !placementOn(scene, placement.id)) this.apply(scene)
+    if (replaced && placementOn(scene, placement.id)) this.takeBack(scene, replaced, placement)
+    else if (replaced || !placementOn(scene, placement.id)) this.apply(scene)
   }
 
   revert(scene: Scene): void {
@@ -82,9 +91,16 @@ export class PlaceObjectCommand implements Command<ObjectPlacementPayload> {
       else undoThing(scene, placement, ifLike, this, detach)
       return
     }
-    for (const id of bringThingBack(scene, placement.id)) showPaintOf(scene, id)
-    const existing = placementOn(scene, placement.id)
-    if (existing) put(scene, withSoundLists(editedLike(existing, placement, replaced), replaced))
+    this.takeBack(scene, placement, replaced)
+  }
+
+  /** Only what is still as in `from` becomes as in `to`. */
+  private takeBack(scene: MapScene, from: ObjectPlacement, to: ObjectPlacement): void {
+    for (const id of bringThingBack(scene, from.id)) showPaintOf(scene, id)
+    const existing = placementOn(scene, from.id)
+    if (!existing) return
+    const next = thingTakenBack(existing, from, to, () => tellThingKept(scene.mapResource.mapData, this))
+    put(scene, next)
   }
 
   footprint(): CommandFootprint {

@@ -325,6 +325,9 @@ one, because a child believes the app.
   whoever they surely get to that way, with empty hands, each list is followed along the hero's own answers. If one way
   ends with the only one who has a needed item gone for good, and without the item, that is a hint. Where the game
   decides (a flag, a state, somebody only there at times, a scene that begins by itself), nothing is said.
+- **Who stands in a lake or a wall** (`outOfReach`): somebody who talks, gives or sells, or whom a task asks for, with a
+  wall on each of the eight tiles around them. That happens when somebody paints there later. Only those tiles are looked
+  at, and only who is not met on the walk is told; one on an island of free tiles is not.
 - **Rooms that only lead to each other** have one row for the whole group (`mapsApart`), not one for each: they lack one
   door. A map without any way in keeps its own row, and nothing is said of what lies only behind it.
 - **A new kind of step** does not compile until `walk.ts` says what it does (`_do`). **A new component that opens,

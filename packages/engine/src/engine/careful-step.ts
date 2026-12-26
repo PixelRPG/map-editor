@@ -19,7 +19,10 @@ import {
   workOnNew,
 } from '../services/friends-work.ts'
 import { layerById, placementById } from '../services/map-lookup.ts'
+import type { MapData } from '../types/data/index.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
+import { sameJsonValue } from '../utils/json-edit.ts'
+import { thingTakenBack } from '../utils/placement-edit.ts'
 
 /** The step as it is to be done now, or why it is not. */
 export type CarefulStep = { readonly command: Command } | { readonly kept: FriendsWork }
@@ -48,6 +51,7 @@ export function carefulStep(
     if (isFriendsThing(map, placement)) return { kept: 'thing-changed' }
     return { command: isWatched && now ? new PlaceObjectCommand({ placement, ifLike: likeness(now) }) : command }
   }
+  if (command instanceof PlaceObjectCommand) return carefulChange(map, command, direction)
   if (direction === 'redo') return { command }
   const isNew = command instanceof AddLayerCommand
   if (!isNew && !(command instanceof DuplicateLayerCommand)) return { command }
@@ -65,6 +69,22 @@ export function carefulStep(
       ? new AddLayerCommand({ ...command.payload, ifLike })
       : new DuplicateLayerCommand({ ...command.payload, ifLike }),
   }
+}
+
+/** Of a thing that was there before. What the friend changed since stays; the rest is still a step. */
+function carefulChange(map: MapData, command: PlaceObjectCommand, direction: 'redo' | 'revert'): CarefulStep {
+  const { placement, replaced } = command.payload
+  const now = placementById(map, placement.id)
+  if (!now || !replaced) return { command }
+  const [from, to] = direction === 'revert' ? [placement, replaced] : [replaced, placement]
+  let isKept = false
+  const next = thingTakenBack(now, from, to, () => {
+    isKept = true
+  })
+  if (!isKept) return { command }
+  if (sameJsonValue(next, now)) return { kept: 'thing-changed' }
+  // One that says so each time: a command tells it once.
+  return { command: new PlaceObjectCommand(command.payload) }
 }
 
 function carefulMove(

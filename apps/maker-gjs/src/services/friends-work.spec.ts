@@ -190,6 +190,46 @@ export default async () => {
       )
     })
 
+    await it('leaves a thing where the friend moved it', async () => {
+      const put = async ({ me }: Two) => {
+        const placement = { id: 'post', layerId: 'ground', tileX: 0, tileY: 0, inline: STONE }
+        me.engine?.executeCommand(new PlaceObjectCommand({ placement }))
+        await settle()
+        me.engine?.movePlacement('post', 2, 0)
+      }
+      await everyOrder(
+        put,
+        ({ friend }) => void friend.engine?.movePlacement('post', 1, 0),
+        'thing-changed',
+        ({ rig }) => expect([thing(rig.host, 'post')?.tileX, thing(rig.guest, 'post')?.tileX]).toStrictEqual([1, 1]),
+        // The host's undo was first then, and the friend moved the thing after it.
+        (who, order) => who === 'guest' || order === 'the friend was first',
+      )
+    })
+
+    await it('leaves the place that counted when both moved a thing at once, and says so to the one who lost', async () => {
+      for (const isSame of [false, true]) {
+        const { rig } = await together('host')
+        const { host, guest } = rig
+        const placement = { id: 'post', layerId: 'ground', tileX: 0, tileY: 0, inline: STONE }
+        host.engine?.executeCommand(new PlaceObjectCommand({ placement }))
+        await settle()
+        const heard: string[] = []
+        for (const [who, side] of Object.entries({ host, guest })) {
+          if (side.session) side.session.onMapOverruled = (all) => heard.push(`${who} ${all.length > 0}`)
+        }
+        host.engine?.movePlacement('post', 2, 0)
+        guest.engine?.movePlacement('post', isSame ? 2 : 1, 0)
+        await settle()
+        expect(heard).toStrictEqual(isSame ? [] : ['host true'])
+        expect(host.engine?.stepByHand('undo')?.kept).toBe(isSame ? undefined : 'thing-changed')
+        await settle()
+        expect([thing(host, 'post')?.tileX, thing(guest, 'post')?.tileX]).toStrictEqual(isSame ? [0, 0] : [1, 1])
+        expectSame(rig)
+        await rig.close()
+      }
+    })
+
     await it('leaves the thing of a copied piece the friend changed, and takes its tiles', async () => {
       await everyOrder(
         ({ me }) => layPiece(me, 2, 1, 'ground', 'chest'),

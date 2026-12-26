@@ -1,6 +1,7 @@
 import {
   type Command,
   type LostEdit,
+  type Overruled,
   type CommandDirection,
   type CreditEntry,
   createCreditsSetOp,
@@ -128,6 +129,8 @@ export interface ProjectSyncSession {
   onMapWrittenOver?: ((mapId: string, command: Command) => void) | null
   /** The other person removed something on a map that was changed here in the same moment. */
   onMapEditLost?: ((lost: LostEdit) => void) | null
+  /** Both changed the same on a thing in the same moment, and the other person's choice counts. */
+  onMapOverruled?: ((all: readonly Overruled[]) => void) | null
   /** Makes what answers a friend who asks for a file while we are leaving. */
   lastGiver?: LastGiver | null
 }
@@ -162,6 +165,7 @@ export interface ProjectOpSinks {
   isWritingOver?: () => boolean
   mapWrittenOver?: (mapId: string, command: Command) => void
   mapEditLost?: (lost: LostEdit) => void
+  mapOverruled?: (all: readonly Overruled[]) => void
   lastGiver?: LastGiver
 }
 
@@ -177,6 +181,7 @@ export function bindProjectSinks(session: ProjectSyncSession, sinks: ProjectOpSi
   session.onMapCreateReceived = sinks?.mapCreate ?? null
   session.onMapWrittenOver = sinks?.mapWrittenOver ?? null
   session.onMapEditLost = sinks?.mapEditLost ?? null
+  session.onMapOverruled = sinks?.mapOverruled ?? null
   // What waited comes out in the order it arrived in. This one is last: an edit may be for a map that one of the others brings.
   session.closedMaps = sinks?.closedMaps ?? null
   session.projectRecord = sinks?.projectRecord ?? null

@@ -3954,6 +3954,17 @@ msgstr ""
 msgid "Nobody else is here yet."
 msgstr ""
 
+#. Translators: %s is a person on a map, with water or walls all around them.
+#, javascript-format
+msgid "Nobody gets to “%s”"
+msgstr ""
+
+#, javascript-format
+msgid "Nobody gets to “%s” and %d more"
+msgid_plural "Nobody gets to “%s” and %d more"
+msgstr[0] ""
+msgstr[1] ""
+
 #. Translators: about items of the game, like a letter or a key.
 #, javascript-format
 msgid "Nobody gives %d more item"
@@ -6272,6 +6283,9 @@ msgstr ""
 
 #, javascript-format
 msgid "There is already one called “%s”."
+msgstr ""
+
+msgid "There is no free tile beside them. Put them somewhere else, or paint a way there."
 msgstr ""
 
 msgid "There is no free tile next to this door for the hero to come out on."
