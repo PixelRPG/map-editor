@@ -463,12 +463,19 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._rendered = []
     this._editors.clear()
     this._stateCards.clear()
+    const lootStandsAt = this._lootStandsAt()
     for (const i of displayOrder(this._components.map(({ type }) => type))) {
       const comp = this._components[i]
       const key = this._rowKey(comp)
       const held = before.get(key)
       const row = held ?? this._drawRow(comp, i)
       if (!row) continue
+      if (comp.type === lootStandsAt) {
+        this._keep(
+          LOOT_ROW,
+          before.get(LOOT_ROW) ?? { widget: new LootGroup(() => this._openLoot()), place: { index: -1 } },
+        )
+      }
       if (comp.type === 'actions') {
         this._keep(TALK_ROW, before.get(TALK_ROW) ?? { widget: this._buildTalkGroup(), place: { index: -1 } })
       }
@@ -482,12 +489,6 @@ export class EntityComponentsEditor extends Adw.Bin {
       this._keep(key, row)
       if (comp.type === 'dialogue' && this._mayAddActions()) {
         this._keep(THEN_ROW, before.get(THEN_ROW) ?? { widget: this._buildThenRow(), place: { index: -1 } })
-      }
-      if (comp.type === 'hostile' && 'actions' in this._offeredRegistry()) {
-        this._keep(
-          LOOT_ROW,
-          before.get(LOOT_ROW) ?? { widget: new LootGroup(() => this._openLoot()), place: { index: -1 } },
-        )
       }
       if (comp.type === 'actions') {
         this._keep(LOCK_ROW, before.get(LOCK_ROW) ?? { widget: this._buildLockRow(), place: { index: -1 } })
@@ -611,6 +612,13 @@ export class EntityComponentsEditor extends Adw.Bin {
     if (!(group instanceof PresenceGroup)) return
     const when = this._components.find(({ type }) => type === 'presence')?.when
     group.showWhen(isDraftCondition(when) ? (when as Condition) : undefined, this._refOptions)
+  }
+
+  /** Right above the actions that give it, for "Enemy" is far down the page. */
+  private _lootStandsAt(): string | null {
+    const has = (wanted: string) => this._components.some(({ type }) => type === wanted)
+    if (!has('hostile') || !('actions' in this._offeredRegistry())) return null
+    return has('actions') ? 'actions' : 'hostile'
   }
 
   private _refreshLoot(): void {
