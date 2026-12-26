@@ -125,7 +125,7 @@ never sees a flicker.
 
 The page comes with it: the drawer opens on *Selected*, not on the page it
 was left on. Taking the pencil or the bucket, or painting on, lets go of the
-thing and brings that page back (`SceneEditorView._leaveThingPage`).
+thing and brings that page back (`PanelMemory.thingLeft`).
 
 **Why auto-open instead of leaving it to the user toggle.** The
 inspector is the *reason* the click happened. Leaving it closed

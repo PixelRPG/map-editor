@@ -10,15 +10,10 @@ import {
   type EditorTool,
   effectiveComponentRegistry,
   type EntityDefinition,
-  type FlagValue,
-  findFlagUsages,
   type FlagKind,
   type FlagScope,
   type LayerPlane,
-  LOCAL_PLAYER_ID,
   isPieceStamp,
-  type SaveSlotId,
-  type SlotId,
   type MapData,
   type WayTap,
   placementOverridesFrom,
@@ -48,9 +43,6 @@ import {
   type ComponentRefOptions,
   type CollaboratorEntry,
   EditorPages,
-  memoryPlayers,
-  memorySaveSlots,
-  memorySections,
   type Engine,
   GdkSpriteSetResource,
   type GdkSpriteSheet,
@@ -103,7 +95,6 @@ import { pieceName } from '../services/piece-words.ts'
 import { withChosenItemPicture } from '../services/item-picture.ts'
 import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import { RoundDrawing } from '../services/round-drawing.ts'
-import type { LiveStateService } from '../services/live-state.service.ts'
 import { FIRST_STEP_TASKS, isChest } from '../services/first-steps.model.ts'
 import type { OpenStep } from '../services/first-steps.ts'
 import { toLayerDescriptors } from '../services/layer-descriptors.ts'
@@ -122,6 +113,7 @@ import { type HeldPiece, HeldPieces } from './scene-editor/held-pieces.ts'
 import { SheetBlocks } from './scene-editor/sheet-blocks.ts'
 import { mapAskOf } from './scene-editor/map-ask.model.ts'
 import { wireBrushPage, wireLayersPage, wireSelectedPage } from './scene-editor/inspector-wiring.ts'
+import { MemoryWriter } from './scene-editor/memory-writer.ts'
 import { PanelMemory } from './scene-editor/panel-memory.ts'
 import {
   buildBrushOptions,
@@ -277,21 +269,13 @@ export class SceneEditorView extends ResponsiveEditorView {
   soundOptions:
     | (() => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound' | 'recordSound'>)
     | null = null
-  /** Writes one flag into the running game; the window points it at the engine. */
-  flagWriter: ((flag: string, value: FlagValue, thing: string | null) => void) | null = null
-  /** The language runs speak (`undefined` = the project default); item names follow it. The window points it at the player's options. */
-  playLocale: (() => string | undefined) | null = null
-  /** Writes a bag quantity, a purse or a slot into the running game; the window points them at the engine. */
-  bagWriter: ((playerId: string, itemId: string, qty: number) => void) | null = null
-  goldWriter: ((playerId: string, amount: number) => void) | null = null
-  equipWriter: ((playerId: string, slot: SlotId, itemId: string | null) => void) | null = null
-  /** Saves the running game into a slot, or goes on from one; the window points them at the engine. */
-  saveWriter: ((slotId: SaveSlotId) => void) | null = null
-  saveLoader: ((slotId: SaveSlotId) => void) | null = null
-  /** Turns the frame-time measurement on or off; returns the file it writes to. */
-  probeSwitch: ((on: boolean) => string | null) | null = null
-  private _liveState: LiveStateService | null = null
-  private _liveOff: (() => void) | null = null
+  /** The Game memory page; the window gives it its writers and the live state. */
+  readonly memoryWriter = new MemoryWriter(this._pages.memory, {
+    resource: () => this._refProject?.resource ?? null,
+    map: () => this._mapData,
+    library: () => this._entityLibrary,
+    statesChanged: (states) => this._pages.selected.setRuntimeStates(states),
+  })
   private _playing = false
   /** What an action or a door asks to be shown on the map right now. */
   private _question: ActionMapQuestion['kind'] | null = null
@@ -730,69 +714,6 @@ export class SceneEditorView extends ResponsiveEditorView {
     const isOpen = this._panelMemory.runEnds(this.inspectorCollapsed)
     if (isOpen === null) this.collapseSheet()
     else this.showInspector = isOpen
-  }
-
-  /**
-   * Hand the view the shared live-state service. The Game memory page is
-   * redrawn from its snapshot every time it changes — the service fires
-   * on flag events only, so there is no timer here and nothing is
-   * subscribed outside a run.
-   */
-  setLiveState(service: LiveStateService): void {
-    this._liveOff?.()
-    this._liveState = service
-    this._pages.memory.onWrite = (flag, value, thing) => this.flagWriter?.(flag, value, thing)
-    this._pages.memory.onBag = (p, item, qty) => this.bagWriter?.(p, item, qty)
-    this._pages.memory.onGold = (p, amount) => this.goldWriter?.(p, amount)
-    this._pages.memory.onEquip = (p, slot, item) => this.equipWriter?.(p, slot, item)
-    this._pages.memory.onSave = (slotId) => this.saveWriter?.(slotId)
-    this._pages.memory.onLoad = (slotId) => this.saveLoader?.(slotId)
-    this._pages.memory.onProbe = (on) => {
-      this._pages.memory.setProbe(on, this.probeSwitch?.(on) ?? null)
-    }
-    this._liveOff = service.onChanged((live) => {
-      this._pages.selected.setRuntimeStates(live?.placementStates ?? null)
-      this._renderMemory()
-    })
-  }
-
-  /** Everybody's name, by definition id, from all maps: whom the hero talked to may be on another one. */
-  private _peopleNames(): Map<string, string> {
-    const maps = [...(this._refProject?.resource.maps.values() ?? [])]
-    const inline = maps.flatMap(({ mapData }) => mapData?.objectPlacements ?? []).flatMap(({ inline }) => inline ?? [])
-    return new Map([...inline, ...this._entityLibrary].map(({ id, name }) => [id, name]))
-  }
-
-  private _renderMemory(): void {
-    const live = this._liveState?.snapshot
-    if (!live) return
-    const project = this._refProject?.resource.data
-    const mapData = this._mapData
-    const placements = (mapData?.objectPlacements ?? []).map((p) => ({
-      id: p.id,
-      defId: p.defId,
-      name: resolvePlacementDefinition(p, this._entityLibrary)?.name ?? _('Thing'),
-      tileX: p.tileX,
-      tileY: p.tileY,
-    }))
-    const usages = project && mapData ? findFlagUsages(project, [mapData]) : new Map()
-    this._pages.memory.setSections(memorySections(project?.flags ?? [], placements, usages, live))
-    this._pages.memory.setSaves(live.saves ? memorySaveSlots(live.saves) : null)
-    const language = project?.languages?.default ?? 'en'
-    this._pages.memory.setPlayers(
-      memoryPlayers(
-        project?.items ?? [],
-        {
-          players: live.players ?? {},
-          bags: live.bags ?? {},
-          gold: live.gold ?? {},
-          localPlayerId: live.localPlayerId ?? LOCAL_PLAYER_ID,
-        },
-        this.playLocale?.() ?? language,
-        language,
-        this._peopleNames(),
-      ),
-    )
   }
 
   /**
