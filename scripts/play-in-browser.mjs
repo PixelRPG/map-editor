@@ -170,9 +170,14 @@ async function gamepad(page) {
   }
 }
 
-/** Go to a row of the menu and take it. */
+/**
+ * Go to a row of the menu and take it. This sees a menu before it is drawn,
+ * which no player does, and what is down as a menu opens picks nothing there
+ * (`MenuInputComponent`): so the first press waits until it is on the screen.
+ */
 async function pickByCursor(page, row, { up, down, take }) {
   const { menu } = await until(page, `a menu with "${row}"`, ({ menu }) => menu?.rows.includes(row))
+  await frames(page, 3)
   const steps = menu.rows.indexOf(row) - menu.cursor
   for (let i = 0; i < Math.abs(steps); i++) await (steps > 0 ? down() : up())
   await until(page, `the cursor on "${row}"`, ({ menu }) => menu?.rows[menu.cursor] === row)
