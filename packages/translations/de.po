@@ -43,6 +43,11 @@ msgstr "%1$s geht nach Hause"
 msgid "%1$s walks"
 msgstr "%1$s geht"
 
+#. Translators: %1$s is the name of a map, %2$s how often a thing stands on it, two or more.
+#, javascript-format
+msgid "%1$s · %2$s times"
+msgstr "%1$s · %2$s-mal"
+
 #. Translators: %1$s is the name of a set of pictures, %2$s the number of one picture in it.
 #, javascript-format
 msgid "%1$s · number %2$s"
@@ -892,6 +897,11 @@ msgstr "Ein Beispielspiel — schau dich um und ändere es"
 msgid "An item is something the player can pick up. Give it a name."
 msgstr "Ein Gegenstand ist etwas, das man aufheben kann. Gib ihm einen Namen."
 
+#. Translators: %s is a number; below a list that shows only the first rows.
+#, javascript-format
+msgid "And %s more. Type a word to find them."
+msgstr "Und %s weitere. Schreib ein Wort, um sie zu finden."
+
 msgid "Animation"
 msgstr "Animation"
 
@@ -1246,6 +1256,9 @@ msgid "Changed the words of %d tile"
 msgid_plural "Changed the words of %d tiles"
 msgstr[0] "Wörter von %d Kachel geändert"
 msgstr[1] "Wörter von %d Kacheln geändert"
+
+msgid "Changed what is above the hero"
+msgstr "Geändert, was über der Spielfigur ist"
 
 #, javascript-format
 msgid "Changed “%s”"
@@ -1766,6 +1779,9 @@ msgstr "Über die Kachel ziehen, um ein Rechteck zu setzen."
 msgid "Drag from the centre outwards to place a circle."
 msgstr "Von der Mitte nach außen ziehen, um einen Kreis zu setzen."
 
+msgid "Drag over all of a tree or a house. With a finger, hold first and then drag."
+msgstr "Zieh über einen ganzen Baum oder ein ganzes Haus. Mit dem Finger: erst halten, dann ziehen."
+
 msgid "Drag over the map to copy a piece of it"
 msgstr "Zieh über die Karte, um ein Stück davon zu kopieren"
 
@@ -1976,8 +1992,17 @@ msgstr "Alle Herzen auffüllen"
 msgid "Fills the screen"
 msgstr "Füllt den Bildschirm"
 
+msgid "Find"
+msgstr "Finden"
+
 msgid "Find brushes"
 msgstr "Pinsel finden"
+
+msgid "Find in the game"
+msgstr "Im Spiel finden"
+
+msgid "Find in the game…"
+msgstr "Im Spiel finden …"
 
 msgid "Find the block of tiles your ground is drawn in, and pick the shape it makes."
 msgstr "Suche den Kachelblock, in dem dein Boden gezeichnet ist, und wähle die Form, die er ergibt."
@@ -2517,6 +2542,9 @@ msgstr "Ist"
 msgid "Is done"
 msgstr "Ist erledigt"
 
+msgid "Is this one picture?"
+msgstr "Ist das ein Bild?"
+
 msgid "Is yes"
 msgstr "Ist Ja"
 
@@ -2820,6 +2848,9 @@ msgstr "Spielfigur ansehen"
 msgid "Look at tile (%1$s, %2$s)"
 msgstr "Kachel (%1$s, %2$s) ansehen"
 
+msgid "Look for a name, or for a word somebody says."
+msgstr "Such nach einem Namen oder nach einem Wort, das jemand sagt."
+
 msgid "Look, a cave! Shall we go in?"
 msgstr "Schau, eine Höhle! Gehen wir hinein?"
 
@@ -3088,6 +3119,14 @@ msgstr "Benötigt von %s"
 msgid "Needs a key or a ticket"
 msgstr "Braucht einen Schlüssel oder ein Ticket"
 
+msgid "Needs something from the bag"
+msgstr "Braucht etwas aus dem Beutel"
+
+#. Translators: %s is the item that opens a door, like "Golden key".
+#, javascript-format
+msgid "Needs: %s"
+msgstr "Braucht: %s"
+
 msgid "Net nets"
 msgstr "Netz Netze Fischernetz"
 
@@ -3213,6 +3252,10 @@ msgstr "Es ist noch kein Gegenstand gewählt."
 
 msgid "No item yet. Choose one."
 msgstr "Kein Gegenstand. Wähle einen."
+
+#. Translators: a button on the page of a locked door; from then on everybody can go through.
+msgid "No key needed"
+msgstr "Kein Schlüssel nötig"
 
 #, javascript-format
 msgid "No longer: “%1$s”"
@@ -3533,6 +3576,9 @@ msgstr "Auf %s. Es startet von selbst und führt zur selben Karte, wo es von Neu
 msgid "On %s. The hero cannot get out there. Choose again where it leads."
 msgstr "Auf %s. Von dort kommt die Spielfigur nicht mehr weg. Wähle neu, wohin sie führt."
 
+msgid "On a map"
+msgstr "Auf einer Karte"
+
 #, javascript-format
 msgid "On a touchscreen also: %s"
 msgstr "Auf einem Touchscreen außerdem: %s"
@@ -3543,6 +3589,12 @@ msgstr "Nur auf einem Touchscreen, unter Pause → Einstellungen: %s"
 
 msgid "On entering the map"
 msgstr "Beim Betreten der Karte"
+
+msgid "On maps"
+msgstr "Auf Karten"
+
+msgid "On no map"
+msgstr "Auf keiner Karte"
 
 msgid "On the body"
 msgstr "Am Körper"
@@ -4049,6 +4101,9 @@ msgstr "Projekt"
 msgid "Projects"
 msgstr "Projekte"
 
+msgid "Pull the line. The hero walks behind what is above it."
+msgstr "Zieh die Linie. Die Spielfigur geht hinter dem vorbei, was darüber ist."
+
 msgid "Purple"
 msgstr "Lila"
 
@@ -4334,6 +4389,9 @@ msgstr "Etwas anderes sagen, wenn …"
 msgid "Say which character the player is."
 msgstr "Lege fest, welche Figur die Spielerin oder der Spieler ist."
 
+msgid "Say which tiles are one picture"
+msgstr "Sagen, welche Kacheln ein Bild sind"
+
 msgid "Say who made the pictures and sounds"
 msgstr "Sag, wer die Bilder und Töne gemacht hat"
 
@@ -4502,6 +4560,9 @@ msgstr "Schild"
 msgid "Sign signs board"
 msgstr "Schild Schilder Tafel Wegweiser"
 
+msgid "Single tiles again"
+msgstr "Wieder einzelne Kacheln"
+
 msgid "Sink washbasin"
 msgstr "Waschbecken Spüle Spülbecken"
 
@@ -4554,6 +4615,9 @@ msgstr "Manche Kacheln sind Wände"
 
 msgid "Somebody"
 msgstr "Jemand"
+
+msgid "Somebody changed these actions by hand. Change them above."
+msgstr "Jemand hat diese Aktionen von Hand geändert. Ändere sie oben."
 
 msgid "Somebody comes along"
 msgstr "Jemand kommt mit"
@@ -5191,6 +5255,9 @@ msgstr "Hier gibt es nichts zum Mitnehmen."
 msgid "There is nothing to point at yet."
 msgstr "Es gibt noch nichts, worauf man zeigen könnte."
 
+msgid "These are single tiles again"
+msgstr "Das sind wieder einzelne Kacheln"
+
 msgid "These look like ground brushes. Switch off the ones you do not want."
 msgstr "Das sieht nach Boden-Pinseln aus. Schalte die aus, die du nicht möchtest."
 
@@ -5273,6 +5340,12 @@ msgstr "Das ist jetzt anders. Nichts wurde rückgängig gemacht."
 msgid "This is in another tileset of the map:"
 msgstr "Das gibt es in einem anderen Kachelsatz der Karte:"
 
+msgid "This is one picture"
+msgstr "Das ist ein Bild"
+
+msgid "This is one picture now"
+msgstr "Das ist jetzt ein Bild"
+
 msgid "This is your copy"
 msgstr "Das ist deine Kopie"
 
@@ -5287,9 +5360,6 @@ msgstr "Das ist „%s“. Tippe, wo es hin soll."
 
 msgid "This item is gone. Somebody removed it."
 msgstr "Diesen Gegenstand gibt es nicht mehr. Jemand hat ihn entfernt."
-
-msgid "This map has no layer above the hero, so all of it lies below. Add one on the page “Layers”."
-msgstr "Diese Karte hat keine Ebene über der Spielfigur, darum liegt alles darunter. Leg auf der Seite „Ebenen“ eine an."
 
 msgid "This map is still empty. Choose a tile and click the map: that is its ground."
 msgstr "Diese Karte ist noch leer. Wähle eine Kachel und klick auf die Karte: Das wird ihr Boden."
@@ -5791,6 +5861,9 @@ msgstr "Willkommen"
 msgid "Well done!"
 msgstr "Gut gemacht!"
 
+msgid "What belongs together?"
+msgstr "Was gehört zusammen?"
+
 msgid "What does it look like?"
 msgstr "Wie sieht es aus?"
 
@@ -6102,6 +6175,10 @@ msgstr "Lücken siehst du auf %s."
 
 msgid "You went on alone here"
 msgstr "Hier hast du allein weitergebaut"
+
+#, javascript-format
+msgid "You were on “%s”."
+msgstr "Du warst auf „%s“."
 
 msgid "Your bridges and stairs are walls"
 msgstr "Deine Brücken und Treppen sind Wände"

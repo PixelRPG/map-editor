@@ -78,6 +78,17 @@ The bucket lays a piece, or a block of the sheet, over and over (`buildPatternFi
 
 The maker keeps the pieces of the open project in the "last used" strip (`widgets/scene-editor/held-pieces.ts`). They are not saved. A block out of the tileset, dragged or taken whole by a tap, is another thing: it names a place on the sheet (`block:12,9,1x2`, `widgets/scene-editor/sheet-blocks.ts`), stays there like a tile and is saved with the last used brushes.
 
+### What is above the hero
+
+One walks behind a tree. A picture of a sheet says how many of its upper rows are above the hero (`SheetPiece.above`), and the pencil lays these on a layer "Above the hero", the rest on the chosen one (`services/tall-piece.ts`). It is a `TileStamp.piece` like a copied piece of the map, with two layers instead of the map's own, so there is one way to lay it: one `PaintCellsCommand` whose cells name their layer, one undo, and a friend's app needs to know nothing about pictures.
+
+- **Which layer:** the lowest shown and open one above the hero. A map without any gets one, called "Above", in the same step. If all of them are closed, the crown is left out and the app says so. With the chosen layer itself above the hero, all of it lies there.
+- **What stops the hero:** the trunk. A crown on a layer above the hero is no wall, also when the sheet calls its tile one (`MapResource.isCrown`, `blocked-tiles.ts`): the same tile is a wall where it lies flat.
+- **The eraser** takes the whole picture, the frame shows that before. After painting over a trunk its crown stays; one rub takes it.
+- **The bucket** fills with the picture on both layers.
+- **The starter's sheet** has it for trees, cupboards, mirrors, tall windows, tents, the statue, pillars and roofs. Walls, battlements and banners stay flat: on them it would open a closed house from behind.
+- **Older maps** stay as they are. The engine reads only what the game's own file says, and a game that borrows the starter's pictures borrows them without `above`.
+
 ### The edge of the map
 
 The map has a handle beside each side (`services/edge-handles.ts`), with every tool. One that draws keeps every tile of the map: with it only the part of the handle outside of the map can be taken, so a stroke may begin right at the edge. A drag of one, with the mouse or a finger, shows the size the map would get (`systems/edge-drag.ts`) and ends in `MAP_EDGE_DRAGGED`. The engine changes nothing: the host does it at once when nothing is lost, else it opens the size dialog with these numbers, which names what would go.
@@ -155,6 +166,20 @@ Somebody without a mouse or a finger builds the map with a **tile cursor**.
 - **`MapCursorComponent`** on the session singleton is where it is and whether it shows. It shows from the first key on and goes when a pointer moves or presses. It is never saved or sent; friends see it as the cursor everybody has (`TILE_HOVERED`).
 - **The keys are the host's.** `MapKeys` (`packages/gjs/src/widgets/editor/map-keys.ts`) listens in the window while the map has the focus and nobody plays, and asks `Engine.mapCursor`. In a run it is off, and `RunFocus` has the keys.
 - **A screen reader** hears where the cursor rests and what lies there ("3, 4: Water, Sign"), after a tap only what is there now. The word is the tile's own (`firstWord`), the picture is the topmost one shown (`Engine.whatLiesAt`). The canvas itself says how to get out.
+
+### Finding things in a game
+
+`win.find` opens one field over one list (`FindInGame`). `GameIndex` (`services/find-in-game.model.ts`) knows by word: maps, what stands on them, what stands nowhere yet, tasks, items, and the words somebody says. The words come from `textPlaces`, the source of the Languages page, and `usageOwnerLookup` says whose they are.
+
+- **How a word finds** is `utils/find-words.ts`: from the start of a word, never from its middle; "Brücke" also as "Bruecke" and "Brucke". The whole text comes first, a whole word before one that only begins like this, names before spoken words.
+- **One row for one thing on one map.** Three trees are one row, and each tap goes to the next of them (`linkOf`).
+- **A row is an action** that exists anyway (`focus-placement`, `open-scene-by-id`, the pages of a task and an item), so a tap lands where a deep link does.
+- **The list is built from the game as it is**, again with every change of it, also a friend's. A tap asks once more: what is gone says so and leads nowhere.
+- **Without a word** it shows every map with what is on it, the one worked on last first; a full map leaves room for the others.
+- **The way back** is `FindReturn`: where they searched, for as long as nobody goes elsewhere. `leave-found` in [the back order](responsive-chrome.md#the-back-order) reads it; on wide a toast offers it too.
+- **On the page of a thing** "On maps" (`OnMapsGroup`) asks the same `placesOnMaps` and leads the same way.
+
+A map in a list has its picture (`mapPicture`): the bake of `MapPreview`, made once per map between two frames and kept.
 
 ### A stroke in progress
 
@@ -445,7 +470,7 @@ Mutating operations (paint, erase, place-object, remove-object) emit `Command`s 
 - View-mode state for the welcome / atlas — the atlas keeps none of it in the ECS. Card positions are project data in `MapData.editorData`; the atlas **camera** (pan + zoom) is deliberately not, because it is per-person and per-screen and `editorData` broadcasts to collab peers — it lives in local state keyed by project path (`services/atlas-camera-store.ts`).
 - **Last used brushes** are local state too: `recent-brushes.json` in the app's data folder, keyed by project path and tileset (`services/recent-brushes-store.ts`). Reopening a map brings back the strip and the brush in hand; what the tileset no longer has is left out, and so is a kind of key an older app does not know.
 - **What a tile is called** is project data: `SpriteDataSet.tags`, one tag per word or phrase. Somebody writes it under *Library › Graphics*, for the picked tile or for tiles collected with the "ab" toggle ("What is this?"). For one tile the field is stored like every other. For collected ones leaving it is not the end, because the next tap may take in one more tile: the words are stored for all of them on Enter, which starts the next collection, with "Done", and when the collecting ends in any other way. `ProjectStore.setTileTags` sends it to friends as an update of the sheet, and its Undo is in the toast. A tag of the list in `picture-words.ts` is shown in the language of the app, and its word is stored as that tag, so a friend with another language finds the tile too; any other word stays as it was typed. A tile with `tags`, also with none left in them, no longer takes the starter's (`services/starter-names.ts`).
-- **Which tiles are one picture** is project data too: `SpriteSetData.pieces`, blocks of cells such as a tree two tiles tall or a door. A tap on one of its tiles in the sheet takes the whole block as the brush, a tap again on the same tile only that one; a finger that holds, a drag and the picker of *one* picture work with single tiles as before. A search counts such a picture once, and Enter takes it whole (`pieceAt`, `picturesIn` in `tile-sheet.geometry.ts`). The map knows nothing of it: what is laid are tiles. A game made before the starter's sheet had pieces borrows them like the words. There is no page to mark pieces on a sheet of one's own.
+- **Which tiles are one picture** is project data too: `SpriteSetData.pieces`, blocks of cells such as a tree two tiles tall or a door. A tap on one of its tiles in the sheet takes the whole block as the brush, a tap again on the same tile only that one; a finger that holds, a drag and the picker of *one* picture work with single tiles as before. A search counts such a picture once, and Enter takes it whole (`pieceAt`, `picturesIn` in `tile-sheet.geometry.ts`). The map knows nothing of it: what is laid are tiles. A game made before the starter's sheet had pieces borrows them like the words. *Library › Graphics* has a page for a sheet of one's own ("Say which tiles are one picture", `piece-editor.ts`): drag over the tree, move the line, one button, and the same button takes it apart. It writes through `ProjectStore.changePieces`, a sheet update with its `before`; two people's edits are merged by the top left cell of a picture (`editedPieces`), and where two pictures overlap both sides keep the same one. A picture over the edge of a sheet cut again is ignored and not deleted. The import guesses none: tiles that touch over a border are as often a fence or a row of houses as a tree.
 - **First steps** — a project may name a map and a sign as its place for a beginner's first five tasks: `GameProjectData.editorData.firstSteps = { mapId, signId }` (`packages/engine/src/types/data/GameProjectEditorMetadata.ts`). It says nothing else: the tasks, their order and their texts are the maker's (`apps/maker-gjs/src/services/first-steps.model.ts`), and the hero's start is the map's own spawn point. A mark whose map or sign is gone counts as no mark. What is DONE is a fact about the person, not the project: `first-steps.json` in the app's data folder, keyed by project path (`first-steps-store.ts`), so a copy starts at 1. `first-steps.ts` only listens, and only to this person: commands with an `origin`, a peer's edits, undo and redo do not count, and somebody else's shared project shows no tasks.
 
 ## Why this design survives the console-port path

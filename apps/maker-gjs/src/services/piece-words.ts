@@ -25,11 +25,7 @@ export function withoutThings(stamp: TileStamp): TileStamp | null {
 }
 
 /** What to say once a piece was laid, `null` when it lies as it was taken. */
-export function laidWords({ moved, closed, sheetGone }: Omit<Laid, 'mapId'>): string | null {
+export function laidWords({ closed, sheetGone }: Pick<Laid, 'closed' | 'sheetGone'>): string | null {
   if (sheetGone) return _('This piece needs a tileset that is not here any more.')
-  if (closed) return _('One layer is locked or hidden, so its part is missing.')
-  // Any other plane looks the same on the one beside it. A roof does not: the hero walks over it.
-  return moved.includes('overlay')
-    ? _('This map has no layer above the hero, so all of it lies below. Add one on the page “Layers”.')
-    : null
+  return closed ? _('One layer is locked or hidden, so its part is missing.') : null
 }

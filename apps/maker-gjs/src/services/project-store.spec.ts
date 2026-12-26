@@ -1585,6 +1585,7 @@ export default async () => {
     ['setTileCollision', (store) => store.setTileCollision('tiles', 1, 'half-top')],
     ['setTileCollisions', (store) => store.setTileCollisions('tiles', [0, 1], 'wall')],
     ['setTileBridges', (store) => void store.setTileBridges('tiles', [0, 1], true)],
+    ['changePieces', (store) => void store.changePieces('tiles', () => [{ col: 0, row: 0, columns: 2, rows: 1 }])],
     ['setTileSurface', (store) => store.setTileSurface('tiles', 1, 'water')],
     ['setTerrain', (store) => void store.setTerrain('tiles', { id: 'path', name: 'Path', tiles: { '255': 1 } })],
     [
@@ -1731,6 +1732,31 @@ export default async () => {
       store.setTileTags('tiles', new Map([[0, []]]))
       const { tags: _tags, ...first } = engineSet.data.sprites[0]
       expect(JSON.stringify([first, ...engineSet.data.sprites.slice(1)])).toBe(before)
+    })
+
+    await it('changePieces makes a tree of tiles in one write, and its Undo takes back the tree and its walls', async () => {
+      if (!hasGLibPaths) return
+      const { store, io, session, engineSet, events } = makeStoreWithSpriteSet()
+      const before = JSON.stringify(engineSet.data)
+      const [writes, sent, heard] = [io.writes.length, session.sentSpriteSets.length, events.length]
+      const tree = { col: 0, row: 0, columns: 1, rows: 2, above: 1 }
+
+      const offer = store.changePieces('tiles', (own) => [...(own ?? []), tree], [1])
+
+      expect(engineSet.data.pieces).toStrictEqual([tree])
+      expect(engineSet.data.sprites.map(({ solid }) => solid === true).indexOf(true)).toBe(1)
+      expect([io.writes.length, session.sentSpriteSets.length]).toStrictEqual([writes + 1, sent + 1])
+      expect(events.slice(heard)).toStrictEqual(['tile-properties-changed'])
+      expect(store.changePieces('tiles', () => [tree])).toBe(null)
+
+      const was = offer?.left()
+      store.setTileTags('tiles', new Map([[1, ['Trunk']]]))
+      expect(offer?.left()).toBe(was)
+      store.setTileTags('tiles', new Map([[1, []]]))
+      offer?.undo()
+      for (const sprite of engineSet.data.sprites) delete sprite.tags
+      // A sheet nobody was asked about is that again, and not one without pictures.
+      expect(JSON.stringify(engineSet.data)).toBe(before)
     })
 
     await it('setTerrain writes the brush and every one of its tiles in ONE persist and ONE broadcast', async () => {

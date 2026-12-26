@@ -127,7 +127,13 @@ import {
   roundSummaryFor,
   spriteSetIdsFor,
 } from './scene-editor/object-descriptors.ts'
-import { buildRefOptions, friendsOption, itemChoices, placementChoices } from '../services/project-store-entities.ts'
+import {
+  buildRefOptions,
+  friendsOption,
+  itemChoices,
+  peopleNames,
+  placementChoices,
+} from '../services/project-store-entities.ts'
 import { uniqueIdFrom } from '../services/project-store.ts'
 import { spriteSetLabel } from '../services/figures.ts'
 
@@ -265,7 +271,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** What a new layer's id has to carry, so that it is not a friend's (`ProjectStore.idMark`). */
   idMark: () => string | undefined = () => undefined
   /** What the "Picture" row of a placed thing can do beyond the project's own pictures. */
-  pictureOptions: Pick<ComponentRefOptions, 'importPicture'> | null = null
+  pictureOptions: Pick<ComponentRefOptions, 'importPicture' | 'mapPicture'> | null = null
   /** The sound bank and the preview / import hooks the sound pickers use. */
   soundOptions: (() => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound'>) | null = null
   /** Writes one flag into the running game; the window points it at the engine. */
@@ -520,7 +526,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._pages.brush.focusZones()
   }
 
-  /** Bring up the search for tiles (`Ctrl+F`). */
+  /** Bring up the search for tiles (`win.find-tiles`). */
   openFind(): void {
     if (this._playing) return
     this.showSheetPage('brush')
@@ -1793,6 +1799,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       // Read live: the inspector keeps this function while the labels stay the same.
       pictureSheet: (id) => loadPictureSheet(this._refProject?.resource.spriteSets.get(id)),
       searchedPictures,
+      peopleNames: () => peopleNames(this._refProject?.resource.data),
       ...(this.pictureOptions ?? {}),
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name) => this.itemCreator?.(name) ?? null,

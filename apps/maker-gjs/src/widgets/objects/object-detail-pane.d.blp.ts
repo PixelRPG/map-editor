@@ -27,6 +27,7 @@ export declare const InternalChildren: [
   "none_diagram_slot",
   "none_templates",
   "place_button",
+  "on_maps",
   "name_row",
   "cast_row",
   "behaviour_choice",
@@ -39,6 +40,7 @@ export interface Children {
   _none_diagram_slot: Gtk.Box;
   _none_templates: Gtk.FlowBox;
   _place_button: Gtk.Button;
+  _on_maps: GObject.Object;
   _name_row: Adw.EntryRow;
   _cast_row: Adw.SwitchRow;
   _behaviour_choice: GObject.Object;

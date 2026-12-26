@@ -6,7 +6,9 @@ import {
   ITEM_KINDS,
   ITEM_SWINGS,
   type ItemKind,
+  type LocalizedText,
   MODIFIER_LIMIT,
+  ownText,
   sameJsonValue,
   type SwingId,
 } from '@pixelrpg/engine'
@@ -98,9 +100,34 @@ export function presentItemDialog(
   const draft: ItemDraft = { ...options.draft }
   let refOptions = options.refOptions
 
-  const nameRow = new Adw.EntryRow({ title: _('Name'), text: draft.name, activatesDefault: true })
+  // One switch for all the texts of the form.
+  const language = new TextLanguageState()
+  language.setLanguages(refOptions.languages)
   const nameGroup = new Adw.PreferencesGroup()
-  nameGroup.add(nameRow)
+  const nameText = (): LocalizedText => ({ [language.fallback]: draft.name, ...draft.otherNames })
+  const putName = (next: LocalizedText): void => {
+    const { default: first, others } = language.languages
+    const say = (code: string) => ownText(next, code, language.languages) ?? ''
+    draft.name = say(first)
+    // An emptied one stays as such: that takes it away from the item.
+    const known = others.filter((code) => say(code) || Object.hasOwn(draft.otherNames, code))
+    draft.otherNames = Object.fromEntries(known.map((code) => [code, say(code)]))
+  }
+  /** What the item is called with the letters typed so far. */
+  const typedName = (): string => {
+    const typed = nameField.row.get_text()
+    return language.locale === language.fallback ? typed : draft.name
+  }
+  const buildName = (): LocalizedEntryRow => {
+    const field = localizedEntryRow({ title: _('Name'), state: language, get: nameText, set: putName })
+    field.row.set_activates_default(true)
+    field.row.connect('changed', () => {
+      useEditor.setOwnerName(typedName())
+      sync()
+    })
+    nameGroup.add(field.row)
+    return field
+  }
 
   const kindGroup = new Adw.PreferencesGroup({ title: _('What kind') })
   const labels = itemKindLabels()
@@ -187,6 +214,7 @@ export function presentItemDialog(
   const picture = pictureRow({
     refOptions: () => refOptions,
     setKey: 'spriteSetId',
+    isCarried: true,
     fullView: options.fullView,
     onPick: (pick) => showPicture(pick),
   })
@@ -217,9 +245,7 @@ export function presentItemDialog(
     title: _('What is written on it'),
     description: _('Players can read it in their bag.'),
   })
-  const language = new TextLanguageState()
   const buildWords = (): LocalizedEntryRow => {
-    language.setLanguages(refOptions.languages)
     const field = localizedEntryRow({
       title: _('Text'),
       state: language,
@@ -259,7 +285,6 @@ export function presentItemDialog(
     draft.useActions = [...actions]
     useEditor.setData({ type: 'actions', actions } as never)
   }
-  nameRow.connect('changed', () => useEditor.setOwnerName(nameRow.get_text()))
   useGroup.add(consumedRow)
 
   const box = new Gtk.Box({
@@ -311,7 +336,6 @@ export function presentItemDialog(
   enterPressesBlue(dialog)
 
   const sync = (): void => {
-    draft.name = nameRow.get_text()
     draft.price = Math.round(priceRow.get_value())
     draft.useConsumed = consumedRow.get_active()
     draft.attack = Math.round(attackRow.get_value())
@@ -324,31 +348,32 @@ export function presentItemDialog(
     slotGroup.set_visible(rows.slot)
     effectsGroup.set_visible(rows.effects)
     swingGroup.set_visible(rows.swing)
-    save.set_sensitive(itemDraftComplete(draft) && !goneBanner.get_revealed())
+    save.set_sensitive(itemDraftComplete({ ...draft, name: typedName() }) && !goneBanner.get_revealed())
   }
   const setGone = (gone: boolean): void => {
     goneBanner.set_revealed(gone)
     sync()
   }
-  nameRow.connect('changed', sync)
   priceRow.connect('notify::value', sync)
   consumedRow.connect('notify::active', sync)
   for (const row of [attackRow, defenseRow, heartsRow]) row.connect('notify::value', sync)
   swingRow.connect('notify::selected', sync)
   save.connect('clicked', () => {
     finishTyping(dialog)
+    nameField.commit()
     words.commit()
     sync()
     if (!save.get_sensitive()) return
     if (onSave({ ...draft })) dialog.close()
     else setGone(true)
   })
+  let nameField = buildName()
   sync()
 
   // Before `present`, which would otherwise choose "Cancel" for the first Enter. A
   // new item starts with its name; a finished one must not raise a phone's keyboard.
   view.set_focusable(true)
-  dialog.set_focus(draft.name ? view : nameRow)
+  dialog.set_focus(draft.name ? view : nameField.row)
   dialog.present(parent)
   return {
     dialog,
@@ -356,16 +381,23 @@ export function presentItemDialog(
       const isOtherLanguages = !sameJsonValue(refOptions.languages, next.languages)
       refOptions = next
       if (isOtherLanguages) {
-        words.commit()
-        words.dispose()
+        for (const field of [nameField, words]) {
+          field.commit()
+          field.dispose()
+        }
+        discard(nameGroup, nameField.row)
         discard(wordsGroup, words.row)
+        language.setLanguages(next.languages)
+        nameField = buildName()
         words = buildWords()
+        sync()
       }
       showPicture(draft)
       useEditor.setRefOptions(next)
     },
     draft: () => {
       finishTyping(dialog)
+      nameField.commit()
       words.commit()
       sync()
       return { ...draft }

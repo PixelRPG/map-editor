@@ -1,4 +1,4 @@
-import { type ComponentRefOptions, firstSpriteId, loadPictureSheet } from '@pixelrpg/gjs'
+import { type ComponentRefOptions, firstSpriteId, loadPictureSheet, mapPicture } from '@pixelrpg/gjs'
 
 import { presentOwnPicture } from '../widgets/tiles/tiles-dialogs.ts'
 import { pictureSizes } from './picture-sizes.ts'
@@ -6,7 +6,7 @@ import type { ProjectStore } from './project-store.ts'
 import { searchedPictures } from './starter-names.ts'
 
 type PictureOptions = Required<
-  Pick<ComponentRefOptions, 'pictureSheet' | 'searchedPictures' | 'pictureSizes' | 'importPicture'>
+  Pick<ComponentRefOptions, 'pictureSheet' | 'searchedPictures' | 'pictureSizes' | 'importPicture' | 'mapPicture'>
 >
 
 /** What every page that asks "what does it look like" needs of the project's pictures. */
@@ -17,6 +17,7 @@ export function pictureOptions(store: ProjectStore): PictureOptions {
     pictureSheet,
     searchedPictures,
     pictureSizes: sizes,
+    mapPicture: (mapId) => mapPicture(store.resource, mapId),
     importPicture(parent, onImported) {
       const data = store.data
       const add = async (result: Parameters<ProjectStore['importSpriteSet']>[0]) => {

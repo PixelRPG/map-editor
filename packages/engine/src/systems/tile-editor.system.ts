@@ -46,7 +46,7 @@ import { ZoneEditing } from './zone-editing.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
 import { isLayerVisible } from '../services/layer-visibility.ts'
-import { buildPatternFill, layPiece, takePiece, type TilePoint } from '../services/map-piece.ts'
+import { fillWithPattern, layPiece, takePiece, type TilePoint } from '../services/map-piece.ts'
 import { pickTopmostPlacementAt } from '../services/placement-picking.ts'
 import { handleAt } from '../services/edge-handles.ts'
 import { worldUnder } from '../services/play-camera.ts'
@@ -57,6 +57,7 @@ import { worldToTile } from '../services/tile-geometry.ts'
 import { isTileOutsideMap, resolveMapBounds } from '../services/tile-edit-target.ts'
 import { buildTerrainFillCommand, buildTileFillCommand } from '../services/tile-fill.service.ts'
 import { buildEraseCommand, buildTerrainPaintCommand, terrainCatalogForMap } from '../services/terrain-paint.service.ts'
+import { buildTallEraseCommand, pieceInHand } from '../services/tall-piece.ts'
 import { buildTileStampCommand } from '../services/tile-stamp.service.ts'
 import { snapshotPreviousSprites } from '../services/tile-paint.service.ts'
 import type { LayerPlane, ObjectPlacement } from '../types/data/index.ts'
@@ -405,7 +406,7 @@ export class TileEditorSystem extends System {
       TOOLS_TAKING_THINGS.includes(this.activeTool()) &&
       !this.stroke &&
       !this.zones.active &&
-      !this.pieceInHand()
+      !this.pieceInHand('taken')
         ? this.seenThingAt(free.coords)
         : null
     this.overlays.setHover(free && !onThing ? { tileMap: free.tileMap, coords: free.coords } : null)
@@ -573,8 +574,8 @@ export class TileEditorSystem extends System {
       return
     }
 
-    // Also before them: a piece has layers of its own, whichever is chosen.
-    if (tool === 'pencil' && this.pieceInHand()) {
+    // Also before them: a piece taken from a map has layers of its own, whichever is chosen.
+    if (tool === 'pencil' && this.pieceInHand('taken')) {
       this.layPiece(hit)
       this.emitTileClicked(hit)
       return
@@ -598,7 +599,8 @@ export class TileEditorSystem extends System {
     if (tool !== 'eyedropper' && this.isLayerLocked(layerId)) return
 
     if (LAYING_TOOLS.includes(tool)) this.letGoOfThing()
-    this.applyMutatingTool(tool, this.toolContext(scene, hit, layerId))
+    if (tool === 'pencil' && this.pieceInHand()) this.layPiece(hit)
+    else this.applyMutatingTool(tool, this.toolContext(scene, hit, layerId))
     this.emitTileClicked(hit)
   }
 
@@ -785,6 +787,9 @@ export class TileEditorSystem extends System {
     const bounds = resolveMapBounds(ctx.scene.mapResource?.mapData, ctx.hit.tileMap)
 
     if (tool === 'eraser') {
+      const { x: tileX, y: tileY } = ctx.hit.coords
+      const tall = buildTallEraseCommand({ scene: ctx.scene, layerId: ctx.layerId, tileX, tileY })
+      if (tall) return { command: tall, tileId: 0 }
       const command = buildEraseCommand({
         editor: ctx.hit.editor,
         mapResource: ctx.scene.mapResource,
@@ -965,10 +970,12 @@ export class TileEditorSystem extends System {
     if (layerId && hit) this.applyEyedropper(this.toolContext(scene, hit, layerId))
   }
 
-  /** The piece the pencil would lay, or `null` with any other brush. */
-  private pieceInHand(): PieceStamp | null {
-    const stamp = this.scene && SessionState.get(this.scene, ActiveTileComponent)?.stamp
-    return isPieceStamp(stamp) && !this.zones.active ? stamp : null
+  /** The piece the pencil would lay, or `null` with any other brush. `taken`: only one that was taken from a map. */
+  private pieceInHand(which: 'any' | 'taken' = 'any'): PieceStamp | null {
+    if (!this.scene || this.zones.active) return null
+    const piece = pieceInHand(this.scene as MapScene)
+    if (which === 'any') return piece
+    return isPieceStamp(SessionState.get(this.scene, ActiveTileComponent)?.stamp) ? piece : null
   }
 
   private layPieceAt(screenPos: Vector): void {
@@ -1100,6 +1107,8 @@ export class TileEditorSystem extends System {
     const brush = this.buildBrushCommand(this.toolContext(scene, hit, stroke.layerId), tool)
     if (!brush) return
     stroke.session.apply(brush.command)
+    // A rub over the crown that goes on over the trunk is one rub over one tree.
+    if (tool === 'eraser') stroke.session.pass(brush.command)
   }
 
   /**
@@ -1265,20 +1274,14 @@ export class TileEditorSystem extends System {
     this.events.emit(EngineEvent.TILE_PLACED, { coords: ctx.hit.coords, tileId, layerId: ctx.layerId })
   }
 
-  /** Bucket with a block or a piece in the hand, see {@link buildPatternFill}. */
+  /** Bucket with a block or a piece in the hand, see {@link fillWithPattern}. */
   private applyPatternFill({ scene, hit, layerId }: ToolContext, stamp: TileStamp): void {
     const bounds = resolveMapBounds(scene.mapResource?.mapData, hit.tileMap)
-    const command = buildPatternFill({
-      scene,
-      editor: hit.editor,
-      layerId,
-      origin: hit.coords,
-      bounds,
-      stamp,
-      events: this.events,
-    })
+    const command = fillWithPattern(
+      { scene, editor: hit.editor, layerId, origin: hit.coords, bounds, stamp, events: this.events },
+      (part, partOf) => executeCommandOnScene(scene, this.events, part, undefined, partOf),
+    )
     if (!command) return
-    this.dispatchCommand(command)
     this.events.emit(EngineEvent.TILE_PLACED, { coords: hit.coords, tileId: stamp.spriteIds[0] ?? 0, layerId })
   }
 

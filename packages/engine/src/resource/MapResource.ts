@@ -19,6 +19,7 @@ import { loadTextFile } from '../utils'
 import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
 import { readingProjectFile } from './project-file.error.ts'
 import { foldShadowToLayerSprites } from './shadow-fold.ts'
+import { isAboveHero } from './sheet-piece.ts'
 import { SpriteSetResource } from './SpriteSetResource.ts'
 import {
   type TileCollisionData,
@@ -196,9 +197,10 @@ export class MapResource implements Loadable<TileMap> {
     if (!groundTileMap) throw new Error('Failed to build ground tilemap')
     this.data = groundTileMap
 
-    const initialSprites = collectInitialSprites(this._mapData, this.tileMapsByPlane, (setId, spriteId, solid) =>
-      this.collisionRef(setId, spriteId, solid),
-    )
+    const initialSprites = collectInitialSprites(this._mapData, this.tileMapsByPlane, (sprite, plane) => {
+      const ref = this.collisionRef(sprite.spriteSetId, sprite.spriteId, sprite.solid)
+      return plane === 'overlay' ? this.refAboveHero(sprite, ref) : ref
+    })
     this.seedShadows(initialSprites)
     this.applyInitialGraphics(initialSprites)
   }
@@ -527,10 +529,20 @@ export class MapResource implements Loadable<TileMap> {
     }
     const found = refs.map(toRef)
     if (editor === this.tileMapsByPlane.get('overlay')?.get(MapEditorComponent)) {
-      return found.map((ref) => ({ ...ref, carries: false }))
+      return found.map((ref, i) => this.refAboveHero(refs[i], ref))
     }
     if (!found.some(({ carries }) => carries)) return found
     return fromBridgeUp(sortRefsByLayerOrder(refs, layerOrderIndex(this._mapData.layers)).map(toRef))
+  }
+
+  /** `ref` of a sprite above the hero: behind the crown of a tree one can walk, whatever its tile is anywhere else. */
+  private refAboveHero<T extends Pick<TileCollisionRef, 'carries'>>(
+    sprite: Pick<TileSpriteRef, 'spriteSetId' | 'spriteId' | 'solid'>,
+    ref: T,
+  ): T {
+    const isCrown =
+      sprite.solid === undefined && isAboveHero(this.getSpriteSetResource(sprite.spriteSetId)?.data, sprite.spriteId)
+    return { ...ref, carries: false, ...(isCrown && { solid: false }) }
   }
 
   /**

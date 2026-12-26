@@ -167,6 +167,40 @@ export default async () => {
       plain.close()
     })
 
+    await it('says what a locked door wants, and takes the lock back', async () => {
+      const inside = [{ id: 'o', type: 'set-flag', flag: 'open', value: true }]
+      const states = [
+        { id: 'open', when: { flag: 'open' }, components: [{ type: 'actions', actions: [] as object[] }] },
+      ] as never[]
+      const asking = (itemId: string) =>
+        [
+          {
+            id: 'g',
+            type: 'if',
+            condition: { type: 'has-item', itemId },
+            // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+            then: [{ id: 't', type: 'take-item', itemId, qty: 1 }],
+            otherwise: [{ id: 'x', type: 'show-text', text: 'It is locked.' }],
+          },
+        ] as never[]
+      const parts = (actions: object[]) => [
+        { type: 'actions', actions },
+        { type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 },
+      ]
+      const door = probe.openThing(parts(inside), false, [], undefined, { states, gate: asking('bell') })
+      await door.press('Needs a key or a ticket')
+      expect(door.offers('Needs: Bell')).toBe(true)
+      await door.press('No key needed')
+      expect(door.actions() as unknown).toStrictEqual(inside)
+      expect([door.offers('Needs: Bell'), door.offers('Needs a key or a ticket')]).toStrictEqual([false, true])
+      door.close()
+
+      const own = probe.openThing(parts([...asking('bell'), ...inside]), false, [], undefined, { states, gate: [] })
+      expect(own.offers('Needs something from the bag')).toBe(true)
+      expect(own.offers('No key needed')).toBe(false)
+      own.close()
+    })
+
     await it('says something else by a condition, and keeps the words just typed', async () => {
       const granny = [
         { type: 'dialogue', lines: [''], speaker: 'Granny' },

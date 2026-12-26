@@ -11,7 +11,10 @@ import {
   type SlotId,
   type SwingId,
   type ItemUsage,
+  localesOfText,
+  type LocalizedText,
   newItemId,
+  ownText,
   resolveText,
   type TextLanguages,
   withLocaleText,
@@ -53,9 +56,12 @@ export type SlotChoice = SlotId | 'none'
 /** The choices in the order the dialog lists them. */
 export const SLOT_CHOICES: readonly SlotChoice[] = ['none', ...ITEM_SLOTS]
 
-/** What the item dialog edits. Only the name is spoken in the project's default language. */
+/** What the item dialog edits. */
 export interface ItemDraft {
+  /** In the project's default language. */
   name: string
+  /** The name in the other languages; an empty one takes it away. */
+  otherNames: Readonly<Record<string, string>>
   kind: ItemKind
   /** The sprite sheet of the picture; `''` = no picture. */
   spriteSetId: string
@@ -78,6 +84,7 @@ export interface ItemDraft {
 
 export const EMPTY_ITEM_DRAFT: Readonly<ItemDraft> = {
   name: '',
+  otherNames: {},
   kind: 'thing',
   spriteSetId: '',
   spriteId: 0,
@@ -113,9 +120,12 @@ export function itemDialogRows(draft: Pick<ItemDraft, 'kind' | 'slot'>): {
 }
 
 /** The draft an existing item opens the dialog with. */
-export function draftOfItem(item: ItemDefinition, defaultLocale: string): ItemDraft {
+export function draftOfItem(item: ItemDefinition, languages: TextLanguages): ItemDraft {
+  const first = languages.default
+  const others = localesOfText(item.name, languages).filter((code) => code !== first)
   return {
-    name: resolveText(item.name, defaultLocale, defaultLocale),
+    name: resolveText(item.name, first, first),
+    otherNames: Object.fromEntries(others.map((code) => [code, ownText(item.name, code, languages) ?? ''])),
     kind: item.kind,
     spriteSetId: item.icon?.spriteSetId ?? '',
     spriteId: item.icon?.spriteId ?? 0,
@@ -135,10 +145,20 @@ export function itemDraftComplete(draft: ItemDraft): boolean {
   return draft.name.trim().length > 0
 }
 
+/** `name` with what the dialog says in the other languages; one it does not know of stays. */
+function withOtherNames(name: LocalizedText, others: ItemDraft['otherNames'], languages: TextLanguages): LocalizedText {
+  return Object.entries(others).reduce<LocalizedText>((now, [code, typed]) => {
+    const words = typed.trim()
+    if (words === (ownText(now, code, languages) ?? '')) return now
+    if (words) return withLocaleText(now, code, words, languages)
+    return typeof now === 'string' ? now : Object.fromEntries(Object.entries(now).filter(([key]) => key !== code))
+  }, name)
+}
+
 /**
  * The item a draft makes. A new one gets a free id; an edit keeps the id,
- * the note, the stack size and the other languages' names, and changes the
- * name only in the default language. A name left as the dialog showed it stays
+ * the note and the stack size, and changes the name in the languages it was
+ * written in. A name left as the dialog showed it stays
  * as it was: it may be another language's, shown because this one has none.
  */
 export function itemFromDraft(
@@ -149,10 +169,14 @@ export function itemFromDraft(
   mark?: string,
 ): ItemDefinition {
   const name = draft.name.trim()
-  const untouched = base !== null && name === draftOfItem(base, languages.default).name.trim()
+  const untouched = base !== null && name === draftOfItem(base, languages).name.trim()
   const item: ItemDefinition = {
     id: base?.id ?? newItemId(list, name, mark),
-    name: untouched ? base.name : withLocaleText(base?.name, languages.default, name, languages),
+    name: withOtherNames(
+      untouched ? base.name : withLocaleText(base?.name, languages.default, name, languages),
+      draft.otherNames,
+      languages,
+    ),
     kind: draft.kind,
   }
   if (base?.note !== undefined) item.note = base.note

@@ -1,0 +1,60 @@
+using Gtk 4.0;
+using Adw 1;
+
+// What the Graphics page asks about a picture of more than one tile. The
+// canvas shows the answer: whatever is above the line hides the hero.
+template $PixelRpgPieceEditor : Adw.Bin {
+  child: Gtk.Box {
+    orientation: vertical;
+    spacing: 12;
+
+    Gtk.Label title_label {
+      wrap: true;
+      justify: center;
+      styles ["title-4"]
+    }
+
+    Gtk.Label hint_label {
+      label: _("Drag over all of a tree or a house. With a finger, hold first and then drag.");
+      wrap: true;
+      justify: center;
+      styles ["dim-label"]
+    }
+
+    $PixelRpgPieceCanvas canvas {
+      halign: center;
+    }
+
+    Gtk.Label line_label {
+      label: _("Pull the line. The hero walks behind what is above it.");
+      wrap: true;
+      justify: center;
+      styles ["caption", "dim-label"]
+    }
+
+    Gtk.ListBox above_list {
+      selection-mode: none;
+      styles ["boxed-list"]
+
+      Adw.SpinRow above_row {
+        title: _("Above the hero");
+        adjustment: Gtk.Adjustment above_adjustment {
+          step-increment: 1;
+          page-increment: 1;
+        };
+      }
+    }
+
+    Gtk.Button make_button {
+      label: _("This is one picture");
+      halign: center;
+      styles ["suggested-action", "pill"]
+    }
+
+    Gtk.Button apart_button {
+      label: _("Single tiles again");
+      halign: center;
+      styles ["pill"]
+    }
+  };
+}

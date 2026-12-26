@@ -6,8 +6,8 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
-import { carriedCellOf, type PictureFor, startSetOf } from './picture-for-name.model.ts'
-import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
+import { carriedCellOf, carriedSprites, type PictureFor, startSetOf } from './picture-for-name.model.ts'
+import { discardChildren, discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import {
@@ -23,10 +23,12 @@ import { nothingFound, searchField } from './searchable-choices.ts'
 import { FoundSteps } from './found-steps.ts'
 import { readSheetAlpha } from './sheet-alpha.ts'
 import { TileSheet } from './tile-sheet.ts'
+import { createSwatchWidget } from './tile-swatch.ts'
 import { type SheetGrid, sheetGridOf, spanOfIndex } from './tile-sheet.geometry.ts'
 
 const DIALOG_WIDTH = 720
 const DIALOG_HEIGHT = 640
+const CARRIED_PX = 32
 
 /** The set the last picture was taken from, in whichever picker. */
 let lastSet: string | null = null
@@ -38,6 +40,8 @@ export interface PicturePickerOptions {
   searched?(sheet: GdkSpriteSetResource): PictureSetData
   readonly current: { readonly setId: string; readonly data: ComponentData }
   readonly isFor: PictureFor
+  /** Begin with a row of what one can carry. */
+  readonly isCarried?: boolean
   /** Bring a picture file of one's own; without it there is no button for that. */
   readonly importPicture?: ComponentRefOptions['importPicture']
   onPick(pick: Picture, sheet: GdkSpriteSetResource): void
@@ -92,6 +96,39 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   stack.add_named(empty, 'empty')
   view.set_content(stack)
 
+  const take = (spriteId: number) => {
+    const [loaded, set] = [active(), options.sets[chooser.get_selected()]]
+    if (!loaded || !set) return
+    lastSet = set.value
+    dialog.close()
+    options.onPick({ spriteSetId: set.value, spriteId }, loaded)
+  }
+
+  const carried = new Gtk.Box({ spacing: 6, marginStart: 12, marginEnd: 12, marginBottom: 6 })
+  const carriedRow = new Gtk.ScrolledWindow({
+    child: carried,
+    vscrollbarPolicy: Gtk.PolicyType.NEVER,
+    hscrollbarPolicy: Gtk.PolicyType.EXTERNAL,
+    visible: false,
+  })
+
+  const showCarried = () => {
+    discardChildren(carried)
+    const [loaded, data] = [active(), searched[chooser.get_selected()]]
+    const things = options.isCarried && loaded && data ? carriedSprites(data) : []
+    for (const { id, tags = [] } of things) {
+      const words = tags.map(pictureWords).find(Boolean)
+      const button = new Gtk.Button({ cssClasses: ['flat'], widthRequest: TARGET_PX, heightRequest: TARGET_PX })
+      button.set_child(
+        createSwatchWidget({ paintable: loaded?.getSprite(id)?.createPaintable() }, CARRIED_PX, CARRIED_PX),
+      )
+      if (words) button.set_tooltip_text(words)
+      signalsOf(button).connect(button, 'clicked', () => take(id))
+      carried.append(button)
+    }
+    carriedRow.set_visible(things.length > 0)
+  }
+
   const active = () => sheets[chooser.get_selected()] ?? null
 
   const rectOf = (cell: number) => (sheet.grid ? sheet.rectOfSpan(spanOfIndex(sheet.grid, cell)) : null)
@@ -122,6 +159,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     const grid = loaded && texture ? sheetGridOf(loaded.data, texture.get_width(), texture.get_height()) : null
     const cells = loaded && texture && grid ? drawnCells(loaded.data, texture, grid) : new Set<number>()
     if (!loaded || cells.size === 0) {
+      carriedRow.set_visible(false)
       stack.set_visible_child_name('empty')
       return
     }
@@ -137,6 +175,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     if (chosen !== null) sheet.selectTile(chosen)
     scroller.get_hadjustment().set_value(0)
     scroller.get_vadjustment().set_value(0)
+    showCarried()
     mark()
   }
 
@@ -203,14 +242,12 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     view.add_top_bar(row)
   }
 
+  view.add_top_bar(carriedRow)
+
   signalsOf(sheet).connect(sheet, 'tile-selected', (_s: TileSheet, cell: number) => {
     const loaded = active()
     const spriteId = loaded ? spriteIdAtCell(loaded.data, cell) : null
-    const set = options.sets[chooser.get_selected()]
-    if (!loaded || !set || spriteId === null) return
-    lastSet = set.value
-    dialog.close()
-    options.onPick({ spriteSetId: set.value, spriteId }, loaded)
+    if (spriteId !== null) take(spriteId)
   })
   signalsOf(sheet).connect(sheet, 'cursor-moved', (_s: TileSheet, cell: number) => {
     const rect = rectOf(cell)

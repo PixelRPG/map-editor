@@ -19,6 +19,7 @@ import mapMessagesProbeSuite from './services/map-messages.probe.spec.js'
 import mapPlacesSuite from './services/map-places.gjs.spec.js'
 import nameAskerSuite from './services/name-asker.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
+import findDialogProbeSuite from './widgets/find/find-dialog.probe.spec.js'
 import checkupListSuite from './widgets/game/checkup-list.gjs.spec.js'
 import collabIdentitySuite from './services/collab-identity.gjs.spec.js'
 import starterNamesSuite from './services/starter-names.probe.spec.js'
@@ -59,6 +60,7 @@ import zonesPageProbeSuite from './widgets/zones-page.probe.spec.js'
 import rowContextMenuProbeSuite from './widgets/row-context-menu.probe.spec.js'
 import scrollToTopProbeSuite from './widgets/scroll-to-top.probe.spec.js'
 import tileWordsProbeSuite from './widgets/tile-words.probe.spec.js'
+import pieceMarkingProbeSuite from './widgets/tiles/piece-marking.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 import libraryPagesProbeSuite from './widgets/library-pages.probe.spec.js'
@@ -73,6 +75,7 @@ const PARTS = {
     applicationSuite,
     applicationWindowProbeSuite,
     libraryPagesProbeSuite,
+    findDialogProbeSuite,
     scrollToTopProbeSuite,
     windowShortcutsProbeSuite,
   },
@@ -126,6 +129,7 @@ const PARTS = {
     firstStepsHelpSuite,
     rowContextMenuProbeSuite,
     tileWordsProbeSuite,
+    pieceMarkingProbeSuite,
     welcomeViewProbeSuite,
     mapSidebarProbeSuite,
     objectDescriptorsSuite,

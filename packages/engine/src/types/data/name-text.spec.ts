@@ -7,6 +7,7 @@ import {
   type Named,
   nameText,
   speakerCalled,
+  speakerChosen,
   withGameNames,
   withNameText,
   withTypedName,
@@ -102,6 +103,27 @@ export default async () => {
       const own = { en: 'Baker', de: 'Der Bäcker' }
       expect(called(own, 'Baker', { en: 'Baker', de: 'Bäcker' })).toStrictEqual(own)
       expect(called('Voice', 'Baker', { en: 'Baker', de: 'Bäcker' })).toBe('Voice')
+    })
+
+    await it('is the whole of whoever is chosen to speak, and leaves words of another kind', async () => {
+      const [mill, moon, tom] = [{ en: 'Miller', de: 'Müller' }, { en: 'Moon', de: 'Mond' }, 'Tom']
+      const people = [mill, moon, tom]
+      const write = (before: LocalizedText | undefined, next: LocalizedText, all: LocalizedText[] = people) =>
+        speakerChosen(before, next, all, ENGLISH)
+      expect(write(undefined, 'Miller')).toStrictEqual(mill)
+      // Written in the second language first.
+      expect(write(undefined, { de: 'Mond' })).toStrictEqual({ de: 'Mond', en: 'Moon' })
+      expect(write(mill, { ...mill, en: 'Moon' })).toStrictEqual(moon)
+      expect(write(mill, { ...mill, en: 'Tom' })).toStrictEqual({ en: 'Tom' })
+      expect(write({ en: 'A voice', de: 'Jemand' }, { en: 'Moon', de: 'Jemand' })).toStrictEqual({
+        en: 'Moon',
+        de: 'Jemand',
+      })
+      expect(write(undefined, 'Nobody')).toBe('Nobody')
+      expect(write(undefined, 'Tom')).toBe('Tom')
+      // Two of one name: which of them speaks is open, unless both are called the same everywhere.
+      expect(write(undefined, 'Moon', [moon, { en: 'Moon', de: 'Luna' }])).toBe('Moon')
+      expect(write(undefined, 'Moon', [moon, { ...moon }])).toStrictEqual(moon)
     })
   })
 }

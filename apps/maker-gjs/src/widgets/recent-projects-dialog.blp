@@ -9,7 +9,7 @@ template $PixelRpgRecentProjectsDialog : Adw.Dialog {
   content-width: 440;
   content-height: 520;
 
-  child: Adw.ToolbarView {
+  child: Adw.ToolbarView view {
     [top]
     Adw.HeaderBar {}
 
@@ -32,6 +32,12 @@ template $PixelRpgRecentProjectsDialog : Adw.Dialog {
           Adw.ActionRow empty_recents_row {
             title: _("No games yet");
             subtitle: _("Games you make or open show up here.");
+            sensitive: false;
+          }
+
+          Adw.ActionRow nothing_row {
+            title: _("Nothing found");
+            visible: false;
             sensitive: false;
           }
         }

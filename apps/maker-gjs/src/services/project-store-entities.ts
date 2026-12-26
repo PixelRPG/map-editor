@@ -3,6 +3,7 @@ import {
   type ComponentData,
   definitionCanTalk,
   definitionCanWalk,
+  nameText,
   resolvePlacementDefinition,
   type MapData,
   effectiveGameSystems,
@@ -10,8 +11,10 @@ import {
   type EntityDefinition,
   type FlagKind,
   type GameProjectData,
+  isPerson,
   isScenery,
   itemPicture,
+  type LocalizedText,
   type MapReference,
   resolveText,
   type RoutineDefinition,
@@ -21,6 +24,7 @@ import {
   type SpriteRef,
   type TaskData,
   type TextLanguages,
+  textLanguages,
 } from '@pixelrpg/engine'
 import { spriteSetLabel, type SpriteSetNaming } from './figures.ts'
 
@@ -158,6 +162,12 @@ export function friendsOption(project: Pick<GameProjectData, 'gameSystems'> | un
     ...(project && !systems.has(FRIENDS) && { friendsOff: true }),
     ...(systems.has(FIGHTING) && { hasFights: true }),
   }
+}
+
+/** What the people of the project are called, for a dialogue that names one of them. */
+export function peopleNames(project: GameProjectData | null | undefined): LocalizedText[] {
+  const languages = textLanguages(project ?? null)
+  return (project?.entityLibrary ?? []).filter(isPerson).map((person) => nameText(person, languages))
 }
 
 /** The project's tasks by what they say in its default language. */

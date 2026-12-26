@@ -44,6 +44,7 @@ import { isEntityDefinition } from '../types/data/EntityDefinition.ts'
 import { isStableId } from '../types/data/stable-id.ts'
 import { sanitizeTasks, type TaskData } from '../types/data/TaskData.ts'
 import type { TitleConfig } from '../types/GameStartupConfig.ts'
+import { editedPieces } from '../resource/sheet-piece.ts'
 import { withRoom } from '../services/grown-sheet.ts'
 import { storedTitle } from '../services/title-config.ts'
 import { uiScreenErrors } from '../services/ui-screen.ts'
@@ -1752,6 +1753,12 @@ function editedSheet(now: SpriteSetData, from: SpriteSetData, to: SpriteSetData,
     if (merged.length > 0) Object.assign(result, { [list]: merged })
     else delete result[list]
   }
+  // An empty list is what somebody said, none at all is a sheet nobody was asked about.
+  if (!sameJsonValue(from.pieces, to.pieces)) {
+    const pieces = editedPieces(now.pieces ?? [], from.pieces ?? [], to.pieces ?? [], tell)
+    if (pieces.length > 0 || to.pieces) result.pieces = pieces
+    else delete result.pieces
+  }
   if (!isGrown) return result
   // Pictures came or went, maybe on both sides: all of them stay, and the cells are as wide as the widest needs.
   const sprites = editedById(now.sprites, from.sprites, to.sprites, tell)
@@ -1759,7 +1766,7 @@ function editedSheet(now: SpriteSetData, from: SpriteSetData, to: SpriteSetData,
 }
 
 function withoutLists(sheet: SpriteSetData): SpriteSetData {
-  const rest = { ...sheet, sprites: [] }
+  const { pieces: _pieces, ...rest } = { ...sheet, sprites: [] }
   for (const list of SHEET_LISTS) delete rest[list]
   return rest
 }

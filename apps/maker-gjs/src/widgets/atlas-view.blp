@@ -45,10 +45,9 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
       Adw.HeaderBar content_header {
         styles ["flat", "atlas-headerbar"]
 
-        title-widget: Adw.WindowTitle {
-          title: _("World");
-          visible: bind template.compact;
-        };
+        // The bar below says "World" on the phone; beside "Maps" and the
+        // buttons a title does not fit into 360 px.
+        show-title: false;
 
         // Wide: hides and shows the sidebar (F9). Phone: the way to the
         // maps, named, because an icon alone is easy to miss there.

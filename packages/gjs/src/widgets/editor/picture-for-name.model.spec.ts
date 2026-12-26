@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { carriedCellOf, pictureForName, startSetOf } from './picture-for-name.model.ts'
+import { carriedCellOf, carriedSprites, pictureForName, startSetOf } from './picture-for-name.model.ts'
 
 const WORDS: Record<string, string> = {
   letter: 'Letter paper',
@@ -101,6 +101,21 @@ export default async () => {
       const sprites = [...banners, at(4, 'wall'), at(170, 'coin'), at(171, 'gem-red'), at(172, 'egg')]
       expect(carriedCellOf({ columns: 20, sprites })).toBe(170)
       expect(carriedCellOf({ columns: 20, sprites: [at(1, 'wall')] })).toBe(null)
+    })
+
+    await it('shows what lies by itself, not its shelf nor a part of something larger, and one of every kind first', async () => {
+      const sprites = [
+        sprite(0, ['banner-red']),
+        sprite(1, ['book', 'shelf']),
+        sprite(2, ['book-red', 'book']),
+        sprite(3, ['mirror']),
+        sprite(4, ['wall']),
+        sprite(5, ['book-teal', 'book']),
+        sprite(6, ['gem-teal']),
+      ]
+      const pieces = [{ col: 3, row: 0, columns: 1, rows: 2 }]
+      expect(carriedSprites({ columns: 20, sprites, pieces }).map(({ id }) => id)).toStrictEqual([2, 6, 5])
+      expect(carriedSprites({ columns: 20, sprites: [sprite(0, [])] })).toStrictEqual([])
     })
   })
 }

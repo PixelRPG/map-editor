@@ -21,6 +21,7 @@ function controller() {
     reportDeleted: () => {},
     reportNamed: () => {},
     reportBridges: () => {},
+    reportPiece: () => {},
   })
   return { mapsChanged: (event: object) => heard.get('maps-changed')?.(event), counted, resource }
 }

@@ -154,6 +154,8 @@ A **template** is an editor-side preset: a named starter `components[]` + which 
 
 **A door that needs a key or a ticket** is a door with the gate's block. The row "Needs a key or a ticket" under a door's actions (`canBeLocked`, `lockedLike` in `door-lock.model.ts`) asks which item, one the project has or a new one, and puts the door's list into the `if` of the gate's template. The "otherwise" ends with a `stop`, and [a list that stops keeps the door shut](action-sequencer.md). Offered only for a door with a state that empties its list once it is open, since the key is used up. A new key also makes the thing that gives it, as for a gate, and it stays when the lock is undone.
 
+A locked door says "Needs: Golden key", with "Change" and "No key needed". `lockOf` reads the lock back from the list, there is no field that remembers it: one `if` that asks for one item, whose "otherwise" ends with a `stop`. Other words in it still count as this lock. Taking it back leaves what the door did before, and keeps the key and its thing. A list that asks for an item in any other way was changed by hand (`isLockedByHand`): the row says so and offers nothing.
+
 **A copy** (`copyEntity`, "Copy" in the menu of a character or a thing) has everything but the name and one Undo. It stands on no map, the copy of the hero is not the hero, and steps and conditions of the original that were about itself are about the copy.
 
 ### States (conditional overlays — the no-code behaviour tier)

@@ -73,6 +73,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'retry-pictures',
     'dismiss-coach-mark',
     'first-steps',
+    'find',
     'edit-credit',
     'edit-routine',
     'visit-routine',

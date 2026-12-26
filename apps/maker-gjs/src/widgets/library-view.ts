@@ -14,6 +14,7 @@ import { markersIn, type PlaceMarkers } from '../services/peer-places.ts'
 import { CastDetailPane } from './cast/cast-detail-pane.ts'
 import { CastView } from './cast-view.ts'
 import Template from './library-view.blp'
+import type { OnMapsGroup } from './find/on-maps-group.ts'
 import { ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { ObjectsView } from './objects-view.ts'
 import { ResponsiveEditorView } from './responsive-editor-view.ts'
@@ -383,6 +384,11 @@ export class LibraryView extends ResponsiveEditorView {
     if (id === this._announcedItemId) return
     this._announcedItemId = id
     this.notify('active-item-id')
+  }
+
+  /** The rows on both detail pages that say on which maps something stands. */
+  get onMaps(): readonly OnMapsGroup[] {
+    return [this._cast_detail.onMaps, this._object_detail.onMaps]
   }
 
   /** The Characters gallery — the friendly lens over the cast. */

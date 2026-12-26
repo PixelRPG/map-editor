@@ -195,3 +195,32 @@ function findA<T extends Gtk.Widget>(
   }
   return null
 }
+
+/** What the row above the sheet offers for something in a bag, by its tooltips, and what a tap on the second one takes. */
+export async function carriedOffers(isCarried: boolean) {
+  Adw.init()
+  const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  const picked: number[] = []
+  const sheet = sheetOf(4, [0, 1, 2, 3])
+  const tags = [['wall'], ['gem'], ['book', 'shelf'], ['key']]
+  const data = { ...sheet.data, sprites: sheet.data.sprites.map((sprite, i) => ({ ...sprite, tags: tags[i] })) }
+  await presentPicturePicker(window, {
+    sets: [{ value: 'set', label: 'Set' }],
+    load: async () => ({ ...sheet, data, getSprite: () => null }) as unknown as GdkSpriteSetResource,
+    current: { setId: '', data: { type: 'visual' } },
+    isFor: 'thing',
+    isCarried,
+    onPick: ({ spriteId }) => picked.push(spriteId),
+  })
+  const dialog = window.get_visible_dialog() as Adw.Dialog
+  const offers: Gtk.Button[] = []
+  const collect = (widget: Gtk.Widget) => {
+    if (widget instanceof Gtk.Button && widget.get_child()?.width_request === 32) offers.push(widget)
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) collect(child)
+  }
+  collect(dialog)
+  offers[1]?.emit('clicked')
+  window.destroy()
+  return { count: offers.length, picked }
+}

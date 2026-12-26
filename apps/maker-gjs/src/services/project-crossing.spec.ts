@@ -1310,7 +1310,7 @@ export default async () => {
 
   await describe('an item form that was opened before the friend saved', async () => {
     const formOf = (store: ProjectStore) => {
-      const opened = draftOfItem(item(store), 'en')
+      const opened = draftOfItem(item(store), store.languages())
       return (changes: Partial<ItemDraft>) =>
         saveItemForm(store, { id: 'key', draft: { ...opened, ...changes }, opened }, store.languages())
     }
