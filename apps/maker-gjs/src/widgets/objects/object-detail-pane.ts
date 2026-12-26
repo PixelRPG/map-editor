@@ -125,6 +125,7 @@ export class ObjectDetailPane extends Adw.Bin {
     this._name = new ProjectField(this._name_row, { isName: true, write: (name) => this._actions?.rename(name) })
     // "What it does" replaces the generic select of the same field.
     this._editor.setHiddenFields(['npc-route.behavior', 'hostile.behaviour'])
+    this._on_maps.tellOwn = (own) => this._editor.setOwnOnMaps(own)
   }
 
   vfunc_map(): void {

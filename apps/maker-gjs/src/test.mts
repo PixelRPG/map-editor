@@ -214,6 +214,7 @@ import tilesControllerSuite from './services/tiles-controller.spec.js'
 import tilesViewModelSuite from './services/tiles-view-model.spec.js'
 import roundDrawingSuite from './services/round-drawing.spec.js'
 import neverHappensSuite from './services/never-happens.spec.js'
+import ownOnMapsSuite from './services/own-on-maps.spec.js'
 import systemsOffButUsedSuite from './services/systems-off-but-used.spec.js'
 import tasksEditSuite from './services/tasks-edit.spec.js'
 import mapsApartSuite from './services/maps-apart.spec.js'
@@ -463,6 +464,7 @@ const PARTS = {
     zoomMathSuite,
     roundDrawingSuite,
     neverHappensSuite,
+    ownOnMapsSuite,
     systemsOffButUsedSuite,
     tasksEditSuite,
     itemsNobodyGivesSuite,

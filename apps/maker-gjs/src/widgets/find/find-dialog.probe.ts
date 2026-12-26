@@ -126,6 +126,7 @@ export function whereItStands(id: string) {
   const led: string[] = []
   group.host = {
     placesOf: (entityId) => placesOnMaps(entityId, maps),
+    ownOnMaps: () => new Map(),
     mapPicture: () => new Gtk.Box(),
     go: (entityId, mapId) => led.push(`${entityId} ${mapId}`),
   }

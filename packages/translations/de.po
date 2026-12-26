@@ -4432,6 +4432,16 @@ msgstr "Auf dieser Karte"
 msgid "On which map?"
 msgstr "Auf welcher Karte?"
 
+#. Translators: on the page of a person in the Library; %s is the name of a map, or some with commas.
+#, javascript-format
+msgid "On “%s” it says something else. The map at the top leads there."
+msgstr "Auf „%s“ wird etwas anderes gesagt. Die Karte ganz oben führt dorthin."
+
+#. Translators: on the page of a thing in the Library; %s is the name of a map, or some with commas.
+#, javascript-format
+msgid "On “%s” this is different. The map at the top leads there."
+msgstr "Auf „%s“ ist das anders. Die Karte ganz oben führt dorthin."
+
 #. Translators: "Then" is the first list of an "Only if" step.
 msgid "Once is enough. After that, “Then” happens without it."
 msgstr "Einmal reicht. Danach geschieht auch ohne, was unter „Dann“ steht."

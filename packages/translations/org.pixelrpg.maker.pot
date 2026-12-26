@@ -4431,6 +4431,16 @@ msgstr ""
 msgid "On which map?"
 msgstr ""
 
+#. Translators: on the page of a person in the Library; %s is the name of a map, or some with commas.
+#, javascript-format
+msgid "On “%s” it says something else. The map at the top leads there."
+msgstr ""
+
+#. Translators: on the page of a thing in the Library; %s is the name of a map, or some with commas.
+#, javascript-format
+msgid "On “%s” this is different. The map at the top leads there."
+msgstr ""
+
 #. Translators: "Then" is the first list of an "Only if" step.
 msgid "Once is enough. After that, “Then” happens without it."
 msgstr ""

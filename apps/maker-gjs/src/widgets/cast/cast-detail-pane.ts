@@ -145,6 +145,7 @@ export class CastDetailPane extends Adw.Bin {
     this._advancedEditor.set_margin_top(8)
     this._advanced_slot.append(this._advancedEditor)
     this._advancedEditor.fullView = this._fullView
+    this._on_maps.tellOwn = (own) => this._advancedEditor.setOwnOnMaps(own)
     this._advancedEditor.connect('entity-changed', (_e: EntityComponentsEditor, json: string) => {
       if (!this._silentAdvanced) this._actions?.entityChanged(json)
     })

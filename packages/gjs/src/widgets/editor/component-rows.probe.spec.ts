@@ -46,6 +46,13 @@ export default async () => {
       expect(after || null).toBe(null)
     })
 
+    await it('says of a thing in the Library what is different on a map, and nothing untrue', async () => {
+      const words = 'On “Meadow, Cats &amp; &lt;Dogs&gt;” it says something else. The map at the top leads there.'
+      const other = 'On “Meadow, Cats &amp; &lt;Dogs&gt;” this is different. The map at the top leads there.'
+      const none = 'It has nothing to say yet. Write some words here.'
+      expect(probe.noteOfOwnOnMaps()).toStrictEqual([words, null, other, none, null, null])
+    })
+
     await it('says of somebody without words that they are missing, until there are some', async () => {
       expect(probe.noteOfWords()).toStrictEqual(['It has nothing to say yet. Write some words here.', null, null])
     })

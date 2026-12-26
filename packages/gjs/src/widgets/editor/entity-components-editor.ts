@@ -139,6 +139,9 @@ const LOOT_ROW = 'loot'
 /** The key of the row that says when the thing is there. */
 const PRESENCE_ROW = 'presence'
 
+/** What of a thing is set for itself on maps, by the ability, with the names of those maps. */
+export type OwnOnMaps = ReadonlyMap<string, readonly string[]>
+
 /** The key of the row that says that nothing sets this thing off, and mends it. */
 const START_ROW = 'start'
 
@@ -262,6 +265,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS
   /** The hero, whom nobody sets off: a trigger would let them talk to themselves. */
   private _isHero = false
+  private _ownOnMaps: OwnOnMaps = new Map()
   private readonly _talkOrder = new TalkOrder()
   /** The ability that was added last, and what came along with it. */
   private _cameAlong: { readonly type: string; readonly labels: readonly string[] } | null = null
@@ -353,6 +357,25 @@ export class EntityComponentsEditor extends Adw.Bin {
   }
 
   /** Component types a host edits elsewhere; see `_excludedTypes`. */
+  /** What the thing in the Library has for itself on maps: whoever writes here has to know that it is not said there. */
+  setOwnOnMaps(own: OwnOnMaps): void {
+    this._ownOnMaps = own
+    this._refreshActionLists()
+  }
+
+  private _ownOnMapsNote(type: string): string | null {
+    const names = this._ownOnMaps.get(type)?.join(', ')
+    if (!names) return null
+    const note =
+      type === 'dialogue'
+        ? // Translators: on the page of a person in the Library; %s is the name of a map, or some with commas.
+          _('On “%s” it says something else. The map at the top leads there.')
+        : // Translators: on the page of a thing in the Library; %s is the name of a map, or some with commas.
+          _('On “%s” this is different. The map at the top leads there.')
+    // A description is markup, and a map is called what its author likes.
+    return note.replace('%s', () => GLib.markup_escape_text(names, -1))
+  }
+
   setExcludedTypes(types: readonly string[]): void {
     this._excludedTypes = [...types]
     this._rebuild()
@@ -870,7 +893,9 @@ export class EntityComponentsEditor extends Adw.Bin {
     const added = this._cameAlong
     // Words and actions have just said their own; nobody else says anything here.
     for (const [index, editor] of this._editors) {
-      if (!['dialogue', 'actions'].includes(this._components[index]?.type)) editor.set_description(null)
+      if (!['dialogue', 'actions'].includes(this._components[index]?.type)) {
+        editor.set_description(this._ownOnMapsNote(this._components[index]?.type ?? ''))
+      }
     }
     if (!added?.labels.length) return
     const editor = this._editors.get(this._components.findIndex(({ type }) => type === added.type))
@@ -997,7 +1022,10 @@ export class EntityComponentsEditor extends Adw.Bin {
     list.setOwnerWalks(definitionCanWalk({ components: this._components, states: this._states }))
     const words = this._components.find(({ type }) => type === 'dialogue') as Partial<Words> | undefined
     list.setOwnerSpeaker(words?.speaker, this._person())
-    list.set_description(this._talkGroup?.visible ? _('What it says stands in here too.') : this._whenItRuns())
+    const note = this._ownOnMapsNote('actions')
+    list.set_description(
+      note ?? (this._talkGroup?.visible ? _('What it says stands in here too.') : this._whenItRuns()),
+    )
   }
 
   /** Under which name the game lets this thing speak by itself; `null` for one that is nobody. */
@@ -1008,7 +1036,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   /** Words nobody will ever hear say so. */
   private _tellWhenSilent(inspector: ComponentInspector): void {
     if (inspector.componentType !== 'dialogue') return
-    inspector.set_description(this._whySilent())
+    inspector.set_description(this._ownOnMapsNote('dialogue') ?? this._whySilent())
   }
 
   /** On a map the words that moved leave an empty line behind, which looks as if they were lost. */

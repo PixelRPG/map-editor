@@ -128,6 +128,7 @@ import { type ArrivalAsker, ArrivalFlow, type DoorInfo, type MapChoice } from '.
 import { keepFocusOutOfToasts } from '../services/toast-focus.ts'
 import { mapsToShowOn, ownerOn } from '../services/walk-places.ts'
 import type { PlacedThing } from '../services/placed-things.ts'
+import { ownOnMaps } from '../services/own-on-maps.ts'
 import { doorLeftBehind, doorRoom, doorTo, standingRoom, wayBackOf } from '../services/door-sides.ts'
 import { freeArrival } from '../services/free-arrival.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
@@ -1643,6 +1644,10 @@ export class ApplicationWindow
     for (const group of this._library_view.onMaps) {
       group.host = {
         placesOf: (id) => this._find.placesOf(id),
+        ownOnMaps: (id) => {
+          const entity = this._projectStore.findEntity(id)
+          return entity ? ownOnMaps(entity, this._projectStore.mapDatas()) : new Map()
+        },
         mapPicture,
         go: (id, mapId) => this._find.goToThing(id, mapId),
       }
