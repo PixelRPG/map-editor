@@ -45,6 +45,18 @@ export default async () => {
       })
     })
 
+    await describe('somebody who may be gone too early', async () => {
+      await it('is told with what they have, and how they go', async () => {
+        const gone = { kind: 'gone-too-early', name: 'Berta', mapName: 'Meadow', itemName: 'Key', others: 0 } as const
+        const { title, subtitle } = checkupRowText(gone)
+        expect(title).toBe('“Berta” has “Key” and may be gone too early')
+        expect(subtitle).toBe('On Meadow. They go away for good, also without giving it. Let them go only after that.')
+        expect(checkupRowText({ ...gone, sender: 'Rex', others: 2 }).subtitle).toBe(
+          'On Meadow. “Rex” can send them away before that, and nobody else gives it. 2 more things are like that.',
+        )
+      })
+    })
+
     await describe('somebody whose words nothing starts', async () => {
       await it('is told by what one sees in the game', async () => {
         const title = (others: number) => checkupRowText({ kind: 'silent', name: 'Rex', others }).title

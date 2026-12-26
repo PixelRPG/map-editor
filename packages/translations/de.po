@@ -4172,6 +4172,11 @@ msgstr "Versatz Y"
 msgid "Often used"
 msgstr "Oft gebraucht"
 
+#. Translators: %1$s is a map, %2$s is a person or a thing.
+#, javascript-format
+msgid "On %1$s. “%2$s” can send them away before that, and nobody else gives it."
+msgstr "Auf %1$s. „%2$s“ kann die Figur vorher wegschicken, und sonst gibt es niemand her."
+
 #, javascript-format
 msgid "On %s"
 msgstr "Auf %s"
@@ -4211,6 +4216,10 @@ msgstr "Auf %s. Rundherum sind Wände. Nimm eine davon weg."
 #, javascript-format
 msgid "On %s. There is a wall behind it, also when it is open."
 msgstr "Auf %s. Dahinter ist eine Wand, auch wenn es offen ist."
+
+#, javascript-format
+msgid "On %s. They go away for good, also without giving it. Let them go only after that."
+msgstr "Auf %s. Die Figur geht für immer weg, auch ohne es herzugeben. Lass sie erst danach gehen."
 
 msgid "On a map"
 msgstr "Auf einer Karte"
@@ -7682,6 +7691,11 @@ msgstr "gestern"
 #, javascript-format
 msgid "“%1$s” comes along and leads to “%2$s”."
 msgstr "„%1$s“ kommt mit und führt nach „%2$s“."
+
+#. Translators: %1$s is a person or a thing, %2$s is an item they give.
+#, javascript-format
+msgid "“%1$s” has “%2$s” and may be gone too early"
+msgstr "„%1$s“ hat „%2$s“ und ist vielleicht zu früh weg"
 
 #, javascript-format
 msgid "“%1$s” is %2$s %3$s"

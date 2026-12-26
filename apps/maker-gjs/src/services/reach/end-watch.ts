@@ -1,7 +1,7 @@
 import GLib from '@girs/glib-2.0'
 
-import { type EndAnswer, whyNoEnd } from './can-be-finished.ts'
 import type { ReachInput } from './reach-world.ts'
+import { NO_ANSWERS, type WalkAnswers, walkAnswers } from './walk-answers.ts'
 
 /** How long one piece of work may hold up the window: well inside a frame. */
 const PIECE_MS = 6
@@ -13,7 +13,7 @@ const PIECE_MS = 6
  * is another one than before; until then the last one holds.
  */
 export class EndWatch {
-  private _reason: EndAnswer = null
+  private _answers: WalkAnswers = NO_ANSWERS
   private _path: string | null = null
   private _source = 0
 
@@ -23,20 +23,20 @@ export class EndWatch {
   ) {}
 
   /** What is known by now of the game at `path`. Begins again each time: something may have changed. */
-  look(path: string, input: ReachInput): EndAnswer {
+  look(path: string, input: ReachInput): WalkAnswers {
     this.stop()
-    if (path !== this._path) this._reason = null
+    if (path !== this._path) this._answers = NO_ANSWERS
     this._path = path
-    const work = whyNoEnd(input)
-    if (this._goOn(work)) return this._reason
+    const work = walkAnswers(input)
+    if (this._goOn(work)) return this._answers
     this._source = GLib.idle_add(GLib.PRIORITY_LOW, () => {
-      const before = JSON.stringify(this._reason)
+      const before = JSON.stringify(this._answers)
       if (!this._goOn(work)) return GLib.SOURCE_CONTINUE
       this._source = 0
-      if (JSON.stringify(this._reason) !== before) this._onChange()
+      if (JSON.stringify(this._answers) !== before) this._onChange()
       return GLib.SOURCE_REMOVE
     })
-    return this._reason
+    return this._answers
   }
 
   stop(): void {
@@ -45,12 +45,12 @@ export class EndWatch {
   }
 
   /** One piece; `true` once the answer is there. */
-  private _goOn(work: Generator<void, EndAnswer>): boolean {
+  private _goOn(work: Generator<void, WalkAnswers>): boolean {
     const until = performance.now() + this._pieceMs
     do {
       const { done, value } = work.next()
       if (done) {
-        this._reason = value
+        this._answers = value
         return true
       }
     } while (performance.now() < until)

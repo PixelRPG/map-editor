@@ -178,7 +178,7 @@ A thing can be gone for good (a taken pickup, a defeated enemy, somebody who [we
 - **What it was in the middle of is not kept.** It comes back whole, at its place. What it remembers in the record (flags of its own, that it went off once in this visit) is still there.
 - **A friend who comes along is not taken away** while they do; at the next door it counts again.
 - **The editor shows everything**: a thing with a condition is half see-through in a dashed frame, also on a map nobody plays. Its page has one row for all, "Only there when …" (`PresenceGroup`), and it is not among the abilities. The hero and a start have none.
-- **The Checkup** counts the condition as somebody who asks (`listsInGame.whens`), leaves an enemy out of "sees the hero at the start" who is not there then, and calls nobody a ring who goes away or whose list ends their own condition. It does not work out whether a giver may be gone before they gave.
+- **The Checkup** counts the condition as somebody who asks (`listsInGame.whens`), leaves an enemy out of "sees the hero at the start" who is not there then, and calls nobody a ring who goes away or whose list ends their own condition. Whether a giver may be gone before they gave is told only where it is sure ([The Checkup](editor-architecture.md#can-the-game-be-finished)).
 
 **An app that does not know it** cannot join a session (`PROJECT_SNAPSHOT_VERSION` is 6 since then). It opens the game: an unknown step stays in the list and is passed over, a library entry with `presence` is set aside and kept, and a map with a thing of its own that has it does not open.
 

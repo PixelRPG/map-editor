@@ -15,6 +15,7 @@ import {
   findArrivals,
   type FlagData,
   type GameProjectData,
+  type GameSaveRecord,
   isInBounds,
   isThere,
   type MapData,
@@ -35,6 +36,7 @@ import {
   type TileCoord,
   tilePropertiesAt,
   waysInto,
+  type WorldRecord,
 } from '@pixelrpg/engine'
 
 import { answersOf } from '../answers-asked-for.ts'
@@ -81,6 +83,8 @@ export interface ReachInput {
 export interface ReachWorld {
   readonly project: ReachInput['project']
   readonly startMapId: string
+  /** What the game remembers before anything has happened. */
+  readonly beginning: WorldRecord
   /** Where the hero begins on a start map without a start flag, when no door on it is sure to be the way in. */
   readonly startsAt: TileCoord | null
   readonly maps: ReadonlyMap<string, ReachMap>
@@ -189,8 +193,21 @@ export function* readWorld(
   }
   const flags = project.flags ?? []
   const ownFlags = idsOf(flags.filter(({ scope }) => scope === 'thing'))
-  const startsAt = startWithoutFlag(project, open.get(startMapId) as MapResource, maps, narrow, registry)
-  return { project, startMapId, startsAt, maps, things, flags, ownFlags, hasPartsOff, known }
+  const beginning = emptySaveRecord()
+  for (const { id, initial } of project.flags ?? []) beginning.world.flags[id] = initial
+  const startsAt = startWithoutFlag(project, open.get(startMapId) as MapResource, maps, narrow, beginning, registry)
+  return {
+    project,
+    startMapId,
+    beginning: beginning.world,
+    startsAt,
+    maps,
+    things,
+    flags,
+    ownFlags,
+    hasPartsOff,
+    known,
+  }
 }
 
 /** Where `PlayerSystem` lets the hero begin when the start map has no start flag; `null` when it has one, or an open door leads in. */
@@ -199,11 +216,10 @@ function startWithoutFlag(
   map: MapResource,
   maps: ReadonlyMap<string, ReachMap>,
   narrow: ReadonlySet<number>,
+  beginning: GameSaveRecord,
   registry: ComponentSpecRegistry,
 ): TileCoord | null {
   const data = map.mapData as MapData
-  const beginning = emptySaveRecord()
-  for (const { id, initial } of project.flags ?? []) beginning.world.flags[id] = initial
   const placed = (data.objectPlacements ?? []).flatMap((placement) => {
     const thing = resolvePlacementDefinition(placement, project.entityLibrary ?? [])
     if (!thing || !isThere(placement, thing, beginning)) return []

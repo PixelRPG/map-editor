@@ -5,6 +5,9 @@ import {
   type Condition,
   type ConditionLeaf,
   conditionLeaves,
+  conditionStateFor,
+  EMPTY_HELD,
+  evaluateCondition,
   type FlagValue,
   findArrivals,
   type MapData,
@@ -55,6 +58,12 @@ export interface WalkOptions {
   readonly granted?: ReadonlySet<WaitKey>
   /** Goes on behind the end of the game, to see everything. */
   readonly goesOn?: boolean
+  /**
+   * The other way round: only what the hero surely gets to as the game begins,
+   * before anything has happened. Nothing is learnt or given, nobody moves, and
+   * they step on nothing but doors.
+   */
+  readonly asItBegins?: boolean
 }
 
 function waitKeyOf(world: ReachWorld, leaf: ConditionLeaf, asker: string | null): WaitKey {
@@ -200,7 +209,9 @@ class Walker {
     for (const thing of this._things.get(id) ?? []) {
       const cell = cellOf(data, thing.tileX, thing.tileY)
       if (cell < 0) continue
-      const isShut = (thing.isGate || thing.isInTheWay) && !this._open.has(thing)
+      const isShut = this._options.asItBegins
+        ? this._mayBeInTheWay(thing)
+        : (thing.isGate || thing.isInTheWay) && !this._open.has(thing)
       // An open gate takes away the wall that is painted under it.
       if (isShut) blocked[cell] = 2
       else if (thing.isGate && blocked[cell] !== 2) blocked[cell] = 0
@@ -294,7 +305,9 @@ class Walker {
     const reached = this._maps.get(place.mapId)
     const map = this._world.maps.get(place.mapId)
     if (!reached || !map) return false
-    if (thing.roams || this._moved.has(thing) || thing.startsAlone) return true
+    if (this._options.asItBegins) {
+      if (thing.startsAlone) return false
+    } else if (thing.roams || this._moved.has(thing) || thing.startsAlone) return true
     const isReached = (x: number, y: number) => reached[cellOf(map.data, x, y)] === 1
     if (onTheTile) return isReached(tileX, tileY)
     for (let y = tileY - 1; y <= tileY + 1; y++) {
@@ -309,11 +322,21 @@ class Walker {
     const opens = thing.states.some(
       ({ when, components }) =>
         components.some(({ type, blocking }) => type === 'collision' && blocking === false) &&
-        (!when || conditionCan(when, (leaf) => this._leafCan(leaf, thing.place.placementId))),
+        (!when || this._holds(when, thing.place.placementId)),
     )
     if (!opens && !this._moved.has(thing)) return
     this._add(this._open, thing)
     if (thing.place.mapId !== null && this._maps.has(thing.place.mapId)) this._stale.add(thing.place.mapId)
+  }
+
+  /** Whether it can keep the hero from its tile, or do something to them there. */
+  private _mayBeInTheWay(thing: ReachThing): boolean {
+    if (this._open.has(thing)) return false
+    const blocks = thing.base.some(({ type, blocking }) => type === 'collision' && blocking !== false)
+    const modes = thing.base.flatMap(({ type, on }) => (type === 'trigger' ? [on] : []))
+    return (
+      blocks || (modes.some((mode) => BY_STEPPING.has(mode)) && !thing.base.some(({ type }) => type === 'teleport'))
+    )
   }
 
   private _use(component: ComponentData, thing: ReachThing): void {
@@ -378,6 +401,7 @@ class Walker {
     action: Exclude<ActionData, { type: BlockAction['type'] | 'call-routine' }>,
     teller: ReachThing | null,
   ): void {
+    if (this._options.asItBegins && action.type !== 'teleport') return
     switch (action.type) {
       case 'end-game':
         if (!this._ended) this._news++
@@ -486,10 +510,15 @@ class Walker {
     return leafCan(leaf, this._world.known, this._possibleFor(asker))
   }
 
+  private _holds(condition: Condition, asker: string | null): boolean {
+    if (!this._options.asItBegins) return conditionCan(condition, (leaf) => this._leafCan(leaf, asker))
+    return evaluateCondition(condition, conditionStateFor(this._world.beginning, asker, EMPTY_HELD))
+  }
+
   /** Whether `condition` can be true by now; what it still waits for is written down. */
   private _can(condition: Condition, { thing, place }: Teller, row: LinkRow | null): boolean {
     const asker = thing?.place.placementId ?? null
-    if (conditionCan(condition, (leaf) => this._leafCan(leaf, asker))) return true
+    if (this._holds(condition, asker)) return true
     for (const leaf of conditionLeaves(condition)) {
       const key = waitKeyOf(this._world, leaf, asker)
       if (!this._leafCan(leaf, asker) && !this._asked.has(key)) this._asked.set(key, { leaf, place, asker, row })

@@ -4171,6 +4171,11 @@ msgstr ""
 msgid "Often used"
 msgstr ""
 
+#. Translators: %1$s is a map, %2$s is a person or a thing.
+#, javascript-format
+msgid "On %1$s. “%2$s” can send them away before that, and nobody else gives it."
+msgstr ""
+
 #, javascript-format
 msgid "On %s"
 msgstr ""
@@ -4209,6 +4214,10 @@ msgstr ""
 
 #, javascript-format
 msgid "On %s. There is a wall behind it, also when it is open."
+msgstr ""
+
+#, javascript-format
+msgid "On %s. They go away for good, also without giving it. Let them go only after that."
 msgstr ""
 
 msgid "On a map"
@@ -7680,6 +7689,11 @@ msgstr ""
 #. Translators: first the name of a door, then of the map behind it.
 #, javascript-format
 msgid "“%1$s” comes along and leads to “%2$s”."
+msgstr ""
+
+#. Translators: %1$s is a person or a thing, %2$s is an item they give.
+#, javascript-format
+msgid "“%1$s” has “%2$s” and may be gone too early"
 msgstr ""
 
 #, javascript-format

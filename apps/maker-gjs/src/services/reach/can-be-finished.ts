@@ -79,7 +79,11 @@ const HELP = [['item'], PEOPLE, [...PEOPLE, 'flag']] as const
  */
 export function* whyNoEnd(input: ReachInput): Generator<void, EndAnswer> {
   const world = yield* readWorld(input)
-  if (!world) return null
+  return world && (yield* whyNoEndIn(world, input))
+}
+
+/** {@link whyNoEnd} of a game that is read already. */
+export function* whyNoEndIn(world: ReachWorld, input: ReachInput): Generator<void, EndAnswer> {
   const ends = endsOf(world)
   const plain = yield* walk(world)
   if (ends.length === 0) return { why: 'none-yet', shut: world.hasPartsOff ? null : yield* whatStaysShut(world, plain) }
@@ -179,7 +183,7 @@ function whyWaited(world: ReachWorld, plain: Walked, all: Walked, key: WaitKey, 
   const { leaf, place: asker, row } = asked
   const givers = world.things.filter((thing) => gives(world, thing, asked))
   const waits = { why: 'waits', leaf, asker, row } as const
-  if (givers.length === 0) return { ...waits, giver: givenElsewhere(world, leaf) ? 'apart' : 'nobody' }
+  if (givers.length === 0) return { ...waits, giver: isGivenByUse(world, leaf) ? 'apart' : 'nobody' }
   const met = givers.find((thing) => all.met.has(thing))
   if (met) return { ...waits, giver: 'behind', givenAt: met.place }
   // The one who has it may not be there yet, and wait for something else.
@@ -233,7 +237,7 @@ function endsOf(world: ReachWorld): ReachThing[] {
 }
 
 /** Whether `thing` gives or does what somebody waits for, when all goes well. */
-function gives(world: ReachWorld, thing: ReachThing, { leaf, asker }: Pick<Asked, 'leaf' | 'asker'>): boolean {
+export function gives(world: ReachWorld, thing: ReachThing, { leaf, asker }: Pick<Asked, 'leaf' | 'asker'>): boolean {
   // What a thing remembers for itself no other one can tell it.
   const isOwn = asker !== null && 'flag' in leaf && world.ownFlags.has(leaf.flag)
   if (isOwn && thing.place.placementId !== null && thing.place.placementId !== asker) return false
@@ -262,7 +266,7 @@ const givesKey = (world: ReachWorld, thing: ReachThing, key: WaitKey, { asked }:
 }
 
 /** Whether an item does it when it is used, or the hero does. */
-const givenElsewhere = (world: ReachWorld, leaf: ConditionLeaf): boolean =>
+export const isGivenByUse = (world: ReachWorld, leaf: ConditionLeaf): boolean =>
   (world.project.items ?? []).some(
     ({ use }) => use && doesIn(world, use.actions, (action) => brings(world, action, leaf)),
   )

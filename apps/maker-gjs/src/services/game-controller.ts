@@ -57,6 +57,7 @@ import { emptyLines, withoutWords } from './without-words.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { endFinding } from './reach/end-finding.ts'
+import { goneFinding } from './reach/gone-finding.ts'
 import { EndWatch } from './reach/end-watch.ts'
 import { itemsNobodyGives } from './items-nobody-gives.ts'
 import { tooFewKeys } from './too-few-keys.ts'
@@ -571,6 +572,7 @@ export class GameController {
     const doors = collectAtlasTeleports(maps, data.entityLibrary ?? [])
     const users = { project: data, maps, characterIds: characters.map((c) => c.id) }
     const neverDone = tasksNeverDone(users)
+    const walked = this._endWatch.look(resource.path, { project: data, maps: [...resource.maps.values()] })
     const model: GameViewModel = {
       name: data.name ?? '',
       author: typeof props.author === 'string' ? props.author : '',
@@ -586,10 +588,8 @@ export class GameController {
         doors,
         ways: findArrivals(data, maps).map(({ mapId, from }) => ({ from: from?.mapId ?? null, to: mapId })),
         arrivalsInWalls: arrivalsInWalls(doors, resource.maps),
-        noEnd: endFinding(
-          this._endWatch.look(resource.path, { project: data, maps: [...resource.maps.values()] }),
-          users,
-        ),
+        noEnd: endFinding(walked.end, users),
+        goneTooEarly: goneFinding(walked.gone, users),
         walledIn: walledIn(data, resource.maps.values()),
         characterIds: characters.map((c) => c.id),
         missingPictures: resource.missingPictures(),
