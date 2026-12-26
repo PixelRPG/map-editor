@@ -1,7 +1,6 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import System from 'system'
 import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { WebGLBridge } from '@gjsify/webgl'
@@ -100,9 +99,6 @@ export interface EngineSignals extends Adw.Bin.SignalSignatures {
   [EngineEvent.MAP_LOADED]: (payload: string) => void
   [EngineEvent.ERROR]: (detail: string) => void
 }
-
-let engineNo = 0
-let ctxNo = 0
 
 /** The pointer over a thing the mouse can move, and while it moves one. */
 const GRIP_CURSORS = { none: null, open: 'grab', closed: 'grabbing' } as const
@@ -320,10 +316,7 @@ export class Engine extends Adw.Bin {
 
   /** Forward to `Engine.frameMap` — centre and fit the active map. */
   public frameMap(): boolean {
-    const r = this._excalibur?.frameMap() ?? false
-    const e = this._excalibur?.excalibur
-    console.log('FRAMEMAP', r, this._excalibur?.currentMapId, e?.currentScene?.camera.zoom, JSON.stringify(e?.screen.resolution), this._widget?.get_allocated_width(), this._widget?.get_allocated_height())
-    return r
+    return this._excalibur?.frameMap() ?? false
   }
 
   /** Forward to `Engine.resetZoom`; in a run the zoom that fits the window. */
@@ -798,40 +791,6 @@ export class Engine extends Adw.Bin {
     if (!excalibur) return Promise.resolve(null)
     return new Promise((resolve) => {
       const finish = (result: Uint8Array | null) => {
-        try {
-          const sc = excalibur.currentScene as any
-          const st = (this._rest as any)?.rest
-          console.log(
-            'LOOK ' +
-              JSON.stringify({
-                drawn: !!result,
-                map: this._excalibur?.currentMapId,
-                scene: sc?.mapResource?.mapData?.id,
-                zoom: sc?.camera?.zoom,
-                pos: [sc?.camera?.pos?.x, sc?.camera?.pos?.y],
-                res: excalibur.screen.resolution,
-                cv: [excalibur.canvas.width, excalibur.canvas.height],
-                w: [this._widget?.get_allocated_width(), this._widget?.get_allocated_height(), this._widget?.get_mapped()],
-                running: excalibur.clock.isRunning,
-                elapsed: excalibur.stats.currFrame.id,
-                name: excalibur.currentSceneName,
-                dir: [(excalibur.director as any).isTransitioning, (excalibur.director as any)._isTransitioning, !!excalibur.director.currentTransition, excalibur.isReady],
-                viewport: (excalibur.graphicsContext as any).__gl?.getParameter?.(0x0ba2)?.join?.(),
-                fb: String((excalibur.graphicsContext as any).__gl?.getParameter?.(0x8ca6)),
-                opac: (excalibur.graphicsContext as any).opacity,
-                bounds: [excalibur.screen.getWorldBounds().left, excalibur.screen.getWorldBounds().top, excalibur.screen.getWorldBounds().right, excalibur.screen.getWorldBounds().bottom],
-                active: sc?.isInitialized,
-                ents: sc?.world?.entityManager?.entities?.length,
-                gl: (excalibur.graphicsContext as any).__gl?.getError?.(),
-                lost: (excalibur.graphicsContext as any).__gl?.isContextLost?.(),
-                scenes: Object.keys(excalibur.scenes),
-                maps: (sc?.tileMaps ?? []).map((t: any) => [t.has?.('ex.offscreen') || t.hasTag?.('ex.offscreen'), [...(t.components?.values?.() ?? [])].map((c: any) => c.constructor.name).join(), t.isActive, t.pos?.x, t.pos?.y, t.madeTiles?.().length, t.isInitialized, t.isOffscreen, t.graphics?.isVisible, t.graphics?.opacity, ...[...(t.components?.values?.() ?? [])].filter((c: any) => c.slots).map((c: any) => [c.dirty.map((d: any) => d.size), c.slots.map((l: any) => l.map((x: any) => x && [!!x.canvas, x.width, x.height, x.live.length, x.canvas?.getContext('2d')?.getImageData(5, 5, 1, 1).data.join(',')])), JSON.stringify(c.scratchChunks)])]),
-                rest: [!!st?.held, st?.pend, !!st?.stopWaiting, st?.isDrawing],
-              }),
-          )
-        } catch (e) {
-          console.log('LOOK failed', e)
-        }
         clearTimeout(timer)
         excalibur.off('postframe', read)
         resolve(result)
@@ -841,16 +800,13 @@ export class Engine extends Adw.Bin {
         const gl = this._glContext()
         finish(gl ? readFramebufferPng(gl) : null)
       }
-      const timer = setTimeout(() => {
-        console.log('STUCK', excalibur.clock.isRunning, '\n' + ((this._rest as any)?.rest.log ?? []).join('\n'))
-        finish(null)
-      }, timeoutMs)
+      const timer = setTimeout(() => finish(null), timeoutMs)
       excalibur.on('postframe', read)
       this._rest?.wake()
     })
   }
 
-  /** Build something for `canvas`, see {@link inOwnContext}. */
+  /** Build something that draws on `canvas`, see {@link inOwnContext}. */
   private _inOwnContext<T>(canvas: HTMLCanvasElement, build: () => T): T {
     const area = this._widget
     const gl = area instanceof WebGLBridge ? canvas.getContext('webgl2') : null
@@ -1103,7 +1059,7 @@ export class Engine extends Adw.Bin {
 
       try {
         this._excaliburSubscriptions.push(stampEventTimes(widget, [window, canvas]))
-        const engine = GLib.getenv('NOFIX') ? this._traced(canvas) : this._inOwnContext(canvas, () => this._traced(canvas))
+        const engine = this._inOwnContext(canvas, () => new ExcaliburEngine(canvas))
         this._excaliburSubscriptions.push(
           ...forwardEngineEvents(engine, this),
           engine.events.on(EngineEvent.PLACEMENT_GRIP_CHANGED, ({ grip }) =>
@@ -1112,9 +1068,10 @@ export class Engine extends Adw.Bin {
         )
         this._excalibur = engine
         const gl = this._glContext()
-        this._ctxLog('engine made')
-        engine.excalibur.on('preframe', () => { if (this._frames++ < 3 || this._frames % 60 === 0) this._ctxLog(`frame ${this._frames}`) })
-        this._rest = gl ? restWhenStill(engine, gl, globalThis, () => { if (!GLib.getenv('NOFIX')) (widget as WebGLBridge).make_current() }) : null
+        this._rest =
+          gl && widget instanceof WebGLBridge
+            ? restWhenStill(engine, gl, globalThis, () => widget.get_realized() && widget.make_current())
+            : null
         if (this._rest) this._excaliburSubscriptions.push(this._rest)
         engine.setLocalPlayerId(this._localPlayerId)
         engine.setSoundAssetRoot(this._soundAssetRoot)
@@ -1127,7 +1084,6 @@ export class Engine extends Adw.Bin {
         engine.setCoveredAreas(this._coveredAreas)
         engine.setCanQuit(this._canQuit)
         await engine.initialize()
-        this._ctxLog('initialized')
         // Frame measurement, off unless PIXELRPG_FRAME_PROBE names a file.
         // After `initialize()` so the clock is running and `stats` is populated.
         this._startFrameProbe(GLib.getenv('PIXELRPG_FRAME_PROBE'))
@@ -1271,33 +1227,8 @@ export class Engine extends Adw.Bin {
     this._teardown()
   }
 
-  private _traced(canvas: HTMLCanvasElement): ExcaliburEngine {
-        this._ctxLog('before engine')
-        {
-          const g2 = canvas.getContext('webgl2') as any
-          const make = g2.createVertexArray
-          g2.createVertexArray = () => { if (GLib.getenv('GCNOW')) { System.gc(); this._ctxLog('after gc') }; const v = make.call(g2); this._ctxLog(`vao ${v?._}`); return v }
-          this._g2 = g2
-        }
-        return new ExcaliburEngine(canvas)
-  }
-
-  private _g2: any = null
-  private _frames = 0
-  private _no = ++engineNo
-  private _ctxLog(what: string): void {
-    try {
-      const cur = Gdk.GLContext.get_current()
-      const own = this._widget instanceof WebGLBridge ? this._widget.get_context() : null
-      const id = (c: any) => (c ? (c.__no ??= ++ctxNo) : 0)
-      const n = this._g2?._native2
-      console.log(`CTX e${this._no} ${what}: current=${id(cur)} own=${id(own)} ${cur === own ? 'same' : 'OTHER'} vaos=${n ? [1, 2, 3, 4, 5].map((i) => (n.isVertexArray(i) ? i : '-')).join('') : '?'} realized=${this._widget?.get_realized()}`)
-    } catch (e) { console.log('CTX failed', String(e)) }
-  }
-
   private _teardown(): void {
     if (this._teardownComplete) return
-    this._ctxLog('teardown')
     this._teardownComplete = true
 
     this._releaseWindow()
@@ -1339,7 +1270,6 @@ export class Engine extends Adw.Bin {
       if (this._widget?.get_realized()) {
         if (this._widget instanceof WebGLBridge) this._widget.make_current()
         engine.dispose()
-        this._ctxLog('disposed')
       } else {
         void engine.stop()
         engine.events.clear()
