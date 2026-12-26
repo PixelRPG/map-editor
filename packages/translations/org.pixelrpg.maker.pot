@@ -2109,6 +2109,7 @@ msgstr ""
 msgid "Fit all maps in view"
 msgstr ""
 
+#. It is said once in a run, to somebody who has both hands on the game.
 msgid "Fix"
 msgstr ""
 
@@ -3028,6 +3029,9 @@ msgid "Make default"
 msgstr ""
 
 msgid "Make it happen"
+msgstr ""
+
+msgid "Make its own room"
 msgstr ""
 
 msgid "Make left from right"
@@ -5660,6 +5664,10 @@ msgid "This came along: %s"
 msgstr ""
 
 msgid "This computer cannot store a recording. You can take a sound from a file."
+msgstr ""
+
+#. Translators: said after a copy of a house was put down; “the first” is the house it was copied from.
+msgid "This door leads into the same room as the first."
 msgstr ""
 
 msgid "This door no longer leads anywhere"

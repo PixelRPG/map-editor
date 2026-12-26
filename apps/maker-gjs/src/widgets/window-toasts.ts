@@ -10,6 +10,9 @@ import { UndoLife, type UndoOffer, UndoToasts } from '../services/undo-toasts.ts
 /** Narrower than this, a toast's one line does not hold a sentence. */
 const PHONE_WIDTH = 600
 
+/** With more letters a button needs so much of a phone that the words beside it get shorter lines. */
+const LONG_BUTTON = 13
+
 /** What a toast has to know of the window it is in. */
 export type ToastWindow = Pick<Adw.ApplicationWindow, 'get_width' | 'get_visible_dialog' | 'get_clipboard'>
 
@@ -88,10 +91,13 @@ export class WindowToasts {
     return toast
   }
 
-  /** Say something with one thing to do about it. */
-  offer(words: string, buttonLabel: string, onChosen: () => void): Adw.Toast {
-    const toast = new Adw.Toast({ title: words, buttonLabel, useMarkup: false })
-    this._wrapOnPhone(toast, words, 14)
+  /**
+   * Say something with one thing to do about it. `seconds`: how long, 0 until it is
+   * answered or put aside. To be known here: a toast on screen does not take a new time.
+   */
+  offer(words: string, buttonLabel: string, onChosen: () => void, seconds = 5): Adw.Toast {
+    const toast = new Adw.Toast({ title: words, buttonLabel, useMarkup: false, timeout: seconds })
+    this._wrapOnPhone(toast, words, buttonLabel.length > LONG_BUTTON ? 9 : 14)
     toast.connect('button-clicked', () => {
       toast.dismiss()
       onChosen()
@@ -104,10 +110,15 @@ export class WindowToasts {
    * A sentence that has to be read: in full on a phone too, and before other toasts.
    * `narrow`: the characters of a line on a phone; the longer the button, the fewer.
    */
-  showNotice(message: string, button?: { label: string; press: () => void }, narrow = button ? 18 : 24): Adw.Toast {
+  showNotice(
+    message: string,
+    button?: { label: string; press: () => void },
+    narrow = button ? 18 : 24,
+    seconds = 10,
+  ): Adw.Toast {
     const title = this._wrappingTitle(message, narrow)
     title.add_css_class('heading')
-    const toast = new Adw.Toast({ customTitle: title, timeout: 10, priority: Adw.ToastPriority.HIGH })
+    const toast = new Adw.Toast({ customTitle: title, timeout: seconds, priority: Adw.ToastPriority.HIGH })
     if (button) {
       toast.set_button_label(button.label)
       toast.connect('button-clicked', () => {
@@ -149,14 +160,12 @@ export class WindowToasts {
     const message = sentence.replace(/%s/g, () => parts.shift() ?? '')
     if (!words) return this.showNotice(message)
     // Until it is answered: these words are nowhere else.
-    const toast = this.showLostWords(message, words)
-    toast.set_timeout(0)
-    return toast
+    return this.showLostWords(message, words, 0)
   }
 
   /** Words a person typed that are stored nowhere, to be copied. */
-  showLostWords(message: string, words: string): Adw.Toast {
-    return this.showNotice(message, this._copyButton(words), 12)
+  showLostWords(message: string, words: string, seconds?: number): Adw.Toast {
+    return this.showNotice(message, this._copyButton(words), 12, seconds)
   }
 
   private _copyButton(words: string): { label: string; press(): void } {
@@ -186,9 +195,15 @@ export class WindowToasts {
    * destructive flows in the redesign ask nothing first and answer
    * afterwards, so this toast IS the confirmation.
    */
-  showUndoToast(message: string, offer: UndoOffer, overlay?: Adw.ToastOverlay, life = UndoLife.Toast): Adw.Toast {
+  showUndoToast(
+    message: string,
+    offer: UndoOffer,
+    overlay?: Adw.ToastOverlay,
+    life = UndoLife.Toast,
+    seconds = 5,
+  ): Adw.Toast {
     const show = (press: () => void) => {
-      const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false })
+      const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false, timeout: seconds })
       this._wrapOnPhone(toast, message, 14)
       toast.connect('button-clicked', press)
       this.addToast(toast, overlay)
@@ -198,9 +213,8 @@ export class WindowToasts {
   }
 
   showWrappingUndoToast(text: string, offer: UndoOffer): void {
-    const toast = this.showUndoToast(text, offer)
+    const toast = this.showUndoToast(text, offer, undefined, UndoLife.Toast, 10)
     toast.set_custom_title(this._wrappingTitle(text, 14))
-    toast.set_timeout(10)
   }
 
   /** Something was deleted, and this is the way back, see {@link UndoToasts}. */
@@ -314,6 +328,9 @@ export class WindowToasts {
    * GTK reports as a negative `for_size` CRITICAL and negative allocations.
    */
   addToast(toast: Adw.Toast, overlay = this._mapMessages.place ?? this._host.overlays().toast): void {
+    // Else it would wait behind one that stays, and nobody would read it.
+    const doesOneStay = [...this._liveToasts].some((one) => one.get_timeout() === 0 && !this._keptToasts.has(one))
+    if (doesOneStay) toast.set_priority(Adw.ToastPriority.HIGH)
     this._liveToasts.add(toast)
     toast.connect('dismissed', () => {
       this._liveToasts.delete(toast)

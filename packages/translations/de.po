@@ -2109,6 +2109,7 @@ msgstr "Einpassen"
 msgid "Fit all maps in view"
 msgstr "Alle Karten einpassen"
 
+#. It is said once in a run, to somebody who has both hands on the game.
 msgid "Fix"
 msgstr "Beheben"
 
@@ -3029,6 +3030,9 @@ msgstr "Zum Standard machen"
 
 msgid "Make it happen"
 msgstr "Etwas bewirken"
+
+msgid "Make its own room"
+msgstr "Eigener Raum"
 
 msgid "Make left from right"
 msgstr "Links aus rechts machen"
@@ -5662,6 +5666,10 @@ msgstr "Das kam mit dazu: %s"
 
 msgid "This computer cannot store a recording. You can take a sound from a file."
 msgstr "Dieser Computer kann keine Aufnahme speichern. Du kannst einen Klang aus einer Datei nehmen."
+
+#. Translators: said after a copy of a house was put down; “the first” is the house it was copied from.
+msgid "This door leads into the same room as the first."
+msgstr "Diese Tür führt in denselben Raum wie die erste."
 
 msgid "This door no longer leads anywhere"
 msgstr "Diese Tür führt nirgendwohin mehr"
