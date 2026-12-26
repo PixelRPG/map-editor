@@ -35,6 +35,7 @@ import deletedPartsSuite from './services/deleted-parts.spec.js'
 import newFigureSuite from './services/new-figure.spec.js'
 import gameNameQuestionSuite from './services/game-name-question.spec.js'
 import groundOnWaterSuite from './services/ground-on-water.spec.js'
+import oldNameInWordsSuite from './services/old-name-in-words.spec.js'
 import waterHintSuite from './services/water-hint.spec.js'
 import placeOnMapSuite from './services/place-on-map.spec.js'
 import mapPlacesStoreSuite from './services/map-places-store.spec.js'
@@ -344,6 +345,7 @@ const PARTS = {
     newFigureSuite,
     gameNameQuestionSuite,
     groundOnWaterSuite,
+    oldNameInWordsSuite,
     waterHintSuite,
     mapPlacesStoreSuite,
     placeOnMapSuite,

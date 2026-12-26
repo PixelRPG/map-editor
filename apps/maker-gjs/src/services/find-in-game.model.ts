@@ -102,7 +102,7 @@ export const wordsOf = (text: LocalizedText | undefined): string[] =>
   text === undefined ? [] : typeof text === 'string' ? [text] : Object.values(text)
 
 /** Names every row already has: they are no words somebody says. */
-const isNameOnly = ({ isName, owner, path }: TextPlace): boolean =>
+export const isNameOnly = ({ isName, owner, path }: TextPlace): boolean =>
   isName === true ||
   path.at(-1) === 'speaker' ||
   (path.length === 1 &&

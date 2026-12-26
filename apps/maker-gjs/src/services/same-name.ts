@@ -39,7 +39,7 @@ export function renamedFrom(store: Pick<TextsStore, 'data'>, previous: EntityDef
   return { holder: { kind: 'thing', id: previous.id }, own, before: previous.name }
 }
 
-type NamesStore = Pick<
+export type NamesStore = Pick<
   TextsStore,
   'data' | 'mapDatas' | 'findEntity' | 'upsertEntity' | 'items' | 'upsertItem' | 'changePlacement'
 >
@@ -137,10 +137,29 @@ export function othersCalled(store: NamesStore, { holder, before }: Renamed): Na
 
 /** Whether `renamed` is still there under another name than before, and something else still has the old one. */
 export function isWorthTaking(store: NamesStore, renamed: Renamed): boolean {
-  const { default: locale } = textLanguages(store.data)
-  const words = wordsOf(store, renamed.holder)
-  const name = words && resolveText(words, locale, locale)
+  const name = nameNow(store, renamed.holder)
   return !!name && name !== renamed.before && othersCalled(store, renamed).length > 0
+}
+
+/** What `holder` is called now by a name of its own. */
+export function nameNow(store: NamesStore, holder: NameHolder): string | null {
+  const { default: locale } = textLanguages(store.data)
+  const words = wordsOf(store, holder)
+  return words && resolveText(words, locale, locale)
+}
+
+/** Whether anything in the game goes by `name`. */
+export function isAnybodyCalled(store: NamesStore, name: string): boolean {
+  const holders: NameHolder[] = [
+    ...(store.data?.entityLibrary ?? []).map(({ id }) => ({ kind: 'thing' as const, id })),
+    ...store.items().map(({ id }) => ({ kind: 'item' as const, id })),
+    ...store
+      .mapDatas()
+      .flatMap(({ id: mapId, objectPlacements = [] }) =>
+        objectPlacements.map(({ id }) => ({ kind: 'placement' as const, mapId, id })),
+      ),
+  ]
+  return holders.some((holder) => nameNow(store, holder) === name)
 }
 
 /** Give `others` the new name of `renamed` too. The way back takes everything back, the first new name as well. */

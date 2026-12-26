@@ -432,6 +432,13 @@ msgid_plural "%d texts missing"
 msgstr[0] "%d Text fehlt"
 msgstr[1] "%d Texte fehlen"
 
+#. Translators: after somebody got a new name; %s is the old one. A text is what one person or sign says at once.
+#, javascript-format
+msgid "%d text still says “%s”"
+msgid_plural "%d texts still say “%s”"
+msgstr[0] "%d Text sagt noch „%s“"
+msgstr[1] "%d Texte sagen noch „%s“"
+
 #, javascript-format
 msgid "%d thing"
 msgid_plural "%d things"
@@ -5205,6 +5212,9 @@ msgstr "Auch ändern"
 
 msgid "Rename tileset"
 msgstr "Kachelsatz umbenennen"
+
+msgid "Renamed there too"
+msgstr "Dort auch umbenannt"
 
 msgid "Rename…"
 msgstr "Umbenennen …"

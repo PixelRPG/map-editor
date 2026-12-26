@@ -222,6 +222,7 @@ import { WindowToasts } from './window-toasts.ts'
 import { BridgeNotice } from '../services/bridge-notice.ts'
 import { BroughtSystems } from '../services/brought-systems.ts'
 import { ViewRouter } from '../services/view-router.ts'
+import { textsWithOldName } from '../services/old-name-in-words.ts'
 import { type GroundOnWater, GroundOnWaterHint } from '../services/ground-on-water.ts'
 import { SWIMMING, WaterHint } from '../services/water-hint.ts'
 import Template from './application-window.blp'
@@ -4113,17 +4114,43 @@ export class ApplicationWindow
     this._toasts.settle(Matter.SameName)
     const store = this._projectStore
     const others = othersCalled(store, renamed)
-    if (others.length === 0) return
+    if (others.length === 0) {
+      this._tellOldName(renamed)
+      return
+    }
     const rename = () => {
       // A friend may have renamed one of them meanwhile.
       const offer = takeAlong(store, renamed, othersCalled(store, renamed))
-      if (offer) this._toasts.showUndoToast(_('It has the new name everywhere'), offer)
+      if (!offer) return
+      const isSaid = textsWithOldName(store, renamed) > 0
+      this._toasts.showUndoToast(isSaid ? _('Renamed there too') : _('It has the new name everywhere'), offer)
+      this._tellOldName(renamed)
     }
     this._toasts.about(
       Matter.SameName,
       () => this._toasts.offer(stillCalled(others, renamed.before), _('Rename there too'), rename),
       // Whoever was renamed may be gone, or have the old name again.
       { isOver: () => !isWorthTaking(store, renamed) },
+    )
+  }
+
+  /** Words are never changed by themselves: “Rose” may be the flower. */
+  private _tellOldName(renamed: Renamed): void {
+    const store = this._projectStore
+    const count = textsWithOldName(store, renamed)
+    if (count === 0) return
+    // Translators: after somebody got a new name; %s is the old one. A text is what one person or sign says at once.
+    const words = ngettext('%d text still says “%s”', '%d texts still say “%s”', count)
+    this._toasts.about(
+      Matter.SameName,
+      () =>
+        this._toasts.offer(
+          words.replace('%d', String(count)).replace('%s', () => renamed.before),
+          _('Show me'),
+          () => this._find.present(renamed.before),
+          10,
+        ),
+      { isOver: () => textsWithOldName(store, renamed) === 0 },
     )
   }
 
