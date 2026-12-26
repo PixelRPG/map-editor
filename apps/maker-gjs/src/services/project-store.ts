@@ -286,7 +286,6 @@ import {
   writeTileSurface,
 } from './project-store-sprite-sets.ts'
 import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
-import { creditNames } from './new-game-names.ts'
 import { speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -2270,9 +2269,7 @@ export class ProjectStore {
       if (!imported) return null
       spriteSetId = imported.id
     }
-    const { credit } = pack
-    // In the language of the app, as a new game has them.
-    const credits = mergePackCredit(this.credits(), { ...credit, name: creditNames()[credit.id] ?? credit.name })
+    const credits = mergePackCredit(this.credits(), pack.credit)
     if (credits !== this.credits()) this.setCredits(credits)
 
     if (mapId) this._attachToMap(mapId, spriteSetId)

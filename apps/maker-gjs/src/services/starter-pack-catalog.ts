@@ -5,6 +5,7 @@ import type { SpriteSetData } from '@pixelrpg/engine'
 import { GdkSprite } from '@pixelrpg/gjs'
 
 import { FIGURES } from './figures.ts'
+import { creditNames } from './new-game-names.ts'
 import { parseStarterPacks, type StarterPack } from './starter-packs.ts'
 import { TEMPLATES_ROOT } from './templates.ts'
 
@@ -44,7 +45,10 @@ let catalog: readonly StarterPackEntry[] | undefined
  * shelf hides until a pack exists.
  */
 export function loadStarterPacks(): readonly StarterPackEntry[] {
-  catalog ??= parseStarterPacks(readJson(`${TEMPLATES_ROOT}/starter-packs.json`)).map((pack) => {
+  catalog ??= parseStarterPacks(readJson(`${TEMPLATES_ROOT}/starter-packs.json`)).map((shipped) => {
+    const { credit } = shipped
+    // In the language of the app, as a new game has them.
+    const pack = { ...shipped, credit: { ...credit, name: creditNames()[credit.id] ?? credit.name } }
     const descriptorPath = `${TEMPLATES_ROOT}/${pack.spriteSet}`
     return { pack, descriptorPath, preview: loadPreview(descriptorPath) }
   })
