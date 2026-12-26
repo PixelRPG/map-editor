@@ -338,6 +338,9 @@ export class BrushPage extends Adw.Bin {
     super()
     this._sheetZoom = new SheetZoom(this._sheet, this._sheet_scroller, true)
     this._buildPlaneChips()
+    // Whoever went down the tiles still sees the way to the things.
+    this._rows_box.remove(this._mode_toggle)
+    this._finder.head.prepend(this._mode_toggle)
     this._tiles_pane.append(this._finder.answer)
     this._object_search_place.set_child(this._objectSearch)
     this._finder.openButton.connect('clicked', () => this.openFind())
@@ -657,8 +660,8 @@ export class BrushPage extends Adw.Bin {
       box.set_orientation(across)
       box.set_spacing(inSheet ? 6 : 3)
     }
-    for (const box of [this._rows_box, this._tiles_pane]) box.set_spacing(inSheet ? 6 : 12)
-    this._rows_box.set_margin_top(inSheet ? 6 : 12)
+    for (const box of [this._finder.head, this._rows_box, this._tiles_pane]) box.set_spacing(inSheet ? 6 : 12)
+    for (const box of [this._finder.head, this._rows_box]) box.set_margin_top(inSheet ? 6 : 12)
     this._drawTilesetChips(this._tileset_chips.get_active_name())
     this._drawTerrainChips(this._shownTerrains)
     this._syncParts()
@@ -676,7 +679,7 @@ export class BrushPage extends Adw.Bin {
     const mode = this.mode
     const finding = this.isFinding
     const has = this._hasSheet
-    this.head.set_visible(mode !== 'zones')
+    this._finder.showPlanes(mode !== 'zones')
     this._finder.openButton.set_visible(mode === 'tiles' && this._canFind)
     // In a sheet "Layers" is a tab right above, and marks the one that is painted on.
     this._layer_row.set_visible(mode !== 'zones' && !finding && !this._inSheet)
@@ -684,7 +687,10 @@ export class BrushPage extends Adw.Bin {
     this._tileset_row.set_visible(has && !finding)
     this._sheet_hint.set_visible(has && !finding && !this._isLow)
     // The room of the line is for the tiles where there is little.
-    this._finder.setReach(has && mode === 'tiles' ? this._brushStops : null, !finding && !this._isLow)
+    this._finder.setReach(
+      has && mode === 'tiles' ? this._brushStops : null,
+      mode !== 'zones' && !finding && !this._isLow,
+    )
     const showsSheet = has && !this._finder.answer.get_visible()
     // A finger pans the tiles themselves.
     this._sheet_bar.set_visible(showsSheet && !this._isLow)

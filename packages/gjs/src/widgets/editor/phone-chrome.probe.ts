@@ -500,6 +500,25 @@ export function probeSelectedEmpty(): { filled: number; empty: number } {
   return { filled, empty: height() }
 }
 
+/** Whether "Tiles | Things | Zones" stay in sight when the sheet is scrolled down, with each of them open. */
+export function probeModesStay(): boolean[] {
+  loadPackageStyles()
+  const editor = new SceneEditor()
+  const window = new Gtk.Window({ default_width: 360, default_height: 640, decorated: false })
+  window.set_child(editor)
+  editor.setLayout('phone')
+  const { brush } = populate(editor)
+  window.present()
+  editor.openSheet()
+  pumpUntil(() => brush.get_mapped() && editor._sheet_scroller.get_height() > 0, 'the brush page')
+  const stays = (['tiles', 'things', 'zones'] as const).map((mode) => {
+    brush.mode = mode
+    return brush._mode_toggle.get_mapped() && brush._mode_toggle.get_ancestor(Gtk.ScrolledWindow.$gtype) === null
+  })
+  window.destroy()
+  return stays
+}
+
 /** Whether the Selected page says that nobody sees the way: a path, the same with a picture, a sign. */
 export function probeUnseenWay(): boolean[] {
   const page = new SelectedPage()

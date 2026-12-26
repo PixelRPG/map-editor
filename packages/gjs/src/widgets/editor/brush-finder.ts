@@ -57,7 +57,7 @@ const THUMB = { width: 84, height: 60 } as const
  * beside whatever was found.
  */
 export class BrushFinder {
-  /** Plane chips and magnifier, or the field; the found ground brushes below it. */
+  /** What the page hosts there, plane chips and magnifier, or the field; the found ground brushes below it. */
   readonly head = new Gtk.Box({
     orientation: Gtk.Orientation.VERTICAL,
     spacing: 12,
@@ -189,6 +189,11 @@ export class BrushFinder {
     }
     this._reachIcon.set_visible(stops === 'stops' || stops === 'some')
     this._reachWords.set_label(REACH[stops]())
+  }
+
+  /** A zone is on no plane. */
+  showPlanes(isWanted: boolean): void {
+    this._planesRow.set_visible(isWanted && !this.isOpen)
   }
 
   /** What helps with what was found, below the field; `null` for nothing. */

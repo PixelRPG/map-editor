@@ -174,6 +174,10 @@ export default async () => {
       expect(empty).toBeLessThan(filled)
     })
 
+    await it('keeps the tabs of the brush in sight above the tiles', async () => {
+      expect(probe.probeModesStay()).toStrictEqual([true, true, true])
+    })
+
     await it('says on the empty Selected page what the map waits for', async () => {
       const [place, arrival, nothing] = probe.probeSelectedAsks()
       expect(place).toBe('Where should it go? Click or tap the map to put “Cat &amp; &lt;dog&gt;” there.')
