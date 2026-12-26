@@ -174,6 +174,10 @@ export default async () => {
       expect(empty).toBeLessThan(filled)
     })
 
+    await it('begins another thing at its top, and leaves the same one where it was', async () => {
+      expect(probe.probeNextThing()).toStrictEqual([60, 60, 60, 0])
+    })
+
     await it('keeps the tabs of the brush in sight above the tiles', async () => {
       expect(probe.probeModesStay()).toStrictEqual([true, true, true])
     })
