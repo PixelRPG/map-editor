@@ -38,7 +38,7 @@ export default async () => {
         map: { isOnMap: () => false, canvas: () => null, mapId: () => null },
         page: () => 'world',
         thing: () => 'world',
-        barsBelow: () => ({ tabs: false, mapBar: false }),
+        barsBelow: () => ({ tabs: false, mapBar: false, pageEndsThere: false }),
         isTextBoxOpen: () => false,
         peerName: () => 'Mia',
         ...host,
@@ -55,12 +55,14 @@ export default async () => {
       const isLifted = () => overlays.toast.has_css_class('above-kept')
       toasts.showDeleted('Deleted “Key”', { undo: () => {}, left: () => null })
       expect([isLifted(), overlays.kept.has_css_class('above-kept')]).toStrictEqual([true, false])
+      // The card of a tile makes room for it.
+      expect(overlays.kept.has_css_class('keeps-one')).toBe(true)
       for (const toast of [...live]) toast.dismiss()
-      expect(isLifted()).toBe(false)
+      expect([isLifted(), overlays.kept.has_css_class('keeps-one')]).toStrictEqual([false, false])
     })
 
     await it('keeps both places above the bars of a phone', async () => {
-      const bars = { tabs: true, mapBar: false }
+      const bars = { tabs: true, mapBar: false, pageEndsThere: false }
       const { toasts, overlays } = setUp({ barsBelow: () => bars })
       const classes = () => [overlays.toast, overlays.kept].map((one) => one.has_css_class('above-tabs'))
       toasts.liftToasts()

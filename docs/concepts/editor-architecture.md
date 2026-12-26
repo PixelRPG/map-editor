@@ -419,6 +419,8 @@ A new toast with an Undo goes through `WindowToasts.showUndoToast`. `undo()` mus
 
 A message lies where somebody paints, so it must not cost a stroke (`apps/maker-gjs/src/services/map-messages.ts`). While the map is open, the toasts are out of the pointer's way (`can-target` off): a stroke goes on or begins under one, and the toast turns pale so one sees what is painted. GTK can take a widget out of the way only together with its buttons, so `MapMessages` hears the presses on Undo and the cross itself, on the way down to the map. After a stroke in the lower half the next message stands at the top; that is kept for each map, because a door asks for a place on another one and its message is about the door.
 
+On a phone a message lies above the tabs and the row of buttons that most pages have there (Play, "New map", "New thing"). The page of one thing or sheet has no such row, so there it lies on the tabs (`at-page-end`), and the card of a tile moves up for one that stays (`keeps-one`): it would lie on the pictograms it speaks of.
+
 **A game that still has the name it began with is asked about once** (`GameNameQuestion`, `services/game-name-question.ts`): after a test run in which the story ended, or when the game is shared. It is a message with a button, never a dialog in the way, and that it was asked is kept on the device, for each game.
 
 ### One project while the app runs

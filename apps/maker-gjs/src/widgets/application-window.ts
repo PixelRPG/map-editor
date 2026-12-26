@@ -420,7 +420,8 @@ export class ApplicationWindow
     barsBelow: () => {
       const tabs = this._view_switcher_bar.reveal && this._root_stack.visibleChildName === 'shell'
       const mapBar = tabs && this._shell_stack.visibleChildName === 'world' && this._atlas_view.mapBar.revealed
-      return { tabs, mapBar }
+      const isDetail = this._shell_stack.visibleChildName === 'library' && this._library_view.hasPushedPage()
+      return { tabs, mapBar, pageEndsThere: tabs && isDetail }
     },
     isTextBoxOpen: () => this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true,
     peerName: () => this._session.connectedCollab()?.peerName,
@@ -1941,6 +1942,8 @@ export class ApplicationWindow
       [this._root_stack, 'notify::visible-child-name'],
       [this._shell_stack, 'notify::visible-child-name'],
       [this._atlas_view.mapBar, 'notify::revealed'],
+      [this._library_view.navigation, 'notify::show-content'],
+      [this._library_view.navigation, 'notify::collapsed'],
     ] as const) {
       this.signals.connect(widget, signal, () => this._toasts.liftToasts())
     }
