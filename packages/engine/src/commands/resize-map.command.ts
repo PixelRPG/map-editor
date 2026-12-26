@@ -22,6 +22,7 @@ import {
 import { layOf, type NewGround } from '../services/new-ground.ts'
 import { continuedGround } from '../services/map-continue.ts'
 import { rebuildMap } from '../services/map-rebuild.ts'
+import { forgetTaken, isThingTaken } from '../services/friends-work.ts'
 import { forgetPlacement } from '../services/placement-store.service.ts'
 import { terrainCatalogForMap } from '../services/terrain-catalog.ts'
 import { editNameOf, type GroundPlace, type TileHistory, tileHistoryOf, undoNameOf } from '../services/tile-history.ts'
@@ -361,12 +362,19 @@ function settleLayer(
   if (sprites.length > 0 || layer.sprites) layer.sprites = sprites
 }
 
-/** In the order they had; what is new since comes last. Not what was on a layer that is gone by now. */
+/**
+ * In the order they had; what is new since comes last. Not what was on a layer
+ * that is gone by now, nor what an undo took off the map: whoever made the cut
+ * may not have heard of that yet.
+ */
 function putThingsBack(map: MapData, gone: MapContent | undefined): void {
   const things = map.objectPlacements ?? []
   const there = new Set(things.map(({ id }) => id))
   const layers = new Set(map.layers.map(({ id }) => id))
-  const back = (gone?.things ?? []).filter(({ id, layerId }) => !there.has(id) && layers.has(layerId))
+  const back = (gone?.things ?? []).filter(
+    (thing) => !there.has(thing.id) && layers.has(thing.layerId) && !isThingTaken(map, thing),
+  )
+  for (const { id } of back) forgetTaken(map, { thingId: id })
   if (back.length === 0) return
   const places = new Map(gone?.order?.map((id, place) => [id, place]))
   const placeOf = ({ id }: ObjectPlacement) => places.get(id) ?? places.size

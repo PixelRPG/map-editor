@@ -194,17 +194,21 @@ export class TileHistory {
   /** How new ground lies now, for {@link putBack}. */
   groundState(edit: string): GroundState {
     const marks = new Map<object, boolean>()
-    for (const cell of this.allCells()) {
+    for (const [, cell] of this.allCells()) {
       const mark = cell.marks.find((candidate) => candidate.edit === edit)
       if (mark) marks.set(cell, mark.isOn)
     }
     return { marks, cells: this.covers.find((cover) => cover.edit === edit)?.cells }
   }
 
-  /** Let new ground lie as it did. It goes from cells it came to since, to come on top there again. */
+  /**
+   * Let new ground lie as it did. It goes from cells it came to since, to come
+   * on top there again. It stays on those that it had and that nobody had
+   * painted then.
+   */
   putBack(edit: string, { marks, cells }: GroundState): void {
-    for (const cell of this.allCells()) {
-      const isOn = marks.get(cell)
+    for (const [key, cell] of this.allCells()) {
+      const isOn = marks.get(cell) ?? cells?.get(key)
       if (isOn === undefined) cell.marks = cell.marks.filter((mark) => mark.edit !== edit)
       for (const mark of cell.marks) if (mark.edit === edit && isOn !== undefined) mark.isOn = isOn
     }
@@ -277,8 +281,8 @@ export class TileHistory {
     return this.layerIds().flatMap((layerId) => this.cellsOf(layerId).filter(isWanted))
   }
 
-  private allCells(): HistoryCell[] {
-    return [...this.layers.values()].flatMap((cells) => [...cells.values()])
+  private allCells(): [string, HistoryCell][] {
+    return [...this.layers.values()].flatMap((cells) => [...cells])
   }
 
   private markOf(edit: string, address: CellAddress): Mark | undefined {

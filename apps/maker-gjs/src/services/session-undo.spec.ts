@@ -314,6 +314,37 @@ export default async () => {
       await rig.close()
     })
 
+    await it('brings no thing back with the undo of a cut that an undo of the friend had taken away', async () => {
+      // Which side makes the thing, and whether the one who cuts undoes the cut before hearing of it.
+      for (const [isHost, isSoon] of [
+        [true, false],
+        [true, true],
+        [false, false],
+        [false, true],
+      ]) {
+        const rig = await together()
+        const [maker, cutter] = isHost ? [rig.host, rig.guest] : [rig.guest, rig.host]
+        const things = () => [rig.host, rig.guest].map((side) => side.map('room').objectPlacements?.map(({ id }) => id))
+        const before = things()
+        maker.engine?.placeObjectAt('counter', 'ground', 0, 3)
+        await settle()
+        const letGo = rig.hold(isHost ? 'host' : 'guest')
+        maker.engine?.undo()
+        const { columns, rows } = cutter.map('room')
+        const cut = cutter.resize('room', { columns: columns - 1, rows, origin: { x: 1, y: 0 } })
+        await settle()
+        if (!isSoon) {
+          letGo()
+          await settle()
+        }
+        if (cut) cutter.undoResize('room', cut)
+        letGo()
+        await settle()
+        expect(things()).toStrictEqual(before)
+        await rig.close()
+      }
+    })
+
     await it('leaves a new layer the friend painted on, and takes it once the friend took that back', async () => {
       const rig = await together()
       const layers = () =>
