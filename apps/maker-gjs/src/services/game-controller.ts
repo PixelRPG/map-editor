@@ -180,7 +180,7 @@ function taskFlagName(title: string): string {
 }
 
 export class GameController {
-  private readonly skinCheck = new SkinCheck(() => this._rebuild())
+  private readonly skinCheck = new SkinCheck(() => this._fill())
 
   constructor(
     private readonly view: GameView,
@@ -276,61 +276,61 @@ export class GameController {
         this.view.setData(null)
         return
       }
-      this._rebuild()
+      this._fill()
     })
     // An inbound peer meta update re-renders the metadata rows (local
     // edits don't, by design — no row re-render mid-typing).
     store.on('project-meta-changed', () => {
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
     })
     // A switch flip here or on a peer changes which rows the page shows
     // and what "Used by" counts.
     store.on('game-systems-changed', () => {
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
     })
     // The library is what "Used by" counts and where the hero comes
     // from, so it re-hydrates with it.
     store.on('entity-library-changed', () => {
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
     })
     // The checkup reads every map and every door, and the title card
     // draws the start map — so adding, deleting or renaming a map, and
     // pointing the game at another one, all re-render this page.
     store.on('maps-changed', () => {
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
     })
     // The language list, and with it every missing-text count.
     store.on('languages-changed', () => {
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
     })
     // The checkup says whether bridges are walls.
     store.on('tile-properties-changed', () => {
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
     })
     // A local edit or a peer's `__project/credits.set`.
     store.on('credits-changed', () => {
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
     })
     // New, renamed or removed flags; map and library edits that change
     // what uses them already re-render through their own events.
     store.on('flags-changed', () => {
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
     })
     // A routine names flags and items, and its name is in their "Used in" lists.
     store.on('routines-changed', () => {
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
     })
     // The checkup reads the tasks, and they are in the "Used in" lists of flags and items.
     store.on('tasks-changed', () => {
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
     })
     // The Look page shows the skin, the checkup reads its text colours.
     store.on('ui-changed', () => {
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
     })
     // What the game can be heard with, and so what a player can change.
     store.on('sounds-changed', () => {
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
     })
     // A thing on a map: a missing text less, somebody new who can walk.
     // A hidden page is rebuilt when it is shown again.
@@ -339,7 +339,7 @@ export class GameController {
     })
     // New, changed or removed items.
     store.on('items-changed', () => {
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
     })
   }
 
@@ -350,7 +350,7 @@ export class GameController {
     if (this._soon) return
     this._soon = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, REBUILD_AFTER_MS, () => {
       this._soon = 0
-      if (this.store.project) this._rebuild()
+      if (this.store.project) this._fill()
       return GLib.SOURCE_REMOVE
     })
   }
@@ -513,7 +513,11 @@ export class GameController {
    */
   refresh(): void {
     this.skinCheck.forget()
-    if (this.store.project) this._rebuild()
+    if (this.store.project) this._fill()
+  }
+
+  private _fill(): void {
+    this.view.fillWith(() => this._rebuild())
   }
 
   /**

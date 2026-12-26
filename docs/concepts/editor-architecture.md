@@ -202,7 +202,7 @@ Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORT
 - **A thing on a map** is chosen, its page is the one shown, nothing is in the hand that would paint with the next tap, and a yellow frame says "here" for 2.8 s (`markFound`; it does not pulse where less motion is wanted). The camera moves only if the thing is out of sight, and shows no more beside the map than it must (`EditorCamera.goTo`). On a phone the page stays down, or it would lie over the thing.
 - **A row of a page**: a link may carry one (`LinkRow` in `services/link-row.ts`): a text by its path, the step that names a flag or an item, or a step itself. It is looked up when somebody goes there and not before, so it is right after an edit. `revealAction` opens the pages on the way to a step, `revealWords` finds the field of a text, opens the rows around it and puts the cursor into it.
 
-A map in a list has its picture (`mapPicture`): the bake of `MapPreview`, made once per map between two frames and kept.
+A map in a list has its picture (`mapPicture`): the bake of `MapPreview`, made once per map, in short pieces between frames, and kept.
 
 ### A stroke in progress
 
@@ -218,6 +218,29 @@ While a finger draws, the canvas shows tiles that no command stands for yet (`St
 So undo during a stroke takes back the stroke and nothing before it, and redo after one does nothing, because a new step ends what could be redone. "Under" means that the painted cells are lifted off, the edit is made, and they are laid again. The undo of the stroke then comes back to what the peer made, and both sides end the same.
 
 `finishStroke(scene)` is called where such a thing passes anyway: `executeCommandOnScene`, `CommandHistory`, `applyRuntimeMode`, `swapInScene`, `ZoneOperations.remove` and the maker's `saveEdits()`. `TileEditorSystem` itself notices another tool, layer or brush, whoever sets it. A new way to change the map outside of these has to call it too. Spec: `systems/stroke-in-progress.spec.ts`.
+
+### The engine rests while nothing moves
+
+Excalibur draws as often as the screen does, also a map nobody touches. In the editor `FrameRest`
+(`packages/gjs/src/widgets/engine/frame-rest.ts`) stands between it and the screen: a second after the last
+input or change it holds the next frame back until one of these.
+
+- **Input anywhere in the window**, or **an event of the engine** (every edit, an undo, a friend's edit and
+  pointer: `EngineEvent.FRIEND_MOVED`): it draws at once and goes on for at least a second.
+- **An animation in sight steps** (`Engine.untilNextPicture`): one frame, at the time of the step.
+- **A quarter of a second has passed**: it looks whether something changed that nobody told it of. It compares
+  what is sent to WebGL, not pixels (`still-picture.ts`); two changed frames in a row are a movement.
+
+A run never rests. So **something new that moves in the editor needs nothing** where an event or an input starts
+it; what starts by itself is seen after a quarter of a second at most, on a computer that takes 200 ms for a
+frame after one or two. Nothing may count frames to measure time.
+
+### A page nobody looks at
+
+The Game page reads every map and every list of actions for its checkup. So it takes note that the project changed
+and is built when somebody asks: when it is shown, and when anything reads its model or opens one of its forms
+(`GameView.fillWith`). While a dialog is open it follows at once, because a routine or an item may be open over
+another page. **Something new that looks into the page goes through `_model`**, which brings it up to date first.
 
 ### In GTK (the view) — what stays
 

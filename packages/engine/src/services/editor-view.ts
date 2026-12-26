@@ -41,16 +41,9 @@ export const GRID_MODE_DIM_OPACITY = 0.25
  * debug config is engine-scoped, not scene-scoped.
  */
 export function applyEditorViewMode(scene: MapScene): void {
-  const flags = SessionState.get(scene, EditorViewModeComponent)
-  const dim = flags?.dimInactiveLayers ?? false
-  const activeLayerId = SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null
   const mapResource = scene.mapResource
   if (!mapResource) return
-
-  const opacityFor = (refLayerId: string): number => {
-    if (!dim || activeLayerId === null) return 1
-    return refLayerId === activeLayerId ? 1 : GRID_MODE_DIM_OPACITY
-  }
+  const opacityFor = layerOpacity(scene)
 
   // Pass 1: tilemaps. Rebuild every tile on every plane — the
   // opacity provider runs per sprite during the clone step.
@@ -60,11 +53,30 @@ export function applyEditorViewMode(scene: MapScene): void {
     }
   }
 
-  // Pass 2: placement actors. `GraphicsComponent.opacity` is a
+  applyThingsView(scene)
+
+  // Pass 3: the wall hatching. Its own actor rather than a per-tile
+  // graphic, because what blocks a cell is the union of every plane
+  // stacked at it — see `wall-overlay.ts`.
+  refreshWallOverlayFor(scene)
+}
+
+function layerOpacity(scene: MapScene): (layerId: string) => number {
+  const dim = SessionState.get(scene, EditorViewModeComponent)?.dimInactiveLayers ?? false
+  const activeLayerId = SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null
+  return (layerId) => (!dim || activeLayerId === null || layerId === activeLayerId ? 1 : GRID_MODE_DIM_OPACITY)
+}
+
+/** Pass 2 of {@link applyEditorViewMode} by itself: whether a thing is seen has nothing to do with the tiles. */
+export function applyThingsView(scene: MapScene): void {
+  const { mapResource } = scene
+  if (!mapResource) return
+  const opacityFor = layerOpacity(scene)
+  // `GraphicsComponent.opacity` is a
   // simple scalar multiplied into every draw, so flipping it back
   // and forth between toggles is cheap. Visibility combines the
   // global objects toggle with the placement's per-layer flag.
-  const objectsVisible = flags?.objectsVisible ?? true
+  const objectsVisible = areObjectsVisible(scene)
   for (const entity of scene.world.entityManager.entities) {
     if (!(entity instanceof Actor)) continue
     const transform = entity.get(TileTransformComponent)
@@ -72,11 +84,6 @@ export function applyEditorViewMode(scene: MapScene): void {
     entity.graphics.opacity = opacityFor(transform.layerId)
     entity.graphics.isVisible = objectsVisible && isLayerVisible(mapResource, transform.layerId)
   }
-
-  // Pass 3: the wall hatching. Its own actor rather than a per-tile
-  // graphic, because what blocks a cell is the union of every plane
-  // stacked at it — see `wall-overlay.ts`.
-  refreshWallOverlayFor(scene)
 }
 
 /** Whether object placements are globally visible on this scene (default true). */

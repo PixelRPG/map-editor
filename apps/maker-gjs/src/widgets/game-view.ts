@@ -302,7 +302,9 @@ export class GameView extends ResponsiveEditorView {
 
   private signals = new SignalScope()
   private _callbacks: GameViewCallbacks | null = null
-  private _model: GameViewModel | null = null
+  private _shownModel: GameViewModel | null = null
+  /** Set while the project has changed and nobody asked for the page since. */
+  private _fill: (() => void) | null = null
   // True while `setData` writes the row texts, so the `notify`/`apply`
   // handlers don't fire the edit callbacks back during a refresh.
   private _loading = false
@@ -562,9 +564,34 @@ export class GameView extends ResponsiveEditorView {
     this._sounds_page.bindCallbacks({ ...callbacks.sounds, open: (link) => this._activateLink(link) })
   }
 
+  /**
+   * Have `fill` hand in a new model: now where somebody sees the page or a form,
+   * else when it is asked for. The model reads every map and every list of
+   * actions, and a hidden page took that time from each edit elsewhere.
+   */
+  fillWith(fill: () => void): void {
+    this._fill = fill
+    const root = this.get_root()
+    const isFormOpen = root instanceof Adw.ApplicationWindow && root.get_visible_dialog() !== null
+    if (this.get_mapped() || isFormOpen) this._catchUp()
+  }
+
+  private _catchUp(): void {
+    const fill = this._fill
+    this._fill = null
+    fill?.()
+  }
+
+  /** The project as it is now, also where the page itself waits to be shown. */
+  private get _model(): GameViewModel | null {
+    this._catchUp()
+    return this._shownModel
+  }
+
   /** Replace the whole view from a freshly built model. */
   setData(model: GameViewModel | null): void {
-    this._model = model
+    this._fill = null
+    this._shownModel = model
     this._loading = true
     this._showTexts(model)
     this._about_name_row.set_subtitle(model?.name ?? '')
@@ -838,6 +865,7 @@ export class GameView extends ResponsiveEditorView {
 
   /** `win.edit-task`: open that task's page on Game › Tasks. */
   editTask(id: string): void {
+    this._catchUp()
     this.openSection('tasks')
     this._tasks_page.editTask(id)
   }

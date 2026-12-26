@@ -49,29 +49,79 @@ export function wholeMap(mapWidth: number, mapHeight: number, scale: number): Gr
 }
 
 /**
- * Rasterise `ops` into a texture. `background`, when given, fills the map
- * first; the widget's accent colour shows outside it.
+ * How long tiles are gathered for one piece, in ms. Drawing them takes about as long again. Twenty thousand
+ * tiles at once held an old laptop's window for a third of a second.
  */
-export function renderOps(
+const PIECE_MS = 20
+/** Tiles between two looks at the clock. */
+const TILES_PER_LOOK = 64
+
+function pieceTimer(): () => boolean {
+  const end = Date.now() + PIECE_MS
+  return () => Date.now() >= end
+}
+
+/**
+ * Rasterise `ops` into a texture, piece by piece: it yields where the window may have its turn. Each piece is
+ * drawn over the picture of the ones before it, pixel on pixel, so the result is the same as in one go.
+ * `background`, when given, fills the map first; the widget's accent colour shows outside it.
+ */
+export function* renderInPieces(
   renderer: Gsk.Renderer,
-  ops: DrawOp[],
+  ops: readonly DrawOp[],
   placement: BakePlacement,
-  mapWidth: number,
-  mapHeight: number,
+  mapSize: { width: number; height: number },
   background: Gdk.RGBA | null,
-): Gdk.Texture | null {
-  const { scale, region } = placement
-  const snapshot = Gtk.Snapshot.new()
-  if (background) {
-    const fill = new Graphene.Rect()
-    fill.init(0, 0, Math.min(region.get_width(), mapWidth * scale), Math.min(region.get_height(), mapHeight * scale))
-    snapshot.append_color(background, fill)
-  }
+  newTimer: () => () => boolean = pieceTimer,
+): Generator<void, Gdk.Texture | null> {
+  const { region } = placement
   const cutter = new SpriteCutter()
+  let picture: Gdk.Texture | null = null
+  let next = 0
+  do {
+    if (next > 0) yield
+    // Its window was closed meanwhile.
+    if (!renderer.is_realized()) return null
+    const snapshot = Gtk.Snapshot.new()
+    if (picture) snapshot.append_texture(picture, region)
+    else if (background) snapshot.append_color(background, mapOnRegion(placement, mapSize))
+    const isOver = newTimer()
+    do {
+      const end = Math.min(next + TILES_PER_LOOK, ops.length)
+      appendTiles(snapshot, ops, next, end, placement, cutter)
+      next = end
+    } while (next < ops.length && !isOver())
+    const node = snapshot.to_node()
+    if (!node) continue
+    try {
+      picture = renderer.render_texture(node, region)
+    } catch (error) {
+      console.warn('[MapPreview] Failed to bake preview texture:', error)
+      return null
+    }
+    if (!picture) return null
+  } while (next < ops.length)
+  return picture
+}
+
+function mapOnRegion({ scale, region }: BakePlacement, map: { width: number; height: number }): Graphene.Rect {
+  const width = Math.min(region.get_width(), map.width * scale)
+  return new Graphene.Rect().init(0, 0, width, Math.min(region.get_height(), map.height * scale))
+}
+
+function appendTiles(
+  snapshot: Gtk.Snapshot,
+  ops: readonly DrawOp[],
+  from: number,
+  to: number,
+  placement: BakePlacement,
+  cutter: SpriteCutter,
+): void {
   // Reused across the whole loop: one per tile triples the GI overhead of
   // the hottest loop in here.
   const target = new Graphene.Rect()
-  for (const op of ops) {
+  for (let i = from; i < to; i++) {
+    const op = ops[i]
     const sprite = cutter.cut(op)
     if (!sprite) continue
     const tile = tileTarget(op, placement)
@@ -81,13 +131,5 @@ export function renderOps(
     if (w <= 0 || h <= 0) continue
     target.init(tile.x, tile.y, w, h)
     snapshot.append_scaled_texture(sprite, Gsk.ScalingFilter.NEAREST, target)
-  }
-  const node = snapshot.to_node()
-  if (!node) return null
-  try {
-    return renderer.render_texture(node, region)
-  } catch (error) {
-    console.warn('[MapPreview] Failed to bake preview texture:', error)
-    return null
   }
 }

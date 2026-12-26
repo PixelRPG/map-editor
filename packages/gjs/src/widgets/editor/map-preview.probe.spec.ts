@@ -36,6 +36,16 @@ export default async () => {
       expect(probe.drawnFrom([4, 0, 4])).toStrictEqual([2, 2, 2])
     })
 
+    await it('draws a large map in pieces, and it looks as if drawn at once', async () => {
+      expect(probe.drawnInPieces()).toStrictEqual({ pieces: 19, different: 0 })
+    })
+
+    await it('shows no picture of a map that was edited while it was drawn', async () => {
+      const [old, fresh] = probe.editedWhileDrawn()
+      expect(old).toBe(null)
+      expect(fresh).toStrictEqual([40, 8])
+    })
+
     await it('reads a game once while its files stay as they are', async () => {
       expect(await probe.readsForThree('../../games/blank-starter/game-project.json')).toBe(1)
     })
