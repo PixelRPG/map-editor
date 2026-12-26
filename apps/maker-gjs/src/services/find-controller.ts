@@ -1,10 +1,11 @@
 import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import { isCharacterEntity, itemPicture } from '@pixelrpg/engine'
-import { mapPicture } from '@pixelrpg/gjs'
+import { mapPicture, moodName } from '@pixelrpg/gjs'
+import { gettext as _ } from 'gettext'
 
 import { FindInGame } from '../widgets/find/find-dialog.ts'
-import { GameIndex, linkOf, type PlaceOnMap, placesOnMaps } from './find-in-game.model.ts'
+import { type FoundSetting, GameIndex, linkOf, type PlaceOnMap, placesOnMaps } from './find-in-game.model.ts'
 import { type FindPlace, FindReturn } from './find-return.ts'
 import type { CheckupLink } from './game-checkup.model.ts'
 import type { GameSection } from './game-section.ts'
@@ -41,6 +42,9 @@ export function placeOf({ action, target }: CheckupLink): FindPlace | null {
     case 'win.open-character':
     case 'win.open-object':
       return { view: 'library', id: String(target) }
+    case 'win.map-mood':
+      // A list over the page one is on.
+      return null
     default:
       return { view: 'game' }
   }
@@ -161,7 +165,25 @@ export class FindController {
     const { data } = this._host.store
     if (!data) throw new Error('No game is open')
     const characterIds = (data.entityLibrary ?? []).filter(isCharacterEntity).map(({ id }) => id)
-    return new GameIndex({ project: data, maps: this._host.store.mapDatas(), characterIds })
+    return new GameIndex({ project: data, maps: this._host.store.mapDatas(), characterIds, settings: this._settings() })
+  }
+
+  /** The mood, for the map worked on last. */
+  private _settings(): FoundSetting[] {
+    const { store } = this._host
+    const [mapId] = this._host.mapOrder()
+    const map = store.mapDatas().find(({ id }) => id === mapId)
+    if (!map) return []
+    return [
+      {
+        id: 'mood',
+        title: _('Mood of “%s”').replace('%s', () => map.name),
+        now: moodName(store.mapMood(map.id)),
+        // Translators: never shown: words somebody may type who wants a place to be dark, as many as you like, with spaces between them.
+        words: _('mood dark darkness light bright night evening cave fog'),
+        link: { action: 'win.map-mood', target: map.id },
+      },
+    ]
   }
 
   /** Once for a burst of changes. */

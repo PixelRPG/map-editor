@@ -3062,12 +3062,23 @@ msgstr ""
 msgid "Mood changed"
 msgstr ""
 
+msgid "Mood of a map…"
+msgstr ""
+
 #. Translators: the heading over a list of moods; %s is the name of a map or an area of it.
 #, javascript-format
 msgid "Mood of “%s”"
 msgstr ""
 
+#. Translators: an entry of a menu that opens the list of moods; %s is the one the map has, like "Night".
+#, javascript-format
+msgid "Mood: %s"
+msgstr ""
+
 msgid "Moods are off in this game"
+msgstr ""
+
+msgid "Mood…"
 msgstr ""
 
 msgid "More"
@@ -6574,6 +6585,10 @@ msgid "lose pay away"
 msgstr ""
 
 msgid "money coins pay"
+msgstr ""
+
+#. Translators: never shown: words somebody may type who wants a place to be dark, as many as you like, with spaces between them.
+msgid "mood dark darkness light bright night evening cave fog"
 msgstr ""
 
 msgid "noise tone bark meow sing"

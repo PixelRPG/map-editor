@@ -25,6 +25,7 @@ import {
   type LayerData,
   type LayerPlane,
   isMapMood,
+  type MapMood,
   isPieceStamp,
   type MapResource,
   resolvePlayerCharacter,
@@ -52,6 +53,9 @@ import {
   mapCaption,
   MapPreview,
   mapSelectionFacts,
+  type MoodPickerOptions,
+  moodName,
+  presentMoodPicker,
   presentMusicPicker,
   projectFieldAt,
   isWritingOver,
@@ -1364,6 +1368,7 @@ export class ApplicationWindow
     for (const event of ['map-mood-changed', 'game-systems-changed'] as const) {
       this._projectStore.on(event, () => {
         this._atlas_view.refreshMood()
+        this._refreshMoodName()
         this._scene_editor_view.syncZoneDialog()
       })
     }
@@ -1619,6 +1624,7 @@ export class ApplicationWindow
     if (!project || !sceneId) return
     this._scene_editor_view.setMaps(this._places.ordered(this._scenes.scenes), sceneId, project.resource)
     this._refreshMusicName()
+    this._refreshMoodName()
   }
 
   /** Which music the open map has, for the menu over it. */
@@ -1638,6 +1644,37 @@ export class ApplicationWindow
     presentMusicPicker(this, this._projectStore.refOptions(), current, (soundId) =>
       this._chooseMapMusic(mapId, soundId),
     )
+  }
+
+  private _refreshMoodName(): void {
+    const mapId = this._scenes.currentSceneId
+    if (mapId) this._scene_editor_view.setMoodName(moodName(this._projectStore.mapMood(mapId)))
+  }
+
+  /** `win.map-mood`: over any page, because its pictures show the map. */
+  private _presentMapMood(id: string): void {
+    const project = this._loadedProject
+    const { currentView } = this._router
+    const here = currentView === 'map' ? this._scenes.currentSceneId : null
+    const chosen = currentView === 'world' ? this._selectedScene()?.id : null
+    const mapId = id || here || chosen || this._places.ordered(this._scenes.scenes)[0]?.id
+    const data = mapId ? project?.resource.maps.get(mapId)?.mapData : undefined
+    if (!project || !mapId || !data || this._isTestRunOn()) return
+    const options: MoodPickerOptions = {
+      map: () => ({ resource: project.resource, mapId }),
+      ofZone: false,
+      placeName: () => data.name,
+      onPick: (mood) => {
+        if (this._loadedProject === project) this._chooseMapMood(mapId, mood)
+      },
+    }
+    presentMoodPicker(this, options, this._projectStore.mapMood(mapId))
+  }
+
+  private _chooseMapMood(mapId: string, mood: MapMood | null): void {
+    const made = chooseMapMood(this._projectStore, mapId, mood)
+    if (made?.turnedOn) this.reportSystemTurnedOn(_('Mood'), made.offer)
+    else if (made) this._showUndoToast(_('Mood changed'), made.offer)
   }
 
   /** `win.map-size`: the open map in the editor, the chosen one on World. */
@@ -1811,9 +1848,7 @@ export class ApplicationWindow
       this._chooseMapMusic(id, soundId)
     })
     this.signals.connect(this._atlas_view, 'map-mood-changed', (_v: AtlasView, id: string, mood: string) => {
-      const made = chooseMapMood(this._projectStore, id, isMapMood(mood) ? mood : null)
-      if (made?.turnedOn) this.reportSystemTurnedOn(_('Mood'), made.offer)
-      else if (made) this._showUndoToast(_('Mood changed'), made.offer)
+      this._chooseMapMood(id, isMapMood(mood) ? mood : null)
     })
     this.signals.connect(this._atlas_view, 'map-renamed', (_v: AtlasView, id: string, name: string) => {
       this._projectStore.renameMap(id, name)
@@ -2474,6 +2509,7 @@ export class ApplicationWindow
       startHere: () => this._startMapHere(),
       presentMapMusic: () => this._presentMapMusic(),
       presentMapSize: () => this._presentMapSize(),
+      presentMapMood: (id) => this._presentMapMood(id),
       mapSidebarOwner: this._atlas_view.sidebarSplit,
       toggleSidebar: () => {
         const view = this._router.currentView

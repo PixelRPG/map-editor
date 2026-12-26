@@ -19,6 +19,7 @@ export interface FoundPictures {
 
 const ICONS = {
   map: 'map-symbolic',
+  setting: 'weather-clear-night-symbolic',
   task: 'checkbox-checked-symbolic',
   item: 'package-x-generic-symbolic',
   words: 'chat-symbolic',
@@ -37,6 +38,8 @@ function subtitleOf(entry: FoundEntry): string {
   switch (entry.kind) {
     case 'map':
       return _('Map')
+    case 'setting':
+      return entry.now ?? ''
     case 'task':
       return _('Task')
     case 'item':

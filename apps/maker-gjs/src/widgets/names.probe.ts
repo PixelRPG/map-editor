@@ -225,6 +225,7 @@ export async function unnamedInDialogs(): Promise<Unnamed> {
   act('open-scene-by-id', MAP)
   await mapIsOpen(parts)
   await open('music of a map', () => act('map-music'))
+  await open('mood of a map', () => act('map-mood', ''))
   const editor = parts._scene_editor_view
   await open('zone', () => editor._openZoneSettings(editor._mapData.zones[0].id))
   await open('door', () =>

@@ -465,7 +465,10 @@ the app (other games, Full view, Preferences, Quit) are one submenu each, or the
 
 **The open map's music is an entry of its "⋯"**: "Music: none yet" or its
 name, and `win.map-music` opens the list. The World view's sidebar has the
-same choice; both go through `ProjectStore.setMapMusic`.
+same choice; both go through `ProjectStore.setMapMusic`. **Its mood is the
+next entry**, `win.map-mood`: the same list opens from the menu of a map in the
+World view, from Game › Rules and from "Find" ("night", "dark"), over whatever
+page one is on. Choosing a mood turns moods on.
 
 `pin-sidebar: true` is **load-bearing**: without it, libadwaita
 auto-resets `show-sidebar` to `false` as part of the
