@@ -391,7 +391,7 @@ async function lane(k) {
   while (Date.now() < end) {
     const i = ++n
     const r = await once(i, logDir)
-    { const t = await readFile(r.logPath, 'utf8'); const rest = t.split('\n').filter((l) => l.includes('REST ')); console.log(i, r.ok, JSON.stringify(looks[`smoke${process.pid.toString(16)}x${i}`]), t.includes('STUCK') ? 'STUCK' : '', 'zoom', JSON.stringify(zooms[L(i)]), 'newcheck', fresh(L(i)), rest.map((l) => l.slice(l.indexOf('REST ') + 5)).join(' | ')) }
+    { const t = await readFile(r.logPath, 'utf8'); const rest = t.split('\n').filter((l) => l.includes('REST ')); console.log(t.includes('another graphics context') ? 'SWITCHED' : 'steady', i, r.ok, JSON.stringify(looks[`smoke${process.pid.toString(16)}x${i}`]), t.includes('STUCK') ? 'STUCK' : '', 'zoom', JSON.stringify(zooms[L(i)]), 'newcheck', fresh(L(i)), rest.map((l) => l.slice(l.indexOf('REST ') + 5)).join(' | ')) }
     if (r.ok && process.env.CI && i < 3) console.log((await readFile(r.logPath, 'utf8')).split('\n').filter((l) => /CTX/.test(l)).slice(-40).join('\n'))
     if (!r.ok || process.env.KEEP) { bad++; console.log('FAILED', i, r.why); console.log((await readFile(r.logPath, 'utf8')).split('\n').filter((l) => !/^\S+@(file|resource)/.test(l)).filter((l, i, all) => !l.includes('LOOK') || i > all.length - 4).slice(-100).join('\n')) }
     await rm(r.logPath, { force: true })

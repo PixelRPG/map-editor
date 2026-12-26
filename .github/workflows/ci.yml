@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: [1, 2, 3, 4, 5, 6, forced, forced2]
     container:
       image: fedora:45
     defaults:
@@ -130,10 +130,10 @@ jobs:
           GI_TYPELIB_PATH=$(find "$PWD/node_modules" -type d -path '*/prebuilds/linux-x64' | tr '\n' ':')
           export GI_TYPELIB_PATH
           export LD_LIBRARY_PATH="$GI_TYPELIB_PATH"
-          case ${{ matrix.part }} in forced) export GCNOW=1;; unfixed) export GCNOW=1 NOFIX=1;; esac
+          case ${{ matrix.part }} in forced*) export GCNOW=1;; esac
           grep -m1 'model name' /proc/cpuinfo; grep -c processor /proc/cpuinfo
           export OUT=$PWD/out TMPDIR=/tmp; mkdir -p out
-          dbus-run-session -- node scripts/smoke-many.mjs --seconds 200 --lanes 1
+          dbus-run-session -- node scripts/smoke-many.mjs --seconds 170 --lanes 1
 
       - uses: actions/upload-artifact@v4
         if: always()
