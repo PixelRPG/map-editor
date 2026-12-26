@@ -953,6 +953,9 @@ msgstr ""
 msgid "Another display"
 msgstr ""
 
+msgid "Another hero"
+msgstr ""
+
 msgid "Another picture…"
 msgstr ""
 
@@ -1427,9 +1430,6 @@ msgstr ""
 msgid "Choose one to preview it · ⋯ to edit pictures or clear."
 msgstr ""
 
-msgid "Choose one, or bring a picture of your own."
-msgstr ""
-
 msgid "Choose the pictures of an animation of your own"
 msgstr ""
 
@@ -1566,6 +1566,9 @@ msgid "Columns"
 msgstr ""
 
 msgid "Comes along"
+msgstr ""
+
+msgid "Comes along as soon as your hero talks to it."
 msgstr ""
 
 msgid "Comes back"
@@ -4058,6 +4061,9 @@ msgstr ""
 msgid "Pick"
 msgstr ""
 
+msgid "Pet"
+msgstr ""
+
 msgid "Pick a character from the list to see its details."
 msgstr ""
 
@@ -4884,6 +4890,9 @@ msgid "Somebody has built there since, so it stays."
 msgstr ""
 
 msgid "Somebody who is gone"
+msgstr ""
+
+msgid "Somebody else you can play."
 msgstr ""
 
 msgid "Something else"
@@ -5934,9 +5943,6 @@ msgstr ""
 msgid "Twice as large"
 msgstr ""
 
-msgid "Type"
-msgstr ""
-
 msgid "Type the code or paste the link that a friend sent you."
 msgstr ""
 
@@ -6524,6 +6530,9 @@ msgstr ""
 
 #, javascript-format
 msgid "You were on “%s”."
+msgid "You play this one."
+msgstr ""
+
 msgstr ""
 
 msgid "Your bridges and stairs are walls"

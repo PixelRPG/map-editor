@@ -32,6 +32,7 @@ import { choicesFor } from '../../services/behaviour-choice.ts'
 import { figureFor } from '../../services/figures.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
+import { cardGrid, choiceCard } from './choice-card.ts'
 import { type AskOwnPicture, type FigureCard, FigureChoiceGroup } from './figure-choice.ts'
 
 /**
@@ -187,18 +188,7 @@ function focusWhenShown(page: Adw.NavigationPage, widget: Gtk.Widget): void {
 
 /** Page one: every offered template as a card. */
 function templatePage(options: NewThingOptions, onPick: (template: OfferedTemplate) => void): Adw.NavigationPage {
-  const grid = new Gtk.FlowBox({
-    selectionMode: Gtk.SelectionMode.NONE,
-    minChildrenPerLine: 2,
-    maxChildrenPerLine: 2,
-    columnSpacing: 12,
-    rowSpacing: 12,
-    homogeneous: true,
-    marginTop: 12,
-    marginBottom: 12,
-    marginStart: 12,
-    marginEnd: 12,
-  })
+  const grid = cardGrid()
   for (const template of options.templates) {
     // Characters are created on the Characters chip, with their own
     // dialog — offering the template here would make two front doors to
@@ -216,53 +206,16 @@ function templatePage(options: NewThingOptions, onPick: (template: OfferedTempla
   return new Adw.NavigationPage({ title: _('New thing'), child: view })
 }
 
-/**
- * One template as a card — the welcome view's pattern (a `card` button
- * holding a vertical box), so the two places that offer "start from a
- * template" look like one idea.
- */
+/** One template as a card; a part of the game it switches on is said below. */
 function templateCard(
   template: OfferedTemplate,
   pictureSheet: NewThingOptions['pictureSheet'],
   onClick: () => void,
 ): Gtk.Button {
-  const button = new Gtk.Button({ cssClasses: ['card'] })
-  const box = new Gtk.Box({
-    orientation: Gtk.Orientation.VERTICAL,
-    spacing: 6,
-    marginTop: 12,
-    marginBottom: 12,
-    marginStart: 12,
-    marginEnd: 12,
-  })
-  box.append(templateImage(template, pictureSheet))
-  // The template data keeps its msgids literal English (the
-  // `thing-categories.ts` precedent); they are translated at the widget.
-  box.append(new Gtk.Label({ label: _(template.label), halign: Gtk.Align.START, cssClasses: ['heading'] }))
-  box.append(
-    new Gtk.Label({
-      label: _(template.description),
-      halign: Gtk.Align.START,
-      xalign: 0,
-      wrap: true,
-      cssClasses: ['caption', 'dim-label'],
-    }),
-  )
-  if (template.turnsOn) {
-    box.append(
-      new Gtk.Label({
-        // Translators: %s is the name of a part of the game, such as "Shops and inns".
-        label: _('Turns on: %s').replace('%s', _(template.turnsOn.editor.label)),
-        halign: Gtk.Align.START,
-        xalign: 0,
-        wrap: true,
-        cssClasses: ['caption', 'accent'],
-      }),
-    )
-  }
-  button.set_child(box)
-  button.connect('clicked', onClick)
-  return button
+  // Translators: %s is the name of a part of the game, such as "Shops and inns".
+  const turnsOn = template.turnsOn && _('Turns on: %s').replace('%s', _(template.turnsOn.editor.label))
+  const { label, description } = template
+  return choiceCard({ label, description, image: templateImage(template, pictureSheet), note: turnsOn }, onClick)
 }
 
 /** The picture a new thing would get, or the template's icon until and unless there is one. */

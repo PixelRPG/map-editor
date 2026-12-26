@@ -952,6 +952,9 @@ msgstr "Animationen"
 msgid "Another display"
 msgstr "Eine andere Anzeige"
 
+msgid "Another hero"
+msgstr "Noch eine Spielfigur"
+
 msgid "Another picture…"
 msgstr "Anderes Bild …"
 
@@ -1426,9 +1429,6 @@ msgstr "Wähle eins von deinem Computer."
 msgid "Choose one to preview it · ⋯ to edit pictures or clear."
 msgstr "Wähle eine für die Vorschau · ⋯ zum Bearbeiten der Bilder oder Leeren."
 
-msgid "Choose one, or bring a picture of your own."
-msgstr "Wähle eins aus oder nimm ein eigenes Bild."
-
 msgid "Choose the pictures of an animation of your own"
 msgstr "Wähle die Bilder für eine eigene Animation"
 
@@ -1566,6 +1566,9 @@ msgstr "Spalten"
 
 msgid "Comes along"
 msgstr "Kommt mit"
+
+msgid "Comes along as soon as your hero talks to it."
+msgstr "Kommt mit, sobald deine Spielfigur es anspricht."
 
 msgid "Comes back"
 msgstr "Kommt wieder"
@@ -4059,6 +4062,9 @@ msgstr "Handy"
 msgid "Pick"
 msgstr "Aufnehmen"
 
+msgid "Pet"
+msgstr "Haustier"
+
 msgid "Pick a character from the list to see its details."
 msgstr "Wähle eine Figur aus der Liste, um ihre Details zu sehen."
 
@@ -4886,6 +4892,9 @@ msgstr "Dort hat inzwischen jemand gebaut, darum bleibt es so."
 
 msgid "Somebody who is gone"
 msgstr "Jemand, den es nicht mehr gibt"
+
+msgid "Somebody else you can play."
+msgstr "Noch jemand, den du spielen kannst."
 
 msgid "Something else"
 msgstr "Etwas anderes"
@@ -5935,9 +5944,6 @@ msgstr "Türkis"
 msgid "Twice as large"
 msgstr "Doppelt so groß"
 
-msgid "Type"
-msgstr "Typ"
-
 msgid "Type the code or paste the link that a friend sent you."
 msgstr "Tipp den Code ein oder füge den Link ein, den dir jemand geschickt hat."
 
@@ -6525,6 +6531,9 @@ msgstr "Hier hast du allein weitergebaut"
 
 #, javascript-format
 msgid "You were on “%s”."
+msgid "You play this one."
+msgstr "Diese Figur spielst du selbst."
+
 msgstr "Du warst auf „%s“."
 
 msgid "Your bridges and stairs are walls"

@@ -44,7 +44,7 @@ const TOOL_HINTS: Record<ShapeTool, () => string> = {
  *    pictograms' answer, not this dialog's.
  *
  * Presentation-only — it emits the shape list and the host persists it,
- * the way {@link NewCharacterDialog} hands over a draft.
+ * as a draft.
  */
 export class TileShapeDialog extends Adw.Dialog {
   declare _cancel_button: Gtk.Button

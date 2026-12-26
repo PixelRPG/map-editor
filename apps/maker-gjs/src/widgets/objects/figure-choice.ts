@@ -3,6 +3,7 @@ import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
+import Pango from '@girs/pango-1.0'
 import type { SpriteSetImportResult } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -10,7 +11,8 @@ import { gettext as _ } from 'gettext'
 export interface FigureCard {
   readonly id: string
   readonly label: string
-  readonly picture: Gdk.Paintable
+  /** A picture that is still being read shows as soon as it is there. */
+  readonly picture: Gdk.Paintable | Promise<Gdk.Paintable | null>
 }
 
 /** Lets the person choose a picture file; answers when there is one. */
@@ -19,8 +21,11 @@ export type AskOwnPicture = (parent: Gtk.Widget, onChosen: (picture: SpriteSetIm
 /** Three times the pixels of a figure, so none is blurred. */
 const PICTURE_PX = 48
 
+/** So many figures side by side still have their name below them on a phone. */
+const PER_ROW = 3
+
 /**
- * "What it looks like": the figures side by side, one of them picked, and
+ * "What it looks like": the figures three in a row, one of them picked, and
  * below them the way to a picture of one's own.
  */
 export class FigureChoiceGroup extends Adw.PreferencesGroup {
@@ -37,20 +42,29 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
     askOwn?: AskOwnPicture,
   ) {
     super({ title: _('What it looks like'), ...params })
-    const row = new Gtk.Box({ spacing: 12, homogeneous: true })
+    const rows = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12 })
+    let row = rowOfFigures()
     let first: Gtk.ToggleButton | null = null
     for (const { id, label, picture } of figures) {
       const image = new Gtk.Image({ pixelSize: PICTURE_PX, marginTop: 6 })
-      image.set_from_paintable(picture)
+      if (picture instanceof Promise) void picture.then((found) => image.set_from_paintable(found))
+      else image.set_from_paintable(picture)
       const content = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 6 })
       content.append(image)
-      content.append(new Gtk.Label({ label: _(label) }))
+      content.append(new Gtk.Label({ label: _(label), ellipsize: Pango.EllipsizeMode.END }))
       const button = new Gtk.ToggleButton({ child: content, group: first })
       first ??= button
+      if (this._buttons.size % PER_ROW === 0) {
+        row = rowOfFigures()
+        rows.append(row)
+      }
       row.append(button)
       this._buttons.set(id, button)
     }
-    if (first) this.add(row)
+    // A last row that is not full keeps the size of the others.
+    if (rows.get_first_child() !== row)
+      for (let n = this._buttons.size; n % PER_ROW !== 0; n++) row.append(new Gtk.Box())
+    if (first) this.add(rows)
     if (askOwn) this._offerOwn(askOwn, first)
   }
 
@@ -94,6 +108,10 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
     for (const [id, button] of this._buttons) if (button.get_active()) return id
     return undefined
   }
+}
+
+function rowOfFigures(): Gtk.Box {
+  return new Gtk.Box({ spacing: 12, homogeneous: true })
 }
 
 /** What the project will hold: the changed picture, else the file. */
