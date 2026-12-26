@@ -23,7 +23,7 @@ export default async () => {
 
     await it('says what it changed and what to do in one message, and Undo empties the hand', async () => {
       const { enemy, undone, gate } = await probe.wordsOfNewThing()
-      const putItThere = /\n(Click|Tap) the map to put it there\.$/
+      const putItThere = /\nNow (click|tap) the map\.$/
       expect(enemy.filter((words) => putItThere.test(words)).length).toBe(1)
       expect(undone).toStrictEqual([true, null])
       expect(gate.filter((words) => putItThere.test(words)).length).toBe(1)

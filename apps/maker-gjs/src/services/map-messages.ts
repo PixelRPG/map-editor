@@ -12,6 +12,8 @@ export interface MapMessagesContext {
   canvas(): Gtk.Widget | null
   /** The map on it. */
   mapId(): string | null
+  /** How much of it the sheet of a phone covers. */
+  sheet(): 'peek' | 'half' | 'full'
 }
 
 /**
@@ -72,10 +74,21 @@ export class MapMessages {
     }
   }
 
-  /** Where the next message covers nothing that was just painted; `null` for the usual place. */
+  /**
+   * Where the next message covers nothing that was just painted, nor the tabs of the
+   * sheet that is half open; `null` for the usual place. A sheet over all of the map
+   * has its tabs at the top.
+   */
   get place(): Adw.ToastOverlay | null {
+    const sheet = this.ctx.isOnMap() ? this.ctx.sheet() : 'peek'
+    if (sheet !== 'peek') return sheet === 'half' ? this.top : null
     const y = this.ctx.isOnMap() ? this._lastPutY.get(this.ctx.mapId()) : undefined
     return y !== undefined && y > this.overlays[0].get_height() / 2 ? this.top : null
+  }
+
+  /** Where a message that asks for a tap on the map leaves room for it. */
+  get placeBesideMap(): Adw.ToastOverlay | null {
+    return this.ctx.isOnMap() && this.ctx.sheet() !== 'full' ? this.top : this.place
   }
 
   private get _all(): Adw.ToastOverlay[] {

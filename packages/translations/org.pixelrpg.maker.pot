@@ -1020,6 +1020,7 @@ msgstr ""
 msgid "Add a task"
 msgstr ""
 
+#. The same chooser as the header's "+", where the eye is after the last step.
 msgid "Add action"
 msgstr ""
 
@@ -2355,6 +2356,9 @@ msgid "Fighting hint"
 msgstr ""
 
 msgid "Fighting is on, but your hero has nothing to hit with."
+msgstr ""
+
+msgid "Fighting is on."
 msgstr ""
 
 msgid "Fighting is on. Now choose a hero."
@@ -3749,6 +3753,10 @@ msgstr ""
 msgid "New map"
 msgstr ""
 
+#, javascript-format
+msgid "New picture: %s"
+msgstr ""
+
 msgid "New scene"
 msgstr ""
 
@@ -3768,6 +3776,11 @@ msgid "New zone"
 msgstr ""
 
 msgid "New zone…"
+msgstr ""
+
+#. Translators: the same as "New in your game: %s", as short as it can be.
+#, javascript-format
+msgid "New: %s"
 msgstr ""
 
 msgid "News about tasks"
@@ -4196,6 +4209,9 @@ msgstr ""
 msgid "Now choose the tile this piece should use."
 msgstr ""
 
+msgid "Now click the map."
+msgstr ""
+
 msgid "Now everybody can see your enemies."
 msgstr ""
 
@@ -4213,6 +4229,9 @@ msgstr ""
 #. Translators: %s is the name of a switch that opens a gate.
 #, javascript-format
 msgid "Now put “%s” somewhere"
+msgstr ""
+
+msgid "Now tap the map."
 msgstr ""
 
 msgid "Now your hero can beat them."
@@ -6940,7 +6959,7 @@ msgstr ""
 msgid "Water stops your hero now."
 msgstr ""
 
-msgid "Water stops your hero. You can change that in Game › Rules."
+msgid "Water stops your hero."
 msgstr ""
 
 #. Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.
@@ -7503,7 +7522,7 @@ msgstr ""
 msgid "Your hero can only go through while the switch is on."
 msgstr ""
 
-msgid "Your hero can swim in water. You can change that in Game › Rules."
+msgid "Your hero can swim in water."
 msgstr ""
 
 msgid "Your hero cannot fight yet"

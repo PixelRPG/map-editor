@@ -275,6 +275,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   offerUndo: ((words: string, offer: UndoOffer) => void) | null = null
   /** Another thing of the map is shown, or none. */
   onThingShown: (() => void) | null = null
+  /** The sheet of a phone covers more of the map, or less. */
+  onSheetMoved: (() => void) | null = null
   /** Set by the window: asks which item opens a door of the library. */
   askForLock: AskForLock | null = null
   /** What a new layer's id has to carry, so that it is not a friend's (`ProjectStore.idMark`). */
@@ -482,6 +484,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.connect('detent-changed', () => {
       this._pages.brush.setLow(this._isSheetLow)
       this._pushViewportInset()
+      this.onSheetMoved?.()
       const isOpen = this._editor.sheetOpen
       if (isOpen && !this._wasSheetOpen) this._pages.brush.showFirstFound()
       this._wasSheetOpen = isOpen
@@ -1453,6 +1456,11 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** Whether the phone sheet is expanded over the canvas — back step 2. */
   get sheetOpen(): boolean {
     return this._editor.sheetOpen
+  }
+
+  /** How far up the phone's sheet is; `peek` where there is none. */
+  get sheetDetent(): 'peek' | 'half' | 'full' {
+    return this.inspectorCollapsed ? this._editor.detent : 'peek'
   }
 
   /** Collapse the phone sheet to its peek bar; `false` if it was already there. */

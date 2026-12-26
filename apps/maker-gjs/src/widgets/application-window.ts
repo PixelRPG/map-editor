@@ -459,6 +459,7 @@ export class ApplicationWindow
       isOnMap: () => this._router.currentView === 'map',
       canvas: () => this._engineCtl.engine,
       mapId: () => this._engineCtl.engine?.currentMapId ?? null,
+      sheet: () => this._scene_editor_view.sheetDetent,
     },
     page: () => this._openPage(),
     thing: () =>
@@ -1638,6 +1639,7 @@ export class ApplicationWindow
     this._scene_editor_view.onRenamed = (renamed) => this.reportRenamed(renamed)
     this._scene_editor_view.offerUndo = (words, offer) => this._reportEditToUndo(words, offer)
     this._scene_editor_view.onThingShown = () => this._toasts.pageMoved()
+    this._scene_editor_view.onSheetMoved = () => this._toasts.sheetMoved()
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
       this._projectStore.on(event, () => this._scene_editor_view.refreshRounds())
@@ -4130,7 +4132,9 @@ export class ApplicationWindow
 
   private _sayTapTheMap(): void {
     // It goes with the tap; somebody who looks for the place first can still read it.
-    this._toasts.about(Matter.ThingInHand, () => this._toasts.showNotice(this._tapTheMap()))
+    this._toasts.askForMap(() =>
+      this._toasts.about(Matter.ThingInHand, () => this._toasts.showNotice(this._tapTheMap())),
+    )
   }
 
   private _paintWithPicked(): void {
@@ -4237,13 +4241,13 @@ export class ApplicationWindow
   /** The first water of this person: what the hero can do in it, and the other way with one tap. */
   private _sayWhatWaterDoes(canSwim: boolean): void {
     if (!canSwim) {
-      this._toasts.showNotice(_('Water stops your hero. You can change that in Game › Rules.'), {
+      this._toasts.showNotice(_('Water stops your hero.'), {
         label: _('Change'),
         press: () => this._useGameSystem(SWIMMING),
       })
       return
     }
-    this._toasts.showNotice(_('Your hero can swim in water. You can change that in Game › Rules.'), {
+    this._toasts.showNotice(_('Your hero can swim in water.'), {
       label: _('Change'),
       press: () => {
         if (!this._isSystemOn(SWIMMING)) return
@@ -4289,21 +4293,28 @@ export class ApplicationWindow
     if (!this._newThing.made(id)) this._library_view.objectsView.focusNewObject(id)
   }
 
-  /** Two messages in a row would hide what to do with the new thing behind what making it changed. */
-  private _withNextStep(words: string): string {
-    return this._newThing.isComing ? `${words}\n${this._tapTheMap()}` : words
+  /**
+   * Two messages in a row would hide what to do with the new thing behind what making
+   * it changed. Both in one are `short`, for a phone has to show the map as well.
+   */
+  private _withNextStep<T>(words: string, short: string, say: (words: string) => T): T {
+    if (!this._newThing.isComing) return say(words)
+    const tap = forInput(this, { mouse: _('Now click the map.'), finger: _('Now tap the map.') })
+    return this._toasts.askForMap(() => say(`${short}\n${tap}`))
   }
 
   /** {@link NewThingHost} — picking a thing switched its game system on. */
   reportSystemTurnedOn(label: string, offer: UndoOffer): void {
     // Translators: %s is the name of a part of the game, such as "Shops and inns".
     const text = _('New in your game: %s').replace('%s', label)
-    // A toast's own title is one line and cuts off the name on a phone. A long natural width would fold Undo into "…".
-    this._undoInLines(this._withNextStep(text), offer)
+    // Translators: the same as "New in your game: %s", as short as it can be.
+    const short = _('New: %s').replace('%s', label)
+    this._withNextStep(text, short, (words) => this._undoInLines(words, offer))
     this._newThing.reported(text)
   }
 
   private _undoInLines(words: string, offer: UndoOffer): Adw.Toast {
+    // A toast's own title is one line and cuts off the name on a phone. A long natural width would fold Undo into "…".
     const toast = this._toasts.showUndoToast(words, offer, UndoLife.Toast, 10)
     toast.set_custom_title(new Gtk.Label({ label: words, wrap: true, xalign: 0, maxWidthChars: 14 }))
     return toast
@@ -4316,13 +4327,16 @@ export class ApplicationWindow
       : hero === 'none'
         ? _('Fighting is on. Now choose a hero.')
         : _('Fighting is on. Your hero can hit now.')
-    this._toasts.showWrappingUndoToast(this._withNextStep(text), {
+    const taken = {
       undo: () => {
         offer.undo()
         this._toasts.showToast(_('Undid: %s').replace('%s', step))
       },
       left: () => offer.left(),
-    })
+    }
+    this._withNextStep(text, turnedOn ? _('Fighting is on.') : text, (words) =>
+      this._toasts.showWrappingUndoToast(words, taken),
+    )
     this._newThing.reported(text)
   }
 
@@ -4330,7 +4344,11 @@ export class ApplicationWindow
   reportPictureBrought(name: string, offer: UndoOffer): void {
     // Translators: %s is the name of a set of pictures, such as "Landscape".
     const text = _('Its picture came along: %s').replace('%s', () => _(name))
-    this._toasts.showWrappingUndoToast(this._withNextStep(text), offer)
+    this._withNextStep(
+      text,
+      _('New picture: %s').replace('%s', () => _(name)),
+      (words) => this._toasts.showWrappingUndoToast(words, offer),
+    )
     this._newThing.reported(text)
   }
 
@@ -4398,7 +4416,7 @@ export class ApplicationWindow
     const title = isNew ? both : _('Made a gate for “%s”').replace('%s', () => name)
     this._gateKey.gateMade(gateId, name, thingId, offer, (undo) =>
       this._newThing.isComing
-        ? this._undoInLines(this._withNextStep(title), undo)
+        ? this._withNextStep(title, title, (words) => this._undoInLines(words, undo))
         : this._toasts.showUndoToast(title, undo),
     )
     // Once it stands, the reminder of the key comes in its place.

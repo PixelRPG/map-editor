@@ -1019,6 +1019,7 @@ msgstr "Klang hinzufügen …"
 msgid "Add a task"
 msgstr "Aufgabe hinzufügen"
 
+#. The same chooser as the header's "+", where the eye is after the last step.
 msgid "Add action"
 msgstr "Aktion hinzufügen"
 
@@ -2355,6 +2356,9 @@ msgstr "Hinweis zum Kämpfen"
 
 msgid "Fighting is on, but your hero has nothing to hit with."
 msgstr "Kämpfen ist an, aber deine Spielfigur hat nichts zum Zuschlagen."
+
+msgid "Fighting is on."
+msgstr "Kämpfen ist an."
 
 msgid "Fighting is on. Now choose a hero."
 msgstr "Kämpfen ist an. Wähle jetzt eine Spielfigur."
@@ -3749,6 +3753,10 @@ msgstr "Neue Ebene"
 msgid "New map"
 msgstr "Neue Karte"
 
+#, javascript-format
+msgid "New picture: %s"
+msgstr "Neues Bild: %s"
+
 msgid "New scene"
 msgstr "Neue Szene"
 
@@ -3769,6 +3777,11 @@ msgstr "Neue Zone"
 
 msgid "New zone…"
 msgstr "Neue Zone …"
+
+#. Translators: the same as "New in your game: %s", as short as it can be.
+#, javascript-format
+msgid "New: %s"
+msgstr "Neu: %s"
 
 msgid "News about tasks"
 msgstr "Neues von den Aufgaben"
@@ -4196,6 +4209,9 @@ msgstr "Bemerkt dich ab (Kacheln)"
 msgid "Now choose the tile this piece should use."
 msgstr "Wähle jetzt die Kachel, die dieses Teil verwenden soll."
 
+msgid "Now click the map."
+msgstr "Klick jetzt auf die Karte."
+
 msgid "Now everybody can see your enemies."
 msgstr "Jetzt kann man deine Gegner sehen."
 
@@ -4214,6 +4230,9 @@ msgstr "Jetzt passiert es im Spiel."
 #, javascript-format
 msgid "Now put “%s” somewhere"
 msgstr "Stell jetzt „%s“ irgendwo hin"
+
+msgid "Now tap the map."
+msgstr "Tippe jetzt auf die Karte."
 
 msgid "Now your hero can beat them."
 msgstr "Jetzt kann deine Spielfigur sie besiegen."
@@ -6941,8 +6960,8 @@ msgstr "Seerose Seerosen"
 msgid "Water stops your hero now."
 msgstr "Jetzt hält Wasser deine Spielfigur auf."
 
-msgid "Water stops your hero. You can change that in Game › Rules."
-msgstr "Wasser hält deine Spielfigur auf. Ändern kannst du das unter Spiel › Regeln."
+msgid "Water stops your hero."
+msgstr "Wasser hält deine Spielfigur auf."
 
 #. Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.
 msgid "Waypoints"
@@ -7504,8 +7523,8 @@ msgstr "Deine Spielfigur kann jetzt zuschlagen."
 msgid "Your hero can only go through while the switch is on."
 msgstr "Deine Spielfigur kommt nur durch, solange der Schalter an ist."
 
-msgid "Your hero can swim in water. You can change that in Game › Rules."
-msgstr "Deine Spielfigur kann im Wasser schwimmen. Ändern kannst du das unter Spiel › Regeln."
+msgid "Your hero can swim in water."
+msgstr "Deine Spielfigur kann schwimmen."
 
 msgid "Your hero cannot fight yet"
 msgstr "Deine Spielfigur kann noch nicht kämpfen"

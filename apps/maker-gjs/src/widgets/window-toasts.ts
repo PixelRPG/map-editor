@@ -172,6 +172,32 @@ export class WindowToasts {
 
   /** Those that stay until they are answered, at the usual place. */
   private readonly _questions = new Set<Adw.Toast>()
+  /** They ask for a tap on the map, so they leave it free. */
+  private readonly _besideMap = new WeakSet<Adw.Toast>()
+  private _isMapAsked = false
+  /** Where each one was put last. */
+  private readonly _placed = new WeakMap<Adw.Toast, Adw.ToastOverlay>()
+
+  /** What `say` says asks for a tap on the map. */
+  askForMap<T>(say: () => T): T {
+    this._isMapAsked = true
+    try {
+      return say()
+    } finally {
+      this._isMapAsked = false
+    }
+  }
+
+  /** The sheet of the phone was opened: what lies on its tabs goes to where they are not. */
+  sheetMoved(): void {
+    if (this._window.get_visible_dialog() || this._host.map.sheet() === 'peek') return
+    for (const toast of [...this._liveToasts]) {
+      const place = this._placeOf(toast)
+      const now = this._placed.get(toast)
+      if (now && place && now !== place && !this._keptToasts.has(toast)) this._move(toast, place)
+    }
+  }
+
   /** On the way from one place to the other: it is taken away and is not over. */
   private _moving: Adw.Toast | null = null
 
@@ -187,7 +213,7 @@ export class WindowToasts {
     const waiting = [...this._waiting].flatMap(([toast, one]) => (one ? [] : [toast]))
     const behind = [...this._inDialog].flatMap(([toast, one]) => (one === place ? [] : [toast]))
     for (const toast of [...waiting, ...behind])
-      this._move(toast, this._keptToasts.has(toast) ? this._placeOfKept() : place)
+      this._move(toast, this._keptToasts.has(toast) ? this._placeOfKept() : (this._placeOf(toast) ?? place))
   }
 
   private _move(toast: Adw.Toast, place: Adw.ToastOverlay): void {
@@ -543,6 +569,12 @@ export class WindowToasts {
     return dialog ? messagesOf(dialog) : (this._mapMessages.place ?? this._host.overlays().toast)
   }
 
+  /** The same for this message. */
+  private _placeOf(toast: Adw.Toast): Adw.ToastOverlay | null {
+    const isBesideMap = this._besideMap.has(toast) && !this._window.get_visible_dialog()
+    return (isBesideMap ? this._mapMessages.placeBesideMap : null) ?? this._place()
+  }
+
   /** The same for the Undo of a delete: in the window it lies below all the others. */
   private _placeOfKept(): Adw.ToastOverlay {
     const dialog = this._window.get_visible_dialog()
@@ -564,7 +596,8 @@ export class WindowToasts {
       this._forget(toast)
       this._undoToasts.closed(toast)
     })
-    this._put(toast, overlay ?? this._place())
+    if (this._isMapAsked) this._besideMap.add(toast)
+    this._put(toast, overlay ?? this._placeOf(toast))
   }
 
   /**
@@ -578,6 +611,7 @@ export class WindowToasts {
       this._waiting.set(toast, null)
       return
     }
+    this._placed.set(toast, overlay)
     const { top, toast: usual, kept } = this._host.overlays()
     if (overlay === top) this._questions.delete(toast)
     if (![top, usual, kept].includes(overlay)) this._inDialog.set(toast, overlay)

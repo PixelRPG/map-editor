@@ -46,7 +46,7 @@ export default async () => {
       } as unknown as ToastWindow
       const toasts = new WindowToasts(window, {
         overlays: () => overlays,
-        map: { isOnMap: () => false, canvas: () => null, mapId: () => null },
+        map: { isOnMap: () => false, canvas: () => null, mapId: () => null, sheet: () => 'peek' },
         page: () => 'world',
         thing: () => 'world',
         barsBelow: () => ({ tabs: false, mapBar: false, pageEndsThere: false }),
@@ -86,6 +86,33 @@ export default async () => {
       bars.tabs = false
       toasts.liftToasts()
       expect(classes()).toStrictEqual([false, false])
+    })
+
+    await it('goes off the tabs of a sheet that opens, and out of the way of the tap it asks for', async () => {
+      let sheet: 'peek' | 'half' | 'full' = 'peek'
+      const map = { isOnMap: () => true, canvas: () => null, mapId: () => 'village', sheet: () => sheet }
+      const { toasts, overlays, present } = setUp({ map })
+      const placed: string[] = []
+      for (const [name, overlay] of Object.entries(overlays)) {
+        const add = overlay.add_toast.bind(overlay)
+        overlay.add_toast = (toast: Adw.Toast) => {
+          placed.push(`${toast.get_title() || (toast.get_custom_title() as Gtk.Label | null)?.label}: ${name}`)
+          add(toast)
+        }
+      }
+      toasts.showToast('Water')
+      sheet = 'half'
+      toasts.sheetMoved()
+      sheet = 'full'
+      toasts.sheetMoved()
+      expect(placed.splice(0)).toStrictEqual(['Water: toast', 'Water: top', 'Water: toast'])
+      sheet = 'peek'
+      // Said while the dialog that made the thing is still closing.
+      present({ place: null })
+      toasts.askForMap(() => toasts.showNotice('Tap'))
+      present(null)
+      toasts.showToast('Saved')
+      expect(placed).toStrictEqual(['Tap: top', 'Saved: toast'])
     })
 
     await it('offers the Undo of the newest stroke, and after it that of the one before', async () => {

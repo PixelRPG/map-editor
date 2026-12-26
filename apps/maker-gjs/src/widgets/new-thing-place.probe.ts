@@ -125,6 +125,8 @@ export async function wordsOfNewThing() {
   const pressed = press(map._toast_overlay, 'Undo')
   await until(() => view.armedObjectBrush === null)
   const undone = [pressed, view.armedObjectBrush]
+  // It fades, and the next one stands in the same place.
+  await until(() => !said().some((words) => words.includes('Fighting is on')))
   await make('Gate')
   await until(() => said().some((words) => words.includes('gate')))
   const gate = said()

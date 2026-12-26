@@ -136,7 +136,7 @@ export function movedByNearby(): number[] {
   }
   const before = top()
   const found = (name: string) =>
-    view.addDiscoveredService({ name, host: 'laptop.local', txt: { project: name, host: 'Ada' } } as DiscoveredService)
+    view.addDiscoveredService({ name, host: 'laptop.local', address: '', port: 1, txt: { project: name, host: 'Ada' } })
   const moved: number[] = []
   for (const change of [() => found('one'), () => found('two'), () => view.clearDiscoveredServices()]) {
     change()
