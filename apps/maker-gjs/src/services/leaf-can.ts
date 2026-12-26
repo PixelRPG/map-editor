@@ -1,0 +1,44 @@
+import {
+  type ConditionLeaf,
+  evaluateCondition,
+  type FlagValue,
+  isPersonCondition,
+  type PersonCondition,
+} from '@pixelrpg/engine'
+
+/** What a project has at all, by id. */
+export interface Known {
+  readonly items: { has(id: string): boolean }
+  readonly people: { has(id: string): boolean }
+  readonly tasks: { has(id: string): boolean }
+}
+
+/** What flags, bags and people can come to. */
+export interface Possible {
+  /** Every value a flag of the project can have. */
+  readonly values: ReadonlyMap<string, ReadonlySet<FlagValue>>
+  /** Number flags something counts up or down: they may get anywhere. */
+  readonly counted: ReadonlySet<string>
+  readonly items: ReadonlySet<string>
+  /** Whom each condition about people can be true for; `null` = it may be anybody. */
+  readonly people: Readonly<Record<PersonCondition['type'], ReadonlySet<string> | null>>
+  readonly doneTasks: ReadonlySet<string>
+}
+
+/**
+ * Whether one leaf of a condition can ever be true. An id the project does not
+ * have is the business of another row of the Checkup, so it counts as "it can".
+ */
+export function leafCan(leaf: ConditionLeaf, known: Known, possible: Possible): boolean {
+  if ('itemId' in leaf) return !known.items.has(leaf.itemId) || possible.items.has(leaf.itemId)
+  if ('taskId' in leaf) {
+    return leaf.equals === false || !known.tasks.has(leaf.taskId) || possible.doneTasks.has(leaf.taskId)
+  }
+  if (isPersonCondition(leaf)) {
+    if (leaf.equals === false || !known.people.has(leaf.entityId)) return true
+    return possible.people[leaf.type]?.has(leaf.entityId) ?? true
+  }
+  const values = possible.values.get(leaf.flag)
+  if (!values || possible.counted.has(leaf.flag)) return true
+  return [...values].some((value) => evaluateCondition(leaf, { flags: { [leaf.flag]: value }, bag: {}, gold: 0 }))
+}
