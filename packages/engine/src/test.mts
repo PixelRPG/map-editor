@@ -74,6 +74,7 @@ import flagOperationsSuite from './sync/flag-operations.spec.js'
 import itemUsagesSuite from './format/item-usages.spec.js'
 import soundUsagesSuite from './format/sound-usages.spec.js'
 import migrateItemsSuite from './format/migrate-items.spec.js'
+import oldGamesSuite from './old-games.spec.js'
 import migrateLayersSuite from './format/migrate-layers.spec.js'
 import tileGraphicsSuite from './services/tile-graphics.manager.spec.js'
 import planeTileMapSuite from './resource/plane-tile-map.spec.js'
@@ -490,6 +491,7 @@ const PARTS = {
     flagUsagesSuite,
     migrateItemsSuite,
     migrateLayersSuite,
+    oldGamesSuite,
     itemsSuite,
     taskSystemSuite,
     tasksInARunSuite,

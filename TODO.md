@@ -238,6 +238,8 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 
 (Keep this list pruned — only entries the editor relies on but the schema doesn't fully formalise yet.)
 
+- **One entry of a newer app shuts its whole map** — a zone, placement or layer plane that `MapFormat` cannot read keeps the map from opening (it is named in the Checkup and its file stays). The lists of a project put such an entry aside (`unread-entries.ts`); a map could do the same, but its entries travel to friends and can be edited over. *owner: engine*
+
 
 ---
 

@@ -1,0 +1,234 @@
+{
+  "game-project.json": {
+    "version": "1.0.0",
+    "id": "old-h",
+    "name": "Garden",
+    "gameSystems": {
+      "audio": {"enabled":true},
+      "swimming": {"enabled":false},
+      "combat-action": {"enabled":true},
+      "stats": {"enabled":true},
+      "inventory": {"enabled":true},
+      "companion": {"enabled":true},
+      "atmosphere": {"enabled":true}
+    },
+    "sounds": [
+      {"id":"step","name":{"en":"Footstep","de":"Schritt"},"path":"builtin:step","kind":"sfx","license":"CC0","url":"https://kenney.nl/assets/impact-sounds"},
+      {"id":"open","name":{"en":"Open door","de":"Tür öffnen"},"path":"builtin:open","kind":"sfx","license":"CC0","url":"https://kenney.nl/assets/rpg-audio"},
+      {"id":"chest","name":{"en":"Open chest","de":"Truhe öffnen"},"path":"builtin:chest","kind":"sfx","license":"CC0","url":"https://kenney.nl/assets/rpg-audio"},
+      {"id":"pick-up","name":{"en":"Pick up","de":"Aufheben"},"path":"builtin:pick-up","kind":"sfx","license":"CC0","url":"https://kenney.nl/assets/rpg-audio"},
+      {"id":"confirm","name":{"en":"Confirm","de":"Bestätigen"},"path":"builtin:confirm","kind":"sfx","license":"CC0","url":"https://kenney.nl/assets/interface-sounds"},
+      {"id":"cancel","name":{"en":"Cancel","de":"Abbrechen"},"path":"builtin:cancel","kind":"sfx","license":"CC0","url":"https://kenney.nl/assets/interface-sounds"},
+      {"id":"bump","name":{"en":"Bump","de":"Anstoßen"},"path":"builtin:bump","kind":"sfx","license":"CC0","url":"https://kenney.nl/assets/impact-sounds"},
+      {"id":"hurt","name":{"en":"Hurt","de":"Treffer"},"path":"builtin:hurt","kind":"sfx","license":"CC0","url":"https://kenney.nl/assets/impact-sounds"},
+      {"id":"forest-ambience","name":{"en":"Forest ambience","de":"Waldgeräusche"},"path":"builtin:forest-ambience","kind":"music","license":"CC0","url":"https://opengameart.org/content/forest-ambience","loop":true}
+    ],
+    "startup": {"initialMapId":"blank-scene","initialX":0,"initialY":0,"initialDirection":"down","title":{}},
+    "maps": [
+      {"id":"blank-scene","name":"Garden","path":"./maps/blank-scene.json","type":"map","category":"overworld"},
+      {"id":"cave","name":"Cave","path":"./maps/cave.json","type":"map","category":"overworld"}
+    ],
+    "mapCategories": [{"id":"overworld","name":"Overworld"}],
+    "spriteSets": [
+      {"id":"scientist","path":"./spritesets/scientist.json","type":"spriteset","category":"characters"},
+      {"id":"my-drawings","path":"./spritesets/my-drawings.json","type":"spriteset","category":"environments"}
+    ],
+    "properties": {"gameTitle":"Garden h","author":"","version":"0.1.0","description":"Created from the blank starter template","defaultTileSize":16},
+    "editorData": {"template":"blank-starter"},
+    "entityLibrary": [
+      {"id":"scientist","name":"Scientist","components":[{"type":"visual","spriteSetId":"scientist","spriteId":0,"animationId":"idle-down"},{"type":"movement","tilesPerSec":6},{"type":"stats","maxHp":3,"hp":3,"attack":1,"defense":0,"level":1,"exp":0,"expToNext":10},{"type":"weapon","damage":1,"reachTiles":1,"swingMs":250,"knockbackTiles":0.5},{"type":"hurtbox"},{"type":"invulnerable","afterHitMs":800}],"editorData":{"template":"character","category":"hero"}},
+      {"id":"sign","name":"Sign","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":4},{"type":"collision"},{"type":"trigger","on":"action-button"},{"type":"dialogue","lines":[{"en":"Hello! I am a sign. Today is my first day.","de":"Hallo! Ich bin ein Schild. Heute ist mein erster Tag."},{"en":"I only know a few words. Will you teach me more?","de":"Ich kann erst wenige Wörter. Bringst du mir mehr bei?"}]}],"editorData":{"template":"sign","icon":"view-list-symbolic"}},
+      {"id":"start","name":"Start","components":[{"type":"spawn-point","spawnId":"player","facing":"down"}],"editorData":{"template":"spawn-point","icon":"go-home-symbolic"}},
+      {"id":"anna","name":"Anna","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":4},{"type":"movement","tilesPerSec":3},{"type":"npc-route","behavior":"still"},{"type":"dialogue","lines":[{"en":"Hello! Look into the chest.","de":"Hallo! Schau in die Truhe."},{"en":"The cave is on the right.","de":"Die Höhle ist rechts."}]},{"type":"trigger","on":"action-button"}],"editorData":{"template":"npc","icon":"avatar-default-symbolic","category":"npc"},"states":[{"id":"with-ben","when":{"type":"comes-along","entityId":"ben"},"components":[{"type":"actions","actions":[{"id":"two","type":"show-text","text":{"en":"You two look good.","de":"Ihr zwei seht gut aus."}}]}]}]},
+      {"id":"chest","name":"Chest","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":5},{"type":"collision"},{"type":"trigger","on":"action-button"},{"type":"actions","actions":[{"id":"a-give","type":"give-item","itemId":"cave-key","qty":1},{"id":"a-flag","type":"set-flag","flag":"chest-open","value":true},{"id":"a-say","type":"show-text","text":{"en":"You found a key.","de":"Du hast einen Schlüssel gefunden."}},{"id":"a-snd","type":"play-sfx","sound":"chest"},{"id":"a-count","type":"change-counter","flag":"found","amount":1}]}],"states":[{"id":"open","when":{"flag":"chest-open"},"components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":6},{"type":"actions","actions":[{"id":"a-empty","type":"show-text","text":{"en":"It is empty.","de":"Sie ist leer."}}]}]}],"editorData":{"template":"chest","icon":"package-x-generic-symbolic"}},
+      {"id":"coin","name":"Coin","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":3},{"type":"item","itemId":"gold-coin","qty":2},{"type":"trigger","on":"walk-onto"}],"editorData":{"template":"item","icon":"starred-symbolic"}},
+      {"id":"note","name":"Note","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":1},{"type":"collision"},{"type":"trigger","on":"action-button"},{"type":"dialogue","lines":[{"en":"Cave this way.","de":"Hier geht es zur Höhle."}]}],"editorData":{"template":"sign","icon":"view-list-symbolic"}},
+      {"id":"cave-door","name":"Cave door","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":7},{"type":"collision"},{"type":"trigger","on":"action-button"},{"type":"actions","actions":[{"id":"a-open","type":"set-flag","flag":"door-open","value":true}]},{"type":"teleport","targetMapId":"cave","targetTileX":2,"targetTileY":4}],"states":[{"id":"open","when":{"flag":"door-open"},"components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":7},{"type":"collision","blocking":false},{"type":"actions","actions":[]}]}],"editorData":{"template":"door","icon":"go-next-symbolic"}},
+      {"id":"way-back","name":"Way back","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":7},{"type":"trigger","on":"walk-onto"},{"type":"teleport","targetMapId":"blank-scene","targetTileX":15,"targetTileY":9}],"editorData":{"template":"teleport","icon":"mail-forward-symbolic"}},
+      {"id":"gate","name":"Gate","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":2},{"type":"collision"},{"type":"trigger","on":"action-button"},{"type":"actions","actions":[{"id":"a-if","type":"if","condition":{"type":"has-item","itemId":"cave-key"},"then":[{"id":"a-take","type":"take-item","itemId":"cave-key","qty":1},{"id":"a-open","type":"set-flag","flag":"gate-open","value":true}],"otherwise":[{"id":"a-shut","type":"show-text","text":{"en":"It is locked.","de":"Es ist abgeschlossen."}}]}]}],"states":[{"id":"open","when":{"flag":"gate-open"},"components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":1},{"type":"collision","blocking":false},{"type":"actions","actions":[]}]}],"editorData":{"template":"lock"}},
+      {"id":"end","name":"End","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":3},{"type":"trigger","on":"walk-onto"},{"type":"actions","actions":[{"id":"e-1","type":"call-routine","routineId":"the-end"},{"id":"e-2","type":"end-game","text":{"en":"The end","de":"Ende"}}]}],"editorData":{"template":"trigger","icon":"media-playback-start-symbolic"}},
+      {"id":"gift","name":"Gift","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":3},{"type":"trigger","on":"walk-onto","once":true},{"type":"actions","actions":[{"id":"g1","type":"give-item","itemId":"my-sword","qty":1},{"id":"g2","type":"equip","itemId":"my-sword"},{"id":"g3","type":"change-gold","amount":7},{"id":"g4","type":"give-item","itemId":"plum-juice","qty":1}]}],"editorData":{"template":"trigger"}},
+      {"id":"ben","name":"Ben","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":4},{"type":"movement","tilesPerSec":3},{"type":"npc-route","behavior":"still"},{"type":"trigger","on":"action-button"},{"type":"actions","actions":[{"id":"j0","type":"show-text","text":{"en":"I come along!","de":"Ich komme mit!"}},{"id":"j","type":"friend-join","target":"this","helps":true}]}],"editorData":{"template":"npc","icon":"avatar-default-symbolic","category":"npc"}},
+      {"id":"beetle-1","name":"Beetle","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":4},{"type":"movement","tilesPerSec":2},{"type":"hostile","behaviour":"chase","aggroTiles":4,"contactDamage":1,"attackEveryMs":2500,"dropChance":0.5,"respawn":false,"expReward":1},{"type":"hurtbox"},{"type":"stats","maxHp":3,"hp":3,"attack":0,"defense":0},{"type":"collision"},{"type":"trigger","on":"defeated"},{"type":"actions","actions":[]}],"editorData":{"template":"enemy","icon":"face-angry-symbolic"}}
+    ],
+    "playerActorId": "scientist",
+    "credits": [
+      {"id":"roguelike-pack","role":"art","name":"Roguelike/RPG pack by Kenney","license":"CC0","url":"https://kenney.nl"},
+      {"id":"plum-figure","role":"art","name":"Plum figure, drawn for PixelRPG","license":"CC0","url":"https://github.com/PixelRPG/map-editor"},
+      {"id":"corn-figure","role":"art","name":"Corn figure, drawn for PixelRPG","license":"CC0","url":"https://github.com/PixelRPG/map-editor"},
+      {"id":"beetle-figure","role":"art","name":"Beetle figure, drawn for PixelRPG","license":"CC0","url":"https://github.com/PixelRPG/map-editor"},
+      {"id":"people-merchant-figure","role":"art","name":"Merchant figure, drawn for PixelRPG","license":"CC0","url":"https://github.com/PixelRPG/map-editor"},
+      {"id":"people-granny-figure","role":"art","name":"Granny figure, drawn for PixelRPG","license":"CC0","url":"https://github.com/PixelRPG/map-editor"},
+      {"id":"people-child-figure","role":"art","name":"Child figure, drawn for PixelRPG","license":"CC0","url":"https://github.com/PixelRPG/map-editor"},
+      {"id":"kenney-impact-sounds","role":"sound","name":"Impact Sounds by Kenney (footstep, bump, hurt)","license":"CC0","url":"https://kenney.nl/assets/impact-sounds"},
+      {"id":"kenney-rpg-audio","role":"sound","name":"RPG Audio by Kenney (door, chest, pick up)","license":"CC0","url":"https://kenney.nl/assets/rpg-audio"},
+      {"id":"kenney-interface-sounds","role":"sound","name":"Interface Sounds by Kenney (confirm, cancel)","license":"CC0","url":"https://kenney.nl/assets/interface-sounds"},
+      {"id":"tinyworlds-forest-ambience","role":"music","name":"Forest Ambience by TinyWorlds (Ludum Dare 29 entry)","license":"CC0","url":"https://opengameart.org/content/forest-ambience"},
+      {"id":"me","role":"story","name":"A child"}
+    ],
+    "languages": {"default":"en","others":["de"]},
+    "items": [
+      {"id":"cave-key","name":{"en":"Cave key","de":"Höhlenschlüssel"},"kind":"key","icon":{"spriteSetId":"my-drawings","spriteId":3}},
+      {"id":"coin-5279522c","name":"Coin","kind":"thing","icon":{"spriteSetId":"my-drawings","spriteId":0}},
+      {"id":"gold-coin","name":{"en":"Gold coin","de":"Goldmünze"},"kind":"thing","price":5,"stack":9},
+      {"id":"plum-juice","name":{"en":"Plum juice","de":"Pflaumensaft"},"kind":"thing","use":{"consumed":true,"actions":[{"id":"u","type":"heal","amount":2}]}},
+      {"id":"my-sword","name":{"en":"My sword","de":"Mein Schwert"},"kind":"gear","slot":"hand","modifiers":{"attack":1}}
+    ],
+    "flags": [
+      {"id":"chest-open","name":"Chest is open","kind":"yes-no","initial":false,"scope":"thing"},
+      {"id":"found","name":"Things found","kind":"number","initial":0,"scope":"game"},
+      {"id":"door-open","name":"Door is open","kind":"yes-no","initial":false,"scope":"thing"},
+      {"id":"won","name":"Won","kind":"yes-no","initial":false,"scope":"game"},
+      {"id":"gate-open","name":"Gate is open","kind":"yes-no","initial":false,"scope":"thing"}
+    ],
+    "routines": [
+      {"id":"the-end","name":"The end","actions":[{"id":"r-1","type":"show-text","text":{"en":"You did it!","de":"Du hast es geschafft!"}},{"id":"r-2","type":"set-flag","flag":"won","value":true}]}
+    ],
+    "ui": {"skin":{"base":"paper"},"screen":{"zoom":"dynamic"},"hud":{"hearts":{"anchor":"top-right"}}},
+    "tasks": [
+      {"id":"find-key","title":{"en":"Find the key","de":"Finde den Schlüssel"},"doneWhen":{"type":"has-item","itemId":"cave-key"}},
+      {"id":"open-gate","title":{"en":"Find a star","de":"Finde einen Stern"},"showWhen":{"type":"counter","flag":"found","op":"≥","value":1},"doneWhen":{"flag":"won"}},
+      {"id":"say-hello","title":{"en":"Say hello to Anna","de":"Sag Anna hallo"},"doneWhen":{"type":"talked-to","entityId":"anna"}}
+    ]
+  },
+  "maps/blank-scene.json": {
+    "id": "blank-scene",
+    "name": "Garden",
+    "version": "1.0.0",
+    "tileWidth": 16,
+    "tileHeight": 16,
+    "columns": 20,
+    "rows": 14,
+    "music": {"soundId":"forest-ambience","volume":0.3},
+    "spriteSets": [{"id":"my-drawings","path":"../spritesets/my-drawings.json","type":"spriteset","firstGid":1}],
+    "layers": [
+      {"id":"layer_0","name":"Background","visible":true,"sprites":[{"x":0,"y":4,"spriteSetId":"my-drawings","spriteId":0},{"x":1,"y":4,"spriteSetId":"my-drawings","spriteId":0},{"x":2,"y":4,"spriteSetId":"my-drawings","spriteId":0},{"x":3,"y":4,"spriteSetId":"my-drawings","spriteId":0},{"x":4,"y":4,"spriteSetId":"my-drawings","spriteId":0},{"x":5,"y":4,"spriteSetId":"my-drawings","spriteId":0},{"x":6,"y":4,"spriteSetId":"my-drawings","spriteId":0},{"x":7,"y":4,"spriteSetId":"my-drawings","spriteId":0}]},
+      {"id":"top","name":"Tree tops","visible":true,"plane":"overlay","sprites":[{"x":5,"y":9,"spriteId":3,"spriteSetId":"my-drawings"}]}
+    ],
+    "floor": {"layerId":"layer_0","spriteSetId":"roguelike","spriteId":5},
+    "objectPlacements": [
+      {"id":"obj_12_7_1dw3jk6sk","layerId":"layer_0","tileX":12,"tileY":7,"defId":"sign"},
+      {"id":"p-start","layerId":"layer_0","tileX":2,"tileY":9,"defId":"start"},
+      {"id":"p-anna","layerId":"layer_0","tileX":4,"tileY":8,"defId":"anna"},
+      {"id":"p-chest","layerId":"layer_0","tileX":7,"tileY":8,"defId":"chest"},
+      {"id":"p-coin","layerId":"layer_0","tileX":10,"tileY":9,"defId":"coin"},
+      {"id":"p-sign","layerId":"layer_0","tileX":13,"tileY":8,"defId":"note","overrides":{"name":"Way sign","components":[{"type":"dialogue","lines":[{"en":"Down into the cave!","de":"Hinunter in die Höhle!"}]}]}},
+      {"id":"p-door","layerId":"layer_0","tileX":15,"tileY":8,"defId":"cave-door"},
+      {"id":"p-gift","layerId":"layer_0","tileX":3,"tileY":9,"defId":"gift"},
+      {"id":"p-ben","layerId":"layer_0","tileX":12,"tileY":8,"defId":"ben"},
+      {"id":"p-foe","layerId":"layer_0","tileX":17,"tileY":2,"defId":"beetle-1"}
+    ]
+  },
+  "maps/cave.json": {
+    "id": "cave",
+    "name": "cave",
+    "version": "1.0.0",
+    "tileWidth": 16,
+    "tileHeight": 16,
+    "columns": 13,
+    "rows": 9,
+    "spriteSets": [{"id":"my-drawings","path":"../spritesets/my-drawings.json","type":"spriteset","firstGid":1}],
+    "layers": [
+      {"id":"layer_0","name":"Background","visible":true,"sprites":[{"x":0,"y":4,"spriteSetId":"my-drawings","spriteId":2},{"x":1,"y":4,"spriteSetId":"my-drawings","spriteId":1},{"x":2,"y":4,"spriteSetId":"my-drawings","spriteId":1},{"x":3,"y":4,"spriteSetId":"my-drawings","spriteId":1},{"x":4,"y":4,"spriteSetId":"my-drawings","spriteId":1},{"x":5,"y":4,"spriteSetId":"my-drawings","spriteId":1},{"x":6,"y":4,"spriteSetId":"my-drawings","spriteId":1},{"x":7,"y":4,"spriteSetId":"my-drawings","spriteId":1}]},
+      {"id":"top","name":"Tree tops","visible":true,"plane":"overlay","sprites":[{"x":9,"y":2,"spriteId":3,"spriteSetId":"my-drawings"}]}
+    ],
+    "objectPlacements": [
+      {"id":"c-back","layerId":"layer_0","tileX":1,"tileY":4,"defId":"way-back"},
+      {"id":"c-gate","layerId":"layer_0","tileX":6,"tileY":4,"defId":"gate"},
+      {"id":"c-end","layerId":"layer_0","tileX":9,"tileY":4,"defId":"end"},
+      {"id":"c-save","layerId":"layer_0","tileX":4,"tileY":6,"inline":{"id":"c-save","name":"Book","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":5},{"type":"collision"},{"type":"trigger","on":"action-button"},{"type":"actions","actions":[{"id":"s","type":"save-game"}]}]}}
+    ],
+    "backgroundColor": "#201820",
+    "music": {"soundId":"forest-ambience","volume":0.5},
+    "mood": "cave",
+    "zones": [{"id":"z-end","name":"Bright corner","mood":"clear","cells":[[3,7,10],[4,7,10],[5,7,10]]}],
+    "origin": {"x":-1,"y":0}
+  },
+  "spritesets/my-drawings.json": {
+    "version": "1.0.0",
+    "id": "my-drawings",
+    "name": "My drawings",
+    "image": {"id":"main","path":"my-drawings.png","type":"image"},
+    "spriteWidth": 16,
+    "spriteHeight": 16,
+    "columns": 8,
+    "rows": 1,
+    "margin": 0,
+    "spacing": 0,
+    "sprites": [
+      {"id":0,"col":0,"row":0},
+      {"id":1,"col":1,"row":0},
+      {"id":2,"col":2,"row":0,"tileProperties":{"walkable":false,"surface":"stone"}},
+      {"id":3,"col":3,"row":0},
+      {"id":4,"col":4,"row":0},
+      {"id":5,"col":5,"row":0},
+      {"id":6,"col":6,"row":0},
+      {"id":7,"col":7,"row":0}
+    ]
+  },
+  "spritesets/scientist.json": {
+    "version": "1.0.0",
+    "id": "scientist",
+    "name": "Scientist",
+    "kind": "character",
+    "image": {"id":"main","path":"scientist.png","type":"image"},
+    "spriteWidth": 16,
+    "spriteHeight": 32,
+    "columns": 20,
+    "rows": 1,
+    "margin": 0,
+    "spacing": 0,
+    "sprites": [
+      {"id":0,"col":0,"row":0},
+      {"id":1,"col":1,"row":0},
+      {"id":2,"col":2,"row":0},
+      {"id":3,"col":3,"row":0},
+      {"id":4,"col":4,"row":0},
+      {"id":5,"col":5,"row":0},
+      {"id":6,"col":6,"row":0},
+      {"id":7,"col":7,"row":0},
+      {"id":8,"col":8,"row":0},
+      {"id":9,"col":9,"row":0},
+      {"id":10,"col":10,"row":0},
+      {"id":11,"col":11,"row":0},
+      {"id":12,"col":12,"row":0},
+      {"id":13,"col":13,"row":0},
+      {"id":14,"col":14,"row":0},
+      {"id":15,"col":15,"row":0},
+      {"id":16,"col":16,"row":0},
+      {"id":17,"col":17,"row":0},
+      {"id":18,"col":18,"row":0},
+      {"id":19,"col":19,"row":0}
+    ],
+    "characterAnimations": [
+      {"id":"idle-up","frames":[{"spriteId":0,"duration":200}]},
+      {"id":"walk-up","frames":[{"spriteId":1,"duration":200},{"spriteId":2,"duration":200},{"spriteId":3,"duration":200},{"spriteId":4,"duration":200}]},
+      {"id":"idle-down","frames":[{"spriteId":5,"duration":200}]},
+      {"id":"walk-down","frames":[{"spriteId":6,"duration":200},{"spriteId":7,"duration":200},{"spriteId":8,"duration":200},{"spriteId":9,"duration":200}]},
+      {"id":"idle-left","frames":[{"spriteId":10,"duration":200}]},
+      {"id":"walk-left","frames":[{"spriteId":11,"duration":200},{"spriteId":12,"duration":200},{"spriteId":13,"duration":200},{"spriteId":14,"duration":200}]},
+      {"id":"idle-right","frames":[{"spriteId":15,"duration":200}]},
+      {"id":"walk-right","frames":[{"spriteId":16,"duration":200},{"spriteId":17,"duration":200},{"spriteId":18,"duration":200},{"spriteId":19,"duration":200}]}
+    ]
+  },
+  "save.json": {
+    "projectId": "old-h",
+    "projectName": "Garden",
+    "savedAt": "2026-12-26T15:13:43.835Z",
+    "mapName": "Cave",
+    "playTimeMs": 20559,
+    "playerId": "local",
+    "record": {
+      "schemaVersion": 2,
+      "world": {
+        "flags": {"chest-open":false,"found":1,"door-open":false,"won":false,"gate-open":false},
+        "things": {"p-chest":{"chest-open":true},"p-door":{"door-open":true}},
+        "removedThings": ["p-coin"],
+        "components": {}
+      },
+      "players": {
+        "local": {"mapId":"cave","tileX":2,"tileY":4,"facing":"down","bag":{"my-sword":1,"plum-juice":1,"cave-key":1,"gold-coin":2},"gold":7,"equipped":{"hand":"my-sword"},"components":{"stats":{"hp":3,"level":1,"exp":0}},"wentOff":[],"talkedTo":["anna","chest","ben"],"friend":{"mapId":"blank-scene","placementId":"p-ben","entityId":"ben","helps":true}}
+      }
+    }
+  }
+}
