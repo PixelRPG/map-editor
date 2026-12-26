@@ -273,7 +273,9 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** What the "Picture" row of a placed thing can do beyond the project's own pictures. */
   pictureOptions: Pick<ComponentRefOptions, 'importPicture' | 'mapPicture'> | null = null
   /** The sound bank and the preview / import hooks the sound pickers use. */
-  soundOptions: (() => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound'>) | null = null
+  soundOptions:
+    | (() => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound' | 'recordSound'>)
+    | null = null
   /** Writes one flag into the running game; the window points it at the engine. */
   flagWriter: ((flag: string, value: FlagValue, thing: string | null) => void) | null = null
   /** The language runs speak (`undefined` = the project default); item names follow it. The window points it at the player's options. */
@@ -573,7 +575,8 @@ export class SceneEditorView extends ResponsiveEditorView {
         },
         previewSound: (id) => options().previewSound?.(id),
         stopSound: () => options().stopSound?.(),
-        importSound: (kind, path) => options().importSound?.(kind, path) ?? null,
+        importSound: async (kind, path) => (await options().importSound?.(kind, path)) ?? null,
+        recordSound: async (kind, anchor) => (await options().recordSound?.(kind, anchor)) ?? null,
       },
       soundOn: effectiveGameSystems(project).some((system) => system.id === 'audio'),
       onRename: (name) => this._engine?.editZone(zoneId, { name }),

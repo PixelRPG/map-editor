@@ -45,6 +45,7 @@ import playerOptionsRowProbeSuite from './widgets/game/player-options-row.probe.
 import itemDialogProbeSuite from './widgets/game/item-dialog.probe.spec.js'
 import routineDialogProbeSuite from './widgets/game/routine-dialog.probe.spec.js'
 import ruleUsageSuite from './widgets/game/rule-usage.spec.js'
+import ownSoundsProbeSuite from './widgets/own-sounds.probe.spec.js'
 import tasksPageProbeSuite from './widgets/game/tasks-page.probe.spec.js'
 import textsPageProbeSuite from './widgets/game/texts-page.probe.spec.js'
 import mapSizeDialogSuite from './widgets/world/map-size-dialog.gjs.spec.js'
@@ -104,6 +105,7 @@ const PARTS = {
     routineDialogProbeSuite,
     ruleUsageSuite,
     tasksPageProbeSuite,
+    ownSoundsProbeSuite,
     textsPageProbeSuite,
   },
   editor: {

@@ -50,7 +50,7 @@ const STEP: SoundEntry = {
 
 const HURT = { ...STEP, id: 'hurt', path: 'builtin:hurt' }
 
-function rig(runtime = true, withBackend = true, more: SoundEntry[] = []) {
+function rig(runtime = true, withBackend = true, more: SoundEntry[] = [], config: Record<string, unknown> = {}) {
   const events = new EventEmitter<EngineEventMap>()
   const scene = new Scene()
   if (runtime) SessionState.set(scene, new RuntimeModeComponent())
@@ -64,6 +64,7 @@ function rig(runtime = true, withBackend = true, more: SoundEntry[] = []) {
   }
   const system = new AudioSystem(events, [CHEST, PICK, STEP, ...more], withBackend ? backend : undefined, {
     ground: () => ({ surface: 'grass' }),
+    config,
   })
   system.onInitialize(scene.world, scene)
   return { scene, events, system, played, options }
@@ -278,6 +279,26 @@ export default async () => {
       const without = rig()
       without.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: 1, amount: 1 })
       expect(without.played).toHaveLength(0)
+    })
+
+    await it('hears the hit, step, door and words the game has chosen, and nothing it chose to be silent', async () => {
+      const door = { type: 'teleport', targetMapId: 'm', tileX: 0, tileY: 0 } as never
+      const all = (config: Record<string, unknown>) => {
+        const { events, played } = rig(true, true, [HURT], config)
+        events.emit(EngineEvent.DAMAGE_DEALT, { targetId: 1, amount: 1 })
+        events.emit(EngineEvent.WALKED_ONTO_TILE, { tileX: 1, tileY: 1, properties: { surface: 'grass' } })
+        events.emit(EngineEvent.TELEPORT_REQUESTED, door)
+        events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Hi' } as never)
+        return played
+      }
+      expect(all({})).toStrictEqual(['hurt', 'step'])
+      expect(all({ hit: 'chest', step: 'pick-up', door: 'step', words: 'hurt' })).toStrictEqual([
+        'chest',
+        'pick-up',
+        'step',
+        'hurt',
+      ])
+      expect(all({ hit: '', step: '' })).toStrictEqual([])
     })
 
     await it('stops listening once disposed', async () => {

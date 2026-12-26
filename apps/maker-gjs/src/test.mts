@@ -81,6 +81,12 @@ import recentTimeSuite from './services/recent-time.spec.js'
 import fileExchangeSuite from './services/file-exchange.spec.js'
 import fileIoSuite from './services/file-io.gjs.spec.js'
 import projectStoreSuite from './services/project-store.spec.js'
+import gameSoundsModelSuite from './services/game-sounds.model.spec.js'
+import recordingSuite from './services/recording.spec.js'
+import soundBankEditSuite from './services/sound-bank-edit.spec.js'
+import soundFileCheckSuite from './services/sound-file-check.spec.js'
+import soundMakerSuite from './services/sound-maker.spec.js'
+import soundRecorderSuite from './services/sound-recorder.spec.js'
 import relaySignallingSuite from './services/relay-signalling.spec.js'
 import sandboxPathSuite from './services/sandbox-path.spec.js'
 import sessionEndingSuite from './services/session-ending.spec.js'
@@ -263,6 +269,12 @@ const PARTS = {
     playerOptionsServiceSuite,
     coachMarksServiceSuite,
     creditsEditSuite,
+    gameSoundsModelSuite,
+    recordingSuite,
+    soundBankEditSuite,
+    soundFileCheckSuite,
+    soundMakerSuite,
+    soundRecorderSuite,
     flagsEditSuite,
     itemPictureSuite,
     itemWordsSuite,

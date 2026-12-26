@@ -5,7 +5,6 @@ import {
   importedSoundId,
   importedSoundName,
   importedSoundPath,
-  isPlayableSoundFile,
   soundChoices,
   soundDisplayName,
 } from './sound-picker.model.ts'
@@ -39,8 +38,6 @@ export default async () => {
     await it('names and places an imported file inside the project', async () => {
       expect(importedSoundName('big_door-slam.ogg')).toBe('big door slam')
       expect(importedSoundPath('door', 'a1b2', 'Door.OGG')).toBe('sounds/door-a1b2.ogg')
-      expect(isPlayableSoundFile('a.OGG')).toBe(true)
-      expect(isPlayableSoundFile('a.txt')).toBe(false)
     })
 
     await it('builds the bank entry and a credits line', async () => {

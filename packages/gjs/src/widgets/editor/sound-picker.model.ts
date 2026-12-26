@@ -66,10 +66,8 @@ export function soundFileExtension(fileName: string): string {
   return m ? `.${m[1].toLowerCase()}` : ''
 }
 
-/** Whether a file name looks like audio the engine can play. */
-export function isPlayableSoundFile(fileName: string): boolean {
-  return ['.ogg', '.wav', '.mp3', '.flac', '.opus'].includes(soundFileExtension(fileName))
-}
+/** The endings of the files the engine can play. */
+export const SOUND_FILE_ENDINGS = ['ogg', 'wav', 'mp3', 'flac', 'opus'] as const
 
 /**
  * Project-relative path an imported sound is copied to. `mark` is made of what

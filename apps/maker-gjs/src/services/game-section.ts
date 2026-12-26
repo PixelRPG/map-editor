@@ -10,6 +10,7 @@ export const GAME_SECTIONS = [
   'look',
   'tasks',
   'items',
+  'sounds',
   'flags',
   'routines',
   'checkup',
