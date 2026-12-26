@@ -15,6 +15,7 @@ import { APPLICATION_ID } from '../constants.ts'
 import { localeDir } from '../i18n.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
 import { cutOff, onOneAnother, tooWideFor } from './cut-off.probe.ts'
+import { threeWindowButtons } from './desktop.probe.ts'
 import { GAME, type Look, pause, seeDialogs, seePages, settle } from './every-page.probe.ts'
 
 export { hasDisplay } from './display.probe.ts'
@@ -74,7 +75,11 @@ export async function unseenWithLargeText(
   const settings = Gtk.Settings.get_default()
   const display = Gdk.Display.get_default()
   if (!settings || !display) throw new Error('No screen')
-  const before = { dpi: settings.gtk_xft_dpi, moves: settings.gtk_enable_animations, language: GLib.getenv('LANGUAGE') }
+  const before = {
+    dpi: settings.gtk_xft_dpi,
+    moves: settings.gtk_enable_animations,
+    language: GLib.getenv('LANGUAGE'),
+  }
   const letters = (scale: number): void => {
     settings.gtk_xft_dpi = Math.round(96 * Pango.SCALE * scale)
   }
@@ -83,6 +88,7 @@ export async function unseenWithLargeText(
   Gtk.StyleContext.add_provider_for_display(display, style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
   settings.gtk_enable_animations = false
   letters(LARGE)
+  const ownButtons = threeWindowButtons(settings)
   speak(language)
 
   const unseen: Unseen = {}
@@ -115,6 +121,7 @@ export async function unseenWithLargeText(
   } finally {
     settings.gtk_xft_dpi = before.dpi
     settings.gtk_enable_animations = before.moves
+    ownButtons()
     Gtk.StyleContext.remove_provider_for_display(display, style)
     speak(before.language)
   }

@@ -43,6 +43,13 @@ from a persistent side-panel to an overlay drawer — opens with
 the toggle button, dismisses on outside-tap, doesn't reserve
 layout space.
 
+Under the same breakpoint the window shows only its close button. A
+desktop whose windows have three (minimize, maximize, close) would take
+75 px from the title bars of a phone's width, more than large letters
+leave. `ApplicationWindow` says it once for all pages and dialogs, in
+`Gtk.Settings`' `gtk-decoration-layout`, and hands the desktop's own
+layout back when the window is wide again.
+
 ### `compact` vs `inspector-collapsed`
 
 Two independent booleans, on purpose. `inspector-collapsed` (right)

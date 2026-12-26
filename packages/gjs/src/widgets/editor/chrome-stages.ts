@@ -159,17 +159,26 @@ export interface ChromeFlags {
   pickBanner: boolean
 }
 
-/** A title bar layout like `icon:minimize,close` with everything but its close button. */
-export function withoutClose(decorationLayout: string): string {
+function withoutButtons(decorationLayout: string, gone: readonly string[]): string {
   return decorationLayout
     .split(':')
     .map((side) =>
       side
         .split(',')
-        .filter((button) => button.trim() !== 'close')
+        .filter((button) => !gone.includes(button.trim()))
         .join(','),
     )
     .join(':')
+}
+
+/** A title bar layout like `icon:minimize,close` with everything but its close button. */
+export function withoutClose(decorationLayout: string): string {
+  return withoutButtons(decorationLayout, ['close'])
+}
+
+/** The same layout without the buttons for the window's size: on a narrow screen they take the place of ours. */
+export function withoutSizeButtons(decorationLayout: string): string {
+  return withoutButtons(decorationLayout, ['minimize', 'maximize'])
 }
 
 /** The 12 px margin each pill sits inside, plus the gap S1 asks to keep between them. */

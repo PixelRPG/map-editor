@@ -20,6 +20,7 @@ import {
   STAGE_MIN_CANVAS_PX,
   stageForCanvasWidth,
   withoutClose,
+  withoutSizeButtons,
 } from './chrome-stages.ts'
 
 const LAYOUTS: readonly ChromeLayout[] = ['wide', 'phone'] as const
@@ -124,6 +125,12 @@ export default async () => {
       expect(withoutClose(':close')).toBe(':')
       expect(withoutClose('icon:minimize,maximize,close')).toBe('icon:minimize,maximize')
       expect(withoutClose('close,minimize:')).toBe('minimize:')
+    })
+
+    await it('leaves the way out where the buttons for the size have no room', async () => {
+      expect(withoutSizeButtons(':minimize,maximize,close')).toBe(':close')
+      expect(withoutSizeButtons('close,minimize,maximize:appmenu')).toBe('close:appmenu')
+      expect(withoutSizeButtons(':close')).toBe(':close')
     })
 
     await it('keeps Stop and Restart out of the editor', async () => {

@@ -567,6 +567,10 @@ jobs:
         background: true
         run: gjsify workspace @pixelrpg/maker-gjs build
 
+      - name: Build the translations
+        # The display tests look at the pages in German too.
+        run: gjsify workspace @pixelrpg/translations build
+
       - name: Run display tests (real widgets of gjs + maker)
         # `test.display.mts` of both packages in the parts they declare, four at
         # once, each on a headless labwc of its own (`scripts/with-display.sh`

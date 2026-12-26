@@ -74,6 +74,7 @@ import {
   watchInput,
   finishTyping,
   wayOutOfDoor,
+  withoutSizeButtons,
   terrainLabel,
   chooseSoundFile,
   revealNamed,
@@ -437,6 +438,7 @@ export class ApplicationWindow
   declare _toast_overlay: Adw.ToastOverlay
   declare _kept_overlay: Adw.ToastOverlay
   declare _top_overlay: Adw.ToastOverlay
+  declare _narrow: Adw.Breakpoint
   declare _connection_chip: Gtk.Box
   declare _way_back_line: Gtk.Revealer
   declare _way_back_label: Gtk.Label
@@ -1273,6 +1275,7 @@ export class ApplicationWindow
           'toast_overlay',
           'kept_overlay',
           'top_overlay',
+          'narrow',
           'connection_chip',
           'way_back_line',
           'way_back_label',
@@ -2034,6 +2037,8 @@ export class ApplicationWindow
 
   vfunc_map(): void {
     super.vfunc_map()
+    this.signals.connect(this, 'notify::current-breakpoint', () => this._fitWindowButtons())
+    this._fitWindowButtons()
     this._places.start()
     this._toasts.followMap(this.signals)
     keepFocusOutOfToasts(this, () => this._top_overlay.get_parent(), this.signals)
@@ -2239,6 +2244,16 @@ export class ApplicationWindow
     app?.release()
   }
 
+  /** A narrow title bar has no room for three window buttons beside its own: there the one to close stays. */
+  private _fitWindowButtons(): void {
+    const settings = Gtk.Settings.get_default()
+    if (!settings) return
+    // What the desktop says, also when it changed in the meantime.
+    settings.reset_property('gtk-decoration-layout')
+    if (this.get_current_breakpoint() !== this._narrow) return
+    settings.gtk_decoration_layout = withoutSizeButtons(settings.gtk_decoration_layout ?? '')
+  }
+
   vfunc_unmap(): void {
     if (this._layerRecountId) GLib.source_remove(this._layerRecountId)
     this._layerRecountId = 0
@@ -2248,6 +2263,7 @@ export class ApplicationWindow
     this.saveEdits()
     this._places.stop()
     this.signals.disconnectAll()
+    Gtk.Settings.get_default()?.reset_property('gtk-decoration-layout')
     this._session.stop()
     this._session.release()
     super.vfunc_unmap()
