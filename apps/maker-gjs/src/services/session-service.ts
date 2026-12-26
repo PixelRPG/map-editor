@@ -262,9 +262,9 @@ export class SessionService {
     this.emit('nearby-changed', undefined)
   }
 
-  /** Whether a game nearby answers to this code, as far as is known without asking. */
-  isNearby(code: string): boolean {
-    return findRoom(this.discoveredByRoom, code) !== null
+  /** The game nearby that answers to this code, as far as is known without asking. */
+  findByCode(code: string): DiscoveredService | null {
+    return findRoom(this.discoveredByRoom, code)
   }
 
   /** A game that is over: out of the list, and its code leads nowhere. */
@@ -358,10 +358,18 @@ export class SessionService {
   // Join
   // ────────────────────────────────────────────────────────────
 
+  /** The port of the share this guest came into last; `null` over the relay. */
+  joinedPort: number | null = null
+
+  private knock({ address, port }: DiscoveredService, roomId: string): Promise<SignallingTransport> {
+    this.joinedPort = port
+    return this.backend.connectLan(address, port, roomId)
+  }
+
   async joinLan(service: DiscoveredService): Promise<void> {
     const roomId = service.txt.room ?? service.name
     try {
-      await this.join(roomId, () => this.backend.connectLan(service.address, service.port, roomId))
+      await this.join(roomId, () => this.knock(service, roomId))
     } catch (err) {
       if (err instanceof JoinError && err.problem === 'not-found') this.drop(service.name)
       throw err
@@ -374,9 +382,9 @@ export class SessionService {
     await this.join(roomId, async () => {
       const service = await this.findNearby(roomId)
       // The relay is for friends in other networks; no public one is running yet.
-      return service
-        ? this.backend.connectLan(service.address, service.port, roomId)
-        : this.backend.connectRelay(roomId, 'joiner')
+      if (service) return this.knock(service, roomId)
+      this.joinedPort = null
+      return this.backend.connectRelay(roomId, 'joiner')
     })
   }
 

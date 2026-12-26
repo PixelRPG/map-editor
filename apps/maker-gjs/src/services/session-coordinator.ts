@@ -167,7 +167,7 @@ export class SessionCoordinator {
         getProjectPath: () => this.ctx.getProjectPath(),
         isOnTheirOwn: () => ['idle', 'browsing'].includes(this._svc?.getState().kind ?? ''),
         getNearby: () => this._nearby.values(),
-        isNearby: (code) => this._svc?.isNearby(code) ?? false,
+        findByCode: (code) => this._svc?.findByCode(code) ?? null,
         setLooking: (looking) => {
           this._backWanted = looking
           this._refreshBrowsing()
@@ -261,7 +261,7 @@ export class SessionCoordinator {
         this._rememberCopy(end)
         const path = this.ctx.getProjectPath()
         if (path && end.role === 'host' && end.by === 'peer') this._writeFriends(path, [])
-        if (end.by === 'lost' || end.by === 'slow') this._wayBack.lost()
+        this._wayBack.ended(end.by)
         this._wayBack.refresh()
         // On a phone the open dialog would cover the sentence. A host who stops may want to share again.
         this._together.sessionEnded(end.by !== 'me' || end.role === 'joiner')
@@ -592,7 +592,7 @@ export class SessionCoordinator {
    */
   private _wireSession(state: SessionState): void {
     const collab = state.kind === 'connected' ? state.collab : null
-    if (collab) this._wayBack.connected()
+    if (collab) this._wayBack.connected(this._svc?.joinedPort ?? null)
     this._wayBack.refresh()
     // The engine first: an edit made here from now on has to reach the peer.
     this.engineChanged()
