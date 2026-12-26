@@ -47,9 +47,17 @@ export class FrameRest {
 
   constructor(private readonly host: FrameRestHost) {
     this.awakeUntil = host.now() + REST_AFTER_MS
+    console.log(`REST ${this.me} made now=${Math.round(this.host.now()) % 1000000}`)
   }
 
+  static made = 0
+  private me = ++FrameRest.made
+  log: string[] = []
+  private n = 0
+  private pend = 0
+  private t(m: string) { this.log.push(`${Math.round(this.host.now()) % 1000000} ${m} held=${!!this.held} pend=${this.pend} timer=${!!this.stopWaiting} awake=${Math.round(this.awakeUntil - this.host.now())} draw=${this.isDrawing}`); if (this.log.length > 60) this.log.shift() }
   request(frame: Frame): number {
+    this.t('request')
     if (!this.host.mayRest() || this.host.now() < this.awakeUntil) return this.ask(frame)
     // Excalibur asks before it draws; how long to wait is known after.
     this.held = frame
@@ -57,12 +65,15 @@ export class FrameRest {
   }
 
   cancel(id: number): void {
+    this.t('cancel ' + id)
+    console.log(`REST ${this.me} cancel ${id} held=${!!this.held} pend=${this.pend} now=${Math.round(this.host.now()) % 1000000}`)
     if (id === HELD_ID) this.drop()
     else this.host.cancel(id)
   }
 
   /** Somebody did something: draw at once, and go on for a while. */
   wake(): void {
+    this.t('wake')
     this.awakeUntil = this.host.now() + REST_AFTER_MS
     if (!this.isDrawing) this.release()
   }
@@ -81,7 +92,12 @@ export class FrameRest {
   }
 
   private ask(frame: Frame): number {
+    const n = ++this.n
+    this.pend = n
+    this.t('ask ' + n)
     return this.host.request((time) => {
+      if (this.pend === n) this.pend = 0
+      this.t('frame ' + n)
       const begun = this.host.now()
       this.isDrawing = true
       try {

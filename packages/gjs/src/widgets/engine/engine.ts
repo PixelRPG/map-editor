@@ -314,7 +314,10 @@ export class Engine extends Adw.Bin {
 
   /** Forward to `Engine.frameMap` — centre and fit the active map. */
   public frameMap(): boolean {
-    return this._excalibur?.frameMap() ?? false
+    const r = this._excalibur?.frameMap() ?? false
+    const e = this._excalibur?.excalibur
+    console.log('FRAMEMAP', r, this._excalibur?.currentMapId, e?.currentScene?.camera.zoom, JSON.stringify(e?.screen.resolution), this._widget?.get_allocated_width(), this._widget?.get_allocated_height())
+    return r
   }
 
   /** Forward to `Engine.resetZoom`; in a run the zoom that fits the window. */
@@ -789,6 +792,30 @@ export class Engine extends Adw.Bin {
     if (!excalibur) return Promise.resolve(null)
     return new Promise((resolve) => {
       const finish = (result: Uint8Array | null) => {
+        try {
+          const sc = excalibur.currentScene as any
+          const st = (this._rest as any)?.rest
+          console.log(
+            'LOOK ' +
+              JSON.stringify({
+                drawn: !!result,
+                map: this._excalibur?.currentMapId,
+                scene: sc?.mapResource?.mapData?.id,
+                zoom: sc?.camera?.zoom,
+                pos: [sc?.camera?.pos?.x, sc?.camera?.pos?.y],
+                res: excalibur.screen.resolution,
+                cv: [excalibur.canvas.width, excalibur.canvas.height],
+                w: [this._widget?.get_allocated_width(), this._widget?.get_allocated_height(), this._widget?.get_mapped()],
+                running: excalibur.clock.isRunning(),
+                elapsed: excalibur.stats.currFrame.id,
+                scenes: Object.keys(excalibur.scenes),
+                maps: (sc?.tileMaps ?? []).map((t: any) => [t.madeTiles?.().length, t.isInitialized, t.isOffscreen, t.graphics?.isVisible, t.graphics?.opacity]),
+                rest: [!!st?.held, st?.pend, !!st?.stopWaiting, st?.isDrawing],
+              }),
+          )
+        } catch (e) {
+          console.log('LOOK failed', e)
+        }
         clearTimeout(timer)
         excalibur.off('postframe', read)
         resolve(result)
@@ -798,7 +825,10 @@ export class Engine extends Adw.Bin {
         const gl = this._glContext()
         finish(gl ? readFramebufferPng(gl) : null)
       }
-      const timer = setTimeout(() => finish(null), timeoutMs)
+      const timer = setTimeout(() => {
+        console.log('STUCK', excalibur.isRunning(), '\n' + ((this._rest as any)?.rest.log ?? []).join('\n'))
+        finish(null)
+      }, timeoutMs)
       excalibur.on('postframe', read)
       this._rest?.wake()
     })

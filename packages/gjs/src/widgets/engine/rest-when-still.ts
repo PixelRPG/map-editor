@@ -19,7 +19,7 @@ export function restWhenStill(
   engine: ExcaliburEngine,
   gl: WebGL2RenderingContext,
   screen: Screen,
-): { wake(): void; close(): void } {
+): { wake(): void; close(): void; rest: FrameRest } {
   const picture = new StillPicture(gl)
   const { requestAnimationFrame, cancelAnimationFrame } = screen
   const mayRest = () => !engine.isRuntimeMode()
@@ -48,6 +48,7 @@ export function restWhenStill(
   const listening = { emit: wake } as unknown as Parameters<typeof engine.events.pipe>[0]
   engine.events.pipe(listening)
   return {
+    rest,
     wake,
     close: () => {
       engine.events.unpipe(listening)
