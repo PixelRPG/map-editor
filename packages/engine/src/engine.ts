@@ -250,7 +250,8 @@ export class Engine {
     this.assistant = new AssistantPresenceController({
       host: {
         getActiveScene: activeScene,
-        getCamera: () => this.excalibur.currentScene?.camera ?? null,
+        // In a run it belongs to the hero.
+        getCamera: () => (this.isRuntimeMode() ? null : (this.excalibur.currentScene?.camera ?? null)),
         aimAt: (point) => this.camera.aimAt(point),
       },
       createRenderer: (awareness) => new RemoteCursorRenderer(this, awareness),

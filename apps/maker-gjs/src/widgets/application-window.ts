@@ -69,6 +69,7 @@ import {
   SignalScope,
   soundDisplayName,
   type Tile,
+  type FollowedAway,
   forInput,
   swipePastFields,
   watchInput,
@@ -599,7 +600,10 @@ export class ApplicationWindow
       // The banner names a person, not a peer id, and the roster is
       // where names live — so it is resolved here, on the same pass,
       // and a rename reaches the banner without its own channel.
-      this._scene_editor_view.setFollowing(participants.find((p) => p.peerId === followedPeerId)?.name ?? null)
+      this._scene_editor_view.setFollowing(
+        participants.find((p) => p.peerId === followedPeerId)?.name ?? null,
+        this._followedAway(followedPeerId),
+      )
       // Same funnel, same inputs: the dots are the roster grouped by
       // where each person is, so whatever rebuilds one rebuilds both.
       this._pushPeerMarkers()
@@ -616,10 +620,13 @@ export class ApplicationWindow
     // takes away the view they were working in to show them a list.
     // Maps are where the camera means anything anyway.
     goToPlace: (place) => {
-      if (place.view !== 'map' || !place.id) return
+      if (place.view !== 'map' || !place.id) return true
+      // Nobody is taken out of their own run, and a new map can take longer than the word of who is on it.
+      if (this._isTestRunOn() || !this._scenes.getScene(place.id)) return false
       // The map that was open last is still the current one on every other page.
-      if (place.id === this._scenes.currentSceneId && this._router.currentView === 'map') return
+      if (place.id === this._scenes.currentSceneId && this._router.currentView === 'map') return true
       this._scenes.open(place.id)
+      return true
     },
   })
   private readonly _router = new ViewRouter({
@@ -1752,6 +1759,8 @@ export class ApplicationWindow
     // Only now what stands on an added map is known.
     this._projectStore.thingsChanged()
     this._refreshMapActions()
+    // Whoever made it is on it already.
+    if (change.added) this._collabPresenceCtl.catchUp()
   }
 
   /** Nobody can stay on a map that is gone. */
@@ -2657,6 +2666,8 @@ export class ApplicationWindow
           this._playFromStart.runEnded()
           this._runReturn.ended()
           this._gameName.runEnded()
+          // After the way back to the page the run was started from.
+          queueMicrotask(() => this._collabPresenceCtl.catchUp())
         }
         this._broadcastPlace()
       },
@@ -3169,6 +3180,26 @@ export class ApplicationWindow
     return places
   }
 
+  private _placeLabels(): Record<string, string> {
+    return {
+      welcome: _('Projects'),
+      world: _('World'),
+      library: _('Library'),
+      game: _('Game'),
+      playing: _('%s · playing'),
+      map: _('A map'),
+    }
+  }
+
+  /** Where the followed friend is when the camera cannot go along, for the banner on the map. */
+  private _followedAway(peerId: string | null): FollowedAway | null {
+    const place = peerId === null ? undefined : this._remotePlaces().get(peerId)
+    if (!place) return null
+    if (place.view === 'map') return place.playing ? 'playing' : null
+    const page = this._placeLabels()[place.view]
+    return page ? { page } : null
+  }
+
   /**
    * Where everyone is, as a sentence (REDESIGN.md § 4.7's "Link's Tree
    * House" on each Together row).
@@ -3179,14 +3210,7 @@ export class ApplicationWindow
    * live window: we never send ourselves an awareness frame.
    */
   private _peerLocations(): ReadonlyMap<string, string> {
-    const labels: Record<string, string> = {
-      welcome: _('Projects'),
-      world: _('World'),
-      library: _('Library'),
-      game: _('Game'),
-      playing: _('%s · playing'),
-      map: _('A map'),
-    }
+    const labels = this._placeLabels()
     const locations = new Map<string, string>()
     const places = new Map(this._remotePlaces())
     const own = this._localPlace()

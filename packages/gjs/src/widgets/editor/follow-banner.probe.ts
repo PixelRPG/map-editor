@@ -33,6 +33,22 @@ export function stopOnSheet(): boolean[] {
   return seen
 }
 
+/** What the banner says of a friend on a map, in their run and on a page without one, then in a run of one's own. */
+export function followWords(): Array<string | null> {
+  const editor = new SceneEditor()
+  const parts = editor as unknown as { _follow_banner: Gtk.Box; _follow_label: Gtk.Label }
+  const words = () => (parts._follow_banner.get_visible() ? parts._follow_label.get_label() : null)
+  const seen = ([null, 'playing', { page: 'Library' }, null] as const).map((away) => {
+    editor.setFollowing('Rabbit', away)
+    return words()
+  })
+  editor.setPlaying(true)
+  seen.push(words())
+  editor.setPlaying(false)
+  seen.push(words())
+  return seen
+}
+
 /** The room between the banner on a full sheet and the switcher under it, in pixels. */
 export function gapOnSheet(): number {
   loadPackageStyles()

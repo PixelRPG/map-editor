@@ -57,6 +57,7 @@ import {
   readDoorTeleport,
   RightInspector,
   type SampleScene,
+  type FollowedAway,
   SceneEditor,
   type SelectedPlacementDescriptor,
   sheetGridOf,
@@ -1361,8 +1362,8 @@ export class SceneEditorView extends ResponsiveEditorView {
    * Name whose camera this is, or `null` for the person's own — the
    * banner over the canvas while Follow is on (REDESIGN § 4.7).
    */
-  setFollowing(name: string | null): void {
-    this._editor.setFollowing(name)
+  setFollowing(name: string | null, away: FollowedAway | null = null): void {
+    this._editor.setFollowing(name, away)
   }
 
   /**
