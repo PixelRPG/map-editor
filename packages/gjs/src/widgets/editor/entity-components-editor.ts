@@ -18,10 +18,14 @@ import {
   withAbility,
   withoutAbility,
   isPerson,
+  missingNeeds,
+  missingTrigger,
   type Named,
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { discard } from '../../utils/discard.ts'
+import { usesFinger } from '../../utils/input-kind.ts'
+import { scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { whenShown } from '../../utils/when-shown.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
@@ -31,6 +35,8 @@ import { ComponentInspector, type ComponentRefOptions } from './component-inspec
 import {
   type AddableComponentGroup,
   addableComponentGroups,
+  type StepAbility,
+  stepAbilities,
   displayOrder,
   type DormantComponentFacts,
   dormantComponentFacts,
@@ -50,7 +56,7 @@ import {
 } from './door-lock.model.ts'
 import { sayGone } from './keep-focus.ts'
 import { questionOf } from './condition-model.ts'
-import { type Words, wordsByCondition } from './other-words.model.ts'
+import { type Words, withOtherWords } from './other-words.model.ts'
 import { StateCard } from './state-card.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { ShopStockEditor } from './shop-stock-editor.ts'
@@ -69,6 +75,16 @@ interface DrawnRow {
   readonly editor?: ComponentEditor
 }
 
+/** The rows of a group: its header holds only buttons, and nobody added the ability for those. */
+function firstRows(widget: Gtk.Widget | null): Gtk.Widget | null {
+  if (!widget || widget instanceof Gtk.ListBox) return widget
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+    const found = firstRows(child)
+    if (found) return found
+  }
+  return null
+}
+
 const isComponentEditor = (widget: Gtk.Widget): widget is ComponentEditor =>
   widget instanceof ComponentInspector || widget instanceof EventActionListEditor || widget instanceof ShopStockEditor
 
@@ -83,6 +99,12 @@ const THEN_ROW = 'then-actions'
 
 /** The key of the button that locks a door. */
 const LOCK_ROW = 'lock'
+
+/** The key of the row that says that nothing sets this thing off, and mends it. */
+const START_ROW = 'start'
+
+/** What one sees above an ability that was just added, in px. */
+const ADDED_MARGIN = 12
 
 /**
  * The bespoke editors, one factory per key `bespoke-editors.model.ts`
@@ -191,6 +213,10 @@ export class EntityComponentsEditor extends Adw.Bin {
    * project — the storybook, and any consumer outside this repo.
    */
   private _registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS
+  /** The hero, whom nobody sets off: a trigger would let them talk to themselves. */
+  private _isHero = false
+  /** The ability that was added last, and what came along with it. */
+  private _cameAlong: { readonly type: string; readonly labels: readonly string[] } | null = null
   /** Suppresses `entity-changed` while the host populates. */
   private _silent = false
 
@@ -270,6 +296,13 @@ export class EntityComponentsEditor extends Adw.Bin {
     if (!same) this._rebuild()
   }
 
+  /** Whether the thing shown next is the hero; told before {@link setEntity}. */
+  setIsHero(isHero: boolean): void {
+    if (isHero === this._isHero) return
+    this._isHero = isHero
+    this._rebuild()
+  }
+
   /** Component types a host edits elsewhere; see `_excludedTypes`. */
   setExcludedTypes(types: readonly string[]): void {
     this._excludedTypes = [...types]
@@ -336,6 +369,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       for (const widget of this._rendered) discard(this._box, widget)
       this._drawn.clear()
       this._rendered = []
+      this._cameAlong = null
     }
     this._id = def.id
     this._entity = def
@@ -394,6 +428,7 @@ export class EntityComponentsEditor extends Adw.Bin {
         this._keep(LOCK_ROW, before.get(LOCK_ROW) ?? { widget: this._buildLockRow(), place: { index: -1 } })
       }
     }
+    this._keepStartRow(before)
     // A hidden way does nothing but lead somewhere until it is locked.
     if (this._mayAddActions() && isDoor(this._lockable())) {
       this._keep(LOCK_ROW, before.get(LOCK_ROW) ?? { widget: this._buildLockRow(), place: { index: -1 } })
@@ -404,6 +439,41 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._refreshAddRow()
     this._refreshActionLists()
     this._silent = false
+  }
+
+  /** What would set this thing off, when nothing does. */
+  private _missingTrigger(): ComponentData | null {
+    if (this._isHero || !this._offeredRegistry().trigger) return null
+    return missingTrigger({ components: this._components, states: this._states }, this._registry)
+  }
+
+  private _keepStartRow(before: ReadonlyMap<string, DrawnRow>): void {
+    if (!this._missingTrigger()) return
+    this._keep(START_ROW, before.get(START_ROW) ?? { widget: this._buildStartRow(), place: { index: -1 } })
+  }
+
+  private _buildStartRow(): Gtk.Widget {
+    const row = new Adw.ActionRow({
+      // Translators: a thing has words or actions, but nothing in the game ever starts them.
+      title: _('Nothing sets this off yet'),
+      subtitle: _('In the game nothing would happen.'),
+      titleLines: 0,
+      subtitleLines: 0,
+    })
+    row.add_prefix(new Gtk.Image({ iconName: 'dialog-warning-symbolic', valign: Gtk.Align.CENTER }))
+    const fix = new Gtk.Button({ label: _('Fix'), valign: Gtk.Align.CENTER })
+    fix.connect('clicked', () => {
+      const trigger = this._missingTrigger()
+      if (!trigger) return
+      this._components = [...this._components, trigger]
+      this._rebuild()
+      this._emitChange()
+      this._reveal(trigger.type)
+    })
+    row.add_suffix(fix)
+    const group = new Adw.PreferencesGroup()
+    group.add(row)
+    return group
   }
 
   private _mayAddActions(): boolean {
@@ -598,6 +668,20 @@ export class EntityComponentsEditor extends Adw.Bin {
         this._tellWhenSilent(editor)
       }
     }
+    this._tellWhatCameAlong()
+  }
+
+  /** What was added beside it stands far below, so it is said where one looks. */
+  private _tellWhatCameAlong(): void {
+    const added = this._cameAlong
+    // Words and actions have just said their own; nobody else says anything here.
+    for (const [index, editor] of this._editors) {
+      if (!['dialogue', 'actions'].includes(this._components[index]?.type)) editor.set_description(null)
+    }
+    if (!added?.labels.length) return
+    const editor = this._editors.get(this._components.findIndex(({ type }) => type === added.type))
+    // Translators: said above an ability that was just added; %s are others it needs, like “When it happens”.
+    editor?.set_description(_('This came along: %s').replace('%s', added.labels.join(', ')))
   }
 
   /** Whether a question put into the action list follows the words of this thing: the list of an enemy waits for its defeat. */
@@ -605,17 +689,20 @@ export class EntityComponentsEditor extends Adw.Bin {
     return this._offeredRegistry().actions !== undefined && !runsWhenDefeated(this._components)
   }
 
-  /** "Ask a question" beside the words: a step of the action list, which the thing gets if it has none yet. */
-  private _askQuestion(): void {
+  /**
+   * Put a step into the action list, which the thing gets if it has none yet:
+   * "Ask a question" beside the words, or one of the {@link stepAbilities}.
+   */
+  private _addStep(type: ActionData['type']): void {
     const spec = this._registry.actions
     if (!spec) return
-    if (!this._components.some(({ type }) => type === 'actions')) {
-      this._components.push(defaultComponentData(spec))
+    if (!this._components.some((component) => component.type === 'actions')) {
+      this._bring(spec)
       this._rebuild()
     }
     // Its change is the one the host hears of, new list and all.
     const list = [...this._editors.values()].find((editor) => editor instanceof EventActionListEditor)
-    list?.addQuestion()
+    list?.addStep(type)
   }
 
   /**
@@ -631,17 +718,18 @@ export class EntityComponentsEditor extends Adw.Bin {
     const words = this._components[at] as ComponentData & Words
     const list = this._components.find(({ type }) => type === 'actions') ?? defaultComponentData(spec)
     const actions = (list.actions ?? []) as ActionData[]
-    const block = wordsByCondition(words, actions, questionOf(this._entity.id, this._refOptions))
+    const asked = withOtherWords(words, actions, questionOf(this._entity.id, this._refOptions))
     // On a map the thing keeps what its library entry has, so there the words are only emptied.
     const left = this._nonRemovableTypes.includes('dialogue') ? [{ ...words, lines: [] }] : []
     this._components.splice(at, 1, ...left)
-    const asking = { ...list, actions: [block, ...actions] }
+    const asking = { ...list, actions: asked }
     const held = this._components.indexOf(list)
     if (held < 0) this._components.push(asking)
     else this._components[held] = asking
     this._rebuild()
     this._emitChange()
-    for (const editor of this._editors.values()) if (editor instanceof EventActionListEditor) editor.showNew(block.id)
+    for (const editor of this._editors.values())
+      if (editor instanceof EventActionListEditor) editor.showNew(asked[0].id)
   }
 
   /**
@@ -684,7 +772,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     inspector.setHiddenFields(this._hiddenKeysOf(spec.type))
     inspector.setPresentTypes(this._presentTypes())
     inspector.setSpec(spec)
-    inspector.connect('question-requested', () => this._askQuestion())
+    inspector.connect('question-requested', () => this._addStep('ask'))
     inspector.connect('other-words-requested', () => this._sayOtherWords())
     return inspector
   }
@@ -790,7 +878,11 @@ export class EntityComponentsEditor extends Adw.Bin {
   }
 
   private _removeComponent(index: number): void {
-    this._components = withoutAbility(this._components, index, this._registry, this._nonRemovableTypes)
+    this._cameAlong = null
+    // A state may still need what the thing itself no longer does.
+    const inStates = (this._states ?? []).flatMap(({ components }) => components)
+    const kept = [...this._nonRemovableTypes, ...missingNeeds(inStates, this._registry).map(({ type }) => type)]
+    this._components = withoutAbility(this._components, index, this._registry, kept)
     this._rebuild()
     this._emitChange()
   }
@@ -805,23 +897,58 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   /** Nothing left to add means an insensitive row, not an empty dialog. */
   private _refreshAddRow(): void {
-    this._addRow.set_sensitive(this._addableGroups().length > 0)
+    this._addRow.set_sensitive(this._addableGroups().length > 0 || this._stepAbilities().length > 0)
   }
 
   private _presentAddDialog(): void {
     const groups = this._addableGroups()
-    if (groups.length === 0) return
-    presentAddComponentDialog(this, groups, (type) => {
+    const steps = this._stepAbilities()
+    if (groups.length === 0 && steps.length === 0) return
+    const add = (type: string) => {
       const spec = this._registry[type]
       if (spec) this._addComponent(spec)
-    })
+    }
+    presentAddComponentDialog(this, groups, add, steps, (type) => this._addStep(type))
+  }
+
+  /** None for the hero, whom nobody walks up to. */
+  private _stepAbilities(): StepAbility[] {
+    if (this._isHero || !this._canAsk()) return []
+    return stepAbilities(definitionCanWalk({ components: this._components, states: this._states }))
   }
 
   /** One step for the host, whatever the ability brings along. */
   private _addComponent(spec: ComponentSpec): void {
-    this._components = withAbility(this._components, spec, this._registry)
+    this._bring(spec)
     this._rebuild()
     this._emitChange()
+    this._reveal(spec.type)
+  }
+
+  /** Take in `spec` and what it needs, and remember what to say of that. */
+  private _bring(spec: ComponentSpec): void {
+    const before = this._components.length
+    this._components = this._with(spec)
+    const came = this._components.slice(before + 1).filter(({ type }) => this._offeredRegistry()[type])
+    this._cameAlong = { type: spec.type, labels: came.map(({ type }) => _(this._registry[type].editor.label)) }
+  }
+
+  private _with(spec: ComponentSpec): ComponentData[] {
+    const { trigger, ...others } = this._registry
+    return withAbility(this._components, spec, this._isHero || !trigger ? others : this._registry)
+  }
+
+  /** Go to the ability `type`: words and actions are drawn first, wherever one pressed "Add". */
+  private _reveal(type: string): void {
+    const editor = () => this._editors.get(this._components.findIndex((component) => component.type === type)) ?? null
+    whenShown(this, () => {
+      // A field with the focus raises the keyboard of a phone over what one is to see.
+      if (!usesFinger(this)) firstRows(editor())?.child_focus(Gtk.DirectionType.TAB_FORWARD)
+      scrollRectToStart(() => {
+        const widget = editor()
+        return widget && { widget, rect: { x: 0, y: 0, width: 0, height: 0 } }
+      }, ADDED_MARGIN)
+    })
   }
 
   private _emitChange(): void {

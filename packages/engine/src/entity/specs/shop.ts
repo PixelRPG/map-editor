@@ -18,6 +18,7 @@ export const shopSpec: ComponentSpec = {
   type: 'shop',
   system: 'economy',
   editor: { label: N_('Shop'), icon: 'starred-symbolic', markerColor: '#ffaa33', basic: true },
+  needs: [{ type: 'trigger', on: 'action-button' }],
   fields: [{ key: 'stock', label: N_('For sale'), input: 'json', basic: true, default: [] }],
   validate: (data) => {
     const stock = (data as { stock?: unknown }).stock

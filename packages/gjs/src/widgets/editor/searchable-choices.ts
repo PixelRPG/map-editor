@@ -5,7 +5,7 @@ import { gettext as _ } from 'gettext'
 
 import { signalsOf } from '../../utils/discard.ts'
 import { usesFinger } from '../../utils/input-kind.ts'
-import { hasWord } from './picture-picker.model.ts'
+import { isWholeWord, matchOf, searchedText, typedWords } from '../../utils/find-words.ts'
 
 /** A longer list gets a search field: scrolling past this many is slower than typing. */
 export const SEARCHABLE_FROM = 12
@@ -68,11 +68,44 @@ export function nothingFound(examples: readonly string[]): Adw.StatusPage {
 }
 
 /**
+ * Search the rows of one or more lists by their texts. What it returns shows
+ * the rows that fit a word, those that are called just so before those that
+ * only begin like it, and hands them out in that order: "Tür" is a door before
+ * it is "Türkis".
+ */
+export function searchRows<R extends Gtk.ListBoxRow>(
+  rows: readonly { readonly row: R; readonly text: string }[],
+): (typed: string) => R[] {
+  const held = rows.map(({ row, text }) => ({ row, text: searchedText(text) }))
+  const lists = new Set(rows.map(({ row }) => row.get_parent()).filter((list) => list instanceof Gtk.ListBox))
+  // A row that is no choice ("New routine…") stays at the end.
+  const place = new Map<Gtk.ListBoxRow, number>()
+  const placeOf = (row: Gtk.ListBoxRow) => place.get(row) ?? 2 * rows.length
+  held.forEach(({ row }, i) => void place.set(row, i))
+  for (const list of lists) list.set_sort_func((a, b) => placeOf(a) - placeOf(b))
+
+  return (typed) => {
+    const words = typedWords(typed)
+    held.forEach(({ row, text }, i) => {
+      const match = matchOf(text, words)
+      row.set_visible(!typed || match !== null)
+      place.set(row, match === null || isWholeWord(match) ? i : rows.length + i)
+    })
+    for (const list of lists) list.invalidate_sort()
+    return held
+      .map(({ row }) => row)
+      .filter((row) => row.get_visible())
+      .sort((a, b) => placeOf(a) - placeOf(b))
+  }
+}
+
+/**
  * Put a search field above the choices of `dialog`, once there are enough of
  * them. Whoever has a keyboard types at once, and Enter takes the first hit;
  * for a finger the focus starts on the list, because a focused field raises the
  * phone's keyboard over it. Words are found from their start, as with the
- * pictures: "end" is not in "friend". Answers what the focus starts on; a page
+ * pictures: "end" is not in "friend". See {@link searchRows} for their order;
+ * a heading goes with its best one. Answers what the focus starts on; a page
  * that is pushed later has to put it there itself.
  */
 export function addSearch(
@@ -88,18 +121,36 @@ export function addSearch(
   page.add(nothing)
 
   const entry = searchField(() => dialog.close())
-  const hits = () => rows.filter(({ row }) => row.get_visible())
+  const find = searchRows(rows)
+  let hits = rows.map(({ row }) => row)
+  let shown = groups
+  const firstChoices = groups.findIndex((group) => group.rows.length > 0)
+  const rankOf = (group: SearchableGroup): number => {
+    // What holds no choice stays before or after them, as it is without a word.
+    if (group.rows.length === 0) return groups.indexOf(group) < firstChoices ? -1 : hits.length + 1
+    const own = new Set(group.rows.map(({ row }) => row))
+    const best = hits.findIndex((hit) => own.has(hit))
+    return best < 0 ? hits.length : best
+  }
   entry.connect('search-changed', () => {
     const typed = entry.get_text().trim()
-    for (const { row, text } of rows) row.set_visible(!typed || hasWord(text, typed))
+    hits = find(typed)
     for (const { widget, rows: held, stays } of groups) {
       widget.set_visible(stays === true || held.some(({ row }) => row.get_visible()))
     }
-    nothing.set_visible(hits().length === 0)
+    nothing.set_visible(hits.length === 0)
+    const order = typed ? groups.toSorted((a, b) => rankOf(a) - rankOf(b)) : groups
+    if (order.some((group, i) => group !== shown[i])) {
+      for (const { widget } of shown) page.remove(widget)
+      page.remove(nothing)
+      for (const { widget } of order) page.add(widget)
+      page.add(nothing)
+      shown = order
+    }
   })
   entry.connect('activate', () => {
-    const first = hits().find(({ row }) => row.get_sensitive())
-    if (first && entry.get_text().trim()) first.row.activate()
+    const first = hits.find((row) => row.get_sensitive())
+    if (entry.get_text().trim()) first?.activate()
   })
   view.add_top_bar(new Adw.Clamp({ child: entry, marginStart: 12, marginEnd: 12, marginBottom: 6 }))
   const start = usesFinger(opener) ? rows[0].row : entry

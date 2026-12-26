@@ -2573,6 +2573,9 @@ msgstr "In Millisekunden. 1000 sind eine Sekunde."
 msgid "In the World"
 msgstr "In der Welt"
 
+msgid "In the game nothing would happen."
+msgstr "Im Spiel würde nichts passieren."
+
 msgid "Initial facing"
 msgstr "Blickrichtung am Anfang"
 
@@ -3083,13 +3086,24 @@ msgstr "Stimmung"
 msgid "Mood changed"
 msgstr "Stimmung geändert"
 
+msgid "Mood of a map…"
+msgstr "Stimmung einer Karte …"
+
 #. Translators: the heading over a list of moods; %s is the name of a map or an area of it.
 #, javascript-format
 msgid "Mood of “%s”"
 msgstr "Stimmung von „%s“"
 
+#. Translators: an entry of a menu that opens the list of moods; %s is the one the map has, like "Night".
+#, javascript-format
+msgid "Mood: %s"
+msgstr "Stimmung: %s"
+
 msgid "Moods are off in this game"
 msgstr "In diesem Spiel sind Stimmungen aus"
+
+msgid "Mood…"
+msgstr "Stimmung …"
 
 msgid "More"
 msgstr "Mehr"
@@ -3614,6 +3628,20 @@ msgstr "Nichts fehlt"
 msgid "Nothing selected"
 msgstr "Nichts ausgewählt"
 
+#. Translators: a thing has words or actions, but nothing in the game ever starts them.
+msgid "Nothing sets this off yet"
+msgstr "Noch löst das nichts aus"
+
+#, javascript-format
+msgid "Nothing sets “%s” and %d more off"
+msgid_plural "Nothing sets “%s” and %d more off"
+msgstr[0] "Nichts löst „%s“ und %d weiteres aus"
+msgstr[1] "Nichts löst „%s“ und %d weitere aus"
+
+#, javascript-format
+msgid "Nothing sets “%s” off"
+msgstr "Nichts löst „%s“ aus"
+
 msgid "Nothing uses it yet"
 msgstr "Noch nichts verwendet es"
 
@@ -3642,6 +3670,9 @@ msgstr "Versteck jetzt „%s“"
 
 msgid "Now your hero can beat them."
 msgstr "Jetzt kann deine Spielfigur sie besiegen."
+
+msgid "Now your hero can start it."
+msgstr "Jetzt kann deine Spielfigur es auslösen."
 
 msgid "Now your hero can walk over them."
 msgstr "Jetzt kann deine Spielfigur darüberlaufen."
@@ -4226,6 +4257,9 @@ msgstr "Drücke „Spielen“, um dein Spiel auszuprobieren"
 msgid "Press X to hit"
 msgstr "Drück X zum Zuschlagen"
 
+msgid "Press “Fix” on its page."
+msgstr "Tippe auf der Seite davon auf „Beheben“."
+
 msgid "Pressed button"
 msgstr "Gedrückter Knopf"
 
@@ -4249,6 +4283,11 @@ msgstr "Lila"
 
 msgid "Purple leaves"
 msgstr "Violettes Laub"
+
+#. Translators: a heading in the menu of an action, above "Then" and "Otherwise"; %s is like 'If “Bell” is in the bag'.
+#, javascript-format
+msgid "Put into “%s”"
+msgstr "In „%s“ legen"
 
 msgid "Put it further away, so there is time to look around first."
 msgstr "Stell es weiter weg. Dann kann man sich erst einmal umsehen."
@@ -5049,6 +5088,9 @@ msgstr "Gegenstand nehmen"
 msgid "Take mine"
 msgstr "Meins nehmen"
 
+msgid "Take out of here"
+msgstr "Hier herausnehmen"
+
 msgid "Take the paper away"
 msgstr "Papier wegnehmen"
 
@@ -5456,6 +5498,9 @@ msgstr "Hier gibt es nichts zum Mitnehmen."
 msgid "There is nothing to point at yet."
 msgstr "Es gibt noch nichts, worauf man zeigen könnte."
 
+msgid "There is something to say or to do, but in the game it never happens."
+msgstr "Da soll etwas gesagt oder getan werden, aber im Spiel passiert es nie."
+
 msgid "These are single tiles again"
 msgstr "Das sind wieder einzelne Kacheln"
 
@@ -5500,6 +5545,11 @@ msgstr "Dinge sind das, was deine Spielfigur findet"
 
 msgid "This app does not know this action"
 msgstr "Diese App kennt diese Aktion nicht"
+
+#. Translators: said above an ability that was just added; %s are others it needs, like “When it happens”.
+#, javascript-format
+msgid "This came along: %s"
+msgstr "Das kam mit dazu: %s"
 
 msgid "This computer cannot store a recording. You can take a sound from a file."
 msgstr "Dieser Computer kann keine Aufnahme speichern. Du kannst einen Klang aus einer Datei nehmen."
@@ -6083,6 +6133,7 @@ msgstr "Wie sieht es aus?"
 msgid "What happens when you use it"
 msgstr "Was passiert, wenn du es benutzt"
 
+#. A list of its own: among the items the search would put it last.
 msgid "What is inside?"
 msgstr "Was ist drin?"
 
@@ -6599,8 +6650,12 @@ msgstr "verlieren bezahlen weg"
 msgid "money coins pay"
 msgstr "Geld Münzen bezahlen"
 
-msgid "noise tone"
-msgstr "Geräusch Ton Sound"
+#. Translators: never shown: words somebody may type who wants a place to be dark, as many as you like, with spaces between them.
+msgid "mood dark darkness light bright night evening cave fog"
+msgstr "Stimmung dunkel Dunkelheit finster Licht hell Nacht Abend Höhle Nebel"
+
+msgid "noise tone bark meow sing"
+msgstr "Geräusch Ton Sound bellen wuff miauen singen"
 
 msgid "number points count flag"
 msgstr "Zahl Punkte zählen Flagge"

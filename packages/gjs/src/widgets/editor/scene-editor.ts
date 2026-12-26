@@ -31,6 +31,7 @@ import type { SheetDetent } from './sheet-detents.ts'
 import { ToolGroup } from './tool-group.ts'
 import { UNDO_OSD_SENTENCE_MS, UndoOsd } from './undo-osd.ts'
 import { type MapCursorHost, MapKeys } from './map-keys.ts'
+import { moodItem } from './map-menu.ts'
 import { MapSwitcher, type SwitcherMap } from './map-switcher.ts'
 import { commandWords } from './undo-words.ts'
 import { ZoomOsd } from './zoom-osd.ts'
@@ -221,6 +222,7 @@ export class SceneEditor extends Adw.Bin {
   private _badge = new BrushBadge({ size: BADGE_SIZES.wide })
   private _toolGroup = new ToolGroup()
   private _musicName = ''
+  private _moodName = ''
   private _rosterChip = new RosterChip()
   private _mapSwitcher = new MapSwitcher()
   private _phoneBadgeButton = new Gtk.Button()
@@ -731,6 +733,13 @@ export class SceneEditor extends Adw.Bin {
   setMusicName(name: string): void {
     if (name === this._musicName) return
     this._musicName = name
+    this._updateOverflowMenu()
+  }
+
+  /** What the light of the map is called, for the entry next to the music. */
+  setMoodName(name: string): void {
+    if (name === this._moodName) return
+    this._moodName = name
     this._updateOverflowMenu()
   }
 
@@ -1301,6 +1310,8 @@ export class SceneEditor extends Adw.Bin {
       const music = new Gio.Menu()
       const label = this._musicName ? _('Music: %s').replace('%s', () => this._musicName) : _('Music: none yet')
       music.append(label.replaceAll('_', '__'), 'win.map-music')
+      // Translators: an entry of a menu that opens the list of moods; %s is the one the map has, like "Night".
+      music.append_item(moodItem(this._moodName ? _('Mood: %s').replace('%s', this._moodName) : _('Mood…')))
       music.append(_('Size of the map…'), 'win.map-size')
       root.append_section(null, music)
     }

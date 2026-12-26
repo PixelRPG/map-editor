@@ -63,6 +63,15 @@ export default async () => {
       expect(row.link).toStrictEqual({ action: 'win.focus-placement', target: ['house', 'inn-1'] })
     })
 
+    await it('says who has words or actions and nothing that starts them, and leads to the one on a map', async () => {
+      const placed = [{ mapId: 'house', placementId: 'dog-1', name: 'Spot' }]
+      const rows = buildGameCheckup({ ...healthy, silentThings: { names: ['Rex', 'Cat'], placed } })
+      expect(rows.map((row) => row.severity)).toStrictEqual(['problem', 'problem'])
+      expect(rows[0].fact).toStrictEqual({ kind: 'silent', name: 'Rex', others: 1 })
+      expect(rows[1].fact).toStrictEqual({ kind: 'silent-here', name: 'Spot', mapName: "Link's Tree House", others: 0 })
+      expect(rows[1].link).toStrictEqual({ action: 'win.focus-placement', target: ['house', 'dog-1'] })
+    })
+
     await it('hints at the first enemy that sees the hero at the start, and leads to it', async () => {
       const seen = ['wolf-1', 'wolf-2'].map((placementId) => ({ mapId: 'forest', placementId, name: 'Wolf' }))
       const [row, ...more] = buildGameCheckup({ ...healthy, seenAtTheStart: seen })

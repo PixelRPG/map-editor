@@ -3,7 +3,7 @@
 
 import type { ComponentData, ComponentSpec } from '@pixelrpg/engine'
 
-import { matchOf, searchedText, typedWords, WordMatch } from '../../utils/find-words.ts'
+import { isWholeWord, matchOf, searchedText, typedWords } from '../../utils/find-words.ts'
 import type { SheetSpan } from './tile-sheet.geometry.ts'
 
 /** The fields of a sprite set this reads; structurally a part of `SpriteSetData`. */
@@ -87,7 +87,7 @@ export function cellOfSprite(set: PictureSetData, spriteId: number): number | nu
  */
 export function hasWord(text: string, wanted: string, whole = false): boolean {
   const match = matchOf(searchedText(text), typedWords(wanted))
-  return match !== null && (!whole || match <= WordMatch.Has)
+  return match !== null && (!whole || isWholeWord(match))
 }
 
 /**
@@ -96,19 +96,25 @@ export function hasWord(text: string, wanted: string, whole = false): boolean {
  * whole word: "Tür" is a door, and not everything that is "türkis".
  */
 export function cellsCalled(set: PictureSetData, typed: string, wordsOf: (tag: string) => string): Set<number> {
-  const cells = (whole: boolean) => {
-    const isIn = (text: string) => hasWord(text, typed, whole)
-    const known = new Map<string, boolean>()
-    const isTag = (tag: string) => {
-      const hit = known.get(tag) ?? (isIn(tag) || isIn(wordsOf(tag)))
-      known.set(tag, hit)
-      return hit
-    }
-    const hits = set.sprites.filter(({ name = '', tags = [] }) => isIn(name) || tags.some(isTag))
-    return new Set(hits.map(({ row, col }) => row * set.columns + col))
+  const called = cellsNamed(set, typed, wordsOf, true)
+  return called.size > 0 ? called : cellsNamed(set, typed, wordsOf, false)
+}
+
+function cellsNamed(set: PictureSetData, typed: string, wordsOf: (tag: string) => string, whole: boolean): Set<number> {
+  const isIn = (text: string) => hasWord(text, typed, whole)
+  const known = new Map<string, boolean>()
+  const isTag = (tag: string) => {
+    const hit = known.get(tag) ?? (isIn(tag) || isIn(wordsOf(tag)))
+    known.set(tag, hit)
+    return hit
   }
-  const called = cells(true)
-  return called.size > 0 ? called : cells(false)
+  const hits = set.sprites.filter(({ name = '', tags = [] }) => isIn(name) || tags.some(isTag))
+  return new Set(hits.map(({ row, col }) => row * set.columns + col))
+}
+
+/** Whether a picture of `set` is called just `typed`, and not only something that begins like it. */
+export function isCalledJust(set: PictureSetData, typed: string, wordsOf: (tag: string) => string): boolean {
+  return cellsNamed(set, typed, wordsOf, true).size > 0
 }
 
 /** A sheet somebody searches: what it is called, and its pictures. */
@@ -130,14 +136,20 @@ export function cellsFound(sheet: SearchedSheet, typed: string, wordsOf: (tag: s
   return new Set(data.sprites.map(({ row, col }) => row * data.columns + col))
 }
 
-/** The ground brushes called like `typed`, by the same rule as the pictures. */
+/**
+ * The ground brushes called like `typed`, by the same rule as the pictures.
+ * `pictures` are those they are shown with: "Türkise Matte" is not above the doors
+ * for whoever types "Tür".
+ */
 export function groundsCalled<T extends { readonly id: string; readonly name: string }>(
   grounds: readonly T[],
   typed: string,
   wordsOf: (tag: string) => string,
+  pictures?: PictureSetData,
 ): T[] {
   const called = (whole: boolean) =>
     grounds.filter(({ id, name }) => hasWord(name, typed, whole) || hasWord(wordsOf(id), typed, whole))
   const exact = called(true)
-  return exact.length > 0 ? exact : called(false)
+  if (exact.length > 0 || (pictures && isCalledJust(pictures, typed, wordsOf))) return exact
+  return called(false)
 }

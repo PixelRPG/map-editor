@@ -135,14 +135,16 @@ function insidePage(
   { items, pictureSheet }: NewThingOptions,
   onPick: (inside?: Inside) => void,
 ): Adw.NavigationPage {
-  const group = new Adw.PreferencesGroup({ title: _('What is inside?') })
+  // A list of its own: among the items the search would put it last.
+  const first = new Adw.PreferencesGroup({ title: _('What is inside?') })
+  const group = new Adw.PreferencesGroup()
   const add = new Adw.ButtonRow({ title: _('New item…'), startIconName: 'list-add-symbolic' })
   add.connect('activated', () => {
     void promptNewItem(add).then((name) => {
       if (name) onPick({ newItem: name, label: name })
     })
   })
-  group.add(add)
+  first.add(add)
   const isPictured = items.some(({ picture }) => picture)
   const rows = items.map(({ value, label, picture }) => {
     const row = new Adw.ActionRow({ title: label, useMarkup: false, activatable: true })
@@ -158,10 +160,15 @@ function insidePage(
   const header = new Adw.HeaderBar()
   header.pack_end(later)
   const page = new Adw.PreferencesPage()
-  page.add(group)
+  page.add(first)
+  if (rows.length > 0) page.add(group)
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(header)
-  const start = addSearch(dialog, view, page, [{ widget: group, rows, stays: true }], dialog)
+  const groups = [
+    { widget: first, rows: [], stays: true },
+    { widget: group, rows },
+  ]
+  const start = addSearch(dialog, view, page, groups, dialog)
   const navPage = new Adw.NavigationPage({ title: _(template.label), child: view })
   if (start) focusWhenShown(navPage, start)
   return navPage

@@ -15,6 +15,7 @@ export const itemSpec: ComponentSpec = {
   type: 'item',
   system: 'inventory',
   editor: { label: N_('Item pickup'), icon: 'package-x-generic-symbolic', markerColor: '#ffcc33', basic: true },
+  needs: [{ type: 'trigger', on: 'walk-onto' }],
   fields: [
     { key: 'itemId', label: N_('Item'), input: 'item', required: true, basic: true },
     { key: 'qty', label: N_('Quantity'), input: 'int', basic: true, default: 1, min: 1 },

@@ -18,10 +18,18 @@ export function buildMapContextMenu(): Gio.Menu {
   const model = new Gio.Menu()
   model.append(_('Rename…'), 'win.rename-map')
   model.append(_('Size…'), 'win.map-size')
+  model.append_item(moodItem(_('Mood…')))
   model.append(_('Copy'), 'win.duplicate-map')
   model.append(_('Start the game here'), 'win.start-map')
   model.append(_('Delete'), 'win.delete-map')
   return model
+}
+
+/** Opens the moods of the map one is on, or that is selected. */
+export function moodItem(label: string): Gio.MenuItem {
+  const item = Gio.MenuItem.new(label.replaceAll('_', '__'), null)
+  item.set_action_and_target_value('win.map-mood', GLib.Variant.new_string(''))
+  return item
 }
 
 /**

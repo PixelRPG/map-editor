@@ -10,6 +10,9 @@ import type { ComponentRefOptions } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 
+/** After everything that is done ahead of a frame, and before GTK draws one. */
+const BEFORE_A_FRAME = Gdk.PRIORITY_REDRAW - 1
+
 function find<T extends Gtk.Widget>(widget: Gtk.Widget, match: (w: Gtk.Widget) => boolean): T | null {
   if (match(widget)) return widget as T
   for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
@@ -60,14 +63,12 @@ export function openItemThing() {
   window.present()
   const row = () =>
     find<Adw.ActionRow>(editor, (w) => w instanceof Adw.ActionRow && w.title === 'Item') as Adw.ActionRow
-  /** Open the list and tap "New…". */
-  const askForNew = async () => {
+  /** Open the list and tap "New…"; the dialog that asks is not drawn yet. */
+  const tapNew = async () => {
     row().activate()
     await settle()
     const list = window.get_visible_dialog() as Adw.Dialog
     find<Adw.ActionRow>(list, (w) => w instanceof Adw.ActionRow && w.title === 'New…')?.activate()
-    await settle()
-    await settle()
     return window.get_visible_dialog() as Adw.AlertDialog
   }
   return {
@@ -78,15 +79,28 @@ export function openItemThing() {
       return focus !== null && (focus === row() || focus.is_ancestor(row()))
     },
     shown: () => row().subtitle,
-    /** Choose "New…" in the open list, as a person does, and see whether typing goes into the field. */
+    /**
+     * Choose "New…" in the open list, as a person does, and see whether typing goes into
+     * the field before the next frame is drawn: on a slow computer that one takes long.
+     */
     async asksForName() {
-      const dialog = await askForNew()
-      const isTyping = window.get_focus()?.is_ancestor(dialog.extraChild as Gtk.Widget) ?? false
+      const dialog = await tapNew()
+      const field = dialog.extraChild as Gtk.Widget
+      let isTyping: boolean | null = null
+      field.connect('map', () =>
+        GLib.idle_add(BEFORE_A_FRAME, () => {
+          isTyping = window.get_focus()?.is_ancestor(field) ?? false
+          return GLib.SOURCE_REMOVE
+        }),
+      )
+      for (let i = 0; i < 100 && isTyping === null; i++) await settle()
       dialog.force_close()
       return isTyping
     },
     async makeNew(name: string) {
-      const dialog = await askForNew()
+      const dialog = await tapNew()
+      await settle()
+      await settle()
       ;(dialog.extraChild as Gtk.Entry).set_text(name)
       dialog.emit('response', 'create')
       dialog.force_close()

@@ -58,7 +58,7 @@ export function itemPickerRow(
         createItem,
         (id) => (made = id),
       ),
-    addsFirst: true,
+    addFirst: true,
     clearable: none === undefined,
     ...(isPictured && { choicePicture: (id: string) => itemPictureImage(pictureOf(id), pictureSheet) }),
     onRefresh: (id) => {

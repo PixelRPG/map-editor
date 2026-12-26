@@ -192,6 +192,8 @@ export interface ActionListMember {
   refresh(isWhole: boolean): void
   /** A field was edited in another member: what a row says of the list behind it may be old. */
   fieldChanged?(): void
+  /** The action `id` came into another list: whoever shows that list brings it into sight. */
+  arrived?(id: string): void
 }
 
 /**
@@ -273,6 +275,11 @@ export class ActionListSession {
   /** Every member draws again — the project's options changed under all of them. */
   refreshAll(): void {
     for (const member of [...this._members]) member.refresh(true)
+  }
+
+  /** Bring the action `id` into sight, wherever its list is shown. */
+  announceArrival(id: string): void {
+    for (const member of [...this._members]) member.arrived?.(id)
   }
 
   join(member: ActionListMember): void {

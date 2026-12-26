@@ -7,16 +7,19 @@
  * string that nobody extracted is not an error anywhere: the app runs, the tests pass, and the
  * German user sees one English label among German ones. This guard fails (exit 1) if
  *  - re-running the extraction changes the committed `.pot` or any `.po` (stale catalogue), or
- *  - a `.po` has an untranslated or fuzzy entry, or `msgfmt --check` rejects it.
+ *  - a `.po` has an untranslated or fuzzy entry, or `msgfmt --check` rejects it, or
+ *  - a source puts somebody's words between “ and ” by itself: German has other marks, so that
+ *    is a string like any other, `_('“%s”')`.
  *
  * Fix: `npm run i18n:extract`, translate the new entries in `de.po`, commit both.
  */
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'packages', 'translations')
+const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
+const dir = join(repo, 'packages', 'translations')
 const catalogues = () =>
   readdirSync(dir)
     .filter((f) => f.endsWith('.pot') || f.endsWith('.po'))
@@ -24,7 +27,7 @@ const catalogues = () =>
 const snapshot = () => Object.fromEntries(catalogues().map((f) => [f, readFileSync(join(dir, f), 'utf8')]))
 
 const before = snapshot()
-execFileSync('gjsify', ['workspace', '@pixelrpg/translations', 'build'], { cwd: join(dir, '..', '..'), stdio: 'pipe' })
+execFileSync('gjsify', ['workspace', '@pixelrpg/translations', 'build'], { cwd: repo, stdio: 'pipe' })
 const after = snapshot()
 
 const problems = []
@@ -45,6 +48,18 @@ for (const f of catalogues().filter((n) => n.endsWith('.po'))) {
     encoding: 'utf8',
   })
   if (/unübersetzt|untranslated|fuzzy|ungenau/i.test(stats)) problems.push(`${f}: ${stats.trim()}`)
+}
+
+// The English fallbacks of two models; their widgets translate each sentence.
+const ENGLISH_ONLY = ['condition-model.ts', 'event-action-model.ts']
+for (const root of ['packages/gjs/src', 'apps/maker-gjs/src']) {
+  for (const f of readdirSync(join(repo, root), { recursive: true })) {
+    if (!f.endsWith('.ts') || /\.(spec|probe|test-data|d)\.ts$/.test(f) || ENGLISH_ONLY.includes(basename(f))) continue
+    const lines = readFileSync(join(repo, root, f), 'utf8').split('\n')
+    lines.forEach((line, i) => {
+      if (line.includes('“${')) problems.push(`${root}/${f}:${i + 1} quotes in English — use _('“%s”')`)
+    })
+  }
 }
 
 if (problems.length > 0) {
