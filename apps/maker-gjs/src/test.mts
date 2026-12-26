@@ -144,6 +144,7 @@ import mapSidebarModelSuite from './widgets/world/map-sidebar.model.spec.js'
 import layerDescriptorsSuite from './services/layer-descriptors.spec.js'
 import layerDraftSuite from './services/layer-draft.spec.js'
 import libraryChipSuite from './services/library-chip.spec.js'
+import libraryPageStoreSuite from './services/library-page-store.spec.js'
 import firstEnemySuite from './services/first-enemy-in-a-run.spec.js'
 import placedThingsSuite from './services/placed-things.spec.js'
 import sheetUsersSuite from './services/sheet-users.spec.js'
@@ -328,6 +329,7 @@ const PARTS = {
     gameSectionSuite,
     mapSidebarModelSuite,
     libraryChipSuite,
+    libraryPageStoreSuite,
     mapEditorDataSuite,
     firstEnemySuite,
     endSignalsSuite,

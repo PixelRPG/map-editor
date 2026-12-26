@@ -1,3 +1,5 @@
+import { type EntityDefinition, isCharacterEntity, isPerson } from '@pixelrpg/engine'
+
 /**
  * The Library rail row's three chip pages, in header order. Cast,
  * Objects and Sheets were three rail rows of the same master-detail
@@ -14,7 +16,7 @@ export const LIBRARY_CHIPS = ['characters', 'things', 'graphics'] as const
 /** One of the Library's chip pages. */
 export type LibraryChip = (typeof LIBRARY_CHIPS)[number]
 
-/** The chip a fresh Library opens on: the friendliest page. */
+/** The chip of a game without anybody in it but the hero, see {@link openingChip}. */
 export const DEFAULT_LIBRARY_CHIP: LibraryChip = 'characters'
 
 /**
@@ -48,4 +50,21 @@ export function chipsForTier(fullView: boolean): LibraryChip[] {
  */
 export function chipForTier(chip: LibraryChip, fullView: boolean): LibraryChip {
   return isChipInTier(chip, fullView) ? chip : DEFAULT_LIBRARY_CHIP
+}
+
+/**
+ * The page the Library opens on: the one last used in this game, else the one
+ * where its people are. Somebody made on a map is under Things, and
+ * Characters may hold nobody but the hero.
+ */
+export function openingChip(
+  last: LibraryChip | null,
+  library: readonly Pick<EntityDefinition, 'id' | 'editorData'>[],
+  heroId: string | undefined,
+  fullView: boolean,
+): LibraryChip {
+  if (last && isChipInTier(last, fullView)) return last
+  const others = library.filter((one) => one.id !== heroId && isPerson(one))
+  const areThings = others.length > 0 && !others.some((one) => isCharacterEntity(one as EntityDefinition))
+  return areThings ? 'things' : DEFAULT_LIBRARY_CHIP
 }
