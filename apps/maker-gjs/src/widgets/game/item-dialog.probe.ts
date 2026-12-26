@@ -181,5 +181,41 @@ export function writingOnItem() {
   potion.row.set_text('Trink mich')
   const drunk = potion.save()
   window.destroy()
-  return { written, isOffered, drunk }
+  // An id is a new one each time.
+  const withoutIds = (actions: ActionData[]) => actions.map(({ id: _id, ...action }) => action)
+  return { written: withoutIds(written), isOffered, drunk: withoutIds(drunk) }
+}
+
+/** Call a new item "Key", and "Schlüssel" with the switch of the words on "Deutsch"; what the form saves. */
+export function namingItem() {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 720 })
+  const host = new Adw.Bin()
+  window.set_content(host)
+  window.present()
+  let saved: Pick<ItemDraft, 'name' | 'otherNames'> | null = null
+  const languages = textLanguages({ languages: { default: 'en', others: ['de'] } })
+  const form = presentItemDialog(
+    host,
+    { title: 'Add item', draft: EMPTY_ITEM_DRAFT, saveLabel: 'Add', refOptions: { languages }, fullView: false },
+    ({ name, otherNames }) => {
+      saved = { name, otherNames }
+      return true
+    },
+  )
+  settle()
+  const save = form.dialog.get_default_widget() as Gtk.Button
+  const row = all(form.dialog).find((w): w is Adw.EntryRow => w instanceof Adw.EntryRow && w.title === 'Name')
+  const toggle = all(form.dialog).filter((w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'EN')
+  if (!row || toggle.length !== 2) throw new Error('item form without its two switches')
+  const isRefused = !save.get_sensitive()
+  row.set_text('Key')
+  const maySave = save.get_sensitive()
+  // The switch beside the words changes the name too.
+  toggle[1].emit('clicked')
+  const shown = row.get_text()
+  row.set_text('Schlüssel')
+  save.emit('clicked')
+  form.dialog.force_close()
+  window.destroy()
+  return { isRefused, maySave, shown, saved }
 }

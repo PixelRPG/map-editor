@@ -22,7 +22,7 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { TerrainAddress } from '../resource/terrain.ts'
 import { terrainFootprintCells } from '../resource/terrain.ts'
-import { isPieceStamp, type PieceStamp, stampCellsAt } from '../resource/tile-stamp.ts'
+import { type PieceStamp, stampCellsAt } from '../resource/tile-stamp.ts'
 import { DEFAULT_LAYER_PLANE, type LayerPlane } from '../types/data/LayerData.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -31,6 +31,7 @@ import { SessionState } from '../utils/session-state.ts'
 import type { TileSprite } from './map-editor-shadow.service.ts'
 import { fitPiece, stackAt } from './map-piece.ts'
 import { findSpriteInfoForTileId } from './sprite-info.resolver.ts'
+import { pieceInHand } from './tall-piece.ts'
 import { planTerrainEdit, terrainCatalogForMap } from './terrain-paint.service.ts'
 import { findTileMapForLayer, snapshotPreviousSprites } from './tile-paint.service.ts'
 import { isInBounds, type MapBounds } from './map-bounds.ts'
@@ -100,7 +101,7 @@ export function createPencilPreviewActor(): Actor {
  * mutation.
  */
 export function refreshPencilPreview(actor: Actor, scene: Scene, hover: PencilPreviewHover | null): void {
-  const piece = hover && pieceInHand(scene as MapScene)
+  const piece = hover && pieceToShow(scene as MapScene)
   const preview = piece ? pieceBlock(actor, piece, hover) : resolvePreviewBlock(scene, hover)
   if (!preview || !hover) {
     actor.graphics.isVisible = false
@@ -133,11 +134,11 @@ interface PieceInHand {
   readonly library: readonly EntityDefinition[]
 }
 
-/** The piece the pencil lays, with the map it would land on. No layer has to be chosen or open for it. */
-function pieceInHand(scene: MapScene): PieceInHand | null {
-  const stamp = SessionState.get(scene, ActiveTileComponent)?.stamp
+/** The piece the pencil lays, with the map it would land on. One taken from a map needs no layer that is chosen or open. */
+function pieceToShow(scene: MapScene): PieceInHand | null {
   const map = scene.mapResource
-  if (!map?.mapData || !isPieceStamp(stamp)) return null
+  const stamp = map?.mapData && pieceInHand(scene)
+  if (!stamp) return null
   return SessionState.get(scene, ActiveToolComponent)?.tool === 'pencil'
     ? { stamp, map, library: scene.entityLibrary ?? [] }
     : null

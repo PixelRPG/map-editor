@@ -1,3 +1,6 @@
+export * from './piece-canvas.geometry'
+export * from './piece-canvas'
+export * from './piece-editor'
 export * from './sheet-thumbnail.geometry'
 export * from './sheet-thumbnail'
 export * from './terrain-define-dialog'

@@ -27,13 +27,18 @@ export declare const InternalChildren: [
   "empty_shelf",
   "tile_split",
   "side_slot",
+  "inspector_box",
   "inspector",
+  "piece_editor",
   "walls_toggle",
   "brush_group",
   "terrains_row",
   "palette_scroller",
   "palette",
+  "piece_scroller",
+  "piece_sheet",
   "tile_sheet",
+  "sheet_title",
   "sheet_close",
   "sheet_slot",
   "preview",
@@ -48,13 +53,18 @@ export interface Children {
   _empty_shelf: GObject.Object;
   _tile_split: Adw.OverlaySplitView;
   _side_slot: Gtk.Box;
+  _inspector_box: Gtk.Box;
   _inspector: GObject.Object;
+  _piece_editor: GObject.Object;
   _walls_toggle: Gtk.ToggleButton;
   _brush_group: Adw.ToggleGroup;
   _terrains_row: Adw.ActionRow;
   _palette_scroller: Gtk.ScrolledWindow;
   _palette: GObject.Object;
+  _piece_scroller: Gtk.ScrolledWindow;
+  _piece_sheet: GObject.Object;
   _tile_sheet: Gtk.Revealer;
+  _sheet_title: Gtk.Label;
   _sheet_close: Gtk.Button;
   _sheet_slot: Gtk.Box;
   _preview: GObject.Object;

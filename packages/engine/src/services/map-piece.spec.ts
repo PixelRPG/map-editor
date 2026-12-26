@@ -310,7 +310,7 @@ export default async () => {
       map.lay(stamp, 3, 3)
       expect(map.tiles('roof')['3,3']).toBe(undefined)
       expect(map.tiles('walls')['3,4']).toStrictEqual([3])
-      expect(said).toStrictEqual([{ mapId: 'field', moved: [], closed: true, sheetGone: false }])
+      expect(said).toStrictEqual([{ mapId: 'field', closed: true, sheetGone: false }])
     })
   })
 
@@ -319,7 +319,6 @@ export default async () => {
       const stamp = taken(await house())
       // The same ids at other depths, as two maps of one game often have.
       const map = await open('cave', [layerOf('roof', 'ground'), layerOf('grass', 'hero'), layerOf('walls', 'overlay')])
-      expect(fitPiece(map.mapData, stamp.piece).moved).toStrictEqual([])
       map.lay(stamp, 0, 0)
       expect(map.tiles('roof')).toStrictEqual({ '0,0': [1], '1,0': [1], '0,1': [1, 7], '1,1': [1, 8] })
       expect(map.tiles('grass')).toStrictEqual({ '0,1': [3] })
@@ -331,16 +330,16 @@ export default async () => {
       expect(JSON.parse(JSON.stringify(stamp))).toStrictEqual(stamp)
     })
 
-    await it('puts what has no layer on the nearest one, and says so', async () => {
+    await it('puts a wall on the nearest layer where its own height has none, and makes one for a roof', async () => {
       const stamp = taken(await house())
       const map = await open('cave', [layerOf('floor', 'ground')])
-      const said: unknown[] = []
-      map.events.on(EngineEvent.PIECE_LAID, (event) => void said.push(event))
-      map.lay(stamp, 0, 0)
-      expect(map.tiles('floor')).toStrictEqual({ '0,0': [1, 4], '1,0': [1, 5], '0,1': [1, 7, 3], '1,1': [1, 8] })
-      expect(said).toStrictEqual([{ mapId: 'cave', moved: ['hero', 'overlay'], closed: false, sheetGone: false }])
+      map.events.on(EngineEvent.LAYER_WANTED, ({ plane, use }) => use(layerOf('above', plane)))
+      map.layAll(stamp, 0, 0)
+      expect(map.tiles('floor')).toStrictEqual({ '0,0': [1], '1,0': [1], '0,1': [1, 7, 3], '1,1': [1, 8] })
+      expect(map.tiles('above')).toStrictEqual({ '0,0': [4], '1,0': [5] })
       map.history.undo()
       expect(map.tiles('floor')).toStrictEqual({})
+      expect(map.mapData.layers.length).toBe(1)
     })
 
     await it('never shows or paints tiles of a sheet the map does not have', async () => {
@@ -352,7 +351,7 @@ export default async () => {
       map.events.on(EngineEvent.PIECE_LAID, (event) => void said.push(event))
       expect(map.lay(stamp, 0, 0)).toBe(null)
       expect(map.tiles('floor')).toStrictEqual({})
-      expect(said).toStrictEqual([{ mapId: 'cave', moved: [], closed: false, sheetGone: true }])
+      expect(said).toStrictEqual([{ mapId: 'cave', closed: false, sheetGone: true }])
     })
 
     await it('is laid once the host has brought the sheet', async () => {

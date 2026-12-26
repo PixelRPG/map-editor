@@ -18,6 +18,8 @@ export interface SheetPiece {
   row: number
   columns: number
   rows: number
+  /** How many of its rows, from the top, are above the hero, like the crown of a tree. Absent = none. */
+  above?: number
 }
 
 /**

@@ -35,6 +35,8 @@ import layerOrderCommandSuite from './commands/layer-order.command.spec.js'
 import objectPlacementCommandSuite from './commands/object-placement.command.spec.js'
 import pieceGesturesSuite from './systems/piece-gestures.spec.js'
 import mapPieceSuite from './services/map-piece.spec.js'
+import tallPieceSuite from './services/tall-piece.spec.js'
+import sheetPieceSuite from './resource/sheet-piece.spec.js'
 import paintTileCommandSuite from './commands/paint-tile.command.spec.js'
 import mapBoundsSuite from './services/map-bounds.spec.js'
 import mapContinueSuite from './services/map-continue.spec.js'
@@ -359,6 +361,8 @@ const PARTS = {
     unreadEntriesSuite,
     pieceGesturesSuite,
     mapPieceSuite,
+    tallPieceSuite,
+    sheetPieceSuite,
     paintTileCommandSuite,
     resizeMapCommandSuite,
     objectPlacementCommandSuite,

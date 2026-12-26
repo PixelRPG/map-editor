@@ -1271,6 +1271,9 @@ msgid_plural "Changed the words of %d tiles"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Changed what is above the hero"
+msgstr ""
+
 #, javascript-format
 msgid "Changed “%s”"
 msgstr ""
@@ -1794,6 +1797,9 @@ msgid "Drag across the tile to place a rectangle."
 msgstr ""
 
 msgid "Drag from the centre outwards to place a circle."
+msgstr ""
+
+msgid "Drag over all of a tree or a house. With a finger, hold first and then drag."
 msgstr ""
 
 msgid "Drag over the map to copy a piece of it"
@@ -2573,6 +2579,9 @@ msgstr ""
 msgid "Is done"
 msgstr ""
 
+msgid "Is this one picture?"
+msgstr ""
+
 msgid "Is yes"
 msgstr ""
 
@@ -2670,6 +2679,9 @@ msgid "Join a game"
 msgstr ""
 
 msgid "Join a game…"
+msgstr ""
+
+msgid "Join again"
 msgstr ""
 
 msgid "Join with a code…"
@@ -4157,6 +4169,9 @@ msgstr ""
 msgid "Projects"
 msgstr ""
 
+msgid "Pull the line. The hero walks behind what is above it."
+msgstr ""
+
 msgid "Purple"
 msgstr ""
 
@@ -4461,6 +4476,9 @@ msgstr ""
 msgid "Say which character the player is."
 msgstr ""
 
+msgid "Say which tiles are one picture"
+msgstr ""
+
 msgid "Say who made the pictures and sounds"
 msgstr ""
 
@@ -4627,6 +4645,9 @@ msgid "Sign"
 msgstr ""
 
 msgid "Sign signs board"
+msgstr ""
+
+msgid "Single tiles again"
 msgstr ""
 
 msgid "Sink washbasin"
@@ -5340,6 +5361,9 @@ msgstr ""
 msgid "There is nothing to point at yet."
 msgstr ""
 
+msgid "These are single tiles again"
+msgstr ""
+
 msgid "These look like ground brushes. Switch off the ones you do not want."
 msgstr ""
 
@@ -5425,6 +5449,12 @@ msgstr ""
 msgid "This is in another tileset of the map:"
 msgstr ""
 
+msgid "This is one picture"
+msgstr ""
+
+msgid "This is one picture now"
+msgstr ""
+
 msgid "This is your copy"
 msgstr ""
 
@@ -5441,9 +5471,6 @@ msgid "This is “%s”. Tap where it should go."
 msgstr ""
 
 msgid "This item is gone. Somebody removed it."
-msgstr ""
-
-msgid "This map has no layer above the hero, so all of it lies below. Add one on the page “Layers”."
 msgstr ""
 
 msgid "This map is still empty. Choose a tile and click the map: that is its ground."
@@ -5944,6 +5971,9 @@ msgid "Welcome"
 msgstr ""
 
 msgid "Well done!"
+msgstr ""
+
+msgid "What belongs together?"
 msgstr ""
 
 msgid "What does it look like?"

@@ -125,6 +125,7 @@ function makeProject(data: GameProjectData, maps: MapData[] = []): LoadedProject
     data,
     spriteSets: new Map(),
     maps: new Map(maps.map((mapData) => [mapData.id, { mapData }])),
+    loadMap: async () => {},
   }
   return {
     projectPath: resource.path,
@@ -1636,6 +1637,7 @@ export default async () => {
     ['setTileCollision', (store) => store.setTileCollision('tiles', 1, 'half-top')],
     ['setTileCollisions', (store) => store.setTileCollisions('tiles', [0, 1], 'wall')],
     ['setTileBridges', (store) => void store.setTileBridges('tiles', [0, 1], true)],
+    ['changePieces', (store) => void store.changePieces('tiles', () => [{ col: 0, row: 0, columns: 2, rows: 1 }])],
     ['setTileSurface', (store) => store.setTileSurface('tiles', 1, 'water')],
     ['setTerrain', (store) => void store.setTerrain('tiles', { id: 'path', name: 'Path', tiles: { '255': 1 } })],
     [
@@ -1782,6 +1784,31 @@ export default async () => {
       store.setTileTags('tiles', new Map([[0, []]]))
       const { tags: _tags, ...first } = engineSet.data.sprites[0]
       expect(JSON.stringify([first, ...engineSet.data.sprites.slice(1)])).toBe(before)
+    })
+
+    await it('changePieces makes a tree of tiles in one write, and its Undo takes back the tree and its walls', async () => {
+      if (!hasGLibPaths) return
+      const { store, io, session, engineSet, events } = makeStoreWithSpriteSet()
+      const before = JSON.stringify(engineSet.data)
+      const [writes, sent, heard] = [io.writes.length, session.sentSpriteSets.length, events.length]
+      const tree = { col: 0, row: 0, columns: 1, rows: 2, above: 1 }
+
+      const offer = store.changePieces('tiles', (own) => [...(own ?? []), tree], [1])
+
+      expect(engineSet.data.pieces).toStrictEqual([tree])
+      expect(engineSet.data.sprites.map(({ solid }) => solid === true).indexOf(true)).toBe(1)
+      expect([io.writes.length, session.sentSpriteSets.length]).toStrictEqual([writes + 1, sent + 1])
+      expect(events.slice(heard)).toStrictEqual(['tile-properties-changed'])
+      expect(store.changePieces('tiles', () => [tree])).toBe(null)
+
+      const was = offer?.left()
+      store.setTileTags('tiles', new Map([[1, ['Trunk']]]))
+      expect(offer?.left()).toBe(was)
+      store.setTileTags('tiles', new Map([[1, []]]))
+      offer?.undo()
+      for (const sprite of engineSet.data.sprites) delete sprite.tags
+      // A sheet nobody was asked about is that again, and not one without pictures.
+      expect(JSON.stringify(engineSet.data)).toBe(before)
     })
 
     await it('setTerrain writes the brush and every one of its tiles in ONE persist and ONE broadcast', async () => {
@@ -2160,8 +2187,8 @@ export default async () => {
       expect(store.resource?.maps.has('map-1')).toBe(false)
       // The start map followed the deletion, or the project stops validating.
       expect(data.startup?.initialMapId).toBe('map-2')
-      expect(session.sent).toHaveLength(1)
-      expect(session.sent[0].kind).toBe(MAP_REMOVE_KIND)
+      // The host says where the game starts now: the first map need not be the same one on both sides.
+      expect(session.sent.map(({ kind }) => kind)).toStrictEqual([STARTUP_SET_KIND, MAP_REMOVE_KIND])
       expect(removed).toStrictEqual(['map-1'])
     })
 
@@ -2185,7 +2212,7 @@ export default async () => {
       store.removeMap('map-1')?.undo()
       expect(data.maps?.map(({ id }) => id)).toStrictEqual(['map-2', 'map-1'])
       expect(session.sentMaps.map(({ reference }) => reference.id)).toStrictEqual(['map-1'])
-      expect(session.sent.map(({ kind }) => kind)).toStrictEqual([MAP_REMOVE_KIND, STARTUP_SET_KIND])
+      expect(session.sent.map(({ kind }) => kind)).toStrictEqual([STARTUP_SET_KIND, MAP_REMOVE_KIND, STARTUP_SET_KIND])
     })
 
     await it('removeMap refuses the last map and an unknown id', async () => {
@@ -2338,8 +2365,8 @@ export default async () => {
       expect(data.startup?.initialMapId).toBe('map-1') // repointed at the survivor
       expect(io.removes).toStrictEqual([mapFile('map-2')])
 
-      // Inbound ops never loop back onto the wire.
-      expect(session.sent).toHaveLength(0)
+      // Inbound ops never loop back onto the wire; where the game starts now is the host's to say.
+      expect(session.sent.map(({ kind }) => kind)).toStrictEqual([STARTUP_SET_KIND])
       expect(session.sentMaps).toHaveLength(0)
     })
 

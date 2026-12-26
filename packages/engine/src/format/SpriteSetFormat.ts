@@ -2,9 +2,10 @@ import type { SheetPiece, SpriteSetData } from '../types'
 import { isTileProperties } from '../types/data/TileProperties'
 
 const isSheetPiece = (value: unknown): value is SheetPiece => {
-  const { col, row, columns, rows } = (value ?? {}) as Partial<SheetPiece>
+  const { col, row, columns, rows, above = 0 } = (value ?? {}) as Partial<SheetPiece>
   const isFrom = (least: number) => (count?: number) => Number.isInteger(count) && Number(count) >= least
-  return [col, row].every(isFrom(0)) && [columns, rows].every(isFrom(1))
+  // Something has to stand on the ground.
+  return [col, row, above].every(isFrom(0)) && [columns, rows].every(isFrom(1)) && above < Number(rows)
 }
 
 // biome-ignore lint/complexity/noStaticOnlyClass: Used as a namespace for cohesive serializer/validator functions; conversion would break barrelsby's `export *` re-export pattern.

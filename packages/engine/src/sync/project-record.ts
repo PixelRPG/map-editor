@@ -29,6 +29,9 @@ import {
   ITEM_REMOVE_KIND,
   ITEM_UPSERT_KIND,
   LANGUAGES_SET_KIND,
+  MAP_RENAME_KIND,
+  type MapRemoveOp,
+  type MapRenameOp,
   PLAYER_SET_KIND,
   PROJECT_META_UPDATE_KIND,
   type ProjectOp,
@@ -41,7 +44,7 @@ import {
   UI_SET_KIND,
 } from './project-operations.ts'
 import { isValueOp, type ValueOp, ValueOrder, type ValueRef } from './project-values.ts'
-import { EditsUnderway } from './removed-under.ts'
+import { EditsUnderway, type LostEdit } from './removed-under.ts'
 
 /**
  * What two people edit in the project file without any side effect on other
@@ -192,6 +195,7 @@ export class RecordOrder {
   private unconfirmed: RecordOp[] = []
   /** On the host's side too. */
   private readonly underway = new EditsUnderway<RecordOp>()
+  private readonly namesUnderway = new EditsUnderway<MapRenameOp>()
   private readonly count: RecordCounts = { own: 0, peer: 0 }
   private start = 0
   private readonly values: ValueOrder
@@ -214,6 +218,7 @@ export class RecordOrder {
     this.confirmed = this.isGuest && data ? asProject(copyRecord(data)) : null
     this.unconfirmed = []
     this.underway.clear()
+    this.namesUnderway.clear()
     this.values.restart()
   }
 
@@ -238,6 +243,7 @@ export class RecordOrder {
     } else if (isValueOp(op)) {
       this.count.own = op.seq + 1
       this.values.sent(copy(op))
+      if (op.kind === MAP_RENAME_KIND) this.namesUnderway.sent(copy(op))
     }
     return { ...op, seen: this.count.peer }
   }
@@ -245,6 +251,18 @@ export class RecordOrder {
   /** Our edits that the sender of `op` had not seen, oldest first. */
   unseenBy(op: RecordOp): readonly RecordOp[] {
     return this.underway.unseenBy(op)
+  }
+
+  /** The name we gave the map that `op` deletes, when its sender had not seen it. */
+  renamedUnder(op: MapRemoveOp & { seen?: number }): LostEdit | null {
+    const own = this.namesUnderway.unseenBy(op).filter(({ payload }) => payload.mapId === op.payload.mapId)
+    const last = own.at(-1)?.payload
+    if (!last) return null
+    const { before: name, beforeNames: names } = own[0].payload
+    return {
+      what: { name: last.name },
+      changes: [{ before: { name, names }, after: { name: last.name, names: last.names } }],
+    }
   }
 
   /**

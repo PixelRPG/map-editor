@@ -17,6 +17,8 @@ export interface PictureRowOptions {
   readonly setKey: string
   /** What the pictures open with where none is chosen; for something, where it is left out. */
   isFor?(): PictureFor
+  /** For something in a bag: the pictures begin with a row of what one can carry. */
+  readonly isCarried?: boolean
   /** Full view also names the sprite's number. */
   readonly fullView: boolean
   onPick(pick: Picture, sheet: GdkSpriteSetResource): void
@@ -71,6 +73,7 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
       searched: refOptions.searchedPictures,
       current: { setId: setId(), data },
       isFor: options.isFor?.() ?? 'thing',
+      isCarried: options.isCarried,
       importPicture: refOptions.importPicture,
       onPick: options.onPick,
     })

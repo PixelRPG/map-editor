@@ -46,9 +46,9 @@ export function sameJsonValue(a: unknown, b: unknown): boolean {
 /**
  * Do to `now` what turned `from` into `to`, and nothing else. Doing it twice is
  * the same as doing it once. Where both changed the very same value, `to`
- * wins; a list that grew or shrank on either side counts as one value, because
- * its positions no longer mean the same. A list of components is matched by type.
- * `tell` hears of each value that `to` won over.
+ * wins, and `tell` hears of it. A list of components is matched by type and one
+ * of steps or answers by id, see {@link editedList}; of any other list that
+ * grew or shrank, what each of the two added stays, see {@link joinedLists}.
  */
 export function editedLike<T>(now: T, from: T, to: T, tell?: OnOverruled): T {
   return edited(now, from, to, { path: [], tell }) as T
@@ -110,13 +110,26 @@ function hasIds(list: readonly unknown[]): boolean {
 function edited(now: unknown, from: unknown, to: unknown, way: Way): unknown {
   if (sameJsonValue(from, to)) return now
   if (isObject(now) && isObject(from) && isObject(to)) return editedObject(now, from, to, way)
-  if (Array.isArray(now) && Array.isArray(from) && Array.isArray(to)) {
-    if ([now, from, to].every(hasTypes)) return editedByType(now as Json[], from as Json[], to as Json[], way)
-    if (now.length === from.length && to.length === from.length)
-      return now.map((item, i) => edited(item, from[i], to[i], below(way, String(i))))
-  }
+  // The first entry of a list makes the list, too.
+  const was = from ?? []
+  if (Array.isArray(now) && Array.isArray(was) && Array.isArray(to)) return editedArray(now, was, to, way)
   overrule(now, from, to, way)
   return to
+}
+
+function editedArray(now: readonly unknown[], from: readonly unknown[], to: readonly unknown[], way: Way): unknown[] {
+  const all = [now, from, to]
+  // A friend's edit says how long they are, and each entry is compared with each.
+  const isShort = all.every((list) => list.length <= MAX_ENTRIES)
+  // Ids first: steps have a type as well, and may be the only one of it.
+  if (isShort && all.every(hasOwnIds)) return editedList(now as Entry[], from as Entry[], to as Entry[], way)
+  if (isShort && all.every(hasTypes)) return editedByType(now as Json[], from as Json[], to as Json[], way)
+  if (now.length === from.length && to.length === from.length) {
+    return now.map((item, i) => edited(item, from[i], to[i], below(way, String(i))))
+  }
+  if (isShort) return joinedLists(now, from, to)
+  overrule(now, from, to, way)
+  return [...to]
 }
 
 function below({ path, tell }: Way, key: string): Way {
@@ -152,8 +165,116 @@ function editedByType(now: readonly Json[], from: readonly Json[], to: readonly 
   return [...wanted, ...now.filter(({ type }) => !of(to, type) && !of(from, type))]
 }
 
+/** A longer list counts as one value. */
+const MAX_ENTRIES = 500
+
+type Entry = Json & { id: string }
+
+/**
+ * A list of steps or answers, matched by id. Nothing anybody wrote is lost: two
+ * new ones that got the same id both stay, and one that somebody took away
+ * stays when the other changed it. The order is that of whoever moved
+ * something, and a new one keeps the place behind its neighbour.
+ */
+function editedList(now: readonly Entry[], from: readonly Entry[], to: readonly Entry[], way: Way): Entry[] {
+  const of = (list: readonly Entry[], id: string) => list.find((item) => item.id === id)
+  const items = new Map<string, Entry>()
+  for (const item of now) {
+    const [before, after] = [of(from, item.id), of(to, item.id)]
+    if (before && after) items.set(item.id, edited(item, before, after, below(way, item.id)) as Entry)
+    else if (!before || !sameJsonValue(item, before)) items.set(item.id, item)
+  }
+  const idsOfTo = to.map((item) => {
+    const before = of(from, item.id)
+    const isNew = !before
+    const entry = isNew ? named(item, now, [...from, ...to]) : item
+    if (isNew || (!of(now, item.id) && !sameJsonValue(before, item))) items.set(entry.id, entry)
+    return entry.id
+  })
+  const inBoth = (list: readonly Entry[]) => list.filter(({ id }) => of(from, id) && of(to, id)).map(({ id }) => id)
+  const isMoved = !sameJsonValue(inBoth(from), inBoth(to))
+  const idsOfNow = now.map(({ id }) => id)
+  const order = isMoved ? woven(idsOfTo, idsOfNow) : woven(idsOfNow, idsOfTo)
+  return order.flatMap((id) => items.get(id) ?? [])
+}
+
+/** A new entry with an id of its own beside those that are there. What came before is itself. */
+function named(item: Entry, now: readonly Entry[], known: readonly Entry[]): Entry {
+  if (!now.some(({ id }) => id === item.id)) return item
+  const there = now.find((other) => sameJsonValue({ ...other, id: '' }, { ...item, id: '' }))
+  if (there) return there
+  const taken = new Set([...now, ...known].map(({ id }) => id))
+  let id = item.id
+  for (let n = 2; taken.has(id); n++) id = `${item.id}-${n}`
+  return { ...item, id }
+}
+
+/** All of `main`, and what only `other` has behind the one it stands behind there. */
+function woven(main: readonly string[], other: readonly string[]): string[] {
+  const result = [...main]
+  other.forEach((id, i) => {
+    if (result.includes(id)) return
+    const before = other.slice(0, i).findLast((one) => result.includes(one))
+    let at = before === undefined ? 0 : result.indexOf(before) + 1
+    // Behind what `main` added in the same place.
+    while (at < result.length && !other.includes(result[at])) at++
+    result.splice(at, 0, id)
+  })
+  return result
+}
+
+/**
+ * Two lists that came from the same one, without anything to know their entries
+ * by: lines of text. What one took away is gone, what each added stays, in the
+ * place it was added. The same words added by both are there once.
+ */
+function joinedLists(now: readonly unknown[], from: readonly unknown[], to: readonly unknown[]): unknown[] {
+  const [ours, theirs] = [placesOf(from, now), placesOf(from, to)]
+  const result: unknown[] = []
+  let [nextOurs, nextTheirs] = [0, 0]
+  // What was added up to the next entry that both still have.
+  const addUpTo = (endOurs: number, endTheirs: number) => {
+    const isNew = (places: readonly number[], start: number) => (_item: unknown, i: number) =>
+      !places.includes(start + i)
+    const mine = now.slice(nextOurs, endOurs).filter(isNew(ours, nextOurs))
+    const other = to.slice(nextTheirs, endTheirs).filter(isNew(theirs, nextTheirs))
+    result.push(...mine, ...other.filter((item) => !mine.some((one) => sameJsonValue(one, item))))
+    ;[nextOurs, nextTheirs] = [endOurs + 1, endTheirs + 1]
+  }
+  from.forEach((item, i) => {
+    if (ours[i] < 0 || theirs[i] < 0) return
+    addUpTo(ours[i], theirs[i])
+    result.push(item)
+  })
+  addUpTo(now.length, to.length)
+  return result
+}
+
+/** Where each entry of `from` is in `list`, `-1` for one that is not: the longest part both have in one order. */
+function placesOf(from: readonly unknown[], list: readonly unknown[]): number[] {
+  const longest = Array.from({ length: from.length + 1 }, () => new Array<number>(list.length + 1).fill(0))
+  for (let i = from.length - 1; i >= 0; i--) {
+    for (let j = list.length - 1; j >= 0; j--) {
+      longest[i][j] = sameJsonValue(from[i], list[j])
+        ? longest[i + 1][j + 1] + 1
+        : Math.max(longest[i + 1][j], longest[i][j + 1])
+    }
+  }
+  let at = 0
+  return from.map((item, i) => {
+    while (at < list.length && !sameJsonValue(item, list[at]) && longest[i][at + 1] === longest[i][at]) at++
+    if (at >= list.length || !sameJsonValue(item, list[at])) return -1
+    return at++
+  })
+}
+
 function isObject(value: unknown): value is Json {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** Each entry has an id, and no two the same. */
+function hasOwnIds(list: readonly unknown[]): boolean {
+  return hasIds(list) && new Set(list.map((item) => (item as Entry).id)).size === list.length
 }
 
 /** A list of components: each has a type, and no two the same. */

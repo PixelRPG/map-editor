@@ -61,5 +61,10 @@ export default async () => {
       expect(picker.picked).toStrictEqual([3])
       picker.close()
     })
+
+    await it('begins with what one can carry, for something in a bag only', async () => {
+      expect(await probe.carriedOffers(true)).toStrictEqual({ count: 2, picked: [3] })
+      expect(await probe.carriedOffers(false)).toStrictEqual({ count: 0, picked: [] })
+    })
   })
 }

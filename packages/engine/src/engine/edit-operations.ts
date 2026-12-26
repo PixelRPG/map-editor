@@ -2,12 +2,13 @@ import type { EventEmitter, TileMap } from 'excalibur'
 import { type Command, PlaceObjectCommand, RemoveObjectCommand } from '../commands/index.ts'
 import type { MapEditorComponent } from '../components/index.ts'
 import { isPattern, isPieceStamp } from '../resource/tile-stamp.ts'
-import { buildPatternFill, layPiece } from '../services/map-piece.ts'
+import { fillWithPattern, layPiece } from '../services/map-piece.ts'
 import { asPlaced } from '../services/start-flag.ts'
 import { makePlacementId } from '../services/placement-id.ts'
 import { buildEraseCommand, buildTerrainPaintCommand } from '../services/terrain-paint.service.ts'
 import { buildTileFillCommand } from '../services/tile-fill.service.ts'
 import { buildTilePaintCommand, findTileMapForLayer } from '../services/tile-paint.service.ts'
+import { tallPiece } from '../services/tall-piece.ts'
 import { buildTileStampCommand } from '../services/tile-stamp.service.ts'
 import {
   isTileOutsideMap,
@@ -159,9 +160,12 @@ export class EditOperations {
     const stamp = request.spriteId === undefined ? this.session.activeStamp : null
     const bounds = resolveMapBounds(scene.mapResource?.mapData, target.tileMap)
     const spriteId = stamp ? null : (this.#resolveSpriteId(request.spriteId) ?? null)
-    if (isPieceStamp(stamp)) {
+    const piece = isPieceStamp(stamp) ? stamp : tallPiece(scene.mapResource, stamp, target.layerId)
+    if (piece) {
       const at = { origin: { x: request.tileX, y: request.tileY }, bounds, events: this.events }
-      const laid = layPiece({ scene, stamp, ...at }, (part, partOf) => this.execute(part, request.origin, partOf))
+      const laid = layPiece({ scene, stamp: piece, ...at }, (part, partOf) =>
+        this.execute(part, request.origin, partOf),
+      )
       if (laid) this.#flash(target.tileMap, request)
       return laid !== null
     }
@@ -219,12 +223,14 @@ export class EditOperations {
     const { tileX: x, tileY: y } = request
     const stamp = request.spriteId === undefined ? this.session.activeStamp : null
     const spriteId = this.#resolveSpriteId(request.spriteId)
+    if (stamp && isPattern(stamp)) {
+      const fill = { scene, editor, layerId, origin: { x, y }, bounds, stamp, events: this.events }
+      if (!fillWithPattern(fill, (part, partOf) => this.execute(part, request.origin, partOf))) return false
+      this.#flash(target.tileMap, request)
+      return true
+    }
     const command =
-      stamp && isPattern(stamp)
-        ? buildPatternFill({ scene, editor, layerId, origin: { x, y }, bounds, stamp, events: this.events })
-        : spriteId && spriteId > 0
-          ? buildTileFillCommand(editor, scene.mapResource, bounds, layerId, x, y, spriteId)
-          : null
+      spriteId && spriteId > 0 ? buildTileFillCommand(editor, scene.mapResource, bounds, layerId, x, y, spriteId) : null
     if (!command) return false
     this.execute(command, request.origin)
     this.#flash(target.tileMap, request)

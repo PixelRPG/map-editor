@@ -1,4 +1,14 @@
-import type { Command, EngineEvent, EngineEventMap, FlagValue, FriendsWork, SideChange, WayTap } from '@pixelrpg/engine'
+import type {
+  Command,
+  EngineEvent,
+  EngineEventMap,
+  FlagValue,
+  FriendsWork,
+  LayerData,
+  LayerPlane,
+  SideChange,
+  WayTap,
+} from '@pixelrpg/engine'
 import type { EngineController } from './engine-controller.ts'
 
 /** Where each engine event lands in the window's UI. */
@@ -27,6 +37,8 @@ export interface EngineEventBridgeContext {
   adoptPiece(taken: EngineEventMap[EngineEvent.PIECE_TAKEN]): void
   /** Give the map these sheets now: the piece that needs them is laid when this returns. */
   bringSheets(mapId: string, spriteSetIds: readonly string[]): void
+  /** The layer to make for something that belongs at a height the map has no layer for. */
+  layerFor(wanted: { mapId: string; plane: LayerPlane }): LayerData | null
   /** A piece was laid; say what of it could not go where it was taken from. */
   pieceLaid(laid: EngineEventMap[EngineEvent.PIECE_LAID]): void
   /** The eraser went over a thing, which stays: say so and offer to delete it. */
@@ -131,6 +143,10 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('tile-picked', ({ globalTileId, terrainId }) => ctx.adoptPickedTile(globalTileId, terrainId))
   engine.on('piece-taken', (taken) => ctx.afterFrame(() => ctx.adoptPiece(taken)))
   engine.on('piece-sheets-wanted', ({ mapId, spriteSetIds }) => ctx.bringSheets(mapId, spriteSetIds))
+  engine.on('layer-wanted', ({ use, ...wanted }) => {
+    const layer = ctx.layerFor(wanted)
+    if (layer) use(layer)
+  })
   engine.on('piece-laid', (laid) => ctx.afterFrame(() => ctx.pieceLaid(laid)))
   engine.on('map-edge-dragged', ({ change }) => ctx.afterFrame(() => ctx.mapEdgeDragged(change)))
   engine.on('thing-not-erased', ({ placementId }) => ctx.afterFrame(() => ctx.thingNotErased(placementId)))

@@ -22,6 +22,8 @@ import {
   floorSpriteIdOf,
   isCharacterEntity,
   isLayerPlane,
+  type LayerData,
+  type LayerPlane,
   isMapMood,
   isPieceStamp,
   type MapResource,
@@ -153,7 +155,7 @@ import { APP_FILES } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { NameAsker } from '../services/name-asker.ts'
 import { TestRun } from '../services/test-run.ts'
-import { TilesController } from '../services/tiles-controller.ts'
+import { type PieceEdit, TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import type { UnseenKind } from '../services/thing-pictures.ts'
 import { type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
@@ -871,7 +873,7 @@ export class ApplicationWindow
       const toast = this._showToast(message)
       return () => toast.dismiss()
     },
-    showNotice: (message) => this._showSessionNotice(message),
+    showNotice: (message, button) => this._showSessionNotice(message, button),
     getProjectName: () => (this._loadedProject ? gameName(this._loadedProject) : null),
     getParentWindow: () => this,
     getDisplay: () => this.get_display(),
@@ -883,6 +885,8 @@ export class ApplicationWindow
     setStoreCollabSession: (collab) => this._projectStore.setCollabSession(collab),
     setConnectionIndicator: (indicator) => this._applyConnectionIndicator(indicator),
     setPresenceSession: (collab) => {
+      // “The connection broke” is not true any more once somebody is back.
+      if (collab) this._sessionNotice?.dismiss()
       this._collabPresenceCtl.attachSession(collab)
       // A session opens with the user already somewhere — usually deep
       // in a map — and nothing navigates afterwards, so the first
@@ -1170,6 +1174,10 @@ export class ApplicationWindow
         this._projectStore.attachSheets(mapId, spriteSetIds)
         const project = this._loadedProject
         if (project) void this._scene_editor_view.refreshTilesets(project, mapId)
+      },
+      layerFor: ({ mapId, plane }) => {
+        const layers = this._loadedProject?.resource.maps.get(mapId)?.mapData?.layers
+        return layers ? this._layerDraft(layers, plane, () => _('Above')) : null
       },
       pieceLaid: ({ mapId, ...laid }) => this._sayHowLaid(mapId, laidWords(laid), laid.sheetGone),
       thingNotErased: (placementId) => this._offerToDelete(placementId),
@@ -3117,6 +3125,14 @@ export class ApplicationWindow
    * name and so adds where the user is painting — the active layer's
    * plane.
    */
+  private _layerDraft(
+    layers: readonly LayerData[],
+    plane: LayerPlane | undefined,
+    nameFor = (number: string) => _('Layer %s').replace('%s', number),
+  ): LayerData {
+    return nextLayerDraft(layers, plane, nameFor, this._engineCtl.engine?.usedLayerIds(), this._projectStore.idMark())
+  }
+
   private _createLayer(plane: string): void {
     const sceneId = this._scenes.currentSceneId
     if (!sceneId) return
@@ -3125,13 +3141,7 @@ export class ApplicationWindow
     const activeId = this._scene_editor_view.activeLayerId
     const active = activeId ? layers.find((l) => l.id === activeId) : undefined
     const engine = this._engineCtl.engine
-    const layer = nextLayerDraft(
-      layers,
-      isLayerPlane(plane) ? plane : active?.plane,
-      (number) => _('Layer %s').replace('%s', number),
-      engine?.usedLayerIds(),
-      this._projectStore.idMark(),
-    )
+    const layer = this._layerDraft(layers, isLayerPlane(plane) ? plane : active?.plane)
     if (!engine?.addLayer(layer)) return
     this._scene_editor_view.selectLayer(layer.id)
     this._showToast(_('Added “%s”').replace('%s', layer.name))
@@ -3372,6 +3382,16 @@ export class ApplicationWindow
     this._showUndoToast(message.replace('%d', String(count)), offer)
   }
 
+  /** {@link DeleteHost}: tiles became one picture, or single ones again. */
+  reportPiece(did: PieceEdit['did'], offer: UndoOffer): void {
+    const words = {
+      made: _('This is one picture now'),
+      moved: _('Changed what is above the hero'),
+      apart: _('These are single tiles again'),
+    }
+    this._showUndoToast(words[did], offer)
+  }
+
   /**
    * Hand a toast to the overlay only once it has an allocation. A toast
    * queued before the first layout (the AI-assistant cue fires during
@@ -3577,10 +3597,10 @@ export class ApplicationWindow
     if (width > 0 && width < PHONE_WIDTH) toast.set_custom_title(this._wrappingTitle(text, narrow))
   }
 
-  private _showSessionNotice(message: string): void {
+  private _showSessionNotice(message: string, button?: { label: string; press: () => void }): void {
     // The newest is true, the one before it may not be any more.
     this._sessionNotice?.dismiss()
-    this._sessionNotice = this._showNotice(message)
+    this._sessionNotice = this._showNotice(message, button, button && 14)
   }
 
   /** A sentence that has to be read: in full on a phone too, and before other toasts. */

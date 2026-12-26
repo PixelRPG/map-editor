@@ -1,4 +1,5 @@
 import type { EventEmitter } from 'excalibur'
+import { AddLayerCommand } from '../commands/layer-lifecycle.command.ts'
 import { PaintCellsCommand, type PaintedCell } from '../commands/paint-tile.command.ts'
 import type { Command } from '../commands/types.ts'
 import type { MapEditorComponent } from '../components/map-editor.component.ts'
@@ -17,6 +18,7 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import type { MapData } from '../types/data/index.ts'
 import { DEFAULT_LAYER_PLANE, LAYER_PLANES, type LayerData, type LayerPlane } from '../types/data/LayerData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { isInBounds } from './map-bounds.ts'
 import { isLayerDataVisible } from './layer-visibility.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
 import { thingCommands, thingsToTake } from './piece-things.ts'
@@ -24,6 +26,7 @@ import { findTileIdForSpriteInfo } from './sprite-info.resolver.ts'
 import { planTerrainEdit, terrainCatalogForMap } from './terrain-paint.service.ts'
 import { buildPatternFillCommand, resolvePatternFillRegion } from './tile-fill.service.ts'
 import { floorOnLayer, holesOnLayer } from './tile-holes.ts'
+import { tallPiece } from './tall-piece.ts'
 import { findTileMapForLayer } from './tile-paint.service.ts'
 
 /**
@@ -139,8 +142,6 @@ export interface PieceFit {
   readonly targets: readonly PieceTarget[]
   /** The things of the piece, each with the layer it goes to. */
   readonly things: readonly { readonly layerId: string; readonly thing: PieceThing }[]
-  /** Planes of the piece this map has no layer for. Their parts went to the nearest plane it has. */
-  readonly moved: readonly LayerPlane[]
   /** Whether a part is left out because its layer here is locked or hidden. */
   readonly closed: boolean
 }
@@ -172,7 +173,6 @@ function layerFor(data: MapData, piece: MapPiece, part: PartPlace): LayerData | 
 /** Which layer of `data` gets which part of `piece`. */
 export function fitPiece(data: MapData, piece: MapPiece): PieceFit {
   const parts = new Map<LayerData, PieceLayer[]>()
-  const moved = new Set<LayerPlane>()
   let closed = false
   /** The layer `part` is laid on, or `null` where it is left out. */
   const openLayerFor = (part: PartPlace) => {
@@ -182,7 +182,6 @@ export function fitPiece(data: MapData, piece: MapPiece): PieceFit {
       closed = true
       return null
     }
-    if (layer.id !== part.layerId && (layer.plane ?? DEFAULT_LAYER_PLANE) !== part.plane) moved.add(part.plane)
     return layer
   }
   for (const part of piece.layers) {
@@ -197,7 +196,7 @@ export function fitPiece(data: MapData, piece: MapPiece): PieceFit {
     const own = parts.get(layer)
     return own ? [{ layerId: layer.id, plane: layer.plane ?? DEFAULT_LAYER_PLANE, parts: own }] : []
   })
-  return { targets, things, moved: [...moved], closed }
+  return { targets, things, closed }
 }
 
 /** The tiles `target` gets at one cell of the piece, the lowest first. */
@@ -231,25 +230,74 @@ export interface LayPieceRequest {
   readonly events: EventEmitter<EngineEventMap>
 }
 
+/** Does a command, as a part of the step of `partOf` where that is given. */
+export type Execute = (command: Command, partOf?: Command) => void
+
 /**
- * Lay a piece once, as one step: its things belong to the step of its tiles.
- * Answers the first command, `null` when there was nothing to change.
+ * Lay a piece as one step: its things, and a layer it needs, belong to the step
+ * of its tiles. A `region` is filled with its tiles alone. Answers the command
+ * of the tiles, or of the first thing; `null` when there was nothing to change.
  */
-export function layPiece(
-  request: LayPieceRequest,
-  execute: (command: Command, partOf?: Command) => void,
-): Command | null {
-  const { scene, stamp, origin } = request
-  const tiles = buildPieceCommand(request)
+export function layPiece(request: LayPieceRequest, execute: Execute): Command | null {
+  const { scene, stamp, origin, region, events } = request
   const map = scene.mapResource?.mapData
-  if (!map) return null
-  const fit = fitPiece(map, stamp.piece)
-  if (sheetsMissing(map, fit.targets).length > 0) return null
-  const [first, ...rest] = [...(tiles ? [tiles] : []), ...thingCommands(scene, fit.things, origin)]
-  if (!first) return null
-  execute(first)
-  for (const command of rest) execute(command, first)
-  return first
+  if (!map || !bringSheets(request)) return null
+  let step: Command | undefined
+  const run = (command: Command) => {
+    execute(command, step)
+    step ??= command
+  }
+  if (needsRoof(map, request)) run(new AddLayerCommand({ layer: newLayer(map, 'overlay', events) }))
+  const tiles = buildPieceCommand(request)
+  const things = region ? [] : thingCommands(scene, fitPiece(map, stamp.piece).things, origin)
+  const commands = [...(tiles ? [tiles] : []), ...things]
+  for (const command of commands) run(command)
+  return commands[0] ?? null
+}
+
+/**
+ * Whether something of the piece belongs above the hero and the map has no
+ * layer there. It gets one: lying below them a roof would be a floor. At the
+ * other heights the layer beside it looks the same.
+ */
+function needsRoof(map: MapData, { stamp, origin, region, bounds }: LayPieceRequest): boolean {
+  if (layersOn(map, 'overlay').length > 0) return false
+  const isOnMap = ({ x, y }: TilePoint) => !bounds || isInBounds(bounds, x, y)
+  const roofs = stamp.piece.layers.filter(({ plane }) => plane === 'overlay')
+  if (
+    (region ?? cellsUnder(stamp, origin)).some(
+      (at) => isOnMap(at) && roofs.some(({ cells }) => (cells[patternIndex(stamp, origin, at)] ?? []).length > 0),
+    )
+  )
+    return true
+  const things = region ? [] : (stamp.piece.things ?? [])
+  return things.some(({ plane, x, y }) => plane === 'overlay' && isOnMap({ x: origin.x + x, y: origin.y + y }))
+}
+
+/** A layer for `plane`, called what the host calls it. */
+function newLayer({ id: mapId, layers }: MapData, plane: LayerPlane, events: LayPieceRequest['events']): LayerData {
+  let layer: LayerData = {
+    id: `${plane}-${Math.random().toString(36).slice(2, 10)}`,
+    name: plane,
+    visible: true,
+    plane,
+  }
+  events.emit(EngineEvent.LAYER_WANTED, { mapId, plane, use: (named) => (layer = named) })
+  return layers.some(({ id }) => id === layer.id) ? { ...layer, id: `${layer.id}-${layers.length}` } : layer
+}
+
+/** Whether the map has all sheets of the piece. The host is asked for those that are missing. */
+function bringSheets({ scene, stamp, events }: LayPieceRequest): boolean {
+  const map = scene.mapResource
+  if (!map?.mapData) return false
+  const { targets } = fitPiece(map.mapData, stamp.piece)
+  const wanted = sheetsMissing(map.mapData, targets)
+  if (wanted.length === 0) return true
+  events.emit(EngineEvent.PIECE_SHEETS_WANTED, { mapId: map.mapData.id, spriteSetIds: wanted })
+  map.takeSpriteSets()
+  if (sheetsMissing(map.mapData, targets).length === 0) return true
+  events.emit(EngineEvent.PIECE_LAID, { mapId: map.mapData.id, closed: false, sheetGone: true })
+  return false
 }
 
 /**
@@ -260,17 +308,8 @@ export function layPiece(
 export function buildPieceCommand(request: LayPieceRequest): PaintCellsCommand | null {
   const { scene, stamp, origin, region, bounds, events } = request
   const map = scene.mapResource
-  if (!map?.mapData) return null
-  const { targets, moved, closed } = fitPiece(map.mapData, stamp.piece)
-  const wanted = sheetsMissing(map.mapData, targets)
-  if (wanted.length > 0) {
-    events.emit(EngineEvent.PIECE_SHEETS_WANTED, { mapId: map.mapData.id, spriteSetIds: wanted })
-    map.takeSpriteSets()
-    if (sheetsMissing(map.mapData, targets).length > 0) {
-      events.emit(EngineEvent.PIECE_LAID, { mapId: map.mapData.id, moved: [], closed: false, sheetGone: true })
-      return null
-    }
-  }
+  if (!map?.mapData || !bringSheets(request)) return null
+  const { targets, closed } = fitPiece(map.mapData, stamp.piece)
   const catalog = terrainCatalogForMap(map)
   const where: readonly TilePoint[] = region ?? cellsUnder(stamp, origin)
   const cells = targets.flatMap((target): PaintedCell[] => {
@@ -296,7 +335,7 @@ export function buildPieceCommand(request: LayPieceRequest): PaintCellsCommand |
     })
     return plan.cells.map((cell) => ({ layerId, ...cell }))
   })
-  events.emit(EngineEvent.PIECE_LAID, { mapId: map.mapData.id, moved, closed, sheetGone: false })
+  events.emit(EngineEvent.PIECE_LAID, { mapId: map.mapData.id, closed, sheetGone: false })
   const layerId = cells[0]?.layerId
   return layerId ? new PaintCellsCommand({ layerId, label: { verb: region ? 'fill' : 'stamp' }, cells }) : null
 }
@@ -312,13 +351,32 @@ export interface PatternFillRequest {
   readonly events: EventEmitter<EngineEventMap>
 }
 
-/** The bucket with a piece or a block of the sheet in the hand: it repeats over the clicked region. */
-export function buildPatternFill(request: PatternFillRequest): PaintCellsCommand | null {
+/**
+ * The bucket with a piece or a block of the sheet in the hand: it repeats over
+ * the clicked region. Of a tree only whole ones fit; a crown without a trunk
+ * would hang in the air.
+ */
+export function fillWithPattern(request: PatternFillRequest, execute: Execute): Command | null {
   const { scene, editor, layerId, origin, bounds, stamp, events } = request
+  const map = scene.mapResource
+  if (!map) return null
   const at = { editor, bounds, layerId, originX: origin.x, originY: origin.y }
-  if (isPieceStamp(stamp)) {
-    const region = resolvePatternFillRegion(editor, bounds, layerId, origin.x, origin.y)
-    return buildPieceCommand({ scene, stamp, origin, region, bounds, events })
+  const tall = isPieceStamp(stamp) ? null : tallPiece(map, stamp, layerId)
+  const piece = isPieceStamp(stamp) ? stamp : tall
+  if (!piece) {
+    const command = buildPatternFillCommand({ ...at, mapResource: map, stamp })
+    if (command) execute(command)
+    return command
   }
-  return scene.mapResource ? buildPatternFillCommand({ ...at, mapResource: scene.mapResource, stamp }) : null
+  const cells = resolvePatternFillRegion(editor, bounds, layerId, origin.x, origin.y)
+  const region = tall ? wholeCopies(tall, origin, cells) : cells
+  return region.length > 0 ? layPiece({ scene, stamp: piece, origin, region, bounds, events }, execute) : null
+}
+
+/** The cells of `region` where a whole copy fits, when the piece repeats from `origin`. */
+function wholeCopies(piece: PieceStamp, origin: TilePoint, region: readonly TilePoint[]): TilePoint[] {
+  const copyOf = ({ x, y }: TilePoint) =>
+    `${Math.floor((x - origin.x) / piece.columns)},${Math.floor((y - origin.y) / piece.rows)}`
+  const copies = Map.groupBy(region, copyOf)
+  return region.filter((cell) => copies.get(copyOf(cell))?.length === piece.columns * piece.rows)
 }

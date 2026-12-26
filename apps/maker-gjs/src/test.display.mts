@@ -28,6 +28,7 @@ import pieceWordsSuite from './services/piece-words.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
+import twoAtRandomSuite from './services/two-at-random.gjs.spec.js'
 import applicationWindowProbeSuite from './widgets/application-window.probe.spec.js'
 import castDetailSuite from './widgets/cast/cast-detail.gjs.spec.js'
 import longNameProbeSuite from './widgets/cast/long-name.probe.spec.js'
@@ -60,6 +61,7 @@ import zonesPageProbeSuite from './widgets/zones-page.probe.spec.js'
 import rowContextMenuProbeSuite from './widgets/row-context-menu.probe.spec.js'
 import scrollToTopProbeSuite from './widgets/scroll-to-top.probe.spec.js'
 import tileWordsProbeSuite from './widgets/tile-words.probe.spec.js'
+import pieceMarkingProbeSuite from './widgets/tiles/piece-marking.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 import libraryPagesProbeSuite from './widgets/library-pages.probe.spec.js'
@@ -78,6 +80,7 @@ const PARTS = {
     scrollToTopProbeSuite,
     windowShortcutsProbeSuite,
   },
+  atRandom: { twoAtRandomSuite },
   together: {
     joinControllerSuite,
     collabIdentitySuite,
@@ -128,6 +131,7 @@ const PARTS = {
     firstStepsHelpSuite,
     rowContextMenuProbeSuite,
     tileWordsProbeSuite,
+    pieceMarkingProbeSuite,
     welcomeViewProbeSuite,
     mapSidebarProbeSuite,
     objectDescriptorsSuite,

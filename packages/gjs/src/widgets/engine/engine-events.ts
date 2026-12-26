@@ -47,6 +47,7 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.PIECE_TAKEN),
     fwd(EngineEvent.PIECE_SHEETS_WANTED),
     fwd(EngineEvent.PIECE_LAID),
+    fwd(EngineEvent.LAYER_WANTED),
     fwd(EngineEvent.THING_NOT_ERASED),
     fwd(EngineEvent.MAP_EDGE_DRAGGED),
     // Select-tool canvas picks — without this relay the host never

@@ -46,7 +46,10 @@ export class StrokeSession {
    * a cell the brush crosses twice still reverts to what was there
    * before the finger went down, not to what the first pass left.
    */
-  private readonly before = new Map<string, { tileX: number; tileY: number; previousSprites: CellSprites }>()
+  private readonly before = new Map<string, TouchedCell & { previousSprites: CellSprites }>()
+
+  /** The shadows of the layers it reaches, by their id. */
+  private readonly editors = new Map<string, MapEditorComponent>()
 
   /** Origin cells already painted, so a wobbling finger paints each cell once. */
   private readonly painted = new Set<string>()
@@ -55,10 +58,12 @@ export class StrokeSession {
 
   constructor(
     private readonly scene: Scene,
-    private editor: MapEditorComponent,
+    editor: MapEditorComponent,
     public readonly layerId: string,
     private readonly label: PaintCellsPayload['label'],
-  ) {}
+  ) {
+    this.editors.set(layerId, editor)
+  }
 
   /** The last cell the brush was applied at, for the closing `TILE_PLACED`. */
   public get lastOrigin(): { x: number; y: number } | null {
@@ -97,19 +102,37 @@ export class StrokeSession {
    * could not take back when the second finger lands.
    */
   public apply(command: Command): boolean {
-    const footprint = command.footprint?.() ?? null
-    if (!footprint) return false
-    for (const tile of footprint.tiles) {
-      const key = cellKey(tile.tileX, tile.tileY)
-      if (this.before.has(key)) continue
-      this.before.set(key, {
-        tileX: tile.tileX,
-        tileY: tile.tileY,
-        previousSprites: snapshotPreviousSprites(this.editor, this.layerId, tile.tileX, tile.tileY),
-      })
+    const cells = this.touchedBy(command)
+    if (!cells) return false
+    for (const cell of cells) {
+      const key = `${cell.layerId} ${cellKey(cell.tileX, cell.tileY)}`
+      if (!this.before.has(key)) this.before.set(key, { ...cell, previousSprites: this.spritesAt(cell) })
     }
     command.apply(this.scene)
     return true
+  }
+
+  /** Every tile of `command` counts as painted: the finger goes over it without doing it again. */
+  public pass(command: Command): void {
+    const tiles = command instanceof PaintCellsCommand && command.payload.cells.some(({ layerId }) => layerId)
+    if (!tiles) return
+    for (const { tileX, tileY } of command.footprint().tiles) this.painted.add(cellKey(tileX, tileY))
+  }
+
+  private touchedBy(command: Command): TouchedCell[] | null {
+    if (command instanceof PaintCellsCommand) {
+      const { payload } = command
+      return payload.cells.map(({ layerId = payload.layerId, tileX, tileY }) => ({ layerId, tileX, tileY }))
+    }
+    const { layerId } = this
+    return command.footprint?.()?.tiles.map(({ tileX, tileY }) => ({ layerId, tileX, tileY })) ?? null
+  }
+
+  private spritesAt({ layerId, tileX, tileY }: TouchedCell): CellSprites {
+    const editor = this.editors.get(layerId) ?? findTileMapForLayer(this.scene as MapScene, layerId)?.editor
+    if (!editor) return []
+    this.editors.set(layerId, editor)
+    return snapshotPreviousSprites(editor, layerId, tileX, tileY)
   }
 
   /**
@@ -127,9 +150,9 @@ export class StrokeSession {
   public toCommand(): PaintCellsCommand | null {
     const cells: PaintCellsPayload['cells'] = []
     for (const cell of this.before.values()) {
-      const sprites = snapshotPreviousSprites(this.editor, this.layerId, cell.tileX, cell.tileY)
+      const sprites = this.spritesAt(cell)
       if (sameCellSprites(sprites, cell.previousSprites)) continue
-      cells.push({ tileX: cell.tileX, tileY: cell.tileY, sprites, previousSprites: cell.previousSprites })
+      cells.push(this.painting(cell, sprites))
     }
     if (cells.length === 0) return null
     return new PaintCellsCommand({ layerId: this.layerId, label: this.label, cells })
@@ -147,7 +170,8 @@ export class StrokeSession {
     // It may have moved the layer to another tilemap.
     const found = findTileMapForLayer(this.scene as MapScene, this.layerId)
     if (!found) return false
-    this.editor = found.editor
+    this.editors.clear()
+    this.editors.set(this.layerId, found.editor)
     if (cells.length > 0) this.apply(new PaintCellsCommand({ layerId: this.layerId, cells }))
     return true
   }
@@ -163,16 +187,19 @@ export class StrokeSession {
     this.painted.clear()
   }
 
+  /** A cell names its layer only where that is not the one of the stroke. */
+  private painting(
+    { layerId, tileX, tileY, previousSprites }: TouchedCell & { previousSprites: CellSprites },
+    sprites: CellSprites,
+  ): PaintCellsPayload['cells'][number] {
+    return { ...(layerId !== this.layerId && { layerId }), tileX, tileY, sprites, previousSprites }
+  }
+
   /** Put the cells back; the origins stay claimed. */
   private restore(): void {
     const cells: PaintCellsPayload['cells'] = []
     for (const cell of this.before.values()) {
-      cells.push({
-        tileX: cell.tileX,
-        tileY: cell.tileY,
-        sprites: cell.previousSprites,
-        previousSprites: cell.previousSprites,
-      })
+      cells.push(this.painting(cell, cell.previousSprites))
     }
     this.before.clear()
     if (cells.length === 0) return
@@ -181,6 +208,12 @@ export class StrokeSession {
     // rebuilds the graphics and refreshes collision.
     new PaintCellsCommand({ layerId: this.layerId, cells }).apply(this.scene)
   }
+}
+
+interface TouchedCell {
+  readonly layerId: string
+  readonly tileX: number
+  readonly tileY: number
 }
 
 function cellKey(tileX: number, tileY: number): string {

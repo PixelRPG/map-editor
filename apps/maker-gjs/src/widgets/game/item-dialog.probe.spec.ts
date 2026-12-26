@@ -30,6 +30,15 @@ export default async () => {
       expect(probe.firstLetterGoesTo('Key')).toBe(null)
     })
 
+    await it('names an item in every language, with one switch for all its texts', async () => {
+      expect(probe.namingItem()).toStrictEqual({
+        isRefused: true,
+        maySave: true,
+        shown: '',
+        saved: { name: 'Key', otherNames: { de: 'Schlüssel' } },
+      })
+    })
+
     await it('shows which picture the item has, and takes it away again', async () => {
       expect(await probe.pictureOfItem()).toStrictEqual({
         before: { says: 'Sword pictures', canTakeAway: true, asksForANumber: false },
@@ -40,11 +49,11 @@ export default async () => {
 
     await it('writes on an item what a player reads first, in every language, whatever else the item does', async () => {
       expect(probe.writingOnItem()).toStrictEqual({
-        written: [{ id: 'show-text-1', type: 'show-text', text: 'Come at noon.' }],
+        written: [{ type: 'show-text', text: 'Come at noon.' }],
         isOffered: true,
         drunk: [
-          { id: 'show-text-1', type: 'show-text', text: { en: 'Drink me', de: 'Trink mich' } },
-          { id: 'heal', type: 'heal', amount: 1 },
+          { type: 'show-text', text: { en: 'Drink me', de: 'Trink mich' } },
+          { type: 'heal', amount: 1 },
         ],
       })
     })
