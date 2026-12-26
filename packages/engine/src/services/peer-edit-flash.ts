@@ -26,6 +26,7 @@ import { findTileMapForLayer } from './tile-paint.service.ts'
 /** What the controller needs from the engine — injected so it tests without one. */
 export interface PeerEditFlashHost {
   getActiveScene(): MapScene | null
+  reducedMotion(): boolean
 }
 
 /**
@@ -87,7 +88,8 @@ export function attachPeerEditFlash(options: PeerEditFlashOptions): () => void {
     // point at.
     const target = findTileMapForLayer(scene, request.layerId)
     if (!target) return
-    flashTiles(scene, target.tileMap, request.tiles, parseAwarenessColour(request.colour))
+    const colour = parseAwarenessColour(request.colour)
+    flashTiles(scene, target.tileMap, request.tiles, colour, options.host.reducedMotion())
   })
   return () => subscription.close()
 }

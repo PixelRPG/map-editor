@@ -32,6 +32,7 @@ export interface AssistantPresenceHost {
   getCamera(): Camera | null
   /** Where the camera has to stand to look at a point of the map; absent = right on it. */
   aimAt?(point: Point2): Point2
+  reducedMotion(): boolean
 }
 
 export interface AssistantPresenceOptions {
@@ -160,7 +161,7 @@ export class AssistantPresenceController {
   /**
    * Per-frame easing toward the follow target. Frame-rate independent:
    * the lerp factor scales with elapsed time. Snaps + stops once within a
-   * sub-pixel of the target. Call from the engine's post-update.
+   * sub-pixel of the target, or at once where less motion is wanted. Call from the engine's post-update.
    */
   tickCameraFollow(elapsedMs: number): void {
     if (!this.followTarget) return
@@ -169,7 +170,7 @@ export class AssistantPresenceController {
     const target = this.host.aimAt?.(this.followTarget) ?? this.followTarget
     const dx = target.x - camera.pos.x
     const dy = target.y - camera.pos.y
-    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
+    if (this.host.reducedMotion() || (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5)) {
       camera.pos = new Vector(target.x, target.y)
       return
     }
@@ -188,7 +189,7 @@ export class AssistantPresenceController {
   flashTile(tm: TileMap, tileX: number, tileY: number): void {
     const scene = this.host.getActiveScene()
     if (!scene) return
-    flashTiles(scene, tm, [{ tileX, tileY }], parseAwarenessColour(this.info.color))
+    flashTiles(scene, tm, [{ tileX, tileY }], parseAwarenessColour(this.info.color), this.host.reducedMotion())
   }
 
   /**

@@ -253,6 +253,7 @@ export class Engine {
         getActiveScene: activeScene,
         getCamera: () => this.excalibur.currentScene?.camera ?? null,
         aimAt: (point) => this.camera.aimAt(point),
+        reducedMotion: () => this._reducedMotion,
       },
       createRenderer: (awareness) => new RemoteCursorRenderer(this, awareness),
     })
@@ -316,7 +317,7 @@ export class Engine {
     // one, and only the engine knows its colour.
     this.detachPeerEditFlash = attachPeerEditFlash({
       events: this.events,
-      host: { getActiveScene: activeScene },
+      host: { getActiveScene: activeScene, reducedMotion: () => this._reducedMotion },
       colourFor: (origin) => (origin === ASSISTANT_PEER_ID ? this.assistant.colour : null),
     })
 
@@ -658,7 +659,7 @@ export class Engine {
 
   /** Point at the tiles of a sheet, see {@link EditorCamera.showTilesOf}. */
   showTilesOf(spriteSetId: string): string | null {
-    return this.camera.showTilesOf(spriteSetId)
+    return this.camera.showTilesOf(spriteSetId, this._reducedMotion)
   }
 
   /** Look at a placement of the map that just opened, see {@link EditorCamera.openAt}. */
