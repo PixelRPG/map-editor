@@ -349,45 +349,52 @@ export class WindowToasts {
     this._wrap(this.showUndoToast(text, offer, UndoLife.Toast, 10), text, 14)
   }
 
-  /** Strokes over the tiles of a sheet, or what was removed from one thing, that can still be taken back; the newest last. */
-  private _strokes: { readonly words: string; readonly offer: UndoOffer }[] = []
-  /** Whose they are; the tiles are nobody's. */
-  private _strokesOf = ''
-  /** The message about the newest of them. */
-  private _strokeToast: Adw.Toast | null = null
+  /**
+   * What can still be taken back, the newest last: the strokes over the tiles of
+   * a sheet (`''`), and what was removed from each thing, by its id.
+   */
+  private readonly _strokes = new Map<string, { readonly words: string; readonly offer: UndoOffer }[]>()
+  /** The message about the newest of each. */
+  private readonly _strokeToasts = new Map<string, Adw.Toast>()
 
   /**
    * One stroke changed tiles of a sheet, and with them every map: its Undo stays
    * as long as that of a delete. One message at a time, or ten strokes would be
    * ten messages to close. After its Undo comes that of the stroke before. The
    * same for what is removed from one thing of the Library, `of` which it is:
-   * an Undo never goes on in another one, which nobody looks at.
+   * those stay with the page of that thing, so an Undo never goes on in another
+   * one, which nobody looks at, and is there again when somebody comes back.
    */
   showStroke(words: string, offer: UndoOffer, of = ''): void {
-    if (of !== this._strokesOf) this._strokes = []
-    this._strokesOf = of
-    this._strokes = [...this._strokes, { words, offer }].slice(-MAX_STROKES)
-    this._offerNewestStroke()
+    for (const [other, toast] of [...this._strokeToasts]) if (other !== of) this._undoToasts.putAway(toast)
+    this._strokes.set(of, [...(this._strokes.get(of) ?? []), { words, offer }].slice(-MAX_STROKES))
+    this._offerNewestStroke(of)
   }
 
-  private _offerNewestStroke(): void {
-    this._strokeToast?.dismiss()
-    this._strokeToast = null
-    this._strokes = this._strokes.filter(({ offer }) => offer.left())
-    const newest = this._strokes.at(-1)
+  private _offerNewestStroke(of: string): void {
+    this._strokeToasts.get(of)?.dismiss()
+    const strokes = (this._strokes.get(of) ?? []).filter(({ offer }) => offer.left())
+    this._strokes.set(of, strokes)
+    const newest = strokes.at(-1)
     if (!newest) return
     const undo = () => {
-      this._strokes = this._strokes.filter((stroke) => stroke !== newest)
+      this._strokes.set(
+        of,
+        (this._strokes.get(of) ?? []).filter((stroke) => stroke !== newest),
+      )
       newest.offer.undo()
-      this._offerNewestStroke()
+      this._offerNewestStroke(of)
     }
     this.showDeleted(
       newest.words,
       { left: () => newest.offer.left(), undo },
       (toast) => {
-        this._strokeToast = toast
+        this._strokeToasts.set(of, toast)
+        toast.connect('dismissed', () => {
+          if (this._strokeToasts.get(of) === toast && this._moving !== toast) this._strokeToasts.delete(of)
+        })
       },
-      UndoLife.Kept,
+      of ? UndoLife.KeptByThing : UndoLife.Kept,
       true,
     )
   }
@@ -400,7 +407,7 @@ export class WindowToasts {
     message: string,
     offer: UndoOffer,
     shown?: (toast: Adw.Toast) => void,
-    life: UndoLife.Kept | UndoLife.Page = UndoLife.Kept,
+    life: UndoLife.Kept | UndoLife.KeptByThing | UndoLife.Page = UndoLife.Kept,
     inDialog = false,
   ): void {
     this._undoToasts.offer(
@@ -471,7 +478,7 @@ export class WindowToasts {
 
   /** No Undo may reach into another project. */
   clearUndo(): void {
-    this._strokes = []
+    this._strokes.clear()
     this._undoToasts.clear()
   }
 
