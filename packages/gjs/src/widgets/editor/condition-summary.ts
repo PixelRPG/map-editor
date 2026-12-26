@@ -25,6 +25,12 @@ export function conditionText(): ConditionText {
     talkedTo: (who, yes) => fill(yes ? _('Talked to %1$s') : _('Not talked to %1$s yet'), who),
     // Translators: a short condition; %1$s is what a task says, like “Bring the fish”.
     taskDone: (task, yes) => fill(yes ? _('“%1$s” is done') : _('“%1$s” is not done yet'), task),
+    answered: (question, answer) =>
+      answer === null
+        ? // Translators: a short condition; %1$s is a question somebody in the game asks the player.
+          fill(_('nobody has asked “%1$s” yet'), question)
+        : // Translators: a short condition; %1$s is a question somebody in the game asks the player, %2$s an answer to it.
+          fill(_('the answer to “%1$s” was “%2$s”'), question, answer),
     all: (parts) => parts.join(_(' and ')),
     any: (parts) => parts.join(_(' or ')),
     not: (part) => fill(_('Not true: %1$s'), part),
@@ -48,6 +54,12 @@ export function conditionText(): ConditionText {
         fill(yes ? _('When the player has talked to %1$s') : _('When the player has not talked to %1$s yet'), who),
       // Translators: a state card's condition. %1$s is what a task says, like “Bring the fish”.
       taskDone: (task, yes) => fill(yes ? _('When “%1$s” is done') : _('When “%1$s” is not done yet'), task),
+      answered: (question, answer) =>
+        answer === null
+          ? // Translators: a state card's condition. %1$s is a question somebody in the game asks the player.
+            fill(_('When nobody has asked “%1$s” yet'), question)
+          : // Translators: a state card's condition. %1$s is a question somebody in the game asks the player, %2$s an answer to it.
+            fill(_('When the answer to “%1$s” was “%2$s”'), question, answer),
       // Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; all must hold.
       all: (parts) => fill(_('When all of this is true: %1$s'), parts),
       // Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; one must hold.
@@ -88,6 +100,8 @@ export function conditionKindLabel(kind: ConditionKind): string {
       return _('Has an item')
     case 'task-done':
       return _('A task is done')
+    case 'answered':
+      return _('What the player answered')
     case 'comes-along':
       return _('Somebody comes along')
     case 'talked-to':

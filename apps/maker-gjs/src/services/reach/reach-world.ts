@@ -29,6 +29,7 @@ import {
   tilePropertiesAt,
 } from '@pixelrpg/engine'
 
+import { answersOf } from '../answers-asked-for.ts'
 import type { Known } from '../leaf-can.ts'
 import type { UsagePlace } from '../usage-owner.model.ts'
 
@@ -163,6 +164,10 @@ export function* readWorld(
       [...maps.values()].map(({ data }) => data),
     ),
     tasks: idsOf(systems.has('tasks') ? project.tasks : []),
+    answers: answersOf(
+      project,
+      [...maps.values()].map(({ data }) => data),
+    ),
   }
   return { project, startMapId, maps, things, flags: project.flags ?? [], hasPartsOff, known }
 }

@@ -59,6 +59,21 @@ export default async () => {
       expect(flagged?.kind === 'no-end' && flagged.why === 'waits' && flagged.name).toBe('Bridge is up')
     })
 
+    await it('says the question and the answer in their words', async () => {
+      const ask = {
+        id: 'q',
+        type: 'ask',
+        prompt: 'May I?',
+        options: [{ id: 'yes', label: { en: 'Yes', de: 'Ja' }, actions: [] }],
+      }
+      const asks = { id: 'dragon', name: 'DRAGON', components: [{ type: 'actions', actions: [ask] }] }
+      const leaf = { type: 'answered', askedBy: { kind: 'thing', id: 'dragon' }, askId: 'q', optionId: 'yes' } as const
+      const game = { ...project, entityLibrary: [asks] } as unknown as GameProjectData
+      const fact = endFinding({ ...waits, leaf, giver: 'nobody' }, { project: game, maps, characterIds: [] })?.row.fact
+      if (fact?.kind !== 'no-end' || fact.why !== 'waits') throw new Error('another row')
+      expect([fact.waitsFor, fact.name, fact.answer]).toStrictEqual(['answered', 'May I?', 'Yes'])
+    })
+
     await it('stands for the other rows about the same place, item or map, and for no more', async () => {
       const walledIn = ['gate', 'dragon'].map((id) => ({
         mapId: 'one',

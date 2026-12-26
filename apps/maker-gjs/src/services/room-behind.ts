@@ -20,7 +20,7 @@ import { cellsOf, type ReadyMadeRoom, ROOMS, readyMadeStamp } from './ready-made
 export interface RoomOffer {
   readonly room: ReadyMadeRoom
   readonly stamp: PieceStamp
-  /** Whether the door is one of a house or a cave, and not one that stands alone. */
+  /** Whether the door is one of a house or a cave: not one that stands alone, and not the way out of a room. */
   readonly belongs: boolean
 }
 
@@ -31,11 +31,26 @@ export function roomFor(map: MapResource, tile: Tile, sheet: SpriteSetData): Roo
   const most = Math.max(...counts)
   const room = ROOMS[counts.indexOf(most)]
   const stamp = readyMadeStamp({ tiles: room.tiles }, sheet)
-  return stamp && { room, stamp, belongs: most > 0 }
+  return stamp && { room, stamp, belongs: most > 0 && !ROOMS.some((inside) => isWayOutOf(inside, around)) }
+}
+
+/** Whether the door these tiles are `around` stands in the doorway of a ready-made room. Its walls speak for a house, too. */
+function isWayOutOf({ tiles, door }: ReadyMadeRoom, around: readonly SheetTile[]): boolean {
+  const inWall = [-1, 0, 1].flatMap((x) => [-1, 0].map((y) => ({ x, y })))
+  return tiles.map(cellsOf).every((drawing) =>
+    inWall.every(({ x, y }) => {
+      const cell = drawing[door.y + y][door.x + x]
+      return cell === '.' || around.some((tile) => tile.at === cell && tile.x === x && tile.y === y)
+    }),
+  )
 }
 
 interface SheetTile {
+  /** Its cell in the sheet. */
   readonly at: string
+  /** Counted from the door. */
+  readonly x: number
+  readonly y: number
   readonly tags: readonly string[]
 }
 
@@ -46,9 +61,10 @@ function tilesAround(map: MapResource, { x, y }: Tile, { id, sprites }: SpriteSe
   return map.mapData.layers
     .flatMap((layer) => layer.sprites ?? [])
     .filter((tile) => tile.spriteSetId === id && Math.abs(tile.x - x) <= 1 && Math.abs(tile.y - y) <= 1)
-    .flatMap(({ spriteId }) => {
-      const sprite = byId.get(spriteId)
-      return sprite ? [{ at: `${sprite.col},${sprite.row}`, tags: sprite.tags ?? [] }] : []
+    .flatMap((tile) => {
+      const sprite = byId.get(tile.spriteId)
+      const from = { x: tile.x - x, y: tile.y - y }
+      return sprite ? [{ ...from, at: `${sprite.col},${sprite.row}`, tags: sprite.tags ?? [] }] : []
     })
 }
 

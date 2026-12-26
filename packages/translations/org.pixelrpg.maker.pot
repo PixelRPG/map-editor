@@ -63,6 +63,11 @@ msgstr ""
 msgid "%1$s waits until the game remembers “%2$s”."
 msgstr ""
 
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is a question and %3$s the answer to it.
+#, javascript-format
+msgid "%1$s waits until the hero has answered “%2$s” with “%3$s”."
+msgstr ""
+
 #. Translators: %1$s is a gate or a person, with quotes around it; %2$s is a person.
 #, javascript-format
 msgid "%1$s waits until the hero has talked to “%2$s”."
@@ -669,6 +674,10 @@ msgid "%s: it asks for a task that is gone"
 msgstr ""
 
 #, javascript-format
+msgid "%s: it asks for an answer that is gone"
+msgstr ""
+
+#, javascript-format
 msgid "%s: it asks for somebody who is gone"
 msgstr ""
 
@@ -1045,6 +1054,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Answer %d"
+msgstr ""
+
+msgid "Answers"
 msgstr ""
 
 msgid "Anvil smith"
@@ -3541,6 +3553,9 @@ msgstr ""
 msgid "No actions yet"
 msgstr ""
 
+msgid "No answer is picked yet."
+msgstr ""
+
 msgid "No appearances yet. Import one to animate your characters."
 msgstr ""
 
@@ -3708,10 +3723,16 @@ msgstr ""
 msgid "Nobody gives “%s”"
 msgstr ""
 
+msgid "Nobody has asked yet"
+msgstr ""
+
 msgid "Nobody in the game gives it."
 msgstr ""
 
 msgid "Nobody in the game says anything yet."
+msgstr ""
+
+msgid "Nobody in this game asks anything yet. Let somebody ask a question first."
 msgstr ""
 
 msgid "Nobody is picked yet."
@@ -4314,6 +4335,9 @@ msgid "Pick a thing on this map, or the game skips this walk here."
 msgstr ""
 
 msgid "Pick a tile to edit its properties"
+msgstr ""
+
+msgid "Pick another question or another answer there."
 msgstr ""
 
 msgid "Pick another task there."
@@ -5523,6 +5547,9 @@ msgstr ""
 msgid "The answer picked when the player backs out."
 msgstr ""
 
+msgid "The answer was"
+msgstr ""
+
 msgid "The arrow keys go from tile to tile, Enter uses the tool, Tab leads out of the map."
 msgstr ""
 
@@ -5903,6 +5930,9 @@ msgstr ""
 msgid "Things are what your hero finds"
 msgstr ""
 
+msgid "This answer is gone"
+msgstr ""
+
 msgid "This app does not know this action"
 msgstr ""
 
@@ -6033,6 +6063,12 @@ msgid "This project has no other map yet."
 msgstr ""
 
 msgid "This project uses scripts or other settings that Simple view hides"
+msgstr ""
+
+msgid "This question is gone"
+msgstr ""
+
+msgid "This question or this answer is gone. Pick another one."
 msgstr ""
 
 msgid "This save could not be opened"
@@ -6586,6 +6622,9 @@ msgstr ""
 msgid "What the hero got"
 msgstr ""
 
+msgid "What the player answered"
+msgstr ""
+
 msgid "What the player sees at the edge of the screen."
 msgstr ""
 
@@ -6646,6 +6685,11 @@ msgstr ""
 msgid "When it is swung, on %s"
 msgstr ""
 
+#. Translators: a state card's condition. %1$s is a question somebody in the game asks the player.
+#, javascript-format
+msgid "When nobody has asked “%1$s” yet"
+msgstr ""
+
 msgid "When one goes back"
 msgstr ""
 
@@ -6655,6 +6699,11 @@ msgid "When one of these is true: %1$s"
 msgstr ""
 
 msgid "When somebody is hit"
+msgstr ""
+
+#. Translators: a state card's condition. %1$s is a question somebody in the game asks the player, %2$s an answer to it.
+#, javascript-format
+msgid "When the answer to “%1$s” was “%2$s”"
 msgstr ""
 
 msgid "When the hearts are empty"
@@ -6817,6 +6866,9 @@ msgid "With rocks, a torch and a door back out"
 msgstr ""
 
 msgid "Without a text it says “The End”. Saved games stay as they are."
+msgstr ""
+
+msgid "Without words"
 msgstr ""
 
 msgid "Wood"
@@ -7155,6 +7207,11 @@ msgstr ""
 msgid "more than"
 msgstr ""
 
+#. Translators: a short condition; %1$s is a question somebody in the game asks the player.
+#, javascript-format
+msgid "nobody has asked “%1$s” yet"
+msgstr ""
+
 msgid "noise tone bark meow sing"
 msgstr ""
 
@@ -7208,6 +7265,11 @@ msgid "take off"
 msgstr ""
 
 msgid "teal blue"
+msgstr ""
+
+#. Translators: a short condition; %1$s is a question somebody in the game asks the player, %2$s an answer to it.
+#, javascript-format
+msgid "the answer to “%1$s” was “%2$s”"
 msgstr ""
 
 #. Translators: goes into "Click where %s walks next."

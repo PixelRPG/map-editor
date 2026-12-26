@@ -69,6 +69,8 @@ interface PlayerRecord {
   talkedTo?: string[]
   /** Ids of the tasks this player has done, each once; absent = none yet. */
   doneTasks?: string[]
+  /** The last answer to each question, by `questionKey`; absent = none yet. */
+  answers?: Record<string, string>
 }
 ```
 
@@ -167,6 +169,7 @@ a start.
 | `players[id].friend`, `.moreFriends` | `CompanionSystem`, for the local player only | `FRIEND_JOIN_REQUESTED` / `FRIEND_LEAVE_REQUESTED` ([a friend](game-systems.md#a-friend-who-comes-along)). An older build keeps the fields and shows the person at home. One that knows a single friend goes on with `friend` and keeps the others in the file; if it says goodbye, `friend` is gone and the others do not count any more (`friendsOf`) |
 | `players[id].talkedTo` | `FlagSystem` | `TALK_FINISHED` ([conditions about people](game-systems.md#conditions-about-people)). It needs no newer record version: an older save has no such key and an older build keeps it |
 | `players[id].doneTasks` | `TaskSystem`, for the local player only | the first time a task the player knows about is done ([tasks](game-systems.md#tasks)). Like `talkedTo` it needs no newer record version. In an older save a task counts as done if it is so when the save is loaded |
+| `players[id].answers` | `FlagSystem` | `QUESTION_ANSWERED` ([an answer](game-systems.md#a-condition-about-an-answer)). Like `talkedTo` it needs no newer record version |
 | `players[id].components` | `captureSnapshot`, for the local player only | read from the hero by the spec's `save.read` |
 | `world.components` | `captureSnapshot` | read from the placed things; no component declares `'world'` yet |
 
@@ -499,7 +502,7 @@ emits `EQUIP_REQUESTED` / `UNEQUIP_REQUESTED`. `InventorySystem` and `EquipmentS
 `players[id]`. Each refuses (returns `false`) outside a run, for an unknown player, for an undeclared item, for a
 negative or fractional value, and, for gear, for an item the bag does not hold or a slot it does not fit. The
 snapshot carries `bags`, `gold` and `equipped` per player id; the panel shows them as a Wearing and a Bag group per player.
-A People group above them says who comes along and whom the player has talked to; it is only to look at.
+A People group above them says who comes along and whom the player has talked to, an Answers group what they last answered; both are only to look at.
 
 It is deliberately not a `Command`: a run's flag values are local, un-persisted runtime state, not
 part of the shared document, so they are neither undoable nor sent to collaborators.

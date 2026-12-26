@@ -7,6 +7,7 @@ import {
   type SpriteSetData,
   TERRAIN_MASK_FULL,
   resolveTerrainTile,
+  withAskers,
 } from '@pixelrpg/engine'
 import { savedAtlasPlace } from './project-loader.ts'
 import { uniqueIdFrom } from './project-store-sprite-sets.ts'
@@ -212,7 +213,10 @@ export function draftMapData(
  * make every later edit apply to both maps.
  */
 export function duplicateMapData(source: MapData, id: string, name: string, slot: { x: number; y: number }): MapData {
-  const copy = JSON.parse(JSON.stringify(source)) as MapData
+  // What a thing on it asks about its own answers, the copy asks about those it gets.
+  const copy = withAskers(source, (by) =>
+    by.kind === 'placement' && by.mapId === source.id ? { ...by, mapId: id } : null,
+  )
   copy.id = id
   copy.name = name
   const place = savedAtlasPlace(copy, slot)

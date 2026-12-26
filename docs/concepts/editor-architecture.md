@@ -86,7 +86,7 @@ Three houses and a cave come as pieces of a map (`apps/maker-gjs/src/services/re
 - **Heights:** only the ridge of the roof is above the hero, who walks behind it. All below it is on the ground and solid.
 - **The door is a thing of the game:** one of its doors that leads nowhere yet and needs no key, else a new "Door" in its library. That one is made when the house is taken into the hand, because a piece names its things by id, and stays in the library when the house is not laid.
 
-**The rooms behind** (`ROOMS` in the same file, `room-behind.ts`) are drawn the same way, but each becomes a map. The choice of a door's target offers one as "Make a room inside", with a picture: first when the door is one of a house or a cave, before "New map" else, and not at all where the houses are not offered or the hero could not come back out.
+**The rooms behind** (`ROOMS` in the same file, `room-behind.ts`) are drawn the same way, but each becomes a map. The choice of a door's target offers one as "Make a room inside", with a picture: first when the door is one of a house or a cave, below the maps and before "New map" else, also for the doorway of a ready-made room, where one mostly wants the way out, and not at all where the houses are not offered or the hero could not come back out.
 
 - **Which room:** the tiles around the door say so (`outside`: words of the sheet, or cells where the sheet calls them something else). A door that stands alone gets the first room.
 - **No question and no trip:** the map has its name, its furniture and the door back from the start, so it reaches a friend as one new map. The first door is pointed at it by the same command as any other choice (`ArrivalFlow`, `MapChoice.arrival`), and the person stays on their map.
@@ -279,14 +279,14 @@ of the game without playing it, and **every doubt counts for "it can be done"**:
 one, because a child believes the app.
 
 - **What could happen has happened.** A gate is open as soon as one state that opens it can be on, a flag has every
-  value a step the hero gets to gives it, whoever goes away, walks or comes along is no longer in the way. Nothing is
+  value a step the hero gets to gives it, every answer to a question the hero gets to is given (`who-asks.ts`), whoever goes away, walks or comes along is no longer in the way. Nothing is
   used up, nothing shuts again, a fight is won, a shop is paid. Every branch of a question runs, an `if` when its
   condition can be true. The walk goes round until nothing new comes; so what is out of reach here is so in the game.
 - **It says nothing where it does not know**: a map did not open, there is no start map, a list has a step this version
   does not know (`ACTION_TYPES`), or the missing part belongs to a game system that is off, which has a row of its own.
   A game without an `end-game` that somebody on a map (or an item somebody gives) can start gets no row.
 - **Why** (`whyNoEnd`): the walk is done again with what was asked for in vain handed to the hero, items first, then
-  people, then flags. If that leads to the end, the one of them it does not go without is the reason: nobody gives it,
+  people and their answers, then flags. If that leads to the end, the one of them it does not go without is the reason: nobody gives it,
   it lies behind what asks for it, or the hero cannot get to who has it. If nothing helps, something is in the way: of
   the end, or of the door on the last map the hero gets to.
 - **A new kind of step** does not compile until `walk.ts` says what it does (`_do`). **A new component that opens,
@@ -538,6 +538,7 @@ Nothing a person deletes leaves cells, people or lists behind that point at noth
 | A person or thing of the library | Asked first when it stands on maps or a condition asks for it, naming both. It is taken off all maps (`services/entity-deletion.ts`), and the toast's Undo brings back both. |
 | A zone, a thing on a map | A step of the map's undo stack; nothing refers to a zone. |
 | Somebody a condition asks for (`comes-along`, `talked-to`) | The condition stays and names somebody who is gone; the Checkup has it, a task under its own name, everything else together (`services/people-asked-for.ts`). |
+| A question or an answer a condition asks for (`answered`) | The condition stays and is no longer true; the Checkup has it (`services/answers-asked-for.ts`). |
 | A task a condition asks for (`task-done`) | The condition stays and is never true; the Checkup has it, like that of a person who is gone. |
 | A thing on a map that a step is about (who walks or comes along, what the camera looks at) | The step stays, a run skips it, and its row says so. The question before the delete names the scenes, and the Checkup has them (`services/things-steps-need.ts`). |
 | The music of a map | Only the choice is taken back. The sound bank has no Delete. |

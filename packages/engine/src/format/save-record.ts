@@ -137,6 +137,11 @@ export interface PlayerRecord {
    * They stay done, whatever they asked for later. Written only by `TaskSystem`.
    */
   doneTasks?: string[]
+  /**
+   * What this player last answered to each question, by `questionKey`; absent =
+   * nothing yet. Written only by `FlagSystem`.
+   */
+  answers?: Record<string, string>
 }
 
 /**
@@ -275,6 +280,7 @@ function playerRecordOf(value: unknown): PlayerRecord {
     ...(moreFriends.length > 0 && { moreFriends }),
     ...('talkedTo' in raw && { talkedTo: idsOf(raw.talkedTo) }),
     ...('doneTasks' in raw && { doneTasks: idsOf(raw.doneTasks) }),
+    ...('answers' in raw && { answers: answersOf(raw.answers) }),
   }
 }
 
@@ -302,6 +308,10 @@ export function isSameFriend(a: FriendRecord, b: FriendRecord): boolean {
 /** Everybody who comes along with `player`, in the order they came. */
 export function friendsOf({ friend, moreFriends = [] }: PlayerRecord): readonly FriendRecord[] {
   return friend ? [friend, ...moreFriends] : []
+}
+
+function answersOf(value: unknown): Record<string, string> {
+  return Object.fromEntries(entriesOf(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
 }
 
 function idsOf(value: unknown): string[] {

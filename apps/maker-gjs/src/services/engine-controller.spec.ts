@@ -40,7 +40,7 @@ const WIDGET_OWNED_HOOKS = 'active-zone,pointer-tile,selection,undo,zoom'
  * events the single `pointer-input` hook subscribes to (POINTER_TAP and
  * POINTER_DRAG_START — one hook, two subscriptions).
  */
-const EMITTER_HOOK_COUNT = 39
+const EMITTER_HOOK_COUNT = 40
 
 /**
  * Everything `ensureForMap` and the hook attachments touch on the gjs

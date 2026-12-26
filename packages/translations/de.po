@@ -62,6 +62,11 @@ msgstr "%1$s geht nach Hause"
 msgid "%1$s waits until the game remembers “%2$s”."
 msgstr "%1$s wartet, bis sich das Spiel „%2$s“ merkt."
 
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is a question and %3$s the answer to it.
+#, javascript-format
+msgid "%1$s waits until the hero has answered “%2$s” with “%3$s”."
+msgstr "%1$s wartet, bis deine Spielfigur auf „%2$s“ mit „%3$s“ geantwortet hat."
+
 #. Translators: %1$s is a gate or a person, with quotes around it; %2$s is a person.
 #, javascript-format
 msgid "%1$s waits until the hero has talked to “%2$s”."
@@ -668,6 +673,10 @@ msgid "%s: it asks for a task that is gone"
 msgstr "%s: fragt nach einer Aufgabe, die es nicht mehr gibt"
 
 #, javascript-format
+msgid "%s: it asks for an answer that is gone"
+msgstr "%s: Hier geht es um eine Antwort, die es nicht mehr gibt"
+
+#, javascript-format
 msgid "%s: it asks for somebody who is gone"
 msgstr "%s: fragt nach jemandem, den es nicht mehr gibt"
 
@@ -1045,6 +1054,9 @@ msgstr "Ein anderes Ding"
 #, javascript-format
 msgid "Answer %d"
 msgstr "Antwort %d"
+
+msgid "Answers"
+msgstr "Antworten"
 
 msgid "Anvil smith"
 msgstr "Amboss Schmied Schmiede"
@@ -3541,6 +3553,9 @@ msgstr "Nacht"
 msgid "No actions yet"
 msgstr "Noch keine Aktionen"
 
+msgid "No answer is picked yet."
+msgstr "Es ist noch keine Antwort gewählt."
+
 msgid "No appearances yet. Import one to animate your characters."
 msgstr "Noch keine Erscheinungsbilder. Importiere eines, um deine Figuren zu animieren."
 
@@ -3708,11 +3723,17 @@ msgstr "Noch ist niemand sonst hier."
 msgid "Nobody gives “%s”"
 msgstr "Niemand gibt „%s“ her"
 
+msgid "Nobody has asked yet"
+msgstr "Das hat noch niemand gefragt"
+
 msgid "Nobody in the game gives it."
 msgstr "Im Spiel gibt das niemand her."
 
 msgid "Nobody in the game says anything yet."
 msgstr "Im Spiel sagt noch niemand etwas."
+
+msgid "Nobody in this game asks anything yet. Let somebody ask a question first."
+msgstr "In diesem Spiel fragt noch niemand etwas. Lass erst jemanden eine Frage stellen."
 
 msgid "Nobody is picked yet."
 msgstr "Es ist noch niemand gewählt."
@@ -4316,6 +4337,9 @@ msgstr "Wähle ein Ding auf dieser Karte, sonst überspringt das Spiel diesen We
 
 msgid "Pick a tile to edit its properties"
 msgstr "Wähle eine Kachel, um ihre Eigenschaften zu bearbeiten"
+
+msgid "Pick another question or another answer there."
+msgstr "Wähl dort eine andere Frage oder eine andere Antwort."
 
 msgid "Pick another task there."
 msgstr "Wähle dort eine andere Aufgabe."
@@ -5524,6 +5548,9 @@ msgstr "Die Antwort gilt für diese Kachel auf jeder Karte."
 msgid "The answer picked when the player backs out."
 msgstr "Diese Antwort wird gewählt, wenn du zurückgehst."
 
+msgid "The answer was"
+msgstr "Die Antwort war"
+
 msgid "The arrow keys go from tile to tile, Enter uses the tool, Tab leads out of the map."
 msgstr "Mit den Pfeiltasten gehst du von Kachel zu Kachel, Enter benutzt das Werkzeug, mit Tab kommst du aus der Karte heraus."
 
@@ -5904,6 +5931,9 @@ msgstr "Dinge"
 msgid "Things are what your hero finds"
 msgstr "Dinge sind das, was deine Spielfigur findet"
 
+msgid "This answer is gone"
+msgstr "Diese Antwort gibt es nicht mehr"
+
 msgid "This app does not know this action"
 msgstr "Diese App kennt diese Aktion nicht"
 
@@ -6035,6 +6065,12 @@ msgstr "Dieses Projekt hat noch keine andere Karte."
 
 msgid "This project uses scripts or other settings that Simple view hides"
 msgstr "Dieses Projekt verwendet Skripte oder andere Einstellungen, die die einfache Ansicht ausblendet"
+
+msgid "This question is gone"
+msgstr "Diese Frage gibt es nicht mehr"
+
+msgid "This question or this answer is gone. Pick another one."
+msgstr "Diese Frage oder diese Antwort gibt es nicht mehr. Wähl eine andere."
 
 msgid "This save could not be opened"
 msgstr "Dieser Spielstand ließ sich nicht öffnen"
@@ -6587,6 +6623,9 @@ msgstr "Wie sollen wir dich nennen?"
 msgid "What the hero got"
 msgstr "Was die Spielfigur bekommt"
 
+msgid "What the player answered"
+msgstr "Was man geantwortet hat"
+
 msgid "What the player sees at the edge of the screen."
 msgstr "Was am Rand des Bildschirms zu sehen ist."
 
@@ -6647,6 +6686,11 @@ msgstr "Beim Schwingen"
 msgid "When it is swung, on %s"
 msgstr "Beim Schwingen, auf %s"
 
+#. Translators: a state card's condition. %1$s is a question somebody in the game asks the player.
+#, javascript-format
+msgid "When nobody has asked “%1$s” yet"
+msgstr "Wenn noch niemand „%1$s“ gefragt hat"
+
 msgid "When one goes back"
 msgstr "Wenn man zurückgeht"
 
@@ -6657,6 +6701,11 @@ msgstr "Wenn eins davon stimmt: %1$s"
 
 msgid "When somebody is hit"
 msgstr "Wenn jemand getroffen wird"
+
+#. Translators: a state card's condition. %1$s is a question somebody in the game asks the player, %2$s an answer to it.
+#, javascript-format
+msgid "When the answer to “%1$s” was “%2$s”"
+msgstr "Wenn die Antwort auf „%1$s“ „%2$s“ war"
 
 msgid "When the hearts are empty"
 msgstr "Wenn die Herzen leer sind"
@@ -6819,6 +6868,9 @@ msgstr "Mit Felsen, Fackel und einer Tür nach draußen"
 
 msgid "Without a text it says “The End”. Saved games stay as they are."
 msgstr "Ohne Text steht dort „Ende“. Gespeicherte Spiele bleiben, wie sie sind."
+
+msgid "Without words"
+msgstr "Ohne Worte"
 
 msgid "Wood"
 msgstr "Holz"
@@ -7156,6 +7208,11 @@ msgstr "Stimmung dunkel Dunkelheit finster Licht hell Nacht Abend Höhle Nebel"
 msgid "more than"
 msgstr "mehr als"
 
+#. Translators: a short condition; %1$s is a question somebody in the game asks the player.
+#, javascript-format
+msgid "nobody has asked “%1$s” yet"
+msgstr "„%1$s“ hat noch niemand gefragt"
+
 msgid "noise tone bark meow sing"
 msgstr "Geräusch Ton Sound bellen wuff miauen singen"
 
@@ -7210,6 +7267,11 @@ msgstr "ausziehen weglegen"
 
 msgid "teal blue"
 msgstr "türkis blau blaue"
+
+#. Translators: a short condition; %1$s is a question somebody in the game asks the player, %2$s an answer to it.
+#, javascript-format
+msgid "the answer to “%1$s” was “%2$s”"
+msgstr "die Antwort auf „%1$s“ war „%2$s“"
 
 #. Translators: goes into "Click where %s walks next."
 msgid "the player"

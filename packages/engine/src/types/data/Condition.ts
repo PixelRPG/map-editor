@@ -82,6 +82,30 @@ export interface TaskDoneCondition {
   equals?: boolean
 }
 
+/**
+ * Who asks a question. An id is unique per kind only, and an action id in one
+ * list only, so a question is found by all of this together.
+ *
+ * `thing`: its library entry asks, whichever map it stands on. `placement`:
+ * only that one place asks it (a thing made there, or one whose list was changed
+ * there). `routine`: a scene asks it, whoever plays it. `state`: it is in the
+ * list of that state.
+ */
+export type AskedBy =
+  | { kind: 'thing'; id: string; state?: string }
+  | { kind: 'placement'; mapId: string; id: string; state?: string }
+  | { kind: 'routine'; id: string }
+
+/** What the player last answered to a question of the game. */
+export interface AnsweredCondition {
+  type: 'answered'
+  askedBy: AskedBy
+  /** The id of the `ask` action. */
+  askId: string
+  /** The answer's id. `null` = the player has not been asked yet. */
+  optionId: string | null
+}
+
 /** One comparison: a typed leaf, or the original flag shorthand. */
 export type ConditionLeaf =
   | FlagIsCondition
@@ -89,6 +113,7 @@ export type ConditionLeaf =
   | HasItemCondition
   | PersonCondition
   | TaskDoneCondition
+  | AnsweredCondition
   | StateCondition
 
 /** Several leaves combined. `not` negates exactly one. */
@@ -112,6 +137,23 @@ export interface ConditionState {
   talkedTo?: readonly string[]
   /** What somebody has done, by task id; absent = nothing. */
   doneTasks?: readonly string[]
+  /** What was last answered to a question, by {@link questionKey}; one answer of each player who gave one. */
+  answers?: Readonly<Record<string, readonly string[]>>
+}
+
+/** The name an answer is remembered by. */
+export function questionKey(askedBy: AskedBy, askId: string): string {
+  const map = askedBy.kind === 'placement' ? [askedBy.mapId] : []
+  const state = askedBy.kind !== 'routine' && askedBy.state !== undefined ? [askedBy.state] : []
+  return [askedBy.kind, ...map, askedBy.id, ...state, askId].join('/')
+}
+
+function isAskedBy(value: unknown): value is AskedBy {
+  if (!isRecord(value) || !isFlagId(value.id)) return false
+  if (value.kind === 'routine') return hasOnlyKeys(value, ['kind', 'id'])
+  if (value.state !== undefined && !isFlagId(value.state)) return false
+  if (value.kind === 'thing') return hasOnlyKeys(value, ['kind', 'id', 'state'])
+  return value.kind === 'placement' && isFlagId(value.mapId) && hasOnlyKeys(value, ['kind', 'mapId', 'id', 'state'])
 }
 
 function hasOnlyKeys(v: Record<string, unknown>, keys: readonly string[]): boolean {
@@ -175,6 +217,13 @@ function isConditionLeaf(value: unknown): value is ConditionLeaf {
         (value.equals === undefined || typeof value.equals === 'boolean') &&
         hasOnlyKeys(value, ['type', 'taskId', 'equals'])
       )
+    case 'answered':
+      return (
+        isAskedBy(value.askedBy) &&
+        isFlagId(value.askId) &&
+        (value.optionId === null || isFlagId(value.optionId)) &&
+        hasOnlyKeys(value, ['type', 'askedBy', 'askId', 'optionId'])
+      )
     default:
       return false
   }
@@ -197,7 +246,7 @@ export function isCondition(value: unknown): value is Condition {
 
 /**
  * {@link isCondition}, or one a person is still filling in: a flag, an item, a
- * person or a task not picked yet (`''`). The editor saves such a condition like any other
+ * person, a task, a question or an answer not picked yet (`''`). The editor saves such a condition like any other
  * half-written step, so a project holding one has to open again;
  * {@link evaluateCondition} still answers `false` for it.
  */
@@ -205,15 +254,15 @@ export function isDraftCondition(value: unknown): boolean {
   return isCondition(withPickedIds(value))
 }
 
-const PICKED_KEYS: readonly string[] = ['flag', 'itemId', 'entityId', 'taskId']
+const PICKED_KEYS: readonly string[] = ['flag', 'itemId', 'entityId', 'taskId', 'askId', 'optionId', 'id']
 
-/** `value` with every empty flag, item, person or task id filled, so the strict guard judges only the rest. */
+/** `value` with every empty id filled, so the strict guard judges only the rest. */
 function withPickedIds(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withPickedIds)
   if (!isRecord(value)) return value
   return Object.fromEntries(
     Object.entries(value).map(([key, entry]) => {
-      if (key === 'of') return [key, withPickedIds(entry)]
+      if (key === 'of' || key === 'askedBy') return [key, withPickedIds(entry)]
       return [key, PICKED_KEYS.includes(key) && entry === '' ? '?' : entry]
     }),
   )
@@ -255,6 +304,11 @@ function leafHolds(leaf: ConditionLeaf, state: ConditionState): boolean {
     case 'task-done': {
       const { taskId, equals = true } = leaf as TaskDoneCondition
       return (state.doneTasks ?? []).includes(taskId) === equals
+    }
+    case 'answered': {
+      const { askedBy, askId, optionId } = leaf as AnsweredCondition
+      const given = state.answers?.[questionKey(askedBy, askId)] ?? []
+      return optionId === null ? given.length === 0 : given.includes(optionId)
     }
     case 'counter': {
       const actual = state.flags[(leaf as CounterCondition).flag]

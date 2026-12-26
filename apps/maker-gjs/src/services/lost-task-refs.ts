@@ -1,3 +1,4 @@
+import { answerId, answersOf } from './answers-asked-for.ts'
 import {
   type Condition,
   type ConditionLeaf,
@@ -11,12 +12,12 @@ import {
   resolveText,
 } from '@pixelrpg/engine'
 
-/** A flag, an item, a person or another task a task asks about and the project does not have any more. */
+/** A flag, an item, a person, a question or another task a task asks about and the project does not have any more. */
 export interface LostTaskRef {
   readonly taskId: string
   /** The task's title in the project's own language. */
   readonly title: string
-  readonly kind: 'flag' | 'item' | 'person' | 'task'
+  readonly kind: 'flag' | 'item' | 'person' | 'task' | 'question'
   readonly refId: string
 }
 
@@ -26,7 +27,10 @@ export interface LostTaskRef {
  * is never done. Nothing while tasks are switched off: they sleep.
  */
 export function lostTaskRefs(
-  project: Pick<GameProjectData, 'tasks' | 'flags' | 'items' | 'languages' | 'gameSystems' | 'entityLibrary'>,
+  project: Pick<
+    GameProjectData,
+    'tasks' | 'flags' | 'items' | 'languages' | 'gameSystems' | 'entityLibrary' | 'routines'
+  >,
   maps: readonly MapData[] = [],
 ): LostTaskRef[] {
   if (!project.tasks || !effectiveGameSystems(project).some(({ id }) => id === 'tasks')) return []
@@ -35,6 +39,7 @@ export function lostTaskRefs(
     item: new Set((project.items ?? []).map(({ id }) => id)),
     person: peopleOf(project, maps),
     task: new Set(project.tasks.map(({ id }) => id)),
+    question: answersOf(project, maps),
   }
   const { default: locale } = effectiveLanguages(project.languages)
   return project.tasks.flatMap(({ id: taskId, title, showWhen, doneWhen }) => {
@@ -51,6 +56,7 @@ export function lostTaskRefs(
 
 function askedBy(leaf: ConditionLeaf): readonly [LostTaskRef['kind'], string] {
   if (isPersonCondition(leaf)) return ['person', leaf.entityId]
+  if ('askId' in leaf) return ['question', leaf.askId && leaf.optionId !== '' ? answerId(leaf) : '']
   if ('taskId' in leaf) return ['task', leaf.taskId]
   return 'itemId' in leaf ? ['item', leaf.itemId] : ['flag', leaf.flag]
 }

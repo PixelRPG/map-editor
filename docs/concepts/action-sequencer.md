@@ -219,6 +219,8 @@ The row is titled by the walker alone ("Chest guard walks") with the way as its 
 
 `this` and `placement` mean what they mean in a [move route](#move-route), and a new action picks its first target by the same rule. Nothing picked, a thing that is not on the map and the hero are skipped and logged; a thing that cannot walk does not come. The card warns first (`walkerProblem`), and while friends are switched off it says that, with a button to turn them on.
 
+What the player last answered to an `ask` can be asked for later: [`answered`](game-systems.md#a-condition-about-an-answer).
+
 Whether somebody comes along can be asked wherever a condition is chosen: [`comes-along`](game-systems.md#conditions-about-people).
 
 ## Somebody goes away

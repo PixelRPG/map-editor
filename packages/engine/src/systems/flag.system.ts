@@ -5,6 +5,7 @@ import {
   initialSaveRecord,
   type WorldRecord,
 } from '../components/game-save-state.component.ts'
+import { questionKey } from '../types/data/Condition.ts'
 import type { FlagData } from '../types/data/FlagData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -27,7 +28,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * `docs/concepts/save-record.md`.
  *
  * It also keeps whom each player has talked to (`TALK_FINISHED` →
- * `players[id].talkedTo`), what a `talked-to` condition reads.
+ * `players[id].talkedTo`), what a `talked-to` condition reads, and what they
+ * last answered to each question (`QUESTION_ANSWERED` → `players[id].answers`).
  *
  * Stateless (the scene is captured in the subscription closure) and
  * mode-gated upstream: `TriggerSystem` only emits `TRIGGER_FIRED` in
@@ -77,6 +79,19 @@ export class FlagSystem extends System {
         store.commit(({ players }) => {
           const player = players[playerId]
           player.talkedTo = [...(player.talkedTo ?? []), entityId]
+        })
+        SessionState.notifyMutation(scene, store)
+      }),
+    )
+
+    this.subscriptions.add(
+      this.events.on(EngineEvent.QUESTION_ANSWERED, ({ askedBy, askId, optionId, playerId }) => {
+        const store = SessionState.get(scene, GameSaveStateComponent)
+        const key = questionKey(askedBy, askId)
+        if (!store || store.playerRecord(playerId).answers?.[key] === optionId) return
+        store.commit(({ players }) => {
+          const player = players[playerId]
+          player.answers = { ...player.answers, [key]: optionId }
         })
         SessionState.notifyMutation(scene, store)
       }),

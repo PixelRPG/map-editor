@@ -6,11 +6,15 @@ import {
   type PersonCondition,
 } from '@pixelrpg/engine'
 
+import { answerId } from './answers-asked-for.ts'
+
 /** What a project has at all, by id. */
 export interface Known {
   readonly items: { has(id: string): boolean }
   readonly people: { has(id: string): boolean }
   readonly tasks: { has(id: string): boolean }
+  /** Every `answerId`. */
+  readonly answers: { has(id: string): boolean }
 }
 
 /** What flags, bags and people can come to. */
@@ -23,6 +27,8 @@ export interface Possible {
   /** Whom each condition about people can be true for; `null` = it may be anybody. */
   readonly people: Readonly<Record<PersonCondition['type'], ReadonlySet<string> | null>>
   readonly doneTasks: ReadonlySet<string>
+  /** Every `answerId` somebody can give; `null` = it may be any. */
+  readonly answers: ReadonlySet<string> | null
 }
 
 /**
@@ -33,6 +39,11 @@ export function leafCan(leaf: ConditionLeaf, known: Known, possible: Possible): 
   if ('itemId' in leaf) return !known.items.has(leaf.itemId) || possible.items.has(leaf.itemId)
   if ('taskId' in leaf) {
     return leaf.equals === false || !known.tasks.has(leaf.taskId) || possible.doneTasks.has(leaf.taskId)
+  }
+  if ('askId' in leaf) {
+    // `null` is how it begins: nobody has asked.
+    const id = answerId(leaf)
+    return leaf.optionId === null || !known.answers.has(id) || (possible.answers?.has(id) ?? true)
   }
   if (isPersonCondition(leaf)) {
     if (leaf.equals === false || !known.people.has(leaf.entityId)) return true

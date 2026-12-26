@@ -12,6 +12,7 @@ import {
 import { ActionRunComponent, type ActionRunCause, type FrameKind } from '../components/action-run.component.ts'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { CameraFocusComponent } from '../components/camera-focus.component.ts'
+import { CompanionComponent } from '../components/companion.component.ts'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
 import { DialogueComponent } from '../components/dialogue.component.ts'
 import { EventActionsComponent } from '../components/event-actions.component.ts'
@@ -21,7 +22,9 @@ import { MovementComponent } from '../components/movement.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
+import { askerOf } from '../format/questions.ts'
 import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts'
+import type { FindPlacement } from '../services/friend-home.ts'
 import { isLineFullFor, LINE_IS_FULL } from '../services/friend-line.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
 import { listOwnerId, listWithoutBody } from '../services/defeat-list.ts'
@@ -35,7 +38,6 @@ import { isPerceptualAction, type PerceptualAction, skipPolicyOf } from '../serv
 import {
   type ActionData,
   AS_THE_MAP,
-  type AskOption,
   CAMERA_EASE_DEFAULT_MS,
   CAMERA_EASE_MAX_MS,
   CAMERA_HOLD_DEFAULT_MS,
@@ -46,6 +48,7 @@ import {
 import { evaluateCondition } from '../types/data/Condition.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
+import type { ObjectPlacement } from '../types/data/ObjectPlacement.ts'
 import type { MapData } from '../types/data/MapData.ts'
 import { isMapMood } from '../types/data/MapMood.ts'
 import { type RoutineDefinition, routineMayAsk } from '../types/data/routines.ts'
@@ -63,6 +66,7 @@ import { whenRunIsOver } from '../services/run-over.ts'
 import { isInBounds } from '../services/map-bounds.ts'
 import { placementById } from '../services/map-lookup.ts'
 
+type AskAction = Extract<ActionData, { type: 'ask' }>
 type RunQuery = Query<typeof ActionRunComponent>
 
 type CameraLookAction = Extract<ActionData, { type: 'camera-look-at' }>
@@ -136,6 +140,11 @@ function countDown(run: ActionRunComponent, elapsed: number): void {
   if (run.pending.remainingMs <= 0) run.pending = null
 }
 
+/** The innermost routine the run is in: an action id is unique in one list only. */
+function routineOf(run: ActionRunComponent): string | undefined {
+  return run.frames.findLast(({ routineId }) => routineId !== undefined)?.routineId
+}
+
 /** Whether passing over the step `run` has begun to wait for, and what follows, saves the player time. */
 function worthSkipping(run: ActionRunComponent): boolean {
   if (run.pending?.kind !== 'ack') return true
@@ -190,8 +199,8 @@ export class EventActionSystem extends System {
     // `entity.scene` is cleared before the queries hear about a despawn.
     if (!entity.scene) this.release()
   }
-  /** The options each waiting `ask` run offered; the answer carries only an id. */
-  private readonly asked = new WeakMap<ActionRunComponent, readonly AskOption[]>()
+  /** What each waiting `ask` run asked, and in which routine; the answer carries only an id. */
+  private readonly asked = new WeakMap<ActionRunComponent, { ask: AskAction; routineId?: string }>()
 
   /**
    * `locale` is the language the running game shows its text in. It
@@ -211,7 +220,11 @@ export class EventActionSystem extends System {
     /** The map this scene shows; a `camera-look-at` is resolved on it. */
     private readonly map: () => MapData | undefined = () => undefined,
     /** Who everybody on the map is, for the words that name nobody. */
-    private readonly people: { entityLibrary?: readonly EntityDefinition[]; plainTextLanguage?: string } = {},
+    private readonly people: {
+      entityLibrary?: readonly EntityDefinition[]
+      plainTextLanguage?: string
+      findPlacement?: FindPlacement
+    } = {},
   ) {
     super()
   }
@@ -266,9 +279,11 @@ export class EventActionSystem extends System {
         for (const entity of this.runs?.entities ?? []) {
           const run = entity.get(ActionRunComponent)
           if (run?.pending?.kind !== 'ack' || run.pending.token !== ASK_ACK) continue
-          const option = this.asked.get(run)?.find((o) => o.id === optionId)
-          if (!option) continue
+          const asked = this.asked.get(run)
+          const option = asked?.ask.options.find((o) => o.id === optionId)
+          if (!asked || !option) continue
           this.asked.delete(run)
+          this.tellOfAnswer(entity, run, asked, optionId)
           run.pending = null
           // The chosen list runs next; when it is done the run carries on after the ask.
           if (option.actions.length > 0) {
@@ -477,6 +492,32 @@ export class EventActionSystem extends System {
     this.events.emit(EngineEvent.TALK_FINISHED, { entityId: who, playerId: run.playerId })
   }
 
+  /** Say what the player answered, before the list goes on: what it asks next may be this. */
+  private tellOfAnswer(
+    entity: Entity,
+    run: ActionRunComponent,
+    { ask, routineId }: { ask: AskAction; routineId?: string },
+    optionId: string,
+  ): void {
+    const { entityLibrary: library = [] } = this.people
+    const askedBy =
+      routineId === undefined
+        ? askerOf(ask, { ...this.homeOf(entity), library })
+        : askerOf(ask, { routine: run.routines.find(({ id }) => id === routineId), library })
+    if (!askedBy) return
+    this.events.emit(EngineEvent.QUESTION_ANSWERED, { askedBy, askId: ask.id, optionId, playerId: run.playerId })
+  }
+
+  /** Where the thing whose list runs on `entity` stands in the project: a friend on another map is still from home. */
+  private homeOf(entity: Entity): { placement?: ObjectPlacement; mapId?: string } {
+    const home = entity.get(CompanionComponent)?.home
+    if (home && home.mapId !== this.map()?.id) {
+      return { placement: this.people.findPlacement?.(home.mapId, home.placementId), mapId: home.mapId }
+    }
+    const placementId = listOwnerId(entity)
+    return { placement: placementId ? placementById(this.map(), placementId) : undefined, mapId: this.map()?.id }
+  }
+
   /**
    * What a scene took from the player comes back together, however the run
    * ended: the controls, and the camera.
@@ -516,9 +557,7 @@ export class EventActionSystem extends System {
   private isFirstTime(run: ActionRunComponent, action: ActionData, thing: string): boolean {
     const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
     if (!this.scene || !store) return true
-    // An id is unique in one list only: two routines may each have an `a1`.
-    const routine = run.frames.findLast(({ routineId }) => routineId !== undefined)?.routineId
-    const key = [thing, routine, action.id].filter((part) => part !== undefined).join('/')
+    const key = [thing, routineOf(run), action.id].filter((part) => part !== undefined).join('/')
     if (store.world.doneOnce?.includes(key)) return false
     store.commit(({ world }) => {
       world.doneOnce = [...(world.doneOnce ?? []), key]
@@ -580,7 +619,7 @@ export class EventActionSystem extends System {
       }
       case 'ask': {
         run.hasSpoken = true
-        this.asked.set(run, action.options)
+        this.asked.set(run, { ask: action, routineId: routineOf(run) })
         // Pending BEFORE the emit, as `show-text` does: an answer may come inside it.
         run.pending = { kind: 'ack', token: ASK_ACK }
         this.events.emit(EngineEvent.ASK_REQUESTED, {

@@ -10,6 +10,7 @@ import { areObjectsVisible } from './editor-view.ts'
 import { isInBounds } from './map-bounds.ts'
 import { makePlacementId } from './placement-id.ts'
 import { startFlags } from './start-flag.ts'
+import { withAskers } from '../format/questions.ts'
 
 /**
  * The signs, doors and people of a piece of the map. A copy of one is a thing
@@ -56,7 +57,11 @@ interface Landing {
 function copyOf({ x, y, placement }: PieceThing, { layerId, origin, map, library }: Landing): ObjectPlacement {
   const [tileX, tileY] = [origin.x + x, origin.y + y]
   const id = makePlacementId(tileX, tileY)
-  const copy: ObjectPlacement = { ...structuredClone(placement), id, layerId, tileX, tileY }
+  // A question about its own answers is about those the copy gets.
+  const own = withAskers(placement, (by) =>
+    by.kind === 'placement' && by.id === placement.id ? { ...by, mapId: map.id, id } : null,
+  )
+  const copy: ObjectPlacement = { ...own, id, layerId, tileX, tileY }
   if (copy.inline) copy.inline = { ...copy.inline, id }
   // A round is drawn around the place where the person stands, so it comes along.
   const base = basePlacementDefinition(copy, library)

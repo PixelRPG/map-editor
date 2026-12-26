@@ -8,6 +8,7 @@ import { whenSentence } from './condition-model.ts'
 import { conditionText } from './condition-summary.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { personLabel } from './person-picker-row.ts'
+import { answeredLabel } from './question-picker-rows.ts'
 import { taskLabel } from './task-picker-row.ts'
 import { sayGone } from './keep-focus.ts'
 import { gettext as _ } from 'gettext'
@@ -76,5 +77,6 @@ export function whenWords(condition: Condition | undefined, refOptions: Componen
     (id) => itemDisplayName(refOptions.items ?? [], id, _('Missing item')),
     (id) => personLabel(refOptions, id),
     (id) => taskLabel(refOptions, id),
+    (leaf) => answeredLabel(refOptions, leaf),
   )
 }
