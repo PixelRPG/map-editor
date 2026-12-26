@@ -21,7 +21,6 @@ import {
   EditorModeComponent,
   type EditorTool,
   MapEditorComponent,
-  PendingArrivalPickComponent,
   PendingPlacementMoveComponent,
   PendingStopsComponent,
   PendingWayComponent,
@@ -49,6 +48,7 @@ import { HoverOverlays } from './hover-overlays.ts'
 import { KeyCursor } from './key-cursor.ts'
 import { PieceFraming } from './piece-framing.ts'
 import { EdgeDrag } from './edge-drag.ts'
+import { answerWithTap, isTapSpokenFor } from './tap-questions.ts'
 import { ThingDrag } from './thing-drag.ts'
 import { ZoneEditing } from './zone-editing.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
@@ -234,7 +234,7 @@ export class TileEditorSystem extends System {
 
       // On the release, as a tap: pressed and moved, the right button moves the view.
       this.events.on(EngineEvent.POINTER_RIGHT_TAP, ({ screenPos }) => {
-        if (!this.isEditingLive() || this.isTapSpokenFor()) return
+        if (!this.isEditingLive() || isTapSpokenFor(this.scene)) return
         const hit = this.tileUnder(screenPos)
         const thing = hit && this.seenThingAt(hit.coords)
         if (thing) this.openThingMenu(thing, hit.coords, screenPos, false)
@@ -327,7 +327,7 @@ export class TileEditorSystem extends System {
     // tile exactly like a tap.
     this.subscriptions.add(
       this.events.on(EngineEvent.POINTER_LONG_PRESS, ({ screenPos }) => {
-        if (!this.isEditingLive() || this.isTapSpokenFor()) return
+        if (!this.isEditingLive() || isTapSpokenFor(this.scene)) return
         const hit = this.tileUnder(screenPos)
         if (hit && this.applyLongPress(hit, screenPos)) this.frame.begin(hit.coords)
       }),
@@ -396,7 +396,7 @@ export class TileEditorSystem extends System {
     if (hit) this.applyHover(hit)
     // The ghost of a dragged thing stays on the map where the pointer leaves it.
     if (this.drag.placementId) return null
-    const free = hit && !this.isTapSpokenFor() && !this.frame.isOpen ? hit : null
+    const free = hit && !isTapSpokenFor(this.scene) && !this.frame.isOpen ? hit : null
     // A click there takes the thing, so nothing else is shown; a stroke goes on below it.
     const onThing =
       free &&
@@ -491,12 +491,8 @@ export class TileEditorSystem extends System {
   private applyClick(hit: TileHit): void {
     const scene = this.scene
     if (!scene) return
-    // Pick mode goes FIRST, ahead of the tool: §6.2 says "all tools
-    // replaced by one tap", and the only way to keep that promise is to
-    // decide it before anything reads `ActiveToolComponent`.
-    if (this.consumePendingArrivalPick(scene, hit.coords)) return
-    if (this.requestRoundStop(scene, hit.coords)) return
-    if (this.requestWayTile(scene, hit.coords)) return
+    // First, whatever tool is armed.
+    if (answerWithTap(scene, this.events, hit.coords)) return
     // Whatever tool is taken: a right click offers "Move" with all of them.
     if (this.consumePendingMove(hit.coords)) {
       this.emitTileClicked(hit)
@@ -812,7 +808,7 @@ export class TileEditorSystem extends System {
   /** What a drag from `pressed` means, by pointer or by key. A thing or a frame is taken up here. */
   private beginDrag(source: DragSource, pressed: TileHit | null, onEdge: boolean): DragIntent {
     const scene = this.scene
-    if (!scene || this.isTapSpokenFor()) return 'pan'
+    if (!scene || isTapSpokenFor(this.scene)) return 'pan'
     const tool = activeTool(scene)
     const layerId = activeLayerId(scene)
     const thing = pressed && this.movableThingAt(pressed.coords)
@@ -868,7 +864,7 @@ export class TileEditorSystem extends System {
   }
 
   private isOnEdge(screenPos: { x: number; y: number }): boolean {
-    if (!this.engine || !this.scene || this.isTapSpokenFor()) return false
+    if (!this.engine || !this.scene || isTapSpokenFor(this.scene)) return false
     const world = worldUnder(this.scene, vec(screenPos.x, screenPos.y))
     return world !== null && handleAt(this.scene, world) !== null
   }
@@ -1266,55 +1262,6 @@ export class TileEditorSystem extends System {
   }
 
   /**
-   * If this map is in pick mode, disarm it and hand the host `coords` as
-   * the answer — returning `true` so the caller skips the
-   * tool entirely.
-   *
-   * Disarming BEFORE the request is what makes it one tap even when the
-   * host refuses the target (no arrival tile there, the door vanished
-   * meanwhile): a second tap must then be an ordinary edit again, not
-   * another pick the user has stopped expecting.
-   */
-  private consumePendingArrivalPick(scene: MapScene, coords: { x: number; y: number }): boolean {
-    const pick = SessionState.get(scene, PendingArrivalPickComponent)
-    if (!pick) return false
-    SessionState.unset(scene, PendingArrivalPickComponent)
-    this.events.emit(EngineEvent.ARRIVAL_PICK_REQUESTED, {
-      askId: pick.askId,
-      targetMapId: scene.mapResource?.mapData?.id ?? '',
-      coords,
-    })
-    return true
-  }
-
-  /** If a round is being drawn, ask the host for the stop at `coords`. It stays armed. */
-  private requestRoundStop(scene: MapScene, coords: { x: number; y: number }): boolean {
-    const drawing = SessionState.get(scene, PendingStopsComponent)
-    if (!drawing) return false
-    this.events.emit(EngineEvent.ROUND_STOP_REQUESTED, { placementId: drawing.placementId, coords })
-    return true
-  }
-
-  /** If the way of a walk is being drawn, ask the host to go on to `coords`. It stays armed. */
-  private requestWayTile(scene: MapScene, coords: { x: number; y: number }): boolean {
-    const drawing = SessionState.get(scene, PendingWayComponent)
-    if (!drawing) return false
-    this.events.emit(EngineEvent.WAY_TILE_REQUESTED, { askId: drawing.draft.askId, coords })
-    return true
-  }
-
-  /** Whether the next tap belongs to a question and not to the armed tool, which then neither draws nor shows a ghost. */
-  private isTapSpokenFor(): boolean {
-    const { scene } = this
-    if (!scene) return false
-    return (
-      !!SessionState.get(scene, PendingArrivalPickComponent) ||
-      !!SessionState.get(scene, PendingStopsComponent) ||
-      !!SessionState.get(scene, PendingWayComponent)
-    )
-  }
-
-  /**
    * Make `placementId` (or nothing, for `null`) the selection and mirror
    * it to the host. Shared by the select tap and the long press so both
    * write the component and emit the event in one place.
@@ -1330,7 +1277,7 @@ export class TileEditorSystem extends System {
     // While a round is drawn the thing is whose round it is, whatever tool is taken.
     if (
       !this.scene ||
-      this.isTapSpokenFor() ||
+      isTapSpokenFor(this.scene) ||
       !SessionState.get(this.scene, SelectedPlacementsComponent)?.placementIds.length
     )
       return
