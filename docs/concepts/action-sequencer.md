@@ -250,6 +250,8 @@ Both change the map the run is on, not the place the hero stands in, and it stay
 - **The sound is used there** (`findSoundUsages`), so it stays in the game folder and cannot be deleted from the bank.
 - **Older apps** keep the steps in the file and pass them over. They count the sound as not used, so somebody could delete it there; that is why a session with such an app is refused (`PROJECT_SNAPSHOT_VERSION` 7).
 
+**A lock says what it wants.** The words of a new lock are "It is locked." (`LOCKED_WORDS`). Where the `otherwise` of an `if` says exactly that, in whichever language, the game adds what the question misses at that moment (`lockWords`, `services/lock-words.ts`): the item by its name in the played language, or that something else opens it when only a flag is missing. It is found out when it is said and never stored, so another name or another key is right at once, also in an old game. Any other words were written by somebody and are said as they are; the editor says below the bare ones that the game adds something.
+
 ## Skip
 
 **A skip may change when things happen, never what the game state is afterwards.** `SKIP_REQUESTED` on the engine's event bus asks for it. `EventActionSystem` answers for the blocking run; a run that does not block cannot be skipped. The player asks with [the Skip control](#the-skip-control).

@@ -181,15 +181,15 @@ export default async () => {
         { type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 },
       ]
       const door = probe.openThing(parts, false, [], undefined, { states: [open], gate })
-      await door.press('Needs a key or a ticket')
+      await door.press('Needs a key or a switch')
       const [block, ...rest] = door.actions() as unknown as { then: object[]; otherwise: { type: string }[] }[]
       expect(rest.length).toBe(0)
       expect(block.then).toStrictEqual(parts[0].actions)
       expect(block.otherwise.map(({ type }) => type)).toStrictEqual(['show-text', 'stop'])
-      expect(door.offers('Needs a key or a ticket')).toBe(false)
+      expect(door.offers('Needs a key or a switch')).toBe(false)
       door.close()
       const plain = probe.openThing(parts)
-      expect(plain.offers('Needs a key or a ticket')).toBe(false)
+      expect(plain.offers('Needs a key or a switch')).toBe(false)
       plain.close()
     })
 
@@ -214,17 +214,40 @@ export default async () => {
         { type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 },
       ]
       const door = probe.openThing(parts(inside), false, [], undefined, { states, gate: asking('bell') })
-      await door.press('Needs a key or a ticket')
+      await door.press('Needs a key or a switch')
       expect(door.offers('Needs: Bell')).toBe(true)
-      await door.press('No key needed')
+      const adds = 'In the game it also says what is missing, like the key.'
+      expect(door.offers(adds)).toBe(true)
+      await door.press('Open for everybody')
       expect(door.actions() as unknown).toStrictEqual(inside)
-      expect([door.offers('Needs: Bell'), door.offers('Needs a key or a ticket')]).toStrictEqual([false, true])
+      expect([door.offers('Needs: Bell'), door.offers('Needs a key or a switch')]).toStrictEqual([false, true])
       door.close()
+
+      const words = JSON.parse(JSON.stringify(asking('bell')).replace('It is locked.', 'Ring the bell!'))
+      const written = probe.openThing(parts(inside), false, [], undefined, { states, gate: words })
+      await written.press('Needs a key or a switch')
+      expect([written.offers('Otherwise it says'), written.offers(adds)]).toStrictEqual([true, false])
+      written.close()
 
       const own = probe.openThing(parts([...asking('bell'), ...inside]), false, [], undefined, { states, gate: [] })
       expect(own.offers('Needs something from the bag')).toBe(true)
-      expect(own.offers('No key needed')).toBe(false)
+      expect(own.offers('Open for everybody')).toBe(false)
       own.close()
+    })
+
+    await it('says which switch a door waits for', async () => {
+      const condition = { type: 'flag-is', flag: 'lever', equals: true } as const
+      const shut = { id: 'x', type: 'show-text', text: 'It is locked.' } as const
+      // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+      const gate = [{ id: 'g', type: 'if' as const, condition, then: [], otherwise: [shut] }]
+      const way = [{ type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 }]
+      const flags = [{ value: 'lever', label: 'Lever is on', kind: 'yes-no' as const }]
+      const door = probe.openThing(way, false, [], undefined, { gate, flags })
+      await door.press('Needs a key or a switch')
+      expect([door.offers('Needs: Lever is on'), door.offers('Needs a key or a switch')]).toStrictEqual([true, false])
+      await door.press('Open for everybody')
+      expect(door.offers('Needs a key or a switch')).toBe(true)
+      door.close()
     })
 
     await it('locks a hidden way, which has no list yet, and leaves it as it was', async () => {
@@ -243,12 +266,12 @@ export default async () => {
         },
       ]
       const door = probe.openThing(way, false, [], undefined, { gate })
-      await door.press('Needs a key or a ticket')
+      await door.press('Needs a key or a switch')
       expect(door.types()).toStrictEqual(['teleport', 'actions'])
       expect(door.offers('Needs: Bell')).toBe(true)
-      await door.press('No key needed')
+      await door.press('Open for everybody')
       expect(door.types()).toStrictEqual(['teleport'])
-      expect(door.offers('Needs a key or a ticket')).toBe(true)
+      expect(door.offers('Needs a key or a switch')).toBe(true)
       door.close()
     })
 

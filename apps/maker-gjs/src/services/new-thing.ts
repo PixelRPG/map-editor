@@ -16,6 +16,7 @@ import {
   type GameProjectData,
   type GameSystemSpec,
   type ItemDefinition,
+  LOCKED_WORDS,
   type MapData,
   N_,
   newItemId,
@@ -303,7 +304,6 @@ export function openFlag(store: NewThingStore, translate: (msgid: string) => str
 
 /** The question of a gate that the switch with `flag` opens, for a door that is to ask the same. */
 export function switchActions(flag: string): readonly ActionData[] {
-  const list = GATE_BY_SWITCH.components.find(({ type }) => type === 'actions')?.actions as ActionData[]
   return [
     {
       id: 'a-if',
@@ -311,7 +311,8 @@ export function switchActions(flag: string): readonly ActionData[] {
       condition: { type: 'flag-is', flag, equals: true },
       // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
       then: [],
-      otherwise: structuredClone(list),
+      // The game adds that something else opens it, so the words fit a key as well.
+      otherwise: [{ id: 'a-shut', type: 'show-text', text: { ...LOCKED_WORDS } }],
     },
   ]
 }

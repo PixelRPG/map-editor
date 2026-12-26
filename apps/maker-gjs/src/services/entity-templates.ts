@@ -6,6 +6,8 @@ import {
   type FlagData,
   type GameProjectData,
   type GameSystemSpec,
+  LOCKED_BY_SWITCH_WORDS,
+  LOCKED_WORDS,
   N_,
 } from '@pixelrpg/engine'
 
@@ -223,7 +225,8 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
               { id: 'a-open', type: 'set-flag', flag: GATE_OPEN_FLAG.id, value: true },
             ],
             otherwise: [
-              { id: 'a-shut', type: 'show-text', text: { en: 'It is locked.', de: 'Es ist abgeschlossen.' } },
+              // The game adds the name of the key.
+              { id: 'a-shut', type: 'show-text', text: { ...LOCKED_WORDS } },
             ],
           },
         ],
@@ -316,16 +319,7 @@ export const GATE_BY_SWITCH: Pick<EntityTemplate, 'components' | 'states'> = {
     { type: 'trigger', on: 'action-button' },
     {
       type: 'actions',
-      actions: [
-        {
-          id: 'a-shut',
-          type: 'show-text',
-          text: {
-            en: 'It is locked. Something else opens it.',
-            de: 'Es ist abgeschlossen. Etwas anderes öffnet es.',
-          },
-        },
-      ],
+      actions: [{ id: 'a-shut', type: 'show-text', text: { ...LOCKED_BY_SWITCH_WORDS } }],
     },
   ],
   states: [

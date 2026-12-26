@@ -184,7 +184,7 @@ export default async () => {
     await it('stays shut and says so without the key', async () => {
       const game = await play()
       await game.use('g1')
-      expect(game.texts).toStrictEqual(['It is locked.'])
+      expect(game.texts).toStrictEqual(['It is locked. You need “Key”.'])
       await game.read()
       expect(game.isOpen('g1')).toBe(false)
     })
@@ -195,7 +195,7 @@ export default async () => {
       await game.use('g1')
       expect([game.isOpen('g1'), game.isOpen('g2'), game.keys()]).toStrictEqual([true, false, 0])
       await game.use('g2')
-      expect(game.texts).toStrictEqual(['It is locked.'])
+      expect(game.texts).toStrictEqual(['It is locked. You need “Key”.'])
       await game.read()
       expect(game.isOpen('g2')).toBe(false)
       game.engine.setBagItem('local', 'key', 1)
@@ -298,7 +298,7 @@ export default async () => {
         return [game.mapId(), game.keys()]
       }
       await game.use('w1')
-      expect(game.texts).toStrictEqual(['It is locked.'])
+      expect(game.texts).toStrictEqual(['It is locked. You need “Key”.'])
       await game.read()
       expect(game.mapId()).toBe('room')
       game.engine.setBagItem('local', 'key', 2)

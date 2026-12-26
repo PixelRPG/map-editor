@@ -2829,6 +2829,10 @@ msgstr ""
 msgid "In the bag it is still called “%s”"
 msgstr ""
 
+#. Translators: below the words “It is locked.” of a gate; the game adds which key opens it.
+msgid "In the game it also says what is missing, like the key."
+msgstr ""
+
 msgid "Initial facing"
 msgstr ""
 

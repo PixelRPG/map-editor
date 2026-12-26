@@ -30,6 +30,7 @@ import { hasBlockingRun } from '../services/blocking-run.ts'
 import { listOwnerId, listWithoutBody } from '../services/defeat-list.ts'
 import { isDeclaredItem } from '../services/declared-item.ts'
 import { dialogueSteps } from '../services/dialogue-steps.ts'
+import { lockWords } from '../services/lock-words.ts'
 import { startMoveRoute } from '../services/move-route.ts'
 import { ownSpeaker } from '../services/own-speaker.ts'
 import { runConditionState } from '../services/run-condition-state.ts'
@@ -45,7 +46,7 @@ import {
   MAX_STEPS_PER_RUN,
   REPEAT_MAX_TIMES,
 } from '../types/data/ActionData.ts'
-import { evaluateCondition } from '../types/data/Condition.ts'
+import { type Condition, type ConditionState, evaluateCondition } from '../types/data/Condition.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import type { ObjectPlacement } from '../types/data/ObjectPlacement.ts'
@@ -713,7 +714,9 @@ export class EventActionSystem extends System {
       case 'if': {
         const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
         const state = runConditionState(store?.record, thing ?? null, run.playerId)
-        const branch = evaluateCondition(action.condition, state) ? action.then : (action.otherwise ?? NO_ACTIONS)
+        const branch = evaluateCondition(action.condition, state)
+          ? action.then
+          : this.withLockWords(action.otherwise ?? NO_ACTIONS, action.condition, state)
         // An empty branch is a question answered and nothing to do, not a frame to push.
         if (branch.length === 0) return DONE
         return { kind: 'enter', actions: branch, frameKind: 'branch' }
@@ -750,6 +753,22 @@ export class EventActionSystem extends System {
         // A type of a newer version, from a file or from somebody else in the session. It is kept.
         return this.skip(run, `"${(action satisfies never as ActionData).type}"`, 'this version does not know it')
     }
+  }
+
+  /** `actions` of a lock that stays shut, saying what it misses wherever it only says that it is locked. */
+  private withLockWords(
+    actions: readonly ActionData[],
+    condition: Condition,
+    state: ConditionState,
+  ): readonly ActionData[] {
+    const fallback = effectiveLanguages(this.languages).default
+    const played = { locale: this.locale ?? fallback, fallback }
+    return actions.map((action) => {
+      if (action.type !== 'show-text') return action
+      const text = this.inPlayedLanguage(action.text)
+      const said = lockWords(text, condition, state, this.items, played)
+      return said === text ? action : { ...action, text: said }
+    })
   }
 
   private changeMusic(run: ActionRunComponent, { to, soundId }: ChangeMusicAction): StepOutcome {
