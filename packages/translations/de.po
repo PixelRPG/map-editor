@@ -1130,6 +1130,9 @@ msgstr "Schüssel Schüsseln Schale Suppe"
 msgid "Bring one of your own."
 msgstr "Nimm ein eigenes."
 
+msgid "Brown"
+msgstr "Braun"
+
 msgid "Brush"
 msgstr "Pinsel"
 
@@ -2142,6 +2145,9 @@ msgstr "Frosch"
 msgid "From a newer version"
 msgstr "Aus einer neueren Version"
 
+msgid "From map to map"
+msgstr "Von Karte zu Karte"
+
 #. Translators: %1$s is the name of something the game remembers, such as "Door is open".
 #, javascript-format
 msgid "From now on: “%1$s”"
@@ -2542,8 +2548,14 @@ msgstr "In einer Hand"
 msgid "In front"
 msgstr "Davor"
 
+msgid "In lists and pictures"
+msgstr "In Listen und Bildern"
+
 msgid "In milliseconds. 1000 is one second."
 msgstr "In Millisekunden. 1000 sind eine Sekunde."
+
+msgid "In the World"
+msgstr "In der Welt"
 
 msgid "Initial facing"
 msgstr "Blickrichtung am Anfang"
@@ -2938,6 +2950,9 @@ msgstr "Jemanden laufen lassen"
 msgid "Make the things your game gives out"
 msgstr "Mach die Dinge, die dein Spiel verteilt"
 
+msgid "Make this larger or smaller"
+msgstr "Größer oder kleiner machen"
+
 msgid "Make this small"
 msgstr "Klein machen"
 
@@ -2978,6 +2993,9 @@ msgstr "Rand"
 
 msgid "Mark areas of the map"
 msgstr "Bereiche der Karte markieren"
+
+msgid "Mark several tiles"
+msgstr "Mehrere Kacheln markieren"
 
 msgid "Marks your cursor and your name for everyone else"
 msgstr "Zeigt allen anderen deinen Mauszeiger und deinen Namen"
@@ -3079,6 +3097,12 @@ msgstr "Herzen höchstens"
 msgid "Move"
 msgstr "Verschieben"
 
+msgid "Move a card or a picture of an animation"
+msgstr "Eine Grafik oder ein Bild einer Animation verschieben"
+
+msgid "Move a layer up or down"
+msgstr "Eine Ebene nach oben oder unten schieben"
+
 msgid "Move between map and side panel"
 msgstr "Zwischen Karte und Seitenleiste wechseln"
 
@@ -3087,6 +3111,9 @@ msgstr "Nach unten"
 
 msgid "Move layer"
 msgstr "Ebene verschieben"
+
+msgid "Move the map"
+msgstr "Die Karte verschieben"
 
 msgid "Move thing"
 msgstr "Ding verschieben"
@@ -3753,6 +3780,9 @@ msgstr "Karte öffnen"
 msgid "Open the bag"
 msgstr "Beutel öffnen"
 
+msgid "Open the menu of a map, a thing, a layer or a card"
+msgstr "Das Menü von einer Karte, einem Ding, einer Ebene oder einer Grafik öffnen"
+
 msgid "Open things and people"
 msgstr "Dinge und Personen öffnen"
 
@@ -4389,6 +4419,9 @@ msgstr "Seil Seile Leine"
 msgid "Round to walk"
 msgstr "Runde"
 
+#. Start on the page, not in the name: a focused entry raises a phone's keyboard,
+#. and one key would replace the selected name. Tab leads on from here. The
+#. dialog's own first choice is the name, and it makes it once it is on screen.
 msgid "Routine"
 msgstr "Routine"
 
@@ -4494,6 +4527,9 @@ msgstr "Schriftrolle Schriftrollen Papier Karte"
 
 msgid "Search"
 msgstr "Suchen"
+
+msgid "Search graphics"
+msgstr "Grafiken durchsuchen"
 
 msgid "Search graphics…"
 msgstr "Grafiken durchsuchen …"
@@ -4612,6 +4648,9 @@ msgstr "Text zeigen: %1$s"
 
 msgid "Show the maps"
 msgstr "Karten anzeigen"
+
+msgid "Show these keys"
+msgstr "Diese Tasten zeigen"
 
 msgid "Show tips again"
 msgstr "Tipps wieder anzeigen"
@@ -5038,6 +5077,8 @@ msgstr "Tippe auf deine Truhe"
 msgid "Target"
 msgstr "Ziel"
 
+#. Start on the page, not in the title: a focused entry raises a phone's keyboard. Named
+#. before `present`, so the dialog uses it once it is on screen.
 msgid "Task"
 msgstr "Aufgabe"
 
@@ -5575,6 +5616,7 @@ msgstr "Hake sie dort ab, wo es passiert: Füge die Aktion „%s“ hinzu und w�
 msgid "Tile"
 msgstr "Kachel"
 
+#. A tooltip is read as a description at most: the swatch itself has no word.
 #, javascript-format
 msgid "Tile %d"
 msgstr "Kachel %d"
@@ -5788,9 +5830,6 @@ msgstr "Standardfarben verwenden"
 
 msgid "Use the tool on this tile"
 msgstr "Das Werkzeug auf dieser Kachel benutzen"
-
-msgid "Use this colour"
-msgstr "Diese Farbe verwenden"
 
 msgid "Use your own picture"
 msgstr "Nimm dein eigenes Bild"

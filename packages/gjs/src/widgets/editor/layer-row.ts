@@ -305,15 +305,16 @@ export class LayerRow extends Adw.Bin {
    */
   private _installMenuGestures(): void {
     const longPress = new Gtk.GestureLongPress()
-    signalsOf(this).connect(longPress, 'pressed', () => this._popupMenu())
+    signalsOf(this).connect(longPress, 'pressed', () => this.popupMenu())
     this.add_controller(longPress)
 
     const secondary = new Gtk.GestureClick({ button: Gdk.BUTTON_SECONDARY })
-    signalsOf(this).connect(secondary, 'pressed', () => this._popupMenu())
+    signalsOf(this).connect(secondary, 'pressed', () => this.popupMenu())
     this.add_controller(secondary)
   }
 
-  private _popupMenu(): void {
+  /** Open the "⋯" menu, for the menu key on the row. */
+  popupMenu(): void {
     if (!this._menu_button.get_visible()) return
     this._menu_button.popup()
   }

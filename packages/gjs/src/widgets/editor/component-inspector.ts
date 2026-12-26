@@ -619,7 +619,9 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     box.append(title)
     box.append(group)
     box.append(caption)
-    this._appendRow(new Adw.PreferencesRow({ child: box, title: label }))
+    group.update_property([Gtk.AccessibleProperty.LABEL], [label])
+    // The row does nothing itself: one stop for the choice, not two.
+    this._appendRow(new Adw.PreferencesRow({ child: box, title: label, focusable: false }))
     return {
       field,
       get: () => group.get_active_name() ?? undefined,

@@ -1,0 +1,246 @@
+/** The widget half of `names.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
+
+import { cpSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
+import type Gtk from '@girs/gtk-4.0'
+import { presentAddActionDialog } from '@pixelrpg/gjs'
+
+import { offeredTemplates } from '../services/entity-templates.ts'
+import { TEMPLATES_ROOT } from '../services/templates.ts'
+import { CoachMarksService } from '../services/coach-marks.service.ts'
+import { CollabIdentityService } from '../services/collab-identity.service.ts'
+import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
+import { PlayerOptionsService } from '../services/player-options.service.ts'
+import { UiTierService } from '../services/ui-tier.service.ts'
+import { openWindow } from './application-window.probe.ts'
+import { presentTaskDialog } from './game/task-dialog.ts'
+import { JoinDialog } from './join-dialog.ts'
+import type { ObjectsView } from './objects-view.ts'
+import { PreferencesDialog } from './preferences-dialog.ts'
+import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
+import { unnamedControls } from './unnamed-controls.probe.ts'
+
+export { hasDisplay } from './display.probe.ts'
+export { canReadNames, unnamedControls } from './unnamed-controls.probe.ts'
+
+/** Place → the controls without a name there. Only places that have any. */
+export type Unnamed = Record<string, string[]>
+
+interface Parts {
+  _engineCtl: { engine: { excalibur: unknown } | null }
+  _projects: { load(path: string): Promise<string>; remember(): void }
+  _winActions: { activate_action(name: string, value: GLib.Variant | null): void }
+  _game_view: Gtk.Widget & {
+    _pickStartMap(): void
+    _pickHero(): void
+    _addLanguage(): void
+    _editItem(row: null): void
+    openTexts(code: string): void
+  }
+  _library_view: { objectsView: ObjectsView; tilesView: { _selectedSpriteId: number; _presentShapeEditor(): void } }
+  _scene_editor_view: { _openZoneSettings(id: string): void; _mapData: { zones: { id: string }[] } }
+  _atlas_view: { _atlas: { selectedId: string | null } }
+}
+
+function settle(): void {
+  const context = GLib.MainContext.default()
+  for (let i = 0; i < 300 && context.iteration(false); i++);
+}
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+async function openGame() {
+  const { window, internals } = openWindow()
+  window.set_default_size(1280, 800)
+  window.present()
+  const parts = internals as unknown as Parts
+  // Not into the list of the person who runs this.
+  parts._projects.remember = () => {}
+  // A copy: some dialogs write what one does in them at once.
+  const folder = mkdtempSync(join(tmpdir(), 'names-'))
+  for (const part of ['game-project.json', 'maps', 'spritesets']) {
+    cpSync(join(TEMPLATES_ROOT, 'zelda-like', part), join(folder, part), { recursive: true })
+  }
+  await parts._projects.load(join(folder, 'game-project.json'))
+  settle()
+  const act = (name: string, value?: string) => {
+    parts._winActions.activate_action(name, value === undefined ? null : GLib.Variant.new_string(value))
+    settle()
+  }
+  const found: Unnamed = {}
+  // The hidden pages are walked each time: a control is told once, at the first place it was seen.
+  const told = new Set<string>()
+  const look = (place: string, root: Gtk.Widget = window) => {
+    const list = [...new Set(unnamedControls(root))].filter((path) => !told.has(path))
+    for (const path of list) told.add(path)
+    if (list.length > 0) found[place] = list
+  }
+  const close = () => {
+    window.destroy()
+    rmSync(folder, { recursive: true, force: true })
+  }
+  return { window, parts, act, look, found, close }
+}
+
+/** A map with people, zones and music. */
+const MAP = 'kokiri-forest'
+
+const GAME_SECTIONS = [
+  'start',
+  'rules',
+  'languages',
+  'look',
+  'tasks',
+  'items',
+  'sounds',
+  'flags',
+  'routines',
+  'checkup',
+  'about',
+]
+
+/** Its canvas draws nothing here, but the lists beside it are filled. */
+async function mapIsOpen(parts: Parts): Promise<void> {
+  for (let i = 0; i < 100 && !parts._engineCtl.engine?.excalibur; i++) await pause(50)
+  await pause(500)
+  settle()
+}
+
+/** Every page of the window, the start page first. */
+export async function unnamedOnPages(): Promise<Unnamed> {
+  const { parts, act, look, found, close } = await openGame()
+  look('world')
+  for (const section of GAME_SECTIONS) {
+    act('mode', 'game')
+    act('game-section', section)
+    look(`game: ${section}`)
+  }
+  act('mode', 'library')
+  for (const chip of ['characters', 'things', 'graphics']) {
+    act('library-chip', chip)
+    await pause(100)
+    settle()
+    look(`library: ${chip}`)
+  }
+  act('open-scene-by-id', MAP)
+  await mapIsOpen(parts)
+  for (const page of ['brush', 'layers', 'selected']) {
+    act('sheet-page', page)
+    look(`map: ${page}`)
+  }
+  act('select-placement', 'p-npc-forest-child')
+  look('map: a person')
+  act('edit-zones', '')
+  look('map: zones')
+  close()
+  return found
+}
+
+/** Every dialog the window opens over a page. A dialog that did not open is told as one, too. */
+export async function unnamedInDialogs(): Promise<Unnamed> {
+  const { window, parts, act, look, found, close } = await openGame()
+  const open = async (name: string, present: () => void) => {
+    present()
+    let dialog: Adw.Dialog | null = window.get_visible_dialog()
+    for (let i = 0; i < 40 && !dialog; i++) {
+      await pause(25)
+      settle()
+      dialog = window.get_visible_dialog()
+    }
+    if (!dialog) {
+      found[name] = ['did not open']
+      return
+    }
+    look(name, dialog)
+    dialog.force_close()
+    settle()
+  }
+
+  act('mode', 'world')
+  act('select-scene', MAP)
+  await open('find', () => act('find'))
+  await open('new map', () => act('new-map'))
+  await open('size of a map', () => act('map-size'))
+  await open('recent games', () => act('open-recent-projects'))
+  await open('together', () => act('share-session'))
+  await open('keys', () => act('show-help-overlay'))
+  await open('join', () => new JoinDialog().present(window))
+  await open('preferences', () => {
+    const dialog = new PreferencesDialog()
+    dialog.setUiTierService(new UiTierService())
+    dialog.setEditorDefaults(new EditorDefaultsService())
+    dialog.setAudioSettings(new PlayerOptionsService())
+    dialog.setCollabIdentity(new CollabIdentityService())
+    dialog.setCoachMarks(new CoachMarksService(), new PlayerOptionsService())
+    dialog.present(window)
+  })
+
+  const game = parts._game_view
+  act('mode', 'game')
+  await open('start map', () => game._pickStartMap())
+  await open('hero', () => game._pickHero())
+  await open('language', () => game._addLanguage())
+  await open('new item', () => game._editItem(null))
+  await open('item', () => act('edit-item', 'potion'))
+  await open('texts', () => game.openTexts('de'))
+  await open('routine', () => act('edit-routine', 'snail-race-1b96df43'))
+  await open('credit', () => act('edit-credit', 'link-graphics'))
+  await open('task', () => {
+    const task = { id: 'find-the-cat', title: 'Find the cat' }
+    const languages = { default: 'en', others: ['de'], plain: 'en' }
+    const nothing = () => {}
+    presentTaskDialog(
+      window,
+      { task, index: 0, count: 2, neverDone: true, languages, refOptions: {} } as never,
+      { save: nothing, move: nothing, remove: nothing, openThings: nothing },
+      { justTurnedOn: true },
+    )
+  })
+
+  act('mode', 'library')
+  act('library-chip', 'characters')
+  await open('new person', () => act('new-character'))
+  await open('animation', () => act('new-animation', ''))
+  await open('look of a person', () => act('new-spriteset'))
+  act('library-chip', 'things')
+  await open('new thing', () => act('new-thing'))
+  for (const template of offeredTemplates()) {
+    await open(`new ${template.id}`, () => parts._library_view.objectsView.presentNewThing(template))
+  }
+  act('library-chip', 'graphics')
+  await open('add graphics', () => act('add-graphics'))
+  await open('own graphics', () => act('new-tileset'))
+  act('open-tileset', MAP)
+  await pause(500)
+  settle()
+  await open('ground brushes', () => act('edit-terrains', ''))
+  await open('new ground brush', () => act('edit-terrains', 'new'))
+  const tiles = parts._library_view.tilesView
+  tiles._selectedSpriteId = 1
+  await open('shape of a tile', () => tiles._presentShapeEditor())
+
+  act('open-scene-by-id', MAP)
+  await mapIsOpen(parts)
+  await open('music of a map', () => act('map-music'))
+  const editor = parts._scene_editor_view
+  await open('zone', () => editor._openZoneSettings(editor._mapData.zones[0].id))
+  await open('door', () =>
+    presentDoorTargetDialog(
+      window,
+      {
+        maps: [{ id: MAP, name: 'Forest', subtitle: '' }],
+        projectResource: null,
+        currentTargetMapId: MAP,
+        doorBack: 'offered',
+      } as never,
+      () => {},
+      () => {},
+    ),
+  )
+  await open('add action', () => presentAddActionDialog(window, { depth: 0, questions: true }, () => {}))
+  close()
+  return found
+}

@@ -5,6 +5,7 @@ import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
 import { type HatchSegment, type TileCollisionRef, wallHatchSegments } from '@pixelrpg/engine'
+import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSheet } from '../../sprite'
 import { SignalScope } from '../../utils/signal-scope.ts'
@@ -530,6 +531,15 @@ export class TilePalette extends Adw.Bin {
     }
   }
 
+  /** One stop for Tab, however many tiles there are; the arrows go from tile to tile. */
+  vfunc_focus(direction: Gtk.DirectionType): boolean {
+    const isTab = direction === Gtk.DirectionType.TAB_FORWARD || direction === Gtk.DirectionType.TAB_BACKWARD
+    if (!isTab) return super.vfunc_focus(direction)
+    if (this._flow.get_focus_child()) return false
+    const chosen = this._flow.get_selected_children()[0] ?? this._flow.get_child_at_index(0)
+    return chosen?.grab_focus() ?? false
+  }
+
   /** Before the grid, which does nothing with Enter while it is painted on, and with Space only marks. */
   private _addKeys(): Gtk.EventControllerKey {
     const keys = new Gtk.EventControllerKey({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
@@ -634,11 +644,10 @@ export class TilePalette extends Adw.Bin {
     // inside cells sized by `_swatchDimensions`.
     const [w, h] = this._swatchDimensions()
     const swatch = createSwatchWidget(tile, w, h, this._aspectMode)
-    if (tile.name) {
-      child.set_tooltip_text(tile.name)
-      // A tooltip is read as a description at most: the swatch itself has no word.
-      child.update_property([Gtk.AccessibleProperty.LABEL], [tile.name])
-    }
+    if (tile.name) child.set_tooltip_text(tile.name)
+    // A tooltip is read as a description at most: the swatch itself has no word.
+    const words = tile.name || _('Tile %d').replace('%d', String(tile.id))
+    child.update_property([Gtk.AccessibleProperty.LABEL], [words])
     child.set_child(this._showNames ? named(swatch, tile.name ?? '') : swatch)
     if (this._dragSource) this._attachDragSource(child, tile, w, h)
     return child

@@ -93,6 +93,8 @@ export class ActionDirectionMatrix extends Adw.Bin {
   private _spriteSet: GdkSpriteSetResource | null = null
   private _activeId: string | null = null
   private _cellsById = new Map<string, Gtk.Box>()
+  /** What a cell is called, as the words above and beside the grid say it. */
+  private _cellNames = new Map<string, string>()
   private _states = new Map<string, CellState>()
   private _rowsById = new Map<string, Gtk.Widget>()
   private _menuButtons = new Map<string, Gtk.MenuButton[]>()
@@ -266,6 +268,9 @@ export class ActionDirectionMatrix extends Adw.Bin {
         const roleId = `${action}-${d.id}`
         const cell = this._buildCell(roleId)
         this._cellsById.set(roleId, cell)
+        const name = `${this._actionLabel(action)}, ${d.label()}`
+        this._cellNames.set(roleId, name)
+        cell.update_property([Gtk.AccessibleProperty.LABEL], [name])
         this._grid.attach(cell, c + 1, r + 1, 1, 1)
       })
     })
@@ -338,6 +343,8 @@ export class ActionDirectionMatrix extends Adw.Bin {
       if (state.kind === 'filled') filled++
       this._clear(cell)
       cell.append(this._cellContent(roleId, anim, state))
+      const words = `${this._cellNames.get(roleId)}, ${this._captionFor(state)}`
+      cell.update_property([Gtk.AccessibleProperty.LABEL], [words])
     }
     for (const action of ACTIONS) {
       this._lists.append(

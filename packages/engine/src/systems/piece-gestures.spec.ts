@@ -106,6 +106,7 @@ async function openMap(tool: EditorTool, change: (map: MapData) => void = () => 
         pixelRatio: 1,
         contentAreaOffset: { x: 0, y: 0 },
         screenToWorldCoordinates: (point: Vector) => point,
+        worldToScreenCoordinates: (point: Vector) => point,
         getWorldBounds: () => null,
       },
     },
@@ -400,6 +401,16 @@ export default async () => {
       t.press('mouse', 7, 3)
       expect(t.sent()).toBe(1)
       expect(t.tiles('grass')).toStrictEqual([])
+    })
+
+    await it('opens the menu of the thing below it, and of nothing else', async () => {
+      const t = await openMap('pencil')
+      t.goTo(4, 1)
+      t.key({ kind: 'menu' })
+      expect(t.heard).toStrictEqual(['menu sign'])
+      t.goTo(5, 1)
+      t.key({ kind: 'menu' })
+      expect(t.heard).toStrictEqual(['menu sign'])
     })
 
     await it('says what lies there: the topmost picture and thing of what is shown', async () => {

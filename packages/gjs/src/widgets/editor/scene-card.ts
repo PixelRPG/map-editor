@@ -4,6 +4,7 @@ import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 import type { SampleScene } from '../../__demo__/world-sample'
+import { sayChosen } from '../../utils/say-chosen.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { type PeerMarker, PeerDots } from '../common/peer-dots.ts'
 import { MiniMap } from './mini-map'
@@ -317,6 +318,7 @@ export class SceneCard extends Gtk.Button {
   set selected(value: boolean) {
     if (this._selected === value) return
     this._selected = value
+    sayChosen(this, value)
     if (value) this.add_css_class('selected')
     else this.remove_css_class('selected')
   }

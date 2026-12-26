@@ -389,6 +389,10 @@ export class SceneEditor extends Adw.Bin {
         this.emit('detent-changed', detent)
       },
     )
+    // libadwaita puts the bar into a button that opens the sheet, and gives it no name.
+    this._phone_bar
+      .get_ancestor(Gtk.Button.$gtype)
+      ?.update_property([Gtk.AccessibleProperty.LABEL], [_('Make this larger or smaller')])
     // One scroller serves every page: a page switched to would otherwise open at the
     // offset the previous, longer one was left at, and a shorter page shows empty.
     this._sheet_stack.connect('notify::visible-child', () => this.scrollSheetToTop())

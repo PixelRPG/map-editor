@@ -55,6 +55,8 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
 
           Gtk.ListBox section_list {
             selection-mode: single;
+            // Tab would choose every row it passes; the arrows go from row to row.
+            tab-behavior: item;
             margin-top: 6;
             margin-bottom: 6;
             margin-start: 6;
@@ -66,6 +68,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
             ]
 
             Gtk.ListBoxRow {
+              accessibility {
+                label: _("Start");
+              }
+
               child: Gtk.Box {
                 spacing: 12;
                 margin-top: 8;
@@ -87,6 +93,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
             }
 
             Gtk.ListBoxRow {
+              accessibility {
+                label: _("Rules");
+              }
+
               child: Gtk.Box {
                 spacing: 12;
                 margin-top: 8;
@@ -108,6 +118,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
             }
 
             Gtk.ListBoxRow {
+              accessibility {
+                label: _("Languages");
+              }
+
               child: Gtk.Box {
                 spacing: 12;
                 margin-top: 8;
@@ -129,6 +143,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
             }
 
             Gtk.ListBoxRow {
+              accessibility {
+                label: _("Look");
+              }
+
               child: Gtk.Box {
                 spacing: 12;
                 margin-top: 8;
@@ -150,6 +168,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
             }
 
             Gtk.ListBoxRow {
+              accessibility {
+                label: _("Tasks");
+              }
+
               child: Gtk.Box {
                 spacing: 12;
                 margin-top: 8;
@@ -171,6 +193,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
             }
 
             Gtk.ListBoxRow {
+              accessibility {
+                label: _("Items");
+              }
+
               child: Gtk.Box {
                 spacing: 12;
                 margin-top: 8;
@@ -192,6 +218,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
             }
 
             Gtk.ListBoxRow {
+              accessibility {
+                label: _("Sounds");
+              }
+
               child: Gtk.Box {
                 spacing: 12;
                 margin-top: 8;
@@ -213,6 +243,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
             }
 
             Gtk.ListBoxRow {
+              accessibility {
+                label: _("Flags");
+              }
+
               child: Gtk.Box {
                 spacing: 12;
                 margin-top: 8;
@@ -234,6 +268,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
             }
 
             Gtk.ListBoxRow {
+              accessibility {
+                label: _("Routines");
+              }
+
               child: Gtk.Box {
                 spacing: 12;
                 margin-top: 8;
@@ -255,6 +293,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
             }
 
             Gtk.ListBoxRow {
+              accessibility {
+                label: _("Checkup");
+              }
+
               child: Gtk.Box {
                 spacing: 12;
                 margin-top: 8;
@@ -276,6 +318,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
             }
 
             Gtk.ListBoxRow {
+              accessibility {
+                label: _("About");
+              }
+
               child: Gtk.Box {
                 spacing: 12;
                 margin-top: 8;

@@ -1,9 +1,12 @@
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import { discardChildren } from '../../utils/discard.ts'
+import { appendCard } from '../../utils/flow-cards.ts'
+import { onArrows } from '../../utils/row-keys.ts'
 import { scrollIntoView } from '../../utils/scroll-into-view.ts'
 import { GalleryCard, type GalleryCardItem, type GalleryCardLabels } from './gallery-card.ts'
 import type { PeerMarker } from './peer-dots.ts'
@@ -231,16 +234,25 @@ export class CardGallery extends Adw.Bin {
    * return a fresh widget per call.
    */
   setItems(items: GalleryCardItem[], buildPreview?: (item: GalleryCardItem) => Gtk.Widget | null): void {
+    const focused = this._focusedId()
     this._clear()
     for (const item of items) {
       const card = this._buildCard(item, buildPreview?.(item) ?? null)
       this._cardsById.set(item.id, card)
-      this._flow.append(card)
+      appendCard(this._flow, card)
     }
     this._stack.set_visible_child_name(items.length === 0 ? 'empty' : 'grid')
     if (this._activeId && !this._cardsById.has(this._activeId)) this._activeId = null
     this._applyHighlight()
     this._applyPeers()
+    // Whoever moved a card by key moves it on, or goes on from it.
+    if (focused) this._cardsById.get(focused)?.takeFocus()
+  }
+
+  private _focusedId(): string | null {
+    const focus = this.get_root()?.get_focus()
+    if (!focus) return null
+    return [...this._cardsById].find(([, card]) => focus.is_ancestor(card))?.[0] ?? null
   }
 
   /**
@@ -311,6 +323,17 @@ export class CardGallery extends Adw.Bin {
     return { open: this.openLabel, rename: this.renameLabel, delete: this.deleteTooltip }
   }
 
+  /** Alt and an arrow move a card one place, as dragging it does. */
+  private _step(id: string, by: number): boolean {
+    const ids = [...this._cardsById.keys()]
+    const neighbour = ids[ids.indexOf(id) + by]
+    if (neighbour === undefined) return true
+    // A card lands before the one it is dropped on.
+    if (by < 0) this.emit('reorder-requested', id, neighbour)
+    else this.emit('reorder-requested', neighbour, id)
+    return true
+  }
+
   private _buildCard(item: GalleryCardItem, preview: Gtk.Widget | null): GalleryCard {
     const card = new GalleryCard(item, this._labels(), preview)
     card.connect('activated', () => this.emit('item-activated', item.id))
@@ -333,6 +356,7 @@ export class CardGallery extends Adw.Bin {
       this._endDrag,
     )
     card.reorderable = this._reorderable
+    onArrows(card, Gdk.ModifierType.ALT_MASK, (dx, dy) => this._reorderable && this._step(item.id, dx + dy))
     return card
   }
 }

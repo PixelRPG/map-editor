@@ -698,7 +698,13 @@ template $PixelRpgSceneEditor : Adw.Bin {
         Gtk.Box sheet_grabber {
           styles ["sheet-grabber"]
 
+          focusable: true;
+          accessible-role: button;
           tooltip-text: _("Drag to resize, tap to cycle");
+
+          accessibility {
+            label: _("Make this larger or smaller");
+          }
 
           Adw.Bin {
             styles ["sheet-grabber-pill"]

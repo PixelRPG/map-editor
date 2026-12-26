@@ -265,6 +265,11 @@
   padding: 15px;
 }
 
+.sheet-grabber:focus-visible .sheet-grabber-pill {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 3px;
+}
+
 .sheet-grabber-pill {
   min-width: 54px;
   min-height: 6px;

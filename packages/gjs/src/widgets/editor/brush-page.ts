@@ -15,7 +15,7 @@ import { BrushFinder, type ExampleWord } from './brush-finder.ts'
 import { DepthGlyph } from './depth-glyph.ts'
 import { GLYPH_SIZES } from './depth-glyph.geometry.ts'
 import { cellsFound, groundsCalled, type PictureSetData } from './picture-picker.model.ts'
-import { MOST_EXAMPLES, picturesToLookFor, pictureWords } from './picture-words.ts'
+import { firstWord, MOST_EXAMPLES, picturesToLookFor, pictureWords } from './picture-words.ts'
 import { TARGET_PX } from './searchable-choices.ts'
 import { TerrainThumbnail } from './terrain-thumbnail.ts'
 import { StarterPackShelf, type StarterPackCard } from './starter-pack-shelf.ts'
@@ -312,6 +312,7 @@ export class BrushPage extends Adw.Bin {
     super.vfunc_map()
     this._syncSheetHint()
     this._stopHints = onInputChanged(() => this._syncSheetHint())
+    this._sheet.setWords((cell) => wordOf(this._openTileset, cell))
     this._signals.connect(this._sheet, 'tile-selected', (_s: TileSheet, tileId: number) => this._takeTile(tileId))
     this._signals.connect(this._sheet, 'stamp-selected', (_s: TileSheet, pick: SheetStampPick) =>
       this.emit('stamp-selected', pick),
@@ -829,6 +830,13 @@ function tagsIn({ pictures }: TilesetChipDescriptor): ReadonlySet<string> {
 /** The tiles of `tileset` that `word` finds. */
 function cellsIn({ id, name, pictures }: TilesetChipDescriptor, word: string): ReadonlySet<number> {
   return pictures ? cellsFound({ id, label: name, data: pictures }, word, pictureWords) : new Set()
+}
+
+/** What the tile in a cell is called, for a screen reader; `null` where nobody said. */
+function wordOf(tileset: TilesetChipDescriptor | undefined, cell: number): string | null {
+  const pictures = tileset?.pictures
+  const sprite = pictures?.sprites.find(({ row, col }) => row * pictures.columns + col === cell)
+  return sprite ? sprite.name || firstWord(sprite.tags) : null
 }
 
 /** Thumbnail over an ellipsizing name — the body of one tileset chip. */

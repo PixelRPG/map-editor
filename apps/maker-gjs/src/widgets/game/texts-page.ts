@@ -3,7 +3,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import { sayGone, SignalScope } from '@pixelrpg/gjs'
+import { canStartOn, sayGone, SignalScope } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
@@ -118,7 +118,7 @@ export class TextsPage {
   present(parent: Gtk.Widget): void {
     this.dialog.present(parent)
     // On the page, not in a field, which would raise a phone's keyboard unasked.
-    this.view.set_focusable(true)
+    canStartOn(this.view, this.options.label)
     this.view.grab_focus()
   }
 

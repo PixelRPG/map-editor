@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { RoutineDefinition } from '@pixelrpg/engine'
-import { type ActionPlace, type ComponentRefOptions, ProjectField, sayGone, whenShown } from '@pixelrpg/gjs'
+import { type ActionPlace, type ComponentRefOptions, canStartOn, ProjectField, sayGone, whenShown } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
@@ -170,7 +170,7 @@ export function presentRoutineDialog(
   // Start on the page, not in the name: a focused entry raises a phone's keyboard,
   // and one key would replace the selected name. Tab leads on from here. The
   // dialog's own first choice is the name, and it makes it once it is on screen.
-  view.set_focusable(true)
+  canStartOn(view, _('Routine'))
   view.grab_focus()
   whenShown(view, () => {
     const at = dialog.get_root()?.get_focus()

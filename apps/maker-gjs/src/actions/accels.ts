@@ -15,6 +15,8 @@ export const WINDOW_ACCELS: ReadonlyArray<readonly [string, readonly string[]]> 
   ['win.play', ['F5']],
   ['win.toggle-sidebar', ['F9']],
   ['win.share-session', ['<Primary><Shift>s']],
+  // As in every GNOME app.
+  ['win.show-help-overlay', ['<Primary>question']],
   ['win.zoom-in', ['<Primary>plus']],
   ['win.zoom-out', ['<Primary>minus']],
   ['win.zoom-reset', ['<Primary>0']],
@@ -110,6 +112,8 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
       { action: 'win.find', title: N_('Find in the game') },
       { action: 'win.first-steps', title: N_('First steps') },
       { action: 'win.next-pane', title: N_('Move between map and side panel') },
+      { keys: 'Menu <Shift>F10', title: N_('Open the menu of a map, a thing, a layer or a card') },
+      { action: 'win.show-help-overlay', title: N_('Show these keys') },
     ],
   },
   {
@@ -133,6 +137,21 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
       { keys: 'Left Right Up Down', title: N_('From tile to tile') },
       { keys: 'Return space', title: N_('Use the tool on this tile') },
       { keys: '<Shift>Left <Shift>Right', title: N_('Draw a line or a frame, or move a thing') },
+    ],
+  },
+  {
+    title: N_('In the World'),
+    items: [
+      { keys: 'Left Right Up Down', title: N_('From map to map') },
+      { keys: '<Shift>Left <Shift>Right', title: N_('Move the map') },
+    ],
+  },
+  {
+    title: N_('In lists and pictures'),
+    items: [
+      { keys: '<Alt>Up <Alt>Down', title: N_('Move a layer up or down') },
+      { keys: '<Alt>Left <Alt>Right', title: N_('Move a card or a picture of an animation') },
+      { keys: '<Shift>Left <Shift>Right', title: N_('Mark several tiles') },
     ],
   },
   {

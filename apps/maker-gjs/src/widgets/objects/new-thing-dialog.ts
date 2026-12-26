@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import {
+  appendCard,
   comboRow,
   type ComponentRefOptions,
   enterPressesBlue,
@@ -164,13 +165,11 @@ function templatePage(options: NewThingOptions, onPick: (template: OfferedTempla
     // dialog — offering the template here would make two front doors to
     // one thing.
     if (template.id === 'character') continue
-    grid.append(templateCard(template, options.pictureSheet, () => onPick(template)))
+    appendCard(
+      grid,
+      templateCard(template, options.pictureSheet, () => onPick(template)),
+    )
   }
-  // The keyboard lands on the grid's own cell around a card, not on the card.
-  grid.connect('child-activated', (_grid, child) => {
-    const card = child.get_child()
-    if (card instanceof Gtk.Button) card.emit('clicked')
-  })
 
   const scroller = new Gtk.ScrolledWindow({ hscrollbarPolicy: Gtk.PolicyType.NEVER, child: grid, vexpand: true })
   const view = new Adw.ToolbarView({ content: scroller })

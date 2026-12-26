@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 import type { EditorTool } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
@@ -158,6 +158,7 @@ export class ToolGroup extends Adw.Bin {
    * one — the badge still names it.
    */
   setActiveTool(tool: EditorTool): void {
+    if (tool !== this._activeTool) this._say(tool)
     this._activeTool = tool
     this._echo = true
     try {
@@ -165,6 +166,14 @@ export class ToolGroup extends Adw.Bin {
     } finally {
       this._echo = false
     }
+  }
+
+  /** Its letter was pressed: a screen reader reads a button only where the focus is. */
+  private _say(tool: EditorTool): void {
+    const entry = TOOLS.find(({ id }) => id === tool)
+    const focus = this.get_root()?.get_focus()
+    if (!entry || !this.get_mapped() || !focus || focus.is_ancestor(this)) return
+    this.announce(entry.label(), Gtk.AccessibleAnnouncementPriority.MEDIUM)
   }
 
   private _entries(): ToolEntry[] {

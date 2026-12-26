@@ -7,6 +7,8 @@ import Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
 import type { SampleScene, SampleTeleport } from '../../__demo__/world-sample'
 import { discard, signalsOf } from '../../utils/discard.ts'
+import { returnFocusTo } from '../../utils/popup-by-key.ts'
+import { onArrows, onMenuKey } from '../../utils/row-keys.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import type { PeerMarker } from '../common/peer-dots.ts'
 import {
@@ -17,6 +19,7 @@ import {
   separateCardRects,
   snapToGrid,
   survivingSelection,
+  neighbourOf,
 } from './atlas-canvas.geometry.ts'
 import Template from './atlas-canvas.blp'
 import {
@@ -1028,6 +1031,7 @@ export class AtlasCanvas extends Adw.Bin {
       })
       this._wireDrag(scene.id, card)
       this._wireContextMenu(scene.id, card)
+      this._wireArrows(scene.id, card)
       // Placed for real by the next layout pass.
       this._surface.put(card, 0, 0)
     }
@@ -1078,6 +1082,36 @@ export class AtlasCanvas extends Adw.Bin {
       open(x, y),
     )
     card.add_controller(secondary)
+    onMenuKey(card, () => {
+      open(card.get_width() / 2, card.get_height() / 2)
+      returnFocusTo(card, this._ensureMapMenu())
+    })
+  }
+
+  /** The arrows go from map to map, and with Shift they take the map along, as they do a thing on a map. */
+  private _wireArrows(sceneId: string, card: SceneCard): void {
+    onArrows(card, 0, (dx, dy) => {
+      const next = neighbourOf(this._drawn, sceneId, [dx, dy])
+      if (!next) return true
+      this._cards.get(next)?.grab_focus()
+      this.selectedId = next
+      this.emit('scene-drag-began', next)
+      return true
+    })
+    onArrows(card, Gdk.ModifierType.SHIFT_MASK, (dx, dy) => {
+      const scene = this._scenes.find(({ id }) => id === sceneId)
+      if (scene) this._placeScene(scene, scene.x + dx * ATLAS_GRID, scene.y + dy * ATLAS_GRID)
+      return true
+    })
+  }
+
+  /** Lay a map on the grid of the world, so that cards line up. */
+  private _placeScene(scene: SampleScene, x: number, y: number): void {
+    scene.x = snapToGrid(x, ATLAS_GRID)
+    scene.y = snapToGrid(y, ATLAS_GRID)
+    this._relayout()
+    this.emit('scene-moved', scene.id, scene.x, scene.y)
+    this.emit('world-changed')
   }
 
   /** Point the shared menu at a position in CARD coords and open it. */
@@ -1178,13 +1212,7 @@ export class AtlasCanvas extends Adw.Bin {
         return
       }
       const scene = this._scenes.find((s) => s.id === sceneId)
-      if (!scene) return
-      // Snap the release position to the atlas grid so cards line up.
-      scene.x = snapToGrid(atlasOrigin.x + dx / this._zoom, ATLAS_GRID)
-      scene.y = snapToGrid(atlasOrigin.y + dy / this._zoom, ATLAS_GRID)
-      this._relayout()
-      this.emit('scene-moved', sceneId, scene.x, scene.y)
-      this.emit('world-changed')
+      if (scene) this._placeScene(scene, atlasOrigin.x + dx / this._zoom, atlasOrigin.y + dy / this._zoom)
     })
   }
 
