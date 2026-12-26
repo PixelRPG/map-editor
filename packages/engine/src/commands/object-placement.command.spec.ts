@@ -136,6 +136,13 @@ export default async () => {
       expect(fixture.placements().map((p) => p.id)).toStrictEqual(['p1'])
     })
 
+    await it('leaves out a thing on a layer somebody deleted in the same moment', async () => {
+      const fixture = makePlacementScene()
+      new PlaceObjectCommand({ placement: { ...makePlacement('p1'), layerId: 'gone' } }).apply(fixture.scene)
+
+      expect(fixture.placements()).toStrictEqual([])
+    })
+
     await it('apply replaces an existing placement with the same id (no duplicate)', async () => {
       const fixture = makePlacementScene([makePlacement('p1', 0, 0)])
       new PlaceObjectCommand({ placement: makePlacement('p1', 3, 3) }).apply(fixture.scene)

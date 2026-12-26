@@ -1,4 +1,4 @@
-import { type AvahiBus, AvahiError } from './avahi-bus.ts'
+import { type AvahiArgs, type AvahiBus, AvahiError } from './avahi-bus.ts'
 import { scopedLogger } from './collab-log.ts'
 import { type DiscoveredService, type LanDiscoveryEvent, parseFound } from './lan-discovery-parse.ts'
 import { SerialQueue } from './serial-queue.ts'
@@ -179,6 +179,10 @@ export class LanBrowser {
   private readonly seen = new Map<string, SeenService>()
   private onEvent: ((event: LanDiscoveryEvent) => void) | null = null
   private closed = false
+  /** Questions to the daemon whose answer, the path of a new object, is not here yet. */
+  private asking = 0
+  /** What the daemon said about objects we do not know yet: an app that is busy reads the answer last. */
+  private readonly early: Array<{ path: string; hear: () => void }> = []
 
   constructor(
     private readonly bus: AvahiBus,
@@ -191,12 +195,15 @@ export class LanBrowser {
     this.onEvent = onEvent
     this.stops = [
       this.bus.onSignal(SERVICE_BROWSER, (path, signal, args) => {
-        if (path !== this.browser) return
-        if (signal === 'ItemNew') void this.appeared(args)
-        if (signal === 'ItemRemove') this.disappeared(args)
+        this.hear(path, path === this.browser, () => {
+          if (signal === 'ItemNew') void this.appeared(args)
+          if (signal === 'ItemRemove') this.disappeared(args)
+        })
       }),
       this.bus.onSignal(SERVICE_RESOLVER, (path, signal, args) => {
-        if (signal === 'Found') this.found(path, args)
+        if (signal !== 'Found') return
+        const isKnown = [...this.seen.values()].some(({ resolver }) => resolver === path)
+        this.hear(path, isKnown, () => this.found(path, args))
       }),
       this.bus.watch(
         () => void this.look(),
@@ -219,16 +226,35 @@ export class LanBrowser {
     for (const { resolver } of this.seen.values()) if (resolver) this.free(resolver, SERVICE_RESOLVER)
     this.browser = null
     this.seen.clear()
+    this.early.length = 0
+  }
+
+  private hear(path: string, isKnown: boolean, hear: () => void): void {
+    if (isKnown) hear()
+    else if (this.asking > 0) this.early.push({ path, hear })
+  }
+
+  /** Ask for a new object. `take` says which one it is; then what came about it before is heard. */
+  private async ask(method: string, args: AvahiArgs, take: (path: string) => void): Promise<void> {
+    this.asking++
+    try {
+      const [path] = (await this.bus.call('/', SERVER, method, args)) as [string]
+      take(path)
+      const ours = this.early.filter((one) => one.path === path)
+      for (const { hear } of ours) hear()
+    } finally {
+      if (--this.asking === 0) this.early.length = 0
+    }
   }
 
   private async look(): Promise<void> {
     try {
       const values = [ANY, ANY, this.serviceType, '', 0]
-      const answer = await this.bus.call('/', SERVER, 'ServiceBrowserNew', { signature: '(iissu)', values })
-      const path = answer[0] as string
-      if (this.closed) return this.free(path, SERVICE_BROWSER)
-      this.browser = path
-      this.onEvent?.({ kind: 'looking', possible: true })
+      await this.ask('ServiceBrowserNew', { signature: '(iissu)', values }, (path) => {
+        if (this.closed) return this.free(path, SERVICE_BROWSER)
+        this.browser = path
+        this.onEvent?.({ kind: 'looking', possible: true })
+      })
     } catch (err) {
       log.warn('cannot look for games nearby', err)
       this.onEvent?.({ kind: 'looking', possible: false })
@@ -243,10 +269,10 @@ export class LanBrowser {
     this.seen.set(key, item)
     try {
       const values = [iface, protocol, name, type, domain, IPV4, 0]
-      const answer = await this.bus.call('/', SERVER, 'ServiceResolverNew', { signature: '(iisssiu)', values })
-      const path = answer[0] as string
-      if (this.seen.get(key) === item) item.resolver = path
-      else this.free(path, SERVICE_RESOLVER)
+      await this.ask('ServiceResolverNew', { signature: '(iisssiu)', values }, (path) => {
+        if (this.seen.get(key) === item) item.resolver = path
+        else this.free(path, SERVICE_RESOLVER)
+      })
     } catch (err) {
       log.warn('cannot ask a game nearby where it is', err)
     }

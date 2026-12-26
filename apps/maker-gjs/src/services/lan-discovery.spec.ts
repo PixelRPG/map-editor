@@ -20,6 +20,8 @@ class FakeAvahi implements AvahiBus {
   private readonly listeners = new Set<{ iface: string; listener: AvahiSignal }>()
   private watcher: { there: () => void; gone: () => void } | null = null
   private made = 0
+  /** Said about a new object before anybody could read what it is called. */
+  before: Record<string, (path: string) => void> = {}
 
   constructor(private running = true) {}
 
@@ -37,7 +39,10 @@ class FakeAvahi implements AvahiBus {
     this.calls.push({ path, method, values })
     if (method === 'AddService' && this.taken.has(values[3] as string)) throw new AvahiError('CollisionError', 'taken')
     if (method === 'GetAlternativeServiceName') return [`${values[0]} #2`]
-    return method.endsWith('New') ? [`/${method}/${++this.made}`] : []
+    if (!method.endsWith('New')) return []
+    const made = `/${method}/${++this.made}`
+    this.before[method]?.(made)
+    return [made]
   }
 
   onSignal(iface: string, listener: AvahiSignal) {
@@ -179,6 +184,20 @@ export default async () => {
       ])
       item('ItemRemove', seenOn(2))
       expect(events[2]).toStrictEqual({ kind: 'gone', serviceName: 'Forest' })
+    })
+
+    await it('hears of a game before it has read what its question is called', async () => {
+      const avahi = new FakeAvahi()
+      avahi.before = {
+        ServiceBrowserNew: (path) => avahi.signal(BROWSER, path, 'ItemNew', seenOn(2)),
+        ServiceResolverNew: (path) => {
+          avahi.signal(RESOLVER, '/of/somebody/else', 'Found', foundOn(2, '10.0.0.9'))
+          avahi.signal(RESOLVER, path, 'Found', foundOn(2, '10.0.0.2'))
+        },
+      }
+      const { events } = await browsing(avahi)
+      expect(events.map((event) => event.kind)).toStrictEqual(['looking', 'resolved'])
+      expect(events[1].kind === 'resolved' && events[1].service.address).toBe('10.0.0.2')
     })
 
     await it('keeps a game that is still there on another network', async () => {

@@ -121,6 +121,14 @@ export default async () => {
       expect(getSpritesAt(editors.ground, 1, 1, 'bg').map((r) => r.spriteId)).toStrictEqual([1])
     })
 
+    await it('takes along what somebody put on the layer meanwhile', async () => {
+      const { scene } = makeScene()
+      scene.mapResource.mapData.objectPlacements?.push({ ...DECOR, id: 'late' })
+      new RemoveLayerCommand(decorContent()).apply(scene)
+
+      expect(placementIds(scene)).not.toContain('late')
+    })
+
     await it('revert puts the layer back at its index with tiles and placements', async () => {
       const { scene, layers, editors, spawned } = makeScene()
       const cmd = new RemoveLayerCommand(decorContent())

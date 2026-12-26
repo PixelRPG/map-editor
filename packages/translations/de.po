@@ -2644,6 +2644,9 @@ msgstr "Einem Spiel beitreten"
 msgid "Join a game…"
 msgstr "Einem Spiel beitreten …"
 
+msgid "Join again"
+msgstr "Wieder rein"
+
 msgid "Join with a code…"
 msgstr "Mit einem Code beitreten …"
 

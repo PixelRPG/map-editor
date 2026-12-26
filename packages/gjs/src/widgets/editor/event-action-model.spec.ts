@@ -87,10 +87,13 @@ export default async () => {
       expect(valueEditorKind(undefined, true)).toBe('yes-no')
     })
 
-    await it('generates a unique <type>-<n> id avoiding taken ones', async () => {
-      expect(makeActionId('show-text', new Set())).toBe('show-text-1')
-      expect(makeActionId('show-text', new Set(['show-text-1']))).toBe('show-text-2')
-      expect(makeActionId('teleport', new Set(['teleport-1', 'teleport-2']))).toBe('teleport-3')
+    await it('gives two people who add an action to the same list an id each', async () => {
+      const list = new Set(['show-text-1'])
+      const ids = [makeActionId('show-text', list), makeActionId('show-text', list)]
+      expect(ids[0]).not.toBe(ids[1])
+      for (const id of ids) expect(/^show-text-[0-9a-z]{5}$/.test(id)).toBe(true)
+      const [ours, theirs] = [addAnswer(ask()), addAnswer(ask())]
+      expect(ours.options[2].id).not.toBe(theirs.options[2].id)
     })
 
     await it('gives a new gift once, except where a number says how often or no thing remembers it', async () => {
@@ -179,17 +182,19 @@ export default async () => {
     })
 
     await it('does not reuse the id of a removed answer right away', async () => {
-      let a = addAnswer(ask())
-      a = removeAnswer(a, 0)
-      expect(a.options.map((o) => o.id)).toStrictEqual(['ask-1-opt-2', 'ask-1-opt-3'])
-      expect(makeOptionId(a)).toBe('ask-1-opt-4')
+      const all = addAnswer(ask())
+      const a = removeAnswer(all, 0)
+      expect(a.options.map((o) => o.id)).toStrictEqual(all.options.slice(1).map((o) => o.id))
+      expect(all.options.some(({ id }) => id === makeOptionId(a))).toBe(false)
     })
 
     await it('removes answers down to two and drops a cancel choice that pointed at the removed one', async () => {
-      let a = setCancelOption(addAnswer(ask()), 'ask-1-opt-3')
-      expect(a.cancelOptionId).toBe('ask-1-opt-3')
+      const three = addAnswer(ask())
+      const last = three.options[2].id
+      let a = setCancelOption(three, last)
+      expect(a.cancelOptionId).toBe(last)
       const kept = removeAnswer(a, 0)
-      expect(kept.cancelOptionId).toBe('ask-1-opt-3')
+      expect(kept.cancelOptionId).toBe(last)
       a = removeAnswer(a, 2)
       expect('cancelOptionId' in a).toBe(false)
       expect(removeAnswer(a, 0)).toBe(a)
@@ -218,21 +223,20 @@ export default async () => {
       expect(a.options[1]).toStrictEqual({ id: 'ask-1-opt-2', label: 'Yes', actions: [inner] })
     })
 
-    await it('keeps a new id off those inside an action of a newer version', async () => {
+    await it('knows the ids inside an action of a newer version', async () => {
       const newer = {
         id: 'choose-1',
         type: 'choose',
         ways: [{ steps: [{ id: 'wait-1', type: 'wait', ms: 1 }] }],
         after: { id: 'wait-2' },
       } as unknown as ActionData
-      expect(makeActionId('wait', collectActionIds([newer]))).toBe('wait-3')
+      expect([...collectActionIds([newer])].sort()).toStrictEqual(['choose-1', 'wait-1', 'wait-2'])
     })
 
     await it('collects ids through nested answer lists and keeps asks out of the nested picker', async () => {
       const a = setAnswerActions(ask(), 0, [{ id: 'wait-9', type: 'wait', ms: 1 }])
       const ids = collectActionIds([{ id: 'show-text-1', type: 'show-text', text: 'x' }, a])
       expect([...ids].sort()).toStrictEqual(['ask-1', 'ask-1-opt-1', 'ask-1-opt-2', 'show-text-1', 'wait-9'])
-      expect(makeActionId('wait', ids)).toBe('wait-1')
       expect(pickableActionTypes(TOP).includes('ask')).toBe(true)
       expect(pickableActionTypes(ANSWER).includes('ask')).toBe(false)
       expect(pickableActionTypes(ANSWER).length).toBe(pickableActionTypes(TOP).length - 2)

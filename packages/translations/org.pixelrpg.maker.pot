@@ -2644,6 +2644,9 @@ msgstr ""
 msgid "Join a game…"
 msgstr ""
 
+msgid "Join again"
+msgstr ""
+
 msgid "Join with a code…"
 msgstr ""
 
