@@ -479,7 +479,7 @@ export class CastView extends Adw.Bin {
       this._rows.set(character.id, row)
     }
     const entries = this._characters.map(({ id, name }) => ({ id, name, row: this._rows.get(id) as CastRosterRow }))
-    this._search.setGroups([groupOfRows(this._roster_list, entries)])
+    this._search.setGroups([groupOfRows(this._roster_list, this._roster_list, entries)])
     this._listThoseIn(this._filter)
     this._applyPeers()
     // Keep the selection highlight in sync with the active character.

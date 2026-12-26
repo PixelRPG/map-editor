@@ -400,7 +400,8 @@ export class ObjectsView extends Adw.Bin {
       // Not above: what a row calls would hold the group, and the group its rows, for ever.
       for (const { row } of rows) widget.add(row)
       this._objects_groups.append(widget)
-      return groupOfRows(widget, rows)
+      // The group makes a list for its rows. There is no heading without a thing.
+      return groupOfRows(widget, rows[0].row.get_parent() as Gtk.ListBox, rows)
     })
     this.refreshMarks()
     this._search.setGroups(lines)

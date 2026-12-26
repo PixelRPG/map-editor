@@ -20,12 +20,12 @@ export interface NamedRow {
   readonly row: Gtk.ListBoxRow
 }
 
-/** The rows of one list, which are in it already. */
-export function groupOfRows(widget: Gtk.Widget, entries: readonly NamedRow[]): FoundGroup {
+/** The rows of `list`, which are in it already, under the heading of `widget`. */
+export function groupOfRows(widget: Gtk.Widget, list: Gtk.ListBox, entries: readonly NamedRow[]): FoundGroup {
   const places = new Map<Gtk.ListBoxRow, number>()
   const placeOf = (row: Gtk.ListBoxRow) => places.get(row) ?? entries.length
-  const list = entries[0]?.row.get_parent()
-  if (list instanceof Gtk.ListBox) list.set_sort_func((a, b) => placeOf(a) - placeOf(b))
+  // Also where there are none: the list would keep the rows of before, by the order they had.
+  list.set_sort_func(entries.length > 0 ? (a, b) => placeOf(a) - placeOf(b) : null)
   return {
     widget,
     entries,
@@ -36,7 +36,7 @@ export function groupOfRows(widget: Gtk.Widget, entries: readonly NamedRow[]): F
         row.set_visible(place >= 0)
         if (place >= 0) places.set(row, place)
       }
-      if (list instanceof Gtk.ListBox) list.invalidate_sort()
+      list.invalidate_sort()
     },
     focus: (id) => void entries.find((entry) => entry.id === id)?.row.grab_focus(),
   }
