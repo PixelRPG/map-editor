@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@gjsify/unit'
+import { describe, expect, it, on } from '@gjsify/unit'
 
 import type { GameProjectResource, SignallingMessage, SignallingTransport } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
@@ -21,6 +21,13 @@ class MockTransport implements SignallingTransport {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onMessage(_handler: (msg: SignallingMessage) => void): void {
     /* no-op */
+  }
+  private onHangUp: (code: number) => void = () => {}
+  onClose(handler: (code: number) => void): void {
+    this.onHangUp = handler
+  }
+  hangUp(): void {
+    this.onHangUp(1000)
   }
   close(): void {
     this.closed = true
@@ -209,6 +216,24 @@ export default async () => {
       // The room stays open: the next one may have more luck.
       expect(service.getState().kind).toBe('hosting')
       await service.leaveSession()
+    })
+
+    // Node has no WebRTC, so there it fails before anybody can hang up.
+    await on('Gjs', async () => {
+      await it('says nothing of a guest who gave up first', async () => {
+        const backend = new MockBackend()
+        const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
+        await service.startHosting({ gameName: () => 'A', hostDisplayName: 'A' })
+        let failed = 0
+        service.on('guest-failed', () => failed++)
+        const line = new MockTransport()
+        for (const cb of backend.peerCallbacks) cb(line)
+        line.hangUp()
+        // Longer than the limits above, so a failure would have been told.
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        expect(failed).toBe(0)
+        await service.leaveSession()
+      })
     })
 
     await it('turns a guest away when no project is open', async () => {
