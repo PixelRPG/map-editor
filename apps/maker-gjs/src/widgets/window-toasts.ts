@@ -126,6 +126,7 @@ export class WindowToasts {
   private _raiseQuestions(): void {
     for (const toast of [...this._questions]) {
       this._questions.delete(toast)
+      this._waiting.delete(toast)
       this._moving = toast
       toast.dismiss()
       this._moving = null
