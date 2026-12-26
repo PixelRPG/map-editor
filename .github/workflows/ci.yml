@@ -630,3 +630,72 @@ jobs:
         with:
           name: played
           path: apps/game-browser/dist/played/
+
+  # The engine of Safari. In Fedora's image, where it is the version of
+  # GNOME 51, and none of Ubuntu's runner; beside the job above, so it costs no time.
+  webkit:
+    name: play in WebKitGTK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: fedora:45
+    defaults:
+      run:
+        shell: bash -e {0}
+
+    steps:
+      - name: Install container prerequisites
+        run: dnf install -y --setopt=install_weak_deps=False git tar xz findutils libatomic
+
+      - uses: actions/checkout@v6
+
+      - name: Install WebKitGTK + a screen nobody sees
+        run: |
+          dnf install -y --setopt=install_weak_deps=False --disablerepo=fedora-cisco-openh264 \
+            gjs \
+            gtk4 \
+            webkitgtk6.0 \
+            gstreamer1-plugins-base \
+            gstreamer1-plugins-good \
+            labwc \
+            wlr-randr \
+            mesa-dri-drivers \
+            mesa-libEGL \
+            mesa-libGL
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Install @gjsify/cli globally (pinned to the lockfile)
+        run: |
+          version=$(node -p "require('./gjsify-lock.json').packages['node_modules/@gjsify/cli'].version")
+          npm install -g "@gjsify/cli@${version}"
+
+      - name: Install dependencies (gjsify install --immutable)
+        run: gjsify install --immutable
+
+      - name: Bundle with the rolldown of the lockfile
+        run: *locked-rolldown
+
+      - name: Build the page
+        run: gjsify workspace @pixelrpg/game-browser build
+
+      - name: Start a game, play, save, reload, go on
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+          # WebKit wants a sandbox of its own, which a container does not let it
+          # build. The only page it opens is ours.
+          WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: '1'
+        run: |
+          rpm -q webkitgtk6.0
+          scripts/with-display.sh node scripts/play-in-browser.mjs webkit
+
+      - name: Keep what was on screen
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: played-webkit
+          path: apps/game-browser/dist/played/
