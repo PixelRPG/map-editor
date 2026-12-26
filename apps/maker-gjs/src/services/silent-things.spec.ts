@@ -93,6 +93,17 @@ export default async () => {
       })
     })
 
+    await it('are those that wait for a defeat and are no enemy any more, and get the button instead', async () => {
+      const defeated = { type: 'trigger', on: 'defeated' }
+      const data = game(thing('ann', [WORDS, defeated, JOINS]), thing('ogre', [JOINS, defeated, { type: 'hostile' }]))
+      expect(named(data, [])).toStrictEqual({ library: ['ANN'], placed: [] })
+      const offer = mendSilent(storeOf(data).store, [])
+      expect(data.entityLibrary?.[0].components).toStrictEqual([WORDS, BUTTON, JOINS])
+      expect(named(data, []).library).toStrictEqual([])
+      offer?.undo()
+      expect(data.entityLibrary?.[0].components).toStrictEqual([WORDS, defeated, JOINS])
+    })
+
     await it('are mended in one step, and Undo takes only that back', async () => {
       const data = game(thing('dog', [WORDS, JOINS]), thing('ann', [WORDS, BUTTON]))
       const before = structuredClone(data.entityLibrary)

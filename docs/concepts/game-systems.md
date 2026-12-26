@@ -471,6 +471,7 @@ person who becomes an enemy can be beaten like a new one, in one step with one U
   waits for a step, and on an enemy it waits for the defeat. The page names what came along. The hero gets none: nobody presses the button at themselves.
   For things made before, `missingTrigger` says what is missing. Their page and the Checkup offer to mend it (`services/silent-things.ts` in the maker). Only the
   trigger of a thing starts its lists; routines, items and tasks are no things. "Never" was chosen, and a trigger in one of the states is enough.
+  One that waits for the defeat of somebody who is no enemy any more counts as none, and mending puts the action button in its place.
 - **Older games** may have an enemy that lacks these parts. The Checkup names it and gives it what is missing
   (`services/half-enemies.ts` in the maker). One that is an enemy on its map only is named with the way to it.
 

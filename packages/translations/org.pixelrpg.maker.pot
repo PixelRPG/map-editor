@@ -3161,6 +3161,9 @@ msgstr ""
 msgid "It stays in your game. When you play here, nothing happens."
 msgstr ""
 
+msgid "It waits to be defeated and is no enemy."
+msgstr ""
+
 msgid "It would run itself"
 msgstr ""
 

@@ -17,6 +17,7 @@ import {
   simpleViewRegistry,
   definitionCanWalk,
   withAbility,
+  withMissing,
   withoutAbility,
   isPerson,
   missingNeeds,
@@ -544,7 +545,9 @@ export class EntityComponentsEditor extends Adw.Bin {
     const row = new Adw.ActionRow({
       // Translators: a thing has words or actions, but nothing in the game ever starts them.
       title: _('Nothing happens here in the game yet'),
-      subtitle: _('It is still missing when it happens.'),
+      subtitle: this._components.some(({ type }) => type === 'trigger')
+        ? _('It waits to be defeated and is no enemy.')
+        : _('It is still missing when it happens.'),
       titleLines: 0,
       subtitleLines: 0,
     })
@@ -553,7 +556,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     signalsOf(fix).connect(fix, 'clicked', () => {
       const trigger = this._missingTrigger()
       if (!trigger) return
-      this._components = [...this._components, trigger]
+      this._components = withMissing(this._components, [trigger])
       this._rebuild()
       this._emitChange()
       this._reveal(trigger.type)
