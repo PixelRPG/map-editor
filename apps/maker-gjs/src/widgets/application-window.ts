@@ -1004,6 +1004,8 @@ export class ApplicationWindow
     setProject: (project) => {
       this._mapPersistCtl.forget()
       this._projectStore.setProject(project)
+      // Now, and not only on the way in: the page shown until then would be filled first.
+      this._openLibraryPage()
       this._atlas_view.refreshSelectedMusic()
     },
     adoptProject: (project) => {
