@@ -1,6 +1,7 @@
 import type { MenuDetail, MenuPage, MenuRow } from '../types/MenuPage.ts'
 import { CREDIT_ROLES, type CreditEntry } from '../types/data/CreditEntry.ts'
 import type { LocalizedText } from '../types/data/LocalizedText.ts'
+import { creditName } from './credit-words.ts'
 import { CREDIT_HEADINGS, MENU_WORDS } from './menu-words.ts'
 
 /*
@@ -16,10 +17,10 @@ export const LEAVE_ROW = 'leave'
 
 /** The font every game is drawn with. Its licence asks for no line, its maker has earned one. */
 export const FONT_CREDIT = {
-  name: 'Fusion Pixel Font by TakWolf',
+  name: { en: 'Fusion Pixel Font by TakWolf', de: 'Fusion Pixel Font von TakWolf' },
   license: 'OFL-1.1',
   url: 'https://github.com/TakWolf/fusion-pixel-font',
-} as const satisfies Partial<CreditEntry>
+} as const
 
 /** As many as an upright phone shows at once with names of a usual length. */
 const ENTRIES_PER_PAGE = 3
@@ -50,10 +51,15 @@ export function endingPage(text: string, name: LocalizedText, more: boolean, lea
 export function creditsPages(credits: readonly CreditEntry[], leave: LocalizedText): MenuPage[] {
   if (credits.length === 0) return []
   const parts = CREDIT_ROLES.flatMap((role) => {
-    const entries = credits.filter((entry) => entry.role === role)
+    const entries = credits
+      .filter((entry) => entry.role === role)
+      .map((entry) => ({ ...entry, name: creditName(entry) }))
     return pagesOf(entries).map((page) => ({ title: CREDIT_HEADINGS[role], entries: page }))
   })
-  const all = [...parts, { title: MENU_WORDS.font, entries: [{ id: 'font', ...FONT_CREDIT }] }]
+  const all: { title: LocalizedText; entries: readonly Credited[] }[] = [
+    ...parts,
+    { title: MENU_WORDS.font, entries: [{ id: 'font', ...FONT_CREDIT }] },
+  ]
   return all.map(({ title, entries }, i) =>
     toRead(creditsPageId(i), title, entries.flatMap(creditRows), i < all.length - 1, leave),
   )
@@ -76,7 +82,7 @@ function toRead(
   return { id, title, rows, cancel: LEAVE_ROW, onward: more ? NEXT_ROW : LEAVE_ROW, cursor: 0 }
 }
 
-type Credited = Pick<CreditEntry, 'id' | 'name' | 'license' | 'url'>
+type Credited = Pick<CreditEntry, 'id' | 'license' | 'url'> & { readonly name: LocalizedText }
 
 function pagesOf(entries: readonly Credited[]): Credited[][] {
   const pages: Credited[][] = []
@@ -91,7 +97,8 @@ function creditRows({ id, name, license, url }: Credited): MenuRow[] {
     .map((text) => cut(oneLine(text ?? '')))
     .filter((text) => text !== '')
     .map((text): MenuDetail => ({ text }))
-  const names = chunks(oneLine(name))
+  // What comes with the app is short.
+  const names: LocalizedText[] = typeof name === 'string' ? chunks(oneLine(name)) : [name]
   return names.map((label, i) => ({
     id: `${id}-${i}`,
     label,

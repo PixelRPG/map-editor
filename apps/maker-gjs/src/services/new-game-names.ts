@@ -5,7 +5,8 @@
  */
 
 import GLib from '@girs/glib-2.0'
-import type { GameProjectData, MapData } from '@pixelrpg/engine'
+import { type GameProjectData, type MapData, resolveText, SHIPPED_CREDITS } from '@pixelrpg/engine'
+import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { gettext as _ } from 'gettext'
 import { newProjectId } from './new-project-id.ts'
 
@@ -15,22 +16,11 @@ function rewrite<T>(path: string, change: (data: T) => void): void {
   GLib.file_set_contents(path, `${JSON.stringify(data, null, 2)}\n`)
 }
 
-/**
- * What the pictures and sounds of the starter are called in its credits. The
- * names of works by others stay as they are, only what is said about them changes.
- */
-export const creditNames = (): Record<string, string> => ({
-  'plum-figure': _('Plum figure, drawn for PixelRPG'),
-  'corn-figure': _('Corn figure, drawn for PixelRPG'),
-  'beetle-figure': _('Beetle figure, drawn for PixelRPG'),
-  'people-merchant-figure': _('Merchant figure, drawn for PixelRPG'),
-  'people-granny-figure': _('Granny figure, drawn for PixelRPG'),
-  'people-child-figure': _('Child figure, drawn for PixelRPG'),
-  'roguelike-pack': _('Roguelike/RPG pack by Kenney'),
-  'kenney-impact-sounds': _('Impact Sounds by Kenney (footstep, bump, hurt)'),
-  'kenney-rpg-audio': _('RPG Audio by Kenney (door, chest, pick up)'),
-  'kenney-interface-sounds': _('Interface Sounds by Kenney (confirm, cancel)'),
-})
+/** What the pictures and sounds of the starter are called in the credits, in the language of the app. */
+export const creditNames = (language = uiLanguage()): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(SHIPPED_CREDITS).map(([id, words]) => [id, resolveText({ ...words }, language, 'en')]),
+  )
 
 /** Make the freshly copied blank starter in `dir` a game of its own, called like its folder. */
 export function nameNewGame(dir: string, credits = creditNames()): void {
