@@ -10,9 +10,6 @@ name: At night
 on:
   schedule:
     - cron: '23 1 * * *'
-  # TEMPORARY, before this file is in main
-  push:
-    branches: [ci/random-games-at-night]
   workflow_dispatch:
     inputs:
       what:
