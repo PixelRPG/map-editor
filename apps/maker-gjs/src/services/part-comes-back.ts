@@ -21,6 +21,7 @@ import {
   type DeletedMap,
   type DeletedPart,
   type DeletedRoutine,
+  type DeletedSheet,
   type DeletedTask,
   type KeptPlace,
   partId,
@@ -36,9 +37,9 @@ import type { ProjectStore } from './project-store.ts'
 import { sheetsNamedIn } from './sheet-users.ts'
 import { restoreTask } from './tasks-edit.ts'
 
-/** What comes back this way; a map has its own (`ProjectStore.bringMapBack`), for it is a file. */
-export type EntryKind = Exclude<PartKind, 'map'>
-type DeletedEntry = Exclude<DeletedPart, DeletedMap>
+/** What comes back this way; a map and a sheet are files and have their own (`ProjectStore.bringMapBack`, `bringSheetBack`). */
+export type EntryKind = Exclude<PartKind, 'map' | 'sheet'>
+type DeletedEntry = Exclude<DeletedPart, DeletedMap | DeletedSheet>
 
 /** What did not come back, because the game went on without it. */
 export interface NotReturned {

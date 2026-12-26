@@ -25,6 +25,7 @@ import {
 import { textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { open as playedProject } from '@pixelrpg/engine/played-project'
 
+import type { DeletedParts } from './deleted-parts.ts'
 import { readBinaryFile } from './file-io.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore } from './project-store.ts'
@@ -374,8 +375,8 @@ function tornCell({ side }: Person): string | null {
 }
 
 /** One of the players with a real store, for the game their side has open now. */
-export function personOf(side: Side): Person {
-  const store = new ProjectStore()
+export function personOf(side: Side, deleted?: DeletedParts): Person {
+  const store = new ProjectStore(undefined, deleted)
   const project = { resource: side.resource, projectPath: side.resource?.path, editHistories: side.histories }
   store.setProject(project as unknown as LoadedProject)
   store.liveEngine = () => side.engine

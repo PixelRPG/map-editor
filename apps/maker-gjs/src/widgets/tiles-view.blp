@@ -121,6 +121,16 @@ template $TilesView : Adw.Bin {
           empty-icon: "image-x-generic-symbolic";
           delete-tooltip: _("Delete appearance");
         }
+
+        Gtk.ListBox {
+          visible: bind deleted_row.visible;
+          selection-mode: none;
+          styles ["boxed-list"]
+
+          $PixelRpgDeletedRow deleted_row {
+            page: "graphics";
+          }
+        }
       };
     };
   }

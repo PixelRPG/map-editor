@@ -1,12 +1,22 @@
 import { effectiveLanguages, isCharacterEntity, resolveText } from '@pixelrpg/engine'
 
 import type { DeletedEntity, DeletedPart } from './deleted-parts.ts'
+import { spriteSetLabel } from './figures.ts'
 import { partsToBringBack } from './part-comes-back.ts'
 import type { ProjectStore } from './project-store.ts'
 import { taskTitle } from './tasks-edit.ts'
 
 /** The pages where something can be deleted that can be brought back there. */
-export const DELETED_PAGES = ['maps', 'characters', 'things', 'items', 'tasks', 'flags', 'routines'] as const
+export const DELETED_PAGES = [
+  'maps',
+  'characters',
+  'things',
+  'items',
+  'tasks',
+  'flags',
+  'routines',
+  'graphics',
+] as const
 export type DeletedPage = (typeof DELETED_PAGES)[number]
 
 export function isDeletedPage(value: string): value is DeletedPage {
@@ -31,6 +41,8 @@ export function deletedOn(store: ProjectStore, page: DeletedPage): DeletedPart[]
       return partsToBringBack(store, 'flag')
     case 'routines':
       return partsToBringBack(store, 'routine')
+    case 'graphics':
+      return store.sheetsToBringBack()
   }
 }
 
@@ -51,5 +63,7 @@ export function deletedPartName(part: DeletedPart, store: Pick<ProjectStore, 'da
       return part.flag.name
     case 'routine':
       return part.routine.name
+    case 'sheet':
+      return spriteSetLabel(part.sheet.id, part.sheet)
   }
 }

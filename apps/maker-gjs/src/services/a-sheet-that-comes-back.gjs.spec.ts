@@ -5,11 +5,20 @@
  */
 
 import { describe, expect, it, on } from '@gjsify/unit'
-import { CollisionPreset, createSpriteSetUpdateOp, PaintCellsCommand, type SpriteSetData } from '@pixelrpg/engine'
+import {
+  CollisionPreset,
+  createSpriteSetUpdateOp,
+  GameProjectResource,
+  PaintCellsCommand,
+  type SpriteSetData,
+} from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 
 import { editClosedMap } from './collab-map-ops.ts'
 import { closedMapsOf } from './closed-maps.ts'
+import { deletedPartsDisk } from './deleted-parts.disk.ts'
+import { DeletedParts } from './deleted-parts.ts'
+import type { LoadedProject } from './project-loader.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import { compare, gameOnDisk, type Person, personOf, picture, randomFrom } from './two-at-random.test-data.ts'
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
@@ -26,6 +35,9 @@ function deletesAndTakesBack(): Deed[] {
     () => offer?.left() && offer.undo(),
   ]
 }
+
+/** The same, but from the list of what was deleted. */
+const deletesAndFindsAgain = (): Deed[] => [deletes, ({ store }, sheet) => void store.bringSheetBack(sheet)]
 
 const deletes: Deed = ({ store }, sheet) => void store.deleteSpriteSet(sheet)
 const renames: Deed = ({ store }, sheet) => store.sheets.renameSpriteSet(sheet, 'New name')
@@ -104,7 +116,7 @@ class Two {
   static async meet(friends = 1): Promise<Two> {
     const rig = await twoGames({ friends })
     rig.host.resource = await gameOnDisk()
-    const host = personOf(rig.host)
+    const host = personOf(rig.host, new DeletedParts(deletedPartsDisk()))
     rig.host.attach = (session) => host.store.setCollabSession(session)
     return new Two(rig, host, await Two.join(rig, rig.guest))
   }
@@ -262,13 +274,18 @@ export default async () => {
         await it(
           `by ${who} is the same for both, whatever ${friend} did with it`,
           async () => {
-            const scene = (deed: Deed, isThere: boolean): Scene => {
-              const [ours, theirs] = [deletesAndTakesBack, () => [deed]]
+            const scene = (deed: Deed, isThere: boolean, ours = deletesAndTakesBack): Scene => {
+              const theirs = () => [deed]
               return byGuest ? { host: theirs, guest: ours, isThere } : { host: ours, guest: theirs, isThere }
             }
             const kept = Object.entries(meanwhile).map(([what, deed]) => [what, scene(deed, true)])
             // Who deletes it after it came back means it.
-            const scenes = { deletes: scene(deletes, false), ...Object.fromEntries(kept) }
+            const scenes = {
+              deletes: scene(deletes, false),
+              ...Object.fromEntries(kept),
+              'renames, list': scene(renames, true, deletesAndFindsAgain),
+              'addsPicture, list': scene(addsPicture, true, deletesAndFindsAgain),
+            }
             expect(await wrongOrders(byGuest ? 1 : 2, byGuest ? 2 : 1, scenes)).toStrictEqual([])
           },
           LIMIT,
@@ -309,6 +326,37 @@ export default async () => {
         await two.quiet()
         expect(has(two.host.store, sheet)).toBe(true)
         expect(compare(two.host, two.guest)).toStrictEqual([])
+        await two.rig.close()
+      })
+
+      await it('has what crossed the delete also when the game was opened again before that', async () => {
+        const two = await Two.meet()
+        const { host, guest } = two
+        const sheet = await two.sheet()
+        await two.quiet()
+        two.hold('guest')
+        renames(guest, sheet)
+        addsPicture(guest, sheet)
+        await until(() => guest.store.resource?.spriteSets.get(sheet)?.data?.rows !== 2)
+        host.store.deleteSpriteSet(sheet)
+        const deletedAt = () => host.store.deleted.find('sheet', sheet)?.deletedAt
+        const then = deletedAt()
+        // So that a new date would be another one.
+        await until(() => Date.now() > (then ?? 0) + 5)
+        await two.hear('guest')
+        await two.quiet()
+
+        const again = new GameProjectResource(host.store.resource?.path ?? '', { preloadAllMaps: true })
+        await again.load()
+        host.side.opened(again)
+        host.store.setProject({ resource: again, projectPath: again.path } as unknown as LoadedProject)
+        const [offered] = host.store.sheetsToBringBack()
+        expect([offered?.sheet.name, deletedAt()]).toStrictEqual(['New name', then])
+        expect(await host.store.bringSheetBack(sheet)).toBe(sheet)
+        await two.quiet()
+        expect([nameOf(host, sheet), nameOf(guest, sheet)]).toStrictEqual(['New name', 'New name'])
+        expect(compare(host, guest)).toStrictEqual([])
+        expect(host.store.sheetsToBringBack()).toStrictEqual([])
         await two.rig.close()
       })
 
