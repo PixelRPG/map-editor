@@ -455,6 +455,16 @@ export default async () => {
       expect(placementsOf(scene)[0].overrides?.name).toBe('Shopkeeper')
     })
 
+    await it('setPlacementOverrides keeps what a newer app wrote beside the overrides', async () => {
+      for (const next of [{ name: 'Blacksmith' }, undefined]) {
+        const harness = makeHarness()
+        placementsOf(harness.scene)[0].overrides = { name: 'Shopkeeper', tint: 'red' } as { name: string }
+        harness.ops.setPlacementOverrides(PLACEMENT_ID, next)
+        const { overrides } = (harness.executed[0] as PlaceObjectCommand).payload.placement
+        expect(overrides).toStrictEqual({ tint: 'red', ...next } as { name?: string })
+      }
+    })
+
     await it('an edit that changes nothing leaves the thing there when it is undone', async () => {
       const harness = makeHarness()
       placementsOf(harness.scene)[0].overrides = { name: 'Shopkeeper' }

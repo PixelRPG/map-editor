@@ -65,7 +65,8 @@ Conventions:
 - **Routines in the Game memory panel** — the panel does not list a thing’s own flag when only a routine that thing calls names it.
 - **Choose another file for a picture that did not load**: the toast and the Checkup offer "Try again" only. Replacing the file needs a decision for a picture with another grid, and for the copies the other people in a session hold.
 - **The search for a picture does not know an umlaut typed as "ue" or "u"**: `hasWord` in `picture-picker.model.ts` could use `utils/find-words.ts`, as "Find" and the list of games do. *owner: gjs*
-- **A new item made while filling a chest or a list** ("New item…", `promptNewItem`) is asked for its name only: it shows no picture, and does not say when no picture has that name. *owner: gjs*
+- **A new item made while filling a chest or a list** ("New item…", `promptNewItem`) is asked for its name only: it shows no picture, and does not say when no picture has that name. The few pictures "New thing" offers are missing there and in Game › Items, and "New…" on the page of an empty weapon makes a plain thing. *owner: gjs*
+- **`goldInVain` counts what stands on no map** — it reads the whole Library, so a shop stays unnamed when the only one who gives gold went with their map. `listsInGame` knows who is there. *owner: maker*
 
 ## Engine / runtime
 

@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import type { ActionData } from '@pixelrpg/engine'
-import { comboRow, enterPressesBlue, type ItemChoice } from '@pixelrpg/gjs'
+import { type ComponentRefOptions, enterPressesBlue, type ItemChoice, itemPickerRow } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 /** Asks which item opens the door `doorId` of the library; `onChosen` gets the list of a gate that wants it. */
@@ -12,18 +12,30 @@ export type AskForLock = (
   remembers: boolean,
 ) => void
 
+interface LockQuestion {
+  readonly items: readonly ItemChoice[]
+  readonly freeKey?: string
+  readonly pictureSheet?: ComponentRefOptions['pictureSheet']
+}
+
 /** The question of a new gate, for a door that is there already. `onLock` gets the item, or '' for a new key. */
 export function presentLockDialog(
   parent: Gtk.Widget,
-  { items, freeKey = '' }: { readonly items: readonly ItemChoice[]; readonly freeKey?: string },
+  { items, freeKey = '', pictureSheet }: LockQuestion,
   onLock: (itemId: string) => void,
 ): Adw.AlertDialog {
   let itemId = freeKey
   const group = new Adw.PreferencesGroup()
   group.add(
-    comboRow(_('What opens it?'), [{ value: '', label: _('A new key') }, ...items], itemId, (value) => {
-      itemId = value
-    }),
+    itemPickerRow(
+      { items, pictureSheet },
+      itemId,
+      _('What opens it?'),
+      (value) => {
+        itemId = value
+      },
+      _('A new key'),
+    ),
   )
   const dialog = enterPressesBlue(
     new Adw.AlertDialog({

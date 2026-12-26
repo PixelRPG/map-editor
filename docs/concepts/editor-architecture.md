@@ -200,7 +200,7 @@ Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORT
 **One way leads to what a link is about**: the window's `goTo(link)`, for "Find", the Checkup, "Used in" and the texts of a language.
 
 - **A thing on a map** is chosen, its page is the one shown, nothing is in the hand that would paint with the next tap, and a yellow frame says "here" for 2.8 s (`markFound`; it does not pulse where less motion is wanted). The camera moves only if the thing is out of sight, and shows no more beside the map than it must (`EditorCamera.goTo`). On a phone the page stays down, or it would lie over the thing.
-- **A row of a page**: a link may carry one (`LinkRow` in `services/link-row.ts`): a text by its path, the step that names a flag or an item, or a step itself. It is looked up when somebody goes there and not before, so it is right after an edit. `revealAction` opens the pages on the way to a step, `revealWords` finds the field of a text, opens the rows around it and puts the cursor into it.
+- **A row of a page**: a link may carry one (`LinkRow` in `services/link-row.ts`): a text by its path, the step that names a flag or an item, a step itself, the condition of a state, or the button that mends a thing nothing sets off (`revealNamed`, by the name of the widget). It is looked up when somebody goes there and not before, so it is right after an edit. `revealAction` opens the pages on the way to a step, `revealWords` finds the field of a text, opens the rows around it and puts the cursor into it.
 
 A map in a list has its picture (`mapPicture`): the bake of `MapPreview`, made once per map, in short pieces between frames, and kept.
 
@@ -379,6 +379,8 @@ Each toast comes with an `UndoOffer`: `undo()`, and `left()`, which reads what t
 - **Project data** (a character, an item, music, the look) has no stack. `left()` is the piece of the project that `undo()` would write over, so an edit elsewhere leaves the toast standing.
 
 The Undo of a delete has no clock of its own: it stays while the page is open on which something was deleted. On another page it can be pressed for ten seconds more; after that it waits and is there again on the way back. Deleting a character or thing takes it off every map at once, and there is no Ctrl+Z for that, so one look elsewhere must not be the end of it. After the Undo the Library shows who came back; on another page a message says so.
+
+What was only changed can be changed back where it is, so its Undo lasts as long as any toast. That of a picture of a character (`UndoLife.Page`) also goes as soon as another page is open.
 
 A new toast with an Undo goes through `_showUndoToast` in the window. `undo()` must write only what `left()` reads: a whole-list snapshot would destroy what was added to the list in between.
 

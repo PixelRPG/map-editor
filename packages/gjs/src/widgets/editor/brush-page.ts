@@ -440,7 +440,7 @@ export class BrushPage extends Adw.Bin {
     const open = this._openTileset
     this._sheet.setPieces(open?.pictures?.pieces ?? [])
     this._found = word && open ? cellsIn(open, word) : new Set()
-    const terrains = word ? groundsCalled(this._terrains, word, pictureWords) : this._terrains
+    const terrains = word ? groundsCalled(this._terrains, word, pictureWords, open?.pictures) : this._terrains
     this._sheet.setFound(word ? this._found : null)
     this._finder.steps.set(word ? this._sheet.picturesIn(this._found) : null)
     this._setTerrainChips(terrains)

@@ -1,5 +1,6 @@
 import { isHttpUrl } from './CreditEntry.ts'
 import { isLocalizedText, type LocalizedText } from './LocalizedText.ts'
+import { validRecords } from './valid-records.ts'
 
 /** What a sound is for. A CLOSED set: music loops under a scene, sfx fire once on an event. */
 const SOUND_KINDS = ['music', 'sfx'] as const
@@ -89,29 +90,7 @@ function isSoundEntry(value: unknown): value is SoundEntry {
   return soundEntryError(value) === null
 }
 
-/**
- * The entries of `list` that are valid, first occurrence of each id wins,
- * only the known fields copied — the guard credits get, so a peer cannot
- * make the project unsaveable or point a path outside the project.
- */
+/** The valid entries of `list`, see {@link validRecords}. */
 export function sanitizeSounds(list: readonly unknown[]): SoundEntry[] {
-  const seen = new Set<string>()
-  const out: SoundEntry[] = []
-  for (const item of list) {
-    if (!isSoundEntry(item) || seen.has(item.id)) continue
-    seen.add(item.id)
-    const entry: SoundEntry = {
-      id: item.id,
-      name: typeof item.name === 'string' ? item.name : { ...item.name },
-      path: item.path,
-      kind: item.kind,
-    }
-    if (item.license !== undefined) entry.license = item.license
-    if (item.licenseFile !== undefined) entry.licenseFile = item.licenseFile
-    if (item.url !== undefined) entry.url = item.url
-    if (item.loop !== undefined) entry.loop = item.loop
-    if (item.volume !== undefined) entry.volume = item.volume
-    out.push(entry)
-  }
-  return out
+  return validRecords(list, isSoundEntry)
 }

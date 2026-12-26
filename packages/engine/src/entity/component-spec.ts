@@ -98,6 +98,8 @@ export interface FieldDescriptor {
    * the field shows that one, and an empty text is kept as "no name".
    */
   ownName?: boolean
+  /** A component that does this field's work itself: a thing that has it shows no row for the field. */
+  unusedBeside?: string
   /**
    * Another label while the field `key` of the same component holds one of
    * `is`. `elseHidden`: without it the field shows in the full view only.

@@ -49,7 +49,7 @@ const PRICE_MAX = 999999
 function slotChoiceTexts(): Record<SlotChoice, { title: string; note: string }> {
   return {
     none: { title: _('Nowhere'), note: _('Just something to keep') },
-    hand: { title: _('In a hand'), note: _('Swords, spears and tools') },
+    hand: { title: _('In a hand'), note: _('Weapons like swords and spears, and tools') },
     body: { title: _('On the body'), note: _('Clothes and armour') },
     charm: { title: _('A lucky charm'), note: _('Something small that brings luck') },
   }
@@ -138,6 +138,7 @@ export function presentItemDialog(
     if (first) check.set_group(first)
     else first = check
     const row = new Adw.ActionRow({ title: labels[kind], activatableWidget: check })
+    if (kind === 'gear') row.set_subtitle(_('A weapon, clothes or a lucky charm'))
     row.add_prefix(check)
     check.connect('toggled', () => {
       if (check.get_active()) {

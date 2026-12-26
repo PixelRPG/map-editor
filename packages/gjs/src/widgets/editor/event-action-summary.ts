@@ -116,7 +116,7 @@ export function actionSearchWords(type: ActionData['type']): string {
     case 'teleport':
       return _('door travel teleport map room house cave')
     case 'play-sfx':
-      return _('noise tone')
+      return _('noise tone bark meow sing')
     case 'change-counter':
       return _('number points count flag')
     case 'change-gold':

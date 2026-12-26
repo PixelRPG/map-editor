@@ -11,7 +11,8 @@ import { N_ } from '../../utils/i18n.ts'
  * `docs/concepts/game-systems.md`); it ships in the same commit as
  * `combat-action`, which is the reader. Every field below has one:
  * `maxHp` draws the heart row and caps healing, `hp` seeds the live
- * block, `attack` is added to a swing's damage, `defense` is subtracted
+ * block, `attack` is added to a swing of the hero (an enemy has
+ * `hostile.contactDamage` and nothing else), `defense` is subtracted
  * from incoming damage, and `level` / `exp` / `expToNext` are the fold
  * `StatsSystem` runs when a defeated hostile pays out.
  *
@@ -80,7 +81,8 @@ export const statsSpec: ComponentSpec = {
     { key: 'hp', label: N_('Hearts at the start'), input: 'int', basic: true, default: 3, min: 0, max: 99 },
     // The four numbers a child knows from any RPG are Simple view; the
     // progression internals below stay Full view.
-    { key: 'attack', label: N_('Attack'), input: 'int', basic: true, default: 1, min: 0 },
+    // An enemy hurts by its "Touch damage".
+    { key: 'attack', label: N_('Attack'), input: 'int', basic: true, default: 1, min: 0, unusedBeside: 'hostile' },
     { key: 'defense', label: N_('Defense'), input: 'int', basic: true, default: 0, min: 0 },
     { key: 'level', label: N_('Level'), input: 'int', default: 1, min: 1 },
     { key: 'exp', label: N_('Experience'), input: 'int', default: 0, min: 0 },

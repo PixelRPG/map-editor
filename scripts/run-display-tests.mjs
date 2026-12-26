@@ -22,8 +22,8 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
-import { failureLines, ignoredTests, passedTests } from './test-output.mjs'
-import { readParts, runJobs } from './test-parts.mjs'
+import { failureLines, ignoredTests, outOfTime, passedTests } from './test-output.mjs'
+import { readParts, RUN_LIMIT, runJobs } from './test-parts.mjs'
 
 const SCRIPTS = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(SCRIPTS, '..')
@@ -87,7 +87,7 @@ async function runPart({ dir, part }) {
   // Games and settings of its own: not those of the part beside it, nor of who runs this.
   const home = mkdtempSync(join(tmpdir(), 'display-tests-'))
   const homes = ['DATA', 'CONFIG', 'CACHE', 'STATE'].map((kind) => [`XDG_${kind}_HOME`, join(home, kind.toLowerCase())])
-  const env = { ...Object.fromEntries(homes), PIXELRPG_TEST_PART: part }
+  const env = { ...Object.fromEntries(homes), ...RUN_LIMIT, PIXELRPG_TEST_PART: part }
   const { status, lines } = await runLogged([...SCREEN, ...test], dir, log, env)
   rmSync(home, { recursive: true, force: true })
   const result = {
@@ -96,6 +96,7 @@ async function runPart({ dir, part }) {
     problems: problemsOf(status, lines),
     tests: passedTests(lines),
     ignored: ignoredTests(lines).count,
+    late: outOfTime(lines),
     seconds: since(start),
   }
   console.log(`${result.problems.length === 0 ? '✔' : '✗'} ${result.name} finished after ${result.seconds} s`)
@@ -123,8 +124,9 @@ if (!process.exitCode) {
   const results = await runJobs(jobs, runPart, isHere ? 1 : undefined)
   report(results)
   console.log('\nDisplay tests by part:')
-  for (const { name, problems, tests, ignored, seconds } of results) {
-    console.log(`  ${problems.length === 0 ? '✔' : '✗'} ${name}: ${tests} passed, ${ignored} ignored (${seconds} s)`)
+  for (const { name, problems, tests, ignored, late, seconds } of results) {
+    const outcome = late ?? `${tests} passed, ${ignored} ignored`
+    console.log(`  ${problems.length === 0 ? '✔' : '✗'} ${name}: ${outcome} (${seconds} s)`)
   }
   for (const dir of PACKAGES) {
     const own = results.filter(({ name }) => name.startsWith(`${basename(dir)}: `))

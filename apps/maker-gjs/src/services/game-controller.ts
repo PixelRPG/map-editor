@@ -49,9 +49,11 @@ import { mendOldBridges, oldBridges } from './old-bridges.ts'
 import { starterOf } from './starter-names.ts'
 import { seenAtTheStart } from './seen-at-the-start.ts'
 import { halfEnemies, mendEnemies } from './half-enemies.ts'
+import { mendSilent, silentThings } from './silent-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
+import { itemsNobodyGives } from './items-nobody-gives.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
 import { startsTooMany } from './starts-too-many.ts'
 import { tasksNeverDone } from './tasks-never-done.ts'
@@ -150,6 +152,7 @@ export interface CreditRemoveHost {
   /** The enemies without a picture have one now; `undo` takes it back. */
   reportSeen(kind: UnseenKind, offer: UndoOffer): void
   reportMended(offer: UndoOffer): void
+  reportStarted(offer: UndoOffer): void
   /** One can walk over the bridges now. */
   reportBridgesOpen(offer: UndoOffer): void
   /** The sheet a picture is on could not be copied. */
@@ -206,6 +209,10 @@ export class GameController {
         const offer = mendEnemies(this.store)
         if (offer) host.reportMended(offer)
       },
+      mendSilent: () => {
+        const offer = mendSilent(this.store, this.store.mapDatas())
+        if (offer) host.reportStarted(offer)
+      },
       mendOldBridges: () => {
         const offer = mendOldBridges(this.store, starterOf)
         if (offer) host.reportBridgesOpen(offer)
@@ -229,7 +236,7 @@ export class GameController {
       removeCredit: (id) => removeCreditWithUndo(this.store, host, id),
       setLanguages: (languages) => {
         const before = textLanguages(this.store.data)
-        if (!this.store.setLanguages(languages)) return
+        if (!this.store.setLanguages({ ...this.store.data?.languages, ...languages })) return
         const added = languages.others.filter((code) => code !== before.default && !before.others.includes(code))
         const starter = added.length > 0 ? readBlankStarter() : null
         for (const code of starter ? added : []) giveStarterWords(this.store, starter as GameProjectData, code)
@@ -571,6 +578,7 @@ export class GameController {
         heroCannotFight: heroCannotFight(data),
         oldBridges: oldBridges(resource.spriteSets, maps, starterOf).length > 0,
         halfEnemies: halfEnemies(data, maps),
+        silentThings: silentThings(data, maps),
         goldInVain: goldInVain(users),
         seenAtTheStart: seenAtTheStart(data, maps),
         systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
@@ -584,6 +592,7 @@ export class GameController {
         withoutStops: walkersWithoutStops(data, maps),
         selfTeleports: selfTeleports(data, maps),
         neverHappens: neverHappens(users),
+        itemsNobodyGives: itemsNobodyGives(users),
         askForNobody: askForNobody(users),
         askForGoneTasks: askForGoneTasks(users),
         needGoneThings: needGoneThings(users),

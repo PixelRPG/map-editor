@@ -14,5 +14,13 @@ export default async () => {
         expect(row('lamp').title).toBe('The task “Crown” asks for something that is gone')
       })
     })
+
+    await describe('somebody whose words nothing starts', async () => {
+      await it('is told by what one sees in the game', async () => {
+        const title = (others: number) => checkupRowText({ kind: 'silent', name: 'Rex', others }).title
+        expect(title(0)).toBe('“Rex” says and does nothing in the game')
+        expect(title(2)).toBe('“Rex” and 2 more say and do nothing in the game')
+      })
+    })
   })
 }

@@ -1,5 +1,6 @@
 import type { ActionData, Condition, LocalizedText } from '@pixelrpg/engine'
 
+import { fitsInto } from './branch-moves.model.ts'
 import { collectActionIds, type IfAction, makeActionId } from './event-action-model.ts'
 
 /** What a `dialogue` component holds. */
@@ -8,16 +9,28 @@ export interface Words {
   speaker?: LocalizedText
 }
 
+/** Where in `actions` the talk ends that begins with the words: behind its last text or question. */
+function endOfTalk(actions: readonly ActionData[]): number {
+  const tooDeep = actions.findIndex((action) => !fitsInto(action, OTHERWISE))
+  const movable = tooDeep < 0 ? actions : actions.slice(0, tooDeep)
+  return movable.findLastIndex(({ type }) => type === 'show-text' || type === 'ask') + 1
+}
+
+/** The first list of a thing is at 0, and may ask. */
+const OTHERWISE = { depth: 1, questions: true }
+
 /**
- * "Say something else when…": the words of a thing as a question. What it says
- * now becomes "Otherwise", and "Then" waits for the other words. It is the same
- * "Only if" and "Show text" a person can build by hand, so no data is new.
+ * "Say something else when…": `actions` with the words of the thing in them, as
+ * a question. What it says now becomes "Otherwise", with the question it asks
+ * after that and its answers: it is one talk. "Then" waits for the other words.
+ * It is the same "Only if" and "Show text" a person can build by hand, so no
+ * data is new.
  */
-export function wordsByCondition(
+export function withOtherWords(
   words: Readonly<Words>,
   actions: readonly ActionData[],
   condition: Condition,
-): IfAction {
+): [IfAction, ...ActionData[]] {
   const taken = collectActionIds(actions)
   const idFor = (type: ActionData['type']) => {
     const id = makeActionId(type, taken)
@@ -31,12 +44,14 @@ export function wordsByCondition(
     ...(words.speaker === undefined ? {} : { speaker: words.speaker }),
   })
   const said = words.lines.filter((line) => line !== '')
-  return {
+  const end = endOfTalk(actions)
+  const block: IfAction = {
     id: idFor('if'),
     type: 'if',
     condition,
     // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block
     then: [say('')],
-    otherwise: (said.length > 0 ? said : ['']).map(say),
+    otherwise: [...(said.length > 0 || end > 0 ? said : ['']).map(say), ...actions.slice(0, end)],
   }
+  return [block, ...actions.slice(end)]
 }

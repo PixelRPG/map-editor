@@ -21,6 +21,7 @@ export const SHIPPED_CREDITS: Readonly<Record<string, InBoth>> = {
   'people-granny-figure': figure('Granny', 'Oma'),
   'people-child-figure': figure('Child', 'Kinder'),
   'gold-key': { en: 'Gold key, drawn for PixelRPG', de: 'Goldener Schlüssel, gezeichnet für PixelRPG' },
+  sword: { en: 'Sword, drawn for PixelRPG', de: 'Schwert, gezeichnet für PixelRPG' },
   'roguelike-pack': { en: 'Roguelike/RPG pack by Kenney', de: 'Roguelike/RPG pack von Kenney' },
   'kenney-impact-sounds': {
     en: 'Impact Sounds by Kenney (footstep, bump, hurt)',

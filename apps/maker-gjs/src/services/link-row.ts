@@ -10,6 +10,10 @@ export type LinkRow =
   /** The first step that names the flag, item, routine or sound `id`. */
   | { readonly kind: 'names'; readonly id: string }
   | { readonly kind: 'step'; readonly place: ActionPlace }
+  /** When the state `state` of a thing is on. */
+  | { readonly kind: 'state'; readonly state: string }
+  /** That nothing sets the thing off, with the button that mends it. */
+  | { readonly kind: 'start' }
 
 /** Whether the step `index` of `list` is the one looked for. */
 type IsStep = (action: ActionData, list: readonly ActionData[], index: number) => boolean
@@ -26,6 +30,9 @@ export function stepOf(holder: unknown, row: LinkRow): ActionPlace | null {
       return firstStep(listsIn(holder), (action) => holds(ownValues(action), row.id))
     case 'step':
       return row.place
+    case 'state':
+    case 'start':
+      return null
   }
 }
 

@@ -10,9 +10,9 @@ import { run } from '@gjsify/unit'
 // that). A new spec goes into any one part.
 //
 // The parts run as separate processes side by side
-// (`scripts/run-test-parts.mjs`): `@gjsify/unit` kills a run after 120 s, and
-// the whole suite under GJS takes about that long. Move suites between parts
-// when one gets much slower than the others.
+// (`scripts/run-test-parts.mjs`): the whole suite in one takes
+// minutes under GJS. Move suites between parts when one gets much slower than
+// the others.
 import editHistoriesSuite from './utils/edit-histories.spec.js'
 import stepsOfAMapSuite from './engine/steps-of-a-map.spec.js'
 import thingsInARunSuite from './engine/things-in-a-run.spec.js'

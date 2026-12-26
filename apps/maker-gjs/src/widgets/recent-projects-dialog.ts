@@ -2,8 +2,7 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import { discard, discardWhenClosed, searchField, SignalScope, signalsOf, usesFinger } from '@pixelrpg/gjs'
-import { matchOf, type SearchedText, searchedText, typedWords } from '@pixelrpg/gjs/find-words'
+import { discard, discardWhenClosed, searchField, searchRows, SignalScope, signalsOf, usesFinger } from '@pixelrpg/gjs'
 
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
 import { markNamesakes } from '../services/welcome-model.ts'
@@ -46,7 +45,8 @@ export class RecentProjectsDialog extends Adw.Dialog {
 
   /** Read by the display spec, like {@link _search}. */
   _rows: Gtk.Widget[] = []
-  private _names = new Map<Gtk.Widget, SearchedText>()
+  private _find: ((typed: string) => Gtk.Widget[]) | null = null
+  private _found: readonly Gtk.Widget[] = []
   _search: Gtk.SearchEntry | null = null
   /** What loads the picture of a row that was not in sight yet. */
   private _unseen = new Map<Gtk.Widget, () => void>()
@@ -95,6 +95,7 @@ export class RecentProjectsDialog extends Adw.Dialog {
   setRecentProjects(recents: RecentProjectEntry[]): void {
     this._clear()
     this._empty_recents_row.set_visible(recents.length === 0)
+    const named: { row: Adw.ActionRow; text: string }[] = []
     for (const recent of markNamesakes(recents)) {
       let picture: (() => void) | null = null
       const row = buildRecentProjectRow(
@@ -108,8 +109,9 @@ export class RecentProjectsDialog extends Adw.Dialog {
       if (picture) this._unseen.set(row, picture)
       this._recents_list.append(row)
       this._rows.push(row)
-      this._names.set(row, searchedText(`${recentTitle(recent)} ${recent.caption}`))
+      named.push({ row, text: `${recentTitle(recent)} ${recent.caption}` })
     }
+    this._find = searchRows(named)
     if (recents.length > AT_A_GLANCE) this._addSearch()
     this._filter()
   }
@@ -120,7 +122,7 @@ export class RecentProjectsDialog extends Adw.Dialog {
     this._search = entry
     signalsOf(entry).connect(entry, 'search-changed', () => this._filter())
     signalsOf(entry).connect(entry, 'activate', () => {
-      const first = this._rows.find((row) => row.get_visible() && row.get_sensitive())
+      const first = this._found.find((row) => row.get_sensitive())
       if (entry.get_text().trim()) first?.activate()
     })
     this._view.add_top_bar(new Adw.Clamp({ child: entry, marginStart: 12, marginEnd: 12, marginBottom: 6 }))
@@ -132,16 +134,16 @@ export class RecentProjectsDialog extends Adw.Dialog {
   /** Only the games called like what was typed. */
   private _filter(): void {
     const typed = this._search?.get_text().trim() ?? ''
-    const words = typedWords(typed)
-    for (const [row, name] of this._names) row.set_visible(!typed || matchOf(name, words) !== null)
-    this._nothing_row.set_visible(this._rows.length > 0 && !this._rows.some((row) => row.get_visible()))
+    this._found = this._find?.(typed) ?? []
+    this._nothing_row.set_visible(this._rows.length > 0 && this._found.length === 0)
     this._lookSoon()
   }
 
   private _clear(): void {
     for (const row of this._rows) discard(this._recents_list, row)
     this._rows = []
-    this._names.clear()
+    this._find = null
+    this._found = []
     this._unseen.clear()
   }
 

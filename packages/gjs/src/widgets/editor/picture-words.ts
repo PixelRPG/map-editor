@@ -76,6 +76,7 @@ const WORDS = (): Readonly<Record<string, string>> => ({
   rock: _('Rock rocks stone mountain'),
   stump: _('Stump tree wood'),
   axe: _('Axe axes'),
+  sword: _('Sword swords weapon blade dagger'),
   logs: _('Logs log wood'),
   star: _('Star stars'),
   tent: _('Tent tents'),

@@ -60,6 +60,27 @@ export default async () => {
       many.close()
     })
 
+    await it('has a whole word before a longer one, and Enter opens that', async () => {
+      const page = probe.openManyThings(12, 'Türkis stone', 'Old Tür')
+      page.look('tür')
+      expect(page.listed()).toStrictEqual(['Old Tür', 'Türkis stone'])
+      page.enter()
+      expect(page.open()).toBe('Old Tür')
+      page.look('')
+      expect(page.listed().slice(-2)).toStrictEqual(['Türkis stone', 'Old Tür'])
+      page.close()
+    })
+
+    await it('has the row of somebody new chosen and in sight, far down a long list', async () => {
+      const many = Array.from({ length: 40 }, (_unused, i) => `person ${i + 10}`)
+      for (const page of probe.openLibrary()) {
+        page.library(...many)
+        const { isChosen, place } = page.show('person 40')
+        expect([page.name, isChosen, place > 0, place < 1]).toStrictEqual([page.name, true, true, true])
+        page.close()
+      }
+    })
+
     await it('says at once what somebody does who was made into an enemy, and keeps it with the next pick', async () => {
       const page = probe.openPerson()
       expect(page.does()).toBe('still')

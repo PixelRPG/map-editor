@@ -24,9 +24,9 @@ export default async () => {
       thing.close()
     })
 
-    await it('takes what one types as the name, also when the list has just closed', async () => {
+    await it('takes what one types as the name', async () => {
       const thing = probe.openItemThing()
-      expect(await thing.asksForName()).toStrictEqual({ wasOpen: true, isTyping: true })
+      expect(await thing.asksForName()).toBe(true)
       thing.close()
     })
 
@@ -34,8 +34,12 @@ export default async () => {
       expect(await probe.itemPictures()).toStrictEqual({
         first: 'fruits 2',
         next: '',
-        list: ['Not chosen yet: ', 'Apple: fruits 2 ✓', 'Rope: ', 'New…: '],
+        list: ['New…: ', 'Apple: fruits 2 ✓', 'Rope: '],
       })
+    })
+
+    await it('finds one of many by its name, with "New…" still there', async () => {
+      expect(await probe.searchItems()).toStrictEqual({ all: 21, found: ['New…', 'Rope'], picked: ['i17'] })
     })
   })
 }

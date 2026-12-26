@@ -29,7 +29,8 @@ import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
 import { localizedEntryRow } from './language-text-row.ts'
 import { speakerWritten, TextLanguageState } from './text-language.model.ts'
-import { type CrumbWords, pageCrumbs } from './action-crumbs.model.ts'
+import { branchesBeside, type BranchBeside, moveIntoBranch, moveOut } from './branch-moves.model.ts'
+import { bodyTitle, clip, type CrumbWords, pageCrumbs } from './action-crumbs.model.ts'
 import { ActionListPage } from './action-list-page.ts'
 import { presentAddActionDialog } from './add-action-dialog.ts'
 import { type LookAction, setLookTarget, speedChoices, stayChoices, type TimingChoice } from './camera-look.model.ts'
@@ -73,7 +74,7 @@ import { type DoorTargetState, doorTargetState } from './door-target.model.ts'
 import { rememberFocus } from './keep-focus.ts'
 import { scrollIntoView } from '../../utils/scroll-into-view.ts'
 import { whenShown } from '../../utils/when-shown.ts'
-import { attachReorder, type DragState, rowMenu } from './list-row-edits.ts'
+import { attachReorder, type DragState, type RowPlaces, rowMenu } from './list-row-edits.ts'
 import {
   type MoveAction,
   type MoveProblem,
@@ -119,6 +120,8 @@ const TILE_RANGE = { min: -100000, max: 100000, step: 1 }
 const QUANTITY_RANGE = { min: 1, max: 100000, step: 1 }
 const WAIT_RANGE = { min: 0, max: 100000, step: 50 }
 const FLAG_NUMBER_RANGE = { min: -100000, max: 100000, step: 1 }
+/** As much of a name as the menu of a card has room for on a phone. */
+const PLACE_LENGTH = 20
 const REPEAT_RANGE = { min: 0, max: REPEAT_MAX_TIMES, step: 1 }
 
 /** Teleport facing choices — a function so the labels follow the active locale. */
@@ -195,6 +198,8 @@ interface ListContext {
    * puts the focus on the row that opened it, once the page is popped.
    */
   open(path: ActionPath, locale: string, focusBack: () => void): EventActionListEditor | null
+  /** Leave the page on top for the list below it. */
+  goUp(): void
   /** Close every page of the component. */
   closePages(): void
   /** Whether the numbers behind a tap on the map are on show. */
@@ -335,6 +340,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       hostRoutine: () => this._hostRoutine,
       ownerWalks: () => this._ownerWalks,
       open: (path, locale, focusBack) => this._openPage(path, locale, focusBack),
+      goUp: () => this._pages?.goUp(),
       closePages: () => this._pages?.force_close(),
       fullView: () => this._fullView,
     }
@@ -362,7 +368,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** Populate from the `actions` component data (no `data-changed` echo). */
   setData(data: ComponentData): void {
-    const raw = (data as { actions?: unknown }).actions
+    const { type: _type, actions: raw, ...others } = data
+    this._ctx.session.others = others
     if (!this._ctx.session.replace(Array.isArray(raw) ? (raw as ActionData[]) : [])) return
     // A body that is gone (removed here or by a peer) cannot stay open.
     this._pages?.prune((path) => this._ctx.session.isLive(path))
@@ -459,15 +466,20 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     })
   }
 
-  /** Add a question at the end of the own list, its card open and in sight. */
-  addQuestion(): void {
-    this._add(this._actions, 'ask')
+  /** Add a step at the end of the own list, its card open and in sight. */
+  addStep(type: ActionData['type']): void {
+    this._add(this._actions, type)
   }
 
   /** Open the card of the action `id`, which the host has just put into the list, and bring it into sight. */
   showNew(id: string): void {
     this._expandCard(id)
     this._revealNew(id)
+  }
+
+  /** A card that came from another list is as it was: nobody means to write in it now. */
+  arrived(id: string): void {
+    if (this._actions.some((action) => action.id === id)) this._reveal(id, (row) => this._focusInCard(row, row))
   }
 
   /** Words typed on a page of a body show on the row that leads there. */
@@ -674,8 +686,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     dialog?.close()
   }
 
-  private _describePage(page: ActionListPage, language: TextLanguageState): void {
-    const words: CrumbWords = {
+  private _crumbWords(language: TextLanguageState): CrumbWords {
+    return {
       thenBody: _('Then'),
       otherwise: _('Otherwise'),
       eachTime: _('Each time'),
@@ -684,6 +696,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       block: (action) => this._summary(action, language),
       says: language.words,
     }
+  }
+
+  private _describePage(page: ActionListPage, language: TextLanguageState): void {
+    const words = this._crumbWords(language)
     const crumbs = pageCrumbs(this._ctx.session.root, page.path, this._ownerName || _('Actions'), words)
     // A path that leads nowhere is about to be pruned; keep what it says.
     if (crumbs) page.describe(crumbs)
@@ -772,10 +788,14 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** The new card is at the end of the list, often below the edge of a phone. */
   private _revealNew(id: string): void {
+    this._reveal(id, (row) => this._showWhole(row))
+  }
+
+  private _reveal(id: string, show: (row: Gtk.Widget) => void): void {
     // After the chooser gave the focus back and the page was filled again.
     GLib.idle_add(GLib.PRIORITY_LOW, () => {
       const row = this._cardOf(id)
-      if (row) whenShown(row, () => this._showWhole(row))
+      if (row) whenShown(row, () => show(row))
       return GLib.SOURCE_REMOVE
     })
   }
@@ -928,7 +948,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     // A title holds authored words and comparisons such as "Coins < 3", never markup.
     const row = new Adw.ExpanderRow({ useMarkup: false, title: this._summary(action) })
     row.add_prefix(new Gtk.Image({ iconName: actionIcon(action) }))
-    row.add_suffix(this._buildRowMenu(list, index, _('Remove action'), true))
+    row.add_suffix(this._buildRowMenu(list, index, _('Remove action'), true, this._otherPlaces(list, index)))
     this._attachReorder(row, list, index)
     this._trackExpanded(row, action.id)
     // A closed walk says its way; open, its own row does.
@@ -983,7 +1003,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   /** The "⋯" menu of an action or answer row. */
-  private _buildRowMenu(list: unknown[], index: number, removeLabel: string, canRemove: boolean): Gtk.MenuButton {
+  private _buildRowMenu(
+    list: unknown[],
+    index: number,
+    removeLabel: string,
+    canRemove: boolean,
+    places?: RowPlaces[],
+  ): Gtk.MenuButton {
     return rowMenu({
       index,
       length: list.length,
@@ -991,7 +1017,44 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       canRemove,
       move: (to) => this._moveIn(list, index, to),
       remove: () => this._removeAt(list, index),
+      places,
     })
+  }
+
+  /** The branches beside the card at `index`, and the way out of the one it is in. */
+  private _otherPlaces(list: ActionData[], index: number): RowPlaces[] {
+    const beside = Map.groupBy(branchesBeside(list, index, this._place()), ({ block }) => block)
+    const into = [...beside].map(([block, branches]) => ({
+      // Translators: a heading in the menu of an action, above "Then" and "Otherwise"; %s is like 'If “Bell” is in the bag'.
+      title: _('Put into “%s”').replace('%s', () => clip(this._summary(block), PLACE_LENGTH)),
+      choices: branches.map((branch) => ({
+        label: clip(bodyTitle(block, branch.body, this._crumbWords(this._textLanguage)), PLACE_LENGTH),
+        enabled: branch.fits,
+        choose: () => this._putInto(list, index, branch),
+      })),
+    }))
+    const out = { choices: [{ label: _('Take out of here'), choose: () => this._takeOut(list[index].id) }] }
+    return this._path.length > 0 ? [...into, out] : into
+  }
+
+  private _putInto(list: ActionData[], index: number, branch: BranchBeside): void {
+    moveIntoBranch(list, index, branch)
+    this._expanded.add(branch.block.id)
+    this._commit()
+    this.arrived(branch.block.id)
+  }
+
+  /** Whoever takes a card out sees where it went: behind the block, one page up. */
+  private _takeOut(id: string): void {
+    const { session } = this._ctx
+    moveOut(
+      session.root,
+      this._path,
+      this._actions.findIndex((action) => action.id === id),
+    )
+    this._commit()
+    this._ctx.goUp()
+    session.announceArrival(id)
   }
 
   /** Remove item `index` of `list`; an answer goes through the ask so a cancel choice pointing at it is dropped. */

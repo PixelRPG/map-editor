@@ -40,9 +40,13 @@ export function creditDraftProblems(draft: CreditDraft): CreditDraftProblems {
   return { nameMissing: draft.name.trim().length === 0, urlInvalid: url.length > 0 && !isHttpUrl(url) }
 }
 
-/** The entry a valid draft stands for; empty optional fields are left out. */
-export function creditFromDraft(draft: CreditDraft, id: string): CreditEntry {
-  const entry: CreditEntry = { id, role: draft.role, name: draft.name.trim() }
+/** The entry a valid draft makes of `base`; empty optional fields are left out, what the dialog does not know stays. */
+export function creditFromDraft(
+  draft: CreditDraft,
+  { id, ...base }: Partial<CreditEntry> & { id: string },
+): CreditEntry {
+  const { license: _license, url: _url, ...others } = base
+  const entry: CreditEntry = { ...others, id, role: draft.role, name: draft.name.trim() }
   const license = draft.license.trim()
   const url = draft.url.trim()
   if (license) entry.license = license

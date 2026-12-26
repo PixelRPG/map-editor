@@ -141,6 +141,7 @@ export class EditZoneCommand implements Command<EditZonePayload> {
     const writesMusic = !sameMusic(from.music, to.music) && !(onlyIfUntouched && !sameMusic(zone.music, from.music))
     const writesMood = from.mood !== to.mood && !(onlyIfUntouched && zone.mood !== from.mood)
     const info = {
+      ...zone,
       name: writesName ? to.name : zone.name,
       music: writesMusic ? to.music : zone.music,
       mood: writesMood ? to.mood : zone.mood,
@@ -190,16 +191,15 @@ function editError(payload: EditZonePayload): string | null {
     : 'a delete must say what it removed'
 }
 
-function copyMusic({ soundId, volume }: MapMusic): MapMusic {
-  return volume === undefined ? { soundId } : { soundId, volume }
+function copyMusic(music: MapMusic): MapMusic {
+  const { volume, ...rest } = music
+  return volume === undefined ? rest : { ...rest, volume }
 }
 
-/** One order of keys and nothing else in it, so that equal zones are equal JSON. */
-function buildZone(id: string, { name, music, mood }: ZoneInfo, cells: ZoneRun[]): ZoneData {
-  const info: ZoneInfo = { name }
-  if (music) info.music = copyMusic(music)
-  if (mood) info.mood = mood
-  return { id, ...info, cells }
+/** One order of keys, so that equal zones are equal JSON. What `info` holds from a newer app stays. */
+function buildZone(id: string, info: ZoneInfo & Partial<ZoneData>, cells: ZoneRun[]): ZoneData {
+  const { id: _id, cells: _cells, name, music, mood, ...others } = info
+  return { id, name, ...(music && { music: copyMusic(music) }), ...(mood && { mood }), ...others, cells }
 }
 
 /**

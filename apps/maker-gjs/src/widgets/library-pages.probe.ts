@@ -40,43 +40,72 @@ export function openLibrary() {
       const view = new ObjectsView()
       const detail = new ObjectDetailPane()
       view.attachDetail(detail)
-      return { view, detail, library: (...ids: string[]) => view.setObjects(ids.map(person), true) }
+      const show = (id: string) => view.focusObject(id)
+      return { view, detail, show, library: (...ids: string[]) => view.setObjects(ids.map(person), true) }
     },
     characters() {
       const view = new CastView()
       const detail = new CastDetailPane()
       view.attachDetail(detail)
-      return { view, detail, library: (...ids: string[]) => view.setCharacters(ids.map(figure), new Map(), true) }
+      const show = (id: string) => view.focusCharacter(id)
+      const library = (...ids: string[]) => view.setCharacters(ids.map(figure), new Map(), true)
+      return { view, detail, show, library }
     },
   }
   return Object.entries(pages).map(([name, make]) => {
-    const { view, detail, library } = make()
+    const { view, detail, show, library } = make()
     return {
       name,
       library,
       close: shown(view, detail),
       isEmpty: () => detail._detail_stack.get_visible_child_name() === 'empty',
       open: () => view.activeItemId,
+      /** Open `id` as the app does after it was made; whether its row is chosen, and how far down it is in the list one sees, 0 to 1. */
+      show(id: string) {
+        show(id)
+        const row = (view as unknown as { _rows: Map<string, Gtk.Widget> })._rows.get(id)
+        const viewport = row?.get_ancestor(Gtk.Viewport.$gtype) as Gtk.Viewport
+        for (let i = 0; i < 200 && !viewport.vadjustment?.value; i++) {
+          settle()
+          GLib.usleep(5000)
+        }
+        // From the content and how far it is scrolled: where the row is drawn only follows with the next layout.
+        const [, at] = row?.compute_bounds(viewport.get_child() as Gtk.Widget) ?? [false, null]
+        const down = (at?.get_y() ?? -1) - (viewport.vadjustment?.value ?? 0)
+        const isChosen = ((row?.get_state_flags() ?? 0) & Gtk.StateFlags.SELECTED) !== 0
+        return { isChosen, place: down / viewport.get_height() }
+      },
     }
   })
 }
 
-/** The Things page with `count` things and the person Pia made last; what is listed, and which one is open. */
-export function openManyThings(count: number) {
+/** Every row below `widget`, from top to bottom. */
+function rowsBelow(widget: Gtk.Widget): Gtk.Widget[] {
+  const rows: Gtk.Widget[] = []
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling())
+    rows.push(...(child instanceof Adw.ActionRow ? [child] : rowsBelow(child)))
+  return rows
+}
+
+/** The Things page with `count` things, some `more` and the person Pia made last; what is listed, and which one is open. */
+export function openManyThings(count: number, ...more: string[]) {
   Adw.init()
   const view = new ObjectsView()
   const detail = new ObjectDetailPane()
   view.attachDetail(detail)
   const thing = (id: string) => ({ id, name: id, components: [] })
   const pia = { ...person('Pia'), editorData: { category: 'npc' } }
-  const things = [...Array.from({ length: count }, (_none, i) => thing(`Chest ${i + 1}`)), pia]
+  const things = [...Array.from({ length: count }, (_none, i) => thing(`Chest ${i + 1}`)), ...more.map(thing), pia]
   view.setObjects(things)
   const close = shown(view, detail)
   const { _search: search } = view as unknown as { _search: ThingsSearch }
   const { entry } = search
   const listed = () => {
     const { _groups: groups } = search as unknown as { _groups: readonly ThingLines[] }
-    return groups.flatMap(({ lines }) => lines.filter(({ row }) => row.get_mapped()).map(({ name }) => name))
+    const names = new Map(
+      groups.flatMap(({ lines }) => lines.map(({ row, name }): [Gtk.Widget, string] => [row, name])),
+    )
+    return rowsBelow(view).flatMap((row) => (row.get_mapped() ? (names.get(row) ?? []) : []))
   }
   return {
     listed,

@@ -1,12 +1,6 @@
 import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
-import {
-  type ActionData,
-  type EntityDefinition,
-  type GameProjectData,
-  isCharacterEntity,
-  renamedThing,
-} from '@pixelrpg/engine'
+import { type EntityDefinition, type GameProjectData, isCharacterEntity, renamedThing } from '@pixelrpg/engine'
 import {
   cellOfSprite,
   type ComponentRefOptions,
@@ -32,6 +26,7 @@ import {
   createThing,
   freeKey,
   gateActions,
+  isWeapon,
   KEY_PICTURE,
   makeKey,
   makesKey,
@@ -159,10 +154,11 @@ export class ObjectsController {
     this.view.setComponentRegistry(this.store.componentRegistry())
     this.view.setTemplates(this._templates(this.store.data))
     const { items = [], languages, entityLibrary } = this.store.data
-    this.view.setItems(
-      itemChoices({ items, languages, entityLibrary }),
-      freeKey(this.store.data, this.store.mapDatas()),
-    )
+    this.view.setItems({
+      items: itemChoices({ items, languages, entityLibrary }),
+      freeKey: freeKey(this.store.data, this.store.mapDatas()),
+      weapons: items.filter(isWeapon).map(({ id }) => id),
+    })
     this.view.setObjects(this._objects(), byPeer)
   }
 
@@ -312,7 +308,11 @@ export class ObjectsController {
   askForLock(parent: Gtk.Widget, ...[doorId, onChosen, remembers]: Parameters<AskForLock>): void {
     const { data } = this.store
     if (!data) return
-    const question = { items: itemChoices(data), freeKey: freeKey(data, this.store.mapDatas()) }
+    const question = {
+      items: itemChoices(data),
+      freeKey: freeKey(data, this.store.mapDatas()),
+      pictureSheet: this._refOptions().pictureSheet,
+    }
     presentLockDialog(parent, question, (chosen) => {
       if (this.store.data !== data) return
       const made = chosen ? null : makeKey(this.store, data, this._packs(), _)

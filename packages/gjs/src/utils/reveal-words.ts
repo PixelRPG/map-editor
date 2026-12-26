@@ -52,6 +52,21 @@ export function openRowsAround(widget: Gtk.Widget): void {
   }
 }
 
+/** The row or button below `root` that goes by the widget name `name`, but on no hidden page. */
+function namedIn(root: Gtk.Widget, name: string): Gtk.Widget | null {
+  if (root.name === name) return root
+  for (const child of childrenOf(root)) {
+    const found = child.get_visible() ? namedIn(child, name) : null
+    if (found) return found
+  }
+  return null
+}
+
+/** Lead somebody to the row or button that goes by the widget name `name`, as {@link revealWords} does to a text. */
+export function revealNamed(root: () => Gtk.Widget | null, name: string, isWanted: () => boolean = () => true): void {
+  revealFound(root, (from) => namedIn(from, name), isWanted)
+}
+
 /**
  * Lead somebody to the field that says one of `words`, a text in all its languages:
  * the rows around it open, it is in sight and has the focus, with the cursor behind
@@ -64,13 +79,20 @@ export function revealWords(
   isWanted: () => boolean = () => true,
 ): void {
   const wanted = new Set(words.map((text) => text.trim()).filter((text) => text !== ''))
-  if (wanted.size === 0) return
+  if (wanted.size > 0) revealFound(root, (from) => nearestWith(from, wanted), isWanted)
+}
+
+function revealFound(
+  root: () => Gtk.Widget | null,
+  find: (from: Gtk.Widget) => Gtk.Widget | null,
+  isWanted: () => boolean,
+): void {
   let tries = 0
   GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, TRY_EVERY_MS, () => {
     tries += 1
     if (!isWanted()) return GLib.SOURCE_REMOVE
     const from = root()
-    const field = from?.get_mapped() ? nearestWith(from, wanted) : null
+    const field = from?.get_mapped() ? find(from) : null
     if (!field) return tries < TRIES ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE
     openRowsAround(field)
     whenShown(field, () => {

@@ -24,6 +24,7 @@ export const actionsSpec: ComponentSpec = {
   type: 'actions',
   system: 'core',
   editor: { label: N_('Actions'), icon: 'view-list-ordered-symbolic', markerColor: '#66ffcc', basic: true },
+  needs: [{ type: 'trigger', on: 'action-button' }],
   // `basic` on a `json` field means "render through the bespoke list
   // editor" — Simple view never shows raw JSON; the widget package
   // asserts every basic json field has such an editor.

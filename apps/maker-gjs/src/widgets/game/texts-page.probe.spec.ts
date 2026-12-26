@@ -71,6 +71,30 @@ export default async () => {
       })
     })
 
+    await it('takes a name as it is, by its button', async () => {
+      await opened((texts) => {
+        // The key's name is the only one here; the others are sentences.
+        expect(texts.keepButtons().length).toBe(1)
+        texts.keepButtons()[0].emit('clicked')
+        expect(texts.words()).toStrictEqual(['', '', '', 'Key'])
+        expect(texts.keepButtons().length).toBe(0)
+        texts.undo(3)
+        expect(texts.words()[3]).toBe('')
+        expect(texts.keepButtons().length).toBe(1)
+      })
+    })
+
+    await it('takes any text as it is by Ctrl+Enter and goes on, but never over what somebody typed', async () => {
+      await opened((texts) => {
+        expect(texts.keep(0)).toBe(true)
+        expect(texts.lineOf('keeper', 0)).toStrictEqual({ en: 'Hello', de: 'Hello' })
+        expect(texts.focused()).toBe(1)
+        texts.type(2, 'Zu')
+        texts.keep(2)
+        expect(texts.lineOf('gate', 0)).toStrictEqual({ en: 'Locked', de: 'Zu' })
+      })
+    })
+
     await it('Tab walks from field to field, and Shift+Tab back', async () => {
       await opened((texts) => {
         texts.focus(0)

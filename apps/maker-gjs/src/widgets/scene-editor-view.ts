@@ -643,6 +643,10 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.setMusicName(name)
   }
 
+  setMoodName(name: string): void {
+    this._editor.setMoodName(name)
+  }
+
   /** Show the current zoom in the transient bottom-centre readout. */
   setZoom(zoom: number): void {
     this._editor.setZoom(zoom)

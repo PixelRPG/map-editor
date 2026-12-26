@@ -124,7 +124,7 @@ Each object placement becomes one Excalibur `Entity` composed of components. Til
 | `CollisionComponent` | shape: 'tile' (single-tile, future-extensible to 'rect'/'circle') | `collision` component config |
 | `TeleportComponent` | targetMapId, targetTileX, targetTileY, facing? | `teleport` component config |
 | `ItemComponent` | itemId, qty, pickupSound? | `item` component config |
-| `DialogueComponent` | lines[], speaker? (its card in the inspector also offers "Ask a question", which adds an `ask` to the `actions` list, and "Say something else when…", which moves the lines into an `if` there: the typed ones become `otherwise`). A `speaker` that says exactly the thing's name follows a rename (`renamedThing`) | `dialogue` component config |
+| `DialogueComponent` | lines[], speaker? (its card in the inspector also offers "Ask a question", which adds an `ask` to the `actions` list, and "Say something else when…", which moves the lines into an `if` there: the typed ones become `otherwise`, together with the question that follows them (`other-words.model.ts`)). A `speaker` that says exactly the thing's name follows a rename (`renamedThing`) | `dialogue` component config |
 | `NpcRouteComponent` | waypoints[], facing? | `npc-route` component config |
 | `SpawnPointComponent` | spawnId, facing? | `spawn-point` component config |
 | `CustomDataComponent` | bag: Record<string, unknown> | `custom-data` component config |
@@ -140,7 +140,7 @@ The registry (`BUILT_IN_COMPONENT_SPECS` in `packages/engine/src/entity/registry
 
 **A new game has one language**, that of the app (`speakOneLanguage`, `starter-words.ts`), so nobody hears of words missing in a language they never chose; the checkup needs no rule of its own. The starter is shipped in all of them, and what it says in the others comes back when somebody adds one (`giveStarterWords`), where the text still stands as the starter wrote it. A copy of the example game keeps all its languages.
 
-**The page of a language** (Game › Languages, `widgets/game/texts-page.ts` over `services/texts-page.model.ts`) lists the texts `textPlaces` finds, missing ones or all, with a field each. Enter goes on to the next text; in the list of missing ones it skips what has words by now and starts again at the top after the last. A field writes on its own when it is left: a text on a map through `ProjectStore.changePlacement` (a command, map open or not, layer locked or not), one of the library through the upsert of what holds it. A row is tied to its text by holder and words, not by path alone, so it stays put while a friend adds a line above it.
+**The page of a language** (Game › Languages, `widgets/game/texts-page.ts` over `services/texts-page.model.ts`) lists the texts `textPlaces` finds, missing ones or all, with a field each. Enter goes on to the next text; in the list of missing ones it skips what has words by now and starts again at the top after the last. A name of one's own is the same word in most languages: "Stays as it is" beside a name, or Ctrl+Enter in any field that is still empty, writes the original into it. A field writes on its own when it is left: a text on a map through `ProjectStore.changePlacement` (a command, map open or not, layer locked or not), one of the library through the upsert of what holds it. A row is tied to its text by holder and words, not by path alone, so it stays put while a friend adds a line above it.
 
 Component rule: data only. No methods that mutate state, no references to systems. Components are serialisable.
 

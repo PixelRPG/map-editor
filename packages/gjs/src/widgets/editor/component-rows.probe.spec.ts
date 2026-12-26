@@ -39,5 +39,23 @@ export default async () => {
       expect(note).toBe('It chases your hero and does not talk.')
       expect(after || null).toBe(null)
     })
+
+    await it('says one number for what an enemy does to the hero', async () => {
+      const { before, after } = probe.rowsOfAnEnemy()
+      expect([before.includes('Attack'), before.includes('Touch damage')]).toStrictEqual([true, false])
+      expect([after.includes('Attack'), after.includes('Touch damage')]).toStrictEqual([false, true])
+    })
+
+    await it('gives words what sets them off, says so, and not to the hero', async () => {
+      const { steps, note } = probe.giveWords(false)
+      expect(steps).toStrictEqual([['visual', 'dialogue', 'trigger']])
+      expect(note).toBe('This came along: When it happens')
+      expect(probe.giveWords(true)).toStrictEqual({ steps: [['visual', 'dialogue']], note: null })
+    })
+
+    await it('offers to mend words that nothing sets off', async () => {
+      expect(probe.mendWords(false)).toStrictEqual([['dialogue', 'trigger']])
+      expect(probe.mendWords(true)).toBe(null)
+    })
   })
 }

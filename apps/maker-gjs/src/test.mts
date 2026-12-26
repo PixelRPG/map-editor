@@ -5,9 +5,9 @@ import { run } from '@gjsify/unit'
 // listed in `PARTS` run (`check:specs` holds that).
 //
 // The parts run as separate processes side by side
-// (`scripts/run-test-parts.mjs`): `@gjsify/unit` kills a run after 120 s, and
-// under GJS the whole suite takes that long on a busy machine. They take about
-// the same time each; move suites when one gets much slower than the others.
+// (`scripts/run-test-parts.mjs`): the whole suite in one
+// takes minutes under GJS on a busy machine. They take about the same time
+// each; move suites when one gets much slower than the others.
 import mapAskSuite from './widgets/scene-editor/map-ask.model.spec.js'
 import appFilesSuite from './app-files.spec.js'
 import accelsSuite from './actions/accels.spec.js'
@@ -123,6 +123,7 @@ import collabOpStamperSuite from './services/collab-op-stamper.spec.js'
 import collabPeerColourSuite from './services/collab-peer-colour.spec.js'
 import collabPeerConnectSuite from './services/collab-peer-connect.spec.js'
 import collabSinkBufferSuite from './services/collab-sink-buffer.spec.js'
+import whatAnEditKeepsSuite from './services/what-an-edit-keeps.spec.js'
 import creditsEditSuite from './services/credits-edit.spec.js'
 import flagsEditSuite from './services/flags-edit.spec.js'
 import itemPictureSuite from './services/item-picture.spec.js'
@@ -152,6 +153,7 @@ import goldInVainSuite from './services/gold-in-vain.spec.js'
 import endSignalsSuite from './services/end-signals.spec.js'
 import seenAtTheStartSuite from './services/seen-at-the-start.spec.js'
 import halfEnemiesSuite from './services/half-enemies.spec.js'
+import silentThingsSuite from './services/silent-things.spec.js'
 import oldBridgesSuite from './services/old-bridges.spec.js'
 import heroKitSuite from './services/hero-kit.spec.js'
 import newThingDraftSuite from './services/new-thing-draft.spec.js'
@@ -176,6 +178,7 @@ import roundDrawingSuite from './services/round-drawing.spec.js'
 import neverHappensSuite from './services/never-happens.spec.js'
 import systemsOffButUsedSuite from './services/systems-off-but-used.spec.js'
 import tasksEditSuite from './services/tasks-edit.spec.js'
+import itemsNobodyGivesSuite from './services/items-nobody-gives.spec.js'
 import tasksNeverDoneSuite from './services/tasks-never-done.spec.js'
 import walkPlacesSuite from './services/walk-places.spec.js'
 import startsTooManySuite from './services/starts-too-many.spec.js'
@@ -275,6 +278,7 @@ const PARTS = {
     castViewModelSuite,
     playerOptionsServiceSuite,
     coachMarksServiceSuite,
+    whatAnEditKeepsSuite,
     creditsEditSuite,
     gameSoundsModelSuite,
     recordingSuite,
@@ -327,6 +331,7 @@ const PARTS = {
     firstEnemySuite,
     endSignalsSuite,
     halfEnemiesSuite,
+    silentThingsSuite,
     oldBridgesSuite,
     goldInVainSuite,
     seenAtTheStartSuite,
@@ -370,6 +375,7 @@ const PARTS = {
     neverHappensSuite,
     systemsOffButUsedSuite,
     tasksEditSuite,
+    itemsNobodyGivesSuite,
     tasksNeverDoneSuite,
     walkPlacesSuite,
     startsTooManySuite,

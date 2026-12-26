@@ -1,5 +1,6 @@
 import type { ComponentData } from '@pixelrpg/engine'
 import Adw from '@girs/adw-1'
+import type Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
@@ -26,14 +27,15 @@ export interface PictureRowOptions {
 
 export interface PictureRow {
   readonly row: Adw.ActionRow
-  /** `note` stands in place of the name of the set. */
-  show(data: ComponentData, note?: string): void
+  /** `note` stands in place of the name of the set, `comes` in place of a picture that is brought along later. */
+  show(data: ComponentData, note?: string, comes?: Gdk.Paintable): void
 }
 
 /** "Picture": what the thing looks like, and on a tap every picture to choose from. */
 export function pictureRow(options: PictureRowOptions): PictureRow {
   let data: ComponentData = { type: '' }
   let note: string | undefined
+  let comes: Gdk.Paintable | undefined
   const preview = new Gtk.Image({ pixelSize: PREVIEW_PX, valign: Gtk.Align.CENTER })
   const row = new Adw.ActionRow({ title: _('Picture'), activatable: true, useMarkup: false, subtitleLines: 0 })
   row.add_prefix(preview)
@@ -61,6 +63,7 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
     const spriteId = sheet ? shownSpriteId(data, sheet.data) : 0
     const sprite = sheet?.getSprite(spriteId)
     if (sprite) preview.set_from_paintable(sprite.createPaintable({ keepAspectRatio: true }))
+    else if (comes) preview.set_from_paintable(comes)
     else preview.set_from_icon_name('image-x-generic-symbolic')
     if (!note && name && sheet && options.fullView) {
       // Translators: %1$s is the name of a set of pictures, %2$s the number of one picture in it.
@@ -84,9 +87,10 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
 
   return {
     row,
-    show(next, nextNote) {
+    show(next, nextNote, nextComes) {
       data = next
       note = nextNote
+      comes = nextComes
       void draw()
     },
   }

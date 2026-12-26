@@ -10,7 +10,6 @@ import { KnockbackComponent } from '../components/knockback.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
-import { StatsComponent } from '../components/stats.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
@@ -58,7 +57,7 @@ const SLIDE_PER_SEC = 8
  *
  * Three behaviours, and the entity's other components supply everything
  * except the aggression itself — `movement` the speed, `npc-route` the
- * patrol path, `stats` the attack bonus, `visual` the look. A hostile is
+ * patrol path, `visual` the look. A hostile is
  * an ordinary placement with one more component on it, which is why it
  * can be built with the object brush and needs no map data of its own.
  *
@@ -360,8 +359,12 @@ export class HostileAiSystem extends System {
     if (isInvulnerable(player, nowMs)) return
 
     keepSafe(session, hostile.attackEveryMs)
-    const amount = hostile.contactDamage + (actor.get(StatsComponent)?.attack ?? 0)
-    this.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: player.id, amount, sourceId: actor.id })
+    // Not `stats.attack` on top: "Touch damage" is what the page of an enemy promises.
+    this.events.emit(EngineEvent.DAMAGE_DEALT, {
+      targetId: player.id,
+      amount: hostile.contactDamage,
+      sourceId: actor.id,
+    })
   }
 }
 

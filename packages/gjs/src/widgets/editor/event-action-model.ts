@@ -508,8 +508,8 @@ export enum MissingActionReason {
   NoQuestions = 'no-questions',
 }
 
-/** Why `type` may not go into a list at `place`, or `null` when it may. The one rule both chooser halves read. */
-function missingReason(type: ActionData['type'], place: ListPlace): MissingActionReason | null {
+/** Why `type` may not go into a list at `place`, or `null` when it may. The one rule both chooser halves and a card's menu read. */
+export function missingReason(type: ActionData['type'], place: ListPlace): MissingActionReason | null {
   if (place.depth >= BLOCK_MAX_DEPTH && isBlockAction({ type } as ActionData)) return MissingActionReason.TooDeep
   // `open-bag` makes a question too, so it stays out of an answer as well.
   if (!place.questions && (type === 'ask' || type === 'open-bag')) return MissingActionReason.NoQuestions
