@@ -317,9 +317,10 @@ export class ObjectsView extends Adw.Bin {
         const { row, peerDots } = buildObjectRow(obj, this._refOptions.pictureSheet, () => this.focusObject(obj.id))
         this._rowMenu().attach(row, obj.id, () => this.focusObject(obj.id))
         this._peerDots.set(obj.id, peerDots)
-        widget.add(row)
         return { id: obj.id, name: obj.name || obj.id, row }
       })
+      // Not above: what a row calls would hold the group, and the group its rows, for ever.
+      for (const { row } of lines) widget.add(row)
       this._objects_groups.append(widget)
       return { widget, lines }
     })
