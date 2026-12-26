@@ -1425,6 +1425,14 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._syncSelectedObjectProps(null)
   }
 
+  /** Whatever selected it, what is marked on the map is what the Selected page shows. */
+  followSelection(): void {
+    const placementId = this._selectedPlacementId()
+    if (placementId && this._pages.selected.placement?.placementId !== placementId) {
+      this._syncSelectedObjectProps(placementId)
+    }
+  }
+
   /** The thing somebody else changed last, if nobody here changed one since. */
   private _touchedByPeer: string | null = null
 

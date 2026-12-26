@@ -1498,6 +1498,7 @@ export class ApplicationWindow
         if (placementId && !quiet) this._scene_editor_view.revealForSelection()
       },
       selectionEmptied: () => this._scene_editor_view.dropEmptiedSelection(),
+      selectionMade: () => this._scene_editor_view.followSelection(),
       requestPlacementContext: (screenX, screenY) => this._scene_editor_view.showPlacementMenu(screenX, screenY),
       placementMoved: (placementId, moved) => {
         if (moved) this._scene_editor_view.placementMoved(placementId)

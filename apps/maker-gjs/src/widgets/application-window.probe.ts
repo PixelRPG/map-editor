@@ -328,6 +328,27 @@ export function deletedThing(): { title: string | null; ran: string[] } {
   return { title, ran }
 }
 
+/** What the panel shows after the app itself selected a thing, as it does when a run ends. */
+export function shownWithoutTap(): string | null {
+  const { window, internals } = openWindow()
+  const view = internals._scene_editor_view as unknown as {
+    _mapData: object
+    _pages: { selected: { placement: { definition: { name: string } } | null } }
+    followSelection(): void
+  }
+  const chest = { id: 'p1', layerId: 'ground', tileX: 1, tileY: 1, inline: { id: 'c', name: 'Chest', components: [] } }
+  view._mapData = { objectPlacements: [chest] }
+  Object.defineProperty(view, '_engine', {
+    configurable: true,
+    value: { excalibur: { getSelectedPlacements: () => ['p1'], previewWalk: () => {} } },
+  })
+  view.followSelection()
+  const shown = view._pages.selected.placement?.definition.name ?? null
+  Object.defineProperty(view, '_engine', { value: null })
+  window.destroy()
+  return shown
+}
+
 /** Undo the delete of a person, or of two, while `view` is open: who is shown then, or what is said. */
 export function backAgain(view: 'library' | 'world', count = 1): { shown: string[]; said: string[] } {
   const { window, internals } = openWindow()

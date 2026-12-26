@@ -57,6 +57,8 @@ export interface EngineEventBridgeContext {
   selectPlacement(placementId: string | null, quiet: boolean): void
   /** Nothing is selected any more: a removed thing was, maybe by a friend or an undo. */
   selectionEmptied(): void
+  /** Something is selected, maybe not by a tap: after a run and after "Find" the app does it. */
+  selectionMade(): void
   /**
    * Open the placement context menu at a canvas position (widget-local
    * pixels), after a long press. The selection the menu acts on is
@@ -164,7 +166,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('placement-selected', ({ placementId, quiet }) => ctx.selectPlacement(placementId, quiet))
   // A removal by tap, key, undo or a friend all end here; no event names it.
   engine.on('selection-changed', (ids) => {
-    if (ids.length === 0) ctx.afterFrame(() => ctx.selectionEmptied())
+    ctx.afterFrame(() => (ids.length === 0 ? ctx.selectionEmptied() : ctx.selectionMade()))
   })
   engine.on('placement-context', ({ screenPos, held }) => {
     const open = () => ctx.requestPlacementContext(screenPos.x, screenPos.y)

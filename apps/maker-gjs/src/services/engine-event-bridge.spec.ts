@@ -31,6 +31,7 @@ function wire() {
     mapEdgeDragged: (change) => toasts.push(`edge:${JSON.stringify(change)}`),
     selectPlacement: (id, quiet) => toasts.push(`selected:${id}:${quiet}`),
     selectionEmptied: () => toasts.push('emptied'),
+    selectionMade: () => toasts.push('made'),
     requestPlacementContext: (x, y) => toasts.push(`menu:${x},${y}`),
     placementMoved: (id) => toasts.push(`moved:${id}`),
     roundStopTapped: (id, done) => toasts.push(`stop:${id}:${done}`),
@@ -119,13 +120,13 @@ export default async () => {
       expect(b.toasts).toStrictEqual([`edge:${JSON.stringify(change)}`])
     })
 
-    await it('says after the frame that nothing is selected any more, and not while something is', async () => {
+    await it('says after the frame that something is selected, or nothing any more', async () => {
       const b = wire()
       b.fire('selection-changed', ['sign'])
       b.fire('selection-changed', [])
       expect(b.toasts).toStrictEqual([])
       b.endFrame()
-      expect(b.toasts).toStrictEqual(['emptied'])
+      expect(b.toasts).toStrictEqual(['made', 'emptied'])
     })
 
     await it('says whether a selected thing may open the panel', async () => {
