@@ -2,6 +2,7 @@ import { Actor, type Scene, TileMap } from 'excalibur'
 import { TileMapPlaneComponent, TileTransformComponent } from '../components/index.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
+import { layerById } from '../services/map-lookup.ts'
 import { refreshAllTileGraphics } from '../services/tile-graphics.manager.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import type { Command } from './types.ts'
@@ -43,7 +44,7 @@ export interface SetLayerLockedPayload {
  */
 function resolveLayer(scene: Scene, layerId: string) {
   if (!(scene instanceof MapScene)) return null
-  const layer = scene.mapResource?.mapData?.layers.find((l) => l.id === layerId) ?? null
+  const layer = layerById(scene.mapResource?.mapData, layerId) ?? null
   if (!layer) {
     console.warn(`[LayerFlag] no layer resolves for id "${layerId}" — command skipped`)
     return null

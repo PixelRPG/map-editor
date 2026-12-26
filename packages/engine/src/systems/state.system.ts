@@ -26,6 +26,7 @@ import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import { applyOverlay, effectiveComponents, matchState, type OverlayContext } from '../entity/state-overlay.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { depthSpan } from '../services/depth-sort.ts'
+import { layerById } from '../services/map-lookup.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -145,7 +146,7 @@ export class StateSystem extends System {
   private contextFor(entity: Entity): OverlayContext {
     const at = entity.get(TileTransformComponent)
     const mapData = this.mapResource?.mapData
-    const layer = mapData?.layers.find((l) => l.id === at?.layerId)
+    const layer = layerById(mapData, at?.layerId)
     return {
       registry: this.registry,
       mapResource: this.mapResource,

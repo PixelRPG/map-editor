@@ -21,6 +21,7 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { isInBounds } from './map-bounds.ts'
 import { isLayerDataVisible } from './layer-visibility.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
+import { layerById } from './map-lookup.ts'
 import { thingCommands, thingsToTake } from './piece-things.ts'
 import { findTileIdForSpriteInfo } from './sprite-info.resolver.ts'
 import { planTerrainEdit, terrainCatalogForMap } from './terrain-paint.service.ts'
@@ -157,7 +158,7 @@ type PartPlace = Pick<PieceLayer, 'layerId' | 'plane' | 'level'>
 
 /** The layer of `data` a part of the piece belongs on. */
 function layerFor(data: MapData, piece: MapPiece, part: PartPlace): LayerData | undefined {
-  const own = piece.mapId === data.id ? data.layers.find(({ id }) => id === part.layerId) : undefined
+  const own = piece.mapId === data.id ? layerById(data, part.layerId) : undefined
   if (own) return own
   const same = layersOn(data, part.plane)
   if (same.length > 0) return same[Math.min(part.level, same.length - 1)]

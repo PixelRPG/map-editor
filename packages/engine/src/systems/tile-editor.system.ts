@@ -34,6 +34,7 @@ import { isPattern, isPieceStamp, type PieceStamp, type TileStamp } from '../res
 import type { MapScene } from '../scenes/map.scene.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
 import { type BrushTool, type DragIntent, isBrushTool, resolveDragIntent } from '../services/drag-router.ts'
+import { layerById, placementById } from '../services/map-lookup.ts'
 import { type OpenStroke, setOpenStroke } from '../services/open-stroke.ts'
 import { BRUSH_SAMPLE_STEP, strokeSamples } from '../services/stroke-samples.ts'
 import { StrokeSession } from '../services/stroke-session.ts'
@@ -501,7 +502,7 @@ export class TileEditorSystem extends System {
     const layerId = this.resolveLayerId(explicitLayerId)
     if (!layerId) return DEFAULT_LAYER_PLANE
     const mapResource = (this.scene as MapScene).mapResource
-    const layer = mapResource?.mapData?.layers.find((l) => l.id === layerId)
+    const layer = layerById(mapResource?.mapData, layerId)
     return layer?.plane ?? DEFAULT_LAYER_PLANE
   }
 
@@ -712,7 +713,7 @@ export class TileEditorSystem extends System {
     const scene = this.scene as MapScene | undefined
     if (!scene) return
     const id = this.drag.placementId ?? SessionState.get(scene, PendingPlacementMoveComponent)?.placementId
-    const thing = scene.mapResource?.mapData?.objectPlacements?.find((placement) => placement.id === id)
+    const thing = placementById(scene.mapResource?.mapData, id)
     this.overlays.setThing(thing ? resolvePlacementDefinition(thing, scene.entityLibrary ?? []) : null)
   }
 
@@ -1437,7 +1438,7 @@ export class TileEditorSystem extends System {
   }
 
   private isLayerLocked(layerId: string): boolean {
-    const layer = (this.scene as MapScene | undefined)?.mapResource?.mapData?.layers.find((l) => l.id === layerId)
+    const layer = layerById((this.scene as MapScene | undefined)?.mapResource?.mapData, layerId)
     return layer?.locked ?? false
   }
 }

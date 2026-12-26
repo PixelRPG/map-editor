@@ -1,3 +1,4 @@
+import { layerById } from '../services/map-lookup.ts'
 import { DataTileMap } from './data-tile-map.ts'
 import type { Loadable } from 'excalibur'
 import { Logger, type Scene, type Tile, type TileMap } from 'excalibur'
@@ -305,7 +306,7 @@ export class MapResource implements Loadable<TileMap> {
    * id is unknown.
    */
   getTileMapForLayer(layerId: string): TileMap | undefined {
-    const layer = this._mapData?.layers.find((l) => l.id === layerId)
+    const layer = layerById(this._mapData, layerId)
     if (!layer) return undefined
     return this.getTileMapForPlane(layer.plane ?? DEFAULT_LAYER_PLANE)
   }

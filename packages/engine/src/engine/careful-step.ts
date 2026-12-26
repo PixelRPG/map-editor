@@ -18,6 +18,7 @@ import {
   neighboursOf,
   workOnNew,
 } from '../services/friends-work.ts'
+import { layerById, placementById } from '../services/map-lookup.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 
 /** The step as it is to be done now, or why it is not. */
@@ -41,7 +42,7 @@ export function carefulStep(
   const map = scene.mapResource.mapData
   if (command instanceof PlaceObjectCommand && !command.payload.replaced) {
     const { placement } = command.payload
-    const now = map.objectPlacements?.find(({ id }) => id === placement.id)
+    const now = placementById(map, placement.id)
     // An older app would put it there as it was at first.
     if (direction === 'redo') return now ? { kept: 'thing-changed' } : { command }
     if (isFriendsThing(map, placement)) return { kept: 'thing-changed' }
@@ -75,7 +76,7 @@ function carefulMove(
   const map = scene.mapResource.mapData
   const { from, to, layerId, index, previousIndex } = command.payload
   const [left, goal] = direction === 'revert' ? [to, from] : [from, to]
-  const layer = map.layers.find(({ id }) => id === layerId)
+  const layer = layerById(map, layerId)
   if (!left || !goal || !layer) return { command }
   if (hasFriendMoved(map, layerId) && !isStillAt(map.layers, layerId, left, DEFAULT_LAYER_PLANE)) {
     return { kept: 'layer-moved' }

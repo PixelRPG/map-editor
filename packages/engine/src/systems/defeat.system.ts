@@ -21,6 +21,7 @@ import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { leaveRemovalToList } from '../services/defeat-list.ts'
+import { placementById } from '../services/map-lookup.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { GameSaveStateComponent, heldViewOf, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
@@ -198,7 +199,7 @@ export class DefeatSystem extends System {
   /** Whether nobody has the place before their nose: one that is back on top of whoever beat it is no fight won. */
   private isFree(placementId: string, scene: Scene): boolean {
     const map = this.mapResource.mapData
-    const placement = map?.objectPlacements?.find((candidate) => candidate.id === placementId)
+    const placement = placementById(map, placementId)
     if (!map || !placement) return true
     const heroes = scene.entities.filter((entity) => entity.has(PlayerComponent)) as Actor[]
     return isUnseenPlace(scene, map, heroes, placement)
@@ -206,7 +207,7 @@ export class DefeatSystem extends System {
 
   /** Rebuild a placement that was defeated earlier. */
   private respawn(placementId: string, scene: Scene): void {
-    const placement = this.mapResource.mapData?.objectPlacements?.find((candidate) => candidate.id === placementId)
+    const placement = placementById(this.mapResource.mapData, placementId)
     if (!placement) return
     const definition = resolvePlacementDefinition(placement, this.entityLibrary)
     if (!definition) return

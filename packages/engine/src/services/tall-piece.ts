@@ -9,6 +9,7 @@ import { DEFAULT_LAYER_PLANE, type LayerData } from '../types/data/LayerData.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { isLayerDataVisible } from './layer-visibility.ts'
 import { copyTileSprite, getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
+import { layerById } from './map-lookup.ts'
 import { findSpriteInfoForTileId } from './sprite-info.resolver.ts'
 import { floorOnLayer, onFloor } from './tile-holes.ts'
 import { findTileMapForLayer } from './tile-paint.service.ts'
@@ -35,7 +36,7 @@ export function tallPiece(
 ): PieceStamp | null {
   const data = map?.mapData
   if (!map || !data || !stamp || stamp.rows < 2) return null
-  const layer = data.layers.find(({ id }) => id === layerId) ?? data.layers[0]
+  const layer = layerById(data, layerId) ?? data.layers[0]
   // On the layer above the hero all of it is above them already.
   if (!layer || isAbove(layer) || !isOpen(layer)) return null
   const sprites = stamp.spriteIds.map((id) => findSpriteInfoForTileId(map, id))
@@ -111,7 +112,7 @@ interface EraseRequest {
 export function buildTallEraseCommand({ scene, layerId, tileX, tileY }: EraseRequest): PaintCellsCommand | null {
   const map = scene.mapResource
   const data = map?.mapData
-  const layer = data?.layers.find(({ id }) => id === layerId)
+  const layer = layerById(data, layerId)
   if (!map || !data || !layer || !isOpen(layer) || !usesTallPieces(map, data)) return null
   const spritesAt = (id: string, x: number, y: number) => {
     const editor = findTileMapForLayer(scene, id)?.editor

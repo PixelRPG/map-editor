@@ -29,6 +29,7 @@ import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { PLANE_TINT } from '../utils/plane-colour.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { TileSprite } from './map-editor-shadow.service.ts'
+import { layerById } from './map-lookup.ts'
 import { fitPiece, stackAt } from './map-piece.ts'
 import { findSpriteInfoForTileId } from './sprite-info.resolver.ts'
 import { pieceInHand } from './tall-piece.ts'
@@ -261,7 +262,7 @@ function resolvePreviewTarget(scene: Scene, hover: PencilPreviewHover): PreviewT
   const layerId = SessionState.get(scene, ActiveLayerComponent)?.layerId ?? mapResource.getFirstLayerId?.()
   if (!layerId) return null
 
-  const layer = mapResource.mapData?.layers.find((l) => l.id === layerId)
+  const layer = layerById(mapResource.mapData, layerId)
   if (layer?.locked) return null
   const plane = layer?.plane ?? DEFAULT_LAYER_PLANE
 

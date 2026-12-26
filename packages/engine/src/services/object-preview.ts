@@ -6,6 +6,7 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { layerById } from './map-lookup.ts'
 import { sightRing } from './route-overlay.ts'
 
 /**
@@ -128,7 +129,7 @@ function resolveArmedDefinition(scene: Scene): EntityDefinition | null {
   if (!mapResource) return null
 
   const layerId = SessionState.get(scene, ActiveLayerComponent)?.layerId ?? mapResource.getFirstLayerId?.()
-  const layer = layerId ? mapResource.mapData?.layers.find((l) => l.id === layerId) : null
+  const layer = layerId ? layerById(mapResource.mapData, layerId) : null
   if (layer?.locked) return null
 
   return (scene as MapScene).entityLibrary?.find((e) => e.id === defId) ?? null

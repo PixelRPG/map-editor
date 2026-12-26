@@ -1,5 +1,6 @@
 import type { MapResource } from '../resource/MapResource.ts'
 import type { LayerData } from '../types/data/index.ts'
+import { layerById } from './map-lookup.ts'
 
 /**
  * THE single answer to "is this layer currently rendered?".
@@ -41,7 +42,7 @@ export function isLayerDataVisible(layer: Partial<Pick<LayerData, 'visible'>> | 
  * `layerId` reference leaks through.
  */
 export function isLayerVisible(mapResource: MapResource, layerId: string): boolean {
-  return isLayerDataVisible(mapResource.mapData?.layers.find((l) => l.id === layerId))
+  return isLayerDataVisible(layerById(mapResource.mapData, layerId))
 }
 
 /**
