@@ -495,11 +495,12 @@ export class CollabSession implements CollabLinkOwner {
    * still be sent after it; every edit can be applied twice.
    */
   async capture(link: CollabLink): Promise<ProjectSnapshot | null> {
+    // First who it is: that can take seconds, in which another friend adds a map or a sheet.
+    await link.proof
     const loading = this.project?.()
     // One that cannot be read is left out of the copy; it must not keep the others from coming.
     if (loading) await Promise.allSettled(loading.data.maps.map(({ id }) => loading.loadMap(id)))
     await this.calm()
-    await link.proof
     const resource = this.over || !this.links.includes(link) ? null : this.project?.()
     if (!resource) return null
     // Nothing may wait from here to the capture, which begins with a copy of the
