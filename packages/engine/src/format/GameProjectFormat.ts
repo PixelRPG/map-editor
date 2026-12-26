@@ -1,4 +1,5 @@
 import { Logger } from 'excalibur'
+import { migrateProjectDefinitions } from './migrate-definitions.ts'
 import { migrateProjectDialogue } from './migrate-dialogue'
 import { migrateProjectFlags } from './migrate-flags'
 import { migrateProjectItems } from './migrate-items'
@@ -319,6 +320,7 @@ export class GameProjectFormat {
   }
 
   private static parse(json: string): GameProjectData {
-    return migrateProjectItems(migrateProjectFlags(migrateProjectDialogue(JSON.parse(json) as GameProjectData)))
+    const data = migrateProjectDefinitions(JSON.parse(json) as GameProjectData)
+    return migrateProjectItems(migrateProjectFlags(migrateProjectDialogue(data)))
   }
 }

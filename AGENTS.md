@@ -8,7 +8,7 @@ IMPORTANT: Prefer retrieval-led reasoning over pre-training-led reasoning for Pi
 
 ## Structure
 
-[Workspaces] |root: ./ |packages/{engine,gjs} |apps/{maker-gjs,game-browser,mcp-bridge,signalling-server} |games/{zelda-like,blank-starter} |docs/
+[Workspaces] |root: ./ |packages/{engine,gjs} |apps/{maker-gjs,game-browser,mcp-bridge,signalling-server} |games/{zelda-like,blank-starter} |docs/ |fixtures/old-games/ (games of older apps, for specs)
 
 [Packages] |`engine`: Excalibur-based engine + editor logic (Resources, Components, Systems, MapFormat); platform-indep core, runs in GJS or browser |`gjs`: GTK4/libadwaita widgets that host the engine + Gdk-side preview pipeline (Sprite/SpriteSheet/ImageTexture for Gsk-snapshot rendering)
 
@@ -18,7 +18,7 @@ IMPORTANT: Prefer retrieval-led reasoning over pre-training-led reasoning for Pi
 
 [Architecture] Single-process GTK4 app. No WebView, no RPC. **gjsify merges three worlds in-process** — GNOME / GTK widgets, Node.js APIs, and Web/DOM APIs. Excalibur runs directly in GJS through this; reach for it freely for rendering pipelines (preview rendering, runtime, etc.) instead of pre-rendering to PNG or shelling out.
 
-[File format] In `@pixelrpg/engine`'s `format/` modules. **Pre-release; breaking changes explicitly allowed.** No users yet, no migration shims. When a schema change lands, update every consumer in the workspace in the same PR — every `games/*` template, the maker, the game-browser seed, the engine tests.
+[File format] In `@pixelrpg/engine`'s `format/` modules. A shape may change, but **an old game must still open and lose nothing**: bring the old shape up to date where the format is read (`format/migrate-*.ts`), nowhere else, and add the game of the version before to `fixtures/old-games/` (`docs/concepts/old-games.md`; `old-games.spec.ts` in the engine and the maker). When a schema change lands, update every consumer in the workspace in the same PR — every `games/*` template, the maker, the game-browser seed, the engine tests.
 
 [Deferred work] `TODO.md` at the workspace root is the **workspace-wide** index of everything intentionally not built yet. Keep it pruned — terse one-line entries grouped by surface, no "done" section (use `git log` for that). Append new entries whenever you punt something during a session; remove the entry in the same commit that resolves it. PRs whose work creates or resolves a TODO MUST update `TODO.md` in the same commit.
 

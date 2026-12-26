@@ -4,9 +4,9 @@ import { getComponentData } from './data-access.ts'
 
 /**
  * Pure migration: the shipped `kind`-discriminated object definition →
- * the component-list {@link EntityDefinition}. Used by
- * `scripts/migrate-to-entity-components.mjs` (over `games/*`) and tested
- * in `convert.spec.ts`. Idempotent at the data level: an already-migrated
+ * the component-list {@link EntityDefinition}. Used when an old game is
+ * read (`format/migrate-definitions.ts`) and by
+ * `scripts/migrate-to-entity-components.mjs` (over `games/*`). Idempotent at the data level: an already-migrated
  * `EntityDefinition` is returned unchanged.
  *
  * The legacy shapes are declared locally because their types were deleted
@@ -28,7 +28,7 @@ interface LegacyTriggerSpec {
   scriptId?: string
 }
 
-interface LegacyObjectDefinition {
+export interface LegacyObjectDefinition {
   id: string
   kind: LegacyKind
   name: string

@@ -67,11 +67,15 @@ import creditsValidationSuite from './format/credits-validation.spec.js'
 import flagUsagesSuite from './format/flag-usages.spec.js'
 import arrivalsSuite from './format/arrivals.spec.js'
 import routineUsagesSuite from './format/routine-usages.spec.js'
+import migrateAnimationsSuite from './format/migrate-animations.spec.js'
+import migrateDefinitionsSuite from './format/migrate-definitions.spec.js'
 import migrateFlagsSuite from './format/migrate-flags.spec.js'
 import flagOperationsSuite from './sync/flag-operations.spec.js'
 import itemUsagesSuite from './format/item-usages.spec.js'
 import soundUsagesSuite from './format/sound-usages.spec.js'
 import migrateItemsSuite from './format/migrate-items.spec.js'
+import oldGamesSuite from './old-games.spec.js'
+import migrateLayersSuite from './format/migrate-layers.spec.js'
 import tileGraphicsSuite from './services/tile-graphics.manager.spec.js'
 import planeTileMapSuite from './resource/plane-tile-map.spec.js'
 import nextPictureSuite from './services/next-picture.spec.js'
@@ -392,6 +396,8 @@ const PARTS = {
     gameSystemUsesSuite,
     actionsSpecSuite,
     entityPlacementGraphicSuite,
+    migrateAnimationsSuite,
+    migrateDefinitionsSuite,
     migrateFlagsSuite,
     projectRecordSuite,
     sendBacklogSuite,
@@ -486,6 +492,8 @@ const PARTS = {
     creditsValidationSuite,
     flagUsagesSuite,
     migrateItemsSuite,
+    migrateLayersSuite,
+    oldGamesSuite,
     itemsSuite,
     taskSystemSuite,
     tasksInARunSuite,
