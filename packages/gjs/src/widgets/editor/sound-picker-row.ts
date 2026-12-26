@@ -11,6 +11,7 @@ import {
   TARGET_PX,
 } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
+import { openWhereLast, rememberFolder } from '../../utils/last-folder.ts'
 import { isPlayableSoundFile, type SoundChoice, soundDisplayName } from './sound-picker.model.ts'
 
 /** The row plus the call that moves it to another value without telling `onPick`. */
@@ -129,10 +130,13 @@ function chooseSoundFile(parent: Gtk.Widget, onChosen: (path: string) => void): 
   filters.append(filter)
   dialog.set_filters(filters)
   dialog.set_default_filter(filter)
+  openWhereLast(dialog, 'sounds')
   const root = parent.get_root()
   dialog.open(root instanceof Gtk.Window ? root : null, null, (_d, result) => {
     try {
-      const path = dialog.open_finish(result)?.get_path()
+      const file = dialog.open_finish(result)
+      rememberFolder(file, 'sounds')
+      const path = file?.get_path()
       if (path && isPlayableSoundFile(GLib.path_get_basename(path))) onChosen(path)
     } catch (error) {
       if (error instanceof Error && !error.message.includes('Dismissed')) {
