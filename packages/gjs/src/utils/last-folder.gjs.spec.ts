@@ -6,7 +6,11 @@ import { type FileFor, openWhereLast, rememberFolder } from './last-folder.ts'
 /** Where a window for files of this kind opens; `null` = GTK chooses. */
 function opensIn(what: FileFor): string | null {
   let folder: string | null = null
-  const dialog = { set_initial_folder: (at: Gio.File) => void (folder = at.get_path()) }
+  const dialog = {
+    set_initial_folder: (at: Gio.File) => {
+      folder = at.get_path()
+    },
+  }
   openWhereLast(dialog as Pick<Gtk.FileDialog, 'set_initial_folder'>, what)
   return folder
 }

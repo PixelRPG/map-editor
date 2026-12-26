@@ -8,8 +8,6 @@ import { gettext as _ } from 'gettext'
  */
 const SHIPPED_TERRAIN_NAMES: readonly string[] = [
   N_('Path'),
-  // Only the floor of a new map: its brush is the path.
-  N_('Dirt'),
   N_('Stone'),
   N_('Sand'),
   N_('Water'),

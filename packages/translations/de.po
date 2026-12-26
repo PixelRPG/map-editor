@@ -1705,7 +1705,6 @@ msgstr "Andere Ebenen abdunkeln"
 msgid "Direction"
 msgstr "Richtung"
 
-#. Only the floor of a new map: its brush is the path.
 msgid "Dirt"
 msgstr "Erde"
 
