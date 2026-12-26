@@ -23,7 +23,7 @@ import { EngineEvent, type EngineEventMap, type MapCursorAsk } from '../types/in
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { wholeMapZoom } from '../utils/play-camera.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { clampZoom } from '../utils/zoom.ts'
+import { clampZoom, openingZoom } from '../utils/zoom.ts'
 
 /** Empty border per side, as a fraction of the view, that {@link EditorCamera.frameMap} leaves around the map. */
 const FRAME_MARGIN = 0.1
@@ -90,15 +90,18 @@ export class EditorCamera {
   }
 
   /**
-   * Look at a placement of the map that just opened, at once: with a map that
-   * fits whole, and no row of it behind the chrome. `false` when there is no
-   * such thing.
+   * Look at a placement of the map that just opened, at once: a small map as
+   * large as it fits ({@link openingZoom}), and no row of it behind the chrome.
+   * `false` when there is no such thing.
    */
   openAt(placementId: string): boolean {
     const scene = this.activeScene()
     const mapData = scene?.mapResource.mapData
     const centre = scene && placementTileCentre(mapData, placementId)
     if (!scene || !mapData || !centre) return false
+    const { width, height } = this.excalibur.screen.resolution
+    const room = { width, height: height - this.inset.top - this.inset.bottom }
+    scene.camera.zoom = openingZoom(room, mapPixelRect(mapData))
     const { x, y } = this.aimAt(centre)
     scene.camera.pos = new Vector(x, y)
     return true
