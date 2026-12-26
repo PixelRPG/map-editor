@@ -425,7 +425,7 @@ Specs: `systems/game-over.system.spec.ts`.
 
 ## The end of a story
 
-The action `end-game` ends the run the way a defeat does: `ENDING_REACHED { text }` makes `EndingSystem` put the same `GameOverStateComponent` on the session singleton, with an `ending`. Everything that ends with a run ends by the same code (`whenRunIsOver`), whether a text was open, a question had no answer, the player skipped, or paused in that moment. `GameOverSystem` leaves such a run alone. Not switchable: a list that ends the game does so in every project.
+A list that has just changed the mood waits first, until that has been on the screen for 1.2 seconds (`MOOD_SEEN_MS`): the black would cover the night nobody has seen. The action `end-game` ends the run the way a defeat does: `ENDING_REACHED { text }` makes `EndingSystem` put the same `GameOverStateComponent` on the session singleton, with an `ending`. Everything that ends with a run ends by the same code (`whenRunIsOver`), whether a text was open, a question had no answer, the player skipped, or paused in that moment. `GameOverSystem` leaves such a run alone. Not switchable: a list that ends the game does so in every project.
 
 The picture goes black at once. After 0.7 seconds (`RUN_OVER_QUIET_MS`, shared with a defeat) come the pages (`services/credits-pages.ts`), so the press that closed the last text turns nothing:
 
