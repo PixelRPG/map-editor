@@ -352,10 +352,17 @@ export default async () => {
       )
     })
 
-    await it('is there for the hero who begins at a door, or anywhere', async () => {
-      expect(why({ one: ['..#.E'] })).toBe(null)
+    await it('is looked for from where the hero really begins, on a map without a start', async () => {
+      // On the free tile nearest to the middle, where nobody stands and no enemy sees them.
+      expect(short(why({ one: ['..#.E'] }))).toBe('wall one:E')
+      const seen = { one: ['E...#..H...'] }
+      const H = (more: ComponentData[] = []): Kind => ({ components: [...more] })
+      expect(short(why(seen, { things: { H: H() } }))).toBe('wall one:E')
+      expect(why(seen, { things: { H: H([{ type: 'hostile', behavior: 'chase', aggroTiles: 2 }]) } })).toBe(null)
       const back: Kind = { components: [on('walk-onto'), leadsTo('one')] }
       expect(short(why({ one: ['..#.E'], two: ['R'] }, { things: { R: back } }))).toBe('wall one:E')
+      // The door comes out in a wall, so they begin near the middle.
+      expect(why({ one: ['#.#.E.'], two: ['R'] }, { things: { R: back } })).toBe(null)
     })
 
     await it('comes by using an item, for whoever can get it', async () => {

@@ -6,7 +6,9 @@ import { Scene } from 'excalibur'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type { TileCoord } from './actor-tile.ts'
+import { tileKey } from './blocked-tiles.ts'
 import { startTile } from './start-tile.ts'
+import { paintedTiles, tilePropertiesAt } from './tile-surface.ts'
 
 const SET = 'tiles'
 const TILES: Record<string, number> = { '.': 1, '#': 2, '~': 3 }
@@ -54,6 +56,22 @@ export default async () => {
     await it('is the middle of the map', async () => {
       expect(start(['.....', '.....', '.....'])).toStrictEqual([2, 1])
       expect(start(['....', '....'])).toStrictEqual([2, 1])
+    })
+
+    await it('reads the same ground from the pictures as a scene has built', async () => {
+      const map = mapOf('.~# ', '~~ .')
+      // A flower that says nothing about itself, on the water.
+      map.mapData?.layers[0].sprites?.push({ x: 1, y: 0, spriteSetId: SET, spriteId: TILES['.'] })
+      const painted = paintedTiles(map)
+      const surfaces = [0, 1].map((y) => [0, 1, 2, 3].map((x) => painted.get(tileKey(x, y))))
+      const surface = (x: number, y: number) => tilePropertiesAt(map, x, y).surface
+      expect(surfaces.map((row) => row.map((tile) => tile?.surface))).toStrictEqual(
+        [0, 1].map((y) => [0, 1, 2, 3].map((x) => surface(x, y))),
+      )
+      expect(surfaces.map((row) => row.map((tile) => tile !== undefined))).toStrictEqual([
+        [true, true, true, false],
+        [true, true, false, true],
+      ])
     })
 
     await it('is never a wall and never water, but the nearest tile to the middle that is neither', async () => {

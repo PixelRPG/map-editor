@@ -244,12 +244,12 @@ class Walker {
   }
 
   private _begin(): void {
-    const { startMapId, maps, things, project } = this._world
+    const { startMapId, startsAt, maps, things, project } = this._world
     const data = maps.get(startMapId)?.data as MapData
     const starts = things.filter(
       ({ place, base }) => place.mapId === startMapId && base.some(({ type }) => type === 'spawn-point'),
     )
-    // Without a start the game begins where one comes in through a door, else on some free tile.
+    // Without a start the game begins where one comes in through a door, else near the middle.
     const doors = waysInto(
       findArrivals(
         { entityLibrary: project.entityLibrary },
@@ -258,8 +258,7 @@ class Walker {
       startMapId,
       { startMapId, mapIds: (project.maps ?? []).map(({ id }) => id) },
     )
-    const cells = starts.length > 0 ? starts : doors
-    if (cells.length === 0) this._openUp(startMapId)
+    const cells = starts.length > 0 ? starts : [...doors, ...(startsAt ? [startsAt] : [])]
     for (const { tileX, tileY } of cells) this._enter(data.id, tileX, tileY)
     for (const thing of things) this._letThrough(thing)
   }

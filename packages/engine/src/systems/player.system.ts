@@ -68,7 +68,7 @@ import {
   type TileCoord,
 } from '../services/actor-tile.ts'
 import { findPlayerSpawn } from '../services/player-spawn.ts'
-import { startTile } from '../services/start-tile.ts'
+import { startTileAmong } from '../services/start-tile.ts'
 import { boundsOf, mapPixelRect } from '../services/map-bounds.ts'
 
 const DEFAULT_FACING: Facing = 'down'
@@ -87,7 +87,7 @@ const FOOT_COLLIDER_MAX_WIDTH = 12
  * Lifecycle:
  *
  * - **`onInitialize` (one-shot)** — locate the spawn tile (override →
- *   spawn-point → {@link startTile}), build the Actor at that
+ *   spawn-point → {@link startTileAmong}), build the Actor at that
  *   position with a foot-sized collider + `CollisionType.Active`,
  *   attach `PlayerComponent` + `PlayerActorComponent`. The actor
  *   starts hidden (editor mode).
@@ -324,7 +324,7 @@ export class PlayerSystem extends System {
 
   /**
    * Spawn-tile resolution: override → spawn-point → where one comes in
-   * through a door → the free tile nearest to the middle ({@link startTile}).
+   * through a door → the free tile nearest to the middle ({@link startTileAmong}).
    */
   private resolveSpawnTile(scene: Scene): { tileX: number; tileY: number; facing?: Facing } {
     const override = SessionState.get(scene, SpawnOverrideComponent)
@@ -345,13 +345,7 @@ export class PlayerSystem extends System {
       const at = entity.get(HomeTileComponent) ?? entity.get(TileTransformComponent)
       return { tileX: at?.tileX ?? 0, tileY: at?.tileY ?? 0, sight: entity.get(SightComponent)?.tiles ?? 0 }
     })
-    const taken = new Set(placed.map(({ tileX, tileY }) => `${tileX},${tileY}`))
-    const enemies = placed.filter(({ sight }) => sight > 0)
-    return startTile(
-      this.mapResource,
-      ({ tileX, tileY }) => taken.has(`${tileX},${tileY}`),
-      ({ tileX, tileY }) => enemies.some((it) => Math.hypot(it.tileX - tileX, it.tileY - tileY) <= it.sight),
-    )
+    return startTileAmong(this.mapResource, placed)
   }
 
   /** Neither a wall nor taken by a thing that blocks. Its tile turns solid with the first frame of a run only. */

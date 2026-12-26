@@ -291,6 +291,8 @@ one, because a child believes the app.
   used up, nothing shuts again, a fight is won, a shop is paid. What each thing remembers for itself (`scope: 'thing'`)
   is kept for each placement, as in a run: one opened gate opens no other of its kind. Every branch of a question runs, an `if` when its
   condition can be true. The walk goes round until nothing new comes; so what is out of reach here is so in the game.
+- **It begins where the hero does**: on the start flag; without one where the doors lead in; and where no door is sure to
+  be free, on the tile `PlayerSystem` takes, which is the same `startTileAmong`.
 - **It says nothing where it does not know**: a map did not open, there is no start map, a list has a step this version
   does not know (`ACTION_TYPES`), or the missing part belongs to a game system that is off, which has a row of its own.
 - **A game without an end** (no `end-game` that somebody on a map, or an item somebody gives, can start) is no fault. It
