@@ -3,7 +3,7 @@ import type { Command } from '../commands/index.ts'
 import { MapCursorComponent } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { flashTiles } from '../services/edit-flash.ts'
-import { revealEdit } from '../services/history-reveal.ts'
+import { type CameraView, revealEdit } from '../services/history-reveal.ts'
 import { boundsOf, mapPixelRect, nearestInBounds } from '../services/map-bounds.ts'
 import { placementTileCentre } from '../services/placement-geometry.ts'
 import { tileToWorldCenter } from '../services/tile-geometry.ts'
@@ -82,11 +82,7 @@ export class EditorCamera {
     const { tileMap } = target
     const { x, y } = tileToWorldCenter(tileMap.pos, tileMap.tileWidth, tileMap.tileHeight, first.tileX, first.tileY)
     const { camera } = scene
-    const aim = uncoverTarget(
-      { x, y },
-      { width: tileMap.tileWidth, height: tileMap.tileHeight },
-      { pos: camera.pos, zoom: camera.zoom, resolution: this.excalibur.screen.resolution, inset: this.inset },
-    )
+    const aim = uncoverTarget({ x, y }, { width: tileMap.tileWidth, height: tileMap.tileHeight }, this.view(scene))
     if (aim) camera.pos = new Vector(aim.x, aim.y)
     flashTiles(scene, tileMap, tiles, Color.fromHex(EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR), 5000)
     return first.layerId
@@ -112,11 +108,7 @@ export class EditorCamera {
     const scene = this.activeScene()
     const mapData = scene?.mapResource.mapData
     if (!scene || !mapData) return point
-    return openingTarget(point, mapPixelRect(mapData), {
-      zoom: scene.camera.zoom,
-      resolution: this.excalibur.screen.resolution,
-      inset: this.inset,
-    })
+    return openingTarget(point, mapPixelRect(mapData), this.view(scene))
   }
 
   /**
@@ -131,11 +123,7 @@ export class EditorCamera {
     const centre = scene && placementTileCentre(mapData, placementId)
     if (!scene || !mapData || !centre) return null
     const { camera } = scene
-    const target = uncoverTarget(
-      centre,
-      { width: mapData.tileWidth, height: mapData.tileHeight },
-      { pos: camera.pos, zoom: camera.zoom, resolution: this.excalibur.screen.resolution, inset: this.inset },
-    )
+    const target = uncoverTarget(centre, { width: mapData.tileWidth, height: mapData.tileHeight }, this.view(scene))
     if (!target) return null
     const { x, y } = camera.pos
     const { zoom } = camera
@@ -157,12 +145,7 @@ export class EditorCamera {
     const mapData = scene?.mapResource.mapData
     if (!scene || !mapData) return null
     const { camera } = scene
-    const view = uncoveredView({
-      pos: camera.pos,
-      zoom: camera.zoom,
-      resolution: this.excalibur.screen.resolution,
-      inset: this.inset,
-    })
+    const view = uncoveredView(this.view(scene))
     const isPlain = key.kind === 'let-go' || key.kind === 'hide'
     this.events.emit(EngineEvent.MAP_CURSOR_KEY, isPlain ? key : { ...key, view })
     const cursor = SessionState.get(scene, MapCursorComponent)
@@ -183,8 +166,7 @@ export class EditorCamera {
   /** Point at what `command` changed on the active map, see {@link revealEdit}. */
   showStep(command: Command, reducedMotion: boolean): void {
     const scene = this.activeScene()
-    if (scene)
-      revealEdit(scene, command, { resolution: this.excalibur.screen.resolution, inset: this.inset, reducedMotion })
+    if (scene) revealEdit(scene, command, { ...this.view(scene), reducedMotion })
   }
 
   /**
@@ -221,5 +203,9 @@ export class EditorCamera {
    */
   setInset(inset: Partial<ViewportInset> | null | undefined): void {
     this.inset = normalizeViewportInset(inset)
+  }
+
+  private view({ camera }: MapScene): CameraView {
+    return { pos: camera.pos, zoom: camera.zoom, resolution: this.excalibur.screen.resolution, inset: this.inset }
   }
 }
