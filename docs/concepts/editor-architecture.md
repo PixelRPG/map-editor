@@ -585,7 +585,7 @@ Replaced the `engine.setEditorState({ tool })` callback with component mutation.
 
 The active tile + layer became per-scene components; the `PixelRpgBrushBadge` (which draws all three of tool, tile and layer as one glyph), the inspector and `TileEditorSystem` consume them. `SceneEditorView` holds no copy: it writes through the engine and reads back via derived getters over `ActiveTileComponent` / `ActiveLayerComponent`, under the same condition that drops the write, so read and write cannot disagree.
 
-The cross-scene-persistence worry that once justified the mirrors was unfounded — entering a scene always runs `populateFromProject`, which unconditionally resets both, so the fields never survived a switch. `_tilesetFirstGid` stays view-owned; it bridges the sheet-local index to the global id and is not a second copy of the state.
+The cross-scene-persistence worry that once justified the mirrors was unfounded — entering a scene always runs `populateFromProject`, which unconditionally resets both, so the fields never survived a switch. What there is to paint with (the sheet and its first global id, the terrains, the brushes used last) is `BrushHand`'s (`scene-editor/brush-hand.ts`), which the view asks; it bridges the sheet-local index to the global id and is not a second copy of the state.
 
 ### Phase 4 — `SelectionComponent` + `SelectionSystem`
 
