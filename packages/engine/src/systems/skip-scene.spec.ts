@@ -482,6 +482,9 @@ const SCENES: Record<string, ActionData[]> = {
   'the hero reaches a door while the list waits': [route('player', [walk('right', 12)], FREE), wait(8000), count(5)],
   'the hero reaches a door while a text is read': [route('player', [walk('right', 12)], FREE), text(), count(5)],
   'the hero turns after the last tile': [route('player', [walk('right', 1), walk('down', 1), face('left')])],
+  'the hero turns back to where they looked before the walk': [
+    route('player', [walk('right', 1), walk('up', 2), face('right')]),
+  ],
   'a list that goes on while somebody walks': [route('ana', [walk('down', 4)], FREE), wait(500), flag('seen')],
   'a second walk takes over from the first': [
     route('ana', [walk('left', 5)], FREE),
