@@ -82,7 +82,7 @@ export class ObjectsView extends Adw.Bin {
   private _fights = true
   private _activeId: string | null = null
   /** The thing that was open went away under somebody; nothing is open until they pick. */
-  private _wasTaken = false
+  private _takenId: string | null = null
   private _refOptions: ComponentRefOptions = {}
   /** Set by the window: where a teleport in a thing's list goes. */
   askOnMap: AskOnMap | null = null
@@ -197,7 +197,13 @@ export class ObjectsView extends Adw.Bin {
         this.emit('object-changed', JSON.stringify(next))
         this._populateDetail(next.id)
       },
-      entityChanged: (json) => this.emit('object-changed', json),
+      entityChanged: (json) => {
+        const next = JSON.parse(json) as EntityDefinition
+        // The library does not tell us of our own edits: "What it does" follows here, and its picks build on the new data.
+        this._objects = this._objects.map((o) => (o.id === next.id ? next : o))
+        if (next.id === this._activeId) this._detail?.setBehaviour(this._choicesOf(next))
+        this.emit('object-changed', json)
+      },
       // § 4.9: on the empty state one tap creates and opens the thing,
       // so the tiles do NOT detour through the dialog's name page. A chest
       // has something to ask.
@@ -283,7 +289,9 @@ export class ObjectsView extends Adw.Bin {
   setObjects(objects: EntityDefinition[], byPeer = false): void {
     const open = this._objects.find((o) => o.id === this._activeId)
     if (this._detail && open && !objects.some((o) => o.id === open.id))
-      this._wasTaken = sayIfGone(this._detail, open.name, byPeer)
+      this._takenId = sayIfGone(this._detail, open.name, byPeer) ? open.id : null
+    // Maybe the next project's things: nothing of this one comes back.
+    else if (objects.length === 0) this._takenId = null
     this._objects = objects
     discardChildren(this._objects_groups)
     // Characters live on their own page; Things lists what a map holds.
@@ -308,7 +316,9 @@ export class ObjectsView extends Adw.Bin {
     if (this._activeId && !objects.some((o) => o.id === this._activeId)) this._setActive(null)
     // § 4.4: never a "No selection" pane — land on the first thing. Not where
     // the open one was taken from somebody: they would go on writing in another.
-    if (!this._activeId && !this._wasTaken && things.length > 0) this._setActive(things[0].id)
+    // That one opens again when it comes back.
+    const shown = this._takenId ?? things[0]?.id
+    if (!this._activeId && objects.some((o) => o.id === shown)) this._setActive(shown)
     this._refreshDetail()
   }
 
@@ -384,7 +394,7 @@ export class ObjectsView extends Adw.Bin {
     const had = this._activeId !== null
     const was = this._activeId
     this._activeId = id
-    if (id !== null) this._wasTaken = false
+    if (id !== null) this._takenId = null
     if (had !== (id !== null)) this.notify('has-active')
     if (was !== id) this.notify('active-item-id')
   }

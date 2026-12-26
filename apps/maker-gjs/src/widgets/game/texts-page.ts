@@ -311,9 +311,13 @@ export class TextsPage {
     const heading = isSameOwner ? null : this.heading(row, title)
     if (heading) this.list.append(heading.widget)
     const shown = new TextFieldRow(row, {
-      write: (words) => this.edit(() => this.model.write(row, words)),
+      write: (words) => {
+        // The fields go off screen only after the page has slid away, and by then the store has the next project.
+        if (!this.isDiscarded) this.edit(() => this.model.write(row, words))
+      },
       undo: () => this.edit(() => this.model.undo(row)),
       next: () => this.focusRowAfter(at),
+      step: (by) => this.focusRowBeside(at, by),
       typed: () => this.revealFocused(),
     })
     shown.widget.add_css_class('text-row')
@@ -353,6 +357,16 @@ export class TextsPage {
     if (next < 0) return
     this.appendRows(next + 1 - this.rows.length)
     this.rows[next].field.grab_focus()
+  }
+
+  private focusRowBeside(at: number, by: 1 | -1): boolean {
+    const { rows } = this.model
+    let to = at + by
+    while (rows[to]?.isGone) to += by
+    if (!rows[to]) return false
+    this.appendRows(to + 1 - this.rows.length)
+    this.rows[to].field.grab_focus()
+    return true
   }
 
   // ── What the person looks at stays where it is ──

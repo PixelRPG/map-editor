@@ -44,6 +44,8 @@ export interface TogetherHost {
   askName(): Promise<boolean>
   /** The local peer id — the roster carries everyone BUT us. */
   getSelfPeerId(): string
+  /** Our colour as the others see it now. */
+  getSelfColour(): string
   /** The live roster, AI first, exactly as the roster chip shows it. */
   getParticipants(): CollaboratorEntry[]
   /** peerId → the map that peer is on, already resolved to its name. */
@@ -120,7 +122,7 @@ export class TogetherController {
       projectName: this.host.getProjectName(),
       selfPeerId: this.host.getSelfPeerId(),
       selfName: identity.displayName,
-      selfColor: identity.colour,
+      selfColor: this.host.getSelfColour(),
       participants: this.host.getParticipants(),
       followedPeerId: this.host.getFollowedPeerId(),
       locations: this.host.getPeerLocations(),

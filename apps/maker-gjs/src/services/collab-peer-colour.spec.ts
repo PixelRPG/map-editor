@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { colourForPeer, PEER_COLOURS } from './collab-peer-colour.ts'
+import { PEER_COLOURS } from '@pixelrpg/engine'
+
+import { colourForPeer } from './collab-peer-colour.ts'
 
 export default async () => {
   await describe('colourForPeer', async () => {

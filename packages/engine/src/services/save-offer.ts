@@ -39,6 +39,8 @@ export interface SaveOfferPageSpec {
   readonly build: (offer: SaveOffer) => MenuPage
   /** The rows that begin without a save, and how. */
   readonly begin: Readonly<Record<string, () => void>>
+  /** The slots it may offer, asked with each reading. Absent = all of them. */
+  readonly offered?: () => ReadonlySet<SaveSlotId>
 }
 
 /**
@@ -120,9 +122,10 @@ export class SaveOfferPage {
   }
 
   private answer(offer: SaveOffer, slots: SaveOffer['slots']): void {
+    const offered = this.spec.offered?.()
     offer.reading++
     offer.restoring = null
-    offer.slots = slots
+    offer.slots = offered && slots ? slots.filter(({ slotId }) => offered.has(slotId)) : slots
     offer.unreadable = slots === null
     this.show(offer)
   }

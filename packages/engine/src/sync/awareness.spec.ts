@@ -392,4 +392,60 @@ export default async () => {
       expect(bob?.info.color).toBe(DEFAULT_PEER_COLOR)
     })
   })
+
+  await describe('AwarenessManager — two who want the same colour', async () => {
+    const GREEN = '#33d17a'
+    /** Everybody in one session, each with the frames of all the others. */
+    const people = (wishes: Record<string, string>) => {
+      const all = new Map<string, AwarenessManager>()
+      for (const [id, color] of Object.entries(wishes)) {
+        const send = (message: AwarenessMessage) => {
+          for (const [other, manager] of all) if (other !== id) manager.handleInbound(message)
+        }
+        all.set(id, new AwarenessManager({ localPeerId: id, localInfo: { displayName: id, color }, send }))
+      }
+      for (const manager of all.values()) manager.announce()
+      const seenBy = (id: string) => {
+        const manager = all.get(id) as AwarenessManager
+        const list = manager.getPeers().map((peer) => [peer.peerId, peer.info.color])
+        return Object.fromEntries([...list, [id, manager.localColour]].sort())
+      }
+      return { all, seenBy }
+    }
+
+    await it('have two, and the same two on both screens', async () => {
+      const { seenBy } = people({ squirrel: GREEN, owl: GREEN })
+      expect(seenBy('squirrel')).toStrictEqual(seenBy('owl'))
+      expect(seenBy('owl').owl).toBe(GREEN)
+      expect(seenBy('owl').squirrel === GREEN).toBe(false)
+    })
+
+    await it('take nothing from a third who has a colour of their own', async () => {
+      const { seenBy } = people({ a: GREEN, b: GREEN, z: '#f6d32d' })
+      expect(seenBy('a')).toStrictEqual({ a: GREEN, b: '#ff7800', z: '#f6d32d' })
+      expect([seenBy('b'), seenBy('z')]).toStrictEqual([seenBy('a'), seenBy('a')])
+    })
+
+    await it('tell everyone who draws them, and get their own back when the other goes', async () => {
+      const { all, seenBy } = people({ a: '#3584e4', b: GREEN })
+      const a = all.get('a') as AwarenessManager
+      const heard: string[] = []
+      a.on('peer-changed', ({ peerId, info }) => void heard.push(`${peerId} ${info.color}`))
+      a.setLocalInfo({ displayName: 'a', color: GREEN })
+      expect(heard).toStrictEqual(['b #f6d32d'])
+      expect(seenBy('b')).toStrictEqual(seenBy('a'))
+      a.leave()
+      expect(seenBy('b')).toStrictEqual({ b: GREEN })
+    })
+
+    await it('leave the assistant out, whom its own person lists apart', async () => {
+      const { all, seenBy } = people({ z: GREEN })
+      all.get('z')?.handleInbound({
+        type: 'presence',
+        peerId: 'ai-assistant',
+        info: { displayName: 'AI', color: GREEN },
+      })
+      expect(seenBy('z').z).toBe(GREEN)
+    })
+  })
 }

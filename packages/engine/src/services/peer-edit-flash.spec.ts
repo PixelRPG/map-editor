@@ -9,7 +9,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { Command, CommandFootprint } from '../commands/index.ts'
-import { ASSISTANT_PEER_ID } from './assistant-presence.ts'
+import { ASSISTANT_PEER_ID } from '../sync/awareness.ts'
 import { resolveEditFlash } from './peer-edit-flash.ts'
 
 const ASSISTANT_COLOUR = '#9141ac'

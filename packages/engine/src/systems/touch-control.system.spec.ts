@@ -8,7 +8,7 @@ import { coreGameSystem } from '../game-systems/specs/core.ts'
 import { enterFrame, enterStep } from '../services/frame-steps.ts'
 import { setPictureSize } from '../services/game-picture.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
-import { noteKeyboard } from '../services/keyboard-seen.ts'
+import { noteKeyboard, watchHands } from '../services/keyboard-seen.ts'
 import { loadPixelFont } from '../services/pixel-font.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { claimedUi, scenePicture } from '../services/scene-ui.ts'
@@ -34,7 +34,7 @@ function run({ touchedBefore = true } = {}) {
   const fingers = new Set<number>()
   scene.engine = {
     screen: { resolution: { width: 360, height: 640 }, pixelRatio: 1, contentAreaOffset: { x: 0, y: 0 } },
-    input: { pointers, keyboard: { isHeld: () => false } },
+    input: { pointers, keyboard: Object.assign(new EventEmitter(), { isHeld: () => false }) },
   } as unknown as Engine
   const events = new EventEmitter<EngineEventMap>()
   const systems = [
@@ -304,6 +304,24 @@ export default async () => {
       setCoveredAreas(scene.engine, [{ x: 260, y: 640 - 50, width: 88, height: 38 }])
       expect(before.y - middle('attack').y).toBe(50)
       expect(middle('attack').x).toBe(before.x)
+    })
+
+    await it('name no key any more once a finger is back', async () => {
+      const { scene, send, tick, visible } = run()
+      await loadPixelFont()
+      watchHands(scene.engine)
+      const named = () => {
+        tick()
+        return visible().some((name) => name.startsWith('touch-key'))
+      }
+      scene.engine.input.keyboard.emit('press' as never, {} as never)
+      expect(named()).toBe(true)
+      send('down', 1, FREE, PointerType.Mouse)
+      expect(named()).toBe(true)
+      send('down', 2)
+      expect(named()).toBe(false)
+      scene.engine.input.keyboard.emit('press' as never, {} as never)
+      expect(named()).toBe(true)
     })
 
     await it('name their keys beside them once a key was used, clear of each other, and are quiet on a phone', async () => {

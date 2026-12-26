@@ -380,7 +380,7 @@ A save by itself leaves a damaged save alone, and one of a newer build that is n
 so. Nobody is there to be asked, and it may be another playthrough. **Its own** are the slots this run was
 loaded from or has saved into (`SaveSessionComponent.saves.slots`): the player chose that save when they went on
 with it. That counts only while the record itself is a newer build's. A run that is not cannot have written such a
-save, so somebody else did.
+save, so somebody else did. After [the end of a game](runtime-modes.md#the-end-of-a-game) only its own are offered.
 
 **With peers only the host saves.** `Engine.setGuest` is set by the maker's `CollabSession` for a joiner, until
 the session ends.

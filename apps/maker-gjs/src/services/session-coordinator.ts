@@ -120,6 +120,7 @@ export class SessionCoordinator {
       getHostDisplayName: () => this.ctx.getIdentity().displayName,
       askName: () => this.ctx.askName(),
       getSelfPeerId: () => this._peerId,
+      getSelfColour: () => this.connectedCollab()?.awareness.localColour ?? this.ctx.getIdentity().colour,
       getParticipants: () => this.ctx.getParticipants(),
       getPeerLocations: () => this.ctx.getPeerLocations(),
       getFollowedPeerId: () => this.ctx.getFollowedPeerId(),

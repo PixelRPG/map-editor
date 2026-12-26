@@ -8,21 +8,24 @@ export const GAME_OVER_PAGE = 'game-over'
 export const TO_TITLE_ROW = 'to-title'
 export const TRY_AGAIN_ROW = 'try-again'
 
-/** The way on that needs no save, so nobody is ever stuck here. */
-const WITHOUT_SAVE: Readonly<Record<RunHome, MenuRow>> = {
-  [RunHome.Title]: { id: TO_TITLE_ROW, label: MENU_WORDS.toTitle },
-  [RunHome.Game]: { id: NEW_GAME_ROW, label: MENU_WORDS.newGame },
-  [RunHome.Map]: { id: TRY_AGAIN_ROW, label: MENU_WORDS.fromTheStart },
+const ANEW: MenuRow = { id: NEW_GAME_ROW, label: MENU_WORDS.fromTheStart }
+
+/** The ways on that need no save, so nobody is ever stuck here. */
+const WITHOUT_SAVE: Readonly<Record<RunHome, readonly MenuRow[]>> = {
+  [RunHome.Title]: [ANEW, { id: TO_TITLE_ROW, label: MENU_WORDS.toTitle }],
+  [RunHome.Game]: [ANEW],
+  [RunHome.Map]: [{ id: TRY_AGAIN_ROW, label: MENU_WORDS.fromTheStart }],
 }
 
 /**
- * What a player reads whose hero has no hit points left. The cursor is on the
+ * What a player reads whose hero has no hit points left. `saves` are those of this
+ * playthrough. The cursor is on the
  * first way on. Going on from a save says only that it is the last one: they were
  * playing a moment ago, so where it was and how long are no question here.
  */
 export function gameOverPage(saves: OfferedSaves, home: RunHome): MenuPage {
   const told: MenuRow = { id: 'told', label: MENU_WORDS.gameOverTold, kind: 'text' }
-  const rows = offerRows(saves, [WITHOUT_SAVE[home]]).map((row) => (row.id === CONTINUE_GAME_ROW ? short(row) : row))
+  const rows = offerRows(saves, WITHOUT_SAVE[home]).map((row) => (row.id === CONTINUE_GAME_ROW ? short(row) : row))
   return {
     id: GAME_OVER_PAGE,
     title: MENU_WORDS.gameOver,

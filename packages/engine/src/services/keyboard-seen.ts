@@ -1,15 +1,11 @@
-import type { Engine as ExcaliburEngine } from 'excalibur'
+import { type Engine as ExcaliburEngine, PointerType } from 'excalibur'
 import { touchInUse } from './scene-touch.ts'
 
 /** What somebody holds in their hands to play. */
 export type PlayingHand = 'keys' | 'pad' | 'finger'
 
-/**
- * Whether a key or a gamepad was used last. Neither is taken back for a finger:
- * words that come and go with the hands are worse. Between the two it changes,
- * because the name of a key is wrong for a pad.
- */
-const devices = new WeakMap<ExcaliburEngine, 'keys' | 'pad'>()
+/** What was used last. A name that does not fit the hand is worse than one that changes with it. */
+const devices = new WeakMap<ExcaliburEngine, PlayingHand>()
 
 export function noteKeyboard(engine: ExcaliburEngine): void {
   devices.set(engine, 'keys')
@@ -39,7 +35,10 @@ export function keysAreNamed(engine: ExcaliburEngine): boolean {
   return playingHand(engine) === 'keys'
 }
 
-/** Notice the keys pressed for `engine`. */
-export function watchKeyboard(engine: ExcaliburEngine): void {
+/** Notice the keys pressed for `engine`, and the fingers on its canvas. */
+export function watchHands(engine: ExcaliburEngine): void {
   engine.input.keyboard?.on('press', () => noteKeyboard(engine))
+  engine.input.pointers.on('down', ({ pointerType }) => {
+    if (pointerType === PointerType.Touch) devices.set(engine, 'finger')
+  })
 }

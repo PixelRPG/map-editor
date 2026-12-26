@@ -9,6 +9,8 @@ import { GrowingTextView } from './growing-text-view.ts'
 import { usageTitle } from './usage-title.ts'
 
 const ENTER_KEYS: ReadonlySet<number> = new Set([Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_ISO_Enter])
+const TAB_KEYS: ReadonlySet<number> = new Set([Gdk.KEY_Tab, Gdk.KEY_KP_Tab, Gdk.KEY_ISO_Left_Tab])
+const OTHER_MODIFIERS = Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK
 
 export interface TextFieldRowCallbacks {
   /** Store the words. */
@@ -16,6 +18,8 @@ export interface TextFieldRowCallbacks {
   undo(): void
   /** Enter was pressed and the words are stored: go on to the next text. */
   next(): void
+  /** Tab or Shift+Tab was pressed: go to the field beside this one. Answers whether there is one. */
+  step(by: 1 | -1): boolean
   /** The words changed under the cursor, so the field may have grown. */
   typed(): void
 }
@@ -124,9 +128,14 @@ export class TextFieldRow {
     field.connect('preedit-changed', (_field: Gtk.TextView, preedit: string) => {
       this.composing = preedit !== ''
     })
-    // Ahead of the field, which would take Enter for a new line.
+    // Ahead of the field, which would take Enter for a new line. Tab passes by what lies between two
+    // fields, where whoever types on would lose the words; Ctrl+Tab stops there, as everywhere in GTK.
     const keys = new Gtk.EventControllerKey({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
     keys.connect('key-pressed', (_keys: Gtk.EventControllerKey, key: number, _code: number, state: number) => {
+      if (TAB_KEYS.has(key) && !(state & OTHER_MODIFIERS) && !this.composing) {
+        const isBack = key === Gdk.KEY_ISO_Left_Tab || (state & Gdk.ModifierType.SHIFT_MASK) !== 0
+        return this.callbacks.step(isBack ? -1 : 1)
+      }
       const wantsNewLine = (state & Gdk.ModifierType.SHIFT_MASK) !== 0
       if (!ENTER_KEYS.has(key) || wantsNewLine || this.composing) return false
       this.commit()

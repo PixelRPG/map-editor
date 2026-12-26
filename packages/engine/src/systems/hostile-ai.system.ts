@@ -1,6 +1,7 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
 import { CollisionComponent } from '../components/collision.component.ts'
+import type { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { HostileRuntimeComponent } from '../components/hostile-runtime.component.ts'
@@ -79,9 +80,11 @@ const SLIDE_PER_SEC = 8
  * be inert while the map is being edited, or placing one would start a
  * fight in the editor.
  *
- * Stateless — the patrol cursor, the last position and the attack cooldown
- * live on each hostile's {@link HostileRuntimeComponent}, the clock on the
- * session.
+ * **Enemies take turns.** Each waits its `attackEveryMs` from the last touch that
+ * hurt the hero, whoever that was: two of them take no more hearts than one.
+ *
+ * Stateless — the patrol cursor and the last position live on each hostile's
+ * {@link HostileRuntimeComponent}, the clock and the last touch on the session.
  */
 export class HostileAiSystem extends System {
   public readonly systemType = SystemType.Update
@@ -133,7 +136,8 @@ export class HostileAiSystem extends System {
 
     const player = findPlayerActor(scene)
     if (player) actorFoot(player, this.playerFeet)
-    const { nowMs } = combatSession(scene)
+    const session = combatSession(scene)
+    const { nowMs } = session
     const tileWidth = this.stepper.measure().width
 
     for (const entity of this.hostileQuery.entities) {
@@ -149,7 +153,7 @@ export class HostileAiSystem extends System {
         this.look(actor, runtime, runtime.last.x - x, runtime.last.y - y, elapsedMs)
         this.steer(actor, hostile, runtime, player !== null, nowMs)
       }
-      if (player) this.tryContactHit(actor, hostile, runtime, player, nowMs, tileWidth)
+      if (player) this.tryContactHit(actor, hostile, runtime, player, session, tileWidth)
     }
   }
 
@@ -329,18 +333,19 @@ export class HostileAiSystem extends System {
     hostile: HostileComponent,
     runtime: HostileRuntimeComponent,
     player: Actor,
-    nowMs: number,
+    session: CombatSessionComponent,
     tileWidth: number,
   ): void {
     if (hostile.contactDamage <= 0) return
     // No hurtbox means the hero cannot be hurt at all — the same
     // presence-as-data rule a swing obeys, read from the other side.
     if (!player.get(HurtboxComponent)) return
-    if (nowMs < runtime.nextAttackAtMs) return
+    const { nowMs } = session
+    if (nowMs < session.heroTouchedAtMs + hostile.attackEveryMs) return
     if (!this.touches(actor, runtime, tileWidth)) return
     if (isInvulnerable(player, nowMs)) return
 
-    runtime.nextAttackAtMs = nowMs + hostile.attackEveryMs
+    session.heroTouchedAtMs = nowMs
     const amount = hostile.contactDamage + (actor.get(StatsComponent)?.attack ?? 0)
     this.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: player.id, amount, sourceId: actor.id })
   }

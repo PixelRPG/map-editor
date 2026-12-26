@@ -11,6 +11,7 @@ import {
   GameOverStateComponent,
   InventoryComponent,
   MenuStateComponent,
+  SaveSessionComponent,
   TitleStateComponent,
 } from '../components/index.ts'
 import { counter, DOM_AVAILABLE, hero, open, place, thing } from '../engine/played-project.ts'
@@ -33,6 +34,8 @@ interface Options {
   title?: TitleConfig
   /** How it was begun: opened like a finished game, or tried out on a map. */
   opened?: boolean
+  /** Whether the saves are of an earlier playthrough. */
+  earlier?: boolean
   guest?: boolean
   heroGetsUp?: boolean
   /** What a thing at the edge of the map does as soon as the run is on. */
@@ -86,6 +89,10 @@ async function played(options: Options = {}) {
       await settled()
     }
   } else engine.setRuntimeMode(true)
+  if (!options.earlier) {
+    const own = SessionState.get(game.scene(), SaveSessionComponent)?.saves.slots
+    for (const slotId of options.saved ?? []) own?.add(slotId)
+  }
   game.frame(8)
 
   const menu = () => SessionState.get(game.scene(), MenuStateComponent)
@@ -247,6 +254,43 @@ export default async () => {
       })
     })
 
+    await it('offers no save of an earlier playthrough, and leaves it for the title page', async () => {
+      const test = await played({ saved: ['auto', '1'], earlier: true })
+      await end(test, () => expect(test.rows()).toStrictEqual(['told', 'try-again']))
+
+      const game = await played({ saved: ['auto'], earlier: true, opened: true })
+      await end(game, async () => {
+        expect(game.rows()).toStrictEqual(['told', 'new-game', 'to-title'])
+        await game.pick('to-title')
+        expect(game.rows()).toStrictEqual(['continue-game', 'new-game'])
+      })
+    })
+
+    await it('goes back to the save the new game took itself', async () => {
+      const game = await played({ saved: ['auto'], earlier: true, opened: true })
+      await game.engine.loadMap('cave', { keepRuntimeMode: true })
+      game.frame(3)
+      await settled()
+      await end(game, async () => {
+        expect(game.rows()).toStrictEqual(['told', 'continue-game', 'new-game', 'to-title'])
+        await game.pick('continue-game')
+        game.frame()
+        // Not the gold of the save from before.
+        expect([game.mapId(), game.engine.getRuntimeSnapshot()?.gold.local]).toStrictEqual(['cave', 0])
+      })
+    })
+
+    await it('begins anew from the start without a way over the title page', async () => {
+      const game = await played({ opened: true })
+      await end(game, async () => {
+        const row = game.page().rows.find(({ id }) => id === 'new-game')
+        expect(resolveText(row?.label, 'en', 'en')).toBe('Start from the beginning')
+        await game.pick('new-game')
+        game.frame(8)
+        expect([game.mapId(), game.hp(), game.over(), game.menu()]).toStrictEqual(['room', 3, false, null])
+      })
+    })
+
     await it('begins anew where the test run began, with the saves still there', async () => {
       const game = await played()
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
@@ -272,7 +316,7 @@ export default async () => {
     await it('leads to the title page where the game has one, and to a new game where not', async () => {
       const game = await played({ opened: true })
       await end(game, async () => {
-        expect(game.rows()).toStrictEqual(['told', 'to-title'])
+        expect(game.rows()).toStrictEqual(['told', 'new-game', 'to-title'])
         await game.pick('to-title')
         expect([game.over(), game.rows()]).toStrictEqual([false, ['new-game']])
       })

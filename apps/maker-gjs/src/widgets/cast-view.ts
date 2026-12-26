@@ -107,7 +107,7 @@ export class CastView extends Adw.Bin {
   private _sheets: SpriteSetChoice[] = []
   private _activeCharacterId: string | null = null
   /** The character that was open went away under somebody; nobody is open until they pick. */
-  private _wasTaken = false
+  private _takenId: string | null = null
   private _spriteSetsById = new Map<string, GdkSpriteSetResource | null>()
   /** charId → its roster row, so selection + active-id stay in sync. */
   private _rows = new Map<string, CastRosterRow>()
@@ -354,16 +354,18 @@ export class CastView extends Adw.Bin {
   ): void {
     const open = this._currentCharacter()
     if (this._detail && open && !characters.some((c) => c.id === open.id))
-      this._wasTaken = sayIfGone(this._detail, open.name, byPeer)
+      this._takenId = sayIfGone(this._detail, open.name, byPeer) ? open.id : null
+    // Maybe the next project's: nobody of this one comes back.
+    else if (characters.length === 0) this._takenId = null
     this._characters = characters
     this._spriteSetsById = spriteSetsById
     if (this._activeCharacterId && !characters.find((c) => c.id === this._activeCharacterId)) {
       this._setActiveId(null)
     }
     // Not another one where it was taken from somebody: they would go on writing in that.
-    if (!this._activeCharacterId && !this._wasTaken && characters.length > 0) {
-      this._setActiveId(characters[0].id)
-    }
+    // The one that was taken opens again when it comes back.
+    const shown = this._takenId ?? characters[0]?.id
+    if (!this._activeCharacterId && characters.some((c) => c.id === shown)) this._setActiveId(shown)
     this._rebuildRoster()
     this._refreshActive()
   }
@@ -480,7 +482,7 @@ export class CastView extends Adw.Bin {
     const had = this._activeCharacterId !== null
     const was = this._activeCharacterId
     this._activeCharacterId = id
-    if (id !== null) this._wasTaken = false
+    if (id !== null) this._takenId = null
     if (had !== (id !== null)) this.notify('has-active')
     if (was !== id) this.notify('active-item-id')
   }

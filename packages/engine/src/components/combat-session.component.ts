@@ -13,7 +13,7 @@ export interface PendingRespawn {
  *
  * Holds the things that are true of the *playthrough* rather than of any
  * one actor: the shared clock, the attack button's edge, the swing
- * cooldown and the respawn queue.
+ * cooldown, the last touch that hurt and the respawn queue.
  *
  * **The clock.** Excalibur hands each system an elapsed-ms delta, not a
  * timestamp, and combat needs a common now: a swing cooldown, an i-frame
@@ -30,6 +30,8 @@ export class CombatSessionComponent extends Component {
   public attackWasHeld = false
   /** Clock reading before which the hero may not swing again. */
   public nextSwingAtMs = 0
+  /** When an enemy last hurt the hero by touch; every enemy counts its own interval from here. */
+  public heroTouchedAtMs = Number.NEGATIVE_INFINITY
   /** Hostiles due to come back, in no particular order. */
   public respawns: PendingRespawn[] = []
 }

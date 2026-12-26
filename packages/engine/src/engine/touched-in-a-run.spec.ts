@@ -17,7 +17,7 @@ const EVERY_MS = 320
 const FRAME_MS = 16
 
 /** An enemy that stands on (3, 3), and a hero on `at`. */
-async function play(at: readonly [number, number]) {
+async function play(at: readonly [number, number], others: { dragons?: number[]; hostile?: object } = {}) {
   Logger.getInstance().clearAppenders()
   const game = await open()
   const add = (id: string, components: unknown[]) =>
@@ -30,13 +30,13 @@ async function play(at: readonly [number, number]) {
     { type: 'hurtbox' },
   ])
   add('dragon', [
-    { type: 'hostile', behaviour: 'stationary', contactDamage: 1, attackEveryMs: EVERY_MS },
+    { type: 'hostile', behaviour: 'stationary', contactDamage: 1, attackEveryMs: EVERY_MS, ...others.hostile },
     { type: 'collision' },
   ])
   applyGameSystemsSet(game.data, { 'combat-action': { enabled: true } })
   game.maps.room.objectPlacements = [
     { ...place('spawn', at[0]), tileY: at[1] },
-    { ...place('dragon', 3), tileY: 3 },
+    ...(others.dragons ?? [3]).map((x) => ({ ...place('dragon', x), id: `dragon-${x}`, tileY: 3 })),
   ]
   await game.engine.loadMap('room')
   game.engine.setRuntimeMode(true)
@@ -47,10 +47,10 @@ async function play(at: readonly [number, number]) {
   return {
     hits,
     hero: game.heroes()[0] as Actor,
-    push(facing: Facing, frames: number) {
+    push(facing: Facing, frames: number, still = false) {
       const touch = SessionState.get(game.scene(), TouchInputComponent)
       if (!touch) throw new Error('nothing to steer with')
-      const [moveX, moveY] = WAY[facing]
+      const [moveX, moveY] = still ? [0, 0] : WAY[facing]
       for (const end = frame + frames; frame < end; frame++) {
         Object.assign(touch, { moveX, moveY })
         game.frame()
@@ -61,6 +61,24 @@ async function play(at: readonly [number, number]) {
 }
 
 export default async () => {
+  await describe('a hero who does nothing beside an enemy', async () => {
+    if (!DOM_AVAILABLE) return
+
+    await it('has five seconds from three hearts to none, also between two of them', async () => {
+      for (const dragons of [[3], [1, 3]]) {
+        const { hits, push } = await play([2, 3], {
+          dragons,
+          hostile: { behaviour: 'chase', attackEveryMs: undefined },
+        })
+        push('up', 500, true)
+        const seconds = ((hits[2] - hits[0]) * FRAME_MS) / 1000
+        expect([dragons.length, Math.round(seconds)]).toStrictEqual([dragons.length, 5])
+        // Time to see it and to walk away.
+        expect((hits[1] - hits[0]) * FRAME_MS >= 2000).toBe(true)
+      }
+    })
+  })
+
   await describe('an enemy that stands still', async () => {
     if (!DOM_AVAILABLE) return
 

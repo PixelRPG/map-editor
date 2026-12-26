@@ -21,6 +21,10 @@
  */
 
 import { CursorThrottle } from './cursor-throttle.ts'
+import { sessionColours } from './session-colours.ts'
+
+/** Stable peer id for the in-process AI assistant collaborator. */
+export const ASSISTANT_PEER_ID = 'ai-assistant'
 
 /**
  * Where a peer is working, coarsely: a destination of the host app's
@@ -225,7 +229,9 @@ type Listener<T> = (payload: T) => void
  */
 export class AwarenessManager {
   private readonly listeners = new Map<keyof AwarenessEventMap, Set<Listener<unknown>>>()
+  /** As they announced themselves; {@link shown} has the colours they get here. */
   private readonly peers = new Map<string, AwarenessPeerState>()
+  private colours = new Map<string, string>()
   private readonly now: () => number
   private readonly cursorThrottle: CursorThrottle
 
@@ -241,6 +247,12 @@ export class AwarenessManager {
     this.now = opts.now ?? Date.now
     this.cursorThrottle = new CursorThrottle(opts.cursorThrottleMs ?? DEFAULT_CURSOR_THROTTLE_MS)
     this.localInfo = opts.localInfo
+    this.shareColours()
+  }
+
+  /** The colour we have in this session, on every screen; another one than ours where somebody else has it. */
+  get localColour(): string {
+    return this.colours.get(this.opts.localPeerId) ?? this.localInfo.color
   }
 
   /** What we currently announce ourselves as. */
@@ -267,6 +279,7 @@ export class AwarenessManager {
     }
     this.localInfo = this.withPlace(info, place)
     this.announce()
+    this.tellRecoloured(this.shareColours())
   }
 
   /**
@@ -395,6 +408,7 @@ export class AwarenessManager {
         return
       case 'leave':
         this.peers.delete(payload.peerId)
+        this.tellRecoloured(this.shareColours())
         this.emit('peer-left', { peerId: payload.peerId })
         return
     }
@@ -406,11 +420,12 @@ export class AwarenessManager {
 
   /** Snapshot of every tracked remote peer's current state. */
   getPeers(): AwarenessPeerState[] {
-    return Array.from(this.peers.values())
+    return Array.from(this.peers.values(), (peer) => this.shown(peer))
   }
 
   getPeer(peerId: string): AwarenessPeerState | null {
-    return this.peers.get(peerId) ?? null
+    const peer = this.peers.get(peerId)
+    return peer ? this.shown(peer) : null
   }
 
   on<K extends keyof AwarenessEventMap>(event: K, listener: Listener<AwarenessEventMap[K]>): () => void {
@@ -440,7 +455,37 @@ export class AwarenessManager {
       lastUpdate: this.now(),
     }
     this.peers.set(peerId, next)
-    this.emit('peer-changed', next)
+    const recoloured = info === prev?.info ? [] : this.shareColours()
+    this.emit('peer-changed', this.shown(next))
+    this.tellRecoloured(recoloured.filter((id) => id !== peerId))
+  }
+
+  private shown(peer: AwarenessPeerState): AwarenessPeerState {
+    const color = this.colours.get(peer.peerId) ?? peer.info.color
+    return color === peer.info.color ? peer : { ...peer, info: { ...peer.info, color } }
+  }
+
+  /**
+   * Work out again who has which colour, see {@link sessionColours}. Answers
+   * whose is another one now. Not with the assistant: its own person has it in
+   * no list of peers, and would come to another answer.
+   */
+  private shareColours(): string[] {
+    const wishes = new Map([[this.opts.localPeerId, this.localInfo.color]])
+    for (const { peerId, info } of this.peers.values()) {
+      if (peerId !== ASSISTANT_PEER_ID) wishes.set(peerId, info.color)
+    }
+    const before = this.colours
+    this.colours = sessionColours(wishes)
+    return [...this.colours].filter(([id, colour]) => before.get(id) !== colour).map(([id]) => id)
+  }
+
+  /** Whoever draws a peer or lists them hears of the new colour as of any other change. */
+  private tellRecoloured(ids: readonly string[]): void {
+    for (const id of ids) {
+      const peer = this.getPeer(id)
+      if (peer) this.emit('peer-changed', peer)
+    }
   }
 
   private emit<K extends keyof AwarenessEventMap>(event: K, payload: AwarenessEventMap[K]): void {
