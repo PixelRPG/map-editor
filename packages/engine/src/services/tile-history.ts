@@ -19,6 +19,13 @@ interface Cell {
   marks: Mark[]
 }
 
+/** New ground that a map got where a cell had something before. */
+export interface NewGround {
+  readonly edit: string
+  readonly sprites: Sprites
+  readonly isOn: boolean
+}
+
 interface Edit {
   /** Counts up with every edit that is recorded. */
   readonly at: number
@@ -52,6 +59,8 @@ export class TileHistory {
   private readonly layers = new Map<string, Map<string, Cell>>()
   /** The edits somebody may still undo or do again. */
   private readonly edits = new Map<string, Edit>()
+  /** Those of them that are new ground, see {@link cover}. */
+  private readonly covers = new Set<string>()
   private count = 0
   /** The copy of the map that each friend got holds all edits below this number. */
   private readonly copies = new Map<string, number>()
@@ -89,6 +98,7 @@ export class TileHistory {
    * done: it is switched on where it lies already, and laid on the rest.
    */
   cover(edit: string, cells: readonly EditedCell[], below: ReadonlySet<string> = new Set()): void {
+    this.covers.add(edit)
     const known = this.edits.get(edit)
     const added = cells.filter((address) => !this.find(address)?.marks.some((mark) => mark.edit === edit))
     if (known) {
@@ -145,6 +155,26 @@ export class TileHistory {
   shownInCopy(address: CellAddress, copy: string): Sprites | undefined {
     const cell = this.find(address)
     return cell && (cell.marks.findLast(({ isOn, edit }) => isOn && !this.isShared(edit, copy))?.sprites ?? cell.ground)
+  }
+
+  /** The new ground on a cell that is no part of a friend's copy, oldest first. */
+  groundSince(address: CellAddress, copy: string): NewGround[] {
+    const marks = this.find(address)?.marks ?? []
+    return marks.filter(({ edit }) => this.covers.has(edit) && this.isShared(edit, copy)).map((mark) => ({ ...mark }))
+  }
+
+  /**
+   * Put new ground on a cell where it is missing: nothing was known of the cell
+   * when it came, so it lies below all that is.
+   */
+  addGround(address: CellAddress, grounds: readonly NewGround[]): void {
+    const cell = this.cellAt(address, undefined)
+    const missing = grounds.filter(({ edit }) => !cell.marks.some((mark) => mark.edit === edit))
+    cell.marks.unshift(...missing.map((ground) => ({ ...ground })))
+    for (const { edit } of missing) {
+      const known = this.edits.get(edit)
+      if (known) this.edits.set(edit, { ...known, cells: [...known.cells, cell] })
+    }
   }
 
   /**

@@ -237,6 +237,36 @@ export default async () => {
       await rig.close()
     })
 
+    await it('keeps the new ground over an old stroke that is undone, also for who came after the stroke', async () => {
+      const rig = await twoGames({ friends: 2 })
+      const [tom, eva] = rig.guests
+      const { columns, rows: height } = rig.host.map('room')
+      const last = columns - 1
+      const resize = (to: number) => rig.host.resize('room', { columns: to, rows: height })
+      await rig.host.openMap('room')
+      await rig.join(tom)
+      await tom.openMap('room')
+      for (const sprite of [1, 2]) tom.paint(last, sprite, sprite - 1)
+      await settle()
+      await rig.join(eva)
+      await eva.openMap('room')
+      resize(last)
+      resize(columns)
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({}, 3))
+      tom.engine?.undo()
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({}, 3))
+      eva.paint(last, 3)
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({ [last]: 3 }, 3))
+      eva.engine?.undo()
+      tom.engine?.redo()
+      await settle()
+      expect(rows(rig)).toStrictEqual(always({}, 3))
+      await rig.close()
+    })
+
     await it('ends for everybody when the host goes', async () => {
       const rig = await atTheTable(2)
       await rig.host.service.leaveSession()
