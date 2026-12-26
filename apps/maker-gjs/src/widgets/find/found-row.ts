@@ -71,7 +71,7 @@ export class FoundRow implements KeptRow<FoundEntry> {
 
   show(entry: FoundEntry): void {
     this._entry = entry
-    this.widget.set_title(entry.kind === 'words' ? `“${entry.title}”` : entry.title)
+    this.widget.set_title(entry.kind === 'words' ? _('“%s”').replace('%s', () => entry.title) : entry.title)
     this.widget.set_subtitle(subtitleOf(entry))
     this._showPicture(entry)
   }
