@@ -132,6 +132,9 @@ export interface BrushPageSignals extends Adw.Bin.SignalSignatures {
   'ready-made-selected': (id: string) => void
 }
 
+/** The corner of a widget. */
+const NO_RECT = { x: 0, y: 0, width: 0, height: 0 }
+
 /**
  * Everything that decides what the next stroke lays: which plane, which
  * layer, which tileset, which tile, which object.
@@ -349,7 +352,12 @@ export class BrushPage extends Adw.Bin {
     this._signals.connect(this._object_palette, 'tile-selected', (_p: TilePalette, idx: number) => {
       this._chooseObject(this._shownBrushes[idx])
     })
-    this._signals.connect(this._objectSearch, 'search-changed', () => this._showObjects())
+    this._signals.connect(this._objectSearch, 'search-changed', () => {
+      this._showObjects()
+      // What it finds is below the edge of a phone's half-open sheet else.
+      if (this._objectSearch.get_text().trim())
+        scrollRectToStart(() => ({ widget: this._objectSearch, rect: NO_RECT }), 6)
+    })
     this._signals.connect(this._objectSearch, 'activate', () => {
       const first = this._shownBrushes[0]
       if (!first || !this._objectSearch.get_text().trim()) return
