@@ -31,7 +31,12 @@
  * sheet and widens again: the sheet has to be gone and the inspector back.
  *
  * Last it makes a map in a copy of the starter game and fills its ground: the
- * colour most of the canvas has must change.
+ * colour most of the canvas has must change. On that map somebody paints, undoes,
+ * leaves, comes back and plays (`smoke/editing.mjs`), and closes the app: the
+ * tiles are there when it is opened again.
+ *
+ * A run whose log has a `CRITICAL` or an uncaught error is red as well, however
+ * well the rest went (`smoke/app-log.mjs`).
  *
  * Usage:
  *   node scripts/smoke-open-map.mjs [--runs N] [--project ID] [--map ID]
@@ -50,6 +55,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { inflateSync } from 'node:zlib'
 import { privateEnv } from './private-home.mjs'
+import { complaintsIn, unusedKnown } from './smoke/app-log.mjs'
+import { control, openScene, sleep, waitFor } from './smoke/control.mjs'
+import { editingVerdict, lastStroke } from './smoke/editing.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -70,92 +78,6 @@ const PROJECT = join(ROOT, 'games', PROJECT_ID, 'game-project.json')
 
 /** A blank canvas has one colour; any shipped map has dozens. */
 const MIN_CANVAS_COLOURS = 10
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-
-/** Run a command, resolving to `{ code, stdout }` and never rejecting. */
-function run(cmd, argv, timeoutMs = 30_000) {
-  return new Promise((resolve) => {
-    const child = spawn(cmd, argv, { stdio: ['ignore', 'pipe', 'pipe'] })
-    let stdout = ''
-    const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs)
-    child.stdout.on('data', (chunk) => {
-      stdout += chunk
-    })
-    child.on('close', (code) => {
-      clearTimeout(timer)
-      resolve({ code, stdout })
-    })
-    child.on('error', () => {
-      clearTimeout(timer)
-      resolve({ code: 1, stdout: '' })
-    })
-  })
-}
-
-const control = (label, method, ...rest) =>
-  run('gdbus', [
-    'call',
-    '--session',
-    '--dest',
-    `org.pixelrpg.maker.${label}`,
-    '--object-path',
-    `/org/pixelrpg/maker/${label}/control`,
-    '--method',
-    `org.pixelrpg.maker.Control.${method}`,
-    ...rest,
-  ])
-
-/**
- * Parse `gdbus`'s GVariant reply into the status object.
- *
- * gdbus prints the payload single-quoted, and switches to DOUBLE quotes
- * with backslash-escaped inner quotes as soon as it contains an
- * apostrophe — `games/zelda-like` has "Link's Tree House", so both forms
- * show up in one session. Grepping the raw text therefore silently stops
- * matching halfway through a run; unwrap it properly instead.
- */
-function parseStatus(stdout) {
-  const text = stdout.trim()
-  if (!text.startsWith('(')) return null
-  const inner = text.slice(1, text.lastIndexOf(',)') >= 0 ? text.lastIndexOf(',)') : text.length - 1).trim()
-  const quote = inner[0]
-  if (quote !== "'" && quote !== '"') return null
-  const body = inner.slice(1, -1)
-  const json = quote === '"' ? body.replace(/\\"/g, '"').replace(/\\\\/g, '\\') : body
-  try {
-    return JSON.parse(json)
-  } catch {
-    return null
-  }
-}
-
-async function status(label) {
-  const { code, stdout } = await control(label, 'GetStatus')
-  return code === 0 ? parseStatus(stdout) : null
-}
-
-/**
- * Activate `win.open-scene-by-id`.
- *
- * The value needs TWO layers of quoting: gdbus GVariant-unquotes each
- * argument before the app sees it, and the app then `JSON.parse`s what is
- * left. A single layer arrives as a bare word, `JSON.parse` throws inside
- * the D-Bus handler, and the action silently never runs — which looks
- * exactly like "the map failed to open".
- */
-const openScene = (label, map) => control(label, 'ActivateAction', 'win', 'open-scene-by-id', `"\\"${map}\\""`)
-
-async function waitFor(label, predicate, timeoutMs) {
-  const deadline = Date.now() + timeoutMs
-  let last = null
-  while (Date.now() < deadline) {
-    last = await status(label)
-    if (last && predicate(last)) return last
-    await sleep(150)
-  }
-  return last
-}
 
 /** Each colour of an 8-bit RGB(A) PNG without interlacing, with how many pixels have it. */
 function countColours(png) {
@@ -308,26 +230,75 @@ function verdict(st, wantMap) {
 // One throwaway home for all runs: none of them may touch the real app data.
 const APP_ENV = privateEnv(process.env)
 
-async function once(index, logDir) {
-  const label = `smoke${process.pid.toString(16)}x${index}`
-  const logPath = join(logDir, `run-${index}.log`)
-  const logFile = createWriteStream(logPath)
+/** Starts the maker; `stop` ends it however it is, `closed` waits for it to end by itself. */
+function start(label, logPath) {
+  const logFile = createWriteStream(logPath, { flags: 'a' })
   const child = spawn(BIN, [], {
     env: { ...APP_ENV, PIXELRPG_INSTANCE: label },
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true,
   })
-  child.stdout.pipe(logFile)
-  child.stderr.pipe(logFile)
+  child.stdout.pipe(logFile, { end: false })
+  child.stderr.pipe(logFile, { end: false })
+  const ended = new Promise((resolve) => child.once('close', (code, signal) => resolve(signal ?? code)))
+  const signal = (name) => {
+    try {
+      process.kill(-child.pid, name)
+    } catch {
+      // already gone
+    }
+  }
+  return {
+    child,
+    closed: () => Promise.race([ended, sleep(15_000).then(() => 'nothing for 15 s')]),
+    async stop() {
+      signal('SIGTERM')
+      await Promise.race([ended, sleep(500)])
+      signal('SIGKILL')
+      // AWAIT the flush. Ending the stream without waiting left the caller
+      // reading a file the pipe had not written yet, so a failing run
+      // printed an empty app log — the one artifact that says what went
+      // wrong.
+      await new Promise((resolve) => logFile.end(resolve))
+    },
+  }
+}
+
+/** Why a game that was closed with the app does not come back as it was, or `null`. */
+async function closeAndReopenVerdict(label, app, logPath, game) {
+  let code
+  const { why, kept } = await lastStroke(label, game, 'smoke', async () => {
+    await control(label, 'ActivateAction', 'app', 'quit', "''")
+    code = await app.closed()
+  })
+  if (code !== 0) return `Quit ended the app with ${code}`
+  if (why) return why
+  const second = start(label, logPath)
+  try {
+    if (!(await waitFor(label, () => true, TIMEOUT_MS))) return 'the app does not start a second time'
+    await control(label, 'OpenProject', join(game, 'game-project.json'))
+    await waitFor(label, (s) => (s.sceneIds ?? []).includes('smoke'), TIMEOUT_MS)
+    await openScene(label, 'smoke')
+    const late = verdict(await waitFor(label, (s) => verdict(s, 'smoke') === null, TIMEOUT_MS), 'smoke')
+    return late ? `after starting again: ${late}` : ((await kept()) ?? (await canvasVerdict(label)))
+  } finally {
+    await second.stop()
+  }
+}
+
+async function once(index, logDir) {
+  const label = `smoke${process.pid.toString(16)}x${index}`
+  const logPath = join(logDir, `run-${index}.log`)
+  const app = start(label, logPath)
 
   try {
     if (!(await waitFor(label, () => true, TIMEOUT_MS))) {
-      return { ok: false, why: child.exitCode !== null ? 'the app exited during start-up' : 'no D-Bus name', logPath }
+      return { why: app.child.exitCode !== null ? 'the app exited during start-up' : 'no D-Bus name', logPath }
     }
 
     await control(label, 'OpenProject', PROJECT)
     const adopted = await waitFor(label, (s) => (s.sceneIds ?? []).includes(MAP_ID), TIMEOUT_MS)
-    if (!adopted) return { ok: false, why: `project never adopted "${MAP_ID}"`, logPath }
+    if (!adopted) return { why: `project never adopted "${MAP_ID}"`, logPath }
 
     await openScene(label, MAP_ID)
 
@@ -352,43 +323,40 @@ async function once(index, logDir) {
       why = again && `after opening the same map again, ${again}`
     }
     why ??= await narrowAndWidenVerdict(label)
-    why ??= await newMapVerdict(label, join(logDir, `game-${index}`))
-    return { ok: why === null, why, logPath }
+    const game = join(logDir, `game-${index}`)
+    why ??= await newMapVerdict(label, game)
+    why ??= await editingVerdict(label, game, 'smoke', (s) => verdict(s, 'smoke') === null)
+    why ??= await closeAndReopenVerdict(label, app, logPath, game)
+    return { why, logPath }
   } finally {
-    try {
-      process.kill(-child.pid, 'SIGTERM')
-    } catch {
-      // already gone
-    }
-    await sleep(500)
-    try {
-      process.kill(-child.pid, 'SIGKILL')
-    } catch {
-      // already gone
-    }
-    // AWAIT the flush. Ending the stream without waiting left the caller
-    // reading a file the pipe had not written yet, so a failing run
-    // printed an empty app log — the one artifact that says what went
-    // wrong.
-    await new Promise((resolve) => logFile.end(resolve))
+    await app.stop()
   }
 }
 
 const logDir = await mkdtemp(join(tmpdir(), 'pixelrpg-smoke-'))
 let failures = 0
 for (let i = 1; i <= RUNS; i++) {
-  const { ok, why, logPath } = await once(i, logDir)
-  if (ok) {
+  const { why, logPath } = await once(i, logDir)
+  // The app log is the only thing that says WHICH branch of the load
+  // path ran, and in CI nobody can reproduce it by hand afterwards.
+  const log = await readFile(logPath, 'utf8').catch(() => '')
+  const complaints = complaintsIn(log)
+  if (why === null && complaints.length === 0) {
     console.log(`run ${i}/${RUNS}: ok`)
     continue
   }
   failures += 1
+  if (complaints.length > 0) {
+    console.error(`run ${i}/${RUNS}: FAILED — the app complained in its log:\n${complaints.join('\n')}`)
+  }
+  if (why === null) continue
   console.error(`run ${i}/${RUNS}: FAILED — ${why}`)
-  // The app log is the only thing that says WHICH branch of the load
-  // path ran, and in CI nobody can reproduce it by hand afterwards.
-  const log = await readFile(logPath, 'utf8').catch(() => '')
   const tail = log.split('\n').slice(-40).join('\n')
   console.error(`--- last 40 lines of the app log ---\n${tail}\n---`)
+}
+for (const entry of failures === 0 ? unusedKnown() : []) {
+  failures += 1
+  console.error(`No run wrote "${entry}" any more: take it out of KNOWN in scripts/smoke/app-log.mjs`)
 }
 
 await rm(logDir, { recursive: true, force: true })

@@ -5,6 +5,7 @@ import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import type { FootPoint } from './actor-tile.ts'
 import { type CanEnter, confineStep, isBlockedAhead, type TileSize } from './foot-step.ts'
+import { HERO_HALF_X_PX, HERO_HALF_Y_PX } from './stands-on-tile.ts'
 import { isTileOpen, isWaterToSwim } from './tile-entry.ts'
 
 /** How near a hero's feet may be to a tile, in px, before it counts as theirs: half their foot box and a little more. */
@@ -18,10 +19,6 @@ function isHeroOnTile(feet: Readonly<FootPoint>, x: number, y: number, size: Rea
     Math.abs(feet.y - (y + 0.5) * size.height) < size.height / 2 + HERO_REACH_Y_PX
   )
 }
-
-/** Half the box the hero stands on, in px. */
-const HERO_HALF_X_PX = 6
-const HERO_HALF_Y_PX = 4
 
 /**
  * Whether the hero whose feet are at `feet` stands against tile `(x, y)`: where a

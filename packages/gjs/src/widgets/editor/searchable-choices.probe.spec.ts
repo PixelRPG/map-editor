@@ -113,6 +113,20 @@ export default async () => {
       list.close()
     })
 
+    await it('finds one of 120 things the game remembers, with the way to a new one above them', async () => {
+      const flags = Array.from({ length: 120 }, (_, i) => ({
+        value: `f${i}`,
+        label: `Lamp ${i}`,
+        kind: 'yes-no' as const,
+      }))
+      const list = probe.openFlags({ flags, createFlag: () => 'new' } as never, 'f3')
+      expect(list.rows()[0]).toBe('New…')
+      list.type('lamp 117')
+      list.enter()
+      expect(list.chosen).toStrictEqual(['f117'])
+      list.close()
+    })
+
     await it("has the way to a sound of one's own above a long list, whatever is typed", async () => {
       const refOptions = {
         sounds: [...animals, choice('Door opens'), choice('Door closes'), choice('Step'), choice('Splash')].map(

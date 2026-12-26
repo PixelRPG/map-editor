@@ -1,3 +1,4 @@
+import type Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import type { MirrorSide } from '@pixelrpg/engine'
 import type { ActionDirectionMatrix, CastInspector, CharacterPreview, SignalScope } from '@pixelrpg/gjs'
@@ -15,30 +16,13 @@ import { CastRosterRow } from './roster-row.ts'
  * view's `vfunc_unmap` still releases everything in one `disconnectAll()`.
  */
 
-/** The All / Heroes / NPCs chips above the roster. */
-export interface RoleFilterChips {
-  all: Gtk.ToggleButton
-  heroes: Gtk.ToggleButton
-  npcs: Gtk.ToggleButton
-}
-
+/** The All / Heroes / People switch above the roster. */
 export function wireRoleFilter(
   scope: SignalScope,
-  chips: RoleFilterChips,
+  group: Adw.ToggleGroup,
   onFilter: (filter: RoleFilter) => void,
 ): void {
-  const grouped: [Gtk.ToggleButton, RoleFilter][] = [
-    [chips.all, 'all'],
-    [chips.heroes, 'heroes'],
-    [chips.npcs, 'npcs'],
-  ]
-  for (const [chip, filter] of grouped) {
-    // A radio group toggles two chips per click; only the one switching ON
-    // names the new filter.
-    scope.connect(chip, 'toggled', () => {
-      if (chip.get_active()) onFilter(filter)
-    })
-  }
+  scope.connect(group, 'notify::active-name', () => onFilter(group.get_active_name() as RoleFilter))
 }
 
 /** `onOpen` comes with every tap: one on the row that is already chosen selects nothing, and still wants its page. */

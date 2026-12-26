@@ -12,7 +12,7 @@ import {
 } from '@pixelrpg/engine'
 
 import { choicesFor } from './behaviour-choice.ts'
-import { offeredTemplates } from './entity-templates.ts'
+import { GATE_OPEN_FLAG, offeredTemplates } from './entity-templates.ts'
 import { createThing, freeKey, gateActions, openFlag, switchToPlace, thingToHide } from './new-thing.ts'
 import { NEW_SWITCH, switchesIn, switchFlagOf, switchValue } from './openers.ts'
 import type { LoadedProject } from './project-loader.ts'
@@ -320,19 +320,29 @@ export default async () => {
         ['door-open', 'door-open'],
         [['door-open', 'thing']],
       ])
+      // A gate that a switch opened so far has no flag of its own yet.
+      expect(openFlag(store, plain, GATE_OPEN_FLAG)).toBe('gate-open')
+      expect(store.flags().map(({ id, scope }) => [id, scope])).toStrictEqual([
+        ['door-open', 'thing'],
+        ['gate-open', 'thing'],
+      ])
       expect(JSON.stringify(gateActions(newGame() as never, 'ticket', 'door-open'))).toContain('"flag":"door-open"')
     })
 
     await it('starts on a key that opens nothing yet, else on a new one', async () => {
       const data = newGame()
-      expect(freeKey(data, [])).toBe(undefined)
+      expect(freeKey(data, [], packs)).toBe(undefined)
       data.items = [
         { id: 'pie', name: 'Pie', kind: 'thing' },
         { id: 'toms', name: "Tom's key", kind: 'key' },
       ]
-      expect(freeKey(data, [])).toBe('toms')
+      expect(freeKey(data, [], packs)).toBe('toms')
       createThing(makeStore(data).store, packs, 'lock', plain, { itemId: 'toms' })
-      expect(freeKey(data, [])).toBe(undefined)
+      expect(freeKey(data, [], packs)).toBe(undefined)
+      // Made in a talk, where nobody says that it is a key: its picture does.
+      const icon = { spriteSetId: 'roguelike', spriteId: 266 }
+      data.items!.push({ id: 'old', name: 'Old key', kind: 'thing', icon })
+      expect(freeKey(data, [], packs)).toBe('old')
     })
 
     await it('names the thing that has to be hidden, as long as the item is nowhere to be got', async () => {

@@ -36,6 +36,7 @@ export function definitionCanTalk(
     .some((all) => !all.some(({ type, on }) => type === 'trigger' && on === 'defeated') && all.some(talks))
 }
 
-function hasWords(text: LocalizedText): boolean {
+/** Whether `text` says anything, in any language. */
+export function hasWords(text: LocalizedText): boolean {
   return (typeof text === 'string' ? [text] : Object.values(text)).some((words) => words.trim() !== '')
 }

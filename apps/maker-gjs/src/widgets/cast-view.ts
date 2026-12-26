@@ -43,6 +43,7 @@ import { wireRoleFilter, wireRosterSelection } from './cast/cast-view.wiring.ts'
 import { CastRosterRow } from './cast/roster-row.ts'
 import Template from './cast-view.blp'
 import { DeletedRow } from './deleted-row.ts'
+import { groupOfRows, LibrarySearch } from './library-search.ts'
 import { RowContextMenu } from './row-context-menu.ts'
 
 type AddAnimation = (sheetId: string, animation: CharacterAnimation, pictures: readonly NewPicture[]) => void
@@ -94,12 +95,12 @@ export interface CastViewSignals extends Adw.Bin.SignalSignatures {
 export class CastView extends Adw.Bin {
   // ── Roster ──────────────────────────────────────────────────────
   declare _roster_list: Gtk.ListBox
-  declare _roster_empty: Adw.StatusPage
+  declare _roster_empty: Gtk.Label
+  declare _none_slot: Gtk.Box
   declare _deleted_row: DeletedRow
-  declare _filter_bar: Gtk.Box
-  declare _filter_all: Gtk.ToggleButton
-  declare _filter_heroes: Gtk.ToggleButton
-  declare _filter_npcs: Gtk.ToggleButton
+  declare _role_filter: Adw.ToggleGroup
+  declare _nothing_found: Gtk.Label
+  declare _search_place: Adw.Bin
 
   /** The content half, joined by {@link attachDetail}. */
   private _detail: CastDetailPane | null = null
@@ -116,6 +117,7 @@ export class CastView extends Adw.Bin {
   private _rows = new Map<string, CastRosterRow>()
   private signals = new SignalScope()
   private _fullView = false
+  private _collapsed = false
   /** The roster's shared context menu, built on the first press. */
   private _rowContextMenu: RowContextMenu | null = null
   /** Latest presence, re-applied to the rows a rebuild just replaced. */
@@ -159,15 +161,23 @@ export class CastView extends Adw.Bin {
         InternalChildren: [
           'roster_list',
           'roster_empty',
+          'none_slot',
           'deleted_row',
-          'filter_bar',
-          'filter_all',
-          'filter_heroes',
-          'filter_npcs',
+          'role_filter',
+          'nothing_found',
+          'search_place',
         ],
         Properties: {
           // Pushed down from the Library host so the dialogs this view
           // presents inherit the window's tier.
+          // True on a phone, where the detail pane is out of sight.
+          'inspector-collapsed': GObject.ParamSpec.boolean(
+            'inspector-collapsed',
+            'Inspector collapsed',
+            'Whether the Library is collapsed to one pane (narrow)',
+            GObject.ParamFlags.READWRITE,
+            false,
+          ),
           'full-view': GObject.ParamSpec.boolean(
             'full-view',
             'Full view',
@@ -209,6 +219,19 @@ export class CastView extends Adw.Bin {
     )
   }
 
+  private readonly _search = new LibrarySearch({
+    open: (id) => this._selectCharacter(id),
+    shown: ({ isTyped, isNothing }) => {
+      this._nothing_found.set_visible(isNothing)
+      this._role_filter.set_visible(!isTyped && shouldShowRoleFilter(this._characters.length))
+    },
+  })
+
+  constructor() {
+    super()
+    this._search_place.set_child(this._search.entry)
+  }
+
   declare connect: GObject.SignalMethods<this, CastViewSignals>['connect']
   declare connect_after: GObject.SignalMethods<this, CastViewSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, CastViewSignals>['emit']
@@ -224,6 +247,7 @@ export class CastView extends Adw.Bin {
     this._detail = detail
     this._page = new UntilShown(detail)
     detail.bindActions(this._detailActions())
+    this._placeEmptyPage()
     this._refreshActive()
   }
 
@@ -257,11 +281,7 @@ export class CastView extends Adw.Bin {
   vfunc_map(): void {
     super.vfunc_map()
 
-    wireRoleFilter(
-      this.signals,
-      { all: this._filter_all, heroes: this._filter_heroes, npcs: this._filter_npcs },
-      (filter) => this._setFilter(filter),
-    )
+    wireRoleFilter(this.signals, this._role_filter, (filter) => this._setFilter(filter))
     const select = (charId: string) => {
       if (!this._syncingSelection) this._selectCharacter(charId)
     }
@@ -275,6 +295,24 @@ export class CastView extends Adw.Bin {
     this._rowContextMenu?.dispose()
     this._rowContextMenu = null
     super.vfunc_unmap()
+  }
+
+  get inspectorCollapsed(): boolean {
+    return this._collapsed ?? false
+  }
+
+  set inspectorCollapsed(value: boolean) {
+    if (this._collapsed === value) return
+    this._collapsed = value
+    this.notify('inspector-collapsed')
+    this._placeEmptyPage()
+  }
+
+  private _placeEmptyPage(): void {
+    if (!this._detail) return
+    const isEmpty = this._characters.length === 0
+    this._detail.placeEmptyPage(this._none_slot, isEmpty && this._collapsed)
+    this._roster_empty.set_visible(isEmpty && !this._collapsed)
   }
 
   get fullView(): boolean {
@@ -295,6 +333,9 @@ export class CastView extends Adw.Bin {
   focusCharacter(id: string): void {
     this._selectCharacter(id)
     this._roster.catchUp()
+    // Somebody of the other kind is made while only the one kind is listed.
+    if (!this._isListed(id)) this._role_filter.set_active_name('all')
+    this._search.reveal(id)
     scrollIntoView(() => this._rows.get(id) ?? null)
   }
 
@@ -391,6 +432,7 @@ export class CastView extends Adw.Bin {
     const shown = this._goneId ?? characters[0]?.id
     if (!this._activeCharacterId && characters.some((c) => c.id === shown)) this._setActiveId(shown)
     this._roster.fillWith(() => this._rebuildRoster())
+    this._placeEmptyPage()
     this._refreshActive()
     if (isGone && !byPeer && !isOther) this.emit('detail-gone')
   }
@@ -405,34 +447,40 @@ export class CastView extends Adw.Bin {
   private _setFilter(filter: RoleFilter): void {
     if (this._filter === filter) return
     this._filter = filter
-    this._rebuildRoster()
+    this._listThoseIn(filter)
+  }
+
+  private _listThoseIn(filter: RoleFilter): void {
+    const listed = new Set(filterCharactersByRole(this._characters, filter).map(({ id }) => id))
+    this._search.setAdmitted((id) => listed.has(id))
+  }
+
+  private _isListed(id: string): boolean {
+    return filterCharactersByRole(this._characters, this._filter).some((character) => character.id === id)
   }
 
   private _rebuildRoster(): void {
     for (const row of this._rows.values()) discard(this._roster_list, row)
     this._rows.clear()
 
-    // A hidden chip row must not keep filtering: a roster that shrinks
+    // A hidden switch must not keep filtering: a roster that shrinks
     // below the threshold while "Heroes" is active would otherwise hide
     // NPCs with nothing on screen explaining why.
-    const showFilter = shouldShowRoleFilter(this._characters.length)
-    this._filter_bar.set_visible(showFilter)
-    if (!showFilter && this._filter !== 'all') {
+    if (!shouldShowRoleFilter(this._characters.length) && this._filter !== 'all') {
       this._filter = 'all'
-      this._filter_all.set_active(true)
+      this._role_filter.set_active_name('all')
     }
 
-    const filtered = filterCharactersByRole(this._characters, this._filter)
-    this._roster_empty.set_visible(filtered.length === 0)
-    this._roster_list.set_visible(filtered.length > 0)
-
-    for (const character of filtered) {
+    for (const character of this._characters) {
       const sheet = this._spriteSetsById.get(character.spriteSetId) ?? null
       const row = new CastRosterRow(character, sheet, this._onGetCharacterEntity?.(character.id))
       this._rowMenu().attach(row, character.id, () => this._selectCharacter(character.id))
       this._roster_list.append(row)
       this._rows.set(character.id, row)
     }
+    const entries = this._characters.map(({ id, name }) => ({ id, name, row: this._rows.get(id) as CastRosterRow }))
+    this._search.setGroups([groupOfRows(this._roster_list, this._roster_list, entries)])
+    this._listThoseIn(this._filter)
     this._applyPeers()
     // Keep the selection highlight in sync with the active character.
     // Flagged, because `select_row` is indistinguishable from a click at
@@ -563,7 +611,8 @@ export class CastView extends Adw.Bin {
     if (!detail) return
     const character = this._currentCharacter()
     if (!character) {
-      detail.showEmpty()
+      if (this._characters.length > 0) detail.showEmpty()
+      else detail.showNobody()
       return
     }
     const entity = this._onGetCharacterEntity?.(character.id) ?? null

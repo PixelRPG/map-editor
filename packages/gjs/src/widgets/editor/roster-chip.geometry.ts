@@ -10,6 +10,9 @@ export const AVATAR_PX = 22
 /** Distance between two neighbouring disc centres — less than the diameter, so they overlap. */
 export const AVATAR_PITCH = 14
 
+/** From one disc to the next where the first belongs to somebody who plays: nothing lies over their mark. */
+export const PLAYING_PITCH = AVATAR_PX + 2
+
 /** Discs drawn before the "+N" caption takes over: three friends and the assistant all have a face. */
 export const AVATAR_MAX = 4
 
@@ -24,15 +27,14 @@ export interface AvatarSlot {
   size: number
 }
 
-/** The discs to draw for `count` participants, capped at {@link AVATAR_MAX}. */
-export function avatarSlots(count: number): AvatarSlot[] {
-  const shown = Math.min(Math.max(count, 0), AVATAR_MAX)
-  return Array.from({ length: shown }, (_, index) => ({
-    index,
-    x: index * AVATAR_PITCH,
-    y: 1,
-    size: AVATAR_PX,
-  }))
+/** One disc for each participant, who plays or not, capped at {@link AVATAR_MAX}. */
+export function avatarSlots(playing: readonly boolean[]): AvatarSlot[] {
+  let next = 0
+  return playing.slice(0, AVATAR_MAX).map((plays, index) => {
+    const x = next
+    next += plays ? PLAYING_PITCH : AVATAR_PITCH
+    return { index, x, y: 1, size: AVATAR_PX }
+  })
 }
 
 /** How many participants the "+N" caption stands for (0 = no caption). */
@@ -41,10 +43,9 @@ export function overflowCount(count: number): number {
 }
 
 /** Width of the drawn stack, excluding the "+N" caption. */
-export function avatarStackWidth(count: number): number {
-  const shown = Math.min(Math.max(count, 0), AVATAR_MAX)
-  if (shown === 0) return 0
-  return AVATAR_PX + AVATAR_PITCH * (shown - 1)
+export function avatarStackWidth(playing: readonly boolean[]): number {
+  const last = avatarSlots(playing).at(-1)
+  return last ? last.x + last.size : 0
 }
 
 /** Where the mark of somebody who plays sits, and the triangle in it. */
@@ -55,10 +56,10 @@ export interface PlayMark {
   readonly triangle: readonly { readonly x: number; readonly y: number }[]
 }
 
-/** At the lower left of the disc: the next disc covers the right side. */
+/** At the lower right of its own disc, away from the one before. */
 export function playMark(slot: AvatarSlot): PlayMark {
   const size = Math.round(slot.size / 2)
-  const [x, y] = [slot.x, slot.y + slot.size - size]
+  const [x, y] = [slot.x + slot.size - size, slot.y + slot.size - size]
   const [cx, cy, r] = [x + size / 2, y + size / 2, size * 0.3]
   // Its three corners are as far from the middle, so it does not look pushed to the left.
   const triangle = [

@@ -16,11 +16,12 @@ export interface LockableThing {
   readonly states?: readonly EntityState[]
 }
 
-const listOf = ({ components }: Pick<LockableThing, 'components'>): readonly ActionData[] =>
+/** What a thing does, or nothing. */
+export const listOf = ({ components }: Pick<LockableThing, 'components'>): readonly ActionData[] =>
   (components.find(({ type }) => type === 'actions')?.actions as ActionData[] | undefined) ?? []
 
 /** `actions` and everything inside their blocks. */
-const withInner = (actions: readonly ActionData[]): ActionData[] =>
+export const withInner = (actions: readonly ActionData[]): ActionData[] =>
   actions.flatMap((action) => [action, ...withInner(blockBodies(action).flat())])
 
 export const isDoor = ({ components }: LockableThing): boolean => components.some(({ type }) => type === 'teleport')
@@ -28,7 +29,7 @@ export const isDoor = ({ components }: LockableThing): boolean => components.som
 const flagsSetBy = (actions: readonly ActionData[]): string[] =>
   actions.flatMap((action) => (action.type === 'set-flag' ? [action.flag] : []))
 
-const asksForItem = (action: ActionData): boolean =>
+export const asksForItem = (action: ActionData): boolean =>
   action.type === 'if' &&
   isCondition(action.condition) &&
   conditionLeaves(action.condition).some((leaf) => 'type' in leaf && leaf.type === 'has-item')
@@ -119,14 +120,14 @@ function askedOnce(condition: IfAction['condition']): { itemId: string; flag: st
 }
 
 /** The one item `condition` asks for, or `null` when it asks for anything else too. */
-function itemAskedFor(condition: IfAction['condition']): string | null {
+export function itemAskedFor(condition: IfAction['condition']): string | null {
   if (!isCondition(condition)) return null
   const [leaf, ...others] = conditionLeaves(condition)
   return others.length === 0 && leaf && 'type' in leaf && leaf.type === 'has-item' ? leaf.itemId : null
 }
 
 /** The one flag `condition` asks to be on, as a switch leaves it, or `null` for any other question. */
-function switchAskedFor(condition: IfAction['condition']): string | null {
+export function switchAskedFor(condition: IfAction['condition']): string | null {
   if (!isCondition(condition)) return null
   const [leaf, ...others] = conditionLeaves(condition)
   if (others.length > 0 || !leaf || !('flag' in leaf) || ('type' in leaf && leaf.type !== 'flag-is')) return null

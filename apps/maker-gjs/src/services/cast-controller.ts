@@ -10,7 +10,13 @@ import {
   type SpriteSetData,
   withoutUnusedPictures,
 } from '@pixelrpg/engine'
-import { GdkSpriteSetResource, firstSpriteId, type SpriteSetChoice, type NewPicture } from '@pixelrpg/gjs'
+import {
+  GdkSpriteSetResource,
+  firstSpriteId,
+  type SpriteSetChoice,
+  type NewPicture,
+  type TalkTakenOut,
+} from '@pixelrpg/gjs'
 import type { CastView } from '../widgets/cast-view.ts'
 import {
   appendAnimation,
@@ -36,9 +42,8 @@ import {
   type AnimationChange,
   type AnimationChangeHost,
   type EntityDeleteHost,
-  type TalkHost,
 } from './entity-deletion.ts'
-import { offerRemovedPart, type PartRemovalHost } from './part-removal.ts'
+import { offerRemovedPart, offerTalkBack, type PartRemovalHost } from './part-removal.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import { pictureOptions } from './picture-options.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -57,6 +62,8 @@ export interface CastControllerEvents {
   'appearances-changed': {
     sheets: SpriteSetChoice[]
     spriteSetsById: Map<string, GdkSpriteSetResource | null>
+    /** They are of another project than the ones before. */
+    isOther: boolean
   }
 }
 
@@ -95,7 +102,6 @@ export class CastController {
     private readonly view: CastView,
     private readonly store: ProjectStore,
     private readonly host: EntityDeleteHost &
-      TalkHost &
       AnimationChangeHost &
       RenameHost &
       PartRemovalHost &
@@ -175,7 +181,7 @@ export class CastController {
     if (!resource) {
       this.view.setSheets([])
       this.view.setCharacters([], new Map())
-      this._events.emit('appearances-changed', { sheets: [], spriteSetsById: new Map() })
+      this._events.emit('appearances-changed', { sheets: [], spriteSetsById: new Map(), isOther: true })
       return
     }
 
@@ -194,9 +200,10 @@ export class CastController {
     this.view.setSheets(sheets)
     // Read again: a name may have changed while the pictures were loading.
     const { data } = this.store
-    this.view.setCharacters(listCharacterViewModels(data), spriteSetsById, byPeer, this._shown !== data)
+    const isOther = this._shown !== data
+    this.view.setCharacters(listCharacterViewModels(data), spriteSetsById, byPeer, isOther)
     this._shown = data
-    this._events.emit('appearances-changed', { sheets, spriteSetsById })
+    this._events.emit('appearances-changed', { sheets, spriteSetsById, isOther })
   }
 
   /** The project whose characters the view shows. */
@@ -219,7 +226,8 @@ export class CastController {
     getRefOptions: () => ({
       ...this.store.refOptions(),
       ...pictureOptions(this.store),
-      offerUndo: (words, offer) => this.host.reportTalkTakenOut(words, offer),
+      onTalkTakenOut: (talk: TalkTakenOut) =>
+        offerTalkBack(this.store, this.host, 'cast', talk, () => void this.refresh()),
     }),
     // The project's EFFECTIVE registry — a component whose game system is
     // off is not offered in the disclosure's Add menu.

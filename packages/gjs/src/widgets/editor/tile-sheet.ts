@@ -3,6 +3,7 @@ import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
+import { gettext as _ } from 'gettext'
 
 import { type HatchSegment, type TileCollisionRef, wallHatchSegments } from '@pixelrpg/engine'
 
@@ -28,6 +29,7 @@ import {
   stepIndex,
   tileIndexAt,
 } from './tile-sheet.geometry.ts'
+import { TileStroke } from './tile-stroke.ts'
 import { appendWallHatch, wallHatchColor } from './wall-hatch-draw.ts'
 
 const ACCENT_FALLBACK = '#3584e4'
@@ -35,6 +37,15 @@ const ERROR_FALLBACK = '#e01b24'
 const RING_WIDTH = 2
 /** A frame is drawn heavier than the selection ring: it is the subject, not a cursor. */
 const FRAME_WIDTH = 3
+
+/** How much of the accent lies over a tile somebody marked: the picture stays to be known. */
+const MARK_ALPHA = 0.4
+
+/**
+ * What a tap and a drag on the sheet take: a `block` of tiles for a brush, or `one` tile, whose properties
+ * somebody wants to see. To `paint` is to say the same of every tile the drag goes over, see `tiles-painted`.
+ */
+export type SheetTakes = 'block' | 'one' | 'paint'
 
 /**
  * A tileset drawn as the CONTIGUOUS picture it is — the forest's trees and
@@ -52,6 +63,8 @@ const FRAME_WIDTH = 3
  * the one tile. A pointer drag marquees a rectangle and picks the whole block as a stamp brush, which the pencil then lays from the
  * hovered tile. A finger's drag belongs to the scroller, so the sheet
  * still pans on a phone; a finger that HOLDS first marquees like a pointer.
+ *
+ * That is `takes` as `block`; it also takes only `one` tile, or is painted on.
  *
  * By keyboard the arrows go from tile to tile and Enter is a tap. Shift held with
  * the arrows is the mouse button held down: the block is picked when it is let go.
@@ -87,6 +100,14 @@ export class TileSheet extends Gtk.Widget {
   private _showWalls = false
   /** The pictures that are more than one tile large. */
   private _pieces: readonly SheetSpan[] = []
+  private _takes: SheetTakes = 'block'
+  private _stroke: TileStroke | null = null
+  /** Where the drag in flight began, in px. */
+  private _strokeFrom: { readonly x: number; readonly y: number } | null = null
+  /** Tiles that lie under the accent, while a host collects them or shows which ones are something. */
+  private _marked: ReadonlySet<number> = new Set()
+  /** Enter is held down: a wall would come and go. */
+  private _isKeyDown = false
   /** What somebody searched for; everything else is drawn pale. */
   private _found: ReadonlySet<number> | null = null
 
@@ -115,6 +136,8 @@ export class TileSheet extends Gtk.Widget {
           // nothing else), and this one then widens that pick to the
           // whole block. A host that ignores it keeps today's behaviour.
           'stamp-selected': { param_types: [GObject.TYPE_JSOBJECT] },
+          // `takes` is `paint` only: the tiles of one finished stroke, in the order of the way.
+          'tiles-painted': { param_types: [GObject.TYPE_JSOBJECT] },
           // `pickOne` only: the arrow keys moved the ring to this tile.
           'cursor-moved': { param_types: [GObject.TYPE_INT] },
         },
@@ -187,10 +210,12 @@ export class TileSheet extends Gtk.Widget {
         this._onKey(keyval, state),
     )
     this._signals.connect(this._keys, 'key-released', (_c: Gtk.EventControllerKey, keyval: number) => {
+      this._isKeyDown = false
       if (keyval === Gdk.KEY_Shift_L || keyval === Gdk.KEY_Shift_R) this._takeMarked()
     })
     this._signals.connect(this, 'notify::has-focus', () => {
       this._forgetMarked()
+      this._isKeyDown = false
       if (this._grid) this._cursor ??= firstIndexOfSpan(this._grid, this._selectedSpan) ?? 0
       this.queue_draw()
     })
@@ -211,6 +236,21 @@ export class TileSheet extends Gtk.Widget {
   /** What a screen reader says for a tile beside its place; `null` for one without a word. */
   setWords(describe: (index: number) => string | null): void {
     this._describe = describe
+  }
+
+  /** See {@link SheetTakes}. A sheet that is painted on has no picked tile: the ring would name another one. */
+  set takes(value: SheetTakes) {
+    if (this._takes === value) return
+    this._takes = value
+    this._forgetMarked()
+    this._clearDrag()
+    this.clearSelection()
+  }
+
+  /** Lay the accent over all of `tiles`. */
+  markTiles(tiles: Iterable<number>): void {
+    this._marked = new Set(tiles)
+    this.queue_draw()
   }
 
   /** The sheet's tile grid, or `null` while no tileset is loaded. */
@@ -262,6 +302,7 @@ export class TileSheet extends Gtk.Widget {
     // would outline whatever happens to sit at those coordinates next.
     this._frames = []
     this._found = null
+    this._marked = new Set()
     this._clearDrag()
     this.queue_resize()
     this.queue_draw()
@@ -367,6 +408,7 @@ export class TileSheet extends Gtk.Widget {
     // Over the artwork, under the selection ring: the hatch is about the
     // tiles, the ring is about the tool.
     this._snapshotWalls(snapshot, grid)
+    this._snapshotMarks(snapshot, grid)
     this._snapshotFrames(snapshot, grid)
 
     const accent = this._accentColor()
@@ -375,8 +417,27 @@ export class TileSheet extends Gtk.Widget {
     // selections.
     const span = this._marquee ?? this._selectedSpan
     const ring = spanRect(grid, this._scale, span)
-    if (ring) this._drawRing(snapshot, ring, accent)
+    if (ring) {
+      // The accent alone is lost on a meadow and on water.
+      this._drawRing(snapshot, around(ring, RING_WIDTH), this._namedColor('window_bg_color', '#ffffff'))
+      this._drawRing(snapshot, ring, accent)
+    }
     this._snapshotCursor(snapshot, grid)
+  }
+
+  private _snapshotMarks(snapshot: Gtk.Snapshot, grid: SheetGrid): void {
+    const marked = new Set([...this._marked, ...(this._stroke?.tiles ?? [])])
+    if (marked.size === 0) return
+    const colour = this._accentColor().copy()
+    colour.alpha = MARK_ALPHA
+    for (const index of marked) {
+      const cell = spanRect(grid, this._scale, spanOfIndex(grid, index))
+      if (!cell) continue
+      const rect = new Graphene.Rect()
+      rect.init(cell.x, cell.y, cell.width, cell.height)
+      snapshot.append_color(colour, rect)
+      this._drawRing(snapshot, cell, this._accentColor(), 1)
+    }
   }
 
   /** Around the ring, in the colour of text: it says where the keys are, not what is picked. */
@@ -384,14 +445,8 @@ export class TileSheet extends Gtk.Widget {
     if (this._pickOne || this._cursor === null || !this.has_visible_focus()) return
     const at = spanRect(grid, this._scale, spanOfIndex(grid, this._cursor))
     if (!at) return
-    const around = (by: number): SheetRect => ({
-      x: at.x - by,
-      y: at.y - by,
-      width: at.width + 2 * by,
-      height: at.height + 2 * by,
-    })
-    this._drawRing(snapshot, around(RING_WIDTH), this._namedColor('window_bg_color', '#ffffff'))
-    this._drawRing(snapshot, around(2 * RING_WIDTH), this._namedColor('window_fg_color', '#000000'))
+    this._drawRing(snapshot, around(at, RING_WIDTH), this._namedColor('window_bg_color', '#ffffff'))
+    this._drawRing(snapshot, around(at, 2 * RING_WIDTH), this._namedColor('window_fg_color', '#000000'))
   }
 
   /** Pale over the whole sheet, and the found tiles once more on top. */
@@ -517,7 +572,7 @@ export class TileSheet extends Gtk.Widget {
 
   /** Just this tile, also where it is a part of a larger picture. */
   private _takeOne(index: number | null): void {
-    if (index === null || !this._grid) return
+    if (index === null || !this._grid || this._takes === 'paint') return
     this._forgetMarked()
     this._cursor = index
     this._take(spanOfIndex(this._grid, index), index, false)
@@ -533,7 +588,12 @@ export class TileSheet extends Gtk.Widget {
     const current = this._pickOne ? firstIndexOfSpan(grid, this._selectedSpan) : this._cursor
     if (keyval === Gdk.KEY_Return || keyval === Gdk.KEY_KP_Enter || keyval === Gdk.KEY_space) {
       if (current === null) return true
-      if (this._markedFrom !== null) this._takeMarked()
+      if (this._takes === 'paint') {
+        if (this._isKeyDown) return true
+        this._isKeyDown = true
+      }
+      if (this._takes === 'paint' && this._markedFrom === null) this.emit('tiles-painted', [current])
+      else if (this._markedFrom !== null) this._takeMarked()
       else if (!this._pickOne) this._take(spanOfIndex(grid, current), current, true)
       else if (this._isPickable(current)) this.emit('tile-selected', current)
       return true
@@ -558,7 +618,7 @@ export class TileSheet extends Gtk.Widget {
     const from = this._cursor ?? firstIndexOfSpan(grid, this._selectedSpan) ?? 0
     const next = stepIndex(grid, from, ...step)
     this._cursor = next
-    if (isMarking) {
+    if (isMarking && this._takes !== 'one') {
       this._markedFrom ??= from
       this._marquee = spanBetween(grid, this._markedFrom, next)
     } else this._forgetMarked()
@@ -569,7 +629,9 @@ export class TileSheet extends Gtk.Widget {
   private _say(index: number, { col, row }: SheetSpan): void {
     const words = this._describe(index)
     const place = `${col + 1}, ${row + 1}`
-    this.announce(words ? `${place}: ${words}` : place, Gtk.AccessibleAnnouncementPriority.MEDIUM)
+    // Translators: said by a screen reader of a tile that is one of those somebody collected or that are bridges.
+    const said = [words, this._marked.has(index) ? _('marked') : null].filter(Boolean).join(', ')
+    this.announce(said ? `${place}: ${said}` : place, Gtk.AccessibleAnnouncementPriority.MEDIUM)
   }
 
   /** Shift was let go: the block between is the brush. */
@@ -577,7 +639,8 @@ export class TileSheet extends Gtk.Widget {
     const [from, marked] = [this._markedFrom, this._marquee]
     if (from === null) return
     this._forgetMarked()
-    this._take(marked, from, false)
+    if (this._takes !== 'paint') this._take(marked, from, false)
+    else if (marked && this._grid) this.emit('tiles-painted', indicesOfSpan(this._grid, marked))
   }
 
   private _forgetMarked(): void {
@@ -591,6 +654,9 @@ export class TileSheet extends Gtk.Widget {
     this._held = false
     this._anchor = this._grid ? tileIndexAt(this._grid, this._scale, x, y) : null
     this._marquee = null
+    // A finger has to hold first: until then it may be on its way through the sheet.
+    this._strokeFrom = { x, y }
+    if (!this._touch) this._beginStroke()
     // The side panel moves the window when an empty part of it is dragged.
     // Also in the gaps between two tiles, where a drag marks nothing.
     if (!this._touch) gesture.set_state(Gtk.EventSequenceState.CLAIMED)
@@ -598,19 +664,32 @@ export class TileSheet extends Gtk.Widget {
 
   /** Take the finger from the scroller, and show at once that it now marks tiles. */
   private _onHold(): void {
-    if (!this._touch || this._anchor === null || !this._grid) return
+    if (!this._touch || this._anchor === null || !this._grid || this._takes === 'one') return
     this._held = true
     this._drag?.set_state(Gtk.EventSequenceState.CLAIMED)
-    this._marquee = spanOfIndex(this._grid, this._anchor)
+    if (this._takes === 'paint') this._beginStroke()
+    else this._marquee = spanOfIndex(this._grid, this._anchor)
+    this.queue_draw()
+  }
+
+  private _beginStroke(): void {
+    const grid = this._grid
+    if (this._takes !== 'paint' || !grid || !this._strokeFrom) return
+    this._stroke = new TileStroke(this._strokeFrom, (x, y) => tileIndexAt(grid, this._scale, x, y))
     this.queue_draw()
   }
 
   /** Whether the drag in flight marks tiles rather than being a tap or a pan. */
   private get _marks(): boolean {
-    return !this._pickOne && (!this._touch || this._held)
+    return !this._pickOne && this._takes === 'block' && (!this._touch || this._held)
   }
 
   private _onDragUpdate(dx: number, dy: number): void {
+    if (this._stroke) {
+      this._stroke.moveBy(dx, dy)
+      this.queue_draw()
+      return
+    }
     if (!this._marks || this._anchor === null || !this._grid) return
     const next = this._spanTo(this._anchor, dx, dy)
     if (sameSpan(next, this._marquee)) return
@@ -623,8 +702,18 @@ export class TileSheet extends Gtk.Widget {
     const anchor = this._anchor
     const marks = this._marks
     const isHeld = this._held
+    this._stroke?.moveBy(dx, dy)
+    const stroke = this._stroke?.tiles
     this._clearDrag()
-    if (!grid || anchor === null) return
+    if (!grid) return
+    if (this._takes === 'paint') {
+      // A finger that did not hold tapped one tile.
+      const tiles = stroke ?? (anchor === null ? [] : [anchor])
+      if (tiles.length > 0) this.emit('tiles-painted', [...tiles])
+      this._cursor = tiles.at(-1) ?? this._cursor
+      return
+    }
+    if (anchor === null) return
     // A finger that did not hold never travelled (the scroller would have
     // claimed it and cancelled this gesture), so it is a tap on the anchor.
     const marked = (marks ? this._spanTo(anchor, dx, dy) : null) ?? spanOfIndex(grid, anchor)
@@ -636,7 +725,7 @@ export class TileSheet extends Gtk.Widget {
   private _take(marked: SheetSpan | null, anchor: number, isTap: boolean): void {
     const grid = this._grid
     if (!grid) return
-    const span = (isTap && this.pieceAt(anchor)) || marked
+    const span = (isTap && this._takes === 'block' && this.pieceAt(anchor)) || marked
     const index = firstIndexOfSpan(grid, span)
     if (index === null || !span) return
     if (this._pickOne && !this._isPickable(index)) return
@@ -676,7 +765,10 @@ export class TileSheet extends Gtk.Widget {
     this._anchor = null
     this._touch = false
     this._held = false
-    if (!this._marquee) return
+    this._strokeFrom = null
+    const isShown = this._marquee !== null || this._stroke !== null
+    this._stroke = null
+    if (!isShown) return
     this._marquee = null
     this.queue_draw()
   }
@@ -689,6 +781,7 @@ export class TileSheet extends Gtk.Widget {
 export interface TileSheetSignals extends Gtk.Widget.SignalSignatures {
   'tile-selected': (tileId: number) => void
   'stamp-selected': (pick: SheetStampPick) => void
+  'tiles-painted': (tileIds: number[]) => void
   'cursor-moved': (tileId: number) => void
 }
 
@@ -700,6 +793,10 @@ const ARROW_STEPS: ReadonlyMap<number, readonly [number, number]> = new Map([
   [Gdk.KEY_Up, [0, -1]],
   [Gdk.KEY_Down, [0, 1]],
 ])
+
+function around({ x, y, width, height }: SheetRect, by: number): SheetRect {
+  return { x: x - by, y: y - by, width: width + 2 * by, height: height + 2 * by }
+}
 
 function sameSpan(a: SheetSpan | null, b: SheetSpan | null): boolean {
   if (!a || !b) return a === b

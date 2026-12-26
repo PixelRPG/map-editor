@@ -475,11 +475,13 @@ shortcuts, then the app section (Simple/Full view, Preferences, About).
 One pattern for all three chips: **gallery → detail**.
 
 - **Phone:** header (`Adw.HeaderBar`, title "Library"), `Adw.InlineViewSwitcher` Characters ·
-  Things (· Graphics in Full view), a two-column card grid (`CardGallery`), and a FAB
-  ("New character" / "New thing" / "Add graphics") above the bottom nav. Tapping a card pushes
+  Things (· Graphics in Full view), the list, and "New character" / "New thing" above the bottom
+  nav. **CHANGED** (compared at 360 px with thirty people): Characters and Things are rows with a
+  48 px picture, not a two-column card grid. Rows show seven people at once and cards six, and
+  the names stand under each other. Graphics has the two columns (`CardGallery`). Tapping one pushes
   the detail; the detail's header replaces the Library header (one header, not two).
 - **Tablet / desktop:** `Adw.NavigationSplitView`. Sidebar 300 px: chip switcher, search
-  (appears on typing or `Ctrl+F`), a compact list — 56 px rows with a 40 px nearest-neighbour
+  (from twelve entries on), a compact list — 60 px rows with a 48 px nearest-neighbour
   thumbnail, name, group caption — and a "New …" `Adw.ButtonRow` pinned at the bottom. Content:
   the detail in an `Adw.Clamp` (max 640). The first entry is selected on arrival, so there is
   never a "No selection" pane.
@@ -613,8 +615,8 @@ All are `Adw.StatusPage` (`compact` on phone) with one primary action and never 
 | Where | Title | Action(s) |
 |---|---|---|
 | World, no maps | "Make your first map" | New map |
-| Characters, none | "Who is in your game?" | New hero · New person |
-| Things, none | "Things are what your hero finds" | `Adw.WrapBox` of template pills: Door · Chest · Sign · Item — one tap creates and opens it |
+| Characters, none | "Who is in your game?" | New character (its dialog asks hero or person) |
+| Things, none | "Things are what your hero finds" | Door · Chest · Sign · Item, a row each that says what it is — one tap creates and opens it |
 | Graphics, none | "No pictures yet" | Starter packs (§6.5, when one exists) · Import… |
 | Sheet › Brush › Tiles, project has no tileset | "No tiles yet" | Starter packs (when one exists) · Import a picture… |
 | Sheet › Selected, nothing selected | "Tap something on the map" | — (compact, no icon) |
@@ -622,6 +624,9 @@ All are `Adw.StatusPage` (`compact` on phone) with one primary action and never 
 | Search, no hits | "Nothing called "…"" | Clear search |
 | Welcome, no recents | sections 1 and 3 are simply absent | — |
 | Map picker, single map | "This is your only map" | New map |
+
+The pages of the Library stand beside the list, and on a phone in its place. The Graphics →
+Characters → Things diagram is **REMOVED**: it was 462 px wide, and Simple view has no Graphics.
 
 ### 4.10 First run and onboarding
 

@@ -2,18 +2,18 @@ using Gtk 4.0;
 using Adw 1;
 
 // The Graphics detail — the body of the Library's content pane for
-// whatever the Graphics gallery has selected. Three pages, because the
-// gallery holds two KINDS of sprite sheet:
+// whatever the Graphics gallery has selected. Two of the pages
+// are for the two KINDS of sprite sheet the gallery holds:
 //
-//   "empty"       nothing selected yet (first paint, or an empty project)
-//   "tileset"     the full tile palette plus the RESPONSIVE tile inspector
+//   "none"        the project has no graphics yet
+//   "empty"       nothing is open: the one that was is deleted
+//   "tileset"     the whole sheet plus the RESPONSIVE tile inspector
 //   "appearance"  a read-only glance at a character sheet, with a jump to
 //                 the animation matrix under Characters (its authoring home)
 //
 // On the tileset page the inspector is a pinned right sidebar
-// (`side_slot`) on desktop; on phone it slides up in a bottom sheet
-// (`tile_sheet`, a `Gtk.Revealer` — the libadwaita baseline predates
-// `Adw.BottomSheet`). The single `inspector` widget is reparented between
+// (`side_slot`) on desktop; on phone it slides up below the sheet
+// (`tile_sheet`, a `Gtk.Revealer`). The single `inspector` widget is reparented between
 // the two slots by tiles-detail-pane.ts, keyed on `inspector-collapsed`.
 //
 // A widget of its own rather than a subtree of `tiles-view.blp`, because
@@ -21,7 +21,7 @@ using Adw 1;
 // collapsed split shows the content. A single `SignalScope` spanning
 // both halves would therefore disconnect the detail's handlers whenever
 // the phone drilled in. Two widgets, two `vfunc_map`s: the gallery wires
-// search, sort and the cards, the pane wires palette and inspector.
+// search, sort and the cards, the pane wires sheet and inspector.
 template $PixelRpgTilesDetailPane : Adw.Bin {
   child: Gtk.Stack detail_stack {
     // Not horizontally homogeneous: a homogeneous stack measures every page,
@@ -32,33 +32,47 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
     Gtk.StackPage {
       name: "empty";
 
-      // Ready-made packs sit under the import hint: a child with no
-      // picture of their own taps one and has graphics.
+      child: Adw.StatusPage {
+        icon-name: "view-grid-symbolic";
+        title: _("Nothing selected");
+        description: _("Pick a picture from the list to see all of it.");
+      };
+    }
+
+    // There is nothing yet. On a phone the page stands in the list, see `EmptyPage`.
+    Gtk.StackPage {
+      name: "none";
+
       child: Gtk.ScrolledWindow {
-        hscrollbar-policy: external;
-        min-content-width: 1;
+        hscrollbar-policy: never;
 
         child: Adw.Clamp {
           maximum-size: 480;
+          margin-top: 18;
+          margin-bottom: 18;
+          margin-start: 18;
+          margin-end: 18;
 
-          child: Adw.StatusPage {
-            icon-name: "view-grid-symbolic";
-            title: _("No graphics yet");
-            description: _("Add a ready-made pack, or import your own picture to paint maps or dress your characters.");
+          child: Gtk.Box none_slot {
+            orientation: vertical;
+            valign: center;
 
-            child: Gtk.Box {
-              orientation: vertical;
-              spacing: 24;
+            $PixelRpgEmptyPage none_page {
+              icon-name: "view-grid-symbolic";
+              title: _("No graphics yet");
+              description: _("Add a ready-made pack, or import your own picture to paint maps or dress your characters.");
 
+              // A child with no picture of their own taps one and has graphics.
               $PixelRpgStarterPackShelf empty_shelf {}
 
               Gtk.Button {
                 label: _("Import a picture…");
                 action-name: "win.new-tileset";
                 halign: center;
+                margin-top: 6;
                 styles ["pill"]
               }
-            };
+            }
           };
         };
       };
@@ -104,90 +118,95 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
           };
         };
 
-        content: Gtk.Overlay {
-          child: Gtk.Box {
-            orientation: vertical;
+        content: Gtk.Box {
+          orientation: vertical;
 
-            // Collision is AUTHORED here (REDESIGN.md § 6.4), so the
-            // "Show walls" hatch gets its own switch above the grid
-            // rather than only the editor's View menu. Same stateful
-            // `win.toggle-walls` action, so sheet, palette and map
-            // always agree; the palette learns the flag by binding to
-            // the button rather than reaching for an action group.
-            // A wrapping row: side by side the two need ~290 px, which
-            // plus the 300 px inspector and the Library's 300 px gallery
-            // overflowed a 768 px window.
-            Adw.WrapBox {
-              child-spacing: 12;
-              line-spacing: 6;
-              margin-top: 12;
-              margin-start: 16;
-              margin-end: 16;
+          // Collision is AUTHORED here (REDESIGN.md § 6.4), so the
+          // "Show walls" hatch gets its own switch above the grid
+          // rather than only the editor's View menu. Same stateful
+          // `win.toggle-walls` action, so sheet, brushes and map
+          // always agree; the sheet learns the flag by binding to
+          // the button rather than reaching for an action group.
+          // A wrapping row: side by side the two need ~290 px, which
+          // plus the 300 px inspector and the Library's 300 px gallery
+          // overflowed a 768 px window.
+          Adw.WrapBox {
+            child-spacing: 12;
+            line-spacing: 6;
+            margin-top: 12;
+            margin-start: 16;
+            margin-end: 16;
 
-              Gtk.ToggleButton walls_toggle {
-                action-name: "win.toggle-walls";
-                tooltip-text: _("Hatch every tile the hero cannot walk through");
-                halign: start;
+            Gtk.ToggleButton walls_toggle {
+              action-name: "win.toggle-walls";
+              tooltip-text: _("Hatch every tile the hero cannot walk through");
+              halign: start;
 
-                child: Adw.ButtonContent {
-                  icon-name: "collision-wall-symbolic";
-                  label: _("Show walls");
-                };
-              }
-
-              // The Wall brush. Picking `wall` or `free` turns the grid
-              // below into a brush: one drag marks every tile it crosses,
-              // which is the only workable way through a 1024-tile set
-              // (the inspector edits one tile at a time).
-              Adw.ToggleGroup brush_group {
-                valign: center;
-
-                Adw.Toggle {
-                  name: "select";
-                  icon-name: "tool-select-symbolic";
-                  tooltip: _("Pick a tile to edit its properties");
-                }
-
-                Adw.Toggle {
-                  name: "wall";
-                  icon-name: "collision-wall-symbolic";
-                  tooltip: _("Drag to mark tiles as walls");
-                }
-
-                Adw.Toggle {
-                  name: "free";
-                  icon-name: "collision-free-symbolic";
-                  tooltip: _("Drag to mark tiles as walkable");
-                }
-
-                Adw.Toggle {
-                  name: "bridge";
-                  icon-name: "collision-bridge-symbolic";
-                  tooltip: _("Drag to mark tiles as bridges");
-                }
-
-                Adw.Toggle {
-                  name: "words";
-                  icon-name: "font-x-generic-symbolic";
-                  tooltip: _("Collect tiles and say what they are");
-                }
-
-                Adw.Toggle {
-                  name: "piece";
-                  icon-name: "one-picture-symbolic";
-                  tooltip: _("Say which tiles are one picture");
-                }
-              }
+              child: Adw.ButtonContent {
+                icon-name: "collision-wall-symbolic";
+                label: _("Show walls");
+              };
             }
 
-            // The set's terrain brushes (TERRAIN.md § 5.1). One row,
-            // here rather than in the tile inspector, because a brush
-            // belongs to the SET and the inspector is the selected
-            // TILE's pane — on a phone it is a bottom sheet that only
-            // exists while a tile is picked. This column is the one
-            // place both layouts render the same, so a single row
-            // serves desktop and phone instead of two that drift.
+            // The Wall brush. Picking `wall` or `free` turns the grid
+            // below into a brush: one drag marks every tile it crosses,
+            // which is the only workable way through a 1024-tile set
+            // (the inspector edits one tile at a time).
+            Adw.ToggleGroup brush_group {
+              valign: center;
+
+              Adw.Toggle {
+                name: "select";
+                icon-name: "tool-select-symbolic";
+                tooltip: _("Pick a tile to edit its properties");
+              }
+
+              Adw.Toggle {
+                name: "wall";
+                icon-name: "collision-wall-symbolic";
+                tooltip: _("Drag to mark tiles as walls");
+              }
+
+              Adw.Toggle {
+                name: "free";
+                icon-name: "collision-free-symbolic";
+                tooltip: _("Drag to mark tiles as walkable");
+              }
+
+              Adw.Toggle {
+                name: "bridge";
+                icon-name: "collision-bridge-symbolic";
+                tooltip: _("Drag to mark tiles as bridges");
+              }
+
+              Adw.Toggle {
+                name: "words";
+                icon-name: "font-x-generic-symbolic";
+                tooltip: _("Collect tiles and say what they are");
+              }
+
+              Adw.Toggle {
+                name: "piece";
+                icon-name: "one-picture-symbolic";
+                tooltip: _("Say which tiles are one picture");
+              }
+            }
+          }
+
+          // The set's terrain brushes (TERRAIN.md § 5.1). One row,
+          // here rather than in the tile inspector, because a brush
+          // belongs to the SET and the inspector is the selected
+          // TILE's pane — on a phone it is a bottom sheet that only
+          // exists while a tile is picked. This column is the one
+          // place both layouts render the same, so a single row
+          // serves desktop and phone instead of two that drift.
+          // Not while a brush is in hand: then the hint has the place.
+          Gtk.Box terrains_box {
+            orientation: vertical;
+
             Gtk.ListBox {
+              // On a phone the sheet needs its place while a tile is open.
+              visible: bind tile_sheet.reveal-child inverted;
               selection-mode: none;
               margin-top: 12;
               margin-start: 16;
@@ -208,56 +227,38 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
                 }
               }
             }
+          }
 
-            // Dedicated ScrolledWindow around the palette so it scrolls
-            // vertically once the grid has more rows than fit. `wrap` lets the
-            // FlowBox flow against the available width.
-            Gtk.ScrolledWindow palette_scroller {
-              hexpand: true;
-              vexpand: true;
-              hscrollbar-policy: never;
-              vscrollbar-policy: automatic;
+          Gtk.Label brush_hint {
+            visible: false;
+            xalign: 0;
+            wrap: true;
+            margin-top: 12;
+            margin-start: 16;
+            margin-end: 16;
+          }
 
-              child: $PixelRpgTilePalette palette {
-                wrap: true;
-                halign: fill;
-                valign: start;
-                hexpand: true;
-                vexpand: false;
-                tile-size: 32;
-                show-walls: bind walls_toggle.active;
-                margin-top: 16;
-                margin-bottom: 16;
-                margin-start: 16;
-                margin-end: 16;
-              };
-            }
+          // The sheet as it was drawn: cut into rows that fit, a tree
+          // would fall apart. It is wider than the page and is panned.
+          Gtk.ScrolledWindow sheet_scroller {
+            hexpand: true;
+            vexpand: true;
+            margin-top: 12;
+            margin-start: 16;
+            margin-end: 16;
 
-            // The sheet in one, instead of the palette above: that one breaks
-            // its rows to fit, and a tree falls apart.
-            Gtk.ScrolledWindow piece_scroller {
-              visible: false;
-              hexpand: true;
-              vexpand: true;
-              margin-top: 12;
-              margin-start: 16;
-              margin-end: 16;
+            child: $PixelRpgTileSheet sheet {
+              show-walls: bind walls_toggle.active;
 
-              child: $PixelRpgTileSheet piece_sheet {
-                show-walls: bind walls_toggle.active;
+              accessibility {
+                label: _("Tiles");
+              }
+            };
+          }
 
-                accessibility {
-                  label: _("Tiles");
-                }
-              };
-            }
-          };
-
-          // Phone bottom sheet. Non-modal — the palette above stays
-          // clickable, so picking another tile just updates it.
-          [overlay]
+          // On a phone what is known of the tile stands below the sheet
+          // and not over it: the tile that is chosen stays in sight.
           Gtk.Revealer tile_sheet {
-            valign: end;
             halign: fill;
             transition-type: slide_up;
             reveal-child: false;
@@ -277,8 +278,8 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
                 margin-end: 6;
 
                 Gtk.Label sheet_title {
-                  label: _("Tile");
-                  halign: start;
+                  xalign: 0;
+                  wrap: true;
                   hexpand: true;
                   styles ["heading"]
                 }
@@ -296,7 +297,7 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
                 hscrollbar-policy: never;
                 vscrollbar-policy: automatic;
                 propagate-natural-height: true;
-                max-content-height: 360;
+                max-content-height: 240;
 
                 child: Gtk.Box sheet_slot {
                   margin-start: 12;

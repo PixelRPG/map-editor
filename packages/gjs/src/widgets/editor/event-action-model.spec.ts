@@ -98,6 +98,9 @@ export default async () => {
       expect('once' in newAction('give-item', 'g', { ...own, repeats: true })).toBe(false)
       expect('once' in newAction('give-item', 'g', { ...own, hasThing: false })).toBe(false)
       expect('once' in newAction('take-item', 'g', own)).toBe(false)
+      expect(newAction('change-gold', 'g', { ...own, handsOver: 'once' }).once).toBe(true)
+      expect('once' in newAction('show-text', 'g', { ...own, handsOver: 'once' })).toBe(false)
+      expect('once' in newAction('give-item', 'g', { ...own, handsOver: 'every-time' })).toBe(false)
       expect(newAction('show-text', 't', { ...own, speaker: 'Holm' })).toStrictEqual({
         ...defaultAction('show-text', 't'),
         speaker: 'Holm',

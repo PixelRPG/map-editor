@@ -26,7 +26,7 @@ export const npcRouteSpec: ComponentSpec = {
         { value: 'still', label: N_('Stands still') },
         { value: 'wander', label: N_('Wanders around') },
         { value: 'route', label: N_('Walks its round') },
-        { value: 'follow', label: N_('Follows the player') },
+        { value: 'follow', label: N_('Follows the hero') },
       ],
     },
     // Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.

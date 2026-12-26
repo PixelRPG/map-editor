@@ -119,6 +119,51 @@ export default async () => {
       expect(index.search('mia', 20).entries[0].isHero).toBe(true)
     })
 
+    await it('tells doors of one name apart by where they lead', async () => {
+      const { project, maps, characterIds } = game()
+      const door = (targetMapId: string) => ({ components: [{ type: 'teleport', targetMapId }] })
+      const input = {
+        project: { ...project, entityLibrary: [thing('door', 'Door', door('island').components)] } as GameProjectData,
+        maps: [
+          { ...maps[0], objectPlacements: [at('d1', 'door'), at('d2', 'door', { overrides: door('cave') })] },
+          maps[1],
+          { id: 'cave', name: 'Cave', objectPlacements: [at('d3', 'door', { overrides: door('') })] },
+        ] as unknown as MapData[],
+        characterIds,
+      }
+      const index = new GameIndex(input)
+      const doors = index.search('door', 20).entries
+      expect(doors.map(({ mapName, leadsTo, placementIds }) => [mapName, leadsTo, placementIds])).toStrictEqual([
+        ['Harbour', 'Island', ['d1']],
+        ['Harbour', 'Cave', ['d2']],
+        ['Cave', undefined, ['d3']],
+      ])
+      // The map by its name first, then every door that leads there.
+      expect(index.search('cave', 20).entries.map(({ title, placementIds }) => [title, placementIds])).toStrictEqual([
+        ['Cave', []],
+        ['Door', ['d2']],
+      ])
+    })
+
+    await it('finds scenes, what the game remembers and own sounds, and leads to their row', async () => {
+      const { project, ...rest } = game()
+      const grown = {
+        ...project,
+        routines: [{ id: 'r', name: 'Bell scene', actions: [] }],
+        flags: [{ id: 'f', name: 'Bell rung', kind: 'boolean', initial: false, scope: 'global' }],
+        sounds: [
+          { id: 's', name: { en: 'Bell', de: 'Glocke' }, path: 'sounds/bell.wav', kind: 'sfx' },
+          { id: 'b', name: 'Bell', path: 'builtin:bell', kind: 'sfx' },
+        ],
+      } as unknown as GameProjectData
+      const found = new GameIndex({ project: grown, ...rest }).search('bell', 20).entries
+      expect(found.map(({ kind, link }) => [kind, link])).toStrictEqual([
+        ['sound', { action: 'win.game-section', target: 'sounds', row: { kind: 'listed', id: 's' } }],
+        ['scene', { action: 'win.edit-routine', target: 'r' }],
+        ['flag', { action: 'win.game-section', target: 'flags', row: { kind: 'listed', id: 'f' } }],
+      ])
+    })
+
     await it('shows every map with what is on it while nothing is typed, a full one no more than its share', async () => {
       const list = new GameIndex(game()).browse(['island', 'harbour'], 5)
       expect(titles(list)).toStrictEqual(['Island @ Island', 'Tom @ Island', 'Harbour @ Harbour', 'Tree @ Harbour'])

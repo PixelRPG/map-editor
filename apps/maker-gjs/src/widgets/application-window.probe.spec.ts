@@ -25,6 +25,10 @@ export default async () => {
       expect(probe.undoFromToast({ later: true })).toStrictEqual([])
     })
 
+    await it('takes a step back and forward for the buttons and keys', async () => {
+      expect(probe.stepsByHand()).toStrictEqual(['undo', 'redo'])
+    })
+
     await it('takes the word on a map’s new size away with the step', async () => {
       expect(probe.sizeToastAfterUndo()).toStrictEqual([1, 0])
     })
@@ -364,6 +368,11 @@ export default async () => {
       const { rows, answer } = probe.doorToNewMap()
       expect(rows).toStrictEqual(['New map'])
       expect(answer).toStrictEqual({ targetMapId: 'house', addDoorBack: true })
+    })
+
+    await it('has the current one of thirty maps at the top, and finds the others by name', async () => {
+      const list = { first: 'Map 17', hits: 11 }
+      expect(probe.longListsOfMaps()).toStrictEqual([list, list])
     })
 
     await it('offers a room to go inside, first for the door of a house', async () => {

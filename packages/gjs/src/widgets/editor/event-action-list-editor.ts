@@ -35,7 +35,14 @@ import { discard, signalsOf } from '../../utils/discard.ts'
 import { fillOnceOpen } from '../../utils/fill-once-open.ts'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
 import { millisecondsOf, secondsDigits, secondsOf } from '../common/seconds.ts'
-import { askingFor, isHandedOver, withHandOver } from './hand-over.model.ts'
+import {
+  askingFor,
+  handsOverAt,
+  isHandedOver,
+  isWantedEveryTime,
+  withEveryTime,
+  withHandOver,
+} from './hand-over.model.ts'
 import { type LocalizedEntryRow, localizedEntryRow } from './language-text-row.ts'
 import { speakerWritten, TextLanguageState } from './text-language.model.ts'
 import { branchesBeside, type BranchBeside, moveIntoBranch, moveOut } from './branch-moves.model.ts'
@@ -125,6 +132,7 @@ import {
   newAction,
   flagValueForKind,
   type IfAction,
+  isReward,
   isTooDeep,
   leadingTexts,
   makeActionId,
@@ -827,6 +835,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         ownerWalks: this._ctx.ownerWalks(),
         hasThing: !this._ctx.session.ofItem && this._ctx.hostRoutine() === null,
         repeats: this._isInRepeat(),
+        handsOver: handsOverAt(this._ctx.session.root, this._path, this._refOptions.items ?? []),
         question: firstQuestion(this._refOptions),
         speaker: this._ctx.session.speakerAt(this._path),
       }),
@@ -1056,7 +1065,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     if (action.type === 'if') this._addIfRows(row, list, index, afterEdit)
     else for (const fieldRow of this._buildFields(action, list, index, afterEdit)) row.add_row(fieldRow)
     // An item's use belongs to no thing that could remember it.
-    if (mayBeOnce(action.type) && !this._ctx.session.ofItem) {
+    if ((mayBeOnce(action.type) || (action.once && isReward(action.type))) && !this._ctx.session.ofItem) {
       row.add_row(
         switchRow(_('Only the first time'), action.once === true, (on) => {
           this._patch(list, index, { once: on || undefined })
@@ -1884,20 +1893,39 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const items = () => this._refOptions.items ?? []
     const handOver = switchRow(_('Hand it over'), isHandedOver(block(), items()) === true, (on) => {
       if (isHandedOver(block(), items()) === on) return
-      list[index] = withHandOver(block(), items(), on, makeActionId('take-item', this._takenIds()))
+      // Only a thing remembers what it got, see `newAction`.
+      const once = !this._ctx.session.ofItem && this._ctx.hostRoutine() === null && !this._isInRepeat()
+      list[index] = withHandOver(block(), items(), on, makeActionId('take-item', this._takenIds()), once)
       afterEdit()
       this.fieldChanged()
     })
-    // Translators: "Otherwise" is the second list of an "Only if" step.
-    handOver.set_subtitle(_('It is no longer in the bag then. The next time, “Otherwise” happens.'))
+    handOver.set_subtitle(_('It is no longer in the bag then.'))
+    // Translators: whether somebody wants an item again and again, like a shopkeeper, or only once.
+    const everyTime = switchRow(_('Wants it every time'), isWantedEveryTime(block(), items()) === true, (every) => {
+      if (isWantedEveryTime(block(), items()) !== !every) return
+      list[index] = withEveryTime(block(), items(), every)
+      afterEdit()
+      this.fieldChanged()
+    })
     const showHandOver = () => {
       const now = isHandedOver(block(), items())
       handOver.set_visible(now !== null)
       handOver.set_active(now === true)
+      const every = isWantedEveryTime(block(), items())
+      // An item's use belongs to no thing that could remember it.
+      everyTime.set_visible(every !== null && !this._ctx.session.ofItem)
+      everyTime.set_active(every === true)
+      everyTime.set_subtitle(
+        every
+          ? // Translators: "Otherwise" is the second list of an "Only if" step.
+            _('The next time, “Otherwise” happens again.')
+          : // Translators: "Then" is the first list of an "Only if" step.
+            _('Once is enough. After that, “Then” happens without it.'),
+      )
     }
     showHandOver()
     this._bodySays.set(`${list[index].id}/hand-over`, showHandOver)
-    const bodies = [handOver, ...this._buildBodyRows(list, index, afterEdit)]
+    const bodies = [handOver, everyTime, ...this._buildBodyRows(list, index, afterEdit)]
     let shown = false
     const rows = new ConditionRows(
       { add: (child) => row.add_row(child), remove: (child) => row.remove(child) },
@@ -2159,7 +2187,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
    * The flag picker (see {@link flagPickerRow}). A flag of another kind
    * swaps the value editor and the value with it.
    */
-  private _flagRow(list: ActionData[], index: number, afterEdit: () => void, onlyKind?: FlagKind): Adw.ComboRow {
+  private _flagRow(list: ActionData[], index: number, afterEdit: () => void, onlyKind?: FlagKind): Adw.ActionRow {
     const held = () => list[index] as Extract<ActionData, { type: 'set-flag' | 'change-counter' }>
     // Store a pick; true when the value editor has to change with it.
     const store = (id: string): boolean => {

@@ -35,40 +35,30 @@ template $ObjectsView : Adw.Bin {
           orientation: vertical;
           spacing: 18;
 
+          // On a phone the page of an empty list, see `EmptyPage`.
+          Gtk.Box none_slot {
+            orientation: vertical;
+            visible: false;
+            margin-top: 12;
+          }
+
           Gtk.Stack list_stack {
             hhomogeneous: false;
 
             Gtk.StackPage {
               name: "empty";
 
-              // A slim hint only. The rich onboarding (status page,
-              // Graphics → Characters → Things diagram, template tiles)
-              // lives in `$PixelRpgObjectDetailPane`'s "none" page: this
-              // widget is the SIDEBAR of the Library's
+              // A slim hint only: what belongs here is beside it, and there
+              // the room is. This widget is the SIDEBAR of the Library's
               // `Adw.NavigationSplitView`, which honours a sidebar child's
               // minimum width over `max-sidebar-width` — a status page here
               // pushed the 300 px sidebar out to 472 px.
-              // The button drills the collapsed split into that page, so
-              // the tiles stay reachable on a phone where the gallery is
-              // the only visible half.
-              child: Gtk.Box {
-                orientation: vertical;
-                spacing: 12;
-                valign: center;
-
-                Gtk.Label {
-                  label: _("No things yet.");
-                  wrap: true;
-                  justify: center;
-                  styles ["dim-label"]
-                }
-
-                Gtk.Button {
-                  label: _("Start from a template");
-                  halign: center;
-                  clicked => $_onEmptyStartClicked();
-                  styles ["pill", "suggested-action"]
-                }
+              child: Gtk.Label {
+                label: _("No things yet.");
+                wrap: true;
+                justify: center;
+                valign: start;
+                styles ["dim-label"]
               };
             }
 

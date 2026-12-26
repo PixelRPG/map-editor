@@ -71,7 +71,7 @@ export class PieceMarking {
     const isBlock = marked !== null && marked.columns * marked.rows > 1 && isSheetPiece(marked)
     const piece = known ?? (isBlock ? { ...marked, above: usualAbove(marked.rows) } : null)
     detail?.showPieces({
-      sheet: { id: sheet.id, texture, grid, pieces },
+      pieces,
       shown: piece && { texture, grid, piece, hero: this.hero },
       isPiece: known !== null,
     })

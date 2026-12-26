@@ -69,6 +69,16 @@ export function revealNamed(root: () => Gtk.Widget | null, name: string, isWante
   revealFound(root, (from) => namedIn(from, name), isWanted)
 }
 
+/** {@link revealNamed} for one row of a long list, which opens: a focus alone is easily missed among fifty like it. */
+export function openNamed(root: () => Gtk.Widget | null, name: string, isWanted: () => boolean = () => true): void {
+  const find = (from: Gtk.Widget) => {
+    const row = namedIn(from, name)
+    if (row instanceof Adw.ExpanderRow) row.set_expanded(true)
+    return row
+  }
+  revealFound(root, find, isWanted)
+}
+
 /**
  * Lead somebody to the field that says one of `words`, a text in all its languages:
  * the rows around it open, it is in sight and has the focus, with the cursor behind

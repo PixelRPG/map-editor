@@ -53,7 +53,7 @@ import { seenAtTheStart } from './seen-at-the-start.ts'
 import { halfEnemies, mendEnemies } from './half-enemies.ts'
 import { mendSilent, silentThings } from './silent-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
-import { withoutWords } from './without-words.ts'
+import { emptyLines, withoutWords } from './without-words.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
 import { endFinding } from './reach/end-finding.ts'
@@ -602,6 +602,7 @@ export class GameController {
         halfEnemies: halfEnemies(data, maps),
         silentThings: silentThings(data, maps),
         withoutWords: withoutWords(data, maps),
+        emptyLines: emptyLines(data, maps),
         goldInVain: goldInVain(users),
         seenAtTheStart: seenAtTheStart(data, maps),
         systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
