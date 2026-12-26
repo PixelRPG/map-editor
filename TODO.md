@@ -10,7 +10,6 @@ Conventions:
 ## Editor / tooling
 
 - **A flag that was already left behind keeps its old name** — a task's flag follows the title only while it still carries the title before this change (`hasItsOwnName`, `tasks-edit.ts`). One that fell behind earlier looks the same as a name somebody typed, so it stays until it is renamed in Flags. A name typed exactly as "<title>: done" counts as automatic. *owner: maker*
-- **The Follow banner goes under a full-height sheet on a phone** — it lies on nothing, but Stop is reachable only after the sheet is pulled down. *owner: gjs*
 - **Trees laid before "one walks behind a tree" stay flat** — a map keeps the tiles it has, and a game keeps its own copy of the starter's sheet, whose pictures say nothing about what is above the hero. *Library › Graphics* moves the line of each picture by hand; what is laid already has to be painted again. An offer to do both for a whole game ("Walk behind all trees", one Undo) would need to know which tiles somebody put there on purpose. *owner: human decides, then engine + maker*
 - **The credits an author writes have one language** — `CreditEntry.name` is a plain string; only what the app brings along is translated (`credit-words.ts`). *owner: engine*
 - **What two people can still lose to each other in the project** — (a) The place of a map's card in the atlas is taken as it arrives. (b) A sheet deleted and taken back while the friend puts it on a map can be missing there for one of them; it is said, not repaired. See `docs/concepts/collaboration-and-multiplayer.md` § Two people edit one record. *owner: engine + maker*
@@ -122,7 +121,6 @@ Conventions:
 ## Welcome / project lifecycle
 
 - **A renamed game keeps the folder it was made in** — "Dragon island" lies in `New game 2`. The lists show the name of the game only, so it is seen in a file window and in the tooltip of a row. Moving a folder while the game is open or shared needs a decision. *owner: maker*
-- **A tap into a closed field puts the cursor at the end, not where the finger was** (`swipePastFields`); the second tap sets it. Untried on a real phone with its keyboard on screen. *owner: gjs*
 
 - **No shipped game has the first steps yet** — the card, the store and the five tasks work for any project with `editorData.firstSteps` (`docs/concepts/editor-architecture.md`), but none in `games/` carries that mark: which game gets the sign, a chest in its Things and the mark is still to be decided. There is also no place in the editor to set the mark.
 - **Pictures of games are made anew after a start** — `MapPreview` keeps them while the app runs and reads a game again only when one of its files changed (`map-preview.files.ts`); 48 are kept, so scrolling through a longer list reads some twice. Keeping them on disk would help a slow computer. *owner: maker / gjs*

@@ -8,9 +8,30 @@ import Gtk from '@girs/gtk-4.0'
 import { LONG_TASK } from './first-steps-card.probe.ts'
 import { loadPackageStyles } from './phone-chrome.probe.ts'
 import { pumpUntil } from './pixel-probe.ts'
+import type { SheetDetentController } from './sheet-detent-controller.ts'
 import { SceneEditor, type SceneEditorLayout } from './scene-editor.ts'
 
 export { hasDisplay } from './pixel-probe.ts'
+
+/** Whether Stop is on the sheet, or under it, for each height of the sheet of a phone and then on a wide window. */
+export function stopOnSheet(): boolean[] {
+  const editor = new SceneEditor()
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 640, content: editor })
+  editor.setEngine(new Gtk.Box({ hexpand: true, vexpand: true }))
+  editor.setLayout('phone')
+  editor.setFollowing('Rabbit')
+  window.present()
+  const parts = editor as unknown as Record<string, Gtk.Widget> & { _detents: SheetDetentController }
+  const isOnSheet = () => parts._follow_stop.is_ancestor(parts._sheet_view) && parts._follow_banner.get_visible()
+  const seen = (['half', 'full', 'half', 'full'] as const).map((detent) => {
+    parts._detents.setDetent(detent)
+    return isOnSheet()
+  })
+  editor.setLayout('wide')
+  seen.push(isOnSheet())
+  window.destroy()
+  return seen
+}
 
 /** The floating pieces the follow banner lies on, by the name of their field. */
 export function followBannerCovers(layout: SceneEditorLayout, width: number, height: number): string[] {

@@ -57,6 +57,7 @@ export declare const InternalChildren: [
   "pick_note",
   "pick_undo",
   "pick_cancel",
+  "follow_slot_map",
   "follow_banner",
   "follow_label",
   "follow_stop",
@@ -80,6 +81,7 @@ export declare const InternalChildren: [
   "selection_expand",
   "sheet_view",
   "sheet_grabber",
+  "follow_slot_sheet",
   "sheet_switcher",
   "brush_head_sheet",
   "sheet_scroller",
@@ -126,6 +128,7 @@ export interface Children {
   _pick_note: Gtk.Label;
   _pick_undo: Gtk.Button;
   _pick_cancel: Gtk.Button;
+  _follow_slot_map: Adw.Bin;
   _follow_banner: Gtk.Box;
   _follow_label: Gtk.Label;
   _follow_stop: Gtk.Button;
@@ -149,6 +152,7 @@ export interface Children {
   _selection_expand: Gtk.Button;
   _sheet_view: Gtk.Box;
   _sheet_grabber: Gtk.Box;
+  _follow_slot_sheet: Adw.Bin;
   _sheet_switcher: Adw.InlineViewSwitcher;
   _brush_head_sheet: Adw.Bin;
   _sheet_scroller: Gtk.ScrolledWindow;
