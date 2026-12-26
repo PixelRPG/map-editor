@@ -38,9 +38,17 @@ export default async () => {
       expect(all).toStrictEqual(ENTITY_TEMPLATES.map((t) => t.id))
       // Blank ("add components yourself") is the expert's front door.
       expect(simple.includes('custom')).toBe(false)
-      expect(all.length - simple.length).toBe(2)
-      // One "walk here" spot is enough for a beginner.
-      expect(simple.includes('event')).toBe(false)
+      expect(all.length - simple.length).toBe(1)
+    })
+
+    await it('has no two cards that make the same thing', async () => {
+      const onContact = ENTITY_TEMPLATES.filter(({ components }) => {
+        const said = components.filter(
+          ({ type, ...rest }) => type !== 'actions' || JSON.stringify(rest) !== '{"actions":[]}',
+        )
+        return JSON.stringify(said) === '[{"type":"trigger","on":"walk-onto"}]'
+      })
+      expect(onContact.map(({ id }) => id)).toStrictEqual(['trigger'])
     })
 
     await it('writes no language nobody has written: a German game keeps its line in German only', async () => {
