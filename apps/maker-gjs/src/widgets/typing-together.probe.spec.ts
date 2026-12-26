@@ -537,6 +537,20 @@ export default async () => {
       })
     })
 
+    await it('says that what a friend removed is back', async () => {
+      await shared(async (t) => {
+        const page = PAGES['the name of a thing']
+        await page.open(t)
+        const sign = { ...entity(t, 'friend', 'sign') }
+        page.remove(t)
+        await t.arrive()
+        expect(t.notices().map(([words]) => words)).toStrictEqual(['Tom removed “Sign”.'])
+        t.friend.upsertEntity(sign, 'objects')
+        await t.arrive()
+        expect(t.notices().map(([words]) => words)).toStrictEqual(['“Sign” is back'])
+      })
+    })
+
     await it('Undo says which friend changed it since', async () => {
       await shared(async (t) => {
         await t.openRoom()

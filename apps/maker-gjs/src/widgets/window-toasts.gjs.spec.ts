@@ -52,6 +52,7 @@ export default async () => {
         barsBelow: () => ({ tabs: false, mapBar: false, pageEndsThere: false }),
         isTextBoxOpen: () => false,
         peerName: () => 'Mia',
+        thingsCalled: () => 0,
         ...host,
       })
       const live = (toasts as unknown as { _liveToasts: Set<Adw.Toast> })._liveToasts
@@ -283,6 +284,26 @@ export default async () => {
       expect(toasts.showToast('Saved').get_priority()).toBe(Adw.ToastPriority.HIGH)
       question.dismiss()
       expect(toasts.showToast('Saved').get_priority()).toBe(Adw.ToastPriority.NORMAL)
+    })
+
+    await it('says that something is back, and keeps the words that were typed into it', async () => {
+      for (const words of ['', 'Once upon a time']) {
+        // The page says it before the thing has left the game, where another one has the same name.
+        let count = 2
+        const { toasts, said, live, copied } = setUp({ thingsCalled: () => count })
+        toasts.sayGone('Ida', words, true)
+        const step = (now: number) => {
+          count = now
+          toasts.somethingChanged()
+          return said()
+        }
+        expect(step(1)).toStrictEqual(['Mia removed “Ida”.'])
+        expect(step(2)).toStrictEqual(['“Ida” is back'])
+        const [toast] = [...live]
+        expect(toast.get_button_label()).toBe(words ? 'Copy my words' : null)
+        if (words) toast.emit('button-clicked')
+        expect(copied).toStrictEqual(words ? [words] : [])
+      }
     })
 
     await it('waits for a place with a width', async () => {

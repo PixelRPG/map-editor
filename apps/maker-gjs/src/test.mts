@@ -86,6 +86,7 @@ import projectLoaderSuite from './services/project-loader.spec.js'
 import sharedCopiesSuite from './services/shared-copies.gjs.spec.js'
 import whoChangedSuite from './services/who-changed.spec.js'
 import wayBackControllerSuite from './services/way-back-controller.spec.js'
+import thingsCalledSuite from './services/things-called.spec.js'
 import sharingCodesSuite from './services/sharing-codes.gjs.spec.js'
 import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
@@ -305,6 +306,7 @@ const PARTS = {
     recentProjectsSuite,
     sharedCopiesSuite,
     sharingCodesSuite,
+    thingsCalledSuite,
     sandboxPathSuite,
   },
   // Everything one person does alone.

@@ -45,6 +45,8 @@ export interface ToastHost {
   isTextBoxOpen(): boolean
   /** Who else is in the session; `null` for nobody. */
   peerName(): string | null | undefined
+  /** How many things of the game are called that. */
+  thingsCalled(name: string): number
 }
 
 /**
@@ -91,7 +93,7 @@ export class WindowToasts {
   private _liveToasts = new Set<Adw.Toast>()
   private readonly _matters = new Matters<Adw.Toast>((toast) => this.takeAway(toast))
   /** What {@link sayGone} said last. */
-  private _lastGone: { name: string; words: string; toast: Adw.Toast } | null = null
+  private _lastGone: { name: string; words: string; toast: Adw.Toast; fewest: number } | null = null
 
   /** The Undo toasts of deletes: they stay, so what else there is to say has a place above them. */
   private readonly _keptToasts = new Set<Adw.Toast>()
@@ -259,7 +261,25 @@ export class WindowToasts {
     const isSame = byPeer && last?.name === name && this._liveToasts.has(last.toast)
     const all = isSame ? [...new Set([last.words, words])].filter(Boolean).join('\n') : words
     if (isSame) last.toast.dismiss()
-    this._lastGone = { name, words: all, toast: this._goneNotice(name, all, byPeer) }
+    // It may still be there: a page says it before the store has done it.
+    const fewest = this._host.thingsCalled(name)
+    this._lastGone = { name, words: all, toast: this._goneNotice(name, all, byPeer), fewest }
+  }
+
+  /** Somebody brought back what the last {@link sayGone} was about. The words typed into it are still nowhere else. */
+  private _checkGone(): void {
+    const last = this._lastGone
+    if (!last?.name || !this.isUp(last.toast)) return
+    const count = this._host.thingsCalled(last.name)
+    if (count <= last.fewest) {
+      last.fewest = count
+      return
+    }
+    this._lastGone = null
+    this.takeAway(last.toast)
+    const message = _('“%s” is back').replace('%s', () => last.name)
+    if (last.words) this.showLostWords(message, last.words, 0)
+    else this.showToast(message)
   }
 
   private _goneNotice(name: string, words: string, byPeer: boolean): Adw.Toast {
@@ -434,6 +454,7 @@ export class WindowToasts {
   somethingChanged(): void {
     this._undoToasts.refresh()
     this._matters.refresh()
+    this._checkGone()
   }
 
   /** Another page is open: an Undo of the page before goes with it, or comes back on the way back. */
