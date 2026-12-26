@@ -123,6 +123,10 @@ export default async () => {
       expect(['Forest ambience', 'Waldgeräusche']).toContain(await probe.musicOnSecondOpening())
     })
 
+    await it('takes the message that something did not open away with its game', async () => {
+      expect(await probe.noticesOfGames()).toStrictEqual([1, 0, 1, 0])
+    })
+
     await it('hides or shows the side panel of the page one is on with F9', async () => {
       const [map, mapAfter, world, worldAfter] = probe.sidePanelKey()
       expect([mapAfter[0] !== map[0], mapAfter[1] === map[1]]).toStrictEqual([true, true])

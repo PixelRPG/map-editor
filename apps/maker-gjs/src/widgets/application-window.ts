@@ -1678,12 +1678,19 @@ export class ApplicationWindow
     })
   }
 
+  private _notOpenedNotice: Adw.Toast | null = null
+
   private _sayWhatDidNotOpen(): void {
+    // It says "this game", and that is another one now.
+    if (this._notOpenedNotice) this._toasts.takeAway(this._notOpenedNotice)
+    this._notOpenedNotice = null
     const resource = this._projectStore.resource
     if (!resource) return
     const isWhole = [...resource.maps.values()].every(({ mapData }) => unreadMapEntriesOf(mapData).length === 0)
     if (isWhole && resource.missingMaps().length === 0 && unreadEntriesOf(resource.data).length === 0) return
-    void this._toasts.showNotice(_('Something in this game did not open. “Checkup” on the Game page says what it is.'))
+    this._notOpenedNotice = this._toasts.showNotice(
+      _('Something in this game did not open. “Checkup” on the Game page says what it is.'),
+    )
   }
 
   /**
