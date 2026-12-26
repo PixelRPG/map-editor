@@ -1491,6 +1491,7 @@ export class ProjectStore {
     if (!this._session) data.maps.splice(index, 0, ...data.maps.splice(-1, 1))
     this._persistProject()
     broadcastMapCreate(this._session, reference, mapData)
+    this._readNewMap(reference.id)
     this._events.emit('maps-changed', { added: reference.id })
     return true
   }
@@ -1692,7 +1693,7 @@ export class ProjectStore {
     return (edited as readonly SpriteSetReference[]).filter(({ id }) => there.has(id) || this._isListed(id))
   }
 
-  /** A new map of the friend is read from its file first; until then an edit of the friend, or the end of a sheet, waits. */
+  /** A new map is read from its file first; until then an edit of the friend, or the end of a sheet, waits. */
   private _readNewMap(id: string): void {
     if (!this.resource) return
     const reading = this.resource
@@ -2860,6 +2861,7 @@ export class ProjectStore {
     applyMapCreate(data, reference)
     this._persistProject()
     broadcastMapCreate(this._session, reference, mapData)
+    this._readNewMap(id)
     this._events.emit('maps-changed', { added: id })
     return id
   }

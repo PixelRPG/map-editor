@@ -27,7 +27,7 @@ function pair() {
     hostCheck.close()
     guestCheck.close()
   }
-  return { host, guest, hostCheck, differences, close }
+  return { host, guest, hostCheck, guestCheck, differences, close }
 }
 
 export default async () => {
@@ -61,6 +61,26 @@ export default async () => {
       await wait(20)
       expect(differences).toStrictEqual([])
       close()
+    })
+
+    await it('forgets a question from before a deed that no count holds', async () => {
+      for (const own of [true, false]) {
+        const { guest, hostCheck, guestCheck, differences, close } = pair()
+        const question = { mapId: 'room', digest: 'without the sheet', nextSeq: 0, seen: 0 }
+        guest.idle = false
+        guestCheck.receive(question)
+        guestCheck.outdate(own)
+        // One that was on its way as well, when the deed was ours.
+        if (own) guestCheck.receive(question)
+        guest.idle = true
+        await wait(20)
+        expect(differences).toStrictEqual([])
+        guest.map = 'other'
+        hostCheck.touch('room')
+        await wait(20)
+        expect(differences).toStrictEqual(['room'])
+        close()
+      }
     })
 
     await it('waits until both have put everything in', async () => {
