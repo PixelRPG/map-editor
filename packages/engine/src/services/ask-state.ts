@@ -36,11 +36,12 @@ export function optionsOpen(box: AskBoxData): boolean {
 }
 
 /**
- * A fresh answer state. Confirm and cancel start as "held": the press
- * that revealed the last page must be released before it can pick.
+ * A fresh answer state. Confirm and cancel start as "held", and so
+ * does a direction: the press that revealed the last page, or that chose the
+ * answer this question stands in, must be released before it can do more.
  */
 export function newAskData(count: number, cancelIndex: number | null): AskData {
-  return { count, highlight: 0, read: null, cancelIndex, confirmWasHeld: true, cancelWasHeld: true, menuWas: 0 }
+  return { count, highlight: 0, read: null, cancelIndex, confirmWasHeld: true, cancelWasHeld: true, menuWas: null }
 }
 
 /** Which rows are shown shortened, as the layout on the screen has them. */

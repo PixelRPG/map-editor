@@ -61,8 +61,8 @@ export default async () => {
       expect(cutsOff(call('gone'))).toBe(false)
     })
 
-    await it('is not certain about a routine the game may refuse to run', async () => {
-      expect(cutsOff(call('asks'), [routine('asks', ask([], []), door)])).toBe(false)
+    await it('knows one that asks first, and is not certain about one the game may refuse to run', async () => {
+      expect(cutsOff(call('asks'), [routine('asks', ask([], []), door)])).toBe(true)
       expect(cutsOff(call('a'), [routine('a', call('b'), text), routine('b', call('a'), door)])).toBe(false)
     })
 

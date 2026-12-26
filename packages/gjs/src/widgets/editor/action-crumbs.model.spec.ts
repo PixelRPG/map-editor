@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import { type ActionData, BLOCK_MAX_DEPTH, type LocalizedText } from '@pixelrpg/engine'
-import { type CrumbWords, fullTrail, pageCrumbs, shortTrail, TRAIL_BUDGET } from './action-crumbs.model.ts'
+import { type CrumbWords, fullTrail, levelsOf, pageCrumbs, shortTrail, TRAIL_BUDGET } from './action-crumbs.model.ts'
 import type { ActionPath } from './action-list-path.model.ts'
 
 const words: CrumbWords = {
@@ -53,6 +53,12 @@ export default async () => {
         title: 'Yes',
         segments: ['Sign', 'repeat', 'Each time', 'Ask: Rest?', 'Yes'],
       })
+    })
+
+    await it('lists one line for each level, the thing first and this page last', async () => {
+      const { segments = [] } = pageCrumbs(sample('Yes'), YES, 'Sign', words) ?? {}
+      expect(levelsOf(segments)).toStrictEqual(['Sign', 'repeat › Each time', 'Ask: Rest? › Yes'])
+      expect(levelsOf(['Sign'])).toStrictEqual(['Sign'])
     })
 
     await it('titles an answer with its label and falls back while it is empty', async () => {

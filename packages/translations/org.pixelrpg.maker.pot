@@ -823,10 +823,6 @@ msgstr ""
 msgid "A price of 0 uses the item’s own price."
 msgstr ""
 
-#. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
-msgid "A question cannot go in here. Put it in the first list of a person or a thing."
-msgstr ""
-
 msgid "A spear hits things a step further away, but takes longer between swings"
 msgstr ""
 
@@ -1000,6 +996,11 @@ msgstr[1] ""
 msgid "After the next door they are at home again"
 msgstr ""
 
+#. Translators: below a question; %1$s is one of its answers and %2$s the question that is asked after it.
+#, javascript-format
+msgid "After “%1$s”: %2$s"
+msgstr ""
+
 msgid "All"
 msgstr ""
 
@@ -1145,9 +1146,6 @@ msgstr ""
 
 #, javascript-format
 msgid "Ask: %1$s"
-msgstr ""
-
-msgid "Asks a question, and one is already open here"
 msgstr ""
 
 msgid "At hero height"
@@ -2505,6 +2503,9 @@ msgstr ""
 msgid "Gives it, on %s"
 msgstr ""
 
+msgid "Go back to"
+msgstr ""
+
 msgid "Go back, then make a chest in the Library"
 msgstr ""
 
@@ -3225,6 +3226,11 @@ msgstr ""
 msgid "Listen"
 msgstr ""
 
+#. Translators: in a list of actions inside so many others that no question, "Only if" or "Repeat" fits in; %d is that number.
+#, javascript-format
+msgid "Lists go no deeper than this (%d). For more, add “Play a scene”."
+msgstr ""
+
 msgid "Load"
 msgstr ""
 
@@ -3742,11 +3748,6 @@ msgid "No longer say this?"
 msgstr ""
 
 msgid "No map yet"
-msgstr ""
-
-#. Translators: a dimmed row of the "Add action" dialog; %d is the most levels lists may nest.
-#, javascript-format
-msgid "No more lists in here, this is as deep as they go (%d)"
 msgstr ""
 
 msgid "No music"
@@ -6029,6 +6030,11 @@ msgstr ""
 msgid "Then come the credits, if there are any"
 msgstr ""
 
+#. Translators: below the words of a thing; %s is the question it asks after them.
+#, javascript-format
+msgid "Then it asks: %s"
+msgstr ""
+
 #. Translators: above the words of a branch: “If the key is in the bag. Then it says: …. Otherwise it says: …”.
 msgid "Then it says"
 msgstr ""
@@ -6186,6 +6192,11 @@ msgstr ""
 msgid "This is in another tileset of the map:"
 msgstr ""
 
+#. Translators: lists of actions inside each other; %1$s is the number of the one somebody is in, %2$s the highest there can be.
+#, javascript-format
+msgid "This is list %1$s. They go down to number %2$s."
+msgstr ""
+
 msgid "This is not true"
 msgstr ""
 
@@ -6270,9 +6281,6 @@ msgid "This save could not be opened"
 msgstr ""
 
 msgid "This save is damaged"
-msgstr ""
-
-msgid "This scene asks a question, and one is already open here. The game skips it."
 msgstr ""
 
 msgid "This scene is still used"
@@ -7117,6 +7125,9 @@ msgid "Yesterday"
 msgstr ""
 
 msgid "You are already building together. Leave that game first."
+msgstr ""
+
+msgid "You are here"
 msgstr ""
 
 msgid "You are in! Open a map and build together."

@@ -39,8 +39,6 @@ export type ActionPath = readonly PathStep[]
 export interface ListPlace {
   /** The list's level: the component's own is 0, a body inside a block is 1. */
   readonly depth: number
-  /** False inside an answer and in an item's use: those lists may not ask anything. */
-  readonly questions: boolean
 }
 
 /** A path that still leads somewhere: the list itself and its place. */
@@ -70,18 +68,15 @@ export function bodyList(action: ActionData, body: string): ActionData[] | undef
  * The arrays returned are the ones inside `root`, so an edit made through
  * them is an edit of `root`.
  */
-export function resolveList(root: ActionData[], path: ActionPath, rootQuestions = true): ResolvedList | undefined {
+export function resolveList(root: ActionData[], path: ActionPath): ResolvedList | undefined {
   let list = root
-  let questions = rootQuestions
   for (const step of path) {
     const action = list.find((a) => a.id === step.action)
     const next = action ? bodyList(action, step.body) : undefined
     if (!action || !next) return undefined
-    // An answer's list runs while the question box is up: no second question.
-    if (action.type === 'ask') questions = false
     list = next
   }
-  return { list, place: { depth: path.length, questions } }
+  return { list, place: { depth: path.length } }
 }
 
 /**
@@ -102,10 +97,10 @@ export function speakerAt(root: ActionData[], path: ActionPath): LocalizedText |
 }
 
 /** The steps of the walk `path` leads to, or `undefined` when it leads to none. */
-export function resolveSteps(root: ActionData[], path: ActionPath, rootQuestions = true): MoveStep[] | undefined {
+export function resolveSteps(root: ActionData[], path: ActionPath): MoveStep[] | undefined {
   const last = path[path.length - 1]
   if (last?.body !== STEPS_BODY) return undefined
-  const parent = resolveList(root, path.slice(0, -1), rootQuestions)
+  const parent = resolveList(root, path.slice(0, -1))
   const action = parent?.list.find((a) => a.id === last.action)
   return action?.type === 'move-route' ? action.steps : undefined
 }
@@ -229,11 +224,11 @@ export class ActionListSession {
   private readonly _members = new Set<ActionListMember>()
 
   /**
-   * `questions`: whether the component's own list may ask (an item's use
-   * may not). `onChange` gets the whole component after every edit.
+   * `ofItem`: the list is what using an item does, so it belongs to no thing
+   * that stands anywhere. `onChange` gets the whole component after every edit.
    */
   constructor(
-    readonly questions: boolean,
+    readonly ofItem: boolean,
     private readonly _onChange: (value: ComponentData) => void,
   ) {}
 
@@ -249,12 +244,12 @@ export class ActionListSession {
 
   /** The list at `path` and its place, or `undefined` when the path no longer leads anywhere. */
   resolve(path: ActionPath): ResolvedList | undefined {
-    return resolveList(this._root, path, this.questions)
+    return resolveList(this._root, path)
   }
 
   /** The steps of the walk at `path`, or `undefined` when there is none there. */
   resolveSteps(path: ActionPath): MoveStep[] | undefined {
-    return resolveSteps(this._root, path, this.questions)
+    return resolveSteps(this._root, path)
   }
 
   /** Who speaks in a new text at `path`. */

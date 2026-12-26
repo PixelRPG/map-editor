@@ -11,7 +11,7 @@ import {
   withMapAnswer,
   speakerAt,
 } from './action-list-path.model.ts'
-import { MissingActionReason, missingActionReasons, pickableActionTypes } from './event-action-model.ts'
+import { pickableActionTypes } from './event-action-model.ts'
 
 const wait = (id: string): ActionData => ({ id, type: 'wait', ms: 10 })
 
@@ -70,17 +70,11 @@ export default async () => {
       const root = threeLevels()
       const found = resolveList(root, TO_ANSWER)
       expect(found?.list.map((a) => a.id)).toStrictEqual(['wait-1'])
-      expect(found?.place).toStrictEqual({ depth: 3, questions: false })
+      expect(found?.place).toStrictEqual({ depth: 3 })
       found?.list.push(wait('wait-2'))
       expect(JSON.stringify(root)).toContain('wait-2')
-      expect(resolveList(root, [])?.place).toStrictEqual({ depth: 0, questions: true })
-      expect(resolveList(root, TO_ANSWER.slice(0, 2))?.place).toStrictEqual({ depth: 2, questions: true })
-    })
-
-    await it('reads an item use as a list that may not ask, at every depth', async () => {
-      const root = threeLevels()
-      expect(resolveList(root, [], false)?.place.questions).toBe(false)
-      expect(resolveList(root, TO_ANSWER.slice(0, 1), false)?.place.questions).toBe(false)
+      expect(resolveList(root, [])?.place).toStrictEqual({ depth: 0 })
+      expect(resolveList(root, TO_ANSWER.slice(0, 2))?.place).toStrictEqual({ depth: 2 })
     })
 
     await it('answers undefined once a step is gone', async () => {
@@ -97,7 +91,7 @@ export default async () => {
       ).toBe(undefined)
     })
 
-    await it('offers no block at the depth cap and says why', async () => {
+    await it('offers no block at the depth cap', async () => {
       // Eight nested repeats: the innermost body is at depth 8.
       let inner: ActionData[] = []
       const root: ActionData[] = inner
@@ -114,12 +108,11 @@ export default async () => {
       const offered = pickableActionTypes(place)
       expect(offered.some((type) => type === 'if' || type === 'repeat' || type === 'ask')).toBe(false)
       expect(offered.includes('stop')).toBe(true)
-      expect(missingActionReasons(place)).toStrictEqual([MissingActionReason.TooDeep])
     })
 
     await it('ignores the echo of its own edit and redraws for a value from outside', async () => {
       const values: ComponentData[] = []
-      const session = new ActionListSession(true, (v) => values.push(v))
+      const session = new ActionListSession(false, (v) => values.push(v))
       const a = member()
       session.join(a)
       expect(session.replace(threeLevels())).toBe(true)
@@ -131,7 +124,7 @@ export default async () => {
 
     await it('hands the host the whole component for an edit on a page, once', async () => {
       const values: ComponentData[] = []
-      const session = new ActionListSession(true, (v) => values.push(v))
+      const session = new ActionListSession(false, (v) => values.push(v))
       session.replace(threeLevels())
       const inline = member()
       const page = member()
@@ -155,7 +148,7 @@ export default async () => {
     })
 
     await it('keeps a steps page alive while its walk is there', async () => {
-      const session = new ActionListSession(true, () => {})
+      const session = new ActionListSession(false, () => {})
       const walk: ActionData = { id: 'walk-1', type: 'move-route', target: 'this', steps: [] }
       session.replace([{ id: 'repeat-1', type: 'repeat', times: 2, actions: [walk] }])
       const path: ActionPath = [
@@ -179,8 +172,8 @@ export default async () => {
       const host = (v: ComponentData) => {
         stored = JSON.parse(JSON.stringify(v)) as ComponentData
       }
-      const peerA = new ActionListSession(true, host)
-      const peerB = new ActionListSession(true, host)
+      const peerA = new ActionListSession(false, host)
+      const peerB = new ActionListSession(false, host)
       peerA.replace(threeLevels())
       peerB.replace(threeLevels())
       const nobody = member()
@@ -258,14 +251,14 @@ export default async () => {
       expect(speakerAt(inIf(ask([])), answer)).toBe('Bird')
       expect(speakerAt([ask([])], [{ action: 'q', body: 'yes' }])).toBeUndefined()
 
-      const session = new ActionListSession(true, () => {})
+      const session = new ActionListSession(false, () => {})
       session.thingSpeaker = 'Tilly'
       expect(session.speakerAt([])).toBe('Tilly')
     })
 
     await it('knows under which name a text without a speaker is said', async () => {
       const languages = { default: 'en', others: ['de'], plain: 'en' }
-      const session = new ActionListSession(true, () => {})
+      const session = new ActionListSession(false, () => {})
       expect(session.ownSpeaker(languages)).toBeUndefined()
       session.person = { name: 'Mrs Pell', names: { de: 'Frau Pell' } }
       expect(session.ownSpeaker(languages)).toStrictEqual({ en: 'Mrs Pell', de: 'Frau Pell' })

@@ -198,7 +198,7 @@ export class EventActionListEditorStory extends StoryWidget {
       routines: [
         { value: 'greeting', label: 'Greeting', runs: ['greeting'] },
         { value: 'goodbye', label: 'Say goodbye', runs: ['goodbye', 'host'] },
-        { value: 'room', label: 'Offer a room', mayAsk: true, runs: ['room'] },
+        { value: 'room', label: 'Offer a room', runs: ['room'] },
       ],
       createRoutine: () => null,
       placements: [

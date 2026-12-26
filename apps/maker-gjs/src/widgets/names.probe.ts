@@ -7,7 +7,7 @@ import type Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { stillAlive } from '@pixelrpg/gjs/live-count'
-import { PRESENCE_ROW_NAME, presentAddActionDialog } from '@pixelrpg/gjs'
+import { PRESENCE_ROW_NAME, presentAddActionDialog, presentWayBackDialog } from '@pixelrpg/gjs'
 
 import { offeredTemplates } from '../services/entity-templates.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
@@ -315,7 +315,8 @@ export async function lookAtDialogs(): Promise<Dialogs> {
       () => {},
     ),
   )
-  await open('add action', () => presentAddActionDialog(window, { depth: 0, questions: true }, () => {}))
+  await open('add action', () => presentAddActionDialog(window, { depth: 0 }, () => {}))
+  await open('levels of a list', () => presentWayBackDialog(window, ['Sign', 'Ask: Rest? › Yes'], () => {}))
   act('select-placement', 'p-npc-forest-child')
   await open('only there when', () => named(window, PRESENCE_ROW_NAME)?.activate())
   // The last ones still slide away.
