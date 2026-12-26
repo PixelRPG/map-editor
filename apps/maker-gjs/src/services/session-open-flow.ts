@@ -2,12 +2,6 @@ import type { ProjectSnapshot } from '@pixelrpg/engine'
 
 import type { ScopedLogger } from './collab-log.ts'
 
-/** The slice of `CollabSession` the host open-flow drives. */
-export interface HostCollab {
-  start(): Promise<void>
-  close(reason: string): void
-}
-
 /** The slice of `CollabSession` the joiner open-flow drives. */
 export interface JoinerCollab {
   start(): Promise<void>
@@ -19,26 +13,6 @@ export interface JoinerHandshakeDeps {
   snapshotTimeoutMs?: number
   /** Injectable so the sequence unit-tests without touching the XDG data dir. */
   writeSandbox: (snapshot: ProjectSnapshot, roomId: string) => Promise<string>
-}
-
-/**
- * Await the handshake, tearing the session down before rethrowing.
- *
- * Without the teardown a peer-connect timeout leaves an orphaned
- * `PeerSession` + awareness channel behind — it keeps answering on the
- * wire although no state machine owns it any more.
- */
-export async function startOrTearDown(collab: HostCollab, closeReason: string): Promise<void> {
-  try {
-    await collab.start()
-  } catch (err) {
-    try {
-      collab.close(closeReason)
-    } catch {
-      /* best-effort */
-    }
-    throw err
-  }
 }
 
 /**

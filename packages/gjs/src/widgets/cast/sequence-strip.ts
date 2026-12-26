@@ -236,14 +236,15 @@ export class SequenceStrip extends Gtk.Box {
   }
 
   private _focusedChip(): number {
-    return this._chips.findIndex((chip) => chip.has_focus)
+    return this._chips.findIndex((chip) => chip.is_focus())
   }
 
   private _onKey(keyval: number, state: Gdk.ModifierType): boolean {
-    const mask = Gtk.accelerator_get_default_mod_mask()
-    if ((state & mask) !== 0) return false
+    const held = state & Gtk.accelerator_get_default_mod_mask()
     const focused = this._focusedChip()
     if (focused < 0) return false
+    if (held === Gdk.ModifierType.ALT_MASK) return this._onMoveKey(keyval, focused)
+    if (held) return false
     switch (keyval) {
       case Gdk.KEY_Left:
         if (focused > 0) this.emit('picture-selected', focused - 1)
@@ -262,6 +263,14 @@ export class SequenceStrip extends Gtk.Box {
       default:
         return false
     }
+  }
+
+  /** Alt and an arrow take the picture along, as the mouse does. */
+  private _onMoveKey(keyval: number, from: number): boolean {
+    if (keyval !== Gdk.KEY_Left && keyval !== Gdk.KEY_Right) return false
+    const gap = keyval === Gdk.KEY_Left ? from - 1 : from + 2
+    if (gap >= 0 && gap <= this._chips.length) this.emit('picture-moved', from, gap)
+    return true
   }
 }
 

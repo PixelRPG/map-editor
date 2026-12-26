@@ -53,8 +53,8 @@ export class TileHistory {
   /** The edits somebody may still undo or do again. */
   private readonly edits = new Map<string, Edit>()
   private count = 0
-  /** A copy of the map that a friend got holds all edits below this number. */
-  private sharedFrom = 0
+  /** The copy of the map that each friend got holds all edits below this number. */
+  private readonly copies = new Map<string, number>()
 
   /** Put an edit on its cells, on top, or below the edits named in `below`. Doing it twice is the same as once. */
   record(edit: string, cells: readonly EditedCell[], below: ReadonlySet<string> = new Set()): void {
@@ -125,24 +125,26 @@ export class TileHistory {
     if (cell) cell.ground ??= sprites
   }
 
-  /**
-   * A friend gets a copy of the map as it is now. The copy does not say who
-   * painted what. Whoever had one before is gone, and undoes nothing any more.
-   */
-  share(): void {
-    this.settle([...this.edits.keys()].filter((name) => !name.startsWith(OWN)))
-    this.sharedFrom = this.count
+  /** A friend gets a copy of the map as it is now, called `copy`. It does not say who painted what. */
+  share(copy: string): void {
+    this.copies.set(copy, this.count)
   }
 
-  /** Whether a friend who got a copy heard of this edit by itself. */
-  isShared(edit: string): boolean {
-    return (this.edits.get(edit)?.at ?? -1) >= this.sharedFrom
+  /** The friend with this copy is gone, and undoes none of their edits any more. `apps` as {@link appOfEdit} says. */
+  leave(copy: string, apps: ReadonlySet<string>): void {
+    this.copies.delete(copy)
+    this.settle([...this.edits.keys()].filter((name) => apps.has(appOfEdit(name))))
+  }
+
+  /** Whether the friend with this copy heard of this edit by itself. */
+  isShared(edit: string, copy: string): boolean {
+    return (this.edits.get(edit)?.at ?? -1) >= (this.copies.get(copy) ?? 0)
   }
 
   /** What the edits that went into a friend's copy show there now: the ground of the friend's cell. */
-  shownInCopy(address: CellAddress): Sprites | undefined {
+  shownInCopy(address: CellAddress, copy: string): Sprites | undefined {
     const cell = this.find(address)
-    return cell && (cell.marks.findLast(({ isOn, edit }) => isOn && !this.isShared(edit))?.sprites ?? cell.ground)
+    return cell && (cell.marks.findLast(({ isOn, edit }) => isOn && !this.isShared(edit, copy))?.sprites ?? cell.ground)
   }
 
   /**
@@ -200,6 +202,11 @@ export function tileHistoryOf(map: MapData): TileHistory {
 const OWN = `${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 6)}-`
 let made = 0
 const names = new WeakMap<object, string>()
+
+/** What all names begin with that one app gives while it runs. */
+export function appOfEdit(edit: string): string {
+  return edit.slice(0, edit.indexOf('-') + 1)
+}
 
 /** The name of the edit a command stands for, the same on every side and after every undo. */
 export function editNameOf(command: object): string {

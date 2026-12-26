@@ -28,6 +28,12 @@ export function textFocusAfterOpening(section: 'start' | 'about'): boolean {
   }
 }
 
+/** Whether Tab passes the list of sections. Else it chooses each one on its way, and ends on the last. */
+export function tabPassesSections(): boolean {
+  Adw.init()
+  return new GameView()._section_list.tab_behavior === Gtk.ListTabBehavior.ITEM
+}
+
 /** Tap the name on About; report the section that is open then. */
 export function sectionAfterNameTap(): string {
   Adw.init()

@@ -22,6 +22,7 @@ import {
   type MapData,
   type WayTap,
   placementOverridesFrom,
+  namedOnMap,
   resolvePlacementDefinition,
   type SpriteDataSet,
   spriteSetCollisionRefs,
@@ -35,6 +36,7 @@ import {
   type GameProjectResource,
   textLanguages,
   walksRound,
+  zoneAt,
 } from '@pixelrpg/engine'
 import {
   type ActionMapQuestion,
@@ -1115,12 +1117,13 @@ export class SceneEditorView extends ResponsiveEditorView {
     return selected.length === 1 ? selected[0] : null
   }
 
-  /** The tile and the thing on a place of the map, as a screen reader says them. */
+  /** What lies on a place of the map, as a screen reader says it: tile and thing, and the zone while zones are drawn. */
   private _wordsAt({ x, y }: { x: number; y: number }): string {
     const { tile, thing } = this._engine?.excalibur?.whatLiesAt(x, y) ?? {}
     const set = tile && this._refProject?.resource.spriteSets.get(tile.spriteSetId)
     const tags = set?.data && searchedPictures(set).sprites.find(({ id }) => id === tile?.spriteId)?.tags
-    const words = [tile && (firstWord(tags) ?? _('Tile')), thing && this.placementName(thing.id)]
+    const zone = this._pages.brush.mode === 'zones' && this._mapData ? zoneAt(this._mapData, x, y) : null
+    const words = [tile && (firstWord(tags) ?? _('Tile')), thing && this.placementName(thing.id), zone?.name]
     return words.filter(Boolean).join(', ') || _('Empty')
   }
 
@@ -1225,7 +1228,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     const before = resolvePlacementDefinition(placement, this._entityLibrary)
     const packs = loadStarterPacks().map(({ pack }) => pack)
     const edited = before && project ? withChosenItemPicture(before, sent, { project, packs }) : sent
-    const overrides = placementOverridesFrom(base, edited)
+    const names = before && { before, base, own: placement.overrides }
+    const overrides = placementOverridesFrom(base, names ? namedOnMap(edited, names, textLanguages(project)) : edited)
     if (!this._engine?.excalibur?.setPlacementOverrides(placementId, overrides)) return false
     // The page shows the name and the kind; a committed rename has to
     // reach them, and the engine has already mutated the live map data.
@@ -1813,10 +1817,10 @@ export class SceneEditorView extends ResponsiveEditorView {
         const mapId = this._mapData?.id
         if (placementId && mapId) this.askOnMap?.({ kind: 'placement', mapId, placementId }, ask)
       },
-      askForLock: (onChosen) => {
+      askForLock: (onChosen, remembers) => {
         const placementId = this._selectedPlacementId()
         const doorId = this._mapData?.objectPlacements?.find(({ id }) => id === placementId)?.defId
-        if (doorId) this.askForLock?.(doorId, onChosen)
+        if (doorId) this.askForLock?.(doorId, onChosen, remembers)
       },
       ...(this.soundOptions?.() ?? {}),
     })
@@ -2621,7 +2625,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       requestDoorTarget: (placementId) => this.emit('door-target-requested', placementId),
       drawRound: (placementId) => this._drawRound(placementId),
       previewWalk: (ownerId, walksJson) =>
-        this._engine?.excalibur?.previewWalk(ownerId && walksJson ? { ownerId, walks: JSON.parse(walksJson) } : null),
+        this._engine?.excalibur?.previewWalk(ownerId && walksJson ? { ownerId, ...JSON.parse(walksJson) } : null),
     })
   }
 

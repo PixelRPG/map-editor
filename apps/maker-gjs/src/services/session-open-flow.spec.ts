@@ -2,7 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { ProjectSnapshot } from '@pixelrpg/engine'
 
 import type { ScopedLogger } from './collab-log.ts'
-import { type HostCollab, type JoinerCollab, pullSnapshotToSandbox, startOrTearDown } from './session-open-flow.ts'
+import { type JoinerCollab, pullSnapshotToSandbox } from './session-open-flow.ts'
 
 function recordingLogger(lines: string[]): ScopedLogger {
   return {
@@ -18,51 +18,6 @@ const SNAPSHOT = {
 } as unknown as ProjectSnapshot
 
 export default async () => {
-  await describe('startOrTearDown', async () => {
-    await it('leaves the session open on success', async () => {
-      const closes: string[] = []
-      const collab: HostCollab = { start: async () => {}, close: (r) => closes.push(r) }
-      await startOrTearDown(collab, 'host-start-failed')
-      expect(closes).toStrictEqual([])
-    })
-
-    await it('closes the session before rethrowing so no orphan peer is left answering', async () => {
-      const closes: string[] = []
-      const collab: HostCollab = {
-        start: async () => {
-          throw new Error('peer-connect timed out')
-        },
-        close: (r) => closes.push(r),
-      }
-      let message = ''
-      try {
-        await startOrTearDown(collab, 'host-start-failed')
-      } catch (err) {
-        message = (err as Error).message
-      }
-      expect(message).toBe('peer-connect timed out')
-      expect(closes).toStrictEqual(['host-start-failed'])
-    })
-
-    await it('still rethrows the original error when the teardown itself throws', async () => {
-      const collab: HostCollab = {
-        start: async () => {
-          throw new Error('original')
-        },
-        close: () => {
-          throw new Error('teardown blew up')
-        },
-      }
-      let message = ''
-      try {
-        await startOrTearDown(collab, 'host-start-failed')
-      } catch (err) {
-        message = (err as Error).message
-      }
-      expect(message).toBe('original')
-    })
-  })
-
   await describe('pullSnapshotToSandbox', async () => {
     await it('runs connect → snapshot → sandbox in order and returns the sandbox path', async () => {
       const order: string[] = []

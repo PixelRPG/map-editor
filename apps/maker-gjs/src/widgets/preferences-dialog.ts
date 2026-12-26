@@ -1,7 +1,8 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { calmScale, ColourDot, SignalScope } from '@pixelrpg/gjs'
+import { N_ } from '@pixelrpg/engine'
+import { appendCard, calmScale, ColourDot, SignalScope } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { COLLAB_COLOURS } from '../services/collab-identity.ts'
@@ -13,6 +14,18 @@ import { THEME_PREFERENCES } from '../services/theme-preference.ts'
 import type { ThemeService } from '../services/theme.service.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import Template from './preferences-dialog.blp'
+
+/** Eight dots without a word are one and the same to somebody who hears them. */
+const COLOUR_NAMES: Readonly<Record<(typeof COLLAB_COLOURS)[number], string>> = {
+  '#3584e4': N_('Blue'),
+  '#33d17a': N_('Green'),
+  '#f6d32d': N_('Yellow'),
+  '#ff7800': N_('Orange'),
+  '#e01b24': N_('Red'),
+  '#c061cb': N_('Purple'),
+  '#986a44': N_('Brown'),
+  '#33c7de': N_('Turquoise'),
+}
 
 /** Diameter of a swatch in the colour popover — a comfortable phone target. */
 const SWATCH_PX = 24
@@ -233,7 +246,7 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
       const button = new Gtk.ToggleButton({
         active: colour === service.colour,
         css_classes: ['circular', 'flat'],
-        tooltip_text: _('Use this colour'),
+        tooltip_text: _(COLOUR_NAMES[colour]),
         child: new ColourDot(colour, SWATCH_PX),
       })
       if (group) button.set_group(group)
@@ -244,7 +257,7 @@ export class PreferencesDialog extends Adw.PreferencesDialog {
           popover.popdown()
         }
       })
-      grid.append(button)
+      appendCard(grid, button)
     }
     popover.set_child(grid)
     return popover

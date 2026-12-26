@@ -34,6 +34,7 @@ export function searchField(leave: () => void): Gtk.SearchEntry {
     hexpand: true,
     searchDelay: 0,
   })
+  entry.update_property([Gtk.AccessibleProperty.LABEL], [_('Search')])
   // The field takes Escape for itself: once to empty it, then to leave as from anywhere else.
   signalsOf(entry).connect(entry, 'stop-search', () => {
     if (entry.get_text()) entry.set_text('')

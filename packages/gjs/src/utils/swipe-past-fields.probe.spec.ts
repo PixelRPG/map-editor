@@ -37,6 +37,7 @@ export default async () => {
           allBack: true,
           open: false,
           selected: false,
+          cursor: 0,
         })
       })
 
@@ -47,8 +48,13 @@ export default async () => {
           allBack: true,
           open: true,
           selected: false,
+          cursor: 0,
         })
       })
     }
+
+    await it('goes on writing where the finger was', async () => {
+      expect([0, 1, 2, 3].map((before) => probe.finger('text', 'released', before).cursor)).toStrictEqual([0, 1, 2, 3])
+    })
   })
 }

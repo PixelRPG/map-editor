@@ -17,6 +17,14 @@ export default async () => {
       expect(probe.followBannerCovers('phone', 360, 640)).toStrictEqual([])
     })
 
+    await it('comes onto a sheet that covers the map, and goes back with it', async () => {
+      expect(probe.stopOnSheet()).toStrictEqual([false, true, false, true, false])
+    })
+
+    await it('keeps off the pages of the sheet', async () => {
+      expect(probe.gapOnSheet()).toBe(12)
+    })
+
     await it('has a place of its own on a wide window', async () => {
       expect(probe.followBannerCovers('wide', 1280, 720)).toStrictEqual([])
     })

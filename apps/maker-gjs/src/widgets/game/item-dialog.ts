@@ -16,6 +16,7 @@ import {
   type ActionPlace,
   calmNumberRow,
   type ComponentRefOptions,
+  canStartOn,
   collectActionIds,
   discard,
   enterPressesBlue,
@@ -372,7 +373,7 @@ export function presentItemDialog(
 
   // Before `present`, which would otherwise choose "Cancel" for the first Enter. A
   // new item starts with its name; a finished one must not raise a phone's keyboard.
-  view.set_focusable(true)
+  canStartOn(view, options.title)
   dialog.set_focus(draft.name ? view : nameField.row)
   dialog.present(parent)
   return {

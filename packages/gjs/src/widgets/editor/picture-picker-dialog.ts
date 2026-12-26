@@ -250,11 +250,6 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     if (spriteId !== null) take(spriteId)
   })
   signalsOf(sheet).connect(sheet, 'cursor-moved', (_s: TileSheet, cell: number) => {
-    const rect = rectOf(cell)
-    if (rect) {
-      scroller.get_hadjustment().clamp_page(rect.x, rect.x + rect.width)
-      scroller.get_vadjustment().clamp_page(rect.y, rect.y + rect.height)
-    }
     const words = describe(cell)
     sheet.update_property([Gtk.AccessibleProperty.LABEL], [words])
     sheet.announce(words, Gtk.AccessibleAnnouncementPriority.MEDIUM)

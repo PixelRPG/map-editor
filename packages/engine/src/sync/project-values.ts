@@ -147,14 +147,14 @@ export class ValueOrder {
   }
 
   /** An edit of the peer, `now` being the value as it is here. Answers what it has to be. */
-  receive(now: unknown, op: ValueOp & { seen?: number }, tell?: OnOverruled): unknown {
+  receive(now: unknown, op: ValueOp, tell?: OnOverruled): unknown {
     const key = this.touch(op)
     if (!this.isGuest) return editedValue(now, op, tell)
     if (op.seen === undefined) this.open.clear()
     else this.confirm(op.seen)
     const open = this.open.get(key)
-    if (!open) return editedValue(now, op)
-    open.theirs = editedValue(open.theirs, op)
+    if (!open) return editedValue(now, op, tell)
+    open.theirs = editedValue(open.theirs, op, tell)
     return open.own.reduce((value, own) => editedValue(value, own), open.theirs)
   }
 

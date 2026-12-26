@@ -25,6 +25,7 @@ import { FloatingPlay } from './floating-play.ts'
 import { RecentTiles } from './recent-tiles.ts'
 import { RosterChip } from './roster-chip.ts'
 import { RunFocus } from './run-focus.ts'
+import { SheetGrabber } from './sheet-grabber.ts'
 import { SheetDetentController } from './sheet-detent-controller.ts'
 import type { SheetDetent } from './sheet-detents.ts'
 import { ToolGroup } from './tool-group.ts'
@@ -39,6 +40,7 @@ import { SignalScope } from '../../utils/signal-scope.ts'
 
 import Template from './scene-editor.blp'
 
+GObject.type_ensure(SheetGrabber.$gtype)
 GObject.type_ensure(ZoomOsd.$gtype)
 GObject.type_ensure(UndoOsd.$gtype)
 GObject.type_ensure(FirstStepsCard.$gtype)
@@ -89,6 +91,9 @@ export interface SceneEditorSignals extends Adw.Bin.SignalSignatures {
 const UNDER_PILLS_PX = 78
 /** The same below the follow banner, which is 58 px high. */
 const UNDER_FOLLOW_BANNER_PX = UNDER_PILLS_PX + 58 + 8
+
+/** Between the follow banner on a full sheet and the pages under it. */
+const SHEET_GAP = 12
 
 /**
  * Scene-editor content surface: the striped backdrop, the engine slot,
@@ -153,6 +158,8 @@ export class SceneEditor extends Adw.Bin {
   declare _pick_undo: Gtk.Button
 
   declare _follow_banner: Gtk.Box
+  declare _follow_slot_map: Adw.Bin
+  declare _follow_slot_sheet: Adw.Bin
   declare _follow_label: Gtk.Label
   declare _follow_stop: Gtk.Button
 
@@ -176,7 +183,7 @@ export class SceneEditor extends Adw.Bin {
   declare _selection_expand: Gtk.Button
   declare _edit_button: Gtk.Button
   declare _sheet_view: Gtk.Box
-  declare _sheet_grabber: Gtk.Box
+  declare _sheet_grabber: SheetGrabber
   declare _sheet_switcher: Adw.InlineViewSwitcher
   declare _sheet_scroller: Gtk.ScrolledWindow
   declare _sheet_stack: Adw.ViewStack
@@ -302,6 +309,8 @@ export class SceneEditor extends Adw.Bin {
           'pick_note',
           'pick_undo',
           'follow_banner',
+          'follow_slot_map',
+          'follow_slot_sheet',
           'follow_label',
           'follow_stop',
           'first_steps',
@@ -386,9 +395,14 @@ export class SceneEditor extends Adw.Bin {
       (detent) => {
         this._applyToastClearance()
         this._applyFirstSteps()
+        this._placeFollowBanner()
         this.emit('detent-changed', detent)
       },
     )
+    // libadwaita puts the bar into a button that opens the sheet, and gives it no name.
+    this._phone_bar
+      .get_ancestor(Gtk.Button.$gtype)
+      ?.update_property([Gtk.AccessibleProperty.LABEL], [_('Make this larger or smaller')])
     // One scroller serves every page: a page switched to would otherwise open at the
     // offset the previous, longer one was left at, and a shorter page shows empty.
     this._sheet_stack.connect('notify::visible-child', () => this.scrollSheetToTop())
@@ -975,6 +989,14 @@ export class SceneEditor extends Adw.Bin {
     this._follow_banner.set_visible(shown)
     // The card has the same row under the pills: it makes way.
     this._first_steps.set_margin_top(shown ? UNDER_FOLLOW_BANNER_PX : UNDER_PILLS_PX)
+  }
+
+  /** A sheet over the whole map covers the banner too, and Stop has to stay in reach. */
+  private _placeFollowBanner(): void {
+    const isCovered = this._layout === 'phone' && this._detents.detent === 'full'
+    reparent(this._follow_banner, isCovered ? this._follow_slot_sheet : this._follow_slot_map)
+    // On the banner and not on its place, which must take no room while empty.
+    this._follow_banner.set_margin_bottom(isCovered ? SHEET_GAP : 0)
   }
 
   /**

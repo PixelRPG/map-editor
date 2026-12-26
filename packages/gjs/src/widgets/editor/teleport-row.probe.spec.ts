@@ -63,7 +63,7 @@ export default async () => {
       expect(walk.says()).toBe('↑ 2 up')
       walk.tap()
       expect(JSON.stringify(walk.asks[0].question)).toBe(
-        JSON.stringify({ kind: 'way', walks: [{ id: 'go', ...route }], who: 'Tom' }),
+        JSON.stringify({ kind: 'way', walks: [{ id: 'go', ...route }], flags: {}, who: 'Tom' }),
       )
       expect(probe.stepCard(route, 'The way', { canPick: false }).titles()).not.toContain('Step by step')
     })

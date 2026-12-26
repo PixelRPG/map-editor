@@ -2,9 +2,11 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import {
+  appendCard,
   comboRow,
   type ComponentRefOptions,
   enterPressesBlue,
+  forInput,
   type ItemChoice,
   itemPictureImage,
   type Picture,
@@ -164,13 +166,11 @@ function templatePage(options: NewThingOptions, onPick: (template: OfferedTempla
     // dialog — offering the template here would make two front doors to
     // one thing.
     if (template.id === 'character') continue
-    grid.append(templateCard(template, options.pictureSheet, () => onPick(template)))
+    appendCard(
+      grid,
+      templateCard(template, options.pictureSheet, () => onPick(template)),
+    )
   }
-  // The keyboard lands on the grid's own cell around a card, not on the card.
-  grid.connect('child-activated', (_grid, child) => {
-    const card = child.get_child()
-    if (card instanceof Gtk.Button) card.emit('clicked')
-  })
 
   const scroller = new Gtk.ScrolledWindow({ hscrollbarPolicy: Gtk.PolicyType.NEVER, child: grid, vexpand: true })
   const view = new Adw.ToolbarView({ content: scroller })
@@ -243,6 +243,14 @@ function templateImage(template: OfferedTemplate, pictureSheet: NewThingOptions[
 const asThingPicture = (picture: Picture | null): NewThingChoices['picture'] =>
   picture ? { spriteSetId: picture.spriteSetId, ids: [picture.spriteId] } : undefined
 
+/** Said of a name somebody typed that no picture has. */
+function noPictureHasIt(entry: Gtk.Widget): string {
+  return forInput(entry, {
+    mouse: _('No picture has this name. Click to choose one.'),
+    finger: _('No picture has this name. Tap to choose one.'),
+  })
+}
+
 /** The last page: the name, opening on the suggestion for that template. */
 function namePage(
   template: OfferedTemplate,
@@ -296,6 +304,7 @@ function namePage(
       ? pictureRow({
           refOptions: () => pictures,
           setKey: 'spriteSetId',
+          isCarried: true,
           fullView: false,
           onPick: (pick) => {
             picked = pick
@@ -305,7 +314,11 @@ function namePage(
         })
       : null
   function showPicture(): void {
-    look?.show({ type: 'visual', ...(chosenPicture() ?? known()?.picture ?? template.picture) })
+    const own = chosenPicture() ?? known()?.picture
+    // Said only of a name somebody typed: the one it opens with asks for nothing yet.
+    const isUnknown = !own && !known() && ![suggestion, ''].includes(entry.get_text().trim())
+    const note = isUnknown ? noPictureHasIt(entry) : undefined
+    look?.show({ type: 'visual', ...(own ?? template.picture) }, note)
   }
   if (look) group.add(look.row)
   entry.connect('changed', showPicture)

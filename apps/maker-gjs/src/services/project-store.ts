@@ -290,7 +290,7 @@ import {
   writeTileSurface,
 } from './project-store-sprite-sets.ts'
 import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
-import { speakersFollow } from './text-places.ts'
+import { namesFollowLanguage, speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import { spriteSetLabel } from './figures.ts'
@@ -420,7 +420,7 @@ export class ProjectStore {
    */
   setProject(project: LoadedProject | null): void {
     this._project = project
-    this._order.open(project?.resource.data ?? null, this._session?.recordStart)
+    for (const order of this._orders.values()) order.open(this.data, this._session?.recordStart)
     this._mayGive = new Set(this._namedFiles().keys())
     this._unsaved = null
     this._deletedSheets.clear()
@@ -449,13 +449,25 @@ export class ProjectStore {
   setCollabSession(session: ProjectSyncSession | null): void {
     if (session !== this._session) {
       this._session = session
-      this._order = new RecordOrder(session?.isGuest ?? false)
-      this._order.open(this.data, session?.recordStart)
+      this._orders.clear()
+      // Now: it keeps the game as the host has it, without what is done here from now on.
+      if (session?.isGuest) this._order()
     }
     this._refreshSessionSinks()
   }
 
-  private _order = new RecordOrder(false)
+  /** By line: a host counts with every guest on its own. */
+  private readonly _orders = new Map<string, RecordOrder>()
+
+  private _order(from = ''): RecordOrder {
+    const line = this._session?.isGuest ? '' : from
+    const known = this._orders.get(line)
+    if (known) return known
+    const order = new RecordOrder(this._session?.isGuest ?? false)
+    order.open(this.data, this._session?.recordStart)
+    this._orders.set(line, order)
+    return order
+  }
 
   /**
    * What a new id has to carry, so that it cannot be the one a friend makes in
@@ -477,11 +489,22 @@ export class ProjectStore {
     return {
       sendProjectOp: (build) =>
         session.sendProjectOp((stamp) => {
-          const op = this._order.sent(build(stamp))
+          const op = this._order(stamp.to).sent(build(stamp))
           if (isRecordOp(op) || isValueOp(op)) this._written.add(textsOf(writtenOver(op)?.changes, op.payload))
           return this.isWritingOver() ? { ...op, over: true } : op
         }),
     }
+  }
+
+  /** Host only: what came by the line `from` is in our game now, and the other guests get it in this place of the order. */
+  private _passOn(op: ProjectOp, from: string | undefined): void {
+    if (from === undefined) return
+    this._session?.passOn?.(from, ({ peerId, seq, to = '' }) => {
+      const knew = this._order(from).firstUnseen(op, to)
+      const { knew: _, ...edit } = op
+      const passed = { ...edit, peerId, seq, by: op.peerId, ...(knew === undefined ? {} : { knew }) } as ProjectOp
+      return this._order(to).sent(passed, { line: from, seq: op.seq })
+    })
   }
 
   /**
@@ -493,14 +516,14 @@ export class ProjectStore {
    * session) the sinks are cleared, returning the session to buffering.
    */
   private _refreshSessionSinks(): void {
-    this._files = this._session && this._project ? this._fileExchange(this._session, this._project.resource) : null
+    this._files.clear()
     if (!this._session) return
     bindProjectSinks(
       this._session,
       this._project
         ? {
-            projectOp: (op) => this.applyRemoteProjectOp(op),
-            spriteSetAdd: (payload) => this.applyRemoteSpriteSetAdd(payload),
+            projectOp: (op, from) => this.applyRemoteProjectOp(op, from),
+            spriteSetAdd: (payload, from) => this.applyRemoteSpriteSetAdd(payload, from),
             mapCreate: (payload) => this.applyRemoteMapCreate(payload),
             skinPicture: (payload) => this.applyRemoteSkinPicture(payload),
             closedMaps: this._closedMaps(this._project.resource),
@@ -511,22 +534,24 @@ export class ProjectStore {
           }
         : null,
     )
-    if (this._session.isGuest) this._files?.want(this._namedFiles().keys())
+    if (this._session.isGuest) this._filesOf()?.want(this._namedFiles().keys())
   }
 
   private _sharedRecord(data: GameProjectData): SharedRecord {
-    const order = this._order
     const [sheets, maps] = [this._sheetsLoading, this._mapsLoading]
     return {
-      digest: () => order.digest(data, (ref) => this._valueNow(ref)),
-      get counts() {
-        return order.counts
-      },
+      digest: (line) => this._order(line).digest(data, (ref) => this._valueNow(ref)),
+      counts: (line) => this._order(line).counts,
       get isLoading() {
         return sheets.size > 0 || maps.size > 0
       },
-      shared: () => order.shared(),
-      confirm: (seen) => order.confirm(seen),
+      shared: (line) => this._order(line).shared(),
+      confirm: (seen, line) => this._order(line).confirm(seen),
+      gone: (line) => {
+        this._orders.delete(line)
+        this._files.get(line)?.close()
+        this._files.delete(line)
+      },
     }
   }
 
@@ -625,7 +650,17 @@ export class ProjectStore {
   }
 
   /** Gets and gives the sounds, licence texts and the title picture while a session is on. */
-  private _files: FileExchange | null = null
+  /** By line, like {@link _orders}: whoever told of a file has it. */
+  private readonly _files = new Map<string, FileExchange>()
+
+  private _filesOf(from = ''): FileExchange | null {
+    const line = this._session?.isGuest ? '' : from
+    const { _session: session, resource } = this
+    if (!session || !resource) return null
+    const files = this._files.get(line) ?? this._fileExchange(session, resource, line)
+    this._files.set(line, files)
+    return files
+  }
 
   /**
    * The files this side named itself or received. Somebody else can name any
@@ -668,10 +703,17 @@ export class ProjectStore {
     return { ...data, properties }
   }
 
-  private _fileExchange(session: ProjectSyncSession, resource: GameProjectResource): FileExchange {
+  private _fileExchange(session: ProjectSyncSession, resource: GameProjectResource, line: string): FileExchange {
     const folder = folderOf(resource)
     return new FileExchange({
-      send: (build) => session.sendProjectOp(build),
+      send: (build) => session.sendProjectOp(build, line || undefined),
+      awaited: (path) => {
+        for (const other of this._files.values()) {
+          const here = other.awaited(path)
+          if (here) return here
+        }
+        return null
+      },
       named: () => this._namedFiles(),
       has: (path) => this.io.exists(`${folder}/${path}`),
       read: (path, kind) => (this._mayGive.has(path) ? this.io.readInFolder(folder, path, MAX_FILE_BYTES[kind]) : null),
@@ -725,6 +767,7 @@ export class ProjectStore {
     if (!applyLanguagesSet(data, languages)) return false
     this._persistProject()
     broadcastLanguages(this._out, this.languages(), data.plainTextLanguage, { default: first, others })
+    if (this.languages().default !== first) namesFollowLanguage(this, first)
     this._events.emit('languages-changed', undefined)
     return true
   }
@@ -754,8 +797,9 @@ export class ProjectStore {
 
   /**
    * Copy a picture for the windows into the project, `bytes` being checked
-   * already. Nothing is drawn from it until {@link setUi} names it. Files are
-   * never removed: Undo and other people's projects may still name them.
+   * already. Nothing is drawn from it until {@link setUi} names it. One
+   * nothing names any more goes with `putLeftOversAway`, not before: Undo and
+   * other people's projects may still name it.
    */
   addSkinPicture(bytes: Uint8Array): ImageReference | null {
     const resource = this.resource
@@ -767,16 +811,17 @@ export class ProjectStore {
   }
 
   /** Store the window picture a peer sent ahead of its `ui.set`. Checked like a local one, and never over another file. */
-  applyRemoteSkinPicture(payload: SkinPicturePayload): void {
+  applyRemoteSkinPicture(payload: SkinPicturePayload): boolean {
     const resource = this.resource
     const bytes = receivedSkinFile(payload?.imageBase64)
     if (!resource || !bytes || !isSkinFilePath(payload.path)) {
       console.warn('[ProjectStore] Rejected a window picture from a peer')
-      return
+      return false
     }
     if (!writeSkinPicture(this.io, resource.path, payload.path, bytes)) {
       console.warn('[ProjectStore] Failed to store the window picture from a peer:', payload.path)
     }
+    return true
   }
 
   private _sendSkinPicture(path: string): void {
@@ -1540,8 +1585,8 @@ export class ProjectStore {
 
   /**
    * Copy a picture for the title page into the project, `png` being checked
-   * already. Nothing shows it until {@link setTitle} names it. Files are never
-   * removed: Undo and other people's projects may still name them.
+   * already. Nothing shows it until {@link setTitle} names it. One nothing
+   * names any more goes with `putLeftOversAway`, as in {@link addSkinPicture}.
    */
   addTitlePicture(name: string, png: Uint8Array): ImageReference | null {
     const resource = this.resource
@@ -1566,40 +1611,45 @@ export class ProjectStore {
    * Edits of the project record go through {@link RecordOrder}, so both sides
    * end with the same record whichever edit arrived first.
    */
-  applyRemoteProjectOp(op: ProjectOp): void {
+  applyRemoteProjectOp(op: ProjectOp, from?: string): void {
     const data = this.data
     if (!data) return
     if (isRecordOp(op)) {
-      this._applyRemoteRecord(data, op)
+      this._applyRemoteRecord(data, op, from)
     } else if (isValueOp(op)) {
-      this._applyRemoteValue(op)
+      this._applyRemoteValue(op, from)
     } else if (op.kind === SPRITESET_REMOVE_KIND) {
-      this._applyRemoteSpriteSetRemove(op.payload.spriteSetId)
+      if (this._applyRemoteSpriteSetRemove(op.payload.spriteSetId)) this._passOn(op, from)
     } else if (op.kind === MAP_EDITOR_DATA_KIND) {
       this._applyRemoteMapEditorData(op.payload)
+      this._passOn(op, from)
     } else if (op.kind === FILE_WANTED_KIND) {
-      this._files?.give(op)
+      this._filesOf(from)?.give(op)
     } else if (op.kind === FILE_PART_KIND) {
-      this._files?.take(op)
+      this._filesOf(from)?.take(op)
     } else if (op.kind === MAP_REMOVE_KIND) {
-      const renamed = this._order.renamedUnder(op)
-      if (this._applyMapRemoval(op.payload.mapId, true) && renamed) this._sayRemoved(renamed)
+      const renamed = this._order(from).renamedUnder(op)
+      const isRemoved = this._applyMapRemoval(op.payload.mapId, true, () => this._passOn(op, from))
+      if (isRemoved && renamed) this._sayRemoved(renamed)
     }
   }
 
   /** An edit of the project record: things, items, routines, tasks, flags and the settings beside them. */
-  private _applyRemoteRecord(data: GameProjectData, op: RecordOp): void {
+  private _applyRemoteRecord(data: GameProjectData, op: RecordOp, from?: string): void {
     const filesBefore = op.kind === SOUNDS_SET_KIND ? this._namedFiles() : null
     const soundsBefore = this.sounds()
     const taken = op.kind === SOUNDS_SET_KIND ? this._theirSoundsSet(op) : op
     const lost = this._lost()
-    if (!this._order.receive(data, taken, lost.tell)) return
+    const order = this._order(from)
+    const isChanged = order.receive(data, taken, lost.tell)
+    this._passOn(op, from)
+    if (!isChanged) return
     this._persistProject()
     this._emitRecordChange(data, op)
-    if (!lost.say()) this._writtenOver(op)
-    for (const one of removedUnder(op, this._order.unseenBy(op))) this._sayRemoved(one)
+    if (!order.isOurLoss(op) || !lost.say()) this._writtenOver(op)
+    for (const one of removedUnder(op, order.unseenBy(op))) this._sayRemoved(one)
     if (op.kind === SOUNDS_SET_KIND) this._keepPlayedSounds(soundsBefore)
-    if (filesBefore) this._files?.want([...this._namedFiles().keys()].filter((path) => !filesBefore.has(path)))
+    if (filesBefore) this._filesOf(from)?.want([...this._namedFiles().keys()].filter((path) => !filesBefore.has(path)))
   }
 
   private _theirSoundsSet(op: SoundsSetOp): SoundsSetOp {
@@ -1625,7 +1675,7 @@ export class ProjectStore {
     return {
       tell: (one: Overruled) => void all.push(one),
       say: (): boolean => {
-        if (this._session?.isGuest || all.length === 0) return false
+        if (all.length === 0) return false
         const { was = '', next = '' } = all.find(isAboutWords) ?? {}
         this._events.emit('notice', { kind: 'overruled', words: String(was), theirs: String(next) })
         return true
@@ -1653,9 +1703,9 @@ export class ProjectStore {
    * Idempotent: re-applying overwrites the same file and replaces the
    * reference by id. Does NOT re-broadcast.
    */
-  applyRemoteMapCreate(payload: MapCreatePayload): void {
+  applyRemoteMapCreate(payload: MapCreatePayload): boolean {
     const data = this.data
-    if (!data) return
+    if (!data) return false
     const id = payload.reference.id
     // SECURITY: `id` is peer-supplied and feeds a filesystem path. The
     // path is DERIVED from the vetted id rather than taken from the
@@ -1664,7 +1714,7 @@ export class ProjectStore {
     const paths = this._mapPaths(id)
     if (!paths) {
       console.warn('[ProjectStore] Rejected peer map with unsafe id:', id)
-      return
+      return false
     }
     const mapData = { ...payload.mapData, id }
     try {
@@ -1673,16 +1723,17 @@ export class ProjectStore {
       if (mapData.spriteSets) mapData.spriteSets = mapData.spriteSets.filter((ref) => this._isListed(ref.id))
     } catch (error) {
       console.warn('[ProjectStore] Rejected peer map:', error)
-      return
+      return false
     }
     if (!writeMapData(this.io, paths.project, paths.file, mapData)) {
       console.warn('[ProjectStore] Failed to write peer map:', paths.file)
-      return
+      return false
     }
     applyMapCreate(data, { ...payload.reference, id, path: paths.referencePath })
     this._persistProject()
     this._readNewMap(id)
     this._events.emit('maps-changed', { added: id })
+    return true
   }
 
   /**
@@ -1690,16 +1741,18 @@ export class ProjectStore {
    * start map, a sheet. {@link RecordOrder} says what the value has to be, so
    * both sides end with the same one whichever edit arrived first.
    */
-  private _applyRemoteValue(op: ValueOp): void {
+  private _applyRemoteValue(op: ValueOp, from?: string): void {
     const ref = valueRefOf(op)
     const loading = ref.what === 'sheet' ? this._sheetsLoading.get(ref.id) : this._mapsLoading.get(ref.id)
     if (loading) {
-      void loading.then(() => this._applyRemoteValue(op))
+      void loading.then(() => this._applyRemoteValue(op, from))
       return
     }
     const now = this._valueNow(ref)
     const lost = this._lost()
-    const edited = this._order.receiveValue(now, this._theirValue(op), lost.tell)
+    const order = this._order(from)
+    const edited = order.receiveValue(now, this._theirValue(op), lost.tell)
+    this._passOn(op, from)
     const next = ref.what === 'map-sheets' ? this._withoutDeleted(edited, now) : edited
     if (isSameValue(now, next)) return
     const oldPicture = op.kind === SPRITESET_UPDATE_KIND ? this._takeTheirPictures(op.payload, now, next) : null
@@ -1709,7 +1762,8 @@ export class ProjectStore {
       return
     }
     if (oldPicture) void this._reloadPictures(ref.id)
-    if (!lost.say()) this._writtenOver(op)
+    if (ref.what === 'title') this._wantTitlePicture(from)
+    if (!order.isOurLoss(op) || !lost.say()) this._writtenOver(op)
   }
 
   /**
@@ -1903,7 +1957,7 @@ export class ProjectStore {
       case 'start-map':
         return this._putStartMap(value as string)
       case 'title':
-        return this._putTheirTitle(value as TitleConfig | null)
+        return this._putTitle(value as TitleConfig | null)
       case 'sheet':
         return this._putTheirSheet(id, value as SpriteSetData)
     }
@@ -1967,11 +2021,9 @@ export class ProjectStore {
   }
 
   /** The friend's picture is a file of its own, which is not here yet. */
-  private _putTheirTitle(title: TitleConfig | null): boolean {
-    if (!this._putTitle(title)) return false
+  private _wantTitlePicture(from?: string): void {
     const picture = this.title()?.image?.path
-    if (picture) this._files?.want([picture])
-    return true
+    if (picture) this._filesOf(from)?.want([picture])
   }
 
   /**
@@ -2038,17 +2090,18 @@ export class ProjectStore {
   /**
    * A peer deleted a sheet nothing drew with on their side. Whoever draws with
    * it by now keeps it and sends it back, so both have it, whichever came
-   * first. Idempotent.
+   * first. Idempotent. Answers whether it is gone.
    */
-  private _applyRemoteSpriteSetRemove(id: string): void {
-    if (!this._isListed(id)) return
+  private _applyRemoteSpriteSetRemove(id: string): boolean {
+    if (!this._isListed(id)) return false
     if (!isUsed(this.sheetUsers(id))) {
       this._events.emit('notice', { kind: 'sheet-deleted', name: this._sheetName(id), spriteSetId: id })
       this._dropSpriteSet(id)
-      return
+      return true
     }
     this._sendSpriteSetBack(id)
     this._events.emit('notice', { kind: 'sheet-kept', name: this._sheetName(id) })
+    return false
   }
 
   private _sendSpriteSetBack(id: string): void {
@@ -2074,9 +2127,9 @@ export class ProjectStore {
    * still resolve), load it live, persist, and notify. Idempotent —
    * re-applying overwrites the same files + replaces the ref by id.
    */
-  applyRemoteSpriteSetAdd(payload: SpriteSetAddPayload): void {
+  applyRemoteSpriteSetAdd(payload: SpriteSetAddPayload, from?: string): boolean {
     const resource = this.resource
-    if (!resource?.data) return
+    if (!resource?.data) return false
     const id = payload.data.id
     // SECURITY: `id` is peer-supplied and feeds filesystem paths. The
     // path builder is gated on `isPlainFilename` so a malicious peer
@@ -2088,7 +2141,7 @@ export class ProjectStore {
     // `http:a.example?x` is one plain segment, and an address once `.png` is behind it.
     if (!paths || !isProjectRelativePath(paths.imageFile)) {
       console.warn('[ProjectStore] Rejected peer sprite-set with unsafe id:', id)
-      return
+      return false
     }
     const picture = receivedFile(paths.imageFile, 'picture', payload.imageBase64)
     if (!picture) {
@@ -2096,7 +2149,7 @@ export class ProjectStore {
       this._events.emit('notice', { kind: 'files-left-out', names: [payload.data.name || id] })
     } else if (!this.io.writeBinary(paths.image, picture)) {
       console.warn('[ProjectStore] Failed to write peer sprite-set image:', paths.image)
-      return
+      return false
     }
     writeSpriteSetDescriptor(this.io, paths.descriptor, withImagePath(this._theirSheet(payload.data), paths.imageFile))
     // gid space is per-peer; the sender's value may collide with ours, so we
@@ -2119,10 +2172,11 @@ export class ProjectStore {
       if (this._sheetsLoading.get(id) === loading) this._sheetsLoading.delete(id)
       this._events.emit('sprite-sets-changed', { spriteSetId: id })
       const licence = licenceFileOf(`spritesets/${id}.json`, payload.data)
-      if (licence) this._files?.want([licence])
+      if (licence) this._filesOf(from)?.want([licence])
       if (this._deletedSheets.delete(id))
         this._events.emit('notice', { kind: 'sheet-back', name: payload.data.name || id })
     })()
+    return true
   }
 
   /**
@@ -2901,7 +2955,7 @@ export class ProjectStore {
    * paths leave exactly the same state behind. Returns whether anything
    * was removed; does NOT broadcast (the local caller does).
    */
-  private _applyMapRemoval(mapId: string, byPeer = false): boolean {
+  private _applyMapRemoval(mapId: string, byPeer = false, passOn = () => {}): boolean {
     const data = this.data
     // The reference that names the file goes with the map.
     const paths = this._mapPaths(mapId)
@@ -2910,6 +2964,8 @@ export class ProjectStore {
     if (paths) deleteMapFile(this.io, paths)
     this.resource?.maps.delete(mapId)
     this._persistProject()
+    // Before we say where the game starts now.
+    passOn()
     this._events.emit('maps-changed', { removed: mapId, byPeer })
     if (wasStart) this._tellStart()
     return true

@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
 import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
 
@@ -165,6 +166,18 @@ export class SheetDetentController {
     // Only reached when the drag did not claim the sequence.
     click.connect('released', () => this.setDetent(cycleDetent(this._detent)))
     this._hosts.grabber.add_controller(click)
+
+    // Up and Down as a finger pulls it, Enter and Space as a tap.
+    const keys = new Gtk.EventControllerKey()
+    keys.connect('key-pressed', (_keys, keyval) => {
+      if (keyval === Gdk.KEY_Up || keyval === Gdk.KEY_Down) {
+        this.setDetent(nextDetent(this._detent, keyval === Gdk.KEY_Up ? 'up' : 'down'))
+      } else if (keyval === Gdk.KEY_Return || keyval === Gdk.KEY_KP_Enter || keyval === Gdk.KEY_space) {
+        this.setDetent(cycleDetent(this._detent))
+      } else return false
+      return true
+    })
+    this._hosts.grabber.add_controller(keys)
   }
 
   /**

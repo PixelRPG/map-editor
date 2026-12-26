@@ -444,28 +444,32 @@ template $PixelRpgSceneEditor : Adw.Bin {
         // below moves down while this is up.
         // ============================================================
         [overlay]
-        Gtk.Box follow_banner {
-          visible: false;
+        Adw.Bin follow_slot_map {
           halign: center;
           valign: start;
           margin-top: 78;
           margin-start: 12;
           margin-end: 12;
-          spacing: 6;
-          styles ["toolbar", "osd", "follow-banner"]
 
-          Gtk.Image {
-            icon-name: "find-location-symbolic";
-          }
+          child: Gtk.Box follow_banner {
+            visible: false;
+            halign: center;
+            spacing: 6;
+            styles ["toolbar", "osd", "follow-banner"]
 
-          Gtk.Label follow_label {
-            ellipsize: end;
-          }
+            Gtk.Image {
+              icon-name: "find-location-symbolic";
+            }
 
-          Gtk.Button follow_stop {
-            label: _("Stop");
-            styles ["flat"]
-          }
+            Gtk.Label follow_label {
+              ellipsize: end;
+            }
+
+            Gtk.Button follow_stop {
+              label: _("Stop");
+              styles ["flat"]
+            }
+          };
         }
 
         // The next of the first tasks, under the top pills: the bottom edge
@@ -695,10 +699,14 @@ template $PixelRpgSceneEditor : Adw.Bin {
         // with `can-target: false`, parented outside this template, so
         // `show-drag-handle` is off and this strip carries the drag and
         // the tap instead.
-        Gtk.Box sheet_grabber {
+        $PixelRpgSheetGrabber sheet_grabber {
           styles ["sheet-grabber"]
 
           tooltip-text: _("Drag to resize, tap to cycle");
+
+          accessibility {
+            label: _("Make this larger or smaller");
+          }
 
           Adw.Bin {
             styles ["sheet-grabber-pill"]
@@ -707,6 +715,12 @@ template $PixelRpgSceneEditor : Adw.Bin {
             halign: center;
             valign: center;
           }
+        }
+
+        // "Following …" while this sheet covers the whole map.
+        Adw.Bin follow_slot_sheet {
+          margin-start: 12;
+          margin-end: 12;
         }
 
         Adw.InlineViewSwitcher sheet_switcher {

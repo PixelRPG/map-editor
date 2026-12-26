@@ -562,6 +562,9 @@ silence. A floor's own `footstepSound` still wins over `step`, and its `surface`
 **Where the own ones are.** Game › Sounds lists what somebody put into the bank (every path that is no `builtin:`), with
 where each is played (`findSoundUsages`, the same walk that decides whether it may go). One in use stays and says where,
 like a sheet of pictures. A sound taken out keeps its file, for Undo and for a friend who has just chosen it.
+The next time the game is opened alone, `putLeftOversAway` (`apps/maker-gjs/src/services/left-over-files.ts`) moves the
+files of `sounds/`, `ui/` and `title/` that carry the app's own mark, are older than a day and are named in no JSON file
+of the game into `left-over/` in the app's cache. They are deleted there after 30 days.
 
 **Recording.** `SoundMaker` (one per window) opens `RecordSoundDialog`; `SoundRecorder` holds the microphone between two
 taps, and closing the dialog, another page, a run and the end of the app let go of it. The recording is cut and made louder

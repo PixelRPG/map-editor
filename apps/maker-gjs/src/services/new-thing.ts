@@ -33,6 +33,7 @@ import {
 } from './hero-kit.ts'
 import {
   CHEST_TEMPLATE_ID,
+  DOOR_OPEN_FLAG,
   findEntityTemplate,
   type EntityTemplate,
   LOCK_TEMPLATE_ID,
@@ -224,12 +225,23 @@ export function makeKey(
   return { item: made.item, thing: giving }
 }
 
-/** The list of a gate that `itemId` opens, for a door that is to ask the same. */
-export function gateActions(data: GameProjectData, itemId: string): readonly ActionData[] {
+/** The flag with which a door remembers that it was opened. It comes into the game with the first one that needs it. */
+export function openFlag(store: NewThingStore, translate: (msgid: string) => string): string {
+  const { id, name } = DOOR_OPEN_FLAG
+  if (!store.flags().some((flag) => flag.id === id)) store.upsertFlag({ ...DOOR_OPEN_FLAG, name: translate(name) })
+  return id
+}
+
+/** The list of a gate that `itemId` opens, for a door that is to ask the same and to remember it in `flag`. */
+export function gateActions(data: GameProjectData, itemId: string, flag?: string): readonly ActionData[] {
   const gate = findEntityTemplate(LOCK_TEMPLATE_ID, data)
   if (!gate) return []
   const { components } = withItem(seedThing('', gate, '', null), itemId)
-  return (components.find(({ type }) => type === 'actions')?.actions ?? []) as ActionData[]
+  const actions = (components.find(({ type }) => type === 'actions')?.actions ?? []) as ActionData[]
+  if (!flag) return actions
+  const remember = (step: ActionData) => (step.type === 'set-flag' ? { ...step, flag } : step)
+  // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+  return actions.map((step) => (step.type === 'if' ? { ...step, then: step.then.map(remember) } : step))
 }
 
 /** `thing`, picked up as `item` and looking like it unless it `keepsLook`. */

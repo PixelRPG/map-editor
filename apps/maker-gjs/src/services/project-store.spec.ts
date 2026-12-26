@@ -798,12 +798,12 @@ export default async () => {
       return { mine: people[0], theirs: people[1], cross }
     }
 
-    await it('is one small operation, one write, and undone by setting the old list', async () => {
+    await it('is one small operation and one for each name that changes, undone by setting the old list', async () => {
       const { mine } = two()
       expect(mine.store.setLanguages(german)).toBe(true)
-      expect(mine.session.sent.map((op) => op.payload)).toStrictEqual([
-        { languages: german, before: english, plainTextLanguage: 'en' },
-      ])
+      const [first, ...names] = mine.session.sent.map((op) => op.payload)
+      expect(first).toStrictEqual({ languages: german, before: english, plainTextLanguage: 'en' })
+      expect(names.map((payload) => (payload as { name?: string }).name)).toStrictEqual(['Testprojekt'])
       expect(mine.text()).toBe('Hi')
       expect(missingTextCount(mine.data, [], 'de')).toBe(1)
       expect(missingTextCount(mine.data, [], 'en')).toBe(0)

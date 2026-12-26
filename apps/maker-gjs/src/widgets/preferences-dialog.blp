@@ -47,6 +47,7 @@ template $PreferencesDialog: Adw.PreferencesDialog {
       Adw.PreferencesRow volume_master_row {
         title: _("All sounds");
         activatable: false;
+        focusable: false;
 
         child: Gtk.Box {
           orientation: vertical;
@@ -82,6 +83,7 @@ template $PreferencesDialog: Adw.PreferencesDialog {
       Adw.PreferencesRow volume_music_row {
         title: _("Music");
         activatable: false;
+        focusable: false;
 
         child: Gtk.Box {
           orientation: vertical;
@@ -117,6 +119,7 @@ template $PreferencesDialog: Adw.PreferencesDialog {
       Adw.PreferencesRow volume_effects_row {
         title: _("Sound effects");
         activatable: false;
+        focusable: false;
 
         child: Gtk.Box {
           orientation: vertical;

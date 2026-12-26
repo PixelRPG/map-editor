@@ -201,6 +201,31 @@ export default async () => {
       own.close()
     })
 
+    await it('locks a hidden way, which has no list yet, and leaves it as it was', async () => {
+      const way = [{ type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 }]
+      const gate = [
+        {
+          id: 'g',
+          type: 'if' as const,
+          condition: { type: 'has-item', itemId: 'bell' } as const,
+          // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+          then: [
+            { id: 't', type: 'take-item' as const, itemId: 'bell' },
+            { id: 'f', type: 'set-flag' as const, flag: 'open', value: true },
+          ],
+          otherwise: [{ id: 'x', type: 'show-text' as const, text: 'It is locked.' }],
+        },
+      ]
+      const door = probe.openThing(way, false, [], undefined, { gate })
+      await door.press('Needs a key or a ticket')
+      expect(door.types()).toStrictEqual(['teleport', 'actions'])
+      expect(door.offers('Needs: Bell')).toBe(true)
+      await door.press('No key needed')
+      expect(door.types()).toStrictEqual(['teleport'])
+      expect(door.offers('Needs a key or a ticket')).toBe(true)
+      door.close()
+    })
+
     await it('says something else by a condition, and keeps the words just typed', async () => {
       const granny = [
         { type: 'dialogue', lines: [''], speaker: 'Granny' },

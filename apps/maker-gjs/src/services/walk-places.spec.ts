@@ -13,6 +13,7 @@ const MAPS = [
 const way = (target: string, targetPlacementId?: string) =>
   ({
     kind: 'way',
+    flags: {},
     who: null,
     walks: [{ id: 'w', type: 'move-route', target, steps: [], targetPlacementId }],
   }) as Extract<ActionMapQuestion, { kind: 'way' }>

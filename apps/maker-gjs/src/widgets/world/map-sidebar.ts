@@ -11,6 +11,7 @@ import {
   MiniMap,
   type MoodPickerRow,
   moodPickerRow,
+  onMenuKey,
   PeerDots,
   type PeerMarker,
   previewTilePx,
@@ -261,6 +262,7 @@ export class MapSidebar extends Adw.Bin {
       if (menu.active && this._selectedId !== id) this.emit('map-menu-requested', id)
     })
     row.add_suffix(menu)
+    onMenuKey(row, () => menu.popup())
     const show = (model: MapRowModel) => {
       row.title = model.name
       row.subtitle = mapCaption(model.facts, { things: this._fullView })

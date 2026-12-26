@@ -25,6 +25,7 @@ import collabIdentitySuite from './services/collab-identity.gjs.spec.js'
 import starterNamesSuite from './services/starter-names.probe.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
 import pieceWordsSuite from './services/piece-words.gjs.spec.js'
+import leftOverFilesSuite from './services/left-over-files.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
@@ -63,6 +64,8 @@ import scrollToTopProbeSuite from './widgets/scroll-to-top.probe.spec.js'
 import tileWordsProbeSuite from './widgets/tile-words.probe.spec.js'
 import pieceMarkingProbeSuite from './widgets/tiles/piece-marking.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
+import namesProbeSuite from './widgets/names.probe.spec.js'
+import keyboardPlaceProbeSuite from './widgets/keyboard-place.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 import libraryPagesProbeSuite from './widgets/library-pages.probe.spec.js'
 import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
@@ -79,7 +82,9 @@ const PARTS = {
     findDialogProbeSuite,
     scrollToTopProbeSuite,
     windowShortcutsProbeSuite,
+    keyboardPlaceProbeSuite,
   },
+  names: { namesProbeSuite },
   atRandom: { twoAtRandomSuite },
   together: {
     joinControllerSuite,
@@ -124,6 +129,7 @@ const PARTS = {
     starterNamesSuite,
     ownCopySuite,
     pieceWordsSuite,
+    leftOverFilesSuite,
     projectLifecycleSuite,
     mapSizeDialogSuite,
     addGraphicsDialogProbeSuite,

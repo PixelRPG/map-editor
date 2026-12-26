@@ -21,10 +21,12 @@ export declare const GTypeName: "CastRosterRow";
  * which is the property that matters. `status/open-todos/blueprint.md` carries the
  * upstream half.
  */
-export declare const InternalChildren: ["avatar", "peers_slot"];
+export declare const InternalChildren: ["avatar", "name_label", "role", "peers_slot"];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _avatar: GObject.Object;
+  _name_label: Gtk.Label;
+  _role: Gtk.Label;
   _peers_slot: Gtk.Box;
 }

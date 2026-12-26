@@ -7,6 +7,7 @@ import Gtk from '@girs/gtk-4.0'
 import { GameProjectResource, type MapData, type MoodColour, mapPixelRect } from '@pixelrpg/engine'
 import { BakeCache, buildCacheKey } from './bake-cache.ts'
 import { type BakePlacement, collectSheets, renderOps, wholeMap } from './map-preview.bake.ts'
+import { keepPicture, keptPicture } from './map-preview.disk.ts'
 import { areUnchanged, type FileStates, statesOf } from './map-preview.files.ts'
 import { pictureMap } from './map-preview.picture.ts'
 import { buildDrawOps, type DrawOp, type SheetRange } from './map-preview.ops.ts'
@@ -27,6 +28,9 @@ interface BakedPreview {
  * proportional to the world.
  */
 const BAKE_MAX_EDGE = 512
+
+/** Begins the key of a whole game read from disk. */
+const PROJECT_KEY = 'path:'
 
 /** How much of the text's colour is in the room around a map. */
 const PALE_ALPHA = 0.06
@@ -65,7 +69,8 @@ const BAKE_CACHE_MAX = 48
  *   right after — no six-figure op arrays held per card.
  * - Finished bakes land in a small LRU cache keyed by a content
  *   fingerprint of the map, so re-entering the atlas reuses the
- *   textures instead of re-rendering.
+ *   textures instead of re-rendering. The picture of a whole game is also
+ *   kept on disk for the next start (`map-preview.disk.ts`).
  */
 export class MapPreview extends Gtk.Widget {
   // ── module-wide bake machinery ────────────────────────────────────
@@ -172,9 +177,12 @@ export class MapPreview extends Gtk.Widget {
    * {@link setFromResource}.
    */
   async loadProject(projectPath: string): Promise<void> {
-    this._cacheKeyBase = `path:${projectPath}`
-    const cached = MapPreview._cache.get(this._cacheKeyBase)
-    if (cached) this._showBaked(cached)
+    this._cacheKeyBase = PROJECT_KEY + projectPath
+    const cached = MapPreview._cache.get(this._cacheKeyBase) ?? keptPicture(projectPath)
+    if (cached) {
+      MapPreview._cache.set(this._cacheKeyBase, cached)
+      this._showBaked(cached)
+    }
     if (cached?.files && areUnchanged(cached.files)) return
     const began = Date.now()
     try {
@@ -335,7 +343,10 @@ export class MapPreview extends Gtk.Widget {
     this._baked = texture
     if (cacheKey) {
       const { files } = this._source
-      MapPreview._cache.set(cacheKey, { texture, mapWidth: this._mapWidth, mapHeight: this._mapHeight, files })
+      const baked = { texture, mapWidth: this._mapWidth, mapHeight: this._mapHeight }
+      MapPreview._cache.set(cacheKey, { ...baked, files })
+      if (files && cacheKey.startsWith(PROJECT_KEY))
+        keepPicture(cacheKey.slice(PROJECT_KEY.length), { ...baked, files })
     }
     this.queue_draw()
   }
