@@ -3820,6 +3820,10 @@ msgid "On %s. Give it a map to lead to."
 msgstr ""
 
 #, javascript-format
+msgid "On %s. It is on a wall, and the hero has to walk onto it."
+msgstr ""
+
+#, javascript-format
 msgid "On %s. It starts by itself and can go to the same map, where it starts again."
 msgstr ""
 
@@ -3829,6 +3833,14 @@ msgstr ""
 
 #, javascript-format
 msgid "On %s. The hero cannot get out there. Choose again where it leads."
+msgstr ""
+
+#, javascript-format
+msgid "On %s. There are walls all around it. Take one of them away."
+msgstr ""
+
+#, javascript-format
+msgid "On %s. There is a wall behind it, also when it is open."
 msgstr ""
 
 msgid "On a map"
@@ -5448,6 +5460,14 @@ msgid "The game you have open is saved and closed first."
 msgstr ""
 
 msgid "The hero can walk on it"
+msgstr ""
+
+#, javascript-format
+msgid "The hero cannot get through “%s”"
+msgstr ""
+
+#, javascript-format
+msgid "The hero cannot get to “%s”"
 msgstr ""
 
 msgid "The hero cannot go in"

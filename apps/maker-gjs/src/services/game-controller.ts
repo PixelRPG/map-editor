@@ -87,6 +87,7 @@ import { removeCreditWithUndo } from './credits-edit.ts'
 import { TextsPageModel } from './texts-page.model.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import type { RenameHost } from './same-name.ts'
+import { walledIn } from './walled-in.ts'
 
 const REBUILD_AFTER_MS = 150
 
@@ -570,6 +571,7 @@ export class GameController {
         maps: maps.map((map) => ({ ...mapOption(map), spriteSetIds: map.spriteSets?.map(({ id }) => id) })),
         doors,
         arrivalsInWalls: arrivalsInWalls(doors, resource.maps),
+        walledIn: walledIn(data, resource.maps.values()),
         characterIds: characters.map((c) => c.id),
         missingPictures: resource.missingPictures(),
         missingMaps: resource.missingMaps(),

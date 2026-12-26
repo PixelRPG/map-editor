@@ -8,7 +8,12 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor, Colliders, CollisionSystem, CollisionType, MotionSystem, Scene, vec } from 'excalibur'
 
-import { CollisionComponent, TileTransformComponent } from '../components/index.ts'
+import {
+  CollisionComponent,
+  EntityStatesComponent,
+  MovementComponent,
+  TileTransformComponent,
+} from '../components/index.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { PlaneTileMap } from '../resource/plane-tile-map.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
@@ -20,16 +25,24 @@ import { SolidThingSystem } from './solid-thing.system.ts'
 const TILE = 16
 const SET = 'tiles'
 const FREE = 1
+const TREE = 2
 const WALL_X = 3
 
 type Stepped = SolidThingSystem | CollisionRegionSystem | CollisionSystem | MotionSystem
 
 /** A 6 × 3 corridor of free floor; the solid thing goes at x = 3. */
-function makeScene(): { scene: Scene; mapResource: MapResource } {
+function makeScene(treeAt?: number): { scene: Scene; mapResource: MapResource } {
   const spriteSet = {
-    data: { id: SET, sprites: [{ id: FREE, solid: false }] },
+    data: {
+      id: SET,
+      sprites: [
+        { id: FREE, solid: false },
+        { id: TREE, solid: true },
+      ],
+    },
     sprites: {},
     animations: {},
+    hasHoles: (id: number) => id === TREE,
   } as unknown as SpriteSetResource
   const mapResource = new MapResource('maps/corridor.json', { headless: true })
   const internals = mapResource as unknown as {
@@ -39,6 +52,7 @@ function makeScene(): { scene: Scene; mapResource: MapResource } {
   internals.spriteSetResources = new Map([[SET, spriteSet]])
   const sprites = []
   for (let x = 0; x < 6; x++) sprites.push({ x, y: 1, spriteSetId: SET, spriteId: FREE })
+  if (treeAt !== undefined) sprites.push({ x: treeAt, y: 1, spriteSetId: SET, spriteId: TREE })
   internals._mapData = {
     id: 'corridor',
     name: 'corridor',
@@ -103,6 +117,26 @@ function thing(scene: Scene, solid: boolean, tileX = WALL_X): Actor {
   return actor
 }
 
+const OPENS = [
+  { id: 'open', name: 'Open', when: { flag: 'open' }, components: [{ type: 'collision', blocking: false }] },
+]
+
+/** Like {@link thing}, with a state that opens it. */
+function gate(scene: Scene, isOpen: boolean, base: { type: string }[] = [{ type: 'collision' }]): Actor {
+  const actor = thing(scene, !isOpen)
+  actor.addComponent(new EntityStatesComponent(OPENS as never, base as never))
+  return actor
+}
+
+/** Push the hero to the right for a while, as one does who holds the key. */
+function walkOn(scene: Scene, walker: Actor): boolean {
+  for (let i = 0; i < 120; i++) {
+    walker.vel = vec(60, 0)
+    tick(scene)
+  }
+  return walker.pos.x > (WALL_X + 1) * TILE
+}
+
 /**
  * The hero in the corridor, pushing right. Built like the real one
  * (`player.system.ts`): a tall sprite whose centre is a row above its feet,
@@ -158,6 +192,76 @@ export default async () => {
         tick(scene)
       }
       expect(walker.pos.x > (WALL_X + 1) * TILE).toBe(true)
+    })
+
+    await it('lets the hero through an opened gate with a tree painted on its tile', async () => {
+      const { scene, mapResource } = makeScene(WALL_X)
+      const door = gate(scene, false)
+      const walker = hero(scene)
+      applyRuntimeMode(scene, true)
+      expect(walkOn(scene, walker)).toBe(false)
+      door.removeComponent(CollisionComponent, true)
+      expect(walkOn(scene, walker)).toBe(true)
+      // Shut again it is a wall, and after the run the tree is one.
+      door.addComponent(new CollisionComponent())
+      tick(scene)
+      expect(groundTile(mapResource, WALL_X).isSolid).toBe(true)
+      door.removeComponent(CollisionComponent, true)
+      tick(scene)
+      expect(groundTile(mapResource, WALL_X).isSolid).toBe(false)
+      applyRuntimeMode(scene, false)
+      tick(scene)
+      expect(groundTile(mapResource, WALL_X).isSolid).toBe(true)
+    })
+
+    await it('lets the hero through a gate that was open when they came', async () => {
+      const { scene } = makeScene(WALL_X)
+      gate(scene, true)
+      const walker = hero(scene)
+      applyRuntimeMode(scene, true)
+      expect(walkOn(scene, walker)).toBe(true)
+    })
+
+    await it('stops the hero while a crate stands in the open gate', async () => {
+      const { scene, mapResource } = makeScene(WALL_X)
+      const door = gate(scene, false)
+      thing(scene, true)
+      applyRuntimeMode(scene, true)
+      tick(scene)
+      door.removeComponent(CollisionComponent, true)
+      tick(scene)
+      expect(groundTile(mapResource, WALL_X).isSolid).toBe(true)
+    })
+
+    await it('leaves the wall where a person or a crate was', async () => {
+      for (const make of [
+        (scene: Scene) => thing(scene, true),
+        (scene: Scene) => {
+          const person = gate(scene, false, [{ type: 'collision' }, { type: 'movement' }])
+          person.addComponent(new MovementComponent(2))
+          return person
+        },
+      ]) {
+        const { scene, mapResource } = makeScene(WALL_X)
+        const gone = make(scene)
+        applyRuntimeMode(scene, true)
+        tick(scene)
+        gone.removeComponent(CollisionComponent, true)
+        tick(scene)
+        expect(groundTile(mapResource, WALL_X).isSolid).toBe(true)
+      }
+    })
+
+    await it('gives the tree back when an open gate is taken off the map', async () => {
+      const { scene, mapResource } = makeScene(WALL_X)
+      const door = gate(scene, true)
+      applyRuntimeMode(scene, true)
+      tick(scene)
+      expect(groundTile(mapResource, WALL_X).isSolid).toBe(false)
+      door.kill()
+      scene.world.remove(door, false)
+      tick(scene)
+      expect(groundTile(mapResource, WALL_X).isSolid).toBe(true)
     })
 
     await it('lets the hero walk through a thing that is not solid', async () => {

@@ -61,7 +61,8 @@ export function applyEditorViewMode(scene: MapScene): void {
   refreshWallOverlayFor(scene)
 }
 
-function layerOpacity(scene: MapScene): (layerId: string) => number {
+/** How strongly the editor shows each layer of `scene` now. */
+export function layerOpacity(scene: Scene): (layerId: string) => number {
   const dim = SessionState.get(scene, EditorViewModeComponent)?.dimInactiveLayers ?? false
   const activeLayerId = SessionState.get(scene, ActiveLayerComponent)?.layerId ?? null
   return (layerId) => (!dim || activeLayerId === null || layerId === activeLayerId ? 1 : GRID_MODE_DIM_OPACITY)

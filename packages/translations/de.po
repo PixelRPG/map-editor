@@ -3821,6 +3821,10 @@ msgid "On %s. Give it a map to lead to."
 msgstr "Auf %s. Gib ihr eine Karte als Ziel."
 
 #, javascript-format
+msgid "On %s. It is on a wall, and the hero has to walk onto it."
+msgstr "Auf %s. Sie liegt auf einer Wand, und deine Spielfigur muss darauf laufen."
+
+#, javascript-format
 msgid "On %s. It starts by itself and can go to the same map, where it starts again."
 msgstr "Auf %s. Es startet von selbst und kann zur selben Karte führen, wo es von Neuem startet."
 
@@ -3831,6 +3835,14 @@ msgstr "Auf %s. Es startet von selbst und führt zur selben Karte, wo es von Neu
 #, javascript-format
 msgid "On %s. The hero cannot get out there. Choose again where it leads."
 msgstr "Auf %s. Von dort kommt die Spielfigur nicht mehr weg. Wähle neu, wohin sie führt."
+
+#, javascript-format
+msgid "On %s. There are walls all around it. Take one of them away."
+msgstr "Auf %s. Rundherum sind Wände. Nimm eine davon weg."
+
+#, javascript-format
+msgid "On %s. There is a wall behind it, also when it is open."
+msgstr "Auf %s. Dahinter ist eine Wand, auch wenn es offen ist."
 
 msgid "On a map"
 msgstr "Auf einer Karte"
@@ -5450,6 +5462,14 @@ msgstr "Das offene Spiel wird vorher gespeichert und geschlossen."
 
 msgid "The hero can walk on it"
 msgstr "Die Spielfigur kann darauf laufen"
+
+#, javascript-format
+msgid "The hero cannot get through “%s”"
+msgstr "Durch „%s“ kommt deine Spielfigur nicht hindurch"
+
+#, javascript-format
+msgid "The hero cannot get to “%s”"
+msgstr "Zu „%s“ kommt deine Spielfigur nicht hin"
 
 msgid "The hero cannot go in"
 msgstr "Die Spielfigur kommt nicht hinein"

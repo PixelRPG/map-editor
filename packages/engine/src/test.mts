@@ -298,6 +298,7 @@ import hoverInRunSuite from './systems/hover-in-run.spec.js'
 import inputSystemSuite from './systems/input.system.spec.js'
 import actorTileSuite from './services/actor-tile.spec.js'
 import playerSystemSuite from './systems/player.system.spec.js'
+import gatePictureSuite from './services/gate-picture.spec.js'
 import solidThingSystemSuite from './systems/solid-thing.system.spec.js'
 import npcMovementSystemSuite from './systems/npc-movement.system.spec.js'
 import moveRouteSuite from './types/data/move-route.spec.js'
@@ -608,6 +609,7 @@ const PARTS = {
     actorTileSuite,
     playerSystemSuite,
     solidThingSystemSuite,
+    gatePictureSuite,
     moveRouteSystemSuite,
     combatActionSuite,
     cornersInARunSuite,
