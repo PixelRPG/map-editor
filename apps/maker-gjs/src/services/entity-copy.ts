@@ -1,4 +1,4 @@
-import type { EntityDefinition } from '@pixelrpg/engine'
+import { type EntityDefinition, withAskers } from '@pixelrpg/engine'
 
 import { uniqueIdFrom } from './project-store-sprite-sets.ts'
 import { duplicateMapName } from './project-store-maps.ts'
@@ -38,7 +38,8 @@ export function copyEntity(store: CopyStore, id: string, name: string): { id: st
 
 /** A copy whose own steps and questions are about itself: "Comes along" on Ann's copy is not about Ann. */
 function ofItself(entity: EntityDefinition, id: string, copyId: string): EntityDefinition {
-  return JSON.parse(JSON.stringify(entity), (key, value: unknown) =>
+  const about = JSON.parse(JSON.stringify(entity), (key, value: unknown) =>
     key === 'entityId' && value === id ? copyId : value,
   ) as EntityDefinition
+  return withAskers(about, (by) => (by.kind === 'thing' && by.id === id ? { ...by, id: copyId } : null))
 }

@@ -15,6 +15,13 @@ const nils: EntityDefinition = {
         { id: 'a', type: 'if', condition: { type: 'talked-to', entityId: 'nils' }, then: [] },
         // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
         { id: 'b', type: 'if', condition: { type: 'talked-to', entityId: 'ann' }, then: [] },
+        {
+          id: 'c',
+          type: 'if',
+          condition: { type: 'answered', askedBy: { kind: 'thing', id: 'nils' }, askId: 'q', optionId: 'yes' },
+          // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+          then: [],
+        },
       ],
     },
   ],
@@ -49,7 +56,9 @@ export default async () => {
       const [first, second] = library()
       expect(first).toStrictEqual(nils)
       expect([second.id, second.name]).toStrictEqual([made?.id, 'Olaf'])
-      const expected = JSON.stringify(nils.components).replace('"entityId":"nils"', `"entityId":"${made?.id}"`)
+      const expected = JSON.stringify(nils.components)
+        .replace('"entityId":"nils"', `"entityId":"${made?.id}"`)
+        .replace('"kind":"thing","id":"nils"', `"kind":"thing","id":"${made?.id}"`)
       expect(JSON.stringify(second.components)).toBe(expected)
     })
 

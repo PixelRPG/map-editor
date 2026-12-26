@@ -1,5 +1,6 @@
 import {
   type ActionData,
+  type AnsweredCondition,
   BUILT_IN_COMPONENT_SPECS,
   blockBodies,
   type ConditionLeaf,
@@ -8,11 +9,13 @@ import {
   type GameProjectData,
 } from '@pixelrpg/engine'
 
+import { answerId } from '../answers-asked-for.ts'
 import type { LinkRow } from '../link-row.ts'
 import { itemsOf } from '../lists-in-game.ts'
 import type { UsagePlace } from '../usage-owner.model.ts'
 import { type ReachInput, type ReachThing, type ReachWorld, readWorld } from './reach-world.ts'
 import { type Asked, type WaitKey, walk, type Walked } from './walk.ts'
+import { askerAt } from './who-asks.ts'
 
 /** Why nobody ever gets to the end of a game. */
 export type EndOutOfReach =
@@ -40,8 +43,9 @@ export type EndOutOfReach =
       readonly givenAt?: UsagePlace
     }
 
+const PEOPLE = ['item', 'comes-along', 'talked-to', 'answered'] as const
 /** What may be handed to the hero to see whether it helps, the plainest first. */
-const HELP = [['item'], ['item', 'comes-along', 'talked-to'], ['item', 'comes-along', 'talked-to', 'flag']] as const
+const HELP = [['item'], PEOPLE, [...PEOPLE, 'flag']] as const
 
 /**
  * Why the end of the game cannot be reached; `null` when it can be, when there
@@ -196,9 +200,18 @@ function gives(world: ReachWorld, thing: ReachThing, leaf: ConditionLeaf): boole
     if (action.type === 'friend-join' && action.target === 'this') {
       return 'entityId' in leaf && thing.place.owner.id === leaf.entityId
     }
+    if (action.type === 'ask' && 'askId' in leaf && leaf.askedBy.kind !== 'routine') {
+      const askedBy = askerAt(world, thing, action)
+      return (
+        !!askedBy && action.options.some(({ id: optionId }) => isAnswer(leaf, { askedBy, askId: action.id, optionId }))
+      )
+    }
     return brings(world, action, leaf)
   })
 }
+
+const isAnswer = (leaf: AnsweredCondition, given: Omit<AnsweredCondition, 'type'>): boolean =>
+  answerId(leaf) === answerId({ type: 'answered', ...given })
 
 const givesKey = (world: ReachWorld, thing: ReachThing, key: WaitKey, { asked }: Walked): boolean => {
   const leaf = asked.get(key)?.leaf
@@ -217,6 +230,10 @@ function brings(world: ReachWorld, action: ActionData, leaf: ConditionLeaf): boo
     if (action.type !== 'friend-join' || action.target !== 'placement') return false
     const joins = world.things.find(({ place }) => place.placementId === action.targetPlacementId)
     return joins?.place.owner.id === leaf.entityId
+  }
+  // Whoever starts the scene lets the hero answer in it.
+  if ('askId' in leaf) {
+    return leaf.askedBy.kind === 'routine' && action.type === 'call-routine' && action.routineId === leaf.askedBy.id
   }
   if (!('flag' in leaf)) return false
   if (action.type === 'change-counter') return action.flag === leaf.flag

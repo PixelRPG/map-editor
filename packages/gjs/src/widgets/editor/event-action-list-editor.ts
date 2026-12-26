@@ -62,6 +62,7 @@ import { flagDisplayName } from './flag-picker.model.ts'
 import { actionCountLabel, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { personLabel, personPickerRow } from './person-picker-row.ts'
+import { answeredLabel } from './question-picker-rows.ts'
 import { taskLabel } from './task-picker-row.ts'
 import {
   type FriendJoinAction,
@@ -968,6 +969,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       language.words,
       (id) => personLabel(this._refOptions, id),
       (id) => taskLabel(this._refOptions, id),
+      (leaf) => answeredLabel(this._refOptions, leaf),
     )
   }
 

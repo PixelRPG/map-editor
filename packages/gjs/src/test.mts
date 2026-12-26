@@ -54,6 +54,7 @@ import routinePickerModelSuite from './widgets/editor/routine-picker.model.spec.
 import cameraLookModelSuite from './widgets/editor/camera-look.model.spec.js'
 import thingPickerModelSuite from './widgets/editor/thing-picker.model.spec.js'
 import personPickerModelSuite from './widgets/editor/person-picker.model.spec.js'
+import questionPickerModelSuite from './widgets/editor/question-picker.model.spec.js'
 import pictureForNameModelSuite from './widgets/editor/picture-for-name.model.spec.js'
 import doorLockModelSuite from './widgets/editor/door-lock.model.spec.js'
 import branchMovesModelSuite from './widgets/editor/branch-moves.model.spec.js'
@@ -134,6 +135,7 @@ run({
   cameraLookModelSuite,
   thingPickerModelSuite,
   personPickerModelSuite,
+  questionPickerModelSuite,
   pictureForNameModelSuite,
   doorLockModelSuite,
   branchMovesModelSuite,

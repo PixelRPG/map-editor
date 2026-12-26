@@ -140,6 +140,8 @@ export default async () => {
         { type: 'any', of: [{ type: 'has-item', itemId: '' }] },
         { type: 'comes-along', entityId: '' },
         { type: 'comes-along', entityId: '', equals: false },
+        { type: 'answered', askedBy: { kind: 'thing', id: '' }, askId: '', optionId: '' },
+        { type: 'answered', askedBy: { kind: 'thing', id: 'ann' }, askId: 'q', optionId: '' },
       ]
       for (const condition of unpicked) {
         expect(isCondition(condition)).toBe(false)
@@ -182,6 +184,31 @@ export default async () => {
       expect([isCondition({ ...done, taskId: '' }), isDraftCondition({ ...done, taskId: '' })]).toStrictEqual([
         false,
         true,
+      ])
+    })
+
+    await it('asks what was answered, or whether nobody has asked yet', async () => {
+      const yes = { type: 'answered', askedBy: { kind: 'thing', id: 'ann' }, askId: 'q', optionId: 'yes' }
+      const answers = (...given: string[]) =>
+        [yes, { ...yes, optionId: 'no' }, { ...yes, optionId: null }].map((condition) =>
+          evaluateCondition(condition, { ...state, answers: given.length > 0 ? { 'thing/ann/q': given } : {} }),
+        )
+      expect(answers('yes')).toStrictEqual([true, false, false])
+      expect(answers('no')).toStrictEqual([false, true, false])
+      expect(answers('yes', 'no')).toStrictEqual([true, true, false])
+      expect(answers()).toStrictEqual([false, false, true])
+      expect(evaluateCondition({ ...yes, optionId: null }, state)).toBe(true)
+      for (const askedBy of [
+        { kind: 'map', id: 'm' },
+        { kind: 'placement', id: 'p' },
+        { kind: 'routine', id: 'r', state: 's' },
+        'ann',
+      ]) {
+        expect(isDraftCondition({ ...yes, askedBy })).toBe(false)
+      }
+      expect([isCondition({ ...yes, extra: 1 }), isCondition({ ...yes, optionId: undefined })]).toStrictEqual([
+        false,
+        false,
       ])
     })
 

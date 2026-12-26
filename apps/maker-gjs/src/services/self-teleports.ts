@@ -35,7 +35,7 @@ interface Walk {
   readonly placementId: string
   readonly maps: ReadonlySet<string>
   readonly routines: ReadonlyMap<string, readonly ActionData[]>
-  /** Flags and items the list writes somewhere, and which conditions about people it can turn. */
+  /** Flags and items the list writes somewhere, and which conditions about people and answers it can turn. */
   readonly written: ReadonlySet<string>
 }
 
@@ -163,6 +163,7 @@ function reads(condition: unknown, written: ReadonlySet<string>): boolean {
   if (!isCondition(condition)) return false
   return conditionLeaves(condition).some((leaf) => {
     if (isPersonCondition(leaf)) return written.has(leaf.type)
+    if ('askId' in leaf) return written.has('answered')
     // Whatever the list does may finish a task.
     if ('taskId' in leaf) return written.size > 0
     return written.has('itemId' in leaf ? leaf.itemId : leaf.flag)
@@ -179,6 +180,7 @@ function writtenBy(list: readonly ActionData[], routines: Walk['routines']): Set
       if (action.type === 'give-item' || action.type === 'take-item') written.add(action.itemId)
       if (action.type === 'friend-join' || action.type === 'friend-leave') written.add('comes-along')
       if (action.type === 'show-text' || action.type === 'ask') written.add('talked-to')
+      if (action.type === 'ask') written.add('answered')
       if (action.type === 'call-routine' && !called.has(action.routineId)) {
         called.add(action.routineId)
         visit(routines.get(action.routineId) ?? [])

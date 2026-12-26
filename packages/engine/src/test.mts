@@ -243,6 +243,8 @@ import againInARunSuite from './engine/again-in-a-run.spec.js'
 import friendsInARunSuite from './engine/friends-in-a-run.spec.js'
 import speakerInFrontSuite from './services/speaker-in-front.spec.js'
 import talkingInARunSuite from './engine/talking-in-a-run.spec.js'
+import answersInARunSuite from './engine/answers-in-a-run.spec.js'
+import questionsSuite from './format/questions.spec.js'
 import abilitiesSuite from './entity/abilities.spec.js'
 import canTalkSuite from './entity/can-talk.spec.js'
 import personUsagesSuite from './format/person-usages.spec.js'
@@ -714,6 +716,8 @@ const PARTS = {
     friendFightInARunSuite,
     personUsagesSuite,
     talkingInARunSuite,
+    answersInARunSuite,
+    questionsSuite,
     speakerInFrontSuite,
     abilitiesSuite,
     canTalkSuite,

@@ -99,6 +99,7 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.FLAG_SET),
     // Whom a player talked to and who comes along, for the same panel.
     fwd(EngineEvent.TALK_FINISHED),
+    fwd(EngineEvent.QUESTION_ANSWERED),
     fwd(EngineEvent.FRIEND_JOIN_REQUESTED),
     fwd(EngineEvent.FRIEND_LEAVE_REQUESTED),
     fwd(EngineEvent.PLAY_SFX_REQUESTED),

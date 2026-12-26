@@ -137,6 +137,7 @@ import {
 } from '../services/project-store-entities.ts'
 import { uniqueIdFrom } from '../services/project-store.ts'
 import { spriteSetLabel } from '../services/figures.ts'
+import { askedOptions } from '../services/question-choices.ts'
 
 /**
  * The tool's verb, for the sentence beside the badge ("Paint · Ground").
@@ -1749,6 +1750,10 @@ export class SceneEditorView extends ResponsiveEditorView {
         ),
       ),
       ...systemsOption(data),
+      ...askedOptions(
+        data ?? undefined,
+        [...project.resource.maps.values()].flatMap(({ mapData }) => mapData ?? []),
+      ),
       ...this._currentMapOption(),
       // Read live: the inspector keeps this function while the labels stay the same.
       pictureSheet: (id) => loadPictureSheet(this._refProject?.resource.spriteSets.get(id)),

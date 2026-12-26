@@ -56,6 +56,8 @@ function lostRef({ ref, refId }: Extract<CheckupFact, { kind: 'task-lost-ref' }>
       return isOpen ? _('Nobody is picked yet.') : _('This person is gone. Pick somebody else.')
     case 'task':
       return isOpen ? _('No task is picked yet.') : _('This task is gone. Pick another one.')
+    case 'question':
+      return isOpen ? _('No answer is picked yet.') : _('This question or this answer is gone. Pick another one.')
   }
 }
 
@@ -108,7 +110,7 @@ function noEnd(fact: Extract<CheckupFact, { kind: 'no-end' }>): string {
     case 'waits': {
       const { ownerKind, ownerName } = fact.asker
       const asker = ownerKind === 'thing' ? _('“%s”').replace('%s', () => ownerName) : usageTitle(fact.asker)
-      return `${withNames(waitsFor(fact), asker, fact.name)} ${whoGives(fact)}`
+      return `${withNames(waitsFor(fact), asker, fact.name, fact.answer ?? '')} ${whoGives(fact)}`
     }
   }
 }
@@ -129,6 +131,9 @@ function waitsFor({ waitsFor }: Waiting): string {
     case 'comes-along':
       // Translators: %1$s is a gate or a person, with quotes around it; %2$s is a person.
       return _('%1$s waits until “%2$s” comes along.')
+    case 'answered':
+      // Translators: %1$s is a gate or a person, with quotes around it; %2$s is a question and %3$s the answer to it.
+      return _('%1$s waits until the hero has answered “%2$s” with “%3$s”.')
   }
 }
 
@@ -417,6 +422,14 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
       const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
       return {
         title: _('%s: it asks for a task that is gone').replace('%s', () => usageTitle(fact.owner)),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
+    case 'asks-for-gone-answer': {
+      const what = _('Pick another question or another answer there.')
+      const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
+      return {
+        title: _('%s: it asks for an answer that is gone').replace('%s', () => usageTitle(fact.owner)),
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }

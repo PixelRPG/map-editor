@@ -160,6 +160,7 @@ export function memoryRowsAlive(): Promise<number> {
     wearing: [{ slot: 'hand', itemId: null, name: '', options: [] }],
     bag: [],
     people: [],
+    answers: [],
   }
   return inWindow((window) => {
     const page = new GameMemoryPage()

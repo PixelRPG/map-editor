@@ -136,7 +136,7 @@ The base layer's payload this round is the thing that makes the simple view able
 - **`EntityStatesComponent`** is attached by the spawn pipeline when a definition declares `states`, carrying the authored states, the entity's base components and the revision it last resolved at.
 - **`StateSystem`** (priority `Highest`, registered before the collision systems) resolves the first matching state and rebuilds the overlaid components of that entity (`entity/state-overlay.ts`): the same Actor, only `actions`, `visual` and `collision` replaced. It compares the save record's `revision` with the entity's `seenRevision` and does nothing while they match. Resolved by a compare rather than event-driven: it covers entities spawned after a flag was set, needs no ordering agreement with `FlagSystem`, and cannot miss an event. Gated on `RuntimeModeComponent` — the editor always shows the base composition.
 
-**A small typed condition union** (`types/data/Condition.ts`), read by one pure `evaluateCondition(condition, flags)` that `StateSystem` and the editor both use: `flag-is` (yes-no or text flag equals a value), `counter` (number flag compared with `=`, `≠`, `<`, `≤`, `>`, `≥`), `has-item` (`itemId`, `qty` default 1 and a whole number ≥ 1: holds when the bag carries at least that many; an id nobody declared never holds), `comes-along` and `talked-to` ([about people](#conditions-about-people)), `task-done` ([about a task](#a-condition-about-a-task)). A condition reads `{ flags, bag, gold, friends, talkedTo, doneTasks }`. `StateSystem` hands a state the UNION of every player's bag (highest quantity per id: a door opens if anyone in the session has the key, and does not flicker as players move), built once per record revision — `INVENTORY_CHANGED` is a `commit`, so a bag change costs each stateful thing one integer compare. A condition addressed to a person ("you may pass") reads that player's own bag (`playerHeldView`, keyed by the run's `playerId`), and the groups `all`, `any`, `not`, which hold leaves only — one level of nesting, no tree. The old `{ flag, equals? }` stays valid and is read as `flag-is`; nothing rewrites author data. A missing flag, a kind mismatch or any other shape evaluates false and never throws, so a project from a newer editor opens with reduced behaviour instead of an error. The `change-counter` action adds an amount (negative subtracts) to a number flag through `COUNTER_CHANGED` → `FlagSystem`, which re-emits `FLAG_SET` with the total. The first matching state still wins.
+**A small typed condition union** (`types/data/Condition.ts`), read by one pure `evaluateCondition(condition, flags)` that `StateSystem` and the editor both use: `flag-is` (yes-no or text flag equals a value), `counter` (number flag compared with `=`, `≠`, `<`, `≤`, `>`, `≥`), `has-item` (`itemId`, `qty` default 1 and a whole number ≥ 1: holds when the bag carries at least that many; an id nobody declared never holds), `comes-along` and `talked-to` ([about people](#conditions-about-people)), `task-done` ([about a task](#a-condition-about-a-task)), `answered` ([about an answer](#a-condition-about-an-answer)). A condition reads `{ flags, bag, gold, friends, talkedTo, doneTasks, answers }`. `StateSystem` hands a state the UNION of every player's bag (highest quantity per id: a door opens if anyone in the session has the key, and does not flicker as players move), built once per record revision — `INVENTORY_CHANGED` is a `commit`, so a bag change costs each stateful thing one integer compare. A condition addressed to a person ("you may pass") reads that player's own bag (`playerHeldView`, keyed by the run's `playerId`), and the groups `all`, `any`, `not`, which hold leaves only — one level of nesting, no tree. The old `{ flag, equals? }` stays valid and is read as `flag-is`; nothing rewrites author data. A missing flag, a kind mismatch or any other shape evaluates false and never throws, so a project from a newer editor opens with reduced behaviour instead of an error. The `change-counter` action adds an amount (negative subtracts) to a number flag through `COUNTER_CHANGED` → `FlagSystem`, which re-emits `FLAG_SET` with the total. The first matching state still wins.
 
 ### Conditions about people
 
@@ -157,6 +157,28 @@ The base layer's payload this round is the thing that makes the simple view able
 
 Who can be picked: `definitionCanWalk`, `definitionCanTalk`. Spec: `engine/friend-in-a-run.spec.ts`, `engine/talking-in-a-run.spec.ts`, `types/data/condition.spec.ts`.
 
+### A condition about an answer
+
+```ts
+{ type: 'answered', askedBy, askId, optionId: string | null }
+askedBy: { kind: 'thing', id, state? } | { kind: 'placement', mapId, id, state? } | { kind: 'routine', id }
+```
+
+- **The game remembers the last answer to each question by itself**, in `players[id].answers`. No flag is made for it. A question asked again gets its new answer; closing the box counts as the answer it stands for. `EventActionSystem` says `QUESTION_ANSWERED` before the answer's own list begins, `FlagSystem` writes it.
+- **`optionId: null` = the player has not been asked yet.** It is a choice of its own and not "was not yes", which would hold both before the question and after "no". "Something else than yes" is the group `not`, or `any` of the others.
+- **`askedBy` tells two questions apart** (`format/questions.ts`). The id of an action is unique in its list only, so `askId` alone says too little.
+  - `thing`: a thing of the Library asks. All its copies on the maps ask the same question.
+  - `routine`: a question in a scene is the scene's, whoever plays it.
+  - `placement`: a hidden door, an area or a scene on entering a map was made for one place, so that place asks, and `mapId` tells a copied map from the first. A list changed at one placed copy only asks for itself where its words or answers are others; a question that only came along with the copied list is still the Library's.
+  - `state`: the question stands in the list of that state, and its words are not those of the list below it.
+- **Copies ask themselves** (`withAskers`): a copied thing, placement, piece or map that asks about its own answers asks about those the copy gets.
+- **Whose answer counts** is as for a talk: an `if` and a task ask the player whose run it is, also in a run somebody else started; a state is content when anybody gave that answer, and `null` when nobody has.
+- **What is no question here:** those the game makes itself, of a shop, an inn or the bag (`askerOf` says `null`).
+- **A question or an answer that is gone** is never true again unless a save still has it; the Checkup names who asks. A save made by an older app keeps the key.
+- **An app that does not know it** sets the thing, the scene or the task aside and says so; it cannot join a session (`PROJECT_SNAPSHOT_VERSION` 8).
+
+Spec: `format/questions.spec.ts`, `engine/answers-in-a-run.spec.ts`, `types/data/condition.spec.ts`.
+
 ### A condition about a task
 
 ```ts
@@ -173,7 +195,7 @@ Who can be picked: `definitionCanWalk`, `definitionCanTalk`. Spec: `engine/frien
 
 **What is an ability.** "Add an ability" lists components, but nobody calls a dog that comes along "Actions". So the list begins with a few actions under "What it does" (`stepAbilities`): choosing one adds the list, what starts it and the step at once, in one Undo.
 
-**What the editor suggests.** A new question ("Say something else when…", a state's "When", an `if`) begins with a kind the game has something for: an item, else a task, else somebody to talk to or who comes along, else a flag. Which one is left open ("Not chosen yet"; the Checkup names it), for the first there is would look like a choice. Only what the page itself knows is filled in: on the page of somebody who talks "Say something else when…" asks whether one has talked to them, and a task takes its own flag. The list of kinds has the same order. A task's own conditions keep theirs: item, talk, then the rest (`condition-model.ts`).
+**What the editor suggests.** A new question ("Say something else when…", a state's "When", an `if`) begins with a kind the game has something for: an item, else a task, else somebody to talk to, a question or who comes along, else a flag. Which one is left open ("Not chosen yet"; the Checkup names it), for the first there is would look like a choice. Only what the page itself knows is filled in: on the page of somebody who talks "Say something else when…" asks whether one has talked to them, and a task takes its own flag. The list of kinds has the same order. A task's own conditions keep theirs: item, talk, then the rest (`condition-model.ts`).
 
 **Overlayable types: `actions`, `visual`, `collision`.** A state overlaying any other component type validates with a warning and stays inert. The rebuild keeps the Actor and its runtime companions (`TriggerFiredComponent`), rebuilds the picture and re-derives depth from it; `collision.blocking: false` makes a door stop blocking. See [`state-overlays.md`](state-overlays.md).
 
@@ -613,6 +635,7 @@ when a run begins. Size and ending are asked before a byte is read.
 | `has-item` reading the bag (union view, `qty`) | **landed** |
 | [Conditions about people](#conditions-about-people): `comes-along`, `talked-to` | **landed** |
 | [A condition about a task](#a-condition-about-a-task): `task-done` | **landed** |
+| [A condition about an answer](#a-condition-about-an-answer): `answered` | **landed** |
 | `equipped`, its writer and the bag's gear answers | **landed** |
 | `stats.speed` | planned, with `combat-turn`'s speed-sorted `TurnOrderSystem` — its only reader |
 | The end of a game: `GAME_OVER`, `GameOverSystem` in `game-ui`, `heroGetsUp` | **landed** |

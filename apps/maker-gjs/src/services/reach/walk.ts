@@ -11,12 +11,14 @@ import {
 } from '@pixelrpg/engine'
 import type { PathStep } from '@pixelrpg/gjs'
 
+import { answerId } from '../answers-asked-for.ts'
 import { conditionCan } from '../condition-can.ts'
 import { leafCan, type Possible } from '../leaf-can.ts'
 import type { LinkRow } from '../link-row.ts'
 import { itemsOf } from '../lists-in-game.ts'
 import type { UsagePlace } from '../usage-owner.model.ts'
 import { cellOf, type ReachMap, type ReachThing, type ReachWorld } from './reach-world.ts'
+import { askerAt } from './who-asks.ts'
 
 /** What a condition waits for, whoever asks: `item:key`, `flag:open`, … */
 export type WaitKey = string
@@ -51,6 +53,7 @@ export interface WalkOptions {
 export function waitKeyOf(leaf: ConditionLeaf): WaitKey {
   if ('itemId' in leaf) return `item:${leaf.itemId}`
   if ('taskId' in leaf) return `task:${leaf.taskId}`
+  if ('askId' in leaf) return `answered:${answerId(leaf)}`
   return 'entityId' in leaf ? `${leaf.type}:${leaf.entityId}` : `flag:${leaf.flag}`
 }
 
@@ -120,6 +123,7 @@ class Walker {
   private readonly _friends = new Set<string>()
   private readonly _talkedTo = new Set<string>()
   private readonly _doneTasks = new Set<string>()
+  private readonly _answers = new Set<string>()
   private readonly _possible: Possible
   private readonly _things: Map<string | null, ReachThing[]>
   private readonly _byPlacement: Map<string | null, ReachThing[]>
@@ -136,6 +140,7 @@ class Walker {
       items: this._items,
       people: { 'comes-along': this._friends, 'talked-to': this._talkedTo },
       doneTasks: this._doneTasks,
+      answers: this._answers,
     }
     this._things = Map.groupBy(_world.things, ({ place }) => place.mapId)
     this._byPlacement = Map.groupBy(_world.things, ({ place }) => place.placementId)
@@ -319,7 +324,10 @@ class Walker {
           into('actions', action.actions)
           break
         case 'ask':
-          for (const option of action.options) into(option.id, option.actions)
+          for (const option of action.options) {
+            this._answer(action, option.id, teller)
+            into(option.id, option.actions)
+          }
           break
         case 'call-routine': {
           const actions = this._routines.get(action.routineId)
@@ -336,6 +344,13 @@ class Walker {
           this._do(action, teller.thing)
       }
     }
+  }
+
+  /** The game remembers the answer before what follows it begins. */
+  private _answer(ask: Extract<ActionData, { type: 'ask' }>, optionId: string, { thing, place }: Teller): void {
+    const { kind, id } = place.owner
+    const askedBy = kind === 'routine' ? { kind, id } : thing && askerAt(this._world, thing, ask)
+    if (askedBy) this._add(this._answers, answerId({ type: 'answered', askedBy, askId: ask.id, optionId }))
   }
 
   private _do(

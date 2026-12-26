@@ -71,6 +71,8 @@ export interface HeldView {
   talkedTo?: readonly string[]
   /** What the player, or anybody of the session, has done, by task id; absent = nothing. */
   doneTasks?: readonly string[]
+  /** What the player, or anybody of the session, last answered, by `questionKey`; absent = nothing. */
+  answers?: Readonly<Record<string, readonly string[]>>
 }
 
 /** What a scene with no save record holds. */
@@ -79,7 +81,7 @@ export const EMPTY_HELD: Readonly<HeldView> = { bag: {}, gold: 0 }
 /**
  * What the whole session carries: every player's bag folded into one,
  * the highest quantity per item id, and the highest gold; also everybody's
- * friends, talks and done tasks. A door opens if someone in the session has
+ * friends, talks, done tasks and answers. A door opens if someone in the session has
  * the key, the friend or the talk it asks for, and it does not flicker as
  * players move. Built once per record revision, never per frame.
  */
@@ -97,7 +99,16 @@ export function heldView(players: Readonly<Record<string, PlayerRecord>>): HeldV
     friends: all.flatMap(friendIdsOf),
     talkedTo: all.flatMap(({ talkedTo = [] }) => talkedTo),
     doneTasks: all.flatMap(({ doneTasks = [] }) => doneTasks),
+    answers: answersOf(all),
   }
+}
+
+function answersOf(players: readonly PlayerRecord[]): Record<string, string[]> {
+  const given: Record<string, string[]> = {}
+  for (const [question, answer] of players.flatMap(({ answers = {} }) => Object.entries(answers))) {
+    given[question] = [...(given[question] ?? []), answer]
+  }
+  return given
 }
 
 function friendIdsOf(player: PlayerRecord): string[] {
@@ -105,14 +116,14 @@ function friendIdsOf(player: PlayerRecord): string[] {
 }
 
 /**
- * What ONE player carries, who is with them, whom they have talked to and what they have done: the
+ * What ONE player carries, who is with them, whom they have talked to, what they have done and answered: the
  * view a condition addressed to a person ("you may pass") reads.
  */
 export function playerHeldView(players: Readonly<Record<string, PlayerRecord>>, playerId: string): HeldView {
   const own = players[playerId]
   if (!own) return EMPTY_HELD
   const { bag, gold, talkedTo, doneTasks } = own
-  return { bag, gold, friends: friendIdsOf(own), talkedTo, doneTasks }
+  return { bag, gold, friends: friendIdsOf(own), talkedTo, doneTasks, answers: answersOf([own]) }
 }
 
 /**
@@ -169,6 +180,7 @@ export function saveSnapshot(record: GameSaveRecord | undefined | null, localPla
           ...(player.moreFriends && { moreFriends: player.moreFriends.map((friend) => ({ ...friend })) }),
           ...(player.talkedTo && { talkedTo: [...player.talkedTo] }),
           ...(player.doneTasks && { doneTasks: [...player.doneTasks] }),
+          ...(player.answers && { answers: { ...player.answers } }),
         },
       ]),
     ),

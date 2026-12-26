@@ -47,6 +47,7 @@ import { itemPickerRow } from './item-picker-row.ts'
 import { rememberFocus } from './keep-focus.ts'
 import { personPickerRow } from './person-picker-row.ts'
 import { systemOffRow } from './system-off-row.ts'
+import { questionRows } from './question-picker-rows.ts'
 import { taskPickerRow } from './task-picker-row.ts'
 
 const QTY_RANGE = { min: 1, max: 9999, step: 1 }
@@ -220,6 +221,7 @@ export class ConditionRows {
       return rows
     }
     if ('taskId' in leaf) return [...rows, ...this._taskRows(leaf, edit)]
+    if ('askId' in leaf) return [...rows, ...questionRows(this._refOptions, leaf, edit)]
     if (isPersonCondition(leaf)) return [...rows, ...this._personRows(leaf, edit)]
     const flagId = (leaf as { flag: string }).flag
     rows.push(

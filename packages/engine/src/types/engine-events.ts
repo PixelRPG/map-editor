@@ -9,6 +9,7 @@ import type { Facing, LayerData, LayerPlane, MapMood, MapMusic, SlotId } from '.
 import type { ResolvedUiSkin } from '../services/ui-skin.ts'
 import type { EngineStatus } from './engine-status.ts'
 import type { ProjectLoadOptions } from './project-options.ts'
+import type { AskedBy } from './data/Condition.ts'
 
 /**
  * Who a map in pick mode is collecting an arrival tile for — see
@@ -56,6 +57,7 @@ export enum EngineEvent {
   FRIEND_JOIN_REQUESTED = 'friend-join-requested',
   FRIEND_LEAVE_REQUESTED = 'friend-leave-requested',
   TALK_FINISHED = 'talk-finished',
+  QUESTION_ANSWERED = 'question-answered',
   /** What follows a thing's list must not happen: the list ended at a `stop`, or never began. A door stays shut. */
   LIST_HALTED = 'list-halted',
   TRIGGER_FIRED = 'trigger-fired',
@@ -384,6 +386,11 @@ export interface EngineEventMap {
    * made from. Can be said twice for one talk; `FlagSystem` keeps each once.
    */
   [EngineEvent.TALK_FINISHED]: { entityId: string; playerId: string }
+  /**
+   * `playerId` answered a question somebody wrote into the game; a shop's and
+   * the bag's are not among them. `FlagSystem` keeps the last answer to each.
+   */
+  [EngineEvent.QUESTION_ANSWERED]: { askedBy: AskedBy; askId: string; optionId: string; playerId: string }
   [EngineEvent.LIST_HALTED]: { entityId: number }
   /**
    * Emitted by {@link PlayerSystem} when the player presses the action

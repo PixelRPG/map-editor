@@ -63,6 +63,7 @@ import { calmNumberRow, followNumber } from '../common/number-row.ts'
 import { ProjectField } from '../common/project-field.ts'
 import { wholeChoices } from '../common/whole-choices.ts'
 import { rememberFocus } from './keep-focus.ts'
+import type { QuestionChoice } from './question-picker.model.ts'
 
 /** What an action wants to be shown on a map. */
 export type ActionMapQuestion =
@@ -113,6 +114,8 @@ export interface ComponentRefOptions {
   items?: ReadonlyArray<ItemChoice>
   /** The project's tasks by what they say; a condition can ask about one. */
   tasks?: ReadonlyArray<{ value: string; label: string }>
+  /** The questions of the game by their words; a condition can ask what was answered. */
+  questions?: ReadonlyArray<QuestionChoice>
   /** The project's routines by name, with what the routine picker's rules read. */
   routines?: ReadonlyArray<RoutineChoice>
   /** Create a routine called `name` and return its id, or `null`. A function, like `createItem`. */
@@ -171,12 +174,14 @@ export interface ComponentRefOptions {
 }
 
 /**
- * Whether two option sets fill the same fields. The things on the maps are
- * left out: only action lists name them, and a rebuild for a thing placed by
+ * Whether two option sets fill the same fields. The things on the maps and the
+ * questions are left out: only action lists name them, and a rebuild for a thing placed by
  * a peer would take the focus from the person typing.
  */
 export function sameFieldOptions(a: ComponentRefOptions, b: ComponentRefOptions): boolean {
-  return JSON.stringify({ ...a, placements: undefined }) === JSON.stringify({ ...b, placements: undefined })
+  const fields = (options: ComponentRefOptions) =>
+    JSON.stringify({ ...options, placements: undefined, questions: undefined })
+  return fields(a) === fields(b)
 }
 
 /** The four directions a `facing` field can hold; labels are msgids. */
