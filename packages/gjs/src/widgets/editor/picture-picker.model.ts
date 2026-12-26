@@ -3,7 +3,7 @@
 
 import type { ComponentData, ComponentSpec } from '@pixelrpg/engine'
 
-import { isWholeWord, matchOf, searchedText, typedWords } from '../../utils/find-words.ts'
+import { isWholeWord, matchOf, meantWords, searchedText, type TypedWords, typedWords } from '../../utils/find-words.ts'
 import type { SheetSpan } from './tile-sheet.geometry.ts'
 
 /** The fields of a sprite set this reads; structurally a part of `SpriteSetData`. */
@@ -80,13 +80,16 @@ export function cellOfSprite(set: PictureSetData, spriteId: number): number | nu
   return sprite ? sprite.row * set.columns + sprite.col : null
 }
 
+/** What somebody types, or the words they may have meant ({@link meantOf}). */
+export type Typed = string | TypedWords
+
 /**
  * Whether each word of `wanted` starts a word of `text`, or is one where `whole`.
  * Found as in the search of the whole game (`find-words.ts`): never in the middle
  * of a word, and "Brücke" also by "Bruecke" and "Brucke".
  */
-export function hasWord(text: string, wanted: string, whole = false): boolean {
-  const match = matchOf(searchedText(text), typedWords(wanted))
+export function hasWord(text: string, wanted: Typed, whole = false): boolean {
+  const match = matchOf(searchedText(text), typeof wanted === 'string' ? typedWords(wanted) : wanted)
   return match !== null && (!whole || isWholeWord(match))
 }
 
@@ -95,12 +98,12 @@ export function hasWord(text: string, wanted: string, whole = false): boolean {
  * `wordsOf` says for a tag. A word begun finds something too, but not beside the
  * whole word: "Tür" is a door, and not everything that is "türkis".
  */
-export function cellsCalled(set: PictureSetData, typed: string, wordsOf: (tag: string) => string): Set<number> {
+export function cellsCalled(set: PictureSetData, typed: Typed, wordsOf: (tag: string) => string): Set<number> {
   const called = cellsNamed(set, typed, wordsOf, true)
   return called.size > 0 ? called : cellsNamed(set, typed, wordsOf, false)
 }
 
-function cellsNamed(set: PictureSetData, typed: string, wordsOf: (tag: string) => string, whole: boolean): Set<number> {
+function cellsNamed(set: PictureSetData, typed: Typed, wordsOf: (tag: string) => string, whole: boolean): Set<number> {
   const isIn = (text: string) => hasWord(text, typed, whole)
   const known = new Map<string, boolean>()
   const isTag = (tag: string) => {
@@ -113,7 +116,7 @@ function cellsNamed(set: PictureSetData, typed: string, wordsOf: (tag: string) =
 }
 
 /** Whether a picture of `set` is called just `typed`, and not only something that begins like it. */
-export function isCalledJust(set: PictureSetData, typed: string, wordsOf: (tag: string) => string): boolean {
+export function isCalledJust(set: PictureSetData, typed: Typed, wordsOf: (tag: string) => string): boolean {
   return cellsNamed(set, typed, wordsOf, true).size > 0
 }
 
@@ -129,11 +132,31 @@ export interface SearchedSheet {
  * them where only the sheet itself is. A figure has a sheet of its own, whose
  * pictures have no tags: its id and its name say who it is.
  */
-export function cellsFound(sheet: SearchedSheet, typed: string, wordsOf: (tag: string) => string): Set<number> {
+export function cellsFound(sheet: SearchedSheet, typed: Typed, wordsOf: (tag: string) => string): Set<number> {
   const { id, label, data } = sheet
   const cells = cellsCalled(data, typed, wordsOf)
   if (cells.size > 0 || !(hasWord(label, typed) || hasWord(wordsOf(id), typed))) return cells
   return new Set(data.sprites.map(({ row, col }) => row * data.columns + col))
+}
+
+/** A slip in `typed`, which found nothing in `sheets` and `grounds`: what was meant, or `null`. */
+export function meantOf(
+  typed: string,
+  sheets: readonly SearchedSheet[],
+  grounds: readonly { readonly id: string; readonly name: string }[],
+  wordsOf: (tag: string) => string,
+): TypedWords | null {
+  const tags = new Set(sheets.flatMap(({ data }) => data.sprites.flatMap((sprite) => sprite.tags ?? [])))
+  const names = sheets.flatMap(({ data }) => data.sprites.flatMap(({ name }) => name ?? []))
+  const texts = new Set([
+    ...names,
+    ...[...tags].flatMap((tag) => [tag, wordsOf(tag)]),
+    ...[...sheets.map(({ id, label }) => ({ id, name: label })), ...grounds].flatMap(({ id, name }) => [
+      name,
+      wordsOf(id),
+    ]),
+  ])
+  return meantWords(typedWords(typed), [...texts].map(searchedText))
 }
 
 /**
@@ -143,7 +166,7 @@ export function cellsFound(sheet: SearchedSheet, typed: string, wordsOf: (tag: s
  */
 export function groundsCalled<T extends { readonly id: string; readonly name: string }>(
   grounds: readonly T[],
-  typed: string,
+  typed: Typed,
   wordsOf: (tag: string) => string,
   pictures?: PictureSetData,
 ): T[] {

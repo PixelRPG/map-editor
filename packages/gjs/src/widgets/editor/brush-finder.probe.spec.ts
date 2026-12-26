@@ -61,6 +61,25 @@ export default async () => {
       phone.close()
     })
 
+    await it('goes to a whole wall before the bits of one, and says how a house is built', async () => {
+      const phone = probe.openPhone(probe.HOUSE_IN_PARTS)
+      phone.page.openFind()
+      phone.type('house')
+      expect(phone.count()).toBe('4 pictures')
+      expect(phone.tip()).toContain('lay a wall, then a roof')
+      phone.waitFor(() => phone.place()[0] > 300, 'the whole wall to come into view')
+      for (let i = 0; i < 2; i++) phone.enter()
+      expect(phone.heard).toStrictEqual(['tile 600', '600+601+630+631', 'tile 2'])
+      for (const word of ['wall', 'hou', '']) {
+        phone.type(word)
+        expect(phone.tip()).toBeNull()
+      }
+      phone.type('house')
+      phone.page.closeFind()
+      expect(phone.tip()).toBeNull()
+      phone.close()
+    })
+
     await it('keeps the word for the next time, and goes to the first tile again', async () => {
       const phone = probe.openPhone()
       phone.page.openFind()
@@ -113,6 +132,19 @@ export default async () => {
       expect(phone.heard).toStrictEqual([`tile ${probe.TREE}`])
       expect(phone.isTyping()).toBe(false)
       expect(phone.found()).toStrictEqual([probe.TREE])
+      phone.close()
+    })
+
+    await it('forgives a slip in the word, on the open tileset and on the others', async () => {
+      const phone = probe.openPhone()
+      phone.page.openFind()
+      phone.type('teree')
+      expect(phone.found()).toStrictEqual([probe.TREE])
+      phone.type('watre')
+      expect([phone.chips(), phone.found()]).toStrictEqual([['water'], [3]])
+      phone.type('chiar')
+      phone.enter()
+      expect([phone.heard, phone.found()]).toStrictEqual([['tileset inside'], [7]])
       phone.close()
     })
 

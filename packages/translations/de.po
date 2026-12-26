@@ -27,8 +27,8 @@ msgstr " oder "
 msgid "%1 of %2 seconds"
 msgstr "%1 von %2 Sekunden"
 
-#. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #. Translators: a short condition; %1$s is the name of a person.
+#. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s comes along"
 msgstr "%1$s kommt mit"
@@ -1841,8 +1841,8 @@ msgid "Drag over the map to copy a piece of it"
 msgstr "Zieh über die Karte, um ein Stück davon zu kopieren"
 
 #. Translators: "Pick" is the tool that takes tiles from the map.
-msgid "Drag over tiles to take more. On the map with “Pick”."
-msgstr "Zieh über Kacheln, um mehr zu nehmen. Auf der Karte mit „Aufnehmen“."
+msgid "Drag over tiles to take more, right-click for just one. On the map with “Pick”."
+msgstr "Zieh über Kacheln, um mehr zu nehmen. Rechtsklick nimmt nur eine. Auf der Karte mit „Aufnehmen“."
 
 msgid "Drag to mark tiles as bridges"
 msgstr "Ziehen, um Kacheln als Brücken zu markieren"
@@ -2470,8 +2470,8 @@ msgstr "Treffer kosten Herzen."
 msgid "Hits take no hearts away, however often your hero strikes."
 msgstr "Treffer nehmen keine Herzen weg, so oft deine Spielfigur auch zuschlägt."
 
-msgid "Hold a tile, then slide to take more. On the map too."
-msgstr "Halte eine Kachel und zieh, um mehr zu nehmen. Auch auf der Karte."
+msgid "Hold a tile to take just that one, then slide to take more. On the map too."
+msgstr "Halte eine Kachel, um nur diese zu nehmen, und zieh, um mehr zu nehmen. Auch auf der Karte."
 
 msgid "Holds"
 msgstr "Enthält"
@@ -3624,6 +3624,10 @@ msgstr "Danach passiert nichts mehr. Verschiebe diesen Schritt ans Ende."
 
 msgid "Nothing found"
 msgstr "Nichts gefunden"
+
+#, javascript-format
+msgid "Nothing found for “%s”. Did you mean this?"
+msgstr "Zu „%s“ gibt es nichts. Meintest du das hier?"
 
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
 msgstr "Nichts gefunden. Kacheln auf einfarbigem Hintergrund lassen sich so nicht unterscheiden — verwende stattdessen „Neuer Pinsel …“."
@@ -5119,6 +5123,9 @@ msgstr "Nimm sie zuerst an diesen Stellen heraus:"
 msgid "Take item"
 msgstr "Gegenstand nehmen"
 
+msgid "Take just one tile of a larger picture"
+msgstr "Nur eine Kachel aus einem größeren Bild nehmen"
+
 msgid "Take mine"
 msgstr "Meins nehmen"
 
@@ -5588,6 +5595,9 @@ msgstr "Dinge sind das, was deine Spielfigur findet"
 
 msgid "This app does not know this action"
 msgstr "Diese App kennt diese Aktion nicht"
+
+msgid "This bridge is still a wall."
+msgstr "Diese Brücke ist noch eine Wand."
 
 #. Translators: said above an ability that was just added; %s are others it needs, like “When it happens”.
 #, javascript-format
@@ -6488,6 +6498,10 @@ msgstr "Du bist dabei! Deine eigene Version bleibt: „%s“. Du findest sie auf
 msgid "You are not sharing any more."
 msgstr "Du teilst jetzt nicht mehr."
 
+#. Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.
+msgid "You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall."
+msgstr "Ein Haus baust du selbst: erst eine Wand, darüber ein Dach. Dann kommt eine „Tür“ aus „Dinge“ auf die Wand."
+
 msgid "You got 10 gold"
 msgstr "Du hast 10 Gold bekommen"
 
@@ -6558,6 +6572,9 @@ msgstr "Deine Spielfigur kann noch nicht kämpfen"
 
 msgid "Your hero cannot walk on them, nor through an open door."
 msgstr "Deine Spielfigur kommt nicht darüber und auch nicht durch eine offene Tür."
+
+msgid "Your hero cannot walk on this yet."
+msgstr "Darauf kann deine Spielfigur noch nicht gehen."
 
 msgid "Your hero goes through it to another place."
 msgstr "Deine Spielfigur geht hindurch an einen anderen Ort."

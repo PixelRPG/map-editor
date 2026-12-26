@@ -9,3 +9,8 @@ export function itemMissingToastText(): string {
 export function targetMissingToastText(): string {
   return _('It leads nowhere yet. Choose a map.')
 }
+
+/** A bridge of a game older than them stops the hero, or stairs, a ladder, an open door. */
+export function oldBridgeToastText(isBridge: boolean): string {
+  return isBridge ? _('This bridge is still a wall.') : _('Your hero cannot walk on this yet.')
+}

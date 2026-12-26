@@ -46,6 +46,13 @@ export default async () => {
       chooser.close()
     })
 
+    await it('forgives a slip of the finger where nothing else fits', async () => {
+      const chooser = probe.openActionChooser(false)
+      chooser.type('dorr')
+      expect(chooser.rows()).toStrictEqual(['Go to another place'])
+      chooser.close()
+    })
+
     await it('keeps the keyboard where the word is', async () => {
       const chooser = probe.openActionChooser(true)
       chooser.typeFromList('w')

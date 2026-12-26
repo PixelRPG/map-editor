@@ -7,13 +7,17 @@ export class FoundSteps {
   private _cells: readonly number[] = []
   private _at = -1
 
-  /** Other hits: the way begins before the first of them. `null` while nothing is searched for. */
-  set(cells: ReadonlySet<number> | null): void {
-    const next = [...(cells ?? [])].sort((a, b) => a - b)
+  /** Other hits, in the order they come in. The way begins before the first of them. `null` while nothing is searched for. */
+  set(cells: readonly number[] | null): void {
+    const next = cells ?? []
     const isSame = next.length === this._cells.length && next.every((cell, i) => cell === this._cells[i])
     if (!isSame) this._at = -1
     this._cells = next
     this._say()
+  }
+
+  get first(): number | null {
+    return this._cells[0] ?? null
   }
 
   get isAlone(): boolean {

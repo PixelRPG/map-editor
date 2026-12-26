@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { matchOf, searchedText, typedWords, WordMatch } from './find-words.ts'
+import { matchOf, meantWords, searchedText, typedWords, WordMatch } from './find-words.ts'
 
 const match = (text: string, typed: string) => matchOf(searchedText(text), typedWords(typed))
 
@@ -41,6 +41,35 @@ export default async () => {
 
     await it('finds nothing for no word', async () => {
       expect(match('Tom', ' - ')).toBe(null)
+    })
+
+    const meant = (typed: string, ...texts: string[]) => {
+      const searched = texts.map(searchedText)
+      const words = meantWords(typedWords(typed), searched)
+      return words && texts.filter((_text, i) => matchOf(searched[i], words) !== null)
+    }
+
+    await it('forgives one letter too many, too few, wrong or in the wrong place', async () => {
+      for (const typed of ['Brückke', 'Brcke', 'Brügke', 'Brükce', 'bruekce', 'rücke'])
+        expect(meant(typed, 'Alte Brücke', 'Baum')).toStrictEqual(['Alte Brücke'])
+      expect(meant('Brügge', 'Alte Brücke', 'Baum')).toBe(null)
+    })
+
+    await it('forgives a slip in a word that is still being typed', async () => {
+      expect(meant('Schmet', 'Schnee', 'Schmetterling')).toBe(null)
+      expect(meant('Shmet', 'Schnee', 'Schmetterling')).toStrictEqual(['Schmetterling'])
+      // A whole word one slip away is meant before the beginning of a longer one.
+      expect(meant('Baun', 'Baum', 'Baumhaus', 'Bauernhof')).toStrictEqual(['Baum', 'Baumhaus'])
+    })
+
+    await it('takes a short word as it is', async () => {
+      expect(meant('Tür', 'Tier', 'Tor')).toBe(null)
+      expect(meant('Hnd', 'Hund')).toBe(null)
+    })
+
+    await it('forgives the word with the slip and keeps the others', async () => {
+      expect(meant('alte Brükce', 'Alte Brücke', 'Neue Brücke')).toStrictEqual(['Alte Brücke'])
+      expect(meant('alte Xylofon', 'Alte Brücke')).toBe(null)
     })
   })
 }

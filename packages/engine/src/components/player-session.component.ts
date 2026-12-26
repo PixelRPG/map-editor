@@ -28,4 +28,6 @@ export class PlayerSessionComponent extends Component {
   public actionWasHeld = false
   /** Whether the camera is currently locked onto the player actor. */
   public cameraLocked = false
+  /** The tiles last announced with `WAY_BLOCKED`, while the hero is still held against them. */
+  public heldAt: string | null = null
 }

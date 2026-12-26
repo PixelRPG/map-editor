@@ -9,7 +9,15 @@ import {
   type TextPlace,
   textPlaces,
 } from '@pixelrpg/engine'
-import { matchOf, type SearchedText, searchedText, typedWords, type WordMatch } from '@pixelrpg/gjs/find-words'
+import {
+  matchOf,
+  meantWords,
+  type SearchedText,
+  searchedText,
+  type TypedWords,
+  typedWords,
+  type WordMatch,
+} from '@pixelrpg/gjs/find-words'
 
 import type { CheckupLink } from './game-checkup.model.ts'
 import { placesOf } from './placed-things.ts'
@@ -67,6 +75,8 @@ export interface FoundList {
   readonly entries: readonly FoundEntry[]
   /** How many more there are. */
   readonly more: number
+  /** Nothing is called like that: these are one slip of the finger away. */
+  readonly isGuess?: boolean
 }
 
 /** A thing by name stands above the words that speak of it. */
@@ -97,9 +107,31 @@ export class GameIndex {
     ]
   }
 
-  /** What `typed` finds, the best one first. */
+  /** What `typed` finds, the best one first. Where that is nothing, what somebody may have meant. */
   search(typed: string, limit: number): FoundList {
     const words = typedWords(typed)
+    const exact = this._hits(words)
+    const meant =
+      exact.length === 0
+        ? meantWords(
+            words,
+            this._entries.flatMap(({ texts }) => texts),
+          )
+        : null
+    const hits = meant ? this._hits(meant) : exact
+    const isWords = ({ kind }: FoundEntry) => Number(kind === 'words')
+    hits.sort(
+      (a, b) =>
+        isWords(a.entry) - isWords(b.entry) || a.match - b.match || KIND_ORDER[a.entry.kind] - KIND_ORDER[b.entry.kind],
+    )
+    return {
+      entries: hits.slice(0, limit).map(({ entry }) => entry),
+      more: Math.max(0, hits.length - limit),
+      ...(meant && hits.length > 0 && { isGuess: true }),
+    }
+  }
+
+  private _hits(words: TypedWords): { entry: Entry; match: WordMatch }[] {
     const hits: { entry: Entry; match: WordMatch }[] = []
     for (const entry of this._entries) {
       const match = entry.texts.reduce<WordMatch | null>((best, text) => {
@@ -108,12 +140,7 @@ export class GameIndex {
       }, null)
       if (match !== null) hits.push({ entry, match })
     }
-    const isWords = ({ kind }: FoundEntry) => Number(kind === 'words')
-    hits.sort(
-      (a, b) =>
-        isWords(a.entry) - isWords(b.entry) || a.match - b.match || KIND_ORDER[a.entry.kind] - KIND_ORDER[b.entry.kind],
-    )
-    return { entries: hits.slice(0, limit).map(({ entry }) => entry), more: Math.max(0, hits.length - limit) }
+    return hits
   }
 
   /** Without a word: every map with what is on it, in the order of `mapIds`; a full map leaves room for the others. */

@@ -18,10 +18,12 @@ export default async () => {
       sink.on(EngineEvent.ITEM_PICKED_UP, ({ itemId }) => heard.push(`picked:${itemId}`))
       sink.on(EngineEvent.ITEM_MISSING, ({ itemId }) => heard.push(`missing:${itemId}`))
       sink.on(EngineEvent.TARGET_MISSING, () => heard.push('nowhere'))
+      sink.on(EngineEvent.WAY_BLOCKED, ({ tiles }) => heard.push(`blocked:${tiles.length}`))
       events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'key', qty: 1 })
       events.emit(EngineEvent.ITEM_MISSING, { itemId: '' })
       events.emit(EngineEvent.TARGET_MISSING, {})
-      expect(heard).toStrictEqual(['picked:key', 'missing:', 'nowhere'])
+      events.emit(EngineEvent.WAY_BLOCKED, { mapId: 'm', tiles: [{ tileX: 1, tileY: 2 }] })
+      expect(heard).toStrictEqual(['picked:key', 'missing:', 'nowhere', 'blocked:1'])
     })
 
     await it('relays the taps that move a thing, point a door and set a stop', async () => {
