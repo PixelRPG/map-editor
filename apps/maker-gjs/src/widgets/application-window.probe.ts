@@ -24,8 +24,8 @@ import { CoachMarksService } from '../services/coach-marks.service.ts'
 import { CollabIdentityService } from '../services/collab-identity.service.ts'
 import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
-// The barrel: it registers every type the window's template names.
 import type { GameView } from './game-view.ts'
+// The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import { presentNewMapDialog, selectOnFirstTap } from './world/map-dialogs.ts'
