@@ -1,7 +1,16 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type ActionData, BLOCK_MAX_DEPTH, type Condition } from '@pixelrpg/engine'
 
-import { mayAskMore, talkOf, withCase, withCondition, withLineAfter, withoutLine, withWords } from './talk.model.ts'
+import {
+  mayAskMore,
+  talkOf,
+  withCase,
+  withCondition,
+  withLineAfter,
+  withoutCase,
+  withoutLine,
+  withWords,
+} from './talk.model.ts'
 
 const BELL: Condition = { type: 'has-item', itemId: 'bell' }
 const MET: Condition = { type: 'talked-to', entityId: 'granny' }
@@ -78,6 +87,23 @@ export default async () => {
         count++
       }
       expect([count, mayAskMore(deep), withCase([say('a')], MET)]).toStrictEqual([BLOCK_MAX_DEPTH, false, null])
+    })
+
+    await it('takes one case out of anywhere, and tells what else goes with it', async () => {
+      const top = withoutCase(TALK, 'has')
+      expect(heard(top?.actions ?? [])).toStrictEqual(['hello please', 'met: again'])
+      expect([top?.others, top?.texts]).toStrictEqual([[take, gold], [say('thanks')]])
+      expect(top?.actions.at(-1)).toStrictEqual(gold)
+      const inner = withoutCase(TALK, 'met')
+      expect(heard(inner?.actions ?? [])).toStrictEqual(['hello please', 'has: thanks'])
+      expect(inner?.others).toStrictEqual([])
+      const last = withoutCase(inner?.actions ?? [], 'has')
+      expect(last?.actions).toStrictEqual([say('hello'), say('please'), gold])
+    })
+
+    await it('takes nothing out that is no case', async () => {
+      expect([withoutCase(TALK, 'gone'), withoutCase([gold], 'gold')]).toStrictEqual([null, null])
+      expect(withoutCase([when('has', BELL, [gold], [say('hello')])], 'has')).toBe(null)
     })
   })
 }

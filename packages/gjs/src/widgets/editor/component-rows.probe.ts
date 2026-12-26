@@ -209,3 +209,27 @@ export const offeredAbilities = (): string[] =>
   thing([WORDS])
     ['_addableGroups']()
     .flatMap(({ specs }) => specs.map(({ type }) => type))
+
+/** The time between two attacks of an enemy that has `stored` milliseconds: its row, and the data after a look at it and after `typed` seconds. */
+export function attackTime(stored: number, typed: string) {
+  Adw.init()
+  const inspector = new ComponentInspector()
+  inspector.setSpec(BUILT_IN_COMPONENT_SPECS.hostile)
+  inspector.setData({ type: 'hostile', attackEveryMs: stored })
+  const changes: unknown[] = []
+  inspector.connect('data-changed', (_inspector, json) => changes.push(JSON.parse(json).attackEveryMs))
+  const rows: Adw.SpinRow[] = []
+  const walk = (widget: Gtk.Widget) => {
+    if (widget instanceof Adw.SpinRow) rows.push(widget)
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  walk(inspector)
+  const row = rows.find(({ title }) => title === 'Time between attacks')
+  if (!row) throw new Error('no row for the time between attacks')
+  const shown = [row.text.replace(',', '.'), row.subtitle]
+  row.update()
+  const afterLook = [...changes]
+  row.set_text(typed)
+  row.update()
+  return { shown, afterLook, changes }
+}

@@ -1,3 +1,4 @@
+import type Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import { gettext as _ } from 'gettext'
@@ -135,6 +136,9 @@ import { uniqueIdFrom } from '../services/project-store.ts'
 import { spriteSetLabel } from '../services/figures.ts'
 import { askedOptions } from '../services/question-choices.ts'
 
+/** Of the drawer with the pages, as `scene-editor-view.blp` has it. */
+const DRAWER_WIDTH = 320
+
 /**
  * The tool's verb, for the sentence beside the badge ("Paint · Ground").
  * The tool chooser owns the same words for its tooltips and its roomy
@@ -212,6 +216,7 @@ export interface GoneFromHand {
  * two.
  */
 export class SceneEditorView extends ResponsiveEditorView {
+  declare _inner_split: Adw.OverlaySplitView
   declare _editor: SceneEditor
   declare _inspector: RightInspector
 
@@ -261,6 +266,10 @@ export class SceneEditorView extends ResponsiveEditorView {
   askOnMap: AskOnMap | null = null
   /** Set by the window: a thing on the open map got another name. */
   onRenamed: ((renamed: Renamed) => void) | null = null
+  /** See `ComponentRefOptions.offerUndo`. */
+  offerUndo: ComponentRefOptions['offerUndo'] | null = null
+  /** Another thing of the map is shown, or none. */
+  onThingShown: (() => void) | null = null
   /** Set by the window: asks which item opens a door of the library. */
   askForLock: AskForLock | null = null
   /** What a new layer's id has to carry, so that it is not a friend's (`ProjectStore.idMark`). */
@@ -322,7 +331,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       {
         GTypeName: 'SceneEditorView',
         Template,
-        InternalChildren: ['editor', 'inspector'],
+        InternalChildren: ['inner_split', 'editor', 'inspector'],
         Properties: {
           'scene-name': GObject.ParamSpec.string(
             'scene-name',
@@ -381,10 +390,16 @@ export class SceneEditorView extends ResponsiveEditorView {
     // layout has to be hosted by hand — otherwise the pages stay
     // unparented until the first breakpoint crossing.
     this._pages.host(this.inspectorCollapsed ? this._editor.pageSlots : this._inspector.pageSlots)
+    this._pages.brush.setLow(this._isSheetLow)
     // The same goes for the tier: the pages start in Full view.
     this._onFullViewChanged(this.fullView)
     this._wireInspectorSignals()
     this._wireEditorSignals()
+  }
+
+  /** The pages are in the sheet of a phone, and that is not open to the full. */
+  private get _isSheetLow(): boolean {
+    return this.inspectorCollapsed && this._editor.detent !== 'full'
   }
 
   /** The sheet the Brush page paints with, or `null` when there is none. */
@@ -460,6 +475,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // The inset is host state, not an op — it must never reach a peer's
     // camera, whose sheet is at its own detent.
     this._editor.connect('detent-changed', () => {
+      this._pages.brush.setLow(this._isSheetLow)
       this._pushViewportInset()
       const isOpen = this._editor.sheetOpen
       if (isOpen && !this._wasSheetOpen) this._pages.brush.showFirstFound()
@@ -778,10 +794,13 @@ export class SceneEditorView extends ResponsiveEditorView {
       this._panelMemory.becamePhone(this.showInspector, focus?.is_ancestor(this._inspector) ? focus : null)
     }
     this._editor.setLayout(collapsed ? 'phone' : 'wide')
+    // It grows with the letters. A drawer nobody opens on a phone would make the window wider than its screen.
+    this._inner_split.set_min_sidebar_width(collapsed ? 0 : DRAWER_WIDTH)
     // Re-parent, don't rebuild: `EditorPages` is the single set of page
     // widgets, so the layer list, the palette and the selection survive
     // the crossing with their state intact.
     this._pages.host(collapsed ? this._editor.pageSlots : this._inspector.pageSlots)
+    this._pages.brush.setLow(this._isSheetLow)
     // Shrinking a window with the drawer open leaves the property true
     // on a width that has no drawer, and the next reveal would then be a
     // no-op set. Shut it on the way in, not at the reveal.
@@ -1050,6 +1069,11 @@ export class SceneEditorView extends ResponsiveEditorView {
     return selected.length === 1 ? selected[0] : null
   }
 
+  /** The thing whose page is open on the map, for the window. */
+  get selectedPlacementId(): string | null {
+    return this._selectedPlacementId()
+  }
+
   /** What lies on a place of the map, as a screen reader says it: tile and thing, and the zone while zones are drawn. */
   private _wordsAt({ x, y }: { x: number; y: number }): string {
     const { tile, thing } = this._engine?.excalibur?.whatLiesAt(x, y) ?? {}
@@ -1092,6 +1116,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // same test the Selected page's row uses — a teleport component.
     this._editor.setPlacementSelected(desc?.definition.name ?? null, desc?.doorTarget != null)
     this._rounds.selectionShown(desc ? placementId : null)
+    this.onThingShown?.()
   }
 
   /** What a placement of the open map is, its own overrides included. */
@@ -1771,6 +1796,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name, look) => this.itemCreator?.(name, look) ?? null,
       createRoutine: (name) => this.routineCreator?.(name) ?? null,
+      offerUndo: (words, offer) => this.offerUndo?.(words, offer),
       askOnMap: (ask) => {
         const placementId = this._selectedPlacementId()
         const mapId = this._mapData?.id

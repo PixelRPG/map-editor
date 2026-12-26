@@ -19,6 +19,8 @@ export interface PageSlots {
   selected: Adw.Bin
   /** The Game memory page's home: only shown while a test run is on. */
   memory: Adw.Bin
+  /** These are in the sheet of a phone, where every line costs a piece of the map. */
+  inSheet?: boolean
 }
 
 /**
@@ -68,6 +70,7 @@ export class EditorPages {
     }
     this._slots = slots
     if (!slots) return
+    this.brush.setInSheet(slots.inSheet ?? false)
     slots.brush.set_child(this.brush)
     slots.brushHead.set_child(this.brush.head)
     slots.layers.set_child(this.layers)

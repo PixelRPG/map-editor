@@ -8,6 +8,7 @@ import Template from './cast-inspector.blp'
 import { DrawingSizeRow, type PictureSizes } from './drawing-size-row.ts'
 import { calmNumberRow, followNumber } from '../common/number-row.ts'
 import { ProjectField } from '../common/project-field.ts'
+import { millisecondsOf, secondsDigits, secondsOf } from '../common/seconds.ts'
 
 GObject.type_ensure(DrawingSizeRow.$gtype)
 
@@ -232,6 +233,11 @@ export class CastInspector extends Adw.Bin {
     this._silentUpdate = wasSilent
   }
 
+  private _showDuration(ms: number): void {
+    this._duration_row.set_digits(secondsDigits(ms))
+    this._duration_row.set_value(secondsOf(ms))
+  }
+
   setAnimation(animation: CharacterAnimation | null): void {
     this._silentUpdate = true
     try {
@@ -239,11 +245,11 @@ export class CastInspector extends Adw.Bin {
         this._selected_anim_row.set_subtitle(animation.id)
         // Sheet-mode duration row is a single value; per-frame durations
         // are edited in the timeline editor. Show the first frame's ms.
-        this._duration_row.set_value(animation.frames[0]?.duration ?? 200)
+        this._showDuration(animation.frames[0]?.duration ?? 200)
         this._duration_row.set_sensitive(true)
       } else {
         this._selected_anim_row.set_subtitle('(none selected)')
-        this._duration_row.set_value(200)
+        this._showDuration(200)
         this._duration_row.set_sensitive(false)
       }
     } finally {
@@ -272,7 +278,7 @@ export class CastInspector extends Adw.Bin {
     })
     this._duration_row.connect('notify::value', () => {
       if (this._silentUpdate) return
-      this.emit('duration-changed', Math.round(this._duration_row.get_value()))
+      this.emit('duration-changed', millisecondsOf(this._duration_row.get_value()))
     })
     // Initial — no character yet means duration row is disabled.
     this._duration_row.set_sensitive(false)
