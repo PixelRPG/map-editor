@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { CharacterAnimation } from '@pixelrpg/engine'
 
@@ -57,6 +58,49 @@ export function focusOverAnEdit(): boolean[] {
   seen.push(isThere())
   window.destroy()
   return seen
+}
+
+/** The layout shown wide, narrow and wide again; between them the page must stop asking for frames. */
+export function layoutsByWidth(): string[] {
+  Adw.init()
+  const matrix = new ActionDirectionMatrix()
+  const window = new Gtk.Window({ default_width: 900, default_height: 640, child: matrix })
+  window.present()
+  const shown = () => matrix['_layout'].get_visible_child_name() ?? ''
+  const seen: string[] = []
+  try {
+    for (const [margin, layout] of [
+      [0, 'grid'],
+      [600, 'list'],
+      [0, 'grid'],
+    ] as const) {
+      matrix.set_margin_end(margin)
+      pumpUntil(() => shown() === layout, `the ${layout}`)
+      waitForRest(window)
+      seen.push(shown())
+    }
+  } finally {
+    window.destroy()
+  }
+  return seen
+}
+
+/** Until a fifth of a second has passed without a frame. */
+function waitForRest(window: Gtk.Window): void {
+  const clock = window.get_frame_clock()
+  if (!clock) throw new Error('the window has no frame clock')
+  let last = GLib.get_monotonic_time()
+  const id = clock.connect('update', () => {
+    last = GLib.get_monotonic_time()
+  })
+  // At rest nothing else would wake the loop.
+  const wake = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 20, () => GLib.SOURCE_CONTINUE)
+  try {
+    pumpUntil(() => GLib.get_monotonic_time() - last > 200_000, 'a rest between the frames')
+  } finally {
+    GLib.source_remove(wake)
+    clock.disconnect(id)
+  }
 }
 
 function menusIn(widget: Gtk.Widget): Gtk.MenuButton[] {

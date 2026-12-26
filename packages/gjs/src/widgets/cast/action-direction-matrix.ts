@@ -16,6 +16,7 @@ import { gettext as _, ngettext } from 'gettext'
 import { quietTip } from '../../utils/quiet-tip.ts'
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 import { discardChildren, signalsOf } from '../../utils/discard.ts'
+import { SignalScope } from '../../utils/signal-scope.ts'
 import {
   type CellAction,
   type CellState,
@@ -89,6 +90,7 @@ const CELL_ACTION_LABELS: Record<CellAction, () => string> = {
  *   nobody has drawn that side (the host offers Undo)
  */
 export class ActionDirectionMatrix extends Adw.Bin {
+  private _signals = new SignalScope()
   private _character: CharacterDefinition | null = null
   private _fullView = false
   private _spriteSet: GdkSpriteSetResource | null = null
@@ -173,15 +175,31 @@ export class ActionDirectionMatrix extends Adw.Bin {
 
     this.set_child(root)
     this._buildGridSkeleton()
+  }
 
-    // The width the pane grants decides the layout (not a window breakpoint:
-    // at desktop the pane is only part of the split). Both layouts' minimums
-    // are far below the threshold, so the allocation never feeds back.
-    this.add_tick_callback(() => {
-      const name = gridFits(this.get_width()) ? 'grid' : 'list'
-      if (this._layout.get_visible_child_name() !== name) this._layout.set_visible_child_name(name)
-      return GLib.SOURCE_CONTINUE
-    })
+  vfunc_map(): void {
+    super.vfunc_map()
+    // `vfunc_size_allocate` would not do: `Adw.Bin` has a layout manager, so GTK never calls it.
+    const surface = this.get_native()?.get_surface()
+    if (surface) this._signals.connect(surface, 'layout', () => this._fitLayout())
+    this._fitLayout()
+  }
+
+  vfunc_unmap(): void {
+    this._signals.disconnectAll()
+    super.vfunc_unmap()
+  }
+
+  /**
+   * The width the pane grants decides the layout (not a window breakpoint: at
+   * desktop the pane is only part of the split). Both layouts' minimums are far
+   * below the threshold, so the allocation never feeds back.
+   */
+  private _fitLayout(): void {
+    const width = this.get_width()
+    if (width <= 0) return
+    const name = gridFits(width) ? 'grid' : 'list'
+    if (this._layout.get_visible_child_name() !== name) this._layout.set_visible_child_name(name)
   }
 
   /** Populate from a character + its (sheet-owned) animations. */

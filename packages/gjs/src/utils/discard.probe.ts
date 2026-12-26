@@ -139,12 +139,12 @@ export async function importDialogsAlive(): Promise<number> {
   }
 }
 
-/** Picture sheets that stayed after they were closed. */
-export function pictureSheetsAlive(): Promise<number> {
+/** Picture sheets that stayed after they were closed; `atOnce`: before the first frame. */
+export function pictureSheetsAlive({ atOnce = false } = {}): Promise<number> {
   return countAlive(ROUNDS, async () => {
     const picker = await openPicker()
     const { sheet } = picker
-    await onScreen(sheet)
+    if (!atOnce) await onScreen(sheet)
     picker.leave()
     await turn(10)
     picker.close()

@@ -174,6 +174,12 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 - **The file behind a blob URL stays** — each opened map leaves up to nine small `gjsify-blob…` files in the
   temporary directory and their names in memory; who should revoke them (Excalibur or gjsify) is not
   looked into. *owner: gjsify*
+- **Every sound that was played stays in memory** — `@gjsify/webaudio` 0.65.0 and 0.66.0: `GstPlayer` calls
+  `bus.add_watch()` and `_cleanup()` never takes the watch off, so the bus, the `appsrc` and its samples stay. In a test
+  run of the maker 1500 sounds of half a second made 190 MB of it; a game in the browser does not use it. One line before
+  the pipeline is given up, `pipeline.get_bus().remove_watch()`, mended it in a trial (81 MB before, 84 after). The same
+  function stops the pipeline in an idle of `PRIORITY_LOW`, which never comes while the main loop is always busy.
+  Not worked around here. *owner: gjsify*
 
 ## Cleanup / debt
 
