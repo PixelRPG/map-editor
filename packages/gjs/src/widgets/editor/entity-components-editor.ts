@@ -774,6 +774,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       () => this._id,
       (actions) => this._setActions(actions),
       (id) => void this._takeOutTalk(id),
+      (place) => this._actionList()?.reveal(place),
     )
     group.setRefOptions(this._refOptions)
     return group
@@ -830,8 +831,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       this._rebuild()
     }
     // Its change is the one the host hears of, new list and all.
-    const list = [...this._editors.values()].find((editor) => editor instanceof EventActionListEditor)
-    list?.addStep(type)
+    this._actionList()?.addStep(type)
   }
 
   /**
@@ -883,8 +883,12 @@ export class EntityComponentsEditor extends Adw.Bin {
     })
   }
 
+  private _actionList(): EventActionListEditor | undefined {
+    return [...this._editors.values()].find((editor) => editor instanceof EventActionListEditor)
+  }
+
   private _mayGoToo(others: readonly ActionData[]): Promise<boolean> {
-    const list = [...this._editors.values()].find((editor) => editor instanceof EventActionListEditor)
+    const list = this._actionList()
     return confirmDestructive(this, {
       heading: _('No longer say this?'),
       body: `${_('This will not happen any more either:')}\n${others.map((action) => `• ${list?.titleOf(action) ?? ''}`).join('\n')}`,

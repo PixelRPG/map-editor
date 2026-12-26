@@ -45,31 +45,6 @@ export function newRoutineId(list: readonly RoutineDefinition[], name: string, m
 }
 
 /**
- * Whether running `routineId` can put a question on the screen: an `ask`
- * or an `open-bag` anywhere in it, or in a routine it calls. An editor asks
- * here before it offers one in an item's use, which has no questions of its
- * own: the answer to one would be remembered nowhere.
- *
- * It reads the lists, not a run, so an `ask` behind a condition counts.
- * An unknown routine asks nothing, and a ring of calls is walked once.
- */
-export function routineMayAsk(routines: readonly RoutineDefinition[], routineId: string): boolean {
-  const seen = new Set<string>()
-  const listMayAsk = (list: readonly ActionData[]): boolean =>
-    list.some((action) => {
-      if (action.type === 'ask' || action.type === 'open-bag') return true
-      if (action.type === 'call-routine') return mayAsk(action.routineId)
-      return blockBodies(action).some(listMayAsk)
-    })
-  const mayAsk = (id: string): boolean => {
-    if (seen.has(id)) return false
-    seen.add(id)
-    return listMayAsk(routines.find((r) => r.id === id)?.actions ?? [])
-  }
-  return mayAsk(routineId)
-}
-
-/**
  * `routineId` itself and every routine running it can reach, through calls
  * in blocks and in the routines it calls. A call from routine `host` to
  * `routineId` would run a routine inside itself exactly when this holds

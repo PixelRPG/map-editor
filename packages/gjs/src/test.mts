@@ -58,6 +58,7 @@ import questionPickerModelSuite from './widgets/editor/question-picker.model.spe
 import pictureForNameModelSuite from './widgets/editor/picture-for-name.model.spec.js'
 import doorLockModelSuite from './widgets/editor/door-lock.model.spec.js'
 import branchMovesModelSuite from './widgets/editor/branch-moves.model.spec.js'
+import questionOutlineModelSuite from './widgets/editor/question-outline.model.spec.js'
 import otherWordsModelSuite from './widgets/editor/other-words.model.spec.js'
 import talkModelSuite from './widgets/editor/talk.model.spec.js'
 import goAwayModelSuite from './widgets/editor/go-away.model.spec.js'
@@ -139,6 +140,7 @@ run({
   pictureForNameModelSuite,
   doorLockModelSuite,
   branchMovesModelSuite,
+  questionOutlineModelSuite,
   otherWordsModelSuite,
   talkModelSuite,
   goAwayModelSuite,

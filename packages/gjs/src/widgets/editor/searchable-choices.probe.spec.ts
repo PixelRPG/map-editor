@@ -1,7 +1,7 @@
 /** The search field of a long chooser, on the "Add action" one. Needs GTK and a display. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { ACTION_TYPES } from '@pixelrpg/engine'
+import { ACTION_TYPES, BLOCK_MAX_DEPTH } from '@pixelrpg/engine'
 
 /** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
@@ -30,9 +30,9 @@ export default async () => {
       chooser.close()
     })
 
-    await it('says why there is no question only to whoever looks for one', async () => {
-      const chooser = probe.openActionChooser(false, false)
-      const note = 'A question cannot go in here. Put it in the first list of a person or a thing.'
+    await it('says why there is no question so deep only to whoever looks for one', async () => {
+      const chooser = probe.openActionChooser(false, BLOCK_MAX_DEPTH)
+      const note = 'Lists go no deeper than this (8). For more, add “Play a scene”.'
       expect(chooser.rows().at(-1)).toBe(note)
       chooser.type('xyz')
       expect(chooser.rows()).toStrictEqual([])

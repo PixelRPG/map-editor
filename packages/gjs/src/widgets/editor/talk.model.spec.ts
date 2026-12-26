@@ -51,7 +51,28 @@ export default async () => {
         [when('has', BELL, [say('thanks')], [say('hello', 'hello', { once: true })])],
         [when('has', BELL, [say('thanks')], [when('met', MET, [gold], [say('hello')])])],
       ]
-      expect(others.map(talkOf)).toStrictEqual(others.map(() => null))
+      expect(others.map((list) => talkOf(list))).toStrictEqual(others.map(() => null))
+    })
+
+    await it('knows what is asked after the words, and where that stands', async () => {
+      const ask = (id: string) => ({ id, type: 'ask', prompt: id, options: [] }) as unknown as ActionData
+      const talk = talkOf([
+        when(
+          'has',
+          BELL,
+          [take, say('thanks'), gold, ask('more')],
+          [when('met', MET, [say('again')], [say('hello'), ask('help')])],
+        ),
+      ])
+      const OUT = { action: 'has', body: 'otherwise' }
+      expect(talk?.firstAsks?.place).toStrictEqual({
+        path: [OUT, { action: 'met', body: 'otherwise' }],
+        action: 'help',
+      })
+      expect(talk?.cases.map(({ asks }) => asks?.place)).toStrictEqual([
+        { path: [{ action: 'has', body: 'then' }], action: 'more' },
+        undefined,
+      ])
     })
 
     await it('changes one text, and nothing else in the list', async () => {

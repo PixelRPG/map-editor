@@ -20,10 +20,8 @@ import {
   flagValueForKind,
   type IfAction,
   makeActionId,
-  MissingActionReason,
   makeOptionId,
   mayBeOnce,
-  missingActionReasons,
   newAction,
   moveAnswer,
   moveItemTo,
@@ -40,8 +38,7 @@ import {
 } from './event-action-model.ts'
 
 /** The component's own list, and an answer's: the same depth, only one may ask. */
-const TOP = { depth: 0, questions: true }
-const ANSWER = { depth: 1, questions: false }
+const TOP = { depth: 0 }
 
 const ask = (): AskAction => defaultAction('ask', 'ask-1') as AskAction
 
@@ -68,7 +65,6 @@ export default async () => {
       expect(actionSummary({ id: 's', type: 'save-game' }, (id) => id)).toBe('Save the game')
       expect(actionSummary({ id: 'g', type: 'heal', amount: 'full' }, (id) => id)).toBe('Heal fully')
       expect(actionSummary({ id: 'g', type: 'heal', amount: 2 }, (id) => id)).toBe('Heal 2')
-      expect(pickableActionTypes(ANSWER).includes('open-bag')).toBe(false)
     })
 
     await it('keeps a flag value that fits the kind and replaces one that does not', async () => {
@@ -241,13 +237,10 @@ export default async () => {
       expect([...collectActionIds([newer])].sort()).toStrictEqual(['choose-1', 'wait-1', 'wait-2'])
     })
 
-    await it('collects ids through nested answer lists and keeps asks out of the nested picker', async () => {
+    await it('collects ids through nested answer lists', async () => {
       const a = setAnswerActions(ask(), 0, [{ id: 'wait-9', type: 'wait', ms: 1 }])
       const ids = collectActionIds([{ id: 'show-text-1', type: 'show-text', text: 'x' }, a])
       expect([...ids].sort()).toStrictEqual(['ask-1', 'ask-1-opt-1', 'ask-1-opt-2', 'show-text-1', 'wait-9'])
-      expect(pickableActionTypes(TOP).includes('ask')).toBe(true)
-      expect(pickableActionTypes(ANSWER).includes('ask')).toBe(false)
-      expect(pickableActionTypes(ANSWER).length).toBe(pickableActionTypes(TOP).length - 2)
     })
 
     await it('builds blocks the validator accepts before anything is filled in', async () => {
@@ -310,7 +303,7 @@ export default async () => {
       expect(actionSummary(ending, id)).toBe('The game ends')
       expect(actionSummary({ ...ending, text: 'Goodbye' } as ActionData, id)).toBe('The game ends: Goodbye')
       expect(pickableActionTypes(TOP).includes('end-game')).toBe(true)
-      expect(pickableActionTypes(ANSWER).includes('end-game')).toBe(true)
+      expect(pickableActionTypes({ depth: 1 }).includes('end-game')).toBe(true)
     })
 
     await it('titles a move route by who walks, without counting entries, and offers it', async () => {
@@ -407,15 +400,11 @@ export default async () => {
     })
 
     await it('offers the blocks everywhere a list may hold them, and none at the depth cap', async () => {
-      for (const questions of [true, false]) {
-        const offered = pickableActionTypes({ depth: 0, questions })
-        for (const type of ['if', 'repeat', 'stop'] as const) expect(offered.includes(type)).toBe(true)
-        const deepest = pickableActionTypes({ depth: BLOCK_MAX_DEPTH - 1, questions })
-        expect(deepest.includes('if')).toBe(true)
-        const full = pickableActionTypes({ depth: BLOCK_MAX_DEPTH, questions })
-        expect(full.filter((type) => type === 'if' || type === 'repeat' || type === 'ask')).toStrictEqual([])
-        expect(full.includes('stop')).toBe(true)
-      }
+      const deepest = pickableActionTypes({ depth: BLOCK_MAX_DEPTH - 1 })
+      expect(deepest).toStrictEqual(pickableActionTypes(TOP))
+      for (const type of ['ask', 'if', 'repeat', 'stop', 'open-bag'] as const) expect(deepest.includes(type)).toBe(true)
+      const full = pickableActionTypes({ depth: BLOCK_MAX_DEPTH })
+      expect(deepest.filter((type) => !full.includes(type)).sort()).toStrictEqual(['ask', 'if', 'repeat'])
     })
 
     await it('puts every type under exactly one section, in a stable order', async () => {
@@ -450,28 +439,11 @@ export default async () => {
     await it('drops a section the place leaves empty, and offers what the place allows', async () => {
       expect(groupBySection(['if', 'stop']).map((g) => g.section)).toStrictEqual([ActionSection.Decide])
       expect(actionMenuSections(TOP).length).toBe(4)
-      const inAnswer = actionMenuSections(ANSWER).flatMap((g) => g.types)
-      expect(inAnswer.includes('ask')).toBe(false)
-      expect(inAnswer.includes('open-bag')).toBe(false)
-      expect(inAnswer.includes('show-text')).toBe(true)
       expect(
-        actionMenuSections({ depth: BLOCK_MAX_DEPTH, questions: false })
+        actionMenuSections({ depth: BLOCK_MAX_DEPTH })
           .flatMap((g) => g.types)
           .includes('if'),
       ).toBe(false)
-    })
-
-    await it('says why types are missing instead of leaving them out silently', async () => {
-      expect(missingActionReasons(TOP)).toStrictEqual([])
-      expect(missingActionReasons(ANSWER)).toStrictEqual([MissingActionReason.NoQuestions])
-      expect(missingActionReasons({ depth: BLOCK_MAX_DEPTH - 1, questions: true })).toStrictEqual([])
-      expect(missingActionReasons({ depth: BLOCK_MAX_DEPTH, questions: true })).toStrictEqual([
-        MissingActionReason.TooDeep,
-      ])
-      expect(missingActionReasons({ depth: BLOCK_MAX_DEPTH, questions: false })).toStrictEqual([
-        MissingActionReason.TooDeep,
-        MissingActionReason.NoQuestions,
-      ])
     })
 
     await it('adds an empty otherwise on request and keeps one that exists', async () => {

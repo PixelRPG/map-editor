@@ -1,7 +1,9 @@
 import type { ActionData, Condition, LocalizedText } from '@pixelrpg/engine'
 
+import type { ActionPath, ActionPlace } from './action-list-path.model.ts'
 import { fitsInto } from './branch-moves.model.ts'
 import {
+  type AskAction,
   collectActionIds,
   type IfAction,
   leadingTexts,
@@ -10,8 +12,15 @@ import {
 } from './event-action-model.ts'
 import { askingFor } from './hand-over.model.ts'
 import type { ItemChoice } from './item-picker.model.ts'
+import { askIn } from './question-outline.model.ts'
 
 /** GTK-free half of {@link TalkGroup}: the words of a thing that says something else when something is true. */
+
+/** What is asked after some words, and where that question stands in the list. */
+export interface TalkQuestion {
+  readonly ask: AskAction
+  readonly place: ActionPlace
+}
 
 /** Other words, and when they are said. */
 export interface TalkCase {
@@ -19,12 +28,14 @@ export interface TalkCase {
   readonly id: string
   readonly condition: Condition
   readonly texts: readonly ShowTextAction[]
+  readonly asks: TalkQuestion | null
 }
 
 /** What a thing says, read out of its actions. */
 export interface Talk {
   /** What it says while nothing else is true: the first words one hears from it. */
   readonly first: readonly ShowTextAction[]
+  readonly firstAsks: TalkQuestion | null
   /** In the order in which the game asks. */
   readonly cases: readonly TalkCase[]
 }
@@ -36,22 +47,32 @@ function wordsOf(branch: readonly ActionData[]): readonly ShowTextAction[] {
   return words.some(({ once }) => once) ? [] : words
 }
 
+function questionIn(branch: readonly ActionData[], path: ActionPath): TalkQuestion | null {
+  const ask = askIn(branch)
+  return ask ? { ask, place: { path, action: ask.id } } : null
+}
+
 /**
  * The talk in `actions`, or `null` for a list of another shape. It has to begin
  * with an "If" that says something, and whose "Otherwise" says something or
- * asks on in the same way: what "Say something else when…" builds.
+ * asks on in the same way: what "Say something else when…" builds. `path` leads
+ * to `actions`.
  */
-export function talkOf(actions: readonly ActionData[]): Talk | null {
+export function talkOf(actions: readonly ActionData[], path: ActionPath = []): Talk | null {
   const [block] = actions
   if (block?.type !== 'if' || block.once) return null
   const texts = wordsOf(block.then)
   if (texts.length === 0) return null
-  const own: TalkCase = { id: block.id, condition: block.condition, texts }
+  const asks = questionIn(block.then, [...path, { action: block.id, body: 'then' }])
+  const own: TalkCase = { id: block.id, condition: block.condition, texts, asks }
   const otherwise = block.otherwise ?? []
+  const behind = [...path, { action: block.id, body: 'otherwise' }]
   const first = leadingTexts(otherwise)
-  if (first.length > 0) return first.some(({ once }) => once) ? null : { first, cases: [own] }
-  const next = talkOf(otherwise)
-  return next && { first: next.first, cases: [own, ...next.cases] }
+  if (first.length > 0) {
+    return first.some(({ once }) => once) ? null : { first, firstAsks: questionIn(otherwise, behind), cases: [own] }
+  }
+  const next = talkOf(otherwise, behind)
+  return next && { ...next, cases: [own, ...next.cases] }
 }
 
 /** `actions` with `change` made to every "If" of its talk. */
@@ -106,7 +127,7 @@ export const withCondition = (
 
 /** Whether one more question may stand before those there are: blocks nest only so deep. */
 export function mayAskMore(actions: readonly ActionData[]): boolean {
-  return actions.length > 0 && fitsInto(actions[0], { depth: 1, questions: true })
+  return actions.length > 0 && fitsInto(actions[0], { depth: 1 })
 }
 
 /** `actions` with one more question, asked before the others, and an empty line to say then. */

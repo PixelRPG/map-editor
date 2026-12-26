@@ -40,7 +40,7 @@ import { speakerWritten, TextLanguageState } from './text-language.model.ts'
 import { branchesBeside, type BranchBeside, moveIntoBranch, moveOut } from './branch-moves.model.ts'
 import { bodyTitle, clip, type CrumbWords, pageCrumbs } from './action-crumbs.model.ts'
 import { ActionListPage } from './action-list-page.ts'
-import { presentAddActionDialog } from './add-action-dialog.ts'
+import { deepestNote, presentAddActionDialog } from './add-action-dialog.ts'
 import { type LookAction, setLookTarget, speedChoices, stayChoices, type TimingChoice } from './camera-look.model.ts'
 import {
   type ActionListMember,
@@ -60,7 +60,7 @@ import type { ActionMapQuestion, ComponentRefOptions } from './component-inspect
 import { firstQuestion } from './condition-model.ts'
 import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
-import { actionCountLabel, slotLabels, summaryText } from './event-action-summary.ts'
+import { actionCountLabel, outlineWords, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { personLabel, personPickerRow } from './person-picker-row.ts'
 import { answeredLabel } from './question-picker-rows.ts'
@@ -84,8 +84,9 @@ import {
 import { moodWord } from './mood-picker-row.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
-import { type RoutineProblem, routineProblem } from './routine-picker.model.ts'
-import { routinePickerRow, routineWarning } from './routine-picker-row.ts'
+import { askIn, asksOn } from './question-outline.model.ts'
+import { runsItself } from './routine-picker.model.ts'
+import { routinePickerRow } from './routine-picker-row.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
 import { systemOffRow } from './system-off-row.ts'
 import { soundDisplayName } from './sound-picker.model.ts'
@@ -123,6 +124,7 @@ import {
   newAction,
   flagValueForKind,
   type IfAction,
+  isTooDeep,
   leadingTexts,
   makeActionId,
   moveItemTo,
@@ -339,21 +341,21 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private readonly _emptyText: string | undefined
 
   /**
-   * The editor of a component's own list. `questions: false` for a list
-   * that may not ask anything (an item's use, which runs from the bag);
+   * The editor of a component's own list. `ofItem` for what using an item
+   * does, which belongs to no thing on a map;
    * `emptyText` replaces what an empty own list says; `mayLeave: false`
    * is for a host that holds an unsaved draft, so no row leads away from it.
    * `page` is how a body's editor is made; hosts never pass it.
    */
   constructor(
-    options: { questions?: boolean; title?: string; emptyText?: string; mayLeave?: boolean } = {},
+    options: { ofItem?: boolean; title?: string; emptyText?: string; mayLeave?: boolean } = {},
     page?: { ctx: ListContext; path: ActionPath; locale: string },
   ) {
     super({ title: options.title ?? _('Actions') })
     this._path = page?.path ?? []
     this._emptyText = options.emptyText
     this._ctx = page?.ctx ?? {
-      session: new ActionListSession(options.questions ?? true, (value) => {
+      session: new ActionListSession(options.ofItem ?? false, (value) => {
         this.emit('data-changed', JSON.stringify(value))
         this._publishWalks()
       }),
@@ -667,7 +669,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** What this editor's list may hold. A path that no longer resolves may hold nothing new. */
   private _place(): ListPlace {
-    return this._ctx.session.resolve(this._path)?.place ?? { depth: BLOCK_MAX_DEPTH, questions: false }
+    return this._ctx.session.resolve(this._path)?.place ?? { depth: BLOCK_MAX_DEPTH }
   }
 
   private _isInRepeat(): boolean {
@@ -701,6 +703,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       path,
       content,
       bottomBar: steps?.addBar,
+      onGoTo: (depth) => this._pages?.goTo(depth),
       onDetach: (popped) => {
         if (popped) focusBack()
         // The page's block may be gone (removed by a peer) with its chooser still open.
@@ -821,7 +824,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     list.push(
       newAction(type, id, {
         ownerWalks: this._ctx.ownerWalks(),
-        hasThing: this._ctx.session.questions && this._ctx.hostRoutine() === null,
+        hasThing: !this._ctx.session.ofItem && this._ctx.hostRoutine() === null,
         repeats: this._isInRepeat(),
         question: firstQuestion(this._refOptions),
         speaker: this._ctx.session.speakerAt(this._path),
@@ -925,6 +928,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         this._appendRow(this._buildCard(list, i))
       }
     }
+    // The own list of a thing is never that deep; what its host says above it stays.
+    if (this._path.length > 0) this.set_description(isTooDeep('ask', this._place()) ? deepestNote() : null)
     this._noteCards()
     this._silent = false
   }
@@ -1002,12 +1007,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     row.add_suffix(this._buildRowMenu(list, index, _('Remove action'), true, () => this._otherPlaces(list, index)))
     this._attachReorder(row, list, index)
     this._trackExpanded(row, action.id)
-    // A closed walk says its way; open, its own row does.
+    // A closed walk says its way and a closed question what its answers ask; open, their own rows do.
     const isNeverReached = endBefore(list, index, this._routineEnds) !== undefined
     const showWay = () => {
       const held = list[index]
       if (isNeverReached) return row.set_subtitle(_('This never happens: the list ends before it.'))
       if (held.type === 'move-route') row.set_subtitle(row.get_expanded() ? '' : describeWay(held.steps))
+      if (held.type === 'ask') row.set_subtitle(row.get_expanded() ? '' : this._asksOn(held))
     }
     signalsOf(row).connect(row, 'notify::expanded', showWay)
     showWay()
@@ -1049,7 +1055,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     if (action.type === 'if') this._addIfRows(row, list, index, afterEdit)
     else for (const fieldRow of this._buildFields(action, list, index, afterEdit)) row.add_row(fieldRow)
     // An item's use belongs to no thing that could remember it.
-    if (mayBeOnce(action.type) && this._ctx.session.questions) {
+    if (mayBeOnce(action.type) && !this._ctx.session.ofItem) {
       row.add_row(
         switchRow(_('Only the first time'), action.once === true, (on) => {
           this._patch(list, index, { once: on || undefined })
@@ -1401,16 +1407,16 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const picker = routinePickerRow(
       this._refOptions,
       routineId,
-      this._place(),
       this._ctx.hostRoutine(),
       (picked) => this._replaceLater(id, (action) => ({ ...action, routineId: picked }) as ActionData),
       `${id}/routine`,
       (made) => this._visitRoutine(id, made),
     )
-    const problem = this._routineProblem(routineId)
     return [
       picker,
-      ...(problem ? [this._warningRow(routineWarning(problem))] : []),
+      ...(this._runsItself(routineId)
+        ? [this._warningRow(_('This scene would start itself. The game skips it.'))]
+        : []),
       ...this._buildVisitRows(id, routineId),
     ]
   }
@@ -1568,7 +1574,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     )
     if (action.target === 'this') {
       if (this._ctx.hostRoutine() !== null) who.set_subtitle(_('The thing that starts this scene'))
-      else if (!this._ctx.session.questions) who.set_subtitle(_('The thing whose list opened the bag'))
+      else if (this._ctx.session.ofItem) who.set_subtitle(_('The thing whose list opened the bag'))
     }
     const rows: Adw.PreferencesRow[] = [who]
     if (action.target === 'placement') {
@@ -1718,7 +1724,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** A list that belongs to no thing of its own: which thing "this" is. */
   private _sayWhoIsMeant(row: Adw.ComboRow): void {
     if (this._ctx.hostRoutine() !== null) row.set_subtitle(_('The thing that starts this scene'))
-    else if (!this._ctx.session.questions) row.set_subtitle(_('The thing whose list opened the bag'))
+    else if (this._ctx.session.ofItem) row.set_subtitle(_('The thing whose list opened the bag'))
   }
 
   private _buildGoodbyeRows(action: FriendLeaveAction): Adw.PreferencesRow[] {
@@ -1841,7 +1847,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _isSkipped(action: ActionData): boolean {
     if (!isKnownAction(action)) return true
     if (action.type === 'teleport' && this._refOptions.maps) return this._teleportState(action).kind !== 'set'
-    if (action.type === 'call-routine') return this._routineProblem(action.routineId) !== null
+    if (action.type === 'call-routine') return this._runsItself(action.routineId)
     if (action.type === 'move-route') return this._moveProblems(action).length > 0
     if (isSystemOff(systemNeededBy(action.type), this._refOptions)) return true
     if (action.type === 'change-music' || action.type === 'change-mood') {
@@ -1861,12 +1867,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   private readonly _routineEnds = (routineId: string): boolean =>
-    (this._refOptions.routines?.find((r) => r.value === routineId)?.ends ?? false) &&
-    this._routineProblem(routineId) === null
+    (this._refOptions.routines?.find((r) => r.value === routineId)?.ends ?? false) && !this._runsItself(routineId)
 
-  private _routineProblem(routineId: string): RoutineProblem | null {
+  private _runsItself(routineId: string): boolean {
     const choice = this._refOptions.routines?.find((r) => r.value === routineId)
-    return choice ? routineProblem(choice, this._place(), this._ctx.hostRoutine()) : null
+    return choice !== undefined && runsItself(choice, this._ctx.hostRoutine())
   }
 
   /**
@@ -1938,13 +1943,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       const key = bodyKey(action.id, body)
       const held = () => ((list[index] as unknown as Record<string, unknown>)[body] ?? []) as ActionData[]
       const texts = action.type === 'if' ? this._branchTextRows(held, body, afterEdit) : []
-      const says = () => {
-        const actions = held()
-        const [only] = actions
-        return texts.length === 0 && actions.length === 1 && only.type === 'show-text'
-          ? this._summary(only)
-          : actionCountLabel(actions.length)
-      }
+      const says = () => this._bodySaysOf(held(), texts.length === 0)
       const row = this._openRow(key, titles.get(body) ?? body, says(), () => this._openBody(list[index].id, body))
       this._bodySays.set(key, () => {
         row.set_subtitle(says())
@@ -1964,6 +1963,24 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       rows.push(add)
     }
     return [...said, ...rows]
+  }
+
+  /**
+   * What the row that opens a list says of it: its one text (unless that stands
+   * beside the row) or question, else how many actions, and the question among them.
+   */
+  private _bodySaysOf(actions: readonly ActionData[], saysText: boolean): string {
+    const [only] = actions
+    if (actions.length === 1 && (only.type === 'ask' || (saysText && only.type === 'show-text'))) {
+      return this._summary(only)
+    }
+    const ask = askIn(actions)
+    const count = actionCountLabel(actions.length)
+    return ask ? `${count} · ${this._summary(ask)}` : count
+  }
+
+  private _asksOn(ask: AskAction): string {
+    return asksOn(ask, outlineWords(this._textLanguage.words)).join('\n')
   }
 
   /** The texts a branch begins with, each to be read and written where the question is. */
@@ -2069,11 +2086,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       this._attachReorder(label, ask().options, i)
       this._answerRows.set(option.id, label)
       rows.push(label)
-      rows.push(
-        this._openRow(bodyKey(ask().id, option.id), _('Then'), actionCountLabel(option.actions.length), () =>
-          this._openBody(ask().id, option.id),
-        ),
-      )
+      const key = bodyKey(ask().id, option.id)
+      const says = () => this._bodySaysOf(ask().options.find(({ id }) => id === option.id)?.actions ?? [], true)
+      const then = this._openRow(key, _('Then'), says(), () => this._openBody(ask().id, option.id))
+      this._bodySays.set(key, () => then.set_subtitle(says()))
+      rows.push(then)
     })
 
     const addAnswerRow = new Adw.ButtonRow({ title: _('Add an answer'), startIconName: 'list-add-symbolic' })
