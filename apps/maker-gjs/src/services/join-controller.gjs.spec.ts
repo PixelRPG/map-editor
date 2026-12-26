@@ -10,6 +10,11 @@ import { JoinController, type JoinSurface } from './join-controller.ts'
 
 const GAME = { name: 'Demo', host: '', address: '10.0.0.7', port: 9999, txt: { project: 'Demo' } }
 
+function* within(widget: Gtk.Widget): Generator<Gtk.Widget> {
+  yield widget
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) yield* within(child)
+}
+
 /** The dialog over an empty window; a join waits until `answer` is called. */
 function rig() {
   const log: string[] = []
@@ -68,6 +73,32 @@ export default async () => {
         const { controller, window, log } = rig()
         expect(controller.present('ukiu8fi3').code).toBe('ukiu8fi3')
         expect(log).toStrictEqual(['look', 'ukiu8fi3'])
+        window.destroy()
+      })
+
+      await it('moves nothing when a game nearby comes or goes', async () => {
+        const { controller, window } = rig()
+        const dialog = controller.present()
+        const rows = () => [...within(dialog)].filter((row) => row instanceof Adw.ActionRow && row.get_visible())
+        const height = () => dialog.get_child()?.measure(Gtk.Orientation.VERTICAL, 400)[1]
+        const [demo] = rows() as Adw.ActionRow[]
+        controller.added({ ...GAME, name: 'Second', txt: { project: 'Second' } })
+        const before = [rows(), height()]
+        controller.removed('Demo')
+        expect([rows(), height()]).toStrictEqual(before)
+        expect(demo.get_sensitive()).toBe(false)
+        controller.added({ ...GAME, txt: { project: 'Demo 2' } })
+        expect(rows()).toStrictEqual(before[0])
+        expect([demo.get_title(), demo.get_sensitive()]).toStrictEqual(['Demo 2', true])
+        window.destroy()
+      })
+
+      await it('has the games below the code, so that a found one pushes nothing away', async () => {
+        const { controller, window } = rig()
+        const dialog = controller.present()
+        const [first] = [...within(dialog)].filter((row) => row instanceof Adw.PreferencesRow)
+        expect(first instanceof Adw.EntryRow).toBe(true)
+        expect(dialog.get_follows_content_size()).toBe(false)
         window.destroy()
       })
 

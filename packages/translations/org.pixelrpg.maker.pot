@@ -6541,6 +6541,9 @@ msgstr ""
 msgid "This game is not shared any more."
 msgstr ""
 
+msgid "This game is not there any more."
+msgstr ""
+
 msgid "This happens after what it says."
 msgstr ""
 

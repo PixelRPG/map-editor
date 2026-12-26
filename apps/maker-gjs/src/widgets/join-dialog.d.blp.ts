@@ -22,20 +22,22 @@ export declare const GTypeName: "JoinDialog";
  * upstream half.
  */
 export declare const InternalChildren: [
-  "nearby_group",
   "code_row",
-  "problem_label",
+  "open_game_label",
   "join_button",
   "spinner",
-  "open_game_label",
+  "problem_label",
+  "nearby_group",
+  "nobody_row",
 ];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
-  _nearby_group: Adw.PreferencesGroup;
   _code_row: Adw.EntryRow;
-  _problem_label: Gtk.Label;
+  _open_game_label: Gtk.Label;
   _join_button: Gtk.Button;
   _spinner: Adw.Spinner;
-  _open_game_label: Gtk.Label;
+  _problem_label: Gtk.Label;
+  _nearby_group: Adw.PreferencesGroup;
+  _nobody_row: Adw.ActionRow;
 }

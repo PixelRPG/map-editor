@@ -6542,6 +6542,9 @@ msgstr "Diese Datei geht hier nicht"
 msgid "This game is not shared any more."
 msgstr "Dieses Spiel wird nicht mehr geteilt."
 
+msgid "This game is not there any more."
+msgstr "Dieses Spiel ist nicht mehr da."
+
 msgid "This happens after what it says."
 msgstr "Das passiert, nachdem es gesprochen hat."
 
