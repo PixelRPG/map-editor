@@ -1,4 +1,4 @@
-import { type ColliderShape, CollisionPreset } from '@pixelrpg/engine'
+import { type ColliderShape, CollisionPreset, type SheetPiece } from '@pixelrpg/engine'
 import type { SpriteSetImportResult, TerrainDraft } from '@pixelrpg/gjs'
 import type { TilesView } from '../widgets/tiles-view.ts'
 import type { CastController } from './cast-controller.ts'
@@ -14,6 +14,16 @@ export interface DeleteHost {
   reportNamed(count: number, offer: UndoOffer): void
   /** `count` tiles became bridges, or are none any more. */
   reportBridges(count: number, on: boolean, offer: UndoOffer): void
+  /** Some tiles are one picture now, or are none any more, or another part of it is above the hero. */
+  reportPiece(did: PieceEdit['did'], offer: UndoOffer): void
+}
+
+/** What somebody said about a picture of more than one tile. */
+export interface PieceEdit {
+  readonly did: 'made' | 'moved' | 'apart'
+  readonly change: (pieces: readonly SheetPiece[] | undefined) => readonly SheetPiece[]
+  /** Tiles that stop the hero from now on. */
+  readonly walls?: readonly number[]
 }
 
 /**
@@ -120,6 +130,10 @@ export class TilesController {
       const offer = this.store.setTileBridges(spriteSetId, spriteIds, on)
       this.view.refreshInspectorForSelection()
       if (offer) this.host.reportBridges(spriteIds.length, on, offer)
+    },
+    changePieces: (spriteSetId: string, { did, change, walls }: PieceEdit) => {
+      const offer = this.store.changePieces(spriteSetId, change, walls)
+      if (offer) this.host.reportPiece(did, offer)
     },
     // The Full-view shape editor's save. Hand-drawn shapes change which
     // pictogram (if any) matches, so the inspector AND the hatch both

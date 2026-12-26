@@ -151,7 +151,7 @@ import { APP_FILES } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { NameAsker } from '../services/name-asker.ts'
 import { TestRun } from '../services/test-run.ts'
-import { TilesController } from '../services/tiles-controller.ts'
+import { type PieceEdit, TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import type { UnseenKind } from '../services/thing-pictures.ts'
 import { type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
@@ -3332,6 +3332,16 @@ export class ApplicationWindow
       ? ngettext('%d tile is a bridge now', '%d tiles are bridges now', count)
       : ngettext('%d tile is no bridge any more', '%d tiles are no bridges any more', count)
     this._showUndoToast(message.replace('%d', String(count)), offer)
+  }
+
+  /** {@link DeleteHost}: tiles became one picture, or single ones again. */
+  reportPiece(did: PieceEdit['did'], offer: UndoOffer): void {
+    const words = {
+      made: _('This is one picture now'),
+      moved: _('Changed what is above the hero'),
+      apart: _('These are single tiles again'),
+    }
+    this._showUndoToast(words[did], offer)
   }
 
   /**

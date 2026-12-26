@@ -83,6 +83,7 @@ import {
   UI_SET_KIND,
   type UiSetPayload,
   type ProjectLanguages,
+  CollisionPreset,
   type Engine,
   type GameProjectData,
   type GameProjectResource,
@@ -110,6 +111,7 @@ import {
   type SpriteSetData,
   type SpriteSetReference,
   SpriteSetResource,
+  type SheetPiece,
   type TerrainData,
   textLanguages,
   withGameSystemConfig,
@@ -2689,6 +2691,51 @@ export class ProjectStore {
     return {
       left: () => this.resource === resource && state(),
       undo: () => this._mutateSpriteTiles(spriteSetId, spriteIds, (def) => Object.assign(def, before.get(def.id))),
+    }
+  }
+
+  /**
+   * Say which tiles of a sheet are one picture. `walls` are tiles that stop the
+   * hero from now on, like the trunk of a tree: one step with one Undo, which
+   * takes back just that. `change` gets `undefined` from a sheet nobody was asked
+   * about yet. `null` when nothing changed.
+   */
+  changePieces(
+    spriteSetId: string,
+    change: (pieces: readonly SheetPiece[] | undefined) => readonly SheetPiece[],
+    walls: readonly number[] = [],
+  ): UndoOffer | null {
+    const resource = this.resource
+    const sheet = () => resource?.spriteSets.get(spriteSetId)?.data
+    const isWall = new Set(walls)
+    const read = () => {
+      const { pieces, sprites = [] } = sheet() ?? {}
+      const blocking = sprites.filter(({ id }) => isWall.has(id))
+      return { pieces, tiles: blocking.map(({ id, solid, colliders }) => ({ id, solid, colliders })) }
+    }
+    const before = read()
+    const state = () => JSON.stringify(read())
+    const was = state()
+    const write = (edit: (draft: SpriteSetData) => void) => {
+      if (this.mutateSpriteSetData(spriteSetId, edit)) this._events.emit('tile-properties-changed', { spriteSetId })
+    }
+    const next = change(before.pieces)
+    if (walls.length === 0 && JSON.stringify(next) === JSON.stringify(before.pieces)) return null
+    write((draft) => {
+      draft.pieces = [...next]
+      for (const def of draft.sprites) {
+        if (isWall.has(def.id)) writeTileCollision(def, CollisionPreset.Wall, draft.spriteWidth, draft.spriteHeight)
+      }
+    })
+    if (state() === was) return null
+    return {
+      left: () => this.resource === resource && state(),
+      undo: () =>
+        write((draft) => {
+          draft.pieces = before.pieces && [...before.pieces]
+          for (const { id, ...own } of before.tiles)
+            Object.assign(draft.sprites.find((def) => def.id === id) ?? {}, own)
+        }),
     }
   }
 

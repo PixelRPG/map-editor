@@ -3,17 +3,23 @@ import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { CharacterDefinition, SpriteDataSet, TileCollisionRef } from '@pixelrpg/engine'
+import type { CharacterDefinition, SheetPiece, SpriteDataSet, TileCollisionRef } from '@pixelrpg/engine'
 import {
   CharacterPreview,
   type GdkSpriteSetResource,
   type GdkSpriteSheet,
+  PieceEditor,
   reparentWidget,
+  type SheetGrid,
+  type SheetSpan,
+  type SheetStampPick,
+  type ShownPiece,
   SignalScope,
   StarterPackShelf,
   type StarterPackCard,
   TileInspector,
   TilePalette,
+  TileSheet,
   type TileSize,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
@@ -26,6 +32,8 @@ GObject.type_ensure(StarterPackShelf.$gtype)
 GObject.type_ensure(TilePalette.$gtype)
 GObject.type_ensure(TileInspector.$gtype)
 GObject.type_ensure(CharacterPreview.$gtype)
+GObject.type_ensure(PieceEditor.$gtype)
+GObject.type_ensure(TileSheet.$gtype)
 
 /** What each tile of the shown sheet blocks, keyed by sprite id. */
 export type TileCollisionMap = ReadonlyMap<number, TileCollisionRef>
@@ -35,6 +43,19 @@ export interface AppearanceGlance {
   character: CharacterDefinition
   spriteSet: GdkSpriteSetResource | null
   subtitle: string
+}
+
+/** A sheet with its pictures, and the one that is marked. */
+export interface PiecesView {
+  readonly sheet: {
+    readonly id: string
+    readonly texture: Gdk.Texture
+    readonly grid: SheetGrid
+    readonly pieces: readonly SheetPiece[]
+  }
+  readonly shown: ShownPiece | null
+  /** Whether what is marked is one picture already. */
+  readonly isPiece: boolean
 }
 
 /**
@@ -60,6 +81,13 @@ export interface TilesDetailActions {
   nextCollection(): void
   /** Collecting began or ended. */
   setCollecting(collecting: boolean): void
+  /** Saying what is one picture began or ended. */
+  setMarking(marking: boolean): void
+  /** These tiles may be one picture. */
+  markPiece(span: SheetSpan | null): void
+  makePiece(above: number): void
+  movePiece(above: number): void
+  takePieceApart(): void
   editAppearance(): void
   /** Open the Full-view shape editor on the selected tile. */
   editShape(): void
@@ -98,12 +126,18 @@ export class TilesDetailPane extends Adw.Bin {
   declare _empty_shelf: StarterPackShelf
   declare _tile_split: Adw.OverlaySplitView
   declare _side_slot: Gtk.Box
+  declare _inspector_box: Gtk.Box
   declare _inspector: TileInspector
+  declare _piece_editor: PieceEditor
   declare _palette: TilePalette
+  declare _palette_scroller: Gtk.ScrolledWindow
+  declare _piece_scroller: Gtk.ScrolledWindow
+  declare _piece_sheet: TileSheet
   declare _walls_toggle: Gtk.ToggleButton
   declare _brush_group: Adw.ToggleGroup
   declare _terrains_row: Adw.ActionRow
   declare _tile_sheet: Gtk.Revealer
+  declare _sheet_title: Gtk.Label
   declare _sheet_close: Gtk.Button
   declare _sheet_slot: Gtk.Box
   declare _preview: CharacterPreview
@@ -114,6 +148,8 @@ export class TilesDetailPane extends Adw.Bin {
   private _actions: TilesDetailActions | null = null
   private _bridges: ReadonlySet<number> = new Set()
   private _inspectorCollapsed = false
+  /** The sheet the pieces are marked on, so that an edit of it leaves the mark where it is. */
+  private _pieceSheetId: string | null = null
   private signals = new SignalScope()
 
   static {
@@ -126,12 +162,18 @@ export class TilesDetailPane extends Adw.Bin {
           'empty_shelf',
           'tile_split',
           'side_slot',
+          'inspector_box',
           'inspector',
+          'piece_editor',
           'palette',
+          'palette_scroller',
+          'piece_scroller',
+          'piece_sheet',
           'walls_toggle',
           'brush_group',
           'terrains_row',
           'tile_sheet',
+          'sheet_title',
           'sheet_close',
           'sheet_slot',
           'preview',
@@ -199,6 +241,17 @@ export class TilesDetailPane extends Adw.Bin {
       else if (this._isBridging) this._actions?.setBridges(tileIds, !this._bridges.has(tileIds[0]))
       else if (preset) this._actions?.setCollisions(tileIds, preset)
     })
+    this.signals.connect(this._piece_sheet, 'tile-selected', () => this._actions?.markPiece(null))
+    this.signals.connect(this._piece_sheet, 'stamp-selected', (_s: TileSheet, { span }: SheetStampPick) =>
+      this._actions?.markPiece(span),
+    )
+    this.signals.connect(this._piece_editor, 'piece-made', (_e: PieceEditor, above: number) =>
+      this._actions?.makePiece(above),
+    )
+    this.signals.connect(this._piece_editor, 'piece-moved', (_e: PieceEditor, above: number) =>
+      this._actions?.movePiece(above),
+    )
+    this.signals.connect(this._piece_editor, 'piece-apart', () => this._actions?.takePieceApart())
     // The group's state survives an unmap; re-apply it so the palette
     // agrees with the visibly active toggle.
     this._applyBrushMode()
@@ -273,6 +326,7 @@ export class TilesDetailPane extends Adw.Bin {
    */
   setPaletteFromSpriteSheet(sheet: GdkSpriteSheet, collision: TileCollisionMap | null = null): void {
     this._palette.setFromSpriteSheet(sheet, undefined, collision)
+    this._piece_sheet.setCollision(collision)
   }
 
   /**
@@ -281,6 +335,7 @@ export class TilesDetailPane extends Adw.Bin {
    */
   setPaletteCollision(collision: TileCollisionMap | null): void {
     this._palette.setCollision(collision)
+    this._piece_sheet.setCollision(collision)
   }
 
   /**
@@ -338,17 +393,33 @@ export class TilesDetailPane extends Adw.Bin {
     this.revealTileSheet(true)
   }
 
+  /** Show the pictures of a sheet and ask about the marked one; `null` without a sheet to mark on. */
+  showPieces(view: PiecesView | null): void {
+    const id = view?.sheet.id ?? null
+    if (id !== this._pieceSheetId) this._piece_sheet.setSheet(view?.sheet.texture ?? null, view?.sheet.grid ?? null)
+    this._pieceSheetId = id
+    const pieces = view?.sheet.pieces ?? []
+    this._piece_sheet.setPieces(pieces)
+    this._piece_sheet.setFrames(pieces.map((span) => ({ span, tone: 'idle' })))
+    this._piece_editor.showPiece(view?.shown ?? null, view?.isPiece ?? false)
+    this.revealTileSheet(this._isMarking)
+  }
+
   /** Store what was typed for the tiles in the inspector, see {@link TileInspector.finishWords}. */
   finishWords(): void {
     this._inspector.finishWords()
   }
 
   stopCollecting(): void {
-    if (this._isCollecting) this._brush_group.set_active_name('select')
+    if (this._isCollecting || this._isMarking) this._brush_group.set_active_name('select')
   }
 
   private get _isCollecting(): boolean {
     return this._brush_group.get_active_name() === 'words'
+  }
+
+  private get _isMarking(): boolean {
+    return this._brush_group.get_active_name() === 'piece'
   }
 
   private get _isBridging(): boolean {
@@ -379,7 +450,23 @@ export class TilesDetailPane extends Adw.Bin {
     this._palette.paintMode = painting || this._isCollecting
     if (this._isBridging) this._palette.markTiles([...this._bridges])
     this._actions?.setCollecting(this._isCollecting)
+    this._showMarking()
     if (painting && !this._walls_toggle.get_active()) this._walls_toggle.activate()
+  }
+
+  private _showMarking(): void {
+    const marking = this._isMarking
+    this._palette_scroller.set_visible(!marking)
+    this._piece_scroller.set_visible(marking)
+    this._inspector.set_visible(!marking)
+    this._piece_editor.set_visible(marking)
+    this._sheet_title.set_label(marking ? _('Picture') : _('Tile'))
+    if (!marking && this._pieceSheetId !== null) {
+      this._pieceSheetId = null
+      this._piece_sheet.setSheet(null, null)
+      this.revealTileSheet(false)
+    }
+    this._actions?.setMarking(marking)
   }
 
   /**
@@ -390,7 +477,8 @@ export class TilesDetailPane extends Adw.Bin {
    */
   private _placeInspector(): void {
     const collapsed = this.inspectorCollapsed
-    reparentWidget(this._inspector, collapsed ? this._sheet_slot : this._side_slot)
+    reparentWidget(this._inspector_box, collapsed ? this._sheet_slot : this._side_slot)
+    this._piece_editor.setPhone(collapsed)
     // Desktop: show the split's pinned sidebar. Phone: hide it (the
     // inspector lives in the bottom sheet instead).
     this._tile_split.set_show_sidebar(!collapsed)

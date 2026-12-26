@@ -90,8 +90,16 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
             margin-end: 16;
 
             // Initial parent (desktop is the default layout).
-            $PixelRpgTileInspector inspector {
+            Gtk.Box inspector_box {
+              orientation: vertical;
               hexpand: true;
+
+              $PixelRpgTileInspector inspector {}
+
+              // Instead of it while somebody says what is one picture.
+              $PixelRpgPieceEditor piece_editor {
+                visible: false;
+              }
             }
           };
         };
@@ -163,6 +171,12 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
                   icon-name: "font-x-generic-symbolic";
                   tooltip: _("Collect tiles and say what they are");
                 }
+
+                Adw.Toggle {
+                  name: "piece";
+                  icon-name: "one-picture-symbolic";
+                  tooltip: _("Say which tiles are one picture");
+                }
               }
             }
 
@@ -218,6 +232,21 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
                 margin-end: 16;
               };
             }
+
+            // The sheet in one, instead of the palette above: that one breaks
+            // its rows to fit, and a tree falls apart.
+            Gtk.ScrolledWindow piece_scroller {
+              visible: false;
+              hexpand: true;
+              vexpand: true;
+              margin-top: 12;
+              margin-start: 16;
+              margin-end: 16;
+
+              child: $PixelRpgTileSheet piece_sheet {
+                show-walls: bind walls_toggle.active;
+              };
+            }
           };
 
           // Phone bottom sheet. Non-modal — the palette above stays
@@ -243,7 +272,7 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
                 margin-start: 12;
                 margin-end: 6;
 
-                Gtk.Label {
+                Gtk.Label sheet_title {
                   label: _("Tile");
                   halign: start;
                   hexpand: true;
