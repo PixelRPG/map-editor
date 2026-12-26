@@ -29,6 +29,7 @@
     "./drawing-picture": "./src/widgets/cast/drawing-picture.ts",
     "./find-words": "./src/utils/find-words.ts",
     "./live-count": "./src/utils/live-count.probe.ts",
+    "./map-connections": "./src/widgets/editor/map-connections.model.ts",
     "./map-summary": "./src/widgets/editor/map-summary.model.ts",
     "./mood-picker": "./src/widgets/editor/mood-picker.model.ts",
     "./sheet-layout": "./src/widgets/cast/sheet-layout.ts",

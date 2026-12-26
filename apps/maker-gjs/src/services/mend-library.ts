@@ -6,12 +6,13 @@ import {
   type GameProjectData,
   type MapData,
   resolvePlacementDefinition,
+  withMissing,
 } from '@pixelrpg/engine'
 
 import type { ProjectStore } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
-/** What a thing lacks to work, as the components to give it; empty for one that is whole. */
+/** What a thing lacks to work, as the components to give it (instead of one of that type it has); empty for one that is whole. */
 export type Lacks = (
   thing: Pick<EntityDefinition, 'components' | 'states'>,
   registry: ComponentSpecRegistry,
@@ -39,7 +40,7 @@ export function mendLibrary(
     .filter(isMeant)
     .map((before) => ({
       before,
-      after: { ...before, components: [...before.components, ...lacks(before, registry)] },
+      after: { ...before, components: withMissing(before.components, lacks(before, registry)) },
     }))
   if (changes.length === 0) return null
   for (const { after } of changes) store.upsertEntity(after, 'game')

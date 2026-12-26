@@ -41,7 +41,8 @@ export function missingNeeds(
 /**
  * The trigger for a thing that has words or actions and nothing that ever sets
  * them off, or `null` when all is well. A trigger in one of its states is
- * enough, and one that says "Never" was chosen.
+ * enough, and one that says "Never" was chosen. One that waits for the defeat of
+ * somebody who is no enemy any more never comes, so it counts as none.
  */
 export function missingTrigger(
   { components, states = [] }: Pick<EntityDefinition, 'components' | 'states'>,
@@ -49,7 +50,16 @@ export function missingTrigger(
 ): ComponentData | null {
   const all = [components, ...states.map((state) => state.components)].flat()
   const waiting = all.filter((component) => hasContent(component, all)).map(({ type }) => type)
-  return missingNeeds(all, registry, waiting).find(({ type }) => type === 'trigger') ?? null
+  const isFoe = all.some(({ type }) => type === 'hostile')
+  const coming = all.filter(({ type, on }) => type !== 'trigger' || on !== 'defeated' || isFoe)
+  return missingNeeds(coming, registry, waiting).find(({ type }) => type === 'trigger') ?? null
+}
+
+/** `components` with what {@link missingTrigger} or {@link missingNeeds} found, in the place of what is there of that type. */
+export function withMissing(components: readonly ComponentData[], missing: readonly ComponentData[]): ComponentData[] {
+  const newOf = ({ type }: ComponentData) => missing.find((one) => one.type === type)
+  const added = missing.filter(({ type }) => !components.some((one) => one.type === type))
+  return [...components.map((one) => newOf(one) ?? one), ...added]
 }
 
 /** Whether there is anything to set off in `component`. */

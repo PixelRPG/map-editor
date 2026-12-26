@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { signalsOf } from '@pixelrpg/gjs'
+import { type OwnOnMaps, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { placeText } from './found-row.ts'
@@ -10,6 +10,8 @@ import type { PlaceOnMap } from '../../services/find-in-game.model.ts'
 /** What the group asks of the app. */
 export interface OnMapsHost {
   placesOf(entityId: string): readonly PlaceOnMap[]
+  /** What the thing has for itself on them. */
+  ownOnMaps(entityId: string): OwnOnMaps
   mapPicture(mapId: string): Gtk.Widget
   go(entityId: string, mapId: string): void
 }
@@ -18,6 +20,8 @@ export interface OnMapsHost {
 export class OnMapsGroup extends Adw.PreferencesGroup {
   /** Set once by the window; without it the group stays away. */
   host: OnMapsHost | null = null
+  /** Hears what is set for itself on the maps each time it is looked up, for the page around. */
+  tellOwn: (own: OwnOnMaps) => void = () => {}
   private _entityId = ''
   private _shown = ''
   private _row: Gtk.Widget | null = null
@@ -33,6 +37,7 @@ export class OnMapsGroup extends Adw.PreferencesGroup {
 
   /** Something was put on a map or taken off it. An open list stays open. */
   refresh(): void {
+    if (this._entityId && this.host) this.tellOwn(this.host.ownOnMaps(this._entityId))
     const places = this._entityId ? (this.host?.placesOf(this._entityId) ?? []) : []
     this.set_visible(places.length > 0)
     const shown = JSON.stringify([this._entityId, places.map((place) => [place.mapId, placeText(place)])])

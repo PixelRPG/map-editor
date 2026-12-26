@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { EntityDefinition, MapResource } from '@pixelrpg/engine'
-import { doorRoom, standingRoom, wayBackOf } from './door-sides.ts'
+import type { EntityDefinition, MapData, MapResource, ObjectPlacement } from '@pixelrpg/engine'
+import { doorLeftBehind, doorRoom, doorTo, standingRoom, wayBackOf } from './door-sides.ts'
 
 const kind = (id: string, ...components: object[]) => ({ id, name: id, components }) as unknown as EntityDefinition
 const CHEST = kind('chest', { type: 'collision' })
@@ -44,6 +44,59 @@ export default async () => {
       expect(doorRoom(map, LIBRARY, at, TRAP).fits({ x: 5, y: 6 })).toBe(true)
       // Two things on one tile hide each other, solid or not.
       expect(doorRoom(map, LIBRARY, at, DOOR).fits({ x: 6, y: 5 })).toBe(false)
+    })
+
+    await describe('a door that leads to a map', async () => {
+      const door = (id: string, targetMapId?: string, targetTileX?: number) => ({
+        ...{ id, layerId: 'l', tileX: 1, tileY: 1, defId: 'way' },
+        overrides: { components: [{ type: 'teleport', targetMapId, targetTileX, targetTileY: 2 }] },
+      })
+      const library = [kind('way', { type: 'teleport' }), CHEST]
+      const on = (id: string, ...objectPlacements: object[]) => ({ mapData: { id, objectPlacements } }) as MapResource
+      const found = (map: MapResource, without?: string) => doorTo('village', map, library, without)
+
+      await it('is any, whoever put it there and wherever it leads', async () => {
+        const chest = { ...door('c', 'village', 3), defId: 'chest', overrides: undefined }
+        const map = on('cave', chest, door('a', 'hill', 3), door('b', 'village', 17))
+        expect(found(map)?.placement.id).toBe('b')
+        expect(found(map)?.name).toBe('way')
+      })
+
+      await it('is none that goes nowhere yet or is about to go, and none on the map itself', async () => {
+        expect(found(on('cave', door('a', 'village'), door('b')))).toBe(null)
+        expect(found(on('cave', door('a', 'village', 3)), 'a')).toBe(null)
+        expect(found(on('village', door('a', 'village', 3)))).toBe(null)
+      })
+    })
+
+    await describe('a door whose other door was deleted', async () => {
+      const door = (id: string, tileX: number, targetMapId: string, targetTileX: number) =>
+        ({
+          ...{ id, layerId: 'l', tileX, tileY: 1, defId: 'way' },
+          overrides: { components: [{ type: 'teleport', targetMapId, targetTileX, targetTileY: 1 }] },
+        }) as unknown as ObjectPlacement
+      const library = [kind('way', { type: 'teleport' })]
+      const map = (id: string, ...objectPlacements: ObjectPlacement[]) => ({ id, objectPlacements }) as MapData
+      const gone = { mapId: 'wood', placement: door('house', 3, 'room', 4) }
+      const wayOut = door('out', 5, 'wood', 4)
+      const left = (...maps: MapData[]) => doorLeftBehind(gone, maps, library)
+
+      await it('is the way out of the house that led to where it stood', async () => {
+        const far = door('far', 5, 'wood', 12)
+        expect(left(map('wood'), map('room', far, wayOut))).toStrictEqual({ mapId: 'room', placement: wayOut })
+        // A stair on one map: its other end.
+        const stair = { mapId: 'wood', placement: door('up', 3, 'wood', 10) }
+        const other = door('down', 10, 'wood', 3)
+        expect(doorLeftBehind(stair, [map('wood', other)], library)?.placement).toBe(other)
+      })
+
+      await it('is none that was made one way, and none that another door leads to as well', async () => {
+        expect(left(map('wood'), map('room', door('one-way', 5, 'wood', 12)))).toBe(null)
+        expect(left(map('wood'), map('room', door('elsewhere', 5, 'hill', 4)))).toBe(null)
+        expect(left(map('wood'), map('room'))).toBe(null)
+        // An entrance two tiles wide has one door out.
+        expect(left(map('wood', door('beside', 4, 'room', 4)), map('room', wayOut))).toBe(null)
+      })
     })
 
     await describe('the way back of a door', async () => {

@@ -8,6 +8,7 @@
  * German user sees one English label among German ones. This guard fails (exit 1) if
  *  - re-running the extraction changes the committed `.pot` or any `.po` (stale catalogue), or
  *  - a `.po` has an untranslated or fuzzy entry, or `msgfmt --check` rejects it, or
+ *  - a `.po` keeps the text of a string that is gone (`#~`), or
  *  - a source puts somebody's words between “ and ” by itself: German has other marks, so that
  *    is a string like any other, `_('“%s”')`, or
  *  - a source translates a template with a value in it: no catalogue has that sentence.
@@ -48,6 +49,8 @@ for (const f of catalogues().filter((n) => n.endsWith('.po'))) {
   const stats = execFileSync('sh', ['-c', `msgfmt --statistics -o /dev/null "${join(dir, f)}" 2>&1`], {
     encoding: 'utf8',
   })
+  const gone = after[f].split('\n').findIndex((line) => line.startsWith('#~'))
+  if (gone >= 0) problems.push(`${f}:${gone + 1} keeps a text no source has any more — delete the \`#~\` lines`)
   if (/unübersetzt|untranslated|fuzzy|ungenau/i.test(stats)) problems.push(`${f}: ${stats.trim()}`)
 }
 

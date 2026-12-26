@@ -34,6 +34,8 @@ import newThingInHandSuite from './services/new-thing-in-hand.spec.js'
 import deletedPartsSuite from './services/deleted-parts.spec.js'
 import newFigureSuite from './services/new-figure.spec.js'
 import gameNameQuestionSuite from './services/game-name-question.spec.js'
+import groundOnWaterSuite from './services/ground-on-water.spec.js'
+import oldNameInWordsSuite from './services/old-name-in-words.spec.js'
 import waterHintSuite from './services/water-hint.spec.js'
 import placeOnMapSuite from './services/place-on-map.spec.js'
 import mapPlacesStoreSuite from './services/map-places-store.spec.js'
@@ -214,6 +216,7 @@ import tilesControllerSuite from './services/tiles-controller.spec.js'
 import tilesViewModelSuite from './services/tiles-view-model.spec.js'
 import roundDrawingSuite from './services/round-drawing.spec.js'
 import neverHappensSuite from './services/never-happens.spec.js'
+import ownOnMapsSuite from './services/own-on-maps.spec.js'
 import systemsOffButUsedSuite from './services/systems-off-but-used.spec.js'
 import tasksEditSuite from './services/tasks-edit.spec.js'
 import mapsApartSuite from './services/maps-apart.spec.js'
@@ -341,6 +344,8 @@ const PARTS = {
     deletedPartsSuite,
     newFigureSuite,
     gameNameQuestionSuite,
+    groundOnWaterSuite,
+    oldNameInWordsSuite,
     waterHintSuite,
     mapPlacesStoreSuite,
     placeOnMapSuite,
@@ -463,6 +468,7 @@ const PARTS = {
     zoomMathSuite,
     roundDrawingSuite,
     neverHappensSuite,
+    ownOnMapsSuite,
     systemsOffButUsedSuite,
     tasksEditSuite,
     itemsNobodyGivesSuite,

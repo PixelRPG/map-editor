@@ -73,7 +73,8 @@ export class FindController {
     })
   }
 
-  present(): void {
+  /** `typed`: what to look for; without it what was looked for last. */
+  present(typed = this._lastTyped): void {
     if (this._open || !this._host.store.data) return
     const { store } = this._host
     const find = new FindInGame(
@@ -91,7 +92,7 @@ export class FindController {
         },
         go: (link) => this._go(link),
       },
-      this._lastTyped,
+      typed,
     )
     this._open = find
     find.dialog.connect('closed', () => {

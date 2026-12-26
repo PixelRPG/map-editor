@@ -42,6 +42,7 @@ import {
   boundsAfter,
   type SideChange,
   type SoundKind,
+  RemoveObjectCommand,
 } from '@pixelrpg/engine'
 import {
   AddAnimationDialog,
@@ -126,7 +127,9 @@ import { type ActionHome, actionAsker } from '../services/action-asker.ts'
 import { type ArrivalAsker, ArrivalFlow, type DoorInfo, type MapChoice } from '../services/arrival-flow.ts'
 import { keepFocusOutOfToasts } from '../services/toast-focus.ts'
 import { mapsToShowOn, ownerOn } from '../services/walk-places.ts'
-import { doorRoom, standingRoom, wayBackOf } from '../services/door-sides.ts'
+import type { PlacedThing } from '../services/placed-things.ts'
+import { ownOnMaps } from '../services/own-on-maps.ts'
+import { doorLeftBehind, doorRoom, doorTo, standingRoom, wayBackOf } from '../services/door-sides.ts'
 import { freeArrival } from '../services/free-arrival.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -219,6 +222,8 @@ import { WindowToasts } from './window-toasts.ts'
 import { BridgeNotice } from '../services/bridge-notice.ts'
 import { BroughtSystems } from '../services/brought-systems.ts'
 import { ViewRouter } from '../services/view-router.ts'
+import { textsWithOldName } from '../services/old-name-in-words.ts'
+import { type GroundOnWater, GroundOnWaterHint } from '../services/ground-on-water.ts'
 import { SWIMMING, WaterHint } from '../services/water-hint.ts'
 import Template from './application-window.blp'
 import type { AtlasView } from './atlas-view.ts'
@@ -762,8 +767,8 @@ export class ApplicationWindow
       this._roomOn(mapId, (map, library) => doorRoom(map, library, tile, definition, without)),
     freeArrival: (mapId, tile, without) =>
       this._roomOn(mapId, (map, library) => freeArrival(map, library, tile, without)) ?? tile,
-    wayBackOf: (mapId, door) =>
-      wayBackOf({ mapId, ...door }, this._loadedProject?.resource.maps.get(door.teleport.targetMapId ?? '')),
+    wayBackOf: (mapId, door) => this._loadedDoorBack(mapId, door),
+    doorTo: (targetMapId, mapId, without) => this._doorTo(targetMapId, mapId, without),
     takeOff: (thing) => this._projectStore.takeOffMap(thing),
     askForMap: ({ mapId, question, door, home }, onChoose) => {
       const project = this._loadedProject
@@ -772,7 +777,12 @@ export class ApplicationWindow
       presentDoorTargetDialog(
         this,
         {
-          maps: this._doorTargetOptions(),
+          maps: this._doorTargetOptions().map((map) => {
+            if (!door || mapId === null || map.id === mapId) return map
+            const old = this._loadedDoorBack(mapId, door)
+            const there = this._doorTo(mapId, map.id, old?.mapId === map.id ? old.placement.id : undefined)
+            return { ...map, wayBack: there?.name ?? null }
+          }),
           projectResource: project.resource,
           currentTargetMapId: question.targetMapId,
           doorBack: !door ? 'none' : mapId !== null && this._wayOut(mapId, door) ? 'offered' : 'no-room',
@@ -881,6 +891,14 @@ export class ApplicationWindow
     return map?.mapData ? look(map, resource?.data?.entityLibrary ?? []) : null
   }
 
+  private _loadedDoorBack(mapId: string, door: DoorInfo): PlacedThing | null {
+    return wayBackOf({ mapId, ...door }, this._loadedProject?.resource.maps.get(door.teleport.targetMapId ?? ''))
+  }
+
+  private _doorTo(targetMapId: string, mapId: string, without?: string): ReturnType<typeof doorTo> {
+    return this._roomOn(mapId, (map, library) => doorTo(targetMapId, map, library, without))
+  }
+
   private _wayOut(mapId: string, { tile, teleport }: DoorInfo): ReturnType<typeof wayOutOfDoor> {
     const room = this._roomOn(mapId, (map, library) => standingRoom(map, library, tile))
     return room && wayOutOfDoor(room, teleport.facing)
@@ -966,10 +984,16 @@ export class ApplicationWindow
         then()
       },
       reportCancelled: () => this._toasts.showToast(_('Left the door as it was')),
-      reportSet: (answer, moved) => {
+      reportSet: (answer, moved, back) => {
         if (answer.kind !== 'arrival') return
-        if (moved) this._toasts.showToast(_('Nobody can stand there. The door leads to the nearest free place.'))
-        else this._toasts.showToast(_('This door now leads to “%s”').replace('%s', () => this._mapNameOf(answer.mapId)))
+        const text = moved
+          ? _('Nobody can stand there. The door leads to the nearest free place.')
+          : _('This door now leads to “%s”').replace('%s', () => this._mapNameOf(answer.mapId))
+        if (!back) return this._toasts.showToast(text)
+        const more = back.isNew ? _('A new door there leads back.') : _('A door there leads back already.')
+        this._toasts.offer(`${text.replace(/\.$/, '')}. ${more}`, _('Show me'), () =>
+          this._focusPlacement(back.mapId, back.placementId),
+        )
       },
       reportFailed: () => this._toasts.showToast(_('Could not set where this door leads')),
     }
@@ -1384,10 +1408,17 @@ export class ApplicationWindow
       this._session.engineChanged()
       if (phase === 'up') this._collabPresenceCtl.engineUp()
     })
+    // The map on the screen: the window's own copy gets the paint later.
+    const mapOnScreen = (mapId: string) =>
+      this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId) ?? null
+    const groundOnWater = new GroundOnWaterHint({
+      map: mapOnScreen,
+      canSwim: () => this._isSystemOn(SWIMMING),
+      say: (ground) => this._offerToWalkOn(ground),
+    })
     const waterHint = new WaterHint(this._coachMarks, {
       tile: (mapId, tileX, tileY) => {
-        // The map on the screen: the window's own copy gets the paint later.
-        const map = this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId)
+        const map = mapOnScreen(mapId)
         return map ? tilePropertiesAt(map, tileX, tileY) : undefined
       },
       canSwim: () => this._isSystemOn(SWIMMING),
@@ -1496,6 +1527,7 @@ export class ApplicationWindow
       commandDone: (mapId, command, origin, how) => {
         this._firstSteps.commandDone(mapId, command, origin)
         waterHint.commandDone(mapId, command, origin)
+        groundOnWater.commandDone(mapId, command, origin)
         this._newDoor.commandDone(command, { origin, ...how })
         this._newThing.commandDone(command, origin)
       },
@@ -1622,6 +1654,10 @@ export class ApplicationWindow
     for (const group of this._library_view.onMaps) {
       group.host = {
         placesOf: (id) => this._find.placesOf(id),
+        ownOnMaps: (id) => {
+          const entity = this._projectStore.findEntity(id)
+          return entity ? ownOnMaps(entity, this._projectStore.mapDatas()) : new Map()
+        },
         mapPicture,
         go: (id, mapId) => this._find.goToThing(id, mapId),
       }
@@ -2218,7 +2254,8 @@ export class ApplicationWindow
 
     // One tap deletes, so the answer is the way back.
     this.signals.connect(this._scene_editor_view, 'thing-deleted', (_v: unknown, name: string) => {
-      this._offerStepBack(_('Deleted “%s”').replace('%s', () => name))
+      const message = _('Deleted “%s”').replace('%s', () => name)
+      if (!this._offerDoorLeftBehind(message)) this._offerStepBack(message)
     })
 
     this.signals.connect(this._scene_editor_view, 'zone-deleted', (_v: unknown, name: string) => {
@@ -4038,6 +4075,16 @@ export class ApplicationWindow
     if (offer) this.reportBridgesOpen(offer)
   }
 
+  private _offerToWalkOn({ spriteSetId, tileIds }: GroundOnWater): void {
+    const words = _('Water under it stops your hero. Should it be a bridge?')
+    const press = () => {
+      const offer = this._projectStore.sheets.setTileBridges(spriteSetId, tileIds, true)
+      if (offer) this._toasts.showWrappingUndoToast(_('Now your hero can walk over it.'), offer)
+    }
+    // A short button, so that the question keeps the room on a phone.
+    this._toasts.showNotice(words, { label: _('Yes'), press }, 24)
+  }
+
   /** The eraser takes tiles only. Whoever rubs over a thing gets it deleted with one more tap. */
   private _offerToDelete(placementId: string): void {
     const name = this._scene_editor_view.placementName(placementId)
@@ -4067,17 +4114,43 @@ export class ApplicationWindow
     this._toasts.settle(Matter.SameName)
     const store = this._projectStore
     const others = othersCalled(store, renamed)
-    if (others.length === 0) return
+    if (others.length === 0) {
+      this._tellOldName(renamed)
+      return
+    }
     const rename = () => {
       // A friend may have renamed one of them meanwhile.
       const offer = takeAlong(store, renamed, othersCalled(store, renamed))
-      if (offer) this._toasts.showUndoToast(_('It has the new name everywhere'), offer)
+      if (!offer) return
+      const isSaid = textsWithOldName(store, renamed) > 0
+      this._toasts.showUndoToast(isSaid ? _('Renamed there too') : _('It has the new name everywhere'), offer)
+      this._tellOldName(renamed)
     }
     this._toasts.about(
       Matter.SameName,
       () => this._toasts.offer(stillCalled(others, renamed.before), _('Rename there too'), rename),
       // Whoever was renamed may be gone, or have the old name again.
       { isOver: () => !isWorthTaking(store, renamed) },
+    )
+  }
+
+  /** Words are never changed by themselves: “Rose” may be the flower. */
+  private _tellOldName(renamed: Renamed): void {
+    const store = this._projectStore
+    const count = textsWithOldName(store, renamed)
+    if (count === 0) return
+    // Translators: after somebody got a new name; %s is the old one. A text is what one person or sign says at once.
+    const words = ngettext('%d text still says “%s”', '%d texts still say “%s”', count)
+    this._toasts.about(
+      Matter.SameName,
+      () =>
+        this._toasts.offer(
+          words.replace('%d', String(count)).replace('%s', () => renamed.before),
+          _('Show me'),
+          () => this._find.present(renamed.before),
+          10,
+        ),
+      { isOver: () => textsWithOldName(store, renamed) === 0 },
     )
   }
 
@@ -4188,6 +4261,37 @@ export class ApplicationWindow
   /** {@link ManyChangedHost} */
   reportManyChanged(message: string, offer: UndoOffer): void {
     this._toasts.showDeleted(message, offer)
+  }
+
+  /**
+   * The way out of a house that was deleted leads onto the grass where it stood,
+   * around every gate. Said now: later nobody can tell it from a way out that is
+   * meant to lead there. `false` when the thing just deleted has left none.
+   */
+  private _offerDoorLeftBehind(message: string): boolean {
+    const engine = this._engineCtl.engine?.excalibur
+    const mapId = this._scenes.currentSceneId
+    const step = engine?.nextStep('undo') ?? null
+    if (!engine || !mapId || !(step instanceof RemoveObjectCommand)) return false
+    const gone = { mapId, placement: step.payload.placement }
+    const store = this._projectStore
+    const left = doorLeftBehind(gone, store.mapDatas(), store.data?.entityLibrary)
+    if (!left) return false
+    const isHere = left.mapId === mapId
+    const more = isHere
+      ? _('The other door still leads here.')
+      : // Translators: said after a door was deleted; %s is the name of the map it led to.
+        _('The way out of “%s” still leads here.').replace('%s', () => this._mapNameOf(left.mapId))
+    const undo = () => {
+      const taken = store.takeOffMap(left)
+      if (!taken) return
+      // One Undo brings both back.
+      engine.joinNewestStep(left.mapId, taken)
+      this._offerStepBack(_('Deleted both doors'))
+    }
+    const newest = () => engine.nextStep('undo')
+    this._toasts.showUndoToast(`${message}. ${more}`, { undo, left: newest }, UndoLife.Toast, 15, _('Delete it too'))
+    return true
   }
 
   /** {@link EntityDeleteHost} */

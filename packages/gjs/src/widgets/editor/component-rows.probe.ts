@@ -130,6 +130,20 @@ export function lootOfAnEnemy(components: ComponentData[]) {
   return { said, on: made.find(({ type }) => type === 'trigger')?.on, steps: list?.actions?.length ?? 0 }
 }
 
+/** What stands above the words and the pace of a person in the Library that has its own on maps, and once it has none any more. */
+export function noteOfOwnOnMaps(): (string | null)[] {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  editor.setOwnOnMaps(new Map(['dialogue', 'movement'].map((type) => [type, ['Meadow', 'Cats & <Dogs>']])))
+  const components = [{ type: 'dialogue', lines: [''] }, { type: 'trigger', on: 'action-button' }, { type: 'movement' }]
+  editor.setEntity({ id: 'p', name: 'Anna', components })
+  const notes = () => [...editor['_editors'].values()].map((one) => one.description || null)
+  const before = notes()
+  editor.setOwnOnMaps(new Map())
+  return [...before, ...notes()]
+}
+
 /** What stands above the words of a person: while there are none, once one is stored, and with words from the start. */
 export function noteOfWords(): (string | null)[] {
   Adw.init()

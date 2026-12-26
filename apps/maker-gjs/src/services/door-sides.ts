@@ -4,12 +4,16 @@ import {
   type EntityDefinition,
   type GameProjectData,
   getComponentData,
+  type MapData,
   type MapResource,
+  type ObjectPlacement,
   resolvePlacementDefinition,
   sameJsonValue,
   tileKey,
 } from '@pixelrpg/engine'
-import type { DoorSide, DoorTeleport, Tile } from '@pixelrpg/gjs'
+import type { DoorLink, DoorSide, DoorTeleport, Tile } from '@pixelrpg/gjs'
+import { readDoorTeleport } from '@pixelrpg/gjs/door-target'
+import { pairDistance } from '@pixelrpg/gjs/map-connections'
 
 import type { PlacedThing } from './placed-things.ts'
 
@@ -113,6 +117,60 @@ export function wayBackOf(
     return isBeside({ x: tileX, y: tileY }, { x, y }) && isBeside({ x: toX, y: toY }, door.tile)
   })
   return found.length === 1 ? { mapId: map.mapData.id, placement: found[0] } : null
+}
+
+/**
+ * A door on `map` that leads to `mapId`, whoever put it there and wherever on
+ * that map it leads. A second one beside it would be a way nobody asked for:
+ * past the locked gate, or in the middle of a room. `without` is about to go.
+ */
+export function doorTo(
+  mapId: string,
+  map: MapResource | null | undefined,
+  library: Library,
+  without?: string,
+): (PlacedThing & { readonly name: string }) | null {
+  // Between two floors of one map every door leads "back here".
+  if (!map?.mapData || map.mapData.id === mapId) return null
+  for (const placement of map.mapData.objectPlacements ?? []) {
+    if (placement.id === without) continue
+    const link = linkOf(map.mapData.id, placement, library)
+    if (link?.to === mapId) return { mapId: map.mapData.id, placement, name: link.name }
+  }
+  return null
+}
+
+/** The door `placement` on `mapId` with where it leads; `null` for one that leads nowhere, and for no door. */
+function linkOf(mapId: string, placement: ObjectPlacement, library: Library): (DoorLink & { name: string }) | null {
+  const thing = resolvePlacementDefinition(placement, library ?? [])
+  const { targetMapId, targetTileX: tx, targetTileY: ty } = readDoorTeleport(thing?.components) ?? {}
+  if (!targetMapId || tx === undefined || ty === undefined) return null
+  const name = thing?.name ?? ''
+  return { from: mapId, fx: placement.tileX, fy: placement.tileY, to: targetMapId, tx, ty, label: '', name }
+}
+
+/**
+ * The door that was the way back of `gone`, a door that was just deleted: it
+ * still leads to where that one stood. `null` when it leads to another door
+ * there as well, and for a door that never had one.
+ */
+export function doorLeftBehind(gone: PlacedThing, maps: readonly MapData[], library: Library): PlacedThing | null {
+  const was = linkOf(gone.mapId, gone.placement, library)
+  const other = was && maps.find(({ id }) => id === was.to)
+  if (!was || !other) return null
+  const left = (other.objectPlacements ?? []).flatMap((placement) => {
+    const link = linkOf(other.id, placement, library)
+    const distance = link && pairDistance(was, link)
+    return link && distance !== null ? [{ placement, link, distance }] : []
+  })
+  const [nearest] = left.sort((a, b) => a.distance - b.distance)
+  if (!nearest) return null
+  const here = maps.find(({ id }) => id === gone.mapId)?.objectPlacements ?? []
+  const isStillUsed = here.some((placement) => {
+    const link = placement.id === nearest.placement.id ? null : linkOf(gone.mapId, placement, library)
+    return link !== null && pairDistance(link, nearest.link) !== null
+  })
+  return isStillUsed ? null : { mapId: other.id, placement: nearest.placement }
 }
 
 /** Whether both are the same door, wherever they lead. */

@@ -30,6 +30,8 @@ export interface DoorTargetMapOption {
   readonly name: string
   /** Tile size and anything else worth stating, already translated. */
   readonly subtitle: string
+  /** The door there that leads back already, by its name; `null` when none does. */
+  readonly wayBack?: string | null
 }
 
 /** A map that one tap makes and furnishes, with a door back. */
@@ -56,7 +58,10 @@ export interface DoorTargetChoice {
  * where § 6.2 words it: asking before means the whole flow is one
  * question and one tap, and the person is deciding about the door they
  * are still looking at. It is on by default — a door the hero cannot
- * walk back out of is nearly always a mistake, not a design.
+ * walk back out of is nearly always a mistake, not a design. A map that has a
+ * way back gets no second one: that led past locked gates, and nobody saw it.
+ * The switch stays on for the maps without one, a new one above all: nobody
+ * would get out of it again.
  *
  * The door's own map is NOT filtered out: a staircase between two floors
  * of the same map is a door to itself, and refusing it would be a rule
@@ -90,13 +95,17 @@ export function presentDoorTargetDialog(
     subtitle:
       options.doorBack === 'no-room'
         ? _('There is no free tile next to this door for the hero to come out on.')
-        : _('Place a door on the other map that leads back here.'),
+        : _('Place a door on the other map that leads back here, unless there is one.'),
     active: options.doorBack === 'offered',
     sensitive: options.doorBack === 'offered',
   })
   const doorBackGroup = new Adw.PreferencesGroup()
   doorBackGroup.add(doorBack)
 
+  const choiceOf = (targetMapId: string, wayBack: string | null = null): DoorTargetChoice => ({
+    targetMapId,
+    addDoorBack: doorBack.get_active() && wayBack === null,
+  })
   const mapsGroup = new Adw.PreferencesGroup({ title: _('Maps') })
   if (options.maps.length === 0) {
     // Only reachable with a one-map project, and then the honest answer
@@ -109,7 +118,7 @@ export function presentDoorTargetDialog(
   for (const map of [...options.maps.filter(isChosen), ...options.maps.filter((one) => !isChosen(one))]) {
     const row = new Adw.ActionRow({
       title: map.name,
-      subtitle: map.subtitle,
+      subtitle: map.wayBack == null ? map.subtitle : wayBackText(map.wayBack),
       // Map names are user data: a map called "Cliffs <of> Doom" must
       // read as itself, not vanish into a broken tag.
       useMarkup: false,
@@ -123,7 +132,7 @@ export function presentDoorTargetDialog(
       // Close first: pick mode strips the editor down to its banner, and
       // a dialog still standing over it would hide the map to tap.
       dialog.close()
-      onChoose({ targetMapId: map.id, addDoorBack: doorBack.get_active() })
+      onChoose(choiceOf(map.id, map.wayBack))
     })
     mapsGroup.add(row)
     mapRows.push({ row, text: map.name })
@@ -135,7 +144,7 @@ export function presentDoorTargetDialog(
     const newMap = new Adw.ButtonRow({ title: _('New map'), startIconName: 'list-add-symbolic' })
     signalsOf(newMap).connect(newMap, 'activated', () => {
       dialog.close()
-      onNewMap((targetMapId) => onChoose({ targetMapId, addDoorBack: doorBack.get_active() }))
+      onNewMap((targetMapId) => onChoose(choiceOf(targetMapId)))
     })
     mapsGroup.add(newMap)
   }
@@ -154,6 +163,12 @@ export function presentDoorTargetDialog(
   addSearch(dialog, view, page, [{ widget: mapsGroup, rows: mapRows, stays: onNewMap !== null }], parent)
   dialog.set_child(view)
   discardWhenClosed(dialog).present(parent)
+}
+
+function wayBackText(name: string): string {
+  if (!name) return _('There is a way back already.')
+  // Translators: below the name of a map; %s is the name of a door on it.
+  return _('There is a way back already: %s').replace('%s', () => name)
 }
 
 function makeRoomRow(room: DoorRoomOption, dialog: Adw.Dialog): Gtk.Widget {
