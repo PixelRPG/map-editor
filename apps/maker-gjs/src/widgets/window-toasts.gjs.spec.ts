@@ -39,7 +39,7 @@ export default async () => {
         map: { isOnMap: () => false, canvas: () => null, mapId: () => null },
         page: () => 'world',
         thing: () => 'world',
-        barsBelow: () => ({ tabs: false, mapBar: false }),
+        barsBelow: () => ({ tabs: false, mapBar: false, pageEndsThere: false }),
         isTextBoxOpen: () => false,
         peerName: () => 'Mia',
         ...host,
@@ -56,12 +56,14 @@ export default async () => {
       const isLifted = () => overlays.toast.has_css_class('above-kept')
       toasts.showDeleted('Deleted “Key”', { undo: () => {}, left: () => null })
       expect([isLifted(), overlays.kept.has_css_class('above-kept')]).toStrictEqual([true, false])
+      // The card of a tile makes room for it.
+      expect(overlays.kept.has_css_class('keeps-one')).toBe(true)
       for (const toast of [...live]) toast.dismiss()
-      expect(isLifted()).toBe(false)
+      expect([isLifted(), overlays.kept.has_css_class('keeps-one')]).toStrictEqual([false, false])
     })
 
     await it('keeps both places above the bars of a phone', async () => {
-      const bars = { tabs: true, mapBar: false }
+      const bars = { tabs: true, mapBar: false, pageEndsThere: false }
       const { toasts, overlays } = setUp({ barsBelow: () => bars })
       const classes = () => [overlays.toast, overlays.kept].map((one) => one.has_css_class('above-tabs'))
       toasts.liftToasts()
@@ -177,6 +179,23 @@ export default async () => {
       expect(said()).toStrictEqual(['You were on “Village”.', 'It has a room now'])
       question.emit('button-clicked')
       expect([answers, said()]).toStrictEqual([1, ['It has a room now']])
+    })
+
+    await it('never shows what was over before the window had a size', async () => {
+      const { toasts, overlays, said } = setUp()
+      const shown: string[] = []
+      const frames: (() => boolean)[] = []
+      let width = 0
+      overlays.toast.get_width = () => width
+      overlays.toast.add_tick_callback = (frame) => frames.push(() => frame(overlays.toast, null as never))
+      overlays.toast.add_toast = (toast) => void shown.push(toast.get_title())
+      const loading = toasts.showToast('Loading project…')
+      toasts.showToast('Saved')
+      toasts.takeAway(loading)
+      expect(said()).toStrictEqual(['Saved'])
+      width = 1200
+      expect(frames.map((frame) => frame())).toStrictEqual([false, false])
+      expect(shown).toStrictEqual(['Saved'])
     })
 
     await it('says what is new before a question that stays', async () => {

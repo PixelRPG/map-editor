@@ -63,9 +63,10 @@ export default async () => {
       const map = 'The map “Cave” did not open'
       const [part, button] = ['“swimming” is switched off', 'Turn on “swimming”']
       const entries = '1 thing in this game did not open'
+      const onMap = '3 things on “Wood” did not open'
       expect(probe.checkupAroundWhatDidNotOpen()).toStrictEqual([
-        [map, part, button, entries],
-        [map, part, button, entries],
+        [map, part, button, onMap, entries],
+        [map, part, button, onMap, entries],
         [part, button, entries],
       ])
     })

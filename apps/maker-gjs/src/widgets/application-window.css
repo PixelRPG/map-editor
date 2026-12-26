@@ -13,9 +13,28 @@ toastoverlay.messages > toast {
   margin-bottom: 80px;
 }
 
+/*
+ * Lines that wrap would fill a toast from edge to edge, also one in a dialog. As
+ * high as this, one line is still no higher than the button beside it.
+ */
+toastoverlay > toast > widget > label {
+  margin-top: 5px;
+  margin-bottom: 5px;
+}
+
 /* On a phone the tabs come first, some 52px, and the same row above them. */
 toastoverlay.messages.above-tabs > toast {
   margin-bottom: 132px;
+}
+
+/* The page of one thing or sheet in the Library of a phone has no such row. */
+toastoverlay.messages.above-tabs.at-page-end > toast {
+  margin-bottom: 64px;
+}
+
+/* The card of a tile reaches down to the tabs, and what is said there is about its buttons: it makes room. */
+toastoverlay.messages.at-page-end.keeps-one .tile-sheet {
+  margin-bottom: 78px;
 }
 
 /* World on a phone with a map picked: its bar, 72px up and 68px high, stands above that row. */
@@ -30,6 +49,10 @@ toastoverlay.messages.above-kept > toast {
 
 toastoverlay.messages.above-kept.above-tabs > toast {
   margin-bottom: 226px;
+}
+
+toastoverlay.messages.above-kept.above-tabs.at-page-end > toast {
+  margin-bottom: 158px;
 }
 
 toastoverlay.messages.above-kept.above-map-bar > toast {

@@ -1,9 +1,10 @@
 /** The widget half of `new-thing-place.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 
 import Gtk from '@girs/gtk-4.0'
+import { type ObjectPlacement, PlaceObjectCommand } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 
-import { openGame } from './names.probe.ts'
+import { mapIsOpen, openGame } from './names.probe.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
@@ -32,14 +33,58 @@ function press(widget: Gtk.Widget | null | undefined, label: string): boolean {
 const SETTLED_MS = 300
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
+interface MapParts {
+  _router: { currentView: string | null }
+  _newThing: { commandDone(command: PlaceObjectCommand): void }
+  _toast_overlay: Gtk.Widget
+  _scene_editor_view: {
+    readonly armedObjectBrush: string | null
+    readonly _activeTool: string
+    readonly _shownPage: string
+    readonly _mapData: { objectPlacements?: ObjectPlacement[]; layers: { id: string }[] }
+    readonly _pages: { selected: Gtk.Widget }
+  }
+}
+
+/** What stands in the labels and fields below `root`. */
+function wordsIn(root: Gtk.Widget): string[] {
+  const words = root instanceof Gtk.Label ? [root.label] : root instanceof Gtk.Text ? [root.text ?? ''] : []
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) words.push(...wordsIn(child))
+  return words
+}
+
+async function openMap() {
+  const { window, parts, act, close } = await openGame()
+  const map = parts as unknown as MapParts
+  act('open-scene-by-id', MAP)
+  await until(() => map._router.currentView === 'map')
+  await mapIsOpen(parts)
+  const view = map._scene_editor_view
+  const dialog = () => window.get_visible_dialog()
+  const make = async (kind: string) => {
+    const before = view.armedObjectBrush
+    act('new-thing')
+    await until(() => press(dialog(), kind))
+    await until(() => press(dialog(), 'Create'))
+    await until(() => view.armedObjectBrush !== before)
+  }
+  /** What a tap on the map does; without a graphics card there is no canvas to tap. */
+  const putDown = () => {
+    const defId = view.armedObjectBrush ?? ''
+    const layerId = view._mapData.layers[0].id
+    const placement: ObjectPlacement = { id: `new-${defId}`, defId, layerId, tileX: 1, tileY: 1 }
+    view._mapData.objectPlacements = [...(view._mapData.objectPlacements ?? []), placement]
+    map._newThing.commandDone(new PlaceObjectCommand({ placement }))
+  }
+  const said = () => wordsIn(map._toast_overlay)
+  return { act, close, dialog, make, map, putDown, said, view }
+}
+
 /** The view one is in after "New thing" on the map was opened, closed, opened again and answered. */
 export async function placesOfNewThing() {
-  const { window, parts, act, close } = await openGame()
-  const { _router: router } = parts as unknown as { _router: { currentView: string | null } }
-  act('open-scene-by-id', MAP)
-  await until(() => router.currentView === 'map')
+  const { act, close, dialog, make, map, putDown, view } = await openMap()
+  const { _router: router } = map
   const start = router.currentView
-  const dialog = () => window.get_visible_dialog()
   act('new-thing')
   await until(() => dialog() !== null)
   await pause(SETTLED_MS)
@@ -48,11 +93,28 @@ export async function placesOfNewThing() {
   await until(() => dialog() === null)
   await pause(SETTLED_MS)
   const closed = router.currentView
-  act('new-thing')
-  await until(() => press(dialog(), 'Sign'))
-  await until(() => press(dialog(), 'Create'))
-  await until(() => router.currentView !== 'map')
-  const made = router.currentView
+  await make('Sign')
+  const made = [router.currentView, view._activeTool]
+  putDown()
+  await until(() => view._activeTool === 'select')
+  const down = [router.currentView, view._shownPage]
+  const order = wordsIn(view._pages.selected).filter((words) => ['Dialogue', 'Edit in Library'].includes(words))
   close()
-  return { start, above, closed, made }
+  return { start, above, closed, made, down, order }
+}
+
+/** What is said while a new enemy and a new gate are in the hand, and what is in it after Undo. */
+export async function wordsOfNewThing() {
+  const { close, make, map, said, view } = await openMap()
+  await make('Enemy')
+  await until(() => said().some((words) => words.includes('Fighting')))
+  const enemy = said()
+  const pressed = press(map._toast_overlay, 'Undo')
+  await until(() => view.armedObjectBrush === null)
+  const undone = [pressed, view.armedObjectBrush]
+  await make('Gate')
+  await until(() => said().some((words) => words.includes('gate')))
+  const gate = said()
+  close()
+  return { enemy, undone, gate }
 }

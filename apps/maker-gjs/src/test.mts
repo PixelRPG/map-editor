@@ -28,6 +28,7 @@ import atlasCameraStoreSuite from './services/atlas-camera-store.spec.js'
 import recentBrushesStoreSuite from './services/recent-brushes-store.spec.js'
 import firstStepsSuite from './services/first-steps.spec.js'
 import newDoorQuestionSuite from './services/new-door-question.spec.js'
+import newThingInHandSuite from './services/new-thing-in-hand.spec.js'
 import deletedMapsSuite from './services/deleted-maps.spec.js'
 import newFigureSuite from './services/new-figure.spec.js'
 import gameNameQuestionSuite from './services/game-name-question.spec.js'
@@ -87,6 +88,7 @@ import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
 import fileExchangeSuite from './services/file-exchange.spec.js'
 import fileIoSuite from './services/file-io.gjs.spec.js'
+import staysInTheFolderSuite from './services/stays-in-the-folder.gjs.spec.js'
 import sameNameSuite from './services/same-name.spec.js'
 import linkRowSuite from './services/link-row.spec.js'
 import projectStoreSuite from './services/project-store.spec.js'
@@ -161,6 +163,7 @@ import goldInVainSuite from './services/gold-in-vain.spec.js'
 import endSignalsSuite from './services/end-signals.spec.js'
 import seenAtTheStartSuite from './services/seen-at-the-start.spec.js'
 import halfEnemiesSuite from './services/half-enemies.spec.js'
+import unreadOnMapsSuite from './services/unread-on-maps.spec.js'
 import silentThingsSuite from './services/silent-things.spec.js'
 import oldBridgesSuite from './services/old-bridges.spec.js'
 import bridgeNoticeSuite from './services/bridge-notice.spec.js'
@@ -274,6 +277,7 @@ const PARTS = {
     sheetEditsSuite,
     fileExchangeSuite,
     fileIoSuite,
+    staysInTheFolderSuite,
     projectStoreSuite,
     sameNameSuite,
     linkRowSuite,
@@ -294,6 +298,7 @@ const PARTS = {
     recentBrushesStoreSuite,
     firstStepsSuite,
     newDoorQuestionSuite,
+    newThingInHandSuite,
     deletedMapsSuite,
     newFigureSuite,
     gameNameQuestionSuite,
@@ -362,6 +367,7 @@ const PARTS = {
     firstEnemySuite,
     endSignalsSuite,
     halfEnemiesSuite,
+    unreadOnMapsSuite,
     silentThingsSuite,
     oldBridgesSuite,
     bridgeNoticeSuite,

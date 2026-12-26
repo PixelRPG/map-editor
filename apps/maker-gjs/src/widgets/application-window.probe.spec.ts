@@ -205,10 +205,12 @@ export default async () => {
     })
 
     await it('keeps a toast above the bottom tabs of a phone, and only there', async () => {
-      const { toast, tabs, onTheMap } = probe.toastOverTabs()
+      const { toast, tabs, onDetail, onTheMap } = probe.toastOverTabs()
       expect(tabs).toBeGreaterThan(40)
       // Its height takes the margin under it along: with Adwaita's own it is below the bar's.
       expect(toast).toBeGreaterThan(tabs + 20)
+      // The page of one thing or sheet has no row of buttons there; the list has.
+      expect(onDetail).toStrictEqual([true, false])
       expect(onTheMap).toBe(false)
     })
 
@@ -293,6 +295,12 @@ export default async () => {
     await it('gives a sentence a second line on a phone, one line where there is room', async () => {
       expect(probe.toastsWrap(360)).toStrictEqual([true, true])
       expect(probe.toastsWrap(1280)).toStrictEqual([false, false])
+    })
+
+    await it('leaves room above and below the words of a message, however many lines they need', async () => {
+      const seen = probe.roomInToasts()
+      expect(new Set(seen.map(({ lines }) => lines)).size >= 3).toBe(true)
+      expect(seen.filter(({ room }) => room < 10)).toStrictEqual([])
     })
 
     await it('takes the whole suggested name on the first tap only', async () => {

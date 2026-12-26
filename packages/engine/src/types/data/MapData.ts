@@ -137,6 +137,22 @@ export interface MapData {
    * Optional editor-specific data
    */
   editorData?: MapEditorData
+
+  /**
+   * What this build could not read when it opened the map. A plain key, so
+   * every copy of a map has it too: the one a friend gets, the one in the bin.
+   * `MapFormat.serialize` puts each entry back in its place, so a file has this
+   * key only for one whose place has been taken since.
+   */
+  unread?: UnreadMapEntry[]
+}
+
+/** One part of a map that a newer app wrote, see {@link MapData.unread}. */
+export interface UnreadMapEntry {
+  list: 'layers' | 'zones' | 'objectPlacements' | 'music' | 'floor'
+  /** Where it stood in its list. Absent = `entry` is all there is under that name. */
+  index?: number
+  entry: unknown
 }
 
 /** Why `value` is not a valid {@link MapData.origin}, or `null` when it is. */

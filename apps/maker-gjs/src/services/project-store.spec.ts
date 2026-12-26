@@ -94,6 +94,7 @@ import {
   tasksOn,
   taskTitle,
 } from './tasks-edit.ts'
+import type { TileChange } from './tile-change.ts'
 import { type DeletedMap, DeletedMaps, type DeletedMapsDisk } from './deleted-maps.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
@@ -1941,6 +1942,35 @@ export default async () => {
       expect(events).toStrictEqual(['terrains-changed', 'tile-properties-changed'])
     })
 
+    await it('setTerrain hands out the way back for its walls, and only for these', async () => {
+      if (!hasGLibPaths) return
+      const { store, io, engineSet } = makeStoreWithSpriteSet()
+      store.sheets.setTileCollision('tiles', 0, 'half-bottom')
+      const { solid, colliders } = structuredClone(engineSet.data.sprites[0])
+      const changes: TileChange[] = []
+      const brush = { id: 'water', name: 'Water', tiles: { '255': 1 } }
+      const save = (collision?: string) =>
+        store.sheets.setTerrain('tiles', brush, { spriteIds: [0, 1], collision, surface: 'water' }, (change) =>
+          changes.push(change),
+        )
+
+      save('wall')
+      expect(changes.map(({ count }) => count)).toStrictEqual([2])
+      // Saved once more: its tiles are walls already.
+      save('wall')
+      save()
+      expect(changes).toHaveLength(1)
+
+      const writes = io.writes.length
+      changes[0].undo()
+      const [half, free] = engineSet.data.sprites
+      expect([half.solid, half.colliders]).toStrictEqual([solid, colliders])
+      expect(free.solid).toBeUndefined()
+      expect([half, free].map(({ tileProperties }) => tileProperties?.surface)).toStrictEqual(['water', 'water'])
+      expect(engineSet.data.terrains).toHaveLength(1)
+      expect(io.writes).toHaveLength(writes + 1)
+    })
+
     await it('setTerrain without a surface answer keeps what each tile says', async () => {
       if (!hasGLibPaths) return
       const { store, engineSet } = makeStoreWithSpriteSet()
@@ -2272,6 +2302,43 @@ export default async () => {
       expect(written.editorData?.atlasX !== 20 || written.editorData?.atlasY !== 20).toBe(true)
       // The source is untouched.
       expect(source.editorData?.atlasX).toBe(20)
+    })
+
+    await it('takes along what the map opened without: into a copy, back from the bin and from a friend', async () => {
+      if (!hasGLibPaths) return
+      const pond = { id: 'pond', name: 'Pond', shape: 'circle' }
+      const source = makeMapData('map-1', 'First', { unread: [{ list: 'zones', index: 0, entry: pond }] })
+      const { store, io } = makeStore(makeProjectData(), 'ok', [source])
+      const session = makeSession()
+      store.setCollabSession(session)
+      const lastZones = () =>
+        JSON.parse(io.writes.findLast(({ path }) => path.includes('/maps/'))?.contents ?? '{}').zones
+
+      store.duplicateMap('map-1', 'Copy')
+      expect(lastZones()).toStrictEqual([pond])
+      const [{ reference, mapData }] = session.sentMaps
+      store.removeMap(reference.id)
+      io.writes.length = 0
+      store.bringMapBack(reference.id)
+      expect(lastZones()).toStrictEqual([pond])
+
+      const friend = makeStore()
+      expect(friend.store.applyRemoteMapCreate({ reference, mapData: structuredClone(mapData), followedBy: [] })).toBe(
+        true,
+      )
+      const inItsPlace = {
+        ...structuredClone(mapData),
+        id: 'newer',
+        unread: undefined,
+        zones: [pond],
+      } as unknown as MapData
+      expect(friend.store.applyRemoteMapCreate({ reference: { ...reference, id: 'newer' }, mapData: inItsPlace })).toBe(
+        true,
+      )
+      const maps = friend.io.writes
+        .filter(({ path }) => path.includes('/maps/'))
+        .map(({ contents }) => JSON.parse(contents))
+      expect(maps.map(({ zones }) => zones)).toStrictEqual([[pond], [pond]])
     })
 
     await it('renameMap updates the reference and the live map data', async () => {

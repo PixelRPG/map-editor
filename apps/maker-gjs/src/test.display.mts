@@ -18,6 +18,7 @@ import allGamesSuite from './services/all-games.gjs.spec.js'
 import gameShelfSuite from './services/game-shelf.gjs.spec.js'
 import joinControllerSuite from './services/join-controller.gjs.spec.js'
 import mapMessagesProbeSuite from './services/map-messages.probe.spec.js'
+import toastFocusSuite from './services/toast-focus.gjs.spec.js'
 import mapPlacesSuite from './services/map-places.gjs.spec.js'
 import nameAskerSuite from './services/name-asker.gjs.spec.js'
 import newThingPicturesSuite from './services/new-thing-pictures.gjs.spec.js'
@@ -58,6 +59,7 @@ import mapSizeDialogSuite from './widgets/world/map-size-dialog.gjs.spec.js'
 import addGraphicsDialogProbeSuite from './widgets/tiles/add-graphics-dialog.probe.spec.js'
 import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.spec.js'
 import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spec.js'
+import brushHandSuite from './widgets/scene-editor/brush-hand.gjs.spec.js'
 import memoryWriterSuite from './widgets/scene-editor/memory-writer.gjs.spec.js'
 import liveRefreshSuite from './services/live-refresh.gjs.spec.js'
 import windowToastsSuite from './widgets/window-toasts.gjs.spec.js'
@@ -146,6 +148,7 @@ const PARTS = {
     allGamesSuite,
     gameShelfSuite,
     mapMessagesProbeSuite,
+    toastFocusSuite,
     mapPlacesSuite,
     nameAskerSuite,
     newThingPicturesSuite,
@@ -161,6 +164,7 @@ const PARTS = {
     addGraphicsDialogProbeSuite,
     newThingDialogProbeSuite,
     firstStepsHelpSuite,
+    brushHandSuite,
     memoryWriterSuite,
     windowToastsSuite,
     liveRefreshSuite,

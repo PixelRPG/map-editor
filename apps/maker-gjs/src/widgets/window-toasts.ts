@@ -34,8 +34,11 @@ export interface ToastHost {
   page(): string
   /** The same, down to the thing whose page is open. */
   thing(): string
-  /** The bars at the bottom that a toast has to stay above. */
-  barsBelow(): { readonly tabs: boolean; readonly mapBar: boolean }
+  /**
+   * The bars at the bottom that a toast has to stay above.
+   * `pageEndsThere`: the open page has no row of buttons above the tabs.
+   */
+  barsBelow(): { readonly tabs: boolean; readonly mapBar: boolean; readonly pageEndsThere: boolean }
   /** Whether the text box in the game is open. */
   isTextBoxOpen(): boolean
   /** Who else is in the session; `null` for nobody. */
@@ -58,6 +61,9 @@ export class WindowToasts {
   private readonly _keptToasts = new Set<Adw.Toast>()
   /** Held while the in-game text box is open, flushed on `dialogue-closed`, dropped when the run stops. */
   private readonly _runToasts = new RunToastQueue((message) => this.showToast(message))
+
+  /** Those that no overlay has yet, see {@link addToast}. */
+  private readonly _waiting = new Set<Adw.Toast>()
 
   /** Built with the first look at it: the overlays are there only after the template. */
   private _messages: MapMessages | null = null
@@ -356,17 +362,26 @@ export class WindowToasts {
 
   /** Close every toast on screen — `win.dismiss-toasts`. */
   dismissToasts(): void {
-    for (const toast of [...this._liveToasts]) toast.dismiss()
+    for (const toast of [...this._liveToasts]) this.takeAway(toast)
+  }
+
+  /** What `toast` says is over. libadwaita dismisses only a toast that an overlay has, and one can still wait for it. */
+  takeAway(toast: Adw.Toast): void {
+    if (this._waiting.delete(toast)) this._liveToasts.delete(toast)
+    else toast.dismiss()
   }
 
   /** On a phone the three destinations are tabs at the bottom, and World has the bar of the picked map above them. */
   liftToasts(): void {
     const { toast, kept } = this._host.overlays()
-    const { tabs, mapBar } = this._host.barsBelow()
+    const { tabs, mapBar, pageEndsThere } = this._host.barsBelow()
+    const isOneKept = this._keptToasts.size > 0
     for (const [name, wanted, overlays] of [
       ['above-tabs', tabs, [toast, kept]],
       ['above-map-bar', mapBar, [toast, kept]],
-      ['above-kept', this._keptToasts.size > 0, [toast]],
+      ['at-page-end', pageEndsThere, [toast, kept]],
+      ['above-kept', isOneKept, [toast]],
+      ['keeps-one', isOneKept, [kept]],
     ] as const) {
       for (const overlay of overlays) {
         if (wanted) overlay.add_css_class(name)
@@ -402,8 +417,11 @@ export class WindowToasts {
       overlay.add_toast(toast)
       return
     }
+    this._waiting.add(toast)
     overlay.add_tick_callback(() => {
+      if (!this._waiting.has(toast)) return GLib.SOURCE_REMOVE
       if (overlay.get_width() <= 0) return GLib.SOURCE_CONTINUE
+      this._waiting.delete(toast)
       overlay.add_toast(toast)
       return GLib.SOURCE_REMOVE
     })

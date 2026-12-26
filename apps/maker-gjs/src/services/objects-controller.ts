@@ -56,6 +56,8 @@ export interface GateKey {
 
 /** Says what creating a thing changed besides the library. */
 export interface NewThingHost {
+  /** The thing is in the library: go on with it where it was asked for, before anything else is said about it. */
+  showNewThing(id: string): void
   /** A game system was switched on for the new thing; `undo` takes both back. */
   reportSystemTurnedOn(label: string, offer: UndoOffer): void
   /** A gate was made, and perhaps its key; `undo` takes back what was made. */
@@ -183,10 +185,10 @@ export class ObjectsController {
   }
 
   /**
-   * Create a new object from a template id and land on its detail with
-   * "Place on map" focused (§ 6.6). Public — driven by the view's "New
-   * thing" dialog, the empty state's tiles AND the `win.new-object`
-   * action.
+   * Create a new object from a template id; the host goes on with it: on
+   * a map it is in the hand, elsewhere its detail opens with "Place on
+   * map" focused (§ 6.6). Public — driven by the view's "New thing"
+   * dialog, the empty state's tiles AND the `win.new-object` action.
    *
    * `answers` is what the dialog's second page settled on. It stays
    * optional: the one-tap paths (empty-state tile, action, MCP) never
@@ -282,7 +284,7 @@ export class ObjectsController {
     const created = createThing(this.store, packs, templateId, _, choices)
     if (!created) return
     this.refresh()
-    this.view.focusNewObject(created.id)
+    this.host.showNewThing(created.id)
     const offer: UndoOffer = {
       undo: () => {
         created.undo()
