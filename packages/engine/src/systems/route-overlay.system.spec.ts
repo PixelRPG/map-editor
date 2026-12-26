@@ -19,7 +19,7 @@ import {
   WalkPreviewComponent,
 } from '../components/index.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { hostileSpec } from '../entity/specs/hostile.ts'
+import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import { createRouteOverlay } from '../services/route-overlay.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import type { Facing } from '../types/data/Facing.ts'
@@ -124,7 +124,7 @@ export default async () => {
       const r = rig()
       const foe = (id: string, data: object) => {
         const actor = placed(r, id, [5, 5])
-        const built = hostileSpec.build({ type: 'hostile', ...data }, {} as never)
+        const built = BUILT_IN_COMPONENT_SPECS.hostile.build({ type: 'hostile', ...data }, {} as never)
         for (const component of [built].flat()) if (component) actor.addComponent(component)
       }
       foe('wolf', { behaviour: 'chase', aggroTiles: 4 })
