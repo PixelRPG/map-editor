@@ -47,7 +47,7 @@ function readMap(path: string): DeletedMap | null {
   try {
     const [, bytes] = GLib.file_get_contents(path)
     const kept = JSON.parse(new TextDecoder().decode(bytes)) as DeletedMap
-    const mapData = MapFormat.deserialize(JSON.stringify(kept.mapData))
+    const mapData = MapFormat.open(JSON.stringify(kept.mapData))
     return kept.reference.id === mapData.id && Number.isFinite(kept.deletedAt) ? { ...kept, mapData } : null
   } catch (error) {
     console.warn('[DeletedMaps] Could not read a deleted map:', error)

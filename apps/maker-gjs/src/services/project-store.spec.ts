@@ -2274,6 +2274,43 @@ export default async () => {
       expect(source.editorData?.atlasX).toBe(20)
     })
 
+    await it('takes along what the map opened without: into a copy, back from the bin and from a friend', async () => {
+      if (!hasGLibPaths) return
+      const pond = { id: 'pond', name: 'Pond', shape: 'circle' }
+      const source = makeMapData('map-1', 'First', { unread: [{ list: 'zones', index: 0, entry: pond }] })
+      const { store, io } = makeStore(makeProjectData(), 'ok', [source])
+      const session = makeSession()
+      store.setCollabSession(session)
+      const lastZones = () =>
+        JSON.parse(io.writes.findLast(({ path }) => path.includes('/maps/'))?.contents ?? '{}').zones
+
+      store.duplicateMap('map-1', 'Copy')
+      expect(lastZones()).toStrictEqual([pond])
+      const [{ reference, mapData }] = session.sentMaps
+      store.removeMap(reference.id)
+      io.writes.length = 0
+      store.bringMapBack(reference.id)
+      expect(lastZones()).toStrictEqual([pond])
+
+      const friend = makeStore()
+      expect(friend.store.applyRemoteMapCreate({ reference, mapData: structuredClone(mapData), followedBy: [] })).toBe(
+        true,
+      )
+      const inItsPlace = {
+        ...structuredClone(mapData),
+        id: 'newer',
+        unread: undefined,
+        zones: [pond],
+      } as unknown as MapData
+      expect(friend.store.applyRemoteMapCreate({ reference: { ...reference, id: 'newer' }, mapData: inItsPlace })).toBe(
+        true,
+      )
+      const maps = friend.io.writes
+        .filter(({ path }) => path.includes('/maps/'))
+        .map(({ contents }) => JSON.parse(contents))
+      expect(maps.map(({ zones }) => zones)).toStrictEqual([[pond], [pond]])
+    })
+
     await it('renameMap updates the reference and the live map data', async () => {
       if (!hasGLibPaths) return
       const live = makeMapData('map-1', 'First')

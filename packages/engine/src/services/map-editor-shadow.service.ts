@@ -14,19 +14,23 @@ import type { MapEditorComponent, TileSpriteRef } from '../components/map-editor
 /** A tile's sprite without the layer it is on — what a command payload carries per cell. */
 export type TileSprite = Omit<TileSpriteRef, 'layerId'>
 
+/** What says where a sprite is and not what it is: whoever holds the copy knows that. */
+const PLACE: ReadonlySet<string> = new Set(['x', 'y', 'layerId'])
+
 /**
- * Copy the sprite fields of a shadow ref, map-file entry or payload slot.
- * The one list of those fields, so none can be lost between the file, the
- * shadow, an undo step and the wire. Absent keys stay absent rather than
- * becoming `undefined`: the result is compared and serialised.
+ * Copy what a shadow ref, map-file entry or payload slot says about its
+ * sprite: everything but its place. So none of it can be lost between the
+ * file, the shadow, an undo step and the wire, not even what only a newer app
+ * understands. Absent keys stay absent rather than becoming `undefined`: the
+ * result is compared and serialised.
  */
 export function copyTileSprite(sprite: TileSprite): TileSprite {
-  const copy: TileSprite = { spriteSetId: sprite.spriteSetId, spriteId: sprite.spriteId }
-  if (sprite.animationId !== undefined) copy.animationId = sprite.animationId
-  if (sprite.solid !== undefined) copy.solid = sprite.solid
-  if (sprite.properties !== undefined) copy.properties = sprite.properties
-  if (sprite.colliders !== undefined) copy.colliders = sprite.colliders
-  return copy
+  const copy: Record<string, unknown> = { spriteSetId: sprite.spriteSetId, spriteId: sprite.spriteId }
+  for (const key in sprite) {
+    const value = sprite[key as keyof TileSprite]
+    if (value !== undefined && !PLACE.has(key)) copy[key] = value
+  }
+  return copy as unknown as TileSprite
 }
 
 function coordKey(tileX: number, tileY: number): string {

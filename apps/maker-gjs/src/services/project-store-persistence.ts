@@ -149,7 +149,7 @@ export function isMapFileOf(io: Pick<ProjectStoreIo, 'pathInFolder'>, projectPat
  * Serialise a map back to its file. A map's place is read from the project
  * file, which may be somebody else's, so one outside the project folder
  * or behind a link is refused here again. Returns `false` when it was, when the
- * write failed or the data did not survive `MapFormat.validate` — same
+ * write failed or the map could not be opened again (`MapFormat.serialize`) — same
  * two-outcome contract as {@link writeProjectData}, so the create path
  * can write-then-commit: a map that cannot be saved is never
  * registered in `game-project.json` and never broadcast.

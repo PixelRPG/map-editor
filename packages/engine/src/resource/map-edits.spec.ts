@@ -8,7 +8,7 @@
  * holds it, undo takes it out again and a peer's command lands the same way.
  */
 
-import { describe, expect, it } from '@gjsify/unit'
+import { describe, expect, it, on } from '@gjsify/unit'
 import { EventEmitter, type Scene } from 'excalibur'
 
 import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
@@ -220,7 +220,64 @@ export default async () => {
     }
   })
 
+  await describe('what a friend with a newer app does while the map is open', async () => {
+    const SKY = { id: 'sky', name: 'Sky', visible: true, plane: 'sky', sprites: [tile(2, 2, 5)] }
+    const inline = { id: 'jukebox', name: 'Jukebox', components: [{ type: 'jukebox', volume: 1 }] }
+    const JUKEBOX = { id: 'jukebox', layerId: 'sky', tileX: 2, tileY: 2, inline }
+
+    // The thing gets a mark to be seen by, and that is drawn with a canvas.
+    await on('Gjs', async () => {
+      await it('stays whole in the file, beside the work done here', async () => {
+        const map = await openMap()
+        const fromFriend = (kind: string, payload: unknown, direction: 'apply' | 'revert' = 'apply') =>
+          map.history.applyRemote({ command: BUILT_IN_COMMANDS[kind](structuredClone(payload)), direction })
+        fromFriend('layer.add', { layer: SKY })
+        fromFriend('object.place', { placement: JUKEBOX })
+        map.history.execute(BUILT_IN_COMMANDS['tile.paint'](EDITS['tile.paint'].payload))
+        map.mapResource.syncShadowToMapData()
+        const written = JSON.parse(MapFormat.serialize(map.mapData))
+        expect(written.layers[2]).toStrictEqual(SKY)
+        expect(written.objectPlacements[1]).toStrictEqual(JUKEBOX)
+        expect(spriteAt(written, 3, 3)).toBe(6)
+        const again = MapFormat.open(JSON.stringify(written))
+        expect(again.layers.map(({ id }) => id)).toStrictEqual(['ground', 'empty'])
+        expect(JSON.parse(MapFormat.serialize(again))).toStrictEqual(written)
+        fromFriend('object.place', { placement: JUKEBOX }, 'revert')
+        expect(map.mapData.objectPlacements?.map(({ id }) => id)).toStrictEqual(['sign'])
+      })
+    })
+  })
+
+  await describe('what a map opened without', async () => {
+    await it('is still in its file after every edit, and after its undo', async () => {
+      const pond = { id: 'round', name: 'Round', shape: 'circle' }
+      for (const [kind, { payload }] of Object.entries(EDITS)) {
+        const map = await openMap()
+        map.mapData.unread = [
+          { list: 'layers', index: 0, entry: { id: 'sky', name: 'Sky', plane: 'sky' } },
+          { list: 'zones', index: 1, entry: pond },
+        ]
+        const holds = () => {
+          const { layers, zones } = JSON.parse(MapFormat.serialize(map.mapData))
+          return layers[0].id === 'sky' && zones.some((zone: object) => JSON.stringify(zone) === JSON.stringify(pond))
+        }
+        map.history.execute(BUILT_IN_COMMANDS[kind](structuredClone(payload)))
+        const done = holds()
+        map.history.undo()
+        expect([kind, done, holds()]).toStrictEqual([kind, true, true])
+      }
+    })
+  })
+
   await describe('a map the host already holds', async () => {
+    await it('keeps on a tile what only a newer app understands', async () => {
+      const map = await openMap()
+      const painted = { ...ref(4), turned: 90 }
+      const cells = [{ tileX: 3, tileY: 3, sprites: [painted], previousSprites: [] }]
+      map.history.execute(BUILT_IN_COMMANDS['tile.cells']({ layerId: 'ground', cells }))
+      expect(layer(map.saved(), 'ground')?.sprites?.at(-1)).toStrictEqual({ x: 3, y: 3, ...painted } as never)
+    })
+
     await it('is edited itself, not a copy', async () => {
       const map = await openMap()
       expect(map.mapResource.mapData).toBe(map.mapData)

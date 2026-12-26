@@ -212,6 +212,16 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: fact.names.length > 0 ? `${nameList(fact.names)}. ${kept}` : kept,
       }
     }
+    case 'map-parts-unread': {
+      const kept = _('It may be from a newer app. Nothing was deleted, it is still in the file.')
+      return {
+        // Translators: %s is a map.
+        title: ngettext('%d thing on “%s” did not open', '%d things on “%s” did not open', fact.count)
+          .replace('%d', String(fact.count))
+          .replace('%s', () => fact.mapName),
+        subtitle: fact.names.length > 0 ? `${nameList(fact.names)}. ${kept}` : kept,
+      }
+    }
     case 'hard-to-read':
       return {
         title: _('The text is hard to read'),

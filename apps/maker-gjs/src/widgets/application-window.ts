@@ -32,6 +32,7 @@ import {
   resolvePlacementDefinition,
   resolvePlayerCharacter,
   unreadEntriesOf,
+  unreadMapEntriesOf,
   type RuntimeSnapshot,
   type SaveSlotId,
   type SpriteSetData,
@@ -1629,7 +1630,9 @@ export class ApplicationWindow
 
   private _sayWhatDidNotOpen(): void {
     const resource = this._projectStore.resource
-    if (!resource || (resource.missingMaps().length === 0 && unreadEntriesOf(resource.data).length === 0)) return
+    if (!resource) return
+    const isWhole = [...resource.maps.values()].every(({ mapData }) => unreadMapEntriesOf(mapData).length === 0)
+    if (isWhole && resource.missingMaps().length === 0 && unreadEntriesOf(resource.data).length === 0) return
     void this._toasts.showNotice(_('Something in this game did not open. “Checkup” on the Game page says what it is.'))
   }
 

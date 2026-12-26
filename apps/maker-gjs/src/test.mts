@@ -160,6 +160,7 @@ import goldInVainSuite from './services/gold-in-vain.spec.js'
 import endSignalsSuite from './services/end-signals.spec.js'
 import seenAtTheStartSuite from './services/seen-at-the-start.spec.js'
 import halfEnemiesSuite from './services/half-enemies.spec.js'
+import unreadOnMapsSuite from './services/unread-on-maps.spec.js'
 import silentThingsSuite from './services/silent-things.spec.js'
 import oldBridgesSuite from './services/old-bridges.spec.js'
 import bridgeNoticeSuite from './services/bridge-notice.spec.js'
@@ -361,6 +362,7 @@ const PARTS = {
     firstEnemySuite,
     endSignalsSuite,
     halfEnemiesSuite,
+    unreadOnMapsSuite,
     silentThingsSuite,
     oldBridgesSuite,
     bridgeNoticeSuite,

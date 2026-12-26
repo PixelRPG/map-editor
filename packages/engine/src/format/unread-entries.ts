@@ -44,13 +44,13 @@ export function unreadEntriesOf(data: GameProjectData | null | undefined): reado
 }
 
 /** The id an unread entry has, if it has one. */
-export function unreadIdOf({ entry }: UnreadEntry): string | null {
+export function unreadIdOf({ entry }: Pick<UnreadEntry, 'entry'>): string | null {
   const id = (entry as { id?: unknown } | null)?.id
   return typeof id === 'string' ? id : null
 }
 
 /** What to call an unread entry: its name, else its id, else `''`. */
-export function unreadNameOf(unread: UnreadEntry): string {
+export function unreadNameOf(unread: Pick<UnreadEntry, 'entry'>): string {
   const { name, title } = (unread.entry ?? {}) as { name?: unknown; title?: unknown }
   const own = [name, title].find((text) => typeof text === 'string' && text.trim() !== '')
   return (own as string | undefined) ?? unreadIdOf(unread) ?? ''

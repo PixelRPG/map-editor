@@ -69,6 +69,7 @@ import {
   TASKS,
   tasksOn,
 } from './tasks-edit.ts'
+import { unreadOnMaps } from './unread-on-maps.ts'
 import { spriteSetLabel } from './figures.ts'
 import { buildItemRows } from './game-items.model.ts'
 import { buildGameSounds } from './game-sounds.model.ts'
@@ -586,6 +587,7 @@ export class GameController {
         missingPictures: resource.missingPictures(),
         missingMaps: resource.missingMaps(),
         unreadEntries: unreadEntriesOf(data).map(unreadNameOf),
+        unreadOnMaps: unreadOnMaps(data, maps),
         hardToRead: this.skinCheck.hardToRead(resource),
         heroCannotFight: heroCannotFight(data),
         oldBridges: oldBridges(resource.spriteSets, maps, starterOf).length > 0,

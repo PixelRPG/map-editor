@@ -503,6 +503,7 @@ One bad file costs what it held, never the game. `GameProjectResource` opens wit
 | The start map | The editor opens the map it was asked for (`ProjectLoadOptions.startMapMayFail`). A game that is played has nothing to show: `Engine.loadProject` rejects with the `ProjectFileError`. |
 | A sound file | The game is silent there. |
 | An entry of a list in `game-project.json` (library, items, flags, routines, tasks, sounds, credits) | `GameProjectFormat.open` puts it aside (`unread-entries.ts`), and `serialize` writes it back in its place, unchanged. `deserialize` stays strict, for checks. |
+| A layer, zone or thing on a map, its music or its floor | `MapFormat.open` puts it aside (`map-entries.ts`), and `serialize` writes it back in its place. [A map of a newer app](old-games.md#a-map-of-a-newer-app) says what happens to it meanwhile. |
 | `game-project.json` itself | Nothing opens, and the file is named. |
 
 Rules behind the table: **what was missing is never written back as empty** (no cell, reference or entry goes because its file did), and **it is said by name**, in the Checkup and once when the game opens. A map with a missing sheet gets no new `firstGid`, because nobody knows how many numbers the sheet needs. A shared copy goes out without the unreadable files, so the other side misses the same ones.

@@ -241,6 +241,22 @@ export default async () => {
       expect(writes[1].contents).toContain('"id": "dungeon"')
     })
 
+    await it('writes a map of a newer app whole, also what the host put aside', async () => {
+      const [{ path, data }] = FAKE_SNAPSHOT.maps
+      const pond = { id: 'pond', name: 'Pond', shape: 'circle' }
+      const lake = { id: 'lake', name: 'Lake', shape: 'circle' }
+      const written: string[] = []
+      const map = { ...data, zones: [pond], unread: [{ list: 'zones', index: 1, entry: lake }] }
+      await applyProjectSnapshot(
+        { ...FAKE_SNAPSHOT, maps: [{ path, data: map as never }] },
+        '/sandbox/x',
+        async (_path, contents) => void written.push(contents),
+        (...segments) => segments.join('/'),
+      )
+      expect(JSON.parse(written[1]).zones).toStrictEqual([pond, lake])
+      expect(written[1]).not.toContain('unread')
+    })
+
     await it('writes the project descriptor before any maps', async () => {
       const order: string[] = []
       await applyProjectSnapshot(
