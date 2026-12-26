@@ -1612,6 +1612,7 @@ export class ApplicationWindow
     for (const view of [this._scene_editor_view, castView, objectsView, this._game_view]) {
       view.askOnMap = (home, ask) => this._askOnMap(home, ask)
     }
+    objectsView.openItems = () => this.goTo({ action: 'win.game-section', target: 'items' })
     for (const view of [this._scene_editor_view, objectsView]) {
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }

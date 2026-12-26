@@ -86,6 +86,19 @@ template $ObjectsView : Adw.Bin {
             }
           }
 
+          // Items are no things of the map: only the way to them.
+          Gtk.Button items_line {
+            visible: false;
+            halign: center;
+            styles ["flat"]
+
+            child: Gtk.Label items_words {
+              wrap: true;
+              justify: center;
+              styles ["caption", "dim-label"]
+            };
+          }
+
           Gtk.ListBox {
             visible: bind deleted_row.visible;
             selection-mode: none;

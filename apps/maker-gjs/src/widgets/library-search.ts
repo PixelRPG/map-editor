@@ -62,8 +62,8 @@ export function groupOfCards(widget: Gtk.Widget, gallery: CardGallery, entries: 
 /** What a page does with the word of its search. */
 export interface LibrarySearchActions {
   open(id: string): void
-  /** After every change: whether there is a word, and whether it finds nothing. */
-  shown(state: { readonly isTyped: boolean; readonly isNothing: boolean }): void
+  /** After every change: the word, whether there is one, and whether it finds nothing. */
+  shown(state: { readonly typed: string; readonly isTyped: boolean; readonly isNothing: boolean }): void
 }
 
 /** The search above a page of the Library: there from as many entries on as in every other list. */
@@ -91,6 +91,11 @@ export class LibrarySearch {
     const isLong = entries.length >= SEARCHABLE_FROM
     if (!isLong) this.entry.set_text('')
     this.entry.set_visible(isLong)
+    this._filter()
+  }
+
+  /** What else the page finds by the word is another now. */
+  again(): void {
     this._filter()
   }
 
@@ -136,7 +141,7 @@ export class LibrarySearch {
     })
     // A heading goes with its best one, as in every other search.
     this._putInOrder((typed ? shown.toSorted((a, b) => a.rank - b.rank) : shown).map(({ widget }) => widget))
-    this._actions.shown({ isTyped: typed !== '', isNothing: entries.length > 0 && this._hits.length === 0 })
+    this._actions.shown({ typed, isTyped: typed !== '', isNothing: entries.length > 0 && this._hits.length === 0 })
   }
 
   private _alsoFound(typed: string): string[] {

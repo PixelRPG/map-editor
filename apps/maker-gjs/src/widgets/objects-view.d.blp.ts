@@ -28,6 +28,8 @@ export declare const InternalChildren: [
   "list_stack",
   "nothing_found",
   "objects_groups",
+  "items_line",
+  "items_words",
   "deleted_row",
 ];
 
@@ -38,5 +40,7 @@ export interface Children {
   _list_stack: Gtk.Stack;
   _nothing_found: Gtk.Label;
   _objects_groups: Gtk.Box;
+  _items_line: Gtk.Button;
+  _items_words: Gtk.Label;
   _deleted_row: GObject.Object;
 }

@@ -147,6 +147,11 @@ export function openManyThings(count: number, ...more: string[]) {
     /** A friend changes something. */
     again: () => view.setObjects([...things], true),
     show: (id: string) => view.focusObject(id),
+    /** The project has these items now. */
+    items: (...names: string[]) =>
+      view.setItems({ items: names.map((label) => ({ value: label, label })), switches: [], freeKey: undefined }),
+    /** What the line at the end says about them. */
+    itemsLine: () => (view._items_line.get_mapped() ? view._items_words.get_label() : null),
     /** The thing `id` is a door to `maps` now. */
     lead(id: string, ...maps: string[]) {
       view.marksOf = () => new Map([[id, { leadsTo: maps }]])

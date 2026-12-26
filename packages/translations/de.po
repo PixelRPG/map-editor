@@ -220,6 +220,12 @@ msgstr[0] "%d Gegenstand"
 msgstr[1] "%d Gegenstände"
 
 #, javascript-format
+msgid "%d item, under Game › Items"
+msgid_plural "%d items, under Game › Items"
+msgstr[0] "%d Gegenstand, unter Spiel › Gegenstände"
+msgstr[1] "%d Gegenstände, unter Spiel › Gegenstände"
+
+#, javascript-format
 msgid "%d left"
 msgstr "%d nach links"
 
