@@ -156,6 +156,10 @@ export default async () => {
       expect(probe.focusAfterAdding()).toBe('give-item')
     })
 
+    await it('goes to the words of a new answer, not to the head of the card', async () => {
+      expect(probe.focusAfterAddingAnswer()).toBe('Answer 3')
+    })
+
     await it('gives a gift once or every time, by the switch on its card', async () => {
       const [first, always] = ['Give 1× Sword, only the first time', 'Give 1× Sword']
       expect(probe.giftOnlyTheFirstTime()).toStrictEqual([

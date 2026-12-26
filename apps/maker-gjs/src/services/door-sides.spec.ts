@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition, MapResource } from '@pixelrpg/engine'
-import { doorRoom, standingRoom } from './door-sides.ts'
+import { doorRoom, standingRoom, wayBackOf } from './door-sides.ts'
 
 const kind = (id: string, ...components: object[]) => ({ id, name: id, components }) as unknown as EntityDefinition
 const CHEST = kind('chest', { type: 'collision' })
@@ -44,6 +44,47 @@ export default async () => {
       expect(doorRoom(map, LIBRARY, at, TRAP).fits({ x: 5, y: 6 })).toBe(true)
       // Two things on one tile hide each other, solid or not.
       expect(doorRoom(map, LIBRARY, at, DOOR).fits({ x: 6, y: 5 })).toBe(false)
+    })
+
+    await describe('the way back of a door', async () => {
+      const looks = { type: 'visual', spriteSetId: 's', spriteId: 1 }
+      const leads = (targetMapId: string, targetTileX: number, targetTileY: number) => ({
+        type: 'teleport',
+        ...{ targetMapId, targetTileX, targetTileY },
+      })
+      const library = kind('door', looks, leads('cave', 3, 3))
+      const door = {
+        ...{ mapId: 'village', tile: { x: 9, y: 5 }, definition: library, libraryId: 'door' },
+        teleport: { targetTileX: 3, targetTileY: 3 },
+      }
+      /** As the flow and the engine leave it on the map: with the id of the placement. */
+      const laid = (id: string, tileX = 3, to = leads('village', 9, 6), look: object = looks) => ({
+        ...{ id, layerId: 'l', tileX, tileY: 4 },
+        inline: { ...library, id, components: kind(id, look, to).components },
+      })
+      const cave = (...objectPlacements: object[]) => ({ mapData: { id: 'cave', objectPlacements } }) as MapResource
+      const found = (...things: object[]) => wayBackOf(door, cave(...things))?.placement.id ?? null
+
+      await it('is the one the app has laid', async () => {
+        expect(found({ ...laid('a'), inline: undefined, defId: 'door' }, laid('b'))).toBe('b')
+        expect(wayBackOf(door, cave(laid('b')))?.mapId).toBe('cave')
+        expect(wayBackOf({ ...door, teleport: {} }, cave(laid('b')))).toBe(null)
+      })
+
+      await it('is none too far away, to another map or to another door', async () => {
+        const [far, elsewhere] = [laid('a', 5), laid('b', 3, leads('hill', 9, 6))]
+        expect(found(far, elsewhere, laid('c', 3, leads('village', 2, 6)))).toBe(null)
+      })
+
+      await it('is none that somebody made, changed or has twice, nor of a door that is not from the library', async () => {
+        const mine = laid('a')
+        expect(found({ ...mine, inline: { ...mine.inline, id: 'my-door' } })).toBe(null)
+        expect(found({ ...mine, overrides: { name: 'Mine' } })).toBe(null)
+        expect(found(laid('a', 3, undefined, { ...looks, spriteId: 2 }))).toBe(null)
+        expect(found(laid('a'), laid('b'))).toBe(null)
+        // As the doors of the example game: both carry their own definition.
+        expect(wayBackOf({ ...door, libraryId: null }, cave(mine))).toBe(null)
+      })
     })
   })
 }

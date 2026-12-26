@@ -51,6 +51,7 @@ function wire() {
     afterFrame: (then) => void waiting.push(then),
     quitRequested: () => toasts.push('quit'),
     itemMissing: () => toasts.push('missing'),
+    targetMissing: () => toasts.push('nowhere'),
     flagSet: () => flagSets++,
     heldChanged: () => held++,
     savesChanged: () => toasts.push('saves'),
@@ -204,6 +205,11 @@ export default async () => {
       const b = wire()
       b.fire('item-missing', { itemId: '' })
       expect(b.toasts).toStrictEqual(['missing'])
+    })
+    await it('tells the window when a door leads nowhere', async () => {
+      const b = wire()
+      b.fire('target-missing', {})
+      expect(b.toasts).toStrictEqual(['nowhere'])
     })
   })
 }

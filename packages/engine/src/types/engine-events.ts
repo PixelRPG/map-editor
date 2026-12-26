@@ -60,6 +60,7 @@ export enum EngineEvent {
   TRIGGER_FIRED = 'trigger-fired',
   WALKED_ONTO_TILE = 'walked-onto-tile',
   TELEPORT_REQUESTED = 'teleport-requested',
+  TARGET_MISSING = 'target-missing',
   ITEM_PICKED_UP = 'item-picked-up',
   ITEM_TAKEN = 'item-taken',
   ITEM_MISSING = 'item-missing',
@@ -418,6 +419,11 @@ export interface EngineEventMap {
     targetTileY: number
     facing?: Facing
   }
+  /**
+   * A door or a `teleport` action went off that names no map yet: nobody went
+   * anywhere. Like {@link EngineEvent.ITEM_MISSING}, only the maker says it.
+   */
+  [EngineEvent.TARGET_MISSING]: Record<string, never>
   /**
    * Emitted by `ItemPickupSystem` when a player triggers an
    * item-bearing entity, and by a `give-item` action. The maker host

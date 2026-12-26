@@ -62,7 +62,7 @@ function rig(home: ActionHome) {
   )
   const answer = () => {
     const isSet = asker.answer(ANSWER)
-    asker.comeBack(() => (isSet ? asker.reportSet(ANSWER) : asker.reportFailed()))
+    asker.comeBack(() => (isSet ? asker.reportSet(ANSWER, false) : asker.reportFailed()))
   }
   return {
     log,

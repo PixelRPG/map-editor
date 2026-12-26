@@ -32,11 +32,11 @@ function figure(name: string, foot: number, height: number, z: number): Actor {
   return actor
 }
 
-function rig({ foot = 100, height = 16, heroFoot = 116 } = {}) {
+function rig({ foot = 100, height = 16, heroFoot = 116, heroHeight = 32 } = {}) {
   const scene = new Scene()
   const system = new TalkFrontSystem(LIBRARY)
   system.onInitialize(scene.world, scene)
-  const hero = figure('hero', heroFoot, 32, 5)
+  const hero = figure('hero', heroFoot, heroHeight, 5)
   hero.addComponent(new PlayerComponent())
   const olaf = figure('olaf', foot, height, 4)
   olaf.addComponent(new PlacementIdComponent('p1', 'olaf'))
@@ -108,6 +108,20 @@ export default async () => {
         r.open()
         r.ticks(2)
         expect(r.olaf.z).toBe(4)
+      }
+    })
+
+    await it('stands on nobody: a face over the head of the hero is seen as it is', async () => {
+      // As far apart as a tap from below leaves them, and closer.
+      for (const [heroFoot, isLifted] of [
+        [115, false],
+        [106, true],
+      ] as const) {
+        const { hero, olaf, ticks, open } = rig({ heroFoot, heroHeight: 22 })
+        olaf.addComponent(new MovementComponent(3))
+        open()
+        ticks(1)
+        expect([heroFoot, olaf.z > hero.z]).toStrictEqual([heroFoot, isLifted])
       }
     })
 

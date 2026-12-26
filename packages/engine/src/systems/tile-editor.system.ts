@@ -593,7 +593,7 @@ export class TileEditorSystem extends System {
       zones: this.zones.active,
       onThing: thing !== null,
       onEdge,
-      piece: this.pieceInHand() !== null,
+      piece: this.pieceInHand('taken') !== null,
       blocked: this.zones.active ? !this.zones.canStroke(tool) : this.isLayerLocked(layerId),
     })
     if (intent === 'move' && thing) {

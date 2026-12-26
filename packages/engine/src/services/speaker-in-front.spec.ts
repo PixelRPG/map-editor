@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, Graphic, vec } from 'excalibur'
+import { Actor, Graphic, ImageSource, Sprite, vec } from 'excalibur'
 import { bringSpeakersInFront } from './speaker-in-front.ts'
 
 class Picture extends Graphic {
@@ -8,6 +8,21 @@ class Picture extends Graphic {
   clone(): Picture {
     return new Picture({ width: this.width, height: this.height })
   }
+}
+
+const DOM_AVAILABLE = typeof document !== 'undefined'
+
+/** A picture of 16 by 32 with somebody in it who is `tall`, their feet at the lower edge. */
+function drawn(tall: number): Sprite {
+  const canvas = document.createElement('canvas') as HTMLCanvasElement
+  canvas.width = 16
+  canvas.height = 32
+  const pen = canvas.getContext('2d') as CanvasRenderingContext2D
+  pen.fillStyle = '#ff0000'
+  pen.fillRect(0, 32 - tall, 16, tall)
+  const image = new ImageSource('drawn.png')
+  Object.defineProperties(image, { isLoaded: { value: true }, image: { value: canvas } })
+  return new Sprite({ image, sourceView: { x: 0, y: 0, width: 16, height: 32 } })
 }
 
 /** Somebody one tile wide and two high whose feet are at `y`. */
@@ -36,6 +51,19 @@ export default async () => {
         bringSpeakersInFront([granny], [other])
         expect(granny.z).toBe(was)
       }
+    })
+
+    const itWithCanvas = DOM_AVAILABLE ? it : it.skip
+    await itWithCanvas('counts the hero, not the empty room in the picture above their head', async () => {
+      // Granny is one tile high, and the hero stands on the tile below her.
+      const [granny, small, big] = [person(0, 100, 16), person(0, 116), person(0, 116)]
+      small.graphics.use(drawn(22))
+      big.graphics.use(drawn(32))
+      const was = granny.z
+      bringSpeakersInFront([granny], [small])
+      expect(granny.z).toBe(was)
+      bringSpeakersInFront([granny], [big])
+      expect(granny.z > big.z).toBe(true)
     })
 
     await it('hides nobody behind one who is not to be seen', async () => {

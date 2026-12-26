@@ -2626,6 +2626,9 @@ msgstr "Wenn es besiegt ist"
 msgid "It is still there, and nothing on it was changed. Your other maps are fine."
 msgstr "Sie ist noch da, und nichts darauf wurde geändert. Deine anderen Karten sind in Ordnung."
 
+msgid "It leads nowhere yet. Choose a map."
+msgstr "Da geht es noch nirgendwohin. Wähle eine Karte."
+
 msgid "It looks the wrong way"
 msgstr "Sie schaut falsch herum"
 
@@ -3446,6 +3449,12 @@ msgstr "Die Aufgabe „%s“ kann niemand schaffen"
 
 msgid "Nobody can see them in the game."
 msgstr "Im Spiel kann sie niemand sehen."
+
+msgid "Nobody can stand there. It leads to the nearest free place."
+msgstr "Dort kann niemand stehen. Es geht zum nächsten freien Platz."
+
+msgid "Nobody can stand there. The door leads to the nearest free place."
+msgstr "Dort kann niemand stehen. Die Tür führt zum nächsten freien Platz."
 
 msgid "Nobody else is here yet."
 msgstr "Noch ist niemand sonst hier."
