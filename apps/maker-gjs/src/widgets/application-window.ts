@@ -32,6 +32,7 @@ import {
   resolvePlacementDefinition,
   resolvePlayerCharacter,
   unreadEntriesOf,
+  unreadMapEntriesOf,
   type RuntimeSnapshot,
   type SaveSlotId,
   type SpriteSetData,
@@ -1137,9 +1138,9 @@ export class ApplicationWindow
       const toast = this._toasts.showStartFreshToast(message, startFresh)
       return () => toast.dismiss()
     },
-    offerEarlier: (message, path) => {
+    offerEarlier: (message, path, onLeft) => {
       if (!this._earlierDays.hasAny(path)) return false
-      offerEarlierDays(this, message, () => this._presentEarlierDays(path))
+      offerEarlierDays(this, message, () => this._presentEarlierDays(path, onLeft), onLeft)
       return true
     },
     setProject: (project) => {
@@ -1646,7 +1647,9 @@ export class ApplicationWindow
 
   private _sayWhatDidNotOpen(): void {
     const resource = this._projectStore.resource
-    if (!resource || (resource.missingMaps().length === 0 && unreadEntriesOf(resource.data).length === 0)) return
+    if (!resource) return
+    const isWhole = [...resource.maps.values()].every(({ mapData }) => unreadMapEntriesOf(mapData).length === 0)
+    if (isWhole && resource.missingMaps().length === 0 && unreadEntriesOf(resource.data).length === 0) return
     void this._toasts.showNotice(_('Something in this game did not open. “Checkup” on the Game page says what it is.'))
   }
 
@@ -3276,14 +3279,16 @@ export class ApplicationWindow
   }
 
   /** The days on which a game was different. One is opened as a game of its own, never over this one. */
-  private _presentEarlierDays(path: string): void {
+  private _presentEarlierDays(path: string, onLeft?: () => void): void {
     presentEarlierDays(this, {
       days: this._earlierDays.list(path),
       writeTo: (day, folder) => this._earlierDays.writeTo(path, day, folder),
       onOpen: (day) => {
         const copy = this._shelf.copyDay(path, day, dateOf(day))
         if (copy) void this._projects.load(copy)
+        else onLeft?.()
       },
+      onLeft,
     })
   }
 

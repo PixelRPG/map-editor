@@ -263,7 +263,7 @@ export class GameProjectResource {
       headless: this.headless,
       preloadedSpriteSets: this.spriteSetResources,
     })
-    resource.useData(MapFormat.deserialize(JSON.stringify(mapData)))
+    resource.useData(MapFormat.open(JSON.stringify(mapData)))
     this.keepMap(id, resource)
   }
 

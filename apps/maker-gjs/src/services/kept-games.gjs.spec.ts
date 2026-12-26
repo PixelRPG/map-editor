@@ -1,9 +1,12 @@
 /** Which game is which, on real folders. GJS only: the node target stubs `gi`. */
 
+import { writeFileSync } from 'node:fs'
+import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 
 import { KeptGames } from './kept-games.ts'
+import { readGameId } from './own-game-files.ts'
 import { removeTree, scaffoldProjectFrom } from './project-scaffold.ts'
 
 function world() {
@@ -80,6 +83,20 @@ export default async () => {
         claim(make('Berta'))
         remove('Berta')
         expect(kept.find(make('Berta', 'game-2'))).toBe(null)
+      })
+
+      await it('is not mixed up when a project file is replaced within the same moment', async () => {
+        const { make, claim, file } = world()
+        claim(make('Berta'))
+        const state = Gio.File.new_for_path(file('Berta')).query_info(
+          'time::modified,time::modified-usec,time::modified-nsec',
+          Gio.FileQueryInfoFlags.NONE,
+          null,
+        )
+        // In its place, as long as before and written at the same time: only its words are different.
+        writeFileSync(file('Berta'), JSON.stringify({ id: 'game-2', name: 'Berta', maps: [] }))
+        Gio.File.new_for_path(file('Berta')).set_attributes_from_info(state, Gio.FileQueryInfoFlags.NONE, null)
+        expect(readGameId(file('Berta'))).toBe('game-2')
       })
 
       await it('is found for a game whose file is torn or gone, and none is made for it', async () => {

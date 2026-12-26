@@ -499,7 +499,7 @@ Every way to another game asks the same question while the window stays: a file,
 - **What:** every file of the folder, each content once (`files/<sha256>`, JSON packed), and `days/<time>.json` with the list, written last. Until that is there, there is no such day: a kill at any step leaves the days before whole. Deleting goes the other way round.
 - **Not kept:** while a save has failed, when the project file, a map or a tileset is missing or damaged, and when less than 100 MB would stay free on the disk. Whatever goes wrong here, the save that comes next goes on, and nobody is told.
 - **How much:** 300 MB for all games together. Above that the oldest days go first, but never the last one of a game. The 30 days count from when a state was put away, so after the holidays the day before them is still there.
-- **The way back:** "How it used to be" in the menu of a game on the first screen, only when there is such a day, and in a dialog when a game did not open. "Open as a copy" makes a game of its own with the day in its name. Nothing is ever written over the open game, so friends in a session see nothing of it.
+- **The way back:** "How it used to be" in the menu of a game on the first screen, only when there is such a day, and in a dialog when a game did not open. Of a broken copy of an example, whoever leaves that without opening a day is offered "Start fresh", as when there are no days. "Open as a copy" makes a game of its own with the day in its name. Nothing is ever written over the open game, so friends in a session see nothing of it.
 - **Going away:** a deleted game takes its days and its deleted maps along for good, which the question says, also when the game is taken back from the bin. A game whose files are gone loses them with "Remove from this list", else after the 30 days.
 
 ### A sheet whose picture did not load
@@ -521,6 +521,7 @@ One bad file costs what it held, never the game. `GameProjectResource` opens wit
 | The start map | The editor opens the map it was asked for (`ProjectLoadOptions.startMapMayFail`). A game that is played has nothing to show: `Engine.loadProject` rejects with the `ProjectFileError`. |
 | A sound file | The game is silent there. |
 | An entry of a list in `game-project.json` (library, items, flags, routines, tasks, sounds, credits) | `GameProjectFormat.open` puts it aside (`unread-entries.ts`), and `serialize` writes it back in its place, unchanged. `deserialize` stays strict, for checks. |
+| A layer, zone or thing on a map, its music or its floor | `MapFormat.open` puts it aside (`map-entries.ts`), and `serialize` writes it back in its place. [A map of a newer app](old-games.md#a-map-of-a-newer-app) says what happens to it meanwhile. |
 | `game-project.json` itself | Nothing opens, and the file is named. |
 
 Rules behind the table: **what was missing is never written back as empty** (no cell, reference or entry goes because its file did), and **it is said by name**, in the Checkup and once when the game opens. A map with a missing sheet gets no new `firstGid`, because nobody knows how many numbers the sheet needs. A shared copy goes out without the unreadable files, so the other side misses the same ones.

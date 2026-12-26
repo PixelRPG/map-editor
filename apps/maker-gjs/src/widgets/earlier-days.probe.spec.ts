@@ -24,6 +24,17 @@ export default async () => {
     // Four times a game is read from disk, more slowly on a busy machine.
     await it('is offered when it does not open, and opens as a game of its own', opens, 30_000)
 
+    const offersFresh = async () => {
+      expect(await probe.freshAfter()).toStrictEqual({
+        'Not now': 1,
+        Escape: 1,
+        'the list, closed': 1,
+        'the list, a day opened': 0,
+        'an own game': 0,
+      })
+    }
+    await it('leaves "Start fresh" to a broken example when nobody wants an earlier day', offersFresh, 60_000)
+
     await it('calls a day as a child does', async () => {
       expect(probe.dayNames()).toStrictEqual(['Yesterday', 'Saturday', '19 December', '30 December 2025'])
     })

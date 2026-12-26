@@ -32,6 +32,7 @@ import type { Lacking } from './mend-library.ts'
 import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
 import type { UnfinishedThing } from './unfinished-things.ts'
+import type { UnreadOnMap } from './unread-on-maps.ts'
 import type { UsageOwnerRow } from './usage-owner.model.ts'
 import { type Walled, type WalledIn, walledInRows } from './walled-in.ts'
 import type { SystemOffButUsed } from './systems-off-but-used.ts'
@@ -93,6 +94,13 @@ export type CheckupFact =
   | { readonly kind: 'map-missing'; readonly name: string; readonly file: string }
   /** Entries of the project file this build cannot read; `names` of those that have one. */
   | { readonly kind: 'entries-unread'; readonly names: readonly string[]; readonly count: number }
+  /** Parts of a map this build cannot read; `names` of those that have one. */
+  | {
+      readonly kind: 'map-parts-unread'
+      readonly mapName: string
+      readonly names: readonly string[]
+      readonly count: number
+    }
   /** A text colour the project chose cannot be read on its windows. */
   | { readonly kind: 'hard-to-read' }
   /** Fighting is on, and the hero has nothing to hit with. */
@@ -238,6 +246,8 @@ export interface GameCheckupInput {
   readonly missingMaps?: Iterable<{ readonly mapId: string; readonly name: string; readonly file: string }>
   /** What each entry of the project file that does not read is called, `''` for one without a name. */
   readonly unreadEntries?: readonly string[]
+  /** The same for each map that opened without a part of it (`unreadOnMaps`). */
+  readonly unreadOnMaps?: readonly UnreadOnMap[]
   /** `true` when the project's own text colours are hard to read on its windows (`SkinCheck`). */
   readonly hardToRead?: boolean
   /** `true` when fighting is on for a hero who cannot hit (`heroCannotFight`). */
@@ -395,6 +405,16 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     problems.push({
       id: `map-missing:${mapId}`,
       fact: { kind: 'map-missing', name, file },
+      severity: 'problem',
+      link: null,
+    })
+  }
+
+  for (const { mapId, names } of input.unreadOnMaps ?? []) {
+    const named = [...new Set(names.filter((name) => name !== ''))]
+    problems.push({
+      id: `map-parts-unread:${mapId}`,
+      fact: { kind: 'map-parts-unread', mapName: mapNameOf(mapId), names: named, count: names.length },
       severity: 'problem',
       link: null,
     })

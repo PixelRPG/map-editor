@@ -16,7 +16,7 @@ import {
 import { fillMissingFirstGids, getSpriteGidSpan } from '../services/sprite-info.resolver.ts'
 import type { LayerPlane, MapData, MapResourceOptions, SpriteSetReference } from '../types'
 import type { SpriteDataSet } from '../types/data/index.ts'
-import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
+import { DEFAULT_LAYER_PLANE, isLayerPlane } from '../types/data/LayerData.ts'
 import { loadTextFile } from '../utils'
 import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
 import { readingProjectFile } from './project-file.error.ts'
@@ -177,9 +177,10 @@ export class MapResource implements Loadable<TileMap> {
   async load(): Promise<TileMap> {
     try {
       this._mapData = await readingProjectFile(this.sourcePath, async () => {
-        const data = this._hostMapData ?? MapFormat.deserialize(await loadTextFile(this.sourcePath))
-        MapFormat.validate(data)
-        return data
+        const host = this._hostMapData
+        if (!host) return MapFormat.open(await loadTextFile(this.sourcePath))
+        MapFormat.validateFrame(host)
+        return host
       })
 
       await this.loadSpriteSets()
@@ -398,7 +399,9 @@ export class MapResource implements Loadable<TileMap> {
     const spritesPerLayer = foldShadowToLayerSprites(shadows)
     for (const layer of this._mapData.layers) {
       // A layer that never had tiles keeps having no `sprites` key, so
-      // saving does not touch layers nobody painted on.
+      // saving does not touch layers nobody painted on. A friend's newer app
+      // can add a layer on a plane that has no tilemap here: its tiles stay too.
+      if (!isLayerPlane(layer.plane ?? DEFAULT_LAYER_PLANE)) continue
       const sprites = spritesPerLayer.get(layer.id) ?? []
       if (sprites.length > 0 || layer.sprites) layer.sprites = sprites
     }
