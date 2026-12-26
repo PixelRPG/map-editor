@@ -46,10 +46,9 @@ export function newRoutineId(list: readonly RoutineDefinition[], name: string, m
 
 /**
  * Whether running `routineId` can put a question on the screen: an `ask`
- * or an `open-bag` anywhere in it, or in a routine it calls. A place that
- * may not ask (an answer, an item's use) may not call such a routine
- * either; the sequencer refuses the call by this very function, so an
- * editor that asks it first never offers what a run would skip.
+ * or an `open-bag` anywhere in it, or in a routine it calls. An editor asks
+ * here before it offers one in an item's use, which has no questions of its
+ * own: the answer to one would be remembered nowhere.
  *
  * It reads the lists, not a run, so an `ask` behind a condition counts.
  * An unknown routine asks nothing, and a ring of calls is walked once.

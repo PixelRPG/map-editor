@@ -144,6 +144,19 @@ export default async () => {
       }
     })
 
+    await it('comes from a scene as well, whole', async () => {
+      const inn = { id: 'inn', name: 'Inn', actions: [say('Pay'), ask('bed', [say('Sleep')]), say('Morning')] }
+      const call: ActionData = { id: 'c', type: 'call-routine', routineId: 'inn' }
+      const game = await playtest([ask('help', [call])], [], [inn])
+      game.tick()
+      press(game, 'keyboard')
+      const said = Array.from({ length: 5 }, () => {
+        press(game, 'keyboard')
+        return shown(game)?.[0]
+      })
+      expect(said).toStrictEqual(['Pay', 'bed?', 'Sleep', 'Morning', undefined])
+    })
+
     await it('is asked at the deepest level a list may have', async () => {
       let list: ActionData[] = [say('End')]
       for (let level = 8; level > 0; level--) list = [ask(`q${level}`, list)]

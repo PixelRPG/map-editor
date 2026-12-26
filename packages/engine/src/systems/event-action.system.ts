@@ -51,7 +51,7 @@ import type { ItemDefinition } from '../types/data/items.ts'
 import type { ObjectPlacement } from '../types/data/ObjectPlacement.ts'
 import type { MapData } from '../types/data/MapData.ts'
 import { isMapMood } from '../types/data/MapMood.ts'
-import { type RoutineDefinition, routineMayAsk } from '../types/data/routines.ts'
+import type { RoutineDefinition } from '../types/data/routines.ts'
 import {
   effectiveLanguages,
   type LocalizedText,
@@ -934,11 +934,6 @@ export class EventActionSystem extends System {
     if (!routine) return this.refuseCall(run, routineId, 'the project has no such routine')
     if (run.frames.some((frame) => frame.routineId === routineId)) {
       return this.refuseCall(run, routineId, 'it is already running, and a routine cannot call itself')
-    }
-    // All or nothing: skipping only the question would run half a scene,
-    // such as an inn that takes the gold and never offers the room.
-    if (run.frames.some((frame) => frame.kind === 'answer') && routineMayAsk(run.routines, routineId)) {
-      return this.refuseCall(run, routineId, 'it asks a question, which an answer or an item in use may not')
     }
     if (routine.actions.length === 0) return DONE
     return { kind: 'enter', actions: routine.actions, frameKind: 'routine', routineId }

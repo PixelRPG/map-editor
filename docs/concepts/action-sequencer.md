@@ -79,6 +79,17 @@ Steps keep their stable `id` from `ActionData`, so `{ frames, pending }` is enou
 
 **Three caps, in `ActionData.ts` beside `ASK_MAX_OPTIONS`:** `BLOCK_MAX_DEPTH` (8) is refused by the validator at load; `REPEAT_MAX_TIMES` (99) likewise, with a runtime clamp as the fence against a list another build wrote; `MAX_STEPS_PER_RUN` (20 000) ends a run that spends it and logs once with the entity's placement id. The last is distinct from `MAX_STEPS_PER_TICK` (256), which only decides when a run yields to the next frame — a long loop finishes across ticks, a runaway one does not freeze a tick.
 
+### A question in an answer
+
+An answer's list runs when its question is gone: `AskSystem` takes the rows away before it says `ASK_ANSWERED`, the text box goes with that event, and the first step of the answer comes with the next update. So an `ask` in there is a question like any other, at every level a list may have. What it takes and gives back:
+
+- **One press, one answer.** Whatever is held as a question opens (confirm, cancel, a direction) has to be let go before it does anything there (`newAskData`), and a tap answers only the question it was made on.
+- **The hero stays put** from the first box to the last: it is one run, with one control lock, and nobody hurts them in that time.
+- **Cancel is the cancel of the inner question.** It picks that one's own answer, and what follows in the outer answer goes on.
+- **Each answer is remembered by itself** from the moment it is given ([`answered`](game-systems.md#a-condition-about-an-answer)). An inner question nobody came to keeps what it was answered before.
+- **Nobody can save in the middle,** as in any scene, so a file never has half a talk.
+- **Whoever asks may go away in it.** The list is told to its end. A door, Stop and Restart end all of it at once.
+
 ### Blocks in the editor
 
 An `if` row is titled with its condition ("If “Gate open” is yes") and holds the same condition rows as a state's "When" (`ConditionRows`), then one row per branch with its action count. A `repeat` row holds the number of times and the count of its body; a `stop` row says that nothing after it happens. Editing the condition or the number rewrites that field alone, so both branches and the loop body survive.
@@ -112,7 +123,7 @@ An `if` row is titled with its condition ("If “Gate open” is yes") and holds
 
 **A routine never runs inside itself.** A call of a routine that is already on the run's stack is refused, whether it calls itself or comes back through others, and also from inside a block. It is the third fence against a run without an end: `BLOCK_MAX_DEPTH` bounds how deep one list nests, this rule bounds the stack (each routine is on it at most once), and `MAX_STEPS_PER_RUN` ends what is merely long, such as routines that call each other in loops without a ring. Calling the same routine twice in a row, or in a `repeat`, is no recursion.
 
-**A question inside a routine is allowed; the place of the call decides.** An answer's list and an item's use may not ask anything (see [Blocks in the editor](#blocks-in-the-editor)), and neither may a routine called from there. Such a call is refused as a whole when the routine contains an `ask` or an `open-bag` anywhere: in a block, behind a condition, or in a routine it calls. Skipping only the question would run half a scene, such as an inn that takes the gold and never offers the room. `routineMayAsk(routines, id)` (`types/data/routines.ts`) is the pure rule; the sequencer refuses by it, and an editor asks it before offering a routine.
+**A routine may ask wherever it is called,** in an answer as well: the inn that takes the gold and then offers the room does both. Only an item's use offers no routine that asks (`routineMayAsk(routines, id)`, `types/data/routines.ts`): that is a rule of the editor, see [Blocks in the editor](#blocks-in-the-editor); a run does what it is given.
 
 **A refused call is a step that is done.** The run goes on after it, and the reason is logged once per run and routine. The same holds for an unknown or removed routine and for `''`, a call nobody picked a routine for yet: `isActionData` accepts both, so neither makes a project unopenable.
 
