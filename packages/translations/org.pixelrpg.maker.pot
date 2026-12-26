@@ -1643,9 +1643,6 @@ msgstr ""
 msgid "Defense"
 msgstr ""
 
-msgid "Defines the look + the available animations."
-msgstr ""
-
 msgid "Delete"
 msgstr ""
 
@@ -5827,6 +5824,9 @@ msgid "What the player sees at the edge of the screen."
 msgstr ""
 
 msgid "What the tile grid is set to when you open a map"
+msgstr ""
+
+msgid "What this character looks like, and how it moves."
 msgstr ""
 
 msgid "What this tile is made of. The game goes by it."

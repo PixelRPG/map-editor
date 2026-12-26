@@ -1642,9 +1642,6 @@ msgstr "Standardreihenfolge"
 msgid "Defense"
 msgstr "Verteidigung"
 
-msgid "Defines the look + the available animations."
-msgstr "Legt das Aussehen und die verfügbaren Animationen fest."
-
 msgid "Delete"
 msgstr "Löschen"
 
@@ -5829,6 +5826,9 @@ msgstr "Was am Rand des Bildschirms zu sehen ist."
 
 msgid "What the tile grid is set to when you open a map"
 msgstr "Wie das Kachelraster beim Öffnen einer Karte eingestellt ist"
+
+msgid "What this character looks like, and how it moves."
+msgstr "So sieht die Figur aus, und so bewegt sie sich."
 
 msgid "What this tile is made of. The game goes by it."
 msgstr "Woraus diese Kachel ist. Das Spiel richtet sich danach."
