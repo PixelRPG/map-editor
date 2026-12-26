@@ -35,14 +35,18 @@ scripts/with-display.sh node scripts/play-in-browser.mjs webkit
 
 It has no mode without a screen, so it needs one that nobody sees (`labwc` and `wlr-randr`), and `gjs` and `webkitgtk6.0`, which brings `WebKitWebDriver`. The page is in a window of our own (`scripts/browser/webkit-window.js`). Sound is decoded by GStreamer, so what plays depends on its packages: OGG with those CI installs; MP3, WAV and AAC too on a full desktop.
 
-This is the engine of Safari and of every browser on an iPhone or iPad, but not Safari. A green run says nothing about:
+This is the engine of Safari, and of other browsers on an iPhone or iPad too, but not Safari. A green run says nothing about:
 
 - **Fingers.** WebKit's driver sends a mouse for a finger, so the page makes its own pointer events. Touch events of the toolkit were tried by hand once, in WebKitGTK 2.54: a menu row, the button that skips a scene and the stick work.
-- **Sound files.** Safari reads OGG [from 18.4 on](https://webkit.org/blog/16574/webkit-features-in-safari-18-4/) (iOS 18.4). The built-in sounds are OGG: an older iPhone plays none of them, and those of the project in MP3 or WAV.
+- **Sound files.** Safari reads OGG [from 18.4 on](https://webkit.org/blog/16574/webkit-features-in-safari-18-4/) (iOS 18.4). The built-in sounds are OGG: an older iPhone plays none of them, while a project's own MP3 and WAV files still play.
 - **Sound only after a touch.** The host asks for it on every gesture (`src/unlock-audio.ts`); here only a key was seen to wake it.
 - **The screen that turns, the home bar, the notch.** `src/safe-area.ts` reports them, and WebKitGTK has none.
 - **A gamepad** is there for the page only after a button on it was pressed. The suite stands in for one.
-- **How long saves stay.** Safari [deletes what a page has stored](https://webkit.org/tracking-prevention/), IndexedDB and `localStorage` alike, after seven days in which Safari was used and the person did not touch or type on that site. Every visit with a tap starts the seven days anew. A page put on the home screen is exempt; its saves are its own, apart from those in Safari. Nothing tells the player yet. `check:browser-imports` keeps modules of GJS and Node out of the engine and this app.
+- **How long saves stay.** Safari [deletes what a page has stored](https://webkit.org/tracking-prevention/), IndexedDB and `localStorage` alike, after seven days in which Safari was used and the person did not touch or type on that site. Every visit with a tap starts the seven days anew. A page put on the home screen is exempt; its saves are its own, apart from those in Safari. Nothing tells the player yet.
+
+### Beside the tests
+
+`check:browser-imports` keeps modules of GJS and Node out of the engine and this app.
 
 How it runs on a slow phone is measured, not tested: `node scripts/bench/play-bench.mjs` takes a minute and tells how long the start takes and what a frame costs while one walks, reads, fights and looks through a bag (Chrome with a processor six times slower; `firefox` as it is). `--page <folder>` measures another build of the page, so two can be compared in turns. `node scripts/bench/play-memory.mjs` plays half an hour in a minute and weighs the page. Both need a graphics card.
 
