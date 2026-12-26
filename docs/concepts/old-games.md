@@ -1,7 +1,7 @@
 # Old games and old saves
 
 > Status: active (2026-12-26). Implementation: `packages/engine/src/format/migrate-*.ts`,
-> `packages/engine/src/old-games.spec.ts`, `apps/maker-gjs/src/services/old-games.gjs.spec.ts`,
+> `packages/engine/src/format/map-entries.ts`, `packages/engine/src/old-games.spec.ts`, `apps/maker-gjs/src/services/old-games.gjs.spec.ts`,
 > `fixtures/old-games/`.
 
 A game that somebody made with an older app opens in today's, plays, goes on from its save, and has
@@ -27,5 +27,37 @@ sheets), and the maker writes the file that gains it before the one that loses i
 
 It opens too. What this app does not know stays in the file: unknown keys and actions in their place, an
 entry that cannot be read put aside ([what stays when something is missing](editor-architecture.md)) and written back, a map that cannot be read
-left as it is. A message leads to the Checkup, which names them. A save of a newer version is shown
+at all left as it is. A message leads to the Checkup, which names them. A save of a newer version is shown
 as one and is not written over without a question ([save record](save-record.md)).
+
+### A map of a newer app
+
+`MapFormat.open` puts aside what it cannot read of the layers, the zones, the things, the music and the
+floor. The rest of the map opens in the editor and in the player, which says it in one line on the console
+and shows nothing. The Checkup has a row for each such map, with the names of the parts.
+
+The parts wait in `MapData.unread`, a plain key, and not under a symbol like those of a project, because a
+map is copied all the time. `MapFormat.serialize` puts each back at its index in its list, so a file looks
+as the newer app wrote it. The file has the key `unread` only when the place is taken: somebody has chosen
+other music since. `MapFormat.deserialize` stays strict, for the maps we ship and for checks.
+
+What happens to a part that is put aside:
+
+- **It goes to friends inside the map**, so a friend with the newer app gets it whole and one with an older
+  app keeps it in the file.
+- **What a friend with a newer app adds while the map is open** stays in the list it belongs to and is
+  written as it came; it is put aside the next time the map opens. A map is therefore saved also with an
+  entry this build cannot read. Later work of the friend on a layer or zone that is put aside here is not in our file.
+- **A map that is resized or cut leaves it as it is**, because nobody here knows where it lies. If it is
+  outside the map then, the newer app puts it aside itself and names it.
+- **A deleted layer does not take it along.** A thing that stood on it names a layer that is gone, so every
+  app puts it aside, and it stays in the file. The other way round, the things on a layer that is put
+  aside go with it.
+- **A copied map has it too, and a deleted one brings it back**: both are the whole map data.
+- **The same id twice**: the first one in the file that can be read wins, the other is put aside and stays.
+  The same goes for a cell with two zones. New things in the library avoid the ids that parts put aside name.
+
+These still shut the map, because a guess would be written over the tiles with the next save: the size of
+the map and of a tile, where the map begins (`origin`), a list of layers or of sheets that is none, a sheet
+of an unknown kind (the numbers of the tiles count on it), and the tiles of a layer that is otherwise
+readable. So does a map of which not one layer can be read: it would look empty and be painted anew.
