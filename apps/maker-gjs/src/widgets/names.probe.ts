@@ -41,7 +41,7 @@ interface Parts {
     openTexts(code: string): void
   }
   _library_view: { objectsView: ObjectsView; tilesView: { _selectedSpriteId: number; _presentShapeEditor(): void } }
-  _scene_editor_view: { _openZoneSettings(id: string): void; _mapData: { zones: { id: string }[] } }
+  _scene_editor_view: { _openZoneSettings(id: string): void; _mapData: { zones: { id: string }[] } | null }
   _atlas_view: { _atlas: { selectedId: string | null } }
 }
 
@@ -102,11 +102,18 @@ const GAME_SECTIONS = [
   'about',
 ]
 
-/** Its canvas draws nothing here, but the lists beside it are filled. */
-async function mapIsOpen(parts: Parts): Promise<void> {
-  for (let i = 0; i < 100 && !parts._engineCtl.engine?.excalibur; i++) await pause(50)
+/**
+ * Its canvas draws nothing here, but the lists beside it are filled. A map that never
+ * comes is an error, or its pages would be looked at empty and found in order.
+ */
+async function mapIsOpen(parts: Parts): Promise<{ zones: { id: string }[] }> {
+  const map = () => parts._scene_editor_view._mapData
+  for (let i = 0; i < 200 && !(parts._engineCtl.engine?.excalibur && map()); i++) await pause(50)
   await pause(500)
   settle()
+  const opened = map()
+  if (!opened) throw new Error(`The map ${MAP} did not open`)
+  return opened
 }
 
 /** Every page of the window, the start page first. */
@@ -223,10 +230,9 @@ export async function unnamedInDialogs(): Promise<Unnamed> {
   await open('shape of a tile', () => tiles._presentShapeEditor())
 
   act('open-scene-by-id', MAP)
-  await mapIsOpen(parts)
+  const map = await mapIsOpen(parts)
   await open('music of a map', () => act('map-music'))
-  const editor = parts._scene_editor_view
-  await open('zone', () => editor._openZoneSettings(editor._mapData.zones[0].id))
+  await open('zone', () => parts._scene_editor_view._openZoneSettings(map.zones[0].id))
   await open('door', () =>
     presentDoorTargetDialog(
       window,
