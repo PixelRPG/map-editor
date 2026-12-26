@@ -12,14 +12,7 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import {
-  type ActionPlace,
-  AddAnimationDialog,
-  FloatingFab,
-  MapPreview,
-  type MapSelectionBar,
-  type SceneEditor,
-} from '@pixelrpg/gjs'
+import { type ActionPlace, AddAnimationDialog, MapPreview, type MapSelectionBar, type SceneEditor } from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import applicationStyle from '../application.css'
@@ -423,11 +416,16 @@ export function coveredInWorld(width: number, height: number): string[] {
     GLib.usleep(5000)
   }
   const shown = message()
-  const newMap = find(parts._toast_overlay, (widget) => widget instanceof FloatingFab && widget.get_mapped())
-  if (!shown || !newMap || shown.get_height() === 0) throw new Error('no message on screen')
+  const doing = (action: string) =>
+    find(
+      parts._toast_overlay,
+      (widget) => widget instanceof Gtk.Button && widget.get_mapped() && widget.get_action_name() === action,
+    )
+  const [newMap, play] = [doing('win.new-map'), doing('win.play-from-start')]
+  if (!shown || !newMap || !play || shown.get_height() === 0) throw new Error('no message on screen')
   const toast = box(shown)
   const { _preview_zoom: zoom, mapBar } = parts._atlas_view
-  const covered = Object.entries({ zoom, newMap, mapBar, tabs: parts._view_switcher_bar })
+  const covered = Object.entries({ zoom, newMap, play, mapBar, tabs: parts._view_switcher_bar })
     .filter(([, widget]) => {
       if (!widget.get_mapped() || widget.get_height() === 0) return false
       const other = box(widget)

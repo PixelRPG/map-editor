@@ -71,23 +71,18 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
       // The bin measures the CANVAS, not the window — the window's own
       // breakpoints cannot see what the sidebar leaves the OSDs.
       //
-      // At the 360 px the phone tier actually gets, the start-aligned
-      // zoom pill (233 px) and the end-aligned "New map" FAB (103 px)
-      // have to share the width, so the FAB drops to its icon when it
-      // runs out.
+      // The zoom pill (233 px) shares the lower edge with "New map" and
+      // Play, so "New map" drops to its icon where the width runs out.
       content: Adw.BreakpointBin {
         width-request: 360;
         height-request: 400;
 
-        // Only ONE breakpoint applies (adw-breakpoint-bin.c iterates in
-        // reverse and breaks on the first match). Below 400 px even the
-        // two pills collide (12 + 233 + 8 + 103 + 12 = 368), so the FAB
-        // drops to its icon.
+        // With both labels the row takes about 500 px in German.
         Adw.Breakpoint {
-          condition ("max-width: 399sp")
+          condition ("max-width: 539sp")
 
           setters {
-            new_map_fab.label: "";
+            new_map_content.label: "";
           }
         }
 
@@ -106,16 +101,40 @@ template $AtlasView : $PixelRpgResponsiveEditorView {
             child: $PixelRpgAtlasOverview atlas_overview {};
           }
 
+          // Play stands where the map page has it, and is the one accent
+          // of the page; "New map" is a pill like the zoom beside it.
           [overlay]
-          $PixelRpgFloatingFab new_map_fab {
+          Gtk.Box {
             halign: end;
             valign: end;
             margin-end: 12;
             margin-bottom: 12;
-            label: _("New map");
-            icon-name: "list-add-symbolic";
-            action-name: "win.new-map";
-            tooltip-text: _("Create a new map");
+            spacing: 8;
+
+            Gtk.Box new_map_pill {
+              valign: center;
+              styles ["toolbar", "osd"]
+
+              Gtk.Button new_map_button {
+                action-name: "win.new-map";
+                tooltip-text: _("Create a new map");
+                focus-on-click: false;
+                styles ["flat"]
+
+                child: Adw.ButtonContent new_map_content {
+                  icon-name: "list-add-symbolic";
+                  label: _("New map");
+                };
+              }
+            }
+
+            $PixelRpgFloatingFab {
+              valign: center;
+              label: _("Play");
+              icon-name: "media-playback-start-symbolic";
+              action-name: "win.play-from-start";
+              tooltip-text: _("Play from the start");
+            }
           }
 
           // Same zoom pill as the scene editor (fires win.zoom-*); in
