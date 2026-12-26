@@ -5542,6 +5542,9 @@ msgstr ""
 msgid "This app does not know this action"
 msgstr ""
 
+msgid "This bridge is still a wall."
+msgstr ""
+
 #. Translators: said above an ability that was just added; %s are others it needs, like “When it happens”.
 #, javascript-format
 msgid "This came along: %s"
@@ -6510,6 +6513,9 @@ msgid "Your hero cannot fight yet"
 msgstr ""
 
 msgid "Your hero cannot walk on them, nor through an open door."
+msgstr ""
+
+msgid "Your hero cannot walk on this yet."
 msgstr ""
 
 msgid "Your hero goes through it to another place."

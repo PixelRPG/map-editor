@@ -5543,6 +5543,9 @@ msgstr "Dinge sind das, was deine Spielfigur findet"
 msgid "This app does not know this action"
 msgstr "Diese App kennt diese Aktion nicht"
 
+msgid "This bridge is still a wall."
+msgstr "Diese Brücke ist noch eine Wand."
+
 #. Translators: said above an ability that was just added; %s are others it needs, like “When it happens”.
 #, javascript-format
 msgid "This came along: %s"
@@ -6512,6 +6515,9 @@ msgstr "Deine Spielfigur kann noch nicht kämpfen"
 
 msgid "Your hero cannot walk on them, nor through an open door."
 msgstr "Deine Spielfigur kommt nicht darüber und auch nicht durch eine offene Tür."
+
+msgid "Your hero cannot walk on this yet."
+msgstr "Darauf kann deine Spielfigur noch nicht gehen."
 
 msgid "Your hero goes through it to another place."
 msgstr "Deine Spielfigur geht hindurch an einen anderen Ort."

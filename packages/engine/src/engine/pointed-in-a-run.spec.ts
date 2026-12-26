@@ -222,12 +222,15 @@ export default async () => {
     await it('goes as near as it can, and says no where that is where the hero is', async () => {
       const walls: [number, number][] = Array.from({ length: SIZE }, (_, y) => [5, y])
       const game = await play({ walls })
+      const blocked: unknown[] = []
+      game.engine.events.on(EngineEvent.WAY_BLOCKED, ({ tiles }) => blocked.push(tiles))
       game.tap(9, 7)
       expect(game.marks()).toStrictEqual([[4, 7]])
       game.wait(3000)
       expect(game.tile()).toStrictEqual([4, 7])
       game.tap(9, 7)
       expect([game.isWalking(), game.marks()]).toStrictEqual([false, [[9, 7]]])
+      expect(blocked).toStrictEqual([[{ tileX: 9, tileY: 7 }], [{ tileX: 9, tileY: 7 }]])
       game.wait(1000)
       expect(game.marks()).toStrictEqual([])
     })
