@@ -42,7 +42,12 @@ interface MapParts {
     readonly _activeTool: string
     readonly _shownPage: string
     readonly _mapData: { objectPlacements?: ObjectPlacement[]; layers: { id: string }[] }
-    readonly _pages: { selected: Gtk.Widget }
+    readonly _pages: {
+      selected: Gtk.Widget & { placement: { placementId: string } | null }
+    }
+    _engine: unknown
+    pointDoorAt(placementId: string, mapId: string, tile: { x: number; y: number }): boolean
+    placementMoved(placementId: string): void
   }
 }
 
@@ -117,4 +122,27 @@ export async function wordsOfNewThing() {
   const gate = said()
   close()
   return { enemy, undone, gate }
+}
+
+/** The thing the page "Selected" is about after a door got its map and was moved, without and with it being chosen. */
+export async function shownAfterEdits() {
+  const { close, view } = await openMap()
+  const door = view._mapData.objectPlacements?.find(({ id }) => id.includes('door'))?.id ?? ''
+  let selected: string[] = []
+  const excalibur = new Proxy(
+    { setPlacementOverrides: () => true, getSelectedPlacements: () => selected },
+    { get: (known, name) => Reflect.get(known, name) ?? (() => undefined) },
+  )
+  const real = view._engine
+  const shown = () => view._pages.selected.placement?.placementId ?? null
+  view._engine = { excalibur }
+  const pointed = view.pointDoorAt(door, MAP, { x: 1, y: 1 })
+  view.placementMoved(door)
+  const answer = { pointed, unchosen: shown(), chosen: false }
+  selected = [door]
+  view.pointDoorAt(door, MAP, { x: 2, y: 1 })
+  answer.chosen = shown() === door
+  view._engine = real
+  close()
+  return answer
 }

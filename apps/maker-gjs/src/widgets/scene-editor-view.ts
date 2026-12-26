@@ -1201,14 +1201,14 @@ export class SceneEditorView extends ResponsiveEditorView {
     // An edit typed into the page must not rebuild the page: the rows
     // that produced it would lose focus after every keystroke.
     // Unless it changed the picture too, which the page does not know yet.
-    if (fromPage && edited === sent) {
+    if (fromPage && edited === sent && this._selectedPlacementId() === placementId) {
       const desc = this._placementDescriptor(placementId)
       this._editor.setPlacementSelected(desc?.definition.name ?? null, desc?.doorTarget != null)
       this._pages.selected.setPaintable(desc?.paintable ?? null)
       this._pages.selected.setRound(desc?.round ?? null)
       this._rounds.thingsChanged()
     } else {
-      this._syncSelectedObjectProps(placementId)
+      this._refreshIfSelected(placementId)
     }
     const mapId = this._mapData?.id
     if (before && mapId && edited.name !== before.name) {
@@ -1388,7 +1388,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * an undo/redo of one). Refresh the page's position row.
    */
   placementMoved(placementId: string): void {
-    this._syncSelectedObjectProps(placementId)
+    this._refreshIfSelected(placementId)
   }
 
   /** The selection emptied without this view asking: empty the Selected page and the phone bar too. */
@@ -1411,7 +1411,13 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /** Somebody else moved or changed a thing: the Selected page follows. */
   followPeerEdit(placementId: string): void {
+    this._refreshIfSelected(placementId)
+  }
+
+  /** A thing changed that need not be the chosen one: a door that got its room while the brush lies in the hand. */
+  private _refreshIfSelected(placementId: string): void {
     if (this._selectedPlacementId() === placementId) this._syncSelectedObjectProps(placementId)
+    else this._rounds.thingsChanged()
   }
 
   /** Show the selected placement as an undo or redo left it. */

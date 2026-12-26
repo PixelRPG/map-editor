@@ -28,5 +28,9 @@ export default async () => {
       expect(undone).toStrictEqual([true, null])
       expect(gate.filter((words) => putItThere.test(words)).length).toBe(1)
     }, 60_000)
+
+    await it('speaks of a thing that was changed only when it is the chosen one', async () => {
+      expect(await probe.shownAfterEdits()).toStrictEqual({ pointed: true, unchosen: null, chosen: true })
+    }, 60_000)
   })
 }
