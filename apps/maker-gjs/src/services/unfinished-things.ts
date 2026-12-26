@@ -7,6 +7,7 @@ import { type UsageOwnersInput, usageOwnerLookup } from './usage-owner.model.ts'
 /** Who has something still to choose, and where to do it. */
 export interface UnfinishedThing {
   readonly name: string
+  readonly mapName?: string | null
   readonly link: CheckupLink | null
 }
 
@@ -32,8 +33,8 @@ export function unfinishedThings(input: UnfinishedInput): UnfinishedThing[] {
         lists.some((list) => hasOpenChoice(list) || list.some(goesNowhere)),
     )
     .map(({ place }) => {
-      const { ownerName, link } = ownerOf(place)
-      return { name: ownerName, link }
+      const { ownerName, mapName, link } = ownerOf(place)
+      return { name: ownerName, mapName, link }
     })
 }
 

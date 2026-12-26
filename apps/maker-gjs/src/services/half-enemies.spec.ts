@@ -53,17 +53,23 @@ function storeOf(data: GameProjectData) {
   return { store: store as unknown as Parameters<typeof mendEnemies>[0], written }
 }
 
+/** What is found, those of the library by their names. */
+const named = (...input: Parameters<typeof halfEnemies>) => {
+  const { library, placed } = halfEnemies(...input)
+  return { library: library.map(({ name }) => name), placed }
+}
+
 export default async () => {
   await describe('enemies nobody can beat', async () => {
     await it('are named, and one that is an enemy on its map only is shown there', async () => {
-      expect(halfEnemies(game(), [harbour])).toStrictEqual({
-        names: ['NILS', 'KING'],
+      expect(named(game(), [harbour])).toStrictEqual({
+        library: ['NILS', 'KING'],
         placed: [{ mapId: 'harbour', placementId: 'p-ann', name: 'ANN' }],
       })
     })
 
     await it('are nobody while nobody fights', async () => {
-      expect(halfEnemies(game(false), [harbour])).toStrictEqual({ names: [], placed: [] })
+      expect(named(game(false), [harbour])).toStrictEqual({ library: [], placed: [] })
     })
 
     await it('are mended in one step, keep what they have, and Undo takes only that back', async () => {
@@ -72,7 +78,7 @@ export default async () => {
       const { store, written } = storeOf(data)
       const offer = mendEnemies(store)
       expect(written).toStrictEqual(['nils', 'king'])
-      expect(halfEnemies(data, []).names).toStrictEqual([])
+      expect(named(data, []).library).toStrictEqual([])
       const king = data.entityLibrary?.[2]
       expect(king?.components).toStrictEqual([LOOK, FOE, HEARTS, { type: 'hurtbox' }])
       expect((data.entityLibrary ?? []).flatMap((entity) => validateEntityDefinition(entity))).toStrictEqual([])
@@ -87,7 +93,7 @@ export default async () => {
       const offer = mendEnemies(store)
       data.entityLibrary = data.entityLibrary?.map((e) => (e.id === 'nils' ? { ...e, name: 'Nils' } : e))
       offer?.undo()
-      expect(halfEnemies(data, []).names).toStrictEqual(['KING'])
+      expect(named(data, []).library).toStrictEqual(['KING'])
     })
   })
 }

@@ -2230,6 +2230,9 @@ msgstr "%1$s× %2$s geben"
 msgid "Give a picture"
 msgstr "Bild geben"
 
+msgid "Give each a map to lead to."
+msgstr "Gib jeder eine Karte, auf die sie führt."
+
 msgid "Give item"
 msgstr "Gegenstand geben"
 
@@ -3347,6 +3350,9 @@ msgstr "Keine Farbe"
 msgid "No door goes there, so the hero cannot reach it."
 msgstr "Keine Tür führt dorthin, die Spielfigur kann es also nicht erreichen."
 
+msgid "No door goes there, so the hero cannot reach them."
+msgstr "Keine Tür führt dorthin, die Spielfigur kann sie also nicht erreichen."
+
 msgid "No file chosen"
 msgstr "Keine Datei gewählt"
 
@@ -3750,6 +3756,7 @@ msgstr "Am Körper"
 msgid "On the map"
 msgstr "Auf der Karte"
 
+#. The row of a map would say its own name twice.
 #, javascript-format
 msgid "On the map “%s”."
 msgstr "Auf der Karte „%s“."
@@ -4600,9 +4607,6 @@ msgstr "Grafiken durchsuchen"
 
 msgid "Search graphics…"
 msgstr "Grafiken durchsuchen …"
-
-msgid "See them all in the World view."
-msgstr "Alle in der Weltansicht anzeigen."
 
 msgid "Select"
 msgstr "Auswählen"

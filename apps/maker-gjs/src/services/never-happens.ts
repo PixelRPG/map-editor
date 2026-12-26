@@ -7,6 +7,7 @@ import { type UsageOwnerRow, type UsageOwnersInput, usageOwnerLookup } from './u
 /** Who has a list with a step that never happens, and where to change it. */
 export interface NeverHappens {
   readonly owner: Pick<UsageOwnerRow, 'ownerKind' | 'ownerName'>
+  readonly mapName?: string | null
   readonly link: CheckupLink | null
 }
 
@@ -26,7 +27,7 @@ export function neverHappens(input: UsageOwnersInput): NeverHappens[] {
   return [...ownLists(input)]
     .filter(({ lists }) => lists.some(isCutOff))
     .map(({ place }) => {
-      const { ownerKind, ownerName, link } = ownerOf(place)
-      return { owner: { ownerKind, ownerName }, link }
+      const { ownerKind, ownerName, mapName, link } = ownerOf(place)
+      return { owner: { ownerKind, ownerName }, mapName, link }
     })
 }

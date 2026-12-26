@@ -2230,6 +2230,9 @@ msgstr ""
 msgid "Give a picture"
 msgstr ""
 
+msgid "Give each a map to lead to."
+msgstr ""
+
 msgid "Give item"
 msgstr ""
 
@@ -3347,6 +3350,9 @@ msgstr ""
 msgid "No door goes there, so the hero cannot reach it."
 msgstr ""
 
+msgid "No door goes there, so the hero cannot reach them."
+msgstr ""
+
 msgid "No file chosen"
 msgstr ""
 
@@ -3749,6 +3755,7 @@ msgstr ""
 msgid "On the map"
 msgstr ""
 
+#. The row of a map would say its own name twice.
 #, javascript-format
 msgid "On the map “%s”."
 msgstr ""
@@ -4598,9 +4605,6 @@ msgid "Search graphics"
 msgstr ""
 
 msgid "Search graphics…"
-msgstr ""
-
-msgid "See them all in the World view."
 msgstr ""
 
 msgid "Select"

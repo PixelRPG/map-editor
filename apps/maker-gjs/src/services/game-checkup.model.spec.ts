@@ -61,13 +61,26 @@ export default async () => {
       expect([row.severity, more.length]).toStrictEqual(['hint', 0])
       expect(row.fact).toStrictEqual({ kind: 'gold-in-vain', name: 'Inn', mapName: "Link's Tree House", others: 1 })
       expect(row.link).toStrictEqual({ action: 'win.focus-placement', target: ['house', 'inn-1'] })
+      expect(row.places?.map(({ ownerName, mapName, link }) => [ownerName, mapName, link?.target])).toStrictEqual([
+        ['Inn', "Link's Tree House", ['house', 'inn-1']],
+        ['Shop', 'Kokiri Forest', ['forest', 'shop-1']],
+      ])
     })
 
     await it('says who has words or actions and nothing that starts them, and leads to the one on a map', async () => {
       const placed = [{ mapId: 'house', placementId: 'dog-1', name: 'Spot' }]
-      const rows = buildGameCheckup({ ...healthy, silentThings: { names: ['Rex', 'Cat'], placed } })
+      const library = [
+        { id: 'rex', name: 'Rex' },
+        { id: 'cat', name: 'Cat', editorData: { template: 'character' } },
+      ]
+      const rows = buildGameCheckup({ ...healthy, silentThings: { library, placed } })
       expect(rows.map((row) => row.severity)).toStrictEqual(['problem', 'problem'])
       expect(rows[0].fact).toStrictEqual({ kind: 'silent', name: 'Rex', others: 1 })
+      expect(rows[0].places).toStrictEqual([
+        { ownerKind: 'thing', ownerName: 'Rex', mapName: null, link: { action: 'win.open-object', target: 'rex' } },
+        { ownerKind: 'thing', ownerName: 'Cat', mapName: null, link: { action: 'win.open-character', target: 'cat' } },
+      ])
+      expect(rows[1].places).toBe(undefined)
       expect(rows[1].fact).toStrictEqual({ kind: 'silent-here', name: 'Spot', mapName: "Link's Tree House", others: 0 })
       expect(rows[1].link).toStrictEqual({ action: 'win.focus-placement', target: ['house', 'dog-1'] })
     })
@@ -325,7 +338,11 @@ export default async () => {
       const rows = buildGameCheckup({ ...healthy, doors: [...healthy.doors, ...many] })
       expect(rows.filter((row) => row.fact.kind === 'door-goes-nowhere').length).toBe(CHECKUP_MAX_ROWS_PER_KIND)
       expect(factOf(rows, 'more-doors').count).toBe(3)
-      expect(rows[rows.length - 1].link).toStrictEqual({ action: 'win.back-to-atlas', target: null })
+      expect(rows[rows.length - 1].places?.map(({ link }) => link?.target)).toStrictEqual([
+        ['forest', 'gate-5'],
+        ['forest', 'gate-6'],
+        ['forest', 'gate-7'],
+      ])
     })
 
     await it('hints at a map no door leads to', async () => {
@@ -358,6 +375,11 @@ export default async () => {
       const rows = buildGameCheckup({ ...healthy, maps, doors: [] })
       expect(rows.filter((row) => row.fact.kind === 'map-unreachable').length).toBe(CHECKUP_MAX_ROWS_PER_KIND)
       expect(factOf(rows, 'more-unreachable').count).toBe(2)
+      const more = rows.find((row) => row.fact.kind === 'more-unreachable')
+      expect(more?.places?.map(({ ownerName, link }) => [ownerName, link?.target])).toStrictEqual([
+        ['Map 5', 'm5'],
+        ['Map 6', 'm6'],
+      ])
     })
 
     await it('orders problems before hints, and keeps problem order fixed', async () => {
@@ -418,8 +440,11 @@ export default async () => {
     await it('has a line for a system that is off and used, and is not ready then', async () => {
       const link = { action: 'win.focus-placement', target: ['house', 'p0'] } as const
       const off = { systemId: 'companion', label: 'Friends', firstUser: 'Anna', others: 1 }
-      expect(buildGameCheckup({ ...healthy, systemsOff: [{ ...off, link }] })).toStrictEqual([
-        { id: 'system-off:companion', fact: { kind: 'system-off', ...off }, severity: 'hint', link },
+      const users = ['Anna', 'House'].map(
+        (ownerName) => ({ ownerKind: 'thing', ownerName, mapName: null, link }) as const,
+      )
+      expect(buildGameCheckup({ ...healthy, systemsOff: [{ ...off, link, users }] })).toStrictEqual([
+        { id: 'system-off:companion', fact: { kind: 'system-off', ...off }, severity: 'hint', link, places: users },
       ])
     })
 
@@ -435,7 +460,16 @@ export default async () => {
           ],
         }),
       ).toStrictEqual([
-        { id: 'never-happens', fact: { kind: 'never-happens', owner, others: 1 }, severity: 'hint', link },
+        {
+          id: 'never-happens',
+          fact: { kind: 'never-happens', owner, others: 1 },
+          severity: 'hint',
+          link,
+          places: [
+            { ...owner, mapName: null, link },
+            { ...owner, mapName: null, link },
+          ],
+        },
       ])
     })
 
@@ -449,7 +483,16 @@ export default async () => {
         ],
       })
       expect(rows).toStrictEqual([
-        { id: 'unfinished', fact: { kind: 'unfinished', name: 'Shop', others: 1 }, severity: 'hint', link },
+        {
+          id: 'unfinished',
+          fact: { kind: 'unfinished', name: 'Shop', others: 1 },
+          severity: 'hint',
+          link,
+          places: [
+            { ownerKind: 'thing', ownerName: 'Shop', mapName: null, link },
+            { ownerKind: 'thing', ownerName: 'Chest', mapName: null, link },
+          ],
+        },
       ])
       expect(kinds(buildGameCheckup({ ...healthy, unfinished: [] }))).toStrictEqual(['ready'])
     })

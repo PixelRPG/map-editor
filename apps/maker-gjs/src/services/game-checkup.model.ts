@@ -19,6 +19,8 @@
  * `__project/*` op of its own).
  */
 
+import { type EntityDefinition, isCharacterEntity } from '@pixelrpg/engine'
+
 import type { ArrivalInWall } from './arrivals-in-walls.ts'
 import type { ItemNobodyGives } from './items-nobody-gives.ts'
 import type { LostTaskRef } from './lost-task-refs.ts'
@@ -166,6 +168,8 @@ export interface CheckupRow {
   readonly fact: CheckupFact
   readonly severity: CheckupSeverity
   readonly link: CheckupLink | null
+  /** Everybody it is about, where the words of the row name one and count the rest. */
+  readonly places?: readonly UsageOwnerRow[]
 }
 
 /** One map, as much of it as the checkup reads. */
@@ -269,6 +273,38 @@ export interface GameCheckupInput {
  */
 export const CHECKUP_MAX_ROWS_PER_KIND = 5
 
+interface Placed {
+  readonly mapId: string
+  readonly placementId: string
+  readonly name: string
+}
+
+const ifSeveral = (places: readonly UsageOwnerRow[]): Pick<CheckupRow, 'places'> =>
+  places.length > 1 ? { places } : {}
+
+const asPlace = ({ name, mapName = null, link }: UnfinishedThing): UsageOwnerRow => ({
+  ownerKind: 'thing',
+  ownerName: name,
+  mapName,
+  link,
+})
+
+const inLibrary = (entity: Lacking['library'][number]): UsageOwnerRow =>
+  asPlace({
+    name: entity.name,
+    link: {
+      action: isCharacterEntity(entity as EntityDefinition) ? 'win.open-character' : 'win.open-object',
+      target: entity.id,
+    },
+  })
+
+const aMap = (name: string, link: CheckupLink): UsageOwnerRow => ({
+  ownerKind: 'map',
+  ownerName: name,
+  mapName: null,
+  link,
+})
+
 /**
  * Build the Checkup rows for a project: problems first, then hints, and
  * a single `ready` row when there is neither.
@@ -280,6 +316,14 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   const maps = [...(input.maps ?? [])]
   const doors = [...(input.doors ?? [])]
   const names = new Map(maps.map((map) => [map.id, map.name?.trim() || map.id]))
+
+  const mapNameOf = (mapId: string): string => names.get(mapId) ?? mapId
+  const onMap = ({ mapId, placementId, name }: Placed): UsageOwnerRow => ({
+    ownerKind: 'thing',
+    ownerName: name,
+    mapName: mapNameOf(mapId),
+    link: { action: 'win.focus-placement', target: [mapId, placementId] },
+  })
 
   const problems: CheckupRow[] = []
   const hints: CheckupRow[] = []
@@ -347,7 +391,11 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       id: 'more-doors',
       fact: { kind: 'more-doors', count: dangling.length - CHECKUP_MAX_ROWS_PER_KIND },
       severity: 'problem',
-      link: { action: 'win.back-to-atlas', target: null },
+      link: null,
+      // `ownerName` stays empty for a door without a name: the words for it are the widget's.
+      places: dangling
+        .slice(CHECKUP_MAX_ROWS_PER_KIND)
+        .map(({ from, placementId, label }) => onMap({ mapId: from, placementId, name: label?.trim() ?? '' })),
     })
   }
 
@@ -359,6 +407,7 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       fact: { kind: 'arrives-in-wall', name, mapName: names.get(mapId) ?? mapId, others: othersInWall.length },
       severity: 'problem',
       link: { action: 'win.focus-placement', target: [mapId, placementId] },
+      ...ifSeveral((input.arrivalsInWalls ?? []).map(onMap)),
     })
   }
 
@@ -378,16 +427,16 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     problems.push({ id: 'hard-to-read', fact: { kind: 'hard-to-read' }, severity: 'problem', link: null })
   }
 
-  const { names: silent = [], placed: silentHere = [] } = input.silentThings ?? {}
+  const { library: silent = [], placed: silentHere = [] } = input.silentThings ?? {}
   if (silent.length > 0) {
-    const fact = { kind: 'silent', name: silent[0], others: silent.length - 1 } as const
-    problems.push({ id: 'silent', fact, severity: 'problem', link: null })
+    const fact = { kind: 'silent', name: silent[0].name, others: silent.length - 1 } as const
+    problems.push({ id: 'silent', fact, severity: 'problem', link: null, ...ifSeveral(silent.map(inLibrary)) })
   }
   if (silentHere.length > 0) {
     const [{ mapId, placementId, name }, ...others] = silentHere
     const fact = { kind: 'silent-here', name, mapName: names.get(mapId) ?? mapId, others: others.length } as const
     const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
-    problems.push({ id: 'silent-here', fact, severity: 'problem', link })
+    problems.push({ id: 'silent-here', fact, severity: 'problem', link, ...ifSeveral(silentHere.map(onMap)) })
   }
 
   if (input.heroCannotFight) {
@@ -400,16 +449,16 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   }
 
   // Hints as well: somebody nobody can beat can be meant.
-  const { names: unbeaten = [], placed = [] } = input.halfEnemies ?? {}
+  const { library: unbeaten = [], placed = [] } = input.halfEnemies ?? {}
   if (unbeaten.length > 0) {
-    const fact = { kind: 'half-enemy', name: unbeaten[0], others: unbeaten.length - 1 } as const
-    hints.push({ id: 'half-enemy', fact, severity: 'hint', link: null })
+    const fact = { kind: 'half-enemy', name: unbeaten[0].name, others: unbeaten.length - 1 } as const
+    hints.push({ id: 'half-enemy', fact, severity: 'hint', link: null, ...ifSeveral(unbeaten.map(inLibrary)) })
   }
   if (placed.length > 0) {
     const [{ mapId, placementId, name }, ...others] = placed
     const fact = { kind: 'half-enemy-here', name, mapName: names.get(mapId) ?? mapId, others: others.length } as const
     const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
-    hints.push({ id: 'half-enemy-here', fact, severity: 'hint', link })
+    hints.push({ id: 'half-enemy-here', fact, severity: 'hint', link, ...ifSeveral(placed.map(onMap)) })
   }
 
   const [keeper, ...otherKeepers] = input.goldInVain ?? []
@@ -418,7 +467,7 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     const mapName = names.get(mapId) ?? mapId
     const fact = { kind: 'gold-in-vain', name, mapName, others: otherKeepers.length } as const
     const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
-    hints.push({ id: 'gold-in-vain', fact, severity: 'hint', link })
+    hints.push({ id: 'gold-in-vain', fact, severity: 'hint', link, ...ifSeveral((input.goldInVain ?? []).map(onMap)) })
   }
 
   const [early, ...otherEarly] = input.seenAtTheStart ?? []
@@ -427,13 +476,20 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     const mapName = names.get(mapId) ?? mapId
     const fact = { kind: 'seen-at-start', name, mapName, others: otherEarly.length } as const
     const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
-    hints.push({ id: 'seen-at-start', fact, severity: 'hint', link })
+    hints.push({
+      id: 'seen-at-start',
+      fact,
+      severity: 'hint',
+      link,
+      ...ifSeveral((input.seenAtTheStart ?? []).map(onMap)),
+    })
   }
 
   // A hint: the game runs, and somebody can try it out without fighting. But
   // never "Ready to play": the key only the guard has is out of reach then.
-  for (const { link, ...off } of input.systemsOff ?? []) {
-    hints.push({ id: `system-off:${off.systemId}`, fact: { kind: 'system-off', ...off }, severity: 'hint', link })
+  for (const { link, users, ...off } of input.systemsOff ?? []) {
+    const fact = { kind: 'system-off', ...off } as const
+    hints.push({ id: `system-off:${off.systemId}`, fact, severity: 'hint', link, ...ifSeveral(users) })
   }
 
   if (input.unseenEnemies) {
@@ -471,7 +527,13 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   const [unfinished, ...others] = input.unfinished ?? []
   if (unfinished) {
     const fact = { kind: 'unfinished', name: unfinished.name, others: others.length } as const
-    hints.push({ id: 'unfinished', fact, severity: 'hint', link: unfinished.link })
+    hints.push({
+      id: 'unfinished',
+      fact,
+      severity: 'hint',
+      link: unfinished.link,
+      ...ifSeveral((input.unfinished ?? []).map(asPlace)),
+    })
   }
 
   // A hint: what waits for it need not be on the way to the end.
@@ -482,31 +544,56 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       fact: { kind: 'item-nobody-gives', itemName, asker, others: others.length },
       severity: 'hint',
       link: asker.link,
+      ...ifSeveral(askers),
     })
   }
 
   const [asker, ...otherAskers] = input.askForNobody ?? []
   if (asker) {
     const fact = { kind: 'asks-for-nobody', owner: asker, others: otherAskers.length } as const
-    hints.push({ id: 'asks-for-nobody', fact, severity: 'hint', link: asker.link })
+    hints.push({
+      id: 'asks-for-nobody',
+      fact,
+      severity: 'hint',
+      link: asker.link,
+      ...ifSeveral(input.askForNobody ?? []),
+    })
   }
 
   const [curious, ...otherCurious] = input.askForGoneTasks ?? []
   if (curious) {
     const fact = { kind: 'asks-for-gone-task', owner: curious, others: otherCurious.length } as const
-    hints.push({ id: 'asks-for-gone-task', fact, severity: 'hint', link: curious.link })
+    hints.push({
+      id: 'asks-for-gone-task',
+      fact,
+      severity: 'hint',
+      link: curious.link,
+      ...ifSeveral(input.askForGoneTasks ?? []),
+    })
   }
 
   const [needy, ...otherNeedy] = input.needGoneThings ?? []
   if (needy) {
     const fact = { kind: 'needs-gone-thing', owner: needy, others: otherNeedy.length } as const
-    hints.push({ id: 'needs-gone-thing', fact, severity: 'hint', link: needy.link })
+    hints.push({
+      id: 'needs-gone-thing',
+      fact,
+      severity: 'hint',
+      link: needy.link,
+      ...ifSeveral(input.needGoneThings ?? []),
+    })
   }
 
   const [cutOff, ...othersCutOff] = input.neverHappens ?? []
   if (cutOff) {
     const fact = { kind: 'never-happens', owner: cutOff.owner, others: othersCutOff.length } as const
-    hints.push({ id: 'never-happens', fact, severity: 'hint', link: cutOff.link })
+    hints.push({
+      id: 'never-happens',
+      fact,
+      severity: 'hint',
+      link: cutOff.link,
+      ...ifSeveral((input.neverHappens ?? []).map(({ owner, mapName = null, link }) => ({ ...owner, mapName, link }))),
+    })
   }
 
   // A hint: the game runs, only not from where the second one stands.
@@ -531,11 +618,18 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   }
   if (withoutStops.length > CHECKUP_MAX_ROWS_PER_KIND) {
     const count = withoutStops.length - CHECKUP_MAX_ROWS_PER_KIND
-    hints.push({ id: 'more-no-stops', fact: { kind: 'more-no-stops', count }, severity: 'hint', link: null })
+    hints.push({
+      id: 'more-no-stops',
+      fact: { kind: 'more-no-stops', count },
+      severity: 'hint',
+      link: null,
+      places: withoutStops.slice(CHECKUP_MAX_ROWS_PER_KIND).map(onMap),
+    })
   }
 
   // A hint: a chasm can be meant.
-  const [holed, ...othersHoled] = [...(input.groundHoles ?? [])].filter(({ count }) => count > 0)
+  const allHoled = [...(input.groundHoles ?? [])].filter(({ count }) => count > 0)
+  const [holed, ...othersHoled] = allHoled
   if (holed) {
     const { mapId, count } = holed
     hints.push({
@@ -543,6 +637,9 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       fact: { kind: 'ground-holes', mapName: names.get(mapId) ?? mapId, count, others: othersHoled.length },
       severity: 'hint',
       link: { action: 'win.open-scene-by-id', target: mapId },
+      ...ifSeveral(
+        allHoled.map((one) => aMap(mapNameOf(one.mapId), { action: 'win.open-scene-by-id', target: one.mapId })),
+      ),
     })
   }
 
@@ -569,7 +666,10 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       id: 'more-unreachable',
       fact: { kind: 'more-unreachable', count: unreachable.length - CHECKUP_MAX_ROWS_PER_KIND },
       severity: 'hint',
-      link: { action: 'win.back-to-atlas', target: null },
+      link: null,
+      places: unreachable
+        .slice(CHECKUP_MAX_ROWS_PER_KIND)
+        .map(({ id }) => aMap(mapNameOf(id), { action: 'win.show-in-world', target: id })),
     })
   }
 

@@ -25,8 +25,8 @@ const lacks: Lacks = (thing, registry) => {
  */
 export function silentThings(project: Project, maps: readonly MapData[]): Lacking {
   const lacking = lackingInLibrary(project, lacks)
-  const names = lacking.filter(isSilentSomewhere(project, maps)).map(({ name }) => name)
-  return { names, placed: lackingOnMaps(project, maps, lacks, lacking) }
+  const library = lacking.filter(isSilentSomewhere(project, maps))
+  return { library, placed: lackingOnMaps(project, maps, lacks, lacking) }
 }
 
 /** Let the hero start those of the library. Answers the way back, or `null` when there was nothing to do. */

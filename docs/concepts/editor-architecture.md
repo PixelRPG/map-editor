@@ -237,6 +237,8 @@ and is built when somebody asks: when it is shown, and when anything reads its m
 (`GameView.fillWith`). While a dialog is open it follows at once, because a routine or an item may be open over
 another page. **Something new that looks into the page goes through `_model`**, which brings it up to date first.
 
+A finding of the Checkup about several opens to name each, with its own way there (`CheckupRow.places`, `buildCheckupGroup`). A row that counts others has to carry them.
+
 ### In GTK (the view) — what stays
 
 | Concern | Stays in GTK |

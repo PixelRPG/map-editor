@@ -52,10 +52,10 @@ export default async () => {
         routines: [{ id: 'home', name: 'Go home', actions: [to('burnt')] }],
       } as unknown as Partial<GameProjectData>
       expect(all(project, [map])).toStrictEqual([
-        { name: 'Feather', link: { action: 'win.game-section', target: 'items' } },
-        { name: 'Go home', link: { action: 'win.edit-routine', target: 'home' } },
-        { name: 'Lever', link: { action: 'win.focus-placement', target: ['town', 'p1'] } },
-        { name: 'Old sign', link: { action: 'win.focus-placement', target: ['town', 'p2'] } },
+        { name: 'Feather', mapName: null, link: { action: 'win.game-section', target: 'items' } },
+        { name: 'Go home', mapName: null, link: { action: 'win.edit-routine', target: 'home' } },
+        { name: 'Lever', mapName: 'town', link: { action: 'win.focus-placement', target: ['town', 'p1'] } },
+        { name: 'Old sign', mapName: 'town', link: { action: 'win.focus-placement', target: ['town', 'p2'] } },
       ])
     })
 

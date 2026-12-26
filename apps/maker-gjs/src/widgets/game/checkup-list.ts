@@ -1,8 +1,9 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
+import { signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
-import type { CheckupFact, CheckupRow, CheckupSeverity } from '../../services/game-checkup.model.ts'
+import type { CheckupFact, CheckupLink, CheckupRow, CheckupSeverity } from '../../services/game-checkup.model.ts'
 import { nameList } from '../name-list.ts'
 import { usageTitle } from './usage-title.ts'
 
@@ -40,11 +41,6 @@ const SEVERITY_LOOKS: Record<CheckupSeverity, SeverityLook> = {
   problem: { icon: 'dialog-warning-symbolic', cssClass: 'warning' },
   hint: { icon: 'dialog-information-symbolic', cssClass: null },
   ready: { icon: 'object-select-symbolic', cssClass: 'success' },
-}
-
-/** "See them all in the World view." — shared by both overflow rows. */
-function seeInWorld(): string {
-  return _('See them all in the World view.')
 }
 
 function lostRef({ ref, refId }: Extract<CheckupFact, { kind: 'task-lost-ref' }>): string {
@@ -90,7 +86,7 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
           '%d',
           String(fact.count),
         ),
-        subtitle: seeInWorld(),
+        subtitle: _('Give each a map to lead to.'),
       }
     case 'picture-missing': {
       const kept = fact.file
@@ -383,7 +379,7 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
           '%d',
           String(fact.count),
         ),
-        subtitle: seeInWorld(),
+        subtitle: _('No door goes there, so the hero cannot reach them.'),
       }
   }
 }
@@ -404,16 +400,52 @@ export function buildCheckupRow(row: CheckupRow, onActivate: (() => void) | null
     activatable: onActivate !== null,
   })
 
-  const look = SEVERITY_LOOKS[solved ? 'ready' : row.severity]
-  const icon = new Gtk.Image({ iconName: look.icon, valign: Gtk.Align.CENTER })
-  if (look.cssClass) icon.add_css_class(look.cssClass)
-  actionRow.add_prefix(icon)
+  actionRow.add_prefix(severityIcon(solved ? 'ready' : row.severity))
 
   if (onActivate) {
     actionRow.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
     actionRow.connect('activated', onActivate)
   }
   return actionRow
+}
+
+function severityIcon(severity: CheckupSeverity): Gtk.Image {
+  const look = SEVERITY_LOOKS[severity]
+  const icon = new Gtk.Image({ iconName: look.icon, valign: Gtk.Align.CENTER })
+  if (look.cssClass) icon.add_css_class(look.cssClass)
+  return icon
+}
+
+/** A finding about several: it opens to name each, with its own way there. `unfolded` keeps which ones are open. */
+export function buildCheckupGroup(
+  row: CheckupRow & Required<Pick<CheckupRow, 'places'>>,
+  follow: (link: CheckupLink) => void,
+  unfolded: Set<string>,
+): Adw.ExpanderRow {
+  const { title, subtitle } = checkupRowText(row.fact)
+  const group = new Adw.ExpanderRow({ title, subtitle, useMarkup: false, expanded: unfolded.has(row.id) })
+  group.add_prefix(severityIcon(row.severity))
+  const signals = signalsOf(group)
+  signals.connect(group, 'notify::expanded', () => {
+    if (group.expanded) unfolded.add(row.id)
+    else unfolded.delete(row.id)
+  })
+  for (const place of row.places) {
+    const { mapName, link } = place
+    const one = new Adw.ActionRow({
+      title: usageTitle(place) || _('A door goes nowhere'),
+      // The row of a map would say its own name twice.
+      subtitle: mapName && place.ownerKind !== 'map' ? _('On the map “%s”.').replace('%s', () => mapName) : '',
+      useMarkup: false,
+      activatable: link !== null,
+    })
+    if (link) {
+      one.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
+      signals.connect(one, 'activated', () => follow(link))
+    }
+    group.add_row(one)
+  }
+  return group
 }
 
 /** The row under a finding that puts it right on the spot. */

@@ -21,6 +21,7 @@ export default async () => {
       expect(neverHappens({ project, maps: [], characterIds: [] })).toStrictEqual([
         {
           owner: { ownerKind: 'thing', ownerName: 'Guard' },
+          mapName: null,
           link: { action: 'win.open-object', target: 'Guard' },
         },
       ])
