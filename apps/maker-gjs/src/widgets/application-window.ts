@@ -76,6 +76,7 @@ import {
   revealNamed,
   revealWords,
   START_BUTTON_NAME,
+  PRESENCE_ROW_NAME,
   stateRowName,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
@@ -3104,6 +3105,7 @@ export class ApplicationWindow
       if (currentView === 'map') this._scene_editor_view.showSheetPage('selected')
       const page = () => this._pageOf(currentView)
       if (row.kind === 'state') revealNamed(page, stateRowName(row.state), isStillHere)
+      else if (row.kind === 'presence') revealNamed(page, PRESENCE_ROW_NAME, isStillHere)
       else if (row.kind === 'start') revealNamed(page, START_BUTTON_NAME, isStillHere)
       else showWords()
     }

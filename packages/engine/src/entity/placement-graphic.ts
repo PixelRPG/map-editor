@@ -14,6 +14,7 @@ import { renewFigure, standingPicture } from '../services/figure-picture.ts'
 import type { ComponentData, EntityDefinition, Facing } from '../types/data/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import type { ComponentSpecRegistry } from './component-spec.ts'
+import { presenceCondition } from './presence-condition.ts'
 import { BUILT_IN_COMPONENT_SPECS } from './registry.ts'
 import { buildVisualGraphic } from './visual-graphic.ts'
 
@@ -172,14 +173,19 @@ function markerGraphics(shapes: readonly MarkerShape[], tileWidth: number, tileH
 }
 
 const frames = new WeakMap<MapResource, Rectangle>()
+const dashedFrames = new WeakMap<MapResource, Rectangle>()
+
+/** How much of its picture shows in the editor for a thing that is not always there. */
+const SOMETIMES_THERE_OPACITY = 0.5
 
 /**
  * The editor's frame around a thing. All of a map share one: each is a canvas of
  * its own, and drawing two thousand of them was a quarter of the time it took to
- * open a large map.
+ * open a large map. `isDashed` for a thing that is not always there.
  */
-function cellFrame(mapResource: MapResource, width: number, height: number): Rectangle {
-  const known = frames.get(mapResource)
+function cellFrame(mapResource: MapResource, width: number, height: number, isDashed: boolean): Rectangle {
+  const shared = isDashed ? dashedFrames : frames
+  const known = shared.get(mapResource)
   if (known?.width === width && known.height === height) return known
   const frame = new Rectangle({
     width,
@@ -187,8 +193,9 @@ function cellFrame(mapResource: MapResource, width: number, height: number): Rec
     color: Color.Transparent,
     strokeColor: Color.fromHex(EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR),
     lineWidth: 1,
+    lineDash: isDashed ? [2, 2] : [],
   })
-  frames.set(mapResource, frame)
+  shared.set(mapResource, frame)
   return frame
 }
 
@@ -234,7 +241,11 @@ export function buildPlacementGraphic(
   const members: GraphicsGrouping[] = []
   // Editor-only cell frame — omitted in runtime so the player sees no
   // outline around placed objects.
-  if (!options.runtime) members.push({ offset: vec(0, 0), graphic: cellFrame(mapResource, tileWidth, tileHeight) })
+  // One that is only there at times looks like it: in the game it may not be where it stands here.
+  const isSometimesThere = !options.runtime && presenceCondition(def.components) !== undefined
+  if (!options.runtime) {
+    members.push({ offset: vec(0, 0), graphic: cellFrame(mapResource, tileWidth, tileHeight, isSometimesThere) })
+  }
 
   const sprite = pictureOf(def.components, mapResource)
   if (sprite && options.runtime) {
@@ -265,6 +276,7 @@ export function buildPlacementGraphic(
     // invisible logic in-game, so the group renders empty.
     members.push(...markerGraphics(markerShapes(def.components, registry), tileWidth, tileHeight))
   }
+  if (isSometimesThere) for (const { graphic } of members.slice(1)) graphic.opacity = SOMETIMES_THERE_OPACITY
 
   return new GraphicsGroup({ members })
 }

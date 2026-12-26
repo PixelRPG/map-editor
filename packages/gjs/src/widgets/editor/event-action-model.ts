@@ -96,6 +96,10 @@ export interface SummaryText {
   thePlayer(): string
   /** A walker the maps no longer have. */
   walksMissingThing(): string
+  /** Somebody is gone from the map; `who` is {@link thisThing} or a thing's name. */
+  goesAway(who: string): string
+  /** One who goes away and whom the maps no longer have. */
+  missingGoesAway(): string
   /** Somebody comes along with the hero; `who` is {@link thisThing} or a thing's name. */
   comesAlong(who: string): string
   /** A friend the maps no longer have. */
@@ -142,6 +146,8 @@ export const ENGLISH_SUMMARY: SummaryText = {
   thisThing: () => 'This thing',
   thePlayer: () => 'The player',
   walksMissingThing: () => 'A thing that was removed walks',
+  goesAway: (who) => `${who} goes away`,
+  missingGoesAway: () => 'A thing that was removed goes away',
   comesAlong: (who) => `${who} comes along`,
   missingComesAlong: () => 'A thing that was removed comes along',
   goesHome: (who) => `${who} goes home`,
@@ -173,6 +179,7 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   'call-routine': 'media-playback-start-symbolic',
   'camera-look-at': 'find-location-symbolic',
   'move-route': 'route-symbolic',
+  'go-away': 'view-conceal-symbolic',
   'friend-join': 'system-users-symbolic',
   'friend-leave': 'go-home-symbolic',
   'end-game': 'video-x-generic-symbolic',
@@ -216,6 +223,7 @@ export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
   wait: ActionSection.MakeItHappen,
   'camera-look-at': ActionSection.MakeItHappen,
   'move-route': ActionSection.MakeItHappen,
+  'go-away': ActionSection.MakeItHappen,
   'friend-join': ActionSection.MakeItHappen,
   'friend-leave': ActionSection.MakeItHappen,
   'end-game': ActionSection.MakeItHappen,
@@ -301,6 +309,9 @@ export function defaultAction(type: ActionData['type'], id: string, ownerWalks?:
       return ownerWalks
         ? { id, type, target: 'this', steps: [] }
         : { id, type, target: 'placement', targetPlacementId: '', steps: [] }
+    case 'go-away':
+      // Their own list is where somebody says goodbye. A routine's belongs to whoever runs it.
+      return { id, type, target: 'this' }
     case 'friend-join':
       // A new friend helps in a fight. A step from before there was this says nothing, and that friend does not.
       return ownerWalks
@@ -434,6 +445,12 @@ export function actionSummary(
       if (!a.targetPlacementId) return text.walks('…')
       const name = placementLabel(a.targetPlacementId)
       return name === null ? text.walksMissingThing() : text.walks(name)
+    }
+    case 'go-away': {
+      if (a.target === 'this') return text.goesAway(text.thisThing())
+      if (!a.targetPlacementId) return text.goesAway('…')
+      const name = placementLabel(a.targetPlacementId)
+      return name === null ? text.missingGoesAway() : text.goesAway(name)
     }
     case 'friend-join': {
       if (a.target === 'this') return text.comesAlong(text.thisThing())

@@ -57,5 +57,22 @@ export default async () => {
       expect(probe.mendWords(false)).toStrictEqual([['dialogue', 'trigger']])
       expect(probe.mendWords(true)).toBe(null)
     })
+
+    await it('says when a thing is there, and nothing of it for the hero and the spot one starts at', async () => {
+      const when = { type: 'flag-is', flag: 'open' }
+      expect(probe.presenceWords([])).toBe('Always there')
+      expect(probe.presenceWords([{ type: 'presence', when }])).toBe('When “Gate open” is yes')
+      // Still to be picked: in the game it is there as well.
+      expect(probe.presenceWords([{ type: 'presence', when: { ...when, flag: '' } }])).toBe('Always there')
+      expect(probe.presenceWords([], true)).toBe(null)
+      expect(probe.presenceWords([{ type: 'spawn-point' }])).toBe(null)
+      expect(probe.offeredAbilities()).not.toContain('presence')
+    })
+
+    await it('stores when a thing is there, and "always" only where the Library says something else', async () => {
+      const presence = { type: 'presence', when: { type: 'flag-is', flag: 'open' } }
+      expect(probe.changePresence(false)).toStrictEqual({ stored: [presence, null], staysTheSame: true })
+      expect(probe.changePresence(true)).toStrictEqual({ stored: [presence, { type: 'presence' }], staysTheSame: true })
+    })
   })
 }

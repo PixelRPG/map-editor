@@ -11,8 +11,15 @@ export default async () => {
 
     await it('finds what brings somebody along by the words of a child', async () => {
       for (const typed of ['come with', 'take along', 'follow', 'dog']) expect(found(typed)).toContain('friend-join')
-      expect(found('send away')).toStrictEqual(['friend-leave'])
       expect(found('gift')).toStrictEqual(['give-item'])
+    })
+
+    await it('finds how somebody is gone from the map, and not the goodbye of a friend', async () => {
+      for (const typed of ['away', 'gone', 'leave', 'disappear', 'fly', 'send away']) {
+        expect(found(typed)).toContain('go-away')
+        expect(found(typed)).not.toContain('friend-leave')
+      }
+      expect(found('goes home')).toStrictEqual(['friend-leave'])
     })
   })
 }

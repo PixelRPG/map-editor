@@ -6,6 +6,7 @@ import { buildPlacementEntity, placementSpawnWarnings } from '../entity/spawn-pl
 import type { MapResource } from '../resource/MapResource.ts'
 import { GameSaveStateComponent, heldViewOf } from '../components/game-save-state.component.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
+import { isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -63,11 +64,9 @@ export class ObjectSpawnSystem extends System {
     const store = SessionState.get(scene, GameSaveStateComponent)
     const world = store?.world
     const held = heldViewOf(store)
-    // The editor shows what is on the map, not what a run has left of it.
-    const removed = new Set(runtime ? world?.removedThings : [])
     const away = this.awayIds()
     for (const placement of mapData.objectPlacements) {
-      if (removed.has(placement.id) || away.has(placement.id)) continue
+      if (away.has(placement.id)) continue
       const def = resolvePlacementDefinition(placement, this.entityLibrary)
       // Surface integrity gaps (dangling defId, incomplete required fields)
       // instead of silently skipping.
@@ -75,6 +74,8 @@ export class ObjectSpawnSystem extends System {
         this.logger.warn(`[ObjectSpawnSystem] ${warning}`)
       }
       if (!def) continue
+      // The editor shows what is on the map, not what a run has left of it.
+      if (runtime && !isThere(placement, def, store)) continue
       const entity = buildPlacementEntity(placement, def, this.mapResource, layersById, this.registry, {
         runtime,
         world,

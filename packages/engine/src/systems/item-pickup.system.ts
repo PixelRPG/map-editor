@@ -12,7 +12,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * the audio bus, and removes the entity from the scene.
  *
  * A taken pickup stays taken: the system emits `thing-removed` for the
- * placement it consumed, `InventorySystem` records it in
+ * placement it consumed, `PresenceSystem` records it in
  * `world.removedThings`, and a run does not build it again. The editor
  * does, after Stop: `MapScene.rebuildThings`. `TriggerSpec.once` still keeps the trigger from re-firing
  * within the scene.

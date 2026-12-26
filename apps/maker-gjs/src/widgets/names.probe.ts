@@ -7,7 +7,7 @@ import type Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import { stillAlive } from '@pixelrpg/gjs/live-count'
-import { presentAddActionDialog } from '@pixelrpg/gjs'
+import { PRESENCE_ROW_NAME, presentAddActionDialog } from '@pixelrpg/gjs'
 
 import { offeredTemplates } from '../services/entity-templates.ts'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
@@ -89,6 +89,15 @@ export async function openGame() {
     rmSync(folder, { recursive: true, force: true })
   }
   return { window, parts, act, look, found, close }
+}
+
+function named(root: Gtk.Widget, name: string): Gtk.Widget | null {
+  if (root.get_name() === name && root.get_mapped()) return root
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) {
+    const found = named(child, name)
+    if (found) return found
+  }
+  return null
 }
 
 /** A map with people, zones and music. */
@@ -275,6 +284,8 @@ export async function lookAtDialogs(): Promise<Dialogs> {
     ),
   )
   await open('add action', () => presentAddActionDialog(window, { depth: 0, questions: true }, () => {}))
+  act('select-placement', 'p-npc-forest-child')
+  await open('only there when', () => named(window, PRESENCE_ROW_NAME)?.activate())
   // The last ones still slide away.
   await pause(500)
   // One for as long as the window is there.

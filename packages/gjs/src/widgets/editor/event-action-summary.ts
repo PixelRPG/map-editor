@@ -58,6 +58,9 @@ export function summaryText(): SummaryText {
     thisThing: () => _('This thing'),
     thePlayer: () => _('The player'),
     walksMissingThing: () => _('A thing that was removed walks'),
+    // Translators: the title of an action after which somebody or something is not on the map any more; %1$s is a name or "This thing".
+    goesAway: (who) => fill(_('%1$s goes away'), who),
+    missingGoesAway: () => _('A thing that was removed goes away'),
     // Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
     comesAlong: (who) => fill(_('%1$s comes along'), who),
     missingComesAlong: () => _('A thing that was removed comes along'),
@@ -135,10 +138,12 @@ export function actionSearchWords(type: ActionData['type']): string {
       return _('camera show')
     case 'move-route':
       return _('go run move step path')
+    case 'go-away':
+      return _('gone leave send away disappear vanish fly hide remove open')
     case 'friend-join':
       return _('friend follow come with take along dog')
     case 'friend-leave':
-      return _('friend follow leave stay send away')
+      return _('friend follow stay behind back')
     case 'end-game':
       return _('credits win over finish')
     case 'if':
@@ -198,10 +203,13 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Look at something')
     case 'move-route':
       return _('Make someone walk')
+    case 'go-away':
+      // Translators: an action: a person or a thing is not on the map any more. Not the goodbye of a friend who came along.
+      return _('Somebody goes away')
     case 'friend-join':
       return _('Comes along')
     case 'friend-leave':
-      return _('Goes home')
+      return _('A friend goes home')
     case 'end-game':
       return _('The game ends')
   }

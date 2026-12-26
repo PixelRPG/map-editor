@@ -36,6 +36,23 @@ export default async () => {
       expect(ids(map('field', at('start', 5, 5), at('wolf', 7, 8)))).toStrictEqual(['wolf-7'])
     })
 
+    await it('are left out while they are not there yet', async () => {
+      const later = (initial: boolean) => ({
+        ...project,
+        flags: [{ id: 'dark', name: 'Dark', initial }],
+        entityLibrary: [
+          project.entityLibrary?.[0],
+          {
+            ...chaser('ghost'),
+            components: [...chaser('ghost').components, { type: 'presence', when: { type: 'flag-is', flag: 'dark' } }],
+          },
+        ],
+      })
+      const field = map('field', at('start', 5), at('ghost', 6))
+      const seen = (initial: boolean) => seenAtTheStart(later(initial) as unknown as GameProjectData, [field]).length
+      expect([seen(false), seen(true)]).toStrictEqual([0, 1])
+    })
+
     await it('are looked for on the map the game begins on, and only with fighting on', async () => {
       const cave = map('cave', at('start', 5), at('wolf', 6))
       expect(ids(cave, map('field', at('start', 5)))).toStrictEqual([])
