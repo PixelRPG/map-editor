@@ -3,7 +3,7 @@ import { MapEditorComponent, TileMapPlaneComponent, TileTransformComponent } fro
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { LayerPlane } from '../types/data/index.ts'
 import { applyActorDepth } from './actor-depth.ts'
-import { depthSpan } from './depth-sort.ts'
+import { depthMap } from './tile-cover.ts'
 import { getSpritesAt, setSpritesAt } from './map-editor-shadow.service.ts'
 import { rebuildAllTileGraphics } from './tile-graphics.manager.ts'
 
@@ -53,7 +53,7 @@ export function movePlaneOfLayer(scene: MapScene, layerId: string, from: LayerPl
   // their z was set from the plane at spawn (`entity/spawn-placement.ts`).
   for (const entity of scene.world.entityManager.entities) {
     if (entity instanceof Actor && entity.get(TileTransformComponent)?.layerId === layerId)
-      applyActorDepth(entity, to, depthSpan(scene.mapResource.mapData))
+      applyActorDepth(entity, to, depthMap(scene.mapResource))
   }
 }
 

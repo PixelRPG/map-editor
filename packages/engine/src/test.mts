@@ -320,6 +320,7 @@ import drawingAWaySuite from './engine/drawing-a-way.spec.js'
 import figuresInARunSuite from './engine/figures-in-a-run.spec.js'
 import gaitSuite from './utils/gait.spec.js'
 import gateInARunSuite from './engine/gate-in-a-run.spec.js'
+import actorDepthSuite from './services/actor-depth.spec.js'
 import depthSortSuite from './services/depth-sort.spec.js'
 import depthSortSystemSuite from './systems/depth-sort.system.spec.js'
 import objectSpawnSystemSuite from './systems/object-spawn.system.spec.js'
@@ -708,6 +709,7 @@ const PARTS = {
     drawingAWaySuite,
     gaitSuite,
     gateInARunSuite,
+    actorDepthSuite,
     depthSortSuite,
     objectSpawnSystemSuite,
     fontMetricsSuite,
