@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
+import { fillNow } from './fill-once-open.ts'
 import { scrollIntoView } from './scroll-into-view.ts'
 import { whenShown } from './when-shown.ts'
 
@@ -27,6 +28,7 @@ function fieldWith(root: Gtk.Widget, words: ReadonlySet<string>, isInRow = false
   const text = textIn(root)?.trim()
   if (text && words.has(text)) return root
   const below = isInRow || root instanceof Adw.ExpanderRow
+  fillNow(root)
   for (const child of childrenOf(root)) {
     if (!child.get_visible() || (!below && !child.get_mapped())) continue
     const found = fieldWith(child, words, below)
