@@ -5,8 +5,8 @@ name: At night
 # main before it. Nothing opens an issue; the summary of the run says what was
 # not green and the command that plays it again.
 #
-# About 180 runner minutes a night: six jobs, 25 minutes of games each and the
-# way there.
+# About 165 runner minutes a night: six jobs, 25 minutes of games each and two
+# or three to get there.
 on:
   schedule:
     - cron: '23 1 * * *'
