@@ -56,7 +56,6 @@ if (dirname(program) !== payload || !existsSync(program)) {
 } else {
   const beside = [
     'org.pixelrpg.maker.data.gresource',
-    'gschemas.compiled',
     'games/starter-packs.json',
     'games/blank-starter/game-project.json',
     'games/zelda-like/game-project.json',

@@ -1280,8 +1280,6 @@ export class Engine extends Adw.Bin {
     const widget = this._widget
     if (!widget) return
     this._widget = null
-    // fixed upstream in gjsify: the bridge takes its canvas out of the document itself
-    widget.canvas?.parentNode?.removeChild(widget.canvas)
     this._canvasContainer.remove(widget)
     releaseGestures(widget)
   }
