@@ -58,7 +58,6 @@ import {
   copyRecord,
   editedValue,
   effectiveComponentRegistry,
-  effectiveLanguages,
   projectHasSimpleViewHiddenContent,
   type EntityDefinition,
   type ImageReference,
@@ -119,12 +118,9 @@ import {
   type Command,
   type Overruled,
   withPayloadValue,
-  differences,
   type LostEdit,
-  type ObjectPlacement,
   type LocalizedText,
   removedUnder,
-  resolvePlacementDefinition,
   writtenOver,
   writtenOverOnMap,
   type Properties,
@@ -146,7 +142,6 @@ import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
 import { EVERY_TEMPLATE } from './entity-templates.ts'
 import { asPng } from './png-file.ts'
-import { isAboutWords } from './recent-words.ts'
 import type { ComponentRefOptions } from '@pixelrpg/gjs'
 import { soundsStillPlayed } from './sound-bank-edit.ts'
 import { SoundPreview } from './sound-preview.ts'
@@ -263,6 +258,7 @@ import {
   withImagePath,
 } from './project-store-sprite-sets.ts'
 import { SheetEdits } from './sheet-edits.ts'
+import { overruledNotice, removedNotice, writtenOverNotice } from './lost-words.ts'
 import { SessionLines } from './session-lines.ts'
 import { SharedFiles } from './shared-files.ts'
 import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
@@ -302,9 +298,11 @@ export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
  *
  * The class itself is the coordinator: it holds the state, the write
  * ORDER and the event emission. The decisions each step makes are pure
- * module functions in the three `project-store-*` siblings (data
- * transforms, wire construction, disk paths) so they unit-test without
- * a project, a session or a filesystem.
+ * module functions in the `project-store-*` siblings and `lost-words.ts`
+ * (data transforms, wire construction, disk paths, what a person is told)
+ * so they unit-test without a project, a session or a filesystem. What has
+ * state of its own that nobody else needs is a part: {@link SheetEdits},
+ * {@link SharedFiles} and {@link SessionLines}.
  *
  * Every mutation follows the same sequence: mutate the in-memory
  * `GameProjectData` (via the engine's idempotent `apply*` functions),
@@ -1528,10 +1526,9 @@ export class ProjectStore {
     return {
       tell: (one: Overruled) => void all.push(one),
       say: (): boolean => {
-        if (all.length === 0) return false
-        const { was = '', next = '' } = all.find(isAboutWords) ?? {}
-        this._events.emit('notice', { kind: 'overruled', words: String(was), theirs: String(next) })
-        return true
+        const notice = overruledNotice(all)
+        if (notice) this._events.emit('notice', notice)
+        return notice !== null
       },
     }
   }
@@ -1685,10 +1682,8 @@ export class ProjectStore {
     isOurs: (words: string) => boolean,
     takeMine: () => void,
   ): void {
-    const lost = changes.find((change) => isAboutWords(change) && isOurs(String(change.was)))
-    if (!lost) return
-    const { was, next = '' } = lost
-    this._events.emit('notice', { kind: 'overruled', words: String(was), theirs: String(next), takeMine })
+    const notice = writtenOverNotice(changes, isOurs, takeMine)
+    if (notice) this._events.emit('notice', notice)
   }
 
   /** Whether the friend's edit is what holds here now. A later one of ours may have been on its way. */
@@ -1705,29 +1700,8 @@ export class ProjectStore {
   }
 
   /** The friend removed what was changed here before they could see it. */
-  private _sayRemoved({ what, changes }: LostEdit): void {
-    // The other way round, `was` is what was written here.
-    const words = changes
-      .flatMap(({ before, after }) => differences(this._asSeen(after), this._asSeen(before ?? withoutOwnWords(after))))
-      .filter(isAboutWords)
-      .map(({ was }) => String(was))
-    this._events.emit('notice', {
-      kind: 'removed-under',
-      name: this._nameOf(what),
-      words: [...new Set(words)].join('\n'),
-    })
-  }
-
-  /** A thing of a map as its page shows it: what it has of its own, over what its kind says. */
-  private _asSeen(what: unknown): unknown {
-    return isPlacement(what) ? (resolvePlacementDefinition(what, this.entities()) ?? what) : what
-  }
-
-  /** What a person calls a record, or a thing, zone or layer of a map. */
-  private _nameOf(what: unknown): string {
-    const { name, title } = this._asSeen(what) as { name?: LocalizedText; title?: LocalizedText }
-    const { default: locale } = effectiveLanguages(this.data?.languages)
-    return resolveText(name ?? title, locale, locale)
+  private _sayRemoved(lost: LostEdit): void {
+    this._events.emit('notice', removedNotice(lost, this.data))
   }
 
   /** Do an edit that puts words back, here and at the friend's, who hears of it in turn. */
@@ -2542,15 +2516,6 @@ export class ProjectStore {
   saveAgain(): void {
     if (this._unsaved) this._persistProject()
   }
-}
-
-function isPlacement(what: unknown): what is ObjectPlacement {
-  return typeof what === 'object' && what !== null && 'layerId' in what && 'tileX' in what
-}
-
-/** A thing just put there says what its kind says. */
-function withoutOwnWords(what: unknown): unknown {
-  return isPlacement(what) ? { ...what, overrides: undefined } : {}
 }
 
 function entityOf(notice: ProjectSaveNotice | null): string | null {
