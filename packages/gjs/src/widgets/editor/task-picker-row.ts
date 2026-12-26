@@ -1,6 +1,6 @@
 import type Adw from '@girs/adw-1'
 import { gettext as _ } from 'gettext'
-import { comboRow, type RowOption } from '../common/preference-rows.ts'
+import { choicePickerRow } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 
 /** What the task `taskId` says, for the sentence of a condition. */
@@ -13,10 +13,14 @@ export function taskPickerRow(
   refOptions: ComponentRefOptions,
   current: string,
   onPick: (taskId: string) => void,
-): Adw.ComboRow {
-  const options: RowOption[] = [...(refOptions.tasks ?? [])]
-  if (!options.some(({ value }) => value === current)) {
-    options.unshift({ value: current, label: current ? _('Missing task') : _('Not chosen yet') })
-  }
-  return comboRow(_('Task'), options, current, onPick)
+): Adw.ActionRow {
+  return choicePickerRow({
+    title: _('Task'),
+    current,
+    describe: (id) => (id ? taskLabel(refOptions, id) : _('Not chosen yet')),
+    choices: () => refOptions.tasks ?? [],
+    emptyText: _('There are no tasks yet.'),
+    clearable: false,
+    onPick,
+  }).row
 }

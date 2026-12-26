@@ -5887,6 +5887,9 @@ msgstr ""
 msgid "The game you have open is saved and closed first."
 msgstr ""
 
+msgid "The game remembers nothing yet."
+msgstr ""
+
 msgid "The hero can walk on it"
 msgstr ""
 
@@ -6111,6 +6114,9 @@ msgid "There is no sound in “%s” that a game can play."
 msgstr ""
 
 msgid "There is no way to that place."
+msgid "There are no tasks yet."
+msgstr ""
+
 msgstr ""
 
 msgid "There is nothing here to take."

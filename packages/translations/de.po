@@ -5888,6 +5888,9 @@ msgstr "Das Spiel beginnt auf dieser Karte"
 msgid "The game you have open is saved and closed first."
 msgstr "Das offene Spiel wird vorher gespeichert und geschlossen."
 
+msgid "The game remembers nothing yet."
+msgstr "Das Spiel merkt sich noch nichts."
+
 msgid "The hero can walk on it"
 msgstr "Die Spielfigur kann darauf laufen"
 
@@ -6112,6 +6115,9 @@ msgid "There is no sound in “%s” that a game can play."
 msgstr "In „%s“ ist kein Klang, den ein Spiel abspielen kann."
 
 msgid "There is no way to that place."
+msgid "There are no tasks yet."
+msgstr "Es gibt noch keine Aufgaben."
+
 msgstr "Dorthin führt kein Weg."
 
 msgid "There is nothing here to take."
