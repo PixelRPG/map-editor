@@ -1648,9 +1648,6 @@ msgstr ""
 msgid "Choose one from your computer."
 msgstr ""
 
-msgid "Choose one to preview it · ⋯ to edit pictures or clear."
-msgstr ""
-
 msgid "Choose the pictures of an animation of your own"
 msgstr ""
 
@@ -2090,6 +2087,9 @@ msgid "Down"
 msgstr ""
 
 msgid "Drag across the tile to place a rectangle."
+msgstr ""
+
+msgid "Drag for many. With a finger, hold first and then drag."
 msgstr ""
 
 msgid "Drag from the centre outwards to place a circle."
@@ -5661,6 +5661,9 @@ msgstr ""
 msgid "Tap all the tiles that belong to it"
 msgstr ""
 
+msgid "Tap one to see it move at the top. Its menu changes the pictures."
+msgstr ""
+
 msgid "Tap the button and make a noise."
 msgstr ""
 
@@ -5674,6 +5677,15 @@ msgid "Tap the map where the chest should stand"
 msgstr ""
 
 msgid "Tap the sign"
+msgstr ""
+
+msgid "Tap the tiles that are a bridge."
+msgstr ""
+
+msgid "Tap the tiles the hero can walk on."
+msgstr ""
+
+msgid "Tap the tiles the hero cannot walk through."
 msgstr ""
 
 msgid "Tap to set or remove a stop."
@@ -6628,13 +6640,16 @@ msgid "Used by"
 msgstr ""
 
 #, javascript-format
+msgid "Used by %d character"
+msgid_plural "Used by %d characters"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "Used by %d map"
 msgid_plural "Used by %d maps"
 msgstr[0] ""
 msgstr[1] ""
-
-msgid "Used by 1 character"
-msgstr ""
 
 #, javascript-format
 msgid "Used by: %s."

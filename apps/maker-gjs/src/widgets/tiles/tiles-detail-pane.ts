@@ -2,7 +2,13 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { CharacterDefinition, SheetPiece, SpriteDataSet, TileCollisionRef } from '@pixelrpg/engine'
+import {
+  type CharacterDefinition,
+  N_,
+  type SheetPiece,
+  type SpriteDataSet,
+  type TileCollisionRef,
+} from '@pixelrpg/engine'
 import {
   CharacterPreview,
   type GdkSpriteSetResource,
@@ -104,6 +110,13 @@ export interface TilesDetailActions {
 /** The brushes that say what a tile blocks, named after the collision presets they write. */
 const BRUSH_PRESETS: Record<string, string> = { wall: 'wall', free: 'free' }
 
+/** What to do with a brush in hand. The other modes say it on the page of the tile. */
+const BRUSH_HINTS: Readonly<Record<string, string>> = {
+  wall: N_('Tap the tiles the hero cannot walk through.'),
+  free: N_('Tap the tiles the hero can walk on.'),
+  bridge: N_('Tap the tiles that are a bridge.'),
+}
+
 /**
  * The Graphics detail pane — the content half of the Library's
  * gallery → detail pattern (REDESIGN.md § 4.4). Three pages, because the
@@ -137,6 +150,8 @@ export class TilesDetailPane extends Adw.Bin {
   declare _sheet_scroller: Gtk.ScrolledWindow
   declare _walls_toggle: Gtk.ToggleButton
   declare _brush_group: Adw.ToggleGroup
+  declare _brush_hint: Gtk.Label
+  declare _terrains_box: Gtk.Box
   declare _terrains_row: Adw.ActionRow
   declare _tile_sheet: Gtk.Revealer
   declare _sheet_title: Gtk.Label
@@ -174,6 +189,8 @@ export class TilesDetailPane extends Adw.Bin {
           'sheet_scroller',
           'walls_toggle',
           'brush_group',
+          'brush_hint',
+          'terrains_box',
           'terrains_row',
           'tile_sheet',
           'sheet_title',
@@ -472,8 +489,17 @@ export class TilesDetailPane extends Adw.Bin {
     // The collected ones stay marked when the page comes back on screen.
     if (!this._isCollecting) this._sheet.markTiles(this._isBridging ? this._bridges : [])
     this._actions?.setCollecting(this._isCollecting)
+    this._showBrushHint()
     this._showMarking()
     if (painting && !this._walls_toggle.get_active()) this._walls_toggle.activate()
+  }
+
+  /** A finger sees no tooltip, and does not find by itself that it has to hold first. */
+  private _showBrushHint(): void {
+    const hint = BRUSH_HINTS[this._brush_group.get_active_name() ?? '']
+    this._brush_hint.set_visible(hint !== undefined)
+    this._terrains_box.set_visible(hint === undefined)
+    if (hint) this._brush_hint.set_label(`${_(hint)} ${_('Drag for many. With a finger, hold first and then drag.')}`)
   }
 
   private _showMarking(): void {

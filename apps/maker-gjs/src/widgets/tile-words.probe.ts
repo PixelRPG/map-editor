@@ -22,6 +22,8 @@ interface Parts {
   _sheet_title: Gtk.Label
   _tile_sheet: Gtk.Revealer
   _terrains_row: Gtk.Widget
+  _terrains_box: Gtk.Box
+  _brush_hint: Gtk.Label
 }
 
 interface SheetInside {
@@ -99,6 +101,11 @@ export async function openSheet() {
     /** On a phone: what the card below the sheet says it is about, and whether the title and the picture are there again. */
     onPhone() {
       pane.inspectorCollapsed = true
+    },
+    /** What is said about the brush in hand, `null` for none: it has the place of the row of the ground brushes. */
+    hint: () => {
+      const [isHint, isRow] = [parts._brush_hint.get_visible(), parts._terrains_box.get_visible()]
+      return isHint && !isRow ? parts._brush_hint.get_label() : null
     },
     card: () => ({
       isOpen: parts._tile_sheet.get_reveal_child(),

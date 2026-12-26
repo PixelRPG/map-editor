@@ -79,6 +79,7 @@ export class CastDetailPane extends Adw.Bin {
   declare _detail_stack: Gtk.Stack
   declare _none_slot: Gtk.Box
   declare _none_page: EmptyPage
+  declare _none_new: Gtk.Button
   declare _preview: CharacterPreview
   declare _detail_name: Gtk.Label
   declare _detail_player_badge: Gtk.Label
@@ -104,6 +105,7 @@ export class CastDetailPane extends Adw.Bin {
           'detail_stack',
           'none_slot',
           'none_page',
+          'none_new',
           'preview',
           'detail_name',
           'detail_player_badge',
@@ -196,6 +198,8 @@ export class CastDetailPane extends Adw.Bin {
   /** Where the page of an empty list stands. */
   placeEmptyPage(list: Gtk.Box, isInList: boolean): void {
     this._none_page.moveTo({ list, detail: this._none_slot, isInList })
+    // Below the list the same button is always there.
+    this._none_new.set_visible(!isInList)
   }
 
   /** Nothing selected — the roster is empty (§ 4.4 never shows this otherwise). */

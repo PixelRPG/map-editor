@@ -200,28 +200,42 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
           // exists while a tile is picked. This column is the one
           // place both layouts render the same, so a single row
           // serves desktop and phone instead of two that drift.
-          Gtk.ListBox {
-            // On a phone the sheet needs its place while a tile is open.
-            visible: bind tile_sheet.reveal-child inverted;
-            selection-mode: none;
+          // Not while a brush is in hand: then the hint has the place.
+          Gtk.Box terrains_box {
+            orientation: vertical;
+
+            Gtk.ListBox {
+              // On a phone the sheet needs its place while a tile is open.
+              visible: bind tile_sheet.reveal-child inverted;
+              selection-mode: none;
+              margin-top: 12;
+              margin-start: 16;
+              margin-end: 16;
+              styles ["boxed-list"]
+
+              Adw.ActionRow terrains_row {
+                title: _("Ground brushes");
+                // Replaced with the count as soon as a set is shown.
+                subtitle: _("None yet");
+                activatable: true;
+
+                [suffix]
+                Gtk.Image {
+                  icon-name: "go-next-symbolic";
+                  valign: center;
+                  styles ["dim-label"]
+                }
+              }
+            }
+          }
+
+          Gtk.Label brush_hint {
+            visible: false;
+            xalign: 0;
+            wrap: true;
             margin-top: 12;
             margin-start: 16;
             margin-end: 16;
-            styles ["boxed-list"]
-
-            Adw.ActionRow terrains_row {
-              title: _("Ground brushes");
-              // Replaced with the count as soon as a set is shown.
-              subtitle: _("None yet");
-              activatable: true;
-
-              [suffix]
-              Gtk.Image {
-                icon-name: "go-next-symbolic";
-                valign: center;
-                styles ["dim-label"]
-              }
-            }
           }
 
           // The sheet as it was drawn: cut into rows that fit, a tree

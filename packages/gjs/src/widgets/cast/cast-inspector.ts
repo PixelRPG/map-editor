@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { CharacterAnimation, CharacterDefinition } from '@pixelrpg/engine'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 
 import Template from './cast-inspector.blp'
 import { DrawingSizeRow, type PictureSizes } from './drawing-size-row.ts'
@@ -170,7 +170,9 @@ export class CastInspector extends Adw.Bin {
    * every character wearing this appearance.
    */
   setAppearanceUsage(count: number): void {
-    this._edit_appearance_row.set_subtitle(count === 1 ? _('Used by 1 character') : _(`Used by ${count} characters`))
+    this._edit_appearance_row.set_subtitle(
+      ngettext('Used by %d character', 'Used by %d characters', count).replace('%d', String(count)),
+    )
   }
 
   /** Offer how large the pictures of the character's sheet stand, where that is a question. */

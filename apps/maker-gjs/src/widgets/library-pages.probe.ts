@@ -273,6 +273,14 @@ export function linesOfTwoMums(): string[][] {
   return answer
 }
 
+/** How many labels on screen say `words`. */
+function countSeen(root: Gtk.Widget, words: string): number {
+  if (!root.get_mapped()) return 0
+  let count = root instanceof Gtk.Label && root.get_label() === words ? 1 : 0
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) count += countSeen(child, words)
+  return count
+}
+
 /** The whole Library without anything in it: what is on screen on each of its pages, and what a tap there makes. */
 export function openEmptyLibrary(isPhone: boolean) {
   Adw.init()
@@ -299,6 +307,12 @@ export function openEmptyLibrary(isPhone: boolean) {
       library.chip = chip
       settle()
       return { isSeen: pages[chip].get_mapped(), isInList: pages[chip].is_ancestor(lists[chip]) }
+    },
+    /** How often one can press “New character” on the page of the people. */
+    newButtons() {
+      library.chip = 'characters'
+      settle()
+      return countSeen(library, 'New character')
     },
     width: () => library.measure(Gtk.Orientation.HORIZONTAL, -1)[0],
     offered: () => namesBelow(choices),

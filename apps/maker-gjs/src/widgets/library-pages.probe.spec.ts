@@ -184,7 +184,10 @@ export default async () => {
         for (const chip of ['characters', 'things', 'graphics'] as const) {
           expect([chip, library.look(chip)]).toStrictEqual([chip, { isSeen: true, isInList: isPhone }])
         }
-        if (isPhone) expect(library.width() <= 360).toBe(true)
+        if (isPhone) {
+          expect(library.width() <= 360).toBe(true)
+          expect(library.newButtons()).toBe(1)
+        }
         library.look('things')
         expect(library.offered()).toStrictEqual(['Door', 'Chest', 'Sign', 'Item'])
         expect(library.tap(0)).toStrictEqual(['door'])

@@ -53,6 +53,20 @@ async function chosenSpecs(probe: typeof import('./tile-words.probe.ts')) {
   })
 }
 
+async function hintSpecs(probe: typeof import('./tile-words.probe.ts')) {
+  await it('says what to do with a brush in hand, also to a finger', async () => {
+    const sheet = await probe.openSheet()
+    expect(sheet.hint()).toBe(null)
+    sheet.paintWalls()
+    expect(sheet.hint()).toBe(
+      'Tap the tiles the hero cannot walk through. Drag for many. With a finger, hold first and then drag.',
+    )
+    sheet.collect()
+    expect(sheet.hint()).toBe(null)
+    sheet.close()
+  })
+}
+
 async function bridgeSpecs(probe: typeof import('./tile-words.probe.ts')) {
   await describe('the bridge brush', async () => {
     await it('shows the bridges, makes some of a stroke, and takes away where it starts on one', async () => {
@@ -90,6 +104,7 @@ export default async () => {
     }
     await chosenSpecs(probe)
     await bridgeSpecs(probe)
+    await hintSpecs(probe)
 
     await it('are shown in the language of the app and written on Enter', async () => {
       const sheet = await probe.openSheet()

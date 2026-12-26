@@ -1647,9 +1647,6 @@ msgstr "Wähle für jede, wann sie erledigt ist."
 msgid "Choose one from your computer."
 msgstr "Wähle eins von deinem Computer."
 
-msgid "Choose one to preview it · ⋯ to edit pictures or clear."
-msgstr "Wähle eine für die Vorschau · ⋯ zum Bearbeiten der Bilder oder Leeren."
-
 msgid "Choose the pictures of an animation of your own"
 msgstr "Wähle die Bilder für eine eigene Animation"
 
@@ -2090,6 +2087,9 @@ msgstr "Unten"
 
 msgid "Drag across the tile to place a rectangle."
 msgstr "Über die Kachel ziehen, um ein Rechteck zu setzen."
+
+msgid "Drag for many. With a finger, hold first and then drag."
+msgstr "Zieh für mehrere. Mit dem Finger: erst halten, dann ziehen."
 
 msgid "Drag from the centre outwards to place a circle."
 msgstr "Von der Mitte nach außen ziehen, um einen Kreis zu setzen."
@@ -5662,6 +5662,9 @@ msgstr "Hoch"
 msgid "Tap all the tiles that belong to it"
 msgstr "Tippe auf alle Kacheln, die dazugehören"
 
+msgid "Tap one to see it move at the top. Its menu changes the pictures."
+msgstr "Tippe auf eine, dann bewegt sie sich oben. Im Menü daneben änderst du die Bilder."
+
 msgid "Tap the button and make a noise."
 msgstr "Tipp auf den Knopf und mach ein Geräusch."
 
@@ -5676,6 +5679,15 @@ msgstr "Tippe auf die Karte, wo die Truhe stehen soll"
 
 msgid "Tap the sign"
 msgstr "Tippe auf das Schild"
+
+msgid "Tap the tiles that are a bridge."
+msgstr "Tippe auf die Kacheln, die eine Brücke sind."
+
+msgid "Tap the tiles the hero can walk on."
+msgstr "Tippe auf die Kacheln, auf denen die Spielfigur laufen kann."
+
+msgid "Tap the tiles the hero cannot walk through."
+msgstr "Tippe auf die Kacheln, durch die die Spielfigur nicht laufen kann."
 
 msgid "Tap to set or remove a stop."
 msgstr "Tippen setzt oder entfernt eine Station."
@@ -6629,13 +6641,16 @@ msgid "Used by"
 msgstr "Verwendet von"
 
 #, javascript-format
+msgid "Used by %d character"
+msgid_plural "Used by %d characters"
+msgstr[0] "Von %d Figur verwendet"
+msgstr[1] "Von %d Figuren verwendet"
+
+#, javascript-format
 msgid "Used by %d map"
 msgid_plural "Used by %d maps"
 msgstr[0] "Auf %d Karte"
 msgstr[1] "Auf %d Karten"
-
-msgid "Used by 1 character"
-msgstr "Von 1 Figur verwendet"
 
 #, javascript-format
 msgid "Used by: %s."
