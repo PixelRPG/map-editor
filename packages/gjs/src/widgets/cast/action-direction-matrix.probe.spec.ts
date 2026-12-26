@@ -31,6 +31,10 @@ export default async () => {
       expect(probe.focusOverAnEdit()).toStrictEqual([true, true])
     })
 
+    await it('takes the layout that fits, and then lets the screen rest', async () => {
+      expect(probe.layoutsByWidth()).toStrictEqual(['grid', 'list', 'grid'])
+    })
+
     await it('offers one tap for the side nobody drew', async () => {
       const { labels, asked } = probe.mirrorOffers([role('walk-right', 1, 2)])
       expect(labels).toStrictEqual(['Make left from right'])
