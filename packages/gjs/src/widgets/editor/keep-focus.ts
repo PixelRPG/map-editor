@@ -118,6 +118,21 @@ export function restKeyboard(widget: Gtk.Widget): void {
 }
 
 /**
+ * Rows of `host` were drawn anew by a choice in the menu of one: the keyboard
+ * goes to `target`. GTK gives it to the next field when the menu closes, marks
+ * all the words there, and the next letter would write over them. So twice, and
+ * the second time only where it is in a field of `host` or nowhere.
+ */
+export function putKeyboard(host: Gtk.Widget, target: () => Gtk.Widget): void {
+  target().grab_focus()
+  GLib.idle_add(GLib.PRIORITY_LOW, () => {
+    const focus = host.get_root()?.get_focus() ?? null
+    if (host.get_mapped() && (!focus || (focus instanceof Gtk.Text && focus.is_ancestor(host)))) target().grab_focus()
+    return GLib.SOURCE_REMOVE
+  })
+}
+
+/**
  * What `host` shows is gone. The window says so, by its `name` where it has
  * one, and hands out the words that were not stored yet: by default those being
  * typed in `host`. `byPeer`: a friend removed it, and is named. Call it while

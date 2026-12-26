@@ -65,7 +65,7 @@ import { calmNumberRow, followNumber } from '../common/number-row.ts'
 import { ProjectField } from '../common/project-field.ts'
 import { millisecondsOf, secondsDigits } from '../common/seconds.ts'
 import { wholeChoices } from '../common/whole-choices.ts'
-import { rememberFocus } from './keep-focus.ts'
+import { putKeyboard, rememberFocus } from './keep-focus.ts'
 import type { QuestionChoice } from './question-picker.model.ts'
 
 /** What an action wants to be shown on a map. */
@@ -920,6 +920,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     let lines: LocalizedText[] = []
     let dragFrom = -1
     let built: Adw.EntryRow[] = []
+    let menus: Gtk.MenuButton[] = []
     let disposers: Array<() => void> = []
     const heading = new Gtk.Label({ label, xalign: 0, cssClasses: ['heading'], marginTop: 18, marginBottom: 6 })
     const list = new Gtk.ListBox({ selectionMode: Gtk.SelectionMode.NONE, cssClasses: ['boxed-list'] })
@@ -930,10 +931,12 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const otherRow = new Adw.ButtonRow({ title: _('Say something else when…'), startIconName: ACTION_ICONS.if })
     signalsOf(list).connect(otherRow, 'activated', () => this.emit('other-words-requested'))
 
-    const change = (next: LocalizedText[], focus?: number) => {
+    /** The lines are other ones; the keyboard is on the menu at `at` then, and not in the words of a line. */
+    const change = (next: LocalizedText[], at: number) => {
       lines = next
-      render(focus)
+      render()
       onEdit()
+      putKeyboard(list, () => menus[Math.min(at, menus.length - 1)] ?? addRow)
     }
 
     const buildLine = (index: number): Adw.EntryRow => {
@@ -979,41 +982,44 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       }
       act('up', index > 0, () => change(moveLine(lines, index, index - 1), index - 1))
       act('down', index < lines.length - 1, () => change(moveLine(lines, index, index + 1), index + 1))
-      act('remove', true, () => change(removeLine(lines, index)))
+      act('remove', true, () => change(removeLine(lines, index), index))
       row.insert_action_group('line', actions)
       const menu = new Gio.Menu()
       menu.append(_('Move up'), 'line.up')
       menu.append(_('Move down'), 'line.down')
       menu.append(_('Remove'), 'line.remove')
-      row.add_suffix(
-        quietTip(
-          new Gtk.MenuButton({
-            iconName: 'view-more-symbolic',
-            menuModel: menu,
-            tooltipText: _('Line options'),
-            cssClasses: ['flat'],
-            valign: Gtk.Align.CENTER,
-          }),
-        ),
-      )
+      const more = new Gtk.MenuButton({
+        iconName: 'view-more-symbolic',
+        menuModel: menu,
+        tooltipText: _('Line options'),
+        cssClasses: ['flat'],
+        valign: Gtk.Align.CENTER,
+      })
+      menus[index] = more
+      row.add_suffix(quietTip(more))
       return row
     }
 
-    const render = (focus?: number) => {
+    const render = () => {
       for (const dispose of disposers) dispose()
       disposers = []
       for (const row of built) discard(list, row)
       // The buttons below the lines stay the same ones.
       list.remove_all()
+      menus = []
       built = lines.map((_line, i) => buildLine(i))
       for (const row of built) list.append(row)
       list.append(addRow)
       if (this._offersQuestion) list.append(askRow)
       if (this._offersQuestion && lines.length > 0) list.append(otherRow)
-      if (focus !== undefined) built[focus]?.grab_focus()
     }
 
-    signalsOf(list).connect(addRow, 'activated', () => change(addLine(lines), lines.length))
+    signalsOf(list).connect(addRow, 'activated', () => {
+      lines = addLine(lines)
+      render()
+      built.at(-1)?.grab_focus()
+      onEdit()
+    })
     this._appendRow(heading)
     this._appendRow(list)
     render()

@@ -29,6 +29,7 @@ import conditionRowsProbeSuite from './widgets/editor/condition-rows.probe.spec.
 import brushBadgeProbeSuite from './widgets/editor/brush-badge.probe.spec.js'
 import choicesProbeSuite from './widgets/editor/searchable-choices.probe.spec.js'
 import depthGlyphProbeSuite from './widgets/editor/depth-glyph.probe.spec.js'
+import removalFocusProbeSuite from './widgets/editor/removal-focus.probe.spec.js'
 import eventActionFocusProbeSuite from './widgets/editor/event-action-focus.probe.spec.js'
 import firstStepsCardProbeSuite from './widgets/editor/first-steps-card.probe.spec.js'
 import followBannerProbeSuite from './widgets/editor/follow-banner.probe.spec.js'
@@ -131,6 +132,7 @@ const PARTS = {
     sequenceStripProbeSuite,
     choicesProbeSuite,
     eventActionFocusProbeSuite,
+    removalFocusProbeSuite,
     followBannerProbeSuite,
     actionSearchSuite,
     moodPickerProbeSuite,
