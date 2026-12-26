@@ -211,6 +211,32 @@ export default async () => {
       phone.close()
     })
 
+    await it('shows whole houses before what they are made of, and Enter takes them first', async () => {
+      const phone = probe.openPhone()
+      const card = (id: string, name: string, words: string) => ({ id, name, words, paintable: null })
+      phone.page.setReadyMade([
+        card('small', 'Small house', 'House village'),
+        card('wide', 'Wide house', 'House village'),
+        card('cave', 'Cave', 'Cave tree'),
+      ])
+      phone.page.openFind()
+      expect(phone.examples().slice(0, 3)).toStrictEqual(['House', 'Cave', 'Tree'])
+      expect(phone.ready()).toStrictEqual([])
+      phone.type('hou')
+      expect(phone.ready()).toStrictEqual(['Small house', 'Wide house'])
+      expect(phone.finder.answer.get_visible()).toBe(false)
+      phone.tapReady(1)
+      expect(phone.heard).toStrictEqual(['ready wide'])
+      phone.type('tree')
+      expect(phone.ready()).toStrictEqual(['Cave'])
+      phone.enter()
+      phone.enter()
+      expect(phone.heard.slice(1, 3)).toStrictEqual(['ready cave', `tile ${probe.TREE}`])
+      phone.type('water')
+      expect(phone.ready()).toStrictEqual([])
+      phone.close()
+    })
+
     await it('offers no words where nothing has one, until somebody gives a tile one', async () => {
       const phone = probe.openPhone(probe.NAMELESS)
       phone.page.openFind()

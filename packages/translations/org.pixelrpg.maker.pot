@@ -1115,6 +1115,9 @@ msgstr ""
 msgid "Blue flower bed"
 msgstr ""
 
+msgid "Blue house"
+msgstr ""
+
 msgid "Boat boats ship"
 msgstr ""
 
@@ -1212,6 +1215,10 @@ msgid "Cart carts wagon"
 msgstr ""
 
 msgid "Cave"
+msgstr ""
+
+#. Translators: words somebody may type to find a ready-made cave, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "Cave caves cavern"
 msgstr ""
 
 msgid "Chair chairs stool armchair seat"
@@ -2478,6 +2485,10 @@ msgid "Holds"
 msgstr ""
 
 msgid "House building wall roof window"
+msgstr ""
+
+#. Translators: words somebody may type to find a ready-made house, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "House houses building home village"
 msgstr ""
 
 msgid "How does it swing?"
@@ -4855,6 +4866,9 @@ msgstr ""
 msgid "Small"
 msgstr ""
 
+msgid "Small house"
+msgstr ""
+
 msgid "Smaller tiles"
 msgstr ""
 
@@ -6435,6 +6449,9 @@ msgid "Who walks"
 msgstr ""
 
 msgid "Whoever goes home stops here"
+msgstr ""
+
+msgid "Wide house"
 msgstr ""
 
 msgid "Width"

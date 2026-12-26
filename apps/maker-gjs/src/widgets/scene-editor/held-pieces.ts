@@ -2,9 +2,17 @@ import type Gdk from '@girs/gdk-4.0'
 import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
-import { isPieceStamp, type MapPiece, type TileStamp } from '@pixelrpg/engine'
+import {
+  type EntityDefinition,
+  isPieceStamp,
+  type MapPiece,
+  type PieceStamp,
+  resolvePlacementDefinition,
+  type TileStamp,
+} from '@pixelrpg/engine'
 import { RECENT_SWATCH_PX } from '@pixelrpg/gjs'
 import { PIECE_KEY_PREFIX } from '../../services/brush-keys.ts'
+import { visualOf } from '../../services/entity-visuals.ts'
 import { pieceName } from '../../services/piece-words.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
 import { loadObjectSheets, type ObjectSheets } from './object-descriptors.ts'
@@ -40,9 +48,10 @@ export class HeldPieces {
     return null
   }
 
-  add(stamp: TileStamp): string {
+  /** `name` = what it is called, where it has more of one than its size. */
+  add(stamp: TileStamp, name = pieceName(stamp)): string {
     const key = `${PIECE_KEY_PREFIX}${++this.taken}`
-    this.pieces.set(key, { stamp, name: pieceName(stamp), picture: null })
+    this.pieces.set(key, { stamp, name, picture: null })
     return key
   }
 
@@ -55,23 +64,44 @@ export class HeldPieces {
   async draw(key: string, resource: Resource): Promise<boolean> {
     const held = this.pieces.get(key)
     if (!held?.stamp.piece) return false
-    const ids = held.stamp.piece.layers.flatMap(({ cells }) => cells.flat().map(({ spriteSetId }) => spriteSetId))
+    const things = thingTiles(held.stamp.piece, resource.data?.entityLibrary ?? [])
+    const ids = [...held.stamp.piece.layers.flatMap(({ cells }) => cells.flat()), ...things].map((t) => t.spriteSetId)
     const sheets = await loadObjectSheets(resource, new Set(ids))
-    held.picture = pictureOf(held.stamp, held.stamp.piece, sheets, (id, sprite) =>
-      Boolean(resource.spriteSets.get(id)?.hasHoles(sprite)),
-    )
+    held.picture = pictureOf({ ...held.stamp, piece: held.stamp.piece }, sheets, holesIn(resource), { things })
     return held.picture !== null
   }
 }
 
 type Holes = (spriteSetId: string, spriteId: number) => boolean
 
+/** Whether a tile lets one see what is under it, as the sheets of `resource` have it. */
+export const holesIn =
+  ({ spriteSets }: Pick<Resource, 'spriteSets'>): Holes =>
+  (id, sprite) =>
+    Boolean(spriteSets.get(id)?.hasHoles(sprite))
+
+/** The picture of a thing in the cell where it stands. */
+export interface ThingTile {
+  readonly x: number
+  readonly y: number
+  readonly spriteSetId: string
+  readonly spriteId: number
+}
+
+/** The doors, signs and people of a piece: without its door a house looks closed. */
+function thingTiles({ things = [] }: MapPiece, library: readonly EntityDefinition[]): ThingTile[] {
+  return things.flatMap(({ x, y, placement }) => {
+    const visual = visualOf(resolvePlacementDefinition(placement, [...library]))
+    return visual ? [{ x, y, ...visual }] : []
+  })
+}
+
 /** The piece as it looks on the map, in the middle of a square: the swatches are square. */
 export function pictureOf(
-  { columns, rows }: TileStamp,
-  { layers }: MapPiece,
+  { columns, rows, piece: { layers } }: PieceStamp,
   sheets: ObjectSheets,
   holes: Holes,
+  { things = [], px = RECENT_SWATCH_PX }: { things?: readonly ThingTile[]; px?: number } = {},
 ): Gdk.Paintable | null {
   const side = Math.max(columns, rows)
   const snapshot = new Gtk.Snapshot()
@@ -83,27 +113,28 @@ export function pictureOf(
     const x = (side - columns) / 2 + (index % columns)
     const y = (side - rows) / 2 + Math.floor(index / columns)
     snapshot.translate(new Graphene.Point({ x: x * TILE_PX, y: y * TILE_PX }))
-    for (const { spriteSetId, spriteId } of stack.slice(Math.max(0, floor))) {
+    const standing = things.filter((thing) => thing.y * columns + thing.x === index)
+    for (const { spriteSetId, spriteId } of [...stack.slice(Math.max(0, floor)), ...standing]) {
       sheets.get(spriteSetId)?.sprites[spriteId]?.createPaintable().snapshot(snapshot, TILE_PX, TILE_PX)
     }
     snapshot.restore()
   }
   const node = snapshot.to_node()
-  return node ? swatchOf(node, side * TILE_PX) : null
+  return node ? swatchOf(node, side * TILE_PX, px) : null
 }
 
 /**
- * One picture of `node`, as big as a swatch: the strip grows with what is in
+ * One picture of `node`, `px` big, for the strip as big as a swatch: that one grows with what is in
  * it. Tiles scaled down one by one would show a light line between them.
  */
-export function swatchOf(node: Gsk.RenderNode, side: number): Gdk.Paintable | null {
+export function swatchOf(node: Gsk.RenderNode, side: number, px = RECENT_SWATCH_PX): Gdk.Paintable | null {
   const renderer = new Gsk.CairoRenderer()
   renderer.realize(null)
   const texture = renderer.render_texture(node, rect(side))
   renderer.unrealize()
   const snapshot = new Gtk.Snapshot()
-  snapshot.append_scaled_texture(texture, Gsk.ScalingFilter.TRILINEAR, rect(RECENT_SWATCH_PX))
-  return snapshot.to_paintable(new Graphene.Size({ width: RECENT_SWATCH_PX, height: RECENT_SWATCH_PX }))
+  snapshot.append_scaled_texture(texture, Gsk.ScalingFilter.TRILINEAR, rect(px))
+  return snapshot.to_paintable(new Graphene.Size({ width: px, height: px }))
 }
 
 function rect(side: number): Graphene.Rect {
