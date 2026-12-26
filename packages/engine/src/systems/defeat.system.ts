@@ -171,9 +171,8 @@ export class DefeatSystem extends System {
    * makes a `heart` entity with a `visual` gets a heart on the ground,
    * and its `item` / `trigger` components are only filled in when it
    * carries none. Without a match the drop is the bare pair, which in
-   * runtime mode renders nothing — an invisible pickup is the honest cost
-   * of `dropItemId` having no appearance anywhere until `item-def` ships
-   * (TODO.md), and inventing a placeholder icon here would hide it.
+   * runtime mode renders nothing; a placeholder icon here would hide that
+   * the author has made no such thing.
    */
   private spawnDrop(itemId: string, tile: TileTransformComponent, scene: Scene): void {
     const id = `drop:${itemId}:${tile.tileX},${tile.tileY}:${Math.floor(Math.random() * 1e9)}`

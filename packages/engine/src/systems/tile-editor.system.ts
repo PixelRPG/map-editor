@@ -19,7 +19,6 @@ import {
   DragIntentComponent,
   EditorModeComponent,
   type EditorTool,
-  MapEditorComponent,
   PendingPlacementMoveComponent,
   PendingStopsComponent,
   PendingWayComponent,

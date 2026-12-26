@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Actor } from 'excalibur'
+import type { Actor } from 'excalibur'
 import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import {
   conditionStateFor,
