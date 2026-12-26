@@ -296,6 +296,7 @@ function namePage(
       ? pictureRow({
           refOptions: () => pictures,
           setKey: 'spriteSetId',
+          isCarried: true,
           fullView: false,
           onPick: (pick) => {
             picked = pick
@@ -305,7 +306,11 @@ function namePage(
         })
       : null
   function showPicture(): void {
-    look?.show({ type: 'visual', ...(chosenPicture() ?? known()?.picture ?? template.picture) })
+    const own = chosenPicture() ?? known()?.picture
+    // Said only of a name somebody typed: the one it opens with asks for nothing yet.
+    const isUnknown = !own && !known() && ![suggestion, ''].includes(entry.get_text().trim())
+    const note = isUnknown ? _('No picture has this name. Tap to choose one.') : undefined
+    look?.show({ type: 'visual', ...(own ?? template.picture) }, note)
   }
   if (look) group.add(look.row)
   entry.connect('changed', showPicture)

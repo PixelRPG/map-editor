@@ -30,6 +30,11 @@ export default async () => {
       expect(probe.newItemCalled('')).toBe(null)
     })
 
+    await it('says that no picture has the name somebody typed', async () => {
+      const said = 'No picture has this name. Tap to choose one.'
+      expect(probe.pictureNotes(['Zorp', 'Fish', 'Net', ''])).toStrictEqual(['A set', said, 'A set', 'A set', 'A set'])
+    })
+
     await it('asks what is in a new chest, or leaves it for later', async () => {
       expect(probe.newChest('Bell')).toBe('bell')
       expect(probe.newChest(null)).toBe('')

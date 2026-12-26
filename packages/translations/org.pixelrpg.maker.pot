@@ -3328,6 +3328,9 @@ msgstr ""
 msgid "No music"
 msgstr ""
 
+msgid "No picture has this name. Tap to choose one."
+msgstr ""
+
 msgid "No pictures yet"
 msgstr ""
 
