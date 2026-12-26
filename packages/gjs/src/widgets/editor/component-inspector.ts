@@ -107,7 +107,6 @@ export interface TalkTakenOut {
   putBack(now: EntityDefinition): EntityDefinition
 }
 
-/** Project-scoped options injected by the host for the `*-ref` field pickers. */
 /** For what an opener is asked. */
 export interface LockAsk {
   /** It has no state for "open", so the lock needs a flag to remember that. */
@@ -118,6 +117,7 @@ export interface LockAsk {
   readonly keysOnly?: boolean
 }
 
+/** Project-scoped options injected by the host for the `*-ref` field pickers. */
 export interface ComponentRefOptions {
   maps?: ReadonlyArray<{ value: string; label: string }>
   appearances?: ReadonlyArray<{ value: string; label: string }>
