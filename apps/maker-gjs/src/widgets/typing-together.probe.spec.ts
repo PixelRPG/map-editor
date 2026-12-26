@@ -503,6 +503,20 @@ export default async () => {
       })
     })
 
+    await it('empties the hand when the friend deletes the thing in it, and says who did', async () => {
+      await shared(async (t) => {
+        await t.openRoom()
+        show(t, 'set-object-brush', 'chest')
+        t.friend.removeEntity('tom', 'cast')
+        await t.arrive()
+        expect([t.tool(), t.notices()]).toStrictEqual(['object', []])
+        t.friend.removeEntity('chest', 'cast')
+        await t.arrive()
+        expect(t.tool()).toBe('select')
+        expect(t.notices().map(([words]) => words)).toStrictEqual(['Tom removed “Chest”.'])
+      })
+    })
+
     await it('the row of a layer stays when the friend renames another', async () => {
       await shared(async (t) => {
         await t.openRoom()

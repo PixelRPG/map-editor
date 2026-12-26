@@ -300,6 +300,11 @@ export class CollabSession implements CollabLinkOwner {
     return others.length > 1 ? null : (this.nameOf(others[0]?.peerId) ?? this.endName)
   }
 
+  /** Whose edit is being dealt with this moment; `null` for one made here, or when nobody knows. */
+  get authorName(): string | null {
+    return this.nameOf(this.author)
+  }
+
   /** Who a session was with that is over: the host, or for the host the last guest. */
   get endName(): string | null {
     const [link] = this.links

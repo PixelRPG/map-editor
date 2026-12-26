@@ -27,6 +27,7 @@ import { TEMPLATES_ROOT } from '../services/templates.ts'
 import type Gdk from '@girs/gdk-4.0'
 import type { EntityDefinition, TileStamp } from '@pixelrpg/engine'
 import type { ActionHome } from '../services/action-asker.ts'
+import type { SessionCoordinatorContext } from '../services/session-coordinator.ts'
 import type { BrushHand } from './scene-editor/brush-hand.ts'
 import { PlayerOptionsService } from '../services/player-options.service.ts'
 import { CoachMarksService } from '../services/coach-marks.service.ts'
@@ -670,6 +671,9 @@ export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
   host._toasts.showNotice = (message) => void said.push(message)
   const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
   internals._router.setView('map')
+  const plum = project.resource.data.spriteSets.find(({ id }) => id === 'plum')
+  const map = project.resource.maps.get('blank-scene')?.mapData
+  if (map && plum) map.spriteSets = [...(map.spriteSets ?? []), plum]
   await view.loadTileset(project, 'plum', 65536)
   const action = internals._winActions.lookup_action('set-tool') as Gio.SimpleAction
   action.set_enabled(true)
@@ -680,6 +684,59 @@ export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
   const after = action.get_state()?.get_string()[0]
   window.destroy()
   return { tool: after, said }
+}
+
+/** The sheet, or a ground of it, goes from the map while the pencil has it in the hand: the friend's doing, or one's own. */
+export async function takenFromHand(what: 'sheet' | 'terrain', friend: string | null) {
+  const { window, internals } = openWindow()
+  const view = internals._scene_editor_view as unknown as {
+    _hand: BrushHand
+    loadTileset(project: object, spriteSetId: string, firstGid: number): Promise<void>
+  }
+  view._hand.memory = { load: () => [], save: () => {} }
+  const said: string[] = []
+  const host = window as unknown as { _toasts: { showNotice(message: string): void }; _emptyHand(): void }
+  host._toasts.showNotice = (message) => void said.push(message)
+  Object.assign(internals._session, { connectedCollab: () => ({ authorName: friend, peerName: friend }) })
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+  Object.defineProperty(window, '_loadedProject', { value: project })
+  Object.assign(internals._scenes, { _currentSceneId: 'blank-scene' })
+  internals._router.setView('map')
+  await view.loadTileset(project, 'roguelike', 1)
+  const tool = internals._winActions.lookup_action('set-tool') as Gio.SimpleAction
+  tool.set_enabled(true)
+  tool.change_state(GLib.Variant.new_string('pencil'))
+  if (what === 'terrain') Object.defineProperty(view, '_activeTerrainId', { value: 'path' })
+  const now = () => tool.get_state()?.get_string()[0]
+  host._emptyHand()
+  const before = now()
+  const map = project.resource.maps.get('blank-scene')?.mapData
+  const sheet = project.resource.spriteSets.get('roguelike')?.data
+  if (what === 'sheet' && map) map.spriteSets = []
+  if (what === 'terrain' && sheet) sheet.terrains = sheet.terrains?.filter(({ id }) => id !== 'path')
+  host._emptyHand()
+  const after = now()
+  window.destroy()
+  return { before, after, said }
+}
+
+/** What the window shows a guest who is out of a friend's game, and once they are back in. */
+export function friendMissing() {
+  const { window, internals } = openWindow()
+  const { ctx } = internals._session as unknown as { ctx: SessionCoordinatorContext }
+  const line = window as unknown as { _way_back_line: Gtk.Revealer; _way_back_label: Gtk.Label }
+  const { rosterChip } = (internals._scene_editor_view as unknown as { _editor: SceneEditor })._editor
+  const look = () => ({
+    line: line._way_back_line.get_reveal_child() ? line._way_back_label.get_label() : null,
+    chipOnMap: rosterChip.get_tooltip_text(),
+    discs: rosterChip.rosterSize,
+  })
+  ctx.showWayBack({ code: 'abc', who: 'Mia', game: 'Meadow', alone: false })
+  const out = look()
+  ctx.showWayBack(null)
+  const back = look()
+  window.destroy()
+  return { out, back }
 }
 
 /** Scroll the pages, show the same map and then another; report where the lists stand each time. */

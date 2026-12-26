@@ -556,6 +556,10 @@ Every text field that shows something of the project is a `ProjectField` (`packa
 
 The spec is one table over every kind of page, `apps/maker-gjs/src/widgets/typing-together.probe.spec.ts`.
 
+### What a friend takes out of the hand
+
+A tileset taken off the map, a ground removed from its sheet, a thing deleted from the game: whoever had it in the hand would paint with something else at the next tap. The hand is emptied (the tool goes to Select) and a message says which friend did it (`SceneEditorView.dropWhatIsGone`). `CollabSession.authorName` knows that only while the edit is applied. "Remove" in More tiles looks again when it is pressed: a sheet somebody has painted with since stays, and the open list says so.
+
 ### Ending a session
 
 `__session/end` is the last message on the op channel. Whoever presses the button takes nothing in from that moment, not even what had arrived and was waiting; the state is back before the room and the line are closed. The other side first puts in what was sent before the goodbye, then says who ended it and that the copy stays. A line that breaks without a goodbye is told apart from one that was ended. The room outlives the lines: when the last guest leaves or the connection breaks, the host is back to `hosting` with the same code, and the guest can come back. While others are still there the session goes on, and only `guest-left` is said. Where the connection broke, the guest's message has a button for it, “Join again”, and [the way back](#joiner-joins) stays after it. Only the host's own button, opening another game or closing the app ends the sharing.

@@ -626,6 +626,11 @@ msgid_plural "%s tiles visible"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: first a friend, then what somebody was painting with here.
+#, javascript-format
+msgid "%s took the tiles “%s” off this map."
+msgstr ""
+
 #. Translators: two people wrote in one field at once; first the other person, then what is in the field.
 #, javascript-format
 msgid "%s wrote here at the same moment. Now it says “%s”."

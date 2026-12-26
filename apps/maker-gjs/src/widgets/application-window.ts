@@ -1564,6 +1564,7 @@ export class ApplicationWindow
       this._projectStore.on(event, () => this._scene_editor_view.refreshRounds())
     }
     this._projectStore.on('entity-library-changed', ({ source }) => {
+      this._emptyHand()
       this._firstSteps.libraryChanged(source !== 'remote')
       if (this._router.currentView === 'map') void this._scene_editor_view.refreshThings()
       this._refreshFirstSteps()
@@ -1585,6 +1586,7 @@ export class ApplicationWindow
     this._projectStore.on('sprite-sets-changed', ({ spriteSetId }) => {
       const sheet = spriteSetId ? this._projectStore.resource?.spriteSets.get(spriteSetId)?.data : undefined
       this._engineCtl.engine?.spriteSetsChanged(sheet)
+      this._emptyHand()
       const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
       if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
     })
@@ -1642,6 +1644,7 @@ export class ApplicationWindow
     // a snapshot taken when the sheet loaded, so it has to be retaken.
     this._projectStore.on('terrains-changed', ({ spriteSetId }) => {
       const data = this._projectStore.resource?.spriteSets.get(spriteSetId)?.data
+      this._emptyHand()
       this._scene_editor_view.refreshTerrains(spriteSetId, data?.terrains, data?.spriteWidth ?? 0)
     })
     // An inbound `__project/map.editor-data` patched a map (the store
@@ -3548,6 +3551,18 @@ export class ApplicationWindow
     this._session.setBrowsing(this._router.currentView === 'welcome')
   }
 
+  /** What is in the hand on the map may just have gone; who took it is known only in this moment. */
+  private _emptyHand(): void {
+    const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
+    const gone = project && mapId ? this._scene_editor_view.dropWhatIsGone(project, mapId) : null
+    const who = this._session.connectedCollab()?.authorName
+    // Of a sheet that was deleted the store tells by itself.
+    if (!gone || gone.isDeleted || !who || this._router.currentView !== 'map') return
+    // Translators: first a friend, then what somebody was painting with here.
+    const sentence = gone.kind === 'sheet' ? _('%s took the tiles “%s” off this map.') : _('%s removed “%s”.')
+    this._toasts.showSessionNotice(this._ofFriend(sentence, gone.name))
+  }
+
   /** Only who has a sheet in the hand misses it when the friend deletes it. */
   private _isPaintingWith(spriteSetId: string): boolean {
     return this._router.currentView === 'map' && this._scene_editor_view.sheetInHand === spriteSetId
@@ -3572,7 +3587,9 @@ export class ApplicationWindow
         label: _('Paint with it'),
         press: () => this._goToMapWith(id, { arm: paint, armOnOpened: paint }),
       })
-    } else if (['files-left-out', 'tiles-kept', 'sheet-deleted', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
+    } else if (notice.kind === 'sheet-deleted') {
+      this._toasts.showSessionNotice(text)
+    } else if (['files-left-out', 'tiles-kept', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
       this._toasts.showNotice(text)
     } else if (notice.kind === 'overruled') {
       const { words, takeMine } = notice
