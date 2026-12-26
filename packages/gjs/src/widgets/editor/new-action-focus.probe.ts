@@ -158,7 +158,7 @@ export function openThing(
       }
       await settle()
     },
-    /** Choose the item (`''`: none) in the open question, close it, and say which line has the keyboard then. */
+    /** Choose the item (`''`: none) in the open question and close it. */
     async answerWhen(item: string) {
       await until(() => window.get_visible_dialog() !== null)
       const dialog = window.get_visible_dialog()
@@ -174,7 +174,6 @@ export function openThing(
       }
       dialog?.force_close()
       await settle()
-      return focused()
     },
     /** Whether the words of the ability "Dialogue" are on the page. */
     hasDialogue: () => {

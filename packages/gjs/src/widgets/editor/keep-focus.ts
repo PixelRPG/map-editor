@@ -1,3 +1,4 @@
+import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
@@ -80,10 +81,17 @@ export function returnTo(row: Gtk.Widget): () => void {
   return () => {
     // After the dialog closed and gave the focus back.
     GLib.idle_add(GLib.PRIORITY_LOW, () => {
-      back()
+      if (keeper && !isInClosedDialog(keeper)) back()
       return GLib.SOURCE_REMOVE
     })
   }
+}
+
+/** Whether the dialog around `widget` was closed meanwhile: the focus is where it belongs by now. */
+function isInClosedDialog(widget: Gtk.Widget): boolean {
+  const dialog = widget.get_ancestor(Adw.Dialog.$gtype)
+  const window = widget.get_root() as (Gtk.Root & Partial<Pick<Adw.Window, 'get_visible_dialog'>>) | null
+  return dialog !== null && window?.get_visible_dialog?.() !== dialog
 }
 
 /** The digits in a number field that it has not taken yet. */

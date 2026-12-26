@@ -266,7 +266,8 @@ export default async () => {
       await thing.type('Line 1', 'Where is my bell?')
       await thing.click(OTHER)
       expect(thing.types()).toStrictEqual(['trigger', 'actions'])
-      expect(await thing.answerWhen('Bell')).toBe('Line 1')
+      await thing.answerWhen('Bell')
+      expect(await thing.focused('Line 1')).toBe('Line 1')
       expect(thing.talk()).toStrictEqual([
         [null, 'Where is my bell?'],
         ['When “Bell” is in the bag', ''],
