@@ -67,7 +67,7 @@ export class MemoryWriter {
   ) {}
 
   /**
-   * Hand the view the shared live-state service. The Game memory page is
+   * Listen to the shared live-state service. The Game memory page is
    * redrawn from its snapshot every time it changes — the service fires
    * on flag events only, so there is no timer here and nothing is
    * subscribed outside a run.
