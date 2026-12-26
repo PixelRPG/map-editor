@@ -27,6 +27,11 @@ msgstr " oder "
 msgid "%1 of %2 seconds"
 msgstr "%1 von %2 Sekunden"
 
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is an item.
+#, javascript-format
+msgid "%1$s asks for “%2$s”."
+msgstr "%1$s verlangt „%2$s“."
+
 #. Translators: a short condition; %1$s is the name of a person.
 #. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #, javascript-format
@@ -46,6 +51,21 @@ msgstr "%1$s verschwindet"
 #, javascript-format
 msgid "%1$s goes home"
 msgstr "%1$s geht nach Hause"
+
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is something the game remembers, like “Bridge is up”.
+#, javascript-format
+msgid "%1$s waits until the game remembers “%2$s”."
+msgstr "%1$s wartet, bis sich das Spiel „%2$s“ merkt."
+
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is a person.
+#, javascript-format
+msgid "%1$s waits until the hero has talked to “%2$s”."
+msgstr "%1$s wartet, bis deine Spielfigur mit „%2$s“ geredet hat."
+
+#. Translators: %1$s is a gate or a person, with quotes around it; %2$s is a person.
+#, javascript-format
+msgid "%1$s waits until “%2$s” comes along."
+msgstr "%1$s wartet, bis „%2$s“ mitkommt."
 
 #. Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
 #, javascript-format
@@ -1260,6 +1280,20 @@ msgstr "Anstoßen"
 msgid "Bush bushes hedge plant"
 msgstr "Busch Büsche Strauch Hecke Pflanze"
 
+msgid "But that never happens in the game."
+msgstr "Aber das passiert nie im Spiel."
+
+msgid "But the hero cannot get to where that happens."
+msgstr "Aber deine Spielfigur kommt nicht dorthin, wo das passiert."
+
+msgid "But the hero only gets to that afterwards."
+msgstr "Aber dazu kommt deine Spielfigur erst danach."
+
+#. Translators: %s is a person or a thing that has an item.
+#, javascript-format
+msgid "But “%s” has it, and the hero only gets there after that."
+msgstr "Aber den Gegenstand hat „%s“, und dorthin kommt deine Spielfigur erst danach."
+
 msgid "Button"
 msgstr "Knopf"
 
@@ -1407,11 +1441,11 @@ msgid "Changes it, on %s"
 msgstr "Ändert sie, auf %s"
 
 msgid "Changes the music to it"
-msgstr "Macht ihn zur Musik"
+msgstr "Stellt die Musik darauf um"
 
 #, javascript-format
 msgid "Changes the music to it, on %s"
-msgstr "Macht ihn zur Musik, auf %s"
+msgstr "Stellt die Musik darauf um, auf %s"
 
 #. The host's detail header takes its title from here — also when the
 #. pane is not attached yet, so a roster that arrives during
@@ -2773,6 +2807,18 @@ msgstr "Ist Ja"
 msgid "It chases your hero and does not talk."
 msgstr "Es jagt deine Spielfigur und redet nicht."
 
+#, javascript-format
+msgid "It ends at “%1$s” on %2$s. The hero cannot get there: something is in the way."
+msgstr "Es endet bei „%1$s“ auf %2$s. Deine Spielfigur kommt nicht hin: Etwas ist im Weg."
+
+#, javascript-format
+msgid "It ends on %1$s, and nothing leads there. The hero gets as far as %2$s."
+msgstr "Es endet auf %1$s, und nichts führt dorthin. Deine Spielfigur kommt nur bis %2$s."
+
+#, javascript-format
+msgid "It ends on %1$s. The hero cannot get to “%2$s” on %3$s, which leads there."
+msgstr "Es endet auf %1$s. Deine Spielfigur kommt nicht zu „%2$s“ auf %3$s, und das führt dorthin."
+
 msgid "It goes to the autosave, never over a save the player made."
 msgstr "Das geht in den automatischen Spielstand, nie über einen selbst gespeicherten."
 
@@ -2854,8 +2900,8 @@ msgid "Its file is “%s”. What you build with it is kept."
 msgstr "Die Datei heißt „%s“. Was du damit baust, bleibt erhalten."
 
 #, javascript-format
-msgid "Its file “%s” is broken or missing. The rest of your game is fine."
-msgstr "Ihre Datei „%s“ ist kaputt oder fehlt. Der Rest deines Spiels ist in Ordnung."
+msgid "Its file “%s” is missing, broken or from a newer app. The rest of your game is fine."
+msgstr "Ihre Datei „%s“ fehlt, ist kaputt oder kommt aus einer neueren App. Der Rest deines Spiels ist in Ordnung."
 
 msgid "Its layer is locked."
 msgstr "Die Ebene ist gesperrt."
@@ -3650,6 +3696,9 @@ msgstr "Noch keine Kachelsätze. Füge ein Paket hinzu oder importiere einen, um
 msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr "Noch keine Zonen. Markiere einen Bereich der Karte, zum Beispiel für eigene Musik oder Stimmung."
 
+msgid "Nobody can finish the game"
+msgstr "Niemand kann das Spiel zu Ende spielen"
+
 #. Translators: a task is something there is to do in the game; %s is its title.
 #, javascript-format
 msgid "Nobody can finish the task “%s”"
@@ -3674,6 +3723,9 @@ msgstr "Noch ist niemand sonst hier."
 #, javascript-format
 msgid "Nobody gives “%s”"
 msgstr "Niemand gibt „%s“ her"
+
+msgid "Nobody in the game gives it."
+msgstr "Im Spiel gibt das niemand her."
 
 msgid "Nobody in the game says anything yet."
 msgstr "Im Spiel sagt noch niemand etwas."
@@ -7220,6 +7272,11 @@ msgstr "„%s“ führt ins Leere"
 #, javascript-format
 msgid "“%s” goes to the bin. You can get it back from there."
 msgstr "„%s“ kommt in den Papierkorb. Von dort kannst du es zurückholen."
+
+#. Translators: %s is a person or a thing that has an item.
+#, javascript-format
+msgid "“%s” has it, and the hero cannot get there."
+msgstr "Den Gegenstand hat „%s“, und deine Spielfigur kommt nicht hin."
 
 #, javascript-format
 msgid "“%s” has no round to walk yet"

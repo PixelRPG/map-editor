@@ -1,0 +1,139 @@
+{
+  "game-project.json": {
+    "version": "1.0.0",
+    "id": "old-b",
+    "name": "Garden",
+    "startup": {"initialMapId":"blank-scene","initialX":0,"initialY":0,"initialDirection":"down"},
+    "maps": [
+      {"id":"blank-scene","name":"Garden","path":"./maps/blank-scene.json","type":"map","category":"overworld"},
+      {"id":"cave","name":"Cave","path":"./maps/cave.json","type":"map","category":"overworld"}
+    ],
+    "mapCategories": [{"id":"overworld","name":"Overworld"}],
+    "spriteSets": [
+      {"id":"scientist","path":"./spritesets/scientist.json","type":"spriteset","category":"characters"},
+      {"id":"my-drawings","path":"./spritesets/my-drawings.json","type":"spriteset","category":"environments"}
+    ],
+    "properties": {"gameTitle":"Garden b","author":"","version":"0.1.0","description":"Created from the blank starter template","defaultTileSize":16},
+    "editorData": {"template":"blank-starter"},
+    "entityLibrary": [
+      {"id":"scientist","name":"Scientist","components":[{"type":"visual","spriteSetId":"scientist","spriteId":0,"animationId":"idle-down"},{"type":"movement","tilesPerSec":6}],"editorData":{"template":"character","category":"hero"}},
+      {"id":"start","name":"Start","components":[{"type":"spawn-point","spawnId":"player"}],"editorData":{"template":"spawn-point","icon":"go-home-symbolic"}},
+      {"id":"anna","name":"Anna","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":4},{"type":"movement","tilesPerSec":3},{"type":"dialogue","dialogueId":"anna-hello"},{"type":"trigger","on":"action-button"}],"editorData":{"template":"npc","icon":"avatar-default-symbolic"}},
+      {"id":"chest","name":"Chest","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":5},{"type":"collision","solid":true},{"type":"trigger","on":"action-button"},{"type":"actions","actions":[{"id":"a-give","type":"give-item","itemId":"Cave Key","qty":1},{"id":"a-flag","type":"set-flag","flag":"Chest Open","value":true},{"id":"a-say","type":"show-text","text":"You found a key."}]}],"editorData":{"template":"chest","icon":"package-x-generic-symbolic"}},
+      {"id":"coin","name":"Coin","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":3},{"type":"item","itemId":"Gold Coin","qty":2},{"type":"trigger","on":"walk-onto"}],"editorData":{"template":"item","icon":"starred-symbolic"}},
+      {"id":"note","name":"Note","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":1},{"type":"collision","solid":true},{"type":"trigger","on":"action-button"},{"type":"actions","actions":[{"id":"a-text","type":"show-text","text":"Cave this way."}]}],"editorData":{"template":"sign","icon":"view-list-symbolic"}},
+      {"id":"cave-door","name":"Cave door","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":7},{"type":"collision","solid":true},{"type":"trigger","on":"action-button"},{"type":"actions","actions":[{"id":"a-tp","type":"teleport","targetMapId":"cave","targetTileX":2,"targetTileY":4}]}],"editorData":{"template":"door","icon":"go-next-symbolic"}},
+      {"id":"way-back","name":"Way back","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":7},{"type":"trigger","on":"walk-onto"},{"type":"teleport","targetMapId":"blank-scene","targetTileX":15,"targetTileY":9}],"editorData":{"template":"teleport","icon":"mail-forward-symbolic"}},
+      {"id":"end","name":"End","components":[{"type":"visual","spriteSetId":"my-drawings","spriteId":3},{"type":"trigger","on":"walk-onto"},{"type":"actions","actions":[{"id":"e-0","type":"set-flag","flag":"Has Won","value":true},{"id":"e-1","type":"show-text","text":"You did it!"}]}],"editorData":{"template":"trigger","icon":"media-playback-start-symbolic"}}
+    ],
+    "playerActorId": "scientist"
+  },
+  "maps/blank-scene.json": {
+    "id": "blank-scene",
+    "name": "Garden",
+    "version": "1.0.0",
+    "tileWidth": 16,
+    "tileHeight": 16,
+    "columns": 20,
+    "rows": 14,
+    "spriteSets": [{"id":"my-drawings","path":"../spritesets/my-drawings.json","type":"spriteset","firstGid":1}],
+    "layers": [
+      {"id":"layer_0","name":"Background","visible":true,"sprites":[{"x":0,"y":4,"spriteSetId":"my-drawings","spriteId":2},{"x":1,"y":4,"spriteSetId":"my-drawings","spriteId":0},{"x":2,"y":4,"spriteSetId":"my-drawings","spriteId":0},{"x":3,"y":4,"spriteSetId":"my-drawings","spriteId":0},{"x":4,"y":4,"spriteSetId":"my-drawings","spriteId":0},{"x":5,"y":4,"spriteSetId":"my-drawings","spriteId":0},{"x":6,"y":4,"spriteSetId":"my-drawings","spriteId":0},{"x":7,"y":4,"spriteSetId":"my-drawings","spriteId":0}]},
+      {"id":"top","name":"Tree tops","visible":true,"sprites":[{"x":5,"y":9,"spriteId":3,"spriteSetId":"my-drawings"}],"tier":"overlay","zIndex":3}
+    ],
+    "objectPlacements": [
+      {"id":"p-start","layerId":"layer_0","tileX":2,"tileY":9,"defId":"start"},
+      {"id":"p-anna","layerId":"layer_0","tileX":4,"tileY":8,"defId":"anna"},
+      {"id":"p-chest","layerId":"layer_0","tileX":7,"tileY":8,"defId":"chest"},
+      {"id":"p-coin","layerId":"layer_0","tileX":10,"tileY":9,"defId":"coin"},
+      {"id":"p-sign","layerId":"layer_0","tileX":13,"tileY":8,"defId":"note","overrides":{"name":"Way sign","components":[{"type":"actions","actions":[{"id":"a-text","type":"show-text","text":"Down into the cave!"}]}]}},
+      {"id":"p-door","layerId":"layer_0","tileX":15,"tileY":8,"defId":"cave-door"}
+    ]
+  },
+  "maps/cave.json": {
+    "id": "cave",
+    "name": "cave",
+    "version": "1.0.0",
+    "tileWidth": 16,
+    "tileHeight": 16,
+    "columns": 12,
+    "rows": 9,
+    "spriteSets": [{"id":"my-drawings","path":"../spritesets/my-drawings.json","type":"spriteset","firstGid":1}],
+    "layers": [
+      {"id":"layer_0","name":"Background","visible":true,"sprites":[{"x":0,"y":4,"spriteSetId":"my-drawings","spriteId":2},{"x":1,"y":4,"spriteSetId":"my-drawings","spriteId":1},{"x":2,"y":4,"spriteSetId":"my-drawings","spriteId":1},{"x":3,"y":4,"spriteSetId":"my-drawings","spriteId":1},{"x":4,"y":4,"spriteSetId":"my-drawings","spriteId":1},{"x":5,"y":4,"spriteSetId":"my-drawings","spriteId":1},{"x":6,"y":4,"spriteSetId":"my-drawings","spriteId":1},{"x":7,"y":4,"spriteSetId":"my-drawings","spriteId":1}]},
+      {"id":"top","name":"Tree tops","visible":true,"sprites":[{"x":9,"y":2,"spriteId":3,"spriteSetId":"my-drawings"}],"tier":"overlay","zIndex":3}
+    ],
+    "objectPlacements": [
+      {"id":"c-back","layerId":"layer_0","tileX":1,"tileY":4,"defId":"way-back"},
+      {"id":"c-end","layerId":"layer_0","tileX":9,"tileY":4,"defId":"end"}
+    ],
+    "backgroundColor": "#201820"
+  },
+  "spritesets/my-drawings.json": {
+    "version": "1.0.0",
+    "id": "my-drawings",
+    "name": "My drawings",
+    "image": {"id":"main","path":"my-drawings.png","type":"image"},
+    "spriteWidth": 16,
+    "spriteHeight": 16,
+    "columns": 8,
+    "rows": 1,
+    "margin": 0,
+    "spacing": 0,
+    "sprites": [
+      {"id":0,"col":0,"row":0},
+      {"id":1,"col":1,"row":0},
+      {"id":2,"col":2,"row":0,"tileProperties":{"walkable":false,"surface":"stone"}},
+      {"id":3,"col":3,"row":0},
+      {"id":4,"col":4,"row":0},
+      {"id":5,"col":5,"row":0},
+      {"id":6,"col":6,"row":0},
+      {"id":7,"col":7,"row":0}
+    ]
+  },
+  "spritesets/scientist.json": {
+    "version": "1.0.0",
+    "id": "scientist",
+    "name": "Scientist",
+    "kind": "character",
+    "image": {"id":"main","path":"scientist.png","type":"image"},
+    "spriteWidth": 16,
+    "spriteHeight": 32,
+    "columns": 20,
+    "rows": 1,
+    "margin": 0,
+    "spacing": 0,
+    "sprites": [
+      {"id":0,"col":0,"row":0},
+      {"id":1,"col":1,"row":0},
+      {"id":2,"col":2,"row":0},
+      {"id":3,"col":3,"row":0},
+      {"id":4,"col":4,"row":0},
+      {"id":5,"col":5,"row":0},
+      {"id":6,"col":6,"row":0},
+      {"id":7,"col":7,"row":0},
+      {"id":8,"col":8,"row":0},
+      {"id":9,"col":9,"row":0},
+      {"id":10,"col":10,"row":0},
+      {"id":11,"col":11,"row":0},
+      {"id":12,"col":12,"row":0},
+      {"id":13,"col":13,"row":0},
+      {"id":14,"col":14,"row":0},
+      {"id":15,"col":15,"row":0},
+      {"id":16,"col":16,"row":0},
+      {"id":17,"col":17,"row":0},
+      {"id":18,"col":18,"row":0},
+      {"id":19,"col":19,"row":0}
+    ],
+    "characterAnimations": [
+      {"id":"idle-up","frames":[0],"durationMs":200},
+      {"id":"walk-up","frames":[1,2,3,4],"durationMs":200},
+      {"id":"idle-down","frames":[5],"durationMs":200},
+      {"id":"walk-down","frames":[6,7,8,9],"durationMs":200},
+      {"id":"idle-left","frames":[10],"durationMs":200},
+      {"id":"walk-left","frames":[11,12,13,14],"durationMs":200},
+      {"id":"idle-right","frames":[15],"durationMs":200},
+      {"id":"walk-right","frames":[16,17,18,19],"durationMs":200}
+    ]
+  }
+}

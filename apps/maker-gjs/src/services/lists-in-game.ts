@@ -1,6 +1,7 @@
 import {
   type ActionData,
   blockBodies,
+  type ComponentData,
   type Condition,
   type EntityDefinition,
   type GameProjectData,
@@ -74,22 +75,29 @@ export function knowsEveryMap({ project, maps }: InGameInput): boolean {
 /** The items somebody in the game gives, sells or drops. */
 export function itemsGiven(inGame: readonly OwnLists[]): Set<string> {
   const given = new Set<string>()
-  const gives = (id: unknown): void => {
-    if (typeof id === 'string') given.add(id)
-  }
+  const gives = (id: string) => given.add(id)
   const visit = (action: ActionData): void => {
     if (action.type === 'give-item') gives(action.itemId)
     for (const body of blockBodies(action)) body.forEach(visit)
   }
   for (const { components, lists } of inGame) {
     for (const list of lists) list.forEach(visit)
-    for (const { type, itemId, dropItemId, stock } of components) {
-      if (type === 'item') gives(itemId)
-      else if (type === 'hostile') gives(dropItemId)
-      else if (type === 'shop' && Array.isArray(stock)) for (const line of stock) gives(line?.itemId)
-    }
+    for (const component of components) itemsOf(component).forEach(gives)
   }
   return given
+}
+
+/** What a component gives, sells or drops. */
+export function itemsOf({ type, itemId, dropItemId, stock }: ComponentData): string[] {
+  const ids =
+    type === 'item'
+      ? [itemId]
+      : type === 'hostile'
+        ? [dropItemId]
+        : type === 'shop' && Array.isArray(stock)
+          ? stock.map((line) => line?.itemId)
+          : []
+  return ids.filter((id): id is string => typeof id === 'string' && id !== '')
 }
 
 const partsOf = (thing: EntityDefinition) => ({

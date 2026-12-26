@@ -1,7 +1,7 @@
 import { type Command, decodeOperation, liftOf, markOwn, type Operation, type OwnEdit } from '@pixelrpg/engine'
 
 /** An own edit, and what names it on the wire. */
-type SentEdit = OwnEdit & Pick<Operation, 'seq' | 'mapId'>
+type SentEdit = OwnEdit & Pick<Operation, 'seq' | 'mapId' | 'edit'>
 
 /**
  * The guest's edits the host has not confirmed yet. When both edit the same
@@ -12,17 +12,31 @@ type SentEdit = OwnEdit & Pick<Operation, 'seq' | 'mapId'>
 export class UnconfirmedOps {
   private edits: SentEdit[] = []
 
+  /** `awaiting` hears which edits of a map wait, whenever that changes. */
+  constructor(private readonly awaiting: (mapId: string, edits: ReadonlySet<string>) => void = () => {}) {}
+
   /** `lift` as in `EngineEvent.COMMAND_EXECUTED`; an edit that is made for the first time says itself what it covered. */
   sent(op: Operation, lift?: Command): void {
     const edit = decodeOperation(op)
     if (!edit) return
     markOwn(edit.command)
-    this.edits.push({ ...edit, seq: op.seq, mapId: op.mapId, lift: lift ?? liftOf(edit.command) })
+    this.edits.push({ ...edit, seq: op.seq, mapId: op.mapId, edit: op.edit, lift: lift ?? liftOf(edit.command) })
+    this.tell([op.mapId])
   }
 
   /** The host has applied all our ops below `nextSeq`. */
   confirm(nextSeq: number | undefined): void {
-    if (nextSeq !== undefined) this.edits = this.edits.filter(({ seq }) => seq >= nextSeq)
+    if (nextSeq === undefined) return
+    const done = this.edits.filter(({ seq }) => seq < nextSeq)
+    this.edits = this.edits.filter(({ seq }) => seq >= nextSeq)
+    this.tell(done.map(({ mapId }) => mapId))
+  }
+
+  private tell(maps: readonly (string | undefined)[]): void {
+    for (const id of new Set(maps)) {
+      const names = this.edits.flatMap(({ mapId, edit }) => (mapId === id && edit ? [edit] : []))
+      if (id !== undefined) this.awaiting(id, new Set(names))
+    }
   }
 
   get any(): boolean {

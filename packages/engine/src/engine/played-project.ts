@@ -164,6 +164,11 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void, op
   const data = makeProject()
   const maps: Record<string, MapData> = { room: map('room'), cave: map('cave') }
   prepare?.(maps)
+  return openProject(data, maps, options)
+}
+
+/** Any project, with its maps by their ids. */
+export async function openProject(data: GameProjectData, maps: Record<string, MapData>, options?: ProjectLoadOptions) {
   const events = new EventEmitter<EngineEventMap>()
   const excalibur = fakeExcalibur()
   const engine = Object.create(Engine.prototype) as Engine

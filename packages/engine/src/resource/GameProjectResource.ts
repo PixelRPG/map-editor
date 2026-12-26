@@ -1,6 +1,7 @@
 import { Logger } from 'excalibur'
 import { GameProjectFormat } from '../format/GameProjectFormat'
 import { MapFormat } from '../format/MapFormat.ts'
+import { castAnimationsOf } from '../format/migrate-definitions.ts'
 import { migrateMapFlags } from '../format/migrate-flags'
 import { migrateMapItems } from '../format/migrate-items'
 import { dropStandIns } from '../format/unread-entries.ts'
@@ -51,6 +52,8 @@ export class GameProjectResource {
   public flagsMigrated = false
   /** Same for item ids an old map named by free text. */
   public itemsMigrated = false
+  /** The sheets that took the movements of an old cast: their files must be saved before the project. */
+  public readonly sheetsMigrated = new Set<string>()
   private readonly preloadAllSpriteSets: boolean = true
   private readonly customInitialMapId?: string
   private readonly hostProjectData: GameProjectResourceOptions['projectData']
@@ -151,10 +154,19 @@ export class GameProjectResource {
         this.unreadSheets.add(id)
         return
       }
+      this.takeCastAnimations(id, load.value)
       this.spriteSetResources.set(id, load.value)
     })
 
     this.logger.info(`Loaded ${this.spriteSetResources.size} sprite sets`)
+  }
+
+  /** In an old game the movements belong to the cast; one that already has its own keeps them. */
+  private takeCastAnimations(id: string, { data }: SpriteSetResource): void {
+    const animations = castAnimationsOf(this.data).get(id)
+    if (!animations || data.characterAnimations) return
+    data.characterAnimations = animations
+    this.sheetsMigrated.add(id)
   }
 
   private async loadSpriteSet({ path }: SpriteSetReference): Promise<SpriteSetResource> {

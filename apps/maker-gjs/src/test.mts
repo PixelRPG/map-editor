@@ -204,6 +204,9 @@ import doorSidesSuite from './services/door-sides.spec.js'
 import freeArrivalSuite from './services/free-arrival.spec.js'
 import arrivalsInWallsSuite from './services/arrivals-in-walls.spec.js'
 import walledInSuite from './services/walled-in.spec.js'
+import canBeFinishedSuite from './services/reach/can-be-finished.spec.js'
+import endFindingSuite from './services/reach/end-finding.spec.js'
+import endWatchSuite from './services/reach/end-watch.gjs.spec.js'
 import broughtSystemsSuite from './services/brought-systems.spec.js'
 import gateKeyReminderSuite from './services/gate-key-reminder.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
@@ -418,6 +421,9 @@ const PARTS = {
     freeArrivalSuite,
     arrivalsInWallsSuite,
     walledInSuite,
+    canBeFinishedSuite,
+    endFindingSuite,
+    endWatchSuite,
     broughtSystemsSuite,
     undoToastsSuite,
     gateKeyReminderSuite,
