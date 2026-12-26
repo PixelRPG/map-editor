@@ -10,13 +10,21 @@ const TOUCH_PX = 0.05
 
 /** Whether nothing blocks on the map where that box is. During a run: walls are as they were built for it. */
 export function isRoomFor(map: MapResource, box: FootBox): boolean {
-  return tilesUnder(map, box).every(
-    ({ tileX, tileY }) =>
-      isOnMap(map, tileX, tileY) &&
-      LAYER_PLANES.every((plane) => {
-        const tile = map.getTileMapForPlane(plane)?.getTile(tileX, tileY)
-        return !tile?.isSolid || !blocks(tile, box)
-      }),
+  return tilesUnder(map, box).every((at) => isRoomOn(map, at, box))
+}
+
+/** The tiles that keep that box from being there; empty where there is room. */
+export function tilesInTheWay(map: MapResource, box: FootBox): TileCoord[] {
+  return tilesUnder(map, box).filter((at) => !isRoomOn(map, at, box))
+}
+
+function isRoomOn(map: MapResource, { tileX, tileY }: TileCoord, box: FootBox): boolean {
+  return (
+    isOnMap(map, tileX, tileY) &&
+    LAYER_PLANES.every((plane) => {
+      const tile = map.getTileMapForPlane(plane)?.getTile(tileX, tileY)
+      return !tile?.isSolid || !blocks(tile, box)
+    })
   )
 }
 

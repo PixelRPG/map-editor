@@ -41,6 +41,19 @@ export default async () => {
       find.close()
     })
 
+    await it('says above the list that it was a guess', async () => {
+      const find = probe.openFind()
+      expect(find.says()).toBeNull()
+      find.type('Harbuor')
+      expect([find.says(), find.rows()]).toStrictEqual([
+        'Nothing found for “Harbuor”. Did you mean this?',
+        ['Harbour (Map)'],
+      ])
+      find.type('Harbour')
+      expect(find.says()).toBeNull()
+      find.close()
+    })
+
     await it('marks that word for a finger too, when it taps the field', async () => {
       const find = probe.openFind('boat', { finger: true })
       expect(find.tapField()).toBe('boat')

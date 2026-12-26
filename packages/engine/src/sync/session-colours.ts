@@ -1,15 +1,16 @@
 /**
- * The colours of the people in a session (Adwaita-ish), deliberately without
- * the assistant's default purple (`#9141ac`), so a person and the AI don't
- * collide.
+ * The colours of the people in a session. The assistant's purple
+ * (`DEFAULT_ASSISTANT_INFO`) is not among them, nor any that is close to it for
+ * somebody who sees red and green alike: a blue and a purple are one colour
+ * then. `session-colours.spec.ts` measures it.
  */
 export const PEER_COLOURS = [
-  '#3584e4',
+  '#3da1ff',
   '#33d17a',
   '#f6d32d',
   '#ff7800',
   '#e01b24',
-  '#c061cb',
+  '#dc74a0',
   '#986a44',
   '#33c7de',
 ] as const

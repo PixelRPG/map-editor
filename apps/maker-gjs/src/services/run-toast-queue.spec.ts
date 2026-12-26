@@ -31,6 +31,16 @@ export default async () => {
       for (const message of ['a', 'b', 'a', 'a']) q.push(message, false)
       expect(shown.join()).toBe('b,a')
     })
+    await it('holds a toast with something to do like the others', async () => {
+      const shown: string[] = []
+      const q = new RunToastQueue(into([]))
+      q.push('a', true, into(shown))
+      expect(shown.length).toBe(0)
+      q.flush()
+      expect(shown.join()).toBe('a')
+      q.clear()
+      expect(shown.length).toBe(0)
+    })
     await it('drops held toasts when the run ends', async () => {
       const shown: string[] = []
       const q = new RunToastQueue(into(shown))

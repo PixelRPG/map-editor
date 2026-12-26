@@ -61,6 +61,7 @@ export class BrushFinder {
   private readonly _planesRow = new Gtk.Box({ spacing: 6 })
   private readonly _fieldRow = new Gtk.Box({ spacing: 6, visible: false })
   private readonly _examplesRow = new Gtk.Box({ visible: false })
+  private readonly _tip = new Gtk.Label({ wrap: true, xalign: 0, visible: false, cssClasses: ['caption'] })
   private _focusBefore: Gtk.Widget | null = null
 
   constructor(
@@ -85,6 +86,7 @@ export class BrushFinder {
     this.head.append(this._planesRow)
     this.head.append(this._fieldRow)
     this.head.append(this._examplesRow)
+    this.head.append(this._tip)
 
     leave.connect('clicked', () => this.close())
     this.field.connect('search-changed', () => this._page.onChanged())
@@ -144,6 +146,12 @@ export class BrushFinder {
       new Gtk.Label({ label: _('This is in another tileset of the map:'), wrap: true, xalign: 0, marginTop: 6 }),
     )
     for (const tileset of missing.tilesets) this.answer.append(this._wayTo(tileset))
+  }
+
+  /** What helps with what was found, below the field; `null` for nothing. */
+  setTip(tip: string | null): void {
+    this._tip.set_visible(tip !== null)
+    this._tip.set_label(tip ?? '')
   }
 
   /**

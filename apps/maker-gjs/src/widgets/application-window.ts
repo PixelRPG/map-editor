@@ -129,7 +129,9 @@ import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
-import { itemMissingToastText, targetMissingToastText } from '../services/run-toast-texts.ts'
+import { itemMissingToastText, oldBridgeToastText, targetMissingToastText } from '../services/run-toast-texts.ts'
+import { mendOldBridges } from '../services/old-bridges.ts'
+import { starterOf } from '../services/starter-names.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
@@ -171,6 +173,7 @@ import type { UnseenKind } from '../services/thing-pictures.ts'
 import { isWorthTaking, othersCalled, type Renamed, type RenameHost, takeAlong } from '../services/same-name.ts'
 import { stillCalled } from './same-name-words.ts'
 import { UndoLife, type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
+import { BridgeNotice } from '../services/bridge-notice.ts'
 import { BroughtSystems } from '../services/brought-systems.ts'
 import { MapMessages } from '../services/map-messages.ts'
 import { ViewRouter } from '../services/view-router.ts'
@@ -1265,6 +1268,7 @@ export class ApplicationWindow
       },
       itemMissing: () => this._showRunToast(itemMissingToastText()),
       targetMissing: () => this._showRunToast(targetMissingToastText()),
+      wayBlocked: (where) => this._bridgeNotice.blocked(where),
       dialogueClosed: () => this._runToasts.flush(),
       afterFrame: (then) => {
         GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
@@ -1471,15 +1475,12 @@ export class ApplicationWindow
     // the change applies without a reload. The engine ref is per-scene +
     // lazy, so resolve it on every call.
     this._projectStore.on('tile-properties-changed', ({ spriteSetId }) => {
-      this._engineCtl.engine?.refreshTileSolidsForSpriteSet(spriteSetId)
+      const sheet = this._projectStore.resource?.spriteSets.get(spriteSetId)
+      this._engineCtl.engine?.refreshTileSolidsForSpriteSet(spriteSetId, sheet?.data)
       // "Show walls" reads the same descriptors the colliders are built
       // from, so it has to follow the same event — otherwise the Brush
       // sheet keeps hatching the walls as they were before the edit.
-      this._scene_editor_view.refreshTileCollision(
-        spriteSetId,
-        this._projectStore.resource?.spriteSets.get(spriteSetId)?.data?.sprites,
-      )
-      const sheet = this._projectStore.resource?.spriteSets.get(spriteSetId)
+      this._scene_editor_view.refreshTileCollision(spriteSetId, sheet?.data?.sprites)
       if (sheet?.data) this._scene_editor_view.refreshTileWords(spriteSetId, sheet)
     })
     // A brush was defined, edited or removed on a sheet (here, in the
@@ -2407,6 +2408,7 @@ export class ApplicationWindow
           // What was said about the editor would lie over the game.
           this._dismissToasts()
           this._firstSteps.runStarted()
+          this._bridgeNotice.runBegan()
           this._liveState.start()
           this._refreshAfterTick()
         } else {
@@ -2423,6 +2425,7 @@ export class ApplicationWindow
       newGame: () => {
         // Restart does not pass through "stopped": the old run's held toasts go here.
         this._runToasts.clear()
+        this._bridgeNotice.runBegan()
         finishTyping(this)
         return this._testRun.beginAnew()
       },
@@ -3625,8 +3628,26 @@ export class ApplicationWindow
   private readonly _nameAsker = new NameAsker()
   private readonly _testRun = new TestRun(() => this._engineCtl.engine)
 
-  private _showRunToast(message: string): void {
-    this._runToasts.push(message, this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true)
+  private _showRunToast(message: string, show?: (message: string) => Adw.Toast): void {
+    this._runToasts.push(message, this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true, show)
+  }
+
+  private readonly _bridgeNotice = new BridgeNotice({
+    store: this._projectStore,
+    starterOf,
+    say: (isBridge) =>
+      this._showRunToast(oldBridgeToastText(isBridge), (words) => {
+        const toast = this._offer(words, _('Fix'), () => this._openOldBridges())
+        // It is said once in a run, to somebody who has both hands on the game.
+        toast.set_timeout(10)
+        return toast
+      }),
+  })
+
+  /** The run that is on has the change at once: its walls follow the sheet. */
+  private _openOldBridges(): void {
+    const offer = mendOldBridges(this._projectStore, starterOf)
+    if (offer) this.reportBridgesOpen(offer)
   }
 
   private _showToast(message: string): Adw.Toast {

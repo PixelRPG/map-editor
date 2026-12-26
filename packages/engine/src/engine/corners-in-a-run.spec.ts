@@ -6,7 +6,7 @@ import { PlacementIdComponent, PlayerActorComponent, TouchInputComponent } from 
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { actorFoot } from '../services/actor-tile.ts'
 import { applyEntityUpsert } from '../sync/project-operations.ts'
-import type { ColliderShape, EntityDefinition, Facing } from '../types/data/index.ts'
+import type { ColliderShape, EntityDefinition, Facing, SpriteDataSet } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { DOM_AVAILABLE, open, place } from './played-project.ts'
@@ -72,12 +72,23 @@ async function play({ walls = [], shapes, things = [] }: Setup) {
         ?.get(PlacementIdComponent)?.id,
     ),
   )
+  const blocked: string[] = []
+  engine.events.on(EngineEvent.WAY_BLOCKED, ({ mapId, tiles }) =>
+    blocked.push(`${mapId} ${tiles.map(({ tileX, tileY }) => `${tileX},${tileY}`).join(' ')}`),
+  )
   const touch = SessionState.get(game.scene(), TouchInputComponent)
   if (!touch) throw new Error('nothing to touch')
   return {
     ...game,
     hero,
     fired,
+    /** Where the hero was held, each time once. */
+    blocked,
+    /** What the author does to the wall during the run, in the sheet as the maker has it. */
+    changeWall(change: Partial<SpriteDataSet>) {
+      const changed = sprites.map((sprite) => (sprite.id === 1 ? { ...sprite, ...change } : sprite)) as SpriteDataSet[]
+      engine.refreshTileSolidsForSpriteSet('tiles', { sprites: changed })
+    },
     /** Back to the middle of (5, 5), that far to the side of it for who then goes that way. */
     stand(facing: Facing, aside: number) {
       const middle = 5.5 * TILE
@@ -171,6 +182,29 @@ export default async () => {
           }
         }
       }
+    })
+
+    await it('says once where it is held, and again after it went on', async () => {
+      const game = await play({ walls: [cell('up', 1, 0), cell('up', 1, 1), cell('right', 2, 0)] })
+      game.stand('up', 0)
+      game.hold('up', 1000, 17)
+      expect(game.blocked).toStrictEqual(['room 5,4'])
+      game.hold('down', 200, 17)
+      game.hold('up', 1000, 17)
+      expect(game.blocked).toStrictEqual(['room 5,4', 'room 5,4'])
+      game.stand('left', 0)
+      game.hold('left', 300, 17)
+      expect(game.blocked.length).toBe(2)
+    })
+
+    await it('walks over a wall the author makes a bridge during the run', async () => {
+      const game = await play({ walls: [cell('up', 1, 0), cell('up', 1, -1), cell('up', 1, 1)] })
+      game.stand('up', 0)
+      game.hold('up', 500, 17)
+      expect(game.gone('up').ahead < 0.5).toBe(true)
+      game.changeWall({ solid: undefined, tileProperties: { carries: true } })
+      game.hold('up', 800, 17)
+      expect(game.gone('up').ahead > 2).toBe(true)
     })
 
     await it('goes along a wall on a slant as fast as in the open', async () => {

@@ -48,7 +48,7 @@ import { type PlayView, readPlayView } from '../services/play-camera.ts'
 import { scenePicture } from '../services/scene-ui.ts'
 import { type SunkAnimation, sunkAnimation } from '../services/sunk-animation.ts'
 import { holdInsideEdge, isTileOpen } from '../services/tile-entry.ts'
-import { isRoomFor, tilesUnder } from '../services/foot-room.ts'
+import { isRoomFor, tilesInTheWay, tilesUnder } from '../services/foot-room.ts'
 import { actionWord } from '../services/action-word.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { wayRoundCorner } from '../services/round-corner.ts'
@@ -501,26 +501,42 @@ export class PlayerSystem extends System {
     const speed = pc.speedPxPerSec * (player.get(GroundEffectComponent)?.speedFactor ?? 1)
     player.vel.x = dx * speed
     player.vel.y = dy * speed
-    if ((dx === 0) !== (dy === 0)) this.roundCorner(player, pc, speed, elapsedMs / 1000)
+    const heldAt = (dx === 0) !== (dy === 0) ? this.roundCorner(player, pc, speed, elapsedMs / 1000) : []
+    this.emitBlocked(heldAt)
 
     if (moving) pc.facing = pickFacing(dx, dy, pc.facing)
     this.showRole(player, pc, moving)
   }
 
-  /** Who is held against a corner goes to the side, past it, and on from there. */
-  private roundCorner(player: Actor, pc: PlayerActorComponent, speed: number, seconds: number): void {
+  /**
+   * Who is held against a corner goes to the side, past it, and on from there.
+   * Answers the tiles that hold them where there is no way round.
+   */
+  private roundCorner(player: Actor, pc: PlayerActorComponent, speed: number, seconds: number): readonly TileCoord[] {
     const { pos, oldPos, vel } = player
     const heading = { x: Math.sign(vel.x), y: Math.sign(vel.y) }
     // Walls let go of who touches little of them, and slopes lead on by themselves.
     const gone = (pos.x - oldPos.x) * heading.x + (pos.y - oldPos.y) * heading.y
-    if (seconds <= 0 || gone > (speed * seconds) / 4) return
+    if (seconds <= 0 || gone > (speed * seconds) / 4) return []
     const feet = { x: pos.x, y: pos.y + pc.footOffsetY, halfX: this.footHalf.x, halfY: this.footHalf.y }
     const aside = wayRoundCorner(feet, heading, (box) => isRoomFor(this.mapResource, box))
     const ahead = { ...feet, x: feet.x + heading.x, y: feet.y + heading.y }
-    if (aside === 0 || this.isMeantOn(tilesUnder(this.mapResource, ahead))) return
+    if (aside === 0 || this.isMeantOn(tilesUnder(this.mapResource, ahead)))
+      return tilesInTheWay(this.mapResource, ahead)
     const pace = Math.sign(aside) * Math.min(speed, Math.abs(aside) / seconds)
     vel.x = heading.x ? 0 : pace
     vel.y = heading.x ? pace : 0
+    return []
+  }
+
+  /** Emit `WAY_BLOCKED` when the hero comes to be held against other tiles than before. */
+  private emitBlocked(tiles: readonly TileCoord[]): void {
+    const session = this.scene && SessionState.get(this.scene, PlayerSessionComponent)
+    if (!session) return
+    const heldAt = tiles.map(({ tileX, tileY }) => `${tileX},${tileY}`).join(' ') || null
+    if (heldAt === session.heldAt) return
+    session.heldAt = heldAt
+    if (heldAt) this.events.emit(EngineEvent.WAY_BLOCKED, { mapId: this.mapResource.mapData.id, tiles })
   }
 
   /** Whether something that answers the action button or has hit points stands there: whoever walks into it means it. */

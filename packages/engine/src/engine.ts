@@ -1418,10 +1418,14 @@ export class Engine {
   /**
    * Whole-set variant of {@link refreshTileSolidsForSprite} — a peer's
    * descriptor update carries the whole set, not which sprite changed.
+   * `sheet` is the set as the host has it now: the maps here were built from a
+   * copy of their own, which would go on saying what was a wall before.
    */
-  refreshTileSolidsForSpriteSet(spriteSetId: string): void {
+  refreshTileSolidsForSpriteSet(spriteSetId: string, sheet?: Pick<SpriteSetData, 'sprites' | 'pieces'> | null): void {
     const scene = this.activeMapScene()
     if (!scene) return
+    const own = scene.mapResource.getSpriteSetResource(spriteSetId)
+    if (own?.data && sheet) own.data = { ...own.data, sprites: sheet.sprites, pieces: sheet.pieces }
     scene.mapResource.refreshTileSolidsForSpriteSet(spriteSetId)
     refreshWallOverlayFor(scene)
   }

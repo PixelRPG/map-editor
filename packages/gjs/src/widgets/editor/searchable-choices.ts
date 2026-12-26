@@ -5,7 +5,7 @@ import { gettext as _ } from 'gettext'
 
 import { signalsOf } from '../../utils/discard.ts'
 import { usesFinger } from '../../utils/input-kind.ts'
-import { isWholeWord, matchOf, searchedText, typedWords } from '../../utils/find-words.ts'
+import { isWholeWord, matchOf, meantWords, searchedText, type TypedWords, typedWords } from '../../utils/find-words.ts'
 
 /** A longer list gets a search field: scrolling past this many is slower than typing. */
 export const SEARCHABLE_FROM = 12
@@ -71,7 +71,7 @@ export function nothingFound(examples: readonly string[]): Adw.StatusPage {
  * Search the rows of one or more lists by their texts. What it returns shows
  * the rows that fit a word, those that are called just so before those that
  * only begin like it, and hands them out in that order: "Tür" is a door before
- * it is "Türkis".
+ * it is "Türkis". Where nothing fits, a slip of the finger is forgiven.
  */
 export function searchRows<R extends Gtk.ListBoxRow>(
   rows: readonly { readonly row: R; readonly text: string }[],
@@ -84,13 +84,26 @@ export function searchRows<R extends Gtk.ListBoxRow>(
   held.forEach(({ row }, i) => void place.set(row, i))
   for (const list of lists) list.set_sort_func((a, b) => placeOf(a) - placeOf(b))
 
-  return (typed) => {
-    const words = typedWords(typed)
+  const show = (typed: string, words: TypedWords): boolean => {
+    let isAny = false
     held.forEach(({ row, text }, i) => {
       const match = matchOf(text, words)
+      isAny ||= match !== null
       row.set_visible(!typed || match !== null)
       place.set(row, match === null || isWholeWord(match) ? i : rows.length + i)
     })
+    return isAny
+  }
+
+  return (typed) => {
+    const words = typedWords(typed)
+    if (!show(typed, words)) {
+      const meant = meantWords(
+        words,
+        held.map(({ text }) => text),
+      )
+      if (meant) show(typed, meant)
+    }
     for (const list of lists) list.invalidate_sort()
     return held
       .map(({ row }) => row)
