@@ -63,6 +63,10 @@ export default async () => {
       expect(await probe.readsForThree('../../games/zelda-like/game-project.json', true)).toBe(1)
     })
 
+    await it('is drawn anew when a sheet that was deleted is back', async () => {
+      expect(await probe.drawnAnewWithItsSheet()).toBe(true)
+    })
+
     await it('keeps the pictures of so many games, and no more', async () => {
       expect(probe.keptOfMany(52)).toStrictEqual({ left: 48, last: [6, 4, 48, 1] })
     })

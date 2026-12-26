@@ -1,9 +1,9 @@
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
-import type { MapData, MapReference } from '@pixelrpg/engine'
+import type { MapData, MapReference, SpriteSetData } from '@pixelrpg/engine'
 
 import { deletedPartsDisk } from './deleted-parts.disk.ts'
-import { DAY_MS, type DeletedMap, type DeletedPart, partId } from './deleted-parts.ts'
+import { DAY_MS, type DeletedMap, type DeletedPart, type DeletedSheet, partId } from './deleted-parts.ts'
 import { KeptGames } from './kept-games.ts'
 
 const DISK = deletedPartsDisk()
@@ -40,6 +40,27 @@ const deleted = (id: string, deletedAt = Date.now()): DeletedMap => ({
   wasLedTo: true,
   deletedAt,
 })
+
+const PICTURE = new Uint8Array([0, 200, 13, 10, 255])
+
+const sheet = (id: string, deletedAt = Date.now()): DeletedSheet => ({
+  kind: 'sheet',
+  sheet: { id, name: id, version: '1.0.0' } as unknown as SpriteSetData,
+  onMaps: ['cave'],
+  deletedAt,
+})
+
+/** The folder with what is kept of `game`. */
+const folderOf = (game: string) => `${new KeptGames().find(game)}/deleted-maps`
+
+const filesIn = (dir: string) => {
+  const names: string[] = []
+  if (!GLib.file_test(dir, GLib.FileTest.IS_DIR)) return names
+  const list = GLib.Dir.open(dir, 0)
+  for (let name = list.read_name(); name; name = list.read_name()) names.push(name)
+  list.close()
+  return names
+}
 
 export default async () => {
   await on('Gjs', async () => {
@@ -123,6 +144,44 @@ export default async () => {
         expect(idsOf(game).sort()).toStrictEqual(['b', 'c'])
         deletedPartsDisk(new KeptGames(), { maxBytes: 1 }).write(game, deleted('d'))
         expect(idsOf(game)).toStrictEqual(['d'])
+      })
+
+      await it('a sheet has its picture beside it, and both go together', async () => {
+        const game = newGame()
+        DISK.write(game, sheet('trees'), PICTURE)
+        expect(DISK.read(game, Date.now()).map(partId)).toStrictEqual(['trees'])
+        expect([...(DISK.readPicture(game, 'sheet', 'trees') ?? [])]).toStrictEqual([...PICTURE])
+        expect(filesIn(folderOf(game)).length).toBe(2)
+        DISK.remove(game, 'sheet', 'trees')
+        expect(filesIn(folderOf(game))).toStrictEqual([])
+        DISK.write(game, sheet('trees'), PICTURE)
+        const dir = folderOf(game)
+        DISK.read(newGame(), Date.now() + 31 * DAY_MS)
+        expect(filesIn(dir)).toStrictEqual([])
+      })
+
+      await it('a sheet without its picture is not offered, nor a picture alone', async () => {
+        const game = newGame()
+        for (const id of ['trees', 'rocks']) DISK.write(game, sheet(id), PICTURE)
+        const dir = folderOf(game)
+        const [picture] = filesIn(dir).filter((name) => name.endsWith('.picture'))
+        const [other] = filesIn(dir).filter((name) => name.endsWith('.json') && !name.startsWith(picture.slice(0, 16)))
+        for (const name of [picture, other]) GLib.unlink(`${dir}/${name}`)
+        expect(idsOf(game)).toStrictEqual([])
+      })
+
+      await it('pictures count, too, for what one game may take', async () => {
+        const game = newGame()
+        const picture = new Uint8Array(4000)
+        const disk = deletedPartsDisk(new KeptGames(), { maxBytes: 9000 })
+        disk.write(game, deleted('forest'))
+        for (const id of ['a', 'b', 'c']) {
+          // Their files are told apart by their time.
+          await new Promise((resolve) => setTimeout(resolve, 20))
+          disk.write(game, sheet(id), picture)
+        }
+        expect(idsOf(game).sort()).toStrictEqual(['b', 'c'])
+        expect(filesIn(folderOf(game)).length).toBe(4)
       })
 
       await it('one that is broken does not hide the others, and no name leads out of the folder', async () => {

@@ -6,6 +6,7 @@ import { until } from '@pixelrpg/engine/until'
 
 import type { PartToKeep } from '../services/deleted-parts.ts'
 import type { ProjectStore } from '../services/project-store.ts'
+import { isUsed } from '../services/sheet-users.ts'
 import { openGame } from './names.probe.ts'
 
 export { hasDisplay } from './display.probe.ts'
@@ -17,7 +18,13 @@ interface Parts {
   _loadedProject: { projectPath: string } | null
   _projects: { load(path: string): Promise<string> }
   _atlas_view: { _map_sidebar: { _deleted_row: Gtk.Widget } }
-  _library_view: { castView: { _deleted_row: Gtk.Widget }; objectsView: { _deleted_row: Gtk.Widget } }
+  _library_view: {
+    castView: { _deleted_row: Gtk.Widget }
+    objectsView: { _deleted_row: Gtk.Widget }
+    tilesView: Record<'_tilesets_gallery' | '_appearances_gallery', { _activeId: string | null }> & {
+      _deleted_row: Gtk.Widget
+    }
+  }
   _game_view: Record<'_deleted_items_row' | '_deleted_flags_row' | '_deleted_routines_row', Gtk.Widget> & {
     _tasks_page: { _deleted: Gtk.Widget }
   }
@@ -37,7 +44,7 @@ function pressBringBack(window: Adw.ApplicationWindow): void {
     ?.emit('clicked')
 }
 
-/** One deleted part for each page but World, whose row is tried with a real map. */
+/** One deleted part for each page but World and Graphics, whose rows are tried with a real map and a real sheet. */
 const PARTS: Record<string, PartToKeep> = {
   characters: {
     kind: 'entity',
@@ -63,15 +70,26 @@ export async function rowsOfThePages(): Promise<Record<string, { rows: string[];
     tasks: game._tasks_page._deleted,
     flags: game._deleted_flags_row,
     routines: game._deleted_routines_row,
+    graphics: library.tilesView._deleted_row,
   }
   const shown = () => Object.keys(rows).filter((page) => rows[page].get_visible())
   const found: Record<string, { rows: string[]; left: number }> = {}
   try {
+    const { id } = store.data?.spriteSets?.find((ref) => !isUsed(store.sheetUsers(ref.id))) ?? {}
+    if (id) store.deleteSpriteSet(id)
+    const now = shown()
+    act('deleted', 'graphics')
+    pressBringBack(window as Adw.ApplicationWindow)
+    // Its picture is loaded first, and then its card is there and chosen.
+    const { _tilesets_gallery: tilesets, _appearances_gallery: appearances } = library.tilesView
+    await until(() => id !== undefined && [tilesets._activeId, appearances._activeId].includes(id))
+    found.graphics = { rows: now, left: shown().length }
     for (const [page, part] of Object.entries(PARTS)) {
       store.deleted.keep(part)
       const now = shown()
       act('deleted', page)
       pressBringBack(window as Adw.ApplicationWindow)
+      await until(() => shown().length === 0)
       found[page] = { rows: now, left: shown().length }
     }
     return found

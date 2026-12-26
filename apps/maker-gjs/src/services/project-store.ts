@@ -266,7 +266,7 @@ import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
 import { namesFollowLanguage, speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
-import { type DeletedMap, DeletedParts, type PartToKeep } from './deleted-parts.ts'
+import { type DeletedMap, DeletedParts, type PartOf, type PartToKeep } from './deleted-parts.ts'
 import { doorsToNowhere, type NotMended, onFreeSlot, withoutWhatIsGone } from './map-comes-back.ts'
 import { spriteSetLabel } from './figures.ts'
 import { askedOptions } from './question-choices.ts'
@@ -2134,12 +2134,14 @@ export class ProjectStore {
     return { id, name: finalData.name }
   }
 
-  /** The sheets there are, and the ones whose file is missing: those come back, and are not another picture then. */
+  /** The sheets there are, and the ones whose file is missing or that were deleted: those come back, and are not another picture then. */
   private _namedSheets(resource: GameProjectResource): string[] {
     const listed = [resource.data, ...this.mapDatas()].flatMap(
       ({ spriteSets }) => spriteSets?.map(({ id }) => id) ?? [],
     )
-    return [...resource.spriteSets.keys(), ...listed]
+    // Tiles of a deleted map name them, too, and it can come back.
+    const gone = this.deleted.list('sheet').map(({ sheet }) => sheet.id)
+    return [...resource.spriteSets.keys(), ...listed, ...gone]
   }
 
   /**
@@ -2301,23 +2303,72 @@ export class ProjectStore {
    * One that something draws with is REFUSED, like an item in use: its cells
    * would be empty for good. `null` when nothing was deleted. Built-in sets
    * (`built-in:*`, which have no project files) are guarded by the caller —
-   * the Sheets view never offers a delete affordance for them.
+   * the Sheets view never offers a delete affordance for them. It can come back
+   * for a month, see {@link bringSheetBack}; `isUndo`: it was never more than a
+   * step that is undone now.
    */
-  deleteSpriteSet(id: string): UndoOffer | null {
+  deleteSpriteSet(id: string, { isUndo = false } = {}): UndoOffer | null {
     if (!this._isListed(id) || isUsed(this.sheetUsers(id))) return null
     const resource = this.resource
     const paths = this._spriteSetPaths(id)
     const image = paths && this.io.readBinary(paths.image)
     const data = resource?.spriteSets.get(id)?.data
+    if (data && image && !isUndo) {
+      const onMaps = this.mapDatas().filter(({ spriteSets }) => spriteSets?.some((ref) => ref.id === id))
+      this.deleted.keep({ kind: 'sheet', sheet: { ...data, id }, onMaps: onMaps.map((map) => map.id) }, image)
+    }
     this._dropSpriteSet(id, 'us')
     broadcastSpriteSetRemove(this._out, id)
     return {
       // Without its picture there is no way back.
       left: () => data !== undefined && !!image && this.resource === resource && !this._isListed(id),
       undo: () => {
-        if (data && image) void this._bringSheetBack({ ...data, id }, image)
+        if (!data || !image) return
+        void this._bringSheetBack({ ...data, id }, image)
+        if (this._isListed(id)) this.deleted.drop('sheet', id)
       },
     }
+  }
+
+  /** The sheets somebody deleted here. One that a friend sent back as it was is not among them. */
+  sheetsToBringBack(): PartOf<'sheet'>[] {
+    if (!this.data) return []
+    return this.deleted.list('sheet').filter(({ sheet: { id }, sheet }) => {
+      const now = this._isListed(id) && this.resource?.spriteSets.get(id)?.data
+      return !now || !isSameValue({ ...now, id }, sheet)
+    })
+  }
+
+  /**
+   * Bring a sheet of {@link sheetsToBringBack} back, on the maps that had it.
+   * Beside another one with its id it gets one of its own. Answers the id once
+   * its picture is loaded, `null` when it is not back.
+   */
+  async bringSheetBack(sheetId: string): Promise<string | null> {
+    const kept = this.sheetsToBringBack().find(({ sheet }) => sheet.id === sheetId)
+    const image = kept && this.deleted.pictureOf('sheet', sheetId)
+    if (!kept || !image) return null
+    const sheet = this._isListed(sheetId) ? this._besideTheOther(kept.sheet) : kept.sheet
+    const { id } = sheet
+    // A friend may have put it on more maps since; after a start of the app nothing is known here.
+    const { onMaps } = this._deletedSheets.get(id) ?? { onMaps: new Set<string>() }
+    for (const mapId of kept.onMaps) onMaps.add(mapId)
+    this._deletedSheets.set(id, { by: 'us', onMaps })
+    const isLoaded = this._bringSheetBack(sheet, image)
+    // It is in the game before its picture is loaded, or it could not be written.
+    if (!this._isListed(id)) return null
+    this.deleted.drop('sheet', sheetId)
+    await isLoaded
+    return id
+  }
+
+  /** `sheet` with an id and a name that no other has. */
+  private _besideTheOther(sheet: SpriteSetData): SpriteSetData {
+    const taken = this.resource ? this._namedSheets(this.resource) : []
+    const id = uniqueIdFrom(sheet.id, new Set(taken), 'item', this.idMark())
+    const names = [...(this.resource?.spriteSets.values() ?? [])].map(({ data }) => data.name)
+    const name = names.includes(sheet.name) ? duplicateMapName(sheet.name, names, '%s') : sheet.name
+    return { ...withImagePath(sheet, `${id}.png`), id, name }
   }
 
   private async _bringSheetBack(data: SpriteSetData, image: Uint8Array): Promise<void> {

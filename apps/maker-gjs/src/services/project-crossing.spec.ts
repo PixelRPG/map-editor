@@ -787,6 +787,49 @@ export default async () => {
         }
       }
 
+      for (const byGuest of [true, false]) {
+        await itWithFiles(`${byGuest ? 'the guest' : 'the host'} brings it back from the list, for both`, async () => {
+          const people = sharedSheet(byGuest)
+          const { deleter, user } = people
+          deleter.store.deleteSpriteSet('tiles')
+          await both(people)
+          expect([deleter, user].map(({ store }) => store.sheetsToBringBack().length)).toStrictEqual([1, 0])
+          // The friend goes on: a new map, and the one it was on is gone.
+          user.store.duplicateMap('map-1', 'Copy')
+          user.store.removeMap('map-1')
+          await both(people)
+          expect(await deleter.store.bringSheetBack('tiles')).toBe('tiles')
+          const without = { 'map-2': [], Copy: [] }
+          expect(await both(people)).toStrictEqual([without, without])
+          for (const { data } of [deleter, user]) expect(data.spriteSets.map(({ id }) => id)).toStrictEqual(['tiles'])
+          expect(deleter.store.sheetsToBringBack()).toStrictEqual([])
+        })
+
+        await itWithFiles(`${byGuest ? 'the guest' : 'the host'} brings it back on its map, for both`, async () => {
+          const people = sharedSheet(byGuest)
+          people.deleter.store.deleteSpriteSet('tiles')
+          await both(people)
+          await people.deleter.store.bringSheetBack('tiles')
+          const there = { 'map-1': ['tiles'], 'map-2': [] }
+          expect(await both(people)).toStrictEqual([there, there])
+          expect(people.deleter.notices).toStrictEqual([])
+        })
+      }
+
+      await itWithFiles('from the list beside one that a friend added with its id', async () => {
+        const people = sharedSheet(false)
+        const { deleter, user } = people
+        const data = { ...theSheet(user.store), name: 'New' }
+        deleter.store.deleteSpriteSet('tiles')
+        await both(people)
+        await user.store.importSpriteSet({ data, sourcePath: '', image: PICTURE() } as never, { isPack: true })
+        await both(people)
+        const id = await deleter.store.bringSheetBack('tiles')
+        const there = { 'map-1': [id], 'map-2': [] }
+        expect(await both(people)).toStrictEqual([there, there])
+        for (const one of [deleter, user]) expect(one.data.spriteSets.map((ref) => ref.id)).toStrictEqual(['tiles', id])
+      })
+
       await itWithFiles('but not one that is new and has the same id', async () => {
         const people = sharedSheet(false)
         const { deleter, user } = people

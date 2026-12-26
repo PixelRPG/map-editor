@@ -1953,6 +1953,9 @@ msgstr ""
 msgid "Deleted characters"
 msgstr ""
 
+msgid "Deleted graphics"
+msgstr ""
+
 msgid "Deleted items"
 msgstr ""
 
