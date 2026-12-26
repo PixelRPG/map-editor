@@ -9,6 +9,7 @@ import { run } from '@gjsify/unit'
 // takes minutes under GJS on a busy machine. They take about the same time
 // each; move suites when one gets much slower than the others.
 import mapAskSuite from './widgets/scene-editor/map-ask.model.spec.js'
+import panelMemorySuite from './widgets/scene-editor/panel-memory.spec.js'
 import appFilesSuite from './app-files.spec.js'
 import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
@@ -274,6 +275,7 @@ const PARTS = {
   editor: {
     accelsSuite,
     mapAskSuite,
+    panelMemorySuite,
     actionRegistrySuite,
     assistantPausePolicySuite,
     assistantStateServiceSuite,
