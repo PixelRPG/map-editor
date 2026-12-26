@@ -182,6 +182,17 @@ export default async () => {
       })
     })
 
+    await describe('a guest whose game is another one than the host’s', async () => {
+      await it('gets it anew with one press', async () => {
+        const { sessions, service, seen } = person({ open: COPY })
+        Object.assign(service, { leaveSession: async () => void seen.push('leaves') })
+        sessions.gameChanged()
+        await (sessions as unknown as { _together: { _getAnew(): Promise<void> } })._together._getAnew()
+        await wait()
+        expect(seen.filter((words) => /^(leaves|\+)/.test(words))).toStrictEqual(['leaves', '+ Joining…'])
+      })
+    })
+
     await describe('the copy of a guest', async () => {
       await it('counts as the host’s game each time both have the same, once it is on disk', async () => {
         for (const stores of [true, false]) {

@@ -530,6 +530,10 @@ msgstr[1] "%s hat %d Karten zurückgeholt."
 msgid "%s brought back the map “%s”."
 msgstr "%s hat die Karte „%s“ zurückgeholt."
 
+#, javascript-format
+msgid "%s can get the game anew with one press. You can go on."
+msgstr "%s kann das Spiel mit einem Knopf neu holen. Du kannst weitermachen."
+
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
 #, javascript-format
 msgid "%s changed the same thing at the same moment. That choice counts now."
@@ -597,10 +601,6 @@ msgstr "%s vom %s"
 #, javascript-format
 msgid "%s has more than one start"
 msgstr "%s hat mehr als einen Start"
-
-#, javascript-format
-msgid "%s has to leave and join again, with the same code."
-msgstr "%s muss einmal gehen und mit demselben Code wieder mitmachen."
 
 #, javascript-format
 msgid "%s is in this session"
@@ -2509,6 +2509,13 @@ msgstr "Edelstein Edelsteine Diamant Juwel Kristall"
 msgid "Gentle"
 msgstr "Sanft"
 
+#. Translators: a button. The game of the friend comes once more, whole.
+msgid "Get it anew"
+msgstr "Neu holen"
+
+msgid "Get the game anew. Then you have the same one as everybody else."
+msgstr "Hol dir das Spiel neu. Dann hast du das gleiche wie alle anderen."
+
 msgid "Give a picture"
 msgstr "Bild geben"
 
@@ -3200,9 +3207,6 @@ msgstr "Führt zu %s"
 
 msgid "Leave"
 msgstr "Verlassen"
-
-msgid "Leave and join again. Then you have the same game as everybody else."
-msgstr "Geh einmal raus und mach dann wieder mit. Danach hast du das gleiche Spiel wie alle anderen."
 
 msgid "Leave out"
 msgstr "Weglassen"

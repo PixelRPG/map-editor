@@ -175,22 +175,29 @@ export class TogetherController {
     const dialog = new Adw.AlertDialog({ heading: _('Your games are not the same any more') })
     if (role === 'host') {
       const who = peerName ?? _('Somebody')
-      dialog.body = _('%s has to leave and join again, with the same code.').replace('%s', () => who)
+      dialog.body = _('%s can get the game anew with one press. You can go on.').replace('%s', () => who)
       dialog.add_response('later', _('OK'))
     } else {
-      dialog.body = _('Leave and join again. Then you have the same game as everybody else.')
+      dialog.body = _('Get the game anew. Then you have the same one as everybody else.')
       dialog.add_response('later', _('Later'))
-      dialog.add_response('end', _('Leave'))
+      // Translators: a button. The game of the friend comes once more, whole.
+      dialog.add_response('anew', _('Get it anew'))
+      dialog.set_response_appearance('anew', Adw.ResponseAppearance.SUGGESTED)
     }
     dialog.set_close_response('later')
-    dialog.set_default_response('later')
+    dialog.set_default_response(role === 'host' ? 'later' : 'anew')
     dialog.connect('response', (_dialog, response) => {
       if (this._differs === dialog) this._differs = null
-      // Only for a moment: they are to come back.
-      if (response === 'end') void this.host.getSessionService()?.leaveSession()
+      if (response === 'anew') void this._getAnew()
     })
     this._differs = dialog
     dialog.present(this.host.getParentWindow())
+  }
+
+  /** Out and in again: each guest gets a new copy when they come in. */
+  private async _getAnew(): Promise<void> {
+    await this.host.getSessionService()?.leaveSession()
+    this.host.goBack()
   }
 
   /** Drop the dialog's handlers on window teardown. */
