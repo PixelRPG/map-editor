@@ -676,6 +676,25 @@ Putting the pictures on the tiles went from 322 (301–368) to 71 (52–87); col
 Excalibur makes a `Tile` for every cell of every plane, 78,000 here, and a fourth of them hold anything.
 `PlaneTileMap` makes one when `getTile` is first asked for that cell.
 
+**Work that was in one piece or for nobody** (example, in software, four rounds in turns; the last one from a profile):
+
+| | before | after |
+|---|---|---|
+| back to the World page after an edit, longest stand-still | 414 (316–419) ms | 176 (147–192) ms |
+| opening a game, all times over 100 ms together | 1,235 (919–1,331) ms | 753 (741–858) ms |
+| counting the maps that use a sheet | 72 ms | 19 ms |
+
+The picture of a map is drawn in pieces of a few hundredths of a second, each over the one before, and comes out the
+same. The Game page is built when somebody asks for it (`docs/concepts/editor-architecture.md`).
+
+SUMMARY
+
+**What is left.** In software the first pictures of a map after it opened take up to a second each. A list of 60
+actions takes about half a second, 8 ms a row, two fifths of it the "⋯" button; a list of ten is not felt. The three
+Library pages are filled when a game opens, in pieces of 100 to 200 ms, a quarter of a second in all. Turning Full
+view on builds the open thing again, also when its page is hidden. The very first map after an installation waits
+about a second longer, because GStreamer makes a list of its plug-ins; the runs here start with that list made.
+
 ---
 
 ## 7. Questions for the owner
