@@ -284,6 +284,50 @@ const NAMED = [
 ]
 
 /**
+ * What is one picture over several cells, `[col, row, columns, rows]`: a tap
+ * in the editor takes all of it. The houses come in four colours, seven
+ * columns apart. Left out is what repeats (rugs, rails, counters): the ground
+ * brushes or a drag lay those in any size.
+ */
+const PIECES = [
+  ...[13, 14, 15, 16, 17, 18, 23].map((col) => [col, 10, 1, 2]), // tall trees
+  [27, 9, 1, 2], // bare tree
+  ...[10, 11].map((row) => [19, row, 3, 1]), // hedges
+  ...[5, 6, 7].flatMap((row) => [28, 30, 32, 34, 36, 38].map((col) => [col, row, 2, 1])), // double doors
+  ...[28, 30, 32, 34].map((col) => [col, 8, 2, 1]), // open ones
+  ...[28, 29, 30].map((col) => [col, 3, 1, 2]), // wardrobe, tables with a mirror
+  [26, 5, 1, 2],
+  [25, 7, 1, 2],
+  [17, 0, 2, 1], // boards
+  [15, 6, 3, 1], // fruit stall
+  ...[44, 45, 46, 47].map((col) => [col, 2, 1, 2]), // tall windows
+  ...[54, 55, 56].map((col) => [col, 0, 1, 2]), // curtains
+  ...[0, 3, 6].flatMap((row) => [49, 50].map((col) => [col, row, 1, 3])), // banners
+  ...[2, 5, 8].map((row) => [51, row, 3, 1]),
+  [38, 9, 2, 1], // wide chests
+  [39, 10, 2, 1],
+  [39, 11, 2, 1],
+  [46, 10, 2, 2], // tents
+  [48, 10, 2, 2],
+  [50, 10, 1, 2], // statue
+  ...[54, 55].map((col) => [col, 9, 1, 2]), // big fireplaces
+  ...[12, 13, 14].flatMap((row) => [
+    [46, row, 4, 1], // wide shelves
+    [51, row, 2, 1], // lines and nets
+  ]),
+  [41, 18, 2, 2], // turntable
+  ...[0, 7, 14, 21].flatMap((right) => [
+    [16 + right, 12, 2, 2], // flat roof
+    [17 + right, 14, 3, 2], // wall with battlements
+    [17 + right, 16, 3, 2], // wall with a gateway
+    [16 + right, 19, 3, 2], // cracked wall
+    [14 + right, 19, 1, 2], // pillar
+    [13 + right, 21, 2, 3], // roofs
+    [17 + right, 21, 3, 3],
+  ]),
+].map(([col, row, columns, rows]) => ({ col, row, columns, rows }))
+
+/**
  * What blocks movement (§ 7.2). Solidity is written as `solid: true`
  * and nothing else: `isSpriteRefSolid` reads `solid` before
  * `tileProperties.walkable`, so writing both would be two spellings of
@@ -545,6 +589,7 @@ function main() {
     spacing: SHEET.spacing,
     sprites,
     terrains,
+    pieces: PIECES,
     floorSpriteId: idOf(START_FILL[0], START_FILL[1]),
     properties: {
       author: 'Kenney Vleugels for Kenney (www.kenney.nl)',

@@ -9,7 +9,7 @@ import { EditorPages } from './editor-pages.ts'
 import { loadPackageStyles } from './phone-chrome.probe.ts'
 import { pumpUntil, solidPaintableRect } from './pixel-probe.ts'
 import { SceneEditor } from './scene-editor.ts'
-import { sheetGridOf } from './tile-sheet.geometry.ts'
+import { type SheetStampPick, sheetGridOf } from './tile-sheet.geometry.ts'
 
 export { hasDisplay } from './pixel-probe.ts'
 
@@ -63,6 +63,7 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
   page.setTilesets(tilesets, null)
   load('outside')
   page.connect('tile-selected', (_p: unknown, id: number) => void heard.push(`tile ${id}`))
+  page.connect('stamp-selected', (_p: unknown, { indices }: SheetStampPick) => void heard.push(indices.join('+')))
   page.connect('terrain-selected', (_p: unknown, id: string) => void heard.push(`ground ${id}`))
   page.connect('tileset-selected', (_p: unknown, id: string) => {
     heard.push(`tileset ${id}`)
@@ -183,6 +184,19 @@ export const HOUSES: TilesetChipDescriptor[] = [
     id: 'outside',
     name: 'Outside',
     pictures: { columns: SHEET.columns, sprites: [cell(4, 'house'), cell(2, 'house'), cell(9, 'house')] },
+  },
+]
+
+/** Three tiles of a house, two of them one tall picture. */
+export const TALL_HOUSE: TilesetChipDescriptor[] = [
+  {
+    id: 'outside',
+    name: 'Outside',
+    pictures: {
+      columns: SHEET.columns,
+      sprites: [cell(2, 'house'), cell(9, 'house'), cell(32, 'house')],
+      pieces: [{ col: 2, row: 0, columns: 1, rows: 2 }],
+    },
   },
 ]
 

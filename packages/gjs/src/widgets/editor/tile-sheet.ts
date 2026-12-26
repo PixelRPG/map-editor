@@ -11,6 +11,8 @@ import {
   firstIndexOfSpan,
   indicesOfSpan,
   nextPickable,
+  picturesIn,
+  pieceAt,
   type SheetFrame,
   type SheetGrid,
   type SheetRect,
@@ -42,7 +44,8 @@ const FRAME_WIDTH = 3
  * The upscale is faithful to the source, margins and gutters included —
  * a tap in one of them arms nothing rather than the tile next to it.
  *
- * A tap picks a tile. A pointer drag marquees a rectangle and picks the
+ * A tap picks a tile, or all of a picture that is more than one tile large; a
+ * second tap there picks just the one below it. A pointer drag marquees a rectangle and picks the
  * whole block as a stamp brush, which the pencil then lays from the
  * hovered tile. A finger's drag belongs to the scroller, so the sheet
  * still pans on a phone; a finger that HOLDS first marquees like a pointer.
@@ -75,6 +78,8 @@ export class TileSheet extends Gtk.Widget {
   /** Tile index → what that tile blocks, for the "Show walls" hatch. */
   private _collision: ReadonlyMap<number, TileCollisionRef> | null = null
   private _showWalls = false
+  /** The pictures that are more than one tile large. */
+  private _pieces: readonly SheetSpan[] = []
   /** What somebody searched for; everything else is drawn pale. */
   private _found: ReadonlySet<number> | null = null
 
@@ -238,6 +243,21 @@ export class TileSheet extends Gtk.Widget {
   setFound(found: ReadonlySet<number> | null): void {
     this._found = found
     this.queue_draw()
+  }
+
+  /** Which tiles belong together, so that a tap takes a tall tree whole. */
+  setPieces(pieces: readonly SheetSpan[]): void {
+    this._pieces = pieces
+  }
+
+  /** The picture the tile at `index` is a part of, `null` where that is the one tile. */
+  pieceAt(index: number): SheetSpan | null {
+    return this._grid ? pieceAt(this._grid, this._pieces, index) : null
+  }
+
+  /** `cells` with every picture counted once, by its first tile. */
+  picturesIn(cells: ReadonlySet<number>): ReadonlySet<number> {
+    return this._grid ? picturesIn(this._grid, this._pieces, cells) : cells
   }
 
   /** Ring the tile at `index` without emitting. Off-grid clears the ring. */
@@ -482,11 +502,15 @@ export class TileSheet extends Gtk.Widget {
     const grid = this._grid
     const anchor = this._anchor
     const marks = this._marks
+    const isHeld = this._held
     this._clearDrag()
     if (!grid || anchor === null) return
     // A finger that did not hold never travelled (the scroller would have
     // claimed it and cancelled this gesture), so it is a tap on the anchor.
-    const span = (marks ? this._spanTo(anchor, dx, dy) : null) ?? spanOfIndex(grid, anchor)
+    const marked = (marks ? this._spanTo(anchor, dx, dy) : null) ?? spanOfIndex(grid, anchor)
+    const isTap = !this._pickOne && !isHeld && marked?.columns === 1 && marked.rows === 1
+    const piece = isTap ? this.pieceAt(anchor) : null
+    const span = piece && !sameSpan(piece, this._selectedSpan) ? piece : marked
     const index = firstIndexOfSpan(grid, span)
     if (index === null || !span) return
     if (this._pickOne && !this._isPickable(index)) return

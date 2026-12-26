@@ -31,7 +31,7 @@ export function searchedPictures({ data, path }: SearchedSet): SpriteSetData {
 }
 
 function withStarterTags(data: SpriteSetData, path: string): SpriteSetData {
-  if (data.sprites.every(({ tags }) => tags)) return data
+  if (data.pieces && data.sprites.every(({ tags }) => tags)) return data
   const picture = read(pictureOf(data, path))
   if (!picture) return data
   for (const { descriptorPath } of loadTilesetPacks()) {

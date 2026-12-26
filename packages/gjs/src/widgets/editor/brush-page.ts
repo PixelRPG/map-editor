@@ -21,7 +21,13 @@ import { TerrainThumbnail } from './terrain-thumbnail.ts'
 import { StarterPackShelf, type StarterPackCard } from './starter-pack-shelf.ts'
 import { TilePalette } from './tile-palette.ts'
 import { TileSheet } from './tile-sheet.ts'
-import { type SheetGrid, type SheetSpan, type SheetStampPick, spanOfIndex } from './tile-sheet.geometry.ts'
+import {
+  indicesOfSpan,
+  type SheetGrid,
+  type SheetSpan,
+  type SheetStampPick,
+  spanOfIndex,
+} from './tile-sheet.geometry.ts'
 import { ZoneList } from './zone-list.ts'
 import type { ZoneRow } from './zone-list.model.ts'
 
@@ -426,10 +432,11 @@ export class BrushPage extends Adw.Bin {
   private _showFound(): void {
     const word = this._finder.word
     const open = this._openTileset
+    this._sheet.setPieces(open?.pictures?.pieces ?? [])
     this._found = word && open ? cellsIn(open, word) : new Set()
     const terrains = word ? groundsCalled(this._terrains, word, pictureWords) : this._terrains
     this._sheet.setFound(word ? this._found : null)
-    this._finder.steps.set(word ? this._found : null)
+    this._finder.steps.set(word ? this._sheet.picturesIn(this._found) : null)
     this._setTerrainChips(terrains)
     const isMissing = word !== '' && this._hasSheet && this._found.size === 0 && terrains.length === 0
     this._finder.say(isMissing ? this._elsewhere(word) : null)
@@ -503,9 +510,12 @@ export class BrushPage extends Adw.Bin {
     } else if (this._found.size > 0) {
       const tile = this._finder.steps.next()
       if (tile === null) return
+      const piece = this._sheet.pieceAt(tile)
+      const grid = this._sheet.grid
       this._sheet.selectTile(tile)
       this._scrollTo(() => tile)
       this.emit('tile-selected', tile)
+      if (piece && grid) this.emit('stamp-selected', { span: piece, indices: indicesOfSpan(grid, piece) })
     } else {
       const [other] = this._elsewhere(this._finder.word).tilesets
       if (other) this.emit('tileset-selected', other.id)
@@ -650,6 +660,7 @@ export class BrushPage extends Adw.Bin {
     } finally {
       this._tilesetEcho = false
     }
+    this._sheet.setPieces(this._openTileset?.pictures?.pieces ?? [])
   }
 
   /**
