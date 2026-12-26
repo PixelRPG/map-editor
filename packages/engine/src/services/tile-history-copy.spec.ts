@@ -28,6 +28,9 @@ function evening(): TileHistory {
   const places = row(8, 12).map((x) => ({ x, y: 0 }))
   history.cover('size', places, floor(4))
   history.uncover('size', places.slice(3), floor(4))
+  // What lay under the new ground is not known here.
+  paint(history, 'mia-2', [10], 6)
+  history.record('mia-3', [{ ...at(1), layerId: 'roof', sprites: tile(7), ground: [] }])
   return history
 }
 
@@ -39,7 +42,10 @@ function received(copy: TileHistoryCopy): TileHistory {
   return history
 }
 
-const shown = (history: TileHistory) => row(0, 12).map((x) => history.shown(at(x))?.[0]?.spriteId ?? null)
+const shown = (history: TileHistory) =>
+  ['ground', 'roof'].map((layerId) =>
+    row(0, 12).map((x) => history.shown({ ...at(x), layerId })?.[0]?.spriteId ?? null),
+  )
 
 export default async () => {
   await describe('the copy of a history', async () => {
@@ -61,6 +67,9 @@ export default async () => {
         (history) => paint(history, 'eva', [2, 11], 5),
         (history) => history.uncover('size', [{ x: 8, y: 0 }], floor(4)),
         (history) => history.cover('size', [{ x: 11, y: 0 }], floor(4)),
+        (history) => history.switch('mia-2', [at(10)], false),
+        (history) => history.uncover('size', [{ x: 10, y: 0 }], floor(4)),
+        (history) => history.setMissingGround(at(10), tile(8)),
         (history) => history.settle(['mia', 'size']),
         (history) => history.settle(['tom', 'eva']),
       ]
