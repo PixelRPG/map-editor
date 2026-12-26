@@ -30,6 +30,15 @@ export default async () => {
       expect(probe.firstLetterGoesTo('Key')).toBe(null)
     })
 
+    await it('names an item in every language, with one switch for all its texts', async () => {
+      expect(probe.namingItem()).toStrictEqual({
+        isRefused: true,
+        maySave: true,
+        shown: '',
+        saved: { name: 'Key', otherNames: { de: 'Schlüssel' } },
+      })
+    })
+
     await it('shows which picture the item has, and takes it away again', async () => {
       expect(await probe.pictureOfItem()).toStrictEqual({
         before: { says: 'Sword pictures', canTakeAway: true, asksForANumber: false },

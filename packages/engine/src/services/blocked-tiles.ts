@@ -1,5 +1,6 @@
 import { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
+import { isAboveHero } from '../resource/sheet-piece.ts'
 import { spriteCollisionRef, type TileCollisionRef, tileCollisionOf } from '../resource/tile-collision.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { layersFromBelow } from './layer-order.ts'
@@ -36,12 +37,13 @@ export function blockedTiles(mapResource: MapResource, tiles: readonly TileCoord
       for (const { x, y, spriteSetId, spriteId, solid } of layer.sprites ?? []) {
         const refs: TileCollisionRef[] | undefined = found.get(tileKey(x, y))
         if (!refs || spriteSetId === undefined || spriteId === undefined) continue
-        const sprites = mapResource.getSpriteSetResource(spriteSetId)?.data?.sprites
+        const sheet = mapResource.getSpriteSetResource(spriteSetId)?.data
         const ref = spriteCollisionRef(
-          sprites?.find(({ id }) => id === spriteId),
+          sheet?.sprites.find(({ id }) => id === spriteId),
           solid,
         )
-        refs.push(layer.plane === 'overlay' ? { ...ref, carries: false } : ref)
+        const isCrown = solid === undefined && isAboveHero(sheet, spriteId)
+        refs.push(layer.plane === 'overlay' ? { ...ref, carries: false, solid: ref.solid && !isCrown } : ref)
       }
     }
   }

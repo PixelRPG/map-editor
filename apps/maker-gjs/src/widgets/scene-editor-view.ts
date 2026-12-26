@@ -127,7 +127,13 @@ import {
   roundSummaryFor,
   spriteSetIdsFor,
 } from './scene-editor/object-descriptors.ts'
-import { buildRefOptions, friendsOption, itemChoices, placementChoices } from '../services/project-store-entities.ts'
+import {
+  buildRefOptions,
+  friendsOption,
+  itemChoices,
+  peopleNames,
+  placementChoices,
+} from '../services/project-store-entities.ts'
 import { uniqueIdFrom } from '../services/project-store.ts'
 import { spriteSetLabel } from '../services/figures.ts'
 
@@ -1793,6 +1799,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       // Read live: the inspector keeps this function while the labels stay the same.
       pictureSheet: (id) => loadPictureSheet(this._refProject?.resource.spriteSets.get(id)),
       searchedPictures,
+      peopleNames: () => peopleNames(this._refProject?.resource.data),
       ...(this.pictureOptions ?? {}),
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name) => this.itemCreator?.(name) ?? null,

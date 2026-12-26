@@ -48,6 +48,7 @@ export async function openSheet() {
       view.refreshInspectorForSelection()
       view.refreshTileCollision()
     },
+    changePieces: nothing,
     setShapes: nothing,
     setSurface: nothing,
     setTags: (_set, tags) => {

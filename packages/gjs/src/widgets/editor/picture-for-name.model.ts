@@ -84,6 +84,28 @@ export function startSetOf(
   return Math.max(0, used >= 0 ? used : sets.findIndex(fits))
 }
 
+/** What such a thing stands in or grows on: then the picture is of that. A banner hangs on a wall. */
+const HELD_BY = new Set(
+  'banner bush cart chair crate cupboard drawers kitchen shelf stall stump table throne tree water'.split(' '),
+)
+
+/** The pictures of `set` that show nothing but something to carry: one of every kind, then the second ones. */
+export function carriedSprites(set: PictureSetData): SpriteOf[] {
+  const isPart = ({ col, row }: SpriteOf) =>
+    set.pieces?.some((it) => col >= it.col && col < it.col + it.columns && row >= it.row && row < it.row + it.rows)
+  const seen = new Map<string, number>()
+  return set.sprites
+    .filter((sprite) => isCarried(sprite) && !sprite.tags?.some((tag) => HELD_BY.has(kindOf(tag))) && !isPart(sprite))
+    .map((sprite) => {
+      const kind = sprite.tags?.map(kindOf).find((it) => CARRIED.has(it)) ?? ''
+      const before = seen.get(kind) ?? 0
+      seen.set(kind, before + 1)
+      return { sprite, before }
+    })
+    .toSorted((a, b) => a.before - b.before)
+    .map(({ sprite }) => sprite)
+}
+
 /** How far around a picture the others count as beside it. */
 const BESIDE = 4
 

@@ -18,6 +18,7 @@ import {
   type Named,
   nameText,
   type SoundKind,
+  speakerChosen,
   type TextLanguages,
   type MapBounds,
 } from '@pixelrpg/engine'
@@ -91,6 +92,8 @@ export interface ComponentRefOptions {
   pictureSizes?: PictureSizes
   /** The project's languages; with 2+ every text row offers a language switch. */
   languages?: TextLanguages
+  /** What the people of the project are called, in every language. A function, like `createItem`. */
+  peopleNames?: () => readonly LocalizedText[]
   /** The project's flags by name; the flag pickers of actions list these. */
   flags?: ReadonlyArray<{ value: string; label: string; kind?: FlagKind }>
   /** The project's items by name and picture; the item pickers list these. */
@@ -797,7 +800,10 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       get: () => current ?? ownName(),
       set: (next) => {
         const before = current
-        current = speakerWritten(before, next, ownName())
+        const chosen = field.ownName
+          ? speakerChosen(before, next, this._refOptions.peopleNames?.() ?? [], this._textLanguage.languages)
+          : next
+        current = speakerWritten(before, chosen, ownName())
         if (JSON.stringify(before) !== JSON.stringify(current)) onEdit()
       },
     })

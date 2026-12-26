@@ -7,6 +7,7 @@ import {
   isPieceStamp,
   layPiece,
   type MapScene,
+  type PieceStamp,
   PlaceObjectCommand,
   type SpriteSetReference,
   takePiece,
@@ -40,20 +41,27 @@ async function together(piece: number): Promise<Rig> {
 }
 
 /** Take the square at the top left and lay it at `x`, `y`, as the hand on the map does. */
-function copy({ engine }: Side, size: number, x: number, y: number): void {
-  const scene = engine?.excalibur?.currentScene as MapScene
-  const { stamp } = takePiece(scene, { x: 0, y: 0, columns: size, rows: size })
-  if (!engine || !isPieceStamp(stamp)) throw new Error('nothing was taken')
+function copy(side: Side, size: number, x: number, y: number): void {
+  const { stamp } = takePiece(sceneOf(side), { x: 0, y: 0, columns: size, rows: size })
+  if (!isPieceStamp(stamp)) throw new Error('nothing was taken')
+  lay(side, stamp, x, y)
+}
+
+function lay(side: Side, stamp: PieceStamp, x: number, y: number): void {
+  const [scene, events] = [sceneOf(side), side.engine?.events]
+  if (!events) throw new Error('no map')
   const bring = () => {
     const sheet: SpriteSetReference = { id: 'terrain', path: '', type: 'spriteset', firstGid: 1 }
     scene.mapResource?.mapData?.spriteSets?.push(sheet)
   }
-  engine.events.once(EngineEvent.PIECE_SHEETS_WANTED, bring)
-  const laid = layPiece({ scene, stamp, origin: { x, y }, events: engine.events }, (command, partOf) =>
-    executeCommandOnScene(scene, engine.events, command, undefined, partOf),
+  events.once(EngineEvent.PIECE_SHEETS_WANTED, bring)
+  const laid = layPiece({ scene, stamp, origin: { x, y }, events }, (command, partOf) =>
+    executeCommandOnScene(scene, events, command, undefined, partOf),
   )
   if (!laid) throw new Error('nothing was laid')
 }
+
+const sceneOf = ({ engine }: Side) => engine?.excalibur?.currentScene as MapScene
 
 /** How many tiles each layer has in the row `y`. */
 function filled(side: Side, y: number): number[] {
@@ -131,6 +139,41 @@ export default async () => {
         expect(rig.guest.digest('room')).toBe(rig.host.digest('room'))
         await rig.close()
       }
+    })
+
+    await it('brings a tree with the layer its crown needs, and an undo takes both off again', async () => {
+      const rig = await together(1)
+      const before = rig.host.digest('room')
+      const layer = { id: 'roof', name: 'Above', visible: true, sprites: [] }
+      rig.host.engine?.events.once(EngineEvent.LAYER_WANTED, ({ plane, use }) => use({ ...layer, plane }))
+      const cell = (spriteId: number) => [{ spriteSetId: 'terrain', spriteId }]
+      // What `tallPiece` makes of a tree on a map without a layer above the hero.
+      const stamp: PieceStamp = {
+        columns: 1,
+        rows: 2,
+        spriteIds: [1, 5],
+        piece: {
+          mapId: 'room',
+          layers: [
+            { layerId: 'ground', plane: 'ground', level: 0, cells: [[], cell(5)] },
+            { layerId: '', plane: 'overlay', level: 0, cells: [cell(1), []] },
+          ],
+        },
+      }
+      lay(rig.host, stamp, 4, 2)
+      await settle()
+      const found = (side: Side) => {
+        side.row('room')
+        return side
+          .map('room')
+          .layers.flatMap(({ id, sprites = [] }) => sprites.filter(({ x }) => x === 4).map(({ y }) => `${id} ${y}`))
+      }
+      for (const side of [rig.host, rig.guest]) expect(found(side)).toStrictEqual(['ground 3', 'roof 2'])
+      expect(rig.guest.digest('room')).toBe(rig.host.digest('room'))
+      rig.host.engine?.undo()
+      await settle()
+      for (const side of [rig.host, rig.guest]) expect(side.digest('room')).toBe(before)
+      await rig.close()
     })
 
     await it('leaves what the friend painted on it since', async () => {

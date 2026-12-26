@@ -30,6 +30,7 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
+import type { PieceEdit } from '../services/tiles-controller.ts'
 import { countMapsBySheet, isUsed, type SheetUsers } from '../services/sheet-users.ts'
 import { loadShelfPacks } from '../services/starter-pack-catalog.ts'
 import { searchedPictures } from '../services/starter-names.ts'
@@ -51,6 +52,7 @@ import {
   presentSpriteSetImport,
   promptTilesetRename,
 } from './tiles/tiles-dialogs.ts'
+import { type MarkedSheet, PieceMarking } from './tiles/piece-marking.ts'
 import type { TileCollisionMap, TilesDetailActions, TilesDetailPane } from './tiles/tiles-detail-pane.ts'
 import { wireAppearanceGallery, wireGalleryQuery, wireTilesetGallery } from './tiles/tiles-view.wiring.ts'
 import {
@@ -156,6 +158,13 @@ export class TilesView extends Adw.Bin {
   private _selectedSpriteId: number | null = null
   /** The tiles somebody collects to say what they are, `null` while nobody does. */
   private _collected: readonly number[] | null = null
+  private _onPiecesChanged: ((spriteSetId: string, edit: PieceEdit) => void) | null = null
+  private readonly _marking = new PieceMarking({
+    sheet: () => this._markedSheet(),
+    detail: () => this._detail,
+    hero: async () => (await this.pictureSizes?.hero()) ?? null,
+    change: (id, edit) => this._onPiecesChanged?.(id, edit),
+  })
   // Which kind the detail + the lit card currently reflect. Both
   // sections share one detail pane and a select→show interaction; this
   // tracks which one is showing so a re-hydrate keeps the right card lit
@@ -303,6 +312,14 @@ export class TilesView extends Adw.Bin {
         this._refreshInspector()
       },
       setCollecting: (collecting) => this._setCollecting(collecting),
+      setMarking: (marking) => {
+        if (marking) this._clearSelected()
+        this._marking.setOn(marking)
+      },
+      markPiece: (span) => this._marking.mark(span),
+      makePiece: (above) => this._marking.make(above),
+      movePiece: (above) => this._marking.move(above),
+      takePieceApart: () => this._marking.takeApart(),
       editAppearance: () => {
         if (this._activeAppearanceId) this._editAppearanceInCast(this._activeAppearanceId)
       },
@@ -374,6 +391,7 @@ export class TilesView extends Adw.Bin {
     setCollision: (spriteSetId: string, spriteId: number, preset: string) => void
     setCollisions: (spriteSetId: string, spriteIds: number[], preset: string) => void
     setBridges: (spriteSetId: string, spriteIds: number[], on: boolean) => void
+    changePieces: (spriteSetId: string, edit: PieceEdit) => void
     setShapes: (spriteSetId: string, spriteId: number, shapes: ColliderShape[]) => void
     setSurface: (spriteSetId: string, spriteId: number, surface: string | null) => void
     setTags: (spriteSetId: string, tags: ReadonlyMap<number, readonly string[]>) => void
@@ -384,6 +402,7 @@ export class TilesView extends Adw.Bin {
     this._onCollisionChanged = callbacks.setCollision
     this._onCollisionsChanged = callbacks.setCollisions
     this._onBridgesChanged = callbacks.setBridges
+    this._onPiecesChanged = callbacks.changePieces
     this._onShapesChanged = callbacks.setShapes
     this._onSurfaceChanged = callbacks.setSurface
     this._onTagsChanged = callbacks.setTags
@@ -582,6 +601,7 @@ export class TilesView extends Adw.Bin {
     const id = this._active?.id ?? null
     this._detail?.setPaletteCollision(this._collisionFor(id))
     this._detail?.setBridges(this._bridgesOf(id))
+    this._marking.refresh()
   }
 
   /**
@@ -794,6 +814,8 @@ export class TilesView extends Adw.Bin {
     if (sheet) this._detail?.setPaletteFromSpriteSheet(sheet, this._collisionFor(id))
     else this._detail?.clearPalette()
     this._detail?.setBridges(this._bridgesOf(id))
+    if (isOther) this._marking.mark(null)
+    else this._marking.refresh()
     this._refreshInspector()
   }
 
@@ -842,6 +864,20 @@ export class TilesView extends Adw.Bin {
     this._selectedSpriteId = null
     this._refreshInspector()
     if (!collecting) this._detail?.revealTileSheet(false)
+  }
+
+  private _clearSelected(): void {
+    this._detail?.finishWords()
+    this._selectedSpriteId = null
+    this._refreshInspector()
+  }
+
+  private _markedSheet(): MarkedSheet | null {
+    const active = this._activeSpriteSet()
+    const [id, data] = [this._editableTilesetId(), active?.resource.data]
+    const texture = active?.gdk?.imageTexture?.texture
+    if (!active || !id || !data || !texture) return null
+    return { id, data, pieces: searchedPictures({ data, path: active.resource.path }).pieces ?? [], texture }
   }
 
   /** A stroke that starts on a collected tile takes tiles out, any other takes them in. */
