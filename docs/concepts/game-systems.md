@@ -426,7 +426,7 @@ touched by hand is theirs from then on.
 The template enemy is made for a first fight: one heart of damage, two and a half seconds between two hits
 (the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). Three hearts so last five seconds for a hero who
 does nothing. Enemies take turns: after a touch nobody hurts the hero for the interval of the one that did (`CombatSessionComponent.safeUntilMs`),
-so two beside the hero hurt no faster than one. The 0.8 seconds after a text are the same rule, and the longer of the two counts. `invulnerable` alone does not do that, its grace is over after 0.8 seconds. A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
+so two beside the hero hurt no faster than one. The 1.5 seconds after a text are the same rule, and the longer of the two counts. `invulnerable` alone does not do that, its grace is over after 0.8 seconds. A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
 distance, but still in front of the hero, where it is seen and where a swing reaches it. One that stands is a wall and
 holds the hero further off than that, so there it is enough to be against its tile (`isHeroAgainstTile`).
 
@@ -439,7 +439,7 @@ person who becomes an enemy can be beaten like a new one, in one step with one U
 - **Who walks a round goes on walking it** (`patrol`) and hurts by touch. Everybody else begins to chase the hero.
 - **A chaser is not talked to.** `hostile` marks one with `WontTalkComponent` and `triggerAt` gives the action button nothing there, so there is no "Talk" on somebody who
   comes to hurt the hero, and their words say so in the editor. One who stands or walks a round still talks.
-- **Nobody hits while the player reads**, answers, shops, looks at a menu or watches a scene, nor for 0.8 seconds after it; a chaser waits where it is
+- **Nobody hits while the player reads**, answers, shops, looks at a menu or watches a scene, nor for 1.5 seconds after it; a chaser waits where it is
   ([`action-sequencer.md`](action-sequencer.md)).
 - **Words and actions bring what sets them off.** `dialogue`, `actions`, `shop` and `inn` need a `trigger` (the action button), `item` and `teleport` one that
   waits for a step, and on an enemy it waits for the defeat. The page names what came along. The hero gets none: nobody presses the button at themselves.

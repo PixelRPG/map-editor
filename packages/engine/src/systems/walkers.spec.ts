@@ -555,9 +555,10 @@ export default async () => {
       SessionState.set(r.scene, new DialogueStateComponent([['Hello']], null))
       r.frames(10)
       SessionState.unset(r.scene, DialogueStateComponent)
-      r.frames(Math.floor(SAFE_AFTER_MS / FRAME_MS) - 2)
+      // A moment to look up from the text, and two steps.
+      r.frames(Math.floor(1450 / FRAME_MS))
       expect(r.hits()).toBe(0)
-      r.frames(4)
+      r.frames(6)
       expect(r.hits()).toBe(1)
     })
 
