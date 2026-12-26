@@ -19,8 +19,8 @@ export type Lacks = (
 
 /** Who lacks something: those of the library are mended, one that lacks it on its map only is shown. */
 export interface Lacking {
-  /** The names of those in the library. */
-  readonly names: readonly string[]
+  /** Those in the library. */
+  readonly library: readonly Pick<EntityDefinition, 'id' | 'name' | 'editorData'>[]
   readonly placed: readonly { readonly mapId: string; readonly placementId: string; readonly name: string }[]
 }
 

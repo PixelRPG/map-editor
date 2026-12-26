@@ -640,7 +640,7 @@ What the UI keeps off at the edges is one host fact, `UiInset` (`services/ui-ins
 
 ### The HUD slots
 
-`HudSystem` draws the slots the enabled game systems declare ([`game-systems.md`](game-systems.md) § "HUD slots"), with the skin's icons and the pixel font (`services/hud-raster.ts`). A slot with letters stands on the skin's `plate`; pips have none and show the map around them, because each icon brings its own outline.
+`HudSystem` draws the slots the enabled game systems declare ([`game-systems.md`](game-systems.md) § "HUD slots"), with the skin's icons and the pixel font (`services/hud-raster.ts`). A slot with letters stands on the skin's `plate`; pips have none and show the map around them, because each icon brings its own dark outline and `rasterPips` runs a light line of one pixel around it: one of the two is seen on any ground.
 
 - **A frame compares, it does not draw.** A slot is drawn into one picture when its value changed, and a value seen lately keeps its picture: walking past things brings the same few words back several times a second. All of them are drawn when the surface, its pixel ratio, the safe area, the skin object, the project's `ui.hud`, the enabled systems or a new run changed what they depend on. The pictures belong to the scene and go with the run.
 - **Slots at one anchor stack in `order` away from the edge** (`placeHudSlots` in `services/hud-layout.ts`, pure, so the maker's preview places them by the same rule), and `placeUi` keeps a slot off every other one, those of other anchors included.

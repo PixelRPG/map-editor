@@ -2250,6 +2250,9 @@ msgstr ""
 msgid "Give a picture"
 msgstr ""
 
+msgid "Give each a map to lead to."
+msgstr ""
+
 msgid "Give item"
 msgstr ""
 
@@ -2390,6 +2393,9 @@ msgid "Ground brushes"
 msgstr ""
 
 msgid "Hand"
+msgstr ""
+
+msgid "Hand it over"
 msgstr ""
 
 msgid "Has an item"
@@ -2674,6 +2680,10 @@ msgid "It is black there in the game. If you do not want that, paint over it."
 msgstr ""
 
 msgid "It is defeated"
+msgstr ""
+
+#. Translators: "Otherwise" is the second list of an "Only if" step.
+msgid "It is no longer in the bag then. The next time, “Otherwise” happens."
 msgstr ""
 
 msgid "It is still missing when it happens."
@@ -3387,6 +3397,9 @@ msgstr ""
 msgid "No door goes there, so the hero cannot reach it."
 msgstr ""
 
+msgid "No door goes there, so the hero cannot reach them."
+msgstr ""
+
 msgid "No file chosen"
 msgstr ""
 
@@ -3796,6 +3809,7 @@ msgstr ""
 msgid "On the map"
 msgstr ""
 
+#. The row of a map would say its own name twice.
 #, javascript-format
 msgid "On the map “%s”."
 msgstr ""
@@ -4652,9 +4666,6 @@ msgid "Search graphics"
 msgstr ""
 
 msgid "Search graphics…"
-msgstr ""
-
-msgid "See them all in the World view."
 msgstr ""
 
 msgid "Select"

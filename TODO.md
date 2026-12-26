@@ -9,6 +9,8 @@ Conventions:
 
 ## Editor / tooling
 
+- **Who was given an item asks for it again** — "Hand it over" empties the bag, so the question behind it says "Otherwise" the next time; the switch says so. Ending it takes a flag or a task by hand. *owner: maker*
+- **A new picture for one thing on a map leaves its item as it was** — in the Library the item follows (`itemLikeThing`); on the map the picture is an override with its own Undo, and an item changed along with it would not go back. *owner: maker*
 - **A flag that was already left behind keeps its old name** — a task's flag follows the title only while it still carries the title before this change (`hasItsOwnName`, `tasks-edit.ts`). One that fell behind earlier looks the same as a name somebody typed, so it stays until it is renamed in Flags. A name typed exactly as "<title>: done" counts as automatic. *owner: maker*
 - **No house in one stroke** — the starter's sheet has walls, roofs and doors, and no whole house. A search for "house" goes to the whole walls and roofs and says how to build one. Ready-made houses as a piece need a choice of which, on which planes, and what their door does. *owner: gjs + games*
 - **Trees laid before "one walks behind a tree" stay flat** — a map keeps the tiles it has, and a game keeps its own copy of the starter's sheet, whose pictures say nothing about what is above the hero. *Library › Graphics* moves the line of each picture by hand; what is laid already has to be painted again. An offer to do both for a whole game ("Walk behind all trees", one Undo) would need to know which tiles somebody put there on purpose. *owner: human decides, then engine + maker*
@@ -69,6 +71,7 @@ Conventions:
 
 ## Engine / runtime
 
+- **In a new game the hero is drawn over everybody, also from behind** — its only layer lies "Below the hero", where nothing is sorted by the foot; only who speaks is lifted (`TalkFrontSystem`). People could sort wherever they are placed, which changes what a layer means. *owner: engine*
 - **The sample's pond sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
 - **The water between the sample's stepping stones is dry** — the shore tiles there (Kokiri Forest, columns 61–72, rows 35–38) are tagged `stone` but show mostly water, so the hero walks on it and the Pond zone leaves it out. *owner: games*
 - **Enemies find no way around anything** — a chaser walks straight at the hero, slides along walls and goes home after two seconds without getting closer (`hostile-ai.system.ts`). One tree in line with the hero is enough to stop it. `findWay` (`services/walk-way.ts`) knows a way, for the feet of a hero; decide after children have played. *owner: engine*

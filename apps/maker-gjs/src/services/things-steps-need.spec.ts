@@ -38,7 +38,7 @@ export default async () => {
       expect(neededBy(input(placed), 'scene')).toStrictEqual([])
     })
 
-    await it('are missed once they are gone, one row that leads there', async () => {
+    await it('are missed once they are gone, one row that names and leads to all of them', async () => {
       expect(needGoneThings(input(placed))).toStrictEqual([])
       const gone = needGoneThings(input([placed[1]]))
       expect(names(gone)).toStrictEqual(['Mr Holm', 'Hall scene', 'Greet', 'Cat'])
@@ -48,6 +48,7 @@ export default async () => {
         fact: { kind: 'needs-gone-thing', owner: gone[1], others: 2 },
         severity: 'hint',
         link: { action: 'win.open-object', target: 'scene' },
+        places: gone.slice(1),
       })
       expect(buildGameCheckup({ needGoneThings: [] }).some(({ id }) => id === 'needs-gone-thing')).toBe(false)
     })

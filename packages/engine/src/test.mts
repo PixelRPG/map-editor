@@ -341,6 +341,7 @@ import rectangleUploadSuite from './engine/rectangle-upload.plugin.spec.js'
 import zoneEditingSuite from './systems/zone-editing.spec.js'
 import zoneOperationsSuite from './engine/zone-operations.spec.js'
 import sceneSkinSuite from './services/scene-skin.spec.js'
+import hudRasterSuite from './services/hud-raster.spec.js'
 import uiSkinSuite from './services/ui-skin.spec.js'
 import uiScreenSuite from './services/ui-screen.spec.js'
 import pictureLayoutSuite from './services/picture-layout.spec.js'
@@ -450,10 +451,12 @@ const PARTS = {
     strokeInProgressSuite,
     rectangleUploadSuite,
     sceneSkinSuite,
+    hudRasterSuite,
     jsonEditSuite,
     playCameraSuite,
     gamepadSuite,
     mapInReachSuite,
+    editorCameraSuite,
     pictureInkSuite,
     pieceRowSuite,
     playerInputSuite,
@@ -545,7 +548,6 @@ const PARTS = {
   third: {
     commandHistorySuite,
     collisionModeSuite,
-    editorCameraSuite,
     editorSessionSuite,
     screenCoordinatesSuite,
     layerFlagCommandSuite,

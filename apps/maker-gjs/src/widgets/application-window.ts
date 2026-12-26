@@ -123,7 +123,8 @@ import type { AnimationChange, AnimationChangeHost, EntityDeleteHost, EntityUses
 import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
 import type { GateKey, NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
-import { isChipInTier, type LibraryChip } from '../services/library-chip.ts'
+import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
+import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
@@ -458,6 +459,9 @@ export class ApplicationWindow
     add: (kind, fileName, bytes, own) => this._projectStore.addSound(kind, fileName, bytes, own),
     report: (problem, fileName) => void this._showNotice(this._soundFileText(problem, fileName)),
   })
+  /** While the app and not a person picks the page of the Library. */
+  private _isLibraryOpening = false
+
   private get _loadedProject(): LoadedProject | null {
     return this._projectStore.project
   }
@@ -1892,12 +1896,15 @@ export class ApplicationWindow
         this._actions.mode.set_state(GLib.Variant.new_string(page))
       }
       if (page === 'game') this._gameCtl?.refresh()
+      if (page === 'library') this._openLibraryPage()
       this._broadcastPlace()
     })
     // The Library's own chip clicks flow back into `win.library-chip`, so
     // an external driver reading the action state sees what is on screen.
     this.signals.connect(this._library_view, 'notify::chip', () => {
       this._actions?.libraryChip.set_state(GLib.Variant.new_string(this._library_view.chip))
+      const path = this._loadedProject?.projectPath
+      if (path && !this._isLibraryOpening) saveLibraryPage(path, this._library_view.chip)
       this._undoToasts.moved()
     })
     // Same for the Game page's section list.
@@ -3130,6 +3137,17 @@ export class ApplicationWindow
     this._prepareView('library')
     this._router.setView('library')
     this._landOnChip(chip)
+  }
+
+  /** Show the page the Library opens on. It counts as used once somebody picks a page. */
+  private _openLibraryPage(): void {
+    const project = this._loadedProject
+    const data = project?.resource.data
+    if (!project || !data) return
+    const last = loadLibraryPage(project.projectPath)
+    this._isLibraryOpening = true
+    this._library_view.chip = openingChip(last, data.entityLibrary ?? [], data.playerActorId, this._fullView)
+    this._isLibraryOpening = false
   }
 
   /**

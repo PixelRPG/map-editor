@@ -20,7 +20,7 @@ export function halfEnemies(
   maps: Iterable<MapData>,
 ): HalfEnemies {
   const known = lackingInLibrary(project, lacks)
-  return { names: known.map(({ name }) => name), placed: lackingOnMaps(project, maps, lacks, known) }
+  return { library: known, placed: lackingOnMaps(project, maps, lacks, known) }
 }
 
 /** Give those of the library what they lack. Answers the way back, or `null` when there was nothing to do. */

@@ -44,8 +44,8 @@ const HOME_ARRIVE_TILES = 0.1
 const GIVE_UP_MS = 2000
 /** What counts as closer, in tiles. Every enemy that walks at all does this much in time. */
 const CLOSER_TILES = 0.25
-/** So long after a talk or a scene nobody hits: the hero can step away from who has come near meanwhile. */
-export const SAFE_AFTER_MS = 800
+/** So long after a talk or a scene nobody hits: the hero can look up and take two steps away from who has come near. */
+export const SAFE_AFTER_MS = 1500
 /**
  * Speed along a wall per px that is left to go, in 1/s. It slows down over the
  * last few px, so that a late frame cannot make it swing around the spot.

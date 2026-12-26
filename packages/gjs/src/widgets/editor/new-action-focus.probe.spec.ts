@@ -324,6 +324,25 @@ export default async () => {
       thing.close()
     })
 
+    await it('hands over what a question asks for by one switch, and the branch says so at once', async () => {
+      const condition = { type: 'has-item', itemId: 'bell' }
+      const thanks = { id: 'thanks', type: 'show-text', text: 'Thank you!' }
+      // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block
+      const block = { id: 'if', type: 'if', condition, then: [thanks], otherwise: [] } as object
+      for (const isQuiet of [false, true]) {
+        const thing = probe.openThing([{ type: 'actions', actions: [block as ActionData] }], isQuiet)
+        const then = () => (thing.actions()[0] as unknown as { then: ActionData[] }).then
+        expect(await thing.turn('Hand it over', true)).toStrictEqual(['2 actions', 'No actions yet'])
+        expect(then().map(({ id: _, ...step }) => step as object)).toStrictEqual([
+          { type: 'take-item', itemId: 'bell' },
+          { type: 'show-text', text: 'Thank you!' },
+        ])
+        await thing.turn('Hand it over', false)
+        expect(then()).toStrictEqual([thanks as ActionData])
+        thing.close()
+      }
+    })
+
     await it('offers that only below words', async () => {
       const thing = probe.openThing([{ type: 'trigger', on: 'action-button' }])
       expect(thing.has('Let something happen after that')).toBe(false)
