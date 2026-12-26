@@ -267,6 +267,22 @@ export default async () => {
       })
     }
 
+    await it('lets somebody who comes back undo nothing from before', async () => {
+      const rig = await atTheTable(2)
+      const [tom, eva] = rig.guests
+      tom.paint(1, 2)
+      await settle()
+      await tom.service.leaveSession()
+      tom.closeMap()
+      await settle()
+      await rig.join(tom)
+      await tom.openMap('room')
+      expect(tom.engine?.undo()).toBe(false)
+      await settle()
+      expect([rig.host, eva, tom].map((side) => side.row('room'))).toStrictEqual(always({ 1: 2 }, 3))
+      await rig.close()
+    })
+
     await it('shows everybody who else is there and where, also to the one who came last', async () => {
       const rig = await atTheTable(2)
       const [tom, eva] = rig.guests
