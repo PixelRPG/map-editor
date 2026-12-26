@@ -131,7 +131,6 @@ function searchOn(view: ObjectsView | CastView | TilesView) {
   }
 }
 
-/** The Things page with `count` things, some `more` and the person Pia made last; what is listed, and which one is open. */
 /** The page of an enemy, and what the page writes. */
 export function openEnemy() {
   Adw.init()
@@ -163,6 +162,7 @@ export function openEnemy() {
   }
 }
 
+/** The Things page with `count` things, some `more` and the person Pia made last; what is listed, and which one is open. */
 export function openManyThings(count: number, ...more: string[]) {
   Adw.init()
   const view = new ObjectsView()
