@@ -486,6 +486,17 @@ msgstr ""
 msgid "%s (your version)"
 msgstr ""
 
+#, javascript-format
+msgid "%s added %d map."
+msgid_plural "%s added %d maps."
+msgstr[0] ""
+msgstr[1] ""
+
+#. Translators: first a friend, then a new map.
+#, javascript-format
+msgid "%s added the map “%s”."
+msgstr ""
+
 #. Translators: %s is a list of names in quotation marks; %d counts the ones that are not named.
 #, javascript-format
 msgid "%s and %d more"
@@ -496,6 +507,17 @@ msgstr[1] ""
 #. Translators: the first %s is a person or a thing of the game, the second one an item, like a letter or a key.
 #, javascript-format
 msgid "%s asks for “%s”. Let somebody give it, or put it on a map."
+msgstr ""
+
+#, javascript-format
+msgid "%s brought back %d map."
+msgid_plural "%s brought back %d maps."
+msgstr[0] ""
+msgstr[1] ""
+
+#. Translators: first a friend, then a map that was deleted and is here again.
+#, javascript-format
+msgid "%s brought back the map “%s”."
 msgstr ""
 
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
@@ -526,6 +548,13 @@ msgstr ""
 msgid "%s could not keep up and is out. You are still sharing, with the same code."
 msgstr ""
 
+#, javascript-format
+msgid "%s deleted %d map."
+msgid_plural "%s deleted %d maps."
+msgstr[0] ""
+msgstr[1] ""
+
+#. Translators: first a friend, then a map.
 #, javascript-format
 msgid "%s deleted the map “%s”."
 msgstr ""

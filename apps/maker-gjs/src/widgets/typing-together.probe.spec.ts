@@ -517,6 +517,26 @@ export default async () => {
       })
     })
 
+    await it('tells of the maps a friend deletes and brings back, on the World page only', async () => {
+      await shared(async (t) => {
+        const says = () => t.notices().map(([words]) => words)
+        t.internals._router.setView('library')
+        const hut = t.friend.createMap('Hut', { columns: 4, rows: 4 })
+        await t.arrive()
+        expect(says()).toStrictEqual([])
+        t.internals._router.setView('world')
+        const cave = t.friend.createMap('Cave', { columns: 4, rows: 4 })
+        await t.arrive()
+        expect(says()).toStrictEqual(['Tom added the map “Cave”.'])
+        for (const id of [hut, cave]) t.friend.removeMap(id ?? '')
+        await t.arrive()
+        expect(says()).toStrictEqual(['Tom deleted 2 maps.'])
+        t.friend.bringMapBack(hut ?? '')
+        await t.arrive()
+        expect(says()).toStrictEqual(['Tom deleted the map “Cave”.\nTom brought back the map “Hut”.'])
+      })
+    })
+
     await it('Undo says which friend changed it since', async () => {
       await shared(async (t) => {
         await t.openRoom()

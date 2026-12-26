@@ -61,7 +61,7 @@ interface Internals {
   _showStoreNotice(notice: { kind: 'project-save-failed' }): void
   _revealFullView(): void
   _gateKey: { thingsChanged(): void }
-  _mapRemoved(mapId: string, byPeer: boolean): void
+  _mapRemoved(mapId: string, friend: string | null): void
   _router: { currentView: string | null; setView(name: string): void }
   _closeQuestion: Adw.AlertDialog | null
   _atlasRefresh: number
@@ -162,7 +162,7 @@ export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page
   ])
   internals._router.setView('map')
   scenes._currentSceneId = 'cave'
-  internals._mapRemoved(which === 'here' ? 'cave' : 'room', byPeer)
+  internals._mapRemoved(which === 'here' ? 'cave' : 'room', byPeer ? 'Somebody' : null)
   const label = [...internals._toasts._liveToasts].at(-1)?.get_custom_title() as Gtk.Label | null | undefined
   const answer = { page: internals._router.currentView, text: label?.get_label() ?? null }
   window.destroy()

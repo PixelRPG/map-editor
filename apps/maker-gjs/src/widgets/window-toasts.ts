@@ -227,8 +227,13 @@ export class WindowToasts {
   }
 
   /** What a friend did here; it stands where {@link showSessionNotice} has its messages. */
-  showFriendsDeed(message: string, button?: { label: string; press: () => void }): void {
-    this.about(Matter.Session, () => this.showNotice(message, button, button && 14))
+  showFriendsDeed(message: string, button?: { label: string; press: () => void }): Adw.Toast {
+    return this.about(Matter.Session, () => this.showNotice(message, button, button && 14))
+  }
+
+  /** Whether what it says can still be read. */
+  isUp(toast: Adw.Toast | null): boolean {
+    return toast !== null && this._liveToasts.has(toast)
   }
 
   /** “The connection broke” is not true any more once somebody is back. */
@@ -237,9 +242,10 @@ export class WindowToasts {
   }
 
   /** Say something of `matter` in place of what was said of it before, see {@link Matters}. */
-  about(matter: Matter, show: () => Adw.Toast, life?: MatterLife): void {
+  about(matter: Matter, show: () => Adw.Toast, life?: MatterLife): Adw.Toast {
     const toast = this._matters.say(matter, show, life)
     if (life?.outlivesGame) this._acting.delete(toast)
+    return toast
   }
 
   /** What was said of these is not true any more. */

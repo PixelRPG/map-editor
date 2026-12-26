@@ -165,7 +165,7 @@ import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
 import { floorCandidates, floorName } from '../services/project-store-maps.ts'
-import { ProjectStore, type ProjectStoreNotice } from '../services/project-store.ts'
+import { ProjectStore, type ProjectStoreEvents, type ProjectStoreNotice } from '../services/project-store.ts'
 import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
@@ -224,6 +224,7 @@ import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { NewThingInHand } from '../services/new-thing-in-hand.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
 import { cutCheck } from '../services/map-size.ts'
+import { FriendsMaps, type MapDeed } from '../services/friends-maps.ts'
 import { Matter } from '../services/matters.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
@@ -1067,7 +1068,7 @@ export class ApplicationWindow
       return () => this._toasts.takeAway(toast)
     },
     showNotice: (message, button) => this._toasts.showSessionNotice(message, button),
-    showGameNotice: (message, button) => this._toasts.showFriendsDeed(message, button),
+    showGameNotice: (message, button) => void this._toasts.showFriendsDeed(message, button),
     getProjectName: () => (this._loadedProject ? gameName(this._loadedProject) : null),
     getProjectPath: () => this._loadedProject?.projectPath ?? null,
     getParentWindow: () => this,
@@ -1721,9 +1722,10 @@ export class ApplicationWindow
    * Kept as the awaitable {@link _mapsRefresh} so `_createMap` can open
    * the map it asked for only once the navigator knows about it.
    */
-  private async _applyMapsChanged(change: { added?: string; removed?: string; byPeer?: boolean }): Promise<void> {
+  private async _applyMapsChanged(change: ProjectStoreEvents['maps-changed']): Promise<void> {
     const project = this._loadedProject
     if (!project) return
+    const who = change.byPeer ? this._friendNow() : null
     if (change.added) {
       try {
         await project.resource.loadMap(change.added)
@@ -1733,27 +1735,41 @@ export class ApplicationWindow
       }
     }
     if (change.removed) project.editHistories.forget(change.removed)
-    if (change.removed) this._mapRemoved(change.removed, change.byPeer === true)
+    if (change.removed) this._mapRemoved(change.removed, who)
     this._rebuildAtlasWorld()
+    if (change.added)
+      this._tellOfMap(who, change.isBack ? 'back' : 'added', change.added, this._mapNameOf(change.added))
     // Only now what stands on an added map is known.
     this._projectStore.thingsChanged()
     this._refreshMapActions()
   }
 
   /** Nobody can stay on a map that is gone. */
-  private _mapRemoved(mapId: string, byPeer: boolean): void {
+  private _mapRemoved(mapId: string, friend: string | null): void {
     const wasHere = this._router.currentView === 'map' && this._scenes.currentSceneId === mapId
     const name = this._mapNameOf(mapId)
     this._scenes.forget(mapId)
-    if (!wasHere) return
-    this._leaveMap()
-    if (!byPeer) return
-    this._toasts.showFriendsDeed(this._ofFriend(_('%s deleted the map “%s”.'), name))
+    if (wasHere) this._leaveMap()
+    this._tellOfMap(friend, 'deleted', mapId, name)
+  }
+
+  private _mapDeed: Adw.Toast | null = null
+  private readonly _friendsMaps = new FriendsMaps(() => this._toasts.isUp(this._mapDeed))
+
+  /** On the World page a card comes or goes by itself; elsewhere nobody sees it. */
+  private _tellOfMap(friend: string | null, deed: MapDeed, mapId: string, name: string): void {
+    if (friend === null || this._router.currentView !== 'world') return
+    this._mapDeed = this._toasts.showFriendsDeed(this._friendsMaps.tell(friend, deed, mapId, name))
+  }
+
+  /** Who does what just happens here, as well as it is known. */
+  private _friendNow(): string {
+    return this._session.connectedCollab()?.peerName ?? _('Somebody')
   }
 
   /** A sentence about the friend and something they did it to. */
   private _ofFriend(sentence: string, what: string): string {
-    const names = [this._session.connectedCollab()?.peerName ?? _('Somebody'), what]
+    const names = [this._friendNow(), what]
     return sentence.replace(/%s/g, () => names.shift() ?? '')
   }
 

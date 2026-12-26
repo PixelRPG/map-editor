@@ -589,7 +589,7 @@ Nothing else travels on the signalling line once both are connected, but the sys
 
 ### A map is deleted while somebody is on it
 
-The question before deleting names who is there. Whoever is on the map when it goes lands on the world page and reads who deleted it, for host and guest alike (`maps-changed` with `byPeer`).
+The question before deleting names who is there. Whoever is on the map when it goes lands on the world page and reads who deleted it, for host and guest alike (`maps-changed` with `byPeer`). On the World page, where a card comes or goes by itself, the same message says who added, deleted or brought back a map; several at once are one sentence with their number (`FriendsMaps`). Elsewhere nobody sees a card, and nothing is said.
 
 ### When joining does not work
 
