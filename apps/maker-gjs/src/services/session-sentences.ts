@@ -36,6 +36,12 @@ export function leftSentence({ by, peerName }: Pick<SessionEnd, 'by' | 'peerName
   return sentences[by].replace('%s', () => peerName ?? _('Somebody'))
 }
 
+/** What a host reads who opens a game again that was shared when it closed. */
+export function builtTogetherSentence(friends: readonly string[]): string {
+  // Translators: %s is a friend or several, "Ben" or "Ben, Ida". They built in this game together the last time.
+  return _('You were building here with %s.').replace('%s', () => friends.join(', '))
+}
+
 /** What a guest reads who is out of the game, once the friend is there again. */
 export function sharedAgainSentence({ who, game }: Pick<WayBack, 'who' | 'game'>): string {
   const parts = [who ?? _('Somebody'), game]

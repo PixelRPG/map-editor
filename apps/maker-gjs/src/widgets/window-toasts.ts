@@ -227,8 +227,8 @@ export class WindowToasts {
   }
 
   /** What a friend did here; it stands where {@link showSessionNotice} has its messages. */
-  showFriendsDeed(message: string): void {
-    this.about(Matter.Session, () => this.showNotice(message))
+  showFriendsDeed(message: string, button?: { label: string; press: () => void }): void {
+    this.about(Matter.Session, () => this.showNotice(message, button, button && 14))
   }
 
   /** “The connection broke” is not true any more once somebody is back. */

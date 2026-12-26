@@ -1067,6 +1067,7 @@ export class ApplicationWindow
       return () => this._toasts.takeAway(toast)
     },
     showNotice: (message, button) => this._toasts.showSessionNotice(message, button),
+    showGameNotice: (message, button) => this._toasts.showFriendsDeed(message, button),
     getProjectName: () => (this._loadedProject ? gameName(this._loadedProject) : null),
     getProjectPath: () => this._loadedProject?.projectPath ?? null,
     getParentWindow: () => this,

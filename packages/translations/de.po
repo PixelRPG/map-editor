@@ -5082,6 +5082,9 @@ msgstr "Station setzen"
 msgid "Settings (JSON)"
 msgstr "Einstellungen (JSON)"
 
+msgid "Share again"
+msgstr "Wieder teilen"
+
 msgid "Share this project and a friend can edit it with you."
 msgstr "Teile dieses Projekt, und ein Freund oder eine Freundin kann mit dir daran arbeiten."
 
@@ -7080,6 +7083,9 @@ msgstr "Du bist dabei! Deine eigene Version bleibt: „%s“. Du findest sie auf
 msgid "You are not sharing any more."
 msgstr "Du teilst jetzt nicht mehr."
 
+msgid "You are sharing again."
+msgstr "Du teilst wieder."
+
 #. Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.
 msgid "You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall."
 msgstr "Ein Haus baust du selbst: erst eine Wand, darüber ein Dach. Dann kommt eine „Tür“ aus „Dinge“ auf die Wand."
@@ -7129,6 +7135,11 @@ msgstr "„%s“ siehst du beim Spielen. Hier beim Bauen bleibt es hell."
 
 msgid "You went on alone here"
 msgstr "Hier hast du allein weitergebaut"
+
+#. Translators: %s is a friend or several, "Ben" or "Ben, Ida". They built in this game together the last time.
+#, javascript-format
+msgid "You were building here with %s."
+msgstr "Du hast hier mit %s gebaut."
 
 #, javascript-format
 msgid "You were on “%s”."

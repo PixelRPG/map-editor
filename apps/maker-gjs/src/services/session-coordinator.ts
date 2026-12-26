@@ -19,6 +19,7 @@ import {
 } from './session-service.ts'
 import { recordEarlierCopies } from './recent-projects.ts'
 import {
+  builtTogetherSentence,
   endSentence,
   joinedSentence,
   leftSentence,
@@ -45,6 +46,8 @@ export interface SessionCoordinatorContext {
   showToast(message: string): () => void
   /** A sentence that has to be read: it wraps, and `stays` until it is closed. */
   showNotice(message: string, button?: { label: string; press: () => void }): void
+  /** The same for the game that is open: it goes with it. */
+  showGameNotice(message: string, button: { label: string; press: () => void }): void
   /** The loaded project's display name, or `null` when none is open. */
   getProjectName(): string | null
   /** Its project file, or `null` when none is open. */
@@ -117,6 +120,8 @@ export class SessionCoordinator {
   private _listShown = false
   private _joinOpen = false
   private _backWanted = false
+  /** Who builds in our game, as it was written down last. */
+  private _friends = ''
   private readonly _toasts: JoinSurface = {
     progress: (message) => (this._together.isOpen ? () => {} : this.ctx.showToast(message)),
     problem: (sentence) => this.ctx.showNotice(sentence),
@@ -254,6 +259,8 @@ export class SessionCoordinator {
       svc.on('state-changed', (state) => this._wireSession(state)),
       svc.on('session-ended', (end) => {
         this._rememberCopy(end)
+        const path = this.ctx.getProjectPath()
+        if (path && end.role === 'host' && end.by === 'peer') this._writeFriends(path, [])
         if (end.by === 'lost' || end.by === 'slow') this._wayBack.lost()
         this._wayBack.refresh()
         // On a phone the open dialog would cover the sentence. A host who stops may want to share again.
@@ -316,6 +323,42 @@ export class SessionCoordinator {
   /** Another project is open, or none. */
   gameChanged(): void {
     this._wayBack.refresh()
+    this._offerToShareAgain()
+  }
+
+  /** After a crash nothing else says that a friend was here, who waits for the game. */
+  private _offerToShareAgain(): void {
+    const path = this.ctx.getProjectPath()
+    const isFree = ['idle', 'browsing'].includes(this._svc?.getState().kind ?? '')
+    const friends = path && isFree ? this.codes.takeFriends(path) : []
+    if (friends.length === 0) return
+    this._friends = ''
+    const press = () => void this._shareAgain()
+    this.ctx.showGameNotice(builtTogetherSentence(friends), { label: _('Share again'), press })
+  }
+
+  private async _shareAgain(): Promise<void> {
+    if (await this._together.share()) this.ctx.showToast(_('You are sharing again.'))
+  }
+
+  private _noteFriends(): void {
+    const path = this.ctx.getProjectPath()
+    const { selfPeerId } = this
+    if (!path || !this._isSharing() || !this.connectedCollab()) return
+    const others = this.ctx.getParticipants().filter(({ isAI, peerId }) => !isAI && peerId !== selfPeerId)
+    // Nobody: they left, or the line broke. The end itself knows which.
+    if (others.length > 0)
+      this._writeFriends(
+        path,
+        others.map(({ name }) => name),
+      )
+  }
+
+  private _writeFriends(path: string, names: readonly string[]): void {
+    const now = JSON.stringify([path, names])
+    if (now === this._friends) return
+    this._friends = now
+    this.codes.withFriends(path, names)
   }
 
   /** The person wants back into the friend's game. */
@@ -348,6 +391,7 @@ export class SessionCoordinator {
    * subscription would leave a stale "where they are" on screen.
    */
   refreshTogether(): void {
+    this._noteFriends()
     this._together.refresh()
   }
 
@@ -489,6 +533,7 @@ export class SessionCoordinator {
     if (!this._svc) throw new Error('Session service not ready (window not mapped yet)')
     const path = this.ctx.getProjectPath()
     const { visibleNearby } = this.ctx.getIdentity()
+    this._friends = ''
     return this._svc.startHosting({
       ...(path ? { code: this.codes.codeFor(path, visibleNearby) } : {}),
       gameName: () => this.ctx.getProjectName() ?? '',

@@ -5081,6 +5081,9 @@ msgstr ""
 msgid "Settings (JSON)"
 msgstr ""
 
+msgid "Share again"
+msgstr ""
+
 msgid "Share this project and a friend can edit it with you."
 msgstr ""
 
@@ -7079,6 +7082,9 @@ msgstr ""
 msgid "You are not sharing any more."
 msgstr ""
 
+msgid "You are sharing again."
+msgstr ""
+
 #. Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.
 msgid "You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall."
 msgstr ""
@@ -7127,6 +7133,11 @@ msgid "You see “%s” when you play. Here it stays bright."
 msgstr ""
 
 msgid "You went on alone here"
+msgstr ""
+
+#. Translators: %s is a friend or several, "Ben" or "Ben, Ida". They built in this game together the last time.
+#, javascript-format
+msgid "You were building here with %s."
 msgstr ""
 
 #, javascript-format

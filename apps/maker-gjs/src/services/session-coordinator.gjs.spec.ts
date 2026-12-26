@@ -16,7 +16,7 @@ const COPY = '/shared/demo/game-project.json'
 const GAME = { name: 'Demo', host: '', address: '10.0.0.7', port: 9999, txt: { room: 'abc', project: 'Demo' } }
 
 /** A window that notes what it is asked to show, on a network where nobody answers. */
-function person({ named = true, open = null as string | null, opens = false, stores = true } = {}) {
+function person({ named = true, open = null as string | null, opens = false, stores = true, disk = '' } = {}) {
   const seen: string[] = []
   const buttons: { label: string; press: () => void }[] = []
   const list = new Set<string>()
@@ -55,6 +55,14 @@ function person({ named = true, open = null as string | null, opens = false, sto
       seen.push(`! ${message}`)
       if (button) buttons.push(button)
     },
+    showGameNotice: (message: string, button: { label: string; press: () => void }) => {
+      seen.push(`! ${message}`)
+      buttons.push(button)
+    },
+    getParticipants: () => [
+      { peerId: 'ai', name: 'AI', isAI: true },
+      { peerId: 'ben', name: 'Ben', isAI: false },
+    ],
     openSharedCopy: async () => opens,
     saveOpenGame: () => false,
     storeEdits: () => stores,
@@ -66,7 +74,7 @@ function person({ named = true, open = null as string | null, opens = false, sto
     setPresenceSession() {},
     showWayBack: (back: WayBack | null) => seen.push(back ? `~ ${back.who}` : '~'),
   } as unknown as SessionCoordinatorContext
-  const root = GLib.dir_make_tmp('pixelrpg-session-XXXXXX')
+  const root = disk || GLib.dir_make_tmp('pixelrpg-session-XXXXXX')
   const copies = {
     wayBack: (path: string) =>
       path === COPY ? { code: 'ukiu8fi3', who: 'Ada', game: 'Demo', alone: seen.includes('alone') } : null,
@@ -80,7 +88,7 @@ function person({ named = true, open = null as string | null, opens = false, sto
   const service = (
     sessions as unknown as { _svc: Pick<SessionService, 'getState'> & { emit(name: string, what: object): void } }
   )._svc
-  return { sessions, seen, buttons, codes, service, list, hear: (event: LanDiscoveryEvent) => hears(event) }
+  return { root, sessions, seen, buttons, codes, service, list, hear: (event: LanDiscoveryEvent) => hears(event) }
 }
 
 /** What “Stop sharing” in Together does. */
@@ -202,6 +210,45 @@ export default async () => {
         await stopSharing(sessions)
         await sessions.startHosting()
         expect(codes[2]).not.toBe(codes[0])
+      })
+
+      await it('tells a host who opens the game again after a crash who was in it, once', async () => {
+        const open = `${GLib.dir_make_tmp('pixelrpg-game-XXXXXX')}/game-project.json`
+        const play = async (disk = '') => {
+          const host = person({ open, disk })
+          await host.sessions.startHosting()
+          Object.assign(host.service, {
+            getState: () => ({ kind: 'connected', role: 'host', collab: { setEngine() {} } }),
+          })
+          host.sessions.refreshTogether()
+          return host
+        }
+        const start = (disk: string) => {
+          const again = person({ open, disk })
+          again.sessions.gameChanged()
+          return again
+        }
+        const { root } = await play()
+        const { seen, buttons, codes } = start(root)
+        expect(seen).toStrictEqual(['! You were building here with Ben.'])
+        expect(start(root).seen).toStrictEqual([])
+        expect(buttons.map(({ label }) => label)).toStrictEqual(['Share again'])
+        buttons[0].press()
+        await wait()
+        expect(codes.length).toBe(1)
+        expect(seen[1]).toBe('+ You are sharing again.')
+
+        // Ben left by himself.
+        const { service } = await play(root)
+        service.emit('session-ended', { role: 'host', by: 'peer', peerName: 'Ben', goesOn: true })
+        expect(start(root).seen).toStrictEqual([])
+        // The line broke first: he wants to come back.
+        const { service: lost } = await play(root)
+        lost.emit('session-ended', { role: 'host', by: 'lost', peerName: 'Ben', goesOn: true })
+        expect(start(root).seen).toStrictEqual(['! You were building here with Ben.'])
+        // Nobody is to come any more.
+        await stopSharing((await play(root)).sessions)
+        expect(start(root).seen).toStrictEqual([])
       })
 
       await it('tells a host for a moment who left, and until it is read who got lost', async () => {
