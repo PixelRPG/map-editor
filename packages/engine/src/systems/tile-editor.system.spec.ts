@@ -469,6 +469,52 @@ export default async () => {
       ])
     })
 
+    await it('the pencil paints below what nobody sees in the game, and a hold takes it', async () => {
+      const scene = makeSelectScene()
+      const seen = { type: 'visual', spriteSetId: 'tiles', spriteId: 3 }
+      const things = scene.mapResource?.mapData?.objectPlacements ?? []
+      things[0] = { ...things[0], defId: 'hidden-door' }
+      Object.assign(scene, {
+        entityLibrary: [
+          { id: 'hidden-door', name: 'Hidden door', components: [{ type: 'trigger', on: 'walk-onto' }] },
+          { id: 'npc', name: 'Tom', components: [seen] },
+        ],
+      })
+      SessionState.set(scene, new EditorModeComponent())
+      SessionState.set(scene, new ActiveToolComponent('pencil'))
+      const events = new EventEmitter<EngineEventMap>()
+      const painted: unknown[] = []
+      const menus: unknown[] = []
+      events.on(EngineEvent.PLACEMENT_CONTEXT_REQUESTED, ({ placementId }) => menus.push(placementId))
+      const system = new TileEditorSystem(events)
+      const tools = {
+        tap: (_tool: string, { hit }: { hit: { coords: unknown } }) => painted.push(hit.coords),
+        pick: () => painted.push('picked'),
+      }
+      Object.assign(system, { scene, tools })
+      const hands = system as unknown as {
+        applyClick(hit: unknown): void
+        applyLongPress(hit: unknown, at: unknown): boolean
+      }
+      const at = (x: number, y: number) => ({ coords: { x, y }, tileMap: { id: 7 }, editor: new MapEditorComponent() })
+
+      hands.applyClick(at(1, 1))
+      expect(painted).toStrictEqual([{ x: 1, y: 1 }])
+      expect(SessionState.get(scene, SelectedPlacementsComponent)?.placementIds ?? []).toStrictEqual([])
+      expect(hands.applyLongPress(at(1, 1), { x: 0, y: 0 })).toBe(false)
+      expect(menus).toStrictEqual([MOVED])
+
+      // Whoever is seen is meant, and holding still takes the tile below them.
+      hands.applyClick(at(2, 2))
+      expect(SessionState.get(scene, SelectedPlacementsComponent)?.placementIds).toStrictEqual([OTHER])
+      hands.applyLongPress(at(2, 2), { x: 0, y: 0 })
+      expect(painted).toStrictEqual([{ x: 1, y: 1 }, 'picked'])
+
+      SessionState.set(scene, new ActiveToolComponent('select'))
+      hands.applyClick(at(1, 1))
+      expect(SessionState.get(scene, SelectedPlacementsComponent)?.placementIds).toStrictEqual([MOVED])
+    })
+
     /**
      * Pick mode (§6.2 "Goes to", step 2): the host opened the target map
      * and armed `PendingArrivalPickComponent`, and the banner promises

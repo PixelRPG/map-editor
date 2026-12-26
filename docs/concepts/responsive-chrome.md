@@ -151,7 +151,10 @@ created a hidden-UI dead end.
   pencil does the same, except for a click *on a thing*: that selects it.
   In a finished game the ground under each thing was the ground
   beside it, so whoever points at a person means the person. A stroke
-  across a thing still paints below it.
+  across a thing still paints below it. A thing nobody sees in the game
+  (a hidden spot, a hidden door, the start) does not count: the pencil
+  paints below it, because stairs have to come under a hidden door.
+  "Select" or a held finger takes it.
 - **Eyedropper.** Auto-switches to pencil after a pick; no
   inspector content to show.
 - **Drag-start selections.** A drag-and-drop motion (atlas card
