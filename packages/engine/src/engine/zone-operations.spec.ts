@@ -64,6 +64,21 @@ export default async () => {
       expect(map.zones?.[0].cells.length).toBe(3)
     })
 
+    await it('keeps what a newer app wrote into a zone, also over a delete and its undo', async () => {
+      const { map, operations, paint, undo } = painted()
+      const newer = { weather: { rain: 2 } }
+      Object.assign(map.zones?.[0] ?? {}, newer, { music: { soundId: 'water', loop: 'twice' } })
+      const kept = () => ({ ...(map.zones?.[0] as unknown as Record<string, unknown>) })
+      operations.edit('pond', { name: 'Lake' })
+      paint([[2, 0, 1]])
+      expect(kept().weather).toStrictEqual(newer.weather)
+      expect(kept().music).toStrictEqual({ soundId: 'water', loop: 'twice' })
+      const before = JSON.stringify(map.zones)
+      operations.remove('pond')
+      undo()
+      expect(JSON.stringify(map.zones)).toBe(before)
+    })
+
     await it('gives a zone a mood and takes it away, and a rename leaves it', async () => {
       const { map, operations, sent, undo } = painted()
       expect(operations.edit('pond', { mood: 'fog' })).toBe(true)

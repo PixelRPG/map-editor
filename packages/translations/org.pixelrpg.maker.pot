@@ -408,6 +408,11 @@ msgid_plural "%s and %d more"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: the first %s is a person or a thing of the game, the second one an item, like a letter or a key.
+#, javascript-format
+msgid "%s asks for “%s”. Let somebody give it, or put it on a map."
+msgstr ""
+
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
 #, javascript-format
 msgid "%s changed the same thing at the same moment. That choice counts now."
@@ -700,6 +705,9 @@ msgstr ""
 msgid "A thing that was removed walks"
 msgstr ""
 
+msgid "A weapon, clothes or a lucky charm"
+msgstr ""
+
 msgid "A web address starts with http:// or https://"
 msgstr ""
 
@@ -987,6 +995,7 @@ msgstr ""
 
 #. The four numbers a child knows from any RPG are Simple view; the
 #. progression internals below stay Full view.
+#. An enemy hurts by its "Touch damage".
 msgid "Attack"
 msgstr ""
 
@@ -1549,6 +1558,10 @@ msgstr ""
 msgid "Comes from %s"
 msgstr ""
 
+#. Translators: said of a picture that comes with a new thing, below the word "Picture".
+msgid "Comes with it"
+msgstr ""
+
 msgid "Compare"
 msgstr ""
 
@@ -1649,6 +1662,9 @@ msgid "Create a new map"
 msgstr ""
 
 msgid "Credits"
+msgstr ""
+
+msgid "Ctrl+Enter"
 msgstr ""
 
 msgid "Cup cups mug glass goblet tea coffee"
@@ -2632,6 +2648,11 @@ msgstr ""
 msgid "It looks the wrong way"
 msgstr ""
 
+#. Translators: %s is an item of the game, like a letter or a key.
+#, javascript-format
+msgid "It needs “%s”, and nobody in the game gives that."
+msgstr ""
+
 #, javascript-format
 msgid "It now leads to “%s”"
 msgstr ""
@@ -3457,6 +3478,11 @@ msgid "Nobody can stand there. The door leads to the nearest free place."
 msgstr ""
 
 msgid "Nobody else is here yet."
+msgstr ""
+
+#. Translators: %s is an item of the game, like a letter or a key.
+#, javascript-format
+msgid "Nobody gives “%s”"
 msgstr ""
 
 msgid "Nobody in the game says anything yet."
@@ -4777,6 +4803,9 @@ msgstr ""
 msgid "Snow"
 msgstr ""
 
+msgid "So many hearts more with every hit"
+msgstr ""
+
 msgid "Some tiles are walls"
 msgstr ""
 
@@ -4922,6 +4951,10 @@ msgstr ""
 msgid "Statue statues"
 msgstr ""
 
+#. Translators: a button beside a name, for one that is the same word in the other language.
+msgid "Stays as it is"
+msgstr ""
+
 msgid "Stays on its spot and does not run after anybody."
 msgstr ""
 
@@ -5015,7 +5048,11 @@ msgstr ""
 msgid "Switched off in Game › Rules"
 msgstr ""
 
-msgid "Swords, spears and tools"
+#. A name that a picture fits, not the word for all of them.
+msgid "Sword"
+msgstr ""
+
+msgid "Sword swords weapon blade dagger"
 msgstr ""
 
 msgid "Tab leads out of the game."
@@ -5165,6 +5202,9 @@ msgid "Text at the end (optional)"
 msgstr ""
 
 msgid "Text box"
+msgstr ""
+
+msgid "Texts of a language"
 msgstr ""
 
 msgid "That animation has no pictures yet"
@@ -5407,6 +5447,9 @@ msgstr ""
 msgid "Then come the credits, if there are any"
 msgstr ""
 
+msgid "There are no items yet."
+msgstr ""
+
 msgid "There are no routines yet."
 msgstr ""
 
@@ -5457,6 +5500,9 @@ msgid "These pictures cannot be opened"
 msgstr ""
 
 msgid "These two doors no longer lead anywhere"
+msgstr ""
+
+msgid "These words stay as they are, on to the next text"
 msgstr ""
 
 msgid "They made"
@@ -5718,6 +5764,9 @@ msgid "Title"
 msgstr ""
 
 msgid "Title page"
+msgstr ""
+
+msgid "To the next text"
 msgstr ""
 
 msgid "Together"
@@ -6046,6 +6095,9 @@ msgstr ""
 msgid "Weapon"
 msgstr ""
 
+msgid "Weapons like swords and spears, and tools"
+msgstr ""
+
 msgid "Wearing"
 msgstr ""
 
@@ -6070,6 +6122,7 @@ msgstr ""
 msgid "What happens when you use it"
 msgstr ""
 
+#. A list of its own: among the items the search would put it last.
 msgid "What is inside?"
 msgstr ""
 

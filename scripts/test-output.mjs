@@ -21,6 +21,19 @@ export function passedTests(lines) {
   return Number(lines.join('\n').match(/✔ (?:\[[^\]]*\] )?(\d+) tests? passed/)?.[1] ?? 0)
 }
 
+/**
+ * What to say of a run that was ended by its time limit, or `null` for any
+ * other: how far it got, so that nobody looks for a fault in the code.
+ */
+export function outOfTime(lines) {
+  const said = lines.join('\n')
+  const limit = said.match(/^⏱ Timeout: "entire test run" exceeded (\d+)ms$/m)
+  if (!limit) return null
+  const done = (mark) => said.match(new RegExp(`^ +${mark} .*\\([\\d.]+m?s\\)$`, 'gm'))?.length ?? 0
+  const [passed, failed] = [done('✔'), done('❌')]
+  return `ran out of time after ${Number(limit[1]) / 1000} s, ${passed + failed} tests done, ${failed} of them failed`
+}
+
 /** The tests that left themselves out: their names, and how many the run counted. */
 export function ignoredTests(lines) {
   const names = lines.flatMap((line) => line.match(/^\s*- (.+) \(skipped(?:: .*)?\)$/)?.[1] ?? [])

@@ -10,7 +10,7 @@ import { hasWord, type Picture, type PictureSetData } from './picture-picker.mod
 const CARRIED = new Set(
   (
     'axe banner berries book bottle bowl candle clock coin cup egg fish flower food fruit gem gold ink key lamp letter ' +
-    'logs meat mirror mushroom net pan plate potato rock sack scroll skull star teapot torch'
+    'logs meat mirror mushroom net pan plate potato rock sack scroll skull star sword teapot torch'
   ).split(' '),
 )
 

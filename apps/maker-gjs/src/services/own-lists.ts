@@ -38,10 +38,10 @@ function* listsOnMap({ id: mapId, objectPlacements = [] }: MapData): Iterable<Ow
   }
 }
 
-const componentsOf = ({ components, states = [] }: EntityDefinition): ComponentData[] =>
+export const componentsOf = ({ components, states = [] }: EntityDefinition): ComponentData[] =>
   [components, ...states.map((state) => state.components)].flat()
 
-const withLists = (components: readonly ComponentData[]): Pick<OwnLists, 'components' | 'lists'> => ({
+export const withLists = (components: readonly ComponentData[]): Pick<OwnLists, 'components' | 'lists'> => ({
   components,
   lists: components.flatMap(({ type, actions }) =>
     type === 'actions' && Array.isArray(actions) ? [actions as ActionData[]] : [],

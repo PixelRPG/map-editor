@@ -28,6 +28,8 @@ const onMap = (...components: object[]) => [
 const FLAG: Condition = { type: 'flag-is', flag: 'found' }
 const CROWN: Condition = { type: 'has-item', itemId: 'crown' }
 const NEVER = [{ taskId: 'look', title: 'Find the crown' }]
+/** The same task, held up by the crown alone. */
+const NO_CROWN = [{ ...NEVER[0], itemNobodyGives: 'Crown' }]
 
 export default async () => {
   await describe('tasks nothing ever ticks off', async () => {
@@ -39,12 +41,15 @@ export default async () => {
     await it('is silent once a step sets it, however deep', async () => {
       const deep = { id: 'r', type: 'repeat', times: 2, actions: [setFlag(true)] }
       expect(found(FLAG, {}, onMap(actions(deep)))).toStrictEqual([])
-      expect(found(FLAG, { routines: [{ id: 'r', name: 'R', actions: [setFlag(true)] }] })).toStrictEqual([])
+      const routines = [{ id: 'r', name: 'R', actions: [setFlag(true)] }]
+      const call = { id: 'c', type: 'call-routine', routineId: 'r' }
+      expect(found(FLAG, { routines }, onMap(actions(call)))).toStrictEqual([])
+      expect(found(FLAG, { routines })).toStrictEqual(NEVER)
     })
 
     await it('names an item nobody has to give, and knows every way to get one', async () => {
-      expect(found(CROWN)).toStrictEqual(NEVER)
-      expect(found(CROWN, {}, onMap(actions({ id: 't', type: 'take-item', itemId: 'crown' })))).toStrictEqual(NEVER)
+      expect(found(CROWN)).toStrictEqual(NO_CROWN)
+      expect(found(CROWN, {}, onMap(actions({ id: 't', type: 'take-item', itemId: 'crown' })))).toStrictEqual(NO_CROWN)
       for (const source of [
         { type: 'item', itemId: 'crown' },
         { type: 'hostile', dropItemId: 'crown' },
@@ -53,6 +58,15 @@ export default async () => {
       ]) {
         expect(found(CROWN, {}, onMap(source))).toStrictEqual([])
       }
+    })
+
+    await it('does not count who stands on no map, unless one did not open', async () => {
+      const entityLibrary = [{ id: 'inga', name: 'Inga', components: [{ type: 'item', itemId: 'crown' }] }]
+      expect(found(CROWN, { entityLibrary })).toStrictEqual(NO_CROWN)
+      expect(found(CROWN, { entityLibrary, maps: [{ id: 'broken' }] })).toStrictEqual([])
+      expect(found(CROWN, { entityLibrary, playerActorId: 'inga' })).toStrictEqual([])
+      const placed = [{ id: 'town', objectPlacements: [{ id: 'p', defId: 'inga' }] }]
+      expect(found(CROWN, { entityLibrary }, placed)).toStrictEqual([])
     })
 
     await it('takes a counter that moves for one that gets there', async () => {
@@ -78,7 +92,8 @@ export default async () => {
       expect(found(ann, {}, onMap(join({ target: 'placement', targetPlacementId: 'p' })))).toStrictEqual([])
       expect(found(ann, {}, onMap(join({ target: 'this' })))).toStrictEqual([])
       const routines = [{ id: 'r', name: 'R', actions: join({ target: 'this' }).actions }]
-      expect(found(ann, { routines }, onMap())).toStrictEqual([])
+      const call = { id: 'c', type: 'call-routine', routineId: 'r' }
+      expect(found(ann, { routines }, onMap(actions(call)))).toStrictEqual([])
       expect(found({ ...ann, equals: false }, {}, onMap())).toStrictEqual([])
     })
 

@@ -367,7 +367,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** Populate from the `actions` component data (no `data-changed` echo). */
   setData(data: ComponentData): void {
-    const raw = (data as { actions?: unknown }).actions
+    const { type: _type, actions: raw, ...others } = data
+    this._ctx.session.others = others
     if (!this._ctx.session.replace(Array.isArray(raw) ? (raw as ActionData[]) : [])) return
     // A body that is gone (removed here or by a peer) cannot stay open.
     this._pages?.prune((path) => this._ctx.session.isLive(path))

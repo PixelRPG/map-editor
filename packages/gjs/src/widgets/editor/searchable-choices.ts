@@ -105,7 +105,8 @@ export function searchRows<R extends Gtk.ListBoxRow>(
  * for a finger the focus starts on the list, because a focused field raises the
  * phone's keyboard over it. Words are found from their start, as with the
  * pictures: "end" is not in "friend". See {@link searchRows} for their order;
- * a heading goes with its best one.
+ * a heading goes with its best one. Answers what the focus starts on; a page
+ * that is pushed later has to put it there itself.
  */
 export function addSearch(
   dialog: Adw.Dialog,
@@ -113,9 +114,9 @@ export function addSearch(
   page: Adw.PreferencesPage,
   groups: readonly SearchableGroup[],
   opener: Gtk.Widget,
-): void {
+): Gtk.Widget | null {
   const rows = groups.flatMap((group) => group.rows)
-  if (rows.length < SEARCHABLE_FROM) return
+  if (rows.length < SEARCHABLE_FROM) return null
   const nothing = new Adw.PreferencesGroup({ description: _('Nothing found'), visible: false })
   page.add(nothing)
 
@@ -152,5 +153,7 @@ export function addSearch(
     if (entry.get_text().trim()) first?.activate()
   })
   view.add_top_bar(new Adw.Clamp({ child: entry, marginStart: 12, marginEnd: 12, marginBottom: 6 }))
-  dialog.set_focus(usesFinger(opener) ? rows[0].row : entry)
+  const start = usesFinger(opener) ? rows[0].row : entry
+  dialog.set_focus(start)
+  return start
 }

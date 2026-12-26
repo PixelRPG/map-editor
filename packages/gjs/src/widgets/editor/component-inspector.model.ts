@@ -166,6 +166,15 @@ export function renderedFieldsOf(
   return hiddenKeys.length === 0 ? tier : tier.filter((field) => !hiddenKeys.includes(field.key))
 }
 
+/** The fields of a component that do nothing for a thing with the components `present`. */
+export function unusedKeysOf(
+  spec: Pick<ComponentSpec, 'fields'> | undefined,
+  present: readonly string[],
+): readonly string[] {
+  const unused = (spec?.fields ?? []).filter(({ unusedBeside }) => unusedBeside && present.includes(unusedBeside))
+  return unused.map(({ key }) => key)
+}
+
 /**
  * The choices a `select` field shows for a thing that has the components
  * `present`. A choice that needs one it lacks is left out, unless it is the

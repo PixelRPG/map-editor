@@ -15,36 +15,68 @@ if (process.argv[2] === 'test') {
 }
 `
 
-/** Everything the runner says to a reader who only starts listening after a while. */
-function saidToASlowReader(folder: string): Promise<{ code: number | null; said: string }> {
+/** One that is ended by its time limit, with the limit it was given. */
+const SLOW_GJSIFY = `#!/usr/bin/env node
+if (process.argv[2] === 'test') {
+  console.log('  ✔ first  (12.5ms)')
+  console.log('  ✔ second  (1.20s)')
+  console.log('⏱ Timeout: "entire test run" exceeded ' + process.env.GJSIFY_RUN_TIMEOUT + 'ms')
+  console.log('✖ [Node] failed test')
+  process.exitCode = 1
+}
+`
+
+/** Runs `run` in a package with one part and this stand-in. */
+async function inPackageWith(gjsify: string, run: (folder: string) => Promise<void>): Promise<void> {
+  const folder = mkdtempSync(join(tmpdir(), 'test-parts-'))
+  try {
+    mkdirSync(join(folder, 'src'))
+    writeFileSync(join(folder, 'src', 'test.mts'), 'const PARTS = {\n  only: {\n    someSuite,\n  },\n}\n')
+    writeFileSync(join(folder, 'gjsify'), gjsify)
+    chmodSync(join(folder, 'gjsify'), 0o755)
+    await run(folder)
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+}
+
+/** Everything the runner says to a reader who starts listening after `wait` milliseconds. */
+function saidTo(
+  wait: number,
+  folder: string,
+  env: Record<string, string> = {},
+): Promise<{ code: number | null; said: string }> {
   const runner = resolve('../../scripts/run-test-parts.mjs')
   const child = spawn('node', [runner, 'node'], {
     cwd: folder,
-    env: { ...process.env, PATH: `${folder}${delimiter}${process.env.PATH}` },
+    env: { ...process.env, ...env, PATH: `${folder}${delimiter}${process.env.PATH}` },
     stdio: ['ignore', 'pipe', 'inherit'],
   })
   let said = ''
-  setTimeout(() => child.stdout?.on('data', (chunk) => (said += chunk)), 1500)
+  const listen = () => child.stdout?.on('data', (chunk) => (said += chunk))
+  // A short run would be over before a timer.
+  if (wait > 0) setTimeout(listen, wait)
+  else listen()
   return new Promise((done) => child.on('close', (code) => done({ code, said })))
 }
 
 export default async () => {
   await describe('the runner of the test parts', async () => {
     await it('loses no line of a long failure list into a slow pipe', async () => {
-      const folder = mkdtempSync(join(tmpdir(), 'test-parts-'))
-      try {
-        mkdirSync(join(folder, 'src'))
-        writeFileSync(join(folder, 'src', 'test.mts'), 'const PARTS = {\n  only: {\n    someSuite,\n  },\n}\n')
-        writeFileSync(join(folder, 'gjsify'), FAILING_GJSIFY)
-        chmodSync(join(folder, 'gjsify'), 0o755)
-
-        const { code, said } = await saidToASlowReader(folder)
+      await inPackageWith(FAILING_GJSIFY, async (folder) => {
+        const { code, said } = await saidTo(1500, folder)
         expect(code).toBe(1)
         expect(said).toContain('✖ failure 20000\n')
         expect(said).toContain('✗ 1 of 1 parts failed')
-      } finally {
-        rmSync(folder, { recursive: true, force: true })
-      }
+      })
+    })
+
+    await it('says of a part over its time limit how far it got, and still fails', async () => {
+      await inPackageWith(SLOW_GJSIFY, async (folder) => {
+        const { code, said } = await saidTo(0, folder, { GJSIFY_RUN_TIMEOUT: '7000' })
+        expect(code).toBe(1)
+        expect(said).toContain('ran out of time after 7 s, 2 tests done, 0 of them failed')
+      })
     })
   })
 }

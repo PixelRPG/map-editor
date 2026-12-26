@@ -1,13 +1,18 @@
 import Adw from '@girs/adw-1'
+import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { MODIFIER_LIMIT } from '@pixelrpg/engine'
 import {
+  addSearch,
   appendCard,
-  comboRow,
+  calmNumberRow,
   type ComponentRefOptions,
   enterPressesBlue,
+  fewCarriedPictures,
   forInput,
   type ItemChoice,
+  itemPickerRow,
   itemPictureImage,
   type Picture,
   pictureRow,
@@ -16,7 +21,13 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { CHEST_TEMPLATE_ID, LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
-import { ITEM_TEMPLATE_ID, type NewThingChoices } from '../../services/new-thing.ts'
+import {
+  givesItem,
+  ITEM_TEMPLATE_ID,
+  NEW_WEAPON_STRENGTH,
+  type NewThingChoices,
+  WEAPON_TEMPLATE_ID,
+} from '../../services/new-thing.ts'
 import { choicesFor } from '../../services/behaviour-choice.ts'
 import { figureFor } from '../../services/figures.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
@@ -53,15 +64,19 @@ export interface NewThingOptions {
   /** Loads the sheet a template's picture is on. */
   readonly pictureSheet?: ComponentRefOptions['pictureSheet']
   /** The game's pictures, for whoever wants another one than the name suggests. */
-  readonly pictures?: Pick<ComponentRefOptions, 'pictureSheet' | 'searchedPictures' | 'spriteSets'>
+  readonly pictures?: Pick<ComponentRefOptions, 'appearances' | 'pictureSheet' | 'searchedPictures' | 'spriteSets'>
   /** The picture that fits a name, if there is one. */
   readonly pictureForName?: (name: string) => Picture | null
   /** Every item of the project: any of them may open a new gate, be given by a new thing to pick up or lie in a chest. */
   readonly items: readonly ItemChoice[]
+  /** The ids of those among them that are held in the hand: what a new weapon can give. */
+  readonly weapons?: readonly string[]
   /** The key among them that opens no gate yet. */
   readonly freeKey?: string
   /** What a new thing of a template can look like; nothing to choose for most. */
   readonly figuresOf?: (templateId: string) => readonly FigureCard[]
+  /** What a new thing of a template will look like where the game has no picture for it. */
+  readonly pictureToCome?: (templateId: string) => Gdk.Paintable | null
   /** The way to a picture of one's own, for everything that is to be seen. */
   readonly askOwnPicture?: AskOwnPicture
 }
@@ -98,7 +113,7 @@ export function presentNewThingDialog(
     })
   const pageFor = (template: OfferedTemplate) =>
     asksWhatIsInside(template.id)
-      ? insidePage(template, options, (inside) => navigation.push(nameIt(template, inside)))
+      ? insidePage(dialog, template, options, (inside) => navigation.push(nameIt(template, inside)))
       : nameIt(template)
   navigation.add(only ? pageFor(only) : templatePage(options, (template) => navigation.push(pageFor(template))))
 
@@ -115,36 +130,59 @@ type Inside = Pick<NewThingAnswers, 'itemId' | 'newItem'> & { readonly label: st
 
 /** The page of a chest before its name: the row IS the choice. */
 function insidePage(
+  dialog: Adw.Dialog,
   template: OfferedTemplate,
   { items, pictureSheet }: NewThingOptions,
   onPick: (inside?: Inside) => void,
 ): Adw.NavigationPage {
-  const group = new Adw.PreferencesGroup({ title: _('What is inside?') })
+  // A list of its own: among the items the search would put it last.
+  const first = new Adw.PreferencesGroup({ title: _('What is inside?') })
+  const group = new Adw.PreferencesGroup()
   const add = new Adw.ButtonRow({ title: _('New item…'), startIconName: 'list-add-symbolic' })
   add.connect('activated', () => {
     void promptNewItem(add).then((name) => {
       if (name) onPick({ newItem: name, label: name })
     })
   })
-  group.add(add)
+  first.add(add)
   const isPictured = items.some(({ picture }) => picture)
-  for (const { value, label, picture } of items) {
+  const rows = items.map(({ value, label, picture }) => {
     const row = new Adw.ActionRow({ title: label, useMarkup: false, activatable: true })
     if (isPictured) row.add_prefix(itemPictureImage(picture, pictureSheet))
     row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
     row.connect('activated', () => onPick({ itemId: value, label }))
     group.add(row)
-  }
+    return { row, text: label }
+  })
 
   const later = new Gtk.Button({ label: _('Decide later'), cssClasses: ['flat'] })
   later.connect('clicked', () => onPick())
   const header = new Adw.HeaderBar()
   header.pack_end(later)
   const page = new Adw.PreferencesPage()
-  page.add(group)
+  page.add(first)
+  if (rows.length > 0) page.add(group)
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(header)
-  return new Adw.NavigationPage({ title: _(template.label), child: view })
+  const groups = [
+    { widget: first, rows: [], stays: true },
+    { widget: group, rows },
+  ]
+  const start = addSearch(dialog, view, page, groups, dialog)
+  const navPage = new Adw.NavigationPage({ title: _(template.label), child: view })
+  if (start) focusWhenShown(navPage, start)
+  return navPage
+}
+
+function focusWhenShown(page: Adw.NavigationPage, widget: Gtk.Widget): void {
+  page.connect('shown', () => {
+    // The push animation is still running when `shown` fires, and a
+    // grab during it lands nowhere.
+    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+      widget.grab_focus()
+      return GLib.SOURCE_REMOVE
+    })
+  })
 }
 
 /** Page one: every offered template as a card. */
@@ -251,14 +289,43 @@ function noPictureHasIt(entry: Gtk.Widget): string {
   })
 }
 
+/** How much a new weapon adds to every hit. */
+function strengthRow(): Adw.SpinRow {
+  return calmNumberRow(
+    new Adw.SpinRow({
+      title: _('Stronger attacks'),
+      subtitle: _('So many hearts more with every hit'),
+      adjustment: new Gtk.Adjustment({
+        lower: 1,
+        upper: MODIFIER_LIMIT,
+        stepIncrement: 1,
+        value: NEW_WEAPON_STRENGTH,
+      }),
+    }),
+  )
+}
+
 /** The last page: the name, opening on the suggestion for that template. */
 function namePage(
   template: OfferedTemplate,
-  { existingNames, freeKey = '', items, figuresOf, askOwnPicture, pictures, pictureForName }: NewThingOptions,
+  options: NewThingOptions,
   inside: Inside | undefined,
   onCreate: (answers: NewThingAnswers) => void,
 ): Adw.NavigationPage {
-  const suggestion = nextThingName(_(template.label), existingNames)
+  const {
+    existingNames,
+    freeKey = '',
+    weapons = [],
+    figuresOf,
+    askOwnPicture,
+    pictures,
+    pictureForName,
+    pictureSheet,
+  } = options
+  const isWeapon = template.id === WEAPON_TEMPLATE_ID
+  const items = isWeapon ? options.items.filter(({ value }) => weapons.includes(value)) : options.items
+  // A name that a picture fits, not the word for all of them.
+  const suggestion = nextThingName(isWeapon ? _('Sword') : _(template.label), existingNames)
   const entry = new Adw.EntryRow({ title: _('Name'), text: suggestion })
   const group = new Adw.PreferencesGroup()
   group.add(entry)
@@ -271,27 +338,25 @@ function namePage(
   // A key that waits for its gate comes first. Without one the gate gets a key of its own.
   let itemId = template.id === LOCK_TEMPLATE_ID ? freeKey : (inside?.itemId ?? '')
   if (template.id === LOCK_TEMPLATE_ID) {
-    const options = [{ value: '', label: _('A new key') }, ...items]
-    group.add(
-      comboRow(_('What opens it?'), options, itemId, (value) => {
-        itemId = value
-      }),
-    )
+    const onPick = (value: string) => {
+      itemId = value
+    }
+    group.add(itemPickerRow({ items, pictureSheet }, itemId, _('What opens it?'), onPick, _('A new key')))
   }
 
   // The item and the thing that gives it share a name, so one answer fills both.
-  if (template.id === ITEM_TEMPLATE_ID && items.length > 0) {
+  if (givesItem(template.id) && items.length > 0) {
     let filled = suggestion
-    group.add(
-      comboRow(_('Which item is it?'), [{ value: '', label: _('A new one') }, ...items], itemId, (value) => {
-        itemId = value
-        // A name somebody typed stays.
-        if (entry.get_text() !== filled) return
+    const onPick = (value: string) => {
+      itemId = value
+      // A name somebody typed stays.
+      if (entry.get_text() === filled) {
         filled = items.find((item) => item.value === value)?.label ?? suggestion
         entry.set_text(filled)
-        showPicture()
-      }),
-    )
+      }
+      showPicture()
+    }
+    group.add(itemPickerRow({ items, pictureSheet }, itemId, _('Which item is it?'), onPick, _('A new one')))
   }
 
   // What one picks up is seen before it is made: by its name, until somebody picks a picture.
@@ -300,27 +365,40 @@ function namePage(
   const known = () => items.find(({ value, label }) => (itemId ? value === itemId : sameName(label)))
   const chosenPicture = () => picked ?? (known() ? null : (pictureForName?.(entry.get_text()) ?? null))
   const look =
-    template.id === ITEM_TEMPLATE_ID && pictures
+    givesItem(template.id) && pictures
       ? pictureRow({
           refOptions: () => pictures,
           setKey: 'spriteSetId',
           isCarried: true,
           fullView: false,
-          onPick: (pick) => {
-            picked = pick
-            figure?.dropOwnPicture()
-            showPicture()
-          },
+          onPick: (pick) => takePicture(pick),
         })
       : null
+  function takePicture(pick: Picture): void {
+    picked = pick
+    figure?.dropOwnPicture()
+    showPicture()
+  }
+  // Without these every thing that no picture is called like would look the same.
+  const few = look && template.id === ITEM_TEMPLATE_ID ? fewCarriedPictures(pictures ?? {}, takePicture) : null
+  const strength = isWeapon ? strengthRow() : null
   function showPicture(): void {
     const own = chosenPicture() ?? known()?.picture
     // Said only of a name somebody typed: the one it opens with asks for nothing yet.
     const isUnknown = !own && !known() && ![suggestion, ''].includes(entry.get_text().trim())
     const note = isUnknown ? noPictureHasIt(entry) : undefined
-    look?.show({ type: 'visual', ...(own ?? template.picture) }, note)
+    const comes = (!own && !template.picture && options.pictureToCome?.(template.id)) || undefined
+    // Translators: said of a picture that comes with a new thing, below the word "Picture".
+    const comesNote = _('Comes with it')
+    look?.show({ type: 'visual', ...(own ?? template.picture) }, note ?? (comes && comesNote), comes)
+    // An item there is already has its picture and its strength.
+    fewBox?.set_visible(!known())
+    strength?.set_visible(!known())
   }
   if (look) group.add(look.row)
+  if (strength) group.add(strength)
+  const fewBox = few && new Adw.Bin({ child: few })
+  if (fewBox) group.add(fewBox)
   entry.connect('changed', showPicture)
 
   // Asked right here, so a new person or enemy never starts out unexplained.
@@ -342,6 +420,7 @@ function namePage(
       name: resolveThingName(entry.get_text(), suggestion),
       behaviour: choice?.getBehaviour(),
       itemId,
+      ...(strength && { strength: Math.round(strength.get_value()) }),
       newItem: inside?.newItem,
       figure: figure?.getFigure(),
       ownPicture: figure?.getOwnPicture(),
@@ -363,13 +442,6 @@ function namePage(
   view.add_top_bar(header)
 
   const navPage = new Adw.NavigationPage({ title: _(template.label), child: view })
-  navPage.connect('shown', () => {
-    // The push animation is still running when `shown` fires, and a
-    // grab during it lands nowhere.
-    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-      entry.grab_focus()
-      return GLib.SOURCE_REMOVE
-    })
-  })
+  focusWhenShown(navPage, entry)
   return navPage
 }

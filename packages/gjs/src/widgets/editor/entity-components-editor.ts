@@ -30,7 +30,7 @@ import { whenShown } from '../../utils/when-shown.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
 import { type BespokeEditorKey, bespokeEditorKeyFor } from './bespoke-editors.model.ts'
-import { renderedFieldsOf } from './component-inspector.model.ts'
+import { renderedFieldsOf, unusedKeysOf } from './component-inspector.model.ts'
 import { ComponentInspector, type ComponentRefOptions } from './component-inspector.ts'
 import {
   type AddableComponentGroup,
@@ -55,7 +55,7 @@ import {
   staysOpen,
 } from './door-lock.model.ts'
 import { sayGone } from './keep-focus.ts'
-import { firstQuestion } from './condition-model.ts'
+import { questionOf } from './condition-model.ts'
 import { type Words, withOtherWords } from './other-words.model.ts'
 import { StateCard } from './state-card.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
@@ -171,9 +171,8 @@ export class EntityComponentsEditor extends Adw.Bin {
   /** The editor built for each component index, so a re-send of the same entity can refill them in place. */
   private _editors = new Map<number, ComponentEditor>()
   private _id = ''
-  private _name = ''
-  private _names: Named['names']
-  private _editorData: EntityDefinition['editorData']
+  /** The thing as the host sent it. What no row here is about (its words in other languages, a field of a newer app) stays in it. */
+  private _entity: EntityDefinition = { id: '', name: '', components: [] }
   private _states: EntityDefinition['states']
   private _stateCards = new Map<string, StateCard>()
   /** The state the running game resolved; `undefined` outside a run, `null` = base composition. */
@@ -319,7 +318,8 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   private _hiddenKeysOf(type: string): string[] {
     const prefix = `${type}.`
-    return this._hiddenFields.filter((f) => f.startsWith(prefix)).map((f) => f.slice(prefix.length))
+    const elsewhere = this._hiddenFields.filter((f) => f.startsWith(prefix)).map((f) => f.slice(prefix.length))
+    return [...elsewhere, ...unusedKeysOf(this._registry[type], this._presentTypes())]
   }
 
   /** Component types whose group hides its remove button; see `_nonRemovableTypes`. */
@@ -350,9 +350,7 @@ export class EntityComponentsEditor extends Adw.Bin {
    */
   setEntity(def: EntityDefinition): void {
     if (this._sameShape(def)) {
-      this._name = def.name
-      this._names = def.names
-      this._editorData = def.editorData
+      this._entity = def
       this._components = def.components.map((c) => ({ ...c }))
       this._silent = true
       for (const [index, editor] of this._editors) {
@@ -374,9 +372,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       this._cameAlong = null
     }
     this._id = def.id
-    this._name = def.name
-    this._names = def.names
-    this._editorData = def.editorData
+    this._entity = def
     this._states = def.states
     this._components = def.components.map((c) => ({ ...c }))
     this._rebuild()
@@ -649,7 +645,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       editor.connect('walk-preview-changed', (_w: EventActionListEditor, walks: string) =>
         this.emit('walk-preview-changed', walks),
       )
-      editor.setOwnerName(this._name, true)
+      editor.setOwnerName(this._entity.name, true)
       this._tellAboutOwner(editor)
     }
     if (editor instanceof EventActionListEditor) editor.setFullView(this._fullView)
@@ -722,7 +718,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     const words = this._components[at] as ComponentData & Words
     const list = this._components.find(({ type }) => type === 'actions') ?? defaultComponentData(spec)
     const actions = (list.actions ?? []) as ActionData[]
-    const asked = withOtherWords(words, actions, firstQuestion(this._refOptions))
+    const asked = withOtherWords(words, actions, questionOf(this._entity.id, this._refOptions))
     // On a map the thing keeps what its library entry has, so there the words are only emptied.
     const left = this._nonRemovableTypes.includes('dialogue') ? [{ ...words, lines: [] }] : []
     this._components.splice(at, 1, ...left)
@@ -750,7 +746,7 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   /** Under which name the game lets this thing speak by itself; `null` for one that is nobody. */
   private _person(): Named | null {
-    return isPerson({ editorData: this._editorData }) ? { name: this._name, names: this._names } : null
+    return isPerson(this._entity) ? { name: this._entity.name, names: this._entity.names } : null
   }
 
   /** Words nobody will ever hear say so. */
@@ -958,11 +954,9 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _emitChange(): void {
     if (this._silent) return
     const def: EntityDefinition = {
-      id: this._id,
-      name: this._name,
+      ...this._entity,
       components: this._components,
       ...(this._states ? { states: this._states } : {}),
-      ...(this._editorData ? { editorData: this._editorData } : {}),
     }
     this.emit('entity-changed', JSON.stringify(def))
   }

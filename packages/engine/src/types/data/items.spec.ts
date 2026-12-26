@@ -64,7 +64,7 @@ export default async () => {
       }
     })
 
-    await it('sanitizeItems keeps the first of a duplicate id, drops invalid ones, copies only known fields', async () => {
+    await it('sanitizeItems keeps the first of a duplicate id, drops invalid ones, keeps unknown fields', async () => {
       const out = sanitizeItems([
         potion,
         { ...potion, name: 'Second' },
@@ -72,7 +72,7 @@ export default async () => {
         { ...potion, id: 'x y' },
         { ...potion, id: 'b', extra: 1 },
       ])
-      expect(out).toStrictEqual([potion, { id: 'b', name: 'Potion', kind: 'thing' }])
+      expect(out).toStrictEqual([potion, { id: 'b', name: 'Potion', kind: 'thing', extra: 1 } as ItemDefinition])
     })
 
     await it('validates and sanitizes `use`', async () => {
@@ -88,7 +88,7 @@ export default async () => {
       ]) {
         expect(itemError({ ...potion, use: bad }) === null).toBe(false)
       }
-      expect(sanitizeItems([{ ...potion, use, junk: 1 }])).toStrictEqual([{ ...potion, use }])
+      expect(sanitizeItems([{ ...potion, use }])).toStrictEqual([{ ...potion, use }])
     })
 
     await it('ids: a valid id is kept, a name becomes a stable slug, newItemId avoids a clash', async () => {
@@ -110,7 +110,7 @@ export default async () => {
         modifiers: { attack: 2, maxHp: -1 },
       }
       expect(itemError(sword)).toBe(null)
-      expect(sanitizeItems([{ ...sword, modifiers: { attack: 2, maxHp: -1, junk: 5 } }])).toStrictEqual([sword])
+      expect(sanitizeItems([sword])).toStrictEqual([sword])
       expect(gearSlot(sword)).toBe('hand')
       expect(gearModifiers(sword)).toStrictEqual({ attack: 2, defense: 0, maxHp: -1 })
       for (const bad of [

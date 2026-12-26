@@ -262,7 +262,7 @@ export default async () => {
       await thing.click('Say something else when…')
       expect(thing.types()).toStrictEqual(['trigger', 'actions'])
       const [block] = thing.actions() as unknown as { condition: object; otherwise: { text: string }[] }[]
-      expect(block.condition).toStrictEqual({ type: 'has-item', itemId: 'bell' })
+      expect(block.condition).toStrictEqual({ type: 'has-item', itemId: '' })
       expect(block.otherwise.map(({ text }) => text)).toStrictEqual(['Where is my bell?'])
       const then = await thing.page('Then', 'Oh, my bell!')
       expect(then).toStrictEqual({ words: '', row: 'Granny: Oh, my bell!' })

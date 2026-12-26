@@ -8,6 +8,7 @@ import { gettext as _ } from 'gettext'
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import { carriedCellOf, carriedSprites, type PictureFor, startSetOf } from './picture-for-name.model.ts'
 import { discardChildren, discardWhenClosed, signalsOf } from '../../utils/discard.ts'
+import { carriedButton } from './carried-pictures.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import {
@@ -24,12 +25,10 @@ import { nothingFound, searchField } from './searchable-choices.ts'
 import { FoundSteps } from './found-steps.ts'
 import { readSheetAlpha } from './sheet-alpha.ts'
 import { TileSheet } from './tile-sheet.ts'
-import { createSwatchWidget } from './tile-swatch.ts'
 import { type SheetGrid, sheetGridOf, spanOfIndex } from './tile-sheet.geometry.ts'
 
 const DIALOG_WIDTH = 720
 const DIALOG_HEIGHT = 640
-const CARRIED_PX = 32
 
 /** The set the last picture was taken from, in whichever picker. */
 let lastSet: string | null = null
@@ -117,16 +116,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     discardChildren(carried)
     const [loaded, data] = [active(), searched[chooser.get_selected()]]
     const things = options.isCarried && loaded && data ? carriedSprites(data) : []
-    for (const { id, tags = [] } of things) {
-      const words = tags.map(pictureWords).find(Boolean)
-      const button = new Gtk.Button({ cssClasses: ['flat'], widthRequest: TARGET_PX, heightRequest: TARGET_PX })
-      button.set_child(
-        createSwatchWidget({ paintable: loaded?.getSprite(id)?.createPaintable() }, CARRIED_PX, CARRIED_PX),
-      )
-      if (words) button.set_tooltip_text(words)
-      signalsOf(button).connect(button, 'clicked', () => take(id))
-      carried.append(button)
-    }
+    if (loaded) for (const sprite of things) carried.append(carriedButton(sprite, loaded, take))
     carriedRow.set_visible(things.length > 0)
   }
 

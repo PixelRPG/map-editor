@@ -106,17 +106,17 @@ export default async () => {
       expect(data.sounds).toStrictEqual([])
     })
 
-    await it('drops invalid peer entries, keeps the first of a duplicate id, copies only known fields', async () => {
+    await it('drops invalid peer entries, keeps the first of a duplicate id, and what this build does not know stays', async () => {
       const data = project()
       applySoundsSet(data, [
-        { ...step, evil: 'x' },
+        { ...step, later: 'x' },
         { ...step, name: 'Again' },
         { ...step, id: 'x', path: '../escape.ogg' },
         { ...step, id: 'y', url: 'file:///etc/passwd' },
         'junk',
         null,
       ])
-      expect(data.sounds).toStrictEqual([step])
+      expect(data.sounds as unknown).toStrictEqual([{ ...step, later: 'x' }])
     })
   })
 }

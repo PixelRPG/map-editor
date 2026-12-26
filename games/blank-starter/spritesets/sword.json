@@ -1,0 +1,32 @@
+{
+  "version": "1.0.0",
+  "id": "sword",
+  "name": "Sword",
+  "kind": "tileset",
+  "image": {
+    "id": "main",
+    "path": "sword.png",
+    "type": "image"
+  },
+  "spriteWidth": 16,
+  "spriteHeight": 16,
+  "columns": 1,
+  "rows": 1,
+  "margin": 0,
+  "spacing": 0,
+  "sprites": [
+    {
+      "id": 0,
+      "col": 0,
+      "row": 0,
+      "name": "Sword",
+      "tags": [
+        "sword"
+      ]
+    }
+  ],
+  "properties": {
+    "author": "PixelRPG",
+    "license": "CC0-1.0"
+  }
+}

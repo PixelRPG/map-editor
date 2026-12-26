@@ -52,6 +52,7 @@ import { mendSilent, silentThings } from './silent-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
+import { itemsNobodyGives } from './items-nobody-gives.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
 import { startsTooMany } from './starts-too-many.ts'
 import { tasksNeverDone } from './tasks-never-done.ts'
@@ -229,7 +230,7 @@ export class GameController {
       removeCredit: (id) => removeCreditWithUndo(this.store, host, id),
       setLanguages: (languages) => {
         const before = textLanguages(this.store.data)
-        if (!this.store.setLanguages(languages)) return
+        if (!this.store.setLanguages({ ...this.store.data?.languages, ...languages })) return
         const added = languages.others.filter((code) => code !== before.default && !before.others.includes(code))
         const starter = added.length > 0 ? readBlankStarter() : null
         for (const code of starter ? added : []) giveStarterWords(this.store, starter as GameProjectData, code)
@@ -580,6 +581,7 @@ export class GameController {
         withoutStops: walkersWithoutStops(data, maps),
         selfTeleports: selfTeleports(data, maps),
         neverHappens: neverHappens(users),
+        itemsNobodyGives: itemsNobodyGives(users),
         askForNobody: askForNobody(users),
         askForGoneTasks: askForGoneTasks(users),
         needGoneThings: needGoneThings(users),
