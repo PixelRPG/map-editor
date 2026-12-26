@@ -123,6 +123,12 @@ msgstr[0] "%d Tür"
 msgstr[1] "%d Türen"
 
 #, javascript-format
+msgid "%d door on it leads nowhere, because the map behind it is gone."
+msgid_plural "%d doors on it lead nowhere, because the maps behind them are gone."
+msgstr[0] "%d Tür darauf führt nirgendwohin, weil die Karte dahinter weg ist."
+msgstr[1] "%d Türen darauf führen nirgendwohin, weil die Karten dahinter weg sind."
+
+#, javascript-format
 msgid "%d down"
 msgstr "%d nach unten"
 
@@ -343,6 +349,12 @@ msgstr[0] "%d Sache in diesem Spiel ließ sich nicht öffnen"
 msgstr[1] "%d Sachen in diesem Spiel ließen sich nicht öffnen"
 
 #, javascript-format
+msgid "%d thing is missing, because it was deleted from the Library."
+msgid_plural "%d things are missing, because they were deleted from the Library."
+msgstr[0] "%d Ding fehlt, weil es aus der Bibliothek gelöscht wurde."
+msgstr[1] "%d Dinge fehlen, weil sie aus der Bibliothek gelöscht wurden."
+
+#, javascript-format
 msgid "%d tile"
 msgid_plural "%d tiles"
 msgstr[0] "%d Kachel"
@@ -359,6 +371,12 @@ msgid "%d tile is a wall now"
 msgid_plural "%d tiles are walls now"
 msgstr[0] "%d Kachel ist jetzt eine Wand"
 msgstr[1] "%d Kacheln sind jetzt Wände"
+
+#, javascript-format
+msgid "%d tile is empty now, because its picture was deleted from the game."
+msgid_plural "%d tiles are empty now, because their pictures were deleted from the game."
+msgstr[0] "%d Kachel ist jetzt leer, weil ihr Bild aus dem Spiel gelöscht wurde."
+msgstr[1] "%d Kacheln sind jetzt leer, weil ihre Bilder aus dem Spiel gelöscht wurden."
 
 #, javascript-format
 msgid "%d tile is free to walk on now"
@@ -646,6 +664,11 @@ msgstr "Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
 msgid "A creature that chases the player and hurts on contact."
 msgstr "Ein Wesen, das die Spielfigur jagt und bei Berührung wehtut."
+
+#. Translators: %d is a number of days, always more than one.
+#, javascript-format
+msgid "A deleted map stays here for %d days."
+msgstr "Eine gelöschte Karte bleibt %d Tage lang hier."
 
 msgid "A door goes nowhere"
 msgstr "Eine Tür führt ins Leere"
@@ -1193,8 +1216,16 @@ msgstr "Eckblöcke unten rechts"
 msgid "Bowl bowls soup"
 msgstr "Schüssel Schüsseln Schale Suppe"
 
+msgid "Bring back"
+msgstr "Zurückholen"
+
 msgid "Bring one of your own."
 msgstr "Nimm ein eigenes."
+
+#. Translators: for a screen reader; %s is the name of a map.
+#, javascript-format
+msgid "Bring “%s” back"
+msgstr "„%s“ zurückholen"
 
 msgid "Brown"
 msgstr "Braun"
@@ -1816,10 +1847,18 @@ msgstr "Zone löschen"
 msgid "Delete “%s”?"
 msgstr "„%s“ löschen?"
 
+msgid "Deleted maps"
+msgstr "Gelöschte Karten"
+
 #. A function, so that a `$` in the name stays a `$`.
 #, javascript-format
 msgid "Deleted “%s”"
 msgstr "„%s“ gelöscht"
+
+#. Translators: %s is a time like “today, 14:32”, “yesterday” or “3 days ago”.
+#, javascript-format
+msgid "Deleted: %s"
+msgstr "Gelöscht: %s"
 
 msgid "Description"
 msgstr "Beschreibung"
@@ -2149,6 +2188,7 @@ msgstr "Einpassen"
 msgid "Fit all maps in view"
 msgstr "Alle Karten einpassen"
 
+#. It is said once in a run, to somebody who has both hands on the game.
 msgid "Fix"
 msgstr "Beheben"
 
@@ -3070,6 +3110,9 @@ msgstr "Zum Standard machen"
 msgid "Make it happen"
 msgstr "Etwas bewirken"
 
+msgid "Make its own room"
+msgstr "Eigener Raum"
+
 msgid "Make left from right"
 msgstr "Links aus rechts machen"
 
@@ -3466,6 +3509,9 @@ msgstr "Keine Tür führt dorthin, die Spielfigur kann es also nicht erreichen."
 
 msgid "No door goes there, so the hero cannot reach them."
 msgstr "Keine Tür führt dorthin, die Spielfigur kann sie also nicht erreichen."
+
+msgid "No door leads to this map any more."
+msgstr "Zu dieser Karte führt keine Tür mehr."
 
 msgid "No file chosen"
 msgstr "Keine Datei gewählt"
@@ -5717,6 +5763,10 @@ msgstr "Das kam mit dazu: %s"
 msgid "This computer cannot store a recording. You can take a sound from a file."
 msgstr "Dieser Computer kann keine Aufnahme speichern. Du kannst einen Klang aus einer Datei nehmen."
 
+#. Translators: said after a copy of a house was put down; “the first” is the house it was copied from.
+msgid "This door leads into the same room as the first."
+msgstr "Diese Tür führt in denselben Raum wie die erste."
+
 msgid "This door no longer leads anywhere"
 msgstr "Diese Tür führt nirgendwohin mehr"
 
@@ -6632,6 +6682,11 @@ msgstr "Du teilst jetzt nicht mehr."
 #. Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.
 msgid "You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall."
 msgstr "Ein Haus baust du selbst: erst eine Wand, darüber ein Dach. Dann kommt eine „Tür“ aus „Dinge“ auf die Wand."
+
+#. Translators: %d is a number of days, always more than one.
+#, javascript-format
+msgid "You can bring the map back for %d days."
+msgstr "Du kannst die Karte %d Tage lang zurückholen."
 
 msgid "You got 10 gold"
 msgstr "Du hast 10 Gold bekommen"

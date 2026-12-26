@@ -1,5 +1,6 @@
 import GLib from '@girs/glib-2.0'
 import {
+  resolvePlacementDefinition,
   type AudioSettings,
   applyCreditsSet,
   applySoundsSet,
@@ -265,6 +266,8 @@ import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
 import { namesFollowLanguage, speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
+import { type DeletedMap, DeletedMaps } from './deleted-maps.ts'
+import { doorsToNowhere, type NotMended, onFreeSlot, withoutWhatIsGone } from './map-comes-back.ts'
 import { spriteSetLabel } from './figures.ts'
 
 export { uniqueIdFrom } from './project-store-sprite-sets.ts'
@@ -339,7 +342,10 @@ export class ProjectStore {
   private readonly _files: SharedFiles
   private readonly _lines: SessionLines
 
-  constructor(private readonly io: ProjectStoreIo = DEFAULT_PROJECT_STORE_IO) {
+  constructor(
+    private readonly io: ProjectStoreIo = DEFAULT_PROJECT_STORE_IO,
+    readonly deletedMaps = new DeletedMaps(),
+  ) {
     this._lines = new SessionLines({
       data: () => this.data,
       isWritingOver: () => this.isWritingOver(),
@@ -420,6 +426,7 @@ export class ProjectStore {
     this._unsaved = null
     this._deletedSheets.clear()
     this._deletedThings.clear()
+    this.deletedMaps.open(project?.resource.path ?? null)
     // Old maps named flags by text: loading them added flags to the project, which
     // must reach the file before a map is saved with ids alone.
     if (project?.resource.flagsMigrated || project?.resource.itemsMigrated) {
@@ -571,7 +578,9 @@ export class ProjectStore {
 
   /** The ids a new thing must not get, see {@link takenThingIds}. */
   takenThingIds(): Set<string> {
-    const taken = this.data ? takenThingIds(this.data, this.mapDatas()) : []
+    // Those on a deleted map too: it comes back with whatever has their ids then.
+    const maps = [...this.mapDatas(), ...this.deletedMaps.list().map(({ mapData }) => mapData)]
+    const taken = this.data ? takenThingIds(this.data, maps) : []
     return new Set([...taken, ...this._deletedThings])
   }
 
@@ -1375,9 +1384,10 @@ export class ProjectStore {
    * Delete insensitive for a lone map; this is the backstop). Doors
    * pointing at the map are left alone: the user was told where they
    * are before confirming, and with the way back they lead there again.
-   * `null` when nothing was deleted.
+   * `null` when nothing was deleted. It can come back for a month, see
+   * {@link bringMapBack}; `isUndo`: it was never more than a step that is undone now.
    */
-  removeMap(mapId: string): UndoOffer | null {
+  removeMap(mapId: string, { isUndo = false } = {}): UndoOffer | null {
     const data = this.data
     if (!data?.maps || data.maps.length <= 1) return null
     const index = data.maps.findIndex(({ id }) => id === mapId)
@@ -1386,6 +1396,7 @@ export class ProjectStore {
     const mapData = this.mapDatas().find(({ id }) => id === mapId)
     const wasStart = this.startMapId() === mapId
     if (!this._applyMapRemoval(mapId)) return null
+    if (isUndo) this.deletedMaps.drop(mapId)
     broadcastMapRemove(this._out, mapId)
     const startSince = this.startMapId()
     return {
@@ -1394,6 +1405,34 @@ export class ProjectStore {
         if (!mapData || !this._bringMapBack(reference, mapData, followedBy)) return
         if (wasStart && this.startMapId() === startSince) this.setStartMap(mapId)
       },
+    }
+  }
+
+  /**
+   * The maps that were deleted here or by a friend, and are not back yet. Each
+   * side keeps what it had, and whoever has a map in this list may bring it back:
+   * it is an edit like any other, and the other one can delete it again.
+   */
+  mapsToBringBack(): DeletedMap[] {
+    const there = new Set(this.data?.maps?.map(({ id }) => id))
+    return this.data ? this.deletedMaps.list().filter(({ reference }) => !there.has(reference.id)) : []
+  }
+
+  /** Bring a map of {@link mapsToBringBack} back, as far as it still fits; `null` when it is not there. */
+  bringMapBack(mapId: string): NotMended | null {
+    const data = this.data
+    const kept = this.mapsToBringBack().find(({ reference }) => reference.id === mapId)
+    if (!data || !kept) return null
+    const { map, tiles, things } = withoutWhatIsGone(kept.mapData, data)
+    const placed = onFreeSlot(map, buildAtlasScenes([map])[0], buildAtlasScenes(this.mapDatas()))
+    if (!this._bringMapBack(kept.reference, placed, kept.followedBy)) return null
+    return {
+      tiles,
+      things,
+      doorsNowhere: doorsToNowhere(map, new Set(data.maps?.map(({ id }) => id)), (placement) =>
+        resolvePlacementDefinition(placement, data.entityLibrary ?? []),
+      ),
+      isCutOff: kept.wasLedTo && this.mapsLeadingTo(mapId).length === 0,
     }
   }
 
@@ -1413,6 +1452,7 @@ export class ProjectStore {
     this._persistProject()
     broadcastMapCreate(this._session, reference, mapData, followedBy)
     this._takeNewMap(mapData)
+    this.deletedMaps.drop(reference.id)
     this._events.emit('maps-changed', { added: reference.id })
     return true
   }
@@ -1591,6 +1631,7 @@ export class ProjectStore {
     applyMapCreate(data, { ...payload.reference, id, path: paths.referencePath }, followedBy)
     this._persistProject()
     this._takeNewMap(mapData)
+    this.deletedMaps.drop(id)
     this._events.emit('maps-changed', { added: id })
     return true
   }
@@ -2373,7 +2414,9 @@ export class ProjectStore {
     const data = this.data
     if (!data) return null
     const files = (data.maps ?? []).map((m) => GLib.path_get_basename(m.path).replace(/\.json$/, ''))
-    const taken = new Set([...(data.maps ?? []).map((m) => m.id), ...files])
+    // The doors to a deleted map still name it, and would lead to this one.
+    const gone = this.deletedMaps.list().map(({ reference }) => reference.id)
+    const taken = new Set([...(data.maps ?? []).map((m) => m.id), ...files, ...gone])
     const id = uniqueMapId(name, taken, this.idMark())
     const paths = this._mapPaths(id)
     if (!paths) return null
@@ -2403,7 +2446,9 @@ export class ProjectStore {
     // The reference that names the file goes with the map.
     const paths = this._mapPaths(mapId)
     const wasStart = this.startMapId() === mapId
+    const kept = this._asDeleted(mapId)
     if (!data || !applyMapRemove(data, mapId)) return false
+    if (kept) this.deletedMaps.keep(kept)
     if (paths) deleteMapFile(this.io, paths)
     this.resource?.maps.delete(mapId)
     // The engine too: when the map comes back it would show the old one, and what is painted there is never saved.
@@ -2414,6 +2459,17 @@ export class ProjectStore {
     this._events.emit('maps-changed', { removed: mapId, byPeer })
     if (wasStart) this._tellStart()
     return true
+  }
+
+  private _asDeleted(mapId: string): Omit<DeletedMap, 'deletedAt'> | null {
+    const maps = this.data?.maps ?? []
+    const index = maps.findIndex(({ id }) => id === mapId)
+    // A friend can delete the map that is open here, with a stroke that is in no file yet.
+    this.liveEngine()?.gameProjectResource?.getMapResource?.(mapId)?.syncShadowToMapData()
+    const mapData = this.mapDatas().find(({ id }) => id === mapId)
+    if (index < 0 || !mapData) return null
+    const followedBy = maps.slice(index + 1).map(({ id }) => id)
+    return { reference: maps[index], mapData, followedBy, wasLedTo: this.mapsLeadingTo(mapId).length > 0 }
   }
 
   /**
