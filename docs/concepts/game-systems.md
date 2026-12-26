@@ -186,6 +186,8 @@ Combat measures between the same points (`actorFoot`): the swing starts at the h
 
 **What a swing hits is a body, not a point** (`isInSwing`, `utils/combat.ts`). In front of the hero's edge it is enough to touch the box of ¾ of a tile that everybody who walks freely is; on the hero's own spot only the feet of the target count, so nobody at their side is hit. A hero is stopped by the *tile* an enemy holds, up to most of a tile off its line. By its feet alone such an enemy could neither be hit nor come closer to. For the same reason **a swing throws straight** the way the hero faces, not away from their feet: thrown aside, the enemy would leave the line it was hit on. It comes to rest where the push ends, not on the middle of a tile, and holds the tile its middle is on, so the hero can always step after it. A body slam still throws from feet to feet.
 
+**Whoever strikes means the enemy beside them** (`MeleeAttackSystem.turnToEnemy`). A hit throws the hero past the enemy, or it walks round them, and the next blow would go into the air. So the hero turns to the nearest hostile in reach as the button goes down, unless one is in front already, and never against the way the player walks. A friend is nobody to turn to. It is the same for the key, the button on the screen and the gamepad.
+
 ## Who moves an actor
 
 A moving actor has one writer at a time: the system that sets its velocity, its tile and, for the hero, the way it faces. Which one that is follows from what the actor carries, never from a flag beside it.
