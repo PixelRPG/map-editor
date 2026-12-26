@@ -11,11 +11,9 @@ import {
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { DialogueStateComponent } from '../components/dialogue-state.component.ts'
 import { DrawnInFrontComponent } from '../components/drawn-in-front.component.ts'
-import { MovementComponent } from '../components/movement.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
-import { actorFoot } from '../services/actor-tile.ts'
-import { figuresCalled } from '../services/speaking-figures.ts'
+import { figuresCalled, isSomebody } from '../services/speaking-figures.ts'
 import { hidesFace } from '../services/speaker-in-front.ts'
 import { isInTalk } from '../services/talk-place.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
@@ -27,12 +25,12 @@ const STEP = 1 / 1024
 const PATIENCE = 6
 
 /**
- * Draws who speaks, asks or sells over a hero who stands before them and hides
- * them: the hero is two tiles high, most people and every counter are one.
+ * Draws the person who speaks, asks or sells over a hero who stands before them
+ * and hides them: the hero is two tiles high, most people are one.
  * Only the order of drawing changes, so nobody moves when the box opens.
  *
  * Whoever has their face beside or above the hero stays where they are, and so does
- * what the hero stands on.
+ * everything that is nobody: a chest, a sign or a counter over the hero's head looks broken.
  */
 export class TalkFrontSystem extends System {
   public readonly systemType = SystemType.Update
@@ -74,22 +72,21 @@ export class TalkFrontSystem extends System {
     this.quiet = 0
     const hero = this.heroes?.entities[0] as Actor | undefined
     if (!hero) return
-    const speaking = new Set<Entity>([
-      ...(this.runs?.entities ?? []).filter(isInTalk),
-      ...figuresCalled(box.speaker, this.things?.entities ?? [], this.library),
-    ])
+    const speaking = new Set(
+      [
+        ...(this.runs?.entities ?? []).filter(isInTalk),
+        ...figuresCalled(box.speaker, this.things?.entities ?? [], this.library),
+      ].filter((one) => isSomebody(one, this.library)),
+    )
     for (const entity of lifted.slice()) if (!speaking.has(entity)) lower(entity as Actor)
     for (const entity of speaking) if (entity.has(DrawnInFrontComponent) || isHidden(entity, hero)) lift(entity, hero)
   }
 }
 
-/** Whether the hero stands before `entity` and over its face, or the upper half of a counter. */
+/** Whether the hero stands before `entity` and over their face. */
 function isHidden(entity: Entity, hero: Actor): boolean {
   const { graphics, z } = entity as Actor
   if (entity === hero || !graphics?.current || !graphics.isVisible || z > hero.z) return false
-  // A mat, a switch, a door the hero stands in. People do not lie under one, however close they are.
-  const isUnderfoot = actorFoot(hero).y - actorFoot(entity as Actor).y < graphics.bounds.width / 2
-  if (isUnderfoot && !entity.has(MovementComponent)) return false
   return hidesFace(hero, entity)
 }
 

@@ -69,8 +69,28 @@ export function gateOffers(): string[] {
   return offered
 }
 
+/** Pick `title` on the gate page and create it: what opens the gate. */
+export function gateOpenedBy(title: string) {
+  let made: NewThingAnswers = {}
+  gateKey(
+    undefined,
+    (page) => {
+      listOf(page, 'What opens it?')
+        .find((row) => row.title === title)
+        ?.activate()
+    },
+    (answers) => (made = answers),
+  )
+  const { itemId, switchFlag } = made
+  return switchFlag === undefined ? { itemId } : { switchFlag }
+}
+
 /** Create a gate without touching anything, in a project that has Tom's key: the key it is opened by. */
-export function gateKey(freeKey?: string, look: (page: Gtk.Widget) => void = () => {}): string | undefined {
+export function gateKey(
+  freeKey?: string,
+  look: (page: Gtk.Widget) => void = () => {},
+  onMade: (answers: NewThingAnswers) => void = () => {},
+): string | undefined {
   const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
   window.set_content(new Gtk.Box())
   window.present()
@@ -80,8 +100,10 @@ export function gateKey(freeKey?: string, look: (page: Gtk.Widget) => void = () 
     { value: 'ticket', label: 'Ticket' },
     { value: 'toms', label: "Tom's key" },
   ]
-  presentNewThingDialog(window, { templates, existingNames: [], freeKey, items }, (_id, { itemId }) => {
-    key = itemId
+  const switches = [{ thingId: 'lever', name: 'Lever', flag: 'lever-is-on' }]
+  presentNewThingDialog(window, { templates, existingNames: [], freeKey, items, switches }, (_id, answers) => {
+    key = answers.itemId
+    onMade(answers)
   })
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
   const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)

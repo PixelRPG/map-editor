@@ -85,13 +85,17 @@ export function openThing(
   isQuiet = false,
   fixed: string[] = [],
   languages?: TextLanguages,
-  /** What makes it a door: its states, and the gate that answers "Needs a key or a ticket". */
-  door?: { readonly states?: EntityState[]; readonly gate: ActionData[] },
+  /** What makes it a door: its states, and the gate that answers "Needs a key or a switch". */
+  door?: {
+    readonly states?: EntityState[]
+    readonly gate: ActionData[]
+    readonly flags?: readonly { value: string; label: string; kind: 'yes-no' }[]
+  },
   who: Partial<EntityDefinition> = {},
 ) {
   Adw.init()
   const offers: { words: string; offer: UndoWay; was: unknown }[] = []
-  const flags: { value: string; label: string; kind: 'yes-no' }[] = []
+  const flags: { value: string; label: string; kind: 'yes-no' }[] = [...(door?.flags ?? [])]
   let thing: EntityDefinition = { id: 'sign', name: 'Sign', components, states: door?.states, ...who }
   const editor = new EntityComponentsEditor()
   const options = (): ComponentRefOptions => ({

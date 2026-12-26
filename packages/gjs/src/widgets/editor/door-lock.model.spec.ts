@@ -26,6 +26,17 @@ const GATE: ActionData[] = [
   },
 ]
 
+const SWITCHED: ActionData[] = [
+  {
+    id: 'a-if',
+    type: 'if',
+    condition: { type: 'flag-is', flag: 'lever', equals: true },
+    // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+    then: [],
+    otherwise: [{ id: 'a-shut', type: 'show-text', text: 'Something else opens it.' }],
+  },
+]
+
 const door = (actions: ActionData[] = [OPEN]): LockableThing => ({
   components: [
     { type: 'actions', actions },
@@ -56,10 +67,20 @@ export default async () => {
         ['take-item', true],
         ['set-flag', undefined],
       ])
-      expect(lockOf(way([block]))).toStrictEqual({ itemId: 'ticket', inside: [], flag: 'gate-open' })
+      expect(lockOf(way([block]))).toStrictEqual({
+        itemId: 'ticket',
+        switchFlag: null,
+        inside: [],
+        flag: 'gate-open',
+      })
       const gate = JSON.parse(JSON.stringify(GATE).replaceAll('ticket', 'key')) as ActionData[]
       const next = lockedWith(way([block]), gate) ?? []
-      expect(lockOf(way([...next]))).toStrictEqual({ itemId: 'key', inside: [], flag: 'gate-open' })
+      expect(lockOf(way([...next]))).toStrictEqual({
+        itemId: 'key',
+        switchFlag: null,
+        inside: [],
+        flag: 'gate-open',
+      })
       // One that takes the key every time is somebody's own.
       // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
       const own = { ...block, then: block.then.map(({ once: _once, ...step }) => step as ActionData) }
@@ -114,11 +135,33 @@ export default async () => {
       expect([isLockedByHand(door()), isLockedByHand(door(locked()))]).toStrictEqual([false, false])
     })
 
+    await it('asks for a switch as long as it is on, and can change to a key and back', async () => {
+      const block = lockedLike([OPEN], SWITCHED, true)
+      expect(block?.condition).toStrictEqual({ type: 'flag-is', flag: 'lever', equals: true })
+      expect([block?.then, block?.otherwise?.map(({ type }) => type)]).toStrictEqual([[OPEN], ['show-text', 'stop']])
+      expect(isActionData(block)).toBe(true)
+      const way = (actions: readonly ActionData[]): LockableThing => ({ ...door([...actions]), states: undefined })
+      const bySwitch = { itemId: null, switchFlag: 'lever', inside: [], flag: null }
+      const byKey = { itemId: 'ticket', switchFlag: null, inside: [], flag: 'gate-open' }
+      const words = (list: readonly ActionData[]) => JSON.stringify((list[0] as { otherwise?: unknown }).otherwise)
+      const first = [lockedLike([], SWITCHED, true) as ActionData]
+      expect([lockOf(way(first)), canBeLocked(way(first))]).toStrictEqual([bySwitch, false])
+      const second = lockedWith(way(first), GATE) ?? []
+      expect(lockOf(way(second))).toStrictEqual(byKey)
+      const third = lockedWith(way(second), SWITCHED) ?? []
+      expect(lockOf(way(third))).toStrictEqual(bySwitch)
+      expect([words(second), words(third)]).toStrictEqual([words(first), words(first)])
+      // A question somebody made for something else is no lock.
+      const other = [{ ...first[0], condition: { type: 'flag-is', flag: 'lever', equals: false } } as ActionData]
+      expect(lockOf(way(other))).toBe(null)
+    })
+
     await it('takes another item and keeps the rest', async () => {
       const gate = JSON.parse(JSON.stringify(GATE).replaceAll('ticket', 'key')) as ActionData[]
       const next = lockedWith(door(locked()), gate) ?? []
       expect(lockOf(door([...next]))).toStrictEqual({
         itemId: 'key',
+        switchFlag: null,
         inside: lockOf(door(locked()))?.inside ?? [],
         flag: null,
       })

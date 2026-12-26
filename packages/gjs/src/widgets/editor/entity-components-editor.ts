@@ -21,6 +21,7 @@ import {
   isPerson,
   missingNeeds,
   missingTrigger,
+  needsWords,
   isDraftCondition,
   type Named,
   resolveText,
@@ -50,6 +51,8 @@ import {
 import { uiLocale } from '../../utils/ui-locale.ts'
 import { confirmDestructive } from '../common/dialogs.ts'
 import { finishTyping, takeTyping } from '../common/project-field.ts'
+import { LootGroup } from './loot-group.ts'
+import { lootOf, waitingForDefeat } from './loot.model.ts'
 import { DoorLockGroup } from './door-lock-group.ts'
 import {
   canBeLocked,
@@ -135,6 +138,9 @@ function takenOutWords(texts: readonly ShowTextAction[]): string {
 
 /** The key of the button that locks a door. */
 const LOCK_ROW = 'lock'
+
+/** The key of the row that says what an enemy leaves behind. */
+const LOOT_ROW = 'loot'
 
 /** The key of the row that says when the thing is there. */
 const PRESENCE_ROW = 'presence'
@@ -385,6 +391,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._refreshLockRow()
     this._talkGroup?.setRefOptions(options)
     this._refreshPresenceRow()
+    this._refreshLoot()
     for (const child of this._rendered) if (child instanceof StateCard) child.setRefOptions(options)
   }
 
@@ -456,12 +463,19 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._rendered = []
     this._editors.clear()
     this._stateCards.clear()
+    const lootStandsAt = this._lootStandsAt()
     for (const i of displayOrder(this._components.map(({ type }) => type))) {
       const comp = this._components[i]
       const key = this._rowKey(comp)
       const held = before.get(key)
       const row = held ?? this._drawRow(comp, i)
       if (!row) continue
+      if (comp.type === lootStandsAt) {
+        this._keep(
+          LOOT_ROW,
+          before.get(LOOT_ROW) ?? { widget: new LootGroup(() => this._openLoot()), place: { index: -1 } },
+        )
+      }
       if (comp.type === 'actions') {
         this._keep(TALK_ROW, before.get(TALK_ROW) ?? { widget: this._buildTalkGroup(), place: { index: -1 } })
       }
@@ -600,6 +614,31 @@ export class EntityComponentsEditor extends Adw.Bin {
     group.showWhen(isDraftCondition(when) ? (when as Condition) : undefined, this._refOptions)
   }
 
+  /** Right above the actions that give it, for "Enemy" is far down the page. */
+  private _lootStandsAt(): string | null {
+    const has = (wanted: string) => this._components.some(({ type }) => type === wanted)
+    if (!has('hostile') || !('actions' in this._offeredRegistry())) return null
+    return has('actions') ? 'actions' : 'hostile'
+  }
+
+  private _refreshLoot(): void {
+    const group = this._drawn.get(LOOT_ROW)?.widget
+    if (group instanceof LootGroup) group.showLoot(lootOf(this._components), this._refOptions.items ?? [])
+  }
+
+  /** To the action that gives what an enemy leaves behind; the first tap makes one. */
+  private _openLoot(): void {
+    const loot = lootOf(this._components)
+    if (!loot) return
+    if (loot.place) {
+      this.revealAction(loot.place)
+      return
+    }
+    this._components = waitingForDefeat(this._components)
+    this._rebuild()
+    this._addStep('give-item')
+  }
+
   private _lockable(): LockableThing {
     return { components: this._components, states: this._states }
   }
@@ -639,13 +678,16 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._emitChange()
   }
 
-  /** The row follows the list: a door says which item it wants, or offers to want one. */
+  /** The row follows the list: a door says which item or switch it wants, or offers to want one. */
   private _refreshLockRow(): void {
     const group = this._drawn.get(LOCK_ROW)?.widget
     if (!(group instanceof DoorLockGroup)) return
     const mayChange = !!this._refOptions.askForLock && 'actions' in this._offeredRegistry()
     const lock = mayChange ? lockOf(this._lockable()) : null
-    if (lock) group.showLocked(this._refOptions.items?.find(({ value }) => value === lock.itemId)?.label ?? null)
+    const { items = [], flags = [] } = this._refOptions
+    const openers = lock?.switchFlag == null ? items : flags
+    const opener = lock?.switchFlag ?? lock?.itemId
+    if (lock) group.showLocked(openers.find(({ value }) => value === opener)?.label ?? null)
     else if (mayChange && isLockedByHand(this._lockable())) group.showByHand()
     else group.showOpen(this._mayLock())
   }
@@ -754,6 +796,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._refreshLockRow()
     this._refreshTalk()
     this._refreshPresenceRow()
+    this._refreshLoot()
     for (const editor of this._editors.values()) {
       if (editor instanceof EventActionListEditor) this._tellAboutOwner(editor)
       else if (editor instanceof ComponentInspector) {
@@ -949,6 +992,9 @@ export class EntityComponentsEditor extends Adw.Bin {
   /** On a map the words that moved leave an empty line behind, which looks as if they were lost. */
   private _whySilent(): string | null {
     if (chasesHero(this._components)) return _('It chases your hero and does not talk.')
+    if (!this._isHero && needsWords({ components: this._components, states: this._states })) {
+      return _('It has nothing to say yet. Write some words here.')
+    }
     const list = this._components.find(({ type }) => type === 'actions')?.actions as ActionData[] | undefined
     const first = list?.[0]
     const talksBelow = first?.type === 'if' && leadingTexts(first.otherwise ?? []).length > 0

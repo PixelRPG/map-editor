@@ -79,6 +79,7 @@ import {
   revealNamed,
   revealWords,
   START_BUTTON_NAME,
+  FIRST_LINE_NAME,
   PRESENCE_ROW_NAME,
   stateRowName,
 } from '@pixelrpg/gjs'
@@ -102,6 +103,7 @@ import { installZoomActions } from '../actions/zoom-actions.ts'
 import { type ActionDescriptor, describeActions, requireActionGroup } from '../services/action-inspector.ts'
 import { AssistantStateService } from '../services/assistant-state.service.ts'
 import { pushedPageFor } from '../services/back-order.ts'
+import { flagOfSwitch } from '../services/openers.ts'
 import {
   askBeforeLeaving,
   chooseSkinFile,
@@ -148,7 +150,12 @@ import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { type KnownThing, laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
 import { doorForHouse } from '../services/ready-made.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
-import { itemMissingToastText, oldBridgeToastText, targetMissingToastText } from '../services/run-toast-texts.ts'
+import {
+  itemMissingToastText,
+  oldBridgeToastText,
+  targetMissingToastText,
+  wordsMissingToastText,
+} from '../services/run-toast-texts.ts'
 import { mendOldBridges } from '../services/old-bridges.ts'
 import { starterOf } from '../services/starter-names.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
@@ -1476,6 +1483,7 @@ export class ApplicationWindow
       },
       itemMissing: () => this._toasts.showRunToast(itemMissingToastText()),
       targetMissing: () => this._toasts.showRunToast(targetMissingToastText()),
+      wordsMissing: () => this._toasts.showRunToast(wordsMissingToastText()),
       wayBlocked: (where) => this._bridgeNotice.blocked(where),
       dialogueClosed: () => this._toasts.textBoxClosed(),
       afterFrame: (then) => this._afterFrame(then),
@@ -3272,6 +3280,7 @@ export class ApplicationWindow
       if (row.kind === 'state') revealNamed(page, stateRowName(row.state), isStillHere)
       else if (row.kind === 'presence') revealNamed(page, PRESENCE_ROW_NAME, isStillHere)
       else if (row.kind === 'start') revealNamed(page, START_BUTTON_NAME, isStillHere)
+      else if (row.kind === 'words') revealNamed(page, FIRST_LINE_NAME, isStillHere)
       else showWords()
     }
   }
@@ -4281,9 +4290,15 @@ export class ApplicationWindow
   private readonly _gateKey = new GateKeyReminder({
     isPlaced: (id) => this._isPlaced(id),
     askToHide: (name, keyThingId) => {
+      const thing = this._projectStore.findEntity(keyThingId)
+      const title =
+        thing && flagOfSwitch(thing) !== null
+          ? // Translators: %s is the name of a switch that opens a gate.
+            _('Now put “%s” somewhere')
+          : // Translators: %s is the name of an item, such as Key or Ticket.
+            _('Now hide “%s”')
       const toast = new Adw.Toast({
-        // Translators: %s is the name of an item, such as Key or Ticket.
-        title: _('Now hide “%s”').replace('%s', () => name),
+        title: title.replace('%s', () => name),
         useMarkup: false,
         buttonLabel: _('Place it'),
         timeout: 10,
@@ -4295,9 +4310,10 @@ export class ApplicationWindow
   })
 
   /** {@link NewThingHost} — a gate was made, and perhaps its key. */
-  reportGateMade(gateId: string, { name, isNew, thingId }: GateKey, offer: UndoOffer): void {
-    // Translators: %s is the name of the item that opens the gate.
-    const title = isNew ? _('Made a gate and its key') : _('Made a gate for “%s”').replace('%s', () => name)
+  reportGateMade(gateId: string, { name, isNew, isSwitch, thingId }: GateKey, offer: UndoOffer): void {
+    const both = isSwitch ? _('Made a gate and its switch') : _('Made a gate and its key')
+    // Translators: %s is the name of the item or the switch that opens the gate.
+    const title = isNew ? both : _('Made a gate for “%s”').replace('%s', () => name)
     this._gateKey.gateMade(gateId, name, thingId, offer, (undo) =>
       this._newThing.isComing
         ? this._undoInLines(this._withNextStep(title), undo)

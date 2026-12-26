@@ -118,6 +118,7 @@ export type CheckupFact =
   /** One that is like that on its map only. */
   | { readonly kind: 'silent-here'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A shop or an inn wants gold in a game that has none. `others` do, too. */
+  | { readonly kind: 'without-words'; readonly name: string; readonly mapName: string; readonly others: number }
   | { readonly kind: 'gold-in-vain'; readonly name: string; readonly mapName: string; readonly others: number }
   /** An enemy comes for the hero as the game begins. `others` do, too. */
   | { readonly kind: 'seen-at-start'; readonly name: string; readonly mapName: string; readonly others: number }
@@ -266,6 +267,8 @@ export interface GameCheckupInput {
   readonly halfEnemies?: HalfEnemies
   /** Who has something to say or do, and never gets to it (`silentThings`). */
   readonly silentThings?: Lacking
+  /** Who stands on a map with a place for words and none in it (`withoutWords`). */
+  readonly withoutWords?: Lacking['placed']
   /** Who wants gold nobody can get (`goldInVain`). */
   readonly goldInVain?: readonly GoldKeeper[]
   /** Enemies that see the hero on the first tile of the game (`seenAtTheStart`). */
@@ -333,6 +336,7 @@ const asPlace = ({ name, mapName = null, link }: UnfinishedThing): UsageOwnerRow
 })
 
 const START: LinkRow = { kind: 'start' }
+const WORDS: LinkRow = { kind: 'words' }
 
 /** `row`: what the finding is about on the page of each. */
 const leadingTo = (place: UsageOwnerRow, row: LinkRow): UsageOwnerRow => ({
@@ -542,6 +546,19 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     const fact = { kind: 'half-enemy-here', name, mapName: names.get(mapId) ?? mapId, others: others.length } as const
     const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
     hints.push({ id: 'half-enemy-here', fact, severity: 'hint', link, ...ifSeveral(placed.map(onMap)) })
+  }
+
+  const [mute, ...otherMutes] = input.withoutWords ?? []
+  if (mute) {
+    const { mapId, placementId, name } = mute
+    const fact = { kind: 'without-words', name, mapName: mapNameOf(mapId), others: otherMutes.length } as const
+    hints.push({
+      id: 'without-words',
+      fact,
+      severity: 'hint',
+      link: { action: 'win.focus-placement', target: [mapId, placementId], row: WORDS },
+      ...ifSeveral((input.withoutWords ?? []).map((one) => leadingTo(onMap(one), WORDS))),
+    })
   }
 
   const [keeper, ...otherKeepers] = input.goldInVain ?? []

@@ -22,6 +22,8 @@ export default async () => {
       chooser.type('DOOR')
       expect(chooser.rows()).toStrictEqual(['Go to another place'])
       expect(chooser.headings()).toStrictEqual(['Often used'])
+      chooser.type('loot')
+      expect(chooser.rows()).toStrictEqual(['Your hero gets an item'])
       chooser.type('xyz')
       expect(chooser.rows()).toStrictEqual([])
       expect(chooser.headings()).toStrictEqual(['Nothing found'])
