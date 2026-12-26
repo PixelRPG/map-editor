@@ -84,6 +84,8 @@ template $PixelRpgCastDetailPane : Adw.Bin {
 
           setters {
             detail_header.orientation: vertical;
+            // It stands above the page and in the field below already.
+            detail_name.visible: false;
             detail_actions.orientation: vertical;
             detail_actions.halign: fill;
             preview.frame-size: 128;

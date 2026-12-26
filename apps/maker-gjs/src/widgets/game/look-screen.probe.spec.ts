@@ -82,6 +82,13 @@ export default async () => {
         { kind: 'default-displays' },
       ])
     })
+
+    await it('lets go of the rows of displays that a game no longer has', async () => {
+      const without = Object.fromEntries(Object.keys(EVERYTHING).map((id) => [id, { enabled: false }]))
+      const { built, kept } = await rows.rowsKept(10, [{ gameSystems: EVERYTHING }, { gameSystems: without }])
+      expect(built >= 70).toBe(true)
+      expect(kept).toBe(0)
+    })
     rows.close()
   })
 }

@@ -43,6 +43,7 @@ import {
 } from './component-inspector.model.ts'
 import { quietTip } from '../../utils/quiet-tip.ts'
 import { wholeTitle } from '../../utils/whole-title.ts'
+import { animationPickerRow } from './animation-picker-row.ts'
 import { localizedEntryRow } from './language-text-row.ts'
 import type { ItemChoice } from './item-picker.model.ts'
 import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
@@ -632,6 +633,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
         return this._buildComboRow(field, label, options, onEdit)
       case 'reference':
         return this._buildReferenceRow(field, label, options, onEdit)
+      case 'animation':
+        return this._buildAnimationRow(field, label, onEdit)
       case 'item':
         return this._buildItemRow(field, label, onEdit)
       case 'sound':
@@ -811,6 +814,32 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       set: (v) => {
         current = typeof v === 'string' ? v : ''
         render()
+      },
+    }
+  }
+
+  /** An animation of the pictures this component shows. Drawn with the data, which names both. */
+  private _buildAnimationRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
+    let current = ''
+    const setKey = this._spec && pictureFieldOf(this._spec)
+    const picker = animationPickerRow({
+      title: label,
+      pictureSheet: (id) => this._refOptions.pictureSheet?.(id) ?? Promise.resolve(null),
+      onPick: (id) => {
+        current = id
+        onEdit()
+        // The game draws an animation over the number, so the picture above is another one now.
+        this._showPicture?.()
+      },
+    })
+    this._appendRow(picker.row)
+    return {
+      field,
+      get: () => current || undefined,
+      set: (v) => {
+        current = typeof v === 'string' ? v : ''
+        const setId = setKey && this._data?.[setKey]
+        picker.show(typeof setId === 'string' ? setId : '', current)
       },
     }
   }

@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { UiResolutionId } from '@pixelrpg/engine'
-import { SignalScope } from '@pixelrpg/gjs'
+import { discard, SignalScope, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type {
@@ -101,6 +101,7 @@ export class LookScreen extends Adw.Bin {
 
   vfunc_unmap(): void {
     this._signals.disconnectAll()
+    for (const { row } of this._displays.values()) signalsOf(row).disconnectAll()
     super.vfunc_unmap()
   }
 
@@ -123,10 +124,11 @@ export class LookScreen extends Adw.Bin {
   }
 
   private _listenToDisplay(id: string, { row, place, places }: Display): void {
-    this._signals.connect(row, 'notify::enable-expansion', () =>
+    const signals = signalsOf(row)
+    signals.connect(row, 'notify::enable-expansion', () =>
       this._edit({ kind: 'display', id, shown: row.get_enable_expansion() }),
     )
-    this._signals.connect(place, 'notify::selected', () =>
+    signals.connect(place, 'notify::selected', () =>
       this._edit({ kind: 'display', id, place: places[place.get_selected()] }),
     )
   }
@@ -162,7 +164,7 @@ export class LookScreen extends Adw.Bin {
     // The rows stay while the list does: whoever works with the keyboard keeps their place.
     const ids = displays.map(({ id }) => id)
     if (ids.join() !== [...this._displays.keys()].join()) {
-      for (const { row } of this._displays.values()) this._displays_group.remove(row)
+      for (const { row } of this._displays.values()) discard(this._displays_group, row)
       this._displays.clear()
       for (const { id, places } of displays) this._addDisplay(id, places)
     }

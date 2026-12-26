@@ -3728,6 +3728,9 @@ msgstr ""
 msgid "No actions yet"
 msgstr ""
 
+msgid "No animation"
+msgstr ""
+
 msgid "No answer is picked yet."
 msgstr ""
 
@@ -5170,6 +5173,9 @@ msgstr ""
 msgid "Seconds"
 msgstr ""
 
+msgid "See all maps, or all of a tileset"
+msgstr ""
+
 msgid "Select"
 msgstr ""
 
@@ -6210,6 +6216,10 @@ msgid "These look like ground brushes. Switch off the ones you do not want."
 msgstr ""
 
 msgid "These pictures cannot be opened"
+msgstr ""
+
+#. Translators: under the name of an animation that the pictures of a thing lack.
+msgid "These pictures do not have it"
 msgstr ""
 
 msgid "These two doors no longer lead anywhere"
