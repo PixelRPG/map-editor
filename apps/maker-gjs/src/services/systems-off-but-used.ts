@@ -1,7 +1,7 @@
 import { type GameSystemUsesInput, missedGameSystems } from '@pixelrpg/engine'
 
 import type { CheckupLink } from './game-checkup.model.ts'
-import { type UsageOwnersInput, usageOwnerLookup } from './usage-owner.model.ts'
+import { type UsageOwnerRow, type UsageOwnersInput, usageOwnerLookup } from './usage-owner.model.ts'
 
 /** A game system that is switched off while something in the project uses it. */
 export interface SystemOffButUsed {
@@ -13,6 +13,8 @@ export interface SystemOffButUsed {
   readonly link: CheckupLink | null
   /** How many more use it: a thing counts once, however often it is placed. */
   readonly others: number
+  /** All of them, the first one included. */
+  readonly users: readonly UsageOwnerRow[]
 }
 
 export type SystemsOffInput = UsageOwnersInput & {
@@ -24,15 +26,24 @@ export type SystemsOffInput = UsageOwnersInput & {
 export function systemsOffButUsed(input: SystemsOffInput): SystemOffButUsed[] {
   const ownerOf = usageOwnerLookup(input)
   return missedGameSystems(input).map(({ spec, uses }) => {
-    const users = new Set(uses.map(({ owner }) => `${owner.kind}:${owner.id}`))
     // One that stands on a map shows best what is missing.
-    const first = ownerOf(uses.find(({ placementId }) => placementId !== null) ?? uses[0])
+    const [onMap, elsewhere] = [uses.filter(isPlaced), uses.filter((use) => !isPlaced(use))]
+    const byOwner = new Map<string, UsageOwnerRow>()
+    for (const use of [...onMap, ...elsewhere]) {
+      const key = `${use.owner.kind}:${use.owner.id}`
+      if (!byOwner.has(key)) byOwner.set(key, ownerOf(use))
+    }
+    const users = [...byOwner.values()]
+    const [first] = users
     return {
       systemId: spec.id,
       label: spec.editor.label,
       firstUser: first.ownerName,
       link: first.link,
-      others: users.size - 1,
+      others: users.length - 1,
+      users,
     }
   })
 }
+
+const isPlaced = ({ placementId }: { readonly placementId: string | null }): boolean => placementId !== null

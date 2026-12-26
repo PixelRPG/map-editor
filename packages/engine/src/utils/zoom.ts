@@ -62,6 +62,22 @@ export function snapZoomToWholePixel(zoom: number, range: ZoomRange): number {
   return best
 }
 
+/** The largest zoom a map opens at: a tile of 16 pixels is 64 then, and a picture of a hero still a picture. */
+const LARGEST_OPENING = 4
+/** Screen pixels a map keeps free on each side, for the handles that make it larger. */
+const OPENING_EDGE = 16
+
+/**
+ * The zoom a map opens at in `room`: the largest whole step at which all of it
+ * is seen, 1 for one that is larger than the room.
+ */
+export function openingZoom(room: { width: number; height: number }, map: { width: number; height: number }): number {
+  if (!(map.width > 0) || !(map.height > 0)) return 1
+  const free = (length: number) => Math.max(0, length - 2 * OPENING_EDGE)
+  const step = Math.floor(Math.min(free(room.width) / map.width, free(room.height) / map.height))
+  return clampZoom(step, { min: 1, max: LARGEST_OPENING })
+}
+
 /** Hold a zoom inside its range. */
 export function clampZoom(zoom: number, range: ZoomRange): number {
   return Math.min(range.max, Math.max(range.min, zoom))

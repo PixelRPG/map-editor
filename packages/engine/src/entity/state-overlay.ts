@@ -1,6 +1,6 @@
 import { Actor, type Component, type ComponentCtor, type Entity } from 'excalibur'
 import { applyActorDepth } from '../services/actor-depth.ts'
-import type { DepthSpan } from '../services/depth-sort.ts'
+import type { DepthMap } from '../services/tile-cover.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { type ConditionState, evaluateCondition } from '../types/data/Condition.ts'
 import type { ComponentData, EntityDefinition, EntityState } from '../types/data/index.ts'
@@ -51,7 +51,7 @@ export interface OverlayContext {
   readonly spawn: SpawnContext
   readonly plane: LayerPlane
   readonly elevation: number
-  readonly map: DepthSpan
+  readonly map: DepthMap
   /** Whether the picture is the run's (no editor chrome) or the editor's. */
   readonly runtime: boolean
 }
@@ -95,8 +95,11 @@ export function applyOverlay(
     if (fresh) for (const c of asList(spec.build(fresh, ctx.spawn))) entity.addComponent(c)
   }
 
-  if (changed.includes('visual') && entity instanceof Actor && ctx.mapResource) {
-    applyPlacementGraphic(entity, definitionOf(next), ctx.mapResource, ctx.registry, { runtime: ctx.runtime })
+  const isRedrawn = changed.includes('visual')
+  // What no longer blocks the way is walked over, and lies below the hero then.
+  if ((isRedrawn || changed.includes('collision')) && entity instanceof Actor && ctx.mapResource) {
+    if (isRedrawn)
+      applyPlacementGraphic(entity, definitionOf(next), ctx.mapResource, ctx.registry, { runtime: ctx.runtime })
     applyActorDepth(entity, ctx.plane, ctx.map, ctx.elevation, footOffsetOf(entity))
   }
   return changed

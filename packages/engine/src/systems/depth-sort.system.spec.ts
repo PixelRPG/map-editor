@@ -8,7 +8,10 @@ import type { MapResource } from '../resource/MapResource.ts'
 import { applyActorDepth } from '../services/actor-depth.ts'
 import { DepthSortSystem } from './depth-sort.system.ts'
 
-const mapResource = { mapData: { rows: 20, tileHeight: 16 } } as unknown as MapResource
+const mapResource = {
+  getTileMapForPlane: () => undefined,
+  mapData: { rows: 20, tileHeight: 16 },
+} as unknown as MapResource
 const MAP = { top: 0, height: 20 * 16 }
 
 function rig() {

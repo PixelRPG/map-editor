@@ -27,8 +27,8 @@ msgstr " oder "
 msgid "%1 of %2 seconds"
 msgstr "%1 von %2 Sekunden"
 
-#. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #. Translators: a short condition; %1$s is the name of a person.
+#. Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s comes along"
 msgstr "%1$s kommt mit"
@@ -2244,6 +2244,9 @@ msgstr "Sanft"
 msgid "Give a picture"
 msgstr "Bild geben"
 
+msgid "Give each a map to lead to."
+msgstr "Gib jeder eine Karte, auf die sie führt."
+
 msgid "Give the boxes a colour."
 msgstr "Gib den Kästen eine Farbe."
 
@@ -2382,6 +2385,9 @@ msgstr "Boden-Pinsel"
 
 msgid "Hand"
 msgstr "Hand"
+
+msgid "Hand it over"
+msgstr "Abgeben"
 
 msgid "Has an item"
 msgstr "Hat einen Gegenstand"
@@ -2666,6 +2672,10 @@ msgstr "Dort ist es im Spiel schwarz. Wenn du das nicht willst, male darüber."
 
 msgid "It is defeated"
 msgstr "Wenn es besiegt ist"
+
+#. Translators: "Otherwise" is the second list of an "Only if" step.
+msgid "It is no longer in the bag then. The next time, “Otherwise” happens."
+msgstr "Dann ist es nicht mehr im Beutel. Beim nächsten Mal geschieht, was unter „Sonst“ steht."
 
 msgid "It is still missing when it happens."
 msgstr "Es fehlt noch, wann es passiert."
@@ -3384,6 +3394,9 @@ msgstr "Keine Farbe"
 msgid "No door goes there, so the hero cannot reach it."
 msgstr "Keine Tür führt dorthin, die Spielfigur kann es also nicht erreichen."
 
+msgid "No door goes there, so the hero cannot reach them."
+msgstr "Keine Tür führt dorthin, die Spielfigur kann sie also nicht erreichen."
+
 msgid "No file chosen"
 msgstr "Keine Datei gewählt"
 
@@ -3790,6 +3803,7 @@ msgstr "Am Körper"
 msgid "On the map"
 msgstr "Auf der Karte"
 
+#. The row of a map would say its own name twice.
 #, javascript-format
 msgid "On the map “%s”."
 msgstr "Auf der Karte „%s“."
@@ -4653,9 +4667,6 @@ msgstr "Grafiken durchsuchen"
 
 msgid "Search graphics…"
 msgstr "Grafiken durchsuchen …"
-
-msgid "See them all in the World view."
-msgstr "Alle in der Weltansicht anzeigen."
 
 msgid "Select"
 msgstr "Auswählen"

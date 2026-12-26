@@ -28,6 +28,7 @@ import {
 import { gettext as _ } from 'gettext'
 import { discard, signalsOf } from '../../utils/discard.ts'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
+import { askingFor, isHandedOver, withHandOver } from './hand-over.model.ts'
 import { type LocalizedEntryRow, localizedEntryRow } from './language-text-row.ts'
 import { speakerWritten, TextLanguageState } from './text-language.model.ts'
 import { branchesBeside, type BranchBeside, moveIntoBranch, moveOut } from './branch-moves.model.ts'
@@ -112,7 +113,6 @@ import {
   removeItem,
   setAnswerLabel,
   setCancelOption,
-  setIfCondition,
   setRepeatTimes,
   valueEditorKind,
   withOtherwise,
@@ -787,7 +787,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   private _add(list: ActionData[], type: ActionData['type']): void {
-    const id = makeActionId(type, collectActionIds(this._ctx.session.root))
+    const id = makeActionId(type, this._takenIds())
     list.push(
       newAction(type, id, {
         ownerWalks: this._ctx.ownerWalks(),
@@ -1700,6 +1700,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return !found || (currentMap !== undefined && found.mapId !== currentMap.id)
   }
 
+  private _takenIds(): Set<string> {
+    return collectActionIds(this._ctx.session.root)
+  }
+
   private readonly _routineEnds = (routineId: string): boolean =>
     (this._refOptions.routines?.find((r) => r.value === routineId)?.ends ?? false) &&
     this._routineProblem(routineId) === null
@@ -1714,12 +1718,30 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
    * row per branch. Editing the condition rewrites `condition` alone.
    */
   private _addIfRows(row: Adw.ExpanderRow, list: ActionData[], index: number, afterEdit: () => void): void {
-    const bodies = this._buildBodyRows(list, index, afterEdit)
+    const block = () => list[index] as IfAction
+    const items = () => this._refOptions.items ?? []
+    const handOver = switchRow(_('Hand it over'), isHandedOver(block(), items()) === true, (on) => {
+      if (isHandedOver(block(), items()) === on) return
+      list[index] = withHandOver(block(), items(), on, makeActionId('take-item', this._takenIds()))
+      afterEdit()
+      this.fieldChanged()
+    })
+    // Translators: "Otherwise" is the second list of an "Only if" step.
+    handOver.set_subtitle(_('It is no longer in the bag then. The next time, “Otherwise” happens.'))
+    const showHandOver = () => {
+      const now = isHandedOver(block(), items())
+      handOver.set_visible(now !== null)
+      handOver.set_active(now === true)
+    }
+    showHandOver()
+    this._bodySays.set(`${list[index].id}/hand-over`, showHandOver)
+    const bodies = [handOver, ...this._buildBodyRows(list, index, afterEdit)]
     let shown = false
     const rows = new ConditionRows(
       { add: (child) => row.add_row(child), remove: (child) => row.remove(child) },
       (condition, created) => {
-        list[index] = setIfCondition(list[index] as IfAction, condition)
+        list[index] = askingFor(block(), condition, items())
+        this.fieldChanged()
         // A new flag or item: the host re-sends the options, and this shows it selected.
         if (created) this._commit()
         else afterEdit()
@@ -1733,7 +1755,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         shown = true
       },
     )
-    rows.setCondition((list[index] as IfAction).condition, this._refOptions)
+    rows.setCondition(block().condition, this._refOptions)
   }
 
   /**
@@ -1756,15 +1778,16 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     ])
     // Both sentences side by side, and only then the ways to more.
     const said: Adw.PreferencesRow[] = []
-    const rows: Adw.PreferencesRow[] = blockBodyRows(action).map(({ body, count }) => {
+    const rows: Adw.PreferencesRow[] = blockBodyRows(action).map(({ body }) => {
       const key = bodyKey(action.id, body)
       const held = () => ((list[index] as unknown as Record<string, unknown>)[body] ?? []) as ActionData[]
       const texts = action.type === 'if' ? this._branchTextRows(held, body, afterEdit) : []
       const says = () => {
-        const [only] = held()
-        return texts.length === 0 && count === 1 && only?.type === 'show-text'
+        const actions = held()
+        const [only] = actions
+        return texts.length === 0 && actions.length === 1 && only.type === 'show-text'
           ? this._summary(only)
-          : actionCountLabel(count)
+          : actionCountLabel(actions.length)
       }
       const row = this._openRow(key, titles.get(body) ?? body, says(), () => this._openBody(list[index].id, body))
       this._bodySays.set(key, () => {

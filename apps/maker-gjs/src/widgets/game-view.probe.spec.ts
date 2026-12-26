@@ -51,6 +51,14 @@ export default async () => {
       expect(probe.checkupAcrossAFix()).toStrictEqual([[swimming, sound], [`${swimming} (done)`, sound], [sound]])
     })
 
+    await it('opens a finding about several to name each, with its own way there', async () => {
+      expect(probe.checkupNamesAll()).toStrictEqual({
+        rows: ['Inn | On the map “Town”.', 'Shop | On the map “Town”.'],
+        led: ['Shop'],
+        staysOpen: true,
+      })
+    })
+
     await it('leaves a map and an entry that did not open where they are, and drops them once they open', async () => {
       const map = 'The map “Cave” did not open'
       const [part, button] = ['“swimming” is switched off', 'Turn on “swimming”']

@@ -46,7 +46,7 @@ export interface RefOption {
 }
 
 /** An item as the pickers list it, with what it looks like. */
-export type ItemOption = RefOption & { picture?: SpriteRef }
+export type ItemOption = RefOption & { picture?: SpriteRef; isKey?: true }
 
 /** A flag as the pickers list it; `kind` picks the editor of its value. */
 export type FlagOption = RefOption & { kind?: FlagKind }
@@ -182,6 +182,11 @@ export function itemChoices(
   const locale = effectiveLanguages(data?.languages).default
   return (data?.items ?? []).map((item) => {
     const picture = itemPicture(item, data?.entityLibrary)
-    return { value: item.id, label: resolveText(item.name, locale, locale), ...(picture && { picture }) }
+    return {
+      value: item.id,
+      label: resolveText(item.name, locale, locale),
+      ...(picture && { picture }),
+      ...(item.kind === 'key' && { isKey: true as const }),
+    }
   })
 }

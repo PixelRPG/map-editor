@@ -155,6 +155,8 @@ export default async () => {
       } as unknown as Parameters<typeof itemChoices>[0]
       expect(itemChoices(data)).toStrictEqual([{ value: 'potion', label: 'Trank' }])
       expect(itemChoices(undefined)).toStrictEqual([])
+      const items = [{ id: 'gate', name: 'Gate key', kind: 'key' as const }]
+      expect(itemChoices({ items })).toStrictEqual([{ value: 'gate', label: 'Gate key', isKey: true }])
       const apple = { spriteSetId: 'fruits', spriteId: 2 }
       const entityLibrary = [
         {
