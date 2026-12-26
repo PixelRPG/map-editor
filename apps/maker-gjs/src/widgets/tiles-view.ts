@@ -71,6 +71,7 @@ import {
   tilesetSortKey,
 } from './tiles/tileset-entries.ts'
 import Template from './tiles-view.blp'
+import { UntilShown } from './until-shown.ts'
 
 // Force registration so blueprint `$PixelRpg…` refs resolve at parse time.
 GObject.type_ensure(CardGallery.$gtype)
@@ -155,6 +156,12 @@ export class TilesView extends Adw.Bin {
    * id, after which a tile click wrote that sprite id into the new set.
    */
   private _active: ActiveTileset | null = null
+  private readonly _tilesetCards = new UntilShown(this)
+  private readonly _appearanceCards = new UntilShown(this)
+  /** The tiles of the open set, in the detail. */
+  private _grid: UntilShown | null = null
+  /** Whose maps are to be counted before the cards say how many use a sheet. */
+  private _uncounted: GameProjectResource | null = null
   private _selectedSpriteId: number | null = null
   /** The tiles somebody collects to say what they are, `null` while nobody does. */
   private _collected: readonly number[] | null = null
@@ -293,6 +300,7 @@ export class TilesView extends Adw.Bin {
    */
   attachDetail(detail: TilesDetailPane): void {
     this._detail = detail
+    this._grid = new UntilShown(detail)
     detail.bindActions(this._detailActions())
     this._refreshDetail()
   }
@@ -465,7 +473,7 @@ export class TilesView extends Adw.Bin {
 
     this._spriteSets = await loadTilesetEntries(project)
     this._refreshStarterShelf(project)
-    this._countMaps(project)
+    this._uncounted = project
 
     // Keep the active tileset if still present. Otherwise fall back to
     // the first one — but only when the OTHER section holds no selection
@@ -493,12 +501,14 @@ export class TilesView extends Adw.Bin {
   /** Count again which maps use which sheet: a map came or went, the sheets are the same. */
   refreshMapUsage(project: GameProjectResource | null): void {
     if (!project) return
-    this._countMaps(project)
+    this._uncounted = project
     this._rebuildGallery()
   }
 
-  private _countMaps({ maps }: GameProjectResource): void {
-    this._mapUsage = countMapsBySheet([...maps.values()].flatMap(({ mapData }) => (mapData ? [mapData] : [])))
+  private _countMaps(): void {
+    const maps = this._uncounted?.maps
+    this._uncounted = null
+    if (maps) this._mapUsage = countMapsBySheet([...maps.values()].flatMap(({ mapData }) => (mapData ? [mapData] : [])))
   }
 
   /** Select a tileset by id + show its detail (host / MCP entry). */
@@ -516,6 +526,7 @@ export class TilesView extends Adw.Bin {
    */
   focusAppearance(id: string): void {
     this._selectAppearance(id)
+    this._appearanceCards.catchUp()
     this._appearances_gallery.revealActive()
   }
 
@@ -599,8 +610,11 @@ export class TilesView extends Adw.Bin {
    */
   refreshTileCollision(): void {
     const id = this._active?.id ?? null
-    this._detail?.setPaletteCollision(this._collisionFor(id))
-    this._detail?.setBridges(this._bridgesOf(id))
+    // A grid that waits reads both when it is filled.
+    if (!this._grid?.isBehind) {
+      this._detail?.setPaletteCollision(this._collisionFor(id))
+      this._detail?.setBridges(this._bridgesOf(id))
+    }
     this._marking.refresh()
   }
 
@@ -674,11 +688,12 @@ export class TilesView extends Adw.Bin {
     this._activeKind = 'tileset'
     this._activeAppearanceId = null
     this._autoSelected = false
-    this._tilesets_gallery.setItems([])
+    this._uncounted = null
+    this._rebuildGallery()
     this._detail?.setStarterPacks([])
     this._packCards = []
     this._starter_shelf.setCards([])
-    this._detail?.clearPalette()
+    this._grid?.fillWith(() => this._detail?.clearPalette())
     this._detail?.setSprite(null, null)
     this._refreshDetail()
     this._notifyActiveItem()
@@ -689,6 +704,11 @@ export class TilesView extends Adw.Bin {
   }
 
   private _rebuildGallery(): void {
+    this._tilesetCards.fillWith(() => this._fillGallery())
+  }
+
+  private _fillGallery(): void {
+    this._countMaps()
     const entries = filterSortTilesets(this._spriteSets, (entry) => tilesetSortKey(entry, this._mapUsers(entry.id)), {
       search: this._search,
       sort: this._sort,
@@ -811,9 +831,11 @@ export class TilesView extends Adw.Bin {
     // The sprite-sheet aware loader auto-adopts the sheet's native column
     // count, so a set renders in its canonical grid (32×N for
     // kokiri-forest) instead of an arbitrary wrap.
-    if (sheet) this._detail?.setPaletteFromSpriteSheet(sheet, this._collisionFor(id))
-    else this._detail?.clearPalette()
-    this._detail?.setBridges(this._bridgesOf(id))
+    this._grid?.fillWith(() => {
+      if (sheet) this._detail?.setPaletteFromSpriteSheet(sheet, this._collisionFor(id))
+      else this._detail?.clearPalette()
+      this._detail?.setBridges(this._bridgesOf(id))
+    })
     if (isOther) this._marking.mark(null)
     else this._marking.refresh()
     this._refreshInspector()
@@ -1121,6 +1143,10 @@ export class TilesView extends Adw.Bin {
    * (see {@link _sheetAsCharacter}).
    */
   private _rebuildAppearancesGallery(): void {
+    this._appearanceCards.fillWith(() => this._fillAppearances())
+  }
+
+  private _fillAppearances(): void {
     this._appearances_gallery.setItems(
       this._appearances.map((sheet) => buildAppearanceCard(sheet, this._sheetAnimations(sheet.id).length)),
       (item) => buildAppearancePreview(this._sheetAsCharacter(item.id), this._appearanceSetsById.get(item.id) ?? null),

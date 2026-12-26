@@ -3,6 +3,7 @@ import GLib from '@girs/glib-2.0'
 import type { SpriteSetData } from '@pixelrpg/engine'
 
 import { GdkSprite } from '@pixelrpg/gjs'
+import { gettext as _ } from 'gettext'
 
 import { FIGURES } from './figures.ts'
 import { creditNames } from './new-game-names.ts'
@@ -70,7 +71,7 @@ export function loadFigures(templateId: string): { id: string; label: string; pi
   return FIGURES.flatMap(({ id, label }) => {
     const entry = loadStarterPacks().find(({ pack }) => pack.id === id && pack.pictures[templateId])
     const picture = entry && packPicture(entry, templateId)
-    return picture ? [{ id, label, picture }] : []
+    return picture ? [{ id, label: _(label), picture }] : []
   })
 }
 

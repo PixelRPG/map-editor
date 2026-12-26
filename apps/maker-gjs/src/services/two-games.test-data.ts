@@ -64,8 +64,8 @@ export class Side {
   differs = 0
   readonly differsFrom: Array<string | null> = []
   engine: Engine | null = null
-  /** The project stays open, so what can be undone does too. */
-  readonly histories: EditHistories
+  /** What can be undone in the open project. */
+  histories: EditHistories
   resource: GameProjectResource | null = null
   /** Takes the place of the project store, which else is only stood in for. */
   attach: ((session: CollabSession) => void) | null = null
@@ -77,10 +77,10 @@ export class Side {
   constructor(
     readonly name: string,
     backend: SessionBackend,
-    steps: number,
+    private readonly steps: number,
     maxGuests?: number,
   ) {
-    this.histories = new EditHistories({ steps, values: MAX_VALUES })
+    this.histories = this.noSteps()
     const folder = GLib.dir_make_tmp('pixelrpg-copies-XXXXXX')
     this.copies = new SharedCopies(() => folder)
     const side = this
@@ -108,6 +108,16 @@ export class Side {
       this.differsFrom.push(peerName)
     })
     this.service.on('state-changed', () => this.bind())
+  }
+
+  private noSteps(): EditHistories {
+    return new EditHistories({ steps: this.steps, values: MAX_VALUES })
+  }
+
+  /** As the app does it: a game that is opened has nothing to undo yet, also for somebody who comes back. */
+  opened(resource: GameProjectResource): void {
+    this.resource = resource
+    this.histories = this.noSteps()
   }
 
   get session(): CollabSession | null {
@@ -323,7 +333,7 @@ export async function twoGames({
     guest.service.on('sandbox-project-ready', async ({ sandboxProjectPath }) => {
       const copy = new GameProjectResource(sandboxProjectPath, { preloadAllMaps: true })
       await copy.load()
-      guest.resource = copy
+      guest.opened(copy)
       guest.service.copyOpened(sandboxProjectPath)
     })
   }

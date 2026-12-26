@@ -250,6 +250,12 @@ and is built when somebody asks: when it is shown, and when anything reads its m
 (`GameView.fillWith`). While a dialog is open it follows at once, because a routine or an item may be open over
 another page. **Something new that looks into the page goes through `_model`**, which brings it up to date first.
 
+The three pages of the Library wait the same way, each list and each detail for itself (`UntilShown`,
+`widgets/until-shown.ts`). **What a page knows does not wait**: which one is open, who else has it open and what a
+friend took away are right at once, and only the widgets come later. Whoever reaches into those widgets by code (a
+row to scroll to, an action to show, a menu to open) calls `catchUp()` first. A page is filled when it is mapped, so
+the window picks the page the Library opens on when a game opens, or the one shown until then would be filled first.
+
 A finding of the Checkup about several opens to name each, with its own way there (`CheckupRow.places`, `buildCheckupGroup`). A row that counts others has to carry them.
 
 ### In GTK (the view) — what stays
@@ -392,11 +398,13 @@ The Undo of a delete has no clock of its own: it stays while the page is open on
 
 What was only changed can be changed back where it is, so its Undo lasts as long as any toast. That of a picture of a character (`UndoLife.Page`) also goes as soon as another page is open.
 
-A new toast with an Undo goes through `_showUndoToast` in the window. `undo()` must write only what `left()` reads: a whole-list snapshot would destroy what was added to the list in between.
+A new toast with an Undo goes through `WindowToasts.showUndoToast`. `undo()` must write only what `left()` reads: a whole-list snapshot would destroy what was added to the list in between.
 
 ### Messages over the map
 
 A message lies where somebody paints, so it must not cost a stroke (`apps/maker-gjs/src/services/map-messages.ts`). While the map is open, the toasts are out of the pointer's way (`can-target` off): a stroke goes on or begins under one, and the toast turns pale so one sees what is painted. GTK can take a widget out of the way only together with its buttons, so `MapMessages` hears the presses on Undo and the cross itself, on the way down to the map. After a stroke in the lower half the next message stands at the top; that is kept for each map, because a door asks for a place on another one and its message is about the door.
+
+**A game that still has the name it began with is asked about once** (`GameNameQuestion`, `services/game-name-question.ts`): after a test run in which the story ended, or when the game is shared. It is a message with a button, never a dialog in the way, and that it was asked is kept on the device, for each game.
 
 ### One project while the app runs
 

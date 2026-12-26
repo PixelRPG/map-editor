@@ -54,6 +54,9 @@ import mapSizeDialogSuite from './widgets/world/map-size-dialog.gjs.spec.js'
 import addGraphicsDialogProbeSuite from './widgets/tiles/add-graphics-dialog.probe.spec.js'
 import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.spec.js'
 import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spec.js'
+import memoryWriterSuite from './widgets/scene-editor/memory-writer.gjs.spec.js'
+import liveRefreshSuite from './services/live-refresh.gjs.spec.js'
+import windowToastsSuite from './widgets/window-toasts.gjs.spec.js'
 import objectDescriptorsSuite from './widgets/scene-editor/object-descriptors.gjs.spec.js'
 import recentProjectRowSuite from './widgets/recent-project-row.gjs.spec.js'
 import preferencesDialogProbeSuite from './widgets/preferences-dialog.probe.spec.js'
@@ -68,6 +71,8 @@ import pieceMarkingProbeSuite from './widgets/tiles/piece-marking.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
 import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
+import newFigureDialogProbeSuite from './widgets/cast/new-figure-dialog.probe.spec.js'
+import newThingPlaceProbeSuite from './widgets/new-thing-place.probe.spec.js'
 import keyboardPlaceProbeSuite from './widgets/keyboard-place.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 import libraryPagesProbeSuite from './widgets/library-pages.probe.spec.js'
@@ -87,7 +92,7 @@ const PARTS = {
     windowShortcutsProbeSuite,
     keyboardPlaceProbeSuite,
   },
-  names: { namesProbeSuite, goToProbeSuite },
+  names: { namesProbeSuite, goToProbeSuite, newFigureDialogProbeSuite, newThingPlaceProbeSuite },
   atRandom: { twoAtRandomSuite },
   together: {
     joinControllerSuite,
@@ -139,6 +144,9 @@ const PARTS = {
     addGraphicsDialogProbeSuite,
     newThingDialogProbeSuite,
     firstStepsHelpSuite,
+    memoryWriterSuite,
+    windowToastsSuite,
+    liveRefreshSuite,
     rowContextMenuProbeSuite,
     tileWordsProbeSuite,
     pieceMarkingProbeSuite,

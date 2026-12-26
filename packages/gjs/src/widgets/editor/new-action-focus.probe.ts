@@ -109,6 +109,8 @@ export function openThing(
     types: () => thing.components.map(({ type }) => type),
     actions: () => (thing.components.find(({ type }) => type === 'actions')?.actions ?? []) as ActionData[],
     has: (title: string) => row(title) !== null,
+    /** Whether a card of the thing says `words` below its name. */
+    says: (words: string) => find(editor, (w) => w instanceof Adw.PreferencesGroup && w.description === words) !== null,
     offers: (title: string) => row(title)?.get_mapped() === true,
     /** Press the small switch at the end of the text row `title`. */
     async switchLanguage(title: string) {

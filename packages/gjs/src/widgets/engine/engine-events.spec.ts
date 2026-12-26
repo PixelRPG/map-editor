@@ -64,5 +64,19 @@ export default async () => {
       events.emit(EngineEvent.DIALOGUE_CLOSED, {})
       expect(heard).toStrictEqual(['fired:7', 'closed'])
     })
+
+    await it('relays that the story of a run is over', async () => {
+      const events = new EventEmitter<EngineEventMap>()
+      const sink = new EventEmitter<EngineEventMap>()
+      forwardEngineEvents({ events } as unknown as Parameters<typeof forwardEngineEvents>[0], {
+        events: sink,
+        emit: () => {},
+        status: undefined as never,
+      })
+      const heard: string[] = []
+      sink.on(EngineEvent.ENDING_REACHED, ({ text }) => heard.push(text))
+      events.emit(EngineEvent.ENDING_REACHED, { text: 'The End' })
+      expect(heard).toStrictEqual(['The End'])
+    })
   })
 }

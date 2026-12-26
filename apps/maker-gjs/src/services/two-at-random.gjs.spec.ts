@@ -11,9 +11,13 @@ import { twoAtRandom } from './two-at-random.test-data.ts'
 const [FIRST, LAST] = (GLib.getenv('PIXELRPG_SEEDS') ?? '1-5').split('-').map(Number)
 
 /** A machine that has much to do needs longer. */
-const PATIENT = { timeout: 20_000 }
+const PATIENT = { timeout: 60_000 }
+
+/** Many strokes over each other just before somebody goes. */
+const COVERED = 24
 
 const EDGES = ['openMap', 'resizeOpen', 'resize', 'paintEdge', 'paintMore', 'place', 'movePlacement', 'undo', 'redo']
+const TILES = ['openMap', 'switchMap', 'closeMap', 'resizeOpen', 'paint', 'paintEdge', 'paintMore', 'undo', 'redo']
 
 async function same(run: Parameters<typeof twoAtRandom>[0]): Promise<void> {
   const { differences, saidToDiffer, log } = await twoAtRandom(run)
@@ -41,6 +45,11 @@ export default async () => {
         PATIENT,
       )
       await it(
+        'also when friends come and go and all of them only paint, resize and undo',
+        () => same({ seed: COVERED, friends: 3, comeBack: true, only: [...TILES, 'copyLayer', 'moveLayer'] }),
+        PATIENT,
+      )
+      await it(
         'also when one moves the edges of a map where the other paints',
         () => same({ seed: FIRST, only: EDGES, friends: 2 }),
         PATIENT,
@@ -50,6 +59,6 @@ export default async () => {
         () => same({ seed: FIRST, rounds: 2, delay: 1_000, friends: 2 }),
         PATIENT,
       )
-    }, 100_000)
+    }, 240_000)
   })
 }

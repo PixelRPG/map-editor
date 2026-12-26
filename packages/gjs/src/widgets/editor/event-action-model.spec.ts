@@ -112,7 +112,7 @@ export default async () => {
 
     await it('says in the title that something is only for the first time', async () => {
       const gift: ActionData = { id: '1', type: 'give-item', itemId: 'sword', qty: 1, once: true }
-      expect(actionSummary(gift, String)).toBe('Give 1× sword, only the first time')
+      expect(actionSummary(gift, String)).toBe('Your hero gets 1× sword, only the first time')
       expect(isActionData(gift)).toBe(true)
       expect(isActionData({ ...gift, once: 'yes' })).toBe(false)
       const asked = { ...defaultAction('if', '2'), condition: { type: 'comes-along', entityId: 'dog' } } as ActionData
@@ -124,20 +124,28 @@ export default async () => {
 
     await it('summarises each action type for the row title', async () => {
       const mapLabel = (id: string) => (id === 'cave' ? 'Cave' : id || '(None)')
-      expect(actionSummary({ id: '1', type: 'give-item', itemId: 'potion', qty: 2 }, mapLabel)).toBe('Give 2× potion')
-      expect(actionSummary({ id: '1', type: 'take-item', itemId: 'potion', qty: 2 }, mapLabel)).toBe('Take 2× potion')
+      expect(actionSummary({ id: '1', type: 'give-item', itemId: 'potion', qty: 2 }, mapLabel)).toBe(
+        'Your hero gets 2× potion',
+      )
+      expect(actionSummary({ id: '1', type: 'take-item', itemId: 'potion', qty: 2 }, mapLabel)).toBe(
+        'Your hero gives away 2× potion',
+      )
       expect(actionSummary({ id: '1', type: 'change-gold', amount: -5 }, mapLabel)).toBe('Change gold by -5')
       expect(
         actionSummary({ id: '2', type: 'teleport', targetMapId: 'cave', targetTileX: 4, targetTileY: 9 }, mapLabel),
       ).toBe('Go to Cave (4, 9)')
       expect(actionSummary({ id: '3', type: 'show-text', text: 'hi', speaker: 'Sign' }, mapLabel)).toBe('Sign: hi')
-      expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: true }, mapLabel)).toBe('From now on: “x”')
+      expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: true }, mapLabel)).toBe(
+        'The game remembers: “x”',
+      )
       expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: false }, mapLabel, () => 'Met Mido')).toBe(
-        'No longer: “Met Mido”',
+        'The game forgets: “Met Mido”',
       )
       expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: 3 }, mapLabel)).toBe('Set “x” to 3')
       expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: 'open' }, mapLabel)).toBe('Set “x” to open')
-      expect(actionSummary({ id: '4', type: 'set-flag', flag: '', value: true }, mapLabel)).toBe('From now on: “…”')
+      expect(actionSummary({ id: '4', type: 'set-flag', flag: '', value: true }, mapLabel)).toBe(
+        'The game remembers: “…”',
+      )
       expect(
         actionSummary({ id: '4', type: 'wait', ms: 5 }, mapLabel, undefined, {
           ...ENGLISH_SUMMARY,

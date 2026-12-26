@@ -9,13 +9,7 @@ import {
   type SpriteSetData,
   withoutUnusedPictures,
 } from '@pixelrpg/engine'
-import {
-  GdkSpriteSetResource,
-  type NewCharacterDraft,
-  type SpriteSetChoice,
-  type NewPicture,
-  type SpriteSetImportResult,
-} from '@pixelrpg/gjs'
+import { GdkSpriteSetResource, firstSpriteId, type SpriteSetChoice, type NewPicture } from '@pixelrpg/gjs'
 import type { CastView } from '../widgets/cast-view.ts'
 import {
   appendAnimation,
@@ -27,6 +21,13 @@ import {
   restoreAnimations,
   retimeAnimation,
 } from './cast-controller-animations.ts'
+import { DEFAULT_SPEED_TILES_PER_SEC } from './cast-view-model.ts'
+import { newFigure } from './new-figure.ts'
+import type { ThingPicture } from './new-thing.ts'
+import type { NewThingHost } from './objects-controller.ts'
+import { loadStarterPacks } from './starter-pack-catalog.ts'
+import { bringPack } from './thing-pictures.ts'
+import type { NewFigureAnswers } from '../widgets/cast/new-figure-dialog.ts'
 import { PreviewCache } from './cast-controller-preview-cache.ts'
 import { listAssignableSpriteSets, listCharacterViewModels } from './cast-controller-view-model.ts'
 import {
@@ -90,7 +91,10 @@ export class CastController {
   constructor(
     private readonly view: CastView,
     private readonly store: ProjectStore,
-    private readonly host: EntityDeleteHost & AnimationChangeHost & RenameHost,
+    private readonly host: EntityDeleteHost &
+      AnimationChangeHost &
+      RenameHost &
+      Pick<NewThingHost, 'reportPictureFailed'>,
   ) {
     view.bindCallbacks(this.callbacks)
     // Raw-entity edits from the cast detail's "all components" disclosure.
@@ -222,8 +226,9 @@ export class CastController {
     },
     deleteCharacter: (id: string) => this._deleteCharacter(id),
     listSpriteSets: () => this._listSpriteSets(),
-    createCharacter: (draft: NewCharacterDraft) => this._createCharacter(draft),
-    importSpriteSet: (result: SpriteSetImportResult) => this.store.importSpriteSet(result),
+    createFigure: (answers: NewFigureAnswers) => void this._createFigure(answers),
+    // One namespace with the things: two that are called the same cannot be told apart.
+    listNames: () => this.store.entities().map(({ name }) => name),
     loadSpriteSetPreview: (id: string) => this._loadSpriteSetPreview(id),
     // Sheet-owned animation authoring now lives in the Cast detail's
     // Action×Direction matrix (moved from the Sheets view). These delegate
@@ -348,27 +353,46 @@ export class CastController {
   }
 
   /**
-   * Assemble a full {@link CharacterDefinition} from the dialog draft:
-   * generate a unique id, reference the chosen sheet (animations live
-   * on the sheet, seeded on import), and enforce the single-player
-   * invariant. Persist + refresh, then focus the new character so the
-   * user lands on it.
+   * Make the figure the dialog was answered with, bring its look into the
+   * project first where that is not there yet, and land on its page.
    */
-  private _createCharacter(draft: NewCharacterDraft): void {
+  private async _createFigure(answers: NewFigureAnswers): Promise<void> {
     const data = this.store.data
     if (!data) return
-    const id = uniqueIdFrom(draft.name, this.store.takenThingIds(), 'item', this.store.idMark())
-    const character: CharacterDefinition = {
-      id,
-      name: draft.name,
-      kind: draft.kind,
-      spriteSetId: draft.spriteSetId,
-      defaultAnimation: 'idle-down',
-      speedTilesPerSec: draft.speedTilesPerSec,
+    const picture = await this._lookOf(answers)
+    if (this.store.data !== data) return
+    if (!picture) {
+      this.host.reportPictureFailed()
+      return
     }
-    this._upsertCharacter(character)
-    if (draft.isPlayer) this.store.setPlayerActor(id, 'cast')
-    void this.refresh().then(() => this.view.focusCharacter(id))
+    const id = uniqueIdFrom(answers.name, this.store.takenThingIds(), 'item', this.store.idMark())
+    if (answers.kind === 'hero') {
+      this._upsertCharacter({
+        id,
+        name: answers.name,
+        kind: 'hero',
+        spriteSetId: picture.spriteSetId,
+        defaultAnimation: 'idle-down',
+        speedTilesPerSec: DEFAULT_SPEED_TILES_PER_SEC,
+      })
+      if (answers.isPlayer) this.store.setPlayerActor(id, 'cast')
+    } else this.store.upsertEntity(newFigure(answers.kind, id, answers.name, picture), 'cast')
+    await this.refresh()
+    this.view.focusCharacter(id)
+  }
+
+  /** The picture a new figure stands on; `null` when it could not be brought. */
+  private async _lookOf({ look, ownPicture }: NewFigureAnswers): Promise<ThingPicture | null> {
+    if (ownPicture) {
+      const added = await this.store.importSpriteSet(ownPicture, { quiet: true })
+      return added && { spriteSetId: added.id, ids: [firstSpriteId(ownPicture.data)] }
+    }
+    const set = look ? this.store.resource?.spriteSets.get(look) : undefined
+    if (look && set) return { spriteSetId: look, ids: [set.data ? firstSpriteId(set.data) : 0] }
+    const entry = loadStarterPacks().find(({ pack }) => pack.id === look)
+    if (!entry || !(await bringPack(this.store, entry))) return null
+    const [ids = [0] as const] = Object.values(entry.pack.pictures)
+    return { spriteSetId: entry.pack.id, ids }
   }
 
   /**

@@ -1,0 +1,355 @@
+import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
+import Gtk from '@girs/gtk-4.0'
+import type { SignalScope } from '@pixelrpg/gjs'
+import { gettext as _ } from 'gettext'
+import { MapMessages, type MapMessagesContext } from '../services/map-messages.ts'
+import { RunToastQueue } from '../services/run-toast-queue.ts'
+import { UndoLife, type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
+
+/** Narrower than this, a toast's one line does not hold a sentence. */
+const PHONE_WIDTH = 600
+
+/** What a toast has to know of the window it is in. */
+export type ToastWindow = Pick<Adw.ApplicationWindow, 'get_width' | 'get_visible_dialog' | 'get_clipboard'>
+
+export interface ToastOverlays {
+  readonly toast: Adw.ToastOverlay
+  /** Below the other one: the Undo toasts of deletes, which stay. */
+  readonly kept: Adw.ToastOverlay
+  /** In the upper half, for what is said after a stroke at the bottom of the map. */
+  readonly top: Adw.ToastOverlay
+}
+
+export interface ToastHost {
+  overlays(): ToastOverlays
+  readonly map: MapMessagesContext
+  /** The page that is open, down to the thing on it. */
+  page(): string
+  /** The same, down to the thing whose page is open. */
+  thing(): string
+  /** The bars at the bottom that a toast has to stay above. */
+  barsBelow(): { readonly tabs: boolean; readonly mapBar: boolean }
+  /** Whether the text box in the game is open. */
+  isTextBoxOpen(): boolean
+  /** Who else is in the session; `null` for nobody. */
+  peerName(): string | null | undefined
+}
+
+/**
+ * What the window says in passing. Knows where a message can be read (at the
+ * bottom, above the deletes, over the map or in the open dialog), that it has
+ * to wait for a place with a width, how it wraps on a phone, and which one
+ * takes the place of another.
+ */
+export class WindowToasts {
+  private _liveToasts = new Set<Adw.Toast>()
+  private _sessionNotice: Adw.Toast | null = null
+  /** What {@link sayGone} said last. */
+  private _lastGone: { name: string; words: string; toast: Adw.Toast } | null = null
+
+  /** The Undo toasts of deletes: they stay, so what else there is to say has a place above them. */
+  private readonly _keptToasts = new Set<Adw.Toast>()
+  /** Held while the in-game text box is open, flushed on `dialogue-closed`, dropped when the run stops. */
+  private readonly _runToasts = new RunToastQueue((message) => this.showToast(message))
+
+  /** Built with the first look at it: the overlays are there only after the template. */
+  private _messages: MapMessages | null = null
+  private get _mapMessages(): MapMessages {
+    if (!this._messages) {
+      const { kept, toast, top } = this._host.overlays()
+      this._messages = new MapMessages([kept, toast], top, this._host.map)
+    }
+    return this._messages
+  }
+
+  /** The toasts with an Undo in them, and the one rule for all of these. */
+  private readonly _undoToasts = new UndoToasts<Adw.Toast>({
+    page: () => this._host.page(),
+    thing: () => this._host.thing(),
+    later: (ms, then) => {
+      GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+        then()
+        return GLib.SOURCE_REMOVE
+      })
+    },
+  })
+
+  /** `host` is asked late: the overlays are there only after the template. */
+  constructor(
+    private readonly _window: ToastWindow,
+    private readonly _host: ToastHost,
+  ) {}
+
+  /** Say something in passing. */
+  showToast(message: string): Adw.Toast {
+    const toast = this.plainToast(message)
+    this.addToast(toast)
+    return toast
+  }
+
+  /** Say something with one thing to do about it. */
+  offer(words: string, buttonLabel: string, onChosen: () => void): Adw.Toast {
+    const toast = new Adw.Toast({ title: words, buttonLabel, useMarkup: false })
+    this._wrapOnPhone(toast, words, 14)
+    toast.connect('button-clicked', () => {
+      toast.dismiss()
+      onChosen()
+    })
+    this.addToast(toast)
+    return toast
+  }
+
+  /**
+   * A sentence that has to be read: in full on a phone too, and before other toasts.
+   * `narrow`: the characters of a line on a phone; the longer the button, the fewer.
+   */
+  showNotice(message: string, button?: { label: string; press: () => void }, narrow = button ? 18 : 24): Adw.Toast {
+    const title = this._wrappingTitle(message, narrow)
+    title.add_css_class('heading')
+    const toast = new Adw.Toast({ customTitle: title, timeout: 10, priority: Adw.ToastPriority.HIGH })
+    if (button) {
+      toast.set_button_label(button.label)
+      toast.connect('button-clicked', () => {
+        toast.dismiss()
+        button.press()
+      })
+    }
+    this.addToast(toast)
+    return toast
+  }
+
+  /** The connection broke, or somebody is back: only the last such message is true. */
+  showSessionNotice(message: string, button?: { label: string; press: () => void }): void {
+    // The newest is true, the one before it may not be any more.
+    this._sessionNotice?.dismiss()
+    this._sessionNotice = this.showNotice(message, button, button && 14)
+  }
+
+  /** The page that was open and the store may both say it of one thing: that is one message with all the words. */
+  sayGone(name: string, words: string, byPeer: boolean): void {
+    const last = this._lastGone
+    const isSame = byPeer && last?.name === name && this._liveToasts.has(last.toast)
+    const all = isSame ? [...new Set([last.words, words])].filter(Boolean).join('\n') : words
+    if (isSame) last.toast.dismiss()
+    this._lastGone = { name, words: all, toast: this._goneNotice(name, all, byPeer) }
+  }
+
+  private _goneNotice(name: string, words: string, byPeer: boolean): Adw.Toast {
+    const parts = byPeer ? [this._host.peerName() ?? _('Somebody'), name] : [name]
+    const sentence = byPeer
+      ? name
+        ? // Translators: who removed it, and the name of a thing, person, task or layer that was open here.
+          _('%s removed “%s”.')
+        : // Translators: %s is who removed it.
+          _('%s removed what you had open.')
+      : name
+        ? _('“%s” is gone.')
+        : _('What you were writing in is gone.')
+    const message = sentence.replace(/%s/g, () => parts.shift() ?? '')
+    if (!words) return this.showNotice(message)
+    // Until it is answered: these words are nowhere else.
+    const toast = this.showLostWords(message, words)
+    toast.set_timeout(0)
+    return toast
+  }
+
+  /** Words a person typed that are stored nowhere, to be copied. */
+  showLostWords(message: string, words: string): Adw.Toast {
+    return this.showNotice(message, this._copyButton(words), 12)
+  }
+
+  private _copyButton(words: string): { label: string; press(): void } {
+    // Translators: the button of a message; it copies words that could not be stored.
+    return { label: _('Copy my words'), press: () => this._window.get_clipboard().set(words) }
+  }
+
+  /** The way back to an unbroken copy of a shipped game. */
+  showStartFreshToast(message: string, startFresh: () => void): Adw.Toast {
+    const toast = new Adw.Toast({
+      // A plain title is cut off on a phone.
+      customTitle: new Gtk.Label({ label: message, wrap: true, maxWidthChars: 12, xalign: 0, cssClasses: ['heading'] }),
+      buttonLabel: _('Start fresh'),
+      timeout: 10,
+    })
+    toast.connect('button-clicked', () => {
+      // A toast button does not close its toast: it would cover what happened next.
+      toast.dismiss()
+      startFresh()
+    })
+    this.addToast(toast)
+    return toast
+  }
+
+  /**
+   * A toast with an Undo button, see {@link UndoToasts} for its rule. The
+   * destructive flows in the redesign ask nothing first and answer
+   * afterwards, so this toast IS the confirmation.
+   */
+  showUndoToast(message: string, offer: UndoOffer, overlay?: Adw.ToastOverlay, life = UndoLife.Toast): Adw.Toast {
+    const show = (press: () => void) => {
+      const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false })
+      this._wrapOnPhone(toast, message, 14)
+      toast.connect('button-clicked', press)
+      this.addToast(toast, overlay)
+      return toast
+    }
+    return this._undoToasts.offer(offer, show, life)
+  }
+
+  showWrappingUndoToast(text: string, offer: UndoOffer): void {
+    const toast = this.showUndoToast(text, offer)
+    toast.set_custom_title(this._wrappingTitle(text, 14))
+    toast.set_timeout(10)
+  }
+
+  /** Something was deleted, and this is the way back, see {@link UndoToasts}. */
+  showDeleted(message: string, offer: UndoOffer): void {
+    this._undoToasts.offer(
+      offer,
+      (press) => {
+        const toast = new Adw.Toast({
+          title: message,
+          buttonLabel: _('Undo'),
+          useMarkup: false,
+          timeout: 0,
+          // The newest is in front, the ones before it come back after it.
+          priority: Adw.ToastPriority.HIGH,
+        })
+        this._wrapOnPhone(toast, message, 14)
+        toast.connect('button-clicked', press)
+        this._keptToasts.add(toast)
+        toast.connect('dismissed', () => {
+          this._keptToasts.delete(toast)
+          this.liftToasts()
+        })
+        this.addToast(toast, this._host.overlays().kept)
+        this.liftToasts()
+        return toast
+      },
+      UndoLife.Kept,
+    )
+  }
+
+  /** A message of the run that is on: not over the text box in the game. */
+  showRunToast(message: string, show?: (message: string) => Adw.Toast): void {
+    this._runToasts.push(message, this._host.isTextBoxOpen(), show)
+  }
+
+  /** A message of the run that waits for the next text box to close, for it is about to open. */
+  showAfterTextBox(message: string): void {
+    this._runToasts.push(message, true)
+  }
+
+  textBoxClosed(): void {
+    this._runToasts.flush()
+  }
+
+  /** The run ended or begins anew: what it had to say is about a game that is gone. */
+  runEnded(): void {
+    this._runToasts.clear()
+  }
+
+  /** Something changed: an Undo that does not fit any more goes. */
+  refreshUndo(): void {
+    this._undoToasts.refresh()
+  }
+
+  /** Another page is open: an Undo of the page before goes with it, or comes back on the way back. */
+  pageMoved(): void {
+    this._undoToasts.moved()
+  }
+
+  /** Another project: no Undo may reach into it. */
+  clearUndo(): void {
+    this._undoToasts.clear()
+  }
+
+  /** Listen to the strokes on the map for as long as `signals` do. */
+  followMap(signals: SignalScope): void {
+    this._mapMessages.follow(signals)
+  }
+
+  /** The map page was opened or left. */
+  syncMap(): void {
+    this._mapMessages.sync()
+  }
+
+  /** “The connection broke” is not true any more once somebody is back. */
+  dismissSessionNotice(): void {
+    this._sessionNotice?.dismiss()
+  }
+
+  /** Close every toast on screen — `win.dismiss-toasts`. */
+  dismissToasts(): void {
+    for (const toast of [...this._liveToasts]) toast.dismiss()
+  }
+
+  /** On a phone the three destinations are tabs at the bottom, and World has the bar of the picked map above them. */
+  liftToasts(): void {
+    const { toast, kept } = this._host.overlays()
+    const { tabs, mapBar } = this._host.barsBelow()
+    for (const [name, wanted, overlays] of [
+      ['above-tabs', tabs, [toast, kept]],
+      ['above-map-bar', mapBar, [toast, kept]],
+      ['above-kept', this._keptToasts.size > 0, [toast]],
+    ] as const) {
+      for (const overlay of overlays) {
+        if (wanted) overlay.add_css_class(name)
+        else overlay.remove_css_class(name)
+      }
+    }
+  }
+
+  /** Where a toast can be read and pressed: in the open dialog, if it has a place for one. */
+  topToasts(): Adw.ToastOverlay {
+    const child = this._window.get_visible_dialog()?.get_child()
+    return child instanceof Adw.ToastOverlay ? child : (this._mapMessages.place ?? this._host.overlays().toast)
+  }
+
+  /**
+   * Hand a toast to the overlay only once it has an allocation. A toast
+   * queued before the first layout (the AI-assistant cue fires during
+   * startup) is measured against a width of 0 minus its margins, which
+   * GTK reports as a negative `for_size` CRITICAL and negative allocations.
+   */
+  addToast(toast: Adw.Toast, overlay = this._mapMessages.place ?? this._host.overlays().toast): void {
+    this._liveToasts.add(toast)
+    toast.connect('dismissed', () => {
+      this._liveToasts.delete(toast)
+      this._undoToasts.closed(toast)
+    })
+    if (overlay.get_width() > 0) {
+      overlay.add_toast(toast)
+      return
+    }
+    overlay.add_tick_callback(() => {
+      if (overlay.get_width() <= 0) return GLib.SOURCE_CONTINUE
+      overlay.add_toast(toast)
+      return GLib.SOURCE_REMOVE
+    })
+  }
+
+  /** Plain text: messages carry names a person or a peer typed. */
+  plainToast(title: string): Adw.Toast {
+    const toast = new Adw.Toast({ title, timeout: 3, useMarkup: false })
+    this._wrapOnPhone(toast, title, 24)
+    return toast
+  }
+
+  /** A toast's own title is one line, and a phone cuts it off. */
+  private _wrapOnPhone(toast: Adw.Toast, text: string, narrow: number): void {
+    // 0: not on screen yet, so nobody knows how wide it will be.
+    const width = this._window.get_width()
+    if (width > 0 && width < PHONE_WIDTH) toast.set_custom_title(this._wrappingTitle(text, narrow))
+  }
+
+  /**
+   * A toast's own title is one line and cuts off on a phone; a wide window has room for one line.
+   * The toast takes its height from this width: wider than `narrow`, and a phone cuts the last line off.
+   */
+  private _wrappingTitle(text: string, narrow: number): Gtk.Label {
+    const maxWidthChars = this._window.get_width() < PHONE_WIDTH ? narrow : 48
+    return new Gtk.Label({ label: text, wrap: true, xalign: 0, maxWidthChars })
+  }
+}

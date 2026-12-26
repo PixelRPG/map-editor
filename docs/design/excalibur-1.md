@@ -709,9 +709,19 @@ the first time it is shown, because it is built then. The starter was quick befo
 program starts in 2 to 4 s either way. "Before" is the state this work began from, "after" has what others changed
 since then in it.
 
+**The Library is filled when somebody goes there** (example, in software, three rounds in turns, load 32 to 38, ms):
+
+| | before | after |
+|---|---|---|
+| opening the game, ready | 686 (683–699) | 400 (396–529) |
+| opening the game, longest | 498 (463–519) | 189 (182–204) |
+| the Library for the first time, ready | 31 (28–42) | 98 (83–101) |
+| its Things for the first time, ready | 4 (4–8) | 119 (110–132) |
+
+The work of a page has moved to the first time it is shown, and a page nobody opens costs nothing.
+
 **What is left.** In software the first pictures of a map after it opened take up to a second each. A list of 60
-actions takes about half a second, 8 ms a row, two fifths of it the "⋯" button; a list of ten is not felt. The three
-Library pages are filled when a game opens, in pieces of 100 to 200 ms, a quarter of a second in all. Turning Full
+actions takes about half a second, 8 ms a row, two fifths of it the "⋯" button; a list of ten is not felt. Turning Full
 view on builds the open thing again, also when its page is hidden. The very first map after an installation waits
 about a second longer, because GStreamer makes a list of its plug-ins; the runs here start with that list made.
 

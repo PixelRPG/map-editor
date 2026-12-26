@@ -60,9 +60,13 @@ export function openLibrary() {
       close: shown(view, detail),
       isEmpty: () => detail._detail_stack.get_visible_child_name() === 'empty',
       open: () => view.activeItemId,
+      /** Go to another page of the app. */
+      leave: () => view.get_parent()?.set_visible(false),
       /** Open `id` as the app does after it was made; whether its row is chosen, and how far down it is in the list one sees, 0 to 1. */
       show(id: string) {
         show(id)
+        settle()
+        view.get_parent()?.set_visible(true)
         const row = (view as unknown as { _rows: Map<string, Gtk.Widget> })._rows.get(id)
         const viewport = row?.get_ancestor(Gtk.Viewport.$gtype) as Gtk.Viewport
         for (let i = 0; i < 200 && !viewport.vadjustment?.value; i++) {
@@ -123,6 +127,24 @@ export function openManyThings(count: number, ...more: string[]) {
     show: (id: string) => view.focusObject(id),
     open: () => view.activeItemId,
   }
+}
+
+/** The marks of a friend on a list that changed while nobody saw it: before it is shown, and after. */
+export function marksOnHiddenList(): number[] {
+  Adw.init()
+  const view = new ObjectsView()
+  view.attachDetail(new ObjectDetailPane())
+  const marks = () => {
+    const rows = (view as unknown as { _peerDots: Map<string, { _dots: unknown[] }> })._peerDots
+    return rows.get('miller')?._dots.length ?? 0
+  }
+  view.setPeerMarkers(new Map([['miller', [{ peerId: 'mia', name: 'Mia', color: '#ff0000', isAI: false }]]]))
+  view.setObjects(['fairy', 'miller'].map(person), true)
+  const hidden = marks()
+  const close = shown(view)
+  const seen = [hidden, marks()]
+  close()
+  return seen
 }
 
 /** The page of a person called Pia, and what it stores. */

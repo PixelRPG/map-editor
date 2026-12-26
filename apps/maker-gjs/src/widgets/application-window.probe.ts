@@ -11,13 +11,21 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { AddAnimationDialog, FloatingFab, MapPreview, type MapSelectionBar, type SceneEditor } from '@pixelrpg/gjs'
+import {
+  type ActionPlace,
+  AddAnimationDialog,
+  FloatingFab,
+  MapPreview,
+  type MapSelectionBar,
+  type SceneEditor,
+} from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import applicationStyle from '../application.css'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
 import type Gdk from '@girs/gdk-4.0'
-import type { TileStamp } from '@pixelrpg/engine'
+import type { EntityDefinition, TileStamp } from '@pixelrpg/engine'
+import type { ActionHome } from '../services/action-asker.ts'
 import type { BrushMemory } from '../services/recent-brushes-store.ts'
 import { PlayerOptionsService } from '../services/player-options.service.ts'
 import { CoachMarksService } from '../services/coach-marks.service.ts'
@@ -25,6 +33,7 @@ import { CollabIdentityService } from '../services/collab-identity.service.ts'
 import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
 import type { GameView } from './game-view.ts'
+import type { LibraryView } from './library-view.ts'
 // The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
@@ -45,22 +54,20 @@ MapPreview.prototype.loadProject = async () => {}
 /** The window's private parts the callbacks under test hang on. */
 interface Internals {
   _scene_editor_view: { emit(signal: 'layer-deleted' | 'zone-deleted', name: string): void }
-  _liveToasts: Set<Adw.Toast>
+  _toasts: { _liveToasts: Set<Adw.Toast>; _undoToasts: { refresh(): void }; _sessionNotice: Adw.Toast | null }
   _winActions: Gio.SimpleActionGroup
   _scenes: object
   _projectStore: object
   _engineCtl: object
   _mapPersistCtl: { markEdited(mapId: string): void }
-  _undoToasts: { refresh(): void }
   _uiTier: UiTierService
   _session: { ctx: { showNotice(message: string): void }; goodbye(): Promise<void> }
   _showStoreNotice(notice: { kind: 'project-save-failed' }): void
   _revealFullView(): void
-  _remindOfKey(): void
+  _gateKey: { thingsChanged(): void }
   _mapRemoved(mapId: string, byPeer: boolean): void
   _router: { currentView: string | null; setView(name: string): void }
   _closeQuestion: Adw.AlertDialog | null
-  _sessionNotice: Adw.Toast | null
   _atlasRefresh: number
   _refreshShownAtlas(): void
 }
@@ -140,7 +147,7 @@ export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page
   internals._router.setView('map')
   scenes._currentSceneId = 'cave'
   internals._mapRemoved(which === 'here' ? 'cave' : 'room', byPeer)
-  const label = internals._sessionNotice?.get_custom_title() as Gtk.Label | null | undefined
+  const label = internals._toasts._sessionNotice?.get_custom_title() as Gtk.Label | null | undefined
   const answer = { page: internals._router.currentView, text: label?.get_label() ?? null }
   window.destroy()
   return answer
@@ -198,7 +205,7 @@ export function undoFromToast({ later }: { later: boolean }): string[] {
   const newest = { step: {} }
   standInMap(internals, newest)
   internals._scene_editor_view.emit('layer-deleted', 'Ground')
-  const [toast] = internals._liveToasts
+  const [toast] = internals._toasts._liveToasts
   if (later) newest.step = {}
   toast?.emit('button-clicked')
   Object.defineProperty(internals._engineCtl, 'engine', { value: null })
@@ -218,10 +225,10 @@ export function sizeToastAfterUndo(): number[] {
   const newest = { step: {} }
   standInMap(internals, newest)
   parts._offerStepBack('The map now has 22 × 14 tiles')
-  const offered = internals._liveToasts.size
+  const offered = internals._toasts._liveToasts.size
   newest.step = {}
   parts._engineCtl._events.emit('undo-changed', { canUndo: true, canRedo: false })
-  const left = internals._liveToasts.size
+  const left = internals._toasts._liveToasts.size
   Object.defineProperty(internals._engineCtl, 'engine', { value: null })
   window.destroy()
   return [offered, left]
@@ -240,7 +247,7 @@ export function deletedThing(): { title: string | null; ran: string[] } {
   Object.defineProperty(view, '_engine', { configurable: true, value: { excalibur } })
   Object.defineProperty(view, '_definitionOf', { value: () => ({ name: 'Chest' }) })
   view.deleteSelectedPlacement()
-  const [toast] = internals._liveToasts
+  const [toast] = internals._toasts._liveToasts
   const title = toast?.get_title() ?? null
   toast?.emit('button-clicked')
   Object.defineProperty(view, '_engine', { value: null })
@@ -262,9 +269,9 @@ export function backAgain(view: 'library' | 'world'): { shown: string[]; said: s
   parts._openEntity = (id) => void shown.push(id)
   internals._router.setView(view)
   parts.reportEntityDeleted('Mia', { undo: () => {}, left: () => 1 }, 'person')
-  const [toast] = internals._liveToasts
+  const [toast] = internals._toasts._liveToasts
   toast?.emit('button-clicked')
-  const said = [...internals._liveToasts].filter((one) => one !== toast).map((one) => one.get_title() ?? '')
+  const said = [...internals._toasts._liveToasts].filter((one) => one !== toast).map((one) => one.get_title() ?? '')
   window.destroy()
   return { shown, said }
 }
@@ -294,14 +301,14 @@ export function toastOverTabs(): { toast: number; tabs: number; onTheMap: boolea
     _view_switcher_bar: Adw.ViewSwitcherBar
     _root_stack: Gtk.Stack
     _toast_overlay: Adw.ToastOverlay
-    _showToast(message: string): Adw.Toast
+    _toasts: { showToast(message: string): Adw.Toast }
   }
   window.set_default_size(360, 640)
   window.present()
   settle()
   parts._root_stack.set_visible_child_name('shell')
   parts._view_switcher_bar.reveal = true
-  parts._showToast('Saved')
+  parts._toasts.showToast('Saved')
   settle()
   const find = (widget: Gtk.Widget): Gtk.Widget | null => {
     if (widget.get_css_name() === 'toast') return widget
@@ -316,7 +323,7 @@ export function toastOverTabs(): { toast: number; tabs: number; onTheMap: boolea
   const tabs = height(parts._view_switcher_bar)
   parts._root_stack.set_visible_child_name('map')
   const onTheMap = parts._toast_overlay.has_css_class('above-tabs')
-  for (const live of [...internals._liveToasts]) live.dismiss()
+  for (const live of [...internals._toasts._liveToasts]) live.dismiss()
   window.destroy()
   return { toast, tabs, onTheMap }
 }
@@ -650,11 +657,11 @@ export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
   }
   const host = window as unknown as {
     _showStoreNotice(notice: object): void
-    _showNotice(message: string): void
+    _toasts: { showNotice(message: string): void }
   }
   view.brushMemory = { load: () => [], save: () => {} }
   const said: string[] = []
-  host._showNotice = (message) => void said.push(message)
+  host._toasts.showNotice = (message) => void said.push(message)
   const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
   internals._router.setView('map')
   await view.loadTileset(project, 'plum', 65536)
@@ -763,7 +770,7 @@ export function zoneDeletedToast(name: string): { title: string; useMarkup: bool
   settle()
   standInMap(internals, { step: {} })
   internals._scene_editor_view.emit('zone-deleted', name)
-  const [toast] = internals._liveToasts
+  const [toast] = internals._toasts._liveToasts
   Object.defineProperty(internals._engineCtl, 'engine', { value: null })
   const shown = { title: toast?.get_title() ?? '', useMarkup: toast?.get_use_markup() ?? true }
   window.destroy()
@@ -781,7 +788,10 @@ export function placeFromAFullSheet(): { sheet: string; said: string[] } {
     ._editor._detents
   detents.setDetent('full')
   window.activateAction('win', 'set-object-brush', GLib.Variant.new_string('chest'))
-  const shown = { sheet: detents.detent, said: [...internals._liveToasts].map((toast) => toast.get_title() ?? '') }
+  const shown = {
+    sheet: detents.detent,
+    said: [...internals._toasts._liveToasts].map((toast) => toast.get_title() ?? ''),
+  }
   window.destroy()
   return shown
 }
@@ -807,9 +817,9 @@ export function gateOfAnotherProject(): number {
   window.reportGateMade('gate', { name: 'Key', isNew: true, thingId: 'key' }, { undo: () => {}, left: () => null })
   store._events.emit('project-changed', null)
   Object.defineProperty(store, 'mapDatas', { value: () => [{ objectPlacements: [{ defId: 'gate' }] }] })
-  const before = internals._liveToasts.size
-  internals._remindOfKey()
-  const added = internals._liveToasts.size - before
+  const before = internals._toasts._liveToasts.size
+  internals._gateKey.thingsChanged()
+  const added = internals._toasts._liveToasts.size - before
   window.destroy()
   return added
 }
@@ -826,8 +836,8 @@ export function hideTheKey(): string[] {
     { undo: () => {}, left: () => null },
   )
   placed.push({ defId: 'gate' })
-  internals._remindOfKey()
-  const toast = [...internals._liveToasts].at(-1)
+  internals._gateKey.thingsChanged()
+  const toast = [...internals._toasts._liveToasts].at(-1)
   const title = toast?.get_title() ?? ''
   toast?.emit('button-clicked')
   window.destroy()
@@ -838,7 +848,7 @@ export function hideTheKey(): string[] {
 export function fullViewToast(): number[] {
   const { window, internals } = openWindow()
   internals._uiTier.fullView = false
-  const offered = () => (internals._undoToasts as unknown as { open: Set<unknown> }).open.size
+  const offered = () => (internals._toasts._undoToasts as unknown as { open: Set<unknown> }).open.size
   internals._revealFullView()
   const before = offered()
   internals._uiTier.fullView = false
@@ -975,6 +985,139 @@ export async function gamePageUnasked() {
   return { whenOpened, before, afterFriend, friends, isFilledWhenShown: shown > 0 }
 }
 
+/** Let the main loop run until `isThere`, five seconds at most. */
+async function until(isThere: () => boolean): Promise<boolean> {
+  const end = GLib.get_monotonic_time() + 5_000_000
+  while (!isThere() && GLib.get_monotonic_time() < end) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    settle()
+  }
+  return isThere()
+}
+
+/**
+ * What the Library builds while somebody is on the World page, and what each way
+ * into it finds: an action by name, "Find", what a friend changed or took away.
+ */
+export async function libraryUnasked() {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const { _projects, _projectStore, _library_view, _router, _showAction } = internals as unknown as {
+    _projects: { ctx: { adoptProject(p: unknown): void; setProject(p: unknown): void } }
+    _projectStore: { _events: { emit(event: 'entity-library-changed', change: { source: 'remote' }): void } }
+    _library_view: LibraryView
+    _router: { setView(view: 'world'): void }
+    _showAction(home: ActionHome, place: ActionPlace, then: () => void): void
+  }
+  const { objectsView, castView, tilesView, _object_detail, _cast_detail, _tiles_detail } = _library_view
+  const built: string[] = []
+  const watch = (owner: object, ...names: string[]) => {
+    const methods = owner as Record<string, (...args: unknown[]) => unknown>
+    for (const name of names) {
+      const method = methods[name]
+      methods[name] = (...args) => {
+        built.push(name)
+        return method.apply(owner, args)
+      }
+    }
+  }
+  watch(objectsView, '_rebuildList', '_fillDetail')
+  watch(castView, '_rebuildRoster', '_fillDetail')
+  watch(tilesView, '_fillGallery', '_fillAppearances')
+  watch(_tiles_detail, 'setPaletteFromSpriteSheet')
+  const act = (action: string, id: string) => {
+    internals._winActions.activate_action(action, GLib.Variant.new_string(id))
+    settle()
+  }
+  const says = (part: Gtk.Widget, words: string) => textsUnder(part).includes(words)
+  /** On the World page a friend changes the library; what that builds. */
+  const friend = (change: (library: EntityDefinition[]) => EntityDefinition[]) => {
+    _router.setView('world')
+    settle()
+    built.length = 0
+    let heard = false
+    const { setCharacters } = castView
+    castView.setCharacters = (...args) => {
+      setCharacters.apply(castView, args)
+      heard = true
+    }
+    data.entityLibrary = change(data.entityLibrary ?? [])
+    _projectStore._events.emit('entity-library-changed', { source: 'remote' })
+    return until(() => heard).then(() => [...built])
+  }
+
+  _router.setView('world')
+  built.length = 0
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/zelda-like/game-project.json`)
+  const { data } = project.resource
+  _projects.ctx.adoptProject(project)
+  _projects.ctx.setProject(project)
+  await until(() => castView.activeItemId !== '' && tilesView.activeItemId === 'kokiri-forest')
+  const whenOpened = [...built]
+  act('open-object', 'sign-pond')
+  const byAction = { list: says(objectsView, 'Pond sign'), page: says(_object_detail, 'Pond sign') }
+
+  const rename = (id: string, name: string) => (library: EntityDefinition[]) =>
+    library.map((one) => (one.id === id ? { ...one, name } : one))
+  const afterFriend = await friend(rename('snail-coach', 'Snail friend'))
+  const coach = data.entityLibrary?.find(({ id }) => id === 'snail-coach')
+  const list = coach?.components.find(({ type }) => type === 'actions') as unknown as { actions: { id: string }[] }
+  let isRevealed = false
+  _showAction.call(window, { kind: 'entity', id: 'snail-coach' }, { path: [], action: list.actions[0].id }, () => {
+    isRevealed = true
+  })
+  await until(() => isRevealed)
+  const byFind = { isRevealed, list: says(castView, 'Snail friend'), page: says(_cast_detail, 'Snail friend') }
+
+  await friend((library) => library.filter(({ id }) => id !== 'sign-pond'))
+  const open = objectsView.activeItemId
+  act('library-chip', 'things')
+  act('mode', 'library')
+  const taken = {
+    open,
+    page: _object_detail._detail_stack.get_visible_child_name(),
+    isListed: says(objectsView, 'Pond sign'),
+  }
+
+  _router.setView('world')
+  settle()
+  act('open-tileset', 'water')
+  act('library-chip', 'graphics')
+  act('mode', 'library')
+  await until(() => built.includes('setPaletteFromSpriteSheet'))
+  const tiles = (_tiles_detail._palette as unknown as { _tiles: unknown[] })._tiles.length
+  internals._uiTier.fullView = false
+  window.destroy()
+  return { whenOpened, byAction, afterFriend, byFind, taken, hasTiles: tiles > 0, isPage: tilesView.activeItemId }
+}
+
+/** Which lists the Library builds on the first way in, for a game with its people under Things. */
+export async function libraryFirstSeen() {
+  const { window, internals } = openWindow()
+  window.present()
+  const { _projects, _library_view, _router } = internals as unknown as {
+    _projects: { ctx: { adoptProject(p: unknown): void; setProject(p: unknown): void } }
+    _library_view: LibraryView
+    _router: { setView(view: 'world' | 'library'): void }
+  }
+  _router.setView('world')
+  settle()
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+  const oma = { id: 'oma', name: 'Oma', components: [], editorData: { template: 'npc' } }
+  project.resource.data.entityLibrary = [...(project.resource.data.entityLibrary ?? []), oma]
+  _projects.ctx.adoptProject(project)
+  _projects.ctx.setProject(project)
+  const { objectsView, castView } = _library_view
+  await until(() => castView.activeItemId !== '' && objectsView.activeItemId !== '')
+  _router.setView('library')
+  settle()
+  const isBuilt = (view: object) => (view as { _rows: Map<string, Gtk.Widget> })._rows.size > 0
+  const seen = { page: _library_view.chip, things: isBuilt(objectsView), characters: isBuilt(castView) }
+  window.destroy()
+  return seen
+}
+
 /** Go from the Game page to a map and back; how often the page was filled anew, before and after the way back. */
 export function gamePageAfterMap(): number[] {
   const { window, internals } = openWindow()
@@ -1105,12 +1248,12 @@ export function noticesInARow(): { saving: boolean; session: number } {
   window.present()
   settle()
   internals._showStoreNotice({ kind: 'project-save-failed' })
-  const [failed] = internals._liveToasts
+  const [failed] = internals._toasts._liveToasts
   internals._session.ctx.showNotice('You are in!')
   internals._session.ctx.showNotice('Mia is gone.')
   settle()
-  const saving = internals._liveToasts.has(failed)
-  const session = internals._liveToasts.size - (saving ? 1 : 0)
+  const saving = internals._toasts._liveToasts.has(failed)
+  const session = internals._toasts._liveToasts.size - (saving ? 1 : 0)
   window.destroy()
   return { saving, session }
 }
@@ -1208,11 +1351,13 @@ export function toastsWrap(width: number): boolean[] {
   // No frame is drawn everywhere, so the window is told its width.
   Object.defineProperty(window, 'get_width', { value: () => width })
   const parts = internals as unknown as {
-    _showToast(message: string): Adw.Toast
-    _showUndoToast(message: string, offer: object): Adw.Toast
+    _toasts: { showToast(message: string): Adw.Toast; showUndoToast(message: string, offer: object): Adw.Toast }
   }
   const text = 'This door now leads to “Grandma’s house”'
-  const toasts = [parts._showToast(text), parts._showUndoToast(text, { undo: () => {}, left: () => null })]
+  const toasts = [
+    parts._toasts.showToast(text),
+    parts._toasts.showUndoToast(text, { undo: () => {}, left: () => null }),
+  ]
   const wraps = toasts.map((toast) => (toast.get_custom_title() as Gtk.Label | null)?.wrap === true)
   window.destroy()
   return wraps

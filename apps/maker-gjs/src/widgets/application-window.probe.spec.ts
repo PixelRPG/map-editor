@@ -61,6 +61,21 @@ export default async () => {
       expect(seen.isFilledWhenShown).toBe(true)
     })
 
+    await it('fills the Library when it is asked for, whoever asks', async () => {
+      const seen = await probe.libraryUnasked()
+      expect(seen.whenOpened).toStrictEqual([])
+      expect(seen.byAction).toStrictEqual({ list: true, page: true })
+      expect(seen.afterFriend).toStrictEqual([])
+      expect(seen.byFind).toStrictEqual({ isRevealed: true, list: true, page: true })
+      // Nothing else opens in its place.
+      expect(seen.taken).toStrictEqual({ open: '', page: 'empty', isListed: false })
+      expect([seen.hasTiles, seen.isPage]).toStrictEqual([true, 'water'])
+    })
+
+    await it('fills only the page the Library opens on', async () => {
+      expect(await probe.libraryFirstSeen()).toStrictEqual({ page: 'things', things: true, characters: false })
+    })
+
     await it('goes on with a shared session when the close was refused', async () => {
       expect(probe.refusedClose()).toStrictEqual({ refused: 0, closed: 1 })
     })

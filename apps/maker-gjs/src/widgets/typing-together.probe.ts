@@ -153,8 +153,7 @@ interface Internals {
   _loadedProject: LoadedProject | null
   _mapPersistCtl: { flush(): void; markEdited(): void }
   _engineCtl: { createEngine(): Engine; engine: object; phase: string }
-  _sayGone(name: string, words: string, byPeer: boolean): void
-  _liveToasts: Set<Adw.Toast>
+  _toasts: { _liveToasts: Set<Adw.Toast>; sayGone(name: string, words: string, byPeer: boolean): void }
   _router: { setView(view: string): void; currentView: string }
   _collabPresenceCtl: { onParticipantActivated(peerId: string): boolean }
   _scenes: { open(mapId: string, ready: () => void): void }
@@ -226,8 +225,8 @@ export async function together() {
   internals._session._svc = host.service
   Object.assign(internals._mapPersistCtl, { flush() {}, markEdited() {} })
   const gone: [string, string][] = []
-  const sayGone = internals._sayGone.bind(window)
-  internals._sayGone = (name, words, byPeer) => {
+  const sayGone = internals._toasts.sayGone.bind(internals._toasts)
+  internals._toasts.sayGone = (name, words, byPeer) => {
     gone.push([name, words])
     sayGone(name, words, byPeer)
   }
@@ -321,11 +320,11 @@ export async function together() {
     layerRows: () => [...within(window)].filter((one): one is LayerRow => one instanceof LayerRow),
     /** What the messages say, and their button. */
     notices: () =>
-      [...internals._liveToasts].map((toast) => {
+      [...internals._toasts._liveToasts].map((toast) => {
         const label = toast.get_custom_title() as Gtk.Label | null
         return [label?.get_label() ?? toast.get_title(), toast.get_button_label()]
       }),
-    pressNotice: () => [...internals._liveToasts].at(-1)?.emit('button-clicked'),
+    pressNotice: () => [...internals._toasts._liveToasts].at(-1)?.emit('button-clicked'),
     clipboard: () => readClipboard(window),
     /** Press Ctrl and `key` where GTK sends it: to the dialog, if one is open. Answers whether it was taken. */
     pressCtrl(key: number): boolean {
