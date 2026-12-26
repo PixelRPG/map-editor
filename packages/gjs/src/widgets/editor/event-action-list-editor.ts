@@ -71,6 +71,7 @@ import { soundDisplayName } from './sound-picker.model.ts'
 import { findThing, isOnAnotherMap } from './thing-picker.model.ts'
 import { type DoorTargetState, doorTargetState } from './door-target.model.ts'
 import { rememberFocus } from './keep-focus.ts'
+import { scrollIntoView } from '../../utils/scroll-into-view.ts'
 import { whenShown } from '../../utils/when-shown.ts'
 import { attachReorder, type DragState, rowMenu } from './list-row-edits.ts'
 import {
@@ -427,21 +428,31 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
    * Show the action at `place` as somebody left it: every page on the way to
    * its list open, its card too, the focus on where it goes. Only for the
    * editor of the component's own list, once it is on screen. What is gone
-   * by now is left out.
+   * by now is left out. `then` runs once the focus is there.
    */
-  reveal(place: ActionPlace): void {
+  reveal(place: ActionPlace, then: () => void = () => {}): void {
     let editor: EventActionListEditor | null = this
     for (const { action, body } of place.path) {
-      if (!editor || !this._ctx.session.resolve(childPath(editor._path, action, body))) return
+      if (!editor || !this._ctx.session.resolve(childPath(editor._path, action, body))) {
+        then()
+        return
+      }
       editor._expandCard(action)
       editor = editor._openBody(action, body)
     }
     editor?._expandCard(place.action)
     // After the dialog and its page chose a focus of their own.
     GLib.idle_add(GLib.PRIORITY_LOW, () => {
-      const row = editor?._mapRows.get(place.action)
+      const row = editor?._mapRows.get(place.action) ?? editor?._cardOf(place.action)
+      if (!row) then()
       // The card is only opening: a row that is not on screen yet loses the focus again.
-      if (row) whenShown(row, () => row.grab_focus())
+      else
+        whenShown(row, () => {
+          // A card that is no field gives the focus to its head.
+          if (!row.grab_focus()) row.child_focus(Gtk.DirectionType.TAB_FORWARD)
+          scrollIntoView(() => row)
+          then()
+        })
       return GLib.SOURCE_REMOVE
     })
   }
@@ -460,6 +471,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** Words typed on a page of a body show on the row that leads there. */
   fieldChanged(): void {
     for (const say of this._bodySays.values()) say()
+  }
+
+  private _cardOf(id: string): Adw.PreferencesRow | undefined {
+    return [...this._rowActions].find(([, action]) => action === id)?.[0]
   }
 
   private _expandCard(id: string): void {
@@ -757,7 +772,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _revealNew(id: string): void {
     // After the chooser gave the focus back and the page was filled again.
     GLib.idle_add(GLib.PRIORITY_LOW, () => {
-      const row = [...this._rowActions].find(([, action]) => action === id)?.[0]
+      const row = this._cardOf(id)
       if (row) whenShown(row, () => this._showWhole(row))
       return GLib.SOURCE_REMOVE
     })

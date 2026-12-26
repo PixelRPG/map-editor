@@ -6,6 +6,7 @@ import Pango from '@girs/pango-1.0'
 import { canStartOn, quietTip, sayGone, SignalScope } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
+import { wordsOf } from '../../services/find-in-game.model.ts'
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { TextRow, TextsFilter, TextsPageModel } from '../../services/texts-page.model.ts'
 import { TextFieldRow, textOwnerTitle } from './text-field-row.ts'
@@ -345,7 +346,8 @@ export class TextsPage {
       const { link } = row.owner
       if (!link || row.isGone) return
       this.close()
-      this.callbacks.open(link)
+      const { path, text } = row.place
+      this.callbacks.open({ ...link, row: { kind: 'text', path, words: wordsOf(text) } })
     })
     return { widget, label }
   }

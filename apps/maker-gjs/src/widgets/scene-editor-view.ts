@@ -1587,7 +1587,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       hasChest: chests.size > 0,
     })
     if (!help) return
-    if (help.lookAt) void this._engine?.focusOnPlacement(help.lookAt)
+    if (help.lookAt) this._engine?.goToPlacement(help.lookAt)
     this._marks(store).point(help.mark)
   }
 
@@ -1611,16 +1611,17 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /**
-   * Select one placement and move the camera onto it — what
-   * `win.focus-placement` lands on after opening the map (§ 3.4). Same
-   * steps as a canvas tap with the select tool.
+   * Lead somebody to a thing of the open map: it is chosen like after a tap on
+   * it, its page is the one shown, and it is marked. On a phone the page stays
+   * down, or it would lie over the thing (REDESIGN § 5.4).
    */
-  focusPlacement(placementId: string): void {
+  arriveAt(placementId: string): void {
+    // Before the page changes: the focus would go from a tile to the name of the thing.
+    this._engine?.grab_focus()
     this._engine?.setSelectedPlacements([placementId])
     this._syncSelectedObjectProps(placementId)
-    // Fire-and-forget: the engine resolves when the pan ends, or rejects
-    // when a later pick wins.
-    void this._engine?.focusOnPlacement(placementId)
+    this.revealForSelection()
+    this._engine?.goToPlacement(placementId)
   }
 
   /**

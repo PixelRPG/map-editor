@@ -56,7 +56,15 @@ export default async () => {
       for (const typed of ['bridge broken', 'bruecke', 'Brücke']) {
         const found = index.search(typed, 20).entries.find(({ kind }) => kind === 'words')
         expect([found?.title, found?.owner?.ownerName]).toStrictEqual(['The bridge is broken.', 'Tom'])
-        expect(found?.link).toStrictEqual({ action: 'win.open-character', target: 'tom' })
+        expect(found?.link).toStrictEqual({
+          action: 'win.open-character',
+          target: 'tom',
+          row: {
+            kind: 'text',
+            path: ['components', 0, 'actions', 0, 'text'],
+            words: ['The bridge is broken.', 'Die Brücke ist kaputt.'],
+          },
+        })
       }
     })
 

@@ -1,7 +1,6 @@
 import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import Gio from '@girs/gio-2.0'
-import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type {
@@ -169,6 +168,8 @@ export interface LanguageRow {
 }
 
 export interface GameViewCallbacks {
+  /** To what a row is about, on whatever page that is. */
+  goTo: (link: CheckupLink) => void
   setProjectField: (field: GameProjectField, value: string) => void
   /** Switch one game system on or off (`__project/systems.set` via the ProjectStore). */
   setGameSystemEnabled: (id: string, enabled: boolean) => void
@@ -737,20 +738,9 @@ export class GameView extends ResponsiveEditorView {
     return null
   }
 
-  /** Activate a `win.*` deep link, marshalling the target the action declares. */
+  /** To the page, and the row of it, that a row here is about. */
   private _activateLink(link: CheckupLink): void {
-    const target = link.target
-    if (target === null) {
-      this.activate_action(link.action, null)
-      return
-    }
-    if (typeof target === 'string') {
-      this.activate_action(link.action, GLib.Variant.new_string(target))
-      return
-    }
-    // A tuple target is `win.focus-placement`'s `(ss)` — an action takes
-    // one parameter, so two ids travel as one tuple variant.
-    this.activate_action(link.action, GLib.Variant.new_tuple(target.map((id) => GLib.Variant.new_string(id))))
+    this._callbacks?.goTo(link)
   }
 
   // ────────────────────────────────────────────────────────────
@@ -810,6 +800,11 @@ export class GameView extends ResponsiveEditorView {
   showItemAction(form: ItemForm, place: ActionPlace, then: () => void): void {
     this.openSection('items')
     this._showItemForm(form)
+    this._itemDialog?.revealAction(place, then)
+  }
+
+  /** The action at `place` of the item whose form is open. */
+  revealItemAction(place: ActionPlace, then: () => void): void {
     this._itemDialog?.revealAction(place, then)
   }
 

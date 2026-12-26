@@ -24,6 +24,8 @@ export interface TextRow {
   /** Its words in the language of the page; `''` while there are none. */
   readonly words: string
   readonly owner: UsageOwnerRow
+  /** Where the text is written. */
+  readonly place: TextPlace
   /** The text, or what holds it, was deleted since the list was made. */
   readonly isGone: boolean
   /** The words written here last can still be taken back. */

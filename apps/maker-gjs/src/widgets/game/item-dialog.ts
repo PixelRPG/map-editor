@@ -408,10 +408,6 @@ export function presentItemDialog(
       showUse(actions)
       language.refreshAll()
     },
-    revealAction: (place, then) =>
-      whenShown(useEditor, () => {
-        useEditor.reveal(place)
-        then()
-      }),
+    revealAction: (place, then) => whenShown(useEditor, () => useEditor.reveal(place, then)),
   }
 }

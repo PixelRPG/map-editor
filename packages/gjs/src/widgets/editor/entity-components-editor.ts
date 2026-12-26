@@ -22,6 +22,7 @@ import {
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { discard } from '../../utils/discard.ts'
+import { openRowsAround } from '../../utils/reveal-words.ts'
 import { whenShown } from '../../utils/when-shown.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
@@ -782,10 +783,12 @@ export class EntityComponentsEditor extends Adw.Bin {
   }
 
   /** Show the action at `place` open, once this editor is on screen; `done` runs after that. */
-  revealAction(place: ActionPlace, done?: () => void): void {
+  revealAction(place: ActionPlace, done: () => void = () => {}): void {
+    openRowsAround(this)
     whenShown(this, () => {
-      for (const editor of this._editors.values()) if (editor instanceof EventActionListEditor) editor.reveal(place)
-      done?.()
+      const list = [...this._editors.values()].find((editor) => editor instanceof EventActionListEditor)
+      if (list) list.reveal(place, done)
+      else done()
     })
   }
 

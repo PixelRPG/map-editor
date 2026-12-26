@@ -1,6 +1,7 @@
-import { type ActionData, blockBodies, type GameProjectData } from '@pixelrpg/engine'
+import type { ActionData, GameProjectData } from '@pixelrpg/engine'
 
 import type { CheckupLink } from './game-checkup.model.ts'
+import { firstStep, ownValues } from './link-row.ts'
 import { ownLists } from './own-lists.ts'
 import { type UsageOwnersInput, usageOwnerLookup } from './usage-owner.model.ts'
 
@@ -22,23 +23,18 @@ export interface UnfinishedInput extends UsageOwnersInput {
 export function unfinishedThings(input: UnfinishedInput): UnfinishedThing[] {
   // The project's own list and not the loaded maps: one that failed to load is not gone.
   const mapIds = new Set(input.project.maps.map(({ id }) => id))
-  const goesNowhere = (action: ActionData): boolean =>
-    (action.type === 'teleport' && !mapIds.has(action.targetMapId)) || blockBodies(action).flat().some(goesNowhere)
+  const goesNowhere = (action: ActionData): boolean => action.type === 'teleport' && !mapIds.has(action.targetMapId)
   const ownerOf = usageOwnerLookup(input)
-  return [...ownLists(input)]
-    .filter(
-      ({ components, lists }) =>
-        components.some((component) => LISTED.has(component.type) && hasOpenChoice(component)) ||
-        lists.some((list) => hasOpenChoice(list) || list.some(goesNowhere)),
-    )
-    .map(({ place }) => {
-      const { ownerName, link } = ownerOf(place)
-      return { name: ownerName, link }
-    })
+  return [...ownLists(input)].flatMap(({ place, components, lists }) => {
+    const step = firstStep(lists, (action) => hasOpenChoice(ownValues(action)) || goesNowhere(action))
+    if (!step && !components.some((component) => LISTED.has(component.type) && hasOpenChoice(component))) return []
+    const { ownerName, link } = ownerOf(place)
+    return [{ name: ownerName, link: link && step ? { ...link, row: { kind: 'step' as const, place: step } } : link }]
+  })
 }
 
 /** A door is not here: each one on a map has a row of its own. */
-const LISTED = new Set(['shop', 'item', 'actions'])
+const LISTED = new Set(['shop', 'item'])
 
 /** The keys that hold what a picker chose. */
 const CHOICES = new Set(['itemId', 'routineId', 'targetMapId', 'sound', 'flag', 'entityId', 'taskId'])

@@ -29,7 +29,7 @@ import type { TitleModel, TitlePictureChoice } from '../widgets/game/title-pictu
 import type { GameView, GameViewModel, LanguageRow } from '../widgets/game-view.ts'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import { arrivalsInWalls } from './arrivals-in-walls.ts'
-import { buildGameCheckup } from './game-checkup.model.ts'
+import { buildGameCheckup, type CheckupLink } from './game-checkup.model.ts'
 import { editSkin } from './look-edit.ts'
 import { editScreen } from './look-screen-edit.ts'
 import { lookScreenModel } from './look-screen.model.ts'
@@ -125,6 +125,8 @@ function mapOption(data: MapData): StartMapOption {
  */
 /** The window's side of removing a credit: a toast with Undo. */
 export interface CreditRemoveHost {
+  /** To what a row of the Game page is about, on whatever page that is. */
+  goTo(link: CheckupLink): void
   reportCreditRemoved(name: string, offer: UndoOffer): void
   /** "Test in": the language a run speaks (`undefined` = the project default). */
   testLocale(): string | undefined
@@ -190,6 +192,7 @@ export class GameController {
       ...pictureOptions(this.store),
     })
     view.bindCallbacks({
+      goTo: (link) => host.goTo(link),
       setProjectField: (field, value) => this.setProjectField(field, value, host),
       setGameSystemEnabled: (id, enabled) => this._switchSystem(id, enabled, host),
       // The default is not written down, so choosing it again leaves the project as it was.

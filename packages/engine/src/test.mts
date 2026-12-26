@@ -20,6 +20,7 @@ import commandHistorySuite from './engine/command-history.spec.js'
 import objectPreviewSuite from './services/object-preview.spec.js'
 import startFlagSuite from './services/start-flag.spec.js'
 import editOperationsSuite from './engine/edit-operations.spec.js'
+import editorCameraSuite from './engine/editor-camera.spec.js'
 import editorSessionSuite from './engine/editor-session.spec.js'
 import pointerSynthesisSuite from './engine/pointer-synthesis.spec.js'
 import screenCoordinatesSuite from './engine/screen-coordinates.spec.js'
@@ -114,6 +115,7 @@ import collisionModeSuite from './services/collision-mode.spec.js'
 import collisionRegionsSuite from './services/collision-regions.spec.js'
 import dragRouterSuite from './services/drag-router.spec.js'
 import editFlashSuite from './services/edit-flash.spec.js'
+import foundMarkSuite from './services/found-mark.spec.js'
 import editorViewFlagsSuite from './services/editor-view-flags.spec.js'
 import floodFillSuite from './services/flood-fill.spec.js'
 import layerFlagEventSuite from './services/layer-flag-event.spec.js'
@@ -476,6 +478,7 @@ const PARTS = {
     tileHolesSuite,
     wallHatchGraphicSuite,
     editFlashSuite,
+    foundMarkSuite,
     assistantPresenceSuite,
     restartInARunSuite,
     indexedDbSaveStoreSuite,
@@ -524,6 +527,7 @@ const PARTS = {
   third: {
     commandHistorySuite,
     collisionModeSuite,
+    editorCameraSuite,
     editorSessionSuite,
     screenCoordinatesSuite,
     layerFlagCommandSuite,

@@ -57,7 +57,7 @@ function settle(): void {
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-async function openGame() {
+export async function openGame() {
   const { window, internals } = openWindow()
   window.set_default_size(1280, 800)
   window.present()

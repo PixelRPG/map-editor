@@ -20,6 +20,7 @@
  */
 
 import type { ArrivalInWall } from './arrivals-in-walls.ts'
+import type { LinkRow } from './link-row.ts'
 import type { LostTaskRef } from './lost-task-refs.ts'
 import type { GoldKeeper } from './gold-in-vain.ts'
 import type { EarlyEnemy } from './seen-at-the-start.ts'
@@ -141,6 +142,8 @@ export type CheckupFact =
 export interface CheckupLink {
   readonly action: string
   readonly target: string | readonly [string, string] | null
+  /** The row of that page to land on. */
+  readonly row?: LinkRow
 }
 
 /** One row of the Checkup group. */

@@ -63,6 +63,7 @@ import tileReachProbeSuite from './widgets/editor/tile-reach.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import discardProbeSuite from './utils/discard.probe.spec.js'
 import releaseGesturesProbeSuite from './utils/release-gestures.probe.spec.js'
+import revealWordsProbeSuite from './utils/reveal-words.probe.spec.js'
 import swipePastFieldsProbeSuite from './utils/swipe-past-fields.probe.spec.js'
 import inputKindSuite from './utils/input-kind.gjs.spec.js'
 import lastFolderSuite from './utils/last-folder.gjs.spec.js'
@@ -103,6 +104,7 @@ const PARTS = {
   widgets: {
     discardProbeSuite,
     releaseGesturesProbeSuite,
+    revealWordsProbeSuite,
     swipePastFieldsProbeSuite,
     coachMarksProbeSuite,
     componentRowsProbeSuite,
