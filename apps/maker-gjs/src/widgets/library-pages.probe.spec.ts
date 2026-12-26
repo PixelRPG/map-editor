@@ -38,6 +38,16 @@ export default async () => {
       }
     })
 
+    await it('has the row of somebody new chosen and in sight, far down a long list', async () => {
+      const many = Array.from({ length: 40 }, (_unused, i) => `person ${i + 10}`)
+      for (const page of probe.openLibrary()) {
+        page.library(...many)
+        const { isChosen, place } = page.show('person 40')
+        expect([page.name, isChosen, place > 0, place < 1]).toStrictEqual([page.name, true, true, true])
+        page.close()
+      }
+    })
+
     await it('says at once what somebody does who was made into an enemy, and keeps it with the next pick', async () => {
       const page = probe.openPerson()
       expect(page.does()).toBe('still')

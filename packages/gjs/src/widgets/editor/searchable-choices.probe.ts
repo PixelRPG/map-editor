@@ -10,6 +10,9 @@ import Gtk from '@girs/gtk-4.0'
 import { noteInput } from '../../utils/input-kind.ts'
 import { pumpUntil } from './pixel-probe.ts'
 import { presentAddActionDialog } from './add-action-dialog.ts'
+import { type ChoiceListOptions, presentChoices } from './choice-picker-row.ts'
+import type { ComponentRefOptions } from './component-inspector.ts'
+import { soundPickerRow } from './sound-picker-row.ts'
 
 function settle(): void {
   const context = GLib.MainContext.default()
@@ -27,6 +30,35 @@ function all<T extends Gtk.Widget>(widget: Gtk.Widget | null, match: (w: Gtk.Wid
 
 /** The "Add action" chooser over a window. */
 export function openActionChooser(finger: boolean) {
+  return openChooser(finger, (anchor, chosen) =>
+    presentAddActionDialog(anchor, { depth: 0, questions: true }, (type) => chosen.push(type)),
+  )
+}
+
+/** A list of choices over a window. */
+export function openList(options: ChoiceListOptions) {
+  return openChooser(false, (anchor, chosen, window) => {
+    presentChoices(anchor, options, '', (value) => chosen.push(value))
+    return window.get_visible_dialog() as Adw.Dialog
+  })
+}
+
+/** The list behind the row of a sound. */
+export function openSounds(refOptions: ComponentRefOptions) {
+  return openChooser(false, (_anchor, chosen, window) => {
+    const { row } = soundPickerRow(refOptions, 'sfx', '', 'Sound', (id) => chosen.push(id))
+    const list = new Gtk.ListBox()
+    list.append(row)
+    window.set_content(list)
+    row.emit('activated')
+    return window.get_visible_dialog() as Adw.Dialog
+  })
+}
+
+function openChooser(
+  finger: boolean,
+  present: (anchor: Gtk.Widget, chosen: string[], window: Adw.Window) => Adw.Dialog,
+) {
   Adw.init()
   noteInput(finger)
   const anchor = new Gtk.Box()
@@ -34,7 +66,7 @@ export function openActionChooser(finger: boolean) {
   window.present()
   settle()
   const chosen: string[] = []
-  const dialog = presentAddActionDialog(anchor, { depth: 0, questions: true }, (type) => chosen.push(type))
+  const dialog = present(anchor, chosen, window)
   settle()
   const content = dialog.get_child()
   const [entry] = all(content, (w) => w instanceof Gtk.SearchEntry)

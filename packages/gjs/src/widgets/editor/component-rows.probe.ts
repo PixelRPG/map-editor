@@ -94,3 +94,42 @@ export function enemyAndBack(): { steps: string[][]; note: string | null; after:
   editor['_removeComponent'](steps[0].indexOf('hostile'))
   return { steps, note, after: said() }
 }
+
+/** Every step an editor hands over, as the types of the components. */
+function stepsOf(editor: EntityComponentsEditor): string[][] {
+  const steps: string[][] = []
+  editor.connect('entity-changed', (_editor, json) => {
+    steps.push((JSON.parse(json) as { components: ComponentData[] }).components.map(({ type }) => type))
+  })
+  return steps
+}
+
+/** Add "Dialogue" to a figure that is only a picture: the steps, and what stands above the words. */
+export function giveWords(isHero: boolean): { steps: string[][]; note: string | null } {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  editor.setIsHero(isHero)
+  editor.setEntity({ id: 'p', name: 'Rex', components: [{ type: 'visual', spriteSetId: 's', spriteId: 0 }] })
+  const steps = stepsOf(editor)
+  editor['_addComponent'](BUILT_IN_COMPONENT_SPECS.dialogue)
+  return { steps, note: editor['_editors'].get(1)?.description || null }
+}
+
+/** Press "Fix" on somebody with words and no trigger; `null` when it is not offered. */
+export function mendWords(isHero: boolean): string[][] | null {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  editor.setIsHero(isHero)
+  editor.setEntity({ id: 'p', name: 'Rex', components: [{ type: 'dialogue', lines: ['Woof!'] }] })
+  const steps = stepsOf(editor)
+  let fix: Gtk.Button | null = null
+  const walk = (widget: Gtk.Widget) => {
+    if (widget instanceof Gtk.Button && widget.label === 'Fix') fix = widget
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  walk(editor)
+  ;(fix as Gtk.Button | null)?.emit('clicked')
+  return fix ? steps : null
+}

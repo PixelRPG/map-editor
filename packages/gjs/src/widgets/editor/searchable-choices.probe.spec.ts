@@ -64,5 +64,44 @@ export default async () => {
       expect(finger.startsInField()).toBe(false)
       finger.close()
     })
+
+    const choice = (label: string, heading?: string) => ({ value: label.toLowerCase(), label, heading })
+    const animals = ['Ape', 'Bear', 'Cat', 'Dog', 'Elk', 'Fox', 'Goat', 'Hen'].map((name) => choice(name, 'Animals'))
+
+    await it('puts the word itself before what only begins like it, and takes it on Enter', async () => {
+      const ground = [choice('Doorstep', 'Ground'), choice('Doormat', 'Ground'), choice('Red door', 'Ground')]
+      const list = probe.openList({
+        title: 'Pick',
+        emptyText: '',
+        choices: () => [...ground, ...animals, choice('Door', 'Houses'), choice('Doors and windows', 'Houses')],
+      })
+      list.type('door')
+      expect(list.rows()).toStrictEqual(['Red door', 'Doorstep', 'Doormat', 'Door', 'Doors and windows'])
+      list.type('doors')
+      expect(list.headings()).toStrictEqual(['Houses', 'Ground'])
+      expect(list.rows()).toStrictEqual(['Doors and windows', 'Doorstep'])
+      list.type('')
+      expect(list.headings()).toStrictEqual(['Ground', 'Animals', 'Houses'])
+      expect(list.rows().slice(0, 4)).toStrictEqual(['Doorstep', 'Doormat', 'Red door', 'Ape'])
+      list.type('door')
+      list.enter()
+      expect(list.chosen).toStrictEqual(['red door'])
+      list.close()
+    })
+
+    await it("has the way to a sound of one's own above a long list, whatever is typed", async () => {
+      const refOptions = {
+        sounds: [...animals, choice('Door opens'), choice('Door closes'), choice('Step'), choice('Splash')].map(
+          (one) => ({ ...one, heading: undefined, kind: 'sfx' as const }),
+        ),
+        recordSound: async () => null,
+        importSound: async () => null,
+      }
+      const list = probe.openSounds(refOptions)
+      expect(list.rows().slice(0, 3)).toStrictEqual(['Record a sound…', 'Add a sound…', 'Ape'])
+      list.type('door')
+      expect(list.rows()).toStrictEqual(['Record a sound…', 'Add a sound…', 'Door opens', 'Door closes'])
+      list.close()
+    })
   })
 }

@@ -46,6 +46,8 @@ export interface ChoiceListOptions {
   readonly emptyText: string
   /** The last rows of the dialog. */
   readonly add?: ChoiceMaker | readonly ChoiceMaker[]
+  /** They are the first rows: for a list so long that nobody gets to its end. */
+  readonly addFirst?: boolean
   /** A picture in front of one entry of the list. */
   choicePicture?(value: string): Gtk.Widget
   /** A button for one entry of the list. */
@@ -173,8 +175,11 @@ export function presentChoices(
     page.add(widget)
     groups.push({ widget, rows: [], stays: groups.length === 0 && options.add !== undefined })
   }
+  const makers = [options.add ?? []].flat()
+  const isAddFirst = options.addFirst === true && makers.length > 0
+  if (isAddFirst) startGroup('')
   startGroup(choices[0]?.heading ?? '')
-  if (choices.length === 0) groups[0].widget.set_description(options.emptyText)
+  if (choices.length === 0) groups[groups.length - 1].widget.set_description(options.emptyText)
 
   const choose = (value: string) => {
     dialog.close()
@@ -204,7 +209,7 @@ export function presentChoices(
     group.rows.push({ row, text: `${choice.label}\n${choice.detail ?? ''}` })
   }
 
-  for (const add of [options.add ?? []].flat()) {
+  for (const add of makers) {
     const row = new Adw.ActionRow({ title: add.title, activatable: true })
     row.add_prefix(new Gtk.Image({ iconName: add.icon ?? 'list-add-symbolic' }))
     row.connect('activated', () => add.run(row, choose))

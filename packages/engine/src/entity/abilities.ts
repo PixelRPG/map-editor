@@ -1,5 +1,6 @@
-import type { ComponentData } from '../types/data/EntityDefinition.ts'
+import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { ComponentSpec, ComponentSpecRegistry } from './component-spec.ts'
+import { chasesHero } from './round.ts'
 
 /**
  * What an ability starts as, and what it brings along.
@@ -26,11 +27,43 @@ export function sightOf(components: readonly ComponentData[], registry: Componen
   return Math.max(0, ...components.map((data) => registry[data.type]?.sight?.(data) ?? 0))
 }
 
-/** What the components of a thing need to work and it does not have. */
-export function missingNeeds(components: readonly ComponentData[], registry: ComponentSpecRegistry): ComponentData[] {
+/** What the components of a thing need to work and it does not have; with `whose` only what those types need. */
+export function missingNeeds(
+  components: readonly ComponentData[],
+  registry: ComponentSpecRegistry,
+  whose: readonly string[] = components.map(({ type }) => type),
+): ComponentData[] {
   const has = new Set(components.map(({ type }) => type))
-  return needsOf([...has], registry).filter(({ type }) => !has.has(type))
+  const asking = whose.filter((type) => has.has(type))
+  return needsOf(asking, registry, components).filter(({ type }) => !has.has(type))
 }
+
+/**
+ * The trigger for a thing that has words or actions and nothing that ever sets
+ * them off, or `null` when all is well. A trigger in one of its states is
+ * enough, and one that says "Never" was chosen.
+ */
+export function missingTrigger(
+  { components, states = [] }: Pick<EntityDefinition, 'components' | 'states'>,
+  registry: ComponentSpecRegistry,
+): ComponentData | null {
+  const all = [components, ...states.map((state) => state.components)].flat()
+  const waiting = all.filter((component) => hasContent(component, all)).map(({ type }) => type)
+  return missingNeeds(all, registry, waiting).find(({ type }) => type === 'trigger') ?? null
+}
+
+/** Whether there is anything to set off in `component`. */
+function hasContent(component: ComponentData, beside: readonly ComponentData[]): boolean {
+  const { type, lines, actions, stock } = component
+  // Who chases the hero does not talk.
+  if (type === 'dialogue') return !chasesHero(beside) && Array.isArray(lines) && lines.some(hasWords)
+  if (type === 'actions') return Array.isArray(actions) && actions.length > 0
+  if (type === 'shop') return Array.isArray(stock) && stock.length > 0
+  return true
+}
+
+const hasWords = (text: unknown): boolean =>
+  typeof text === 'string' ? text.trim() !== '' : Object.values(text ?? {}).some(hasWords)
 
 /** `components` with one more, and with what that one needs. */
 export function withAbility(
@@ -39,7 +72,7 @@ export function withAbility(
   registry: ComponentSpecRegistry,
 ): ComponentData[] {
   const given = [...components, defaultComponentData(spec, components)]
-  return [...given, ...needsOf([spec.type], registry).filter(({ type }) => !given.some((c) => c.type === type))]
+  return [...given, ...needsOf([spec.type], registry, given).filter(({ type }) => !given.some((c) => c.type === type))]
 }
 
 /**
@@ -54,7 +87,7 @@ export function withoutAbility(
 ): ComponentData[] {
   const gone = components[index]
   let left = components.filter((component) => component !== gone)
-  for (const need of gone ? needsOf([gone.type], registry) : []) {
+  for (const need of gone ? needsOf([gone.type], registry, components) : []) {
     const at = components.findIndex(({ type }) => type === need.type)
     if (at < 0 || kept.includes(need.type) || !isSame(components[at], need)) continue
     // Without a setting it looks the same whoever gave it. What was there first was not brought.
@@ -63,20 +96,25 @@ export function withoutAbility(
     const stillNeeded = needsOf(
       others.map(({ type }) => type),
       registry,
+      others,
     )
     if (!stillNeeded.some(({ type }) => type === need.type)) left = others
   }
   return left
 }
 
-/** All that `types` need, and what that needs in turn; the nearest first, each type once. */
-function needsOf(types: readonly string[], registry: ComponentSpecRegistry): ComponentData[] {
+/** All that `types` need in a thing with the components `beside`, and what that needs in turn; the nearest first, each type once. */
+function needsOf(
+  types: readonly string[],
+  registry: ComponentSpecRegistry,
+  beside: readonly ComponentData[],
+): ComponentData[] {
   const found = new Map<string, ComponentData>()
   const visit = (type: string): void => {
     for (const need of registry[type]?.needs ?? []) {
       // A game system that is switched off has nothing to give.
       if (found.has(need.type) || !registry[need.type]) continue
-      found.set(need.type, { ...need })
+      found.set(need.type, { ...need, ...registry[need.type].startsAs?.(beside) })
       visit(need.type)
     }
   }

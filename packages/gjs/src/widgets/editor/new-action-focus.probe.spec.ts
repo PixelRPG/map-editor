@@ -117,6 +117,32 @@ export default async () => {
       thing.close()
     })
 
+    await it('is in an ability that was just added, wherever its place is', async () => {
+      const thing = probe.openThing([{ type: 'collision' }, { type: 'trigger', on: 'action-button' }])
+      await thing.press('Add an ability')
+      await thing.choose('Dialogue')
+      expect(thing.types()).toContain('dialogue')
+      expect(thing.focused()).toBe('Who speaks')
+      thing.close()
+    })
+
+    await it('finds "Comes along" and a sound among the abilities, and brings what they need', async () => {
+      const dog = probe.openThing([{ type: 'movement', tilesPerSec: 3 }])
+      await dog.press('Add an ability')
+      await dog.choose('Comes along')
+      expect(dog.types()).toStrictEqual(['movement', 'actions', 'trigger'])
+      expect(dog.actions().map(({ type }) => type)).toStrictEqual(['friend-join'])
+      await dog.press('Add an ability')
+      await dog.choose('Play sound')
+      expect(dog.actions().map(({ type }) => type)).toStrictEqual(['friend-join', 'play-sfx'])
+      dog.close()
+
+      const chest = probe.openThing([{ type: 'collision' }])
+      await chest.press('Add an ability')
+      expect([chest.isOffered('Comes along'), chest.isOffered('Play sound')]).toStrictEqual([false, true])
+      chest.close()
+    })
+
     await it('leads from the words of a sign to its actions, and keeps the words', async () => {
       const thing = probe.openThing([
         { type: 'dialogue', lines: ['Hello'] },
@@ -253,6 +279,48 @@ export default async () => {
       expect(thing.lines()).toStrictEqual([])
       expect(thing.actions().map(({ type }) => type)).toStrictEqual(['if', 'set-flag'])
       expect(thing.has('Say something else when…')).toBe(false)
+      thing.close()
+    })
+
+    const ASK = {
+      id: 'ask',
+      type: 'ask',
+      prompt: 'Will you help me?',
+      options: [
+        { id: 'yes', label: 'Yes', actions: [] },
+        { id: 'no', label: 'No', actions: [] },
+      ],
+    } as ActionData
+
+    await it('takes the question that belongs to the words along', async () => {
+      const thing = probe.openThing([
+        { type: 'dialogue', lines: ['Hello'] },
+        { type: 'actions', actions: [ASK] },
+      ])
+      await thing.click('Say something else when…')
+      const [block, ...rest] = thing.actions() as unknown as { otherwise: ActionData[] }[]
+      expect(block.otherwise.map(({ type }) => type)).toStrictEqual(['show-text', 'ask'])
+      expect(rest.length).toBe(0)
+      thing.close()
+    })
+
+    await it('puts a card into a branch beside it by its menu, and out again', async () => {
+      // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block
+      const block = { id: 'if', type: 'if', condition: { type: 'has-item', itemId: 'bell' }, then: [] } as object
+      const thing = probe.openThing([{ type: 'actions', actions: [block as ActionData, ASK] }])
+      const question = 'Ask: Will you help me? (2)'
+      expect(thing.places(question)).toStrictEqual(['Then', 'Otherwise'])
+      expect(thing.places('If “Bell” is in the bag')).toStrictEqual(['Yes', 'No'])
+      await thing.put(question, 'Otherwise')
+      expect(thing.actions().map(({ id }) => id)).toStrictEqual(['if'])
+      expect(thing.has(question)).toBe(false)
+
+      await thing.open('Otherwise')
+      expect(thing.places(question)).toStrictEqual(['Take out of here'])
+      await thing.put(question, 'Take out of here')
+      expect(thing.actions().map(({ id }) => id)).toStrictEqual(['if', 'ask'])
+      expect(thing.isPageOpen()).toBe(false)
+      expect(thing.focused()).toBe(question)
       thing.close()
     })
 

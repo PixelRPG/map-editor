@@ -22,6 +22,7 @@ export const dialogueSpec: ComponentSpec = {
   type: 'dialogue',
   system: 'core',
   editor: { label: N_('Dialogue'), icon: 'chat-symbolic', markerColor: '#66cc66', basic: true },
+  needs: [{ type: 'trigger', on: 'action-button' }],
   fields: [
     { key: 'speaker', label: N_('Who speaks'), input: 'localized-text', basic: true, ownName: true },
     { key: 'lines', label: N_('What it says'), input: 'localized-text-list', basic: true, default: [] },

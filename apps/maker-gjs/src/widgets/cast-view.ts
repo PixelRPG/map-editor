@@ -22,6 +22,7 @@ import {
   type SpriteSetImportResult,
   finishTyping,
   sayIfGone,
+  scrollIntoView,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { AskOnMap } from '../services/action-asker.ts'
@@ -272,9 +273,10 @@ export class CastView extends Adw.Bin {
     presentNewCharacter(this, this._newCharacterActions())
   }
 
-  /** Select a character AND reveal its detail (creation landing + tooling drill-in). */
+  /** Select a character AND reveal its detail (creation landing + tooling drill-in), with its row in sight. */
   focusCharacter(id: string): void {
     this._selectCharacter(id)
+    scrollIntoView(() => this._rows.get(id) ?? null)
   }
 
   /**
