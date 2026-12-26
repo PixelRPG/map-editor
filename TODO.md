@@ -113,6 +113,7 @@ Conventions:
 
 ## Atlas / world
 
+- **Thirty maps on a phone lie in no order a child can read** — the cards are pushed apart until they fit in 360 px, so Map 6 is left of Map 8 and Map 26 is below Map 14, and all are too small to tell apart by their picture. The list of maps ("Karten", top left) is the way today. *owner: gjs* · *added: 2026-12-26*
 - **A large card in the atlas is blurry** — the baked preview is capped at `BAKE_MAX_EDGE = 512`, so a map wider than about 3 px per tile scales it up. A higher cap costs memory for every map; measure on a big project first. *owner: gjs*
 - **Atlas connection follow-ups** — (a) two doors pair within one tile (`PAIR_TILE_SLACK`), a threshold of two tiles is missed; wait for a real project that has one; (b) an edge chip tapped in the very frame it appears in is missed, since its size is known only after drawing; (c) a label without room is left out, not shortened (`placeLabelOnCurve`), and a long name at 400 px can have none. *owner: gjs*
 - **Atlas connection editing follow-ups** — (a) every edit of a connection leaves you on the door's map, because the write is a `Command` on that map's own undo stack; doing it in place needs a way to apply a command to a map that is only loaded; (b) clearing a pair is two undo steps on two maps, for the same reason; (c) dragging a door onto a map places no door back and has no keys; the popover's "Goes to…" is the way there; (d) a drop takes any tile, also in a wall; the Checkup names it afterwards. *owner: gjs + maker*
