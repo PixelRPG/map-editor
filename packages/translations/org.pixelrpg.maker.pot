@@ -73,7 +73,7 @@ msgstr ""
 msgid "%1$s, at %2$s, %3$s"
 msgstr ""
 
-#. Translators: %1$s is the title of an action ("Give 1× Sword"), which happens once and never again.
+#. Translators: %1$s is the title of an action ("Your hero gets 1× Sword"), which happens once and never again.
 #, javascript-format
 msgid "%1$s, only the first time"
 msgstr ""
@@ -2187,11 +2187,6 @@ msgstr ""
 msgid "From map to map"
 msgstr ""
 
-#. Translators: %1$s is the name of something the game remembers, such as "Door is open".
-#, javascript-format
-msgid "From now on: “%1$s”"
-msgstr ""
-
 msgid "From the start"
 msgstr ""
 
@@ -2246,14 +2241,7 @@ msgstr ""
 msgid "Gentle"
 msgstr ""
 
-#, javascript-format
-msgid "Give %1$s× %2$s"
-msgstr ""
-
 msgid "Give a picture"
-msgstr ""
-
-msgid "Give item"
 msgstr ""
 
 msgid "Give the boxes a colour."
@@ -3425,10 +3413,6 @@ msgstr ""
 
 #. Translators: a button on the page of a locked door; from then on everybody can go through.
 msgid "No key needed"
-msgstr ""
-
-#, javascript-format
-msgid "No longer: “%1$s”"
 msgstr ""
 
 msgid "No map yet"
@@ -5123,17 +5107,10 @@ msgstr ""
 msgid "Table tables desk"
 msgstr ""
 
-#, javascript-format
-msgid "Take %1$s× %2$s"
-msgstr ""
-
 msgid "Take a drawing…"
 msgstr ""
 
 msgid "Take it out of these places first:"
-msgstr ""
-
-msgid "Take item"
 msgstr ""
 
 msgid "Take mine"
@@ -5355,12 +5332,21 @@ msgstr ""
 msgid "The game ends: %1$s"
 msgstr ""
 
+#, javascript-format
+msgid "The game forgets: “%1$s”"
+msgstr ""
+
 #. Translators: goes on from "When the hearts are empty".
 msgid "The game is over"
 msgstr ""
 
 #, javascript-format
 msgid "The game now starts on “%s”"
+msgstr ""
+
+#. Translators: %1$s is the name of something the game remembers, such as "Door is open".
+#, javascript-format
+msgid "The game remembers: “%1$s”"
 msgstr ""
 
 msgid "The game shows another language there."
@@ -6537,6 +6523,11 @@ msgstr ""
 msgid "You see gaps on %s."
 msgstr ""
 
+#. Translators: %s is a mood of a map, such as "Cave".
+#, javascript-format
+msgid "You see “%s” when you play. Here it stays bright."
+msgstr ""
+
 msgid "You went on alone here"
 msgstr ""
 
@@ -6590,6 +6581,20 @@ msgid "Your hero cannot fight yet"
 msgstr ""
 
 msgid "Your hero cannot walk on them, nor through an open door."
+msgstr ""
+
+#, javascript-format
+msgid "Your hero gets %1$s× %2$s"
+msgstr ""
+
+msgid "Your hero gets an item"
+msgstr ""
+
+msgid "Your hero gives an item away"
+msgstr ""
+
+#, javascript-format
+msgid "Your hero gives away %1$s× %2$s"
 msgstr ""
 
 msgid "Your hero goes through it to another place."

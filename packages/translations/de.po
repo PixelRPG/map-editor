@@ -72,7 +72,7 @@ msgstr "%1$s ↔ %2$s"
 msgid "%1$s, at %2$s, %3$s"
 msgstr "%1$s, bei %2$s, %3$s"
 
-#. Translators: %1$s is the title of an action ("Give 1× Sword"), which happens once and never again.
+#. Translators: %1$s is the title of an action ("Your hero gets 1× Sword"), which happens once and never again.
 #, javascript-format
 msgid "%1$s, only the first time"
 msgstr "%1$s, nur beim ersten Mal"
@@ -2187,11 +2187,6 @@ msgstr "Aus einer neueren Version"
 msgid "From map to map"
 msgstr "Von Karte zu Karte"
 
-#. Translators: %1$s is the name of something the game remembers, such as "Door is open".
-#, javascript-format
-msgid "From now on: “%1$s”"
-msgstr "Ab jetzt: „%1$s“"
-
 msgid "From the start"
 msgstr "Von Anfang an"
 
@@ -2246,15 +2241,8 @@ msgstr "Edelstein Edelsteine Diamant Juwel Kristall"
 msgid "Gentle"
 msgstr "Sanft"
 
-#, javascript-format
-msgid "Give %1$s× %2$s"
-msgstr "%1$s× %2$s geben"
-
 msgid "Give a picture"
 msgstr "Bild geben"
-
-msgid "Give item"
-msgstr "Gegenstand geben"
 
 msgid "Give the boxes a colour."
 msgstr "Gib den Kästen eine Farbe."
@@ -3426,10 +3414,6 @@ msgstr "Kein Gegenstand. Wähle einen."
 #. Translators: a button on the page of a locked door; from then on everybody can go through.
 msgid "No key needed"
 msgstr "Kein Schlüssel nötig"
-
-#, javascript-format
-msgid "No longer: “%1$s”"
-msgstr "Nicht mehr: „%1$s“"
 
 msgid "No map yet"
 msgstr "Noch keine Karte"
@@ -5124,18 +5108,11 @@ msgstr "Mit Tab kommst du aus dem Spiel heraus."
 msgid "Table tables desk"
 msgstr "Tisch Tische Schreibtisch"
 
-#, javascript-format
-msgid "Take %1$s× %2$s"
-msgstr "%1$s× %2$s nehmen"
-
 msgid "Take a drawing…"
 msgstr "Eine Zeichnung nehmen …"
 
 msgid "Take it out of these places first:"
 msgstr "Nimm sie zuerst an diesen Stellen heraus:"
-
-msgid "Take item"
-msgstr "Gegenstand nehmen"
 
 msgid "Take mine"
 msgstr "Meins nehmen"
@@ -5356,6 +5333,10 @@ msgstr "Das Spiel endet"
 msgid "The game ends: %1$s"
 msgstr "Das Spiel endet: %1$s"
 
+#, javascript-format
+msgid "The game forgets: “%1$s”"
+msgstr "Das Spiel vergisst: „%1$s“"
+
 #. Translators: goes on from "When the hearts are empty".
 msgid "The game is over"
 msgstr "Das Spiel ist vorbei"
@@ -5363,6 +5344,11 @@ msgstr "Das Spiel ist vorbei"
 #, javascript-format
 msgid "The game now starts on “%s”"
 msgstr "Das Spiel beginnt jetzt auf „%s“"
+
+#. Translators: %1$s is the name of something the game remembers, such as "Door is open".
+#, javascript-format
+msgid "The game remembers: “%1$s”"
+msgstr "Das Spiel merkt sich: „%1$s“"
 
 msgid "The game shows another language there."
 msgstr "Das Spiel zeigt dort eine andere Sprache."
@@ -6538,6 +6524,11 @@ msgstr "Diese Figur spielst du selbst."
 msgid "You see gaps on %s."
 msgstr "Lücken siehst du auf %s."
 
+#. Translators: %s is a mood of a map, such as "Cave".
+#, javascript-format
+msgid "You see “%s” when you play. Here it stays bright."
+msgstr "„%s“ siehst du beim Spielen. Hier beim Bauen bleibt es hell."
+
 msgid "You went on alone here"
 msgstr "Hier hast du allein weitergebaut"
 
@@ -6592,6 +6583,20 @@ msgstr "Deine Spielfigur kann noch nicht kämpfen"
 
 msgid "Your hero cannot walk on them, nor through an open door."
 msgstr "Deine Spielfigur kommt nicht darüber und auch nicht durch eine offene Tür."
+
+#, javascript-format
+msgid "Your hero gets %1$s× %2$s"
+msgstr "Deine Spielfigur bekommt %1$s× %2$s"
+
+msgid "Your hero gets an item"
+msgstr "Deine Spielfigur bekommt einen Gegenstand"
+
+msgid "Your hero gives an item away"
+msgstr "Deine Spielfigur gibt einen Gegenstand ab"
+
+#, javascript-format
+msgid "Your hero gives away %1$s× %2$s"
+msgstr "Deine Spielfigur gibt %1$s× %2$s ab"
 
 msgid "Your hero goes through it to another place."
 msgstr "Deine Spielfigur geht hindurch an einen anderen Ort."

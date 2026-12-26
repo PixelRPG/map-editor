@@ -1694,8 +1694,16 @@ export class ApplicationWindow
 
   private _chooseMapMood(mapId: string, mood: MapMood | null): void {
     const made = chooseMapMood(this._projectStore, mapId, mood)
-    if (made?.turnedOn) this.reportSystemTurnedOn(_('Mood'), made.offer)
-    else if (made) this._showUndoToast(_('Mood changed'), made.offer)
+    if (!made) return
+    // The map one builds on stays bright, and nothing on it says why.
+    if (mood && mood !== 'clear') {
+      // Translators: %s is a mood of a map, such as "Cave".
+      const words = _('You see “%s” when you play. Here it stays bright.')
+      this._showUndoToast(
+        words.replace('%s', () => moodName(mood)),
+        made.offer,
+      )
+    } else this._showUndoToast(_('Mood changed'), made.offer)
   }
 
   /** `win.map-size`: the open map in the editor, the chosen one on World. */

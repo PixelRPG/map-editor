@@ -17,6 +17,7 @@ import {
   type Picture,
   pictureRow,
   promptNewItem,
+  selectItemPickerValue,
   type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
@@ -297,6 +298,7 @@ function namePage(
     group.add(itemPickerRow({ items, pictureSheet }, itemId, _('What opens it?'), onPick, _('A new key')))
   }
 
+  let itemRow: Adw.ActionRow | null = null
   // The item and the thing that gives it share a name, so one answer fills both.
   if (givesItem(template.id) && items.length > 0) {
     let filled = suggestion
@@ -309,7 +311,8 @@ function namePage(
       }
       showPicture()
     }
-    group.add(itemPickerRow({ items, pictureSheet }, itemId, _('Which item is it?'), onPick, _('A new one')))
+    itemRow = itemPickerRow({ items, pictureSheet }, itemId, _('Which item is it?'), onPick, _('A new one'))
+    group.add(itemRow)
   }
 
   // What one picks up is seen before it is made: by its name, until somebody picks a picture.
@@ -336,6 +339,8 @@ function namePage(
   const few = look && template.id === ITEM_TEMPLATE_ID ? fewCarriedPictures(pictures ?? {}, takePicture) : null
   const strength = isWeapon ? strengthRow() : null
   function showPicture(): void {
+    // A name the game knows already is that item, so the row does not say that it will be a new one.
+    if (itemRow && !itemId) selectItemPickerValue(itemRow, known()?.value ?? '')
     const own = chosenPicture() ?? known()?.picture
     // Said only of a name somebody typed: the one it opens with asks for nothing yet.
     const isUnknown = !own && !known() && ![suggestion, ''].includes(entry.get_text().trim())

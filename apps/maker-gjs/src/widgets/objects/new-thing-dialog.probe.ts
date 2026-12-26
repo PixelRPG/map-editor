@@ -117,6 +117,23 @@ export function newItemCalled(name: string) {
   return picture ? `${picture.spriteSetId} ${picture.ids}` : null
 }
 
+/** What "Which item is it?" says while each of `names` is typed for a new item, in a game that has a net. */
+export function itemRowSays(names: readonly string[]) {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.present()
+  const [only] = ENTITY_TEMPLATES.filter(({ id }) => id === 'item')
+  const options: NewThingOptions = { templates: [only], existingNames: [], items: [{ value: 'net', label: 'Net' }] }
+  presentNewThingDialog(window, options, () => {}, only)
+  const entry = find(window, (w): w is Adw.EntryRow => w instanceof Adw.EntryRow)
+  const row = find(window, (w): w is Adw.ActionRow => w instanceof Adw.ActionRow && w.title === 'Which item is it?')
+  const said = names.map((name) => {
+    entry?.set_text(name)
+    return row?.subtitle
+  })
+  window.destroy()
+  return said
+}
+
 /** The rows that show for a new weapon in a game with an axe, or without one, and what Create hands over. */
 export function newWeapon(name?: string) {
   const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })

@@ -740,7 +740,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   /**
    * An action list warns about a walk its own thing cannot take. That of an
    * enemy says when it runs: the trigger stands far below it, and nobody
-   * expects "Give item" to wait for a victory.
+   * expects "Your hero gets an item" to wait for a victory.
    */
   private _tellAboutOwner(list: EventActionListEditor): void {
     list.setOwnerWalks(definitionCanWalk({ components: this._components, states: this._states }))
