@@ -1315,7 +1315,8 @@ export class Engine {
     return new Promise((resolve) => waiting.push(resolve))
   }
 
-  private switchRuntimeMode(active: boolean, withSound = true): void {
+  /** `isBetweenRuns`: the next run begins at once, so nobody sees the map as the editor shows it. */
+  private switchRuntimeMode(active: boolean, withSound = true, isBetweenRuns = false): void {
     const scene = this.activeMapScene()
     if (!scene) return
     const isTurning = active !== this.isRuntimeMode()
@@ -1334,7 +1335,8 @@ export class Engine {
     this.paintClearColour()
     // With them goes or comes the placement chrome (cell frames + logic
     // markers), so a playtest shows only the real sprites.
-    if (isTurning) scene.rebuildThings()
+    if (isTurning && isBetweenRuns) scene.removeThings()
+    else if (isTurning) scene.rebuildThings()
   }
 
   /**
@@ -1588,7 +1590,7 @@ export class Engine {
   }
 
   private beginAnew(withSound = true): void {
-    if (this.isRuntimeMode()) this.switchRuntimeMode(false)
+    if (this.isRuntimeMode()) this.switchRuntimeMode(false, false, true)
     this.activeMapScene()?.forgetRun()
     this.switchRuntimeMode(true, withSound)
   }

@@ -421,7 +421,7 @@ async function readOn(page, hands) {
 }
 
 /** The game from its title page to a run that goes on after a reload. */
-async function play(page, hands, picture) {
+async function play(page, hands, picture, served) {
   await until(page, 'the title page', ({ menu }) => menu?.rows.includes('new-game'))
   await picture('title')
   await hands.pick('new-game')
@@ -452,7 +452,12 @@ async function play(page, hands, picture) {
 
   await goTo(page, hands, 87, 61)
   await goTo(page, hands, 82, 68)
+  // Nobody has been there yet, and the way leads there without a network too.
+  const isThere = `((game) => game.maps.size === game.data.maps.length)(window.pixelrpg.gameProjectResource)`
+  await sees(page, 'every map loaded', isThere)
+  served.cut()
   await goThroughDoor(page, hands, 76, 69, 'tree-house')
+  served.cut(false)
   await picture('room')
   // At rest, so that the place compared below is not one in the middle of a stride.
   await frames(page, 3)

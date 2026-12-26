@@ -192,6 +192,8 @@ export interface ComponentSpec {
   startsAs?: (beside: readonly ComponentData[]) => Readonly<Record<string, unknown>>
   /** From how many tiles away it notices the hero, drawn around the thing on the map; 0 for not at all. */
   sight?: (data: ComponentData) => number
+  /** A thing that has it can walk or be pushed; one without any such is built with no speed at all. */
+  moves?: true
   build: (data: ComponentData, ctx: SpawnContext) => Component | Component[] | null
   /**
    * Optional deep validator for data the flat field DSL can't fully

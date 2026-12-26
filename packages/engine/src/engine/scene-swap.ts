@@ -83,7 +83,7 @@ function hasWorld(value: unknown): value is SceneWithWorld {
  * reset), so a `MapScene` instance is used exactly once and nothing ever
  * returns to it. Excalibur does not know that: `Director.remove` only
  * deletes the lookup entry, and leaving a scene via `goToScene` touches
- * neither its systems nor its entities. Two things therefore survive a
+ * neither its systems nor its entities. Three things therefore survive a
  * map switch unless we end them here.
  *
  * 1. **Subscriptions on emitters that outlive the scene.** Systems
@@ -100,12 +100,20 @@ function hasWorld(value: unknown): value is SceneWithWorld {
  *    entity. Unregistering is not enough for that: whoever changes the map
  *    calls {@link emptyScene} too, once nothing is read from the old scene.
  *
+ * 3. **Its own listeners on the canvas.** Excalibur gives every scene an input
+ *    besides the engine's, and never takes it off the page: each finger was
+ *    worked out once per map the session has seen, and written down for each.
+ *
  * No-ops when `key` names nothing, so callers need not check first.
  */
 export function retireScene(host: SceneSwapHost, key: string): void {
   const scene = host.scenes[key]
   if (!scene) return
   if (hasWorld(scene)) scene.world.clearSystems()
+  // Absent while nobody has shown the scene. The keyboard has no `detach`; switched off it only drops what it hears.
+  const { input } = scene as Partial<Scene>
+  input?.pointers.detach()
+  input?.setEnabled(false)
   host.removeScene(key)
   // `Director.remove` leaves the scene in this private set for good (TODO.md, "Upstream").
   ;(host.director as { _loadedScenes?: Set<unknown> } | undefined)?._loadedScenes?.delete(scene)

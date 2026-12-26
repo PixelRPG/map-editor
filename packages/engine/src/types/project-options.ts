@@ -10,6 +10,11 @@ export interface ProjectLoadOptions {
   preloadAllMaps?: boolean
   /** The host opens a map of its own next: a start map that cannot be read does not stop the project. */
   startMapMayFail?: boolean
+  /**
+   * The host begins a run right after ({@link Engine.openGame}). The things of
+   * the start map are built once, by that run, and not before for an editor nobody sees.
+   */
+  playsAtOnce?: boolean
   /** Initial map ID to load */
   initialMapId?: string
   /**

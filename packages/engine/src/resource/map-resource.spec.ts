@@ -59,6 +59,34 @@ export default async () => {
     })
   })
 
+  await describe('what blocks on a map', async () => {
+    await it('is asked of the picture with that id, wherever the sheet lists it', async () => {
+      const sprites = [{ id: 1, solid: true }, { id: 0 }, { id: 7, solid: true }]
+      const layer = [0, 1, 7, 2].map((spriteId, x) => ({ x, y: 0, spriteSetId: 'ground', spriteId }))
+      const map = new MapResource('/none/maps/cave.json', {
+        headless: true,
+        mapData: {
+          version: '1.0.0',
+          id: 'cave',
+          name: 'Cave',
+          columns: 4,
+          rows: 1,
+          tileWidth: 16,
+          tileHeight: 16,
+          layers: [{ id: 'floor', name: 'Floor', visible: true, plane: 'ground', sprites: layer }],
+          spriteSets: [{ id: 'ground', path: '../spritesets/ground.json', type: 'spriteset', firstGid: 1 }],
+        } as unknown as MapData,
+        preloadedSpriteSets: new Map([
+          ['ground', { data: { id: 'ground', sprites }, sprites: {}, animations: {} } as unknown as SpriteSetResource],
+        ]),
+      })
+      await map.load()
+      map.ensureTileMaps()
+      const tiles = map.getTileMapForPlane('ground')?.tiles ?? []
+      expect(tiles.map(({ isSolid }) => isSolid)).toStrictEqual([false, true, true, false])
+    })
+  })
+
   await describe('MapResource.getFirstLayerId', async () => {
     await it('returns the first layer regardless of visibility (paint-target fallback)', async () => {
       const resource = new MapResource('maps/main.json', { headless: true })

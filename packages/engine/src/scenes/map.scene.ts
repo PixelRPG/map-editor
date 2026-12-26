@@ -73,6 +73,8 @@ import { stepPausedScene } from './paused-step.ts'
  * parameters.
  */
 export interface MapSceneOptions {
+  /** Build no things with the scene: a run begins right after and does, see {@link MapScene.rebuildThings}. */
+  leavesThings?: boolean
   /** Project entity library — resolves `defId` placements at spawn time. */
   entityLibrary?: readonly EntityDefinition[]
   /** The project's authored-text languages (`GameProjectData.languages`). */
@@ -216,7 +218,10 @@ export class MapScene extends Scene {
     this.world.add(new TileEditorSystem(events))
     this.world.add(new SelectionHighlightSystem())
     this.world.add(new RouteOverlaySystem(mapResource, events))
-    this.world.add(new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry, () => this.awayIds()))
+    if (!options.leavesThings)
+      this.world.add(
+        new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry, () => this.awayIds()),
+      )
 
     this.addGameSystems()
 
@@ -373,14 +378,18 @@ export class MapScene extends Scene {
    * comes along with the hero stays empty.
    */
   rebuildThings(): void {
-    // With what only the run knew, like something an enemy dropped.
-    for (const entity of [...this.world.entities]) if (entity.has(PlacementIdComponent)) this.removeEntity(entity)
+    this.removeThings()
     const taken = isRuntimeModeActive(this) ? SessionState.get(this, GameSaveStateComponent)?.world.removedThings : []
     const away = this.awayIds()
     for (const placement of this.mapResource.mapData?.objectPlacements ?? []) {
       if (!taken?.includes(placement.id) && !away.has(placement.id)) this.standThing(placement)
     }
     if (SessionState.get(this, EditorViewModeComponent)?.dimInactiveLayers) applyEditorViewMode(this)
+  }
+
+  /** Take every placed thing off the map, with what only the run knew, like something an enemy dropped. */
+  removeThings(): void {
+    for (const entity of [...this.world.entities]) if (entity.has(PlacementIdComponent)) this.removeEntity(entity)
   }
 
   /**

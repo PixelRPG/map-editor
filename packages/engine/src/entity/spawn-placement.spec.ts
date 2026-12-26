@@ -15,6 +15,7 @@ import {
 import { zFor } from '../components/tilemap-plane.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { EntityDefinition, LayerData, ObjectPlacement } from '../types/data/index.ts'
+import { buildPlacementGraphic } from './placement-graphic.ts'
 import { buildPlacementEntity, placementSpawnWarnings } from './spawn-placement.ts'
 
 const layer: LayerData = { id: 'l1', name: 'L', visible: true, sprites: [] }
@@ -91,6 +92,16 @@ export default async () => {
       ) as Actor
       expect(entity.graphics.current instanceof GraphicsGroup).toBe(true)
       expect((entity.graphics.current as GraphicsGroup).width).toBe(16)
+    })
+
+    await it('puts one frame around all things of a map, since each is a canvas of its own', async () => {
+      if (!domAvailable) return
+      const def: EntityDefinition = { id: 'wall', name: 'Wall', components: [{ type: 'collision' }] }
+      const [frame, other, elsewhere] = [fakeMapResource, fakeMapResource, { ...fakeMapResource } as MapResource].map(
+        (map) => buildPlacementGraphic(def, map, 16, 16).members[0] as { graphic: unknown },
+      )
+      expect(frame.graphic === other.graphic).toBe(true)
+      expect(frame.graphic === elsewhere.graphic).toBe(false)
     })
   })
 
