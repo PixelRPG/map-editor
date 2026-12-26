@@ -97,7 +97,7 @@ import { FIRST_STEP_TASKS, isChest } from '../services/first-steps.model.ts'
 import type { OpenStep } from '../services/first-steps.ts'
 import { toLayerDescriptors } from '../services/layer-descriptors.ts'
 import { planeTarget } from '../services/layer-draft.ts'
-import { layerForThings, layerToOpen } from '../services/map-places-store.ts'
+import { layerForThings, layerToLayOn, layerToOpen } from '../services/map-places-store.ts'
 import { type SearchedSet, searchedPictures } from '../services/starter-names.ts'
 import { loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import { sheetsNotOnMap } from '../services/map-sheets.ts'
@@ -1251,14 +1251,15 @@ export class SceneEditorView extends ResponsiveEditorView {
    * Stamp a placement carrying its own definition on `tile` of the
    * active map — the optional door back.
    *
-   * No layer is named, so it lands on the active one, exactly where a
-   * hand-placed Thing would. A locked active layer therefore refuses
-   * it, which the flow reports rather than works around. Returns the
-   * command that placed it, or `null`.
+   * It lands on the active layer, exactly where a hand-placed Thing
+   * would, or on the next one that takes it ({@link layerToLayOn}).
+   * Returns the command that placed it, or `null` when no layer does.
    */
   placeInlineObject(definition: EntityDefinition, tile: Tile): PlaceObjectCommand | null {
     const engine = this._engine?.excalibur
-    const step = engine?.placeInlineObjectAt(definition, null, tile.x, tile.y) ? engine.nextStep('undo') : null
+    const layerId = layerToLayOn(this._layers, this._activeLayerId)
+    if (layerId === null) return null
+    const step = engine?.placeInlineObjectAt(definition, layerId, tile.x, tile.y) ? engine.nextStep('undo') : null
     return step instanceof PlaceObjectCommand ? step : null
   }
 

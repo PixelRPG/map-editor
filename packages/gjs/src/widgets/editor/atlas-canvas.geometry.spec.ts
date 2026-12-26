@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import {
   isTap,
+  nearestFreePlace,
   neighbourOf,
   rectExtent,
   type SceneBox,
@@ -303,6 +304,40 @@ export default async () => {
       await it('stays where there is none', async () => {
         expect(neighbourOf(maps, 'home', [-1, 0])).toBe(null)
         expect(neighbourOf(maps, 'gone', [1, 0])).toBe(null)
+      })
+    })
+
+    await describe('nearestFreePlace', async () => {
+      const card = { w: 100, h: 80 }
+      const room = { gap: 20, min: { x: 0, y: 0 } }
+      const at = (x: number, y: number, w = 100, h = 80) => ({ x, y, w, h })
+
+      await it('is the middle itself where nothing lies there', async () => {
+        expect(nearestFreePlace(card, { x: 500, y: 400 }, [at(0, 0)], room)).toStrictEqual(at(450, 360))
+      })
+
+      await it('is right beside a card that lies there', async () => {
+        expect(nearestFreePlace(card, { x: 500, y: 400 }, [at(450, 360)], room)).toStrictEqual(at(450, 260))
+        expect(nearestFreePlace(card, { x: 500, y: 400 }, [at(450, 360, 100, 300)], room)).toStrictEqual(at(450, 260))
+      })
+
+      await it('goes into a corner between two', async () => {
+        const wide = at(300, 360, 400, 400)
+        const high = at(450, 0, 400, 340)
+        expect(nearestFreePlace(card, { x: 500, y: 400 }, [wide, high], room)).toStrictEqual(at(330, 260))
+      })
+
+      await it('never lies on another card or beyond the edge of the world', async () => {
+        const others = Array.from({ length: 40 }, (_, i) => at((i % 7) * 130, Math.floor(i / 7) * 100))
+        const place = nearestFreePlace(card, { x: 200, y: 200 }, others, room)
+        const isOn = (other: typeof place) =>
+          place.x < other.x + other.w + 20 &&
+          other.x < place.x + place.w + 20 &&
+          place.y < other.y + other.h + 20 &&
+          other.y < place.y + place.h + 20
+        expect(others.some(isOn)).toBe(false)
+        expect(place.x >= 0 && place.y >= 0).toBe(true)
+        expect(nearestFreePlace(card, { x: 10, y: 10 }, [], room)).toStrictEqual(at(0, 0))
       })
     })
 

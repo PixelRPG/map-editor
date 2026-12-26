@@ -91,6 +91,15 @@ export default async () => {
       expect(row.cut).toStrictEqual([false, false])
     })
 
+    await it('offers where a door leads in place of its copy, and every word still fits', async () => {
+      const verbs = (isDoor: boolean) => probe.probeSelectionRow(isDoor).actions.filter((action) => action !== '')
+      const [first, last] = [['win.delete-placement', 'win.edit-placement'], 'win.move-placement']
+      expect(verbs(false)).toStrictEqual([...first, 'win.copy-placement', last])
+      expect(verbs(true)).toStrictEqual([...first, 'win.door-target', last])
+      const door = probe.probeSelectionRow(true)
+      expect([door.sheetAllocPx, ...door.cut]).toStrictEqual([door.floorPx, false, false])
+    })
+
     await it('keeps the Ground chip row inside its height budget', async () => {
       // TERRAIN.md § 10.6 budgeted 76 px for the row — a 56 px chip and
       // its name. The slack is for theme padding, not for a second line:

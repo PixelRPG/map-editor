@@ -182,6 +182,8 @@ export class SceneEditor extends Adw.Bin {
   declare _recent_tiles: RecentTiles
   declare _selection_label: Gtk.Inscription
   declare _selection_expand: Gtk.Button
+  declare _copy_button: Gtk.Button
+  declare _door_button: Gtk.Button
   declare _edit_button: Gtk.Button
   declare _sheet_view: Gtk.Box
   declare _sheet_grabber: SheetGrabber
@@ -330,6 +332,8 @@ export class SceneEditor extends Adw.Bin {
           'recent_tiles',
           'selection_label',
           'selection_expand',
+          'copy_button',
+          'door_button',
           'edit_button',
           'sheet_view',
           'sheet_grabber',
@@ -600,6 +604,9 @@ export class SceneEditor extends Adw.Bin {
   setPlacementSelected(name: string | null, isDoor = false): void {
     this._selectionName = name ?? ''
     this._bar_row_b.set_visible_child_name(name === null ? 'recent' : 'selection')
+    // There is no room for a fifth button, and of a door one asks more often where it leads.
+    this._copy_button.set_visible(!isDoor)
+    this._door_button.set_visible(isDoor)
     this._fitSelectionName()
     if (isDoor === this._selectionIsDoor) return
     this._selectionIsDoor = isDoor

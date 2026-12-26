@@ -760,7 +760,12 @@ export class ApplicationWindow
       this._roomsMade.made(step, mapId)
       this._toasts.offer(_('There is a room behind this door now.'), _('Open the room'), () => this._scenes.open(mapId))
     },
-    reportDoorBackFailed: () => this._toasts.showToast(_('No room for a door back — place it by hand')),
+    reportDoorBackFailed: (hasRoom) =>
+      this._toasts.showToast(
+        hasRoom
+          ? _('No door back: every layer there is locked or hidden')
+          : _('No room for a door back — place it by hand'),
+      ),
   })
 
   /** Undo and redo belong to the map, and undo to the way of a walk while one is drawn. */
@@ -1498,6 +1503,9 @@ export class ApplicationWindow
     this._scene_editor_view.memoryWriter.saveLoader = (slotId) => void this._loadRun(slotId)
     this._scene_editor_view.memoryWriter.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
+    // One that is made while a map is open is for a door there.
+    this._projectStore.placeForNewMap = (map) =>
+      this._atlas_view.placeFor(map, this._router.currentView === 'world' ? null : this._scenes.currentSceneId)
     this._projectStore.onFlagCreated = (flag) =>
       this._toasts.showToast(_('The game can remember “%s” now').replace('%s', flag.name))
     this._projectStore.on('map-music-changed', ({ mapId }) => {
@@ -2896,9 +2904,8 @@ export class ApplicationWindow
 
   /**
    * `win.duplicate-map` — asks for the copy's name, pre-filled with
-   * `Copy of <name>`. Deliberately does NOT open the duplicate: the user
-   * asked for a copy of the map they are looking at, and jumping into the
-   * copy would lose that place.
+   * `Copy of <name>`. Deliberately does NOT open the duplicate: jumping
+   * into it would lose the place on the World page. Its card is shown there.
    */
   private _presentDuplicateMap(): void {
     const selected = this._selectedScene()
@@ -2909,7 +2916,12 @@ export class ApplicationWindow
       current: suggested,
       confirmLabel: _('Copy'),
     }).then((name) => {
-      if (name) this._projectStore.duplicateMap(selected.id, name)
+      const id = name && this._projectStore.duplicateMap(selected.id, name)
+      if (!id) return
+      void this._mapsRefresh.then(() => {
+        this._selectScene(id)
+        this._atlas_view.showReturned(id)
+      })
     })
   }
 

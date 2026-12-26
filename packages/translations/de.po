@@ -3587,6 +3587,9 @@ msgstr "Keine Figuren"
 msgid "No colour"
 msgstr "Keine Farbe"
 
+msgid "No door back: every layer there is locked or hidden"
+msgstr "Keine Rücktür: Dort ist jede Ebene gesperrt oder ausgeblendet"
+
 msgid "No door goes there, so the hero cannot reach it."
 msgstr "Keine Tür führt dorthin, die Spielfigur kann es also nicht erreichen."
 

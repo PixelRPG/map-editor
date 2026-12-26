@@ -633,13 +633,17 @@ zoom, and the visible region (from both scroll adjustments *and* the
 layout pass, since scrolling moves the viewport with no layout
 running).
 
+A **new map** comes up where one looks (`AtlasCanvas.placeFor`): as near as
+can be to the middle of the view, or to the map whose door it is for, and
+on top of no other card. Making a copy shows it there.
+
 Two consequences for the tiers:
 
 - **Hover is a pointer affordance only.** A line names its far end
   while it is hovered or while it touches the selection. Touch has no
-  hover, so on phone and tablet the selection is the only way to get
-  a label — which is why selecting a card lights its lines rather
-  than only its card.
+  hover, so a tap on a card names all its lines, and a tap on a line
+  names that one alone for as long as its popover is open
+  (`setPressedPoint`).
 - **The edge chip is the touch target.** Where a line leaves the
   viewport the overlay draws a `→ Name` chip clamped inside the
   visible region; pressing it pans to that map and claims the
@@ -859,7 +863,7 @@ for all kinds, because on a phone it is all that is left to leave.
 
 The entry points of the door's pick are three and they converge on one road:
 `win.door-target`, the canvas placement menu's "Goes to…" (appended
-only while the selection is a door) and the *Selected* page's "Goes
+only while the selection is a door, like the button of the phone bar) and the *Selected* page's "Goes
 to" row all reach `SceneEditorView.requestDoorTargetForSelection()`,
 which emits `door-target-requested`. The window's `ArrivalFlow`
 answers it with the map picker, and only then arms the pick.
@@ -1374,7 +1378,7 @@ on the scene the load then replaces and vanishes silently.
 | The placement menu's "Goes to…" for doors, the *Selected* page's "Goes to" row and `win.door-target` — all three emit `door-target-requested`, and the §6.2 picker follows (REDESIGN § 5.5 / § 9 step 5.5) | **landed** |
 | `picking` as the third chrome stage: the pick banner is the only chrome a pick leaves, Cancel is a signal so the host can return the map they came from (REDESIGN § 6.2 / § 9 step 5.5) | **landed** |
 | A way out without a picture says so on the *Selected* page (`isUnseenWay` in `door-target.model.ts`): players do not see it, so paint a path or a sign, or leave it a secret. The Checkup says nothing, because it cannot tell a painted road from bare grass, nor a secret way from a forgotten one | **landed** |
-| A fifth pill for "Goes to" in the phone selection bar (REDESIGN § 5.4) — the row in the *Selected* page and the long-press menu carry it instead | deferred, tracked in `TODO.md` |
+| "Goes to" in the phone selection bar (REDESIGN § 5.4): for a door it stands in the place of Copy, as a glyph, because at 360 px the German words leave no room for one more button. Copy is in the long-press menu | **landed** |
 | One-finger drag paints a stroke (REDESIGN § 5.5) | **landed** |
 | On phone every inspector reveal lands on the sheet, never the editor's drawer (`_onShowInspectorChanged`) | **landed** |
 | The *Selected* page edits a placement (name + component overrides, Duplicate, Delete) and the phone bar's second row becomes the contextual action bar — a canvas selection fills both and does NOT open the sheet (REDESIGN § 5.4 / § 9 step 3.3) | **landed** |
@@ -1392,7 +1396,7 @@ on the scene the load then replaces and vanishes silently.
 | Atlas connections: the overlay draws (`can_target = false`) and the canvas feeds it hover, viewport and zoom; an edge chip is the tap target that pans to an off-screen map (REDESIGN § 6.2 / § 9 step 5.6) | **landed** |
 | A press on a connection opens a popover naming both ends, with *Go to the door* per end, *Remove* and — on a broken one — the same `Goes to…` the scene editor's placement menu carries; the items are window actions with targets (`win.unlink-door` as `a(ss)` clears both ends of a pair, `win.fix-door`, and the existing `win.focus-placement`), so the canvas needs no wide signal (REDESIGN § 6.2 / § 9 step 5.7) | **landed** |
 | Drag-to-connect: a press on a door handle re-aims the existing `scene-drag-*` stream instead of moving the card, so the expert path adds no competing gesture; only the selected map's outgoing doors grow handles, and a drop on the backdrop cancels (REDESIGN § 6.2 / § 9 step 5.7) | **landed** |
-| A label on a line without a pointer — a tap now names both ends in the popover, but the on-demand label itself is still hover- or selection-driven | deferred, tracked in `TODO.md` |
+| The line somebody tapped stands out alone, with its name, for as long as its popover is open: a finger does not hover, and the popover does not say which of several lines it is about | **landed** |
 | Deselecting a map in the world view: a tap on the backdrop or Escape | **landed** |
 
 Cross-references:
