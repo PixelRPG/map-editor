@@ -801,7 +801,7 @@ export class GameView extends ResponsiveEditorView {
         title: id ? _('Change item') : _('Add an item'),
         draft,
         saveLabel: id ? _('Save') : _('Add'),
-        refOptions: this._itemRefOptions(id, opened, () => form),
+        refOptions: this._itemRefOptions(id, opened),
         fullView: this.fullView,
       },
       (saved) => callbacks.saveItem({ id, draft: saved, opened }),
@@ -815,11 +815,12 @@ export class GameView extends ResponsiveEditorView {
   }
 
   /** The form goes away for the tap on the map and comes back as it was: what it holds is saved by its button only. */
-  private _itemRefOptions(id: string | null, opened: ItemDraft, form: () => ItemDialog | null): ComponentRefOptions {
+  private _itemRefOptions(id: string | null, opened: ItemDraft): ComponentRefOptions {
     return {
       ...this._callbacks?.refOptions(),
       askOnMap: (ask) => {
-        const open = form()
+        // Not the form itself: its list has these options, and the two would hold each other for ever.
+        const open = this._itemDialog
         if (!open) return
         const leave = () => {
           ask.leave()
@@ -921,7 +922,7 @@ export class GameView extends ResponsiveEditorView {
     else this._textsPage?.discard()
     const { id, opened } = this._itemFormOf
     if (model) {
-      this._itemDialog?.setRefOptions(this._itemRefOptions(id, opened, () => this._itemDialog))
+      this._itemDialog?.setRefOptions(this._itemRefOptions(id, opened))
       this._itemDialog?.setGone(!this._hasItem(id))
     } else this._itemDialog?.dialog.force_close()
   }

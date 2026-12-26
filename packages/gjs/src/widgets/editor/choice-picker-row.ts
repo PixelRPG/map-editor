@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
+import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { quietTip } from '../../utils/quiet-tip.ts'
 import { addSearch, type SearchableGroup, type SearchableRow, TARGET_PX } from './searchable-choices.ts'
 
@@ -129,12 +130,12 @@ export function choicePickerRow(options: PickerRowOptions): PickerRow {
     refresh()
     options.onPick(next)
   }
-  clear.connect('clicked', () => {
+  signalsOf(row).connect(clear, 'clicked', () => {
     popover.popdown()
     options.onStop?.()
     pick('')
   })
-  row.connect('activated', () => {
+  signalsOf(row).connect(row, 'activated', () => {
     choices = presentChoices(row, options, value, pick)
   })
   if (options.place && openChoices?.place === options.place) {
@@ -206,7 +207,7 @@ export function presentChoices(
     const tick = new Gtk.Image({ iconName: 'object-select-symbolic', valign: Gtk.Align.CENTER })
     row.add_suffix(tick)
     ticks.set(choice.value, tick)
-    row.connect('activated', () => choose(choice.value))
+    signalsOf(row).connect(row, 'activated', () => choose(choice.value))
     group.widget.add(row)
     group.rows.push({ row, text: `${choice.label}\n${choice.detail ?? ''}` })
   }
@@ -214,7 +215,7 @@ export function presentChoices(
   for (const add of makers) {
     const row = new Adw.ActionRow({ title: add.title, activatable: true })
     row.add_prefix(new Gtk.Image({ iconName: add.icon ?? 'list-add-symbolic' }))
-    row.connect('activated', () => add.run(row, choose))
+    signalsOf(row).connect(row, 'activated', () => add.run(row, choose))
     groups[0].widget.add(row)
   }
 
@@ -236,6 +237,6 @@ export function presentChoices(
     if (openChoices === open) openChoices = null
     options.onStop?.()
   })
-  dialog.present(parent)
+  discardWhenClosed(dialog).present(parent)
   return open
 }

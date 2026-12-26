@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import { SignalScope } from '@pixelrpg/gjs'
+import { discard, SignalScope } from '@pixelrpg/gjs'
 
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
 import { normaliseJoinCode } from '../services/welcome-model.ts'
@@ -121,7 +121,7 @@ export class JoinDialog extends Adw.Dialog {
   removeGame(name: string): void {
     const row = this._rows.get(name)
     if (!row) return
-    this._nearby_group.remove(row)
+    discard(this._nearby_group, row)
     this._rows.delete(name)
     this._nearby_group.set_visible(this._rows.size > 0)
   }

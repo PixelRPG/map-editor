@@ -16,6 +16,7 @@ import {
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 
+import { discard, signalsOf } from '../../utils/discard.ts'
 import { enterPressesBlue } from '../common/enter-presses.ts'
 import { readSheetAlpha, type SheetAlpha } from '../editor/sheet-alpha.ts'
 import { terrainLabel } from '../editor/terrain-label.ts'
@@ -405,7 +406,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
 
   /** The brushes this set has, newest last, each with a Delete in its menu. */
   private _buildBrushList(): void {
-    for (const row of this._rows) this._brush_list.remove(row)
+    for (const row of this._rows) discard(this._brush_list, row)
     this._rows = []
     for (const terrain of this._terrains) {
       const row = new Adw.ActionRow({
@@ -413,7 +414,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
         subtitle: terrain.layout ? (PRESET_COPY[terrain.layout.preset]?.().title ?? '') : '',
         activatable: true,
       })
-      row.connect('activated', () => this._openExisting(terrain))
+      signalsOf(row).connect(row, 'activated', () => this._openExisting(terrain))
       row.add_suffix(this._deleteButton(terrain))
       this._brush_list.append(row)
       this._rows.push(row)
@@ -433,7 +434,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
       valign: Gtk.Align.CENTER,
       css_classes: ['flat'],
     })
-    button.connect('clicked', () => {
+    signalsOf(button).connect(button, 'clicked', () => {
       this._terrains = this._terrains.filter((other) => other.id !== terrain.id)
       this._buildBrushList()
       this.emit('terrain-deleted', terrain.id)
@@ -447,7 +448,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
    * rows are tracked rather than appended and forgotten.
    */
   private _buildPresetList(): void {
-    for (const row of this._presetRows) this._preset_list.remove(row)
+    for (const row of this._presetRows) discard(this._preset_list, row)
     this._presetRows = []
     for (const spec of TERRAIN_PRESETS) {
       const copy = PRESET_COPY[spec.preset]?.() ?? { title: spec.preset, subtitle: '' }
@@ -455,7 +456,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
       const silhouette = new TerrainPresetSilhouette(spec.preset)
       silhouette.set_valign(Gtk.Align.CENTER)
       row.add_prefix(silhouette)
-      row.connect('activated', () => this._pickPreset(spec.preset))
+      signalsOf(row).connect(row, 'activated', () => this._pickPreset(spec.preset))
       this._preset_list.append(row)
       this._presetRows.push(row)
     }
@@ -479,7 +480,7 @@ export class TerrainDefineDialog extends Adw.Dialog {
     const icon = new Gtk.Image({ icon_name: 'view-grid-symbolic', valign: Gtk.Align.CENTER })
     icon.add_css_class('dim-label')
     row.add_prefix(icon)
-    row.connect('activated', () => this._pickTileByTile())
+    signalsOf(row).connect(row, 'activated', () => this._pickTileByTile())
     this._preset_list.append(row)
     this._presetRows.push(row)
   }

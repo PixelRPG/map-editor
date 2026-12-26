@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import type Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
+import { stillAlive } from '@pixelrpg/gjs/live-count'
 import { presentAddActionDialog } from '@pixelrpg/gjs'
 
 import { offeredTemplates } from '../services/entity-templates.ts'
@@ -152,10 +153,18 @@ export async function unnamedOnPages(): Promise<Unnamed> {
   return found
 }
 
-/** Every dialog the window opens over a page. A dialog that did not open is told as one, too. */
-export async function unnamedInDialogs(): Promise<Unnamed> {
+export interface Dialogs {
+  /** A dialog that did not open is told as one, too. */
+  readonly unnamed: Unnamed
+  /** The dialogs that stay in memory once they are closed. */
+  readonly kept: string[]
+}
+
+/** Every dialog the window opens over a page. */
+export async function lookAtDialogs(): Promise<Dialogs> {
   const { window, parts, act, look, found, close } = await openGame()
-  const open = async (name: string, present: () => void) => {
+  const closed = new Map<string, WeakRef<object>>()
+  const openOnce = async (present: () => void): Promise<Adw.Dialog | null> => {
     present()
     let dialog: Adw.Dialog | null = window.get_visible_dialog()
     for (let i = 0; i < 40 && !dialog; i++) {
@@ -163,13 +172,24 @@ export async function unnamedInDialogs(): Promise<Unnamed> {
       settle()
       dialog = window.get_visible_dialog()
     }
-    if (!dialog) {
+    return dialog
+  }
+  const closeIt = (dialog: Adw.Dialog) => {
+    dialog.force_close()
+    settle()
+  }
+  const open = async (name: string, present: () => void) => {
+    const first = await openOnce(present)
+    if (!first) {
       found[name] = ['did not open']
       return
     }
-    look(name, dialog)
-    dialog.force_close()
-    settle()
+    look(name, first)
+    closed.set(name, new WeakRef(first))
+    closeIt(first)
+    // Once more: somebody may hold the last one, and that is fine.
+    const second = await openOnce(present)
+    if (second) closeIt(second)
   }
 
   act('mode', 'world')
@@ -254,6 +274,11 @@ export async function unnamedInDialogs(): Promise<Unnamed> {
     ),
   )
   await open('add action', () => presentAddActionDialog(window, { depth: 0, questions: true }, () => {}))
+  // The last ones still slide away.
+  await pause(500)
+  // One for as long as the window is there.
+  closed.delete('together')
+  const kept = await stillAlive(closed)
   close()
-  return found
+  return { unnamed: found, kept }
 }

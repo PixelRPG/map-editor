@@ -3,6 +3,7 @@ import type Gtk from '@girs/gtk-4.0'
 import type { MapMood } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
+import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { ProjectField } from '../common/project-field.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { sayGone } from './keep-focus.ts'
@@ -79,7 +80,7 @@ export function presentZoneDialog(parent: Gtk.Widget, options: ZoneDialogOptions
   const remove = new Adw.ButtonRow({ title: _('Delete zone') })
   // Added, not set: the row's own classes make it look like a button.
   remove.add_css_class('destructive-action')
-  remove.connect('activated', () => {
+  signalsOf(remove).connect(remove, 'activated', () => {
     name.release()
     isDeleting = true
     // Before the close: the dialog gives the focus back to the row's "⋯", and
@@ -99,7 +100,7 @@ export function presentZoneDialog(parent: Gtk.Widget, options: ZoneDialogOptions
   view.add_top_bar(new Adw.HeaderBar())
   dialog.set_child(view)
   dialog.connect('closed', () => name.commit())
-  dialog.present(parent)
+  discardWhenClosed(dialog).present(parent)
 
   return {
     dialog,

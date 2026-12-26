@@ -25,9 +25,19 @@ export async function countAlive(rounds: number, makeAndDiscard: () => object | 
     refs.push(new WeakRef(await makeAndDiscard()))
     await turn(1)
   }
+  await collect()
+  return refs.filter((ref) => ref.deref()).length
+}
+
+/** For specs: the names of those that are still alive once everything was collected. */
+export async function stillAlive(refs: ReadonlyMap<string, WeakRef<object>>): Promise<string[]> {
+  await collect()
+  return [...refs].filter(([, ref]) => ref.deref()).map(([name]) => name)
+}
+
+async function collect(): Promise<void> {
   for (let i = 0; i < 4; i++) {
     System.gc()
     await turn(10)
   }
-  return refs.filter((ref) => ref.deref()).length
 }
