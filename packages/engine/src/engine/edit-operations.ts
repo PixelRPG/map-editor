@@ -473,7 +473,9 @@ export class EditOperations {
     // Deleted rather than set to `undefined`: the payload is a wire
     // message, and `JSON.stringify` drops an undefined value anyway —
     // keeping the key would make the local and remote shapes differ.
-    if (overrides) placement.overrides = overrides
+    // What a newer app wrote beside them is no part of the edit.
+    const { name: _name, names: _names, components: _components, ...others } = source.overrides ?? {}
+    if (overrides || Object.keys(others).length > 0) placement.overrides = { ...others, ...overrides }
     else delete placement.overrides
     // Named here, for the command sees no replacing in an edit that changes nothing, and its undo would take the thing.
     this.execute(new PlaceObjectCommand({ placement, replaced: source }), origin)

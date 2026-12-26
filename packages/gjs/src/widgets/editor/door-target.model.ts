@@ -166,7 +166,11 @@ export function withDoorTargetComponents(
   // `ComponentEntry` until it is copied into one.
   const entry: ComponentEntry = { ...teleport }
   if (!existing.some((component) => component.type === 'teleport')) return [...existing, entry]
-  return existing.map((component) => (component.type === 'teleport' ? entry : component))
+  return existing.map((component) => {
+    if (component.type !== 'teleport') return component
+    const { targetMapId: _map, targetTileX: _x, targetTileY: _y, facing: _facing, label: _label, ...others } = component
+    return { ...others, ...entry }
+  })
 }
 
 /** The way back out of a door you just walked through. */

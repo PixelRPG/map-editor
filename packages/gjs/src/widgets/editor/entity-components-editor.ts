@@ -149,9 +149,8 @@ export class EntityComponentsEditor extends Adw.Bin {
   /** The editor built for each component index, so a re-send of the same entity can refill them in place. */
   private _editors = new Map<number, ComponentEditor>()
   private _id = ''
-  private _name = ''
-  private _names: Named['names']
-  private _editorData: EntityDefinition['editorData']
+  /** The thing as the host sent it. What no row here is about (its words in other languages, a field of a newer app) stays in it. */
+  private _entity: EntityDefinition = { id: '', name: '', components: [] }
   private _states: EntityDefinition['states']
   private _stateCards = new Map<string, StateCard>()
   /** The state the running game resolved; `undefined` outside a run, `null` = base composition. */
@@ -317,9 +316,7 @@ export class EntityComponentsEditor extends Adw.Bin {
    */
   setEntity(def: EntityDefinition): void {
     if (this._sameShape(def)) {
-      this._name = def.name
-      this._names = def.names
-      this._editorData = def.editorData
+      this._entity = def
       this._components = def.components.map((c) => ({ ...c }))
       this._silent = true
       for (const [index, editor] of this._editors) {
@@ -340,9 +337,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       this._rendered = []
     }
     this._id = def.id
-    this._name = def.name
-    this._names = def.names
-    this._editorData = def.editorData
+    this._entity = def
     this._states = def.states
     this._components = def.components.map((c) => ({ ...c }))
     this._rebuild()
@@ -579,7 +574,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       editor.connect('walk-preview-changed', (_w: EventActionListEditor, walks: string) =>
         this.emit('walk-preview-changed', walks),
       )
-      editor.setOwnerName(this._name, true)
+      editor.setOwnerName(this._entity.name, true)
       this._tellAboutOwner(editor)
     }
     if (editor instanceof EventActionListEditor) editor.setFullView(this._fullView)
@@ -662,7 +657,7 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   /** Under which name the game lets this thing speak by itself; `null` for one that is nobody. */
   private _person(): Named | null {
-    return isPerson({ editorData: this._editorData }) ? { name: this._name, names: this._names } : null
+    return isPerson(this._entity) ? { name: this._entity.name, names: this._entity.names } : null
   }
 
   /** Words nobody will ever hear say so. */
@@ -831,11 +826,9 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _emitChange(): void {
     if (this._silent) return
     const def: EntityDefinition = {
-      id: this._id,
-      name: this._name,
+      ...this._entity,
       components: this._components,
       ...(this._states ? { states: this._states } : {}),
-      ...(this._editorData ? { editorData: this._editorData } : {}),
     }
     this.emit('entity-changed', JSON.stringify(def))
   }

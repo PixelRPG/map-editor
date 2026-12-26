@@ -1255,8 +1255,8 @@ export class GameView extends ResponsiveEditorView {
       { title: entry ? _('Edit credit') : _('Add someone'), draft, saveLabel: entry ? _('Save') : _('Add') },
       (saved) => {
         const current = this._model?.credits ?? []
-        if (entry) callbacks.setCredits(replaceCredit(current, creditFromDraft(saved, entry.id), entry))
-        else callbacks.setCredits(addCredit(current, creditFromDraft(saved, newCreditId(current))))
+        if (entry) callbacks.setCredits(replaceCredit(current, creditFromDraft(saved, entry), entry))
+        else callbacks.setCredits(addCredit(current, creditFromDraft(saved, { id: newCreditId(current) })))
       },
       entry ? () => callbacks.removeCredit(entry.id) : null,
     )

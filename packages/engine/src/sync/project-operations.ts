@@ -1097,7 +1097,7 @@ function editedLanguages(
   const first = editedLike({ default: now.default }, { default: from.default }, { default: to.default }, tell).default
   const kept = after.filter((code) => mine.includes(code) || !before.includes(code))
   const theirs = mine.filter((code) => !after.includes(code) && !before.includes(code))
-  return { default: first, others: [...kept, ...theirs].filter((code) => code !== first) }
+  return { ...editedLike(now, from, to), default: first, others: [...kept, ...theirs].filter((code) => code !== first) }
 }
 
 /**
@@ -1127,7 +1127,7 @@ export function applyLanguagesSet(
   const sent = plainTextLanguage as string | undefined
   const plain = sent ?? data.plainTextLanguage ?? (l.default === now.default ? undefined : now.default)
   if (plain !== undefined) data.plainTextLanguage = plain
-  data.languages = { default: l.default, others: [...l.others] }
+  data.languages = { ...l, others: [...l.others] }
   return true
 }
 
@@ -1403,7 +1403,7 @@ export function safeSheetReferences(list: unknown): SpriteSetReference[] {
     const r = raw as Partial<SpriteSetReference> | null
     if (!r || !isPlainFilename(r.id) || !staysInProject(MAP_FOLDER, r.path)) continue
     if (typeof r.firstGid !== 'number' || !Number.isFinite(r.firstGid) || refs.has(r.id)) continue
-    refs.set(r.id, { id: r.id, path: r.path, type: 'spriteset', firstGid: r.firstGid })
+    refs.set(r.id, { ...r, id: r.id, path: r.path, type: 'spriteset', firstGid: r.firstGid })
   }
   return [...refs.values()]
 }

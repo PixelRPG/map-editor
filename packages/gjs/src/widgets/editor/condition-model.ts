@@ -227,7 +227,8 @@ export function leafForFlag(leaf: ConditionLeaf, flag: string, flagKind: FlagKin
   }
   const equals = 'equals' in leaf ? leaf.equals : undefined
   const fits = flagKind === 'text' ? typeof equals === 'string' : typeof equals === 'boolean'
-  return { type: 'flag-is', flag, equals: fits && equals !== undefined ? equals : defaultEquals(flagKind) }
+  const kept = 'type' in leaf && leaf.type === 'counter' ? {} : leaf
+  return { ...kept, type: 'flag-is', flag, equals: fits && equals !== undefined ? equals : defaultEquals(flagKind) }
 }
 
 /**
@@ -262,12 +263,13 @@ export function changeConditionKind(
   const leaves = condition ? leavesOf(condition) : []
   const first = leaves[0]
   const { flags = [] } = game
+  const group = condition && isGroup(condition) ? condition : {}
   switch (kind) {
     case 'all':
     case 'any':
-      return { type: kind, of: leaves.length > 0 ? leaves : [firstQuestion(game)] }
+      return { ...group, type: kind, of: leaves.length > 0 ? leaves : [firstQuestion(game)] }
     case 'not':
-      return { type: 'not', of: first ?? firstQuestion(game) }
+      return { ...group, type: 'not', of: first ?? firstQuestion(game) }
     default: {
       if (first && leafKindOf(first) === kind) return first
       if (kind !== 'flag-is' && kind !== 'counter') return freshLeaf(kind, game)
@@ -281,23 +283,23 @@ export function changeConditionKind(
 /** A group with the leaf at `index` swapped; a bare leaf or `not` is replaced outright. */
 export function replaceLeaf(condition: Condition, index: number, leaf: ConditionLeaf): Condition {
   if (!isGroup(condition)) return leaf
-  if (condition.type === 'not') return { type: 'not', of: leaf }
+  if (condition.type === 'not') return { ...condition, of: leaf }
   const of = [...condition.of]
   of[index] = leaf
-  return { type: condition.type, of }
+  return { ...condition, of }
 }
 
 /** A group with one more leaf; anything but `all` / `any` is returned as is. */
 export function addLeaf(condition: Condition, leaf: ConditionLeaf): Condition {
   if (!isGroup(condition) || condition.type === 'not') return condition
-  return { type: condition.type, of: [...condition.of, leaf] }
+  return { ...condition, of: [...condition.of, leaf] }
 }
 
 /** A group without the leaf at `index`; the last leaf stays (an empty group would never mean anything). */
 export function removeLeaf(condition: Condition, index: number): Condition {
   if (!isGroup(condition) || condition.type === 'not') return condition
   if (condition.of.length <= 1) return condition
-  return { type: condition.type, of: condition.of.filter((_, i) => i !== index) }
+  return { ...condition, of: condition.of.filter((_, i) => i !== index) }
 }
 
 /** Whether the top row is a group that takes more than one leaf. */

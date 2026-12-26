@@ -34,8 +34,11 @@ export interface RoutineRemoveHost {
  * a project that was swapped away) is dropped, never a way to create it.
  */
 export function saveRoutine(store: RoutineStore, routine: RoutineDefinition): RoutineEditResult | null {
-  if (!store.routines().some((r) => r.id === routine.id)) return null
-  return store.upsertRoutine(routine)
+  const stored = store.routines().find((r) => r.id === routine.id)
+  if (!stored) return null
+  // The page sends all it knows, so only what it does not know comes from the stored one.
+  const { note: _note, ...others } = stored
+  return store.upsertRoutine({ ...others, ...routine })
 }
 
 /** Remove a routine at once and offer Undo, or say why it stays: the store refuses one something still calls. */

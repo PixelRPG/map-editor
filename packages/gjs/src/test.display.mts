@@ -53,6 +53,7 @@ import newActionFocusProbeSuite from './widgets/editor/new-action-focus.probe.sp
 import personPictureProbeSuite from './widgets/editor/person-picture.probe.spec.js'
 import picturePickerProbeSuite from './widgets/editor/picture-picker.probe.spec.js'
 import pictureWordsSuite from './widgets/editor/picture-words.gjs.spec.js'
+import thingKeepsAllProbeSuite from './widgets/editor/thing-keeps-all.probe.spec.js'
 import itemRowNewProbeSuite from './widgets/editor/item-row-new.probe.spec.js'
 import teleportRowProbeSuite from './widgets/editor/teleport-row.probe.spec.js'
 import thingsPaletteProbeSuite from './widgets/editor/things-palette.probe.spec.js'
@@ -126,6 +127,7 @@ const PARTS = {
     moodPickerProbeSuite,
     newActionFocusProbeSuite,
     routineVisitProbeSuite,
+    thingKeepsAllProbeSuite,
     itemRowNewProbeSuite,
     teleportRowProbeSuite,
     triggerWhenProbeSuite,

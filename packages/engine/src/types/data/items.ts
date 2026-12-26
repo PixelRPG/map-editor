@@ -2,6 +2,7 @@ import { type ActionData, isActionData } from './ActionData.ts'
 import { isLocalizedText, type LocalizedText } from './LocalizedText.ts'
 import { isSlotId, type SlotId } from './slots.ts'
 import { isStableId, stableIdFromName, unusedId } from './stable-id.ts'
+import { validRecords } from './valid-records.ts'
 
 /**
  * What an item is for. `thing` is carried and used up or kept, `key`
@@ -203,47 +204,9 @@ export function isItemDefinition(value: unknown): value is ItemDefinition {
   return itemError(value) === null
 }
 
-/**
- * The entries of `list` that are valid, first occurrence of each id wins,
- * only the known fields copied — the same guard flags get, so a peer
- * cannot make the project unsaveable.
- */
+/** The valid entries of `list`, see {@link validRecords}. */
 export function sanitizeItems(list: readonly unknown[]): ItemDefinition[] {
-  const seen = new Set<string>()
-  const out: ItemDefinition[] = []
-  for (const item of list) {
-    if (!isItemDefinition(item) || seen.has(item.id)) continue
-    seen.add(item.id)
-    out.push({
-      id: item.id,
-      name: typeof item.name === 'string' ? item.name : { ...item.name },
-      ...(item.note !== undefined ? { note: item.note } : {}),
-      kind: item.kind,
-      ...(item.icon !== undefined
-        ? { icon: { spriteSetId: item.icon.spriteSetId, spriteId: item.icon.spriteId } }
-        : {}),
-      ...(item.price !== undefined ? { price: item.price } : {}),
-      ...(item.stack !== undefined ? { stack: item.stack } : {}),
-      ...(item.slot !== undefined ? { slot: item.slot } : {}),
-      ...(item.swing !== undefined ? { swing: item.swing } : {}),
-      ...(item.modifiers !== undefined ? { modifiers: copyModifiers(item.modifiers) } : {}),
-      ...(item.use !== undefined
-        ? {
-            use: {
-              ...(item.use.consumed !== undefined ? { consumed: item.use.consumed } : {}),
-              actions: JSON.parse(JSON.stringify(item.use.actions)) as ActionData[],
-            },
-          }
-        : {}),
-    })
-  }
-  return out
-}
-
-function copyModifiers(m: ItemModifiers): ItemModifiers {
-  const out: ItemModifiers = {}
-  for (const key of MODIFIER_KEYS) if (m[key] !== undefined) out[key] = m[key]
-  return out
+  return validRecords(list, isItemDefinition)
 }
 
 /**

@@ -30,7 +30,7 @@ export function setHelps(action: FriendJoinAction, helps: boolean): FriendJoinAc
 /** `action` as a goodbye to somebody else; `all` is everybody, who is named by nothing. */
 export function setGoodbyeTarget(action: FriendLeaveAction, target: GoodbyeTarget | 'all'): FriendLeaveAction {
   if ((action.target ?? 'all') === target) return action
-  const { id, type } = action
-  if (target === 'all') return { id, type }
-  return target === 'person' ? { id, type, target, entityId: '' } : { id, type, target }
+  const { target: _target, entityId: _entityId, ...rest } = action
+  if (target === 'all') return rest
+  return target === 'person' ? { ...rest, target, entityId: '' } : { ...rest, target }
 }

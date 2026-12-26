@@ -144,10 +144,10 @@ export default async () => {
   })
 
   await describe('sanitizeRoutines / ids', async () => {
-    await it('keeps valid entries, first id wins, only known fields, deep copy', async () => {
+    await it('keeps valid entries, first id wins, unknown fields stay, deep copy', async () => {
       const [out, ...rest] = sanitizeRoutines([{ ...greet, extra: 1 }, { ...greet, name: 'Again' }, { id: 'bad' }])
       expect(rest.length).toBe(0)
-      expect(out).toStrictEqual(greet)
+      expect(out).toStrictEqual({ ...greet, extra: 1 } as RoutineDefinition)
       expect(out.actions === greet.actions).toBe(false)
     })
 

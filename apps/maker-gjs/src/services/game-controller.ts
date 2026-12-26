@@ -223,7 +223,7 @@ export class GameController {
       removeCredit: (id) => removeCreditWithUndo(this.store, host, id),
       setLanguages: (languages) => {
         const before = textLanguages(this.store.data)
-        if (!this.store.setLanguages(languages)) return
+        if (!this.store.setLanguages({ ...this.store.data?.languages, ...languages })) return
         const added = languages.others.filter((code) => code !== before.default && !before.others.includes(code))
         const starter = added.length > 0 ? readBlankStarter() : null
         for (const code of starter ? added : []) giveStarterWords(this.store, starter as GameProjectData, code)

@@ -39,6 +39,7 @@ import textLanguageModelSuite from './widgets/editor/text-language.model.spec.js
 import undoWordsSuite from './widgets/editor/undo-words.spec.js'
 import textListModelSuite from './widgets/editor/text-list.model.spec.js'
 import depthGlyphGeometrySuite from './widgets/editor/depth-glyph.geometry.spec.js'
+import whatAnEditKeepsSuite from './widgets/editor/what-an-edit-keeps.spec.js'
 import doorTargetModelSuite from './widgets/editor/door-target.model.spec.js'
 import entityComponentsEditorModelSuite from './widgets/editor/entity-components-editor.model.spec.js'
 import conditionModelSuite from './widgets/editor/condition-model.spec.js'
@@ -104,6 +105,7 @@ run({
   textListModelSuite,
   textLanguageModelSuite,
   depthGlyphGeometrySuite,
+  whatAnEditKeepsSuite,
   doorTargetModelSuite,
   entityComponentsEditorModelSuite,
   conditionModelSuite,

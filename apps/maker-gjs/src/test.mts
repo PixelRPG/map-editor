@@ -121,6 +121,7 @@ import collabOpStamperSuite from './services/collab-op-stamper.spec.js'
 import collabPeerColourSuite from './services/collab-peer-colour.spec.js'
 import collabPeerConnectSuite from './services/collab-peer-connect.spec.js'
 import collabSinkBufferSuite from './services/collab-sink-buffer.spec.js'
+import whatAnEditKeepsSuite from './services/what-an-edit-keeps.spec.js'
 import creditsEditSuite from './services/credits-edit.spec.js'
 import flagsEditSuite from './services/flags-edit.spec.js'
 import itemPictureSuite from './services/item-picture.spec.js'
@@ -270,6 +271,7 @@ const PARTS = {
     castViewModelSuite,
     playerOptionsServiceSuite,
     coachMarksServiceSuite,
+    whatAnEditKeepsSuite,
     creditsEditSuite,
     gameSoundsModelSuite,
     recordingSuite,

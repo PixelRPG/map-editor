@@ -1,3 +1,5 @@
+import { validRecords } from './valid-records.ts'
+
 /**
  * What a credited contributor did. A CLOSED set on purpose: the UI shows a
  * translated label per role (a free string could not be translated) and the
@@ -57,22 +59,7 @@ export function isCreditEntry(value: unknown): value is CreditEntry {
   return creditEntryError(value) === null
 }
 
-/**
- * The entries of `list` that are valid, first occurrence of each id wins.
- * Used where a peer's data must not be able to make the project unsaveable:
- * an invalid entry is dropped rather than trusted, and only the known
- * fields are copied so extra keys never reach the project file.
- */
+/** The valid entries of `list`, see {@link validRecords}. */
 export function sanitizeCredits(list: readonly unknown[]): CreditEntry[] {
-  const seen = new Set<string>()
-  const out: CreditEntry[] = []
-  for (const item of list) {
-    if (!isCreditEntry(item) || seen.has(item.id)) continue
-    seen.add(item.id)
-    const entry: CreditEntry = { id: item.id, role: item.role, name: item.name }
-    if (item.license !== undefined) entry.license = item.license
-    if (item.url !== undefined) entry.url = item.url
-    out.push(entry)
-  }
-  return out
+  return validRecords(list, isCreditEntry)
 }

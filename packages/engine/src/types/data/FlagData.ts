@@ -1,5 +1,6 @@
 import type { FlagValue } from './EntityDefinition.ts'
 import { isStableId, stableIdFromName, unusedId } from './stable-id.ts'
+import { validRecords } from './valid-records.ts'
 
 /** What a flag holds: a switch, a counter or a word. */
 export const FLAG_KINDS = ['yes-no', 'number', 'text'] as const
@@ -75,20 +76,9 @@ export function isFlagData(value: unknown): value is FlagData {
   return flagError(value) === null
 }
 
-/**
- * The entries of `list` that are valid, first occurrence of each id wins,
- * only the known fields copied — the same guard credits get, so a peer
- * cannot make the project unsaveable.
- */
+/** The valid entries of `list`, see {@link validRecords}. */
 export function sanitizeFlags(list: readonly unknown[]): FlagData[] {
-  const seen = new Set<string>()
-  const out: FlagData[] = []
-  for (const item of list) {
-    if (!isFlagData(item) || seen.has(item.id)) continue
-    seen.add(item.id)
-    out.push({ id: item.id, name: item.name, kind: item.kind, initial: item.initial, scope: item.scope })
-  }
-  return out
+  return validRecords(list, isFlagData)
 }
 
 /** The id an old project's flag NAME becomes, see {@link stableIdFromName}. */

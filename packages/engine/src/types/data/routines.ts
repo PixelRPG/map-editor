@@ -1,6 +1,7 @@
 import { type ActionData, blockBodies } from './ActionData.ts'
 import { actionListErrors } from './action-list.ts'
 import { isStableId, stableIdFromName, unusedId } from './stable-id.ts'
+import { validRecords } from './valid-records.ts'
 
 /** A named action list the project keeps once, so several places can share it. */
 export interface RoutineDefinition {
@@ -28,25 +29,9 @@ export function isRoutineDefinition(value: unknown): value is RoutineDefinition 
   return routineError(value) === null
 }
 
-/**
- * The entries of `list` that are valid, first occurrence of each id wins,
- * only the known fields copied — the same guard items get, so a peer
- * cannot make the project unsaveable.
- */
+/** The valid entries of `list`, see {@link validRecords}. */
 export function sanitizeRoutines(list: readonly unknown[]): RoutineDefinition[] {
-  const seen = new Set<string>()
-  const out: RoutineDefinition[] = []
-  for (const routine of list) {
-    if (!isRoutineDefinition(routine) || seen.has(routine.id)) continue
-    seen.add(routine.id)
-    out.push({
-      id: routine.id,
-      name: routine.name,
-      ...(routine.note !== undefined ? { note: routine.note } : {}),
-      actions: JSON.parse(JSON.stringify(routine.actions)) as ActionData[],
-    })
-  }
-  return out
+  return validRecords(list, isRoutineDefinition)
 }
 
 /** The id a routine called `name` would get, see {@link stableIdFromName}. */

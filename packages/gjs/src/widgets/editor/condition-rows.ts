@@ -240,7 +240,7 @@ export class ConditionRows {
     }
     const equals = (leaf as { equals?: boolean | string }).equals ?? true
     const setEquals = (next: FlagValue) =>
-      edit<ConditionLeaf & { flag: string }>(({ flag }) => ({ type: 'flag-is', flag, equals: next }))
+      edit<ConditionLeaf & { flag: string }>((held) => ({ ...held, type: 'flag-is', equals: next }))
     if (this._flagKind(flagId) === 'text' || typeof equals === 'string') {
       rows.push(entryRow(_('Is'), String(equals === true ? '' : equals), setEquals))
     } else {
