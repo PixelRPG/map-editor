@@ -85,15 +85,27 @@ template $WelcomeView : Adw.Bin {
               styles ["caption-heading", "dim-label"]
             }
 
-            // Rebuilt dynamically by `welcome-view.ts` from
-            // SessionService's `service-discovered` / `service-gone`
-            // events. No "No sessions found" row: an empty list is
-            // hidden, because "nobody is hosting right now" is not news
-            // a first-time user needs.
+            // Filled by `welcome-view.ts` from SessionService's
+            // `service-discovered` / `service-gone` events. The row for
+            // nobody keeps the place, or a game that is found would push
+            // away the card under somebody's finger.
             Gtk.ListBox sessions_list {
               selection-mode: none;
-              visible: false;
               styles ["boxed-list"]
+
+              Adw.ActionRow nobody_nearby_row {
+                title: _("Games nearby");
+                subtitle: _("When a friend near you shares a game, you see it here.");
+                activatable: false;
+                // There is nothing to do on it, so the keyboard goes past.
+                focusable: false;
+
+                [prefix]
+                Gtk.Image {
+                  icon-name: "network-workgroup-symbolic";
+                  pixel-size: 22;
+                }
+              }
             }
 
             // A dialog rather than an inline entry: a code is typed

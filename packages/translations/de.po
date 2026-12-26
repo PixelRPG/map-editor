@@ -7105,6 +7105,9 @@ msgstr "Wenn %1$s nicht mitkommt"
 msgid "When %2$s × “%1$s” are in the bag"
 msgstr "Wenn %2$s × „%1$s“ im Beutel sind"
 
+msgid "When a friend near you shares a game, you see it here."
+msgstr "Teilt jemand in deiner Nähe ein Spiel, siehst du es hier."
+
 #. Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; all must hold.
 #, javascript-format
 msgid "When all of this is true: %1$s"
