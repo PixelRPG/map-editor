@@ -98,6 +98,10 @@ export interface EngineSignals extends Adw.Bin.SignalSignatures {
   [EngineEvent.ERROR]: (detail: string) => void
 }
 
+function excaliburFrames(engine: any, on: () => void): void {
+  engine.excalibur.on('preframe', on)
+}
+
 /** The pointer over a thing the mouse can move, and while it moves one. */
 const GRIP_CURSORS = { none: null, open: 'grab', closed: 'grabbing' } as const
 
@@ -1097,6 +1101,39 @@ export class Engine extends Adw.Bin {
         )
         this._excalibur = engine
         const gl = this._glContext()
+        if (gl) {
+          const g = gl as any
+          const seen = new Map<string, number>()
+          let frame = 0
+          excaliburFrames(engine, () => frame++)
+          const names = new Set<string>()
+          let lastCall = ''
+          for (let o = g; o && o !== Object.prototype; o = Object.getPrototypeOf(o))
+            for (const n of Object.getOwnPropertyNames(o)) names.add(n)
+          for (const n of names) {
+            if (n === 'getError' || n === 'setError' || n === 'getParameter' || n.startsWith('_') || n === 'constructor' || /^[A-Z0-9_]+$/.test(n)) continue
+            const d = g[n]
+            if (typeof d !== 'function') continue
+            g[n] = (...a: any[]) => {
+              const before = g.getError()
+              const prior = lastCall
+              lastCall = n
+              const r = d.apply(g, a)
+              const e = g.getError()
+              if (before || e) {
+                const k = `${before ? 'BEFORE ' : ''}${n}`
+                const c = (seen.get(k) ?? 0) + 1
+                seen.set(k, c)
+                if (c < 4 || c % 500 === 0) {
+                  const q = (x: number) => { const v = g.getParameter(x); return v && typeof v === 'object' ? `${v.constructor.name}#${v._id ?? v._}` : String(v) }
+                  console.log('GLERR', frame, `after ${prior}`, before, e, k, c, a.map((x) => (x && typeof x === 'object' ? `${x.constructor?.name}#${x._id ?? x._ ?? x.length}` : String(x))).join(',').slice(0, 160), 'prog', q(0x8b8d), 'vao', q(0x85b5), 'ab', q(0x8894), 'eb', q(0x8895), 'fb', q(0x8ca6), 'rfb', q(0x8caa), 'tf', q(0x8e25))
+                  if (c === 1) console.log('GLSTACK ' + (new Error().stack ?? '').split('\n').slice(1, 6).map((l) => l.replace(/file:.*org.pixelrpg.maker/, '')).join(' < '))
+                }
+              }
+              return r
+            }
+          }
+        }
         this._rest = gl ? restWhenStill(engine, gl, globalThis) : null
         if (this._rest) this._excaliburSubscriptions.push(this._rest)
         engine.setLocalPlayerId(this._localPlayerId)

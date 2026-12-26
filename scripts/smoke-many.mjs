@@ -392,7 +392,8 @@ async function lane(k) {
     const i = ++n
     const r = await once(i, logDir)
     { const t = await readFile(r.logPath, 'utf8'); const rest = t.split('\n').filter((l) => l.includes('REST ')); console.log(i, r.ok, JSON.stringify(looks[`smoke${process.pid.toString(16)}x${i}`]), t.includes('STUCK') ? 'STUCK' : '', 'zoom', JSON.stringify(zooms[L(i)]), 'newcheck', fresh(L(i)), rest.map((l) => l.slice(l.indexOf('REST ') + 5)).join(' | ')) }
-    if (!r.ok || process.env.KEEP) { bad++; console.log('FAILED', i, r.why); console.log((await readFile(r.logPath, 'utf8')).split('\n').filter((l) => !/^\S+@(file|resource)/.test(l)).slice(-75).join('\n')) }
+    if (r.ok && process.env.CI && i < 3) console.log((await readFile(r.logPath, 'utf8')).split('\n').filter((l) => /GLERR|GLSTACK/.test(l)).slice(-40).join('\n'))
+    if (!r.ok || process.env.KEEP) { bad++; console.log('FAILED', i, r.why); console.log((await readFile(r.logPath, 'utf8')).split('\n').filter((l) => !/^\S+@(file|resource)/.test(l)).filter((l, i, all) => !l.includes('LOOK') || i > all.length - 6).slice(-100).join('\n')) }
     await rm(r.logPath, { force: true })
   }
 }
