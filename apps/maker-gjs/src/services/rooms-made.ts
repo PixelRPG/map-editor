@@ -9,7 +9,8 @@ export interface RoomStore {
   /** The names of the maps with a door to this one. */
   mapsLeadingTo(mapId: string): string[]
   startMapId(): string | null | undefined
-  removeMap(mapId: string): UndoOffer | null
+  /** `isUndo`: not a map somebody deleted, so it is not kept for later. */
+  removeMap(mapId: string, options: { isUndo: boolean }): UndoOffer | null
 }
 
 interface Room {
@@ -55,7 +56,7 @@ export class RoomsMade {
     if (!room || !map) return
     if (this.store.startMapId() === room.mapId || this.store.mapsLeadingTo(room.mapId).length > 0) return
     if (!isSameRoom(map, JSON.parse(room.made) as MapData)) this.sayKept(map.name)
-    else room.gone = this.store.removeMap(room.mapId)
+    else room.gone = this.store.removeMap(room.mapId, { isUndo: true })
   }
 
   private mapOf(mapId: string): MapData | undefined {

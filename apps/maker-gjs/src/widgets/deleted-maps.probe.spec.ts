@@ -1,0 +1,22 @@
+/** The World page leads to the maps that were deleted. Needs GTK and a display. */
+
+import { describe, expect, it } from '@gjsify/unit'
+
+/** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate the widget. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('the row “Deleted maps”', async () => {
+    const probe = isGjs ? await import('./deleted-maps.probe.ts') : null
+    if (!probe?.hasDisplay()) {
+      await it.skip('needs GJS + a display: the row is there while a map can be brought back')
+      return
+    }
+
+    const isThere = async () => {
+      expect(await probe.rowThroughADelete()).toStrictEqual({ row: [false, true, true, false], isBack: true })
+    }
+    // Two games are read from disk, more slowly on a busy machine.
+    await it('is there while a map can be brought back, also after the game was opened again', isThere, 20_000)
+  })
+}

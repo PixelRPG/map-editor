@@ -142,6 +142,26 @@ export default async () => {
       expect(said()).toStrictEqual([])
     })
 
+    await it('knows how long it stays before it is on screen: later is too late', async () => {
+      const { toasts, overlays } = setUp()
+      const times: number[] = []
+      overlays.toast.add_toast = (toast) => void times.push(toast.get_timeout())
+      toasts.offer('Where does this door lead?', 'Choose…', () => {}, 0)
+      toasts.sayGone('Anna', 'Hello', true)
+      toasts.showWrappingUndoToast('Now it happens in the game.', { undo: () => {}, left: () => null })
+      expect(times).toStrictEqual([0, 0, 10])
+    })
+
+    await it('says what is new before a question that stays', async () => {
+      const { toasts } = setUp()
+      expect(toasts.showToast('Saved').get_priority()).toBe(Adw.ToastPriority.NORMAL)
+      const question = toasts.offer('Where does this door lead?', 'Choose…', () => {}, 0)
+      expect(question.get_priority()).toBe(Adw.ToastPriority.NORMAL)
+      expect(toasts.showToast('Saved').get_priority()).toBe(Adw.ToastPriority.HIGH)
+      question.dismiss()
+      expect(toasts.showToast('Saved').get_priority()).toBe(Adw.ToastPriority.NORMAL)
+    })
+
     await it('waits for a place with a width', async () => {
       const { toasts, overlays } = setUp()
       const added: string[] = []
