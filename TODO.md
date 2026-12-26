@@ -156,6 +156,7 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 
 ## Upstream (libadwaita and gjsify, file by hand)
 
+- **WebGL calls whichever GL context is current** — `@gjsify/webgl` should make the context of its own `Gtk.GLArea` current before each call; then `packages/gjs/src/widgets/engine/own-context.ts` can go. *owner: gjsify*
 - **`Adw.ToggleGroup` keeps the child of a removed toggle** — libadwaita 1.10: `group.add(new Adw.Toggle({ child }))`,
   `group.remove_all()`: `child` is never freed. `discardToggles` (`packages/gjs/src/utils/discard.ts`) takes the
   child out first. *owner: external*
