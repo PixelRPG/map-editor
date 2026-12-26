@@ -261,7 +261,14 @@ export default async () => {
     await it('takes blocks of whole cells, and nothing else', async () => {
       const piece = { col: 0, row: 3, columns: 1, rows: 2 }
       expect(SpriteSetFormat.validate({ ...makeSpriteSet(), pieces: [piece] })).toBe(true)
-      for (const wrong of [{ ...piece, rows: 0 }, { ...piece, col: -1 }, { ...piece, columns: 1.5 }, { col: 0 }, null])
+      for (const wrong of [
+        { ...piece, rows: 0 },
+        { ...piece, col: -1 },
+        { ...piece, columns: 1.5 },
+        { ...piece, rows: 1e9 },
+        { col: 0 },
+        null,
+      ])
         expect(() => SpriteSetFormat.validate({ ...makeSpriteSet(), pieces: [wrong] as never })).toThrow()
       expect(() => SpriteSetFormat.validate({ ...makeSpriteSet(), pieces: {} as never })).toThrow()
     })
