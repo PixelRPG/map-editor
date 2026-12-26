@@ -1,8 +1,9 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { CreditEntry, SpriteSetReference } from '@pixelrpg/engine'
+import type { CreditEntry, SpriteSetData, SpriteSetReference } from '@pixelrpg/engine'
 
 import {
   attachSpriteSetReference,
+  cellOfPicture,
   mapReferenceForSpriteSet,
   mergePackCredit,
   parseStarterPacks,
@@ -121,6 +122,25 @@ export default async () => {
       }
       const ref = mapReferenceForSpriteSet('roguelike', 1025)
       expect(attachSpriteSetReference([other], ref)).toStrictEqual([other, ref])
+    })
+  })
+
+  await describe('cellOfPicture', async () => {
+    await it('steps over the gaps between the tiles and the border around them', async () => {
+      const sheet = {
+        columns: 3,
+        rows: 2,
+        spriteWidth: 16,
+        spriteHeight: 16,
+        sprites: [{ id: 5, col: 2, row: 1 }],
+      } as unknown as SpriteSetData
+      const at = (gaps: Partial<SpriteSetData>) => {
+        const cell = cellOfPicture({ ...sheet, ...gaps }, 5)
+        return [cell?.x, cell?.y]
+      }
+      expect(at({})).toStrictEqual([32, 16])
+      expect(at({ spacing: 1, margin: 2 })).toStrictEqual([36, 19])
+      expect(cellOfPicture(sheet, 4)).toBe(undefined)
     })
   })
 }
