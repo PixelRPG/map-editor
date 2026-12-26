@@ -26,6 +26,7 @@ import {
   speakerChosen,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { discard, signalsOf } from '../../utils/discard.ts'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
 import { type LocalizedEntryRow, localizedEntryRow } from './language-text-row.ts'
 import { speakerWritten, TextLanguageState } from './text-language.model.ts'
@@ -72,7 +73,6 @@ import { soundDisplayName } from './sound-picker.model.ts'
 import { findThing, isOnAnotherMap } from './thing-picker.model.ts'
 import { type DoorTargetState, doorTargetState } from './door-target.model.ts'
 import { rememberFocus } from './keep-focus.ts'
-import { signalsOf } from '../../utils/discard.ts'
 import { scrollIntoView } from '../../utils/scroll-into-view.ts'
 import { whenShown } from '../../utils/when-shown.ts'
 import { attachReorder, type DragState, type RowPlaces, rowMenu } from './list-row-edits.ts'
@@ -361,7 +361,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       valign: Gtk.Align.CENTER,
       visible: false,
     })
-    this._removeButton.connect('clicked', () => this.emit('remove-requested'))
+    signalsOf(this).connect(this._removeButton, 'clicked', () => this.emit('remove-requested'))
 
     const headerBox = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 6 })
     headerBox.append(this._addButton)
@@ -547,7 +547,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       const old = this._rows[i]
       const box = old.get_parent() as Gtk.ListBox
       this._dropCard(old)
-      box.remove(old)
+      discard(box, old)
       const row = this._buildCard(list, i)
       box.insert(row, i)
       this._rows[i] = row
@@ -751,7 +751,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       valign: Gtk.Align.CENTER,
     })
     button.update_property([Gtk.AccessibleProperty.LABEL], [_('Add action')])
-    button.connect('clicked', () => this._presentChooser())
+    signalsOf(button).connect(button, 'clicked', () => this._presentChooser())
     return button
   }
 
@@ -871,7 +871,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._textLanguage.setLanguages(this._refOptions.languages)
     this._textLanguage.reset()
     this._textLanguage.track(() => this._sayInLanguage())
-    for (const row of this._rows) this.remove(row)
+    for (const row of this._rows) discard(this, row)
     this._rows = []
     this._rowActions.clear()
     this._answerRows.clear()
@@ -886,7 +886,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       // The sentence, then the same chooser as the header's "+", where the eye already is.
       this._appendRow(new Adw.ActionRow({ title: this._emptyMessage(), titleLines: 0, activatable: false }))
       const add = new Adw.ButtonRow({ title: _('Add action'), startIconName: 'list-add-symbolic' })
-      add.connect('activated', () => this._presentChooser())
+      signalsOf(add).connect(add, 'activated', () => this._presentChooser())
       this._appendRow(add)
     } else {
       const list = this._actions
@@ -922,7 +922,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   /** Remember which expanders are open across rebuilds, keyed by stable id. */
   private _trackExpanded(row: Adw.ExpanderRow, key: string): void {
     row.set_expanded(this._expanded.has(key))
-    row.connect('notify::expanded', () => {
+    signalsOf(row).connect(row, 'notify::expanded', () => {
       if (this._silent) return
       if (row.get_expanded()) this._expanded.add(key)
       else this._expanded.delete(key)
@@ -977,7 +977,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       if (isNeverReached) return row.set_subtitle(_('This never happens: the list ends before it.'))
       if (held.type === 'move-route') row.set_subtitle(row.get_expanded() ? '' : describeWay(held.steps))
     }
-    row.connect('notify::expanded', showWay)
+    signalsOf(row).connect(row, 'notify::expanded', showWay)
     showWay()
     if (action.type === 'move-route') this._reportExpanded(row, action.id)
     if (this._isSkipped(action) || isNeverReached) {
@@ -1017,7 +1017,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       else this._ctx.walks.close('card', id)
       this._ctx.walksChanged()
     }
-    row.connect('notify::expanded', report)
+    signalsOf(row).connect(row, 'notify::expanded', report)
     report()
   }
 
@@ -1274,7 +1274,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private _mapRow(title: string, actionId: string, question: () => ActionMapQuestion | null): Adw.ActionRow {
     const row = new Adw.ActionRow({ title, activatable: true, useMarkup: false, subtitleLines: 0 })
     row.add_suffix(new Gtk.Image({ iconName: 'map-symbolic', cssClasses: ['dim-label'] }))
-    row.connect('activated', () => {
+    signalsOf(row).connect(row, 'activated', () => {
       const asked = question()
       if (!asked) return
       this._refOptions.askOnMap?.({
@@ -1312,7 +1312,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     if (this._ctx.mayLeave) {
       const credits = new Adw.ActionRow({ title: _('Edit credits'), activatable: true })
       credits.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', cssClasses: ['dim-label'] }))
-      credits.connect('activated', () => this._ctx.openCredits())
+      signalsOf(credits).connect(credits, 'activated', () => this._ctx.openCredits())
       rows.push(credits)
     }
     return rows
@@ -1349,7 +1349,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       titleLines: 0,
     })
     visit.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', cssClasses: ['dim-label'] }))
-    visit.connect('activated', () => this.activate_action('win.visit-routine', GLib.Variant.new_string(routineId)))
+    signalsOf(visit).connect(visit, 'activated', () =>
+      this.activate_action('win.visit-routine', GLib.Variant.new_string(routineId)),
+    )
     this._visitRows.set(actionId, visit)
     return [visit]
   }
@@ -1775,7 +1777,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._saidRows.set(action.id, said)
     if (action.type === 'if' && action.otherwise === undefined) {
       const add = new Adw.ButtonRow({ title: _('Otherwise…'), startIconName: 'list-add-symbolic' })
-      add.connect('activated', () => {
+      signalsOf(add).connect(add, 'activated', () => {
         list[index] = withOtherwise(list[index] as IfAction)
         this._commit()
         this._openBody(list[index].id, 'otherwise')
@@ -1813,7 +1815,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const row = new Adw.ActionRow({ title, subtitle, activatable: true, useMarkup: false })
     this._bodyRows.set(key, row)
     row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', cssClasses: ['dim-label'] }))
-    row.connect('activated', open)
+    signalsOf(row).connect(row, 'activated', open)
     return row
   }
 
@@ -1897,7 +1899,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
     const addAnswerRow = new Adw.ButtonRow({ title: _('Add an answer'), startIconName: 'list-add-symbolic' })
     addAnswerRow.set_sensitive(canAddAnswer(ask()))
-    addAnswerRow.connect('activated', () => {
+    signalsOf(addAnswerRow).connect(addAnswerRow, 'activated', () => {
       const added = addAnswer(ask())
       set(added)
       this._commit()

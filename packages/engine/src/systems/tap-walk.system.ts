@@ -185,6 +185,9 @@ export class TapWalkSystem extends System {
     this.clearMarks(scene)
     const walk = new TapWalkComponent(goal, target)
     const end = this.plan(hero, walk)
+    if (!walk.arrives) {
+      this.events.emit(EngineEvent.WAY_BLOCKED, { mapId: this.mapResource.mapData.id, tiles: [goal] })
+    }
     if (walk.corners.length === 0 && !target && walk.arrives) return
     if (walk.corners.length === 0 && !walk.arrives && !this.isInReach(hero, walk)) {
       this.mark(scene, goal, 'no', null)

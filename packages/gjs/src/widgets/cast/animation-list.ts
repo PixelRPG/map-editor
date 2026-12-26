@@ -4,6 +4,7 @@ import Gtk from '@girs/gtk-4.0'
 import { type CharacterAnimation, type CharacterDefinition, REQUIRED_ROLES } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 
+import { discard, signalsOf } from '../../utils/discard.ts'
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { framePaintable } from './frame-paintable.ts'
@@ -130,7 +131,7 @@ export class AnimationList extends Adw.Bin {
     // surrounding ScrolledWindow scrolls ONLY the rows — the header
     // above + the "Add custom animation…" button below stay fixed.
     for (const row of this._rowsById.values()) {
-      this._list.remove(row)
+      discard(this._list, row)
     }
     this._rowsById.clear()
 
@@ -218,7 +219,7 @@ export class AnimationList extends Adw.Bin {
         cssClasses: ['flat', 'circular'],
         valign: Gtk.Align.CENTER,
       })
-      editButton.connect('clicked', () => {
+      signalsOf(editButton).connect(editButton, 'clicked', () => {
         this.emit('edit-animation-requested', id)
       })
       row.add_suffix(editButton)
@@ -235,13 +236,13 @@ export class AnimationList extends Adw.Bin {
         cssClasses: ['flat', 'circular'],
         valign: Gtk.Align.CENTER,
       })
-      deleteButton.connect('clicked', () => {
+      signalsOf(deleteButton).connect(deleteButton, 'clicked', () => {
         this.emit('delete-animation-requested', id)
       })
       row.add_suffix(deleteButton)
     }
 
-    row.connect('activated', () => {
+    signalsOf(row).connect(row, 'activated', () => {
       this.emit('animation-selected', id)
     })
 

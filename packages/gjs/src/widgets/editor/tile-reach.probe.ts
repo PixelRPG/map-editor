@@ -135,8 +135,30 @@ export function pullOverTiles(by: 'mouse' | 'finger' | 'held finger'): DragRepor
   return { claimed, picked }
 }
 
+/** A press of the right button on the lower half of the tree, after `taps` with the left one. */
+export function rightClickOnTree(taps: number): string[] {
+  const { sheet, taken, tap, at } = treeSheet()
+  const window = new Gtk.Window({ child: sheet })
+  window.present()
+  pumpUntil(() => sheet.get_mapped(), 'tile sheet')
+  for (let i = 0; i < taps; i++) tap()
+  const controllers = sheet.observe_controllers()
+  for (let i = 0; i < controllers.get_n_items(); i++) {
+    const one = controllers.get_item(i)
+    if (one instanceof Gtk.GestureClick && one.get_button() === Gdk.BUTTON_SECONDARY) one.emit('pressed', 1, ...at)
+  }
+  window.destroy()
+  return taken
+}
+
 /** The blocks taken by one tap after the other on a tile, the lower half of a tree two tiles tall. */
 export function tapOnTree(taps: number, by: 'mouse' | 'held finger' = 'mouse'): string[] {
+  const { taken, tap } = treeSheet(by)
+  for (let i = 0; i < taps; i++) tap()
+  return taken
+}
+
+function treeSheet(by: 'mouse' | 'held finger' = 'mouse') {
   Adw.init()
   const sheet = new TileSheet()
   sheet.setSheet(solidPaintableRect(57 * 17 - 1, 31 * 17 - 1, BLUE), starterGrid())
@@ -149,13 +171,14 @@ export function tapOnTree(taps: number, by: 'mouse' | 'held finger' = 'mouse'): 
   const parts = sheet as unknown as SheetParts
   const device = { get_source: () => (by === 'mouse' ? Gdk.InputSource.MOUSE : Gdk.InputSource.TOUCHSCREEN) }
   const gesture = { get_current_event_device: () => device, set_state: () => true }
-  parts._drag = gesture
-  for (let i = 0; i < taps; i++) {
-    parts._onDragBegin(gesture, 10, 17 * sheet.scale + 10)
+  const at = [10, 17 * sheet.scale + 10] as const
+  const tap = () => {
+    parts._drag = gesture
+    parts._onDragBegin(gesture, ...at)
     if (by === 'held finger') parts._onHold()
     parts._onDragEnd(0, 0)
   }
-  return taken
+  return { sheet, taken, tap, at }
 }
 
 /** Pull the sheet's handle with a finger that ends `travel` px lower, and report where the sheet comes to rest. */

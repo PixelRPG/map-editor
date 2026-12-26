@@ -1,6 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _, ngettext } from 'gettext'
+import { signalsOf } from '@pixelrpg/gjs'
 
 import type { CheckupFact, CheckupRow, CheckupSeverity } from '../../services/game-checkup.model.ts'
 import { nameList } from '../name-list.ts'
@@ -411,7 +412,7 @@ export function buildCheckupRow(row: CheckupRow, onActivate: (() => void) | null
 
   if (onActivate) {
     actionRow.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
-    actionRow.connect('activated', onActivate)
+    signalsOf(actionRow).connect(actionRow, 'activated', onActivate)
   }
   return actionRow
 }
@@ -419,6 +420,6 @@ export function buildCheckupRow(row: CheckupRow, onActivate: (() => void) | null
 /** The row under a finding that puts it right on the spot. */
 export function buildCheckupFixRow(title: string, onActivate: () => void): Adw.ButtonRow {
   const row = new Adw.ButtonRow({ title })
-  row.connect('activated', onActivate)
+  signalsOf(row).connect(row, 'activated', onActivate)
   return row
 }

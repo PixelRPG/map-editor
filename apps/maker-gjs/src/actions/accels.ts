@@ -152,6 +152,7 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
       { keys: '<Alt>Up <Alt>Down', title: N_('Move a layer up or down') },
       { keys: '<Alt>Left <Alt>Right', title: N_('Move a card or a picture of an animation') },
       { keys: '<Shift>Left <Shift>Right', title: N_('Mark several tiles') },
+      { keys: '<Shift>F10', title: N_('Take just one tile of a larger picture') },
     ],
   },
   {

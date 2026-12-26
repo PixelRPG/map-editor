@@ -117,6 +117,11 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       const found = (page._sheet as unknown as { _found: ReadonlySet<number> | null })._found
       return found && [...found]
     },
+    /** The sentence below the field, while there is one. */
+    tip: () => {
+      const tip = (finder as unknown as { _tip: Gtk.Label })._tip
+      return tip.get_visible() ? tip.get_label() : null
+    },
     count: () => finder.steps.label.get_label(),
     /** Look at the top of the sheet of tiles, where the tree is not. */
     scrollAway() {
@@ -213,6 +218,24 @@ export const TALL_HOUSE: TilesetChipDescriptor[] = [
       columns: SHEET.columns,
       sprites: [cell(2, 'house'), cell(9, 'house'), cell(32, 'house')],
       pieces: [{ col: 2, row: 0, columns: 1, rows: 2 }],
+    },
+  },
+]
+
+/** What a house is made of: bits of wall, one whole wall below them, a roof. */
+export const HOUSE_IN_PARTS: TilesetChipDescriptor[] = [
+  {
+    id: 'outside',
+    name: 'Outside',
+    pictures: {
+      columns: SHEET.columns,
+      sprites: [
+        cell(2, 'wall'),
+        cell(5, 'wall'),
+        ...[600, 601, 630, 631].map((id) => cell(id, 'wall')),
+        cell(660, 'roof'),
+      ],
+      pieces: [{ col: 0, row: 20, columns: 2, rows: 2 }],
     },
   },
 ]

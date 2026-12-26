@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
+import { discard, signalsOf } from '@pixelrpg/gjs'
 import { type BehaviourChoice, BEHAVIOUR_CHOICES } from '../../services/behaviour-choice.ts'
 
 export interface BehaviourChoiceSignals extends Adw.PreferencesGroup.SignalSignatures {
@@ -49,7 +50,7 @@ export class BehaviourChoiceGroup extends Adw.PreferencesGroup {
   setChoices(choices: readonly BehaviourChoice[]): void {
     if (choices === this._choices) return
     this._choices = choices
-    for (const row of this._rows) this.remove(row)
+    for (const row of this._rows) discard(this, row)
     this._rows = []
     this._checks.clear()
     let first: Gtk.CheckButton | null = null
@@ -67,7 +68,7 @@ export class BehaviourChoiceGroup extends Adw.PreferencesGroup {
       this.add(row)
       this._rows.push(row)
       this._checks.set(choice.value, check)
-      check.connect('toggled', () => {
+      signalsOf(check).connect(check, 'toggled', () => {
         if (!this._silent && check.get_active()) this.emit('behaviour-changed', choice.value)
       })
     }

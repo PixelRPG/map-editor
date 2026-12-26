@@ -1845,7 +1845,7 @@ msgid "Drag over the map to copy a piece of it"
 msgstr ""
 
 #. Translators: "Pick" is the tool that takes tiles from the map.
-msgid "Drag over tiles to take more. On the map with “Pick”."
+msgid "Drag over tiles to take more, right-click for just one. On the map with “Pick”."
 msgstr ""
 
 msgid "Drag to mark tiles as bridges"
@@ -2461,7 +2461,7 @@ msgstr ""
 msgid "Hits take no hearts away, however often your hero strikes."
 msgstr ""
 
-msgid "Hold a tile, then slide to take more. On the map too."
+msgid "Hold a tile to take just that one, then slide to take more. On the map too."
 msgstr ""
 
 msgid "Holds"
@@ -3616,6 +3616,10 @@ msgid "Nothing after this happens. Move this step to the bottom."
 msgstr ""
 
 msgid "Nothing found"
+msgstr ""
+
+#, javascript-format
+msgid "Nothing found for “%s”. Did you mean this?"
 msgstr ""
 
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
@@ -5113,6 +5117,9 @@ msgstr ""
 msgid "Take it out of these places first:"
 msgstr ""
 
+msgid "Take just one tile of a larger picture"
+msgstr ""
+
 msgid "Take mine"
 msgstr ""
 
@@ -5594,6 +5601,9 @@ msgid "Things are what your hero finds"
 msgstr ""
 
 msgid "This app does not know this action"
+msgstr ""
+
+msgid "This bridge is still a wall."
 msgstr ""
 
 #. Translators: said above an ability that was just added; %s are others it needs, like “When it happens”.
@@ -6501,6 +6511,10 @@ msgstr ""
 msgid "You are not sharing any more."
 msgstr ""
 
+#. Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.
+msgid "You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall."
+msgstr ""
+
 msgid "You got 10 gold"
 msgstr ""
 
@@ -6581,6 +6595,9 @@ msgid "Your hero cannot fight yet"
 msgstr ""
 
 msgid "Your hero cannot walk on them, nor through an open door."
+msgstr ""
+
+msgid "Your hero cannot walk on this yet."
 msgstr ""
 
 #, javascript-format

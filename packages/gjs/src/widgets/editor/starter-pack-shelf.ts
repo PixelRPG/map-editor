@@ -5,6 +5,7 @@ import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
 import { gettext as _ } from 'gettext'
 
+import { discardChildren, signalsOf } from '../../utils/discard.ts'
 import { appendCard } from '../../utils/flow-cards.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 
@@ -97,7 +98,7 @@ export class StarterPackShelf extends Gtk.Box {
 
   /** Replace the cards. An empty list hides the shelf. */
   setCards(cards: readonly StarterPackCard[]): void {
-    this._flow.remove_all()
+    discardChildren(this._flow)
     this._cards.clear()
     for (const card of cards) {
       const widgets = this._buildCard(card)
@@ -162,7 +163,7 @@ export class StarterPackShelf extends Gtk.Box {
       button.set_sensitive(false)
       button.set_tooltip_text(_('“%s” is already in this project').replace('%s', card.name))
     }
-    button.connect('clicked', () => this.emit('pack-selected', card.id))
+    signalsOf(button).connect(button, 'clicked', () => this.emit('pack-selected', card.id))
     return { button, spinner, check }
   }
 }

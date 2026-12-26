@@ -17,7 +17,7 @@ export interface OldBridges {
 
 type Sprite = SpriteSetData['sprites'][number]
 /** The starter's sheet a set is a copy of (`starterOf`). */
-type FindStarter = (set: SearchedSet) => SpriteSetData | null
+export type FindStarter = (set: SearchedSet) => SpriteSetData | null
 
 /** The arches one could walk through before as well. All the others came as walls. */
 const CAME_FREE = new Set([986, 987, 988, 993, 994, 995, 1000, 1001, 1002, 1007, 1008, 1009])

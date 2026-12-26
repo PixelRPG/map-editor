@@ -316,8 +316,10 @@ export default async () => {
         expect(pieceAt(tight(), pieces, 99)).toBe(null)
       })
 
-      await it('count once', async () => {
-        expect([...picturesIn(tight(), pieces, new Set([5, 1, 2, 11]))]).toStrictEqual([1, 2, 11])
+      await it('count once, in the order of the sheet or before the single tiles', async () => {
+        const cells = new Set([11, 5, 1, 2, 0])
+        expect(picturesIn(tight(), pieces, cells)).toStrictEqual([0, 1, 2, 11])
+        expect(picturesIn(tight(), pieces, cells, true)).toStrictEqual([1, 0, 2, 11])
       })
     })
 

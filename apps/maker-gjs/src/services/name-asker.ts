@@ -1,6 +1,6 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { presentWithField } from '@pixelrpg/gjs'
+import { discardWhenClosed, presentWithField, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { CollabIdentityService } from './collab-identity.service.ts'
@@ -28,7 +28,7 @@ export class NameAsker {
         if (response === 'ok') identity.displayName = row.get_text()
         resolve(response === 'ok')
       })
-      presentWithField(dialog, row, parent)
+      presentWithField(discardWhenClosed(dialog), row, parent)
     })
   }
 }
@@ -47,6 +47,6 @@ export function buildNameDialog(suggestion: string): { dialog: Adw.AlertDialog; 
   dialog.set_close_response('cancel')
   dialog.set_default_response('ok')
   dialog.set_response_appearance('ok', Adw.ResponseAppearance.SUGGESTED)
-  row.connect('changed', () => dialog.set_response_enabled('ok', row.get_text().trim() !== ''))
+  signalsOf(row).connect(row, 'changed', () => dialog.set_response_enabled('ok', row.get_text().trim() !== ''))
   return { dialog, row }
 }

@@ -207,7 +207,7 @@ export class WelcomeView extends Adw.Bin {
    */
   addDiscoveredService(service: DiscoveredService): void {
     const existing = this._sessionRows.get(service.name)
-    if (existing) this._sessions_list.remove(existing)
+    if (existing) discard(this._sessions_list, existing)
 
     const action = buildNearbyGameRow(service, () => this.emit('session-selected', service))
     this._sessions_list.append(action)
@@ -226,14 +226,14 @@ export class WelcomeView extends Adw.Bin {
   removeDiscoveredService(serviceName: string): void {
     const row = this._sessionRows.get(serviceName)
     if (!row) return
-    this._sessions_list.remove(row)
+    discard(this._sessions_list, row)
     this._sessionRows.delete(serviceName)
     this._refreshSessionsVisibility()
   }
 
   /** Drop every discovered row — host typically calls this on stopBrowsing. */
   clearDiscoveredServices(): void {
-    for (const row of this._sessionRows.values()) this._sessions_list.remove(row)
+    for (const row of this._sessionRows.values()) discard(this._sessions_list, row)
     this._sessionRows.clear()
     this._refreshSessionsVisibility()
   }

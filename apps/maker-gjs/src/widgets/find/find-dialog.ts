@@ -35,6 +35,13 @@ export class FindInGame {
     valign: Gtk.Align.START,
     cssClasses: ['boxed-list'],
   })
+  private readonly _guess = new Gtk.Label({
+    wrap: true,
+    xalign: 0,
+    cssClasses: ['dim-label'],
+    marginBottom: 12,
+    accessibleRole: Gtk.AccessibleRole.STATUS,
+  })
   private readonly _more = new Gtk.Label({ wrap: true, cssClasses: ['dim-label', 'caption'], marginTop: 12 })
   private readonly _nothing = new Adw.StatusPage({
     iconName: 'system-search-symbolic',
@@ -121,6 +128,7 @@ export class FindInGame {
       marginStart: 12,
       marginEnd: 12,
     })
+    box.append(this._guess)
     box.append(this._list)
     box.append(this._more)
     this._scroller.set_child(new Adw.Clamp({ child: box }))
@@ -135,11 +143,15 @@ export class FindInGame {
 
   private _show(): void {
     const { typed } = this
-    const { entries, more } = typed
-      ? this._index.search(typed, MAX_ROWS)
-      : this._index.browse(this._host.mapOrder(), MAX_ROWS)
+    const {
+      entries,
+      more,
+      isGuess = false,
+    } = typed ? this._index.search(typed, MAX_ROWS) : this._index.browse(this._host.mapOrder(), MAX_ROWS)
     this._shown = entries
     this._rows.show(entries)
+    this._guess.set_visible(isGuess)
+    this._guess.set_label(_('Nothing found for “%s”. Did you mean this?').replace('%s', () => typed))
     this._more.set_visible(more > 0)
     // Translators: %s is a number; below a list that shows only the first rows.
     this._more.set_label(_('And %s more. Type a word to find them.').replace('%s', String(more)))

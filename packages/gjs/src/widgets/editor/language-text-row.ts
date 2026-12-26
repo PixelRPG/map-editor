@@ -1,8 +1,9 @@
-import Adw from '@girs/adw-1'
+import type Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { type LocalizedText, localeLabel } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
+import { signalsOf } from '../../utils/discard.ts'
 import { ProjectField } from '../common/project-field.ts'
 import { TextRow } from '../common/text-row.ts'
 import { type TextLanguageState, textShown, textWritten } from './text-language.model.ts'
@@ -65,7 +66,7 @@ export function localizedEntryRow(options: {
 
   if (state.multi) {
     toggle = new Gtk.Button({ cssClasses: ['flat', 'caption-heading'], valign: Gtk.Align.CENTER })
-    toggle.connect('clicked', () => state.cycle())
+    signalsOf(toggle).connect(toggle, 'clicked', () => state.cycle())
     row.add_suffix(toggle)
   }
   refresh()

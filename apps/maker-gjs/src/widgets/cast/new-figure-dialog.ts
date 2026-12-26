@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { appendCard, enterPressesBlue, type SpriteSetImportResult } from '@pixelrpg/gjs'
+import { appendCard, enterPressesBlue, signalsOf, type SpriteSetImportResult } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { FigureKind, FigureKindCard } from '../../services/new-figure.ts'
@@ -114,8 +114,8 @@ function namePage(
       look: looks.getFigure(),
       ownPicture: looks.getOwnPicture(),
     })
-  create.connect('clicked', commit)
-  entry.connect('entry-activated', commit)
+  signalsOf(create).connect(create, 'clicked', commit)
+  signalsOf(entry).connect(entry, 'entry-activated', commit)
 
   const header = new Adw.HeaderBar()
   header.pack_end(create)
@@ -126,7 +126,7 @@ function namePage(
   view.add_top_bar(header)
 
   const navPage = new Adw.NavigationPage({ title: _(label), child: view })
-  navPage.connect('shown', () => {
+  signalsOf(navPage).connect(navPage, 'shown', () => {
     // The push animation is still running when `shown` fires, and a grab during it lands nowhere.
     GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
       entry.grab_focus()

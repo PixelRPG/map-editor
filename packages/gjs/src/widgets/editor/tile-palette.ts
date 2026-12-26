@@ -8,6 +8,7 @@ import { type HatchSegment, type TileCollisionRef, wallHatchSegments } from '@pi
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSheet } from '../../sprite'
+import { discardChildren, signalsOf } from '../../utils/discard.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import {
   cellAspectOf,
@@ -495,12 +496,7 @@ export class TilePalette extends Adw.Bin {
 
   setTiles(tiles: TileDescriptor[]): void {
     this._tiles = [...tiles]
-    let child = this._flow.get_first_child()
-    while (child) {
-      const next = child.get_next_sibling()
-      this._flow.remove(child)
-      child = next
-    }
+    discardChildren(this._flow)
     for (const tile of this._tiles) {
       this._flow.append(this._buildSwatch(tile))
     }
@@ -661,17 +657,17 @@ export class TilePalette extends Adw.Bin {
    */
   private _attachDragSource(child: Gtk.FlowBoxChild, tile: TileDescriptor, w: number, h: number): void {
     const source = new Gtk.DragSource({ actions: Gdk.DragAction.COPY })
-    source.connect('prepare', () => {
+    signalsOf(child).connect(source, 'prepare', () => {
       const value = new GObject.Value()
       value.init(GObject.TYPE_STRING)
       value.set_string(String(tile.id))
       return Gdk.ContentProvider.new_for_value(value)
     })
-    source.connect('drag-begin', () => {
+    signalsOf(child).connect(source, 'drag-begin', () => {
       if (tile.paintable) source.set_icon(tile.paintable, Math.round(w / 2), Math.round(h / 2))
       this.emit('tile-drag-started', tile.id)
     })
-    source.connect('drag-end', () => this.emit('tile-drag-ended'))
+    signalsOf(child).connect(source, 'drag-end', () => this.emit('tile-drag-ended'))
     child.add_controller(source)
   }
 }

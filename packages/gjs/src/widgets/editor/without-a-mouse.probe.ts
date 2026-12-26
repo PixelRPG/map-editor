@@ -55,13 +55,14 @@ function letGoOfShift(widget: Gtk.Widget): void {
   }
 }
 
-/** Walk a sheet of 4 × 3 tiles; what it picked, and what a screen reader heard. */
+/** Walk a sheet of 4 × 3 tiles, with a tree two tiles tall at its lower right; what it picked, and what a screen reader heard. */
 export function onTheSheet(steps: readonly (readonly [Key, Held?])[]): { picked: string[]; said: string[] } {
   const sheet = new TileSheet()
   sheet.setSheet(
     solidPaintableRect(64, 48, GREY),
     sheetGridOf({ columns: 4, rows: 3, spriteWidth: 16, spriteHeight: 16 }, 64, 48),
   )
+  sheet.setPieces([{ col: 3, row: 1, columns: 1, rows: 2 }])
   sheet.setWords((index) => (index === 1 ? 'Water' : null))
   const picked: string[] = []
   const said: string[] = []

@@ -62,6 +62,7 @@ export enum EngineEvent {
   WALKED_ONTO_TILE = 'walked-onto-tile',
   TELEPORT_REQUESTED = 'teleport-requested',
   TARGET_MISSING = 'target-missing',
+  WAY_BLOCKED = 'way-blocked',
   ITEM_PICKED_UP = 'item-picked-up',
   ITEM_TAKEN = 'item-taken',
   ITEM_MISSING = 'item-missing',
@@ -427,6 +428,12 @@ export interface EngineEventMap {
    * anywhere. Like {@link EngineEvent.ITEM_MISSING}, only the maker says it.
    */
   [EngineEvent.TARGET_MISSING]: Record<string, never>
+  /**
+   * The player wants the hero where nobody gets: they are held against `tiles`,
+   * or one of them was tapped. Once until they go on or meet another tile. The
+   * maker looks whether an author should know; a finished game is silent.
+   */
+  [EngineEvent.WAY_BLOCKED]: { mapId: string; tiles: readonly { tileX: number; tileY: number }[] }
   /**
    * Emitted by `ItemPickupSystem` when a player triggers an
    * item-bearing entity, and by a `give-item` action. The maker host

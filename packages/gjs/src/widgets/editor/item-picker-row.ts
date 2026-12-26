@@ -2,6 +2,7 @@ import type Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
+import { signalsOf } from '../../utils/discard.ts'
 import { type ChoiceMaker, choicePickerRow, type PickerRow } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { cleanNewItemName, existingItemId, type ItemChoice, itemDisplayName } from './item-picker.model.ts'
@@ -72,6 +73,8 @@ export function itemPickerRow(
   })
   shown = picker
   pickers.set(picker.row, picker)
+  // The entry reaches its own key, and GJS would keep both.
+  signalsOf(picker.row).onEnd(() => pickers.delete(picker.row))
   showChosen(picker.row, current)
   return picker.row
 }

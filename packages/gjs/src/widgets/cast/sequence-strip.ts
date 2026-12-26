@@ -4,6 +4,7 @@ import Gtk from '@girs/gtk-4.0'
 import { type AnimationFrame, pictureKey } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
+import { discard, signalsOf } from '../../utils/discard.ts'
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 import { CHIP_MIN_WIDTH, chipWidthForDuration } from './add-animation-dialog.model.ts'
 import { framePaintable } from './frame-paintable.ts'
@@ -88,14 +89,14 @@ export class SequenceStrip extends Gtk.Box {
       cssClasses: ['sequence-chip', 'sequence-add'],
       widthRequest: CHIP_MIN_WIDTH,
     })
-    this._addButton.connect('clicked', () => this.emit('add-requested'))
+    signalsOf(this._addButton).connect(this._addButton, 'clicked', () => this.emit('add-requested'))
     this._addDropTarget(this._addButton, () => this._chips.length)
     this.append(this._addButton)
 
     const keys = new Gtk.EventControllerKey()
     // Before the focused button: it would take Space as a click.
     keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-    keys.connect('key-pressed', (_k, keyval: number, _code: number, state: Gdk.ModifierType) =>
+    signalsOf(this).connect(keys, 'key-pressed', (_k, keyval: number, _code: number, state: Gdk.ModifierType) =>
       this._onKey(keyval, state),
     )
     this.add_controller(keys)
@@ -118,7 +119,7 @@ export class SequenceStrip extends Gtk.Box {
     this._hadChipFocus = this._focusedChip() >= 0
     while (this._chips.length > frames.length) {
       const chip = this._chips.pop()
-      if (chip) this.remove(chip)
+      if (chip) discard(this, chip)
     }
     while (this._chips.length < frames.length) this._addChip()
     this._chips.forEach((chip, i) => {
@@ -178,16 +179,16 @@ export class SequenceStrip extends Gtk.Box {
     })
     // One of the group is always pressed, so a tap on it cannot let go of it.
     if (this._chips[0]) chip.set_group(this._chips[0])
-    chip.connect('clicked', () => this.emit('picture-selected', index))
-    chip.add_controller(this._buildDragSource(index, chip.get_child() as Gtk.Picture))
+    signalsOf(chip).connect(chip, 'clicked', () => this.emit('picture-selected', index))
+    chip.add_controller(this._buildDragSource(index, chip))
     this._addDropTarget(chip, (x) => (x > chip.get_width() / 2 ? index + 1 : index))
     this.insert_child_after(chip, this._chips[index - 1] ?? null)
     this._chips.push(chip)
   }
 
-  private _buildDragSource(index: number, picture: Gtk.Picture): Gtk.DragSource {
+  private _buildDragSource(index: number, chip: Gtk.ToggleButton): Gtk.DragSource {
     const source = new Gtk.DragSource({ actions: Gdk.DragAction.MOVE })
-    source.connect('prepare', () => {
+    signalsOf(chip).connect(source, 'prepare', () => {
       // A finger scrolls. In a strip that fits, a swipe would move a picture by accident.
       if (source.get_current_event_device()?.get_source() === Gdk.InputSource.TOUCHSCREEN) return null
       this._dragPayload = { kind: 'move', from: index }
@@ -196,11 +197,11 @@ export class SequenceStrip extends Gtk.Box {
       value.set_int(index)
       return Gdk.ContentProvider.new_for_value(value)
     })
-    source.connect('drag-begin', () => {
-      const paintable = picture.get_paintable()
+    signalsOf(chip).connect(source, 'drag-begin', () => {
+      const paintable = (chip.get_child() as Gtk.Picture).get_paintable()
       if (paintable) source.set_icon(paintable, 0, 0)
     })
-    source.connect('drag-end', () => this.disarm())
+    signalsOf(chip).connect(source, 'drag-end', () => this.disarm())
     return source
   }
 
@@ -220,10 +221,10 @@ export class SequenceStrip extends Gtk.Box {
       mark(gapAt(x))
       return this._dragPayload.kind === 'insert' ? Gdk.DragAction.COPY : Gdk.DragAction.MOVE
     }
-    target.connect('enter', hover)
-    target.connect('motion', hover)
-    target.connect('leave', () => mark(null))
-    target.connect('drop', (_t: Gtk.DropTarget, _value: unknown, x: number) => {
+    signalsOf(widget).connect(target, 'enter', hover)
+    signalsOf(widget).connect(target, 'motion', hover)
+    signalsOf(widget).connect(target, 'leave', () => mark(null))
+    signalsOf(widget).connect(target, 'drop', (_t: Gtk.DropTarget, _value: unknown, x: number) => {
       mark(null)
       const payload = this._dragPayload
       this._dragPayload = null

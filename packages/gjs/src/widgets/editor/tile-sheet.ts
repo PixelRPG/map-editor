@@ -6,6 +6,7 @@ import Gtk from '@girs/gtk-4.0'
 
 import { type HatchSegment, type TileCollisionRef, wallHatchSegments } from '@pixelrpg/engine'
 
+import { isMenuKey } from '../../utils/row-keys.ts'
 import { scrollRectAlong } from '../../utils/scroll-into-view.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import {
@@ -46,9 +47,9 @@ const FRAME_WIDTH = 3
  * The upscale is faithful to the source, margins and gutters included —
  * a tap in one of them arms nothing rather than the tile next to it.
  *
- * A tap picks a tile, or all of a picture that is more than one tile large; a
- * second tap there picks just the one below it. A pointer drag marquees a rectangle and picks the
- * whole block as a stamp brush, which the pencil then lays from the
+ * A tap picks a tile, or all of a picture that is more than one tile large,
+ * however often. The right button, the menu key or a finger that holds picks just
+ * the one tile. A pointer drag marquees a rectangle and picks the whole block as a stamp brush, which the pencil then lays from the
  * hovered tile. A finger's drag belongs to the scroller, so the sheet
  * still pans on a phone; a finger that HOLDS first marquees like a pointer.
  *
@@ -79,6 +80,7 @@ export class TileSheet extends Gtk.Widget {
   private _held = false
   private _drag: Gtk.GestureDrag | null = null
   private _hold: Gtk.GestureLongPress | null = null
+  private _secondary: Gtk.GestureClick | null = null
   private _signals = new SignalScope()
   /** Tile index → what that tile blocks, for the "Show walls" hatch. */
   private _collision: ReadonlyMap<number, TileCollisionRef> | null = null
@@ -167,6 +169,10 @@ export class TileSheet extends Gtk.Widget {
     if (this._pickOne) return
     this._hold ??= this._addHoldGesture()
     this._signals.connect(this._hold, 'pressed', () => this._onHold())
+    this._secondary ??= this._addSecondaryGesture()
+    this._signals.connect(this._secondary, 'pressed', (_g: Gtk.GestureClick, _n: number, x: number, y: number) => {
+      if (this._grid) this._takeOne(tileIndexAt(this._grid, this._scale, x, y))
+    })
   }
 
   private _wireKeys(): void {
@@ -292,8 +298,8 @@ export class TileSheet extends Gtk.Widget {
   }
 
   /** `cells` with every picture counted once, by its first tile. */
-  picturesIn(cells: ReadonlySet<number>): ReadonlySet<number> {
-    return this._grid ? picturesIn(this._grid, this._pieces, cells) : cells
+  picturesIn(cells: ReadonlySet<number>, piecesFirst = false): readonly number[] {
+    return this._grid ? picturesIn(this._grid, this._pieces, cells, piecesFirst) : []
   }
 
   /** Ring the tile at `index` without emitting. Off-grid clears the ring. */
@@ -501,9 +507,27 @@ export class TileSheet extends Gtk.Widget {
     return hold
   }
 
+  private _addSecondaryGesture(): Gtk.GestureClick {
+    const secondary = new Gtk.GestureClick({ button: Gdk.BUTTON_SECONDARY })
+    this.add_controller(secondary)
+    return secondary
+  }
+
+  /** Just this tile, also where it is a part of a larger picture. */
+  private _takeOne(index: number | null): void {
+    if (index === null || !this._grid) return
+    this._forgetMarked()
+    this._cursor = index
+    this._take(spanOfIndex(this._grid, index), index, false)
+  }
+
   private _onKey(keyval: number, state: Gdk.ModifierType): boolean {
     const grid = this._grid
     if (!grid || state & OTHER_MODIFIERS) return false
+    if (!this._pickOne && isMenuKey(keyval, state & Gdk.ModifierType.SHIFT_MASK)) {
+      this._takeOne(this._cursor)
+      return true
+    }
     const current = this._pickOne ? firstIndexOfSpan(grid, this._selectedSpan) : this._cursor
     if (keyval === Gdk.KEY_Return || keyval === Gdk.KEY_KP_Enter || keyval === Gdk.KEY_space) {
       if (current === null) return true
@@ -610,8 +634,7 @@ export class TileSheet extends Gtk.Widget {
   private _take(marked: SheetSpan | null, anchor: number, isTap: boolean): void {
     const grid = this._grid
     if (!grid) return
-    const piece = isTap ? this.pieceAt(anchor) : null
-    const span = piece && !sameSpan(piece, this._selectedSpan) ? piece : marked
+    const span = (isTap && this.pieceAt(anchor)) || marked
     const index = firstIndexOfSpan(grid, span)
     if (index === null || !span) return
     if (this._pickOne && !this._isPickable(index)) return

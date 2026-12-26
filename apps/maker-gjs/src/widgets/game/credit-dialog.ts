@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { CREDIT_ROLES, type CreditRole } from '@pixelrpg/engine'
-import { enterPressesBlue, presentWithField } from '@pixelrpg/gjs'
+import { enterPressesBlue, presentWithField, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { type CreditDraft, creditDraftProblems } from '../../services/credits-edit.ts'
@@ -71,7 +71,7 @@ export function presentCreditDialog(
     const removeGroup = new Adw.PreferencesGroup()
     const removeRow = new Adw.ButtonRow({ title: _('Remove from credits') })
     removeRow.add_css_class('destructive-action')
-    removeRow.connect('activated', () => {
+    signalsOf(removeRow).connect(removeRow, 'activated', () => {
       dialog.close()
       onRemove()
     })
@@ -82,7 +82,7 @@ export function presentCreditDialog(
   const save = new Gtk.Button({ label: options.saveLabel })
   save.add_css_class('suggested-action')
   const cancel = new Gtk.Button({ label: _('Cancel') })
-  cancel.connect('clicked', () => dialog.close())
+  signalsOf(cancel).connect(cancel, 'clicked', () => dialog.close())
 
   const header = new Adw.HeaderBar({ showStartTitleButtons: false, showEndTitleButtons: false })
   header.pack_start(cancel)
@@ -113,9 +113,9 @@ export function presentCreditDialog(
     if (problems.urlInvalid) urlRow.add_css_class('error')
     else urlRow.remove_css_class('error')
   }
-  for (const row of [nameRow, licenseRow, urlRow]) row.connect('changed', sync)
-  roleRow.connect('notify::selected', sync)
-  save.connect('clicked', () => {
+  for (const row of [nameRow, licenseRow, urlRow]) signalsOf(row).connect(row, 'changed', sync)
+  signalsOf(roleRow).connect(roleRow, 'notify::selected', sync)
+  signalsOf(save).connect(save, 'clicked', () => {
     sync()
     const problems = creditDraftProblems(draft)
     if (problems.nameMissing || problems.urlInvalid) return

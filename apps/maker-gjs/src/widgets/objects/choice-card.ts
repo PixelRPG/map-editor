@@ -1,4 +1,5 @@
 import Gtk from '@girs/gtk-4.0'
+import { signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 /** What a card says, `label` and `description` as msgids. */
@@ -46,7 +47,7 @@ export function choiceCard({ label, description, image, note }: ChoiceCard, onCl
   box.append(line(_(description), ['caption', 'dim-label']))
   if (note) box.append(line(note, ['caption', 'accent']))
   button.set_child(box)
-  button.connect('clicked', onClick)
+  signalsOf(button).connect(button, 'clicked', onClick)
   return button
 }
 

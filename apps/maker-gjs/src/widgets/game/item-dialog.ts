@@ -15,9 +15,9 @@ import {
 import {
   type ActionPlace,
   calmNumberRow,
-  type ComponentRefOptions,
   canStartOn,
   collectActionIds,
+  type ComponentRefOptions,
   discard,
   enterPressesBlue,
   finishTyping,
@@ -26,6 +26,7 @@ import {
   makeActionId,
   type Picture,
   pictureRow,
+  signalsOf,
   TextLanguageState,
   whenShown,
   wholeChoices,
@@ -123,7 +124,7 @@ export function presentItemDialog(
   const buildName = (): LocalizedEntryRow => {
     const field = localizedEntryRow({ title: _('Name'), state: language, get: nameText, set: putName })
     field.row.set_activates_default(true)
-    field.row.connect('changed', () => {
+    signalsOf(field.row).connect(field.row, 'changed', () => {
       useEditor.setOwnerName(typedName())
       sync()
     })
@@ -141,7 +142,7 @@ export function presentItemDialog(
     const row = new Adw.ActionRow({ title: labels[kind], activatableWidget: check })
     if (kind === 'gear') row.set_subtitle(_('A weapon, clothes or a lucky charm'))
     row.add_prefix(check)
-    check.connect('toggled', () => {
+    signalsOf(check).connect(check, 'toggled', () => {
       if (check.get_active()) {
         draft.kind = kind as ItemKind
         sync()
@@ -163,7 +164,7 @@ export function presentItemDialog(
       activatableWidget: check,
     })
     row.add_prefix(check)
-    check.connect('toggled', () => {
+    signalsOf(check).connect(check, 'toggled', () => {
       if (check.get_active()) {
         draft.slot = choice
         sync()
@@ -229,7 +230,7 @@ export function presentItemDialog(
     noPicture.set_visible(spriteSetId !== '')
     picture.show({ type: 'picture', spriteSetId, spriteId })
   }
-  noPicture.connect('clicked', () => showPicture({ spriteSetId: '', spriteId: 0 }))
+  signalsOf(noPicture).connect(noPicture, 'clicked', () => showPicture({ spriteSetId: '', spriteId: 0 }))
   showPicture(draft)
   pictureGroup.add(picture.row)
 
@@ -317,7 +318,7 @@ export function presentItemDialog(
   const save = new Gtk.Button({ label: options.saveLabel })
   save.add_css_class('suggested-action')
   const cancel = new Gtk.Button({ label: _('Cancel') })
-  cancel.connect('clicked', () => dialog.close())
+  signalsOf(cancel).connect(cancel, 'clicked', () => dialog.close())
 
   const header = new Adw.HeaderBar({ showStartTitleButtons: false, showEndTitleButtons: false })
   header.pack_start(cancel)
@@ -358,11 +359,11 @@ export function presentItemDialog(
     goneBanner.set_revealed(gone)
     sync()
   }
-  priceRow.connect('notify::value', sync)
-  consumedRow.connect('notify::active', sync)
-  for (const row of [attackRow, defenseRow, heartsRow]) row.connect('notify::value', sync)
-  swingRow.connect('notify::selected', sync)
-  save.connect('clicked', () => {
+  signalsOf(priceRow).connect(priceRow, 'notify::value', sync)
+  signalsOf(consumedRow).connect(consumedRow, 'notify::active', sync)
+  for (const row of [attackRow, defenseRow, heartsRow]) signalsOf(row).connect(row, 'notify::value', sync)
+  signalsOf(swingRow).connect(swingRow, 'notify::selected', sync)
+  signalsOf(save).connect(save, 'clicked', () => {
     finishTyping(dialog)
     nameField.commit()
     words.commit()
