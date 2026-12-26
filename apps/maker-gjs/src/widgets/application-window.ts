@@ -1482,15 +1482,12 @@ export class ApplicationWindow
     // the change applies without a reload. The engine ref is per-scene +
     // lazy, so resolve it on every call.
     this._projectStore.on('tile-properties-changed', ({ spriteSetId }) => {
-      this._engineCtl.engine?.refreshTileSolidsForSpriteSet(spriteSetId)
+      const sheet = this._projectStore.resource?.spriteSets.get(spriteSetId)
+      this._engineCtl.engine?.refreshTileSolidsForSpriteSet(spriteSetId, sheet?.data)
       // "Show walls" reads the same descriptors the colliders are built
       // from, so it has to follow the same event — otherwise the Brush
       // sheet keeps hatching the walls as they were before the edit.
-      this._scene_editor_view.refreshTileCollision(
-        spriteSetId,
-        this._projectStore.resource?.spriteSets.get(spriteSetId)?.data?.sprites,
-      )
-      const sheet = this._projectStore.resource?.spriteSets.get(spriteSetId)
+      this._scene_editor_view.refreshTileCollision(spriteSetId, sheet?.data?.sprites)
       if (sheet?.data) this._scene_editor_view.refreshTileWords(spriteSetId, sheet)
     })
     // A brush was defined, edited or removed on a sheet (here, in the
@@ -3580,9 +3577,12 @@ export class ApplicationWindow
     store: this._projectStore,
     starterOf,
     say: (isBridge) =>
-      this._showRunToast(oldBridgeToastText(isBridge), (words) =>
-        this._offer(words, _('Fix'), () => this._openOldBridges()),
-      ),
+      this._showRunToast(oldBridgeToastText(isBridge), (words) => {
+        const toast = this._offer(words, _('Fix'), () => this._openOldBridges())
+        // It is said once in a run, to somebody who has both hands on the game.
+        toast.set_timeout(10)
+        return toast
+      }),
   })
 
   /** The run that is on has the change at once: its walls follow the sheet. */

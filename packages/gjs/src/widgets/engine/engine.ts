@@ -684,8 +684,8 @@ export class Engine extends Adw.Bin {
   }
 
   /** Forward — refreshes `tile.solid` on every placement of ANY sprite of a set. */
-  public refreshTileSolidsForSpriteSet(spriteSetId: string): void {
-    this._excalibur?.refreshTileSolidsForSpriteSet(spriteSetId)
+  public refreshTileSolidsForSpriteSet(spriteSetId: string, sheet?: SpriteSetData | null): void {
+    this._excalibur?.refreshTileSolidsForSpriteSet(spriteSetId, sheet)
   }
 
   /**
