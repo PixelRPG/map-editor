@@ -250,13 +250,15 @@ export function broadcastCredits(
  * Broadcast a new map — reference plus the whole map data, chunked by
  * the session. Also the duplicate path: a duplicate is a create under a
  * fresh id/path. The peer has no other way to obtain the map file.
+ * `followedBy` for a map that comes back to its place in the list.
  */
 export function broadcastMapCreate(
   session: ProjectSyncSession | null,
   reference: MapReference,
   mapData: MapData,
+  followedBy?: readonly string[],
 ): void {
-  session?.sendMapCreate({ reference, mapData })
+  session?.sendMapCreate({ reference, mapData, ...(followedBy && { followedBy }) })
 }
 
 /** Broadcast a map rename, with the name `before`; peers rename reference + live map by id. */

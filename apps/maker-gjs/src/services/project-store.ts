@@ -1520,9 +1520,10 @@ export class ProjectStore {
    */
   removeMap(mapId: string): UndoOffer | null {
     const data = this.data
-    const index = data?.maps?.findIndex(({ id }) => id === mapId) ?? -1
     if (!data?.maps || data.maps.length <= 1) return null
+    const index = data.maps.findIndex(({ id }) => id === mapId)
     const reference = data.maps[index]
+    const followedBy = data.maps.slice(index + 1).map(({ id }) => id)
     const mapData = this.mapDatas().find(({ id }) => id === mapId)
     const wasStart = this.startMapId() === mapId
     if (!this._applyMapRemoval(mapId)) return null
@@ -1531,13 +1532,13 @@ export class ProjectStore {
     return {
       left: () => this.data === data && !data.maps.some(({ id }) => id === mapId),
       undo: () => {
-        if (!mapData || !this._bringMapBack(reference, mapData, index)) return
+        if (!mapData || !this._bringMapBack(reference, mapData, followedBy)) return
         if (wasStart && this.startMapId() === startSince) this.setStartMap(mapId)
       },
     }
   }
 
-  private _bringMapBack(reference: MapReference, mapData: MapData, index: number): boolean {
+  private _bringMapBack(reference: MapReference, mapData: MapData, followedBy: readonly string[]): boolean {
     const data = this.data
     const { resource } = this
     if (!data || !resource || !isPlainFilename(reference.id)) return false
@@ -1546,11 +1547,9 @@ export class ProjectStore {
       this._events.emit('notice', { kind: 'map-save-failed' })
       return false
     }
-    applyMapCreate(data, reference)
-    // A friend gets it as the last one, and both lists have to be the same.
-    if (!this._session) data.maps.splice(index, 0, ...data.maps.splice(-1, 1))
+    applyMapCreate(data, reference, followedBy)
     this._persistProject()
-    broadcastMapCreate(this._session, reference, mapData)
+    broadcastMapCreate(this._session, reference, mapData, followedBy)
     this._readNewMap(reference.id)
     this._events.emit('maps-changed', { added: reference.id })
     return true
@@ -1729,7 +1728,8 @@ export class ProjectStore {
       console.warn('[ProjectStore] Failed to write peer map:', paths.file)
       return false
     }
-    applyMapCreate(data, { ...payload.reference, id, path: paths.referencePath })
+    const followedBy = Array.isArray(payload.followedBy) ? payload.followedBy : []
+    applyMapCreate(data, { ...payload.reference, id, path: paths.referencePath }, followedBy)
     this._persistProject()
     this._readNewMap(id)
     this._events.emit('maps-changed', { added: id })

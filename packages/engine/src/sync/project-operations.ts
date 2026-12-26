@@ -390,6 +390,8 @@ export interface SpriteSetRemoveOp {
 export interface MapCreatePayload {
   reference: MapReference
   mapData: MapData
+  /** The maps that come after it in the list, for one that comes back to its place; without them it is the last. */
+  followedBy?: readonly string[]
 }
 
 /**
@@ -1498,13 +1500,21 @@ export function createTitleSetOp(args: {
  * Keeps the `startup.initialMapId ∈ maps[]` invariant: a project whose
  * start map does not resolve — the very first map of an empty project,
  * or one whose start map was deleted — starts on the new map.
+ *
+ * A new one goes before the first of `followedBy` that is there. Names and not
+ * an index: with a friend's list some maps may be new or gone.
  */
-export function applyMapCreate(data: GameProjectData, reference: MapReference): void {
+export function applyMapCreate(
+  data: GameProjectData,
+  reference: MapReference,
+  followedBy: readonly string[] = [],
+): void {
   data.maps ??= []
   const maps = data.maps
   const idx = maps.findIndex((m) => m.id === reference.id)
+  const next = followedBy.map((id) => maps.findIndex((m) => m.id === id)).find((at) => at >= 0)
   if (idx >= 0) maps[idx] = reference
-  else maps.push(reference)
+  else maps.splice(next ?? maps.length, 0, reference)
   const startup = data.startup
   if (startup && !maps.some((m) => m.id === startup.initialMapId)) startup.initialMapId = reference.id
 }

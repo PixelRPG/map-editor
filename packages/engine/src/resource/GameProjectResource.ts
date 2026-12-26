@@ -188,6 +188,16 @@ export class GameProjectResource {
     }
   }
 
+  /** Keeps the maps in the order of the project: one that is loaded later may belong between the others. */
+  private sortMaps(): void {
+    for (const { id } of this.data.maps) {
+      const map = this.mapResources.get(id)
+      if (!map) continue
+      this.mapResources.delete(id)
+      this.mapResources.set(id, map)
+    }
+  }
+
   /**
    * Loads a single map by ID
    */
@@ -212,6 +222,7 @@ export class GameProjectResource {
       if (resource.mapData && migrateMapItems(this.data, resource.mapData)) this.itemsMigrated = true
       dropStandIns(this.data)
       this.mapResources.set(mapId, resource)
+      this.sortMaps()
       this.unreadMaps.delete(mapId)
       this.logger.debug(`Loaded map: ${mapId} from ${fullPath}`)
       return resource

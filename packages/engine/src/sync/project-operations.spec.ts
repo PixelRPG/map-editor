@@ -982,6 +982,14 @@ export default async () => {
       expect(empty.startup.initialMapId).toBe('first')
     })
 
+    await it('applyMapCreate puts a map back before the first of those that followed it and are still there', async () => {
+      const data = dataWithMaps(['forest', 'beach'])
+      applyMapCreate(data, mapRef('cave'), ['gone', 'beach', 'forest'])
+      expect(data.maps.map((m) => m.id)).toStrictEqual(['forest', 'cave', 'beach'])
+      applyMapCreate(data, mapRef('hill'), ['gone'])
+      expect(data.maps.map((m) => m.id)).toStrictEqual(['forest', 'cave', 'beach', 'hill'])
+    })
+
     await it('applyMapRename renames the reference and the loaded map', async () => {
       const data = dataWithMaps(['forest', 'cave'])
       const loaded = [{ id: 'cave', name: 'Cave' } as MapData]
