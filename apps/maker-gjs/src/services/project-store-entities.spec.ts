@@ -1,11 +1,12 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { EntityDefinition, MapData, MapReference } from '@pixelrpg/engine'
+import type { GameProjectData, EntityDefinition, MapData, MapReference } from '@pixelrpg/engine'
 
 import {
   buildRefOptions,
   friendsOption,
   findEntityById,
   itemChoices,
+  peopleNames,
   placementChoices,
 } from './project-store-entities.ts'
 
@@ -61,6 +62,22 @@ export default async () => {
       expect(friendsOption(undefined)).toStrictEqual({})
       const both = { companion: { enabled: true }, 'combat-action': { enabled: true } }
       expect(friendsOption({ gameSystems: both })).toStrictEqual({ hasFights: true })
+    })
+
+    await it('knows what the people are called in every language, and no thing among them', async () => {
+      const person = (id: string, name: string, names?: Record<string, string>): EntityDefinition => ({
+        id,
+        name,
+        ...(names && { names }),
+        components: [],
+        editorData: { template: 'npc' },
+      })
+      const project = {
+        languages: { default: 'en', others: ['de'] },
+        entityLibrary: [person('miller', 'Miller', { de: 'Müller' }), person('tom', 'Tom'), { ...npc, id: 'chest' }],
+      } as unknown as GameProjectData
+      expect(peopleNames(project)).toStrictEqual([{ en: 'Miller', de: 'Müller' }, 'Tom'])
+      expect(peopleNames(null)).toStrictEqual([])
     })
 
     await it('lists the things of every map, each under the name it goes by there', async () => {

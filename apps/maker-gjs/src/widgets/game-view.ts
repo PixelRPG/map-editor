@@ -12,6 +12,7 @@ import type {
   RoutineDefinition,
   UiSkinEdges,
 } from '@pixelrpg/engine'
+import { textLanguages } from '@pixelrpg/engine'
 import {
   type ActionPlace,
   type ComponentRefOptions,
@@ -37,7 +38,7 @@ import type { AskOnMap } from '../services/action-asker.ts'
 import { coverKey } from './game/cover-key.ts'
 import { openRoutineRow, type RoutineRow } from '../services/game-routines.model.ts'
 import type { ItemRow } from '../services/game-items.model.ts'
-import { draftSlot, draftSwing, EMPTY_ITEM_DRAFT, type ItemDraft, type ItemForm } from '../services/items-edit.ts'
+import { draftOfItem, EMPTY_ITEM_DRAFT, type ItemDraft, type ItemForm } from '../services/items-edit.ts'
 import type { GameRulesModel, HeartsEmpty } from '../services/game-rules-model.ts'
 import type { PlayerOptionsSummary } from '../services/player-options-summary.model.ts'
 import { DEFAULT_GAME_SECTION, GAME_SECTIONS, type GameSection, isGameSection } from '../services/game-section.ts'
@@ -748,21 +749,9 @@ export class GameView extends ResponsiveEditorView {
   private _editItem(row: ItemRow | null): void {
     const callbacks = this._callbacks
     if (!callbacks || !this._model) return
-    const draft: ItemDraft = row
-      ? {
-          name: row.name,
-          kind: row.kind,
-          spriteSetId: row.icon?.spriteSetId ?? '',
-          spriteId: row.icon?.spriteId ?? 0,
-          price: row.price ?? 0,
-          useActions: row.use ? (JSON.parse(JSON.stringify(row.use.actions)) as ActionData[]) : [],
-          useConsumed: row.use?.consumed === true,
-          slot: draftSlot(row.kind, row.slot),
-          swing: draftSwing(row.swing),
-          attack: row.modifiers?.attack ?? 0,
-          defense: row.modifiers?.defense ?? 0,
-          maxHp: row.modifiers?.maxHp ?? 0,
-        }
+    const languages = textLanguages(this._model.projectResource?.data)
+    const draft = row
+      ? draftOfItem({ ...row, name: row.names, price: row.price ?? 0 }, languages)
       : { ...EMPTY_ITEM_DRAFT }
     this._showItemForm({ id: row?.id ?? null, draft, opened: draft })
   }

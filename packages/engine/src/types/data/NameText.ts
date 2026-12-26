@@ -1,5 +1,6 @@
 import {
   isLocaleCode,
+  listedLocales,
   localesOfText,
   type LocalizedText,
   ownText,
@@ -8,6 +9,7 @@ import {
   withLocaleText,
 } from './LocalizedText.ts'
 import type { Properties } from './Properties.ts'
+import { sameJsonValue } from '../../utils/json-edit.ts'
 
 /**
  * The name of a game, a map or a figure as the file keeps it. `name` stays a
@@ -101,4 +103,38 @@ export function speakerCalled(
       now = withLocaleText(now, code, words, languages)
   }
   return now
+}
+
+/**
+ * `next` where somebody just wrote the name of one of `people` in one language:
+ * it is that person in the others too, unless other words were written there.
+ * Two people of the same name leave it open who is meant.
+ */
+export function speakerChosen(
+  before: LocalizedText | undefined,
+  next: LocalizedText,
+  people: readonly LocalizedText[],
+  languages: TextLanguages,
+): LocalizedText {
+  const say = (text: LocalizedText | undefined, code: string) => ownText(text, code, languages) || undefined
+  const written = localesOfText(next, languages).find(
+    (code) => say(next, code) && say(next, code) !== say(before, code),
+  )
+  if (!written) return next
+  const called = (words: string | undefined) => people.filter((name) => words && say(name, written) === words)
+  const [who, ...others] = called(say(next, written))
+  if (!who || others.some((other) => !sameJsonValue(other, who))) return next
+  const old = called(say(before, written))
+  return listedLocales(languages).reduce<LocalizedText>((now, code) => {
+    const [held, name] = [say(now, code), say(who, code)]
+    const isFree = held === undefined || old.some((one) => say(one, code) === held)
+    if (code === written || !isFree || name === held) return now
+    // The other language of whoever spoke before says nothing about this one.
+    if (name === undefined) return typeof now === 'string' ? now : without(now, code)
+    return withLocaleText(now, code, name, languages)
+  }, next)
+}
+
+function without(text: Readonly<Record<string, string>>, code: string): LocalizedText {
+  return Object.fromEntries(Object.entries(text).filter(([key]) => key !== code))
 }

@@ -73,7 +73,7 @@ const EN = textLanguages(null)
 
 /** The form of `item`, or of a new one, with `changes` made in it. */
 function form(item: ItemDefinition | null, changes: Partial<ItemDraft>): ItemForm {
-  const opened = item ? draftOfItem(item, 'en') : { ...EMPTY_ITEM_DRAFT }
+  const opened = item ? draftOfItem(item, EN) : { ...EMPTY_ITEM_DRAFT }
   return { id: item?.id ?? null, draft: { ...opened, ...changes }, opened }
 }
 /** The game's words are English, and German became the default later. */
@@ -99,7 +99,7 @@ export default async () => {
 
     await it('edits in place: keeps id, note and stack, drops a zero price and an empty picture', async () => {
       const draft = {
-        ...draftOfItem({ ...potion, price: 9, icon: { spriteSetId: 's', spriteId: 3 } }, 'en'),
+        ...draftOfItem({ ...potion, price: 9, icon: { spriteSetId: 's', spriteId: 3 } }, EN),
         price: 0,
         spriteSetId: '',
       }
@@ -109,12 +109,38 @@ export default async () => {
 
     await it('renames only the default language of a translated name', async () => {
       const base: ItemDefinition = { ...potion, name: { en: 'Potion', de: 'Trank' } }
-      const next = itemFromDraft({ ...draftOfItem(base, 'en'), name: 'Elixir' }, base, [base], EN)
+      const next = itemFromDraft({ ...draftOfItem(base, EN), name: 'Elixir' }, base, [base], EN)
       expect(next.name).toStrictEqual({ en: 'Elixir', de: 'Trank' })
     })
 
+    await it('writes the name in each language it was given one in, and takes an emptied one away', async () => {
+      const three = textLanguages({ languages: { default: 'en', others: ['de', 'fr'] } })
+      const base: ItemDefinition = { ...potion, name: { en: 'Potion', de: 'Trank' } }
+      const opened = draftOfItem(base, three)
+      expect([opened.name, opened.otherNames]).toStrictEqual(['Potion', { de: 'Trank' }])
+      const said = (otherNames: ItemDraft['otherNames']) =>
+        itemFromDraft({ ...opened, otherNames }, base, [base], three).name
+      expect(said({ de: 'Trank' })).toBe(base.name)
+      expect(said({ de: 'Zaubertrank ', fr: ' Potion ' })).toStrictEqual({
+        en: 'Potion',
+        de: 'Zaubertrank',
+        fr: 'Potion',
+      })
+      expect(said({ de: '' })).toStrictEqual({ en: 'Potion' })
+      // Written by a friend while the form was open.
+      const store = fakeStore([{ ...base, name: { en: 'Potion', de: 'Trank', fr: 'Breuvage' } }])
+      const saved = saveItemForm(
+        store,
+        { id: 'potion', draft: { ...opened, otherNames: { de: 'Saft' } }, opened },
+        three,
+      )
+      expect(saved?.item.name).toStrictEqual({ en: 'Potion', de: 'Saft', fr: 'Breuvage' })
+      const fresh = itemFromDraft({ ...EMPTY_ITEM_DRAFT, name: 'Rope', otherNames: { de: 'Seil' } }, null, [], three)
+      expect(fresh.name).toStrictEqual({ en: 'Rope', de: 'Seil' })
+    })
+
     await it('keeps the language of an older name after another one became the default', async () => {
-      const draft = draftOfItem(potion, 'de')
+      const draft = draftOfItem(potion, SWAPPED)
       expect(draft.name).toBe('Potion')
       expect(itemFromDraft({ ...draft, price: 3 }, potion, [potion], SWAPPED).name).toBe('Potion')
       const renamed = itemFromDraft({ ...draft, name: 'Trank' }, potion, [potion], SWAPPED)
@@ -124,9 +150,10 @@ export default async () => {
     })
 
     await it('opens an item as a draft, with the picture and price', async () => {
-      const draft = draftOfItem({ ...potion, icon: { spriteSetId: 's', spriteId: 3 }, price: 4 }, 'en')
+      const draft = draftOfItem({ ...potion, icon: { spriteSetId: 's', spriteId: 3 }, price: 4 }, EN)
       expect(draft).toStrictEqual({
         name: 'Potion',
+        otherNames: {},
         kind: 'thing',
         spriteSetId: 's',
         spriteId: 3,
@@ -169,9 +196,9 @@ export default async () => {
     })
 
     await it('opens gear that goes nowhere on "Nowhere", and any other thing on the hand', async () => {
-      expect(draftOfItem({ id: 'trophy', name: 'Trophy', kind: 'gear' }, 'en').slot).toBe('none')
-      expect(draftOfItem({ id: 'cloak', name: 'Cloak', kind: 'gear', slot: 'body' }, 'en').slot).toBe('body')
-      expect(draftOfItem(potion, 'en').slot).toBe('hand')
+      expect(draftOfItem({ id: 'trophy', name: 'Trophy', kind: 'gear' }, EN).slot).toBe('none')
+      expect(draftOfItem({ id: 'cloak', name: 'Cloak', kind: 'gear', slot: 'body' }, EN).slot).toBe('body')
+      expect(draftOfItem(potion, EN).slot).toBe('hand')
     })
 
     await it('stores a swing for a hand item, nothing for steady, and keeps one a newer build wrote', async () => {
@@ -192,9 +219,9 @@ export default async () => {
       )
       expect(body.swing).toBe(undefined)
       const newer: ItemDefinition = { id: 'whip', name: 'Whip', kind: 'gear', slot: 'hand', swing: 'lash' }
-      const kept = itemFromDraft(draftOfItem(newer, 'en'), newer, [newer], EN)
+      const kept = itemFromDraft(draftOfItem(newer, EN), newer, [newer], EN)
       expect(kept.swing).toBe('lash')
-      expect(draftOfItem(newer, 'en').swing).toBe('steady')
+      expect(draftOfItem(newer, EN).swing).toBe('steady')
     })
 
     await it('stores gear that goes nowhere with no slot and no modifiers', async () => {
@@ -235,7 +262,7 @@ export default async () => {
         EN,
       )
       expect(key.use).toStrictEqual({ actions: heal })
-      expect(draftOfItem(thing, 'en').useConsumed).toBe(true)
+      expect(draftOfItem(thing, EN).useConsumed).toBe(true)
     })
 
     await it('removes an unused item at once and Undo puts it back', async () => {

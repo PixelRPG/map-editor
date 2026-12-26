@@ -226,6 +226,7 @@ import {
 import {
   buildRefOptions,
   friendsOption,
+  peopleNames,
   placementChoices,
   taskChoices,
   type PlacementOption,
@@ -285,6 +286,7 @@ import {
   writeTileSurface,
 } from './project-store-sprite-sets.ts'
 import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
+import { creditNames } from './new-game-names.ts'
 import { speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -801,6 +803,7 @@ export class ProjectStore {
     items: RefOption[]
     tasks: RefOption[]
     placements: PlacementOption[]
+    peopleNames: () => LocalizedText[]
     createFlag: (name: string, kind?: FlagKind, scope?: FlagScope) => string | null
     createItem: (name: string) => string | null
     routines: RoutineOption[]
@@ -824,6 +827,7 @@ export class ProjectStore {
       ...friendsOption(resource?.data),
       languages: this.languages(),
       tasks: taskChoices(this.tasks(), this.languages().default),
+      peopleNames: () => peopleNames(this.data),
       createFlag: (name, kind, scope) => this.createFlag(name, kind, scope),
       createItem: (name) => this.createItem(name),
       createRoutine: (name) => this.createRoutine(name),
@@ -2266,7 +2270,9 @@ export class ProjectStore {
       if (!imported) return null
       spriteSetId = imported.id
     }
-    const credits = mergePackCredit(this.credits(), pack.credit)
+    const { credit } = pack
+    // In the language of the app, as a new game has them.
+    const credits = mergePackCredit(this.credits(), { ...credit, name: creditNames()[credit.id] ?? credit.name })
     if (credits !== this.credits()) this.setCredits(credits)
 
     if (mapId) this._attachToMap(mapId, spriteSetId)

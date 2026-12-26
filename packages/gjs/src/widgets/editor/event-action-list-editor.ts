@@ -23,6 +23,7 @@ import {
   mapLeft,
   mapRight,
   mapTop,
+  speakerChosen,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
@@ -1012,7 +1013,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
           this._textRow(
             _('Speaker (optional)'),
             () => (list[index] as typeof action).speaker ?? ownSpeaker(),
-            (v) => patch({ speaker: speakerWritten((list[index] as typeof action).speaker, v, ownSpeaker()) }),
+            (v) => {
+              const before = (list[index] as typeof action).speaker
+              const people = this._refOptions.peopleNames?.() ?? []
+              const next = speakerChosen(before, v, people, this._textLanguage.languages)
+              patch({ speaker: speakerWritten(before, next, ownSpeaker()) })
+            },
           ),
         ]
       case 'teleport':
