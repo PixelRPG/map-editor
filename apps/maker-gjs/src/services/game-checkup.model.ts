@@ -37,6 +37,7 @@ import { type Walled, type WalledIn, walledInRows } from './walled-in.ts'
 import type { SystemOffButUsed } from './systems-off-but-used.ts'
 import type { TaskNeverDone } from './tasks-never-done.ts'
 import type { StartTooMany } from './starts-too-many.ts'
+import type { EndFact, EndFinding } from './reach/end-finding.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
 /** How a row reads: a blocker, a smell worth saying, or the all-clear. */
@@ -155,6 +156,8 @@ export type CheckupFact =
   | { readonly kind: 'round-and-round'; readonly name: string; readonly mapName: string; readonly certain: boolean }
   /** More of them than the group lists one by one. */
   | { readonly kind: 'more-no-stops'; readonly count: number }
+  /** Nobody ever gets to the end of the game. */
+  | EndFact
   /** More unreachable maps than the group lists one by one. */
   | { readonly kind: 'more-unreachable'; readonly count: number }
 
@@ -218,6 +221,8 @@ export interface GameCheckupInput {
   readonly doors?: Iterable<CheckupDoor>
   /** Doors that put the hero into a wall (`arrivalsInWalls`). */
   readonly arrivalsInWalls?: readonly ArrivalInWall[]
+  /** That the game cannot be finished, and why (`endFinding`). */
+  readonly noEnd?: EndFinding | null
   /** Gates and doors with walls in the hero's way (`walledIn`). */
   readonly walledIn?: readonly WalledIn[]
   /**
@@ -378,6 +383,10 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
+  // It says more than the rows about the same gate, item or map, so those stay out below.
+  const { noEnd } = input
+  if (noEnd) problems.push(noEnd.row)
+
   for (const { mapId, name, file } of missingMaps) {
     problems.push({
       id: `map-missing:${mapId}`,
@@ -433,7 +442,10 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
-  for (const row of walledInRows(input.walledIn, names)) (row.severity === 'problem' ? problems : hints).push(row)
+  const walled = input.walledIn?.filter(
+    ({ mapId, placementId }) => mapId !== noEnd?.place?.mapId || placementId !== noEnd.place.placementId,
+  )
+  for (const row of walledInRows(walled, names)) (row.severity === 'problem' ? problems : hints).push(row)
 
   for (const { spriteSetId, name, file } of input.missingPictures ?? []) {
     const mapNames = maps
@@ -573,7 +585,8 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   }
 
   // A hint: what waits for it need not be on the way to the end.
-  for (const { itemName, askers } of (input.itemsNobodyGives ?? []).slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
+  const ungiven = (input.itemsNobodyGives ?? []).filter(({ itemName }) => itemName !== noEnd?.itemName)
+  for (const { itemName, askers } of ungiven.slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
     const [asker, ...others] = askers
     hints.push({
       id: `item-nobody-gives:${itemName}`,
@@ -686,7 +699,7 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     hints.push({ id: `texts-missing:${code}`, fact, severity: 'hint', link: null })
   }
 
-  const unreachable = unreachableMaps(maps, doors, input.startMapId ?? null)
+  const unreachable = unreachableMaps(maps, doors, input.startMapId ?? null).filter(({ id }) => id !== noEnd?.mapId)
   for (const map of unreachable.slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
     hints.push({
       id: `map-unreachable:${map.id}`,
