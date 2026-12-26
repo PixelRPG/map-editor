@@ -210,5 +210,19 @@ export default async function () {
       expect(ran).toHaveLength(2)
       expect(history.canUndo()).toBe(false)
     })
+
+    await it('makes the newest step part of the one before, and leaves one alone that has none before it', async () => {
+      const { scene, history } = await twoMaps()
+      const [first, second] = [makeCommand(), makeCommand()]
+      history.execute(first)
+      history.joinNewest('village', first)
+      expect(history.canUndo()).toBe(true)
+      history.execute(second)
+      history.joinNewest('village', second)
+      expect(SessionState.get(scene, UndoStackComponent)?.commands).toStrictEqual([first])
+      history.undo()
+      expect(history.canUndo()).toBe(false)
+      expect(history.canRedo()).toBe(true)
+    })
   })
 }

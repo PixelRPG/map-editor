@@ -1264,7 +1264,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (!definition) return null
     const teleport = readDoorTeleport(definition.components)
     if (!teleport) return null
-    return { tile: { x: placement.tileX, y: placement.tileY }, definition, teleport }
+    const tile = { x: placement.tileX, y: placement.tileY }
+    return { tile, definition, teleport, libraryId: placement.defId ?? null }
   }
 
   /**

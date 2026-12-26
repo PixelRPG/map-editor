@@ -670,8 +670,8 @@ export class ApplicationWindow
       this._roomOn(mapId, (map, library) => doorRoom(map, library, tile, definition, without)),
     freeArrival: (mapId, tile, without) =>
       this._roomOn(mapId, (map, library) => freeArrival(map, library, tile, without)) ?? tile,
-    wayBackOf: (mapId, { tile, teleport }) =>
-      wayBackOf({ mapId, tile, teleport }, this._loadedProject?.resource.maps.get(teleport.targetMapId ?? '')),
+    wayBackOf: (mapId, door) =>
+      wayBackOf({ mapId, ...door }, this._loadedProject?.resource.maps.get(door.teleport.targetMapId ?? '')),
     takeOff: (thing) => this._projectStore.takeOffMap(thing),
     askForMap: ({ mapId, question, door, home }, onChoose) => {
       const project = this._loadedProject

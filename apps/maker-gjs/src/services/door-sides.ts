@@ -6,6 +6,7 @@ import {
   getComponentData,
   type MapResource,
   resolvePlacementDefinition,
+  sameJsonValue,
   tileKey,
 } from '@pixelrpg/engine'
 import type { DoorSide, DoorTeleport, Tile } from '@pixelrpg/gjs'
@@ -87,23 +88,41 @@ const BESIDE = 1
 
 /**
  * The way back that was laid with where `door` leads now, on the map it leads
- * to: beside the arrival, and leading beside the door. Only one the app laid,
- * which carries its own definition; one that somebody took from the library
- * and put there is theirs.
+ * to: beside the arrival, and leading beside the door. Only one the app laid
+ * for sure: placed by the app, never changed, and but for where it leads a copy
+ * of the door. Two doors somebody made to lead to each other stand there just
+ * so, so a door that is not from the library has none, and of two nobody can say.
  */
 export function wayBackOf(
-  door: { readonly mapId: string; readonly tile: Tile; readonly teleport: DoorTeleport },
+  door: {
+    readonly mapId: string
+    readonly tile: Tile
+    readonly definition: EntityDefinition
+    readonly teleport: DoorTeleport
+    readonly libraryId?: string | null
+  },
   map: MapResource | null | undefined,
 ): PlacedThing | null {
   const { targetTileX: x, targetTileY: y } = door.teleport
-  if (!map?.mapData || x === undefined || y === undefined) return null
-  const placement = map.mapData.objectPlacements?.find(({ inline, tileX, tileY }) => {
-    const back = inline && getComponentData(inline, 'teleport')
+  if (!map?.mapData || !door.libraryId || x === undefined || y === undefined) return null
+  const found = (map.mapData.objectPlacements ?? []).filter(({ id, inline, overrides, tileX, tileY }) => {
+    if (inline?.id !== id || overrides || !isCopyOf(inline, door.definition)) return false
+    const back = getComponentData(inline, 'teleport')
     const { targetMapId, targetTileX: toX, targetTileY: toY } = (back ?? {}) as DoorTeleport
     if (targetMapId !== door.mapId || toX === undefined || toY === undefined) return false
     return isBeside({ x: tileX, y: tileY }, { x, y }) && isBeside({ x: toX, y: toY }, door.tile)
   })
-  return placement ? { mapId: map.mapData.id, placement } : null
+  return found.length === 1 ? { mapId: map.mapData.id, placement: found[0] } : null
+}
+
+/** Whether both are the same door, wherever they lead. */
+function isCopyOf(one: EntityDefinition, other: EntityDefinition): boolean {
+  const but = (door: EntityDefinition) => ({
+    ...door,
+    id: '',
+    components: door.components.filter(({ type }) => type !== 'teleport'),
+  })
+  return sameJsonValue(but(one), but(other))
 }
 
 function isBeside(a: Tile, b: Tile): boolean {

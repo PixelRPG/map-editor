@@ -25,6 +25,8 @@ export interface DoorInfo {
   definition: EntityDefinition
   /** Its teleport component — what makes it a door at all. */
   teleport: DoorTeleport
+  /** The entry of the library it is; `null` for one that carries its own definition. */
+  libraryId?: string | null
 }
 
 /**
@@ -303,11 +305,11 @@ export class ArrivalFlow {
         : { kind: 'arrival', mapId: targetMapId, tile: arrival }
 
     this._goHome(pending, () => {
-      // Before the answer, so that the answer is the newest step, which the others join.
-      const gone = old && this.ctx.takeOff(old)
       const isSet = asker.answer(answer)
-      if (isSet && gone) this.ctx.joinNewestStep(old.mapId, gone)
       if (isSet && doorBack) this.ctx.joinNewestStep(targetMapId, doorBack)
+      // Only now: a door that still leads where it did keeps its way back.
+      const gone = isSet && old ? this.ctx.takeOff(old) : null
+      if (old && gone) this.ctx.joinNewestStep(old.mapId, gone)
       asker.comeBack(() => {
         if (!isSet) return asker.reportFailed()
         asker.reportSet(answer, moved)

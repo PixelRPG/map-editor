@@ -23,6 +23,7 @@ function rig({
   shut = '',
   free = ARRIVAL,
   old = null as string | null,
+  isStored = true,
 } = {}) {
   const log: string[] = []
   let open = 'village'
@@ -71,7 +72,7 @@ function rig({
     leave: () => say('leave'),
     answer: (answer) => {
       if (answer.kind === 'arrival') say(`point at ${answer.mapId} ${answer.tile.x},${answer.tile.y}`)
-      return true
+      return isStored
     },
     comeBack: (then) => {
       say('come back')
@@ -126,19 +127,30 @@ export default async () => {
         // Its tile is free again, for the arrival and for the new one.
         'cave: look at cave without old',
         'cave: place',
-        'village: take old off cave',
         'village: point at cave 3,3',
-        'village: join cave old',
         'village: join cave true',
+        'village: take old off cave',
+        'village: join cave old',
         'village: come back',
         'village: set',
       ])
       const other = rig({ old: 'cellar', addDoorBack: false })
       other.tap()
       expect(other.log.slice(1, 4)).toStrictEqual([
-        'village: take old off cellar',
         'village: point at cave 3,3',
+        'village: take old off cellar',
         'village: join cellar old',
+      ])
+    })
+
+    await it('leaves the way back where it is when the answer could not be stored', async () => {
+      const { log, tap } = rig({ old: 'cellar', addDoorBack: false, isStored: false })
+      tap()
+      expect(log).toStrictEqual([
+        'village: leave',
+        'village: point at cave 3,3',
+        'village: come back',
+        'village: failed',
       ])
     })
 
