@@ -84,6 +84,8 @@ import playerOptionsSummarySuite from './services/player-options-summary.model.s
 import projectCrossingSuite from './services/project-crossing.spec.js'
 import projectLoaderSuite from './services/project-loader.spec.js'
 import sharedCopiesSuite from './services/shared-copies.gjs.spec.js'
+import wayBackControllerSuite from './services/way-back-controller.spec.js'
+import sharingCodesSuite from './services/sharing-codes.gjs.spec.js'
 import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
 import fileExchangeSuite from './services/file-exchange.spec.js'
@@ -250,6 +252,7 @@ const PARTS = {
     sessionAdvertisementSuite,
     sessionDiscoveryIndexSuite,
     sessionEndingSuite,
+    wayBackControllerSuite,
     sessionSizeSuite,
     sessionProjectCheckSuite,
     sessionOpenFlowSuite,
@@ -283,6 +286,7 @@ const PARTS = {
     linkRowSuite,
     recentProjectsSuite,
     sharedCopiesSuite,
+    sharingCodesSuite,
     sandboxPathSuite,
   },
   // Everything one person does alone.

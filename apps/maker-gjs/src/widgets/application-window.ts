@@ -179,6 +179,7 @@ import { APP_FILES } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { GameNameQuestion } from '../services/game-name-question.ts'
 import { NameAsker } from '../services/name-asker.ts'
+import { askWayBack, notConnected } from './way-back-dialog.ts'
 import { TestRun } from '../services/test-run.ts'
 import { type PieceEdit, TilesController, type WallKind } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
@@ -415,6 +416,9 @@ export class ApplicationWindow
   declare _kept_overlay: Adw.ToastOverlay
   declare _top_overlay: Adw.ToastOverlay
   declare _connection_chip: Gtk.Box
+  declare _way_back_line: Gtk.Revealer
+  declare _way_back_label: Gtk.Label
+  declare _way_back_button: Gtk.Button
   declare _connection_label: Gtk.Label
 
   private signals = new SignalScope()
@@ -1050,6 +1054,7 @@ export class ApplicationWindow
     },
     showNotice: (message, button) => this._toasts.showSessionNotice(message, button),
     getProjectName: () => (this._loadedProject ? gameName(this._loadedProject) : null),
+    getProjectPath: () => this._loadedProject?.projectPath ?? null,
     getParentWindow: () => this,
     getDisplay: () => this.get_display(),
     addDiscoveredService: (service) => this._welcome_view.addDiscoveredService(service),
@@ -1059,6 +1064,13 @@ export class ApplicationWindow
     openSharedCopy: (path) => this._projects.loadSandbox(path),
     setStoreCollabSession: (collab) => this._projectStore.setCollabSession(collab),
     setConnectionIndicator: (indicator, who) => this._applyConnectionIndicator(indicator, who),
+    showWayBack: (back) => {
+      this._way_back_line.set_reveal_child(back !== null)
+      if (back) this._way_back_label.set_label(notConnected(back))
+      const missing = back && { name: back.who ?? '', words: notConnected(back) }
+      for (const view of this._rosterViews()) view.setMissing(missing)
+    },
+    askWayBack: (back, isShared) => askWayBack(this, back, isShared),
     setPresenceSession: (collab) => {
       // “The connection broke” is not true any more once somebody is back.
       if (collab) this._toasts.dismissSessionNotice()
@@ -1150,6 +1162,7 @@ export class ApplicationWindow
       this._mapPersistCtl.forget()
       this._earlierDays.open(project?.projectPath ?? null)
       this._projectStore.setProject(project)
+      this._session.gameChanged()
       // Now, and not only on the way in: the page shown until then would be filled first.
       this._openLibraryPage()
       this._atlas_view.refreshSelectedMusic()
@@ -1229,6 +1242,9 @@ export class ApplicationWindow
           'kept_overlay',
           'top_overlay',
           'connection_chip',
+          'way_back_line',
+          'way_back_label',
+          'way_back_button',
           'connection_label',
         ],
         Properties: {
@@ -1971,7 +1987,7 @@ export class ApplicationWindow
       void this._projects.openTemplate(templateId)
     })
     this.signals.connect(this._welcome_view, 'recent-selected', (_v: WelcomeView, path: string) => {
-      void this._projects.load(path)
+      this._pickGame(path)
     })
 
     this.signals.connect(this._welcome_view, 'game-copy', (_v: WelcomeView, path: string) => this._shelf.copy(path))
@@ -2116,6 +2132,7 @@ export class ApplicationWindow
     this.signals.connect(this._welcome_view, 'session-selected', (_v: WelcomeView, service: DiscoveredService) => {
       void this._session.joinLan(service)
     })
+    this.signals.connect(this._way_back_button, 'clicked', () => this._session.goBack())
     this._session.start()
 
     this._refreshSessionBrowsing()
@@ -3289,6 +3306,10 @@ export class ApplicationWindow
     this._welcome_view.setRecentProjects(loadRecentProjects(), countAllGames())
   }
 
+  private _pickGame(path: string): void {
+    void this._session.pickGame(path, () => void this._projects.load(path))
+  }
+
   /** The days on which a game was different. One is opened as a game of its own, never over this one. */
   private _presentEarlierDays(path: string, onLeft?: () => void): void {
     presentEarlierDays(this, {
@@ -3309,7 +3330,7 @@ export class ApplicationWindow
     dialog.setRecentProjects(loadAllGames())
     dialog.connect('recent-selected', (_d: RecentProjectsDialog, path: string) => {
       dialog.close()
-      void this._projects.load(path)
+      this._pickGame(path)
     })
     dialog.present(this)
   }

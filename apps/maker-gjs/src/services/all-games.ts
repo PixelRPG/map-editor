@@ -25,7 +25,7 @@ const places = (): GamePlaces => ({
   copies: new SharedCopies(),
 })
 
-type Found = Pick<RecentProjectEntry, 'path' | 'shared' | 'own' | 'ownVersion'>
+type Found = Pick<RecentProjectEntry, 'path' | 'shared' | 'own' | 'ownVersion' | 'builtWith'>
 
 /** The games on disk that are not among `recents`. No game is in it twice, however many ways lead to it. */
 function foundOnDisk({ documents, recents, copies }: GamePlaces): Found[] {

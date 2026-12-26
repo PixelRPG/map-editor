@@ -27,6 +27,16 @@ export interface CollaboratorEntry {
   readonly fullView?: boolean
 }
 
+/** No participant has it: they all have a colour. */
+const AWAY = '#77767b'
+
+/** A friend whose game is open here and who is not there. */
+export interface MissingFriend {
+  readonly name: string
+  /** What the chip says of it. */
+  readonly words: string
+}
+
 /**
  * The overlapping discs the chip shows: one per participant in that
  * participant's cursor colour, the AI's marked with a star, capped at
@@ -40,6 +50,7 @@ export interface CollaboratorEntry {
 export class AvatarStack extends Gtk.Widget {
   private _participants: CollaboratorEntry[] = []
   private _paused = false
+  private _missing: MissingFriend | null = null
 
   static {
     GObject.registerClass({ GTypeName: 'PixelRpgAvatarStack' }, AvatarStack)
@@ -50,8 +61,10 @@ export class AvatarStack extends Gtk.Widget {
     this.valign = Gtk.Align.CENTER
   }
 
-  setParticipants(participants: CollaboratorEntry[]): void {
+  /** `missing` has a grey disc behind the others. */
+  setParticipants(participants: CollaboratorEntry[], missing: MissingFriend | null): void {
     this._participants = participants
+    this._missing = missing
     this.queue_resize()
     this.queue_draw()
   }
@@ -62,26 +75,34 @@ export class AvatarStack extends Gtk.Widget {
     this.queue_draw()
   }
 
+  private get _count(): number {
+    return this._participants.length + (this._missing ? 1 : 0)
+  }
+
   vfunc_measure(orientation: Gtk.Orientation, _forSize: number): [number, number, number, number] {
     if (orientation === Gtk.Orientation.HORIZONTAL) {
-      const w = Math.max(avatarStackWidth(this._participants.length), 1)
+      const w = Math.max(avatarStackWidth(this._count), 1)
       return [w, w, -1, -1]
     }
     return [AVATAR_STACK_HEIGHT, AVATAR_STACK_HEIGHT, -1, -1]
   }
 
   vfunc_snapshot(snapshot: Gtk.Snapshot): void {
-    const slots = avatarSlots(this._participants.length)
+    const slots = avatarSlots(this._count)
     for (const slot of slots) {
       const participant = this._participants[slot.index]
-      if (!participant) continue
-      this._drawDisc(snapshot, slot, participant)
+      if (participant) this._drawDisc(snapshot, slot, participant)
+      else if (this._missing) this._drawDisc(snapshot, slot, { name: this._missing.name, color: AWAY })
     }
     const aiSlot = slots.find((slot) => this._participants[slot.index]?.isAI)
     if (this._paused && aiSlot) this._drawPause(snapshot, aiSlot)
   }
 
-  private _drawDisc(snapshot: Gtk.Snapshot, slot: AvatarSlot, participant: CollaboratorEntry): void {
+  private _drawDisc(
+    snapshot: Gtk.Snapshot,
+    slot: AvatarSlot,
+    participant: Pick<CollaboratorEntry, 'name' | 'color'> & { isAI?: boolean },
+  ): void {
     const rgba = new Gdk.RGBA()
     if (!rgba.parse(participant.color)) rgba.parse('#9aa0a6')
     // A hairline ring in the window background separates overlapping discs.
@@ -147,6 +168,7 @@ export class RosterChip extends Gtk.Button {
   private _invite: Gtk.Image
   private _paused = false
   private _participants: CollaboratorEntry[] = []
+  private _missing: MissingFriend | null = null
 
   static {
     GObject.registerClass(
@@ -197,7 +219,7 @@ export class RosterChip extends Gtk.Button {
   }
 
   get rosterSize(): number {
-    return this._participants?.length ?? 0
+    return (this._participants?.length ?? 0) + (this._missing ? 1 : 0)
   }
 
   get paused(): boolean {
@@ -220,32 +242,45 @@ export class RosterChip extends Gtk.Button {
    */
   setParticipants(participants: CollaboratorEntry[]): void {
     this._participants = participants
-    if (participants.length === 0) {
+    this._show()
+  }
+
+  /** The friend whose game this is and who is not there, for as long as there is a way back to them. */
+  setMissing(missing: MissingFriend | null): void {
+    this._missing = missing
+    this._show()
+  }
+
+  private _show(): void {
+    const { _participants: participants, _missing: missing } = this
+    if (this.rosterSize === 0) {
       this._applySolo()
       this.notify('roster-size')
       return
     }
     this._invite.set_visible(false)
     this._stack.set_visible(true)
-    this._stack.setParticipants(participants)
-    const extra = overflowCount(participants.length)
+    this._stack.setParticipants(participants, missing)
+    const extra = overflowCount(this.rosterSize)
     this._overflow.set_label(extra > 0 ? `+${extra}` : '')
     this._overflow.set_visible(extra > 0)
-    this.set_tooltip_text(
-      participants.length === 1
-        ? _('%s is in this session').replace('%s', participants[0].name)
-        : _('%d people in this session').replace('%d', String(participants.length)),
-    )
+    this.set_tooltip_text(missing?.words ?? whoIsHere(participants))
     this.notify('roster-size')
   }
 
   private _applySolo(): void {
     this._stack.set_visible(false)
-    this._stack.setParticipants([])
+    this._stack.setParticipants([], null)
     this._overflow.set_visible(false)
     this._invite.set_visible(true)
     this.set_tooltip_text(_('Invite someone to this project'))
   }
+}
+
+function whoIsHere(participants: readonly CollaboratorEntry[]): string {
+  return participants.length === 1
+    ? _('%s is in this session').replace('%s', participants[0].name)
+    : _('%d people in this session').replace('%d', String(participants.length))
 }
 
 function fillCircle(snapshot: Gtk.Snapshot, x: number, y: number, size: number, color: Gdk.RGBA): void {

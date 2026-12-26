@@ -18,10 +18,20 @@ import {
   type SessionState,
 } from './session-service.ts'
 import { recordEarlierCopies } from './recent-projects.ts'
-import { endSentence, joinedSentence, leftSentence, ownVersionName } from './session-sentences.ts'
-import { blocksJoin } from './session-state.ts'
+import {
+  endSentence,
+  joinedSentence,
+  leftSentence,
+  notSharedNow,
+  ownVersionName,
+  sharedAgainSentence,
+} from './session-sentences.ts'
+import { blocksJoin, hasLiveCollab } from './session-state.ts'
 import { SharedCopies } from './shared-copies.ts'
+import { SharingCodes } from './sharing-codes.ts'
 import { TogetherController } from './together-controller.ts'
+import type { WayBack } from './way-back.ts'
+import { type WayBackAnswer, WayBackController } from './way-back-controller.ts'
 
 /** What pair-editing needs from the window that hosts it. */
 export interface SessionCoordinatorContext {
@@ -37,6 +47,8 @@ export interface SessionCoordinatorContext {
   showNotice(message: string, button?: { label: string; press: () => void }): void
   /** The loaded project's display name, or `null` when none is open. */
   getProjectName(): string | null
+  /** Its project file, or `null` when none is open. */
+  getProjectPath(): string | null
   /** Modal parent + clipboard owner for the Together dialog. */
   getParentWindow(): Gtk.Widget
   getDisplay(): Gdk.Display | null
@@ -53,6 +65,10 @@ export interface SessionCoordinatorContext {
   setStoreCollabSession(collab: CollabSession | null): void
   /** Show (or hide, on `none`) the connection chip — REDESIGN.md § 4.7. `who`: the one of several it is about. */
   setConnectionIndicator(indicator: ConnectionIndicator, who: string | null): void
+  /** A guest is out of their friend's game and may go back in; `null` when not, or when they want it so. */
+  showWayBack(back: WayBack | null): void
+  /** Ask whether a game that was built together goes on with the friend or without. */
+  askWayBack(back: WayBack, isShared: boolean): Promise<WayBackAnswer>
   /** Live roster for the collaborators bar + camera follow. */
   setPresenceSession(collab: CollabSession | null): void
   /** The live roster, AI first, exactly as the roster chip shows it. */
@@ -90,15 +106,15 @@ export class SessionCoordinator {
   /** The copy of a host's game that is being opened. */
   private _opening: Promise<void> | null = null
   private _copyPath: string | null = null
-  /** The code of the friend's game that is open here, or was last. */
-  private _friendsCode: string | null = null
   private readonly _together: TogetherController
   private readonly _joining: JoinController
+  private readonly _wayBack: WayBackController
   /** The games nearby that are known right now, by name. */
   private readonly _nearby = new Map<string, DiscoveredService>()
-  /** Who wants to know them: the start page's list, the join dialog. */
+  /** Who wants to know them: the start page's list, the join dialog, somebody who wants to get back in. */
   private _listShown = false
   private _joinOpen = false
+  private _backWanted = false
   private readonly _toasts: JoinSurface = {
     progress: (message) => this.ctx.showToast(message),
     problem: (sentence) => this.ctx.showNotice(sentence),
@@ -114,6 +130,7 @@ export class SessionCoordinator {
     private readonly ctx: SessionCoordinatorContext,
     private readonly backend: SessionBackend = new LanSessionBackend(),
     private readonly copies = new SharedCopies(),
+    private readonly codes = new SharingCodes(),
   ) {
     this._together = new TogetherController({
       getSessionService: () => this._svc,
@@ -121,7 +138,8 @@ export class SessionCoordinator {
       showToast: (message) => this.ctx.showToast(message),
       getParentWindow: () => this.ctx.getParentWindow(),
       getDisplay: () => this.ctx.getDisplay(),
-      getHostDisplayName: () => this.ctx.getIdentity().displayName,
+      startSharing: () => this.startHosting(),
+      stopSharing: () => this._stopSharing(),
       askName: () => this.ctx.askName(),
       gameShared: () => this.ctx.gameShared(),
       getSelfPeerId: () => this._peerId,
@@ -134,7 +152,31 @@ export class SessionCoordinator {
       setAssistantPaused: (paused) => this.ctx.setAssistantPaused(paused),
       getIdentity: () => this.ctx.getIdentity(),
       registerSessionUnsub: (unsub) => this._unsubscribes.push(unsub),
+      getWayBack: () => this._wayBack.current,
+      goBack: () => this.goBack(),
     })
+    this._wayBack = new WayBackController(
+      {
+        getProjectPath: () => this.ctx.getProjectPath(),
+        isOnTheirOwn: () => ['idle', 'browsing'].includes(this._svc?.getState().kind ?? ''),
+        getNearby: () => this._nearby.values(),
+        isNearby: (code) => this._svc?.isNearby(code) ?? false,
+        setLooking: (looking) => {
+          this._backWanted = looking
+          this._refreshBrowsing()
+        },
+        changed: () => {
+          const back = this._wayBack.current
+          this.ctx.showWayBack(back?.alone ? null : back)
+          this._together.refresh()
+        },
+        sayShared: (back, join) =>
+          this.ctx.showNotice(sharedAgainSentence(back), { label: _('Join again'), press: join }),
+        ask: (back, isShared) => this.ctx.askWayBack(back, isShared),
+        join: (back, service, alone) => this._joinAgain(back, service, alone),
+      },
+      this.copies,
+    )
     this._joining = new JoinController({
       getParentWindow: () => this.ctx.getParentWindow(),
       hasOpenGame: () => this.ctx.getProject() !== null,
@@ -182,6 +224,8 @@ export class SessionCoordinator {
       const identity = this.ctx.getIdentity()
       identity.connect('notify::visible-nearby', () => {
         this._svc?.setVisibleNearby(identity.visibleNearby)
+        const path = this.ctx.getProjectPath()
+        if (path && identity.visibleNearby && this._isSharing()) this.codes.shown(path)
         this._together.refresh()
       })
     }
@@ -203,30 +247,31 @@ export class SessionCoordinator {
         this.ctx.showNotice(_('Somebody could not get into your game. Try it once more.'))
       }),
       svc.on('sandbox-project-ready', (event) => {
-        this._friendsCode = event.roomId
         this._opening = this._openCopy(event.sandboxProjectPath)
       }),
       svc.on('state-changed', (state) => this._wireSession(state)),
       svc.on('session-ended', (end) => {
         this._rememberCopy(end)
+        if (end.by === 'lost' || end.by === 'slow') this._wayBack.lost()
+        this._wayBack.refresh()
         // On a phone the open dialog would cover the sentence. A host who stops may want to share again.
         this._together.sessionEnded(end.by !== 'me' || end.role === 'joiner')
-        this.ctx.showNotice(endSentence(end), this._wayBack(end))
+        this.ctx.showNotice(endSentence(end), this._joinAgainButton(end))
       }),
       svc.on('guest-left', (end) => {
         const message = leftSentence(end)
         if (end.by === 'peer') this.ctx.showToast(message)
         else this.ctx.showNotice(message)
       }),
+      svc.on('nearby-changed', () => this._wayBack.look()),
       svc.on('games-differ', (what) => this._together.sayGamesDiffer(what)),
     ]
   }
 
   /** A host whose guest got lost still shares, so the guest gets in again with the same code. */
-  private _wayBack({ role, by }: SessionEnd): { label: string; press: () => void } | undefined {
-    const code = this._friendsCode
-    if (role === 'host' || (by !== 'lost' && by !== 'slow') || !code) return undefined
-    return { label: _('Join again'), press: () => void this.joinByRoomId(code) }
+  private _joinAgainButton({ role, by }: SessionEnd): { label: string; press: () => void } | undefined {
+    if (role === 'host' || (by !== 'lost' && by !== 'slow') || !this._wayBack.current) return undefined
+    return { label: _('Join again'), press: () => void this._wayBack.goBack() }
   }
 
   /** The local peer id — the awareness roster carries everyone but us. */
@@ -244,6 +289,7 @@ export class SessionCoordinator {
     this._unsubscribes = []
     this._collabUnsub?.()
     this._collabUnsub = null
+    this._wayBack.release()
     this._svc?.stopBrowsing()
   }
 
@@ -257,8 +303,23 @@ export class SessionCoordinator {
   }
 
   private _refreshBrowsing(): void {
-    if (this._listShown || this._joinOpen) this._svc?.startBrowsing()
+    if (this._listShown || this._joinOpen || this._backWanted) this._svc?.startBrowsing()
     else this._svc?.stopBrowsing()
+  }
+
+  /** Another project is open, or none. */
+  gameChanged(): void {
+    this._wayBack.refresh()
+  }
+
+  /** The person wants back into the friend's game. */
+  goBack(): void {
+    void this._wayBack.goBack()
+  }
+
+  /** A game was picked to go on with. `open` opens it, unless the person rather goes back to the friend it is from. */
+  async pickGame(path: string, open: () => void): Promise<void> {
+    await this._wayBack.pick(path, open)
   }
 
   /**
@@ -309,23 +370,34 @@ export class SessionCoordinator {
    * pulls the host's snapshot into a sandbox and emits
    * `sandbox-project-ready`, which the window loads.
    */
-  async joinLan(service: DiscoveredService, on: JoinSurface = this._toasts): Promise<boolean> {
+  async joinLan(
+    service: DiscoveredService,
+    on: JoinSurface = this._toasts,
+    notFound = _('This game is not shared any more.'),
+  ): Promise<boolean> {
     return this._join(
       on,
       _('Joining “%s”…').replace('%s', () => service.txt.project ?? service.name),
       () => this._svc?.joinLan(service),
-      _('This game is not shared any more.'),
+      notFound,
     )
   }
 
   /** Answers whether it worked. */
-  async joinByRoomId(roomId: string, on: JoinSurface = this._toasts): Promise<boolean> {
-    return this._join(
-      on,
-      _('Joining…'),
-      () => this._svc?.joinByRoomId(roomId),
-      _('No game found with this code. Are you on the same network?'),
-    )
+  async joinByRoomId(
+    roomId: string,
+    on: JoinSurface = this._toasts,
+    notFound = _('No game found with this code. Are you on the same network?'),
+  ): Promise<boolean> {
+    return this._join(on, _('Joining…'), () => this._svc?.joinByRoomId(roomId), notFound)
+  }
+
+  private _joinAgain(back: WayBack, service: DiscoveredService | null, alone?: () => void): Promise<boolean> {
+    const button = alone && { label: _('Go on alone'), press: alone }
+    const on = { ...this._toasts, problem: (words: string) => this.ctx.showNotice(words, button) }
+    return service
+      ? this.joinLan(service, on, notSharedNow(back))
+      : this.joinByRoomId(back.code, on, notSharedNow(back))
   }
 
   /** Asks about the open game first, so nobody connects to a host only to turn back. */
@@ -374,6 +446,8 @@ export class SessionCoordinator {
       const earlier = this.copies.settle(path)
       recordEarlierCopies(earlier)
       const own = earlier.own && ownVersionName(earlier.own.name, earlier.own.version)
+      const collab = this._liveCollab()
+      this.copies.joined(path, collab?.nameOf(collab.hostId) ?? null)
       if (this._svc?.copyOpened(path)) this.ctx.showNotice(joinedSentence(own))
     } else {
       await this._svc?.leaveSession()
@@ -404,11 +478,29 @@ export class SessionCoordinator {
 
   async startHosting(): Promise<string> {
     if (!this._svc) throw new Error('Session service not ready (window not mapped yet)')
+    const path = this.ctx.getProjectPath()
+    const { visibleNearby } = this.ctx.getIdentity()
     return this._svc.startHosting({
+      ...(path ? { code: this.codes.codeFor(path, visibleNearby) } : {}),
       gameName: () => this.ctx.getProjectName() ?? '',
       hostDisplayName: this.ctx.getIdentity().displayName,
-      publishLocally: this.ctx.getIdentity().visibleNearby,
+      publishLocally: visibleNearby,
     })
+  }
+
+  private _isSharing(): boolean {
+    const state = this._svc?.getState()
+    return state?.kind === 'hosting' || (state?.kind === 'connected' && state.role === 'host')
+  }
+
+  /** The person's own word, unlike an app that closes: a host's code is no longer good for anything, a guest wants to be without the friend. */
+  private async _stopSharing(): Promise<void> {
+    const state = this._svc?.getState()
+    const path = this.ctx.getProjectPath()
+    const isGuest = state?.kind === 'connected' && state.role === 'joiner'
+    if (this._isSharing() && path) this.codes.forget(path)
+    if (isGuest && path) this.copies.goAlone(path)
+    await this.leave()
   }
 
   async join(roomId: string): Promise<void> {
@@ -446,6 +538,8 @@ export class SessionCoordinator {
    */
   private _wireSession(state: SessionState): void {
     const collab = state.kind === 'connected' ? state.collab : null
+    if (collab) this._wayBack.connected()
+    this._wayBack.refresh()
     // The engine first: an edit made here from now on has to reach the peer.
     this.engineChanged()
 
@@ -471,6 +565,12 @@ export class SessionCoordinator {
       }
     }
     show()
+  }
+
+  /** The session, also while the copy is still being opened. */
+  private _liveCollab(): CollabSession | null {
+    const state = this._svc?.getState()
+    return state && hasLiveCollab(state) ? state.collab : null
   }
 
   private _otherGuestLeft(collab: CollabSession, peerId: string): void {

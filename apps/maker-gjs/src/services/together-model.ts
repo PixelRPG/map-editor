@@ -46,6 +46,8 @@ export interface TogetherPresentation {
   readonly people: readonly TogetherPerson[]
   /** How many more people fit in. */
   readonly placesLeft: number
+  /** A guest who is out of their friend's game gets back in here: whose it is, as far as known. */
+  readonly wayBack: { readonly who: string | null } | null
 }
 
 /**
@@ -84,6 +86,7 @@ export interface TogetherInput {
    * survive a parse round-trip rather than publishing a dead link.
    */
   readonly shareUrlFor: (roomId: string) => string | null
+  readonly wayBack: { readonly who: string | null } | null
 }
 
 /**
@@ -156,5 +159,6 @@ export function buildTogetherPresentation(input: TogetherInput): TogetherPresent
     projectName: input.projectName,
     people,
     placesLeft: Math.max(0, input.places - people.filter(({ isAI }) => !isAI).length),
+    wayBack: mode === 'solo' && input.wayBack ? { who: input.wayBack.who } : null,
   }
 }
