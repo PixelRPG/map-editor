@@ -12,6 +12,7 @@ import {
   PaintCellsCommand,
   RemoveObjectCommand,
   RenameLayerCommand,
+  ResizeMapCommand,
   type SpriteSetResource,
   tileHistoryOf,
 } from '@pixelrpg/engine'
@@ -205,6 +206,35 @@ export default async () => {
         expect(rig.host.service.getState().kind).toBe('hosting')
         await rig.close()
       }
+    })
+
+    await it('gives a map grown again the same cells for everybody after somebody left', async () => {
+      const rig = await atTheTable(3)
+      const [tom, eva, ben] = rig.guests
+      const { columns, rows: height } = rig.host.map('room')
+      const map = tom.engine?.gameProjectResource?.getMapResource('room')
+      if (!map) throw new Error('Tom has no map')
+      tom.engine?.executeCommand(ResizeMapCommand.of(map, { columns: columns + 1, rows: height }))
+      // A cell somebody has painted, so that the new ground has a place among the edits there.
+      tom.paint(columns, 1)
+      for (let i = 0; i < 2; i++) tom.engine?.undo()
+      tom.engine?.redo()
+      await settle()
+      // Tom takes the room back while Ben's stroke is on its way to him.
+      const letGo = rig.hold('host', tom)
+      ben.paint(columns, 2)
+      await settle()
+      tom.engine?.undo()
+      await settle()
+      letGo()
+      await settle()
+      expect(everybody(rig).map((side) => side.map('room').columns)).toStrictEqual(always(columns, 4))
+      void ben.service.leaveSession()
+      await settle()
+      tom.engine?.redo()
+      await settle()
+      expect([rig.host, tom, eva].map((side) => side.row('room')[columns])).toStrictEqual(always(2, 3))
+      await rig.close()
     })
 
     await it('ends for everybody when the host goes', async () => {

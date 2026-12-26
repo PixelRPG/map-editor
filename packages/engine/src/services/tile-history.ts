@@ -130,10 +130,10 @@ export class TileHistory {
     this.copies.set(copy, this.count)
   }
 
-  /** The friend with this copy is gone, and undoes none of their edits any more. `apps` as {@link appOfEdit} says. */
-  leave(copy: string, apps: ReadonlySet<string>): void {
+  /** The friend with this copy is gone, and undoes none of their `edits` any more. */
+  leave(copy: string, edits: ReadonlySet<string>): void {
     this.copies.delete(copy)
-    this.settle([...this.edits.keys()].filter((name) => apps.has(appOfEdit(name))))
+    this.settle([...this.edits.keys()].filter((name) => edits.has(name)))
   }
 
   /** Whether the friend with this copy heard of this edit by itself. */
@@ -149,7 +149,9 @@ export class TileHistory {
 
   /**
    * These edits stay as they are for good. An undone one is forgotten, and so
-   * is all that a done one covers.
+   * is one that is covered for good. An edit somebody can still do again keeps
+   * its place even there: the others may not have heard yet who is gone, and
+   * where it lies must not depend on that.
    */
   settle(edits: Iterable<string>): void {
     const touched = new Set<Cell>()
@@ -160,7 +162,7 @@ export class TileHistory {
     for (const cell of touched) {
       // The ground is not replaced: the host may still change it, and it lies below.
       const floor = cell.marks.findLastIndex(({ isOn, edit }) => isOn && !this.knows(edit))
-      cell.marks = cell.marks.filter(({ isOn, edit }, at) => at >= floor && (isOn || this.knows(edit)))
+      cell.marks = cell.marks.filter(({ isOn, edit }, at) => this.knows(edit) || (isOn && at >= floor))
     }
   }
 
@@ -202,11 +204,6 @@ export function tileHistoryOf(map: MapData): TileHistory {
 const OWN = `${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 6)}-`
 let made = 0
 const names = new WeakMap<object, string>()
-
-/** What all names begin with that one app gives while it runs. */
-export function appOfEdit(edit: string): string {
-  return edit.slice(0, edit.indexOf('-') + 1)
-}
 
 /** The name of the edit a command stands for, the same on every side and after every undo. */
 export function editNameOf(command: object): string {
