@@ -24,6 +24,12 @@ function find<T extends Gtk.Widget>(root: Gtk.Widget, is: (widget: Gtk.Widget) =
   return null
 }
 
+/** What Enter does on a card: its button is the one stop of the keyboard in the cell. */
+function pressCard(cell: Gtk.FlowBoxChild | null | undefined): void {
+  const card = cell?.get_child()
+  if (card instanceof Gtk.Button) card.emit('clicked')
+}
+
 /** Press Enter on the first card, as the grid reports it; answer the title of the page that is then open. */
 export function enterOnFirstCard(): string | null {
   const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
@@ -33,7 +39,7 @@ export function enterOnFirstCard(): string | null {
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
   const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
   const cell = grid?.get_child_at_index(0)
-  cell?.get_child()?.activate()
+  pressCard(cell)
   const title = pages?.get_visible_page()?.get_title() ?? null
   window.destroy()
   return title
@@ -67,7 +73,7 @@ export function gateKey(freeKey?: string, look: (page: Gtk.Widget) => void = () 
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
   const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
   const cell = grid?.get_child_at_index(0)
-  cell?.get_child()?.activate()
+  pressCard(cell)
   const page = pages?.get_visible_page()
   if (page) look(page)
   const create = page && find(page, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'Create')
@@ -120,7 +126,7 @@ export function newPersonWithFigure(id: string) {
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
   const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
   const cell = grid?.get_child_at_index(0)
-  cell?.get_child()?.activate()
+  pressCard(cell)
   const page = pages?.get_visible_page()
   const group = page && find(page, (widget) => widget instanceof FigureChoiceGroup)
   const suggested = group?.getFigure()
@@ -164,7 +170,7 @@ export function newThingWithOwnPicture(templateId: string, figures: readonly str
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
   const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
   const cell = grid?.get_child_at_index(0)
-  cell?.get_child()?.activate()
+  pressCard(cell)
   // A chest asks what is inside before its name.
   if (pages) pressIn(pages.get_visible_page(), 'Decide later')
   const page = pages?.get_visible_page()
@@ -198,7 +204,7 @@ export function newItemThing(item: number, typed?: string) {
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
   const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
   const cell = grid?.get_child_at_index(0)
-  cell?.get_child()?.activate()
+  pressCard(cell)
   const page = pages?.get_visible_page()
   const name = page && find(page, (widget) => widget instanceof Adw.EntryRow)
   if (typed !== undefined) name?.set_text(typed)
@@ -230,7 +236,7 @@ export function newEnemyThatDoes(row: number) {
   const pages = find(window, (widget) => widget instanceof Adw.NavigationView)
   const grid = pages && find(pages, (widget) => widget instanceof Gtk.FlowBox)
   const cell = grid?.get_child_at_index(0)
-  cell?.get_child()?.activate()
+  pressCard(cell)
   const page = pages?.get_visible_page() ?? null
   const choice = page && find(page, (widget) => widget instanceof BehaviourChoiceGroup)
   const check = choice && find(choice, (w): w is Gtk.CheckButton => w instanceof Gtk.CheckButton && isInRow(w, row))

@@ -371,7 +371,8 @@ export class LayersPage extends Adw.Bin {
     const boxRow = new Gtk.ListBoxRow() as LayerBoxRow
     boxRow.layerId = layer.id
     boxRow.set_child(row)
-    const say = () => boxRow.update_property([Gtk.AccessibleProperty.LABEL], [row.layerName])
+    // Not through `boxRow`: the handlers on `row` would then keep both for ever.
+    const say = () => row.get_parent()?.update_property([Gtk.AccessibleProperty.LABEL], [row.layerName])
     signalsOf(row).connect(row, 'notify::layer-name', say)
     say()
     onMenuKey(boxRow, () => row.popupMenu())
