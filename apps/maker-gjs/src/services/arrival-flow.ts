@@ -114,8 +114,8 @@ export interface ArrivalFlowContext {
   joinNewestStep(mapId: string, command: Command): void
   /** A door leads to the map that was made for it (`true`), or could not. */
   reportMade(mapId: string, isSet: boolean): void
-  /** The door back could not be placed, but the door itself is set. */
-  reportDoorBackFailed(): void
+  /** The door back could not be placed, but the door itself is set. `hasRoom`: there is a tile for it, but no layer takes it. */
+  reportDoorBackFailed(hasRoom: boolean): void
 }
 
 type WayQuestion = Extract<ActionMapQuestion, { kind: 'way' }>
@@ -317,7 +317,8 @@ export class ArrivalFlow {
     const going = old?.mapId === targetMapId ? old.placement.id : undefined
     const arrival = asker.question.kind === 'look' ? tapped : this.ctx.freeArrival(targetMapId, tapped, going)
     const moved = arrival.x !== tapped.x || arrival.y !== tapped.y
-    const doorBack = pending.addDoorBack ? this._placeDoorBack(asker, targetMapId, arrival, going) : null
+    const laid = pending.addDoorBack ? this._placeDoorBack(asker, targetMapId, arrival, going) : null
+    const doorBack = laid?.command ?? null
     const answer: MapAnswer =
       asker.question.kind === 'look'
         ? { kind: 'look', tile: arrival }
@@ -329,7 +330,7 @@ export class ArrivalFlow {
       asker.comeBack(() => {
         if (!isSet) return asker.reportFailed()
         asker.reportSet(answer, moved)
-        if (pending.addDoorBack && !doorBack) this.ctx.reportDoorBackFailed()
+        if (laid && !doorBack) this.ctx.reportDoorBackFailed(laid.hasRoom)
       })
     })
   }
@@ -375,23 +376,21 @@ export class ArrivalFlow {
    * destination, and carrying it over would label the way back with the
    * name of the room it leads out of.
    *
-   * No `layerId`, i.e. the active layer — the same one a hand-placed
-   * Thing lands on. A padlocked active layer therefore refuses the
-   * placement, which is reported rather than worked around: silently
-   * writing to another layer would put the door somewhere the person
-   * cannot see it.
+   * Which layer it lands on is the host's to find. The answer says
+   * whether there was a tile for it, so that what failed can be named.
    */
   private _placeDoorBack(
     { door, mapId }: ArrivalAsker,
     targetMapId: string,
     arrival: Tile,
     going?: string,
-  ): PlaceObjectCommand | null {
-    if (!door || mapId === null) return null
+  ): { command: PlaceObjectCommand | null; hasRoom: boolean } {
+    const noRoom = { command: null, hasRoom: false }
+    if (!door || mapId === null) return noRoom
     const source = this.ctx.standingRoom(mapId, door.tile)
     const beside = this.ctx.doorRoom(targetMapId, arrival, door.definition, going)
     const plan = source && beside && planDoorBack({ source, arrival: beside, facing: door.teleport.facing })
-    if (!plan) return null
+    if (!plan) return noRoom
     const definition: EntityDefinition = {
       ...door.definition,
       components: withDoorTargetComponents(door.definition.components, {
@@ -402,6 +401,6 @@ export class ArrivalFlow {
         facing: plan.facing,
       }),
     }
-    return this.ctx.placeInline(definition, plan.placeAt)
+    return { command: this.ctx.placeInline(definition, plan.placeAt), hasRoom: true }
   }
 }

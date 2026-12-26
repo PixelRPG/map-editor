@@ -29,7 +29,7 @@ import recentBrushesStoreSuite from './services/recent-brushes-store.spec.js'
 import firstStepsSuite from './services/first-steps.spec.js'
 import newDoorQuestionSuite from './services/new-door-question.spec.js'
 import newThingInHandSuite from './services/new-thing-in-hand.spec.js'
-import deletedMapsSuite from './services/deleted-maps.spec.js'
+import deletedPartsSuite from './services/deleted-parts.spec.js'
 import newFigureSuite from './services/new-figure.spec.js'
 import gameNameQuestionSuite from './services/game-name-question.spec.js'
 import waterHintSuite from './services/water-hint.spec.js'
@@ -84,6 +84,9 @@ import playerOptionsSummarySuite from './services/player-options-summary.model.s
 import projectCrossingSuite from './services/project-crossing.spec.js'
 import projectLoaderSuite from './services/project-loader.spec.js'
 import sharedCopiesSuite from './services/shared-copies.gjs.spec.js'
+import whoChangedSuite from './services/who-changed.spec.js'
+import wayBackControllerSuite from './services/way-back-controller.spec.js'
+import sharingCodesSuite from './services/sharing-codes.gjs.spec.js'
 import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
 import fileExchangeSuite from './services/file-exchange.spec.js'
@@ -156,6 +159,7 @@ import layerDraftSuite from './services/layer-draft.spec.js'
 import libraryChipSuite from './services/library-chip.spec.js'
 import libraryPageStoreSuite from './services/library-page-store.spec.js'
 import firstEnemySuite from './services/first-enemy-in-a-run.spec.js'
+import partComesBackSuite from './services/part-comes-back.spec.js'
 import placedThingsSuite from './services/placed-things.spec.js'
 import sheetUsersSuite from './services/sheet-users.spec.js'
 import thingPicturesSuite from './services/thing-pictures.spec.js'
@@ -251,6 +255,8 @@ const PARTS = {
     sessionAdvertisementSuite,
     sessionDiscoveryIndexSuite,
     sessionEndingSuite,
+    wayBackControllerSuite,
+    whoChangedSuite,
     sessionSizeSuite,
     sessionProjectCheckSuite,
     sessionOpenFlowSuite,
@@ -285,6 +291,7 @@ const PARTS = {
     linkRowSuite,
     recentProjectsSuite,
     sharedCopiesSuite,
+    sharingCodesSuite,
     sandboxPathSuite,
   },
   // Everything one person does alone.
@@ -301,7 +308,7 @@ const PARTS = {
     firstStepsSuite,
     newDoorQuestionSuite,
     newThingInHandSuite,
-    deletedMapsSuite,
+    deletedPartsSuite,
     newFigureSuite,
     gameNameQuestionSuite,
     waterHintSuite,
@@ -388,6 +395,7 @@ const PARTS = {
     playerOptionsSummarySuite,
     mapSizeSuite,
     newMapHandSuite,
+    partComesBackSuite,
     placedThingsSuite,
     sheetUsersSuite,
     recentTimeSuite,

@@ -2,6 +2,7 @@
 // Regenerate with `gjsify blueprint types`; `scripts/check-blueprint-sidecars.mjs` holds it.
 
 import type Adw from "gi://Adw?version=1";
+import type GObject from "gi://GObject?version=2.0";
 import type Gtk from "gi://Gtk?version=4.0";
 
 /** The GtkBuilder XML this `.blp` compiles to. */
@@ -26,6 +27,7 @@ export declare const InternalChildren: [
   "list_stack",
   "nothing_found",
   "objects_groups",
+  "deleted_row",
 ];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
@@ -34,4 +36,5 @@ export interface Children {
   _list_stack: Gtk.Stack;
   _nothing_found: Gtk.Label;
   _objects_groups: Gtk.Box;
+  _deleted_row: GObject.Object;
 }

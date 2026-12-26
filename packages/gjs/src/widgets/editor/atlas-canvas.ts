@@ -15,6 +15,7 @@ import {
   type SceneRect,
   sceneRects,
   isTap,
+  nearestFreePlace,
   scrollClearOfBottom,
   separateCardRects,
   snapToGrid,
@@ -25,6 +26,7 @@ import Template from './atlas-canvas.blp'
 import {
   CARD_MIN_SHORT_SIDE,
   CARD_MIN_SHORT_SIDE_PHONE,
+  cardPixelSize,
   centeredScroll,
   clampAtlasZoom,
   drawnRects,
@@ -64,6 +66,9 @@ const ATLAS_GRID = 8
  * seam, which is precisely what the separation is there to avoid.
  */
 const CARD_SEPARATION_GAP = 8
+
+/** Room (surface px) a new card keeps from the others: enough to take hold of it. */
+const NEW_CARD_GAP = 24
 
 /**
  * Margin {@link fit} leaves around the world. Generous on purpose: the
@@ -161,6 +166,8 @@ export class AtlasCanvas extends Adw.Bin {
   private _drawnCards = new Map<string, SceneRect>()
   /** Each card's body inset from its own top-left (the title overhang). */
   private _offsets = new Map<string, { x: number; y: number }>()
+  /** Where the point (0,0) of the atlas lies on the surface. */
+  private _origin = { x: 0, y: 0 }
   private _surfaceW = 0
   private _surfaceH = 0
   /** Idle sources of deferred scroll writes — see `_queueScrollWrite`. */
@@ -517,6 +524,32 @@ export class AtlasCanvas extends Adw.Bin {
     return this._scenes.map((scene) => this._drawn.get(scene.id) ?? { x: 0, y: 0, w: 0, h: 0 })
   }
 
+  /**
+   * Where the card of a new map goes, in atlas space: near the middle of the
+   * view, or near the card of `beside`, and on top of no other. `null` when
+   * nothing is drawn yet that it could be measured by.
+   */
+  placeFor(scene: SampleScene, beside: string | null = null): { x: number; y: number } | null {
+    const near = beside === null ? this.viewportRect() : this._drawnCards.get(beside)
+    if (!near || !(near.w > 0) || !(near.h > 0) || this._drawnCards.size === 0) return null
+    // Asked of a card, because the name can be wider than the map.
+    const card = new SceneCard()
+    card.setScene(scene)
+    const body = cardPixelSize(sceneRects([scene])[0], this._zoom, this._minShortSide)
+    card.setBodySize(body.w, body.h)
+    const [insetX, insetY] = [card.bodyOffsetX, card.bodyOffsetY]
+    const place = nearestFreePlace(
+      { w: card.cardWidth, h: card.cardHeight },
+      { x: near.x + near.w / 2, y: near.y + near.h / 2 },
+      [...this._drawnCards.values()],
+      { gap: NEW_CARD_GAP, min: { x: this._origin.x - insetX, y: this._origin.y - insetY } },
+    )
+    return {
+      x: Math.round((place.x + insetX - this._origin.x) / this._zoom),
+      y: Math.round((place.y + insetY - this._origin.y) / this._zoom),
+    }
+  }
+
   /** Current visible region in surface coords (scroll offset + page size). */
   viewportRect(): SceneRect {
     const h = this._scroller.hadjustment
@@ -614,6 +647,7 @@ export class AtlasCanvas extends Adw.Bin {
       this._lineMenu.popdown()
       this._lineMenu.unparent()
       this._lineMenu = null
+      this._teleports.setPressedPoint(null)
     }
     super.vfunc_unmap()
   }
@@ -891,6 +925,8 @@ export class AtlasCanvas extends Adw.Bin {
     if (!facts) return
     const menu = this._ensureLineMenu()
     menu.set_menu_model(buildConnectionMenu(facts))
+    // A finger does not hover: only this says which line the menu is about.
+    this._teleports.setPressedPoint({ x, y })
     const point = new Graphene.Point()
     point.init(x, y)
     const [ok, inOverlay] = this._surface.compute_point(this._overlay, point)
@@ -905,6 +941,7 @@ export class AtlasCanvas extends Adw.Bin {
     if (this._lineMenu) return this._lineMenu
     const menu = new Gtk.PopoverMenu({ hasArrow: false })
     menu.set_parent(this._overlay)
+    this._signals.connect(menu, 'closed', () => this._teleports.setPressedPoint(null))
     this._lineMenu = menu
     return menu
   }
@@ -1310,6 +1347,7 @@ export class AtlasCanvas extends Adw.Bin {
     const padX = surfacePadding(maxX - minX, h.page_size, MIN_SURFACE_PADDING)
     const padY = surfacePadding(maxY - minY, v.page_size, MIN_SURFACE_PADDING)
     const origin = { x: padX - minX, y: padY - minY }
+    this._origin = origin
 
     this._drawn.clear()
     this._drawnCards.clear()

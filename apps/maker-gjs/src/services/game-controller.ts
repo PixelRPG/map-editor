@@ -489,8 +489,11 @@ export class GameController {
     const result = this.store.removeFlag(flagId)
     if (result.removed) {
       const previous = result.previous
+      this.store.deleted.keep({ kind: 'flag', flag: previous })
       host.reportFlagRemoved(previous.name, {
-        undo: () => void this.store.upsertFlag(previous),
+        undo: () => {
+          if (this.store.upsertFlag(previous)) this.store.deleted.drop('flag', flagId)
+        },
         left: () => this.store.flags().some((flag) => flag.id === flagId),
       })
     } else if ('reason' in result && result.reason === 'in-use') {

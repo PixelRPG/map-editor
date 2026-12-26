@@ -119,6 +119,37 @@ export default async () => {
       })
     })
 
+    await describe('the way back out of a copy', async () => {
+      await it('has the code, the friend and the name the game has now', async () => {
+        const { copies, join } = guest()
+        const { path } = await join('abc', MINE)
+        expect(copies.wayBack(path)).toStrictEqual({ code: 'abc', who: null, game: 'Meadow', alone: false })
+        copies.joined(path, 'Mia')
+        writeTextFile(path, JSON.stringify({ name: 'Dragon isle' }))
+        expect(copies.wayBack(path)).toStrictEqual({ code: 'abc', who: 'Mia', game: 'Dragon isle', alone: false })
+        expect(copies.builtWith(path)).toBe('Mia')
+        expect(copies.all()).toStrictEqual([{ path, builtWith: 'Mia' }])
+        expect(copies.wayBack('/elsewhere/game-project.json')).toBeNull()
+      })
+
+      await it('remembers who goes on alone, until they are back in', async () => {
+        const { copies, join } = guest()
+        const { path } = await join('abc', MINE)
+        copies.goAlone(path)
+        expect(copies.wayBack(path)?.alone).toBe(true)
+        copies.joined(path, null)
+        expect(copies.wayBack(path)?.alone).toBe(false)
+      })
+
+      await it('is over for a version of the person’s own', async () => {
+        const { copies, join } = guest()
+        const first = await join('abc', MINE)
+        writeTextFile(first.path, 'alone')
+        await join('abc', MINE)
+        expect(copies.wayBack(first.path)).toBeNull()
+      })
+    })
+
     await describe('gameIdOf', async () => {
       await it('is the same for one folder every time and another for the next', async () => {
         const folder = tempDir()

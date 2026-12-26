@@ -89,6 +89,31 @@ function shortestWayOut(rect: SceneRect, others: readonly SceneRect[], gap: numb
   return [{ dx: 0, dy: 0 }, ...ways].sort((a, b) => length(a) - length(b)).find(isFree) ?? { dx: 0, dy: 0 }
 }
 
+/**
+ * Where a new card of `size` goes: with its middle at `middle`, or as near to
+ * that as it is at least `gap` away from all `others`. Never left of or above
+ * `min`. There is always a place: to the right of them all.
+ */
+export function nearestFreePlace(
+  size: { w: number; h: number },
+  middle: { x: number; y: number },
+  others: readonly SceneRect[],
+  { gap, min }: { gap: number; min: { x: number; y: number } },
+): SceneRect {
+  const cards = others.filter(isDrawn)
+  const x = Math.max(min.x, middle.x - size.w / 2)
+  const y = Math.max(min.y, middle.y - size.h / 2)
+  // The nearest place is where it was wanted, or up against one or two of the others.
+  const columns = [x, ...cards.flatMap((card) => [card.x - gap - size.w, card.x + card.w + gap])]
+  const rows = [y, ...cards.flatMap((card) => [card.y - gap - size.h, card.y + card.h + gap])]
+  const way = (place: SceneRect) => Math.hypot(place.x - x, place.y - y)
+  const places = columns
+    .filter((column) => column >= min.x)
+    .flatMap((column) => rows.filter((row) => row >= min.y).map((row) => ({ x: column, y: row, ...size })))
+    .sort((a, b) => way(a) - way(b))
+  return places.find((place) => !cards.some((card) => isTooClose(place, card, gap))) ?? { x, y, ...size }
+}
+
 /** What may move a card out of the way of the others. */
 export interface CardHold {
   /**

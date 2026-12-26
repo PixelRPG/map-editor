@@ -182,6 +182,8 @@ export class SceneEditor extends Adw.Bin {
   declare _recent_tiles: RecentTiles
   declare _selection_label: Gtk.Inscription
   declare _selection_expand: Gtk.Button
+  declare _copy_button: Gtk.Button
+  declare _door_button: Gtk.Button
   declare _edit_button: Gtk.Button
   declare _sheet_view: Gtk.Box
   declare _sheet_grabber: SheetGrabber
@@ -330,6 +332,8 @@ export class SceneEditor extends Adw.Bin {
           'recent_tiles',
           'selection_label',
           'selection_expand',
+          'copy_button',
+          'door_button',
           'edit_button',
           'sheet_view',
           'sheet_grabber',
@@ -600,6 +604,9 @@ export class SceneEditor extends Adw.Bin {
   setPlacementSelected(name: string | null, isDoor = false): void {
     this._selectionName = name ?? ''
     this._bar_row_b.set_visible_child_name(name === null ? 'recent' : 'selection')
+    // There is no room for a fifth button, and of a door one asks more often where it leads.
+    this._copy_button.set_visible(!isDoor)
+    this._door_button.set_visible(isDoor)
     this._fitSelectionName()
     if (isDoor === this._selectionIsDoor) return
     this._selectionIsDoor = isDoor
@@ -823,16 +830,20 @@ export class SceneEditor extends Adw.Bin {
     this._zoom_osd.setZoom(zoom)
   }
 
-  /** Say what an undo or redo of the person at this screen just did. */
+  /** Say what an undo or redo of the person at this screen just did. `who`: the friend it found the work of. */
   showHistoryStep(
     direction: 'undo' | 'redo',
     { command, changed }: { command: Pick<Command, 'kind' | 'payload'>; changed: boolean },
+    who: string | null = null,
   ): void {
     if (!changed) {
-      const nothing =
-        direction === 'undo'
-          ? _('This is different now. Nothing was undone.')
-          : _('This is different now. Nothing was redone.')
+      const [byFriend, plain] = {
+        // Translators: %s is a friend who builds along.
+        undo: [_('%s changed this. Nothing was undone.'), _('This is different now. Nothing was undone.')],
+        // Translators: %s is a friend who builds along.
+        redo: [_('%s changed this. Nothing was redone.'), _('This is different now. Nothing was redone.')],
+      }[direction]
+      const nothing = who === null ? plain : byFriend.replace('%s', () => who)
       this._undo_osd.say(nothing, UNDO_OSD_SENTENCE_MS)
       return
     }

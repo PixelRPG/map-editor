@@ -1,4 +1,6 @@
-import type { EntityDefinition } from '@pixelrpg/engine'
+import type { EntityDefinition, MapData } from '@pixelrpg/engine'
+
+import type { KeptPlace } from './deleted-parts.ts'
 import type { PlacedThing } from './placed-things.ts'
 import type { EntityLibraryChangeSource } from './project-store-events.ts'
 import type { ProjectStore } from './project-store.ts'
@@ -12,7 +14,8 @@ import type { UndoOffer } from './undo-toasts.ts'
  * is "undoable by toast". The snapshot taken here IS that undo: restoring
  * it is a plain, idempotent `entity.upsert` (plus `player.set` when the
  * deleted entity happened to be the hero, and the places it had on maps), which broadcasts to peers like
- * any other library write.
+ * any other library write. For 30 days the same is kept for "Deleted characters"
+ * and "Deleted things" (`deleted-parts.ts`), which bring back what still fits (`part-comes-back.ts`).
  *
  * The capture half is pure so it can be unit-tested headlessly; the apply
  * half needs the store and is kept beside it so both ends of the round trip
@@ -59,6 +62,7 @@ export function deleteEntity(
     if (!found) return
     const deletion = { ...found, places: store.takeOffMaps(id) }
     store.removeEntity(id, source)
+    store.deleted.keep({ kind: 'entity', ...found, places: withMapNames(deletion.places, store.mapDatas()) })
     changed()
     host.reportEntityDeleted(deletedEntityLabel(deletion), entityDeletionOffer(store, source, deletion, changed), id)
   }
@@ -67,6 +71,12 @@ export function deleteEntity(
   const uses = { maps: store.mapsWith(id), askers: store.askersFor(id), needers: store.needersOf(id) }
   if (uses.maps.length + uses.askers.length > 0) host.confirmEntityDelete(deletedEntityLabel(asked), uses, remove)
   else remove()
+}
+
+/** The maps can be gone when somebody has to be told where it does not stand any more. */
+function withMapNames(places: readonly PlacedThing[], maps: readonly MapData[]): KeptPlace[] {
+  const names = new Map(maps.map(({ id, name }) => [id, name?.trim() || id]))
+  return places.map((place) => ({ ...place, mapName: names.get(place.mapId) ?? place.mapId }))
 }
 
 /**
@@ -102,7 +112,7 @@ export function entityDeletionOffer(
 ): UndoOffer {
   return {
     undo() {
-      restoreEntityDeletion(store, source, deletion)
+      if (restoreEntityDeletion(store, source, deletion)) store.deleted.drop('entity', deletion.entity.id)
       restored()
     },
     left: () => store.findEntity(deletion.entity.id) === null,
@@ -115,13 +125,14 @@ export function entityDeletionOffer(
  * project-op path, so peers converge on the same library.
  */
 export function restoreEntityDeletion(
-  store: ProjectStore,
+  store: Pick<ProjectStore, 'data' | 'upsertEntity' | 'putOnMaps' | 'setPlayerActor'>,
   source: EntityLibraryChangeSource,
   deletion: EntityDeletion,
-): void {
-  store.upsertEntity(deletion.entity, source)
+): boolean {
+  if (!store.upsertEntity(deletion.entity, source)) return false
   store.putOnMaps(deletion.places ?? [])
   if (deletion.wasPlayer && !store.data?.playerActorId) store.setPlayerActor(deletion.entity.id, source)
+  return true
 }
 
 /**

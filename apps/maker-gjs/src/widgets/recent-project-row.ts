@@ -24,9 +24,10 @@ export function recentTitle({ name, ownVersion }: RecentProjectEntry): string {
 }
 
 /** Whose work a copy from a shared session is; `null` for a game of one's own. */
-export function whoBuiltIt({ shared, ownVersion }: RecentProjectEntry): string | null {
+export function whoBuiltIt({ shared, ownVersion, builtWith }: RecentProjectEntry): string | null {
   if (!shared) return null
-  return ownVersion ? _('You went on alone here') : _('Built together')
+  if (ownVersion) return _('You went on alone here')
+  return builtWith ? _('Built together with %s').replace('%s', () => builtWith) : _('Built together')
 }
 
 /** When the game was last changed: the moment itself where its name is not enough to know it by. */

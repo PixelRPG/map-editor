@@ -45,6 +45,7 @@ import { pathInFolder, readFileInFolder } from './file-io.ts'
 import { gameIdOf } from './game-id.ts'
 import { asPng } from './png-file.ts'
 import { TypedEmitter } from './typed-emitter.ts'
+import { WhoChanged } from './who-changed.ts'
 
 /** Edits of a map that can hold something a person wrote. */
 const WITH_WORDS: ReadonlySet<string> = new Set([
@@ -300,6 +301,23 @@ export class CollabSession implements CollabLinkOwner {
     if (this.author) return this.nameOf(this.author)
     const others = this.awareness.getPeers().filter(({ peerId }) => peerId !== ASSISTANT_PEER_ID)
     return others.length > 1 ? null : (this.nameOf(others[0]?.peerId) ?? this.endName)
+  }
+
+  /** Whose edit is being dealt with this moment; `null` for one made here, or when nobody knows. */
+  get authorName(): string | null {
+    return this.nameOf(this.author)
+  }
+
+  private readonly changes = new WhoChanged()
+
+  /** An edit of a friend is in the map. */
+  mapEdited(mapId: string, payload: unknown): void {
+    this.changes.note(mapId, payload, this.authorName)
+  }
+
+  /** Which friend was the last to change what an edit with this payload is about, as far as it is known. */
+  whoChanged(mapId: string, payload: unknown): string | null {
+    return this.changes.find(mapId, payload)
   }
 
   /** Who a session was with that is over: the host, or for the host the last guest. */

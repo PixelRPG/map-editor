@@ -57,6 +57,8 @@ export default async () => {
             () => {},
           ).subtitle
         expect(line({})).toBe('Built together')
+        expect(line({ builtWith: '$& Mia' })).toBe('Built together with $& Mia')
+        expect(line({ builtWith: 'Mia', ownVersion: 1 })).toBe('You went on alone here')
         expect(line({ ownVersion: 1 })).toBe('You went on alone here')
         expect(line({ shared: false, caption: 'My own game' })).toBe('My own game')
       })
