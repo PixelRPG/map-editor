@@ -181,10 +181,12 @@ export class TilesController {
       const { walkable, surface, spriteIds } = draft
       const collision = walkable === undefined ? undefined : walkable ? CollisionPreset.Free : CollisionPreset.Wall
       const tiles = collision === undefined && surface === undefined ? undefined : { spriteIds, collision, surface }
-      const written = this.store.sheets.setTerrain(spriteSetId, draft.terrain, tiles)
+      const walls: TileChange[] = []
+      const written = this.store.sheets.setTerrain(spriteSetId, draft.terrain, tiles, (change) => walls.push(change))
       if (!written) return
       this.view.refreshInspectorForSelection()
       this.view.refreshTileCollision()
+      for (const change of walls) this._reportWalls(change, walkable ? 'free' : 'wall')
     },
     removeTerrain: (spriteSetId: string, terrainId: string) => {
       this.store.sheets.removeTerrain(spriteSetId, terrainId)

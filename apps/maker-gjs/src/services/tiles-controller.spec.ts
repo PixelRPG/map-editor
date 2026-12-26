@@ -14,6 +14,15 @@ function controller() {
     setTileCollision: () => change(1),
     setTileCollisions: (_id: string, ids: readonly number[]) => (ids.length > 0 ? change(ids.length - 1) : null),
     setTileShapes: () => change(1),
+    setTerrain: (
+      _id: string,
+      _terrain: unknown,
+      tiles?: { spriteIds: number[]; collision?: string },
+      hear?: (made: object) => void,
+    ) => {
+      if (tiles?.collision) hear?.(change(tiles.spriteIds.length))
+      return true
+    },
   }
   const walls: unknown[] = []
   let callbacks: TilesController['callbacks'] | null = null
@@ -78,6 +87,18 @@ export default async () => {
         [1, 'part'],
         [1, 'part'],
         [2, 'free'],
+      ])
+    })
+
+    await it('says it after a ground brush, too, when its tiles were asked about', async () => {
+      const { edit, walls } = controller()
+      const terrain = { id: 'water', name: 'Water', tiles: { '255': 1 } }
+      edit().setTerrain('tiles', { terrain, spriteIds: [1, 2], walkable: false })
+      edit().setTerrain('tiles', { terrain, spriteIds: [1, 2] })
+      edit().setTerrain('tiles', { terrain, spriteIds: [1], walkable: true })
+      expect(walls).toStrictEqual([
+        [2, 'wall'],
+        [1, 'free'],
       ])
     })
 

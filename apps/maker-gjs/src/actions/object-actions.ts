@@ -9,7 +9,7 @@ export interface ObjectActionsContext {
   showToast(message: string): void
   /** Show the Library on its Things chip. */
   showThings(): void
-  /** Open the two-page "New thing" dialog above whatever is open; the Library comes with the thing that was made. */
+  /** Open the two-page "New thing" dialog above whatever is open; beside a map the thing goes into the hand, elsewhere the Library shows it. */
   presentNewThing(): void
   createFromTemplate(templateId: string): void
   focusObject(id: string): void

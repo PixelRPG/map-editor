@@ -28,6 +28,7 @@ import atlasCameraStoreSuite from './services/atlas-camera-store.spec.js'
 import recentBrushesStoreSuite from './services/recent-brushes-store.spec.js'
 import firstStepsSuite from './services/first-steps.spec.js'
 import newDoorQuestionSuite from './services/new-door-question.spec.js'
+import newThingInHandSuite from './services/new-thing-in-hand.spec.js'
 import deletedMapsSuite from './services/deleted-maps.spec.js'
 import newFigureSuite from './services/new-figure.spec.js'
 import gameNameQuestionSuite from './services/game-name-question.spec.js'
@@ -297,6 +298,7 @@ const PARTS = {
     recentBrushesStoreSuite,
     firstStepsSuite,
     newDoorQuestionSuite,
+    newThingInHandSuite,
     deletedMapsSuite,
     newFigureSuite,
     gameNameQuestionSuite,
