@@ -15,10 +15,12 @@ import {
   cellOfSprite,
   cellsFound,
   isCalledJust,
+  meantOf,
   type Picture,
   type PictureSetData,
   shownSpriteId,
   spriteIdAtCell,
+  type Typed,
 } from './picture-picker.model.ts'
 import { picturesToLookFor, pictureWords } from './picture-words.ts'
 import { nothingFound, searchField } from './searchable-choices.ts'
@@ -178,12 +180,25 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
 
   /** The found cells of set `at`. */
   const foundIn = (at: number): Set<number> => {
-    const typed = search?.get_text().trim() ?? ''
-    const data = searched[at]
-    if (!data || !typed) return new Set()
-    const { label, value } = options.sets[at]
-    return cellsFound({ id: value, label, data }, typed, pictureWords)
+    const typed = asked()
+    const one = searchedSheet(at)
+    return one && typed ? cellsFound(one, typed, pictureWords) : new Set()
   }
+  const searchedSheet = (at: number) => {
+    const { label, value } = options.sets[at]
+    const data = searched[at]
+    return data ? { id: value, label, data } : null
+  }
+  /** What is in the field, or what was meant by it where no set has that. */
+  const asked = (): Typed => {
+    const typed = search?.get_text().trim() ?? ''
+    if (typed === lastAsked.typed) return lastAsked.meant
+    const all = [...sheets.keys()].flatMap((at) => searchedSheet(at) ?? [])
+    const isThere = !typed || all.some((one) => cellsFound(one, typed, pictureWords).size > 0)
+    lastAsked = { typed, meant: isThere ? typed : (meantOf(typed, all, [], pictureWords) ?? typed) }
+    return lastAsked.meant
+  }
+  let lastAsked: { typed: string; meant: Typed } = { typed: '', meant: '' }
 
   /** Show on the open set what was searched for, from its first picture on. */
   const mark = () => {
@@ -214,7 +229,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     search.set_key_capture_widget(dialog)
     signalsOf(search).connect(search, 'search-changed', () => {
       const hits = [home, ...sheets.keys()].filter((set) => foundIn(set).size > 0)
-      const typed = search.get_text().trim()
+      const typed = asked()
       const isJust = (set: number) => {
         const data = searched[set]
         return !!data && isCalledJust(data, typed, pictureWords)

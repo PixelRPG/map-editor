@@ -7,6 +7,7 @@ import {
   cellsFound,
   groundsCalled,
   hasWord,
+  meantOf,
   type PictureSetData,
   pictureFieldOf,
   shownSpriteId,
@@ -136,6 +137,24 @@ export default async () => {
       expect(found('child', 'Mia', 'mädchen')).toStrictEqual([0, 1])
       // One letter of a name is no word of it.
       expect(found('wood', 'Tree house', 'e')).toStrictEqual([])
+    })
+
+    await it('knows what was meant by a word with a slip in it', async () => {
+      const data: PictureSetData = {
+        columns: 2,
+        sprites: [
+          { id: 0, col: 0, row: 0, tags: ['tree'] },
+          { id: 1, col: 1, row: 0, tags: ['house'] },
+        ],
+      }
+      const sheet = { id: 'wood', label: 'Wood', data }
+      const water = { id: 'water', name: 'Water' }
+      const words = (tag: string) => ({ tree: 'Baum Bäume', house: 'Haus', water: 'Wasser' })[tag] ?? ''
+      const meant = (typed: string) => meantOf(typed, [sheet], [water], words)
+      expect([...cellsFound(sheet, meant('Huas') ?? '', words)]).toStrictEqual([1])
+      expect([...cellsFound(sheet, meant('Baumm') ?? '', words)]).toStrictEqual([0])
+      expect(groundsCalled([water], meant('Waser') ?? '', words)).toStrictEqual([water])
+      expect(meant('Drache')).toBe(null)
     })
 
     await it('finds ground brushes by name and by the words for their id', async () => {

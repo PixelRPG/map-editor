@@ -70,10 +70,12 @@ export function openFind(typed = '') {
     _toasts: overlay,
     _list: list,
     _entry: entry,
+    _guess: guess,
   } = find as unknown as {
     _toasts: Adw.ToastOverlay
     _list: Gtk.ListBox
     _entry: Gtk.SearchEntry
+    _guess: Gtk.Label
   }
   overlay.add_toast = (toast: Adw.Toast) => void toasts.push(toast.title)
   find.present(parent)
@@ -83,6 +85,8 @@ export function openFind(typed = '') {
     toasts,
     takeOff,
     rows: () => rowsOf(list).map(({ title, subtitle }) => `${title} (${subtitle})`),
+    /** What is said above the list, while something is. */
+    says: () => (guess.get_visible() ? guess.label : null),
     type(word: string) {
       entry.set_text(word)
       entry.emit('search-changed')

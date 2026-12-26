@@ -105,6 +105,19 @@ export default async () => {
       phone.close()
     })
 
+    await it('forgives a slip in the word, on the open tileset and on the others', async () => {
+      const phone = probe.openPhone()
+      phone.page.openFind()
+      phone.type('teree')
+      expect(phone.found()).toStrictEqual([probe.TREE])
+      phone.type('watre')
+      expect([phone.chips(), phone.found()]).toStrictEqual([['water'], [3]])
+      phone.type('chiar')
+      phone.enter()
+      expect([phone.heard, phone.found()]).toStrictEqual([['tileset inside'], [7]])
+      phone.close()
+    })
+
     await it('leads to the other tileset of the map, and looks there for the same word', async () => {
       const phone = probe.openPhone()
       phone.page.openFind()

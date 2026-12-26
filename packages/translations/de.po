@@ -3582,6 +3582,10 @@ msgstr "Danach passiert nichts mehr. Verschiebe diesen Schritt ans Ende."
 msgid "Nothing found"
 msgstr "Nichts gefunden"
 
+#, javascript-format
+msgid "Nothing found for “%s”. Did you mean this?"
+msgstr "Zu „%s“ gibt es nichts. Meintest du das hier?"
+
 msgid "Nothing found. Tiles drawn on a solid background cannot be told apart this way — use New brush… instead."
 msgstr "Nichts gefunden. Kacheln auf einfarbigem Hintergrund lassen sich so nicht unterscheiden — verwende stattdessen „Neuer Pinsel …“."
 

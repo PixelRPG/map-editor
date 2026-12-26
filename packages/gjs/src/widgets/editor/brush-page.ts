@@ -14,7 +14,7 @@ import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 import { BrushFinder, type ExampleWord } from './brush-finder.ts'
 import { DepthGlyph } from './depth-glyph.ts'
 import { GLYPH_SIZES } from './depth-glyph.geometry.ts'
-import { cellsFound, groundsCalled, type PictureSetData } from './picture-picker.model.ts'
+import { cellsFound, groundsCalled, meantOf, type PictureSetData, type Typed } from './picture-picker.model.ts'
 import { MOST_EXAMPLES, picturesToLookFor, pictureWords, wordOfTile } from './picture-words.ts'
 import { TARGET_PX } from './searchable-choices.ts'
 import { TerrainThumbnail } from './terrain-thumbnail.ts'
@@ -434,7 +434,7 @@ export class BrushPage extends Adw.Bin {
 
   /** The ground brushes and tiles that the word finds, in their colours; everything as it is without a word. */
   private _showFound(): void {
-    const word = this._finder.word
+    const word = this._asked(this._finder.word)
     const open = this._openTileset
     this._sheet.setPieces(open?.pictures?.pieces ?? [])
     this._found = word && open ? cellsIn(open, word) : new Set()
@@ -442,11 +442,20 @@ export class BrushPage extends Adw.Bin {
     this._sheet.setFound(word ? this._found : null)
     this._finder.steps.set(word ? this._sheet.picturesIn(this._found) : null)
     this._setTerrainChips(terrains)
-    const isMissing = word !== '' && this._hasSheet && this._found.size === 0 && terrains.length === 0
+    const isMissing = word !== null && this._hasSheet && this._found.size === 0 && terrains.length === 0
     this._finder.say(isMissing ? this._elsewhere(word) : null)
     this._finder.setExamples(this.isFinding && !word ? this._exampleWords() : [])
     this._syncParts()
-    this._goToFound(word ? `${open?.id} ${word}` : '')
+    this._goToFound(word ? `${open?.id} ${this._finder.word}` : '')
+  }
+
+  /** What to look for: `word`, or what was meant by it where no sheet of the map has that; `null` without a word. */
+  private _asked(word: string): Typed | null {
+    if (!word) return null
+    if (this._tilesets.some((tileset) => hasCalled(tileset, word))) return word
+    const sheets = this._tilesets.flatMap((tileset) => searchedSheet(tileset) ?? [])
+    const grounds = this._tilesets.flatMap((tileset) => tileset.grounds ?? [])
+    return meantOf(word, sheets, grounds, pictureWords) ?? word
   }
 
   /** Words that find a tile of this map, those of the open tileset first. */
@@ -465,13 +474,9 @@ export class BrushPage extends Adw.Bin {
   }
 
   /** Where else on this map `word` finds something, or which words would. */
-  private _elsewhere(word: string) {
+  private _elsewhere(word: Typed) {
     const open = this._openTileset
-    const tilesets = this._tilesets.filter(
-      (tileset) =>
-        tileset !== open &&
-        (cellsIn(tileset, word).size > 0 || groundsCalled(tileset.grounds ?? [], word, pictureWords).length > 0),
-    )
+    const tilesets = this._tilesets.filter((tileset) => tileset !== open && hasCalled(tileset, word))
     const tags = this._tilesets.flatMap((tileset) => [...tagsIn(tileset)])
     const names = this._tilesets.flatMap(({ grounds }) => grounds?.map(({ name }) => name) ?? [])
     return { tilesets, examples: tags.length > 0 ? picturesToLookFor(new Set(tags)) : names.slice(0, MOST_EXAMPLES) }
@@ -509,7 +514,8 @@ export class BrushPage extends Adw.Bin {
    * the other and leaves the keyboard in the field. With neither it goes where there is one.
    */
   private _takeFirstFound(): void {
-    if (!this._finder.word) return
+    const word = this._asked(this._finder.word)
+    if (!word) return
     const [terrain] = this._shownTerrains
     if (terrain) {
       this.selectTerrain(terrain.id)
@@ -524,7 +530,7 @@ export class BrushPage extends Adw.Bin {
       this.emit('tile-selected', tile)
       if (piece && grid) this.emit('stamp-selected', { span: piece, indices: indicesOfSpan(grid, piece) })
     } else {
-      const [other] = this._elsewhere(this._finder.word).tilesets
+      const [other] = this._elsewhere(word).tilesets
       if (other) this.emit('tileset-selected', other.id)
     }
   }
@@ -834,9 +840,17 @@ function tagsIn({ pictures }: TilesetChipDescriptor): ReadonlySet<string> {
 }
 
 /** The tiles of `tileset` that `word` finds. */
-function cellsIn({ id, name, pictures }: TilesetChipDescriptor, word: string): ReadonlySet<number> {
-  return pictures ? cellsFound({ id, label: name, data: pictures }, word, pictureWords) : new Set()
+function cellsIn(tileset: TilesetChipDescriptor, word: Typed): ReadonlySet<number> {
+  const sheet = searchedSheet(tileset)
+  return sheet ? cellsFound(sheet, word, pictureWords) : new Set()
 }
+
+const searchedSheet = ({ id, name, pictures }: TilesetChipDescriptor) =>
+  pictures ? { id, label: name, data: pictures } : null
+
+/** Whether a tile or a ground brush of `tileset` is called like `word`. */
+const hasCalled = (tileset: TilesetChipDescriptor, word: Typed): boolean =>
+  cellsIn(tileset, word).size > 0 || groundsCalled(tileset.grounds ?? [], word, pictureWords).length > 0
 
 /** What the tile in a cell is called, for a screen reader; `null` where nobody said. */
 function wordOf(tileset: TilesetChipDescriptor | undefined, cell: number): string | null {

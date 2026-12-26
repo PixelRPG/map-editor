@@ -41,6 +41,19 @@ export default async () => {
       find.close()
     })
 
+    await it('says above the list that it was a guess', async () => {
+      const find = probe.openFind()
+      expect(find.says()).toBeNull()
+      find.type('Harbuor')
+      expect([find.says(), find.rows()]).toStrictEqual([
+        'Nothing found for “Harbuor”. Did you mean this?',
+        ['Harbour (Map)'],
+      ])
+      find.type('Harbour')
+      expect(find.says()).toBeNull()
+      find.close()
+    })
+
     await it('says so when a friend has just deleted what was tapped', async () => {
       const find = probe.openFind('tree')
       find.takeOff('t1')

@@ -64,3 +64,58 @@ export function matchOf(text: SearchedText, typed: TypedWords): WordMatch | null
   if (typed.every((wanted) => text.some((word) => is(word, wanted)))) return WordMatch.Has
   return typed.every((wanted, i) => (i === last ? begins : is)(text[i], wanted)) ? WordMatch.Begins : WordMatch.Part
 }
+
+/** From so many letters on a slip is told from another word: "Bot" and "Boot" are two. */
+const LETTERS_FOR_A_SLIP = 4
+
+/** Whether one letter too many, too few, wrong, or two in the wrong order are all that is between them. */
+function isSlip(typed: string, meant: string): boolean {
+  if (Math.abs(typed.length - meant.length) > 1) return false
+  const shorter = Math.min(typed.length, meant.length)
+  let start = 0
+  while (start < shorter && typed[start] === meant[start]) start++
+  let end = 0
+  while (end < shorter - start && typed.at(-1 - end) === meant.at(-1 - end)) end++
+  const [left, right] = [typed.slice(start, typed.length - end), meant.slice(start, meant.length - end)]
+  if (left.length <= 1 && right.length <= 1) return true
+  return left.length === 2 && right.length === 2 && left[0] === right[1] && left[1] === right[0]
+}
+
+/**
+ * What somebody may have meant whose words are in none of `texts`: the words
+ * there that are one slip away, or else the beginnings of longer ones. To be
+ * asked only when nothing was found, and searched for like {@link typedWords}.
+ * `null` when there is no such word.
+ */
+export function meantWords(typed: TypedWords, texts: Iterable<SearchedText>): TypedWords | null {
+  const forms = new Set<string>()
+  for (const text of texts) for (const word of text) for (const form of word) forms.add(form)
+  let isGuess = false
+  const meant: (readonly string[])[] = []
+  for (const wanted of typed) {
+    const near = nearest(wanted, forms)
+    if (near === null) return null
+    if (near !== wanted) isGuess = true
+    meant.push(near)
+  }
+  return isGuess ? meant : null
+}
+
+function nearest(wanted: readonly string[], forms: ReadonlySet<string>): readonly string[] | null {
+  const words = new Set<string>()
+  const beginnings = new Set<string>()
+  // As it was typed: "Tür" does not get longer by being "tuer" too.
+  const long = wanted[0].length >= LETTERS_FOR_A_SLIP ? wanted : []
+  for (const form of forms) {
+    if (wanted.some((one) => form.startsWith(one))) return wanted
+    for (const one of long) {
+      if (isSlip(one, form)) words.add(form)
+      else if (words.size === 0) {
+        for (let length = Math.max(LETTERS_FOR_A_SLIP, one.length - 1); length <= one.length + 1; length++)
+          if (form.length > length && isSlip(one, form.slice(0, length))) beginnings.add(form.slice(0, length))
+      }
+    }
+  }
+  if (words.size > 0) return [...words]
+  return beginnings.size > 0 ? [...beginnings] : null
+}

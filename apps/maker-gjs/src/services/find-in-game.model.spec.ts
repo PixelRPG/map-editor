@@ -72,6 +72,14 @@ export default async () => {
       }
     })
 
+    await it('finds what was meant only where nothing is called so, and says that it guessed', async () => {
+      const index = new GameIndex(game())
+      const guess = index.search('Harbuor', 20)
+      expect([titles(guess), guess.isGuess]).toStrictEqual([['Harbour @ Harbour'], true])
+      expect(index.search('Harbour', 20).isGuess).toBeUndefined()
+      expect(index.search('Zebra', 20)).toStrictEqual({ entries: [], more: 0 })
+    })
+
     await it('finds maps, tasks and items, a name before words', async () => {
       const index = new GameIndex(game())
       expect(titles(index.search('bridge', 20))).toStrictEqual(['Mend the bridge', 'The bridge is broken.'])

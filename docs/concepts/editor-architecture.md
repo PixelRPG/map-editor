@@ -189,7 +189,7 @@ Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORT
 
 `win.find` opens one field over one list (`FindInGame`). `GameIndex` (`services/find-in-game.model.ts`) knows by word: maps, what stands on them, what stands nowhere yet, tasks, items, and the words somebody says. The words come from `textPlaces`, the source of the Languages page, and `usageOwnerLookup` says whose they are.
 
-- **How a word finds** is `utils/find-words.ts`: from the start of a word, never from its middle; "Brücke" also as "Bruecke" and "Brucke". The whole text comes first, a whole word before one that only begins like this, names before spoken words.
+- **How a word finds** is `utils/find-words.ts`: from the start of a word, never from its middle; "Brücke" also as "Bruecke" and "Brucke". The whole text comes first, a whole word before one that only begins like this, names before spoken words. Only where nothing is found at all, `meantWords` forgives one slip (a letter too many, too few, wrong, or two swapped) in words of four letters and more; every search goes through it, and Find says that it guessed.
 - **One row for one thing on one map.** Three trees are one row, and each tap goes to the next of them (`linkOf`).
 - **A row is an action** that exists anyway (`focus-placement`, `open-scene-by-id`, the pages of a task and an item), so a tap lands where a deep link does.
 - **The list is built from the game as it is**, again with every change of it, also a friend's. A tap asks once more: what is gone says so and leads nowhere.
