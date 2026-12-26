@@ -82,6 +82,8 @@ export const MENU_WORDS = {
   reload: { en: 'Reload', de: 'Neu laden' },
   /** When the first enemy comes near. X is one of the keys of `isAttackPressed`. */
   attackKey: { en: 'Press X to hit', de: 'Drück X zum Zuschlagen' },
+  /** The same with a mouse, which has no button on the screen for it. */
+  attackByMouse: { en: 'Click the enemy to hit', de: 'Klick auf den Gegner zum Zuschlagen' },
   /** The same with a gamepad. By its place, because every maker gives the button another name. */
   attackByPad: { en: 'Hit with the left one of the four buttons', de: 'Schlag mit dem linken der vier Knöpfe zu' },
   /** Until the first steps, while the stick waits on the screen. */

@@ -465,12 +465,12 @@ from every hero. A drop lies on the last tile
 the enemy held.
 
 **Finding the attack.** While an enemy is within 4 tiles, `AttackHintSystem` writes the slot
-`attack-hint`: "Press X to hit". After the first swing it is quiet for the rest of the run;
+`attack-hint`: "Press X to hit", or "Click the enemy to hit" to somebody who clicked last. After the first swing it is quiet for the rest of the run;
 `AttackFoundComponent` remembers that and the loader hands it on through a door. It says nothing
-during a talk, to a hero without a weapon, or once touch is in use, because then the button is on
-the screen. A device with a touchscreen counts as touch in use from the start: the maker asks the
-seat (`hasTouchscreen`), the browser page asks `navigator.maxTouchPoints`. A controller is not
-named: it has no attack button yet.
+during a talk, to a hero without a weapon, or to somebody who plays with fingers, because then the button is on
+the screen. A device with a touchscreen counts as played with fingers until a key or a mouse is used: the
+maker asks the seat (`hasTouchscreen`), the browser page asks `navigator.maxTouchPoints`. A gamepad's button is
+named by its place.
 
 **When it is defeated.** A trigger with `on: 'defeated'` starts the thing's list when its hit points are
 gone ("When… › It is defeated" in the editor, offered only on a thing with `hostile`). The enemy template

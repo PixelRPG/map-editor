@@ -21,13 +21,21 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 /** The HUD slot that says which key or button hits. */
 export const ATTACK_HINT_SLOT = 'attack-hint'
 
+/** `finger`: never said, it has the button. */
+const WORDS = {
+  keys: MENU_WORDS.attackKey,
+  mouse: MENU_WORDS.attackByMouse,
+  pad: MENU_WORDS.attackByPad,
+  finger: MENU_WORDS.attackKey,
+}
+
 /** How close an enemy has to come, in tiles: as far as one notices the hero by itself. */
 const NEAR_TILES = 4
 /** How far it has to go again. Further, so the line does not blink at the edge. */
 const GONE_TILES = 6
 
 /**
- * Says which key or button hits while an enemy is near, until the hero has swung once.
+ * Says what hits, for what is in the hand, while an enemy is near, until the hero has swung once.
  * After that it is quiet for the whole run, also behind a door
  * ({@link AttackFoundComponent}).
  *
@@ -107,7 +115,6 @@ export class AttackHintSystem extends System {
 
   private line(scene: Scene): string {
     const fallback = effectiveLanguages(this.languages).default
-    const words = playingHand(scene.engine) === 'pad' ? MENU_WORDS.attackByPad : MENU_WORDS.attackKey
-    return resolveText(words, this.locale ?? fallback, fallback)
+    return resolveText(WORDS[playingHand(scene.engine)], this.locale ?? fallback, fallback)
   }
 }

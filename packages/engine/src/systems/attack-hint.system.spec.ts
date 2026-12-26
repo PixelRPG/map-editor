@@ -1,7 +1,7 @@
 /** Which key hits: when the line comes, and that one swing is enough. Really played, so it needs a canvas. */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Actor, Keys } from 'excalibur'
+import { type Actor, Keys, PointerType } from 'excalibur'
 
 import {
   CompanionComponent,
@@ -11,7 +11,7 @@ import {
   TouchInputComponent,
 } from '../components/index.ts'
 import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
-import { noteGamepad, noteKeyboard } from '../services/keyboard-seen.ts'
+import { noteGamepad, noteKeyboard, watchHands } from '../services/keyboard-seen.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { isAttackPressed } from '../utils/player-input.ts'
@@ -140,6 +140,19 @@ export default async () => {
       expect(game.at(3)).toBe(MENU_WORDS.attackByPad.en)
       noteKeyboard(game.scene().engine)
       expect(game.at(3)).toBe(EN)
+    })
+
+    await it('tells somebody who clicks of the click', async () => {
+      const game = await play()
+      watchHands(game.scene().engine)
+      const click = { pointerId: 1, pointerType: PointerType.Mouse, screenPos: { x: 9, y: 9 } }
+      game.scene().engine.input.pointers.emit('down', click as never)
+      expect(game.at(3)).toBe(MENU_WORDS.attackByMouse.en)
+      noteKeyboard(game.scene().engine)
+      expect(game.at(3)).toBe(EN)
+      // The click on the host's Play button counts as well.
+      game.engine.noteClick()
+      expect(game.at(3)).toBe(MENU_WORDS.attackByMouse.en)
     })
 
     await it('speaks the language of the run, also when that changes', async () => {
