@@ -15,8 +15,8 @@ export default async () => {
 
     await it('says below a name what tells it apart, and follows what changes on the maps', async () => {
       expect(probe.linesOfTwoMums()).toStrictEqual([
-        ['', 'On no map · Goes to Cave'],
-        ['', 'Village and 2 more · Goes to Cave'],
+        ['', 'Goes to Cave · On no map'],
+        ['', 'Goes to Cave · Village and 2 more'],
       ])
     })
 
