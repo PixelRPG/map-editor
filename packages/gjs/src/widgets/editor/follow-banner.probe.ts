@@ -33,6 +33,24 @@ export function stopOnSheet(): boolean[] {
   return seen
 }
 
+/** The room between the banner on a full sheet and the switcher under it, in pixels. */
+export function gapOnSheet(): number {
+  loadPackageStyles()
+  const editor = new SceneEditor()
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 640, content: editor })
+  editor.setEngine(new Gtk.Box({ hexpand: true, vexpand: true }))
+  editor.setLayout('phone')
+  editor.setFollowing('Rabbit')
+  const parts = editor as unknown as Record<string, Gtk.Widget> & { _detents: SheetDetentController }
+  parts._detents.setDetent('full')
+  window.present()
+  pumpUntil(() => parts._follow_banner.get_height() > 0, 'the follow banner is laid out')
+  const [, banner] = parts._follow_banner.compute_bounds(editor)
+  const [, switcher] = parts._sheet_switcher.compute_bounds(editor)
+  window.destroy()
+  return Math.round(switcher.get_y() - banner.get_y() - banner.get_height())
+}
+
 /** The floating pieces the follow banner lies on, by the name of their field. */
 export function followBannerCovers(layout: SceneEditorLayout, width: number, height: number): string[] {
   loadPackageStyles()

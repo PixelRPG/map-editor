@@ -90,6 +90,9 @@ const UNDER_PILLS_PX = 78
 /** The same below the follow banner, which is 58 px high. */
 const UNDER_FOLLOW_BANNER_PX = UNDER_PILLS_PX + 58 + 8
 
+/** Between the follow banner on a full sheet and the pages under it. */
+const SHEET_GAP = 12
+
 /**
  * Scene-editor content surface: the striped backdrop, the engine slot,
  * and the floating chrome over it.
@@ -986,6 +989,8 @@ export class SceneEditor extends Adw.Bin {
   private _placeFollowBanner(): void {
     const isCovered = this._layout === 'phone' && this._detents.detent === 'full'
     reparent(this._follow_banner, isCovered ? this._follow_slot_sheet : this._follow_slot_map)
+    // On the banner and not on its place, which must take no room while empty.
+    this._follow_banner.set_margin_bottom(isCovered ? SHEET_GAP : 0)
   }
 
   /**
