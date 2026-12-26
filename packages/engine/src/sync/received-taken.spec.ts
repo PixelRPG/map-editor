@@ -35,7 +35,7 @@ export default async () => {
     await it('keeps things and layers that can go onto the map again', async () => {
       // The layer of a thing may be gone too, or its cell cut off.
       const things = [thing('chest'), thing('sign', { layerId: 'gone' }), thing('lamp', { tileX: 9 })]
-      const sent = { layers: [taken('roof')], things }
+      const sent = { layers: [taken('roof')], things, deleted: ['jar'] }
       expect(receivedTaken(JSON.parse(JSON.stringify(sent)), MAP)).toStrictEqual(sent)
     })
 
@@ -57,11 +57,14 @@ export default async () => {
         { layer: null },
         null,
       ]
-      expect(receivedTaken({ layers, things }, MAP)).toStrictEqual({ layers: [], things: [thing('chest')] })
+      expect(receivedTaken({ layers, things, deleted: [3, null] }, MAP)).toStrictEqual({
+        layers: [],
+        things: [thing('chest')],
+      })
     })
 
     await it('takes anything else for nothing', async () => {
-      for (const value of [undefined, null, 'all', [], { layers: 'roof', things: {} }]) {
+      for (const value of [undefined, null, 'all', [], { layers: 'roof', things: {}, deleted: 'jar' }]) {
         expect(receivedTaken(value, MAP)).toStrictEqual({ layers: [], things: [] })
       }
     })
