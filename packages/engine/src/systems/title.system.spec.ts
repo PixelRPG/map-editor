@@ -95,6 +95,25 @@ async function title(options: Options = {}) {
 export default async () => {
   if (!DOM_AVAILABLE) return
 
+  await describe('a new game on the title page', async () => {
+    await it('asks before the save of the game itself is lost, and only then', async () => {
+      const game = await title({ saved: ['auto', '1'] })
+      await game.show()
+      await game.pick('new-game')
+      expect([game.page().id, game.cursorRow(), game.heard]).toStrictEqual(['begin-anew', 'back', []])
+      await game.pick('back')
+      expect(game.rows()).toStrictEqual(['continue-game', 'new-game', 'options'])
+      await game.pick('new-game')
+      await game.pick('new-game')
+      expect(game.heard).toStrictEqual(['new game'])
+
+      const own = await title({ saved: ['1'] })
+      await own.show()
+      await own.pick('new-game')
+      expect(own.heard).toStrictEqual(['new game'])
+    })
+  })
+
   await describe('the title page and the map behind it', async () => {
     await it('steps nothing of the map, and a new game then begins as if nobody had been there', async () => {
       const game = await title()

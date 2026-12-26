@@ -1,6 +1,7 @@
 import { type EventEmitter, ImageSource, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TitleStateComponent } from '../components/title-state.component.ts'
+import { beginAnewPage } from '../services/game-over-menu.ts'
 import { canQuit } from '../services/host-quit.ts'
 import { SaveOfferPage } from '../services/save-offer.ts'
 import type { SaveHost } from '../services/save-store.ts'
@@ -52,6 +53,11 @@ export class TitleSystem extends System {
             credits: (this.game.credits ?? []).length > 0,
             quit: canQuit(scene.engine),
           }),
+        // The three saves of the player stay, so only the game's own is worth a question.
+        ask: (offer, row) =>
+          offer.slots?.some(({ slotId, kind }) => slotId === 'auto' && kind === 'ok')
+            ? beginAnewPage(offer, row)
+            : null,
         begin: { [NEW_GAME_ROW]: () => this.events.emit(EngineEvent.NEW_GAME_REQUESTED, {}) },
       },
       this.game.languages,

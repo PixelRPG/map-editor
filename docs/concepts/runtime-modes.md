@@ -379,7 +379,7 @@ Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engi
 |---|---|---|
 | Continue | a save can be loaded. Names the newest of the four: slot, map, time played | `LOAD_REQUESTED { slotId }`, then `Engine.loadSlot` |
 | Look for saves again | the store failed, or gave no answer for 5 seconds | reads the slots once more |
-| New game | always | `NEW_GAME_REQUESTED`, then `Engine.newGame`. Deletes no save |
+| New game | always | `NEW_GAME_REQUESTED`, then `Engine.newGame`. Deletes no save, but the game soon writes over its own, so it asks once (`beginAnewPage`) where there is one |
 | Options | as in the [pause](#pause) | opens [`optionsPage`](#options) above the title |
 | Credits | the project names somebody in `credits` | the [credits](#the-end-of-a-story) above the title; "Back" leads here again |
 | Quit | the host said it can end a run | `QUIT_REQUESTED`, without a question: nothing is lost |
