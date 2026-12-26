@@ -17,6 +17,8 @@ export interface ObjectActionsContext {
   toggleCastMember(id: string): void
   /** Delete a thing; empty id means the selected one. Undo rides the toast. */
   deleteThing(id?: string): void
+  /** Ask for a name and make a second one; empty id means the selected one. */
+  copyThing(id?: string): void
   /** Go to the map with an entity in hand, ready to be put down. */
   placeOnMap(defId: string): void
 }
@@ -92,4 +94,15 @@ export function installObjectActions(group: Gio.SimpleActionGroup, ctx: ObjectAc
     ctx.deleteThing(parameter?.get_string()[0] || undefined)
   })
   addAction(group, deleteThing)
+
+  const copyThing = Gio.SimpleAction.new('copy-thing', GLib.VariantType.new('s'))
+  copyThing.connect('activate', (_a, parameter) => {
+    if (!ctx.hasProject()) {
+      ctx.showToast(_('Open a project first'))
+      return
+    }
+    ctx.showThings()
+    ctx.copyThing(parameter?.get_string()[0] || undefined)
+  })
+  addAction(group, copyThing)
 }

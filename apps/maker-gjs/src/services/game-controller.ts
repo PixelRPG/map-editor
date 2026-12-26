@@ -39,12 +39,13 @@ import { givePictures, type UnseenKind, unseenEnemies, unseenPeople } from './th
 import { selfTeleports } from './self-teleports.ts'
 import { neverHappens } from './never-happens.ts'
 import { systemsOffButUsed } from './systems-off-but-used.ts'
-import { askForNobody } from './people-asked-for.ts'
+import { askForGoneTasks, askForNobody } from './people-asked-for.ts'
 import { needGoneThings } from './things-steps-need.ts'
 import { unfinishedThings } from './unfinished-things.ts'
 import { goldInVain } from './gold-in-vain.ts'
 import { mendOldBridges, oldBridges } from './old-bridges.ts'
 import { starterOf } from './starter-names.ts'
+import { seenAtTheStart } from './seen-at-the-start.ts'
 import { halfEnemies, mendEnemies } from './half-enemies.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
@@ -544,6 +545,7 @@ export class GameController {
         oldBridges: oldBridges(resource.spriteSets, maps, starterOf).length > 0,
         halfEnemies: halfEnemies(data, maps),
         goldInVain: goldInVain(users),
+        seenAtTheStart: seenAtTheStart(data, maps),
         systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),
         unseenEnemies: unseenEnemies(data).length,
         unseenPeople: unseenPeople(data).length,
@@ -556,6 +558,7 @@ export class GameController {
         selfTeleports: selfTeleports(data, maps),
         neverHappens: neverHappens(users),
         askForNobody: askForNobody(users),
+        askForGoneTasks: askForGoneTasks(users),
         needGoneThings: needGoneThings(users),
         unfinished: unfinishedThings(users),
       }),

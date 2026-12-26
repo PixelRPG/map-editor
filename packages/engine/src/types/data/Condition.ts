@@ -74,8 +74,22 @@ export interface TalkedToCondition {
 /** A condition about a person. */
 export type PersonCondition = ComesAlongCondition | TalkedToCondition
 
+/** The player has done a task of the project, or (`equals: false`) not yet. */
+export interface TaskDoneCondition {
+  type: 'task-done'
+  taskId: string
+  /** Absent = `true`. */
+  equals?: boolean
+}
+
 /** One comparison: a typed leaf, or the original flag shorthand. */
-export type ConditionLeaf = FlagIsCondition | CounterCondition | HasItemCondition | PersonCondition | StateCondition
+export type ConditionLeaf =
+  | FlagIsCondition
+  | CounterCondition
+  | HasItemCondition
+  | PersonCondition
+  | TaskDoneCondition
+  | StateCondition
 
 /** Several leaves combined. `not` negates exactly one. */
 export type ConditionGroup =
@@ -96,6 +110,8 @@ export interface ConditionState {
   friends?: readonly string[]
   /** Whom somebody has talked to, by definition id; absent = nobody. */
   talkedTo?: readonly string[]
+  /** What somebody has done, by task id; absent = nothing. */
+  doneTasks?: readonly string[]
 }
 
 function hasOnlyKeys(v: Record<string, unknown>, keys: readonly string[]): boolean {
@@ -153,6 +169,12 @@ export function isConditionLeaf(value: unknown): value is ConditionLeaf {
         (value.equals === undefined || typeof value.equals === 'boolean') &&
         hasOnlyKeys(value, ['type', 'entityId', 'equals'])
       )
+    case 'task-done':
+      return (
+        isFlagId(value.taskId) &&
+        (value.equals === undefined || typeof value.equals === 'boolean') &&
+        hasOnlyKeys(value, ['type', 'taskId', 'equals'])
+      )
     default:
       return false
   }
@@ -174,8 +196,8 @@ export function isCondition(value: unknown): value is Condition {
 }
 
 /**
- * {@link isCondition}, or one a person is still filling in: a flag, an item or
- * a person not picked yet (`''`). The editor saves such a condition like any other
+ * {@link isCondition}, or one a person is still filling in: a flag, an item, a
+ * person or a task not picked yet (`''`). The editor saves such a condition like any other
  * half-written step, so a project holding one has to open again;
  * {@link evaluateCondition} still answers `false` for it.
  */
@@ -183,9 +205,9 @@ export function isDraftCondition(value: unknown): boolean {
   return isCondition(withPickedIds(value))
 }
 
-const PICKED_KEYS: readonly string[] = ['flag', 'itemId', 'entityId']
+const PICKED_KEYS: readonly string[] = ['flag', 'itemId', 'entityId', 'taskId']
 
-/** `value` with every empty flag, item or person id filled, so the strict guard judges only the rest. */
+/** `value` with every empty flag, item, person or task id filled, so the strict guard judges only the rest. */
 function withPickedIds(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withPickedIds)
   if (!isRecord(value)) return value
@@ -230,6 +252,10 @@ function leafHolds(leaf: ConditionLeaf, state: ConditionState): boolean {
       return isAmong(state.friends, leaf as PersonCondition)
     case 'talked-to':
       return isAmong(state.talkedTo, leaf as PersonCondition)
+    case 'task-done': {
+      const { taskId, equals = true } = leaf as TaskDoneCondition
+      return (state.doneTasks ?? []).includes(taskId) === equals
+    }
     case 'counter': {
       const actual = state.flags[(leaf as CounterCondition).flag]
       if (typeof actual !== 'number') return false

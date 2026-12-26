@@ -121,6 +121,20 @@ export default async () => {
       expect(g.lines(LONG)).toStrictEqual(['Done: Find the lantern', 'Done: Bring shells', 'To do: Go home'])
     })
 
+    await it('opens what waited for another task, and ticks off what waited for nothing else, at once', async () => {
+      const after = (id: string, more: Partial<TaskData>): TaskData => ({ ...SHELLS, id, title: id, ...more })
+      const done = (taskId: string) => ({ type: 'task-done', taskId }) as const
+      const g = game([
+        after('Last', { doneWhen: done('All') }),
+        after('All', { doneWhen: done('shells') }),
+        after('Next', { showWhen: done('shells'), doneWhen: { type: 'flag-is', flag: 'home' } }),
+        SHELLS,
+      ])
+      g.carry('me', 2)
+      expect(g.lines(LONG)).toStrictEqual(['Done: Last', 'Done: All', 'Done: Bring shells', 'To do: Next'])
+      expect(SessionState.get(g.scene, GameSaveStateComponent)?.record.players.me.doneTasks?.length).toBe(3)
+    })
+
     await it('takes a line away that is not true any more, and says what is', async () => {
       const g = game()
       g.set({ met: true })

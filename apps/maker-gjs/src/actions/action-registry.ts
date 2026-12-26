@@ -119,6 +119,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'edit-appearance',
     'new-animation',
     'show-animation-menu',
+    'copy-character',
     'delete-character',
   ],
   tile: [
@@ -133,7 +134,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'add-starter-pack',
     'edit-terrains',
   ],
-  object: ['new-thing', 'new-object', 'open-object', 'place-thing', 'toggle-object-cast', 'delete-thing'],
+  object: ['new-thing', 'new-object', 'open-object', 'place-thing', 'toggle-object-cast', 'copy-thing', 'delete-thing'],
   map: [
     'new-map',
     'new-map-with',

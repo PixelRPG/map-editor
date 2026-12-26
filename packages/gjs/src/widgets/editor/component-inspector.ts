@@ -5,6 +5,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import {
   N_,
+  type ActionData,
   type ComponentData,
   type ComponentSpec,
   defaultComponentData,
@@ -27,6 +28,7 @@ import {
   renderedFieldsOf,
   showsField,
   withChoiceSets,
+  withPartner,
   rowKindFor,
   spinGeometryFor,
   spinValueFor,
@@ -89,6 +91,8 @@ export interface ComponentRefOptions {
   flags?: ReadonlyArray<{ value: string; label: string; kind?: FlagKind }>
   /** The project's items by name and picture; the item pickers list these. */
   items?: ReadonlyArray<ItemChoice>
+  /** The project's tasks by what they say; a condition can ask about one. */
+  tasks?: ReadonlyArray<{ value: string; label: string }>
   /** The project's routines by name, with what the routine picker's rules read. */
   routines?: ReadonlyArray<RoutineChoice>
   /** Create a routine called `name` and return its id, or `null`. A function, like `createItem`. */
@@ -101,6 +105,11 @@ export interface ComponentRefOptions {
    * Without it places are set in numbers and a way with arrows.
    */
   askOnMap?: (ask: ActionMapAsk) => void
+  /**
+   * Ask which item opens a door; `onChosen` gets the list of a gate that wants
+   * it. A function, like `createItem`. Without it no door offers to be locked.
+   */
+  askForLock?: (onChosen: (gate: readonly ActionData[]) => void) => void
   /** The map the edited lists are on, where the host knows it. */
   currentMap?: MapBounds & { readonly id: string }
   /** The game does not use friends, so nobody comes along; absent = it does, or the host cannot know. */
@@ -960,7 +969,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
    * would silently display the first option for a value it has not got.
    */
   private _optionsFor(field: FieldDescriptor): readonly FieldOption[] {
-    const none: FieldOption = { value: '', label: _('(None)') }
+    const none: FieldOption = { value: '', label: field.required ? _('Not chosen yet') : _('(None)') }
     switch (field.input) {
       case 'facing':
         return FACING_OPTIONS.map(translated)
@@ -983,7 +992,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const row = this._rows.find((r) => r.field === field)
     if (!this._spec || !row) return
     const edited = overlayEditedField(this._spec.type, this._data, { key: field.key, value: row.get() })
-    const data = withChoiceSets(field, this._data, edited)
+    const data = withPartner(field, this._data, withChoiceSets(field, this._data, edited))
     this._data = data
     if (data !== edited) this._applyData()
     for (const other of this._rows) other.retitle?.()

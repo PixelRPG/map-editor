@@ -115,7 +115,7 @@ export class TasksPage extends Adw.Bin {
     const isOff = (this._model?.tasks.length ?? 0) > 0 && this._model?.isOn === false
     this._offRow.set_title(isOff ? _('Tasks are switched off') : _('Tasks are switched on'))
     this._offRow.set_subtitle(isOff ? _('Players do not see them.') : _('Players find them in the pause menu.'))
-    this._turnOn.set_sensitive(isOff)
+    this._turnOn.set_visible(isOff)
     this._off.set_visible(isOff || stays)
   }
 

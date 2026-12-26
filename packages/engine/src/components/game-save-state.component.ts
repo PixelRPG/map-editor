@@ -69,6 +69,8 @@ export interface HeldView {
   friends?: readonly string[]
   /** Whom the player, or anybody of the session, has talked to, by definition id; absent = nobody. */
   talkedTo?: readonly string[]
+  /** What the player, or anybody of the session, has done, by task id; absent = nothing. */
+  doneTasks?: readonly string[]
 }
 
 /** What a scene with no save record holds. */
@@ -77,7 +79,7 @@ export const EMPTY_HELD: Readonly<HeldView> = { bag: {}, gold: 0 }
 /**
  * What the whole session carries: every player's bag folded into one,
  * the highest quantity per item id, and the highest gold; also everybody's
- * friends and everybody's talks. A door opens if someone in the session has
+ * friends, talks and done tasks. A door opens if someone in the session has
  * the key, the friend or the talk it asks for, and it does not flicker as
  * players move. Built once per record revision, never per frame.
  */
@@ -89,7 +91,13 @@ export function heldView(players: Readonly<Record<string, PlayerRecord>>): HeldV
     if (player.gold > gold) gold = player.gold
   }
   const all = Object.values(players)
-  return { bag, gold, friends: all.flatMap(friendIdsOf), talkedTo: all.flatMap(({ talkedTo = [] }) => talkedTo) }
+  return {
+    bag,
+    gold,
+    friends: all.flatMap(friendIdsOf),
+    talkedTo: all.flatMap(({ talkedTo = [] }) => talkedTo),
+    doneTasks: all.flatMap(({ doneTasks = [] }) => doneTasks),
+  }
 }
 
 function friendIdsOf(player: PlayerRecord): string[] {
@@ -97,12 +105,14 @@ function friendIdsOf(player: PlayerRecord): string[] {
 }
 
 /**
- * What ONE player carries, who is with them and whom they have talked to: the
+ * What ONE player carries, who is with them, whom they have talked to and what they have done: the
  * view a condition addressed to a person ("you may pass") reads.
  */
 export function playerHeldView(players: Readonly<Record<string, PlayerRecord>>, playerId: string): HeldView {
   const own = players[playerId]
-  return own ? { bag: own.bag, gold: own.gold, friends: friendIdsOf(own), talkedTo: own.talkedTo } : EMPTY_HELD
+  if (!own) return EMPTY_HELD
+  const { bag, gold, talkedTo, doneTasks } = own
+  return { bag, gold, friends: friendIdsOf(own), talkedTo, doneTasks }
 }
 
 /**

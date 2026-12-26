@@ -63,6 +63,14 @@ export default async () => {
       expect(row.link).toStrictEqual({ action: 'win.focus-placement', target: ['house', 'inn-1'] })
     })
 
+    await it('hints at the first enemy that sees the hero at the start, and leads to it', async () => {
+      const seen = ['wolf-1', 'wolf-2'].map((placementId) => ({ mapId: 'forest', placementId, name: 'Wolf' }))
+      const [row, ...more] = buildGameCheckup({ ...healthy, seenAtTheStart: seen })
+      expect([row.severity, more.length]).toStrictEqual(['hint', 0])
+      expect(row.fact).toMatchObject({ kind: 'seen-at-start', name: 'Wolf', others: 1 })
+      expect(row.link).toStrictEqual({ action: 'win.focus-placement', target: ['forest', 'wolf-1'] })
+    })
+
     await it('reports an empty project rather than throwing', async () => {
       const rows = buildGameCheckup()
       expect(kinds(rows)).toStrictEqual(['no-hero', 'no-start-map'])

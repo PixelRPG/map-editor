@@ -22,6 +22,11 @@ function pictureOf(entity: EntityDefinition): Picture | null {
   return visual ? { spriteSetId: String(visual.spriteSetId ?? ''), spriteId: Number(visual.spriteId ?? 0) } : null
 }
 
+export function hasSameLook(a: EntityDefinition, b: EntityDefinition): boolean {
+  const [one, other] = [pictureOf(a), pictureOf(b)]
+  return one === other || (one !== null && other !== null && isSame(one, other))
+}
+
 /** Whether nobody chose this picture: it is blank, or the one every new item thing starts with. */
 const isFirstPicture = (picture: Picture, packs: readonly StarterPack[]): boolean =>
   picture.spriteSetId === '' ||

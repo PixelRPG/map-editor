@@ -76,6 +76,28 @@ export function gateKey(freeKey?: string, look: (page: Gtk.Widget) => void = () 
   return key
 }
 
+/** Make an item called `name` in a game that has a net and knows a picture for "Fish": which picture and item come out. */
+export function newItemCalled(name: string) {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.present()
+  let answers: NewThingAnswers | null = null
+  const [only] = ENTITY_TEMPLATES.filter(({ id }) => id === 'item')
+  const options: NewThingOptions = {
+    templates: [only],
+    existingNames: [],
+    items: [{ value: 'net', label: 'Net', picture: { spriteSetId: 'town', spriteId: 4 } }],
+    pictures: {},
+    pictureForName: (typed) => (typed === 'Item' ? null : { spriteSetId: 'town', spriteId: 7 }),
+  }
+  presentNewThingDialog(window, options, (_id, given) => (answers = given), only)
+  const entry = find(window, (w): w is Adw.EntryRow => w instanceof Adw.EntryRow)
+  if (name) entry?.set_text(name)
+  find(window, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'Create')?.emit('clicked')
+  window.destroy()
+  const { picture } = (answers ?? {}) as NewThingAnswers
+  return picture ? `${picture.spriteSetId} ${picture.ids}` : null
+}
+
 /** Open the card for a person, click the look `id` and Create: who was asked for looks, what was offered, what came out. */
 export function newPersonWithFigure(id: string) {
   const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })

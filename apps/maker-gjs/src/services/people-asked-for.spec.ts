@@ -2,7 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { GameProjectData, MapData } from '@pixelrpg/engine'
 
 import { buildGameCheckup } from './game-checkup.model.ts'
-import { askersFor, askForNobody, idsAskedFor } from './people-asked-for.ts'
+import { askersFor, askForGoneTasks, askForNobody, idsAskedFor } from './people-asked-for.ts'
 
 const talked = (entityId: string) => ({ type: 'talked-to', entityId })
 // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
@@ -51,6 +51,20 @@ export default async () => {
       expect([row?.severity, row?.link]).toStrictEqual(['hint', { action: 'win.open-object', target: 'gate' }])
       expect(row?.fact).toStrictEqual({ kind: 'asks-for-nobody', owner: gone[0], others: 1 })
       expect(buildGameCheckup({ askForNobody: [] }).some(({ id }) => id === 'asks-for-nobody')).toBe(false)
+    })
+
+    await it('and tasks that are gone are missed as well, by lists and states', async () => {
+      const done = (taskId: string) => ({ type: 'task-done', taskId })
+      const states = [{ id: 'o', when: done('visit') }]
+      const things = [
+        { id: 'gate', name: 'Gate', components: [], states: [...states, { id: 'g', when: done('gone') }] },
+        { id: 'door', name: 'Door', components: [], states: [...states, { id: 'e', when: done('') }] },
+      ]
+      const asking = { ...input, project: { ...project, entityLibrary: things } as unknown as GameProjectData }
+      const gone = askForGoneTasks(asking)
+      expect(gone.map(({ ownerName }) => ownerName)).toStrictEqual(['Gate'])
+      const row = buildGameCheckup({ askForGoneTasks: gone }).find(({ id }) => id === 'asks-for-gone-task')
+      expect([row?.severity, row?.link]).toStrictEqual(['hint', { action: 'win.open-object', target: 'gate' }])
     })
 
     await it('keep their id while somebody asks for them', async () => {

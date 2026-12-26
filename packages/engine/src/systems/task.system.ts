@@ -96,23 +96,26 @@ export class TaskSystem extends System {
     const store = SessionState.get(scene, GameSaveStateComponent)
     if ((store?.revision ?? 0) === this.seenRevision) return this.statuses
     const known = SessionState.get(scene, TaskNewsComponent)?.known
-    this.statuses = taskStatuses(this.tasks, store?.record, this.localPlayerId, known)
-    for (const [id, status] of this.statuses) if (status !== 'hidden') known?.add(id)
-    if (store) this.remember(scene, store)
+    // One that is done may open the next, or be all the next one waited for. Each round has a new one done.
+    do {
+      this.statuses = taskStatuses(this.tasks, store?.record, this.localPlayerId, known)
+      for (const [id, status] of this.statuses) if (status !== 'hidden') known?.add(id)
+    } while (store && this.remember(scene, store))
     this.seenRevision = store?.revision ?? 0
     return this.statuses
   }
 
-  /** Keep what is done now. A task the player does not know about yet is not done for them. */
-  private remember(scene: Scene, store: GameSaveStateComponent): void {
+  /** Keep what is done now; `true` if that was news. A task the player does not know about yet is not done for them. */
+  private remember(scene: Scene, store: GameSaveStateComponent): boolean {
     const known = store.record.players[this.localPlayerId]?.doneTasks ?? []
     const fresh = [...this.statuses].flatMap(([id, status]) => (status === 'done' && !known.includes(id) ? [id] : []))
-    if (fresh.length === 0) return
+    if (fresh.length === 0) return false
     store.playerRecord(this.localPlayerId)
     store.commit(({ players }) => {
       players[this.localPlayerId].doneTasks = [...known, ...fresh]
     })
     SessionState.notifyMutation(scene, store)
+    return true
   }
 
   /** Begin the next line there is to say: what is done comes before what there is to do next. */

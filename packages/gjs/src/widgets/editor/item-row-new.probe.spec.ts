@@ -16,7 +16,7 @@ export default async () => {
 
     await it('shows and stores the new item, once', async () => {
       const thing = probe.openItemThing()
-      expect(thing.shown()).toBe('(None)')
+      expect(thing.shown()).toBe('Not chosen yet')
       await thing.makeNew('Plum')
       expect(thing.shown()).toBe('Plum')
       expect(thing.stored).toStrictEqual(['plum'])
@@ -34,7 +34,7 @@ export default async () => {
       expect(await probe.itemPictures()).toStrictEqual({
         first: 'fruits 2',
         next: '',
-        list: ['(None): ', 'Apple: fruits 2 ✓', 'Rope: ', 'New…: '],
+        list: ['Not chosen yet: ', 'Apple: fruits 2 ✓', 'Rope: ', 'New…: '],
       })
     })
   })

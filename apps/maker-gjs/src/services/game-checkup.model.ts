@@ -22,6 +22,7 @@
 import type { ArrivalInWall } from './arrivals-in-walls.ts'
 import type { LostTaskRef } from './lost-task-refs.ts'
 import type { GoldKeeper } from './gold-in-vain.ts'
+import type { EarlyEnemy } from './seen-at-the-start.ts'
 import type { HalfEnemies } from './half-enemies.ts'
 import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
@@ -89,6 +90,8 @@ export type CheckupFact =
   | { readonly kind: 'half-enemy-here'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A shop or an inn wants gold in a game that has none. `others` do, too. */
   | { readonly kind: 'gold-in-vain'; readonly name: string; readonly mapName: string; readonly others: number }
+  /** An enemy comes for the hero as the game begins. `others` do, too. */
+  | { readonly kind: 'seen-at-start'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A game system is off, and `firstUser` and `others` more in the project use it. `label` is a msgid. */
   | {
       readonly kind: 'system-off'
@@ -113,6 +116,8 @@ export type CheckupFact =
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
   /** A list or a state asks about somebody who is gone. `others` do that, too. */
   | { readonly kind: 'asks-for-nobody'; readonly owner: UsageOwnerRow; readonly others: number }
+  /** A list or a state asks about a task that is gone. `others` do that, too. */
+  | { readonly kind: 'asks-for-gone-task'; readonly owner: UsageOwnerRow; readonly others: number }
   /** A step is about a thing that stands on no map any more. `others` have one, too. */
   | { readonly kind: 'needs-gone-thing'; readonly owner: UsageOwnerRow; readonly others: number }
   /** A list goes on behind a step that takes the hero away or ends the game. `others` have that, too. */
@@ -205,6 +210,8 @@ export interface GameCheckupInput {
   readonly halfEnemies?: HalfEnemies
   /** Who wants gold nobody can get (`goldInVain`). */
   readonly goldInVain?: readonly GoldKeeper[]
+  /** Enemies that see the hero on the first tile of the game (`seenAtTheStart`). */
+  readonly seenAtTheStart?: readonly EarlyEnemy[]
   /** What is switched off although the project uses it (`systemsOffButUsed`). */
   readonly systemsOff?: readonly SystemOffButUsed[]
   /** What tasks ask about in vain (`lostTaskRefs`). */
@@ -229,6 +236,8 @@ export interface GameCheckupInput {
   readonly neverHappens?: readonly NeverHappens[]
   /** Lists and states that ask about somebody who is gone (`askForNobody`). */
   readonly askForNobody?: readonly UsageOwnerRow[]
+  /** Lists and states that ask about a task that is gone (`askForGoneTasks`). */
+  readonly askForGoneTasks?: readonly UsageOwnerRow[]
   /** Whose steps are about a thing that is gone (`needGoneThings`). */
   readonly needGoneThings?: readonly UsageOwnerRow[]
   /** Everybody with something still to choose (`unfinishedThings`), and where each is edited. */
@@ -383,6 +392,15 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     hints.push({ id: 'gold-in-vain', fact, severity: 'hint', link })
   }
 
+  const [early, ...otherEarly] = input.seenAtTheStart ?? []
+  if (early) {
+    const { mapId, placementId, name } = early
+    const mapName = names.get(mapId) ?? mapId
+    const fact = { kind: 'seen-at-start', name, mapName, others: otherEarly.length } as const
+    const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
+    hints.push({ id: 'seen-at-start', fact, severity: 'hint', link })
+  }
+
   // A hint: the game runs, and somebody can try it out without fighting. But
   // never "Ready to play": the key only the guard has is out of reach then.
   for (const { link, ...off } of input.systemsOff ?? []) {
@@ -431,6 +449,12 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (asker) {
     const fact = { kind: 'asks-for-nobody', owner: asker, others: otherAskers.length } as const
     hints.push({ id: 'asks-for-nobody', fact, severity: 'hint', link: asker.link })
+  }
+
+  const [curious, ...otherCurious] = input.askForGoneTasks ?? []
+  if (curious) {
+    const fact = { kind: 'asks-for-gone-task', owner: curious, others: otherCurious.length } as const
+    hints.push({ id: 'asks-for-gone-task', fact, severity: 'hint', link: curious.link })
   }
 
   const [needy, ...otherNeedy] = input.needGoneThings ?? []

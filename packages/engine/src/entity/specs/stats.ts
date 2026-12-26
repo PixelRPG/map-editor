@@ -65,7 +65,18 @@ export const statsSpec: ComponentSpec = {
   system: 'stats',
   editor: { label: N_('Stats'), icon: 'emote-love-symbolic', markerColor: '#ff6688', basic: true },
   fields: [
-    { key: 'maxHp', label: N_('Most hearts'), input: 'int', required: true, basic: true, default: 3, min: 1, max: 99 },
+    {
+      key: 'maxHp',
+      label: N_('Most hearts'),
+      input: 'int',
+      required: true,
+      basic: true,
+      default: 3,
+      min: 1,
+      max: 99,
+      // Who gives the king ten hearts means that he begins with ten.
+      partner: 'hp',
+    },
     { key: 'hp', label: N_('Hearts at the start'), input: 'int', basic: true, default: 3, min: 0, max: 99 },
     // The four numbers a child knows from any RPG are Simple view; the
     // progression internals below stay Full view.

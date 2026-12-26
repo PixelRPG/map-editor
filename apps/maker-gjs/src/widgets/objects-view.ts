@@ -15,6 +15,7 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { AskOnMap } from '../services/action-asker.ts'
+import type { AskForLock } from './objects/lock-dialog.ts'
 import { ENTITY_TEMPLATES, type OfferedTemplate, templatesForView } from '../services/entity-templates.ts'
 import { choicesFor, type OfferedChoices, withChoice } from '../services/behaviour-choice.ts'
 import { canBeCastMember } from '../services/entity-visuals.ts'
@@ -85,6 +86,10 @@ export class ObjectsView extends Adw.Bin {
   private _refOptions: ComponentRefOptions = {}
   /** Set by the window: where a teleport in a thing's list goes. */
   askOnMap: AskOnMap | null = null
+  /** Set by the window: asks which item opens a door of the library. */
+  askForLock: AskForLock | null = null
+  /** Set by the controller: the picture that fits the name of an item. */
+  pictureForName: NewThingOptions['pictureForName']
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
   private _items: NewThingOptions['items'] = []
   private _freeKey: NewThingOptions['freeKey']
@@ -238,6 +243,9 @@ export class ObjectsView extends Adw.Bin {
       askOnMap: (ask) => {
         if (this._activeId) this.askOnMap?.({ kind: 'entity', id: this._activeId }, ask)
       },
+      askForLock: (onChosen) => {
+        if (this._activeId) this.askForLock?.(this._activeId, onChosen)
+      },
     }
     this._detail?.setRefOptions(this._refOptions)
   }
@@ -285,7 +293,7 @@ export class ObjectsView extends Adw.Bin {
       // msgid stays literal in `thing-categories.ts`; translated here.
       const widget = new Adw.PreferencesGroup({ title: _(group.label) })
       for (const obj of group.things) {
-        const { row, peerDots } = buildObjectRow(obj, () => this.focusObject(obj.id))
+        const { row, peerDots } = buildObjectRow(obj, this._refOptions.pictureSheet, () => this.focusObject(obj.id))
         this._rowMenu().attach(row, obj.id, () => this.focusObject(obj.id))
         this._peerDots.set(obj.id, peerDots)
         widget.add(row)
@@ -311,7 +319,10 @@ export class ObjectsView extends Adw.Bin {
    */
   private _rowMenu(): RowContextMenu {
     if (!this._rowContextMenu) {
-      this._rowContextMenu = new RowContextMenu(this, [{ label: _('Delete'), action: 'win.delete-thing' }])
+      this._rowContextMenu = new RowContextMenu(this, [
+        { label: _('Copy'), action: 'win.copy-thing' },
+        { label: _('Delete'), action: 'win.delete-thing' },
+      ])
     }
     return this._rowContextMenu
   }
@@ -446,6 +457,8 @@ export class ObjectsView extends Adw.Bin {
         templates: templatesForView(this._templates, this._fullView),
         existingNames: this._objects.map((o) => o.name),
         pictureSheet: this._refOptions?.pictureSheet,
+        pictures: this._refOptions,
+        pictureForName: this.pictureForName,
         items: this._items,
         freeKey: this._freeKey,
         figuresOf: loadFigures,

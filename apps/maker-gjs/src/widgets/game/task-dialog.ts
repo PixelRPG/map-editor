@@ -2,7 +2,14 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import { type Condition, resolveText, type TaskData, type TextLanguages, taskFlagId } from '@pixelrpg/engine'
-import { type ComponentRefOptions, ConditionEditor, localizedEntryRow, sayGone, TextLanguageState } from '@pixelrpg/gjs'
+import {
+  type ComponentRefOptions,
+  ConditionEditor,
+  firstQuestion,
+  localizedEntryRow,
+  sayGone,
+  TextLanguageState,
+} from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 const DIALOG_WIDTH = 520
@@ -104,6 +111,12 @@ export function presentTaskDialog(
     callbacks.save(task)
   }
 
+  /** What its questions can be about. Among the tasks only the others: whether this one is done is what it asks. */
+  const askable = (): ComponentRefOptions => {
+    const { task, refOptions } = current
+    return { ...refOptions, tasks: refOptions.tasks?.filter(({ value }) => value !== task.id) }
+  }
+
   const language = new TextLanguageState()
   language.setLanguages(initial.languages)
   const name = () => resolveText(current.task.title, language.fallback, language.fallback)
@@ -159,7 +172,8 @@ export function presentTaskDialog(
   removeGroup.add(remove)
 
   const show = () => {
-    const { task, index, count, refOptions } = current
+    const { task, index, count } = current
+    const refOptions = askable()
     dialog.set_title(name())
     language.refreshAll()
     for (const [key, widget] of [
@@ -193,7 +207,7 @@ export function presentTaskDialog(
   fromStart.connect('notify::active', () => {
     const wanted = !fromStart.get_active()
     if (wanted === (current.task.showWhen !== undefined)) return
-    save({ showWhen: wanted ? { type: 'flag-is', flag: '', equals: true } : undefined })
+    save({ showWhen: wanted ? firstQuestion(askable()) : undefined })
     show()
   })
   show()

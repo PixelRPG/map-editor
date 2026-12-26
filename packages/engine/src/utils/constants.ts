@@ -50,6 +50,7 @@ export const EDITOR_CONSTANTS = {
   ROUTE_OVERLAY_COLOR: '#3584e4',
   ROUTE_OVERLAY_LINE_WIDTH: 3,
   ROUTE_OVERLAY_DOT_RADIUS: 4,
+  SIGHT_OVERLAY_COLOR: '#e01b24',
 
   // `select-hover-border` palette — drawn at the hovered tile while
   // the `'select'` tool is active. Two colours so the user can tell

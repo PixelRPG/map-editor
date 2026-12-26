@@ -19,6 +19,8 @@ export interface CastActionsContext {
   showAnimationMenu(animId: string): boolean
   /** Delete a character; empty id means the selected one. Undo rides the toast. */
   deleteCharacter(id?: string): void
+  /** Ask for a name and make a second one; empty id means the selected one. */
+  copyCharacter(id?: string): void
   /** Go to the map with an entity in hand, ready to be put down. */
   placeOnMap(defId: string): void
 }
@@ -109,4 +111,15 @@ export function installCastActions(group: Gio.SimpleActionGroup, ctx: CastAction
     ctx.deleteCharacter(parameter?.get_string()[0] || undefined)
   })
   addAction(group, deleteCharacter)
+
+  const copyCharacter = Gio.SimpleAction.new('copy-character', GLib.VariantType.new('s'))
+  copyCharacter.connect('activate', (_a, parameter) => {
+    if (!ctx.hasProject()) {
+      ctx.showToast(_('Open a project first'))
+      return
+    }
+    ctx.showCharacters()
+    ctx.copyCharacter(parameter?.get_string()[0] || undefined)
+  })
+  addAction(group, copyCharacter)
 }

@@ -83,6 +83,11 @@ export interface FieldDescriptor {
   /** Choices for a `select` field. */
   options?: readonly FieldOption[]
   /**
+   * Another field of the same component that is meant along with this one: it
+   * takes the same value while both are equal, or while it has none.
+   */
+  partner?: string
+  /**
    * A `select` that may hold a choice of a newer version: it is kept, does
    * nothing here and is a warning, where another field would be an error and
    * the project would not open.
@@ -180,6 +185,8 @@ export interface ComponentSpec {
   needs?: readonly ComponentData[]
   /** What is set from the start beside the defaults of the fields, for a thing with the components `beside`. */
   startsAs?: (beside: readonly ComponentData[]) => Readonly<Record<string, unknown>>
+  /** From how many tiles away it notices the hero, drawn around the thing on the map; 0 for not at all. */
+  sight?: (data: ComponentData) => number
   build: (data: ComponentData, ctx: SpawnContext) => Component | Component[] | null
   /**
    * Optional deep validator for data the flat field DSL can't fully

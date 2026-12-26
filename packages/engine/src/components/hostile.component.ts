@@ -27,4 +27,9 @@ export class HostileComponent extends Component {
   ) {
     super()
   }
+
+  /** How far it sees, in tiles: 0 for one that does not come closer when the player does. */
+  get sightTiles(): number {
+    return this.behaviour === 'chase' ? this.aggroTiles : 0
+  }
 }

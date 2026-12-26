@@ -32,8 +32,8 @@ import { findPlacementActor } from './selection-highlight.ts'
 import { isTileOpen } from './tile-entry.ts'
 
 /**
- * Route overlay — the path a selected person patrols, or the way of the walk
- * whose card is open, drawn on the map in edit mode.
+ * Route overlay — the path a selected person patrols, how far a selected enemy
+ * sees, or the way of the walk whose card is open, drawn on the map in edit mode.
  *
  * Built from a handful of actors (a marker per stop, one thin rectangle per
  * leg) instead of a per-frame line draw: the pieces are made when what they
@@ -52,6 +52,11 @@ export function routeToDraw(target: Actor): readonly NpcWaypoint[] | null {
   const route = target.get(NpcRouteComponent)
   if (!route || route.waypoints.length === 0 || !isOnRound(target)) return null
   return route.waypoints
+}
+
+/** What the selection of `target` draws: the stops of its round, or how far it sees; `null` for nothing. */
+function sourceOf(target: Actor): readonly NpcWaypoint[] | number | null {
+  return routeToDraw(target) ?? (target.get(HostileComponent)?.sightTiles || null)
 }
 
 /** Centre of a tile in scene pixels — the same point the walkers walk to. */
@@ -86,6 +91,17 @@ function line(length: number): Rectangle {
     width: Math.max(1, Math.round(length)),
     height: EDITOR_CONSTANTS.ROUTE_OVERLAY_LINE_WIDTH,
     color: overlayColor(),
+  })
+}
+
+/** A ring of `tiles` around an enemy: whoever comes inside is noticed. As wide as it is asked, whatever its height. */
+export function sightRing(tiles: number, tileWidth: number): Circle {
+  const color = Color.fromHex(EDITOR_CONSTANTS.SIGHT_OVERLAY_COLOR)
+  return new Circle({
+    radius: tiles * tileWidth,
+    color: new Color(color.r, color.g, color.b, 0.1),
+    strokeColor: color,
+    lineWidth: EDITOR_CONSTANTS.ROUTE_OVERLAY_LINE_WIDTH,
   })
 }
 
@@ -274,13 +290,13 @@ function dropEntry(entry: RouteOverlayEntry): void {
   for (const actor of entry.actors) actor.kill()
 }
 
-/** Whether a patrol's pieces no longer match the person they were drawn for. */
+/** Whether the pieces of a patrol or a sight no longer match the one they were drawn for. */
 function patrolStale(entry: RouteOverlayEntry): boolean {
-  return !entry.target || entry.target.isKilled || routeToDraw(entry.target) !== entry.drawnFrom
+  return !entry.target || entry.target.isKilled || sourceOf(entry.target) !== entry.drawnFrom
 }
 
 /**
- * Reconcile the pool with the people that should show a patrol now:
+ * Reconcile the pool with those that should show a patrol or a sight now:
  * `selectedIds` outside a run, nothing during one. Adds overlays for
  * newly selected people, drops those of deselected ones (and any walk), and
  * rebuilds one whose route was edited or whose body was replaced.
@@ -304,12 +320,14 @@ export function refreshRouteOverlays(
     if (pool.has(id)) continue
     const target = findPlacementActor(scene, id)
     if (!target) continue
-    const waypoints = routeToDraw(target)
-    if (!waypoints) continue
-    const missed = missedStopsOf(scene, mapResource, target, id)
-    const actors = createRouteOverlay(id, waypoints, tileWidth, tileHeight, missed)
+    const source = sourceOf(target)
+    if (source === null) continue
+    const actors =
+      typeof source === 'number'
+        ? [piece(`route-sight:${id}`, target.pos.clone(), sightRing(source, tileWidth))]
+        : createRouteOverlay(id, source, tileWidth, tileHeight, missedStopsOf(scene, mapResource, target, id))
     for (const actor of actors) scene.add(actor)
-    pool.set(id, { actors, target, drawnFrom: waypoints })
+    pool.set(id, { actors, target, drawnFrom: source })
   }
 }
 

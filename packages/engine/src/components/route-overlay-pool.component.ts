@@ -2,7 +2,7 @@ import type { Actor } from 'excalibur'
 import { Component } from 'excalibur'
 import type { NpcWaypoint } from './npc-route.component.ts'
 
-/** The overlay actors drawn for one patrol or walk, and what they were drawn from. */
+/** The overlay actors drawn for one patrol, sight or walk, and what they were drawn from. */
 export interface RouteOverlayEntry {
   /** Line pieces and markers; killed together. */
   actors: Actor[]
@@ -10,9 +10,9 @@ export interface RouteOverlayEntry {
   target: Actor | null
   /**
    * What the pieces were built from; a different value means they are stale. A
-   * patrol holds its waypoint array, a walk its path in text.
+   * patrol holds its waypoint array, a sight its tiles, a walk its path in text.
    */
-  drawnFrom: readonly NpcWaypoint[] | string
+  drawnFrom: readonly NpcWaypoint[] | number | string
 }
 
 /**

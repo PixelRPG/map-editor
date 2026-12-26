@@ -209,6 +209,17 @@ export function withChoiceSets(
 }
 
 /**
+ * `after`, in which `field` was edited, with the field that goes along with it.
+ * That one stays only where somebody gave it a value of its own.
+ */
+export function withPartner(field: FieldDescriptor, before: ComponentData | null, after: ComponentData): ComponentData {
+  const { key, partner } = field
+  if (!partner || before?.[key] === after[key]) return after
+  const own = before?.[partner]
+  return own === undefined || own === before?.[key] ? { ...after, [partner]: after[key] } : after
+}
+
+/**
  * What the text of a JSON row stands for. Half-typed JSON stands for the last
  * good value (`ok: false`), so that typing never takes away what was saved.
  */

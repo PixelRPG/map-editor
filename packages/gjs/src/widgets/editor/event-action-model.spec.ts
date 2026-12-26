@@ -128,13 +128,13 @@ export default async () => {
         actionSummary({ id: '2', type: 'teleport', targetMapId: 'cave', targetTileX: 4, targetTileY: 9 }, mapLabel),
       ).toBe('Go to Cave (4, 9)')
       expect(actionSummary({ id: '3', type: 'show-text', text: 'hi', speaker: 'Sign' }, mapLabel)).toBe('Sign: hi')
-      expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: true }, mapLabel)).toBe('Set “x” to yes')
+      expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: true }, mapLabel)).toBe('From now on: “x”')
       expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: false }, mapLabel, () => 'Met Mido')).toBe(
-        'Set “Met Mido” to no',
+        'No longer: “Met Mido”',
       )
       expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: 3 }, mapLabel)).toBe('Set “x” to 3')
       expect(actionSummary({ id: '4', type: 'set-flag', flag: 'x', value: 'open' }, mapLabel)).toBe('Set “x” to open')
-      expect(actionSummary({ id: '4', type: 'set-flag', flag: '', value: true }, mapLabel)).toBe('Set “…” to yes')
+      expect(actionSummary({ id: '4', type: 'set-flag', flag: '', value: true }, mapLabel)).toBe('From now on: “…”')
       expect(
         actionSummary({ id: '4', type: 'wait', ms: 5 }, mapLabel, undefined, {
           ...ENGLISH_SUMMARY,

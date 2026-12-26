@@ -1,26 +1,39 @@
+import type Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
-import { type EntityDefinition, type GameProjectData, isCharacterEntity, renamedThing } from '@pixelrpg/engine'
+import {
+  type ActionData,
+  type EntityDefinition,
+  type GameProjectData,
+  isCharacterEntity,
+  renamedThing,
+} from '@pixelrpg/engine'
 import {
   cellOfSprite,
   type ComponentRefOptions,
   firstSpriteId,
   loadPictureSheet,
+  type Picture,
+  pictureForName,
+  pictureWords,
   readSheetAlpha,
   type SheetAlpha,
   sheetGridOf,
   type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
+import { presentLockDialog } from '../widgets/objects/lock-dialog.ts'
 import type { NewThingAnswers } from '../widgets/objects/new-thing-dialog.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { withCastMembership } from './cast-membership.ts'
 import { deleteEntity, type EntityDeleteHost } from './entity-deletion.ts'
 import { LOCK_TEMPLATE_ID, type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
-import { itemLikeThing, withChosenItemPicture } from './item-picture.ts'
+import { hasSameLook, itemLikeThing, withChosenItemPicture } from './item-picture.ts'
 import {
   createThing,
   freeKey,
+  gateActions,
   KEY_PICTURE,
+  makeKey,
   makesKey,
   type NewThingChoices,
   type ThingPicture,
@@ -31,6 +44,7 @@ import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from '
 import { pictureOptions } from './picture-options.ts'
 import type { ProjectStore } from './project-store.ts'
 import { itemChoices } from './project-store-entities.ts'
+import { searchedPictures } from './starter-names.ts'
 import { loadStarterPacks, type StarterPackEntry } from './starter-pack-catalog.ts'
 import type { StarterPack } from './starter-packs.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -50,6 +64,8 @@ export interface NewThingHost {
   reportSystemTurnedOn(label: string, offer: UndoOffer): void
   /** A gate was made, and perhaps its key; `undo` takes back what was made. */
   reportGateMade(gateId: string, key: GateKey, offer: UndoOffer): void
+  /** A door in the library now asks for an item; what gives it may still have to be put somewhere. */
+  reportDoorLocked(doorId: string, key: GateKey): void
   /** The sheet called `name` came along with a new thing; `undo` takes both back. */
   reportPictureBrought(name: string, offer: UndoOffer): void
   /** The thing is there, but the sheet its picture is on could not be copied. */
@@ -86,6 +102,7 @@ export class ObjectsController {
     view.connect('object-cast-toggle-requested', (_v: ObjectsView, id: string, isCast: boolean) =>
       this._setCastMember(id, isCast),
     )
+    view.pictureForName = (name) => this._pictureForName(name)
     store.on('project-changed', () => this.refresh())
     store.on('languages-changed', () => this.refresh())
     store.on('items-changed', () => this.refresh())
@@ -104,6 +121,16 @@ export class ObjectsController {
     store.onChoicesChanged(() => {
       if (store.data) this.view.setRefOptions(this._refOptions())
     })
+  }
+
+  /** The picture of this game that fits an item called `name`. */
+  private _pictureForName(name: string): Picture | null {
+    const sets = [...(this.store.resource?.spriteSets ?? [])]
+    return pictureForName(
+      sets.map(([id, set]) => ({ id, data: searchedPictures(set) })),
+      name,
+      pictureWords,
+    )
   }
 
   private _refOptions(): ComponentRefOptions {
@@ -154,8 +181,8 @@ export class ObjectsController {
     this.store.upsertEntity(stored, 'objects')
     const item = context && itemLikeThing(before, stored, this.store.entities(), context)
     if (item) this.store.upsertItem(item)
-    // The page still shows the picture it sent.
-    if (stored !== entity) this.refresh()
+    // The page still shows the picture it sent, and the list the one from before.
+    if (stored !== entity || !hasSameLook(before, stored)) this.refresh()
   }
 
   /**
@@ -192,9 +219,14 @@ export class ObjectsController {
     const brought: BroughtPack[] = []
     const own = isOffered && ownPicture ? await this._bringOwn(ownPicture) : null
     if (own) brought.push(own)
-    const choices: NewThingChoices = own ? { ...answers, picture: own.picture } : answers
+    const inside = answers.newItem ? this._pictureForName(answers.newItem) : null
+    const choices: NewThingChoices = {
+      ...answers,
+      ...(inside ? { newItemPicture: { spriteSetId: inside.spriteSetId, ids: [inside.spriteId] } } : {}),
+      ...(own ? { picture: own.picture } : {}),
+    }
     const wanted = [
-      ...(isOffered && !own ? [templateId] : []),
+      ...(isOffered && !choices.picture ? [templateId] : []),
       ...(isOffered && makesKey(templateId, answers) ? [KEY_PICTURE] : []),
     ]
     for (const kind of wanted) {
@@ -272,6 +304,23 @@ export class ObjectsController {
     else if (brought[0] && !brought[0].isOwn && !gateKey) {
       this.host.reportPictureBrought(brought[0].name, offer)
     }
+  }
+
+  /** Ask what opens the door `doorId`. `onChosen` gets what a gate for it does; a new key is made at once. */
+  askForLock(parent: Gtk.Widget, doorId: string, onChosen: (gate: readonly ActionData[]) => void): void {
+    const { data } = this.store
+    if (!data) return
+    const question = { items: itemChoices(data), freeKey: freeKey(data, this.store.mapDatas()) }
+    presentLockDialog(parent, question, (chosen) => {
+      if (this.store.data !== data) return
+      const made = chosen ? null : makeKey(this.store, data, this._packs(), _)
+      const itemId = made?.item.id ?? chosen
+      if (!itemId) return
+      if (made) this.refresh()
+      onChosen(gateActions(data, itemId))
+      const key = this._gateKey(made?.thing.id ?? null, itemId)
+      if (key) this.host.reportDoorLocked(doorId, key)
+    })
   }
 
   /** The key that was made with a gate, or the item that was `chosen` for it. */

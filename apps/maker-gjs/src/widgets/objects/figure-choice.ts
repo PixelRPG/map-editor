@@ -84,6 +84,11 @@ export class FigureChoiceGroup extends Adw.PreferencesGroup {
     return this._own?.button.get_active() ? this._own.picture : undefined
   }
 
+  /** Another picture was picked elsewhere; the one of their own stays there to be taken again. */
+  dropOwnPicture(): void {
+    this._own?.button.set_active(false)
+  }
+
   /** The pick on screen. */
   getFigure(): string | undefined {
     for (const [id, button] of this._buttons) if (button.get_active()) return id

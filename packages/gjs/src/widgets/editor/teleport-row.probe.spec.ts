@@ -43,7 +43,7 @@ export default async () => {
 
     await it('keeps the list of maps and the numbers where there is no map to tap on', async () => {
       expect(probe.teleportCard('cave', { canPick: false }).titles()).toStrictEqual([
-        'Target map',
+        'Goes to',
         'Tile X',
         'Tile Y',
         'Facing',

@@ -50,6 +50,8 @@ import routinePickerModelSuite from './widgets/editor/routine-picker.model.spec.
 import cameraLookModelSuite from './widgets/editor/camera-look.model.spec.js'
 import thingPickerModelSuite from './widgets/editor/thing-picker.model.spec.js'
 import personPickerModelSuite from './widgets/editor/person-picker.model.spec.js'
+import pictureForNameModelSuite from './widgets/editor/picture-for-name.model.spec.js'
+import doorLockModelSuite from './widgets/editor/door-lock.model.spec.js'
 import otherWordsModelSuite from './widgets/editor/other-words.model.spec.js'
 import friendModelSuite from './widgets/editor/friend.model.spec.js'
 import moveRouteModelSuite from './widgets/editor/move-route.model.spec.js'
@@ -117,6 +119,8 @@ run({
   cameraLookModelSuite,
   thingPickerModelSuite,
   personPickerModelSuite,
+  pictureForNameModelSuite,
+  doorLockModelSuite,
   otherWordsModelSuite,
   friendModelSuite,
   moveRouteModelSuite,

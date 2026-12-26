@@ -34,7 +34,7 @@ export interface FlagRowCallbacks {
 export class FlagListRow implements KeptRow<FlagRow> {
   readonly widget = new Adw.ExpanderRow({ useMarkup: false, titleLines: 1, subtitleLines: 1 })
   private readonly _rename = new Adw.ButtonRow({ title: _('Rename flag') })
-  private readonly _remove = new Adw.ButtonRow({ title: _('Remove flag'), cssClasses: ['destructive-action'] })
+  private readonly _remove = new Adw.ButtonRow({ title: _('Remove flag') })
   private readonly _usages: KeptRows<FlagUsageRow>
   private _row: FlagRow
 
@@ -42,6 +42,8 @@ export class FlagListRow implements KeptRow<FlagRow> {
     this._row = row
     const signals = signalsOf(this.widget)
     signals.connect(this._rename, 'activated', () => callbacks.onRename(this._row))
+    // Added, not set: the row has classes of its own, which give it its height.
+    this._remove.add_css_class('destructive-action')
     signals.connect(this._remove, 'activated', () => callbacks.onRemove(this._row))
     this.widget.add_row(this._rename)
     this.widget.add_row(this._remove)
