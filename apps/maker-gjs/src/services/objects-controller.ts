@@ -167,7 +167,7 @@ export class ObjectsController {
     this.view.setItems({
       items: itemChoices({ items, languages, entityLibrary }),
       switches: switchesIn(this.store.entities(), this.store.flags()),
-      freeKey: freeKey(this.store.data, this.store.mapDatas()),
+      freeKey: freeKey(this.store.data, this.store.mapDatas(), this._packs()),
     })
     this.view.setObjects(this._objects(), byPeer, this._shown !== this.store.data)
     this._shown = this.store.data
@@ -326,7 +326,7 @@ export class ObjectsController {
     const question = {
       items: itemChoices(data),
       switches: switchesIn(this.store.entities(), this.store.flags()),
-      freeKey: freeKey(data, this.store.mapDatas()),
+      freeKey: freeKey(data, this.store.mapDatas(), this._packs()),
       pictureSheet: this._refOptions().pictureSheet,
     }
     presentLockDialog(parent, question, (chosen) => {

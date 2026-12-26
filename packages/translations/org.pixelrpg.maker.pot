@@ -784,7 +784,7 @@ msgstr ""
 msgid "A copy of the game stays with you, on the start page."
 msgstr ""
 
-msgid "A creature that chases the player and hurts on contact."
+msgid "A creature that chases the hero and hurts on contact."
 msgstr ""
 
 msgid "A door goes nowhere"
@@ -1547,7 +1547,7 @@ msgstr ""
 msgid "Charm"
 msgstr ""
 
-msgid "Chases the player"
+msgid "Chases the hero"
 msgstr ""
 
 msgid "Chases your hero"
@@ -2394,7 +2394,7 @@ msgstr ""
 msgid "Following %s"
 msgstr ""
 
-msgid "Follows the player"
+msgid "Follows the hero"
 msgstr ""
 
 msgid "Food meal"
@@ -7212,6 +7212,9 @@ msgstr ""
 msgid "You left. A copy of the game stays with you, on the start page."
 msgstr ""
 
+msgid "You make them in Game › Tasks."
+msgstr ""
+
 msgid "You play this one"
 msgstr ""
 
@@ -7273,6 +7276,9 @@ msgid "Your game has no end yet"
 msgstr ""
 
 msgid "Your game has no name of its own yet."
+msgstr ""
+
+msgid "Your game has no tasks yet"
 msgstr ""
 
 msgid "Your games are not the same any more"

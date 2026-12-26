@@ -72,7 +72,7 @@ export const hostileSpec: ComponentSpec = {
       options: [
         { value: 'stationary', label: N_('Stays put') },
         { value: 'patrol', label: N_('Walks its round') },
-        { value: 'chase', label: N_('Chases the player') },
+        { value: 'chase', label: N_('Chases the hero') },
       ],
     },
     {

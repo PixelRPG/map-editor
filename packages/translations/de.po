@@ -783,7 +783,7 @@ msgstr "Ein großer Bildschirm zeigt mehr von der Karte"
 msgid "A copy of the game stays with you, on the start page."
 msgstr "Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
-msgid "A creature that chases the player and hurts on contact."
+msgid "A creature that chases the hero and hurts on contact."
 msgstr "Ein Wesen, das die Spielfigur jagt und bei Berührung wehtut."
 
 msgid "A door goes nowhere"
@@ -1546,7 +1546,7 @@ msgstr "Figuren"
 msgid "Charm"
 msgstr "Glücksbringer"
 
-msgid "Chases the player"
+msgid "Chases the hero"
 msgstr "Jagt die Spielfigur"
 
 msgid "Chases your hero"
@@ -2394,7 +2394,7 @@ msgstr "Folgt"
 msgid "Following %s"
 msgstr "Folgt %s"
 
-msgid "Follows the player"
+msgid "Follows the hero"
 msgstr "Folgt der Spielfigur"
 
 msgid "Food meal"
@@ -7213,6 +7213,9 @@ msgstr "Mit diesem Code machst du mit."
 msgid "You left. A copy of the game stays with you, on the start page."
 msgstr "Du bist gegangen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
+msgid "You make them in Game › Tasks."
+msgstr "Du machst sie unter Spiel › Aufgaben."
+
 msgid "You play this one"
 msgstr "Du spielst diese Figur"
 
@@ -7275,6 +7278,9 @@ msgstr "Dein Spiel hat noch kein Ende"
 
 msgid "Your game has no name of its own yet."
 msgstr "Dein Spiel hat noch keinen eigenen Namen."
+
+msgid "Your game has no tasks yet"
+msgstr "Dein Spiel hat noch keine Aufgaben"
 
 msgid "Your games are not the same any more"
 msgstr "Eure Spiele sind nicht mehr gleich"
