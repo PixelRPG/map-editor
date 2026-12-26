@@ -31,6 +31,13 @@ export default async () => {
       expect(picked).toStrictEqual(['0', '3 × 2'])
     })
 
+    await it('picks a tall tree whole with Enter, and just one tile of it with the menu key', async () => {
+      const way = [['Right'], ['Right'], ['Right'], ['Down']] as const
+      expect(probe.onTheSheet([...way, ['Return'], ['Return']]).picked).toStrictEqual(['7', '1 × 2', '7', '1 × 2'])
+      expect(probe.onTheSheet([...way, ['Return'], ['Menu']]).picked).toStrictEqual(['7', '1 × 2', '7'])
+      expect(probe.onTheSheet([...way, ['F10', 'Shift']]).picked).toStrictEqual(['7'])
+    })
+
     await it('passes a grid of tiles with one Tab, and stops once at each card', async () => {
       expect(probe.stopsInPalette(40)).toBe(1)
       expect(probe.stopsOnCards(3)).toBe(3)

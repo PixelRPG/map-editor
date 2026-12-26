@@ -1825,7 +1825,7 @@ msgid "Drag over the map to copy a piece of it"
 msgstr ""
 
 #. Translators: "Pick" is the tool that takes tiles from the map.
-msgid "Drag over tiles to take more. On the map with “Pick”."
+msgid "Drag over tiles to take more, right-click for just one. On the map with “Pick”."
 msgstr ""
 
 msgid "Drag to mark tiles as bridges"
@@ -2450,7 +2450,7 @@ msgstr ""
 msgid "Hits take no hearts away, however often your hero strikes."
 msgstr ""
 
-msgid "Hold a tile, then slide to take more. On the map too."
+msgid "Hold a tile to take just that one, then slide to take more. On the map too."
 msgstr ""
 
 msgid "Holds"
@@ -5076,6 +5076,9 @@ msgid "Take it out of these places first:"
 msgstr ""
 
 msgid "Take item"
+msgstr ""
+
+msgid "Take just one tile of a larger picture"
 msgstr ""
 
 msgid "Take mine"

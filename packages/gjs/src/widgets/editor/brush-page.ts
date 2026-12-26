@@ -304,8 +304,8 @@ export class BrushPage extends Adw.Bin {
     this._sheet_hint.set_label(
       forInput(this, {
         // Translators: "Pick" is the tool that takes tiles from the map.
-        mouse: _('Drag over tiles to take more. On the map with “Pick”.'),
-        finger: _('Hold a tile, then slide to take more. On the map too.'),
+        mouse: _('Drag over tiles to take more, right-click for just one. On the map with “Pick”.'),
+        finger: _('Hold a tile to take just that one, then slide to take more. On the map too.'),
       }),
     )
   }
