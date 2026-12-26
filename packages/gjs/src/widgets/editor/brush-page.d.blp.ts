@@ -36,6 +36,7 @@ export declare const InternalChildren: [
   "terrain_row",
   "terrain_chips",
   "sheet_hint",
+  "walls_legend",
   "sheet_bar",
   "sheet_scroller",
   "sheet",
@@ -64,6 +65,7 @@ export interface Children {
   _terrain_row: Gtk.ScrolledWindow;
   _terrain_chips: Adw.ToggleGroup;
   _sheet_hint: Gtk.Label;
+  _walls_legend: Gtk.Label;
   _sheet_bar: Gtk.Scrollbar;
   _sheet_scroller: Gtk.ScrolledWindow;
   _sheet: GObject.Object;

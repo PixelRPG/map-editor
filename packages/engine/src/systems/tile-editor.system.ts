@@ -48,6 +48,7 @@ import { ThingDrag } from './thing-drag.ts'
 import { TileTools } from './tile-tools.ts'
 import { ZoneEditing } from './zone-editing.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
+import { isUnseenInPlay } from '../entity/placement-graphic.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
 import { isLayerVisible } from '../services/layer-visibility.ts'
 import { takePiece, type TilePoint } from '../services/map-piece.ts'
@@ -321,7 +322,7 @@ export class TileEditorSystem extends System {
       !this.stroke.isOpen &&
       !this.zones.active &&
       !this.pieceInHand('taken')
-        ? this.seenThingAt(free.coords)
+        ? this.thingMeantAt(free.coords)
         : null
     this.overlays.setHover(free && !onThing ? { tileMap: free.tileMap, coords: free.coords } : null)
     return free
@@ -438,7 +439,7 @@ export class TileEditorSystem extends System {
 
     // Who points at a thing with the pencil, or with another thing in the hand,
     // means the thing. A stroke across it paints below it.
-    const thing = TOOLS_TAKING_THINGS.includes(tool) ? this.seenThingAt(hit.coords) : null
+    const thing = TOOLS_TAKING_THINGS.includes(tool) ? this.thingMeantAt(hit.coords) : null
     if (thing) {
       this.selectPlacement(hit.coords, thing.id)
       this.emitTileClicked(hit)
@@ -462,7 +463,8 @@ export class TileEditorSystem extends System {
    * Route a long press to the active tool — see
    * {@link LONG_PRESS_PICK_TOOLS} for why the tool decides first.
    *
-   * A paint tool picks the tile under the finger without switching tool;
+   * A paint tool picks the tile under the finger without switching tool, but
+   * the pencil takes a hidden thing, below which its tap paints;
    * an object tool selects the placement under the finger and asks the
    * host for a context menu. The answer is whether the finger may go on to
    * draw a frame: with every tool, but not from a thing that shows its menu.
@@ -475,6 +477,11 @@ export class TileEditorSystem extends System {
     if (LONG_PRESS_PICK_TOOLS.includes(tool)) {
       if (this.zones.active) {
         this.zones.pick(hit.coords)
+        return false
+      }
+      const hidden = tool === 'pencil' ? this.seenThingAt(hit.coords) : null
+      if (hidden && this.isHiddenThing(hidden)) {
+        this.openThingMenu(hidden, hit.coords, screenPos, true)
         return false
       }
       const layerId = activeLayerId(scene)
@@ -523,6 +530,20 @@ export class TileEditorSystem extends System {
     )
     const selected = SessionState.get(scene, SelectedPlacementsComponent)?.placementIds ?? []
     return seen.find(({ id }) => selected.includes(id)) ?? seen.at(-1) ?? null
+  }
+
+  /**
+   * The thing a tap of a tool means. The pencil paints below one that nobody
+   * sees in the game: stairs have to come under a hidden door.
+   */
+  private thingMeantAt(coords: TilePoint): ObjectPlacement | null {
+    const thing = this.seenThingAt(coords)
+    return thing && this.tool === 'pencil' && this.isHiddenThing(thing) ? null : thing
+  }
+
+  private isHiddenThing(thing: ObjectPlacement): boolean {
+    const definition = resolvePlacementDefinition(thing, this.scene?.entityLibrary ?? [])
+    return definition !== null && isUnseenInPlay(definition)
   }
 
   private movableThingAt(coords: TilePoint): ObjectPlacement | null {

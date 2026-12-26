@@ -6,15 +6,17 @@ import { type Entity, EventEmitter } from 'excalibur'
 // First, so that the commands are there before the scene that needs them.
 import '../commands/index.ts'
 import type { PaintCellsCommand } from '../commands/index.ts'
-import type { MapEditorComponent } from '../components/index.ts'
+import { ActiveLayerComponent, ActiveTileComponent, type MapEditorComponent } from '../components/index.ts'
 import { CommandHistory } from '../engine/command-history.ts'
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { makeTileStamp, type TileStamp } from '../resource/tile-stamp.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import type { LayerData, LayerPlane, MapData } from '../types/data/index.ts'
+import { SessionState } from '../utils/session-state.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { blockedTiles } from './blocked-tiles.ts'
+import { brushStops } from './brush-stops.ts'
 import { fillWithPattern, layPiece } from './map-piece.ts'
 import { setSpritesAt } from './map-editor-shadow.service.ts'
 import { StrokeSession } from './stroke-session.ts'
@@ -116,6 +118,27 @@ async function open(layers: LayerData[]) {
 }
 
 export default async () => {
+  await describe('what the brush does to the hero', async () => {
+    await it('says by the rules of a run whether it stops them', async () => {
+      const { scene } = await open([lawn(), layer('roof', 'overlay')])
+      const says = (tiles: number[], columns = 1, on = 'grass') => {
+        const stamp = makeTileStamp(
+          tiles.map((id) => id + 1),
+          columns,
+        ) as TileStamp
+        SessionState.set(scene, new ActiveLayerComponent(on))
+        SessionState.set(scene, new ActiveTileComponent(stamp))
+        return brushStops(scene)
+      }
+      expect(says([GRASS])).toBe('floor')
+      expect(says([TRUNK])).toBe('stops')
+      expect(says([CROWN, TRUNK])).toBe('stops')
+      expect(says([GRASS, TRUNK], 2)).toBe('some')
+      expect(says([CROWN], 1, 'roof')).toBe('above')
+      expect(says([TRUNK], 1, 'roof')).toBe('stops')
+    })
+  })
+
   await describe('a tree in the hand', async () => {
     await it('has its crown above the hero and its trunk on the chosen layer', async () => {
       const map = await open([lawn(), layer('roof', 'overlay')])
