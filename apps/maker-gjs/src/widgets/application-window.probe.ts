@@ -45,22 +45,20 @@ MapPreview.prototype.loadProject = async () => {}
 /** The window's private parts the callbacks under test hang on. */
 interface Internals {
   _scene_editor_view: { emit(signal: 'layer-deleted' | 'zone-deleted', name: string): void }
-  _liveToasts: Set<Adw.Toast>
+  _toasts: { _liveToasts: Set<Adw.Toast>; _undoToasts: { refresh(): void }; _sessionNotice: Adw.Toast | null }
   _winActions: Gio.SimpleActionGroup
   _scenes: object
   _projectStore: object
   _engineCtl: object
   _mapPersistCtl: { markEdited(mapId: string): void }
-  _undoToasts: { refresh(): void }
   _uiTier: UiTierService
   _session: { ctx: { showNotice(message: string): void }; goodbye(): Promise<void> }
   _showStoreNotice(notice: { kind: 'project-save-failed' }): void
   _revealFullView(): void
-  _remindOfKey(): void
+  _gateKey: { thingsChanged(): void }
   _mapRemoved(mapId: string, byPeer: boolean): void
   _router: { currentView: string | null; setView(name: string): void }
   _closeQuestion: Adw.AlertDialog | null
-  _sessionNotice: Adw.Toast | null
   _atlasRefresh: number
   _refreshShownAtlas(): void
 }
@@ -140,7 +138,7 @@ export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page
   internals._router.setView('map')
   scenes._currentSceneId = 'cave'
   internals._mapRemoved(which === 'here' ? 'cave' : 'room', byPeer)
-  const label = internals._sessionNotice?.get_custom_title() as Gtk.Label | null | undefined
+  const label = internals._toasts._sessionNotice?.get_custom_title() as Gtk.Label | null | undefined
   const answer = { page: internals._router.currentView, text: label?.get_label() ?? null }
   window.destroy()
   return answer
@@ -198,7 +196,7 @@ export function undoFromToast({ later }: { later: boolean }): string[] {
   const newest = { step: {} }
   standInMap(internals, newest)
   internals._scene_editor_view.emit('layer-deleted', 'Ground')
-  const [toast] = internals._liveToasts
+  const [toast] = internals._toasts._liveToasts
   if (later) newest.step = {}
   toast?.emit('button-clicked')
   Object.defineProperty(internals._engineCtl, 'engine', { value: null })
@@ -218,10 +216,10 @@ export function sizeToastAfterUndo(): number[] {
   const newest = { step: {} }
   standInMap(internals, newest)
   parts._offerStepBack('The map now has 22 × 14 tiles')
-  const offered = internals._liveToasts.size
+  const offered = internals._toasts._liveToasts.size
   newest.step = {}
   parts._engineCtl._events.emit('undo-changed', { canUndo: true, canRedo: false })
-  const left = internals._liveToasts.size
+  const left = internals._toasts._liveToasts.size
   Object.defineProperty(internals._engineCtl, 'engine', { value: null })
   window.destroy()
   return [offered, left]
@@ -240,7 +238,7 @@ export function deletedThing(): { title: string | null; ran: string[] } {
   Object.defineProperty(view, '_engine', { configurable: true, value: { excalibur } })
   Object.defineProperty(view, '_definitionOf', { value: () => ({ name: 'Chest' }) })
   view.deleteSelectedPlacement()
-  const [toast] = internals._liveToasts
+  const [toast] = internals._toasts._liveToasts
   const title = toast?.get_title() ?? null
   toast?.emit('button-clicked')
   Object.defineProperty(view, '_engine', { value: null })
@@ -262,9 +260,9 @@ export function backAgain(view: 'library' | 'world'): { shown: string[]; said: s
   parts._openEntity = (id) => void shown.push(id)
   internals._router.setView(view)
   parts.reportEntityDeleted('Mia', { undo: () => {}, left: () => 1 }, 'person')
-  const [toast] = internals._liveToasts
+  const [toast] = internals._toasts._liveToasts
   toast?.emit('button-clicked')
-  const said = [...internals._liveToasts].filter((one) => one !== toast).map((one) => one.get_title() ?? '')
+  const said = [...internals._toasts._liveToasts].filter((one) => one !== toast).map((one) => one.get_title() ?? '')
   window.destroy()
   return { shown, said }
 }
@@ -294,14 +292,14 @@ export function toastOverTabs(): { toast: number; tabs: number; onTheMap: boolea
     _view_switcher_bar: Adw.ViewSwitcherBar
     _root_stack: Gtk.Stack
     _toast_overlay: Adw.ToastOverlay
-    _showToast(message: string): Adw.Toast
+    _toasts: { showToast(message: string): Adw.Toast }
   }
   window.set_default_size(360, 640)
   window.present()
   settle()
   parts._root_stack.set_visible_child_name('shell')
   parts._view_switcher_bar.reveal = true
-  parts._showToast('Saved')
+  parts._toasts.showToast('Saved')
   settle()
   const find = (widget: Gtk.Widget): Gtk.Widget | null => {
     if (widget.get_css_name() === 'toast') return widget
@@ -316,7 +314,7 @@ export function toastOverTabs(): { toast: number; tabs: number; onTheMap: boolea
   const tabs = height(parts._view_switcher_bar)
   parts._root_stack.set_visible_child_name('map')
   const onTheMap = parts._toast_overlay.has_css_class('above-tabs')
-  for (const live of [...internals._liveToasts]) live.dismiss()
+  for (const live of [...internals._toasts._liveToasts]) live.dismiss()
   window.destroy()
   return { toast, tabs, onTheMap }
 }
@@ -650,11 +648,11 @@ export async function sheetDeletedByFriend(tool: string, spriteSetId: string) {
   }
   const host = window as unknown as {
     _showStoreNotice(notice: object): void
-    _showNotice(message: string): void
+    _toasts: { showNotice(message: string): void }
   }
   view.brushMemory = { load: () => [], save: () => {} }
   const said: string[] = []
-  host._showNotice = (message) => void said.push(message)
+  host._toasts.showNotice = (message) => void said.push(message)
   const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
   internals._router.setView('map')
   await view.loadTileset(project, 'plum', 65536)
@@ -763,7 +761,7 @@ export function zoneDeletedToast(name: string): { title: string; useMarkup: bool
   settle()
   standInMap(internals, { step: {} })
   internals._scene_editor_view.emit('zone-deleted', name)
-  const [toast] = internals._liveToasts
+  const [toast] = internals._toasts._liveToasts
   Object.defineProperty(internals._engineCtl, 'engine', { value: null })
   const shown = { title: toast?.get_title() ?? '', useMarkup: toast?.get_use_markup() ?? true }
   window.destroy()
@@ -781,7 +779,10 @@ export function placeFromAFullSheet(): { sheet: string; said: string[] } {
     ._editor._detents
   detents.setDetent('full')
   window.activateAction('win', 'set-object-brush', GLib.Variant.new_string('chest'))
-  const shown = { sheet: detents.detent, said: [...internals._liveToasts].map((toast) => toast.get_title() ?? '') }
+  const shown = {
+    sheet: detents.detent,
+    said: [...internals._toasts._liveToasts].map((toast) => toast.get_title() ?? ''),
+  }
   window.destroy()
   return shown
 }
@@ -807,9 +808,9 @@ export function gateOfAnotherProject(): number {
   window.reportGateMade('gate', { name: 'Key', isNew: true, thingId: 'key' }, { undo: () => {}, left: () => null })
   store._events.emit('project-changed', null)
   Object.defineProperty(store, 'mapDatas', { value: () => [{ objectPlacements: [{ defId: 'gate' }] }] })
-  const before = internals._liveToasts.size
-  internals._remindOfKey()
-  const added = internals._liveToasts.size - before
+  const before = internals._toasts._liveToasts.size
+  internals._gateKey.thingsChanged()
+  const added = internals._toasts._liveToasts.size - before
   window.destroy()
   return added
 }
@@ -826,8 +827,8 @@ export function hideTheKey(): string[] {
     { undo: () => {}, left: () => null },
   )
   placed.push({ defId: 'gate' })
-  internals._remindOfKey()
-  const toast = [...internals._liveToasts].at(-1)
+  internals._gateKey.thingsChanged()
+  const toast = [...internals._toasts._liveToasts].at(-1)
   const title = toast?.get_title() ?? ''
   toast?.emit('button-clicked')
   window.destroy()
@@ -838,7 +839,7 @@ export function hideTheKey(): string[] {
 export function fullViewToast(): number[] {
   const { window, internals } = openWindow()
   internals._uiTier.fullView = false
-  const offered = () => (internals._undoToasts as unknown as { open: Set<unknown> }).open.size
+  const offered = () => (internals._toasts._undoToasts as unknown as { open: Set<unknown> }).open.size
   internals._revealFullView()
   const before = offered()
   internals._uiTier.fullView = false
@@ -1105,12 +1106,12 @@ export function noticesInARow(): { saving: boolean; session: number } {
   window.present()
   settle()
   internals._showStoreNotice({ kind: 'project-save-failed' })
-  const [failed] = internals._liveToasts
+  const [failed] = internals._toasts._liveToasts
   internals._session.ctx.showNotice('You are in!')
   internals._session.ctx.showNotice('Mia is gone.')
   settle()
-  const saving = internals._liveToasts.has(failed)
-  const session = internals._liveToasts.size - (saving ? 1 : 0)
+  const saving = internals._toasts._liveToasts.has(failed)
+  const session = internals._toasts._liveToasts.size - (saving ? 1 : 0)
   window.destroy()
   return { saving, session }
 }
@@ -1208,11 +1209,13 @@ export function toastsWrap(width: number): boolean[] {
   // No frame is drawn everywhere, so the window is told its width.
   Object.defineProperty(window, 'get_width', { value: () => width })
   const parts = internals as unknown as {
-    _showToast(message: string): Adw.Toast
-    _showUndoToast(message: string, offer: object): Adw.Toast
+    _toasts: { showToast(message: string): Adw.Toast; showUndoToast(message: string, offer: object): Adw.Toast }
   }
   const text = 'This door now leads to “Grandma’s house”'
-  const toasts = [parts._showToast(text), parts._showUndoToast(text, { undo: () => {}, left: () => null })]
+  const toasts = [
+    parts._toasts.showToast(text),
+    parts._toasts.showUndoToast(text, { undo: () => {}, left: () => null }),
+  ]
   const wraps = toasts.map((toast) => (toast.get_custom_title() as Gtk.Label | null)?.wrap === true)
   window.destroy()
   return wraps

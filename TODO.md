@@ -175,6 +175,7 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 
 ## Cleanup / debt
 
+- **Of one matter there is one message** — `application-window.ts` keeps five toasts by hand (`_groundHint`, `_pictureToast`, `_putItThere`, `_notErasedToast`, `_sameName`) and `WindowToasts` a sixth (`_sessionNotice`), all so that the newer one takes the place of the older and it goes when the matter is settled. `WindowToasts` could hold that rule, with the matter as a name. *owner: maker*
 - **209 early returns in the logic specs leave tests out in silence** — `if (!DOM_AVAILABLE) return`,
   `hasGLibPaths` and the like, for the Node leg; the GJS leg runs them. Inside an `it` the test then
   even counts as passed. Say it with `it.skip`, as the display suites do.
