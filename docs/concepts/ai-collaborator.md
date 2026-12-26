@@ -39,9 +39,8 @@ and needs no second process at all:
 
 So the collaboration investment (op-log + awareness) pays off as a
 shippable product feature with zero extra infrastructure. (The
-WebRTC pair-edit path works too — its only fragility is an
-intermittent engine-init crash, see `TODO.md` — but the in-process AI
-doesn't depend on it either way.)
+WebRTC pair-edit path works too, but the in-process AI doesn't depend
+on it.)
 
 ## How it maps onto existing code
 
@@ -126,8 +125,6 @@ virtual peers.
    to the live session in `ApplicationWindow._wireAssistantRelay` on the
    SessionService `state-changed` event and cleared when idle. Verified
    live: a remote joiner renders the host's "AI Assistant" cursor.
-   (The WebRTC/GL "blocker" turned out to be an *intermittent* engine-init
-   crash, not a fundamental incompatibility — see `TODO.md`.)
 
 ## Pause contract
 
