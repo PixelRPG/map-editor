@@ -166,6 +166,7 @@ import layerDescriptorsSuite from './services/layer-descriptors.spec.js'
 import layerDraftSuite from './services/layer-draft.spec.js'
 import libraryChipSuite from './services/library-chip.spec.js'
 import leftToDoSuite from './services/left-to-do.spec.js'
+import shopsInGameSuite from './services/shops-in-game.spec.js'
 import listOrderSuite from './services/list-order.spec.js'
 import listOrderStoreSuite from './services/list-order-store.spec.js'
 import libraryPageStoreSuite from './services/library-page-store.spec.js'
@@ -399,6 +400,7 @@ const PARTS = {
     libraryChipSuite,
     libraryPageStoreSuite,
     leftToDoSuite,
+    shopsInGameSuite,
     listOrderSuite,
     listOrderStoreSuite,
     mapEditorDataSuite,

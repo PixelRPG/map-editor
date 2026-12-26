@@ -1051,6 +1051,12 @@ msgid "Add “%s” to this map"
 msgstr "„%s“ zu dieser Karte hinzufügen"
 
 #, javascript-format
+msgid "Added %d thing to sell"
+msgid_plural "Added %d things to sell"
+msgstr[0] "%d Ware dazugekommen"
+msgstr[1] "%d Waren dazugekommen"
+
+#, javascript-format
 msgid "Added “%s”"
 msgstr "„%s“ hinzugefügt"
 
@@ -5722,6 +5728,9 @@ msgstr "Nur eine Kachel aus einem größeren Bild nehmen"
 msgid "Take mine"
 msgstr "Meins nehmen"
 
+msgid "Take the goods of another shop…"
+msgstr "Waren eines anderen Ladens …"
+
 msgid "Take the paper away"
 msgstr "Papier wegnehmen"
 
@@ -7262,6 +7271,9 @@ msgstr "Wer eine Waffe in der Hand hat, trifft härter. Gib ihr einen Namen."
 
 msgid "Whoever stands further down is in front"
 msgstr "Vorn ist, wer weiter unten steht"
+
+msgid "Whose goods?"
+msgstr "Wessen Waren?"
 
 msgid "Wide house"
 msgstr "Breites Haus"

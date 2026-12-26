@@ -1625,7 +1625,7 @@ export class ApplicationWindow
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
     this._scene_editor_view.onRenamed = (renamed) => this.reportRenamed(renamed)
-    this._scene_editor_view.offerUndo = (words, offer) => this._reportTalkTakenOut(words, offer)
+    this._scene_editor_view.offerUndo = (words, offer) => this._reportEditToUndo(words, offer)
     this._scene_editor_view.onThingShown = () => this._toasts.pageMoved()
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
@@ -4572,8 +4572,8 @@ export class ApplicationWindow
     )
   }
 
-  /** On a map the Undo of a talk goes with the page of the thing: the arrow has it after that. */
-  private _reportTalkTakenOut(words: string, offer: UndoOffer): void {
+  /** On a map the Undo of such an edit goes with the page of the thing: the arrow has it after that. */
+  private _reportEditToUndo(words: string, offer: UndoOffer): void {
     this._toasts.showDeleted(words, offer, undefined, UndoLife.Page)
   }
 
