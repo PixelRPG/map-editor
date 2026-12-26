@@ -155,6 +155,7 @@ class Person {
         data: game(),
         spriteSets: new Map([['tiles', tiles()]]),
         maps: maps(),
+        loadMap: async () => {},
       },
     } as unknown as LoadedProject)
     this.store.on('notice', (notice) => {
@@ -691,6 +692,24 @@ export default async () => {
         expect(theMap(user.store).spriteSets).toStrictEqual([])
         expect([deleter.arriving, deleter.notices]).toStrictEqual([[], []])
         expect(user.notices).toStrictEqual([{ kind: 'sheet-deleted', name: 'Tiles', spriteSetId: 'tiles' }])
+      })
+
+      await itWithFiles('and it is gone from the copy of a map that was made in that moment', async () => {
+        const { deleter, user } = sharedSheet(true)
+        const { resource } = user.store
+        if (!resource) throw new Error('no project')
+        const map = { ...maps().get('map-1'), mapData: { ...theMap(user.store), id: 'copy' } }
+        // The new map is read from its file, which takes longer than the message.
+        resource.loadMap = async (id) => {
+          await new Promise((resolve) => setTimeout(resolve, 5))
+          resource.maps.set(id, map as never)
+          return map as never
+        }
+        deleter.store.deleteSpriteSet('tiles')
+        user.store.duplicateMap('map-1', 'Copy')
+        user.receive()
+        await new Promise((resolve) => setTimeout(resolve, 30))
+        expect(user.store.mapDatas().map(({ spriteSets }) => spriteSets ?? [])).toStrictEqual([[], [], []])
       })
 
       await itWithFiles('and has it again on both sides when that is taken back', async () => {

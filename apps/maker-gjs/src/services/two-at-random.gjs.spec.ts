@@ -13,6 +13,8 @@ const [FIRST, LAST] = (GLib.getenv('PIXELRPG_SEEDS') ?? '1-5').split('-').map(Nu
 /** A machine that has much to do needs longer. */
 const PATIENT = { timeout: 20_000 }
 
+const EDGES = ['openMap', 'resizeOpen', 'resize', 'paintEdge', 'paintMore', 'place', 'movePlacement', 'undo', 'redo']
+
 async function same(run: Parameters<typeof twoAtRandom>[0]): Promise<void> {
   const { differences, saidToDiffer, log } = await twoAtRandom(run)
   if (differences.length > 0 || saidToDiffer > 0) console.log(`${JSON.stringify(run)}:\n${log.join('\n')}`)
@@ -26,6 +28,11 @@ export default async () => {
       for (let seed = FIRST; seed <= (LAST ?? FIRST); seed++) {
         await it(`have the same game in the end (seed ${seed})`, () => same({ seed }), PATIENT)
       }
+      await it(
+        'also when one moves the edges of a map where the other paints',
+        () => same({ seed: FIRST, only: EDGES }),
+        PATIENT,
+      )
       await it(
         'also when a message is more than a second on its way',
         () => same({ seed: FIRST, rounds: 1, delay: 1_500 }),

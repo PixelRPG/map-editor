@@ -5,7 +5,20 @@
  */
 
 import GLib from '@girs/glib-2.0'
-import { type ActionData, GameProjectFormat, GameProjectResource, type MapData, MapFormat } from '@pixelrpg/engine'
+import {
+  type ActionData,
+  GameProjectFormat,
+  GameProjectResource,
+  mapBottom,
+  type MapData,
+  MapFormat,
+  mapLeft,
+  mapRight,
+  mapTop,
+  PaintCellsCommand,
+  type SpriteSetData,
+  TERRAIN_MASKS,
+} from '@pixelrpg/engine'
 import { textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { open as playedProject } from '@pixelrpg/engine/played-project'
 
@@ -34,6 +47,35 @@ export function randomFrom(seed: number): () => number {
 
 const WORDS = ['Forest', 'Lamp', 'Bell', 'Boat', 'Key', 'Rope']
 
+/** Grass, waves, and behind them the shore: one tile for every way a cell can have water beside it. */
+const [GRASS, WAVES, SHORE] = [1, 4, 8]
+const LAND = 'terrain'
+
+function land(): SpriteSetData {
+  const water = Object.fromEntries(TERRAIN_MASKS.map((mask, i) => [String(mask), SHORE + i]))
+  const sprites = Array.from({ length: 64 }, (_, id) => ({ id, col: id % 8, row: Math.floor(id / 8) }))
+  return {
+    version: '1.0.0',
+    id: LAND,
+    name: 'Land',
+    image: { id: 'image', path: 'terrain.png', type: 'image' },
+    ...{ spriteWidth: 16, spriteHeight: 16, columns: 8, rows: 8, sprites },
+    terrains: [{ id: 'water', name: 'Water', tiles: water, members: [WAVES] }],
+  } as unknown as SpriteSetData
+}
+
+/** Grass to the left, water to the right, so that a new edge has something to go on with. */
+function withLand(map: MapData): MapData {
+  const cells = Array.from({ length: map.columns * map.rows }, (_, i) => [i % map.columns, Math.floor(i / map.columns)])
+  const sprites = cells.map(([x, y]) => ({ x, y, spriteSetId: LAND, spriteId: x < 3 ? GRASS : WAVES }))
+  return {
+    ...map,
+    floor: { layerId: 'ground', spriteSetId: LAND, spriteId: GRASS },
+    spriteSets: [{ id: LAND, path: '../spritesets/terrain.json', type: 'spriteset', firstGid: 1 }],
+    layers: map.layers.map((layer) => ({ ...layer, sprites })),
+  }
+}
+
 interface Person {
   readonly side: Side
   readonly store: ProjectStore
@@ -43,18 +85,22 @@ interface Person {
 async function gameOnDisk(): Promise<GameProjectResource> {
   const { data, maps } = await playedProject()
   const folder = GLib.dir_make_tmp('pixelrpg-random-XXXXXX')
-  GLib.mkdir_with_parents(`${folder}/maps`, 0o755)
+  for (const name of ['maps', 'spritesets']) GLib.mkdir_with_parents(`${folder}/${name}`, 0o755)
   const write = (path: string, value: object) => GLib.file_set_contents(`${folder}/${path}`, JSON.stringify(value))
-  for (const [id, map] of Object.entries(maps)) write(`maps/${id}.json`, map)
-  write('game-project.json', data)
+  for (const [id, map] of Object.entries(maps)) write(`maps/${id}.json`, withLand(map))
+  write('spritesets/terrain.json', land())
+  GLib.file_set_contents(`${folder}/spritesets/terrain.png`, picture(randomFrom(1), 128))
+  write('game-project.json', {
+    ...data,
+    spriteSets: [{ id: LAND, path: './spritesets/terrain.json', type: 'spriteset', firstGid: 1 }],
+  })
   const resource = new GameProjectResource(`${folder}/game-project.json`, { preloadAllMaps: true })
   await resource.load()
   return resource
 }
 
-/** A picture of its own for every call; the big one does not fit into one message. */
-function picture(random: () => number, isBig: boolean): Uint8Array {
-  const side = isBig ? 256 : 32
+/** A picture of its own for every call. */
+function picture(random: () => number, side: number): Uint8Array {
   const data = Uint8Array.from({ length: side * side * 4 }, (_, at) => (at % 4 === 3 ? 255 : random() * 256))
   return textureOf({ data, width: side, height: side }).save_to_png_bytes().get_data() as Uint8Array
 }
@@ -64,6 +110,35 @@ function deeds({ side, store }: Person, random: () => number, undoAfter: number)
   const one = <T>(list: readonly T[]): T | undefined => list[below(list.length)]
   const word = () => `${one(WORDS)} ${below(100)}`
   const tile = () => [below(6), below(6)] as const
+  const openMap = () => side.map(side.engine?.currentMapId ?? 'room')
+  const anyCell = () => {
+    const map = openMap()
+    return { x: mapLeft(map) + below(map.columns), y: mapTop(map) + below(map.rows) }
+  }
+  // As the brushes do it: a stroke says what was there.
+  const paintAt = ({ x, y }: { x: number; y: number }, spriteId: number) => {
+    if (!side.engine) return
+    side.collect()
+    const ground = openMap().layers.find(({ id }) => id === 'ground')
+    const previousSprites = (ground?.sprites ?? [])
+      .filter((cell) => cell.x === x && cell.y === y)
+      .map(({ x: _x, y: _y, ...sprite }) => sprite)
+    const sprites = spriteId ? [{ spriteSetId: LAND, spriteId }] : []
+    side.engine.executeCommand(
+      new PaintCellsCommand({ layerId: 'ground', cells: [{ tileX: x, tileY: y, sprites, previousSprites }] }),
+    )
+  }
+  // Every side moves by itself, out or in.
+  const resize = (id: string) => {
+    const map = side.resource?.maps.get(id)?.mapData
+    // A new one of the friend is still being read.
+    if (!map) return
+    const [left, top] = [mapLeft(map) + below(5) - 2, mapTop(map) + below(5) - 2]
+    const [right, bottom] = [mapRight(map) + below(5) - 2, mapBottom(map) + below(5) - 2]
+    const size = { columns: Math.max(3, right - left), rows: Math.max(3, bottom - top) }
+    const step = store.resizeMap(id, { ...size, origin: { x: left, y: top } })
+    if (step?.payload.ground) noted('with ground')
+  }
   const layer = () => noted(one(side.map(side.engine?.currentMapId ?? 'room').layers)?.id ?? 'ground')
   const placement = () => one(side.map(side.engine?.currentMapId ?? 'room').objectPlacements ?? [])
   const say = (): ActionData => ({ id: `say-${below(1e6)}`, type: 'show-text', text: word() }) as ActionData
@@ -77,12 +152,25 @@ function deeds({ side, store }: Person, random: () => number, undoAfter: number)
     openMap: () => side.openMap(one(['room', 'cave']) ?? 'room'),
     closeMap: () => side.closeMap(),
     switchMap: () => side.engine && side.switchMap(one(['room', 'cave']) ?? 'room'),
-    paint: () => {
-      const [tileX] = tile()
-      side.paint(tileX, below(4))
-    },
+    paint: () => paintAt(anyCell(), below(4)),
     paintMore: () => {
-      for (let tileX = 0; tileX < 6; tileX++) side.paint(tileX, below(4))
+      const { x, y } = anyCell()
+      for (let dx = 0; dx < 4; dx++) paintAt({ x: x + dx, y }, below(4))
+    },
+    // Where the other one may be moving the edge right now.
+    paintEdge: () => {
+      const map = openMap()
+      const { x, y } = anyCell()
+      const [left, top] = [mapLeft(map), mapTop(map)]
+      paintAt(
+        one([
+          { x: left, y },
+          { x: left + map.columns - 1, y },
+          { x, y: top },
+          { x, y: top + map.rows - 1 },
+        ]) ?? { x, y },
+        below(4),
+      )
     },
     place: () => noted(side.engine?.placeObjectAt('counter', layer(), ...tile()) ?? ''),
     movePlacement: () => side.engine?.movePlacement(noted(placement()?.id ?? ''), ...tile()),
@@ -153,6 +241,7 @@ function deeds({ side, store }: Person, random: () => number, undoAfter: number)
     author: () => store.editProjectProperties({ author: word() }),
     switchRules: () => store.setGameSystemEnabled(one(['tasks', 'swimming', 'shops']) ?? 'tasks', random() < 0.5),
     addSheet: async () => {
+      // The big one does not fit into one message.
       const isBig = random() < 0.3
       const name = word()
       const cells = isBig ? 16 : 2
@@ -164,7 +253,7 @@ function deeds({ side, store }: Person, random: () => number, undoAfter: number)
       const size = { spriteWidth: 16, spriteHeight: 16, columns: cells, rows: cells }
       const data = { version: '1.0.0', id: name.toLowerCase().replace(' ', '-'), name, ...size, sprites }
       // Not waited for: the other one goes on while it is read.
-      void store.importSpriteSet({ data, sourcePath: '', image: picture(random, isBig) } as never)
+      void store.importSpriteSet({ data, sourcePath: '', image: picture(random, isBig ? 256 : 32) } as never)
     },
     // Few different files, so that both bring in the same one now and then.
     addSound: () => {
@@ -190,10 +279,9 @@ function deeds({ side, store }: Person, random: () => number, undoAfter: number)
     },
     tagTiles: () => store.setTileTags(sheet(), new Map([[below(4), [word()]]])),
     copyLayer: () => side.engine?.duplicateLayer(layer(), { id: noted(`copy-${below(1e6)}`), name: word() }),
-    resize: () => {
-      const id = mapId()
-      store.resizeMap(id, { columns: 4 + below(5), rows: 4 + below(5) } as never)
-    },
+    resize: () => resize(mapId()),
+    // The one that both may have open.
+    resizeOpen: () => side.engine && resize(noted(side.engine.currentMapId ?? 'room')),
     credit: () => store.setCredits([...store.credits(), { id: `credit-${below(1e6)}`, name: word() } as never]),
     skin: () => store.setUi({ section: 'skin', value: { base: one(['night', 'plain']) ?? 'plain' } }),
   }
@@ -250,8 +338,15 @@ export interface RandomRun {
 /**
  * @param rounds after each one both wait until all is there, and compare.
  * @param delay how many ms a message is on its way, at most.
+ * @param only the deeds to choose from, all by default.
  */
-export async function twoAtRandom({ seed = 1, rounds = 4, deedsPerRound = 60, delay = 30 }): Promise<RandomRun> {
+export async function twoAtRandom({
+  seed = 1,
+  rounds = 4,
+  deedsPerRound = 60,
+  delay = 30,
+  only = [] as readonly string[],
+}): Promise<RandomRun> {
   const random = randomFrom(seed)
   const rig = await twoGames()
   rig.host.resource = await gameOnDisk()
@@ -272,7 +367,10 @@ export async function twoAtRandom({ seed = 1, rounds = 4, deedsPerRound = 60, de
   const isUnderWay = rig.slow(() => random() * delay)
   const isLoading = () => [rig.host, rig.guest].some(({ session }) => session?.projectRecord?.isLoading)
   const undoAfter = 80 + 2 * delay
-  const people = [host, guest].map((person) => ({ ...person, can: Object.entries(deeds(person, random, undoAfter)) }))
+  const people = [host, guest].map((person) => ({
+    ...person,
+    can: Object.entries(deeds(person, random, undoAfter)).filter(([name]) => only.length === 0 || only.includes(name)),
+  }))
   const log: string[] = []
   const found: string[] = []
   for (let round = 0; round < rounds && found.length === 0; round++) {
