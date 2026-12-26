@@ -245,6 +245,10 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
 
               child: $PixelRpgTileSheet piece_sheet {
                 show-walls: bind walls_toggle.active;
+
+                accessibility {
+                  label: _("Tiles");
+                }
               };
             }
           };

@@ -5,6 +5,7 @@ import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
 import { gettext as _ } from 'gettext'
 
+import { appendCard } from '../../utils/flow-cards.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 
 /** What one pack card shows. The host decides the state; the shelf only draws it. */
@@ -101,7 +102,7 @@ export class StarterPackShelf extends Gtk.Box {
     for (const card of cards) {
       const widgets = this._buildCard(card)
       this._cards.set(card.id, widgets)
-      this._flow.append(widgets.button)
+      appendCard(this._flow, widgets.button)
     }
     this.set_visible(cards.length > 0)
   }

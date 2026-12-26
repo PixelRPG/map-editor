@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { type ComponentData, type EntityDefinition, isCharacterEntity } from '@pixelrpg/engine'
-import { type ComponentRefOptions, itemPictureImage, type Picture, PeerDots } from '@pixelrpg/gjs'
+import { appendCard, type ComponentRefOptions, itemPictureImage, type Picture, PeerDots } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
 
@@ -105,6 +105,6 @@ export function buildTemplateTiles(
     row.append(new Gtk.Label({ label: _(template.label) }))
     button.set_child(row)
     button.connect('clicked', () => onPick(template.id))
-    slot.append(button)
+    appendCard(slot, button)
   }
 }

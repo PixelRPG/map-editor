@@ -5,6 +5,7 @@ import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import type { EditorTool, LayerPlane } from '@pixelrpg/engine'
+import { gettext as _ } from 'gettext'
 
 import {
   BADGE_POP,
@@ -120,7 +121,7 @@ export class BrushBadge extends Gtk.Widget {
     if (params.tilePaintable !== undefined) this.tilePaintable = params.tilePaintable
     this.width_request = this._size
     this.height_request = this._size
-    this.update_property([Gtk.AccessibleProperty.LABEL], ['Brush'])
+    this.update_property([Gtk.AccessibleProperty.LABEL], [_('Brush')])
   }
 
   get size(): number {

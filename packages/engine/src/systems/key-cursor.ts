@@ -16,6 +16,8 @@ export interface CursorHands {
   hover(at: TilePoint | null): void
   /** A tap. */
   tap(at: TilePoint): void
+  /** A right click. */
+  menu(at: TilePoint): void
   /** The button goes down there, moves on and is let go. */
   begin(at: TilePoint): void
   reach(at: TilePoint): void
@@ -57,6 +59,7 @@ export class KeyCursor {
     else if (key.kind === 'let-go') this.letGo()
     else if (!this.hands.isLive()) return
     else if (key.kind === 'press') this.press(key.view)
+    else if (key.kind === 'menu') this.menu(key.view)
     else if (key.kind === 'step') this.step(key)
     else this.step({ dx: 0, dy: 0, held: this.isHeld, view: key.view })
   }
@@ -102,6 +105,14 @@ export class KeyCursor {
     if (this.isHeld) this.letGo()
     else this.hands.tap(at)
     this.refresh()
+  }
+
+  private menu(view: PixelRect): void {
+    const at = this.from(view)
+    if (!at) return
+    this.letGo()
+    this.put(at, true)
+    this.hands.menu(at)
   }
 
   private letGo(): void {

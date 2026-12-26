@@ -40,6 +40,7 @@ import moodPickerProbeSuite from './widgets/editor/mood-picker.probe.spec.js'
 import phoneChromeProbeSuite from './widgets/editor/phone-chrome.probe.spec.js'
 import runFocusProbeSuite from './widgets/editor/run-focus.probe.spec.js'
 import mapKeysProbeSuite from './widgets/editor/map-keys.probe.spec.js'
+import withoutAMouseProbeSuite from './widgets/editor/without-a-mouse.probe.spec.js'
 import tilePaletteProbeSuite from './widgets/editor/tile-palette.probe.spec.js'
 import sceneEditorEngineProbeSuite from './widgets/editor/scene-editor-engine.probe.spec.js'
 import terrainDefineDialogProbeSuite from './widgets/tiles/terrain-define-dialog.probe.spec.js'
@@ -87,6 +88,7 @@ const PARTS = {
     runFocusProbeSuite,
     mapKeysProbeSuite,
     tilePaletteProbeSuite,
+    withoutAMouseProbeSuite,
     sceneEditorEngineProbeSuite,
     terrainDefineDialogProbeSuite,
     tileInspectorProbeSuite,

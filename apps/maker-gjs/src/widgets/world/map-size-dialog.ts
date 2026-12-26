@@ -3,7 +3,7 @@ import Gtk from '@girs/gtk-4.0'
 import { boundsAfter, type MapBounds, NO_CHANGE, type SideChange, sideLimits } from '@pixelrpg/engine'
 import { calmNumberRow, enterPressesBlue, type MapPreview } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
-import { type CutBlock, type CutLoss } from '../../services/map-size.ts'
+import type { CutBlock, CutLoss } from '../../services/map-size.ts'
 import { sizeText } from './map-dialogs.ts'
 import { MapSizePicture } from './map-size-picture.ts'
 
@@ -54,6 +54,7 @@ export function presentMapSizeDialog(
   const dialog = enterPressesBlue(new Adw.AlertDialog({ heading: _('Size of “%s”').replace('%s', () => name) }))
   const hint = _('Give the map more tiles on a side. A number below 0 takes some away.')
   const picture = new MapSizePicture(map, preview)
+  picture.widget.update_property([Gtk.AccessibleProperty.LABEL], [hint])
   const size = new Gtk.Label({ cssClasses: ['heading', 'numeric'], marginTop: 6 })
   // Always as high as its longest text: the numbers must not move away under a finger that taps again.
   const words = new Gtk.Label({

@@ -36,6 +36,7 @@ import {
   type GameProjectResource,
   textLanguages,
   walksRound,
+  zoneAt,
 } from '@pixelrpg/engine'
 import {
   type ActionMapQuestion,
@@ -1116,12 +1117,13 @@ export class SceneEditorView extends ResponsiveEditorView {
     return selected.length === 1 ? selected[0] : null
   }
 
-  /** The tile and the thing on a place of the map, as a screen reader says them. */
+  /** What lies on a place of the map, as a screen reader says it: tile and thing, and the zone while zones are drawn. */
   private _wordsAt({ x, y }: { x: number; y: number }): string {
     const { tile, thing } = this._engine?.excalibur?.whatLiesAt(x, y) ?? {}
     const set = tile && this._refProject?.resource.spriteSets.get(tile.spriteSetId)
     const tags = set?.data && searchedPictures(set).sprites.find(({ id }) => id === tile?.spriteId)?.tags
-    const words = [tile && (firstWord(tags) ?? _('Tile')), thing && this.placementName(thing.id)]
+    const zone = this._pages.brush.mode === 'zones' && this._mapData ? zoneAt(this._mapData, x, y) : null
+    const words = [tile && (firstWord(tags) ?? _('Tile')), thing && this.placementName(thing.id), zone?.name]
     return words.filter(Boolean).join(', ') || _('Empty')
   }
 

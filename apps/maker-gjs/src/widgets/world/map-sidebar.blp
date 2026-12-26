@@ -20,6 +20,8 @@ template $PixelRpgMapSidebar : Adw.Bin {
 
       Gtk.ListBox map_list {
         selection-mode: single;
+        // Tab would choose every row it passes; the arrows go from row to row.
+        tab-behavior: item;
         activate-on-single-click: false;
         styles ["boxed-list"]
       }

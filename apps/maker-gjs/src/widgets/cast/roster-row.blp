@@ -4,6 +4,10 @@ using Gtk 4.0;
 // accent "Player" badge for the player character. No per-row trash —
 // Delete is a context-menu item the view attaches (§ 4.4).
 template $CastRosterRow : Gtk.ListBoxRow {
+  accessibility {
+    labelled-by: [name_label, role];
+  }
+
   child: Gtk.Box {
     orientation: horizontal;
     spacing: 12;
@@ -24,7 +28,7 @@ template $CastRosterRow : Gtk.ListBoxRow {
       hexpand: true;
       valign: center;
 
-      Gtk.Label {
+      Gtk.Label name_label {
         label: bind template.character-name;
         tooltip-text: bind template.character-name;
         halign: start;
@@ -33,7 +37,7 @@ template $CastRosterRow : Gtk.ListBoxRow {
         styles ["heading"]
       }
 
-      Gtk.Label {
+      Gtk.Label role {
         label: bind template.role-label;
         tooltip-text: bind template.role-label;
         halign: start;
