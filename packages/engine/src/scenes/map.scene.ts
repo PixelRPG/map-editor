@@ -388,8 +388,9 @@ export class MapScene extends Scene {
    * `CompanionSystem` builds them where the hero arrives.
    */
   private awayIds(): ReadonlySet<string> {
+    if (!isRuntimeModeActive(this)) return new Set()
     const { gameSystems = [], localPlayerId = LOCAL_PLAYER_ID } = this.options
-    if (!isRuntimeModeActive(this) || !gameSystems.some(({ id }) => id === COMPANION)) return new Set()
+    if (!gameSystems.some(({ id }) => id === COMPANION)) return new Set()
     const map = this.mapResource.mapData
     const here = (mapId: string, placementId: string) =>
       mapId === map?.id ? map.objectPlacements?.find(({ id }) => id === placementId) : undefined
