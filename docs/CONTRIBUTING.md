@@ -139,20 +139,22 @@ Fix every error *and* warning. CI does not distinguish.
 
 ## What CI runs
 
-`.github/workflows/ci.yml`, on every PR:
+`.github/workflows/ci.yml`, on every PR, four jobs side by side:
 
-1. `gjsify install --immutable`
-2. `gjsify system-check`, verifies the system dependencies
-3. `biome ci packages apps`, lint and format
-4. `gjsify upgrade --check`, dependency declarations consistent
-5. `gjsify blueprint types --check packages apps`, the types of every template are current
-6. `gjsify foreach check -v -t`, type-check
-7. `gjsify foreach build -v -t`, build
-8. `gjsify foreach check:barrels -v -t`, barrel-drift guard
-9. `node scripts/check-spec-registration.mjs`, the spec trap above
-10. through 14, the five test suites, as separate steps
+- **check, build, suites**: `gjsify install --immutable`, `gjsify system-check`,
+  `gjsify upgrade --check`, `biome ci packages apps scripts`, `gjsify blueprint types --check`,
+  `gjsify foreach check:barrels -v -t`, `gjsify foreach check -v -t`, `gjsify foreach build -v -t`,
+  every `scripts/check-*.mjs`, and the suites of all packages
+- **real widgets, open a map**: `node scripts/run-display-tests.mjs`, then the built maker opens a map
+- **play in Chrome** and **play in WebKitGTK and Firefox**: `node scripts/play-in-browser.mjs`
 
-If you touch a barrel by hand, step 8 will catch it. Regenerate with
+A red part of a suite is named at the top of the run with its first failure; its whole log is in
+the artifact `test-logs` or `display-logs`. `node scripts/check-ci.mjs` fails when a suite or a
+guard is not in the workflow any more.
+
+`npm test` runs all suites here, side by side as far as cores and memory go. Build first.
+
+If you touch a barrel by hand, `check:barrels` will catch it. Regenerate with
 `gjsify foreach check -v -t` rather than editing barrels directly.
 
 Every `.blp` has a generated `.d.blp.ts` beside it, and a build writes it too. After you

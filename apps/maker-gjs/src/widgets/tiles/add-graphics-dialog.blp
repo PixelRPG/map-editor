@@ -15,7 +15,7 @@ template $AddGraphicsDialog : Adw.Dialog {
     [top]
     Adw.HeaderBar {}
 
-    content: Gtk.ScrolledWindow {
+    content: Gtk.ScrolledWindow scroller {
       hscrollbar-policy: never;
       min-content-width: 1;
       propagate-natural-height: true;

@@ -91,8 +91,16 @@ import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 // Each part is a process of its own on a screen of its own
 // (`scripts/run-display-tests.mjs`): all of them in one take
 // minutes on a busy machine. No suite may count on what another one left behind.
-// Move suites when one part gets much slower.
+// Move suites when one part gets much slower; the slowest is first, or it runs alone at the end.
 const PARTS = {
+  names: {
+    namesProbeSuite,
+    deletedPartsProbeSuite,
+    earlierDaysProbeSuite,
+    goToProbeSuite,
+    newFigureDialogProbeSuite,
+    newThingPlaceProbeSuite,
+  },
   window: {
     applicationSuite,
     applicationWindowProbeSuite,
@@ -101,14 +109,6 @@ const PARTS = {
     scrollToTopProbeSuite,
     windowShortcutsProbeSuite,
     keyboardPlaceProbeSuite,
-  },
-  names: {
-    namesProbeSuite,
-    deletedPartsProbeSuite,
-    earlierDaysProbeSuite,
-    goToProbeSuite,
-    newFigureDialogProbeSuite,
-    newThingPlaceProbeSuite,
   },
   atRandom: { twoAtRandomSuite },
   together: {
