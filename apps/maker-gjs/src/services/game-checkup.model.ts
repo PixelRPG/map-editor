@@ -117,8 +117,9 @@ export type CheckupFact =
   | { readonly kind: 'silent'; readonly name: string; readonly others: number }
   /** One that is like that on its map only. */
   | { readonly kind: 'silent-here'; readonly name: string; readonly mapName: string; readonly others: number }
-  /** A shop or an inn wants gold in a game that has none. `others` do, too. */
+  /** Somebody has a place for words and none in it. `others` do, too. */
   | { readonly kind: 'without-words'; readonly name: string; readonly mapName: string; readonly others: number }
+  /** A shop or an inn wants gold in a game that has none. `others` do, too. */
   | { readonly kind: 'gold-in-vain'; readonly name: string; readonly mapName: string; readonly others: number }
   /** An enemy comes for the hero as the game begins. `others` do, too. */
   | { readonly kind: 'seen-at-start'; readonly name: string; readonly mapName: string; readonly others: number }
