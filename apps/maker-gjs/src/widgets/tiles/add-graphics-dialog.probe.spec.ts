@@ -26,6 +26,19 @@ export default async () => {
       })
     })
 
+    await it('says why a sheet stays that somebody painted with in the meantime, and shows the tiles', async () => {
+      const sheet = (id: string, tiles: number) => ({ id, name: id, tiles, isFloor: false })
+      const before = [sheet('grass', 12), sheet('shells', 0)]
+      expect(probe.removeInUse('shells', before, [sheet('grass', 12), sheet('shells', 6)])).toStrictEqual({
+        isOpen: true,
+        focused: 'Show me',
+        rows: [
+          'grass: 12 tiles [Show me]',
+          'shells: 6 tiles\n“shells” stays: somebody has just painted with it. [Show me]',
+        ],
+      })
+    })
+
     await it('has no empty shelf when every sheet is on the map', async () => {
       expect(probe.tapsForMap([])).toStrictEqual({ isShelfShown: false, asked: ['pack pack'] })
     })

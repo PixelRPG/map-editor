@@ -7569,6 +7569,11 @@ msgstr ""
 msgid "“%s” sends the hero round and round"
 msgstr ""
 
+#. Translators: %s is a sheet of tiles that somebody wants to take off the open map.
+#, javascript-format
+msgid "“%s” stays: somebody has just painted with it."
+msgstr ""
+
 #, javascript-format
 msgid "“%s” uses it."
 msgstr ""

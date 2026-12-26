@@ -7570,6 +7570,11 @@ msgstr "„%s“ sieht deine Spielfigur gleich am Anfang"
 msgid "“%s” sends the hero round and round"
 msgstr "„%s“ schickt die Spielfigur immer im Kreis"
 
+#. Translators: %s is a sheet of tiles that somebody wants to take off the open map.
+#, javascript-format
+msgid "“%s” stays: somebody has just painted with it."
+msgstr "„%s“ bleibt: Gerade hat jemand damit gemalt."
+
 #, javascript-format
 msgid "“%s” uses it."
 msgstr "„%s“ braucht das."

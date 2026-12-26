@@ -3406,13 +3406,15 @@ export class ApplicationWindow
     void presentMoreTilesDialog(this, project, mapId, this._projectStore.sheetsOfMap(mapId), {
       sheet: (id) => this.activateAction('win', 'add-tileset', id),
       takeOff: (id) => this._takeSheetOffMap(mapId, id),
+      onMap: () => this._projectStore.sheetsOfMap(mapId),
       showTiles: (id) => this._scene_editor_view.showTilesOf(id),
       pack: (id) => this.activateAction('win', 'add-starter-pack', id),
       import: () => this._importForMap(),
     })
   }
 
-  private _takeSheetOffMap(mapId: string, spriteSetId: string): void {
+  /** Answers whether it is off now. */
+  private _takeSheetOffMap(mapId: string, spriteSetId: string): boolean {
     const name = this._projectStore.sheetsOfMap(mapId).find(({ id }) => id === spriteSetId)?.name
     const offer = this._projectStore.takeSheetOffMap(mapId, spriteSetId)
     // Translators: %s is the name of a sheet of tiles that was just taken off the open map.
@@ -3421,6 +3423,7 @@ export class ApplicationWindow
         _('“%s” is off this map').replace('%s', () => name ?? spriteSetId),
         offer,
       )
+    return offer !== null || !this._projectStore.isSheetOnMap(mapId, spriteSetId)
   }
 
   /** Import a picture to paint this map with: it is on the map and in the hand at once. */

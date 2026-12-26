@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { discardWhenClosed, signalsOf, type StarterPackCard, StarterPackShelf } from '@pixelrpg/gjs'
+import { discard, discardWhenClosed, signalsOf, type StarterPackCard, StarterPackShelf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { MapSheet } from '../../services/map-sheets.ts'
@@ -13,7 +13,7 @@ export interface AddGraphicsDialogSignals extends Adw.Dialog.SignalSignatures {
   'pack-selected': (packId: string) => void
   /** A sheet of the game that the open map does not have yet. */
   'sheet-selected': (spriteSetId: string) => void
-  /** A sheet the open map has and draws nothing with. */
+  /** Take off a sheet that the map draws nothing with. Close the dialog then, or call {@link AddGraphicsDialog.keepOnMap}. */
   'sheet-taken-off': (spriteSetId: string) => void
   /** Somebody wants to see where the tiles of a sheet lie. */
   'tiles-shown': (spriteSetId: string) => void
@@ -91,7 +91,33 @@ export class AddGraphicsDialog extends Adw.Dialog {
     this._own_shelf.setCards(sheets)
     this._shelf.lockAdded = false
     this._shelf.setCards(packs)
-    for (const sheet of onMap) this._on_map_group.add(this._sheetRow(sheet))
+    this._showOnMap(onMap)
+  }
+
+  /** It does not go: somebody painted with it since the list was made. `onMap` is how it is now. */
+  keepOnMap(spriteSetId: string, onMap: readonly MapSheet[]): void {
+    this._showOnMap(onMap)
+    const row = this._rows.get(spriteSetId)
+    if (!row) return
+    // Translators: %s is a sheet of tiles that somebody wants to take off the open map.
+    const why = _('“%s” stays: somebody has just painted with it.').replace('%s', () => row.title)
+    row.set_subtitle(`${row.subtitle}\n${why}`)
+    this._buttons.get(spriteSetId)?.grab_focus()
+    row.announce(why, Gtk.AccessibleAnnouncementPriority.MEDIUM)
+  }
+
+  private readonly _rows = new Map<string, Adw.ActionRow>()
+  private readonly _buttons = new Map<string, Gtk.Button>()
+
+  private _showOnMap(onMap: readonly MapSheet[]): void {
+    for (const row of this._rows.values()) discard(this._on_map_group, row)
+    this._rows.clear()
+    this._buttons.clear()
+    for (const sheet of onMap) {
+      const row = this._sheetRow(sheet)
+      this._on_map_group.add(row)
+      this._rows.set(sheet.id, row)
+    }
     this._on_map_group.set_visible(onMap.length > 0)
   }
 
@@ -99,12 +125,16 @@ export class AddGraphicsDialog extends Adw.Dialog {
     const row = new Adw.ActionRow({ title: name, subtitle: useText(tiles, isFloor), useMarkup: false })
     if (tiles === 0 && isFloor) return row
     const button = new Gtk.Button({ label: tiles > 0 ? _('Show me') : _('Remove'), valign: Gtk.Align.CENTER })
-    signalsOf(button).connect(button, 'clicked', () => {
-      if (tiles > 0) this.emit('tiles-shown', id)
-      else this.emit('sheet-taken-off', id)
+    signalsOf(row).connect(button, 'clicked', () => {
+      if (tiles === 0) {
+        this.emit('sheet-taken-off', id)
+        return
+      }
+      this.emit('tiles-shown', id)
       this.close()
     })
     row.add_suffix(button)
+    this._buttons.set(id, button)
     return row
   }
 
