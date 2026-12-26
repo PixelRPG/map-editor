@@ -326,12 +326,6 @@ msgstr[0] "%d Ding"
 msgstr[1] "%d Dinge"
 
 #, javascript-format
-msgid "%d thing comes along."
-msgid_plural "%d things come along."
-msgstr[0] "%d Ding kommt mit."
-msgstr[1] "%d Dinge kommen mit."
-
-#, javascript-format
 msgid "%d thing goes"
 msgid_plural "%d things go"
 msgstr[0] "%d Ding verschwindet"
@@ -1566,6 +1560,13 @@ msgstr "Spalten"
 
 msgid "Comes along"
 msgstr "Kommt mit"
+
+#. Translators: %s is a list of names, each already in quotation marks.
+#, javascript-format
+msgid "Comes along: %s."
+msgid_plural "Come along: %s."
+msgstr[0] "Kommt mit: %s."
+msgstr[1] "Kommen mit: %s."
 
 msgid "Comes back"
 msgstr "Kommt wieder"
@@ -2864,6 +2865,9 @@ msgstr "Verlassen"
 
 msgid "Leave and join again. Then you have the same game as everybody else."
 msgstr "Geh einmal raus und mach dann wieder mit. Danach hast du das gleiche Spiel wie alle anderen."
+
+msgid "Leave out"
+msgstr "Weglassen"
 
 msgid "Leaves"
 msgstr "Blätter Laub Blatt"
@@ -6448,9 +6452,6 @@ msgstr "Mit einem Wort findest du es beim Malen wieder. Mehrere gehen auch, mit 
 msgid "Without a text it says “The End”. Saved games stay as they are."
 msgstr "Ohne Text steht dort „Ende“. Gespeicherte Spiele bleiben, wie sie sind."
 
-msgid "Without things"
-msgstr "Ohne Dinge"
-
 msgid "Wood"
 msgstr "Holz"
 
@@ -6803,6 +6804,11 @@ msgstr "gestern"
 msgid "“%1$s” %2$s %3$s"
 msgstr "„%1$s“ %2$s %3$s"
 
+#. Translators: first the name of a door, then of the map behind it.
+#, javascript-format
+msgid "“%1$s” comes along and leads to “%2$s”."
+msgstr "„%1$s“ kommt mit und führt nach „%2$s“."
+
 #. Translators: a short condition; %1$s is what a task says, like “Bring the fish”.
 #, javascript-format
 msgid "“%1$s” is done"
@@ -6828,6 +6834,12 @@ msgstr "„%1$s“ ist Ja"
 msgid "“%1$s” is “%2$s”"
 msgstr "„%1$s“ ist „%2$s“"
 
+#. Translators: first the name of a door, then of the map behind it.
+#, javascript-format
+msgid "“%1$s” leads to “%2$s”."
+msgstr "„%1$s“ führt nach „%2$s“."
+
+#. Translators: a name in quotation marks.
 #, javascript-format
 msgid "“%s”"
 msgstr "„%s“"

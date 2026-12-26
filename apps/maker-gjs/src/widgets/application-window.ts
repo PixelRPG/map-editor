@@ -28,6 +28,8 @@ import {
   type MapMood,
   isPieceStamp,
   type MapResource,
+  type ObjectPlacement,
+  resolvePlacementDefinition,
   resolvePlayerCharacter,
   unreadEntriesOf,
   type RuntimeSnapshot,
@@ -59,6 +61,7 @@ import {
   projectFieldAt,
   isWritingOver,
   promptRename,
+  readDoorTeleport,
   returnTo,
   SignalScope,
   soundDisplayName,
@@ -126,7 +129,7 @@ import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip } from '../services/library-chip.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
-import { laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
+import { type KnownThing, laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
 import { itemMissingToastText, oldBridgeToastText, targetMissingToastText } from '../services/run-toast-texts.ts'
@@ -806,6 +809,12 @@ export class ApplicationWindow
     this._arrivals.start(asker)
   }
 
+  private _knownThing(placement: ObjectPlacement): KnownThing {
+    const definition = resolvePlacementDefinition(placement, this._projectStore.data?.entityLibrary ?? [])
+    const mapId = readDoorTeleport(definition?.components)?.targetMapId
+    return { name: definition?.name ?? _('Thing'), leadsTo: mapId ? this._mapNameOf(mapId) : null }
+  }
+
   private _selectPlacement(placementId: string): void {
     this._engineCtl.engine?.setSelectedPlacements([placementId])
     this._scene_editor_view.highlightPlacement(placementId)
@@ -1181,13 +1190,13 @@ export class ApplicationWindow
       },
       adoptPiece: (taken) => {
         const { stamp } = taken
-        const words = takenWords(taken)
+        const words = takenWords(taken, (placement) => this._knownThing(placement))
         const bare = stamp && withoutThings(stamp)
         const adopt = (piece: TileStamp, instead?: TileStamp) => {
           this._scene_editor_view.adoptPiece(piece, instead)
           this._paintWithPicked()
         }
-        if (words && bare) this._offer(words, _('Without things'), () => adopt(bare, stamp))
+        if (words && bare) this._offer(words, _('Leave out'), () => adopt(bare, stamp)).set_timeout(10)
         else if (words) this._showToast(words)
         if (stamp) adopt(stamp)
       },
