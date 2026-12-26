@@ -3011,7 +3011,7 @@ msgid "More ways to play"
 msgstr "Weitere Spielmöglichkeiten"
 
 msgid "Most hearts"
-msgstr "Höchstzahl der Herzen"
+msgstr "Herzen höchstens"
 
 msgid "Move"
 msgstr "Verschieben"
