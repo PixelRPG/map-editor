@@ -172,7 +172,7 @@ function positionAt(text: Gtk.Text, window: Gtk.Widget, x: number, y: number): n
   // Every place is looked at: in a language from right to left they do not go up.
   const places = Array.from({ length: text.get_text_length() + 1 }, (_, position) => {
     const [strong] = text.compute_cursor_extents(position)
-    return Math.abs(strong.get_x() - at.x)
+    return Math.abs((strong?.get_x() ?? 0) - at.x)
   })
   return places.lastIndexOf(Math.min(...places))
 }

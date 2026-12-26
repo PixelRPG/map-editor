@@ -62,7 +62,7 @@ export function finger(on: 'text' | 'number', ends: 'released' | 'cancel', befor
 /** The place just before letter `position` of `text`, on `window`. */
 function placeOfLetter(text: Gtk.Text, position: number, window: Gtk.Widget): [number, number] {
   const [strong] = text.compute_cursor_extents(position)
-  const [, at] = text.compute_point(window, new Graphene.Point({ x: strong.get_x() + 1, y: 5 }))
+  const [, at] = text.compute_point(window, new Graphene.Point({ x: (strong?.get_x() ?? 0) + 1, y: 5 }))
   return [at.x, at.y]
 }
 
