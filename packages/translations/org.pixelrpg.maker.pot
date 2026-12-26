@@ -3930,6 +3930,9 @@ msgstr ""
 msgid "Otherwise"
 msgstr ""
 
+msgid "Otherwise it says"
+msgstr ""
+
 msgid "Otherwise…"
 msgstr ""
 
@@ -5500,6 +5503,10 @@ msgstr ""
 msgid "Then come the credits, if there are any"
 msgstr ""
 
+#. Translators: above the words of a branch: “If the key is in the bag. Then it says: …. Otherwise it says: …”.
+msgid "Then it says"
+msgstr ""
+
 msgid "There are no items yet."
 msgstr ""
 
@@ -6213,6 +6220,9 @@ msgid "What it looks like"
 msgstr ""
 
 msgid "What it says"
+msgstr ""
+
+msgid "What it says is below, under “Actions”: it says different things there."
 msgstr ""
 
 msgid "What kind"

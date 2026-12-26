@@ -27,7 +27,7 @@ import {
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
-import { localizedEntryRow } from './language-text-row.ts'
+import { type LocalizedEntryRow, localizedEntryRow } from './language-text-row.ts'
 import { speakerWritten, TextLanguageState } from './text-language.model.ts'
 import { branchesBeside, type BranchBeside, moveIntoBranch, moveOut } from './branch-moves.model.ts'
 import { bodyTitle, clip, type CrumbWords, pageCrumbs } from './action-crumbs.model.ts'
@@ -72,6 +72,7 @@ import { soundDisplayName } from './sound-picker.model.ts'
 import { findThing, isOnAnotherMap } from './thing-picker.model.ts'
 import { type DoorTargetState, doorTargetState } from './door-target.model.ts'
 import { rememberFocus } from './keep-focus.ts'
+import { signalsOf } from '../../utils/discard.ts'
 import { scrollIntoView } from '../../utils/scroll-into-view.ts'
 import { whenShown } from '../../utils/when-shown.ts'
 import { attachReorder, type DragState, type RowPlaces, rowMenu } from './list-row-edits.ts'
@@ -102,9 +103,11 @@ import {
   newAction,
   flagValueForKind,
   type IfAction,
+  leadingTexts,
   makeActionId,
   moveItemTo,
   type RepeatAction,
+  type ShowTextAction,
   removeAnswer,
   removeItem,
   setAnswerLabel,
@@ -266,6 +269,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   private readonly _bodyRows = new Map<string, Gtk.Widget>()
   /** Say again what is behind each of them. */
   private readonly _bodySays = new Map<string, () => void>()
+  /** By the id of an `if`: the rows of what its branches say. */
+  private readonly _saidRows = new Map<string, Adw.PreferencesRow[]>()
   /** The "Goes to" row of each teleport, by action id. */
   private readonly _mapRows = new Map<string, Gtk.Widget>()
   /** The "Change what it does" row of each routine call, by action id. */
@@ -475,6 +480,19 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   showNew(id: string): void {
     this._expandCard(id)
     this._revealNew(id)
+    this._scrollToWords(id)
+  }
+
+  /** The sentences of the branches are at the end of a card that is still opening. */
+  private _scrollToWords(id: string): void {
+    const words = this._saidRows.get(id)?.at(-1)
+    const opening = words?.get_ancestor(Gtk.Revealer.$gtype) as Gtk.Revealer | null | undefined
+    if (!words || !opening) return
+    signalsOf(words).connectUntil(opening, 'notify::child-revealed', () => {
+      const viewport = words.get_ancestor(Gtk.Viewport.$gtype) as Gtk.Viewport | null
+      viewport?.scroll_to(words, null)
+      return true
+    })
   }
 
   /** A card that came from another list is as it was: nobody means to write in it now. */
@@ -860,6 +878,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._cardTextRows.clear()
     this._bodyRows.clear()
     this._bodySays.clear()
+    this._saidRows.clear()
     this._mapRows.clear()
     this._visitRows.clear()
 
@@ -1185,7 +1204,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
             list[index] = setRepeatTimes(list[index] as RepeatAction, v)
             afterEdit()
           }),
-          ...this._buildBodyRows(list, index),
+          ...this._buildBodyRows(list, index, afterEdit),
         ]
       case 'stop':
         return [new Adw.ActionRow({ title: _('Nothing after this happens') })]
@@ -1693,7 +1712,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
    * row per branch. Editing the condition rewrites `condition` alone.
    */
   private _addIfRows(row: Adw.ExpanderRow, list: ActionData[], index: number, afterEdit: () => void): void {
-    const bodies = this._buildBodyRows(list, index)
+    const bodies = this._buildBodyRows(list, index, afterEdit)
     let shown = false
     const rows = new ConditionRows(
       { add: (child) => row.add_row(child), remove: (child) => row.remove(child) },
@@ -1721,24 +1740,39 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
    * "otherwise" gets "Otherwise…" instead, which adds the branch and opens
    * it — most conditions need no second branch, so none is there until
    * asked for.
+   *
+   * What the branches of an `if` say first stands right in the card, above
+   * those rows: both sentences and the question between them are read at one
+   * glance, and no sentence is hidden behind a page.
    */
-  private _buildBodyRows(list: ActionData[], index: number): Adw.PreferencesRow[] {
+  private _buildBodyRows(list: ActionData[], index: number, afterEdit: () => void): Adw.PreferencesRow[] {
     const action = list[index] as IfAction | RepeatAction
     const titles = new Map([
       ['then', _('Then')],
       ['otherwise', _('Otherwise')],
       ['actions', _('Each time')],
     ])
+    // Both sentences side by side, and only then the ways to more.
+    const said: Adw.PreferencesRow[] = []
     const rows: Adw.PreferencesRow[] = blockBodyRows(action).map(({ body, count }) => {
       const key = bodyKey(action.id, body)
+      const held = () => ((list[index] as unknown as Record<string, unknown>)[body] ?? []) as ActionData[]
+      const texts = action.type === 'if' ? this._branchTextRows(held, body, afterEdit) : []
       const says = () => {
-        const [only] = ((list[index] as unknown as Record<string, unknown>)[body] ?? []) as ActionData[]
-        return count === 1 && only?.type === 'show-text' ? this._summary(only) : actionCountLabel(count)
+        const [only] = held()
+        return texts.length === 0 && count === 1 && only?.type === 'show-text'
+          ? this._summary(only)
+          : actionCountLabel(count)
       }
       const row = this._openRow(key, titles.get(body) ?? body, says(), () => this._openBody(list[index].id, body))
-      this._bodySays.set(key, () => row.set_subtitle(says()))
+      this._bodySays.set(key, () => {
+        row.set_subtitle(says())
+        for (const text of texts) text.refresh()
+      })
+      said.push(...texts.map((text) => text.row))
       return row
     })
+    this._saidRows.set(action.id, said)
     if (action.type === 'if' && action.otherwise === undefined) {
       const add = new Adw.ButtonRow({ title: _('Otherwise…'), startIconName: 'list-add-symbolic' })
       add.connect('activated', () => {
@@ -1748,7 +1782,30 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       })
       rows.push(add)
     }
-    return rows
+    return [...said, ...rows]
+  }
+
+  /** The texts a branch begins with, each to be read and written where the question is. */
+  private _branchTextRows(held: () => ActionData[], body: string, afterEdit: () => void): LocalizedEntryRow[] {
+    // Translators: above the words of a branch: “If the key is in the bag. Then it says: …. Otherwise it says: …”.
+    const title = body === 'then' ? _('Then it says') : _('Otherwise it says')
+    return leadingTexts(held()).map(({ id }) => {
+      const at = () => held().findIndex((action) => action.id === id)
+      const text = localizedEntryRow({
+        title,
+        state: this._textLanguage,
+        get: () => (held()[at()] as ShowTextAction | undefined)?.text,
+        set: (next) => {
+          const place = at()
+          if (place < 0) return false
+          this._patch(held(), place, { text: next })
+          afterEdit()
+          return true
+        },
+      })
+      this._textRowsOfCard.push(text.dispose)
+      return text
+    })
   }
 
   /** A 48 px row that opens a list as a page: one tap, the arrow says it leads somewhere. */

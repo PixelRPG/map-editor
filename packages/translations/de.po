@@ -3931,6 +3931,9 @@ msgstr "Diesen Namen sehen die anderen im Spiel, und beim Teilen auch alle im se
 msgid "Otherwise"
 msgstr "Sonst"
 
+msgid "Otherwise it says"
+msgstr "Sonst heißt es"
+
 msgid "Otherwise…"
 msgstr "Sonst …"
 
@@ -5501,6 +5504,10 @@ msgstr "Dann"
 msgid "Then come the credits, if there are any"
 msgstr "Danach kommen die Mitwirkenden, falls es welche gibt"
 
+#. Translators: above the words of a branch: “If the key is in the bag. Then it says: …. Otherwise it says: …”.
+msgid "Then it says"
+msgstr "Dann heißt es"
+
 msgid "There are no items yet."
 msgstr "Es gibt noch keine Gegenstände."
 
@@ -6215,6 +6222,9 @@ msgstr "Wie es aussieht"
 
 msgid "What it says"
 msgstr "Was gesagt wird"
+
+msgid "What it says is below, under “Actions”: it says different things there."
+msgstr "Was gesagt wird, steht unten bei „Aktionen“: Dort ist es mal so, mal so."
 
 msgid "What kind"
 msgstr "Art"
