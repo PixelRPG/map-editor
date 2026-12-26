@@ -7,6 +7,7 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { GameProjectData } from '@pixelrpg/engine'
+import { stillAlive, turn } from '@pixelrpg/gjs/live-count'
 
 import { type LookScreenEdit, lookScreenModel } from '../../services/look-screen.model.ts'
 import { LookScreen } from './look-screen.ts'
@@ -54,6 +55,19 @@ export function openLookScreen() {
       const row = display(title)
       const place = row && [...within(row)].find((widget): widget is Adw.ComboRow => widget instanceof Adw.ComboRow)
       place?.set_selected(index)
+    },
+    /** Shows the games in turn, `rounds` times: the rows it built, and how many it no longer shows but still keeps. */
+    rowsKept: async (rounds: number, games: readonly Pick<GameProjectData, 'gameSystems'>[]) => {
+      const built = new Map<string, WeakRef<object>>()
+      for (let round = 0; round < rounds; round++) {
+        for (const [index, game] of games.entries()) {
+          section.setScreen(lookScreenModel(game, 16))
+          for (const row of all(Adw.ExpanderRow)) built.set(`${round}.${index} ${row.get_title()}`, new WeakRef(row))
+          await turn(1)
+        }
+      }
+      const kept = (await stillAlive(built)).length - all(Adw.ExpanderRow).length
+      return { built: built.size, kept }
     },
     reset: () => ({ visible: section._reset_group.get_visible(), tap: () => section._reset_row.activate() }),
     width: () => section.measure(Gtk.Orientation.HORIZONTAL, -1)[0],

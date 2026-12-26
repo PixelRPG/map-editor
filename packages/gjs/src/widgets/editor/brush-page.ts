@@ -19,6 +19,7 @@ import { cellsFound, groundsCalled, hasWord, meantOf, type PictureSetData, type 
 import { MOST_EXAMPLES, picturesToLookFor, pictureWords, WALL_TAGS, wordOfTile } from './picture-words.ts'
 import { SEARCHABLE_FROM, searchField, TARGET_PX } from './searchable-choices.ts'
 import { TerrainThumbnail } from './terrain-thumbnail.ts'
+import { SheetZoom } from './sheet-zoom.ts'
 import { StarterPackShelf, type StarterPackCard } from './starter-pack-shelf.ts'
 import { TilePalette } from './tile-palette.ts'
 import { TileSheet } from './tile-sheet.ts'
@@ -331,8 +332,11 @@ export class BrushPage extends Adw.Bin {
   declare connect_after: GObject.SignalMethods<this, BrushPageSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, BrushPageSignals>['emit']
 
+  private _sheetZoom: SheetZoom
+
   constructor() {
     super()
+    this._sheetZoom = new SheetZoom(this._sheet, this._sheet_scroller, true)
     this._buildPlaneChips()
     this._tiles_pane.append(this._finder.answer)
     this._object_search_place.set_child(this._objectSearch)
@@ -361,6 +365,7 @@ export class BrushPage extends Adw.Bin {
     this.showFirstFound()
     this._syncSheetHint()
     this._stopHints = onInputChanged(() => this._syncSheetHint())
+    this._sheetZoom.connect(this._signals)
     this._sheet.setWords((cell) => wordOf(this._openTileset, cell))
     this._signals.connect(this._sheet, 'tile-selected', (_s: TileSheet, tileId: number) => this._takeTile(tileId))
     this._signals.connect(this._sheet, 'stamp-selected', (_s: TileSheet, pick: SheetStampPick) =>

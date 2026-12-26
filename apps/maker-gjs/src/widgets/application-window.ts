@@ -86,6 +86,7 @@ import {
   FIRST_LINE_NAME,
   PRESENCE_ROW_NAME,
   stateRowName,
+  TileSheet,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
@@ -2549,6 +2550,12 @@ export class ApplicationWindow
 
     installZoomActions(group, {
       targetsAtlas: () => this._router.currentView === 'world',
+      sheet: () => {
+        if (this._router.currentView === 'library') return this._library_view.tilesView.sheetZoom
+        // Beside a map the keys are the map's, unless somebody went to the tiles by keys.
+        const focus = this.get_focus()
+        return focus instanceof TileSheet ? focus.zoom : null
+      },
       stepAtlasZoom: (delta) => this._atlas_view.stepZoom(delta),
       resetAtlasZoom: () => this._atlas_view.resetZoom(),
       fitAtlas: () => this._atlas_view.fitAtlas(),

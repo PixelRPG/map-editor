@@ -525,7 +525,7 @@ Show 4 more settings   existing disclosure row, at the end of the group it belon
   add. A component in Full view gets a header suffix menu (Remove, Reset).
 - **Dormant components** render as a dimmed group with one row: "Switched off in Game › Rules"
   and a "Turn on" button.
-- **Graphics detail** — the tileset drawn as its **sheet**, contiguous, pinch/scroll zoomable;
+- **Graphics detail** — the tileset drawn as its **sheet**, contiguous, pinch/scroll zoomable (**landed**, on the Brush page too: `SheetZoom`);
   selecting tiles opens the tile properties (§6.4) in the split's own `Adw.BottomSheet` on phone
   and in a 300 px `Adw.OverlaySplitView` end pane on wide. Cards show the whole sheet scaled to
   fit (§7 for the filter), never a cropped corner with a grid. The display name the cards

@@ -90,6 +90,8 @@ import teleportOverlayGeometrySuite from './widgets/editor/teleport-overlay.geom
 import terrainThumbnailGeometrySuite from './widgets/editor/terrain-thumbnail.geometry.spec.js'
 import tilePaletteGeometrySuite from './widgets/editor/tile-palette.geometry.spec.js'
 import terrainDefineDialogModelSuite from './widgets/tiles/terrain-define-dialog.model.spec.js'
+import animationPickerModelSuite from './widgets/editor/animation-picker.model.spec.js'
+import sheetZoomGeometrySuite from './widgets/editor/sheet-zoom.geometry.spec.js'
 import tileSheetGeometrySuite from './widgets/editor/tile-sheet.geometry.spec.js'
 import tileStrokeSuite from './widgets/editor/tile-stroke.spec.js'
 import pieceCanvasGeometrySuite from './widgets/tiles/piece-canvas.geometry.spec.js'
@@ -181,6 +183,8 @@ run({
   terrainThumbnailGeometrySuite,
   tilePaletteGeometrySuite,
   pieceCanvasGeometrySuite,
+  animationPickerModelSuite,
+  sheetZoomGeometrySuite,
   tileSheetGeometrySuite,
   tileStrokeSuite,
   eventTimesSuite,

@@ -22,6 +22,7 @@ import findInGameSuite from './services/find-in-game.model.spec.js'
 import tellApartSuite from './services/tell-apart.spec.js'
 import findReturnSuite from './services/find-return.spec.js'
 import playFromStartSuite from './services/play-from-start.spec.js'
+import zoomActionsSuite from './actions/zoom-actions.gjs.spec.js'
 import windowActionsSuite from './actions/window-actions.gjs.spec.js'
 import instanceIdSuite from './instance-id.spec.js'
 import assistantPausePolicySuite from './services/assistant-pause-policy.spec.js'
@@ -445,6 +446,7 @@ const PARTS = {
     tellApartSuite,
     findReturnSuite,
     windowActionsSuite,
+    zoomActionsSuite,
     newGameFolderSuite,
     zoomMathSuite,
     roundDrawingSuite,

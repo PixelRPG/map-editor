@@ -184,7 +184,7 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
       { action: 'win.zoom-in', title: N_('Zoom in') },
       { action: 'win.zoom-out', title: N_('Zoom out') },
       { action: 'win.zoom-reset', title: N_('Reset zoom') },
-      { action: 'win.atlas-fit', title: N_('Fit all maps in view') },
+      { action: 'win.atlas-fit', title: N_('See all maps, or all of a tileset') },
     ],
   },
   {

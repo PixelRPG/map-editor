@@ -15,8 +15,8 @@ export default async () => {
 
     await it('says below a name what tells it apart, and follows what changes on the maps', async () => {
       expect(probe.linesOfTwoMums()).toStrictEqual([
-        ['', 'On no map · Goes to Cave'],
-        ['', 'Village and 2 more · Goes to Cave'],
+        ['', 'Goes to Cave · On no map'],
+        ['', 'Goes to Cave · Village and 2 more'],
       ])
     })
 
@@ -84,6 +84,11 @@ export default async () => {
         expect([page.name, page.open()]).toStrictEqual([page.name, 'owl'])
         page.close()
       }
+    })
+
+    await it('has one row of tools, a wide button and the name once above the fields on a phone', async () => {
+      expect(await probe.layOutPages(360)).toStrictEqual({ isOneRow: true, isPlaceWide: true, isNameAgain: false })
+      expect(await probe.layOutPages(900)).toStrictEqual({ isOneRow: true, isPlaceWide: false, isNameAgain: true })
     })
 
     await it('has a search in a long list, with people first', async () => {
