@@ -10,6 +10,7 @@ import {
   answeredWords,
   findQuestion,
   NOT_ASKED,
+  type QuestionChoice,
   type QuestionWords,
   withAnswer,
 } from './question-picker.model.ts'
@@ -21,6 +22,12 @@ function questionWords(): QuestionWords {
     goneQuestion: _('This question is gone'),
     goneAnswer: _('This answer is gone'),
   }
+}
+
+/** Who asks it, and after which answer: two questions may have the same words. */
+function whereAsked({ detail, after }: QuestionChoice): string {
+  // Translators: where a question comes, in small words below it. %s is the answer before it, such as "Yes".
+  return [detail, after && _('after “%s”').replace('%s', () => after)].filter(Boolean).join(' · ')
 }
 
 /** The question and the answer of a condition, for its sentence. */
@@ -43,9 +50,10 @@ export function questionRows(
     describe: (value) => {
       const question = questions().find((known) => known.value === value)
       if (!question) return answeredWords([], leaf, words).question
-      return [question.label || words.noWords, question.detail].filter(Boolean).join('\n')
+      return [question.label || words.noWords, whereAsked(question)].filter(Boolean).join('\n')
     },
-    choices: () => questions().map(({ value, label, detail }) => ({ value, label: label || words.noWords, detail })),
+    choices: () =>
+      questions().map((each) => ({ value: each.value, label: each.label || words.noWords, detail: whereAsked(each) })),
     emptyText: _('Nobody in this game asks anything yet. Let somebody ask a question first.'),
     clearable: false,
     onPick: (value) => {

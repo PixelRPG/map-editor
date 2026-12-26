@@ -7490,6 +7490,11 @@ msgstr ""
 msgid "a village"
 msgstr ""
 
+#. Translators: where a question comes, in small words below it. %s is the answer before it, such as "Yes".
+#, javascript-format
+msgid "after “%s”"
+msgstr ""
+
 msgid "again times loop"
 msgstr ""
 

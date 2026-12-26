@@ -9,7 +9,6 @@ Conventions:
 
 ## Editor / tooling
 
-- **Two questions with the same words look alike where one is picked** — "Are you sure?" in both answers of a question is one row twice in the picker of "was answered" (`questionChoices`): it says who asks, not after which answer. *owner: maker*
 - **A new picture for one thing on a map leaves its item as it was** — in the Library the item follows (`itemLikeThing`); on the map the picture is an override with its own Undo, and an item changed along with it would not go back. *owner: maker*
 - **A flag that was already left behind keeps its old name** — a task's flag follows the title only while it still carries the title before this change (`hasItsOwnName`, `tasks-edit.ts`). One that fell behind earlier looks the same as a name somebody typed, so it stays until it is renamed under Game › What it remembers. A name typed exactly as "<title>: done" counts as automatic. *owner: maker*
 - **Trees laid before "one walks behind a tree" stay flat** — a map keeps the tiles it has, and a game keeps its own copy of the starter's sheet, whose pictures say nothing about what is above the hero. *Library › Graphics* moves the line of each picture by hand; what is laid already has to be painted again. An offer to do both for a whole game ("Walk behind all trees", one Undo) would need to know which tiles somebody put there on purpose. *owner: human decides, then engine + maker*

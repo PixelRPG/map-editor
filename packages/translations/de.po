@@ -7491,6 +7491,11 @@ msgstr "ein Wald"
 msgid "a village"
 msgstr "ein Dorf"
 
+#. Translators: where a question comes, in small words below it. %s is the answer before it, such as "Yes".
+#, javascript-format
+msgid "after “%s”"
+msgstr "nach „%s“"
+
 msgid "again times loop"
 msgstr "nochmal mal Schleife"
 

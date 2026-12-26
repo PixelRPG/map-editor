@@ -12,6 +12,8 @@ export interface QuestionChoice {
   readonly label: string
   /** Who asks, and on which map when it is only that one. */
   readonly detail: string
+  /** The answers it comes after, as one reads them; `''` for one that comes by itself. */
+  readonly after?: string
   readonly answers: readonly { readonly value: string; readonly label: string }[]
 }
 
