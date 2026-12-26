@@ -7,7 +7,7 @@ import type { CastView } from '../widgets/cast-view.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { CastController } from './cast-controller.ts'
 import { ObjectsController } from './objects-controller.ts'
-import { offerTalkBack } from './part-removal.ts'
+import { offerEditBack } from './part-removal.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -122,13 +122,13 @@ export default async () => {
         const talk = {
           words: 'Removed “Oh”',
           of: 'mia',
-          isMissing: (thing: EntityDefinition | null) => thing !== null && thing.name !== 'Mia, and a talk',
-          putBack: (thing: EntityDefinition) => ({ ...thing, name: `${thing.name}, and a talk` }),
+          canUndo: (thing: EntityDefinition | null) => thing !== null && thing.name !== 'Mia, and a talk',
+          undo: (thing: EntityDefinition) => ({ ...thing, name: `${thing.name}, and a talk` }),
         }
         const host = {
           reportPartRemoved: (message: string, offer: UndoOffer, of: string) => said.push({ message, offer, of }),
         }
-        offerTalkBack(store, host, 'objects', talk, () => {})
+        offerEditBack(store, host, 'objects', talk, () => {})
         const [{ message, offer, of }] = said
         expect([message, of, offer.left()]).toStrictEqual(['Removed “Oh”', 'mia', true])
         store.upsertEntity(mia(['Hello'], say('a', 'Two')), 'remote')

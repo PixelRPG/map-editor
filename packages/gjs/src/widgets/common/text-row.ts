@@ -1,62 +1,110 @@
 import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
+import Pango from '@girs/pango-1.0'
 
-/** How much of a long text fades, in pixels: about two letters. */
-const FADE = 24
+import { signalsOf } from '../../utils/discard.ts'
 
-const stop = (offset: number, alpha: number) =>
-  new Gsk.ColorStop({ offset, color: new Gdk.RGBA({ red: 0, green: 0, blue: 0, alpha }) })
+/** How many rows of its words a closed line shows. */
+const ROWS = 2
+
+const OPAQUE = new Gdk.RGBA({ red: 0, green: 0, blue: 0, alpha: 1 })
 
 /**
- * An entry row whose text fades out where the row ends, instead of being cut in
- * the middle of a letter. A `Gtk.Text` knows no dots at its end, and draws above
- * all else in the row, so a mask over the row's content is what is left. Not
- * while somebody types: the text moves with the cursor then.
+ * An entry row that shows a second row of a text too long for one: on a phone
+ * fourteen letters are all one row holds, and many lines begin alike. A
+ * `Gtk.Text` knows neither a second row nor dots at its end, so while nobody
+ * types, its place is masked out and the words are drawn there. The room for
+ * them stays while somebody types, or the row would jump under the finger.
  */
 export class TextRow extends Adw.EntryRow {
+  private _settleId = 0
+
   static {
     GObject.registerClass({ GTypeName: 'PixelRpgTextRow' }, this)
   }
 
-  /** Whether the end of the text fades now. */
-  get fades(): boolean {
-    return this._fadedArea() !== null
+  constructor(properties?: Partial<Adw.EntryRow.ConstructorProps>) {
+    super(properties)
+    signalsOf(this).connect(this, 'changed', () => this._settleSoon())
+  }
+
+  /** Whether the words are shown in two rows now. */
+  get isInTwoRows(): boolean {
+    return this._hasRoom && !this._text?.has_focus
   }
 
   vfunc_snapshot(snapshot: Gtk.Snapshot): void {
-    const faded = this._fadedArea()
-    if (!faded) {
+    // A new width is told to nobody but the layout of the row; it is always drawn after it, though.
+    if (this._isLong !== this._hasRoom) this._settleSoon()
+    const text = this._text
+    const [found, bounds] = text && this.isInTwoRows ? text.compute_bounds(this) : [false, null]
+    if (!text || !found || !bounds) {
       super.vfunc_snapshot(snapshot)
       return
     }
-    // What the mask is see-through at is what goes.
+    // The text is as high as the title and itself; the cursor tells where its words are.
+    const [words] = text.compute_cursor_extents(0)
+    const x = bounds.get_x()
+    const y = bounds.get_y() + (words?.get_y() ?? 0)
+    // Where the mask is not see-through, nothing is drawn.
     snapshot.push_mask(Gsk.MaskMode.INVERTED_ALPHA)
-    const { x, y } = faded.get_top_left()
-    snapshot.append_linear_gradient(
-      faded,
-      new Graphene.Point({ x, y }),
-      new Graphene.Point({ x: x + faded.get_width(), y }),
-      [stop(0, 0), stop(1, 1)],
-    )
+    snapshot.append_color(OPAQUE, new Graphene.Rect().init(x, y, bounds.get_width(), words?.get_height() ?? 0))
     snapshot.pop()
     super.vfunc_snapshot(snapshot)
     snapshot.pop()
+    snapshot.save()
+    snapshot.translate(new Graphene.Point({ x, y }))
+    snapshot.append_layout(this._wordsIn(text), text.get_color())
+    snapshot.restore()
   }
 
-  /** The end of a text that goes on behind the edge; `null` = all of it is seen, or somebody is typing. */
-  private _fadedArea(): Graphene.Rect | null {
+  private get _text(): Gtk.Text | null {
     const text = this.get_delegate()
-    if (!(text instanceof Gtk.Text) || text.has_focus || text.get_direction() === Gtk.TextDirection.RTL) return null
-    const [end] = text.compute_cursor_extents(text.get_text_length())
-    if (!end || end.get_x() <= text.get_width()) return null
-    const [found, bounds] = text.compute_bounds(this)
-    if (!found) return null
-    const { x, y } = bounds.get_top_right()
-    return new Graphene.Rect().init(x - FADE, y, FADE, bounds.get_height())
+    return text instanceof Gtk.Text ? text : null
+  }
+
+  /** Whether the text goes on behind the edge of the one row it has. */
+  private get _isLong(): boolean {
+    const text = this._text
+    if (!text || text.get_width() <= 0) return false
+    return this._layoutOf(text).get_pixel_size()[0] > text.get_width()
+  }
+
+  private get _hasRoom(): boolean {
+    return (this._text?.get_parent()?.margin_bottom ?? 0) > 0
+  }
+
+  private _layoutOf(text: Gtk.Text): Pango.Layout {
+    // A line break would begin a paragraph with rows of its own.
+    return text.create_pango_layout(this.get_text().replaceAll('\n', ' '))
+  }
+
+  private _wordsIn(text: Gtk.Text): Pango.Layout {
+    const layout = this._layoutOf(text)
+    layout.set_width(text.get_width() * Pango.SCALE)
+    layout.set_wrap(Pango.WrapMode.WORD_CHAR)
+    layout.set_height(-ROWS)
+    layout.set_ellipsize(Pango.EllipsizeMode.END)
+    return layout
+  }
+
+  /** Not at once: a size must not change while sizes are given out. */
+  private _settleSoon(): void {
+    if (this._settleId) return
+    this._settleId = GLib.idle_add(GLib.PRIORITY_HIGH_IDLE, () => {
+      this._settleId = 0
+      const text = this._text
+      const area = text?.get_parent()
+      if (!text || !area || text.get_width() <= 0) return GLib.SOURCE_REMOVE
+      const row = this._layoutOf(text).get_pixel_size()[1]
+      area.set_margin_bottom(this._isLong ? row * (ROWS - 1) : 0)
+      return GLib.SOURCE_REMOVE
+    })
   }
 }
 

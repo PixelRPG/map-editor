@@ -194,7 +194,7 @@ export async function openProject(data: GameProjectData, maps: Record<string, Ma
   })
   const session = new EditorSession(scene, events)
   const assistant = new AssistantPresenceController({
-    host: { getActiveScene: scene, getCamera: () => null },
+    host: { getActiveScene: scene, getCamera: () => null, reducedMotion: () => false },
     createRenderer: (awareness) => new RemoteCursorRenderer(engine, awareness),
   })
   const execute = (command: Command, origin?: string) => engine.executeCommand(command, origin)

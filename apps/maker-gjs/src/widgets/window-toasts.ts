@@ -1,6 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import Pango from '@girs/pango-1.0'
 import type { SignalScope } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { Matter, type MatterLife, Matters } from '../services/matters.ts'
@@ -17,6 +18,12 @@ const LONG_BUTTON = 13
 
 /** How many strokes over the tiles of a sheet can be taken back one after the other. */
 const MAX_STROKES = 50
+
+/** How many times as large as usual the letters of this desktop are. */
+function letterScale(): number {
+  const dpi = Gtk.Settings.get_default()?.gtk_xft_dpi ?? 0
+  return dpi > 0 ? Math.max(1, dpi / (96 * Pango.SCALE)) : 1
+}
 
 /** What a toast has to know of the window it is in. */
 export type ToastWindow = Pick<Adw.ApplicationWindow, 'get_width' | 'get_visible_dialog' | 'get_clipboard'>
@@ -622,6 +629,6 @@ export class WindowToasts {
   }
 
   private _charsOfLine(narrow: number): number {
-    return this._width() < PHONE_WIDTH ? narrow : 48
+    return this._width() < PHONE_WIDTH ? Math.floor(narrow / letterScale()) : 48
   }
 }

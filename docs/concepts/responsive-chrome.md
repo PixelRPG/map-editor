@@ -43,6 +43,13 @@ from a persistent side-panel to an overlay drawer — opens with
 the toggle button, dismisses on outside-tap, doesn't reserve
 layout space.
 
+Under the same breakpoint the window shows only its close button. A
+desktop whose windows have three (minimize, maximize, close) would take
+75 px from the title bars of a phone's width, more than large letters
+leave. `ApplicationWindow` says it once for all pages and dialogs, in
+`Gtk.Settings`' `gtk-decoration-layout`, and hands the desktop's own
+layout back when the window is wide again.
+
 ### `compact` vs `inspector-collapsed`
 
 Two independent booleans, on purpose. `inspector-collapsed` (right)
@@ -77,6 +84,9 @@ the pair and the scene editor's `library_toggle` button went with it.
 
 The right inspector is the **context surface**: it shows
 information + settings about whatever the user just selected.
+On a phone its drawer is 300 px wide and not 300 sp: with large text it would
+grow past the screen and take the page behind it along.
+
 When a selection lands and inspector content becomes available,
 the inspector **auto-opens** if it was closed.
 
@@ -580,8 +590,20 @@ Conventions:
   `<Primary>0`, the wheel (`CameraControlSystem`) and three "⋯" items
   instead. The atlas additionally takes pinch (`Gtk.GestureZoom` on
   its scroller) and Ctrl+scroll, so a phone can zoom the world by
-  touch; the scene editor's canvas has no pinch gesture yet, so there
-  a phone has the "⋯" items and nothing else.
+  touch.
+- **A sheet of tiles has near and far too**, under Graphics and on the
+  Brush page (`SheetZoom`, one for both). The steps are whole factors, so
+  every pixel of a tile stays as large as the next, and below them "all of
+  it": the largest `1/n` at which the whole sheet is seen (beside the map
+  its whole width, because that page scrolls down as one). What is under
+  the fingers or the pointer stays there; a key keeps the picked tile, or
+  the middle. The factor belongs to the page and so to the window, in px of
+  a tile: a set of 32 px tiles opens as large as the one of 16 px before
+  it. "All of it" is asked again in another width, but not in another
+  height, or the sheet would shrink under the finger when the card of a
+  tile comes up. The keys (`win.zoom-*`, and `0` for all of it) mean the
+  sheet in the Library. Beside a map they mean the map, unless the
+  keyboard is on the tiles.
 
 ---
 
@@ -959,6 +981,7 @@ The fixes that turned out to matter:
 | `brush-page.blp` palettes | `wrap: true` + `wrap-cap: 6` instead of `columns: 6`. `Adw.BottomSheet`'s page and bottom bar share one homogeneous `Gtk.Stack` (not ours to configure), so the closed sheet's minimum is the page's: six pinned 54 px columns were 378 px, and the ladder's `Adw.BreakpointBin` — which ignores its child's minimum — allocated the whole editor 18 px past a 360 px window. Caught by `phone-chrome.probe.spec.ts`, not by any log anyone read | this PR |
 | `action-direction-matrix.ts` cells | `ellipsize: END` + `max-width-chars: 18` on the per-cell "N frames · Σms" caption. The grid is `column-homogeneous` over five columns, so one ~112 px unbreakable caption set a 5 × 112 + 4 × 8 = 592 px floor — 640 px with the detail pane's margins. Ellipsized, the cell's floor is its 48 px thumbnail | this PR |
 | `cast-view.blp` detail pane | `Adw.BreakpointBin` (`max-width: 420sp`) stacks `detail_header` (180 px preview + a `title-1` name that cannot wrap mid-word = 357 px) and `detail_actions` (two labelled pills = 352 px), and drops the preview to 128 px. The pane's `hscrollbar-policy: never` propagates its minimum straight to the window, so before this the WHOLE cast detail was clipped at 360 px, not scrolled | this PR |
+| `object-detail-pane.blp`, `tiles-detail-pane.blp` | The same bin and the same width. On a phone "Place on map" fills the page as it does for a person, the name stands in the header and in its field only (`detail_name` of the person's pane is hidden), and the walls switch of a sheet is its striped icon without the word, so that it stays in one row with the tools. |
 | `atlas-view.blp` bottom OSDs | `Adw.BreakpointBin` scoped to the canvas drops `new_map_fab` to its icon below 400 px. The zoom pill (233 px) and the FAB (103 px) are independently aligned overlay children of one `Gtk.Overlay` — nothing makes them aware of each other, so at 360 px they overlapped. It also hid a centred `legend_chip` below 624 px until the phase 0 chrome pass removed the legend outright | this PR |
 
 If you add a new view: keep its minimum-size profile in mind.

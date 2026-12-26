@@ -102,7 +102,7 @@ export default async () => {
       expect([game.engine.isRuntimeMode(), isRunPaused(game.scene()), game.rows()]).toStrictEqual([
         true,
         true,
-        ['new-game'],
+        ['new-game', 'options'],
       ])
       let steps = 0
       const player = game.scene().world.get(PlayerSystem) as PlayerSystem
@@ -135,7 +135,7 @@ export default async () => {
       expect([game.engine.pauseRun(), game.engine.resumeRun()]).toStrictEqual([false, false])
       game.engine.leaveMenu()
       game.frame(3)
-      expect([game.rows(), isRunPaused(game.scene())]).toStrictEqual([['new-game'], true])
+      expect([game.rows(), isRunPaused(game.scene())]).toStrictEqual([['new-game', 'options'], true])
     })
 
     await it('covers the whole surface, and goes with the run', async () => {
@@ -166,7 +166,7 @@ export default async () => {
     await it('takes the newest save, focused, and says where it leads', async () => {
       const game = await title({ saved: ['2', 'auto', '1'] })
       await game.show()
-      expect([game.rows(), game.cursorRow()]).toStrictEqual([['continue-game', 'new-game'], 'continue-game'])
+      expect([game.rows(), game.cursorRow()]).toStrictEqual([['continue-game', 'new-game', 'options'], 'continue-game'])
       expect(game.details('continue-game')).toStrictEqual(['Slot 1', 'Cave', '1 minute'])
       await game.pick('continue-game')
       expect([game.heard, game.isOpen(), game.menu()]).toStrictEqual([['loaded 1 saved'], false, null])
@@ -189,7 +189,7 @@ export default async () => {
     await it('goes past a damaged save, and says that it is there', async () => {
       const game = await title({ saved: ['2', '1'], prepare: (store) => store.damaged.add('1') })
       await game.show()
-      expect(game.rows()).toStrictEqual(['continue-game', 'new-game', 'broken-1'])
+      expect(game.rows()).toStrictEqual(['continue-game', 'new-game', 'options', 'broken-1'])
       expect(game.details('continue-game')[0]).toBe('Slot 2')
       expect(game.details('broken-1')).toStrictEqual(['This save is damaged'])
     })
@@ -219,7 +219,7 @@ export default async () => {
 
       await game.pick('broken-1')
       await game.pick('older-1')
-      expect([game.rows(), game.cursorRow()]).toStrictEqual([['continue-game', 'new-game'], 'continue-game'])
+      expect([game.rows(), game.cursorRow()]).toStrictEqual([['continue-game', 'new-game', 'options'], 'continue-game'])
       expect(game.details('continue-game')[0]).toBe('Slot 1')
       await game.pick('continue-game')
       expect(game.heard).toStrictEqual(['loaded 1 saved'])
@@ -234,7 +234,7 @@ export default async () => {
       game.store.olderCopies.set('1', true)
       await game.pick('broken-1')
       await game.pick('older-1')
-      expect(game.rows()).toStrictEqual(['continue-game', 'new-game'])
+      expect(game.rows()).toStrictEqual(['continue-game', 'new-game', 'options'])
     })
 
     await it('has nothing to pick while the copy is on its way, and does not wait for ever', async () => {
@@ -246,7 +246,7 @@ export default async () => {
         await game.pick('older-1')
         expect(game.rows()).toStrictEqual(['waiting'])
         await pass(5000)
-        expect(game.rows()).toStrictEqual(['look-again', 'new-game'])
+        expect(game.rows()).toStrictEqual(['look-again', 'new-game', 'options'])
       })
     })
 
@@ -257,7 +257,7 @@ export default async () => {
       await game.pick('continue-game')
       expect(game.heard).toStrictEqual(['failed 1 no-save'])
       expect([game.rows(), game.cursorRow()]).toStrictEqual([
-        ['continue-game', 'new-game', 'broken-1'],
+        ['continue-game', 'new-game', 'options', 'broken-1'],
         'continue-game',
       ])
       await game.pick('continue-game')
@@ -278,7 +278,7 @@ export default async () => {
       for (const options of [{ store: false }, { guest: true }] as const) {
         const game = await title({ saved: ['1'], ...options })
         await game.show()
-        expect(game.rows()).toStrictEqual(['new-game'])
+        expect(game.rows()).toStrictEqual(['new-game', 'options'])
       }
     })
   })
@@ -303,7 +303,10 @@ export default async () => {
         await pass(1)
         expect(game.rows()).toStrictEqual(['waiting'])
         await game.store.release()
-        expect([game.rows(), game.cursorRow()]).toStrictEqual([['continue-game', 'new-game'], 'continue-game'])
+        expect([game.rows(), game.cursorRow()]).toStrictEqual([
+          ['continue-game', 'new-game', 'options'],
+          'continue-game',
+        ])
         // The late timers find nothing to do any more.
         const { revision } = game.menu() as MenuStateComponent
         await pass(10_000)
@@ -316,15 +319,15 @@ export default async () => {
         const game = await slow()
         await game.show()
         await pass(5000)
-        expect([game.rows(), game.cursorRow()]).toStrictEqual([['look-again', 'new-game'], 'look-again'])
+        expect([game.rows(), game.cursorRow()]).toStrictEqual([['look-again', 'new-game', 'options'], 'look-again'])
         game.page().cursor = 1
         // Too late: it would put a row above the one the player is on.
         await game.store.release()
-        expect([game.rows(), game.cursorRow()]).toStrictEqual([['look-again', 'new-game'], 'new-game'])
+        expect([game.rows(), game.cursorRow()]).toStrictEqual([['look-again', 'new-game', 'options'], 'new-game'])
 
         game.store.hold = false
         await game.pick('look-again')
-        expect(game.rows()).toStrictEqual(['continue-game', 'new-game'])
+        expect(game.rows()).toStrictEqual(['continue-game', 'new-game', 'options'])
       })
     })
 
@@ -336,7 +339,7 @@ export default async () => {
         },
       })
       await game.show()
-      expect(game.rows()).toStrictEqual(['look-again', 'new-game'])
+      expect(game.rows()).toStrictEqual(['look-again', 'new-game', 'options'])
     })
 
     await it('answers nobody once the page is gone', async () => {

@@ -172,6 +172,15 @@
         project and never shared with collaborators.
       </description>
     </key>
+    <key name="large-letters" type="b">
+      <default>false</default>
+      <summary>Large letters in games</summary>
+      <description>
+        Whether a running game draws its words larger. A fact about the
+        person at the device: never part of a project and never shared
+        with collaborators.
+      </description>
+    </key>
     <key name="handed" enum="org.pixelrpg.maker.TouchHand">
       <default>'right'</default>
       <summary>The hand on the on-screen buttons</summary>

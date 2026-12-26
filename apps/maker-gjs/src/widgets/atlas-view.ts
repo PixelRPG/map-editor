@@ -1,4 +1,5 @@
-import type Adw from '@girs/adw-1'
+import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
@@ -16,8 +17,10 @@ import {
   type SampleTeleport,
   SignalScope,
   worldFitsViewport,
+  whenShown,
 } from '@pixelrpg/gjs'
 
+import type { ListMemory } from '../services/list-order.ts'
 import { loadAtlasCamera, saveAtlasCamera } from '../services/atlas-camera-store.ts'
 import { markersIn, type PlaceMarkers } from '../services/peer-places.ts'
 import Template from './atlas-view.blp'
@@ -200,6 +203,9 @@ export class AtlasView extends ResponsiveEditorView {
   }
 
   protected override _onInspectorCollapsedChanged(collapsed: boolean): void {
+    // `sp` grows with the letters, and a drawer keeps its room free even while it is shut: with large
+    // ones the page would be wider than the phone, and Play would lie over the edge.
+    this._split.set_sidebar_width_unit(collapsed ? Adw.LengthUnit.PX : Adw.LengthUnit.SP)
     // `pin-sidebar` stops libadwaita flipping the sidebar itself, so the
     // overlay starts closed on phone and the column reopens on wide.
     this._split.set_show_sidebar(!collapsed)
@@ -246,6 +252,11 @@ export class AtlasView extends ResponsiveEditorView {
    */
   fitAtlas(): void {
     this._atlas.fit()
+  }
+
+  /** Where the order of the maps is kept. */
+  set listMemory(memory: ListMemory) {
+    this._map_sidebar.head.memory = memory
   }
 
   /** `pages`: where something can be brought back. */
@@ -462,6 +473,10 @@ export class AtlasView extends ResponsiveEditorView {
     this.signals.connect(v, 'value-changed', () => this._refreshOverview())
     this.signals.connect(h, 'notify::page-size', () => this._refreshOverview())
     this.signals.connect(v, 'notify::page-size', () => this._refreshOverview())
+    this.signals.connect(this._split, 'notify::show-sidebar', () => {
+      if (!this._split.get_collapsed() || !this._split.get_show_sidebar()) return
+      whenShown(this._map_sidebar, () => this._map_sidebar.opened(), GLib.PRIORITY_HIGH_IDLE)
+    })
     this.signals.connect(this._map_sidebar, 'map-selected', (_s: MapSidebar, id: string) => {
       // Picking a map centres its card and, on phone, closes the overlay.
       this.focusScene(id)

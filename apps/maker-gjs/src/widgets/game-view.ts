@@ -31,7 +31,8 @@ import {
 import { gettext as _ } from 'gettext'
 
 import type { UnseenKind } from '../services/thing-pictures.ts'
-import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
+import type { LeftToDo } from '../services/left-to-do.ts'
+import { CHECKUP_MAX_ROWS_PER_KIND, type CheckupLink, type CheckupRow } from '../services/game-checkup.model.ts'
 import { type ShownRow, withSolved } from '../services/solved-rows.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
 import type { AskOnMap } from '../services/action-asker.ts'
@@ -55,7 +56,13 @@ import {
   replaceCredit,
 } from '../services/credits-edit.ts'
 import { addLanguage, makeDefaultLanguage, removeLanguage } from '../services/languages-edit.ts'
-import { buildCheckupFixRow, buildCheckupGroup, buildCheckupRow } from './game/checkup-list.ts'
+import {
+  buildCheckupFixRow,
+  buildCheckupGroup,
+  buildCheckupRow,
+  buildLeftGroup,
+  meantSoButton,
+} from './game/checkup-list.ts'
 import { CreditRow } from './game/credit-row.ts'
 import { FlagListRow } from './game/flags-list.ts'
 import { type ItemDialog, presentItemDialog } from './game/item-dialog.ts'
@@ -184,6 +191,8 @@ export interface GameViewCallbacks {
   mendEnemies: () => void
   /** Let the hero start those whose words and actions nothing starts; the window shows a toast with Undo. */
   mendSilent: () => void
+  /** Something nobody uses is meant to be so, or is to be shown again. */
+  setMeantSo: (left: LeftToDo, isMeant: boolean) => void
   /** Let the hero walk over the bridges of an older game; the window shows a toast with Undo. */
   mendOldBridges: () => void
   /** Give a picture to all who have none; the window shows a toast with Undo. */
@@ -273,6 +282,8 @@ export class GameView extends ResponsiveEditorView {
   declare _cover: Adw.Bin
   declare _name_row: Adw.EntryRow
   declare _checkup_list: Gtk.ListBox
+  declare _left_group: Adw.PreferencesGroup
+  declare _left_list: Gtk.ListBox
   declare _flags_list: Gtk.ListBox
   declare _flags_empty: Adw.StatusPage
   declare _deleted_items_row: DeletedRow
@@ -337,6 +348,8 @@ export class GameView extends ResponsiveEditorView {
           'cover',
           'name_row',
           'checkup_list',
+          'left_group',
+          'left_list',
           'flags_list',
           'flags_empty',
           'deleted_items_row',
@@ -706,8 +719,10 @@ export class GameView extends ResponsiveEditorView {
    * from: that one is answered by the Start group right below, so the
    * row opens its picker rather than sending anyone anywhere.
    */
-  private _setCheckup(found: readonly CheckupRow[]): void {
-    this._checkupFound = found
+  private _setCheckup(all: readonly CheckupRow[]): void {
+    this._setLeft(all.filter(({ severity }) => severity === 'note'))
+    const found = all.filter(({ severity }) => severity !== 'note')
+    this._checkupFound = all
     const shown = withSolved(this._checkupShown, found, this._checkupPressed)
     this._checkupShown = shown
     discardChildren(this._checkup_list)
@@ -730,6 +745,39 @@ export class GameView extends ResponsiveEditorView {
     }
     this._checkup_list.set_visible(shown.length > 0)
     this._checkup_clear.set_visible(shown.length === 0)
+  }
+
+  /** What is no fault, below the rest: the game has no end yet, and what nobody uses. */
+  private _setLeft(notes: readonly CheckupRow[]): void {
+    discardChildren(this._left_list)
+    const count = notes.reduce((sum, { left = [] }) => sum + left.length, 0)
+    for (const row of notes) {
+      const { left } = row
+      this._left_list.append(
+        left
+          ? buildLeftGroup({ ...row, left }, count <= CHECKUP_MAX_ROWS_PER_KIND, {
+              follow: (link) => this._activateLink(link),
+              setMeantSo: (one, isMeant) => this._putAway(left, one, isMeant),
+              opened: this._leftOpened,
+            })
+          : buildCheckupRow(row, this._checkupActivation(row)),
+      )
+    }
+    this._left_group.set_visible(notes.length > 0)
+    // In a new game only "no end yet" stands here, and that says it all.
+    this._left_group.set_title(count > 0 ? _('Not finished yet') : '')
+    this._left_group.set_description(count > 0 ? _('Nothing here is wrong. Tap ✓ if it is meant so.') : null)
+  }
+
+  private readonly _leftOpened = new Map<string, boolean>()
+
+  /** The rows are made anew by that: the keyboard goes on with the next one. */
+  private _putAway(rows: readonly LeftToDo[], left: LeftToDo, isMeant: boolean): void {
+    const at = rows.indexOf(left)
+    const next = rows[at + 1] ?? rows[at - 1]
+    this._callbacks?.setMeantSo(left, isMeant)
+    const button = next && meantSoButton(this._left_list, next)
+    ;(button ?? this._left_list.get_first_child())?.grab_focus()
   }
 
   /** What was found last, what the page shows of it, and which findings a button here was pressed for. */

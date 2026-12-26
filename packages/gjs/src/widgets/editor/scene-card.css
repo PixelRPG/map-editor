@@ -20,6 +20,11 @@
   padding: 0 2px;
 }
 
+/* Many maps from afar (`isSeenFromAfar`): each stays nearer to its place. */
+.far .scene-card-title {
+  font-size: 0.8em;
+}
+
 .scene-card .scene-card-start-badge {
   color: @accent_color;
 }
@@ -27,7 +32,7 @@
 /* Subtle frame around the preview only — no filled header bar. */
 .scene-card .scene-card-frame {
   border-radius: 10px;
-  border: 1px solid alpha(currentColor, 0.15);
+  border: 1px solid color-mix(in srgb, currentColor var(--border-opacity), transparent);
   background-color: alpha(@card_bg_color, 0.4);
 }
 

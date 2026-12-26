@@ -51,7 +51,7 @@ export function revealEdit(
   if (!footprint) return
   const target = findTileMapForLayer(scene, footprint.layerId)
   if (!target) return
-  if (!view.reducedMotion) flashTiles(scene, target.tileMap, footprint.tiles, Color.fromHex(COLOUR))
+  if (!view.reducedMotion) flashTiles(scene, target.tileMap, footprint.tiles, Color.fromHex(COLOUR), false)
   const { camera } = scene
   const to = revealTarget(target.tileMap, footprint.tiles, { ...view, pos: camera.pos, zoom: camera.zoom })
   if (!to) return

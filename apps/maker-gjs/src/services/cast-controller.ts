@@ -15,7 +15,7 @@ import {
   firstSpriteId,
   type SpriteSetChoice,
   type NewPicture,
-  type TalkTakenOut,
+  type EditToUndo,
 } from '@pixelrpg/gjs'
 import type { CastView } from '../widgets/cast-view.ts'
 import {
@@ -43,7 +43,7 @@ import {
   type AnimationChangeHost,
   type EntityDeleteHost,
 } from './entity-deletion.ts'
-import { offerRemovedPart, offerTalkBack, type PartRemovalHost } from './part-removal.ts'
+import { offerRemovedPart, offerEditBack, type PartRemovalHost } from './part-removal.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import { pictureOptions } from './picture-options.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -226,8 +226,7 @@ export class CastController {
     getRefOptions: () => ({
       ...this.store.refOptions(),
       ...pictureOptions(this.store),
-      onTalkTakenOut: (talk: TalkTakenOut) =>
-        offerTalkBack(this.store, this.host, 'cast', talk, () => void this.refresh()),
+      onEditToUndo: (talk: EditToUndo) => offerEditBack(this.store, this.host, 'cast', talk, () => void this.refresh()),
     }),
     // The project's EFFECTIVE registry — a component whose game system is
     // off is not offered in the disclosure's Add menu.

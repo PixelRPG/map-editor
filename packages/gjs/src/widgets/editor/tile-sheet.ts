@@ -10,6 +10,7 @@ import { type HatchSegment, type TileCollisionRef, wallHatchSegments } from '@pi
 import { isMenuKey } from '../../utils/row-keys.ts'
 import { scrollRectAlong } from '../../utils/scroll-into-view.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
+import type { SheetZoom } from './sheet-zoom.ts'
 import {
   firstIndexOfSpan,
   indicesOfSpan,
@@ -37,6 +38,8 @@ const ERROR_FALLBACK = '#e01b24'
 const RING_WIDTH = 2
 /** A frame is drawn heavier than the selection ring: it is the subject, not a cursor. */
 const FRAME_WIDTH = 3
+const RIM = new Gdk.RGBA({ red: 0.1, green: 0.1, blue: 0.1, alpha: 1 })
+const LINE = new Gdk.RGBA({ red: 1, green: 1, blue: 1, alpha: 1 })
 
 /** How much of the accent lies over a tile somebody marked: the picture stays to be known. */
 const MARK_ALPHA = 0.4
@@ -53,7 +56,7 @@ export type SheetTakes = 'block' | 'one' | 'paint'
  * swatches where a two-tile tree is two unrelated squares (REDESIGN §5.3).
  *
  * One `append_scaled_texture` lays the whole sheet down at an integer
- * factor with `NEAREST`, so there is no per-tile widget, no per-tile
+ * factor with `NEAREST` ({@link SheetZoom} chooses another one), so there is no per-tile widget, no per-tile
  * paintable and no blur: a 32×32 tileset is one node, not 1024 of them.
  * The upscale is faithful to the source, margins and gutters included —
  * a tap in one of them arms nothing rather than the tile next to it.
@@ -75,6 +78,8 @@ export class TileSheet extends Gtk.Widget {
   private _texture: Gdk.Texture | null = null
   private _grid: SheetGrid | null = null
   private _scale = 1
+  /** Near and far, on a page that offers it; says with which factor a sheet opens. */
+  zoom: SheetZoom | null = null
   /**
    * What the ring frames: a block, because the armed brush IS a block
    * (`TileStamp`, whose 1×1 case is a single tile). Keeping an index here
@@ -258,9 +263,16 @@ export class TileSheet extends Gtk.Widget {
     return this._grid
   }
 
-  /** The integer factor the sheet is drawn at. */
+  /** The factor the sheet is drawn at: a whole one, or a part of one where all of it is to be seen. */
   get scale(): number {
     return this._scale
+  }
+
+  set scale(value: number) {
+    if (this._scale === value) return
+    this._scale = value
+    this.queue_resize()
+    this.queue_draw()
   }
 
   get showWalls(): boolean {
@@ -294,7 +306,7 @@ export class TileSheet extends Gtk.Widget {
   setSheet(texture: Gdk.Texture | null, grid: SheetGrid | null): void {
     this._texture = texture
     this._grid = grid
-    this._scale = grid ? sheetScale(grid.tileWidth, grid.tileHeight) : 1
+    this._scale = grid ? (this.zoom?.scaleFor(grid) ?? sheetScale(grid.tileWidth, grid.tileHeight)) : 1
     this._selectedSpan = null
     this._cursor = null
     this._markedFrom = null
@@ -374,6 +386,12 @@ export class TileSheet extends Gtk.Widget {
     return this._grid ? spanRect(this._grid, this._scale, span) : null
   }
 
+  /** The tile the keys are on, else what is picked, in this widget's own coordinates. */
+  rectOfCursor(): SheetRect | null {
+    const cursor = this._grid && this._cursor !== null ? spanOfIndex(this._grid, this._cursor) : null
+    return this.rectOfSpan(cursor ?? this._selectedSpan)
+  }
+
   clearSelection(): void {
     if (this._selectedSpan === null) return
     this._selectedSpan = null
@@ -389,6 +407,10 @@ export class TileSheet extends Gtk.Widget {
     return [size, size, -1, -1]
   }
 
+  private get _filter(): Gsk.ScalingFilter {
+    return this._scale < 1 ? Gsk.ScalingFilter.TRILINEAR : Gsk.ScalingFilter.NEAREST
+  }
+
   vfunc_snapshot(snapshot: Gtk.Snapshot): void {
     const texture = this._texture
     const grid = this._grid
@@ -397,11 +419,7 @@ export class TileSheet extends Gtk.Widget {
     const [width, height] = sheetSize(grid, this._scale)
     const dest = new Graphene.Rect()
     dest.init(0, 0, width, height)
-    snapshot.append_scaled_texture(
-      texture,
-      this._scale < 1 ? Gsk.ScalingFilter.TRILINEAR : Gsk.ScalingFilter.NEAREST,
-      dest,
-    )
+    snapshot.append_scaled_texture(texture, this._filter, dest)
 
     this._snapshotFound(snapshot, grid, texture, dest)
 
@@ -417,12 +435,15 @@ export class TileSheet extends Gtk.Widget {
     // selections.
     const span = this._marquee ?? this._selectedSpan
     const ring = spanRect(grid, this._scale, span)
-    if (ring) {
-      // The accent alone is lost on a meadow and on water.
-      this._drawRing(snapshot, around(ring, RING_WIDTH), this._namedColor('window_bg_color', '#ffffff'))
-      this._drawRing(snapshot, ring, accent)
-    }
+    if (ring) this._drawPicked(snapshot, ring, accent)
     this._snapshotCursor(snapshot, grid)
+  }
+
+  /** The accent between a dark and a white line: it gets lost on neither a blue tile nor a dark one. */
+  private _drawPicked(snapshot: Gtk.Snapshot, at: SheetRect, accent: Gdk.RGBA): void {
+    this._drawRing(snapshot, around(at, 1), RIM, 1)
+    this._drawRing(snapshot, at, accent)
+    this._drawRing(snapshot, around(at, -RING_WIDTH), LINE, 1)
   }
 
   private _snapshotMarks(snapshot: Gtk.Snapshot, grid: SheetGrid): void {
@@ -461,7 +482,7 @@ export class TileSheet extends Gtk.Widget {
       const clip = new Graphene.Rect()
       clip.init(cell.x, cell.y, cell.width, cell.height)
       snapshot.push_clip(clip)
-      snapshot.append_scaled_texture(texture, Gsk.ScalingFilter.NEAREST, dest)
+      snapshot.append_scaled_texture(texture, this._filter, dest)
       snapshot.pop()
     }
   }

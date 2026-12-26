@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { CREDIT_ROLES, type CreditRole } from '@pixelrpg/engine'
-import { enterPressesBlue, presentWithField, signalsOf } from '@pixelrpg/gjs'
+import { enterPressesBlue, presentWithField, signalsOf, titleGivesWay } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { type CreditDraft, creditDraftProblems } from '../../services/credits-edit.ts'
@@ -87,6 +87,7 @@ export function presentCreditDialog(
   const header = new Adw.HeaderBar({ showStartTitleButtons: false, showEndTitleButtons: false })
   header.pack_start(cancel)
   header.pack_end(save)
+  titleGivesWay(dialog, header)
 
   const view = new Adw.ToolbarView({
     content: new Gtk.ScrolledWindow({

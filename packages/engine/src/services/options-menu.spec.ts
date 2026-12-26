@@ -28,17 +28,17 @@ const level = (volumeMusic: number) => {
 export default async () => {
   await describe('the rows of the options', async () => {
     await it('are there only where they do something', async () => {
-      expect(ids({})).toStrictEqual([])
-      expect(ids({ languages: { default: 'de', others: [] } })).toStrictEqual([])
-      expect(ids({ languages: TWO })).toStrictEqual(['language'])
-      expect(ids({ touch: true })).toStrictEqual(['buttons'])
-      expect(ids({ sounds: BOTH })).toStrictEqual(['sound', 'volume', 'music', 'effects', 'captions'])
-      expect(ids({ sounds: new Set(['music']) })).toStrictEqual(['sound', 'volume', 'music'])
-      expect(ids({ sounds: new Set(['sfx']) })).toStrictEqual(['sound', 'volume', 'effects', 'captions'])
+      expect(ids({})).toStrictEqual(['letters'])
+      expect(ids({ languages: { default: 'de', others: [] } })).toStrictEqual(['letters'])
+      expect(ids({ languages: TWO })).toStrictEqual(['language', 'letters'])
+      expect(ids({ touch: true })).toStrictEqual(['letters', 'buttons'])
+      expect(ids({ sounds: BOTH })).toStrictEqual(['letters', 'sound', 'volume', 'music', 'effects', 'captions'])
+      expect(ids({ sounds: new Set(['music']) })).toStrictEqual(['letters', 'sound', 'volume', 'music'])
+      expect(ids({ sounds: new Set(['sfx']) })).toStrictEqual(['letters', 'sound', 'volume', 'effects', 'captions'])
     })
 
     await it('leave out the volumes while the sound is off, and keep the words for it', async () => {
-      expect(ids({ sounds: BOTH, options: given({ muted: true }) })).toStrictEqual(['sound', 'captions'])
+      expect(ids({ sounds: BOTH, options: given({ muted: true }) })).toStrictEqual(['letters', 'sound', 'captions'])
     })
 
     await it('begin with the way back, on a page the pause leads to', async () => {
@@ -84,6 +84,8 @@ export default async () => {
       for (const by of [-1, 1] as const) {
         expect(steppedOption(given(), 'sound', by)).toStrictEqual({ muted: true })
         expect(steppedOption(given({ cueVisible: true }), 'captions', by)).toStrictEqual({ cueVisible: false })
+        expect(steppedOption(given(), 'letters', by)).toStrictEqual({ largeLetters: true })
+        expect(steppedOption(given({ largeLetters: true }), 'letters', by)).toStrictEqual({ largeLetters: false })
         expect(steppedOption(given(), 'buttons', by)).toStrictEqual({ handed: 'left' })
         expect(steppedOption(given({ handed: 'left' }), 'buttons', by)).toStrictEqual({ handed: 'right' })
         expect(steppedOption(given(), 'back', by)).toBe(null)

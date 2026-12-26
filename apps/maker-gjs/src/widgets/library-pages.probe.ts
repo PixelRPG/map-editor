@@ -20,7 +20,7 @@ import { CastView } from './cast-view.ts'
 import { LibraryView } from './library-view.ts'
 import { ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { ObjectsView } from './objects-view.ts'
-import { openGame } from './names.probe.ts'
+import { openGame } from './every-page.probe.ts'
 import type { LibrarySearch } from './library-search.ts'
 import { TilesDetailPane } from './tiles/tiles-detail-pane.ts'
 import { TilesView } from './tiles-view.ts'
@@ -332,6 +332,32 @@ export function openEmptyLibrary(isPhone: boolean) {
       settle()
     },
     close: () => window.destroy(),
+  }
+}
+
+/** How the three pages of the Library lie in a window of this width. */
+export async function layOutPages(width: number) {
+  Adw.init()
+  const inPage = async <T>(pane: TilesDetailPane | ObjectDetailPane | CastDetailPane, page: string, look: () => T) => {
+    pane._detail_stack.set_visible_child_name(page)
+    // The clamp gives the width; a window may be larger than it is asked to be.
+    const child = new Adw.Clamp({ child: pane, maximumSize: width, tighteningThreshold: width })
+    const window = new Gtk.Window({ child, defaultWidth: 1000, defaultHeight: 600 })
+    window.present()
+    await until(() => pane.get_width() === width)
+    settle()
+    const seen = look()
+    window.destroy()
+    return seen
+  }
+  const [graphics, things, people] = [new TilesDetailPane(), new ObjectDetailPane(), new CastDetailPane()]
+  graphics.inspectorCollapsed = width < 600
+  const topOf = (part: Gtk.Widget) => part.compute_bounds(graphics)[1].get_y()
+  const tools = { walls: graphics._walls_toggle, brushes: graphics._brush_group }
+  return {
+    isOneRow: await inPage(graphics, 'tileset', () => Math.abs(topOf(tools.walls) - topOf(tools.brushes)) < 8),
+    isPlaceWide: await inPage(things, 'info', () => things._place_button.get_width() > width / 2),
+    isNameAgain: await inPage(people, 'info', () => people._detail_name.get_mapped()),
   }
 }
 

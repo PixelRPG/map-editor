@@ -78,7 +78,7 @@ import {
   forInput,
   sayGone,
   sayIfGone,
-  type TalkTakenOut,
+  type EditToUndo,
   type ZoneDialog,
   zoneRows,
 } from '@pixelrpg/gjs'
@@ -139,6 +139,7 @@ import {
 import { uniqueIdFrom } from '../services/project-store.ts'
 import { spriteSetLabel } from '../services/figures.ts'
 import { askedOptions } from '../services/question-choices.ts'
+import { shopsInGame } from '../services/shops-in-game.ts'
 
 /** Of the drawer with the pages, as `scene-editor-view.blp` has it. */
 const DRAWER_WIDTH = 320
@@ -1135,14 +1136,14 @@ export class SceneEditorView extends ResponsiveEditorView {
     return placement ? resolvePlacementDefinition(placement, this._entityLibrary) : null
   }
 
-  private _offerTalkBack({ words, isMissing, putBack }: TalkTakenOut): void {
+  private _offerEditBack({ words, canUndo, undo }: EditToUndo): void {
     const placementId = this._selectedPlacementId()
     if (!placementId) return
     this.offerUndo?.(words, {
-      left: () => isMissing(this._definitionOf(placementId)),
+      left: () => canUndo(this._definitionOf(placementId)),
       undo: () => {
         const now = this._definitionOf(placementId)
-        if (now) this._applyPlacementEdit(placementId, JSON.stringify(putBack(now)))
+        if (now) this._applyPlacementEdit(placementId, JSON.stringify(undo(now)))
       },
     })
   }
@@ -1835,7 +1836,14 @@ export class SceneEditorView extends ResponsiveEditorView {
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name, look) => this.itemCreator?.(name, look) ?? null,
       createRoutine: (name) => this.routineCreator?.(name) ?? null,
-      onTalkTakenOut: (talk) => this._offerTalkBack(talk),
+      onEditToUndo: (edit) => this._offerEditBack(edit),
+      shops: () => {
+        const { data, maps } = this._refProject?.resource ?? {}
+        return shopsInGame(
+          data ?? undefined,
+          [...(maps?.values() ?? [])].flatMap(({ mapData }) => mapData ?? []),
+        )
+      },
       askOnMap: (ask) => {
         const placementId = this._selectedPlacementId()
         const mapId = this._mapData?.id

@@ -45,7 +45,7 @@ import {
   switchToPlace,
   thingToHide,
 } from './new-thing.ts'
-import { offerRemovedPart, offerTalkBack, type PartRemovalHost } from './part-removal.ts'
+import { offerRemovedPart, offerEditBack, type PartRemovalHost } from './part-removal.ts'
 import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
 import { NEW_SWITCH, switchesIn, switchFlagOf, switchValue } from './openers.ts'
 import { pictureOptions } from './picture-options.ts'
@@ -149,7 +149,7 @@ export class ObjectsController {
     return {
       ...this.store.refOptions(),
       ...pictureOptions(this.store),
-      onTalkTakenOut: (talk) => offerTalkBack(this.store, this.host, 'objects', talk, () => this.refresh()),
+      onEditToUndo: (talk) => offerEditBack(this.store, this.host, 'objects', talk, () => this.refresh()),
     }
   }
 

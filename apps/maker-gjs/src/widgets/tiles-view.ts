@@ -18,6 +18,7 @@ import {
   type PeerMarker,
   sheetGridOf,
   sayGone,
+  type SheetZoom,
   SignalScope,
   type SpriteSetChoice,
   type StarterPackCard,
@@ -151,6 +152,11 @@ export class TilesView extends Adw.Bin {
 
   /** The content half, joined by {@link attachDetail}. */
   private _detail: TilesDetailPane | null = null
+
+  /** Near and far on the open sheet; `null` while none is on screen. */
+  get sheetZoom(): SheetZoom | null {
+    return this._detail?.sheetZoom ?? null
+  }
 
   private signals = new SignalScope()
   private _fullView = false

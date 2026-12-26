@@ -616,7 +616,7 @@ template $PixelRpgSceneEditor : Adw.Bin {
 
               // Far from the "⌃", which keeps its place at the end: a tap
               // there out of habit must not delete.
-              Gtk.Button {
+              Gtk.Button delete_button {
                 icon-name: "user-trash-symbolic";
                 tooltip-text: _("Delete");
                 action-name: "win.delete-placement";
@@ -625,7 +625,7 @@ template $PixelRpgSceneEditor : Adw.Bin {
               }
 
               // Which thing the verbs apply to, where there is room for it:
-              // the buttons have the right of way (`_fitSelectionName`).
+              // the buttons have the right of way (`_fitSelection`).
               Gtk.Inscription selection_label {
                 min-chars: 0;
                 nat-chars: 0;
@@ -644,7 +644,7 @@ template $PixelRpgSceneEditor : Adw.Bin {
               }
 
               // A glyph: at 360 px there is no room for the word beside the "⌃".
-              // A door has the next one in its place, and Copy in the menu of a long press.
+              // A door has the next one in its place, large text has the words; Copy is in the menu of a long press too.
               Gtk.Button copy_button {
                 icon-name: "edit-copy-symbolic";
                 tooltip-text: _("Copy");

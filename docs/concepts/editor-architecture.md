@@ -201,7 +201,9 @@ Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORT
 - **No field has the keyboard that nobody touched** (`keepOutOfFields`, `utils/calm-focus.ts`, once for the window). Where the widget with the focus goes away, by an Undo or an edit of a friend, GTK gives the focus to the first thing beside it. If that is a field, its page gets the focus instead. Code that knows a better place puts the focus there itself, right after it drew the rows anew (`rememberFocus`, `putKeyboard`).
 - **A choice in the menu of a row never ends in the words of another one** (`putKeyboard`). GTK gives the keyboard to the next field, with everything in it marked, and the next letter would write over it. After "Remove" it is on the menu of the row that is there now, after "Move up" on that of the moved one.
 - **One stop of Tab for one thing.** A list whose row opens something has `tab-behavior: item`, or Tab would choose every row on its way. A card in a `Gtk.FlowBox` goes in with `appendCard`, or its cell is a stop of its own that does nothing. A grid of a thousand tiles is one stop, and the arrows walk in it.
-- **Everything the keyboard reaches has a name.** `names.probe.spec.ts` opens every page and dialog and asks GTK (`GTK_A11Y=test`) for a label, a `labelled-by`, a tooltip or words on the button. What needs none stands in `unnamed-controls.probe.ts` with its reason. A new dialog needs a line in `names.probe.ts`.
+- **Everything the keyboard reaches has a name.** `names.probe.spec.ts` opens every page and dialog and asks GTK (`GTK_A11Y=test`) for a label, a `labelled-by`, a tooltip or words on the button. What needs none stands in `unnamed-controls.probe.ts` with its reason. A new dialog needs a line in `every-page.probe.ts`, the way through all of them.
+- **Large text fits.** `large-text.probe.spec.ts` goes the same way at 360 x 640, in German and English: with GNOME's large text (1.25) every word of ours is there whole, with 1.5 nothing is out of reach. What to do when it finds something: let the words wrap, let a title give way (`titleGivesWay`), or let a button go that is elsewhere too.
+- **No mark is only a colour.** A frame over tiles has a dark line beside its colour (`RimmedRectangle`, `TileSheet`), a wall its hatch, what is chosen a ring or a tick. Lines of ours follow `--border-opacity`, which high contrast raises.
 - **What only a colour shows is said too**: the chosen one of several with `sayChosen`.
 
 ### Finding things in a game
@@ -219,6 +221,7 @@ Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORT
 - **On the page of a thing** "On maps" (`OnMapsGroup`) asks the same `placesOnMaps` and leads the same way.
 - **In the Library** a door says where it leads, and things that share a name say where they stand (`marksOf` in `services/tell-apart.ts`). All others need only their name.
 - **A list of choices has a search** from `SEARCHABLE_FROM` rows on, the lists of maps, of flags and of tasks as well. In a list of maps the current one stands first.
+- **A long list stands as somebody likes it**: `ListHead` above the maps, the characters and the things has the search and, beside it, "As made", "By name" and "Used last" (what was opened last; in the Library its heading goes first). Both come from `SEARCHABLE_FROM` rows on; a shorter list stands as it was made whatever was chosen, since nobody could put it back. Only the rows are sorted (`inOrder`), never the game: the start map, the World and a map that comes back keep their places. The choice counts for each list in all games of a person and is in `list-orders.json` of the user data folder with what they opened; no friend sees it. "Used last" sorts anew when a list comes into sight, so no row leaves the finger that opens it.
 
 **One way leads to what a link is about**: the window's `goTo(link)`, for "Find", the Checkup, "Used in" and the texts of a language.
 
@@ -279,6 +282,19 @@ pressed. The card itself, its line of words and its place in the list are there 
 field in a closed card by code calls `fillNow` first, as `revealWords` does for Find.
 
 A finding of the Checkup about several opens to name each, with its own way there (`CheckupRow.places`, `buildCheckupGroup`). A row that counts others has to carry them. A kind with a row for each has at most `CHECKUP_MAX_ROWS_PER_KIND` of them; one more row counts and names the rest, and none is dropped.
+
+**"Not finished yet"** stands below the findings and holds every `note`: the game has no end yet (alone, as in a new
+game, it needs no heading), and what nobody uses
+(`services/left-to-do.ts`): people who say and do nothing, maps nothing stands on, items, sounds, scenes and remembered
+things. Nothing there is wrong, so "Ready to play" and the findings do not count it. Each kind is one row that opens to
+its names; with more than five names in all, every row begins closed. Somebody on a map with a place for words and
+none in it is a hint already and is not said twice, and the only map of a game is never called empty.
+
+"That is meant so" puts one away. The game keeps it as a property, one key each: `meantSo.<kind>.<id>` in
+`GameProjectData.properties`. It belongs to the game and not to the person, because friends who build one game would
+else ask each other about the same key again and again. Single keys, and not one list, because `meta.update` changes only
+the keys that differ: two people who put away two things at once keep both. No new operation is needed, and an app from
+before this leaves the keys as they are. A key whose thing was deleted does nothing.
 
 ### Can the game be finished?
 

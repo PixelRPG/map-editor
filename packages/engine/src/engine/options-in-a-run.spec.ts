@@ -9,6 +9,7 @@ import { loadPixelFont } from '../services/pixel-font.ts'
 import { StoragePlayerOptions } from '../services/player-options.ts'
 import { memorySaves } from '../services/memory-save-store.ts'
 import { noteTouch, sceneTouchLayout } from '../services/scene-touch.ts'
+import { sceneDialogueGeometry } from '../services/scene-ui.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { open } from './played-project.ts'
@@ -113,7 +114,17 @@ export default async () => {
     await it('changes a volume by keys and by finger, and stops at the ends', async () => {
       const g = await phone()
       g.openOptions()
-      expect(g.ids()).toStrictEqual(['back', 'language', 'sound', 'volume', 'music', 'effects', 'captions', 'buttons'])
+      expect(g.ids()).toStrictEqual([
+        'back',
+        'language',
+        'letters',
+        'sound',
+        'volume',
+        'music',
+        'effects',
+        'captions',
+        'buttons',
+      ])
       g.goTo('music')
       g.tap(Keys.Right)
       expect(g.options.volumeMusic).toBe(0.8)
@@ -137,7 +148,7 @@ export default async () => {
       expect(menu()).toBe(null)
       g.openOptions()
       g.goTo('sound')
-      expect(menu()).toStrictEqual({ page: 'options', rows: g.ids(), cursor: 2 })
+      expect(menu()).toStrictEqual({ page: 'options', rows: g.ids(), cursor: 3 })
     })
 
     await it('changes a choice of two with either side, confirm or a tap, and hides the volumes with the sound', async () => {
@@ -145,7 +156,7 @@ export default async () => {
       g.openOptions()
       g.goTo('sound')
       g.tap(Keys.Left)
-      expect([g.options.muted, g.ids().includes('music'), g.page().cursor]).toStrictEqual([true, false, 2])
+      expect([g.options.muted, g.ids().includes('music'), g.page().cursor]).toStrictEqual([true, false, 3])
       g.tap(Keys.Enter)
       expect([g.options.muted, g.ids().includes('music')]).toStrictEqual([false, true])
       g.touch('sound', 0.2)
@@ -176,6 +187,26 @@ export default async () => {
       expect(g.page().rows[g.page().cursor].id).toBe('language-de')
       g.tap(Keys.Escape)
       expect(g.page().rows[g.page().cursor].details).toStrictEqual([{ text: 'Deutsch' }])
+    })
+
+    await it('makes the letters large at once and small again, and they stay so in the next run', async () => {
+      const g = await phone()
+      const words = () => sceneDialogueGeometry(g.scene())!.k
+      const window = () => g.entities().find((e) => e.name === 'options-window' && e.isActive)
+      const usual = words()
+      g.openOptions()
+      g.goTo('letters')
+      const before = window()
+      g.tap(Keys.Right)
+      expect([g.options.largeLetters, words(), window() === before]).toStrictEqual([true, 2 * usual, false])
+      expect(g.page().rows[g.page().cursor].id).toBe('letters')
+      g.engine.setRuntimeMode(false)
+      g.engine.setRuntimeMode(true)
+      g.frame(2)
+      expect(words()).toBe(2 * usual)
+      g.options.set({ largeLetters: false })
+      g.frame()
+      expect(words()).toBe(usual)
     })
 
     await it('takes a change the host makes while it is open', async () => {
@@ -216,12 +247,13 @@ export default async () => {
       expect(drawn()).toBe(english)
     })
 
-    await it('are not offered where there is nothing to choose', async () => {
+    await it('are offered in a game without sound, in one language', async () => {
       const g = await open()
       await g.engine.openGame()
       await new Promise<void>((resolve) => setTimeout(resolve, 0))
       expect(topMenuPage(SessionState.get(g.scene(), MenuStateComponent)!).rows.map(({ id }) => id)).toStrictEqual([
         'new-game',
+        'options',
       ])
     })
   })

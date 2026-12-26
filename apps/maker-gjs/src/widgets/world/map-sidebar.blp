@@ -6,93 +6,111 @@ using Adw 1;
 // things, doors and the way in. The shared sidebar header sits above it
 // (`atlas-view.blp`), so this is only the body.
 template $PixelRpgMapSidebar : Adw.Bin {
-  child: Gtk.ScrolledWindow {
-    hscrollbar-policy: never;
+  child: Gtk.Box {
+    orientation: vertical;
 
-    child: Gtk.Box {
-      orientation: vertical;
-      spacing: 18;
-      margin-top: 12;
-      margin-bottom: 12;
+    // Above what scrolls: in a long list it is wanted at any place.
+    Adw.Bin head_place {
+      margin-top: 6;
       margin-start: 12;
       margin-end: 12;
-      valign: start;
+    }
 
-      Gtk.ListBox map_list {
-        selection-mode: single;
-        // Tab would choose every row it passes; the arrows go from row to row.
-        tab-behavior: item;
-        activate-on-single-click: false;
-        styles ["boxed-list"]
-      }
+    Gtk.ScrolledWindow {
+      hscrollbar-policy: never;
+      vexpand: true;
 
-      Gtk.ListBox {
-        selection-mode: none;
-        styles ["boxed-list"]
-
-        Adw.ButtonRow {
-          title: _("New map");
-          start-icon-name: "list-add-symbolic";
-          action-name: "win.new-map";
-        }
-
-        $PixelRpgDeletedRow deleted_row {
-          page: "maps";
-        }
-      }
-
-      Gtk.Box details_box {
+      child: Gtk.Box {
         orientation: vertical;
         spacing: 18;
-        visible: false;
+        margin-top: 12;
+        margin-bottom: 12;
+        margin-start: 12;
+        margin-end: 12;
+        valign: start;
 
-        Adw.PreferencesGroup details_group {
-          title: _("Selected map");
+        Gtk.Label nothing_found {
+          label: _("Nothing found");
+          visible: false;
+          styles ["dim-label"]
+        }
 
-          Adw.EntryRow name_row {
-            title: _("Name");
-          }
-
-          Adw.ActionRow size_row {
-            title: _("Size in tiles");
-            activatable: true;
-            action-name: "win.map-size";
-            tooltip-text: _("Give the map more or less room");
-            styles ["property"]
-
-            [suffix]
-            Image {
-              icon-name: "go-next-symbolic";
-            }
-          }
-
-          Adw.ActionRow tile_size_row {
-            title: _("Tile size");
-            // Only for whoever draws tiles; see `setFullView`.
-            visible: false;
-            styles ["property"]
-          }
-
-          Adw.ActionRow things_row {
-            title: _("Things");
-            styles ["property"]
-          }
+        Gtk.ListBox map_list {
+          selection-mode: single;
+          // Tab would choose every row it passes; the arrows go from row to row.
+          tab-behavior: item;
+          activate-on-single-click: false;
+          styles ["boxed-list"]
         }
 
         Gtk.ListBox {
           selection-mode: none;
           styles ["boxed-list"]
 
-          Adw.ButtonRow open_row {
-            title: _("Open map");
-            styles ["suggested-action"]
+          Adw.ButtonRow {
+            title: _("New map");
+            start-icon-name: "list-add-symbolic";
+            action-name: "win.new-map";
+          }
+
+          $PixelRpgDeletedRow deleted_row {
+            page: "maps";
           }
         }
 
-        Adw.PreferencesGroup doors_group {
-          title: _("Doors");
+        Gtk.Box details_box {
+          orientation: vertical;
+          spacing: 18;
+          visible: false;
+
+          Adw.PreferencesGroup details_group {
+            title: _("Selected map");
+
+            Adw.EntryRow name_row {
+              title: _("Name");
+            }
+
+            Adw.ActionRow size_row {
+              title: _("Size in tiles");
+              activatable: true;
+              action-name: "win.map-size";
+              tooltip-text: _("Give the map more or less room");
+              styles ["property"]
+
+              [suffix]
+              Image {
+                icon-name: "go-next-symbolic";
+              }
+            }
+
+            Adw.ActionRow tile_size_row {
+              title: _("Tile size");
+              // Only for whoever draws tiles; see `setFullView`.
+              visible: false;
+              styles ["property"]
+            }
+
+            Adw.ActionRow things_row {
+              title: _("Things");
+              styles ["property"]
+            }
+          }
+
+          Gtk.ListBox {
+            selection-mode: none;
+            styles ["boxed-list"]
+
+            Adw.ButtonRow open_row {
+              title: _("Open map");
+              styles ["suggested-action"]
+            }
+          }
+
+          Adw.PreferencesGroup doors_group {
+            title: _("Doors");
+          }
         }
-      }
-    };
+      };
+    }
   };
 }

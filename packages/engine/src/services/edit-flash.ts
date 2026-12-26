@@ -55,7 +55,8 @@ export function flashRects(grid: FlashGrid, cells: readonly FlashCell[]): FlashR
 }
 
 /**
- * Outline `cells` on `tileMap` in `colour` and fade them out over `fadeMs`.
+ * Outline `cells` on `tileMap` in `colour` and fade them out over `fadeMs`. For somebody who wants less motion
+ * the outline stays as it is and is then gone.
  * Self-disposing via `onPostUpdate`, so no external timer and nothing to
  * clean up — the actors kill themselves, and any that outlive their scene
  * go with it. No-op for an empty cell list.
@@ -65,9 +66,10 @@ export function flashTiles(
   tileMap: TileMap,
   cells: readonly FlashCell[],
   colour: Color,
+  reducedMotion: boolean,
   fadeMs = FADE_MS,
 ): void {
-  for (const rect of flashRects(tileMap, cells)) scene.add(flashActor(rect, colour, fadeMs))
+  for (const rect of flashRects(tileMap, cells)) scene.add(flashActor(rect, colour, reducedMotion, fadeMs))
 }
 
 function cellRect(grid: FlashGrid, cell: FlashCell): FlashRect {
@@ -98,7 +100,7 @@ function boundingRect(grid: FlashGrid, cells: readonly FlashCell[]): FlashRect {
   }
 }
 
-function flashActor(rect: FlashRect, colour: Color, fadeMs: number): Actor {
+function flashActor(rect: FlashRect, colour: Color, reducedMotion: boolean, fadeMs: number): Actor {
   const actor = new Actor({ pos: new Vector(rect.centre.x, rect.centre.y), z: FLASH_Z })
   // Outline (not a fill) so the edited tile content stays visible.
   actor.graphics.use(
@@ -118,7 +120,7 @@ function flashActor(rect: FlashRect, colour: Color, fadeMs: number): Actor {
       actor.kill()
       return
     }
-    actor.graphics.opacity = PEAK_OPACITY * (1 - elapsed / fadeMs)
+    if (!reducedMotion) actor.graphics.opacity = PEAK_OPACITY * (1 - elapsed / fadeMs)
   }
   return actor
 }

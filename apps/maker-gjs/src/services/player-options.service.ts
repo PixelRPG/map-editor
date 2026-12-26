@@ -17,6 +17,7 @@ const KEYS = {
   muted: 'audio-muted',
   cueVisible: 'sound-cue-visible',
   gameLanguage: 'game-language',
+  largeLetters: 'large-letters',
   handed: 'handed',
   walksByFinger: 'walks-by-finger',
   walksByKeys: 'walks-by-keys',
@@ -24,7 +25,7 @@ const KEYS = {
 
 /**
  * Owns how the person at this device plays: master, music and effects volume,
- * mute, the visible sound caption, the language of games, the hand on the
+ * mute, the visible sound caption, the language of games, large letters in them, the hand on the
  * on-screen buttons and whether they know how to walk (GSettings keys, see {@link KEYS}). Device config, never
  * project data. Falls back to non-persistent in-memory values when the schema
  * is unavailable (with a warning). Same shape as `EditorDefaultsService`.
@@ -164,6 +165,10 @@ export class PlayerOptionsService extends GObject.Object implements PlayerOption
     return this.readFlag(KEYS.walksByKeys, 'walksByKeys')
   }
 
+  get largeLetters(): boolean {
+    return this.readFlag(KEYS.largeLetters, 'largeLetters')
+  }
+
   /** "Show tips again": the next game says once more how one walks. */
   forgetWalking(): void {
     this.set({ walksByFinger: false, walksByKeys: false })
@@ -171,10 +176,11 @@ export class PlayerOptionsService extends GObject.Object implements PlayerOption
 
   /** Call `listener` for each value that is another one now, before this returns. */
   set(values: Partial<PlayerOptionValues>): void {
-    const { gameLanguage, handed, walksByFinger, walksByKeys, ...sound } = values
+    const { gameLanguage, largeLetters, handed, walksByFinger, walksByKeys, ...sound } = values
     Object.assign(this, sound)
-    if (walksByFinger !== undefined) this.writeKnown('walksByFinger', walksByFinger)
-    if (walksByKeys !== undefined) this.writeKnown('walksByKeys', walksByKeys)
+    if (largeLetters !== undefined) this.writePlain('largeLetters', largeLetters)
+    if (walksByFinger !== undefined) this.writePlain('walksByFinger', walksByFinger)
+    if (walksByKeys !== undefined) this.writePlain('walksByKeys', walksByKeys)
     if (gameLanguage !== undefined) this.writeText('gameLanguage', gameLanguage)
     if (handed !== undefined) this.writeText('handed', handed)
   }
@@ -189,7 +195,7 @@ export class PlayerOptionsService extends GObject.Object implements PlayerOption
     this.fire()
   }
 
-  private writeKnown(field: 'walksByFinger' | 'walksByKeys', value: boolean): void {
+  private writePlain(field: 'largeLetters' | 'walksByFinger' | 'walksByKeys', value: boolean): void {
     if (value === this[field]) return
     if (this.settings) {
       this.settings.set_boolean(KEYS[field], value)
@@ -221,7 +227,10 @@ export class PlayerOptionsService extends GObject.Object implements PlayerOption
     this.fire()
   }
 
-  private readFlag(key: string, field: 'muted' | 'cueVisible' | 'walksByFinger' | 'walksByKeys'): boolean {
+  private readFlag(
+    key: string,
+    field: 'muted' | 'cueVisible' | 'largeLetters' | 'walksByFinger' | 'walksByKeys',
+  ): boolean {
     return this.settings ? this.settings.get_boolean(key) : this.fallback[field]
   }
 
@@ -255,6 +264,7 @@ export class PlayerOptionsService extends GObject.Object implements PlayerOption
         this.notify('cue-visible')
         break
       case KEYS.gameLanguage:
+      case KEYS.largeLetters:
       case KEYS.handed:
       case KEYS.walksByFinger:
       case KEYS.walksByKeys:

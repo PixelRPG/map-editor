@@ -2,10 +2,9 @@ import { type EventEmitter, ImageSource, Logger, type Scene, System, SystemType,
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TitleStateComponent } from '../components/title-state.component.ts'
 import { canQuit } from '../services/host-quit.ts'
-import { optionRows } from '../services/options-menu.ts'
 import { SaveOfferPage } from '../services/save-offer.ts'
 import type { SaveHost } from '../services/save-store.ts'
-import { type GameWithOptions, sceneOptions } from '../services/scene-options.ts'
+import type { GameWithOptions } from '../services/scene-options.ts'
 import { drawTitleBackdrop, eraseTitleBackdrop, type TitleBackdrop } from '../services/title-backdrop.ts'
 import { NEW_GAME_ROW, TITLE_PAGE, titlePage } from '../services/title-menu.ts'
 import type { CreditEntry } from '../types/data/CreditEntry.ts'
@@ -49,7 +48,7 @@ export class TitleSystem extends System {
           titlePage({
             ...offer,
             name: this.host?.title ?? '',
-            options: optionRows(sceneOptions(scene, this.game)).length > 0,
+            options: true,
             credits: (this.game.credits ?? []).length > 0,
             quit: canQuit(scene.engine),
           }),

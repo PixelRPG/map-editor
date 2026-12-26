@@ -57,7 +57,8 @@ export interface GameProjectData {
   spriteSets: SpriteSetReference[]
 
   /**
-   * Optional game-wide properties
+   * Optional game-wide properties. The maker also keeps here what is meant to be
+   * unused (`meantSo.<kind>.<id>`), one key each, so that two people can say so at once.
    */
   properties?: Properties
 

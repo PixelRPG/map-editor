@@ -51,6 +51,7 @@ import { mendOldBridges, oldBridges } from './old-bridges.ts'
 import { starterOf } from './starter-names.ts'
 import { seenAtTheStart } from './seen-at-the-start.ts'
 import { halfEnemies, mendEnemies } from './half-enemies.ts'
+import { isMeantSo, leftToDo } from './left-to-do.ts'
 import { mendSilent, silentThings } from './silent-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { emptyLines, withoutWords } from './without-words.ts'
@@ -216,6 +217,10 @@ export class GameController {
       mendEnemies: () => {
         const offer = mendEnemies(this.store)
         if (offer) host.reportMended(offer)
+      },
+      setMeantSo: (left, isMeant) => {
+        this.store.setMeantSo(left, isMeant)
+        this._rebuild()
       },
       mendSilent: () => {
         const offer = mendSilent(this.store, this.store.mapDatas())
@@ -571,6 +576,15 @@ export class GameController {
     const doors = collectAtlasTeleports(maps, data.entityLibrary ?? [])
     const users = { project: data, maps, characterIds: characters.map((c) => c.id) }
     const neverDone = tasksNeverDone(users)
+    const flags = buildFlagRows(users)
+    const items = buildItemRows(users)
+    const routines = buildRoutineRows(users)
+    const sounds = buildGameSounds({
+      ...users,
+      usages: this.store.soundUsages(),
+      sheetName: (id) => spriteSetLabel(id, resource.spriteSets.get(id)?.data),
+      locale: uiLanguage(),
+    })
     const model: GameViewModel = {
       name: data.name ?? '',
       author: typeof props.author === 'string' ? props.author : '',
@@ -623,6 +637,8 @@ export class GameController {
         askForGoneAnswers: askForGoneAnswers(users),
         needGoneThings: needGoneThings(users),
         unfinished: unfinishedThings(users),
+        left: leftToDo({ project: data, maps, items, sounds: sounds.own, routines, flags }),
+        isMeantSo: (left) => isMeantSo(data.properties, left),
       }),
       startMap: mapOptions.find((m) => m.id === startMapId) ?? null,
       hero: characters.find((c) => c.id === heroId) ?? null,
@@ -640,15 +656,10 @@ export class GameController {
         letters: lettersOn(drawn),
         screen: lookScreenModel(data, tileSize),
       },
-      flags: buildFlagRows(users),
-      items: buildItemRows(users),
-      sounds: buildGameSounds({
-        ...users,
-        usages: this.store.soundUsages(),
-        sheetName: (id) => spriteSetLabel(id, resource.spriteSets.get(id)?.data),
-        locale: uiLanguage(),
-      }),
-      routines: buildRoutineRows(users),
+      flags,
+      items,
+      sounds,
+      routines,
       tasks: {
         project: resource.path,
         tasks: this.store.tasks(),

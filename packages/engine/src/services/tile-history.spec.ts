@@ -90,6 +90,21 @@ export default async () => {
       expect(shown(history)).toBe(2)
     })
 
+    await it('keeps new ground below a cell that was painted after the moment it goes back to', async () => {
+      const place = [{ x: 1, y: 1 }]
+      const lies = (isOn: boolean) => {
+        const history = new TileHistory()
+        history.cover('size', place, floor(2))
+        if (!isOn) history.uncover('size', place, floor(2))
+        const before = history.groundState('size')
+        paint(history, 'tom', 1)
+        history.putBack('size', before)
+        history.switch('tom', [at], false)
+        return shown(history)
+      }
+      expect([lies(true), lies(false)]).toStrictEqual([2, undefined])
+    })
+
     await it('has new ground in one place, whenever a side heard of the cell', async () => {
       const [early, late] = [new TileHistory(), new TileHistory()]
       const place = [{ x: 1, y: 1 }]

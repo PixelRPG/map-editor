@@ -40,6 +40,7 @@ export declare const InternalChildren: [
   "top_overlay",
   "connection_chip",
   "connection_label",
+  "narrow",
 ];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
@@ -61,4 +62,5 @@ export interface Children {
   _top_overlay: Adw.ToastOverlay;
   _connection_chip: Gtk.Box;
   _connection_label: Gtk.Label;
+  _narrow: Adw.Breakpoint;
 }

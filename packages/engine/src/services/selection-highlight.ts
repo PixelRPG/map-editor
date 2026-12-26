@@ -1,4 +1,5 @@
-import { Actor, Color, Rectangle, type Scene, vec } from 'excalibur'
+import { Actor, Color, type Scene, vec } from 'excalibur'
+import { RimmedRectangle } from './rimmed-rectangle.ts'
 import { PlacementIdComponent, zFor } from '../components/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 
@@ -32,7 +33,7 @@ export function createSelectionRing(target: Actor, strokeColor: Color, lineWidth
     width: target.width,
     height: target.height,
   })
-  const rect = new Rectangle({
+  const rect = new RimmedRectangle({
     width: target.width,
     height: target.height,
     color: Color.Transparent,

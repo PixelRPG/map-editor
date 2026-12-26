@@ -20,6 +20,7 @@ import {
   type SheetStampPick,
   type ShownPiece,
   scrollRectIntoView,
+  SheetZoom,
   SignalScope,
   spanOfIndex,
   StarterPackShelf,
@@ -215,8 +216,11 @@ export class TilesDetailPane extends Adw.Bin {
     )
   }
 
+  private _sheetZoom: SheetZoom
+
   constructor() {
     super()
+    this._sheetZoom = new SheetZoom(this._sheet, this._sheet_scroller)
     // Place the inspector in the slot matching the initial (desktop)
     // layout. Later breakpoint changes re-place it via the setter.
     this._placeInspector()
@@ -235,6 +239,7 @@ export class TilesDetailPane extends Adw.Bin {
    */
   vfunc_map(): void {
     super.vfunc_map()
+    this._sheetZoom.connect(this.signals)
     wireTileEditing(
       this.signals,
       { inspector: this._inspector, sheetClose: this._sheet_close },
@@ -306,6 +311,8 @@ export class TilesDetailPane extends Adw.Bin {
     if (this._inspectorCollapsed === value) return
     this._inspectorCollapsed = value
     this.notify('inspector-collapsed')
+    // In pixels as on the World page: a drawer keeps its width free also while it is shut.
+    this._tile_split.set_sidebar_width_unit(value ? Adw.LengthUnit.PX : Adw.LengthUnit.SP)
     // Re-home the tile inspector: right sidebar (desktop) ↔ bottom sheet
     // (phone).
     this._placeInspector()
@@ -462,6 +469,11 @@ export class TilesDetailPane extends Adw.Bin {
 
   private get _isBridging(): boolean {
     return this._brush_group.get_active_name() === 'bridge'
+  }
+
+  /** Near and far on the sheet; `null` while none is on screen. */
+  get sheetZoom(): SheetZoom | null {
+    return this._sheet.get_mapped() ? this._sheetZoom : null
   }
 
   /** Which tiles of the shown sheet one walks over. They are marked while that brush is in hand. */

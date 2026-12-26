@@ -17,7 +17,7 @@ template $ApplicationWindow : Adw.ApplicationWindow {
   // There is no tablet breakpoint any more: the left mode rail was
   // its only setter, and tablet now uses the template defaults — the
   // wide switcher plus persistent inspectors.
-  Adw.Breakpoint {
+  Adw.Breakpoint narrow {
     condition ("max-width: 767sp")
 
     setters {

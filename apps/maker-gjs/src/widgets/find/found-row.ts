@@ -57,11 +57,14 @@ const namesText = ([first, ...others]: readonly string[]): string =>
         .replace('%d', String(others.length))
         .replace('%s', () => first)
 
-/** The second line of a thing in a long list: where it stands, where it leads. */
+/**
+ * The second line of a thing in a long list: where it leads, where it stands. The way comes first,
+ * because two doors often stand on one map and a phone cuts off the end.
+ */
 export function markText({ leadsTo, standsOn }: ThingMark): string {
   const place = standsOn && (standsOn.length > 0 ? namesText(standsOn) : _('On no map'))
   const lead = leadsTo.length > 0 ? leadsToText(namesText(leadsTo)) : ''
-  return [place, lead].filter(Boolean).join(' · ')
+  return [lead, place].filter(Boolean).join(' · ')
 }
 
 function subtitleOf(entry: FoundEntry): string {

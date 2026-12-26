@@ -12,12 +12,15 @@ const WITH_SOUND = { gameSystems: { audio: { enabled: true } }, sounds: SOUNDS }
 export default async () => {
   await describe('player options summary', async () => {
     await it('has only the side of the buttons for a silent game in one language', async () => {
-      expect(playerOptionsSummary({}, 'en')).toStrictEqual({ always: [], touch: ['Buttons'] })
+      expect(playerOptionsSummary({}, 'en')).toStrictEqual({ always: ['Large letters'], touch: ['Buttons'] })
     })
 
     await it('names the languages of a game with several by their own names', async () => {
       const languages = { default: 'de', others: ['en'] }
-      expect(playerOptionsSummary({ languages }, 'en').always).toStrictEqual(['Language (Deutsch, English)'])
+      expect(playerOptionsSummary({ languages }, 'en').always).toStrictEqual([
+        'Language (Deutsch, English)',
+        'Large letters',
+      ])
     })
 
     await it('lists every row the engine gives, in the language of the editor', async () => {
@@ -28,12 +31,19 @@ export default async () => {
         touch: true,
       })
       expect([...found.always, ...found.touch].length).toBe(rows.length)
-      expect(found.always).toStrictEqual(['Ton', 'Lautstärke', 'Musik', 'Geräusche', 'Geräusche als Wörter zeigen'])
+      expect(found.always).toStrictEqual([
+        'Große Schrift',
+        'Ton',
+        'Lautstärke',
+        'Musik',
+        'Geräusche',
+        'Geräusche als Wörter zeigen',
+      ])
       expect(found.touch).toStrictEqual(['Knöpfe'])
     })
 
     await it('leaves the sounds of a switched-off Sound system out', async () => {
-      expect(playerOptionsSummary({ sounds: SOUNDS }, 'en').always).toStrictEqual([])
+      expect(playerOptionsSummary({ sounds: SOUNDS }, 'en').always).toStrictEqual(['Large letters'])
     })
   })
 }
