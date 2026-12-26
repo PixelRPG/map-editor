@@ -51,6 +51,10 @@ export default async () => {
       expect(probe.wayToAllGames(9)).toBe('All my games (9): win.open-recent-projects')
     })
 
+    await it('begins a new game from the list of all games, too', async () => {
+      expect(probe.newGameAmongAll()).toStrictEqual({ asked: 1, isFirst: true })
+    })
+
     await it('finds a game by its name once there are more than a handful', async () => {
       const names = ['Old island', 'Die Brücke', 'Snail race', 'Stone', 'Bridge', 'Isle', 'Forest']
       expect(probe.gamesFound(names, 'isl')).toStrictEqual(['Old island', 'Isle'])

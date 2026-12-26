@@ -3345,6 +3345,10 @@ export class ApplicationWindow
       dialog.close()
       this._pickGame(path)
     })
+    dialog.connect('new-game', () => {
+      dialog.close()
+      this.activateAction('win', 'create-project')
+    })
     dialog.present(this)
   }
 

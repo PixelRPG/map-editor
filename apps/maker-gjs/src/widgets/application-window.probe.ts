@@ -29,6 +29,7 @@ import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
 import type { GameView } from './game-view.ts'
 import type { LibraryView } from './library-view.ts'
+import type { RecentProjectsDialog } from './recent-projects-dialog.ts'
 // The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
@@ -906,6 +907,21 @@ export function placeFromAFullSheet(): { sheet: string; said: string[] } {
   }
   window.destroy()
   return shown
+}
+
+/** Press "New game" in the list of all games; report the actions run, and whether the list is still open. */
+export function newGameFromTheList(): { ran: string[]; isOpen: boolean } {
+  const { window, ran, record } = openWindow()
+  window.present()
+  settle()
+  record('create-project')
+  window.activateAction('win', 'open-recent-projects')
+  settle()
+  const list = window.get_visible_dialog() as RecentProjectsDialog
+  list._new_game_row.emit('activated')
+  const isOpen = window.get_visible_dialog() === list
+  window.destroy()
+  return { ran, isOpen }
 }
 
 /** "Place on map" for a character and for a thing; report the brushes armed. */

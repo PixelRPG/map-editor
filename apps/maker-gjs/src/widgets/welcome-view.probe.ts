@@ -155,6 +155,17 @@ export function gamesFound(names: readonly string[], typed: string): string[] | 
   return dialog._rows.flatMap((row) => (row.get_visible() ? [(row as Adw.ActionRow).title] : []))
 }
 
+/** What "New game" in the list of all games asks the window for, and whether it stands before the games. */
+export function newGameAmongAll(): { asked: number; isFirst: boolean } {
+  const dialog = new RecentProjectsDialog()
+  dialog.setRecentProjects([game('Island', true)])
+  let asked = 0
+  dialog.connect('new-game', () => void asked++)
+  dialog._new_game_row.emit('activated')
+  const list = dialog._new_game_row.get_ancestor(Gtk.ListBox.$gtype)
+  return { asked, isFirst: list?.get_next_sibling() === dialog._recents_list }
+}
+
 /** What a row shows of a name that would be markup. */
 export function rowTitle(name: string): string {
   const view = new WelcomeView()
