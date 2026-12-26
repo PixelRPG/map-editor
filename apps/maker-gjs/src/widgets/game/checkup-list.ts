@@ -533,10 +533,11 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: _('They stand still until you draw it.'),
       }
     case 'arrives-in-wall': {
-      const what = _('On %s. The hero cannot get out there. Choose again where it leads.').replace(
-        '%s',
-        () => fact.mapName,
-      )
+      const what = (
+        fact.isForEver
+          ? _('On %s. The hero cannot get out there. Choose again where it leads.')
+          : _('On %s. The hero stands in it until you walk out. Choose again where it leads.')
+      ).replace('%s', () => fact.mapName)
       const more = ngettext('%d more door is like that.', '%d more doors are like that.', fact.others)
       return {
         title: _('“%s” puts the hero into a wall').replace('%s', () => fact.name),

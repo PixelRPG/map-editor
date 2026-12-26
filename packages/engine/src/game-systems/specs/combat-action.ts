@@ -62,7 +62,7 @@ export const combatActionGameSystem: GameSystemSpec = {
       id: 'enemy',
       label: N_('Enemy'),
       icon: 'face-angry-symbolic',
-      description: N_('A creature that chases the player and hurts on contact.'),
+      description: N_('A creature that chases the hero and hurts on contact.'),
       components: [
         { type: 'visual', spriteSetId: '', spriteId: 0 },
         { type: 'movement', tilesPerSec: 2 },

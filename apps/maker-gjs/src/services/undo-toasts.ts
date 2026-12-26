@@ -36,6 +36,8 @@ export enum UndoLife {
   Page,
   /** That of a delete: as long as the page is open, and a while after. Its toast must have no time of its own. */
   Kept,
+  /** The same, for what was taken out of the thing that is open: it goes and comes with the page of that one. */
+  KeptByThing,
 }
 
 interface Entry<T> extends UndoOffer {
@@ -107,24 +109,37 @@ export class UndoToasts<T extends OfferedToast> {
     }
   }
 
+  /** Take `toast` off the screen; its offer comes back with its page. */
+  putAway(toast: T): void {
+    for (const entry of this.open) if (entry.toast === toast) this.hide(entry)
+  }
+
+  private hide(entry: Entry<T>): void {
+    const { toast } = entry
+    // Before it is dismissed: `closed` would forget the offer with it.
+    entry.toast = null
+    toast?.dismiss()
+  }
+
   private leave(entry: Entry<T>): void {
     if (entry.leaving) return
     const leaving = {}
     entry.leaving = leaving
     this.place.later(STAYS_MS, () => {
-      if (entry.leaving !== leaving || !this.open.has(entry)) return
-      const toast = entry.toast
-      // Before it is dismissed: `closed` would forget the offer with it.
-      entry.toast = null
-      toast?.dismiss()
+      if (entry.leaving === leaving && this.open.has(entry)) this.hide(entry)
     })
   }
 
   private pageOf({ life }: Entry<T>): string {
-    return life === UndoLife.Page ? this.place.thing() : this.place.page()
+    return life === UndoLife.Kept ? this.place.page() : this.place.thing()
   }
 
   private belongToPage(entry: Entry<T>): void {
+    // Its thing is still there, and so is its page.
+    if (entry.life === UndoLife.KeptByThing) {
+      entry.page = this.pageOf(entry)
+      return
+    }
     entry.page = null
     this.place.later(PAGE_CHOSEN_MS, () => {
       entry.page = this.pageOf(entry)

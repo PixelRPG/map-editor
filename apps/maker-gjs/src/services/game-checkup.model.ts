@@ -73,7 +73,14 @@ export type CheckupFact =
   /** Texts without words in one of the game's languages; `label` is the language's own name. */
   | { readonly kind: 'texts-missing'; readonly code: string; readonly label: string; readonly count: number }
   /** A door that puts the hero into a wall. `others` doors do that, too. */
-  | { readonly kind: 'arrives-in-wall'; readonly name: string; readonly mapName: string; readonly others: number }
+  | {
+      readonly kind: 'arrives-in-wall'
+      readonly name: string
+      readonly mapName: string
+      readonly others: number
+      /** The hero never gets out (`ArrivalInWall.isForEver`); else they can walk out. */
+      readonly isForEver: boolean
+    }
   /** Walls keep the hero from a gate or a door, or from getting through. `others` are like that, too. */
   | {
       readonly kind: 'walled-in'
@@ -482,15 +489,17 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
-  const [inWall, ...othersInWall] = input.arrivalsInWalls ?? []
-  if (inWall) {
-    const { mapId, placementId, name } = inWall
-    problems.push({
-      id: 'arrives-in-wall',
-      fact: { kind: 'arrives-in-wall', name, mapName: names.get(mapId) ?? mapId, others: othersInWall.length },
-      severity: 'problem',
+  for (const isForEver of [true, false]) {
+    const inWalls = (input.arrivalsInWalls ?? []).filter((door) => door.isForEver === isForEver)
+    if (inWalls.length === 0) continue
+    const [{ mapId, placementId, name }] = inWalls
+    const mapName = names.get(mapId) ?? mapId
+    ;(isForEver ? problems : hints).push({
+      id: isForEver ? 'arrives-in-wall' : 'arrives-in-wall-for-now',
+      fact: { kind: 'arrives-in-wall', name, mapName, others: inWalls.length - 1, isForEver },
+      severity: isForEver ? 'problem' : 'hint',
       link: { action: 'win.focus-placement', target: [mapId, placementId] },
-      ...ifSeveral((input.arrivalsInWalls ?? []).map(onMap)),
+      ...ifSeveral(inWalls.map(onMap)),
     })
   }
 

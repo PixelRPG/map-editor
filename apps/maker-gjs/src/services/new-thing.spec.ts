@@ -325,14 +325,18 @@ export default async () => {
 
     await it('starts on a key that opens nothing yet, else on a new one', async () => {
       const data = newGame()
-      expect(freeKey(data, [])).toBe(undefined)
+      expect(freeKey(data, [], packs)).toBe(undefined)
       data.items = [
         { id: 'pie', name: 'Pie', kind: 'thing' },
         { id: 'toms', name: "Tom's key", kind: 'key' },
       ]
-      expect(freeKey(data, [])).toBe('toms')
+      expect(freeKey(data, [], packs)).toBe('toms')
       createThing(makeStore(data).store, packs, 'lock', plain, { itemId: 'toms' })
-      expect(freeKey(data, [])).toBe(undefined)
+      expect(freeKey(data, [], packs)).toBe(undefined)
+      // Made in a talk, where nobody says that it is a key: its picture does.
+      const icon = { spriteSetId: 'roguelike', spriteId: 266 }
+      data.items!.push({ id: 'old', name: 'Old key', kind: 'thing', icon })
+      expect(freeKey(data, [], packs)).toBe('old')
     })
 
     await it('names the thing that has to be hidden, as long as the item is nowhere to be got', async () => {

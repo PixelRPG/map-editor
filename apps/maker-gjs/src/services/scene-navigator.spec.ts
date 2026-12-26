@@ -9,6 +9,7 @@ const scene = (id: string): SampleScene => ({ id, name: `Room ${id}`, rows: [], 
 interface Calls {
   setScene: string[]
   followScene: string[]
+  sceneRenamed: string[]
   showSceneEditorPage: number
   populateInspector: string[]
   mapMissing: number
@@ -26,6 +27,7 @@ const harness = (project: LoadedProject | null = null, broken = new Set<string>(
   const calls: Calls = {
     setScene: [],
     followScene: [],
+    sceneRenamed: [],
     showSceneEditorPage: 0,
     populateInspector: [],
     mapMissing: 0,
@@ -43,6 +45,7 @@ const harness = (project: LoadedProject | null = null, broken = new Set<string>(
     },
     setScene: (s) => void calls.setScene.push(s.id),
     followScene: (s) => void calls.followScene.push(s.id),
+    sceneRenamed: (s) => void calls.sceneRenamed.push(s.name),
     ensureEngineForMap: async (_path, sceneId) => {
       if (broken.has(sceneId)) throw new Error('no map')
     },
@@ -84,6 +87,19 @@ export default async () => {
       navigator.open('hall')
       await settled()
       expect([navigator.currentSceneId, calls.unopened.length]).toStrictEqual(['hall', 0])
+    })
+  })
+
+  await describe('a map that gets another name', async () => {
+    await it('has it in the title as well while it is open, whoever gave it', async () => {
+      const { navigator, calls } = harness()
+      navigator.open('hall')
+      navigator.setScenes([scene('hall'), { ...scene('cellar'), name: 'Attic' }])
+      expect(calls.sceneRenamed).toStrictEqual([])
+      navigator.setScenes([{ ...scene('hall'), name: 'Kitchen' }, scene('cellar')])
+      expect(calls.sceneRenamed).toStrictEqual(['Kitchen'])
+      navigator.setScenes([scene('cellar')])
+      expect([calls.sceneRenamed.length, calls.setScene]).toStrictEqual([1, ['hall']])
     })
   })
 

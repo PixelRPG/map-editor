@@ -18,7 +18,7 @@ import { type AskForLock, presentLockDialog } from '../widgets/objects/lock-dial
 import type { NewThingAnswers } from '../widgets/objects/new-thing-dialog.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { withCastMembership } from './cast-membership.ts'
-import { deleteEntity, type EntityDeleteHost, type TalkHost } from './entity-deletion.ts'
+import { deleteEntity, type EntityDeleteHost } from './entity-deletion.ts'
 import { LOCK_TEMPLATE_ID, type OfferedTemplate, offeredTemplates, SWITCH_TEMPLATE_ID } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
 import { hasSameLook, itemLikeThing, withChosenItemPicture } from './item-picture.ts'
@@ -39,7 +39,7 @@ import {
   switchToPlace,
   thingToHide,
 } from './new-thing.ts'
-import { offerRemovedPart, type PartRemovalHost } from './part-removal.ts'
+import { offerRemovedPart, offerTalkBack, type PartRemovalHost } from './part-removal.ts'
 import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
 import { NEW_SWITCH, switchesIn, switchFlagOf, switchValue } from './openers.ts'
 import { pictureOptions } from './picture-options.ts'
@@ -97,7 +97,7 @@ export class ObjectsController {
   constructor(
     public readonly view: ObjectsView,
     private readonly store: ProjectStore,
-    private readonly host: EntityDeleteHost & TalkHost & NewThingHost & FightingHost & RenameHost & PartRemovalHost,
+    private readonly host: EntityDeleteHost & NewThingHost & FightingHost & RenameHost & PartRemovalHost,
   ) {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
     view.connect('object-create-requested', (_v: ObjectsView, templateId: string, answers: NewThingAnswers | null) =>
@@ -143,7 +143,7 @@ export class ObjectsController {
     return {
       ...this.store.refOptions(),
       ...pictureOptions(this.store),
-      offerUndo: (words, offer) => this.host.reportTalkTakenOut(words, offer),
+      onTalkTakenOut: (talk) => offerTalkBack(this.store, this.host, 'objects', talk, () => this.refresh()),
     }
   }
 
@@ -167,7 +167,7 @@ export class ObjectsController {
     this.view.setItems({
       items: itemChoices({ items, languages, entityLibrary }),
       switches: switchesIn(this.store.entities(), this.store.flags()),
-      freeKey: freeKey(this.store.data, this.store.mapDatas()),
+      freeKey: freeKey(this.store.data, this.store.mapDatas(), this._packs()),
     })
     this.view.setObjects(this._objects(), byPeer, this._shown !== this.store.data)
     this._shown = this.store.data
@@ -326,7 +326,7 @@ export class ObjectsController {
     const question = {
       items: itemChoices(data),
       switches: switchesIn(this.store.entities(), this.store.flags()),
-      freeKey: freeKey(data, this.store.mapDatas()),
+      freeKey: freeKey(data, this.store.mapDatas(), this._packs()),
       pictureSheet: this._refOptions().pictureSheet,
     }
     presentLockDialog(parent, question, (chosen) => {

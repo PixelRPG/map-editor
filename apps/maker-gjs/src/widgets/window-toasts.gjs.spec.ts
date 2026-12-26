@@ -121,6 +121,31 @@ export default async () => {
       expect(said()).toStrictEqual([])
     })
 
+    await it('waits on the page of its thing while another one is open, and something is removed there too', async () => {
+      let thing = 'mia'
+      const { toasts, said, live } = setUp({ thing: () => thing })
+      const undone: string[] = []
+      const remove = (words: string) =>
+        toasts.showStroke(words, { left: () => !undone.includes(words), undo: () => undone.push(words) }, thing)
+      const look = (at: string) => {
+        thing = at
+        toasts.pageMoved()
+      }
+      const press = (words: string) => [...live].find((toast) => toast.get_title() === words)?.emit('button-clicked')
+      for (const words of ['Hi', 'Bye']) remove(words)
+      look('anna')
+      remove('Moo')
+      expect(said()).toStrictEqual(['Moo'])
+      look('mia')
+      expect(said()).toContain('Bye')
+      press('Bye')
+      press('Hi')
+      look('anna')
+      press('Moo')
+      expect(undone).toStrictEqual(['Bye', 'Hi', 'Moo'])
+      expect(said()).toStrictEqual([])
+    })
+
     await it('takes the Undo of a stroke along when its dialog closes, to where those of the window are', async () => {
       const place = new Adw.ToastOverlay()
       place.get_width = () => 400

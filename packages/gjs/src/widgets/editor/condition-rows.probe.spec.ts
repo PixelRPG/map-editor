@@ -95,6 +95,14 @@ export default async () => {
       })
     }
 
+    await it('says where tasks are made in a game without any', async () => {
+      const titles = probe.openCondition({ type: 'task-done', taskId: '' }).titles()
+      expect(titles).toContain('Your game has no tasks yet')
+      expect(titles.includes('Task')).toBe(false)
+      // One that is gone can still be seen.
+      expect(probe.openCondition({ type: 'task-done', taskId: 'gone' }).titles()).toContain('Task')
+    })
+
     await it('goes back to one of an item without losing which', async () => {
       const several: Condition = { type: 'has-item', itemId: 'note', qty: 3 }
       expect(

@@ -217,6 +217,7 @@ export class TapWalkSystem extends System {
       feet,
       goal: walk.goal,
       beside: walk.target !== null,
+      isInWall: hero.get(PlayerActorComponent)?.isInWall ?? false,
       isAvoided: (tileX, tileY) => doors.has(`${tileX},${tileY}`),
     })
     walk.arrives = way.arrives

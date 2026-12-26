@@ -44,6 +44,8 @@ export interface WayRequest {
   readonly goal: Readonly<TileCoord>
   /** The goal is a thing: beside it is there. */
   readonly beside?: boolean
+  /** The hero stands in something solid and may leave it (`PlayerActorComponent.isInWall`). */
+  readonly isInWall?: boolean
   /** Nobody is led over these on the way elsewhere, a door for one. */
   readonly isAvoided?: (tileX: number, tileY: number) => boolean
 }
@@ -63,7 +65,7 @@ export interface Way {
  * width all along it, so it touches nothing that blocks. A bridge
  * that is about as near is taken; where the way round is long they swim.
  */
-export function findWay({ map, feet, goal, beside = false, isAvoided }: WayRequest): Way {
+export function findWay({ map, feet, goal, beside = false, isInWall = false, isAvoided }: WayRequest): Way {
   const { tileWidth, tileHeight } = map.mapData
   const start = { tileX: Math.floor(feet.x / tileWidth), tileY: Math.floor(feet.y / tileHeight) }
   const [left, top] = [start.tileX - WAY_REACH, start.tileY - WAY_REACH]
@@ -89,7 +91,11 @@ export function findWay({ map, feet, goal, beside = false, isAvoided }: WayReque
     const [toX, toY] = [x + DX[dir], y + DY[dir]]
     const slanted = dir > 3
     const there = groundAt(toX, toY)
-    if (there === SHUT || isDoor(toX, toY)) return false
+    if (isDoor(toX, toY)) return false
+    // Nothing holds them until they are out; no way leads into a wall again.
+    if (isInWall && ((x === WAY_REACH && y === WAY_REACH) || groundAt(x, y) === SHUT))
+      return isOnMap(map, left + toX, top + toY)
+    if (there === SHUT) return false
     const [aside, below] = slanted ? [groundAt(toX, y), groundAt(x, toY)] : [FREE, FREE]
     if (aside === SHUT || below === SHUT) return false
     // Over the corner of a door is through it.
@@ -106,7 +112,7 @@ export function findWay({ map, feet, goal, beside = false, isAvoided }: WayReque
   // The first step is from where the hero really is, or from the middle of the tile, if they get there.
   const here = middle(WAY_REACH, WAY_REACH)
   const isCentred = Math.abs(here.x - feet.x) < 0.01 && Math.abs(here.y - feet.y) < 0.01
-  const centres = isCentred || isRoomFor(map, around(feet, here))
+  const centres = isInWall || isCentred || isRoomFor(map, around(feet, here))
   const goesDirect = (dir: number): boolean => {
     const [toX, toY] = [WAY_REACH + DX[dir], WAY_REACH + DY[dir]]
     if (isDoor(toX, toY) || (dir > 3 && (isDoor(toX, WAY_REACH) || isDoor(WAY_REACH, toY)))) return false

@@ -5,6 +5,7 @@ import type { Actor } from 'excalibur'
 
 import { PlaceObjectCommand } from '../commands/index.ts'
 import { DOM_AVAILABLE, open } from '../engine/played-project.ts'
+import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { findPlacementActor } from '../services/selection-highlight.ts'
 import { EngineEvent } from '../types/engine-events.ts'
 import type { AwarenessManager } from './awareness.ts'
@@ -85,6 +86,33 @@ export default async () => {
       // A tap in the run is no dot on the map.
       expect(drawn({ ...play, cursor: { ...cursor, x: 60 } })).toBe(0)
       expect(drawn(build)).toBe(2)
+      renderer.close()
+    })
+
+    await it('is not there while one plays oneself, and is again after the run', async () => {
+      const { engine, scene } = await open()
+      const cursor = { sceneId: engine.currentMapId ?? '', x: 20, y: 20 }
+      const tom = { ...TOM, cursor, info: { ...TOM.info, place: { view: 'map' } } }
+      let tell = (_peer: typeof tom) => {}
+      const awareness = {
+        on: (name: string, listener: typeof tell) => {
+          if (name === 'peer-changed') tell = listener
+          return () => {}
+        },
+        getPeers: () => [tom],
+      }
+      const renderer = new RemoteCursorRenderer(engine, awareness as unknown as AwarenessManager)
+      const { actors, selectionPools } = renderer as unknown as Record<string, Map<string, { size: number }>>
+      const drawn = () => [actors.size, selectionPools.get('tom')?.size ?? 0]
+      tell(tom)
+      expect(drawn()).toStrictEqual([1, 1])
+      applyRuntimeMode(scene(), true)
+      expect(drawn()).toStrictEqual([0, 0])
+      // They go on building meanwhile.
+      tell(tom)
+      expect(drawn()).toStrictEqual([0, 0])
+      applyRuntimeMode(scene(), false)
+      expect(drawn()).toStrictEqual([1, 1])
       renderer.close()
     })
   })
