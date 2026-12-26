@@ -407,6 +407,11 @@ msgid_plural "%s and %d more"
 msgstr[0] "%s und noch %d"
 msgstr[1] "%s und noch %d"
 
+#. Translators: the first %s is a person or a thing of the game, the second one an item, like a letter or a key.
+#, javascript-format
+msgid "%s asks for “%s”. Let somebody give it, or put it on a map."
+msgstr "%s verlangt „%s“. Lass es jemanden hergeben oder leg es auf eine Karte."
+
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
 #, javascript-format
 msgid "%s changed the same thing at the same moment. That choice counts now."
@@ -2634,6 +2639,11 @@ msgstr "Sie ist noch da, und nichts darauf wurde geändert. Deine anderen Karten
 msgid "It looks the wrong way"
 msgstr "Sie schaut falsch herum"
 
+#. Translators: %s is an item of the game, like a letter or a key.
+#, javascript-format
+msgid "It needs “%s”, and nobody in the game gives that."
+msgstr "Sie braucht „%s“, und das gibt im Spiel niemand her."
+
 #, javascript-format
 msgid "It now leads to “%s”"
 msgstr "Ziel: „%s“"
@@ -3443,6 +3453,11 @@ msgstr "Im Spiel kann sie niemand sehen."
 
 msgid "Nobody else is here yet."
 msgstr "Noch ist niemand sonst hier."
+
+#. Translators: %s is an item of the game, like a letter or a key.
+#, javascript-format
+msgid "Nobody gives “%s”"
+msgstr "Niemand gibt „%s“ her"
 
 msgid "Nobody in the game says anything yet."
 msgstr "Im Spiel sagt noch niemand etwas."

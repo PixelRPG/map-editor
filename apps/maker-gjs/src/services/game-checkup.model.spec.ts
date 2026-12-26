@@ -101,6 +101,19 @@ export default async () => {
       expect(rows[0].link).toStrictEqual({ action: 'win.edit-task', target: 'look' })
     })
 
+    await it('names an item nobody gives, and leads to who asks for it', async () => {
+      const link = { action: 'win.focus-placement', target: ['town', 'p'] } as const
+      const asker = { ownerKind: 'thing', ownerName: 'Olaf', mapName: 'Town', link } as const
+      const rows = buildGameCheckup({ ...healthy, itemsNobodyGives: [{ itemName: 'Letter', askers: [asker, asker] }] })
+      expect(factOf(rows, 'item-nobody-gives')).toStrictEqual({
+        kind: 'item-nobody-gives',
+        itemName: 'Letter',
+        asker,
+        others: 1,
+      })
+      expect([rows[0].severity, rows[0].link]).toStrictEqual(['hint', link])
+    })
+
     await it('hints at holes in the ground in one row, however many maps have some', async () => {
       const groundHoles = [
         { mapId: 'forest', count: 0 },

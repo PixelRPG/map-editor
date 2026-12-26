@@ -408,6 +408,11 @@ msgid_plural "%s and %d more"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: the first %s is a person or a thing of the game, the second one an item, like a letter or a key.
+#, javascript-format
+msgid "%s asks for “%s”. Let somebody give it, or put it on a map."
+msgstr ""
+
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
 #, javascript-format
 msgid "%s changed the same thing at the same moment. That choice counts now."
@@ -2634,6 +2639,11 @@ msgstr ""
 msgid "It looks the wrong way"
 msgstr ""
 
+#. Translators: %s is an item of the game, like a letter or a key.
+#, javascript-format
+msgid "It needs “%s”, and nobody in the game gives that."
+msgstr ""
+
 #, javascript-format
 msgid "It now leads to “%s”"
 msgstr ""
@@ -3442,6 +3452,11 @@ msgid "Nobody can see them in the game."
 msgstr ""
 
 msgid "Nobody else is here yet."
+msgstr ""
+
+#. Translators: %s is an item of the game, like a letter or a key.
+#, javascript-format
+msgid "Nobody gives “%s”"
 msgstr ""
 
 msgid "Nobody in the game says anything yet."

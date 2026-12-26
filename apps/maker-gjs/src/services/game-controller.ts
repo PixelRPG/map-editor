@@ -51,6 +51,7 @@ import { halfEnemies, mendEnemies } from './half-enemies.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
+import { itemsNobodyGives } from './items-nobody-gives.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
 import { startsTooMany } from './starts-too-many.ts'
 import { tasksNeverDone } from './tasks-never-done.ts'
@@ -569,6 +570,7 @@ export class GameController {
         withoutStops: walkersWithoutStops(data, maps),
         selfTeleports: selfTeleports(data, maps),
         neverHappens: neverHappens(users),
+        itemsNobodyGives: itemsNobodyGives(users),
         askForNobody: askForNobody(users),
         askForGoneTasks: askForGoneTasks(users),
         needGoneThings: needGoneThings(users),

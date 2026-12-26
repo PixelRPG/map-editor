@@ -3,6 +3,7 @@ import {
   blockBodies,
   type Condition,
   type ConditionLeaf,
+  conditionLeaves,
   effectiveGameSystems,
   effectiveLanguages,
   evaluateCondition,
@@ -15,19 +16,21 @@ import {
   resolveText,
 } from '@pixelrpg/engine'
 
-import { ownLists } from './own-lists.ts'
+import { conditionCan } from './condition-can.ts'
+import { type InGameInput, itemsGiven, type ListsInGame, listsInGame } from './lists-in-game.ts'
 import { placementChoices } from './project-store-entities.ts'
-import type { UsageOwnersInput } from './usage-owner.model.ts'
 
 /** A task the player can never finish. */
 export interface TaskNeverDone {
   readonly taskId: string
   /** The task's title in the project's own language. */
   readonly title: string
+  /** The item it waits for, when that is all that is in the way: nobody in the game gives it. */
+  readonly itemNobodyGives?: string
 }
 
-export interface TasksNeverDoneInput extends UsageOwnersInput {
-  readonly project: UsageOwnersInput['project'] & Pick<GameProjectData, 'flags' | 'gameSystems'>
+export interface TasksNeverDoneInput extends InGameInput {
+  readonly project: InGameInput['project'] & Pick<GameProjectData, 'flags' | 'gameSystems'>
 }
 
 /** What the whole game can do to flags and bags, wherever it happens. */
@@ -51,7 +54,7 @@ export function tasksNeverDone(input: TasksNeverDoneInput): TaskNeverDone[] {
   const { project } = input
   if (!project.tasks?.length || !effectiveGameSystems(project).some(({ id }) => id === 'tasks')) return []
   const reach = reachOf(input)
-  const items = new Set((project.items ?? []).map(({ id }) => id))
+  const items = new Map((project.items ?? []).map((item) => [item.id, item]))
   const people = peopleOf(project, input.maps)
   const tasks = new Set(project.tasks.map(({ id }) => id))
   const done = new Set<string>()
@@ -76,25 +79,29 @@ export function tasksNeverDone(input: TasksNeverDoneInput): TaskNeverDone[] {
   }
   return project.tasks
     .filter(({ id }) => !done.has(id))
-    .map(({ id, title }) => ({ taskId: id, title: resolveText(title, locale, locale) }))
-}
-
-function conditionCan(condition: Condition, leafCan: (leaf: ConditionLeaf) => boolean): boolean {
-  if (!('type' in condition)) return leafCan(condition)
-  if (condition.type === 'all') return condition.of.every(leafCan)
-  if (condition.type === 'any') return condition.of.some(leafCan)
-  // "Not" holds as long as nothing happens.
-  return condition.type === 'not' || leafCan(condition)
+    .map(({ id, title, doneWhen }) => {
+      const isMissed = (leaf: ConditionLeaf) => 'itemId' in leaf && !leafCan(leaf)
+      const missed = conditionLeaves(doneWhen).find(isMissed)
+      const item = missed && 'itemId' in missed ? items.get(missed.itemId) : undefined
+      return {
+        taskId: id,
+        title: resolveText(title, locale, locale),
+        ...(item &&
+          conditionCan(doneWhen, (leaf) => isMissed(leaf) || leafCan(leaf)) && {
+            itemNobodyGives: resolveText(item.name, locale, locale),
+          }),
+      }
+    })
 }
 
 /** Everybody a "Comes along" step names; `null` as soon as one is told by whoever calls the list. */
-function friendsIn(input: TasksNeverDoneInput): Set<string> | null {
+function friendsIn(input: TasksNeverDoneInput, inGame: readonly ListsInGame[]): Set<string> | null {
   const placed = new Map(
     input.maps.flatMap(({ objectPlacements = [] }) => objectPlacements.map((p) => [p.id, placementOwner(p).id])),
   )
   const friends = new Set<string>()
   let isAnybody = false
-  for (const { place, lists } of ownLists(input)) {
+  for (const { place, lists } of inGame) {
     const visit = (action: ActionData): void => {
       for (const body of blockBodies(action)) body.forEach(visit)
       if (action.type !== 'friend-join') return
@@ -114,28 +121,18 @@ function talkersIn({ project, maps }: TasksNeverDoneInput): Set<string> {
 }
 
 function reachOf(input: TasksNeverDoneInput): Reach {
+  const inGame = listsInGame(input)
   const reach: Reach = {
     values: new Map((input.project.flags ?? []).map(({ id, initial }) => [id, new Set([initial])])),
     counted: new Set(),
-    items: new Set(),
-    people: { 'comes-along': friendsIn(input), 'talked-to': talkersIn(input) },
-  }
-  const gives = (id: unknown): void => {
-    if (typeof id === 'string') reach.items.add(id)
+    items: itemsGiven(inGame),
+    people: { 'comes-along': friendsIn(input, inGame), 'talked-to': talkersIn(input) },
   }
   const visit = (action: ActionData): void => {
     if (action.type === 'set-flag') reach.values.get(action.flag)?.add(action.value)
     else if (action.type === 'change-counter') reach.counted.add(action.flag)
-    else if (action.type === 'give-item') gives(action.itemId)
     for (const body of blockBodies(action)) body.forEach(visit)
   }
-  for (const { components, lists } of ownLists(input)) {
-    for (const list of lists) list.forEach(visit)
-    for (const { type, itemId, dropItemId, stock } of components) {
-      if (type === 'item') gives(itemId)
-      else if (type === 'hostile') gives(dropItemId)
-      else if (type === 'shop' && Array.isArray(stock)) for (const line of stock) gives(line?.itemId)
-    }
-  }
+  for (const { lists } of inGame) for (const list of lists) list.forEach(visit)
   return reach
 }

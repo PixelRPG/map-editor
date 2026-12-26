@@ -1,0 +1,63 @@
+import {
+  type ActionData,
+  blockBodies,
+  type Condition,
+  type ConditionLeaf,
+  conditionLeaves,
+  effectiveLanguages,
+  resolveText,
+} from '@pixelrpg/engine'
+
+import { conditionCan } from './condition-can.ts'
+import { type InGameInput, itemsGiven, knowsEveryMap, listsInGame } from './lists-in-game.ts'
+import { type UsageOwnerRow, type UsagePlace, usageOwnerLookup } from './usage-owner.model.ts'
+
+/** An item that is asked for and that nobody in the game has to give. */
+export interface ItemNobodyGives {
+  /** The item's name in the project's own language. */
+  readonly itemName: string
+  /** Who asks for it, each place once. */
+  readonly askers: readonly UsageOwnerRow[]
+}
+
+/**
+ * The items a lock, a question or a state waits for in vain, because whoever
+ * gave them is on no map any more, or never was. Only what is certain is
+ * named: a question another answer can open is left alone. A task that waits
+ * for one has a row of its own (`tasksNeverDone`).
+ */
+export function itemsNobodyGives(input: InGameInput): ItemNobodyGives[] {
+  if (!knowsEveryMap(input)) return []
+  const inGame = listsInGame(input)
+  const given = itemsGiven(inGame)
+  const items = new Map((input.project.items ?? []).map((item) => [item.id, item]))
+  // An item that is gone altogether is no item somebody could give.
+  const isMissed = (leaf: ConditionLeaf) => 'itemId' in leaf && items.has(leaf.itemId) && !given.has(leaf.itemId)
+
+  const askers = new Map<string, Map<string, UsagePlace>>()
+  const ask = (condition: Condition, place: UsagePlace): void => {
+    if (conditionCan(condition, (leaf) => !isMissed(leaf))) return
+    for (const leaf of conditionLeaves(condition)) {
+      if (!('itemId' in leaf) || !isMissed(leaf)) continue
+      const places = askers.get(leaf.itemId) ?? new Map<string, UsagePlace>()
+      askers.set(leaf.itemId, places.set(JSON.stringify(place), place))
+    }
+  }
+  const visit = (place: UsagePlace, list: readonly ActionData[]): void => {
+    for (const action of list) {
+      if (action.type === 'if') ask(action.condition, place)
+      for (const body of blockBodies(action)) visit(place, body)
+    }
+  }
+  for (const { place, lists, whens } of inGame) {
+    for (const when of whens) ask(when, place)
+    for (const list of lists) visit(place, list)
+  }
+
+  const { default: locale } = effectiveLanguages(input.project.languages)
+  const ownerOf = usageOwnerLookup(input)
+  return [...askers].map(([itemId, places]) => ({
+    itemName: resolveText(items.get(itemId)?.name ?? itemId, locale, locale),
+    askers: [...places.values()].map(ownerOf),
+  }))
+}

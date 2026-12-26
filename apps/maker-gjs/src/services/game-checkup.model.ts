@@ -20,6 +20,7 @@
  */
 
 import type { ArrivalInWall } from './arrivals-in-walls.ts'
+import type { ItemNobodyGives } from './items-nobody-gives.ts'
 import type { LostTaskRef } from './lost-task-refs.ts'
 import type { GoldKeeper } from './gold-in-vain.ts'
 import type { EarlyEnemy } from './seen-at-the-start.ts'
@@ -111,7 +112,14 @@ export type CheckupFact =
       readonly refId: string
     }
   /** A task nothing in the game ever ticks off. */
-  | { readonly kind: 'task-never-done'; readonly title: string }
+  | { readonly kind: 'task-never-done'; readonly title: string; readonly itemNobodyGives?: string }
+  /** A lock, a question or a state waits for an item nobody gives. `others` wait for one, too. */
+  | {
+      readonly kind: 'item-nobody-gives'
+      readonly itemName: string
+      readonly asker: UsageOwnerRow
+      readonly others: number
+    }
   /** Something in a thing is still to be chosen. `others` things have that, too. */
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
   /** A list or a state asks about somebody who is gone. `others` do that, too. */
@@ -218,6 +226,8 @@ export interface GameCheckupInput {
   readonly lostTaskRefs?: Iterable<LostTaskRef>
   /** Tasks nothing ever ticks off (`tasksNeverDone`). */
   readonly tasksNeverDone?: Iterable<TaskNeverDone>
+  /** Items that are asked for and that nobody gives (`itemsNobodyGives`). */
+  readonly itemsNobodyGives?: readonly ItemNobodyGives[]
   /** Maps with a floor and cells that show none (`countGroundHoles`), most of them zero. */
   readonly groundHoles?: Iterable<{ readonly mapId: string; readonly count: number }>
   /** The game's languages, each with its count of missing texts. */
@@ -426,10 +436,10 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
-  for (const { taskId, title } of input.tasksNeverDone ?? []) {
+  for (const { taskId, title, itemNobodyGives } of input.tasksNeverDone ?? []) {
     problems.push({
       id: `task-never-done:${taskId}`,
-      fact: { kind: 'task-never-done', title },
+      fact: { kind: 'task-never-done', title, ...(itemNobodyGives && { itemNobodyGives }) },
       severity: 'problem',
       link: { action: 'win.edit-task', target: taskId },
     })
@@ -443,6 +453,17 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (unfinished) {
     const fact = { kind: 'unfinished', name: unfinished.name, others: others.length } as const
     hints.push({ id: 'unfinished', fact, severity: 'hint', link: unfinished.link })
+  }
+
+  // A hint: what waits for it need not be on the way to the end.
+  for (const { itemName, askers } of (input.itemsNobodyGives ?? []).slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
+    const [asker, ...others] = askers
+    hints.push({
+      id: `item-nobody-gives:${itemName}`,
+      fact: { kind: 'item-nobody-gives', itemName, asker, others: others.length },
+      severity: 'hint',
+      link: asker.link,
+    })
   }
 
   const [asker, ...otherAskers] = input.askForNobody ?? []
