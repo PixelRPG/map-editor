@@ -128,6 +128,15 @@ export function openThing(
   const row = <T extends Gtk.Widget = Adw.PreferencesRow>(title: string) =>
     find<T>(lookIntoCards(editor), titled(title))
   const card = (title: string) => find<Adw.ExpanderRow>(window.get_visible_dialog() ?? editor, titled(title))
+  const asksRow = (at: number) => {
+    const group = find(editor, (w) => w instanceof TalkGroup)
+    const rows = group ? rowsIn(talksIn(group)[at]) : []
+    return rows.find(({ title }) => title.startsWith('Then it asks')) as Adw.ActionRow | undefined
+  }
+  // The "⋯" and the choices of the cards have the same arrow.
+  const isInTop = (widget: Gtk.Widget) => widget.get_ancestor(Adw.PreferencesPage.$gtype) === null
+  const topPage = () =>
+    find<Adw.NavigationView>(window.get_visible_dialog() ?? editor, (w) => w instanceof Adw.NavigationView)?.visiblePage
   const focused = (): string | null => {
     let at = window.get_focus()
     if (!at?.is_ancestor(editor)) return null
@@ -312,6 +321,62 @@ export function openThing(
       row<Adw.ActionRow>(title)?.emit('activated')
       await settle()
       await settle()
+    },
+    /** What talk `at` says it asks after its words, or `null`. */
+    asks(at: number): string[] | null {
+      const line = asksRow(at)
+      return line?.get_visible() ? [line.title, line.subtitle ?? ''] : null
+    },
+    async followAsks(at: number) {
+      const line = asksRow(at)
+      line?.emit('activated')
+      await settle()
+      await settle()
+    },
+    subtitleOf: (title: string) => find<Adw.ExpanderRow>(editor, titled(title))?.subtitle ?? null,
+    /** On the page on top, open the list behind row number `at` called `title`. */
+    async openOnPage(title: string, at: number) {
+      const page = topPage()
+      const rows: Adw.ActionRow[] = []
+      if (page)
+        find(lookIntoCards(page), (w) => {
+          if (titled(title)(w)) rows.push(w as Adw.ActionRow)
+          return false
+        })
+      rows[at]?.emit('activated')
+      await settle()
+      await settle()
+    },
+    /** The title of the page on top; `null` when none is open. */
+    pageTitle: () => topPage()?.title ?? null,
+    /** What the page on top says above its cards. */
+    note: () => {
+      const page = topPage()
+      return page
+        ? (find<Adw.PreferencesGroup>(page, (w) => w instanceof Adw.PreferencesGroup)?.description ?? '')
+        : null
+    },
+    /** Press the trail of the page on top: the levels it lists. `null` when it is no button. */
+    async wayBack(): Promise<string[] | null> {
+      const page = topPage()
+      const arrow =
+        page && find(page, (w) => w instanceof Gtk.Image && w.iconName === 'pan-down-symbolic' && isInTop(w))
+      const trail = arrow?.get_ancestor(Gtk.Button.$gtype) as Gtk.Button | null | undefined
+      if (!trail) return null
+      trail.emit('clicked')
+      await settle()
+      const levels: string[] = []
+      find(window.get_visible_dialog() as Gtk.Widget, (w) => {
+        if (w instanceof Adw.ActionRow) levels.push(w.title)
+        return false
+      })
+      return levels
+    },
+    /** Whether the keyboard is on the page on top. */
+    isOnPage: () => {
+      const page = topPage()
+      const focus = window.get_focus()
+      return Boolean(page && focus && (focus === page || focus.is_ancestor(page)))
     },
     isPageOpen: () => window.get_visible_dialog() !== null,
     /** Whether the open chooser has `title`. */

@@ -55,6 +55,13 @@ export class ActionPagesDialog extends Adw.Dialog {
     else this.close()
   }
 
+  /** Back to the page `depth` lists deep; 0 is the list the first page was opened from. */
+  goTo(depth: number): void {
+    const page = this._pages().find(({ path }) => path.length === depth)
+    if (page) this._view.pop_to_page(page)
+    else this.close()
+  }
+
   /**
    * Drop every page whose path no longer leads anywhere — and everything
    * above it, since a page deeper than a removed block is inside it.

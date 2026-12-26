@@ -34,6 +34,7 @@
 
 import { type CreditEntry, sanitizeCredits } from '../types/data/CreditEntry.ts'
 import { type FlagData, sanitizeFlags } from '../types/data/FlagData.ts'
+import { withSoundLists } from '../types/data/action-list.ts'
 import { type ItemDefinition, sanitizeItems } from '../types/data/items.ts'
 import { effectiveLanguages, isLocaleCode, languagesError, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { type MapMusic, mapMusicError } from '../types/data/MapData.ts'
@@ -710,7 +711,8 @@ function putRecord<T extends { id: string }>(
     return whole
   }
   if (at < 0) return null
-  const stored = valid({ ...editedLike<object>(list[at], before, whole, tell), id: whole.id }) ?? whole
+  const joined = valid({ ...editedLike<object>(list[at], before, whole, tell), id: whole.id })
+  const stored = joined ? withSoundLists(joined, whole) : whole
   list[at] = stored
   return stored
 }

@@ -220,18 +220,16 @@ export default async () => {
       expect(r.seen).toStrictEqual(['pay', 'sleep', 'bye', 'after'])
     })
 
-    await it('skips the whole routine inside an answer, never half of it', async () => {
+    await it('lets it ask inside an answer too, called directly or by another', async () => {
       const outer = routine('outer', [call('inn')])
       for (const id of ['inn', 'outer']) {
         const r = rig([ask('Rest?', [call(id), say('answered')]), say('after')], [inn, outer])
-        const logged = warnings(() => {
-          r.fire()
-          r.answer('yes')
-        })
-        expect(r.asked).toStrictEqual(['Rest?'])
-        expect(r.seen).toStrictEqual(['answered', 'after'])
+        r.fire()
+        r.answer('yes')
+        expect(r.asked).toStrictEqual(['Rest?', 'Which bed?'])
+        r.answer('yes')
+        expect(r.seen).toStrictEqual(['pay', 'sleep', 'bye', 'answered', 'after'])
         expect(r.running()).toBe(false)
-        expect(logged.length).toBe(1)
       }
     })
 
@@ -242,7 +240,7 @@ export default async () => {
       expect(r.seen).toStrictEqual(['hello'])
     })
 
-    await it('skips a routine that opens the bag when an item is used from the bag', async () => {
+    await it('opens the bag again for an item whose use calls for it', async () => {
       const horn: ItemDefinition = {
         id: 'horn',
         name: 'Horn',
@@ -250,13 +248,14 @@ export default async () => {
         use: { actions: [say('toot'), call('bag'), call('greet')] },
       }
       const bag = routine('bag', [{ id: 'o', type: 'open-bag' }])
-      const r = rig([call('bag'), say('after')], [bag, routine('greet', [say('hello')])], [horn])
+      const open: ActionData = { id: 'open', type: 'open-bag' }
+      const r = rig([open, say('after')], [bag, routine('greet', [say('hello')])], [horn])
       r.fire()
       expect(r.asked.length).toBe(1)
-      const logged = warnings(() => r.answer('bag-horn'))
-      expect(r.asked.length).toBe(1)
+      r.answer('bag-horn')
+      expect(r.asked.length).toBe(2)
+      r.answer('bag-close-0')
       expect(r.seen).toStrictEqual(['toot', 'hello', 'after'])
-      expect(logged.length).toBe(1)
     })
   })
 }

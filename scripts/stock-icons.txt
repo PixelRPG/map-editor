@@ -58,6 +58,7 @@ object-flip-horizontal-symbolic
 object-select-symbolic
 open-menu-symbolic
 package-x-generic-symbolic
+pan-down-symbolic
 pan-up-symbolic
 preferences-other-symbolic
 preferences-system-symbolic

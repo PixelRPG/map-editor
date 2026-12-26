@@ -14,7 +14,7 @@ export class AskStateComponent extends Component implements AskData {
   public hidesBox = false
   public confirmWasHeld: boolean
   public cancelWasHeld: boolean
-  public menuWas: number
+  public menuWas: number | null
   public readonly count: number
   public readonly cancelIndex: number | null
 

@@ -16,8 +16,8 @@ function endOfTalk(actions: readonly ActionData[]): number {
   return movable.findLastIndex(({ type }) => type === 'show-text' || type === 'ask') + 1
 }
 
-/** The first list of a thing is at 0, and may ask. */
-const OTHERWISE = { depth: 1, questions: true }
+/** The first list of a thing is at 0. */
+const OTHERWISE = { depth: 1 }
 
 /**
  * "Say something else when…": `actions` with the words of the thing in them, as

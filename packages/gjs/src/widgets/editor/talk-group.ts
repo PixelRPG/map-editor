@@ -7,15 +7,19 @@ import { gettext as _ } from 'gettext'
 import { discard, signalsOf } from '../../utils/discard.ts'
 import { scrollIntoView } from '../../utils/scroll-into-view.ts'
 import { whenShown } from '../../utils/when-shown.ts'
+import type { ActionPlace } from './action-list-path.model.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { questionOf } from './condition-model.ts'
 import { ACTION_ICONS, type ShowTextAction } from './event-action-model.ts'
+import { outlineWords } from './event-action-summary.ts'
 import { rememberFocus } from './keep-focus.ts'
 import { type LocalizedEntryRow, localizedEntryRow } from './language-text-row.ts'
+import { answersOf, asksOn } from './question-outline.model.ts'
 import {
   mayAskMore,
   type Talk,
   type TalkCase,
+  type TalkQuestion,
   talkOf,
   withCase,
   withCondition,
@@ -31,6 +35,11 @@ interface Section {
   readonly list: Gtk.ListBox
   readonly when: WhenRow | null
   readonly add: Adw.ButtonRow
+  /** What is asked after these words; the way to that step. */
+  readonly asks: Adw.ActionRow
+  question: TalkQuestion | null
+  /** Its words are no longer said in another language. */
+  untrack: () => void
   /** By the id of the text. */
   lines: Map<string, LocalizedEntryRow>
 }
@@ -60,6 +69,7 @@ export class TalkGroup extends Adw.PreferencesGroup {
     private readonly _thingId: () => string,
     private readonly _onChange: (actions: ActionData[]) => void,
     private readonly _onTakeOut: (id: string) => void,
+    private readonly _onShow: (place: ActionPlace) => void,
   ) {
     super({ title: _('What it says') })
     const row = new Adw.ButtonRow({ title: _('Say something else when…'), startIconName: ACTION_ICONS.if })
@@ -137,16 +147,17 @@ export class TalkGroup extends Adw.PreferencesGroup {
     this._textLanguage.reset()
   }
 
-  private _draw({ first, cases }: Talk): void {
+  private _draw({ first, firstAsks, cases }: Talk): void {
     const wanted = new Set([FIRST, ...cases.map(({ id }) => id)])
-    for (const [key, { list, when }] of this._sections) {
+    for (const [key, { list, when, untrack }] of this._sections) {
       if (wanted.has(key)) continue
       when?.leave()
+      untrack()
       discard(this._box, list)
       this._sections.delete(key)
     }
-    let last = this._place(FIRST, first, null, null)
-    for (const talkCase of cases) last = this._place(talkCase.id, talkCase.texts, talkCase, last)
+    let last = this._place(FIRST, first, firstAsks, null, null)
+    for (const talkCase of cases) last = this._place(talkCase.id, talkCase.texts, talkCase.asks, talkCase, last)
     this._other.set_visible(mayAskMore(this._actions))
     const isUnfinished = [first, ...cases.map(({ texts }) => texts)].some((texts) => saysNothing(texts[0], texts))
     this.set_description(isUnfinished ? _('One line is still empty. Write some words there.') : null)
@@ -156,6 +167,7 @@ export class TalkGroup extends Adw.PreferencesGroup {
   private _place(
     key: string,
     texts: readonly ShowTextAction[],
+    question: TalkQuestion | null,
     talkCase: TalkCase | null,
     after: Gtk.Widget | null,
   ): Gtk.Widget {
@@ -166,6 +178,8 @@ export class TalkGroup extends Adw.PreferencesGroup {
     else if (list.get_prev_sibling() !== after) this._box.reorder_child_after(list, after)
     if (when && talkCase) when.setCondition(talkCase.condition)
     this._fill(section, texts)
+    section.question = question
+    this._sayQuestion(section)
     return list
   }
 
@@ -190,7 +204,26 @@ export class TalkGroup extends Adw.PreferencesGroup {
     const add = new Adw.ButtonRow({ title: _('Add a line'), startIconName: 'list-add-symbolic' })
     signalsOf(list).connect(add, 'activated', () => this._addLine(key))
     list.append(add)
-    return { list, when, add, lines: new Map() }
+    const asks = new Adw.ActionRow({ activatable: true, useMarkup: false })
+    asks.add_prefix(new Gtk.Image({ iconName: ACTION_ICONS.ask }))
+    asks.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', cssClasses: ['dim-label'] }))
+    list.append(asks)
+    const section: Section = { list, when, add, asks, question: null, untrack: () => {}, lines: new Map() }
+    section.untrack = this._textLanguage.track(() => this._sayQuestion(section))
+    signalsOf(list).connect(asks, 'activated', () => {
+      if (section.question) this._onShow(section.question.place)
+    })
+    return section
+  }
+
+  /** The question, its answers and what those ask on; more of it stands in the list. */
+  private _sayQuestion({ asks, question }: Section): void {
+    asks.set_visible(question !== null)
+    if (!question) return
+    const words = outlineWords(this._textLanguage.words)
+    // Translators: below the words of a thing; %s is the question it asks after them.
+    asks.set_title(_('Then it asks: %s').replace('%s', () => words.says(question.ask.prompt).trim() || words.noWords))
+    asks.set_subtitle([answersOf(question.ask, words).join(' · '), ...asksOn(question.ask, words)].join('\n'))
   }
 
   private _addLine(key: string): void {

@@ -1,6 +1,6 @@
 /** Where the keyboard is after an action or a flag was made, and the way from words to actions. Needs GTK and a display. */
 
-import type { ActionData, ComponentData } from '@pixelrpg/engine'
+import { type ActionData, BLOCK_MAX_DEPTH, type ComponentData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
 const WORDS_SPEAKER = 'Who speaks'
@@ -535,6 +535,87 @@ export default async () => {
         expect(then()).toStrictEqual([thanks as ActionData])
         thing.close()
       }
+    })
+
+    // "Do you want to help?" - "Yes" - "Can you swim?" - "No" - "Then take the boat."
+    const boat = { id: 'boat', type: 'show-text', text: 'Then take the boat.' }
+    const swim = {
+      id: 'swim',
+      type: 'ask',
+      prompt: 'Can you swim?',
+      options: [
+        { id: 'can', label: 'Yes', actions: [] },
+        { id: 'cannot', label: 'No', actions: [boat] },
+      ],
+    }
+    const help = {
+      id: 'help',
+      type: 'ask',
+      prompt: 'Do you want to help?',
+      options: [
+        { id: 'yes', label: 'Yes', actions: [swim] },
+        { id: 'no', label: 'No', actions: [] },
+      ],
+    }
+
+    await it('says at the top what a person asks and asks on, and leads there', async () => {
+      const condition = { type: 'has-item', itemId: 'bell' }
+      const hello = { id: 'hello', type: 'show-text', text: 'Hello' }
+      const thanks = { id: 'thanks', type: 'show-text', text: 'Thank you!' }
+      // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block
+      const block = { id: 'if', type: 'if', condition, then: [thanks], otherwise: [hello, help] } as object
+      const thing = probe.openThing([
+        { type: 'trigger', on: 'action-button' },
+        { type: 'actions', actions: [block as ActionData] },
+      ])
+      expect(thing.asks(0)).toStrictEqual([
+        'Then it asks: Do you want to help?',
+        'Yes · No\nAfter “Yes”: Can you swim?',
+      ])
+      expect(thing.asks(1)).toBe(null)
+      await thing.followAsks(0)
+      expect(thing.pageTitle()).toBe('Otherwise')
+      thing.close()
+    })
+
+    await it('asks on in an answer, says so on the rows, and lists every level to go back to', async () => {
+      const thing = probe.openThing([{ type: 'actions', actions: [help as unknown as ActionData] }])
+      expect(thing.subtitleOf('Ask: Do you want to help?')).toBe('After “Yes”: Can you swim?')
+      await thing.open('Then')
+      expect(thing.pageTitle()).toBe('Yes')
+      // One page deep Back is the whole way.
+      expect(await thing.wayBack()).toBe(null)
+      await thing.openOnPage('Then', 1)
+      expect(thing.pageTitle()).toBe('No')
+      expect(await thing.wayBack()).toStrictEqual([
+        'Sign',
+        'Ask: Do you want to help? › Yes',
+        'Ask: Can you swim? › No',
+      ])
+      await thing.choose('Ask: Do you want to help? › Yes')
+      expect([thing.pageTitle(), thing.isOnPage()]).toStrictEqual(['Yes', true])
+      await thing.openOnPage('Then', 1)
+      await thing.wayBack()
+      await thing.choose('Sign')
+      expect(thing.isPageOpen()).toBe(false)
+      thing.close()
+    })
+
+    await it('says on the deepest page that lists go no deeper, and only there', async () => {
+      let list: ActionData[] = []
+      for (let depth = BLOCK_MAX_DEPTH; depth > 0; depth--)
+        list = [
+          { ...help, id: `q${depth}`, options: [{ id: `a${depth}`, label: `To ${depth}`, actions: list }] },
+        ] as never
+      const thing = probe.openThing([{ type: 'actions', actions: list }])
+      await thing.open('Then')
+      for (let depth = 1; depth < BLOCK_MAX_DEPTH; depth++) {
+        expect([thing.pageTitle(), thing.note()]).toStrictEqual([`To ${depth}`, ''])
+        await thing.openOnPage('Then', 0)
+      }
+      expect(thing.pageTitle()).toBe(`To ${BLOCK_MAX_DEPTH}`)
+      expect(thing.note()).toBe('Lists go no deeper than this (8). For more, add “Play a scene”.')
+      thing.close()
     })
 
     await it('offers that only below words', async () => {

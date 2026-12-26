@@ -1,6 +1,7 @@
 import { freePictureIds, grownSheet } from '../services/grown-sheet.ts'
 import { describe, expect, it } from '@gjsify/unit'
 
+import { GameProjectFormat } from '../format/GameProjectFormat.ts'
 import type {
   EntityDefinition,
   GameProjectData,
@@ -179,6 +180,43 @@ export default async () => {
       applyEntityUpsert(data, entity('a'))
       applyEntityUpsert(data, entity('a'))
       expect(data.entityLibrary?.length).toBe(1)
+    })
+  })
+
+  await describe('a step that one puts into an answer while the other changes it', async () => {
+    const say = (text: string) => ({ id: 'say', type: 'show-text', text })
+    const ask = (id: string, ...yes: unknown[]) => ({
+      id,
+      type: 'ask',
+      prompt: `${id}?`,
+      options: [
+        { id: 'yes', label: 'Yes', actions: yes },
+        { id: 'no', label: 'No', actions: [] },
+      ],
+    })
+    const before = [say('Hello'), ask('help', ask('swim'))]
+    const moved = [ask('help', ask('swim', say('Hello')))]
+    const changed = [say('Good day'), ask('help', ask('swim'))]
+
+    await it('stands in one list only, and the thing can still be saved', async () => {
+      const ann = (actions: unknown) => entity('ann', { components: [{ type: 'actions', actions }] } as never)
+      for (const [first, second] of [
+        [moved, changed],
+        [changed, moved],
+      ]) {
+        const data = projectData([ann(first)])
+        const stored = applyEntityUpsert(data, ann(second), ann(before))
+        expect(GameProjectFormat.entityError(stored)).toBe(null)
+        expect(stored).toStrictEqual(ann(second))
+      }
+    })
+
+    await it('leaves what two people change at different depths of a talk', async () => {
+      const ann = (actions: unknown) => entity('ann', { components: [{ type: 'actions', actions }] } as never)
+      const deep = [say('Hello'), ask('help', ask('swim', { id: 'boat', type: 'show-text', text: 'Take the boat' }))]
+      const both = [say('Good day'), ...deep.slice(1)]
+      expect(applyEntityUpsert(projectData([ann(deep)]), ann(changed), ann(before))).toStrictEqual(ann(both))
+      expect(applyEntityUpsert(projectData([ann(changed)]), ann(deep), ann(before))).toStrictEqual(ann(both))
     })
   })
 

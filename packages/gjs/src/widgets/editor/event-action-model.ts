@@ -568,36 +568,19 @@ export function isAskAction(action: ActionData): action is AskAction {
   return action.type === 'ask'
 }
 
-/** Why a type is left out of an "Add action" chooser; it says so in a dimmed row. */
-export enum MissingActionReason {
-  /** The list is at {@link BLOCK_MAX_DEPTH}: a block here would nest past what the validator accepts. */
-  TooDeep = 'too-deep',
-  /** An answer's own list, or an item's use: nothing in it may ask a question. */
-  NoQuestions = 'no-questions',
-}
-
-/** Why `type` may not go into a list at `place`, or `null` when it may. The one rule both chooser halves and a card's menu read. */
-export function missingReason(type: ActionData['type'], place: ListPlace): MissingActionReason | null {
-  if (place.depth >= BLOCK_MAX_DEPTH && isBlockAction({ type } as ActionData)) return MissingActionReason.TooDeep
-  // `open-bag` makes a question too, so it stays out of an answer as well.
-  if (!place.questions && (type === 'ask' || type === 'open-bag')) return MissingActionReason.NoQuestions
-  return null
+/** Whether a block of `type` in a list at `place` would nest past what the validator accepts ({@link BLOCK_MAX_DEPTH}). */
+export function isTooDeep(type: ActionData['type'], { depth }: ListPlace): boolean {
+  return depth >= BLOCK_MAX_DEPTH && isBlockAction({ type } as ActionData)
 }
 
 /** The types an "Add action" chooser offers for a list at `place`, so the editor cannot write a list the validator refuses. */
 export function pickableActionTypes(place: ListPlace): ActionData['type'][] {
-  return ACTION_TYPES.filter((type) => missingReason(type, place) === null)
+  return ACTION_TYPES.filter((type) => !isTooDeep(type, place))
 }
 
 /** What an "Add action" chooser for a list at `place` shows: its sections, only those with something to pick. */
 export function actionMenuSections(place: ListPlace): ActionMenuSection[] {
   return groupBySection(pickableActionTypes(place))
-}
-
-/** Why some types are missing from that chooser, each reason once, in a fixed order. */
-export function missingActionReasons(place: ListPlace): MissingActionReason[] {
-  const reasons = new Set(ACTION_TYPES.map((type) => missingReason(type, place)))
-  return Object.values(MissingActionReason).filter((reason) => reasons.has(reason))
 }
 
 export type IfAction = Extract<ActionData, { type: 'if' }>

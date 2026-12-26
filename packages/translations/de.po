@@ -822,10 +822,6 @@ msgstr "Eine Stelle auf der Karte"
 msgid "A price of 0 uses the item’s own price."
 msgstr "Bei 0 gilt der Preis des Gegenstands."
 
-#. Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
-msgid "A question cannot go in here. Put it in the first list of a person or a thing."
-msgstr "Eine Frage geht hier nicht. Setz sie in die erste Liste einer Person oder eines Dings."
-
 msgid "A spear hits things a step further away, but takes longer between swings"
 msgstr "Ein Speer trifft Dinge einen Schritt weiter weg, braucht aber länger zwischen den Schlägen"
 
@@ -999,6 +995,11 @@ msgstr[1] "Fügt hinzu: %s und %d weitere"
 msgid "After the next door they are at home again"
 msgstr "Nach der nächsten Tür ist diese Figur wieder zu Hause"
 
+#. Translators: below a question; %1$s is one of its answers and %2$s the question that is asked after it.
+#, javascript-format
+msgid "After “%1$s”: %2$s"
+msgstr "Nach „%1$s“: %2$s"
+
 msgid "All"
 msgstr "Alle"
 
@@ -1145,9 +1146,6 @@ msgstr "Frage stellen"
 #, javascript-format
 msgid "Ask: %1$s"
 msgstr "Fragen: %1$s"
-
-msgid "Asks a question, and one is already open here"
-msgstr "Fragt etwas, und hier ist schon eine Frage offen"
 
 msgid "At hero height"
 msgstr "Auf Höhe der Spielfigur"
@@ -2505,6 +2503,9 @@ msgstr "Gibt ihn her"
 msgid "Gives it, on %s"
 msgstr "Gibt ihn her, auf %s"
 
+msgid "Go back to"
+msgstr "Zurück zu"
+
 msgid "Go back, then make a chest in the Library"
 msgstr "Geh zurück und mach in der Bibliothek eine Truhe"
 
@@ -3224,6 +3225,11 @@ msgstr "Zeile entfernt"
 msgid "Listen"
 msgstr "Anhören"
 
+#. Translators: in a list of actions inside so many others that no question, "Only if" or "Repeat" fits in; %d is that number.
+#, javascript-format
+msgid "Lists go no deeper than this (%d). For more, add “Play a scene”."
+msgstr "Tiefer gehen Listen nicht (%d). Für mehr nimm „Szene spielen“."
+
 msgid "Load"
 msgstr "Laden"
 
@@ -3742,11 +3748,6 @@ msgstr "Das nicht mehr sagen?"
 
 msgid "No map yet"
 msgstr "Noch keine Karte"
-
-#. Translators: a dimmed row of the "Add action" dialog; %d is the most levels lists may nest.
-#, javascript-format
-msgid "No more lists in here, this is as deep as they go (%d)"
-msgstr "Tiefer geht es nicht: höchstens %d Listen ineinander"
 
 msgid "No music"
 msgstr "Keine Musik"
@@ -6052,6 +6053,11 @@ msgstr "Dann"
 msgid "Then come the credits, if there are any"
 msgstr "Danach kommen die Mitwirkenden, falls es welche gibt"
 
+#. Translators: below the words of a thing; %s is the question it asks after them.
+#, javascript-format
+msgid "Then it asks: %s"
+msgstr "Dann kommt die Frage: %s"
+
 #. Translators: above the words of a branch: “If the key is in the bag. Then it says: …. Otherwise it says: …”.
 msgid "Then it says"
 msgstr "Dann heißt es"
@@ -6209,6 +6215,11 @@ msgstr "Das ist jetzt anders. Nichts wurde rückgängig gemacht."
 msgid "This is in another tileset of the map:"
 msgstr "Das gibt es in einem anderen Kachelsatz der Karte:"
 
+#. Translators: lists of actions inside each other; %1$s is the number of the one somebody is in, %2$s the highest there can be.
+#, javascript-format
+msgid "This is list %1$s. They go down to number %2$s."
+msgstr "Das ist Liste %1$s. Es geht bis Nummer %2$s."
+
 msgid "This is not true"
 msgstr "Das stimmt nicht"
 
@@ -6294,9 +6305,6 @@ msgstr "Dieser Spielstand ließ sich nicht öffnen"
 
 msgid "This save is damaged"
 msgstr "Dieser Spielstand ist beschädigt"
-
-msgid "This scene asks a question, and one is already open here. The game skips it."
-msgstr "Diese Szene fragt etwas, und hier ist schon eine Frage offen. Das Spiel überspringt sie."
 
 msgid "This scene is still used"
 msgstr "Diese Szene wird noch benutzt"
@@ -7145,6 +7153,9 @@ msgstr "Gestern"
 
 msgid "You are already building together. Leave that game first."
 msgstr "Ihr baut schon zusammen. Geh erst aus dem anderen Spiel raus."
+
+msgid "You are here"
+msgstr "Hier bist du"
 
 msgid "You are in! Open a map and build together."
 msgstr "Du bist dabei! Öffne eine Karte und baut zusammen."

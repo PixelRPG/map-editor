@@ -3,7 +3,8 @@ import { type ActionData, isSlotId, type SlotId } from '@pixelrpg/engine'
 import { secondsNumber } from '../common/seconds.ts'
 import { conditionText } from './condition-summary.ts'
 import { moodWord } from './mood-picker-row.ts'
-import { ActionSection, type SummaryText } from './event-action-model.ts'
+import { ActionSection, type SummaryText, type WordsOf } from './event-action-model.ts'
+import type { OutlineWords } from './question-outline.model.ts'
 
 /** Fill `%1$s`, `%2$s`, … so a translation may reorder what it shows. */
 function fill(template: string, ...args: Array<string | number>): string {
@@ -80,6 +81,17 @@ export function summaryText(): SummaryText {
     // Translators: the title of the action that ends the game; %1$s is the text the player reads then.
     endGame: (words) => (words ? fill(_('The game ends: %1$s'), words) : _('The game ends')),
     newerAction: () => _('From a newer version'),
+  }
+}
+
+/** The words of {@link asksOn} and {@link answersOf}; `says` reads the language that is being written. */
+export function outlineWords(says: WordsOf): OutlineWords {
+  return {
+    says,
+    answer: (index) => _('Answer %d').replace('%d', String(index + 1)),
+    noWords: _('…'),
+    // Translators: below a question; %1$s is one of its answers and %2$s the question that is asked after it.
+    asksOn: (answer, question) => fill(_('After “%1$s”: %2$s'), answer, question),
   }
 }
 

@@ -63,6 +63,7 @@ export function withEveryTime(block: IfAction, items: readonly ItemChoice[], eve
   const asked = askedFor(block.condition, items)
   if (!asked || isWantedEveryTime(block, items) !== !every) return block
   const then = block.then.map((action) => (takes(action, asked.itemId) ? withOnce(action, !every) : action))
+  // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
   return { ...block, then: withRewards(then, !every) }
 }
 

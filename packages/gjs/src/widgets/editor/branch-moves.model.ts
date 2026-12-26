@@ -1,7 +1,7 @@
 import { type ActionData, blockBodies } from '@pixelrpg/engine'
 
 import { type ActionPath, bodyList, type ListPlace, resolveList } from './action-list-path.model.ts'
-import { missingReason, withOtherwise } from './event-action-model.ts'
+import { isTooDeep, withOtherwise } from './event-action-model.ts'
 
 /** GTK-free half of a card's way into a branch of the block beside it, and out of the branch it is in. */
 
@@ -9,21 +9,18 @@ import { missingReason, withOtherwise } from './event-action-model.ts'
 export interface BranchBeside {
   readonly block: ActionData
   readonly body: string
-  /** Whether the card may be in there: an answer asks no second question, and lists nest only so deep. */
+  /** Whether the card may be in there: lists nest only so deep. */
   readonly fits: boolean
 }
 
 /** Whether `action`, with all it holds, may be in a list at `place`. */
 export function fitsInto(action: ActionData, place: ListPlace): boolean {
-  if (missingReason(action.type, place) !== null) return false
-  const inside = placeInside(action, place)
+  if (isTooDeep(action.type, place)) return false
+  const inside = placeInside(place)
   return blockBodies(action).every((body) => body.every((held) => fitsInto(held, inside)))
 }
 
-const placeInside = (block: ActionData, place: ListPlace): ListPlace => ({
-  depth: place.depth + 1,
-  questions: place.questions && block.type !== 'ask',
-})
+const placeInside = ({ depth }: ListPlace): ListPlace => ({ depth: depth + 1 })
 
 function bodiesOf(action: ActionData | undefined): string[] {
   if (action?.type === 'if') return ['then', 'otherwise']
@@ -34,7 +31,7 @@ function bodiesOf(action: ActionData | undefined): string[] {
 /** The branches the card at `index` could go into. `list` is at `place`. */
 export function branchesBeside(list: readonly ActionData[], index: number, place: ListPlace): BranchBeside[] {
   return [list[index - 1], list[index + 1]].flatMap((block) =>
-    bodiesOf(block).map((body) => ({ block, body, fits: fitsInto(list[index], placeInside(block, place)) })),
+    bodiesOf(block).map((body) => ({ block, body, fits: fitsInto(list[index], placeInside(place)) })),
   )
 }
 

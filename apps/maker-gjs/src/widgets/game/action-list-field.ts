@@ -7,8 +7,8 @@ import { type ComponentRefOptions, EventActionListEditor, signalsOf } from '@pix
  * plain list and handing back a plain list.
  */
 export function actionListField(options: {
-  /** False for a list that may not ask anything (an item's use). */
-  readonly questions?: boolean
+  /** For what using an item does: the list belongs to no thing on a map. */
+  readonly ofItem?: boolean
   /** False while the dialog holds an unsaved draft: no row leads away from it. */
   readonly mayLeave?: boolean
   readonly title: string
@@ -24,7 +24,7 @@ export function actionListField(options: {
   onChange(actions: ActionData[]): void
 }): EventActionListEditor {
   const editor = new EventActionListEditor({
-    questions: options.questions ?? true,
+    ofItem: options.ofItem,
     mayLeave: options.mayLeave,
     title: options.title,
     emptyText: options.emptyText,

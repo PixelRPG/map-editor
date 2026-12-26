@@ -20,7 +20,6 @@ import {
   resolveText,
   type RoutineDefinition,
   routineEndsIn,
-  routineMayAsk,
   routinesRunBy,
   type SpriteRef,
   type TaskData,
@@ -56,7 +55,7 @@ export type ItemOption = RefOption & { picture?: SpriteRef; isKey?: true; isWeap
 export type FlagOption = RefOption & { kind?: FlagKind; own?: boolean }
 
 /** A routine as the pickers list it, with what the "may it stand here" rules read. */
-export type RoutineOption = RefOption & { mayAsk: boolean; runs: string[]; ends: boolean; empty: boolean }
+export type RoutineOption = RefOption & { runs: string[]; ends: boolean; empty: boolean }
 
 /** The entity definition with the given id, or `null`. */
 export function findEntityById(entities: readonly EntityDefinition[], id: string): EntityDefinition | null {
@@ -141,7 +140,6 @@ export function buildRefOptions(
     routines: routines.map((r) => ({
       value: r.id,
       label: r.name,
-      mayAsk: routineMayAsk(routines, r.id),
       runs: routinesRunBy(routines, r.id),
       ends: routineEnds(r.id),
       empty: r.actions.length === 0,

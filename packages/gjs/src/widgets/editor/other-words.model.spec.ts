@@ -50,6 +50,19 @@ export default async () => {
       expect(only.otherwise).toStrictEqual([ask])
     })
 
+    await it('takes a question along whose answer asks another one', async () => {
+      const swim = { id: 'swim', type: 'ask', prompt: 'Can you swim?', options: [] } as unknown as ActionData
+      const help = {
+        id: 'help',
+        type: 'ask',
+        prompt: 'Help me?',
+        options: [{ id: 'yes', label: 'Yes', actions: [swim] }],
+      } as ActionData
+      const [block, ...rest] = withOtherWords({ lines: ['Hello'] }, [help], HAS_BELL)
+      expect(rest).toStrictEqual([])
+      expect(block.otherwise?.at(-1)).toStrictEqual(help)
+    })
+
     await it('leaves a question outside that would nest too deep in there', async () => {
       let deep = { id: 'ask', type: 'ask', prompt: '', options: [] } as unknown as ActionData
       for (let i = 0; i < 7; i++) deep = { id: `r${i}`, type: 'repeat', times: 1, actions: [deep] } as ActionData
