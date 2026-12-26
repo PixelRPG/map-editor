@@ -304,7 +304,11 @@ function namePage(
   let picked: Picture | null = null
   const sameName = (label: string) => label.trim().toLocaleLowerCase() === entry.get_text().trim().toLocaleLowerCase()
   const known = () => items.find(({ value, label }) => (itemId ? value === itemId : sameName(label)))
-  const chosenPicture = () => picked ?? (known() ? null : (pictureForName?.(entry.get_text()) ?? null))
+  const chosenPicture = () => {
+    // Without the row nobody sees one: a person or a chest does not look like its name.
+    if (picked || !look || known()) return picked
+    return pictureForName?.(entry.get_text()) ?? null
+  }
   const look =
     givesItem(template.id) && pictures
       ? pictureRow({

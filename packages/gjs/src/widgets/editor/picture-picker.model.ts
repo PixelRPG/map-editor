@@ -3,7 +3,15 @@
 
 import type { ComponentData, ComponentSpec } from '@pixelrpg/engine'
 
-import { isWholeWord, matchOf, meantWords, searchedText, type TypedWords, typedWords } from '../../utils/find-words.ts'
+import {
+  isWholeWord,
+  matchOf,
+  meantWords,
+  type SearchedText,
+  searchedText,
+  type TypedWords,
+  typedWords,
+} from '../../utils/find-words.ts'
 import type { SheetSpan } from './tile-sheet.geometry.ts'
 
 /** The fields of a sprite set this reads; structurally a part of `SpriteSetData`. */
@@ -89,7 +97,12 @@ export type Typed = string | TypedWords
  * of a word, and "Brücke" also by "Bruecke" and "Brucke".
  */
 export function hasWord(text: string, wanted: Typed, whole = false): boolean {
-  const match = matchOf(searchedText(text), typeof wanted === 'string' ? typedWords(wanted) : wanted)
+  return fits(searchedText(text), typeof wanted === 'string' ? typedWords(wanted) : wanted, whole)
+}
+
+/** {@link hasWord} for a text and words that are asked for again and again. */
+export function fits(text: SearchedText, wanted: TypedWords, whole: boolean): boolean {
+  const match = matchOf(text, wanted)
   return match !== null && (!whole || isWholeWord(match))
 }
 
@@ -104,15 +117,25 @@ export function cellsCalled(set: PictureSetData, typed: Typed, wordsOf: (tag: st
 }
 
 function cellsNamed(set: PictureSetData, typed: Typed, wordsOf: (tag: string) => string, whole: boolean): Set<number> {
-  const isIn = (text: string) => hasWord(text, typed, whole)
-  const known = new Map<string, boolean>()
-  const isTag = (tag: string) => {
-    const hit = known.get(tag) ?? (isIn(tag) || isIn(wordsOf(tag)))
-    known.set(tag, hit)
-    return hit
-  }
-  const hits = set.sprites.filter(({ name = '', tags = [] }) => isIn(name) || tags.some(isTag))
+  const wanted = typeof typed === 'string' ? typedWords(typed) : typed
+  const isIn = (text: string) => fits(searchedText(text), wanted, whole)
+  // A sheet has thousands of pictures, but only so many different words.
+  const isName = once(isIn)
+  const isTag = once((tag) => isIn(tag) || isIn(wordsOf(tag)))
+  const hits = set.sprites.filter(({ name, tags }) => (name ? isName(name) : false) || tags?.some(isTag))
   return new Set(hits.map(({ row, col }) => row * set.columns + col))
+}
+
+/** `answer`, which is asked once for each text only. */
+export function once<T>(answer: (text: string) => T): (text: string) => T {
+  const known = new Map<string, T>()
+  return (text) => {
+    const before = known.get(text)
+    if (before !== undefined || known.has(text)) return before as T
+    const now = answer(text)
+    known.set(text, now)
+    return now
+  }
 }
 
 /** Whether a picture of `set` is called just `typed`, and not only something that begins like it. */

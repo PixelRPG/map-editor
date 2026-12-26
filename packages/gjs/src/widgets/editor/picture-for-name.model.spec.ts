@@ -57,6 +57,25 @@ export default async () => {
       expect([find('Letter to Granny'), find('Old jewel'), find('Gemini')]).toStrictEqual(['sheet 5', 'sheet 3', null])
     })
 
+    await it('takes the first of two that are as good, whichever tag comes first', async () => {
+      const sprites = [sprite(0, ['wall', 'gem-red', 'red']), sprite(1, ['Rubin']), sprite(2, ['gem-red'])]
+      const sets = [{ id: 'sheet', data: { columns: 20, sprites } }]
+      const words = (tag: string) => (tag === 'Rubin' ? '' : tag === 'gem-red' ? 'Gem Rubin' : wordsOf(tag))
+      expect(pictureForName(sets, 'Rubin', words)).toStrictEqual({ spriteSetId: 'sheet', spriteId: 1 })
+    })
+
+    await it('looks at each tag of a big sheet once, however many pictures have it and words the name has', async () => {
+      const tags = Object.keys(WORDS)
+      const sprites = Array.from({ length: 2000 }, (_none, id) => sprite(id, [tags[id % tags.length]]))
+      const asked: string[] = []
+      const words = (tag: string) => {
+        asked.push(tag)
+        return wordsOf(tag)
+      }
+      expect(pictureForName([{ id: 'sheet', data: { columns: 50, sprites } }], 'My old grumpy uncle', words)).toBe(null)
+      expect(asked.length <= 2 * tags.length).toBe(true)
+    })
+
     await it('hears the word at the end of a longer one, where no whole word fits', async () => {
       const key = [{ id: 'sheet', data: { columns: 20, sprites: [sprite(0, ['wall']), sprite(1, ['key-gold'])] } }]
       const german = (tag: string) => (tag.startsWith('key') ? 'Schlüssel Tür' : wordsOf(tag))

@@ -11,6 +11,7 @@ import {
   sharedWords,
   SORTS,
   tagsWritten,
+  wordLists,
   wordOfTile,
 } from './picture-words.ts'
 
@@ -100,6 +101,13 @@ export default async () => {
     ]
     for (const { finds, not, wordsOf } of languages) {
       for (const [typed, [col, row]] of Object.entries(finds)) {
+        await it('puts its words together once, not for every tag and letter', async () => {
+          const lists = wordLists()
+          pictureWords('gem-red')
+          picturesToLookFor(new Set(['tree']))
+          expect(wordLists() === lists).toBe(true)
+        })
+
         await it(`are found by "${typed}"`, async () => {
           expect(cellsCalled(sheet, typed, wordsOf).has(row * sheet.columns + col)).toBe(true)
         })
