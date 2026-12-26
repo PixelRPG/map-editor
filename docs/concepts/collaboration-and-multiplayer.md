@@ -196,8 +196,12 @@ interface Operation<K extends string = string, P = unknown> {
   origin?: string
   /** The map the command edited; missing = an older peer. */
   mapId?: string
-  /** Set by the host: how many of the guest's edits it had in. */
+  /** How many edits of the receiver the sender had in. */
   seen?: number
+  /** Whose edit it is, when the host passes on what another guest did. */
+  by?: string
+  /** With `by`: how many edits of the receiver that guest had seen, when fewer than the host. */
+  knew?: number
   /** Name of a tile edit, the same when it is undone and done again. */
   edit?: string
   /** Tile edits of the sender, by map, that can no longer be undone or done again. */
@@ -211,25 +215,35 @@ Undo replication is the `direction` field: a peer's undo re-sends the full comma
 
 Attribution is the `origin` field: when the in-process AI collaborator (see [`ai-collaborator.md`](ai-collaborator.md)) initiates a mutation via Control/MCP, the op carries `origin = ASSISTANT_PEER_ID` so receivers can show it as the AI's edit. `origin` is **deliberately separate from `peerId`** — the op is still sent, sequenced, echo-filtered and watermark-deduped as the hosting peer's op (`(peerId, seq)` stays the transport identity); swapping `peerId` to the assistant's id would fork those keys. Absent `origin` = the sending peer's own user (also what pre-origin peers send, so the field is backward compatible). Receivers expose it via `EngineEvent.REMOTE_COMMAND_APPLIED`.
 
-### Host-sequencer: shipped v1 vs target design
+### Host-sequencer: a line for each guest
 
-**Shipped v1 is apply-on-arrival, not host-sequenced.** Each peer stamps its own locally monotonic `seq` (write-only today — receivers don't depend on it; see the note in `session-controller.ts`), sends on the reliable **ordered** channel, and every receiver applies inbound ops as they arrive. Per-channel SCTP ordering guarantees one peer's ops apply in their send order; there is **no validation, no global ordering, no conflict resolution** between peers. Two peers painting the same tile concurrently converge only because tile-paint is last-writer-wins per receiver — good enough for pair-editing, verified live.
-
-The **target design** keeps the host (Player 1) as sequencer — receive, validate, assign global `seq`, broadcast — which is what mid-session consistency guarantees, op validation (anti-cheat for game ops), and deterministic convergence will need:
+The host orders. A guest talks to the host and to nobody else. `CollabSession` is the whole session, and holds one `CollabLink` for each person at the other end: a guest has one, the host one per guest.
 
 ```
-   Peer (non-host)              Host (Player 1)              Other Peers
-        │                              │                          │
-        ├─── op (no seq) ────────────▶│                          │
-        │                              │                          │
-        │                  validate + assign seq                  │
-        │                              │                          │
-        │◀───── broadcast(seq=N) ─────┼─── broadcast(seq=N) ────▶│
-        │                              │                          │
-   apply locally                  apply locally               apply locally
+   Tom                        Host                         Eva
+    │── edit (seq 7) ─────────▶│                            │
+    │  (in his game already)   │ applies it, and in the     │
+    │                          │ same moment passes it on   │
+    │                          │── edit (seq 4, by Tom) ───▶│
+    │                          │                            │ applies it
 ```
 
-Under the sequencer, a non-host peer's local application stays optimistic — apply immediately, reconcile when the broadcast comes back (revert if the host rejected, re-order if the host interleaved other ops). The shipped `Operation` envelope (`peerId` + `seq`) is forward-compatible: the sequencer rewrites `seq` on receipt without changing the wire shape.
+- **A line is a whole pair.** Each one counts its own edits in both directions and has its own router, waiting edits, `UnconfirmedOps`, `EditsUnderway` and map check; the store keeps one `RecordOrder` and one `FileExchange` per line. All that this document says of "the host" and "the guest" is true for every line by itself.
+- **The host passes an edit on in the moment it applies it** (`CollabLink.passOn`, `ProjectStore._passOn`), with its own `peerId` and the next `seq` of that line. So every guest gets the edits of everybody in the one order the host applied them, once. What the host does not apply (its map is deleted) it does not pass on.
+- **`by`** says whose edit it was, by peer id. Nothing on screen reads it yet: messages still name the first friend, and only edits of the assistant flash (`origin`). It is there now so that an app from today can say it later.
+- **`knew`** is for words that were lost. The host had Eva's edit when it passed on Tom's, so `seen` alone says that nothing crossed. `knew` is the first edit of Eva's that Tom did not know (`EditsUnderway.firstUnseen`), and only then does Eva hear that he wrote over hers. The host itself keeps quiet when the words were not its own (`RecordOrder.isOurLoss`).
+- **Tiles know in which copy they are.** `TileHistory` keeps for each line which edits that guest has by name and which only inside the copy they joined with (`share`, `leave`). An undo of an older stroke is sent as plain ground to those who only have the copy (`groundAfter`).
+- **Somebody joins while the others build.** The copy is taken once no edit is half in (`CollabSession.calm`), and in that same moment the line begins to get edits (`inGame`). So each edit is either in the copy or comes after it. The lists of maps and sheets are fixed at the start of the copy; what is deleted or imported while the files are read follows as an edit.
+- **What waits on the guest's side while the game opens** keeps the order in which it came: `SinkBuffer`s for different kinds of changes share one line (`Waiting[]`). With a queue each, a map that was made and deleted meanwhile came out deleted first and then made.
+- **Files** (sounds, pictures): a guest asks the host only. When the host is still getting that file from another guest, it answers once it is there (`FileExchange.awaited`).
+- **Presence** goes through the host unchanged, with the peer id of whoever it is about. The host takes it from a guest only for that guest. Somebody new is told what the others last said.
+- **Somebody leaves:** their line ends, the host says `leave` for them, their tile edits become ground (`settled`), and the others go on. Somebody who comes back before the host has missed them gets a new line, and the old one is closed (`CollabSession.known`).
+
+**Older apps.** To a guest, a session with others in it looks like a session with a host who does a lot: the order, the counts and the fields are those of a pair. An older guest passes over `by` and `knew`. It takes the edits of another guest for the host's, and does not hear when another guest wrote over its words.
+
+**How many** is one number, `MAX_GUESTS` in `session-service.ts`. It is 1 for now: what one sees with several friends, and what happens to a friend whose app is too slow, comes with the step that raises it (`TODO.md`).
+
+For game ops the host will also have to validate, and a guest's own prediction may be taken back. That is phase 6; the envelope stays the same.
 
 ### Editor operation vocabulary
 
@@ -454,7 +468,7 @@ One's own edit of a map that is not on screen (`ProjectStore.changePlacement`: t
 
 The queue stands still while an engine is coming, a map is being loaded or no project is open. That is what makes "lost" and "painted twice" impossible: the data of a map and its tiles on screen are never written at the same time. When the engine still holds the tiles of a map it does not show, `Engine.releaseMap` folds them into the data first.
 
-The queue has a limit (`MAX_WAITING_EDITS`, 5000), far above what two people make while a map opens. Edits beyond it are given up, the ones already waiting are still applied, and both sides are told that their games are not the same any more. `SinkBuffer`, where changes of the project wait for it to open, has a limit too, with the same outcome.
+The queue has a limit (`MAX_WAITING_EDITS`, 5000), far above what two people make while a map opens. Edits beyond it are given up, the ones already waiting are still applied, and both sides are told that their games are not the same any more. `SinkBuffer`, where changes of the project wait for it to open, has a limit too, with the same outcome. Both are counted for each line.
 
 - **Undo** belongs to the map and lasts as long as the project is open (`EditHistories`, see [`editor-architecture.md`](editor-architecture.md)). A step undone after a visit elsewhere takes away only itself, so what the friend changed meanwhile stays. An undo of the peer travels as an edit of its own and works on closed maps too.
 - **An undo leaves alone what the friend has worked on since** (`services/friends-work.ts`, `engine/careful-step.ts`). It counts as done, so the next one goes on to the step before, and the one who undoes reads one sentence with the friend's name.
@@ -531,7 +545,7 @@ The spec is one table over every kind of page, `apps/maker-gjs/src/widgets/typin
 
 ### Ending a session
 
-`__session/end` is the last message on the op channel. Whoever presses the button takes nothing in from that moment, not even what had arrived and was waiting; the state is back before the room and the line are closed. The other side first puts in what was sent before the goodbye, then says who ended it and that the copy stays. A line that breaks without a goodbye is told apart from one that was ended. One session is one pair, but the room outlives it: when the guest leaves or the connection breaks, the host is back to `hosting` with the same code, and the guest can come back. Where the connection broke, the guest's message has a button for it, “Join again”. Only the host's own button, opening another game or closing the app ends the sharing.
+`__session/end` is the last message on the op channel. Whoever presses the button takes nothing in from that moment, not even what had arrived and was waiting; the state is back before the room and the line are closed. The other side first puts in what was sent before the goodbye, then says who ended it and that the copy stays. A line that breaks without a goodbye is told apart from one that was ended. The room outlives the lines: when the last guest leaves or the connection breaks, the host is back to `hosting` with the same code, and the guest can come back. While others are still there the session goes on, and only `guest-left` is said. Where the connection broke, the guest's message has a button for it, “Join again”. Only the host's own button, opening another game or closing the app ends the sharing.
 
 **Closing the app** is the same goodbye: the app stays until the other side has read it, at most a second.
 
@@ -558,7 +572,7 @@ A join rejects with a `JoinError` that carries one of four problems a person can
 - **Header avatar bubbles** — up to 5 peer avatars + "+N" overflow. Each is colour-coded to that peer's id; the colour also tints their cursor + selection-highlight on the map. Click a bubble → camera jumps to that peer's current viewport.
 - **Live cursors** — every peer's pointer position renders as a labelled arrow on the map and (less prominently) on the atlas / cast / tiles views. Awareness-channel only (unreliable, throttled to 10 Hz per peer per § "Awareness payload size" open question).
 - **Selection highlights** — the tile / placement another peer has selected gets a coloured ring in their avatar colour, so two users don't simultaneously edit the same thing without knowing.
-- **No soft-locks, no approval prompts** — anyone can paint anything. Concurrent edits on the same tile currently resolve last-writer-wins per receiver (apply-on-arrival); host-sequencer ordering + a `[PeerName] painted here first` toast for the loser are part of the target design above.
+- **No soft-locks, no approval prompts** — anyone can paint anything. Concurrent edits on the same tile end as the host orders them.
 - **No voice, no chat** — out of scope for v1. The unreliable channel is reserved for awareness only.
 
 ### Out of v1 scope
@@ -586,6 +600,7 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 | 3d | **Op-log broadcast** — `SessionController` relays `COMMAND_EXECUTED`/`COMMAND_REVERTED` onto `PeerSession`; inbound ops feed `applyRemote`. **Verified live: host paint → joiner sync.** | **landed** |
 | 3e | **Join-by-room-id + snapshot-on-join** — `SessionService.joinByRoomId` + `SnapshotExchange` (host captures full project, chunked over the wire; joiner sandboxes + loads). Edits made meanwhile wait and are deduped via the snapshot's `opWatermark`. LAN path verified. | **landed** (LAN); `pixelrpg://` URL parse/build shipped (`pixelrpg-url.ts`) — the `x-scheme-handler` `.desktop` registration + a deployed relay are still pending |
 | 3f | **A session outlives the engine** — maps opened and left on either side, edits to maps that are not on screen, a goodbye message, a fingerprint per map. | **landed** |
+| 3g | **Several guests at one host** — a line for each guest, the host passes edits, files and presence on in its order. | **landed** (lines and order; the limit is still one guest) |
 | 4 | Editor awareness layer — live cursors, presence, **per-peer selection outlines in the peer's colour** (`colourForPeer`, `sessionColours`), participants toolbar w/ follow-camera, + an in-process AI collaborator. | **landed** |
 | 5 | `InputSourceComponent` runtime + local split-screen support. | planned |
 | 6 | Game op vocabulary + host-authoritative simulation + snapshot-on-join. | planned |
@@ -597,11 +612,12 @@ Most of the shared work lands *implicitly* as we land the earlier object-system 
 - **Op-log / commands** — `packages/engine/src/commands/` (`types.ts` `Command`/`Operation`, `paint-tile.command.ts`, `object-placement.command.ts`, `zone.command.ts`, `registry.ts`). New mutations MUST register here — enforced by `registry.spec.ts` (auto-discovery) + CI.
 - **Sync layer** — `packages/engine/src/sync/`: `peer-session.ts` (WebRTC), `peer-pulse.ts` (is the other app still there), `session-controller.ts` (op-log ↔ peer bridge), `awareness.ts` + `remote-cursor-renderer.ts` (cursors + per-peer selection), `snapshot-exchange.ts` + `project-snapshot.ts` (snapshot-on-join, incl. `opWatermark`), `op-watermark.ts` (which edits a snapshot holds already), `services/received-file.ts` (what may be stored of a file from somebody else), `apply-operation.ts` (an edit on a map without an engine), `map-digest.ts` (fingerprint of a map), `project-record.ts` (order, merging and fingerprint of the project record), `session-protocol.ts` (`__session/*` messages), `project-operations.ts` (`__project/*` cast / sprite-set / project-meta / map-editor-data sync), `in-memory-transport.ts` (test harness/fakes).
 - **Project-op wiring (maker)** — `apps/maker-gjs/src/services/collab-session.ts` (`sendProjectOp` / `onProjectOpReceived` for entities and sheet edits; `sendSpriteSetAdd` / `onSpriteSetAddReceived` + reassemblers for chunked sprite-set transfers) ↔ `cast-controller.ts` (`applyRemoteProjectOp` / `applyRemoteSpriteSetAdd` + per-mutation broadcast; `tiles-controller.ts` delegates Solid/Surface edits here), wired in `services/session-coordinator.ts`.
-- **App orchestration** — `apps/maker-gjs/src/services/`: `session-service.ts` (lifecycle state machine) with `join-error.ts`, `session-state.ts` (pure state transitions), `session-discovery-index.ts` and `session-open-flow.ts`; `collab-session.ts` (per-session wiring: cursor + selection broadcast) with `collab-map-ops.ts` (`MapOpRouter`), `closed-maps.ts`, `collab-own-ops.ts` (`UnconfirmedOps`), `collab-map-check.ts`, `file-exchange.ts` (sounds, title picture and licence texts, asked for and given), `collab-inbound-route.ts` (inbound demux), `collab-op-stamper.ts` (peer/seq stamping) and `collab-peer-colour.ts` (`colourForPeer`); `lan-discovery.ts` / `lan-signalling.ts` / `relay-signalling.ts`. `session-coordinator.ts` owns the session lifetime from the window's side.
+- **App orchestration** — `apps/maker-gjs/src/services/`: `session-service.ts` (lifecycle state machine) with `join-error.ts`, `session-state.ts` (pure state transitions), `session-discovery-index.ts` and `session-open-flow.ts`; `collab-session.ts` (the whole session: who is in, passing on, cursor + selection broadcast) with `collab-link.ts` (`CollabLink`, the line to one person), `collab-map-ops.ts` (`MapOpRouter`), `closed-maps.ts`, `collab-own-ops.ts` (`UnconfirmedOps`), `collab-map-check.ts`, `file-exchange.ts` (sounds, title picture and licence texts, asked for and given), `collab-inbound-route.ts` (inbound demux), `collab-op-stamper.ts` (peer/seq stamping) and `collab-peer-colour.ts` (`colourForPeer`); `lan-discovery.ts` / `lan-signalling.ts` / `relay-signalling.ts`. `session-coordinator.ts` owns the session lifetime from the window's side.
 - **AI collaborator** — `Engine` assistant API + `apps/maker-gjs/src/widgets/together-dialog.ts` (the roster, Follow and the AI switch) with `packages/gjs/src/widgets/editor/roster-chip.ts` (`RosterChip`, the in-canvas avatar stack that opens it), driven from `apps/maker-gjs/src/services/collab-presence-controller.ts`; peer location is derived in `apps/maker-gjs/src/services/peer-places.ts` and drawn by `packages/gjs/src/widgets/common/peer-dots.ts`; attributed remote edits flash through `packages/engine/src/services/peer-edit-flash.ts` + `edit-flash.ts` (the footprint comes from `Command.footprint()`); see [`ai-collaborator.md`](ai-collaborator.md).
 - **Enforcement** — the collaboration contract is stated in the repo-root `AGENTS.md` ("Transport-ready primitives", constraints 2 + 5 + the litmus), and `@pixelrpg/engine`'s test suite (collab round-trip + registry-completeness) runs in CI.
 
-- **Two people at random** — `apps/maker-gjs/src/services/two-at-random.gjs.spec.ts`: two real stores on real folders do whatever comes to their mind over a slow line, and afterwards both have the same game, file for file, that opens again, and nobody was told that the games differ. One run is about the edges of a map: one makes it larger and smaller, the ground growing along, where the other paints. After a change of how edits cross, run it with other seeds: `PIXELRPG_SEEDS=100-115 PIXELRPG_TEST_PART=atRandom`.
+- **Several at a host** — `session-of-many.spec.ts`: passing on, one order, undo, joining late, leaving and coming back, with two and three guests on in-memory lines.
+- **Two and more people at random** — `apps/maker-gjs/src/services/two-at-random.gjs.spec.ts`: two to four real stores on real folders do whatever comes to their mind over slow lines, the third and fourth joining while the others build, and afterwards all have the same game, file for file, that opens again, and nobody was told that the games differ. One run is about the edges of a map: one makes it larger and smaller, the ground growing along, where the other paints. After a change of how edits cross, run it with other seeds: `PIXELRPG_SEEDS=100-115 PIXELRPG_TEST_PART=atRandom`.
 
 ## Related concepts
 

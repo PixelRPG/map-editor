@@ -49,6 +49,8 @@ export type MapOpEngine = Pick<Engine, 'currentMapId' | 'whenSettled' | 'whenRun
 export interface MapOpRouterOptions {
   /** Edits of our own that the sender of `op` had not seen, oldest first; they are put on top again. */
   crossedBy?(op: Operation): readonly OwnEdit[]
+  /** `op` is in the map now. */
+  applied?(op: Operation): void
   /** `op` is dealt with, whether it could be applied or not. */
   done(op: Operation): void
   /** An edit could not be applied: this map is no longer the same as the peer's. */
@@ -195,7 +197,9 @@ export class MapOpRouter {
     } catch (error) {
       log.warn(`could not apply ${op.kind}`, error)
       this.options.failed(op.mapId, error)
+      return
     }
+    this.options.applied?.(op)
   }
 
   /** Resolves to why the wait failed, or `null`. */

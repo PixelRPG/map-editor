@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { SinkBuffer } from './collab-sink-buffer.ts'
+import { SinkBuffer, type Waiting } from './collab-sink-buffer.ts'
 
 export default async () => {
   await describe('SinkBuffer', async () => {
@@ -59,6 +59,19 @@ export default async () => {
       buffer.deliver('e')
       expect(seen).toStrictEqual(['a', 'b', 'e'])
       expect(full).toBe(2)
+    })
+
+    await it('keeps the order among several that share a line', async () => {
+      const line: Waiting[] = []
+      const [maps, edits] = [0, 1].map(() => new SinkBuffer<string>(10, () => {}, line))
+      edits.deliver('rename')
+      maps.deliver('new map')
+      edits.deliver('delete the map')
+      const seen: string[] = []
+      maps.set((v) => seen.push(v))
+      expect(seen).toStrictEqual([])
+      edits.set((v) => seen.push(v))
+      expect(seen).toStrictEqual(['rename', 'new map', 'delete the map'])
     })
 
     await it('reports the registered sink via get()', async () => {

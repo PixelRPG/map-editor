@@ -27,6 +27,8 @@ class Computer {
   readonly results: Array<{ arrived: readonly string[]; leftOut: readonly string[] }> = []
   readonly reads: string[] = []
   readonly sent: ProjectOp[] = []
+  /** Who this computer gets files from, when it gives them to somebody else. */
+  source: FileExchange | null = null
   readonly exchange = new FileExchange({
     send: (build) => void this.sent.push(JSON.parse(JSON.stringify(build({ peerId: 'p', seq: 0 })))),
     named: () => this.named,
@@ -36,6 +38,7 @@ class Computer {
       return this.files.get(path) ?? null
     },
     store: (path, bytes) => !!this.files.set(path, bytes),
+    awaited: (path) => this.source?.awaited(path) ?? null,
     done: (result) => this.results.push(result),
   })
 
@@ -72,6 +75,27 @@ export default async () => {
         talk(guest, host)
         expect(guest.files.get('sounds/dog.ogg')).toStrictEqual(ogg(size))
         expect(guest.results).toStrictEqual([{ arrived: ['sounds/dog.ogg'], leftOut: [] }])
+      }
+    })
+
+    await it('go on to a third one who asks while they are still on their way to the host', async () => {
+      const dog = 'sounds/dog.ogg'
+      for (const isThere of [true, false]) {
+        const [tom, host, eva] = [new Computer(), new Computer(), new Computer()].map((one) => one.names(dog))
+        const fromTom = new Computer().names(dog)
+        host.source = fromTom.exchange
+        if (isThere) tom.files.set(dog, ogg(50))
+        fromTom.exchange.want([dog])
+        eva.exchange.want([dog])
+        talk(eva, host)
+        expect(eva.results).toStrictEqual([])
+        if (isThere) {
+          talk(fromTom, tom)
+          host.files.set(dog, fromTom.files.get(dog) as Uint8Array)
+        } else fromTom.exchange.close()
+        await Promise.resolve()
+        talk(eva, host)
+        expect(eva.results).toStrictEqual([isThere ? { arrived: [dog], leftOut: [] } : { arrived: [], leftOut: [dog] }])
       }
     })
 
