@@ -6369,6 +6369,9 @@ msgstr "Wo kommt die Spielfigur an?"
 msgid "Where does the walk go?"
 msgstr "Wohin führt der Weg?"
 
+msgid "Where does this door lead?"
+msgstr "Wohin führt diese Tür?"
+
 msgid "Where is it?"
 msgstr "Wo ist es?"
 

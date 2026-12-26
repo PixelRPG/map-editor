@@ -20,6 +20,7 @@ import {
   type SaveSlotId,
   type SlotId,
   type MapData,
+  type ObjectPlacement,
   type WayTap,
   placementOverridesFrom,
   namedOnMap,
@@ -1138,6 +1139,11 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** What a thing on the open map is called; `null` when it is gone. */
   placementName(placementId: string): string | null {
     return this._definitionOf(placementId)?.name ?? null
+  }
+
+  /** A thing on the open map as it is now; `null` when it is gone. */
+  placementNow(placementId: string): ObjectPlacement | null {
+    return this._mapData?.objectPlacements?.find(({ id }) => id === placementId) ?? null
   }
 
   /** Delete one thing of the open map, with the way back. */

@@ -6368,6 +6368,9 @@ msgstr ""
 msgid "Where does the walk go?"
 msgstr ""
 
+msgid "Where does this door lead?"
+msgstr ""
+
 msgid "Where is it?"
 msgstr ""
 

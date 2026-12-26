@@ -23,6 +23,7 @@
   },
   "exports": {
     "./index.css": "./src/index.css",
+    "./door-target": "./src/widgets/editor/door-target.model.ts",
     "./drawing-picture": "./src/widgets/cast/drawing-picture.ts",
     "./find-words": "./src/utils/find-words.ts",
     "./live-count": "./src/utils/live-count.probe.ts",

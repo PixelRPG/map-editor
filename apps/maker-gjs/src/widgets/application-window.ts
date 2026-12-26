@@ -184,6 +184,7 @@ import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
+import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
 import { cutCheck } from '../services/map-size.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
@@ -803,6 +804,18 @@ export class ApplicationWindow
     this._arrivals.start(asker)
   }
 
+  /** Asks about a door as soon as it stands on the map, also about one that came with a piece. */
+  private readonly _newDoor = new NewDoorQuestion({
+    library: () => this._projectStore.data?.entityLibrary ?? [],
+    placementNow: (placementId) => this._scene_editor_view.placementNow(placementId),
+    show: (placementId) => {
+      const question = _('Where does this door lead?')
+      const toast = this._offer(question, _('Choose…'), () => this._askWhereDoorGoes(placementId))
+      toast.set_timeout(10)
+      return toast
+    },
+  })
+
   private _selectPlacement(placementId: string): void {
     this._engineCtl.engine?.setSelectedPlacements([placementId])
     this._scene_editor_view.highlightPlacement(placementId)
@@ -1237,6 +1250,7 @@ export class ApplicationWindow
       commandDone: (mapId, command, origin) => {
         this._firstSteps.commandDone(mapId, command, origin)
         waterHint.commandDone(mapId, command, origin)
+        this._newDoor.commandDone(command, origin)
       },
       thingSetOff: (placementId) => this._firstSteps.thingSetOff(placementId),
       thingTouched: (placementId, byPeer) => this._scene_editor_view.thingTouched(placementId, byPeer),
@@ -1247,6 +1261,7 @@ export class ApplicationWindow
         this._refreshFirstSteps()
         this._projectStore.thingsChanged()
         this._remindOfKey()
+        this._newDoor.thingsChanged()
         this._somethingChanged()
       },
       // Only a run can switch maps behind the window's back; outside one
