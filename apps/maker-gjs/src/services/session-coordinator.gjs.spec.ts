@@ -16,7 +16,15 @@ const COPY = '/shared/demo/game-project.json'
 const GAME = { name: 'Demo', host: '', address: '10.0.0.7', port: 9999, txt: { room: 'abc', project: 'Demo' } }
 
 /** A window that notes what it is asked to show, on a network where nobody answers. */
-function person({ named = true, open = null as string | null, opens = false, stores = true, disk = '', map = null as string | null, own = true } = {}) {
+function person({
+  named = true,
+  open = null as string | null,
+  opens = false,
+  stores = true,
+  disk = '',
+  map = null as string | null,
+  own = true,
+} = {}) {
   const seen: string[] = []
   const buttons: { label: string; press: () => void }[] = []
   const list = new Set<string>()
