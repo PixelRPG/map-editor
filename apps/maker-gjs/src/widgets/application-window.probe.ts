@@ -311,7 +311,13 @@ export function toolAfterTilePick(tool: string, from: 'sheet' | 'strip'): string
 }
 
 /** A toast on a phone's World page: the height it takes, and the tabs it has to stay above. */
-export function toastOverTabs(): { toast: number; tabs: number; onDetail: boolean[]; onTheMap: boolean } {
+export function toastOverTabs(): {
+  toast: number
+  tabs: number
+  onDetail: boolean[]
+  onGame: boolean
+  onTheMap: boolean
+} {
   const { window, internals } = openWindow()
   const parts = window as unknown as {
     _view_switcher_bar: Adw.ViewSwitcherBar
@@ -345,11 +351,13 @@ export function toastOverTabs(): { toast: number; tabs: number; onDetail: boolea
     parts._library_view.navigation.set_show_content(isPushed)
     return parts._toast_overlay.has_css_class('at-page-end')
   })
+  parts._shell_stack.set_visible_child_name('game')
+  const onGame = parts._toast_overlay.has_css_class('at-page-end')
   parts._root_stack.set_visible_child_name('map')
   const onTheMap = parts._toast_overlay.has_css_class('above-tabs')
   for (const live of [...internals._toasts._liveToasts]) live.dismiss()
   window.destroy()
-  return { toast, tabs, onDetail, onTheMap }
+  return { toast, tabs, onDetail, onGame, onTheMap }
 }
 
 /** Whether the menu of the game is on the World page itself when a phone has the maps in a closed drawer. */

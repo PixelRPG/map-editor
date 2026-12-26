@@ -1059,8 +1059,12 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   }
 
   private _appendRow(row: Gtk.Widget): void {
-    this.add(row)
-    this._trackedRows.push(row)
+    const before = this._trackedRows.at(-1)
+    // The group keeps its rows above everything else, so one that comes after a list has a list of its own.
+    const isAfterList = before !== undefined && !(before instanceof Adw.PreferencesRow)
+    const shown = isAfterList && row instanceof Adw.PreferencesRow ? listOf(row) : row
+    this.add(shown)
+    this._trackedRows.push(shown)
   }
 
   /**
@@ -1111,3 +1115,9 @@ export class ComponentInspector extends Adw.PreferencesGroup {
 }
 
 GObject.type_ensure(ComponentInspector.$gtype)
+
+function listOf(row: Gtk.Widget): Gtk.ListBox {
+  const list = new Gtk.ListBox({ selectionMode: Gtk.SelectionMode.NONE, marginTop: 12, cssClasses: ['boxed-list'] })
+  list.append(row)
+  return list
+}

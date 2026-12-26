@@ -444,7 +444,8 @@ export class ApplicationWindow
       const tabs = this._view_switcher_bar.reveal && this._root_stack.visibleChildName === 'shell'
       const mapBar = tabs && this._shell_stack.visibleChildName === 'world' && this._atlas_view.mapBar.revealed
       const isDetail = this._shell_stack.visibleChildName === 'library' && this._library_view.hasPushedPage()
-      return { tabs, mapBar, pageEndsThere: tabs && isDetail }
+      const isGame = this._shell_stack.visibleChildName === 'game'
+      return { tabs, mapBar, pageEndsThere: tabs && (isDetail || isGame) }
     },
     isTextBoxOpen: () => this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true,
     peerName: () => this._session.connectedCollab()?.peerName,

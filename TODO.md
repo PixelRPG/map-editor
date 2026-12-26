@@ -66,6 +66,7 @@ Conventions:
 - **Block body pages — follow-ups** — every block body (`if` then/otherwise, `repeat`, an `ask` answer) opens as a page in `ActionPagesDialog` ([`docs/concepts/action-sequencer.md`](docs/concepts/action-sequencer.md) § Blocks in the editor). Still open: cut / paste of actions between bodies. *owner: gjs*
 - **Routines in the Game memory panel** — the panel does not list a thing’s own flag when only a routine that thing calls names it.
 - **Choose another file for a picture that did not load**: the toast and the Checkup offer "Try again" only. Replacing the file needs a decision for a picture with another grid, and for the copies the other people in a session hold.
+- **Two people on one tile look like one** — the Thing tool and "Move" put a thing down wherever somebody taps (`placeThing` in `systems/tile-tools.ts`, `Engine.movePlacement`), also on somebody who stands there already; the second hides the first. A person on a rug or an item on a table is wanted, so it needs a rule for what may share a tile (both walk, both block?) and an answer to the tap: say it with an Undo, or take the tile beside. *owner: human decides, then engine + maker*
 
 ## Engine / runtime
 

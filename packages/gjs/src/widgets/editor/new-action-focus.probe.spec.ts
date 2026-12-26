@@ -122,7 +122,7 @@ export default async () => {
       await thing.press('Add an ability')
       await thing.choose('Dialogue')
       expect(thing.types()).toContain('dialogue')
-      expect(await thing.focused('Who speaks')).toBe('Who speaks')
+      expect(await thing.focused('Add a line')).toBe('Add a line')
       thing.close()
     })
 

@@ -90,9 +90,9 @@ interface DrawnRow {
   readonly editor?: ComponentEditor
 }
 
-/** The rows of a group: its header holds only buttons, and nobody added the ability for those. */
+/** The first rows of a group: its header holds only buttons, and nobody added the ability for those. */
 function firstRows(widget: Gtk.Widget | null): Gtk.Widget | null {
-  if (!widget || widget instanceof Gtk.ListBox) return widget
+  if (!widget || (widget instanceof Gtk.ListBox && widget.get_first_child())) return widget
   for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
     const found = firstRows(child)
     if (found) return found

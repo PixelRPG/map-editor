@@ -77,6 +77,10 @@ export default async () => {
   })
 
   await describe('dialogue — spec and migration', async () => {
+    await it('asks for the words first: whoever begins to write writes what is said', async () => {
+      expect(dialogueSpec.fields.map(({ key }) => key)).toStrictEqual(['lines', 'speaker'])
+    })
+
     await it('validates lines and speaker', async () => {
       expect(dialogueSpec.validate?.({ type: 'dialogue', lines: [{ en: 'a' }, 'b'] }).length).toBe(0)
       expect((dialogueSpec.validate?.({ type: 'dialogue' }) ?? []).length > 0).toBe(true)

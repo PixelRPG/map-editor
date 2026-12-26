@@ -57,6 +57,20 @@ export default async () => {
       expect([find('Letter to Granny'), find('Old jewel'), find('Gemini')]).toStrictEqual(['sheet 5', 'sheet 3', null])
     })
 
+    await it('hears the word at the end of a longer one, where no whole word fits', async () => {
+      const key = [{ id: 'sheet', data: { columns: 20, sprites: [sprite(0, ['wall']), sprite(1, ['key-gold'])] } }]
+      const german = (tag: string) => (tag.startsWith('key') ? 'Schlüssel Tür' : wordsOf(tag))
+      const called = (name: string) => pictureForName(key, name, german)?.spriteId ?? null
+      expect([
+        called('Goldschlüssel'),
+        called('Goldschluessel'),
+        called('Alter HAUSSCHLÜSSEL'),
+        called('Schlüsselbund'),
+      ]).toStrictEqual([1, 1, 1, null])
+      // Three letters end too many words, and nobody carries a wall.
+      expect([called('Kostür'), called('Stonewall')]).toStrictEqual([null, null])
+    })
+
     await it('takes nothing one cannot carry', async () => {
       expect([find('Wall'), find('Granny'), find('')]).toStrictEqual([null, null, null])
     })
