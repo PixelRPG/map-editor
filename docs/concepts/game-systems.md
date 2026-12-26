@@ -248,7 +248,7 @@ Somebody who walks a round goes from stop to stop and starts again: a person who
 
 ### How far an enemy sees
 
-`RouteOverlaySystem` also draws a red ring around the selected enemy, as wide as `hostile.aggroTiles`, and `object-preview.ts` draws it around one that is about to be placed. `sightOf` (`entity/abilities.ts`) says who has one: only an enemy that chases. The ring is what `HostileAiSystem` measures, straight from tile to tile and through walls. An enemy on the first map that sees the hero on the start tile is a hint in the Checkup (`seenAtTheStart`), not an error: some games want that.
+`RouteOverlaySystem` also draws a red ring around the selected enemy, as wide as `hostile.aggroTiles`, and `object-preview.ts` draws it around one that is about to be placed. `sightOf` (`entity/abilities.ts`) says who has one: only an enemy that chases. At runtime it is the `SightComponent` the enemy's spec attaches; the search for a place to begin reads it too and so knows nothing about combat. The ring is what `HostileAiSystem` measures, straight from tile to tile and through walls. An enemy on the first map that sees the hero on the start tile is a hint in the Checkup (`seenAtTheStart`), not an error: some games want that.
 
 `npc-route.facing` is the way somebody stands until they first turn or walk: `standingPicture` (`services/figure-picture.ts`) gives the first picture of `idle-<facing>` in the editor and in a run. A sheet without that side, or a pose of its own such as sleeping, keeps the authored picture.
 

@@ -21,5 +21,10 @@ export default async () => {
         visibleForWalker: false,
       })
     })
+
+    await it('shows a small picture as large as it will stand, not as large as the nearest size', async () => {
+      const { smallPicture } = await import('./drawing-size-row.probe.ts')
+      expect(smallPicture()).toStrictEqual({ shown: [0, 16], chosen: [2, 21] })
+    })
   })
 }

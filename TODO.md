@@ -63,6 +63,7 @@ Conventions:
 - **"Undo only the AI's changes"** would need the origin on each entry of `UndoStackComponent`. The wire carries it, and a friend's screen flashes the assistant's edits already (`peer-edit-flash.ts`). *owner: engine, why: only if somebody wants it*
 - **Block body pages — follow-ups** — every block body (`if` then/otherwise, `repeat`, an `ask` answer) opens as a page in `ActionPagesDialog` ([`docs/concepts/action-sequencer.md`](docs/concepts/action-sequencer.md) § Blocks in the editor). Still open: cut / paste of actions between bodies. *owner: gjs*
 - **Routines in the Game memory panel** — the panel does not list a thing’s own flag when only a routine that thing calls names it.
+- **The Checkup does not say that the end cannot be reached** — `walled-in.ts` looks at the tiles beside a gate or door only. An honest row needs a walk from the start over all maps that takes everything for open that could open, move or be learnt (gates, crates, water, doors in every branch), and speaks up only when no `end-game` is in reach even so. *owner: maker*
 - **Choose another file for a picture that did not load**: the toast and the Checkup offer "Try again" only. Replacing the file needs a decision for a picture with another grid, and for the copies the other people in a session hold.
 
 ## Engine / runtime

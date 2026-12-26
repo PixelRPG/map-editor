@@ -43,10 +43,9 @@ function mapOf(...rows: string[]): MapResource {
   return mapResource
 }
 
-const start = (rows: string[], taken: TileCoord[] = []) => {
-  const { tileX, tileY } = startTile(mapOf(...rows), (at) =>
-    taken.some((tile) => tile.tileX === at.tileX && tile.tileY === at.tileY),
-  )
+const start = (rows: string[], taken: TileCoord[] = [], isSeen?: (tile: TileCoord) => boolean) => {
+  const isTaken = (at: TileCoord) => taken.some((tile) => tile.tileX === at.tileX && tile.tileY === at.tileY)
+  const { tileX, tileY } = startTile(mapOf(...rows), isTaken, isSeen)
   return [tileX, tileY]
 }
 
@@ -65,6 +64,15 @@ export default async () => {
 
     await it('leaves alone where a thing stands', async () => {
       expect(start(['...', '...', '...'], [{ tileX: 1, tileY: 1 }])).toStrictEqual([1, 0])
+    })
+
+    await it('is where no enemy sees the hero, and the middle when they see it all', async () => {
+      const rows = ['.....', '.....', '.....']
+      expect(start(rows, [], ({ tileX }) => tileX > 0)).toStrictEqual([0, 1])
+      expect(start(rows, [], () => true)).toStrictEqual([2, 1])
+      // Seen on some ground is better than unseen where there is none.
+      expect(start(['. ...'], [], ({ tileX }) => tileX > 1)).toStrictEqual([0, 0])
+      expect(start(['  ...'], [], ({ tileX }) => tileX > 1)).toStrictEqual([2, 0])
     })
 
     await it('prefers some ground to a hole, and takes a hole when there is nothing else', async () => {
