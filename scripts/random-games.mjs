@@ -111,9 +111,11 @@ function report(games, cases, minutes) {
   }
   const bad = games.filter(({ outcome }) => outcome !== 'green')
   if (bad.length > 0) lines.push('', 'Once more, twenty times each:', '')
-  for (const { name, seed, outcome } of bad) {
-    lines.push(`- ${name} ${seed}, ${outcome}: \`node scripts/random-games.mjs ${name} ${seed} --times 20\``)
-  }
+  const again = bad.map(
+    ({ name, seed, outcome }) =>
+      `- ${name} ${seed}, ${outcome}: \`node scripts/random-games.mjs ${name} ${seed} --times 20\``,
+  )
+  lines.push(...new Set(again))
   const text = `${lines.join('\n')}\n`
   console.log(`\n${games.length} games in ${minutes} minutes\n\n${text}`)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`)
