@@ -13,6 +13,7 @@ import {
   serializeProjectSnapshot,
 } from './project-snapshot.ts'
 import { captureProjectSnapshot } from './snapshot-capture.ts'
+import { applyMapCreate, applyMapRename, applyStartupSet } from './project-operations.ts'
 
 const FAKE_MAP_DATA: MapData = {
   version: '1.0.0',
@@ -437,6 +438,41 @@ export default async () => {
       expect(await from('ui/skin-1.png', bytesToBase64(fakePng(40, 40)))).toStrictEqual([])
       expect(await from('ui/skin-1.png', { not: 'text' })).toStrictEqual([])
       expect(await from('game-project.json', bytesToBase64(png))).toStrictEqual([])
+    })
+  })
+
+  await describe('a copy for a friend, while the host goes on', async () => {
+    await it('is of one moment, in the project and in its maps', async () => {
+      const [entry] = FAKE_PROJECT.maps
+      const project: GameProjectData = {
+        ...structuredClone(FAKE_PROJECT),
+        maps: [{ ...entry, name: 'Meadow' }],
+        spriteSets: [{ id: 'tiles', type: 'spriteset', path: 'spritesets/tiles.json', firstGid: 1 }],
+      }
+      const map = { ...structuredClone(FAKE_MAP_DATA), id: entry.id, name: 'Meadow' }
+      const resource = {
+        data: project,
+        maps: new Map([[entry.id, { mapData: map }]]),
+        spriteSets: new Map([
+          ['tiles', { data: { ...FAKE_SPRITESET_DATA, image: { id: 'main', type: 'image', path: 'tiles.png' } } }],
+        ]),
+      } as unknown as GameProjectResource
+      let edits = 0
+      const snapshot = await captureProjectSnapshot(resource, {
+        holds: () => true,
+        read: async () => {
+          edits++
+          applyMapCreate(project, { id: 'cave', type: 'map', path: 'maps/cave.json', name: 'Cave' })
+          applyStartupSet(project, 'cave')
+          applyMapRename(project, [map], { mapId: entry.id, name: 'Forest' })
+          return fakePng(16, 16)
+        },
+      })
+      expect([edits, map.name, project.maps[0].name]).toStrictEqual([1, 'Forest', 'Forest'])
+      // A name that is new in one place only looks like an edit that is in already, and the other place keeps the old one.
+      expect(snapshot.project.maps.map(({ name }) => name)).toStrictEqual(['Meadow'])
+      expect(snapshot.maps.map(({ data }) => data.name)).toStrictEqual(['Meadow'])
+      expect(snapshot.project.startup).toStrictEqual(FAKE_PROJECT.startup)
     })
   })
 
