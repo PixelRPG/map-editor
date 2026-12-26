@@ -332,6 +332,11 @@ export default async () => {
       map.history.undo()
       expect(map.tiles('floor')).toStrictEqual({})
       expect(map.mapData.layers.length).toBe(1)
+      // Nor is the roof still drawn, on a layer that is gone.
+      const drawn = [...map.mapResource.tileMaps()].flatMap(({ tiles }) =>
+        tiles.filter((tile) => tile.getGraphics().length > 0),
+      )
+      expect(drawn.length).toBe(0)
     })
 
     await it('never shows or paints tiles of a sheet the map does not have', async () => {

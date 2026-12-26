@@ -309,5 +309,20 @@ export default async () => {
       expect(rows).toStrictEqual(['New map'])
       expect(answer).toStrictEqual({ targetMapId: 'house', addDoorBack: true })
     })
+
+    await it('offers a room to go inside, first for the door of a house', async () => {
+      const house = probe.doorToNewRoom(true)
+      expect(house).toStrictEqual({
+        rows: ['Make a room inside', 'Add a door back', 'Forest', 'New map'],
+        made: 1,
+        chosen: 0,
+      })
+      expect(probe.doorToNewRoom(false).rows).toStrictEqual([
+        'Add a door back',
+        'Forest',
+        'Make a room inside',
+        'New map',
+      ])
+    })
   })
 }

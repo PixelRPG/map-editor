@@ -134,7 +134,8 @@ export class CommandHistory {
   private stepJoined(step: Command, direction: 'redo' | 'revert', origin?: string): Omit<Outcome, 'command'> {
     let changed = false
     let kept: FriendsWork | undefined
-    for (const { mapId, command } of this.histories.joinedTo(step)) {
+    const parts = this.histories.joinedTo(step)
+    for (const { mapId, command } of direction === 'revert' ? parts.toReversed() : parts) {
       const scene = this.activeScene()
       const onScreen = scene && mapId === this.maps.currentMapId()
       const map = onScreen ? scene.mapResource : this.maps.closedMap(mapId)
@@ -223,11 +224,13 @@ export class CommandHistory {
     const ctx = this.context()
     const step = this.next(direction === 'revert' ? 'undo' : 'redo')
     if (!ctx || !step) return null
+    // What was done last goes first, or a layer would be gone before the tiles on it.
+    const before = direction === 'revert' ? this.stepJoined(step, direction, origin) : null
     const command = stillPossible(step, direction, this.histories.project, ctx.scene.mapResource?.mapData)
     const { command: done, changed, kept } = command ? this.run(ctx.scene, command, direction, origin) : UNDONE
     ctx.stack.cursor += direction === 'revert' ? -1 : 1
     SessionState.notifyMutation(ctx.scene, ctx.stack)
-    const joined = this.stepJoined(step, direction, origin)
+    const joined = before ?? this.stepJoined(step, direction, origin)
     const stayed = kept ?? joined.kept
     return { command: done ?? step, changed: changed || joined.changed, ...(stayed ? { kept: stayed } : {}) }
   }

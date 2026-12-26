@@ -84,7 +84,15 @@ Three houses and a cave come as pieces of a map (`apps/maker-gjs/src/services/re
 
 - **Drawn as text:** each is rows of `column,row` in the starter's sheet. They are offered where a sheet of the map is the starter's for certain (`starterOf`, so in older games too) and still has every tile of them.
 - **Heights:** only the ridge of the roof is above the hero, who walks behind it. All below it is on the ground and solid.
-- **The door is a thing of the game:** one of its doors that leads nowhere yet and needs no key, else a new "Door" in its library. That one is made when the house is taken into the hand, because a piece names its things by id, and stays in the library when the house is not laid. The rooms behind are not ready-made: whoever tells a story wants to say where the door leads.
+- **The door is a thing of the game:** one of its doors that leads nowhere yet and needs no key, else a new "Door" in its library. That one is made when the house is taken into the hand, because a piece names its things by id, and stays in the library when the house is not laid.
+
+**The rooms behind** (`ROOMS` in the same file, `room-behind.ts`) are drawn the same way, but each becomes a map. The choice of a door's target offers one as "Make a room inside", with a picture: first when the door is one of a house or a cave, before "New map" else, and not at all where the houses are not offered or the hero could not come back out.
+
+- **Which room:** the tiles around the door say so (`outside`: words of the sheet, or cells where the sheet calls them something else). A door that stands alone gets the first room.
+- **No question and no trip:** the map has its name, its furniture and the door back from the start, so it reaches a friend as one new map. The first door is pointed at it by the same command as any other choice (`ArrivalFlow`, `MapChoice.arrival`), and the person stays on their map.
+- **One undo:** a map is no command, so `RoomsMade` remembers which step led a door to which room. When that step is undone the map is deleted, when it is redone the map comes back, both by `ProjectStore.removeMap` and its way back. It stays when it is not as it was made, whoever changed it, and when another door leads there.
+- **Eight tiles wide and high**, the most a phone held upright shows whole.
+- **One more:** add an entry to `READY_MADE` or `ROOMS`; the specs beside them say whether it is closed all around, can be walked and has every tile. Its name needs a German one.
 
 ### What is above the hero
 

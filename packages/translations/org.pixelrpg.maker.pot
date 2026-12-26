@@ -2628,6 +2628,12 @@ msgstr ""
 msgid "Inn"
 msgstr ""
 
+msgid "Inside the cave"
+msgstr ""
+
+msgid "Inside the house"
+msgstr ""
+
 #, javascript-format
 msgid "Into slot %s"
 msgstr ""
@@ -3013,6 +3019,9 @@ msgid "Make a map for the game to start on."
 msgstr ""
 
 msgid "Make a new thing in the Library"
+msgstr ""
+
+msgid "Make a room inside"
 msgstr ""
 
 msgid "Make default"
@@ -3914,6 +3923,9 @@ msgid "Open the bag"
 msgstr ""
 
 msgid "Open the menu of a map, a thing, a layer or a card"
+msgstr ""
+
+msgid "Open the room"
 msgstr ""
 
 msgid "Open things and people"
@@ -5563,6 +5575,9 @@ msgstr ""
 msgid "There are words or actions, but nothing starts them."
 msgstr ""
 
+msgid "There is a room behind this door now."
+msgstr ""
+
 #, javascript-format
 msgid "There is already a flag called “%s”."
 msgstr ""
@@ -6488,10 +6503,16 @@ msgstr ""
 msgid "Windows"
 msgstr ""
 
+msgid "With a bed, a fireplace and a door back out"
+msgstr ""
+
 msgid "With a fixed size every player sees the same part of the map, with a border around it."
 msgstr ""
 
 msgid "With a word you find it again when you paint. You can write more than one, with commas."
+msgstr ""
+
+msgid "With rocks, a torch and a door back out"
 msgstr ""
 
 msgid "Without a text it says “The End”. Saved games stay as they are."
@@ -7028,6 +7049,11 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” is still in use"
+msgstr ""
+
+#. Translators: said after an undo; %s is the name of a map.
+#, javascript-format
+msgid "“%s” is still there, because something was changed in it."
 msgstr ""
 
 #, javascript-format

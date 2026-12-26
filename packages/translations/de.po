@@ -2628,6 +2628,12 @@ msgstr "Tinte Tintenfass Feder"
 msgid "Inn"
 msgstr "Gasthaus"
 
+msgid "Inside the cave"
+msgstr "In der Höhle"
+
+msgid "Inside the house"
+msgstr "Im Haus"
+
 #, javascript-format
 msgid "Into slot %s"
 msgstr "Auf Platz %s"
@@ -3014,6 +3020,9 @@ msgstr "Erstelle eine Karte, auf der das Spiel beginnt."
 
 msgid "Make a new thing in the Library"
 msgstr "Mach ein neues Ding in der Bibliothek"
+
+msgid "Make a room inside"
+msgstr "Einen Raum dahinter bauen"
 
 msgid "Make default"
 msgstr "Zum Standard machen"
@@ -3916,6 +3925,9 @@ msgstr "Beutel öffnen"
 
 msgid "Open the menu of a map, a thing, a layer or a card"
 msgstr "Das Menü von einer Karte, einem Ding, einer Ebene oder einer Grafik öffnen"
+
+msgid "Open the room"
+msgstr "Raum öffnen"
 
 msgid "Open things and people"
 msgstr "Dinge und Personen öffnen"
@@ -5564,6 +5576,9 @@ msgstr "Auf den Karten gibt es noch keine Dinge."
 msgid "There are words or actions, but nothing starts them."
 msgstr "Da sind Worte oder Aktionen, aber nichts startet sie."
 
+msgid "There is a room behind this door now."
+msgstr "Hinter dieser Tür ist jetzt ein Raum."
+
 #, javascript-format
 msgid "There is already a flag called “%s”."
 msgstr "Es gibt schon eine Flagge namens „%s“."
@@ -6489,11 +6504,17 @@ msgstr "Fenster"
 msgid "Windows"
 msgstr "Fenster"
 
+msgid "With a bed, a fireplace and a door back out"
+msgstr "Mit Bett, Kamin und einer Tür nach draußen"
+
 msgid "With a fixed size every player sees the same part of the map, with a border around it."
 msgstr "Bei einer festen Größe sehen alle gleich viel von der Karte, mit einem Rand darum."
 
 msgid "With a word you find it again when you paint. You can write more than one, with commas."
 msgstr "Mit einem Wort findest du es beim Malen wieder. Mehrere gehen auch, mit Komma dazwischen."
+
+msgid "With rocks, a torch and a door back out"
+msgstr "Mit Felsen, Fackel und einer Tür nach draußen"
 
 msgid "Without a text it says “The End”. Saved games stay as they are."
 msgstr "Ohne Text steht dort „Ende“. Gespeicherte Spiele bleiben, wie sie sind."
@@ -7030,6 +7051,11 @@ msgstr "„%s“ ist jetzt auf dieser Karte"
 #, javascript-format
 msgid "“%s” is still in use"
 msgstr "„%s“ wird noch benutzt"
+
+#. Translators: said after an undo; %s is the name of a map.
+#, javascript-format
+msgid "“%s” is still there, because something was changed in it."
+msgstr "„%s“ ist noch da, weil darin etwas geändert wurde."
 
 #, javascript-format
 msgid "“%s” is still used in %d place."

@@ -2097,6 +2097,17 @@ export default async () => {
       expect(added).toStrictEqual(['forest'])
     })
 
+    await it('addMap gives a second map of one name a number', async () => {
+      if (!hasGLibPaths) return
+      const { store, data } = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'Inside the house')])
+      const id = store.addMap('Inside the house', (id, name, slot) => ({
+        ...makeMapData(id, name),
+        editorData: { atlasX: slot.x, atlasY: slot.y },
+      }))
+      expect(id).toBe('inside-the-house-2')
+      expect(data.maps?.at(-1)?.name).toBe('Inside the house 2')
+    })
+
     await it('createMap registers nothing when the file cannot be written', async () => {
       if (!hasGLibPaths) return
       const { store, data, toasts } = makeStore(makeProjectData(), 'fail', [makeMapData('map-1', 'First')])
@@ -2205,6 +2216,21 @@ export default async () => {
       // The host says where the game starts now: the first map need not be the same one on both sides.
       expect(session.sent.map(({ kind }) => kind)).toStrictEqual([STARTUP_SET_KIND, MAP_REMOVE_KIND])
       expect(removed).toStrictEqual(['map-1'])
+    })
+
+    await it('removeMap makes the engine forget the map, so it opens the one that comes back', async () => {
+      if (!hasGLibPaths) return
+      const { store } = makeStore(twoMapProject(), 'ok', [
+        makeMapData('map-1', 'First'),
+        makeMapData('map-2', 'Second'),
+      ])
+      const maps = new Map([
+        ['map-1', {}],
+        ['map-2', {}],
+      ])
+      store.liveEngine = () => ({ gameProjectResource: { maps } }) as never
+      store.removeMap('map-2')
+      expect([...maps.keys()]).toStrictEqual(['map-1'])
     })
 
     await it('brings a deleted map back where it was, with the start of the game, for everybody', async () => {

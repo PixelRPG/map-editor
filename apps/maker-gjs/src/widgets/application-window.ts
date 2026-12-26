@@ -159,6 +159,8 @@ import { MapPlaces } from '../services/map-places.ts'
 import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
 import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
+import { roomMap } from '../services/room-behind.ts'
+import { RoomsMade } from '../services/rooms-made.ts'
 import { RunReturn } from '../services/run-return.ts'
 import { FindController, type FindOrigin, placeOf } from '../services/find-controller.ts'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
@@ -199,7 +201,11 @@ import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
 import { cutCheck } from '../services/map-size.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
-import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
+import {
+  type DoorRoomOption,
+  type DoorTargetMapOption,
+  presentDoorTargetDialog,
+} from './scene-editor/door-target-dialog.ts'
 import {
   confirmMapDelete,
   confirmUsedThingDelete,
@@ -688,7 +694,8 @@ export class ApplicationWindow
           maps: this._doorTargetOptions(),
           projectResource: project.resource,
           currentTargetMapId: question.targetMapId,
-          doorBack: !door ? 'none' : mapId !== null && this._hasWayOut(mapId, door) ? 'offered' : 'no-room',
+          doorBack: !door ? 'none' : mapId !== null && this._wayOut(mapId, door) ? 'offered' : 'no-room',
+          room: door && mapId !== null ? this._roomOption(mapId, door, onChoose) : null,
         },
         onChoose,
         (choose) => void this._presentNewMapAsync(choose),
@@ -723,6 +730,16 @@ export class ApplicationWindow
     },
     placeInline: (definition, tile) => this._scene_editor_view.placeInlineObject(definition, tile),
     joinNewestStep: (mapId, command) => this._engineCtl.engine?.excalibur?.joinNewestStep(mapId, command),
+    reportMade: (mapId, isSet) => {
+      const step = isSet ? this._engineCtl.engine?.excalibur?.nextStep('undo') : null
+      if (!step) {
+        this._projectStore.removeMap(mapId)
+        this._toasts.showToast(_('Could not set where this door leads'))
+        return
+      }
+      this._roomsMade.made(step, mapId)
+      this._toasts.offer(_('There is a room behind this door now.'), _('Open the room'), () => this._scenes.open(mapId))
+    },
     reportDoorBackFailed: () => this._toasts.showToast(_('No room for a door back — place it by hand')),
   })
 
@@ -778,9 +795,45 @@ export class ApplicationWindow
     return map?.mapData ? look(map, resource?.data?.entityLibrary ?? []) : null
   }
 
-  private _hasWayOut(mapId: string, { tile, teleport }: DoorInfo): boolean {
+  private _wayOut(mapId: string, { tile, teleport }: DoorInfo): ReturnType<typeof wayOutOfDoor> {
     const room = this._roomOn(mapId, (map, library) => standingRoom(map, library, tile))
-    return room !== null && wayOutOfDoor(room, teleport.facing) !== null
+    return room && wayOutOfDoor(room, teleport.facing)
+  }
+
+  /** "Make a room inside" for a door of the open map; `null` where the hero could not come back out. */
+  private _roomOption(mapId: string, door: DoorInfo, onChoose: (choice: MapChoice) => void): DoorRoomOption | null {
+    const out = this._wayOut(mapId, door)
+    const offer = out && this._scene_editor_view.roomFor(door)
+    if (!offer) return null
+    const { room, paintable, belongs } = offer
+    const make = (): void => {
+      const made = this._projectStore.addMap(_(room.name), (id, name, slot) =>
+        roomMap(offer, { definition: door.definition, mapId, out }, { id, name, slot, layerName: _('Ground') }),
+      )
+      if (!made) return
+      void this._mapsRefresh.then(() =>
+        onChoose({ targetMapId: made, addDoorBack: false, arrival: { tile: room.arrival, facing: 'up' } }),
+      )
+    }
+    return { about: _(room.about), picture: paintable, isFirst: belongs, make }
+  }
+
+  private readonly _roomsMade = new RoomsMade(this._projectStore, (name) =>
+    this._toasts.showToast(
+      // Translators: said after an undo; %s is the name of a map.
+      _('“%s” is still there, because something was changed in it.').replace('%s', () => name),
+    ),
+  )
+
+  /** One step back or forward, with the room that came with it. */
+  private _step<T>(which: 'undo' | 'redo', go: () => T): T {
+    const next = (way: typeof which) => this._engineCtl.engine?.excalibur?.nextStep(way) ?? null
+    const step = next(which)
+    if (which === 'redo') this._roomsMade.beforeRedo(step)
+    const done = go()
+    // A stroke that was still being drawn is a step of its own and goes first.
+    if (step && next('redo') === step) this._roomsMade.undone(step)
+    return done
   }
 
   /** Ask where a door on the open map leads; silent for anything that is no door. */
@@ -794,7 +847,8 @@ export class ApplicationWindow
       door,
       leave: () => {},
       answer: (answer) =>
-        answer.kind === 'arrival' && this._scene_editor_view.pointDoorAt(placementId, answer.mapId, answer.tile),
+        answer.kind === 'arrival' &&
+        this._scene_editor_view.pointDoorAt(placementId, answer.mapId, answer.tile, answer.facing),
       comeBack: (then) => {
         this._selectPlacement(placementId)
         this._scene_editor_view.reopenSheet()
@@ -2327,11 +2381,11 @@ export class ApplicationWindow
       drawRound: () => this._scene_editor_view.drawRoundForSelection(),
       undo: () => {
         if (this._arrivals.undoTap()) return
-        const step = this._engineCtl.engine?.undo()
+        const step = this._step('undo', () => this._engineCtl.engine?.undo())
         if (step) this._scene_editor_view.showHistoryStep('undo', step, this._keptText(step.kept))
       },
       redo: () => {
-        const step = this._engineCtl.engine?.redo()
+        const step = this._step('redo', () => this._engineCtl.engine?.redo())
         if (step) this._scene_editor_view.showHistoryStep('redo', step, this._keptText(step.kept))
       },
       createLayer: (plane) => this._createLayer(plane),
@@ -4272,7 +4326,7 @@ export class ApplicationWindow
   undoRedo(which: 'undo' | 'redo', origin?: string): boolean {
     const engine = this._engineCtl.engine?.excalibur
     if (!engine) return false
-    const done = which === 'undo' ? engine.undo(origin) : engine.redo(origin)
+    const done = this._step(which, () => (which === 'undo' ? engine.undo(origin) : engine.redo(origin)))
     if (done) this._scene_editor_view.refreshSelectedPlacement()
     return done
   }
