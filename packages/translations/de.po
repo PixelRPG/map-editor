@@ -8256,9 +8256,3 @@ msgstr "…"
 #, javascript-format
 msgid "→ %s"
 msgstr "→ %s"
-
-#~ msgid "Make it a bridge"
-#~ msgstr "Zur Brücke machen"
-
-#~ msgid "There is still water under it, and water stops your hero."
-#~ msgstr "Darunter ist noch Wasser, und Wasser hält deine Spielfigur auf."
