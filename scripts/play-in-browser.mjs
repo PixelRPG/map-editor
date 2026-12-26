@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Play the example game on the built page in real browsers, with real keys, a mouse,
- * fingers and a stand-in for a gamepad: `node scripts/play-in-browser.mjs [chrome] [firefox] [keys] [finger] [pad]`,
- * all of it when nothing is named. Fails on a step that does not happen, on any error in the
+ * fingers and a stand-in for a gamepad: `node scripts/play-in-browser.mjs [chrome] [firefox] [webkit] [keys] [finger] [pad]`,
+ * Chrome and Firefox and all of it when nothing is named; WebKit needs a screen (`browser/webkit.mjs`). Fails on a step that does not happen, on any error in the
  * console and on any file asked for in vain. What was on screen then is in
  * `apps/game-browser/dist/played/`. Build the page first.
  */
@@ -12,12 +12,15 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { openChrome } from './browser/chrome.mjs'
 import { openFirefox } from './browser/firefox.mjs'
+import { openWebKit } from './browser/webkit.mjs'
 import { wait } from './browser/wire.mjs'
 import { serveGame } from './serve-game.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PICTURES = join(ROOT, 'apps/game-browser/dist/played')
-const BROWSERS = { chrome: openChrome, firefox: openFirefox }
+const BROWSERS = { chrome: openChrome, firefox: openFirefox, webkit: openWebKit }
+/** Those that need nothing but themselves. */
+const ALWAYS = ['chrome', 'firefox']
 const STEP_MS = 60_000
 /** For a way and for a talk: a slow machine needs several goes at one tile. */
 const WAY_MS = 60_000
@@ -688,7 +691,7 @@ mkdirSync(PICTURES, { recursive: true })
 const drawing = starterWithDrawing()
 // Browsers side by side, the games of each in turn: a machine of CI has few cores.
 const outcomes = await Promise.all(
-  (named.length ? named : Object.keys(BROWSERS)).map(async (name) => [
+  (named.length ? named : ALWAYS).map(async (name) => [
     !wants('keys') || (await playOnce(name, false)),
     !wants('finger') || (await playOnce(name, true)),
     only.length > 0 || (await playOnce(name, false, drawing, playDrawing, 'own drawing')),

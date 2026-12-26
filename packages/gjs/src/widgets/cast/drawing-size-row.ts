@@ -7,7 +7,7 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import type { StandingFigure } from './drawing-picture.ts'
-import { DRAWING_SIZES, nearestSize, USUAL_HERO_HEIGHT, worldHeightAt } from './drawing.model.ts'
+import { type SizeChoice, sizeChoices, USUAL_HERO_HEIGHT } from './drawing.model.ts'
 import type { Area } from './sheet-view.ts'
 
 const PREVIEW_WIDTH = 104
@@ -20,6 +20,8 @@ export interface SizedPicture {
   readonly area: Area
   /** How tall it stands now, in map pixels; absent = nobody chose yet. */
   readonly worldHeight?: number
+  /** How tall it stands with every pixel as it was drawn; absent = far too large for that. */
+  readonly drawnHeight?: number
   /** Who stands beside it; `null` when the hero itself wears it, or there is no hero. */
   readonly hero: StandingFigure | null
 }
@@ -87,11 +89,13 @@ export interface DrawingSizeRowSignals extends Adw.ComboRow.SignalSignatures {
 /**
  * "How large in the game", counted in heroes, with the two of them to look
  * at. The project keeps the height only, so a hero who gets another look
- * later changes nobody else's size.
+ * later changes nobody else's size. A picture that stands at none of these
+ * heights says so in an entry of its own: what is shown is what one gets.
  */
 export class DrawingSizeRow extends Adw.ComboRow {
   private readonly _preview = new SizePreview({ valign: Gtk.Align.CENTER, margin_top: 6, margin_bottom: 6 })
   private _picture: SizedPicture | null = null
+  private _choices: readonly SizeChoice[] = []
   private _syncing = false
   private _sheet: { readonly sizes: PictureSizes; readonly id: string } | null = null
 
@@ -131,34 +135,36 @@ export class DrawingSizeRow extends Adw.ComboRow {
     this.setPicture(picture)
   }
 
-  /** Show how large `picture` stands; does not count as choosing. */
-  setPicture(picture: SizedPicture | null): void {
+  /**
+   * Show how large `picture` stands; does not count as choosing. With
+   * `keepsChoice` it is the same picture cut anew, and the choice made for it stays.
+   */
+  setPicture(picture: SizedPicture | null, keepsChoice = false): void {
+    const chosen = keepsChoice ? this._choices[this.get_selected()]?.size : undefined
     this._picture = picture
     if (!picture) return
-    const [hero, { width, height }] = [this._heroHeight, picture.area]
-    const now = picture.worldHeight
+    const { area, worldHeight: now, drawnHeight: drawn } = picture
+    this._choices = sizeChoices({ heroHeight: picture.hero?.height ?? USUAL_HERO_HEIGHT, area, now, drawn })
+    const words: Record<SizeChoice['size'], string> = {
+      drawn: _('As it was drawn'),
+      now: _('As it is now'),
+      0.5: _('Small'),
+      1: picture.hero ? _('As large as the hero') : _('Normal'),
+      2: _('Twice as large'),
+      3: _('Huge'),
+    }
+    const isShown = ({ size, height }: SizeChoice) =>
+      chosen !== undefined ? size === chosen : now === undefined ? size === 1 : height === now
     this._syncing = true
-    this.set_model(
-      Gtk.StringList.new([
-        _('Small'),
-        picture.hero ? _('As large as the hero') : _('Normal'),
-        _('Twice as large'),
-        _('Huge'),
-      ]),
-    )
-    this.set_selected(DRAWING_SIZES.indexOf(now ? nearestSize(now, hero, width, height) : 1))
+    this.set_model(Gtk.StringList.new(this._choices.map(({ size }) => words[size])))
+    this.set_selected(Math.max(0, this._choices.findIndex(isShown)))
     this._syncing = false
     this._draw()
   }
 
   /** How tall the picture stands at the choice on screen, in map pixels. */
   get worldHeight(): number {
-    const { width = 1, height = 1 } = this._picture?.area ?? {}
-    return worldHeightAt(DRAWING_SIZES[this.get_selected()] ?? 1, this._heroHeight, width, height)
-  }
-
-  private get _heroHeight(): number {
-    return this._picture?.hero?.height ?? USUAL_HERO_HEIGHT
+    return this._choices[this.get_selected()]?.height ?? USUAL_HERO_HEIGHT
   }
 
   private _draw(): void {

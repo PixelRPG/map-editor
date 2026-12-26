@@ -131,6 +131,7 @@ export const coreGameSystem: GameSystemSpec = {
       ctx.componentRegistry,
       ctx.localPlayerId,
       ctx.reducedMotion,
+      ctx.doorsHere,
     ),
     // People walk on arrival-driven decisions; after the hero so it reads his tile.
     new NpcMovementSystem(ctx.mapResource, ctx.events),

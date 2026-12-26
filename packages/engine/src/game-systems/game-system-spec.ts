@@ -18,6 +18,7 @@ import type {
   TaskData,
   UiHud,
 } from '../types/data/index.ts'
+import type { TileCoord } from '../services/actor-tile.ts'
 import type { FindPlacement } from '../services/friend-home.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
@@ -111,6 +112,8 @@ export interface GameSystemRuntimeContext {
   readonly mapIds?: readonly string[]
   /** A thing of any map that was loaded; absent = only this one is known. */
   readonly findPlacement?: FindPlacement
+  /** Where the doors of the maps that were loaded lead to on this one, the first first. */
+  readonly doorsHere?: () => readonly TileCoord[]
   /**
    * The key the local player's half of the save record is filed under
    * (`players[id]`) — a stable per-installation id from the host, never
