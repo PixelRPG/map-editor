@@ -5044,9 +5044,6 @@ msgstr "Etwas in diesem Spiel ließ sich nicht öffnen. Was es ist, steht unter 
 msgid "Something in your game brings the hero there. Change that first."
 msgstr "Etwas in deinem Spiel bringt die Spielfigur dorthin. Ändere das zuerst."
 
-msgid "Something is not true"
-msgstr "Etwas stimmt nicht"
-
 msgid "Something small that brings luck"
 msgstr "Etwas Kleines, das Glück bringt"
 
@@ -5856,6 +5853,9 @@ msgstr "Das ist jetzt anders. Nichts wurde rückgängig gemacht."
 msgid "This is in another tileset of the map:"
 msgstr "Das gibt es in einem anderen Kachelsatz der Karte:"
 
+msgid "This is not true"
+msgstr "Das stimmt nicht"
+
 msgid "This is one picture"
 msgstr "Das ist ein Bild"
 
@@ -6249,10 +6249,13 @@ msgstr "Für Geräte in der Nähe sichtbar"
 msgid "Wait"
 msgstr "Warten"
 
-#. Translators: %1$s is a number like 0.5.
 #, javascript-format
 msgid "Wait %1$s seconds"
 msgstr "%1$s Sekunden warten"
+
+#. Translators: %1$s is a number like 0.5.
+msgid "Wait 1 second"
+msgstr "1 Sekunde warten"
 
 msgid "Wait a long time"
 msgstr "Lange warten"

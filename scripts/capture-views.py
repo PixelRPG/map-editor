@@ -678,7 +678,7 @@ FLAG_PLACEMENT = os.environ.get("FLAG_PLACEMENT", "p-sign-welcome")
 
 
 def capture_flags(tier, w, h):
-    # The flag picker of a "Set flag" action. Needs a project whose placement
+    # The flag picker of a "Remember something" action. Needs a project whose placement
     # FLAG_PLACEMENT carries one; the clicks below are for the tier's layout.
     p = subprocess.Popen([BIN], env=ENV, stdout=log, stderr=log)
     try:

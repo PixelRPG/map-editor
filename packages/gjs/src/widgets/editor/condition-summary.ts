@@ -97,6 +97,6 @@ export function conditionKindLabel(kind: ConditionKind): string {
     case 'any':
       return _('One of these is true')
     case 'not':
-      return _('Something is not true')
+      return _('This is not true')
   }
 }

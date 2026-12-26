@@ -5043,9 +5043,6 @@ msgstr ""
 msgid "Something in your game brings the hero there. Change that first."
 msgstr ""
 
-msgid "Something is not true"
-msgstr ""
-
 msgid "Something small that brings luck"
 msgstr ""
 
@@ -5855,6 +5852,9 @@ msgstr ""
 msgid "This is in another tileset of the map:"
 msgstr ""
 
+msgid "This is not true"
+msgstr ""
+
 msgid "This is one picture"
 msgstr ""
 
@@ -6248,9 +6248,12 @@ msgstr ""
 msgid "Wait"
 msgstr ""
 
-#. Translators: %1$s is a number like 0.5.
 #, javascript-format
 msgid "Wait %1$s seconds"
+msgstr ""
+
+#. Translators: %1$s is a number like 0.5.
+msgid "Wait 1 second"
 msgstr ""
 
 msgid "Wait a long time"

@@ -248,9 +248,9 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   private _present: readonly string[] = []
   private _person: Named | null = null
   private _rows: FieldRow[] = []
-  /** Redraws the "Picture" row, which shows several fields at once. */
   /** "Goes to", where it is asked on the map. */
   private _goalRow: Adw.ActionRow | null = null
+  /** Redraws the "Picture" row, which shows several fields at once. */
   private _showPicture: (() => void) | null = null
   private _trackedRows: Gtk.Widget[] = []
   /**

@@ -100,14 +100,10 @@ export class TalkGroup extends Adw.PreferencesGroup {
     scrollIntoView(row)
   }
 
-  private _change(actions: ActionData[]): void {
-    this._onChange(actions)
-  }
-
   private _addCase(): void {
     const made = withCase(this._actions, questionOf(this._thingId(), this._refOptions))
     if (!made) return
-    this._change(made.actions)
+    this._onChange(made.actions)
     this.openNew(made.id)
   }
 
@@ -161,7 +157,7 @@ export class TalkGroup extends Adw.PreferencesGroup {
     const when =
       talkCase &&
       new WhenRow(_('Say something else when…'), talkCase.condition, this._refOptions, (condition) =>
-        this._change(withCondition(this._actions, key, condition, this._refOptions.items ?? [])),
+        this._onChange(withCondition(this._actions, key, condition, this._refOptions.items ?? [])),
       )
     if (when) list.append(when)
     const add = new Adw.ButtonRow({ title: _('Add a line'), startIconName: 'list-add-symbolic' })
@@ -174,7 +170,7 @@ export class TalkGroup extends Adw.PreferencesGroup {
     const last = [...(this._sections.get(key)?.lines.keys() ?? [])].at(-1)
     if (last === undefined) return
     const made = withLineAfter(this._actions, last)
-    this._change(made.actions)
+    this._onChange(made.actions)
     this._sections.get(key)?.lines.get(made.id)?.row.grab_focus()
   }
 
@@ -203,7 +199,7 @@ export class TalkGroup extends Adw.PreferencesGroup {
       get: () => this._textOf(id)?.text,
       set: (next) => {
         if (!this._textOf(id)) return false
-        this._change(withWords(this._actions, id, next))
+        this._onChange(withWords(this._actions, id, next))
         return true
       },
     })
@@ -214,7 +210,7 @@ export class TalkGroup extends Adw.PreferencesGroup {
         cssClasses: ['flat'],
         valign: Gtk.Align.CENTER,
       })
-      signalsOf(line.row).connect(remove, 'clicked', () => this._change(withoutLine(this._actions, id)))
+      signalsOf(line.row).connect(remove, 'clicked', () => this._onChange(withoutLine(this._actions, id)))
       line.row.add_suffix(remove)
     }
     return line

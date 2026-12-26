@@ -2,9 +2,9 @@
 
 import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
+import { BUILT_IN_COMPONENT_SPECS } from '@pixelrpg/engine'
 
 import type { ActionMapAsk } from './component-inspector.ts'
-import { BUILT_IN_COMPONENT_SPECS } from '@pixelrpg/engine'
 import { ComponentInspector } from './component-inspector.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { lookIntoCards } from './open-cards.probe.ts'

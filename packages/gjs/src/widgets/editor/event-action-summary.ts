@@ -40,7 +40,7 @@ export function summaryText(): SummaryText {
     changeMood: (mood) => fill(_('The mood changes: %1$s'), moodWord(mood)),
     ownMood: () => _('The mood of the map comes back'),
     // Translators: %1$s is a number like 0.5.
-    wait: (ms) => fill(_('Wait %1$s seconds'), secondsText(ms)),
+    wait: (ms) => (ms === 1000 ? _('Wait 1 second') : fill(_('Wait %1$s seconds'), secondsText(ms))),
     ask: (prompt) => fill(_('Ask: %1$s'), prompt),
     heal: (amount) =>
       amount === 'full'
