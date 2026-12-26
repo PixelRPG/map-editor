@@ -98,7 +98,7 @@ An `if` row is titled with its condition ("If “Gate open” is yes") and holds
 
 **What a list may hold is decided by its place.** `resolveList` returns, with the list, its `ListPlace`: the depth (the component's own list is 0) and whether it may ask a question — not inside an answer, whose list runs while the question box is up, and not in an item's use (`questions: false`), which runs from the bag. `pickableActionTypes(place)` and `missingActionReasons(place)` read one rule, so the chooser never offers what it then explains away: `ask` and `open-bag` are missing where no question may be asked, and every block (`if`, `repeat`, `ask`) at `BLOCK_MAX_DEPTH`. Each missing kind shows as one dimmed row at the end of the "Add action" chooser ("No blocks here: 8 levels is the deepest"), never as a silent gap.
 
-**Adding is a chooser dialog in four sections, with a search field.** The "+" in a list's header presents `presentAddActionDialog` (`add-action-dialog.ts`): one heading per section, one row per type with its icon, the row is the choice. `ACTION_SECTIONS` (`event-action-model.ts`) is a `Record<ActionData['type'], ActionSection>`, so a new action type does not compile until it is placed: *Often used* (`show-text`, `ask`, `set-flag`, `give-item`, `take-item`, `teleport`, `play-sfx`; what is here stands nowhere else), *Decide* (`if`, `repeat`, `stop`, `call-routine`), *Make it happen* (`wait`, `camera-look-at`, `move-route`, friends, `end-game`), *Change the game* (counters, gold, `heal`, gear, `open-bag`, `save-game`). The order inside a section is the order of `ACTION_TYPES`, so there is no second list of types; `actionMenuSections(place)` groups what `pickableActionTypes(place)` allows and drops a section the place leaves empty. The dimmed "missing" rows are the last group. It is a dialog and not a popover menu because this many 48 px entries do not fit a 360×720 window: a menu is cut at the screen edge with no sign that more follows, and one submenu per section costs two taps per action. The dialog scrolls. The field above it (`searchable-choices.ts`, the same in every picker of twelve or more) finds a type by its name and by `actionSearchWords`, translated words such as "door" for a teleport that are never shown; Enter takes the first hit. The focus starts in the field, or on the list for a finger, where a focused field would raise the keyboard over it. The dialog shares its shell (`choice-dialog.ts`) with the components editor's "Add an ability". The chooser belongs to the list's editor: the path is resolved again when a row is tapped, so a refill in between does not misplace the action, and a chooser whose editor or page goes away closes with it.
+**Adding is a chooser dialog in four sections, with a search field.** The "+" in a list's header presents `presentAddActionDialog` (`add-action-dialog.ts`): one heading per section, one row per type with its icon, the row is the choice. `ACTION_SECTIONS` (`event-action-model.ts`) is a `Record<ActionData['type'], ActionSection>`, so a new action type does not compile until it is placed: *Often used* (`show-text`, `ask`, `set-flag`, `give-item`, `take-item`, `teleport`, `play-sfx`; what is here stands nowhere else), *Decide* (`if`, `repeat`, `stop`, `call-routine`), *Make it happen* (`wait`, `camera-look-at`, `move-route`, `go-away`, friends, `end-game`), *Change the game* (counters, gold, `heal`, gear, `open-bag`, `save-game`). The order inside a section is the order of `ACTION_TYPES`, so there is no second list of types; `actionMenuSections(place)` groups what `pickableActionTypes(place)` allows and drops a section the place leaves empty. The dimmed "missing" rows are the last group. It is a dialog and not a popover menu because this many 48 px entries do not fit a 360×720 window: a menu is cut at the screen edge with no sign that more follows, and one submenu per section costs two taps per action. The dialog scrolls. The field above it (`searchable-choices.ts`, the same in every picker of twelve or more) finds a type by its name and by `actionSearchWords`, translated words such as "door" for a teleport that are never shown; Enter takes the first hit. The focus starts in the field, or on the list for a finger, where a focused field would raise the keyboard over it. The dialog shares its shell (`choice-dialog.ts`) with the components editor's "Add an ability". The chooser belongs to the list's editor: the path is resolved again when a row is tapped, so a refill in between does not misplace the action, and a chooser whose editor or page goes away closes with it.
 
 **What a question asks for is handed over by one switch.** An `if` about one item, not a key, has "Hand it over": it puts an ordinary `take-item` first in "Then" and takes it out again (`hand-over.model.ts`), and it goes along when the question asks for another item or number. The item is gone after that, so the next time "Otherwise" happens, and the switch says so; a task that waited for the item stays done (`doneTasks`).
 
@@ -215,11 +215,24 @@ The row is titled by the walker alone ("Chest guard walks") with the way as its 
 { id, type: 'friend-leave', target?: 'this' | 'person', entityId? }
 ```
 
-`friend-join` ("Comes along") asks whoever has the list, or a thing picked on the map the run is on, to come along with the player who started the run. It comes behind those who do already; with three of them the game says that somebody has to go home first, and the list goes on (nothing is said while a scene is skipped). `helps` says whether they [help in a fight](game-systems.md#a-friend-who-helps): on in a new step, absent = no. `friend-leave` ("Goes home") says goodbye: to everybody without a `target`, to whoever has the list, or to a chosen person. A person is named by definition id, as in a condition, because they may live on another map. A new one is a goodbye of its own in the list of somebody who walks, and for everybody elsewhere. An app from before there were several reads each of them as "everybody". The sequencer only says so (`FRIEND_JOIN_REQUESTED`, `FRIEND_LEAVE_REQUESTED`) and goes on in the same tick; what a friend does is in [`game-systems.md`](game-systems.md#a-friend-who-comes-along). Without the `companion` system nobody hears it.
+`friend-join` ("Comes along") asks whoever has the list, or a thing picked on the map the run is on, to come along with the player who started the run. It comes behind those who do already; with three of them the game says that somebody has to go home first, and the list goes on (nothing is said while a scene is skipped). `helps` says whether they [help in a fight](game-systems.md#a-friend-who-helps): on in a new step, absent = no. `friend-leave` ("A friend goes home") says goodbye: to everybody without a `target`, to whoever has the list, or to a chosen person. A person is named by definition id, as in a condition, because they may live on another map. A new one is a goodbye of its own in the list of somebody who walks, and for everybody elsewhere. An app from before there were several reads each of them as "everybody". The sequencer only says so (`FRIEND_JOIN_REQUESTED`, `FRIEND_LEAVE_REQUESTED`) and goes on in the same tick; what a friend does is in [`game-systems.md`](game-systems.md#a-friend-who-comes-along). Without the `companion` system nobody hears it.
 
 `this` and `placement` mean what they mean in a [move route](#move-route), and a new action picks its first target by the same rule. Nothing picked, a thing that is not on the map and the hero are skipped and logged; a thing that cannot walk does not come. The card warns first (`walkerProblem`), and while friends are switched off it says that, with a button to turn them on.
 
 Whether somebody comes along can be asked wherever a condition is chosen: [`comes-along`](game-systems.md#conditions-about-people).
+
+## Somebody goes away
+
+```ts
+{ id, type: 'go-away', target: 'this' | 'placement', targetPlacementId? }
+```
+
+`go-away` ("Somebody goes away") takes somebody off the map for the rest of the playthrough: whoever has the list, or a thing picked on the map the run is on. Any thing will do, not only a person. It is remembered like a taken pickup, in [`world.removedThings`](save-record.md); what "not there" means is in [`object-system.md`](object-system.md#somebody-who-is-not-there).
+
+- **The list goes on without its body.** Who says goodbye is mostly who goes, and what follows still has to happen. The run moves to an entity of its own, as [a list on a defeat](#lists-on-a-defeat) has from the start (`leaveBody`). "This thing" is nobody after that: a walk of theirs is skipped and logged.
+- **Who is away already can go for good.** Somebody defeated or "only there when …" is not on the map now, and never comes again.
+- **Skipped and logged:** nobody picked, a thing that is not on this map, and the hero.
+- **It is no goodbye of a friend.** Somebody who comes along can be sent away for good with it too; `friend-leave` sends them back to their place. The two names say which is which.
 
 ## Skip
 
@@ -236,7 +249,7 @@ What a skip does to an action is one table, `SKIP_POLICIES` (`services/skip-poli
 | `play-sfx` | `perceptual` | not played |
 | `ask`, `open-bag` | `stops-skip` | shown as always; the skip is over and the rest of the list is played |
 | `if`, `repeat`, `stop`, `call-routine` | `state` | run as always |
-| `teleport`, `set-flag`, `change-counter`, `give-item`, `take-item`, `change-gold`, `heal`, `equip`, `unequip`, `save-game`, `end-game` | `state` | run as always |
+| `teleport`, `set-flag`, `change-counter`, `give-item`, `take-item`, `change-gold`, `heal`, `equip`, `unequip`, `save-game`, `end-game`, `go-away` | `state` | run as always |
 
 **What is going on ends too.** The open text box closes when the request comes. What the run waits for is passed over in the next update.
 
@@ -345,7 +358,7 @@ Within a scene, releasing the lock uses `SessionState`'s forced removal, so the 
 
 **The camera is released with the controls.** A run may have pointed the camera somewhere (`CameraFocusComponent`, also on the singleton). `EventActionSystem.finish` removes it in the same check that releases the lock, so however a blocking run ends (last step, `stop`, `teleport`, the step limit) the player gets both back together. The other ways the camera returns are listed in [`runtime-modes.md`](runtime-modes.md#who-writes-the-camera).
 
-**A thing that leaves the world takes its run along:** picked up, defeated, or removed by somebody editing. ([A list on a defeat](#lists-on-a-defeat) is not on the thing, so it goes on.) The rest of its list does not happen. The sequencer hears the removal and gives the controls and the camera back, because no later step will.
+**A thing that leaves the world takes its run along:** picked up, defeated, or removed by somebody editing. ([A list on a defeat](#lists-on-a-defeat) is not on the thing, so it goes on, and that of somebody who [goes away](#somebody-goes-away) leaves them first.) The rest of its list does not happen. The sequencer hears the removal and gives the controls and the camera back, because no later step will.
 
 ## What each peer runs
 
@@ -467,3 +480,10 @@ Phase tracker — fill in as PRs land. Anything cited here must exist in the tre
 - `packages/engine/src/systems/skip-control.system.ts`, `components/skip-offer.component.ts` — the control; `services/skip-offer.ts` (when), `skip-layout.ts` (where), `skip-raster.ts` (the picture), `scene-ui.ts` (what it shares with the text box and the question)
 - `apps/maker-gjs/src/services/back-order.ts` — the back step `skip-scene`; `widgets/one-per-press.ts` — a held key is one back
 - Specs: `systems/skip-scene.spec.ts`, `systems/shipped-scenes.spec.ts`, `systems/skip-control.system.spec.ts`, `services/skip-{policy,offer,layout}.spec.ts`
+
+**Phase 12 — Somebody goes away (landed)**: see [Somebody goes away](#somebody-goes-away).
+- `packages/engine/src/systems/event-action.system.ts` — `sendAway`, `leaveBody`; `services/defeat-list.ts` — `listWithoutBody`
+- `packages/engine/src/services/presence.ts`, `systems/presence.system.ts` — who is there, and who is remembered as gone
+- `packages/gjs/src/widgets/editor/go-away.model.ts`, `event-action-list-editor.ts` — the card
+- Specs: `engine/gone-in-a-run.spec.ts`, `systems/skip-scene.spec.ts`, `widgets/editor/go-away.model.spec.ts`
+

@@ -322,6 +322,7 @@ not an event.
 
 ## Related concepts
 
+- [`object-system.md`](object-system.md#somebody-who-is-not-there) — whether a thing is there at all, which no state decides.
 - [`game-systems.md`](game-systems.md) — the flag store, the conditional-state runtime and the reach
   table this round fills in.
 - [`entity-and-appearance-model.md`](entity-and-appearance-model.md) — `EntityState`, the component

@@ -18,6 +18,13 @@ export function defeatListOf(body: Entity, once: boolean): Entity {
   return list
 }
 
+/** The bodiless entity on which a list that runs on `body` goes on when the body leaves in the middle of it. */
+export function listWithoutBody(body: Entity): Entity {
+  const list = new DefeatListComponent(body.get(PlacementIdComponent)?.id ?? null, false)
+  list.begun = true
+  return new Entity([list], 'list-without-body')
+}
+
 /** Whether a list of somebody defeated has not begun yet. Walks the entities, so ask on a request. */
 export function hasDefeatListWaiting(entities: Iterable<Entity>): boolean {
   for (const entity of entities) if (entity.get(DefeatListComponent)?.begun === false) return true
@@ -38,7 +45,15 @@ export function leaveRemovalToList(scene: Scene, placementId: string): boolean {
   return false
 }
 
-/** The placed thing whose list runs on `entity`: itself, or the one that was defeated. */
+/** Whether the list of somebody defeated for good is still waiting to write that down. */
+export function willBeRemovedByList({ world }: Scene, placementId: string): boolean {
+  return world.entities.some((entity) => {
+    const list = entity.get(DefeatListComponent)
+    return list?.placementId === placementId && !list.begun && list.removesThing
+  })
+}
+
+/** The placed thing whose list runs on `entity`: itself, or the one that was defeated or went away. */
 export function listOwnerId(entity: Entity): string | undefined {
   return entity.get(PlacementIdComponent)?.id ?? entity.get(DefeatListComponent)?.placementId ?? undefined
 }

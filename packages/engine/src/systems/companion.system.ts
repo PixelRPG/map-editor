@@ -129,6 +129,11 @@ export class CompanionSystem extends System {
       events.on(EngineEvent.FRIEND_LEAVE_REQUESTED, ({ playerId, ...who }) => {
         if (playerId === this.game.localPlayerId) this.leave(scene, who)
       }),
+      // Who goes away for good comes along with nobody any more.
+      events.on(EngineEvent.THING_REMOVED, ({ placementId }) => {
+        const gone = this.line().find((friend) => friend.get(PlacementIdComponent)?.id === placementId)
+        if (gone) this.leave(scene, { entityId: gone.id })
+      }),
       // A walk that is skipped ends where a played one does, the friend's part of it too.
       events.on(EngineEvent.FRAME_SKIPPED, ({ elapsedMs }) => this.onUpdate(elapsedMs)),
     )

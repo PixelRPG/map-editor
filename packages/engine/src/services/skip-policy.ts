@@ -37,6 +37,7 @@ export const SKIP_POLICIES = {
   if: 'state',
   repeat: 'state',
   stop: 'state',
+  'go-away': 'state',
   'friend-join': 'state',
   'friend-leave': 'state',
   'end-game': 'state',

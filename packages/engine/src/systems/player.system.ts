@@ -158,11 +158,12 @@ export class PlayerSystem extends System {
       this.events.on(EngineEvent.ENTITY_DEFEATED, ({ entityId }) => {
         if (entityId === this.player?.id) SessionState.unset(scene, CameraFocusComponent)
       }),
-      // A hero whose walk is skipped still enters every tile of it.
+      // A hero whose walk is skipped still enters every tile of it, and the save knows how they turned.
       this.events.on(EngineEvent.FRAME_SKIPPED, () => {
         const session = SessionState.get(scene, PlayerSessionComponent)
         if (this.player && this.playerComponent && session) {
           this.emitTileChange(this.player, this.playerComponent, session)
+          this.emitFacingChange(this.playerComponent, session)
         }
       }),
     )

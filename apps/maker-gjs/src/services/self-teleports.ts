@@ -9,6 +9,7 @@ import {
   isCondition,
   isPersonCondition,
   type MapData,
+  presenceCondition,
   resolvePlacementDefinition,
 } from '@pixelrpg/engine'
 
@@ -31,6 +32,7 @@ type End = 'home' | 'gone' | 'on'
 
 interface Walk {
   readonly mapId: string
+  readonly placementId: string
   readonly maps: ReadonlySet<string>
   readonly routines: ReadonlyMap<string, readonly ActionData[]>
   /** Flags and items the list writes somewhere, and which conditions about people it can turn. */
@@ -63,15 +65,21 @@ export function selfTeleports(
         const list = startingList(components)
         const written = writtenBy(list, routines)
         if (components.some(({ type }) => type === 'dialogue')) written.add('talked-to')
-        return { written, ends: run(list, { mapId, maps: ids, routines, written }, new Set()) }
+        return {
+          written,
+          ends: run(list, { mapId, placementId: placement.id, maps: ids, routines, written }, new Set()),
+        }
       })
       const loops = variants.map(({ ends }) => ends.has('home'))
       if (!loops.includes(true)) return []
+      // It is only there now and then, and the list itself ends that.
+      const presence = presenceCondition(definition.components)
+      if (presence && variants.some(({ written }) => reads(presence, written))) return []
       const [base] = variants
       // The list switches the thing into a state that does not loop.
       const stopsItself = states.some((state, i) => !loops[i + 1] && reads(state.when, base.written))
       if (loops[0] && stopsItself) return []
-      const certain = variants.every(({ ends }) => ends.size === 1 && ends.has('home'))
+      const certain = !presence && variants.every(({ ends }) => ends.size === 1 && ends.has('home'))
       return [{ mapId, placementId: placement.id, name: definition.name, certain }]
     }),
   )
@@ -119,6 +127,9 @@ function step(action: ActionData, walk: Walk, calling: ReadonlySet<string>): Set
     case 'stop':
     case 'end-game':
       return new Set(['gone'])
+    case 'go-away':
+      // What follows still happens, but nobody is there to start it again.
+      return new Set([action.target === 'this' || action.targetPlacementId === walk.placementId ? 'gone' : 'on'])
     case 'repeat':
       return action.times > 0 ? run(action.actions, walk, calling) : new Set(['on'])
     case 'ask':

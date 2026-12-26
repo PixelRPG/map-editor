@@ -36,6 +36,7 @@ import { setCollisionActive } from '../services/collision-mode.ts'
 import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { isRunPaused } from '../services/run-pause.ts'
+import { isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
@@ -384,10 +385,9 @@ export class MapScene extends Scene {
    */
   rebuildThings(): void {
     this.removeThings()
-    const taken = isRuntimeModeActive(this) ? SessionState.get(this, GameSaveStateComponent)?.world.removedThings : []
     const away = this.awayIds()
     for (const placement of this.mapResource.mapData?.objectPlacements ?? []) {
-      if (!taken?.includes(placement.id) && !away.has(placement.id)) this.standThing(placement)
+      if (!away.has(placement.id)) this.standThing(placement)
     }
     if (SessionState.get(this, EditorViewModeComponent)?.dimInactiveLayers) applyEditorViewMode(this)
   }
@@ -476,11 +476,13 @@ export class MapScene extends Scene {
     if (!mapData) return
     const def = resolvePlacementDefinition(placement, this.entityLibrary)
     if (!def) return
+    const store = SessionState.get(this, GameSaveStateComponent)
+    if (isRuntimeModeActive(this) && !isThere(placement, def, store)) return
     const layersById = new Map(mapData.layers.map((l) => [l.id, l]))
     const entity = buildPlacementEntity(placement, def, this.mapResource, layersById, this.componentRegistry, {
       runtime: isRuntimeModeActive(this),
-      world: SessionState.get(this, GameSaveStateComponent)?.world,
-      held: heldViewOf(SessionState.get(this, GameSaveStateComponent)),
+      world: store?.world,
+      held: heldViewOf(store),
     })
     // Respect the global objects toggle for live spawns (place / undo).
     if (entity instanceof Actor && !areObjectsVisible(this)) entity.graphics.isVisible = false
