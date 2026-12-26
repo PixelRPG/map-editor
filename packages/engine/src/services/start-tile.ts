@@ -17,6 +17,7 @@ export function startTile(
   mapResource: MapResource,
   isTaken: (tile: TileCoord) => boolean,
   isSeen: (tile: TileCoord) => boolean = () => false,
+  ground: StartGround = builtGround(mapResource),
 ): TileCoord {
   const map = mapResource.mapData
   if (!map) return { tileX: 0, tileY: 0 }
@@ -24,20 +25,55 @@ export function startTile(
     tileX: mapLeft(map) + Math.floor(map.columns / 2),
     tileY: mapTop(map) + Math.floor(map.rows / 2),
   }
-  const isFree = (tile: TileCoord): boolean => {
-    const { tileX, tileY } = tile
-    if (isTaken(tile) || !isTileOpen(mapResource, tileX, tileY, true)) return false
-    return tilePropertiesAt(mapResource, tileX, tileY).surface !== 'water'
-  }
+  const isFree = (tile: TileCoord): boolean => !isTaken(tile) && ground.isOpen(tile) && !ground.isWater(tile)
   // The nearest of each kind: painted and unseen, painted, unseen, any.
   const best: (TileCoord | undefined)[] = []
   for (const tile of nearestFirst(middle, map)) {
     if (!isFree(tile)) continue
-    const kind = (isPainted(mapResource, tile) ? 0 : 2) + (isSeen(tile) ? 1 : 0)
+    const kind = (ground.isPainted(tile) ? 0 : 2) + (isSeen(tile) ? 1 : 0)
     if (kind === 0) return tile
     best[kind] ??= tile
   }
   return best.find((tile) => tile !== undefined) ?? middle
+}
+
+/** What {@link startTile} asks of a tile. */
+export interface StartGround {
+  /** Nothing solid is painted there. */
+  isOpen(tile: TileCoord): boolean
+  isWater(tile: TileCoord): boolean
+  isPainted(tile: TileCoord): boolean
+}
+
+/** The ground of a map a scene has built. */
+const builtGround = (mapResource: MapResource): StartGround => ({
+  isOpen: ({ tileX, tileY }) => isTileOpen(mapResource, tileX, tileY, true),
+  isWater: ({ tileX, tileY }) => tilePropertiesAt(mapResource, tileX, tileY).surface === 'water',
+  isPainted: (tile) => isPainted(mapResource, tile),
+})
+
+/** Something that stands on the map as the game begins, and how many tiles far it sees the hero: 0 = not at all. */
+export interface PlacedAtStart extends TileCoord {
+  readonly sight: number
+}
+
+/**
+ * {@link startTile} among what stands there. A map no scene shows has no walls
+ * built, so its `ground` comes from whoever asks.
+ */
+export function startTileAmong(
+  mapResource: MapResource,
+  placed: readonly PlacedAtStart[],
+  ground?: StartGround,
+): TileCoord {
+  const taken = new Set(placed.map(({ tileX, tileY }) => `${tileX},${tileY}`))
+  const enemies = placed.filter(({ sight }) => sight > 0)
+  return startTile(
+    mapResource,
+    ({ tileX, tileY }) => taken.has(`${tileX},${tileY}`),
+    ({ tileX, tileY }) => enemies.some((it) => Math.hypot(it.tileX - tileX, it.tileY - tileY) <= it.sight),
+    ground,
+  )
 }
 
 /** Every tile of the map, in rings around `middle`; within a ring the closest first, then row by row. */

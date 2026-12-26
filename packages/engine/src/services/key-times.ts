@@ -16,19 +16,31 @@ interface KeyChange {
  */
 export class KeyTimes {
   private changes: KeyChange[] = []
+  /** What was down when the last frame ended. */
+  private readonly held = new Set<Keys>()
+  private keyboard: Keyboard | undefined
 
   public watch(keyboard: Keyboard | undefined): void {
+    this.keyboard = keyboard
     keyboard?.on('press', ({ key, originalEvent }) => this.note(key, true, eventTime(originalEvent)))
     keyboard?.on('release', ({ key, originalEvent }) => this.note(key, false, eventTime(originalEvent)))
   }
 
+  /** One that comes up without having gone down here was pressed in another window: nothing for the game. */
   public note(key: Keys, down: boolean, atMs: number): void {
-    this.changes.push({ key, down, atMs })
+    const wasDown = this.changes.findLast((change) => change.key === key)?.down ?? this.held.has(key)
+    if (down || wasDown) this.changes.push({ key, down, atMs })
   }
 
   /** The frame has read them. */
   public forget(): void {
+    for (const { key, down } of this.changes) {
+      if (down) this.held.add(key)
+      else this.held.delete(key)
+    }
     if (this.changes.length > 0) this.changes = []
+    // A window that loses the keyboard lets go of all keys without a word.
+    for (const key of this.held) if (this.keyboard?.isHeld(key) === false) this.held.delete(key)
   }
 
   /** `kb` as it was in that step. */
@@ -40,7 +52,7 @@ export class KeyTimes {
   private wasHeld(kb: KeyboardLike, key: Keys, step: FrameStep): boolean {
     const changes = this.changes.filter((change) => change.key === key)
     if (changes.length === 0) return kb.isHeld(key)
-    let held = !changes[0].down
+    let held = this.held.has(key)
     let since = -1
     for (const { down, atMs } of changes) {
       const at = stepAt(step, atMs)

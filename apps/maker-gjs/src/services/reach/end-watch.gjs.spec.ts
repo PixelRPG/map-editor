@@ -33,23 +33,23 @@ export default async () => {
     await describe('watching whether a game can be finished', async () => {
       await it('knows it of a small game at once', async () => {
         const watch = new EndWatch(() => {}, Number.POSITIVE_INFINITY)
-        expect(watch.look('a', game(1, true))).toBe(null)
-        expect(watch.look('b', game(2, false))?.why).toBe('no-way')
+        expect(watch.look('a', game(1, true)).end).toBe(null)
+        expect(watch.look('b', game(2, false)).end?.why).toBe('no-way')
       })
 
       await it('goes through a large one in pieces, and tells only when the answer is another one', async () => {
         let told = 0
         const watch = new EndWatch(() => told++, 0)
-        expect(watch.look('a', game(4, false))).toBe(null)
+        expect(watch.look('a', game(4, false)).end).toBe(null)
         await until(() => told === 1)
         // The last answer holds until there is a new one; the same one again is no news.
-        expect(watch.look('a', game(4, false))?.why).toBe('no-way')
-        expect(watch.look('a', game(4, true))?.why).toBe('no-way')
+        expect(watch.look('a', game(4, false)).end?.why).toBe('no-way')
+        expect(watch.look('a', game(4, true)).end?.why).toBe('no-way')
         await until(() => told === 2)
-        expect(watch.look('a', game(4, true))).toBe(null)
+        expect(watch.look('a', game(4, true)).end).toBe(null)
         // Another game has nothing of this one.
         watch.look('a', game(2, false))
-        expect(watch.look('b', game(4, false))).toBe(null)
+        expect(watch.look('b', game(4, false)).end).toBe(null)
         watch.stop()
       })
     })

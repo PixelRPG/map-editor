@@ -12,7 +12,7 @@ import type { PathStep } from '@pixelrpg/gjs'
 
 import { conditionCan } from './condition-can.ts'
 import type { LinkRow } from './link-row.ts'
-import { type InGameInput, itemsGiven, knowsEveryMap, listsInGame } from './lists-in-game.ts'
+import { type InGameInput, itemsGiven, knowsEveryMap, type ListsInGame, listsInGame } from './lists-in-game.ts'
 import { type UsageOwnerRow, type UsagePlace, usageOwnerLookup } from './usage-owner.model.ts'
 
 /** An item that is asked for and that nobody in the game has to give. */
@@ -23,7 +23,8 @@ export interface ItemNobodyGives {
   readonly askers: readonly UsageOwnerRow[]
 }
 
-interface Asker {
+/** Who asks, and in which row of their page. */
+export interface Asker {
   readonly place: UsagePlace
   readonly row: LinkRow
 }
@@ -40,7 +41,25 @@ export function itemsNobodyGives(input: InGameInput): ItemNobodyGives[] {
   const given = itemsGiven(inGame)
   const items = new Map((input.project.items ?? []).map((item) => [item.id, item]))
   // An item that is gone altogether is no item somebody could give.
-  const isMissed = (leaf: ConditionLeaf) => 'itemId' in leaf && items.has(leaf.itemId) && !given.has(leaf.itemId)
+  const askers = asksInVain(inGame, (id) => items.has(id) && !given.has(id))
+
+  const { default: locale } = effectiveLanguages(input.project.languages)
+  const ownerOf = usageOwnerLookup(input)
+  return [...askers].map(([itemId, places]) => ({
+    itemName: resolveText(items.get(itemId)?.name ?? itemId, locale, locale),
+    askers: places.map(({ place, row }) => {
+      const owner = ownerOf(place)
+      return { ...owner, link: owner.link && { ...owner.link, row } }
+    }),
+  }))
+}
+
+/** Who waits for an item for good while `isMissing` says that nobody has it to give, by item; each place once. */
+export function asksInVain(
+  inGame: readonly ListsInGame[],
+  isMissing: (itemId: string) => boolean,
+): Map<string, readonly Asker[]> {
+  const isMissed = (leaf: ConditionLeaf) => 'itemId' in leaf && isMissing(leaf.itemId)
 
   const askers = new Map<string, Map<string, Asker>>()
   const ask = (condition: Condition, place: UsagePlace, row: LinkRow): void => {
@@ -65,14 +84,5 @@ export function itemsNobodyGives(input: InGameInput): ItemNobodyGives[] {
       ask(when, place, state === null ? { kind: 'presence' } : { kind: 'state', state })
     for (const list of lists) visit(place, list)
   }
-
-  const { default: locale } = effectiveLanguages(input.project.languages)
-  const ownerOf = usageOwnerLookup(input)
-  return [...askers].map(([itemId, places]) => ({
-    itemName: resolveText(items.get(itemId)?.name ?? itemId, locale, locale),
-    askers: [...places.values()].map(({ place, row }) => {
-      const owner = ownerOf(place)
-      return { ...owner, link: owner.link && { ...owner.link, row } }
-    }),
-  }))
+  return new Map([...askers].map(([itemId, places]) => [itemId, [...places.values()]]))
 }

@@ -298,7 +298,7 @@ before this leaves the keys as they are. A key whose thing was deleted does noth
 
 ### Can the game be finished?
 
-The Checkup says so when nobody can (`apps/maker-gjs/src/services/reach/`). `walk` goes over all maps from the start
+The Checkup says so when nobody can (`apps/maker-gjs/src/services/reach/`, all of it asked by `walkAnswers`). `walk` goes over all maps from the start
 of the game without playing it, and **every doubt counts for "it can be done"**: a false alarm is worse than a missed
 one, because a child believes the app.
 
@@ -307,15 +307,24 @@ one, because a child believes the app.
   used up, nothing shuts again, a fight is won, a shop is paid. What each thing remembers for itself (`scope: 'thing'`)
   is kept for each placement, as in a run: one opened gate opens no other of its kind. Every branch of a question runs, an `if` when its
   condition can be true. The walk goes round until nothing new comes; so what is out of reach here is so in the game.
+- **It begins where the hero does**: on the start flag; without one where the doors lead in; and where no door is sure to
+  be free, on the tile `PlayerSystem` takes, which is the same `startTileAmong`.
 - **It says nothing where it does not know**: a map did not open, there is no start map, a list has a step this version
   does not know (`ACTION_TYPES`), or the missing part belongs to a game system that is off, which has a row of its own.
 - **A game without an end** (no `end-game` that somebody on a map, or an item somebody gives, can start) is no fault. It
-  gets a `note`, which stands below the rest and leaves "Ready to play" as it is. The walk is done all the same, and a gate
-  the hero gets to that never opens has a row (`whatStaysShut`), worked out like the reason below.
+  gets a `note`, which stands below the rest and leaves "Ready to play" as it is. The walk is done all the same.
+- **A gate that never opens** is a hint, in a game without an end and beside the way to one: it may be meant to stay
+  shut. `whatStaysShut` tells one the hero gets to, the plainest first, worked out like the reason below; the walk goes on
+  behind the end for it. In a game nobody can finish only the reason for that is told.
 - **Why** (`whyNoEnd`): the walk is done again with what was asked for in vain handed to the hero, items first, then
   people and their answers, then flags. If that leads to the end, the one of them it does not go without is the reason: nobody gives it,
   it lies behind what asks for it, or the hero cannot get to who has it. If nothing helps, something is in the way: of
   the end, or of the door on the last map the hero gets to.
+- **Who may be gone too early** (`goneTooEarly`) turns the doubt round, since here "it can happen" is the alarm. The walk
+  is done once more `asItBegins`: nothing is learnt, no gate opens later, and the hero steps on nothing but doors. Of
+  whoever they surely get to that way, with empty hands, each list is followed along the hero's own answers. If one way
+  ends with the only one who has a needed item gone for good, and without the item, that is a hint. Where the game
+  decides (a flag, a state, somebody only there at times, a scene that begins by itself), nothing is said.
 - **Rooms that only lead to each other** have one row for the whole group (`mapsApart`), not one for each: they lack one
   door. A map without any way in keeps its own row, and nothing is said of what lies only behind it.
 - **A new kind of step** does not compile until `walk.ts` says what it does (`_do`). **A new component that opens,

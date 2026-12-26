@@ -9,11 +9,15 @@ import {
   type Condition,
   effectiveComponentRegistry,
   effectiveGameSystems,
+  emptySaveRecord,
   type EntityDefinition,
   type EntityState,
+  findArrivals,
   type FlagData,
   type GameProjectData,
+  type GameSaveRecord,
   isInBounds,
+  isThere,
   type MapData,
   type MapResource,
   mapBottom,
@@ -21,12 +25,18 @@ import {
   mapRight,
   mapTop,
   opensTheWay,
+  paintedTiles,
   peopleOf,
   placementOwner,
   presenceCondition,
   resolvePlacementDefinition,
+  sightOf,
+  startTileAmong,
   tileKey,
+  type TileCoord,
   tilePropertiesAt,
+  waysInto,
+  type WorldRecord,
 } from '@pixelrpg/engine'
 
 import { answersOf } from '../answers-asked-for.ts'
@@ -73,6 +83,10 @@ export interface ReachInput {
 export interface ReachWorld {
   readonly project: ReachInput['project']
   readonly startMapId: string
+  /** What the game remembers before anything has happened. */
+  readonly beginning: WorldRecord
+  /** Where the hero begins on a start map without a start flag, when no door on it is sure to be the way in. */
+  readonly startsAt: TileCoord | null
   readonly maps: ReadonlyMap<string, ReachMap>
   readonly things: readonly ReachThing[]
   readonly flags: readonly FlagData[]
@@ -120,6 +134,8 @@ export function* readWorld(
   if (lists.some((list) => list && !knowsAll(list))) return null
 
   const maps = new Map<string, ReachMap>()
+  /** The cells of the start map that are not free all over. */
+  const narrow = new Set<number>()
   const things: ReachThing[] = []
   let hasPartsOff = false
   const add = (thing: EntityDefinition, at: Pick<ReachThing, 'place' | 'tileX' | 'tileY'>): boolean => {
@@ -151,7 +167,11 @@ export function* readWorld(
   if (hero && !add(hero, { place: nowhere, tileX: 0, tileY: 0 })) return null
   for (const map of open.values()) {
     const data = map.mapData as MapData
-    maps.set(data.id, { id: data.id, data, walls: yield* wallsOf(map, data, systems.has('swimming')) })
+    maps.set(data.id, {
+      id: data.id,
+      data,
+      walls: yield* wallsOf(map, data, systems.has('swimming'), data.id === startMapId ? narrow : undefined),
+    })
     for (const placement of data.objectPlacements ?? []) {
       const thing = resolvePlacementDefinition(placement, library)
       const place = { mapId: data.id, placementId: placement.id, owner: placementOwner(placement) }
@@ -173,7 +193,60 @@ export function* readWorld(
   }
   const flags = project.flags ?? []
   const ownFlags = idsOf(flags.filter(({ scope }) => scope === 'thing'))
-  return { project, startMapId, maps, things, flags, ownFlags, hasPartsOff, known }
+  const beginning = emptySaveRecord()
+  for (const { id, initial } of project.flags ?? []) beginning.world.flags[id] = initial
+  const startsAt = startWithoutFlag(project, open.get(startMapId) as MapResource, maps, narrow, beginning, registry)
+  return {
+    project,
+    startMapId,
+    beginning: beginning.world,
+    startsAt,
+    maps,
+    things,
+    flags,
+    ownFlags,
+    hasPartsOff,
+    known,
+  }
+}
+
+/** Where `PlayerSystem` lets the hero begin when the start map has no start flag; `null` when it has one, or an open door leads in. */
+function startWithoutFlag(
+  project: ReachInput['project'],
+  map: MapResource,
+  maps: ReadonlyMap<string, ReachMap>,
+  narrow: ReadonlySet<number>,
+  beginning: GameSaveRecord,
+  registry: ComponentSpecRegistry,
+): TileCoord | null {
+  const data = map.mapData as MapData
+  const placed = (data.objectPlacements ?? []).flatMap((placement) => {
+    const thing = resolvePlacementDefinition(placement, project.entityLibrary ?? [])
+    if (!thing || !isThere(placement, thing, beginning)) return []
+    return [{ thing, tileX: placement.tileX, tileY: placement.tileY, sight: sightOf(thing.components, registry) }]
+  })
+  if (placed.some(({ thing }) => thing.components.some(({ type }) => type === 'spawn-point'))) return null
+  const isOpen = ({ tileX, tileY }: TileCoord): boolean => !narrow.has(cellOf(data, tileX, tileY))
+  // Whether a gate or a person on it is in the way is not certain, so neither is that the door is taken.
+  const isEmpty = (at: TileCoord) => !placed.some(({ tileX, tileY }) => tileX === at.tileX && tileY === at.tileY)
+  const doors = waysInto(
+    findArrivals(
+      { entityLibrary: project.entityLibrary },
+      [...maps.values()].map((one) => one.data),
+    ),
+    data.id,
+    { startMapId: data.id, mapIds: (project.maps ?? []).map(({ id }) => id) },
+  )
+  if (doors.some((door) => cellOf(data, door.tileX, door.tileY) >= 0 && isOpen(door) && isEmpty(door))) return null
+  // An open map knows its tiles; of another one the pictures are read once.
+  const painted = isBuilt(map) ? null : paintedTiles(map)
+  if (!painted) return startTileAmong(map, placed)
+  const at = ({ tileX, tileY }: TileCoord) => painted.get(tileKey(tileX, tileY))
+  return startTileAmong(map, placed, {
+    isOpen,
+    isWater: (tile) => at(tile)?.surface === 'water',
+    isPainted: (tile) => at(tile) !== undefined,
+  })
 }
 
 const idsOf = (records: readonly { id: string }[] = []) => new Set(records.map(({ id }) => id))
@@ -181,8 +254,13 @@ const idsOf = (records: readonly { id: string }[] = []) => new Set(records.map((
 /** How many cells of a map are read at once. */
 const CELLS_AT_ONCE = 3000
 
-/** The cells one cannot step on. One that is only partly blocked counts as free, and water one can swim in. */
-function* wallsOf(map: MapResource, data: MapData, canSwim: boolean): Generator<void, Uint8Array> {
+/** The cells one cannot step on. One that is only partly blocked counts as free, and water one can swim in. `narrow` gets both kinds that are blocked. */
+function* wallsOf(
+  map: MapResource,
+  data: MapData,
+  canSwim: boolean,
+  narrow?: Set<number>,
+): Generator<void, Uint8Array> {
   const isLake = canSwim ? lakesOf(map, data) : () => false
   const walls = new Uint8Array(data.columns * data.rows)
   const rowsAtOnce = Math.max(1, Math.floor(CELLS_AT_ONCE / data.columns))
@@ -194,16 +272,22 @@ function* wallsOf(map: MapResource, data: MapData, canSwim: boolean): Generator<
     }
     const blocked = blockedTiles(map, cells)
     for (const { tileX, tileY } of cells) {
-      if (blocked.get(tileKey(tileX, tileY)) !== 'whole' || isLake(tileX, tileY)) continue
-      walls[boundsIndex(data, tileX, tileY)] = 1
+      const block = blocked.get(tileKey(tileX, tileY))
+      if (!block || isLake(tileX, tileY)) continue
+      const cell = boundsIndex(data, tileX, tileY)
+      narrow?.add(cell)
+      if (block === 'whole') walls[cell] = 1
     }
   }
   return walls
 }
 
+/** Whether a scene shows it. */
+const isBuilt = (map: MapResource): boolean => [...map.tileMaps()].length > 0
+
 /** Which cells have water one can swim in. Of a map no scene shows the pictures are read once, not for each cell. */
 function lakesOf(map: MapResource, data: MapData): (x: number, y: number) => boolean {
-  if ([...map.tileMaps()].length > 0) return (x, y) => tilePropertiesAt(map, x, y).swimmable === true
+  if (isBuilt(map)) return (x, y) => tilePropertiesAt(map, x, y).swimmable === true
   const lakes = new Set<string>()
   const swimmable = new Map<string, ReadonlySet<number>>()
   for (const { sprites = [] } of data.layers) {

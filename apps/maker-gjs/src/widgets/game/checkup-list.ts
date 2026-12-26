@@ -577,10 +577,27 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
       }
     case 'stays-shut':
       return {
-        // Translators: %s is a gate or a door.
-        title: _('“%s” never opens').replace('%s', () => fact.name),
+        // Translators: %1$s is a gate or a door, %2$s is the map it is on.
+        title: withNames(_('“%1$s” on %2$s never opens'), fact.name, fact.mapName),
         subtitle: waitsInVain(fact.waits),
       }
+    case 'gone-too-early': {
+      // Translators: %1$s is a map, %2$s is a person or a thing.
+      const byOther = _('On %1$s. “%2$s” can send them away before that, and nobody else gives it.')
+      const what =
+        fact.sender === undefined
+          ? _('On %s. They go away for good, also without giving it. Let them go only after that.').replace(
+              '%s',
+              () => fact.mapName,
+            )
+          : withNames(byOther, fact.mapName, fact.sender)
+      const more = ngettext('%d more thing is like that.', '%d more things are like that.', fact.others)
+      return {
+        // Translators: %1$s is a person or a thing, %2$s is an item they give.
+        title: withNames(_('“%1$s” has “%2$s” and may be gone too early'), fact.name, fact.itemName),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
     case 'map-unreachable':
       return {
         title: _('Nothing leads to %s').replace('%s', fact.mapName),

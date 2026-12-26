@@ -43,6 +43,7 @@ import type { TaskNeverDone } from './tasks-never-done.ts'
 import type { TooFewKeys } from './too-few-keys.ts'
 import type { StartTooMany } from './starts-too-many.ts'
 import type { EndFact, EndFinding } from './reach/end-finding.ts'
+import type { GoneFact } from './reach/gone-finding.ts'
 import type { WalkerWithoutStops } from './walkers-without-stops.ts'
 
 /** How a row reads: a blocker, a smell worth saying, the all-clear, or something to know that is no fault. */
@@ -188,6 +189,7 @@ export type CheckupFact =
   | { readonly kind: 'more-too-few-keys'; readonly count: number }
   /** Nobody ever gets to the end of the game, or it has none yet. */
   | EndFact
+  | GoneFact
   /** Maps that lead to each other, and nothing leads there from the start; `others` besides the one named. */
   | { readonly kind: 'maps-apart'; readonly mapName: string; readonly others: number }
   /** `count` of one kind that nobody uses yet, or of all that somebody put away as meant to be so. */
@@ -259,8 +261,10 @@ export interface GameCheckupInput {
   readonly ways?: readonly MapWay[]
   /** Doors that put the hero into a wall (`arrivalsInWalls`). */
   readonly arrivalsInWalls?: readonly ArrivalInWall[]
-  /** That the game cannot be finished, and why, or that it has no end yet (`endFinding`). */
+  /** That the game cannot be finished, and why, that it has no end yet, or a gate that never opens (`endFinding`). */
   readonly noEnd?: EndFinding | null
+  /** Who may be gone with something that is needed (`goneFinding`). */
+  readonly goneTooEarly?: CheckupRow | null
   /** Gates and doors with walls in the hero's way (`walledIn`). */
   readonly walledIn?: readonly WalledIn[]
   /**
@@ -447,8 +451,9 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
 
   // It says more than the rows about the same gate, item or map, so those stay out below.
   const { noEnd } = input
-  if (noEnd?.row.severity === 'problem') problems.push(noEnd.row)
+  if (noEnd?.row?.severity === 'problem') problems.push(noEnd.row)
   if (noEnd?.shut) hints.push(noEnd.shut)
+  if (input.goneTooEarly) hints.push(input.goneTooEarly)
 
   for (const { mapId, name, file } of missingMaps) {
     problems.push({
@@ -889,7 +894,7 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   }
 
   // Below the rest, and never in the way of "Ready to play".
-  const notes = [...(noEnd?.row.severity === 'note' ? [noEnd.row] : []), ...leftRows(input)]
+  const notes = [...(noEnd?.row?.severity === 'note' ? [noEnd.row] : []), ...leftRows(input)]
   if (problems.length === 0 && hints.length === 0) {
     return [{ id: 'ready', fact: { kind: 'ready' }, severity: 'ready', link: null }, ...notes]
   }

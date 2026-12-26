@@ -37,10 +37,22 @@ export default async () => {
       await it('has gates that never open, with the reason', async () => {
         const asker = { ownerKind: 'thing', ownerName: 'Gate', mapName: 'Cellar', link: null } as const
         const waits = { asker, waitsFor: 'flag', name: 'Switch is on', giver: 'nobody' } as const
-        const { title, subtitle } = checkupRowText({ kind: 'stays-shut', name: 'Gate', waits })
-        expect(title).toBe('“Gate” never opens')
+        const { title, subtitle } = checkupRowText({ kind: 'stays-shut', name: 'Gate', mapName: 'Cellar', waits })
+        expect(title).toBe('“Gate” on Cellar never opens')
         expect(subtitle).toBe(
           '“Gate” waits until the game remembers “Switch is on”. But that never happens in the game.',
+        )
+      })
+    })
+
+    await describe('somebody who may be gone too early', async () => {
+      await it('is told with what they have, and how they go', async () => {
+        const gone = { kind: 'gone-too-early', name: 'Berta', mapName: 'Meadow', itemName: 'Key', others: 0 } as const
+        const { title, subtitle } = checkupRowText(gone)
+        expect(title).toBe('“Berta” has “Key” and may be gone too early')
+        expect(subtitle).toBe('On Meadow. They go away for good, also without giving it. Let them go only after that.')
+        expect(checkupRowText({ ...gone, sender: 'Rex', others: 2 }).subtitle).toBe(
+          'On Meadow. “Rex” can send them away before that, and nobody else gives it. 2 more things are like that.',
         )
       })
     })

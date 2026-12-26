@@ -3,7 +3,7 @@ import type { ConditionLeaf, GameProjectData, MapData } from '@pixelrpg/engine'
 
 import { buildGameCheckup, type GameCheckupInput } from '../game-checkup.model.ts'
 import type { UsagePlace } from '../usage-owner.model.ts'
-import type { EndOutOfReach, NoEndYet } from './can-be-finished.ts'
+import type { EndAnswer } from './can-be-finished.ts'
 import { endFinding } from './end-finding.ts'
 
 const at = (placementId: string): UsagePlace => ({
@@ -20,8 +20,8 @@ const maps = [
   { id: 'one', name: 'Meadow', objectPlacements: ['gate', 'chest', 'dragon'].map((id) => ({ id, defId: id })) },
   { id: 'two', name: 'Island' },
 ] as unknown as MapData[]
-const found = (reason: EndOutOfReach | NoEndYet | null) => endFinding(reason, { project, maps, characterIds: [] })
-const rows = (reason: EndOutOfReach | NoEndYet, more: GameCheckupInput = {}) => {
+const found = (reason: EndAnswer) => endFinding(reason, { project, maps, characterIds: [] })
+const rows = (reason: EndAnswer, more: GameCheckupInput = {}) => {
   const all = buildGameCheckup({ playerActorId: 'h', startMapId: 'one', maps, ...more, noEnd: found(reason) })
   return all.map(({ id }) => id)
 }
@@ -61,6 +61,16 @@ export default async () => {
         'CHEST',
       ])
       expect(rows({ why: 'none-yet', shut })).toStrictEqual(['stays-shut', 'map-unreachable:two', 'no-end-yet'])
+    })
+
+    await it('names such a gate in a game somebody can finish, only as a hint', async () => {
+      const finding = found({ why: 'side-gate', shut: { gate: at('gate'), waits: { ...waits, giver: 'nobody' } } })
+      expect(finding?.row).toBe(undefined)
+      expect(finding?.shut?.severity).toBe('hint')
+      const { fact } = finding?.shut ?? {}
+      expect(fact?.kind === 'stays-shut' && [fact.name, fact.mapName]).toStrictEqual(['GATE', 'Meadow'])
+      const all = buildGameCheckup({ playerActorId: 'h', startMapId: 'one', maps: [maps[0]], noEnd: finding })
+      expect(all.map(({ id }) => id)).toStrictEqual(['stays-shut'])
     })
 
     await it('is a problem that leads to the wall, or to the map without a way in', async () => {

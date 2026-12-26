@@ -1,6 +1,7 @@
 import { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { TileProperties } from '../types/data/index.ts'
+import { tileKey } from './blocked-tiles.ts'
 import { orderLayersForWalkOn } from './layer-order.ts'
 import { isLayerDataVisible } from './layer-visibility.ts'
 import { getSpritesAt } from './map-editor-shadow.service.ts'
@@ -45,6 +46,34 @@ export function tilePropertiesAt(mapResource: MapResource, tileX: number, tileY:
     }
   }
   return { walkable: true }
+}
+
+/**
+ * {@link tilePropertiesAt} for every painted tile of a map no scene shows, by
+ * `tileKey`: there each question would read all pictures of the map again. A tile that says nothing about
+ * itself is in it as `null`.
+ */
+export function paintedTiles(mapResource: MapResource): Map<string, TileProperties | null> {
+  const found = new Map<string, TileProperties | null>()
+  const known = new Map<string, TileProperties | undefined>()
+  const propertiesOf = (spriteSetId: string, spriteId: number): TileProperties | undefined => {
+    const key = `${spriteSetId}:${spriteId}`
+    if (!known.has(key)) {
+      const sprites = mapResource.getSpriteSetResource(spriteSetId)?.data?.sprites
+      known.set(key, sprites?.find(({ id }) => id === spriteId)?.tileProperties)
+    }
+    return known.get(key)
+  }
+  // From below, so that what lies on top has the last word.
+  for (const layer of orderLayersForWalkOn(mapResource.mapData?.layers ?? []).toReversed()) {
+    const isSeen = isLayerDataVisible(layer)
+    for (const { x, y, spriteSetId, spriteId } of layer.sprites ?? []) {
+      const key = tileKey(x, y)
+      const properties = isSeen ? propertiesOf(spriteSetId, spriteId) : undefined
+      found.set(key, properties ?? found.get(key) ?? null)
+    }
+  }
+  return found
 }
 
 /**
