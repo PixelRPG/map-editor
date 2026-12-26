@@ -104,9 +104,11 @@ Transitions are user-driven and atomic. The maker UI owns them; the engine expos
 
 A run changes nothing about the map, so after Stop the editor shows the map as it was made: what was picked up, a defeated enemy, an opened gate or chest and whoever walked away are back, and what an enemy dropped is gone. `Engine.setRuntimeMode` calls `MapScene.rebuildThings` at both ends of a run, which builds every placed thing anew. The editor never reads the record of the run, not when it opens another map either (`ObjectSpawnSystem`).
 
-The record itself stays. The next Play goes on from it: a taken key is still in the bag and not on the map, an opened gate is open. Restart begins without it. A defeated enemy is in no record and stands there again with every run.
+The record itself stays. The next Play goes on from it: a taken key is still in the bag and not on the map, an opened gate is open. Restart begins without it. Whoever came along still does and is not at home as well (`MapScene.rebuildThings` leaves that place empty). A defeated enemy stands there again with every run, unless it is [beaten for good](game-systems.md). The clock of the fights begins anew, so a hero is never spared, or slow to strike, because of the run before.
 
-Spec: `packages/engine/src/engine/stop-in-a-run.spec.ts`.
+**A run that begins from the start begins as the first one did**, whatever happened before: Restart, a new game, after a door, a pause, a lost game, a loaded save. `again-in-a-run.spec.ts` plays a run in which a lot happens, goes back each of these ways and compares everything the scene holds with the first start. Something new that a run leaves behind shows up there. Only what the person knows by now may differ: the hint how to walk comes once.
+
+Specs: `packages/engine/src/engine/stop-in-a-run.spec.ts`, `again-in-a-run.spec.ts`.
 
 ### A run takes the project as it is when it starts
 
