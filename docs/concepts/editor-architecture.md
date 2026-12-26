@@ -215,6 +215,8 @@ Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORT
 - **Without a word** it shows every map with what is on it, the one worked on last first; a full map leaves room for the others.
 - **The way back** is `FindReturn`: where they searched, for as long as nobody goes elsewhere. `leave-found` in [the back order](responsive-chrome.md#the-back-order) reads it; on wide a toast offers it too. On a phone the header of a page that covers its list has a back of its own, `win.back`, and a "Find" (`CoveringPageButtons`): the back of `Adw.HeaderBar` only slides to the list.
 - **On the page of a thing** "On maps" (`OnMapsGroup`) asks the same `placesOnMaps` and leads the same way.
+- **In the Library** a door says where it leads, and things that share a name say where they stand (`marksOf` in `services/tell-apart.ts`). All others need only their name.
+- **A list of choices has a search** from `SEARCHABLE_FROM` rows on, the lists of maps, of flags and of tasks as well. In a list of maps the current one stands first.
 
 **One way leads to what a link is about**: the window's `goTo(link)`, for "Find", the Checkup, "Used in" and the texts of a language.
 

@@ -2,10 +2,11 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { SpriteRef } from '@pixelrpg/engine'
 import { type ComponentRefOptions, itemPictureImage, MAP_PICTURE_PX, signalsOf } from '@pixelrpg/gjs'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 
 import { iconOf } from '../../services/entity-visuals.ts'
 import type { FoundEntry } from '../../services/find-in-game.model.ts'
+import type { ThingMark } from '../../services/tell-apart.ts'
 import type { KeptRow } from '../game/kept-rows.ts'
 import { usageTitle } from '../game/usage-title.ts'
 import { pictureOf } from '../objects/object-gallery.ts'
@@ -22,10 +23,10 @@ const ICONS = {
   setting: 'weather-clear-night-symbolic',
   task: 'checkbox-checked-symbolic',
   item: 'package-x-generic-symbolic',
-  words: 'chat-symbolic',
   scene: 'view-list-ordered-symbolic',
   flag: 'view-list-symbolic',
   sound: 'audio-volume-high-symbolic',
+  words: 'chat-symbolic',
 } as const
 
 /** Where a door leads, in words. */
@@ -47,6 +48,22 @@ export function placeText({
   return text.replace('%2$s', String(placementIds.length)).replace('%1$s', () => mapName)
 }
 
+/** One name or two, then how many more: a row has one line for them. */
+const namesText = ([first, ...others]: readonly string[]): string =>
+  others.length < 2
+    ? [first, ...others].join(', ')
+    : // Translators: %s is a list of names in quotation marks; %d counts the ones that are not named.
+      ngettext('%s and %d more', '%s and %d more', others.length)
+        .replace('%d', String(others.length))
+        .replace('%s', () => first)
+
+/** The second line of a thing in a long list: where it stands, where it leads. */
+export function markText({ leadsTo, standsOn }: ThingMark): string {
+  const place = standsOn && (standsOn.length > 0 ? namesText(standsOn) : _('On no map'))
+  const lead = leadsTo.length > 0 ? leadsToText(namesText(leadsTo)) : ''
+  return [place, lead].filter(Boolean).join(' · ')
+}
+
 function subtitleOf(entry: FoundEntry): string {
   switch (entry.kind) {
     case 'map':
@@ -57,6 +74,12 @@ function subtitleOf(entry: FoundEntry): string {
       return _('Task')
     case 'item':
       return _('Item')
+    case 'scene':
+      return _('Scene')
+    case 'flag':
+      return _('The game remembers it')
+    case 'sound':
+      return _('Sound')
     case 'words': {
       if (!entry.owner) return ''
       const who = usageTitle(entry.owner)
@@ -76,12 +99,6 @@ export class FoundRow implements KeptRow<FoundEntry> {
   private _picture: Gtk.Widget | null = null
   private _drawn = ''
   private _entry: FoundEntry
-    case 'scene':
-      return _('Scene')
-    case 'flag':
-      return _('The game remembers it')
-    case 'sound':
-      return _('Sound')
 
   constructor(
     entry: FoundEntry,
