@@ -117,8 +117,8 @@ function row(root: Gtk.Widget, title: string): Adw.ActionRow | null {
   return null
 }
 
-/** Tap `entry` in the mood list of a zone; report what the engine and the window hear, and when a toast may come. */
-export function chooseMood(entry: string): { edits: unknown[]; heard: string[]; early: number; late: number } {
+/** Tap `entry` in the mood list of a zone; report what the engine and the window hear. */
+export function chooseMood(entry: string): { edits: unknown[]; heard: string[] } {
   const { view, internals } = openView()
   const map = { mapData: { id: 'm', columns: 1, rows: 1, layers: [], mood: 'night' } }
   const resource = { path: '/p', data: {}, maps: new Map([['m', map]]), missingPictures: () => [] }
@@ -139,11 +139,7 @@ export function chooseMood(entry: string): { edits: unknown[]; heard: string[]; 
   if (!list || list === settings) throw new Error('the list did not open')
   row(list, entry)?.emit('activated')
   list.force_close()
-  let toasts = 0
-  view.afterZoneDialog(() => void toasts++)
-  const early = toasts
   settings.force_close()
-  const late = toasts
   window.destroy()
-  return { edits, heard, early, late }
+  return { edits, heard }
 }

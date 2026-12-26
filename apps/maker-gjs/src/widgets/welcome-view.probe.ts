@@ -117,6 +117,36 @@ export function backFromGame(): { down: number; back: number; onBigCard: boolean
   return { down, back, onBigCard }
 }
 
+/** How far the cards for a new game move in the window when one game nearby is found, then a second, and when both are gone. */
+export function movedByNearby(): number[] {
+  const view = openView()
+  const window = new Gtk.Window({ child: view, default_width: 360, default_height: 640 })
+  window.present()
+  const settle = () => {
+    const context = GLib.MainContext.default()
+    const until = GLib.get_monotonic_time() + 300_000
+    while (GLib.get_monotonic_time() < until) if (!context.iteration(false)) GLib.usleep(5000)
+  }
+  settle()
+  view._scroller.get_vadjustment().set_value(150)
+  settle()
+  const top = () => {
+    const [, box] = view._templates_wrap.compute_bounds(view)
+    return Math.round(box.get_y())
+  }
+  const before = top()
+  const found = (name: string) =>
+    view.addDiscoveredService({ name, host: 'laptop.local', address: '', port: 1, txt: { project: name, host: 'Ada' } })
+  const moved: number[] = []
+  for (const change of [() => found('one'), () => found('two'), () => view.clearDiscoveredServices()]) {
+    change()
+    settle()
+    moved.push(top() - before)
+  }
+  window.destroy()
+  return moved
+}
+
 /** What the row of a game somebody shares nearby says. */
 export function nearbyRow(host: string): string {
   const service = { name: 'x', host: 'laptop.local', txt: { project: 'Island', host, peers: '1/2' } }

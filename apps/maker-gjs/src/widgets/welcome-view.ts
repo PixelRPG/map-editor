@@ -74,6 +74,7 @@ export class WelcomeView extends Adw.Bin {
   declare _recents_section: Gtk.Box
   declare _recents_list: Gtk.ListBox
   declare _sessions_list: Gtk.ListBox
+  declare _nobody_nearby_row: Adw.ActionRow
 
   private _recentRows: Gtk.Widget[] = []
   /** `name` → row, so `service-gone` events can remove the right entry. */
@@ -102,6 +103,7 @@ export class WelcomeView extends Adw.Bin {
           'recents_section',
           'recents_list',
           'sessions_list',
+          'nobody_nearby_row',
         ],
         Signals: {
           // The blank template card: scaffolds a copy of
@@ -213,10 +215,9 @@ export class WelcomeView extends Adw.Bin {
    */
   addDiscoveredService(service: DiscoveredService): void {
     const existing = this._sessionRows.get(service.name)
-    if (existing) discard(this._sessions_list, existing)
-
     const action = buildNearbyGameRow(service, () => this.emit('session-selected', service))
-    this._sessions_list.append(action)
+    // As high as the row it takes the place of.
+    action.heightRequest = this._nobody_nearby_row.get_height() || -1
 
     // Adw.ActionRow IS a Gtk.ListBoxRow (via Adw.PreferencesRow) —
     // no Gtk.ListBoxRow wrapper is created on append. The earlier
@@ -225,33 +226,46 @@ export class WelcomeView extends Adw.Bin {
     // dedup at the top silently failed — every Avahi resolve event
     // accumulated a fresh row. Store the action directly.
     this._sessionRows.set(service.name, action)
-    this._refreshSessionsVisibility()
+    this._keepBelowStill(() => {
+      if (existing) discard(this._sessions_list, existing)
+      this._sessions_list.append(action)
+    })
   }
 
   /** Remove a row previously added via {@link addDiscoveredService}. */
   removeDiscoveredService(serviceName: string): void {
     const row = this._sessionRows.get(serviceName)
     if (!row) return
-    discard(this._sessions_list, row)
     this._sessionRows.delete(serviceName)
-    this._refreshSessionsVisibility()
+    this._keepBelowStill(() => discard(this._sessions_list, row))
   }
 
   /** Drop every discovered row — host typically calls this on stopBrowsing. */
   clearDiscoveredServices(): void {
-    for (const row of this._sessionRows.values()) discard(this._sessions_list, row)
+    const rows = [...this._sessionRows.values()]
     this._sessionRows.clear()
-    this._refreshSessionsVisibility()
+    this._keepBelowStill(() => {
+      for (const row of rows) discard(this._sessions_list, row)
+    })
   }
 
   /**
-   * The LAN list is hidden while it is empty instead of carrying a "No
-   * sessions found" row: "nobody is hosting right now" is not news a
-   * first-time user needs, and the "Join with a code…" row below it
-   * keeps the section meaningful either way.
+   * A game is found in the moment somebody taps a card further down. The first one
+   * takes the place of a row that was there before; for more of them the page
+   * scrolls by as much as the list grows, so the card stays under the finger.
    */
-  private _refreshSessionsVisibility(): void {
-    this._sessions_list.set_visible(this._sessionRows.size > 0)
+  private _keepBelowStill(change: () => void): void {
+    const width = this._sessions_list.get_width()
+    const height = () => this._sessions_list.measure(Gtk.Orientation.VERTICAL, width)[1]
+    const before = width > 0 ? height() : 0
+    change()
+    this._nobody_nearby_row.set_visible(this._sessionRows.size === 0)
+    if (width <= 0) return
+    const grown = height() - before
+    if (grown === 0) return
+    const way = this._scroller.get_vadjustment()
+    way.set_upper(Math.max(way.get_page_size(), way.get_upper() + grown))
+    way.set_value(way.get_value() + grown)
   }
 
   private _appendAllGamesRow(count: number): void {

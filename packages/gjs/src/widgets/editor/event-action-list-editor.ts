@@ -638,8 +638,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** Put the focus where the first or next action is added. */
   focusAdd(): void {
-    const target = this._actions.length === 0 ? this._rows[this._rows.length - 1] : this._addButton
-    target?.grab_focus()
+    this._rows.at(-1)?.grab_focus()
   }
 
   /** Only for the editor of the own list: the pages report through it. */
@@ -931,17 +930,17 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._visitRows.clear()
 
     if (this._actions.length === 0) {
-      // The sentence, then the same chooser as the header's "+", where the eye already is.
       this._appendRow(new Adw.ActionRow({ title: this._emptyMessage(), titleLines: 0, activatable: false }))
-      const add = new Adw.ButtonRow({ title: _('Add action'), startIconName: 'list-add-symbolic' })
-      signalsOf(add).connect(add, 'activated', () => this._presentChooser())
-      this._appendRow(add)
     } else {
       const list = this._actions
       for (let i = 0; i < list.length; i++) {
         this._appendRow(this._buildCard(list, i))
       }
     }
+    // The same chooser as the header's "+", where the eye is after the last step.
+    const add = new Adw.ButtonRow({ title: _('Add action'), startIconName: 'list-add-symbolic' })
+    signalsOf(add).connect(add, 'activated', () => this._presentChooser())
+    this._appendRow(add)
     // The own list of a thing is never that deep; what its host says above it stays.
     if (this._path.length > 0) this.set_description(isTooDeep('ask', this._place()) ? deepestNote() : null)
     this._noteCards()

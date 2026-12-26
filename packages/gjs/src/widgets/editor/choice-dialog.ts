@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 
 import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
-import { addSearch, type SearchableGroup, type SearchableRow } from './searchable-choices.ts'
+import { addSearch, type Elsewhere, type SearchableGroup, type SearchableRow } from './searchable-choices.ts'
 
 /**
  * The shell of an "add one of these" chooser: a dialog with a heading per
@@ -28,6 +28,8 @@ export interface ChoiceDialogOptions {
   readonly groups: readonly { readonly title: string; readonly choices: readonly Choice[] }[]
   /** Dimmed rows below the choices, saying why something is not among them: a search shows one only for what it is about. */
   readonly notes?: readonly { readonly text: string; readonly searchWords: string }[]
+  /** What somebody may look for here that is somewhere else. */
+  readonly elsewhere?: readonly Elsewhere[]
 }
 
 /** Present the chooser over `parent`; the returned dialog lets the caller close it early. */
@@ -70,7 +72,7 @@ export function presentChoiceDialog(parent: Gtk.Widget, options: ChoiceDialogOpt
 
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(new Adw.HeaderBar())
-  addSearch(dialog, view, page, groups, parent)
+  addSearch(dialog, view, page, groups, parent, options.elsewhere)
   dialog.set_child(view)
   discardWhenClosed(dialog).present(parent)
   return dialog

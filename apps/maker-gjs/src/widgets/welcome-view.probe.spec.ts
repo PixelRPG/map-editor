@@ -24,6 +24,10 @@ export default async () => {
       expect(onBigCard).toBe(true)
     })
 
+    await it('keeps the cards under the finger when games nearby are found or gone', async () => {
+      expect(probe.movedByNearby()).toStrictEqual([0, 0, 0])
+    })
+
     await it('says of a game nearby who makes it, not a count', async () => {
       expect(probe.nearbyRow('Ada $&')).toBe('Island: Ada $& is making this game. Join in!')
     })

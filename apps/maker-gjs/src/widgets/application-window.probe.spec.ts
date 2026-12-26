@@ -144,6 +144,10 @@ export default async () => {
       expect(probe.wordsOfRaisedQuestion()).toBe('Where does this door lead?')
     })
 
+    await it('says what a step turned on while the dialog of the step is still open', async () => {
+      expect(probe.saidInDialog()).toStrictEqual(['New in your game: Mood'])
+    })
+
     await it('takes what it said about a map away when that is left', async () => {
       expect(probe.messagesOfLeftMap()).toStrictEqual([2, 0])
     })

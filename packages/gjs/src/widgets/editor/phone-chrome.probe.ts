@@ -500,6 +500,81 @@ export function probeSelectedEmpty(): { filled: number; empty: number } {
   return { filled, empty: height() }
 }
 
+/** How far down the sheet stands on one thing of the map, on another after it, there after an edit, and on the first again. */
+export function probeNextThing(): number[] {
+  loadPackageStyles()
+  const editor = new SceneEditor()
+  const window = new Gtk.Window({ default_width: 360, default_height: 640, decorated: false })
+  window.set_child(editor)
+  editor.setLayout('phone')
+  const pages = populate(editor)
+  const page = pages.selected
+  page.setComponentRegistry(effectiveComponentRegistry(undefined))
+  const show = (id: string | null) =>
+    page.setPlacement(
+      id === null
+        ? null
+        : ({
+            placementId: id,
+            defId: null,
+            kind: 'Sign',
+            tileX: 1,
+            tileY: 2,
+            layerName: 'Objects',
+            paintable: null,
+            baseComponentTypes: [],
+            doorTarget: null,
+            round: null,
+            definition: {
+              id,
+              name: id,
+              components: [
+                { type: 'dialogue', lines: ['One', 'Two', 'Three'] },
+                { type: 'trigger', on: 'action-button' },
+                { type: 'collision' },
+              ],
+            },
+          } as never),
+    )
+  show('emil')
+  editor.sheetPage = 'selected'
+  window.present()
+  editor.openSheet()
+  const adj = editor._sheet_scroller.get_vadjustment()
+  pumpUntil(() => page.get_mapped() && adj.get_upper() > adj.get_page_size() + 60, 'the page of a thing')
+  adj.set_value(60)
+  const places = [adj.get_value()]
+  // The same one after an edit, and after nothing was chosen for a while.
+  show('emil')
+  places.push(adj.get_value())
+  show(null)
+  show('emil')
+  places.push(adj.get_value())
+  show('frieda')
+  places.push(adj.get_value())
+  window.destroy()
+  return places
+}
+
+/** Whether "Tiles | Things | Zones" stay in sight when the sheet is scrolled down, with each of them open. */
+export function probeModesStay(): boolean[] {
+  loadPackageStyles()
+  const editor = new SceneEditor()
+  const window = new Gtk.Window({ default_width: 360, default_height: 640, decorated: false })
+  window.set_child(editor)
+  editor.setLayout('phone')
+  const { brush } = populate(editor)
+  window.present()
+  editor.openSheet()
+  pumpUntil(() => brush.get_mapped() && editor._sheet_scroller.get_height() > 0, 'the brush page')
+  const stays = (['tiles', 'things', 'zones'] as const).map((mode) => {
+    brush.mode = mode
+    return brush._mode_toggle.get_mapped() && brush._mode_toggle.get_ancestor(Gtk.ScrolledWindow.$gtype) === null
+  })
+  window.destroy()
+  return stays
+}
+
 /** Whether the Selected page says that nobody sees the way: a path, the same with a picture, a sign. */
 export function probeUnseenWay(): boolean[] {
   const page = new SelectedPage()

@@ -1038,6 +1038,7 @@ msgstr ""
 msgid "Add a task"
 msgstr ""
 
+#. The same chooser as the header's "+", where the eye is after the last step.
 msgid "Add action"
 msgstr ""
 
@@ -2400,6 +2401,9 @@ msgid "Fighting hint"
 msgstr ""
 
 msgid "Fighting is on, but your hero has nothing to hit with."
+msgstr ""
+
+msgid "Fighting is on."
 msgstr ""
 
 msgid "Fighting is on. Now choose a hero."
@@ -3794,6 +3798,10 @@ msgstr ""
 msgid "New map"
 msgstr ""
 
+#, javascript-format
+msgid "New picture: %s"
+msgstr ""
+
 msgid "New scene"
 msgstr ""
 
@@ -3813,6 +3821,11 @@ msgid "New zone"
 msgstr ""
 
 msgid "New zone…"
+msgstr ""
+
+#. Translators: the same as "New in your game: %s", as short as it can be.
+#, javascript-format
+msgid "New: %s"
 msgstr ""
 
 msgid "News about tasks"
@@ -4252,6 +4265,9 @@ msgstr ""
 msgid "Now choose the tile this piece should use."
 msgstr ""
 
+msgid "Now click the map."
+msgstr ""
+
 msgid "Now everybody can see your enemies."
 msgstr ""
 
@@ -4269,6 +4285,9 @@ msgstr ""
 #. Translators: %s is the name of a switch that opens a gate.
 #, javascript-format
 msgid "Now put “%s” somewhere"
+msgstr ""
+
+msgid "Now tap the map."
 msgstr ""
 
 #. Translators: %s is a list of numbers, how fast each of several people is.
@@ -6476,6 +6495,11 @@ msgstr ""
 msgid "This is list %1$s. They go down to number %2$s."
 msgstr ""
 
+#. Translators: both %s are the name of a page of the game, such as "Tasks". Somebody looked for it among the actions.
+#, javascript-format
+msgid "This is not an action. You find “%s” under Game › %s."
+msgstr ""
+
 msgid "This is not true"
 msgstr ""
 
@@ -7005,7 +7029,7 @@ msgstr ""
 msgid "Water stops your hero now."
 msgstr ""
 
-msgid "Water stops your hero. You can change that in Game › Rules."
+msgid "Water stops your hero."
 msgstr ""
 
 #. Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.
@@ -7172,6 +7196,9 @@ msgstr ""
 #. Translators: a state card's condition. %1$s is the name of an item, %2$s how many are needed.
 #, javascript-format
 msgid "When %2$s × “%1$s” are in the bag"
+msgstr ""
+
+msgid "When a friend near you shares a game, you see it here."
 msgstr ""
 
 #. Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; all must hold.
@@ -7570,7 +7597,7 @@ msgstr ""
 msgid "Your hero can only go through while the switch is on."
 msgstr ""
 
-msgid "Your hero can swim in water. You can change that in Game › Rules."
+msgid "Your hero can swim in water."
 msgstr ""
 
 msgid "Your hero cannot fight yet"

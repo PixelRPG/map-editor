@@ -33,12 +33,13 @@ export function openMap() {
   const usual = new Adw.ToastOverlay({ child: page })
   const kept = new Adw.ToastOverlay({ child: usual })
   const window = new Adw.Window({ content: kept, defaultWidth: 360, defaultHeight: 640 })
-  const place = { isOnMap: true, mapId: 'village' }
+  const place = { isOnMap: true, mapId: 'village', sheet: 'peek' as 'peek' | 'half' | 'full' }
   const painted = { low: 0 }
   const ctx = {
     isOnMap: () => place.isOnMap,
     canvas: () => map,
     mapId: () => place.mapId,
+    sheet: () => place.sheet,
   }
   const messages = new MapMessages([kept, usual], top, ctx, () => painted.low++)
   const signals = new SignalScope()

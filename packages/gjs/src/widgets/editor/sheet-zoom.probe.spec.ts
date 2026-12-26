@@ -86,12 +86,14 @@ export default async () => {
       sheet.zoom.step(1)
       sheet.show(30, 30)
       const next = sheet.scale()
+      // So flat that its width decides, not its height.
+      sheet.show(60, 10)
       sheet.zoom.showAll()
       const all = sheet.scale()
       sheet.setWidth(500)
       const wider = sheet.scale()
       sheet.close()
-      expect([next, all, wider]).toStrictEqual([4, 1 / 2, 1 / 2])
+      expect([next, all, wider]).toStrictEqual([4, 1 / 3, 1 / 2])
     })
   })
 }

@@ -47,6 +47,16 @@ export default async () => {
       map.close()
     })
 
+    await it('leaves the tabs of the sheet alone, wherever they are', async () => {
+      const map = probe.openMap()
+      const isAtTop = (['half', 'full', 'peek'] as const).map((sheet) => {
+        map.place.sheet = sheet
+        return map.say(sheet).isAtTop
+      })
+      expect(isAtTop).toStrictEqual([true, false, false])
+      map.close()
+    })
+
     await it('tells of a stroke at the bottom, but not of a press on a button there', async () => {
       const map = probe.openMap()
       const message = map.say('You were on “Village”.')

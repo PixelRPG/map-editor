@@ -26,6 +26,12 @@ export interface SearchableGroup {
   readonly stays?: boolean
 }
 
+/** Something that is not among the choices: what it is called, and the sentence that says where it is. */
+export interface Elsewhere {
+  readonly name: string
+  readonly way: string
+}
+
 /** A search field; `leave` ends the search or closes the dialog it is in. */
 export function searchField(leave: () => void): Gtk.SearchEntry {
   const entry = new Gtk.SearchEntry({
@@ -70,12 +76,13 @@ export function nothingFound(examples: readonly string[]): Adw.StatusPage {
 /**
  * Search the rows of one or more lists by their texts, see {@link findAmong}.
  * What it returns shows the rows that fit a word, the best first, and hands
- * them out in that order.
+ * them out in that order. A word that is in `others` is no slip for one of the rows.
  */
 export function searchRows<R extends Gtk.ListBoxRow>(
   rows: readonly { readonly row: R; readonly text: string }[],
+  others: readonly string[] = [],
 ): (typed: string) => R[] {
-  const find = findAmong(rows.map(({ text }) => text))
+  const find = findAmong([...rows.map(({ text }) => text), ...others])
   const lists = new Set(rows.map(({ row }) => row.get_parent()).filter((list) => list instanceof Gtk.ListBox))
   // A row that is no choice ("New scene…") stays at the end.
   const place = new Map<Gtk.ListBoxRow, number>()
@@ -84,7 +91,7 @@ export function searchRows<R extends Gtk.ListBoxRow>(
   for (const list of lists) list.set_sort_func((a, b) => placeOf(a) - placeOf(b))
 
   return (typed) => {
-    const hits = find(typed).map((i) => rows[i].row)
+    const hits = find(typed).flatMap((i) => rows[i]?.row ?? [])
     const found = new Set(hits)
     hits.forEach((row, i) => void place.set(row, i))
     for (const { row } of rows) {
@@ -102,7 +109,8 @@ export function searchRows<R extends Gtk.ListBoxRow>(
  * for a finger the focus starts on the list, because a focused field raises the
  * phone's keyboard over it. Words are found from their start, as with the
  * pictures: "end" is not in "friend". See {@link searchRows} for their order;
- * a heading goes with its best one. Answers what the focus starts on; a page
+ * a heading goes with its best one. Where nothing fits but something `elsewhere`
+ * is called so, the way there is said. Answers what the focus starts on; a page
  * that is pushed later has to put it there itself.
  */
 export function addSearch(
@@ -111,6 +119,7 @@ export function addSearch(
   page: Adw.PreferencesPage,
   groups: readonly SearchableGroup[],
   opener: Gtk.Widget,
+  elsewhere: readonly Elsewhere[] = [],
 ): Gtk.Widget | null {
   const rows = groups.flatMap((group) => group.rows)
   if (rows.length < SEARCHABLE_FROM) return null
@@ -118,7 +127,9 @@ export function addSearch(
   page.add(nothing)
 
   const entry = searchField(() => dialog.close())
-  const find = searchRows(rows)
+  const names = elsewhere.map(({ name }) => name)
+  const find = searchRows(rows, names)
+  const findElsewhere = findAmong(names)
   let hits = rows.map(({ row }) => row)
   let shown = groups
   const firstChoices = groups.findIndex((group) => group.rows.length > 0)
@@ -136,6 +147,7 @@ export function addSearch(
       widget.set_visible(stays === true || held.some(({ row }) => row.get_visible()))
     }
     nothing.set_visible(hits.length === 0)
+    if (hits.length === 0) nothing.set_description(elsewhere[findElsewhere(typed)[0]]?.way ?? _('Nothing found'))
     const order = typed ? groups.toSorted((a, b) => rankOf(a) - rankOf(b)) : groups
     if (order.some((group, i) => group !== shown[i])) {
       for (const { widget } of shown) page.remove(widget)

@@ -473,7 +473,8 @@ export function cardsBeforeAndAfterOpening() {
   const window = new Adw.Window({ content: editor, defaultWidth: 360, defaultHeight: 640 })
   window.present()
   settle()
-  const { _rows: cards } = editor as unknown as { _rows: Adw.ExpanderRow[] }
+  const { _rows: rows } = editor as unknown as { _rows: Adw.PreferencesRow[] }
+  const cards = rows.filter((row) => row instanceof Adw.ExpanderRow)
   const fields = () =>
     cards.map((card) => {
       const titles: string[] = []

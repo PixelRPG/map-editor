@@ -441,7 +441,7 @@ v1 ships the simplest collaboration shape: **ad-hoc pair-editing**, optimised fo
 
 One dialog, **Join a game** (`win.join-session`, `widgets/join-dialog.ts`, owned by `services/join-controller.ts`): the games nearby and a field that takes the bare code or the full `pixelrpg://join/<code>` link. It is reached from
 
-1. the start page, which also lists the games nearby itself (tap → join),
+1. the start page, which also lists the games nearby itself (tap → join; a row keeps their place while there is none, so that a game that is found moves no card under a finger),
 2. the primary menu of an open game,
 3. a `pixelrpg://join/…` link in any browser or chat client: the `x-scheme-handler/pixelrpg` desktop entry launches the maker (or focuses the running one), the dialog opens with the code filled in and joins at once.
 

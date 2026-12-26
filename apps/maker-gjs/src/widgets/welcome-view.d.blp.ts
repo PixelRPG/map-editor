@@ -26,6 +26,7 @@ export declare const InternalChildren: [
   "continue_slot",
   "together_section",
   "sessions_list",
+  "nobody_nearby_row",
   "recents_section",
   "recents_list",
   "templates_wrap",
@@ -38,6 +39,7 @@ export interface Children {
   _continue_slot: Adw.Bin;
   _together_section: Gtk.Box;
   _sessions_list: Gtk.ListBox;
+  _nobody_nearby_row: Adw.ActionRow;
   _recents_section: Gtk.Box;
   _recents_list: Gtk.ListBox;
   _templates_wrap: Adw.WrapBox;

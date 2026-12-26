@@ -121,6 +121,9 @@ export class SelectedPage extends Adw.Bin {
   private readonly _name: ProjectField
   private _map: ComponentRefOptions['currentMap']
   private _placement: SelectedPlacementDescriptor | null = null
+  /** The thing the page was scrolled in last; the same one is found as it was left. */
+  private _readId: string | null = null
+  private _isAtTopWanted = false
   private _runtimeStates: Readonly<Record<string, string | null>> | null = null
   /**
    * The definition as edited so far — the single source of truth for
@@ -276,6 +279,12 @@ export class SelectedPage extends Adw.Bin {
     this._kind_row.set_subtitle(name)
   }
 
+  /** Another thing begins with its name. In the sheet the scroller may still hold another page, which stays where it is. */
+  private _beginAtTop(): void {
+    this._isAtTopWanted = !this.get_mapped()
+    if (!this._isAtTopWanted) this.showTop()
+  }
+
   /** Begin with the name of the thing. At once: whoever leads to a row further down scrolls after that. */
   showTop(): void {
     const viewport = this.get_ancestor(Gtk.Viewport.$gtype) as Gtk.Viewport | null
@@ -300,6 +309,8 @@ export class SelectedPage extends Adw.Bin {
       this._emitWalks()
       return
     }
+    if (desc.placementId !== this._readId) this._beginAtTop()
+    this._readId = desc.placementId
     this.setPaintable(desc.paintable)
     if (isOther) this._name.reset(desc.definition.name)
     else this._name.show(desc.definition.name)
@@ -355,6 +366,8 @@ export class SelectedPage extends Adw.Bin {
 
   vfunc_map(): void {
     super.vfunc_map()
+    if (this._isAtTopWanted) this.showTop()
+    this._isAtTopWanted = false
     // The honesty row at the foot of the components editor: flipping the
     // app-wide tier is the window's job, not this page's.
     this._signals.connect(this._editor, 'show-more-requested', () => {

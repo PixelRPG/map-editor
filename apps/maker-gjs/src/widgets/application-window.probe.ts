@@ -141,6 +141,27 @@ export async function doorCounts(): Promise<(string | undefined)[]> {
   return answer
 }
 
+/** What the window has said by the time a step in an open dialog switched a part of the game on. */
+export function saidInDialog(): string[] {
+  const { window, internals } = openWindow()
+  const parts = internals as unknown as {
+    _projectStore: { setGameSystemEnabled(id: string, on: boolean): void }
+    _useGameSystem(id: string): void
+  }
+  Object.defineProperty(parts._projectStore, 'data', { value: { gameSystems: {} } })
+  parts._projectStore.setGameSystemEnabled = () => {}
+  window.present()
+  settle()
+  const dialog = new Adw.Dialog({ child: new Gtk.Label({ label: 'A scene' }) })
+  dialog.present(window)
+  settle()
+  parts._useGameSystem('atmosphere')
+  const said = [...internals._toasts._liveToasts].map((toast) => (toast.get_custom_title() as Gtk.Label).get_label())
+  dialog.force_close()
+  window.destroy()
+  return said
+}
+
 /** Take a thing in the hand, rub over another, and leave the map; the messages before and after. */
 export function messagesOfLeftMap(): [number, number] {
   const { window, internals } = openWindow()
