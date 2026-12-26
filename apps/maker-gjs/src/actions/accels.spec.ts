@@ -82,6 +82,10 @@ export default async () => {
       }
     })
 
+    await it('opens the list of keys as every GNOME app does', async () => {
+      expect(acceleratorFor('win.show-help-overlay')).toBe('<Primary>question')
+    })
+
     await it('names the plain key where an action has one and a chord', async () => {
       expect(acceleratorFor('win.back')).toBe('Escape')
       expect(acceleratorFor('win.zoom-in')).toBe('plus')

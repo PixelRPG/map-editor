@@ -6,6 +6,7 @@ import {
   cellsCalled,
   cellsFound,
   groundsCalled,
+  hasWord,
   type PictureSetData,
   pictureFieldOf,
   shownSpriteId,
@@ -41,6 +42,13 @@ export default async () => {
       expect(pictureFieldOf(spec([{ ...set, input: 'sprite-ref' }, number]))).toBe('spriteSetId')
       expect(pictureFieldOf(spec([set]))).toBeNull()
       expect(pictureFieldOf(spec([number]))).toBeNull()
+    })
+
+    await it('finds an umlaut also as people type it without one', async () => {
+      for (const typed of ['Brücke', 'Bruecke', 'brucke', 'Brue']) expect(hasWord('Alte Brücke', typed)).toBe(true)
+      expect(hasWord('Alte Brücke', 'Bruecke', true)).toBe(true)
+      expect(hasWord('Alte Brücke', 'Brue', true)).toBe(false)
+      expect(hasWord('Stein', 'Ei')).toBe(false)
     })
 
     await it('shows the first frame of an animation, else the number', async () => {

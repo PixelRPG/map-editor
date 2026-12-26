@@ -3,6 +3,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _, ngettext } from 'gettext'
 
+import { sayChosen } from '../../utils/say-chosen.ts'
 import { ColourDot } from '../common/colour-dot.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
 import type { ZoneRow } from './zone-list.model.ts'
@@ -122,7 +123,7 @@ export class ZoneList extends Adw.Bin {
         ? _('Not painted yet')
         : ngettext('%d tile', '%d tiles', zone.tiles).replace('%d', `${zone.tiles}`)
     check.visible = zone.armed
-    row.update_state([Gtk.AccessibleState.SELECTED], [zone.armed])
+    sayChosen(row, zone.armed)
   }
 
   private _row(zone: ZoneRow): Row {

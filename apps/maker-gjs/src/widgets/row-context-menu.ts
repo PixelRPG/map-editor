@@ -3,7 +3,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import Graphene from '@girs/graphene-1.0'
 import Gtk from '@girs/gtk-4.0'
-import { signalsOf } from '@pixelrpg/gjs'
+import { onMenuKey, returnFocusTo, signalsOf } from '@pixelrpg/gjs'
 
 /** One entry of a row's context menu: a label and the `win.*` action it fires. */
 export interface RowMenuItem {
@@ -15,7 +15,7 @@ export interface RowMenuItem {
 
 /**
  * The context menu shared by every row of one list — right-click on a
- * pointer, long-press on touch.
+ * pointer, long-press on touch, the menu key or Shift+F10 on a keyboard.
  *
  * ONE `Gtk.PopoverMenu` per list, not one per row: a popover is a
  * `GtkNative`, so it takes no part in its parent's layout and only needs
@@ -55,6 +55,10 @@ export class RowContextMenu {
     const secondary = new Gtk.GestureClick({ button: Gdk.BUTTON_SECONDARY })
     signalsOf(row).connect(secondary, 'pressed', (_g: Gtk.GestureClick, _n: number, x: number, y: number) => open(x, y))
     row.add_controller(secondary)
+    onMenuKey(row, () => {
+      open(row.get_width() / 2, row.get_height() / 2)
+      returnFocusTo(row, this._ensurePopover())
+    })
   }
 
   /** Close and unparent the popover. Call from the host's `vfunc_unmap`. */

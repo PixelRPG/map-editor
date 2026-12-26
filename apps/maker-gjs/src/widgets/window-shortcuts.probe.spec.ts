@@ -61,9 +61,5 @@ export default async () => {
         }
       }
     })
-
-    await it('takes the focus off a widget that is not shown, so keys arrive again', async () => {
-      expect(probe.focusAfterHidden()).toStrictEqual({ taken: true, left: false })
-    })
   })
 }

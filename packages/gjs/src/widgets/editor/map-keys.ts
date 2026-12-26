@@ -3,6 +3,7 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { MapCursorAsk } from '@pixelrpg/engine'
 
+import { isMenuKey } from '../../utils/row-keys.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { ARROW_KEYS, leaveByTab, TAB_KEYS } from './run-focus.ts'
 
@@ -31,7 +32,7 @@ const REST_MS = 150
 
 /**
  * The keys of the map while it is edited: the arrows go from tile to tile,
- * Enter and Space are a tap, Shift is the mouse button held down, and Tab leads
+ * Enter and Space are a tap, the menu key is a right click, Shift is the mouse button held down, and Tab leads
  * out. In a run the keys are the game's, see `RunFocus`.
  *
  * The cursor shows only for somebody who came with the keyboard. It goes when
@@ -97,6 +98,10 @@ export class MapKeys {
     const step = STEPS.get(keyval)
     if (TAB_KEYS.has(keyval) || keyval === Gdk.KEY_F6 || ARROW_KEYS.has(keyval)) this.noteNavigation()
     if (!this.window || !this.mapHasFocus()) return false
+    if (isMenuKey(keyval, state & Gtk.accelerator_get_default_mod_mask())) {
+      this.ask({ kind: 'menu' })
+      return true
+    }
     if (state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK)) return false
     if (TAB_KEYS.has(keyval)) {
       leaveByTab(this.window, keyval, state)
@@ -153,7 +158,7 @@ export class MapKeys {
 
   private ask(ask: MapCursorAsk): void {
     const at = this.host?.mapCursor(ask)
-    if (at) this.sayOnceAtRest(at, ask.kind !== 'press')
+    if (at) this.sayOnceAtRest(at, ask.kind !== 'press' && ask.kind !== 'menu')
   }
 
   /** A screen reader hears where one is, and after a tap only what is there now. */

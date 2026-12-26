@@ -6,6 +6,8 @@ import Pango from '@girs/pango-1.0'
 import { gettext as _ } from 'gettext'
 
 import { signalsOf } from '../../utils/discard.ts'
+import { onMenuKey } from '../../utils/row-keys.ts'
+import { sayChosen } from '../../utils/say-chosen.ts'
 import { type PeerMarker, PeerDots } from './peer-dots.ts'
 
 /** Edge length (px) of a card's square preview area. */
@@ -152,7 +154,9 @@ export class GalleryCard extends Gtk.Overlay {
     this._labels = labels
     this._button = this._buildButton(item, preview ?? buildDefaultPreview(item))
     this.set_child(this._button)
-    this.add_overlay(this._buildMenuButton())
+    const menu = this._buildMenuButton()
+    this.add_overlay(menu)
+    onMenuKey(this, () => menu.popup())
   }
 
   get id(): string {
@@ -209,8 +213,14 @@ export class GalleryCard extends Gtk.Overlay {
     this._peerDots.setPeers(peers)
   }
 
+  /** The keyboard on the card itself, not on its menu. */
+  takeFocus(): void {
+    this._button.grab_focus()
+  }
+
   /** Mirror the design's selection ring via a style class on the card button. */
   set selected(value: boolean) {
+    sayChosen(this._button, value)
     if (value) this._button.add_css_class('card-gallery-selected')
     else this._button.remove_css_class('card-gallery-selected')
   }

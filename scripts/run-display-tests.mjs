@@ -80,7 +80,10 @@ async function build(dir) {
 async function runPart({ dir, part }) {
   const start = Date.now()
   const log = join(dir, 'dist/test-logs', `display-${part}.log`)
-  const test = ['gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', ENTRY, '--outdir', OUT]
+  // GTK keeps the names a screen reader would get, for the spec that asks for them. After the
+  // command that makes the screen, which may turn them off.
+  const names = ['env', 'GTK_A11Y=test']
+  const test = [...names, 'gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', ENTRY, '--outdir', OUT]
   // Games and settings of its own: not those of the part beside it, nor of who runs this.
   const home = mkdtempSync(join(tmpdir(), 'display-tests-'))
   const homes = ['DATA', 'CONFIG', 'CACHE', 'STATE'].map((kind) => [`XDG_${kind}_HOME`, join(home, kind.toLowerCase())])

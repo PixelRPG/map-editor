@@ -4,6 +4,7 @@ import type Gtk from '@girs/gtk-4.0'
 import { type Condition, resolveText, type TaskData, type TextLanguages, taskFlagId } from '@pixelrpg/engine'
 import {
   type ComponentRefOptions,
+  canStartOn,
   ConditionEditor,
   firstQuestion,
   localizedEntryRow,
@@ -227,9 +228,10 @@ export function presentTaskDialog(
     texts.commit()
     language.reset()
   })
+  const pageName = _('Task')
   // Start on the page, not in the title: a focused entry raises a phone's keyboard. Named
   // before `present`, so the dialog uses it once it is on screen.
-  view.set_focusable(true)
+  canStartOn(view, pageName)
   dialog.set_focus(view)
   dialog.present(parent)
 

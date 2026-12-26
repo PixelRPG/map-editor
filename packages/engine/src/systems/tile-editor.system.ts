@@ -186,6 +186,7 @@ export class TileEditorSystem extends System {
     isLive: () => this.isEditingLive(),
     hover: (at) => this.hoverHit(at && this.hitAt(at)),
     tap: (at) => this.tapAt(at),
+    menu: (at) => this.openMenuByKey(at),
     begin: (at) => this.beginByKey(at),
     reach: (at) => this.reachByKey(at),
     finish: () => this.finishByKey(),
@@ -674,6 +675,16 @@ export class TileEditorSystem extends System {
     if (!picked) return !this.zones.active
     this.openThingMenu(picked, hit.coords, screenPos, true)
     return false
+  }
+
+  /** The menu of the thing under the tile cursor, below its tile. */
+  private openMenuByKey(at: TilePoint): void {
+    const scene = this.scene as MapScene | undefined
+    const map = scene?.mapResource?.mapData
+    const thing = this.seenThingAt(at)
+    if (!thing || !map || !this.engine) return
+    const foot = vec((at.x + 0.5) * map.tileWidth, (at.y + 1) * map.tileHeight)
+    this.openThingMenu(thing, at, this.engine.screen.worldToScreenCoordinates(foot), false)
   }
 
   /** Select the thing and ask the host for its menu. */

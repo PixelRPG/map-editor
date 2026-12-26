@@ -175,6 +175,7 @@ import type { SceneEditorView } from './scene-editor-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
 import { cutCheck } from '../services/map-size.ts'
+import { keepKeyboardPlace } from './keyboard-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import {
@@ -325,6 +326,17 @@ export type { SessionSnapshot }
 
 /** How much of a friend's text a message repeats: the field itself shows the rest. */
 const SHOWN_WORDS = 40
+
+/** The names of the pages, at the top or on a phone at the bottom, whichever is shown. */
+function shownSwitcher(root: Gtk.Widget): Adw.ViewSwitcher | null {
+  if (!root.get_mapped()) return null
+  if (root instanceof Adw.ViewSwitcher) return root
+  for (let child = root.get_first_child(); child; child = child.get_next_sibling()) {
+    const found = shownSwitcher(child)
+    if (found) return found
+  }
+  return null
+}
 
 function startOf(words: string): string {
   return words.length > SHOWN_WORDS ? `${words.slice(0, SHOWN_WORDS).trimEnd()}…` : words
@@ -1979,10 +1991,23 @@ export class ApplicationWindow
    * the Game view that is the Name `Adw.EntryRow`, which then shows its
    * text selected and lights its apply button as if the user had started
    * typing — one stray keystroke renames the project. Switching views is
-   * navigation, not an edit, so nothing should own the focus afterwards.
+   * navigation, not an edit, so no field should own the focus afterwards.
+   * Whoever came by keyboard gets a place of their own (`keepKeyboardPlace`).
    */
   private _dropFocus(): void {
     this.set_focus(null)
+  }
+
+  /** The map, the names of the pages above the one that is open, or the start page itself. */
+  private _keyboardHome(): Gtk.Widget | null {
+    if (this._router.currentView === 'map') return this._engineCtl.engine
+    const page = this._shownPage()
+    return (page && shownSwitcher(page)) ?? shownSwitcher(this._view_switcher_bar) ?? page
+  }
+
+  private _shownPage(): Gtk.Widget | null {
+    const page = this._root_stack.get_visible_child()
+    return this._root_stack.get_visible_child_name() === 'shell' ? this._shell_stack.get_visible_child() : page
   }
 
   /**
@@ -2487,7 +2512,12 @@ export class ApplicationWindow
         !this._engineCtl.engine?.excalibur?.isDraggingThing() &&
         this._scene_editor_view.deleteSelectedPlacement(),
       game: () => this._engineCtl.engine,
-      running: () => this._actions?.play.get_state()?.get_boolean() ?? false,
+      running: () => this._isTestRunOn(),
+    })
+    keepKeyboardPlace(this, {
+      page: () => this._shownPage(),
+      home: () => this._keyboardHome(),
+      running: () => this._isTestRunOn(),
     })
 
     this.insert_action_group('win', group)

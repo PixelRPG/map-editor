@@ -1131,6 +1131,9 @@ msgstr ""
 msgid "Bring one of your own."
 msgstr ""
 
+msgid "Brown"
+msgstr ""
+
 msgid "Brush"
 msgstr ""
 
@@ -2142,6 +2145,9 @@ msgstr ""
 msgid "From a newer version"
 msgstr ""
 
+msgid "From map to map"
+msgstr ""
+
 #. Translators: %1$s is the name of something the game remembers, such as "Door is open".
 #, javascript-format
 msgid "From now on: “%1$s”"
@@ -2542,7 +2548,13 @@ msgstr ""
 msgid "In front"
 msgstr ""
 
+msgid "In lists and pictures"
+msgstr ""
+
 msgid "In milliseconds. 1000 is one second."
+msgstr ""
+
+msgid "In the World"
 msgstr ""
 
 msgid "Initial facing"
@@ -2941,6 +2953,9 @@ msgstr ""
 msgid "Make the things your game gives out"
 msgstr ""
 
+msgid "Make this larger or smaller"
+msgstr ""
+
 msgid "Make this small"
 msgstr ""
 
@@ -2980,6 +2995,9 @@ msgid "Margin"
 msgstr ""
 
 msgid "Mark areas of the map"
+msgstr ""
+
+msgid "Mark several tiles"
 msgstr ""
 
 msgid "Marks your cursor and your name for everyone else"
@@ -3082,6 +3100,12 @@ msgstr ""
 msgid "Move"
 msgstr ""
 
+msgid "Move a card or a picture of an animation"
+msgstr ""
+
+msgid "Move a layer up or down"
+msgstr ""
+
 msgid "Move between map and side panel"
 msgstr ""
 
@@ -3089,6 +3113,9 @@ msgid "Move down"
 msgstr ""
 
 msgid "Move layer"
+msgstr ""
+
+msgid "Move the map"
 msgstr ""
 
 msgid "Move thing"
@@ -3765,6 +3792,9 @@ msgid "Open map"
 msgstr ""
 
 msgid "Open the bag"
+msgstr ""
+
+msgid "Open the menu of a map, a thing, a layer or a card"
 msgstr ""
 
 msgid "Open things and people"
@@ -4509,6 +4539,9 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
+msgid "Search graphics"
+msgstr ""
+
 msgid "Search graphics…"
 msgstr ""
 
@@ -4625,6 +4658,9 @@ msgid "Show text: %1$s"
 msgstr ""
 
 msgid "Show the maps"
+msgstr ""
+
+msgid "Show these keys"
 msgstr ""
 
 msgid "Show tips again"
@@ -5801,9 +5837,6 @@ msgid "Use the default colours"
 msgstr ""
 
 msgid "Use the tool on this tile"
-msgstr ""
-
-msgid "Use this colour"
 msgstr ""
 
 msgid "Use your own picture"

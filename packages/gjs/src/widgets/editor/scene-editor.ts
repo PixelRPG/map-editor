@@ -25,6 +25,7 @@ import { FloatingPlay } from './floating-play.ts'
 import { RecentTiles } from './recent-tiles.ts'
 import { RosterChip } from './roster-chip.ts'
 import { RunFocus } from './run-focus.ts'
+import { SheetGrabber } from './sheet-grabber.ts'
 import { SheetDetentController } from './sheet-detent-controller.ts'
 import type { SheetDetent } from './sheet-detents.ts'
 import { ToolGroup } from './tool-group.ts'
@@ -39,6 +40,7 @@ import { SignalScope } from '../../utils/signal-scope.ts'
 
 import Template from './scene-editor.blp'
 
+GObject.type_ensure(SheetGrabber.$gtype)
 GObject.type_ensure(ZoomOsd.$gtype)
 GObject.type_ensure(UndoOsd.$gtype)
 GObject.type_ensure(FirstStepsCard.$gtype)
@@ -181,7 +183,7 @@ export class SceneEditor extends Adw.Bin {
   declare _selection_expand: Gtk.Button
   declare _edit_button: Gtk.Button
   declare _sheet_view: Gtk.Box
-  declare _sheet_grabber: Gtk.Box
+  declare _sheet_grabber: SheetGrabber
   declare _sheet_switcher: Adw.InlineViewSwitcher
   declare _sheet_scroller: Gtk.ScrolledWindow
   declare _sheet_stack: Adw.ViewStack
@@ -397,6 +399,10 @@ export class SceneEditor extends Adw.Bin {
         this.emit('detent-changed', detent)
       },
     )
+    // libadwaita puts the bar into a button that opens the sheet, and gives it no name.
+    this._phone_bar
+      .get_ancestor(Gtk.Button.$gtype)
+      ?.update_property([Gtk.AccessibleProperty.LABEL], [_('Make this larger or smaller')])
     // One scroller serves every page: a page switched to would otherwise open at the
     // offset the previous, longer one was left at, and a shorter page shows empty.
     this._sheet_stack.connect('notify::visible-child', () => this.scrollSheetToTop())

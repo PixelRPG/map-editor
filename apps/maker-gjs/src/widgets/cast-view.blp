@@ -58,6 +58,8 @@ template $CastView : Adw.Bin {
 
         Gtk.ListBox roster_list {
           selection-mode: single;
+          // Tab would choose every row it passes; the arrows go from row to row.
+          tab-behavior: item;
           styles ["boxed-list"]
         }
 

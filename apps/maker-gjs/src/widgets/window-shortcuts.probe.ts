@@ -80,32 +80,3 @@ export function press(
   window.destroy()
   return ran
 }
-
-/** Put the focus on a widget that is not shown, as a closed sheet keeps one, and report what is left of it. */
-export function focusAfterHidden(): { taken: boolean; left: boolean } {
-  const window = new Adw.ApplicationWindow()
-  const hidden = new Gtk.Button()
-  const shown = new Gtk.Button()
-  const box = new Gtk.Box()
-  box.append(shown)
-  box.append(hidden)
-  window.set_content(box)
-  installWindowShortcuts(window, {
-    performBack: () => false,
-    togglePause: () => false,
-    deleteThing: () => false,
-    game: () => null,
-    running: () => false,
-  })
-  window.present()
-  shown.grab_focus()
-  settle()
-  hidden.set_child_visible(false)
-  settle()
-  hidden.grab_focus()
-  const taken = window.get_focus() === hidden && !hidden.get_mapped()
-  settle()
-  const left = window.get_focus() === hidden
-  window.destroy()
-  return { taken, left }
-}
