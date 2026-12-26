@@ -4310,6 +4310,9 @@ msgstr ""
 msgid "Now your hero can beat them."
 msgstr ""
 
+msgid "Now your hero can walk over it."
+msgstr ""
+
 msgid "Now your hero can walk over them."
 msgstr ""
 
@@ -7070,6 +7073,9 @@ msgstr ""
 msgid "Water stops your hero."
 msgstr ""
 
+msgid "Water under it stops your hero. Should it be a bridge?"
+msgstr ""
+
 #. Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.
 msgid "Waypoints"
 msgstr ""
@@ -7479,6 +7485,10 @@ msgid "Writing in %s. Click to switch language."
 msgstr ""
 
 msgid "Yellow"
+msgstr ""
+
+#. A short button, so that the question keeps the room on a phone.
+msgid "Yes"
 msgstr ""
 
 msgid "Yes or no"

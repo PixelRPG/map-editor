@@ -222,6 +222,7 @@ import { WindowToasts } from './window-toasts.ts'
 import { BridgeNotice } from '../services/bridge-notice.ts'
 import { BroughtSystems } from '../services/brought-systems.ts'
 import { ViewRouter } from '../services/view-router.ts'
+import { type GroundOnWater, GroundOnWaterHint } from '../services/ground-on-water.ts'
 import { SWIMMING, WaterHint } from '../services/water-hint.ts'
 import Template from './application-window.blp'
 import type { AtlasView } from './atlas-view.ts'
@@ -1406,10 +1407,17 @@ export class ApplicationWindow
       this._session.engineChanged()
       if (phase === 'up') this._collabPresenceCtl.engineUp()
     })
+    // The map on the screen: the window's own copy gets the paint later.
+    const mapOnScreen = (mapId: string) =>
+      this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId) ?? null
+    const groundOnWater = new GroundOnWaterHint({
+      map: mapOnScreen,
+      canSwim: () => this._isSystemOn(SWIMMING),
+      say: (ground) => this._offerToWalkOn(ground),
+    })
     const waterHint = new WaterHint(this._coachMarks, {
       tile: (mapId, tileX, tileY) => {
-        // The map on the screen: the window's own copy gets the paint later.
-        const map = this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId)
+        const map = mapOnScreen(mapId)
         return map ? tilePropertiesAt(map, tileX, tileY) : undefined
       },
       canSwim: () => this._isSystemOn(SWIMMING),
@@ -1518,6 +1526,7 @@ export class ApplicationWindow
       commandDone: (mapId, command, origin, how) => {
         this._firstSteps.commandDone(mapId, command, origin)
         waterHint.commandDone(mapId, command, origin)
+        groundOnWater.commandDone(mapId, command, origin)
         this._newDoor.commandDone(command, { origin, ...how })
         this._newThing.commandDone(command, origin)
       },
@@ -4063,6 +4072,16 @@ export class ApplicationWindow
   private _openOldBridges(): void {
     const offer = mendOldBridges(this._projectStore, starterOf)
     if (offer) this.reportBridgesOpen(offer)
+  }
+
+  private _offerToWalkOn({ spriteSetId, tileIds }: GroundOnWater): void {
+    const words = _('Water under it stops your hero. Should it be a bridge?')
+    const press = () => {
+      const offer = this._projectStore.sheets.setTileBridges(spriteSetId, tileIds, true)
+      if (offer) this._toasts.showWrappingUndoToast(_('Now your hero can walk over it.'), offer)
+    }
+    // A short button, so that the question keeps the room on a phone.
+    this._toasts.showNotice(words, { label: _('Yes'), press }, 24)
   }
 
   /** The eraser takes tiles only. Whoever rubs over a thing gets it deleted with one more tap. */

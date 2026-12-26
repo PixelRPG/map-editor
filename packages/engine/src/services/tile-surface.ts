@@ -1,10 +1,11 @@
 import { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import type { TileProperties } from '../types/data/index.ts'
+import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
+import type { LayerPlane, TileProperties } from '../types/data/index.ts'
 import { tileKey } from './blocked-tiles.ts'
 import { orderLayersForWalkOn } from './layer-order.ts'
 import { isLayerDataVisible } from './layer-visibility.ts'
-import { getSpritesAt } from './map-editor-shadow.service.ts'
+import { getSpritesAt, type TileSprite } from './map-editor-shadow.service.ts'
 import { isOnMap } from './tile-entry.ts'
 
 /**
@@ -29,23 +30,29 @@ import { isOnMap } from './tile-entry.ts'
  * layer list on each call.
  */
 export function tilePropertiesAt(mapResource: MapResource, tileX: number, tileY: number): TileProperties {
-  const mapData = mapResource.mapData
-  if (!mapData) return { walkable: true }
-
-  for (const layer of orderLayersForWalkOn(mapData.layers)) {
-    if (!isLayerDataVisible(layer)) continue
-
-    const editor = mapResource.getTileMapForLayer(layer.id)?.get(MapEditorComponent)
-    const refs = editor
-      ? getSpritesAt(editor, tileX, tileY, layer.id)
-      : (layer.sprites?.filter((s) => s.x === tileX && s.y === tileY) ?? [])
-    for (const ref of refs.toReversed()) {
-      const spriteSet = mapResource.getSpriteSetResource(ref.spriteSetId)
-      const def = spriteSet?.data?.sprites.find((s) => s.id === ref.spriteId)
-      if (def?.tileProperties) return def.tileProperties
-    }
+  for (const { spriteSetId, spriteId } of picturesAt(mapResource, tileX, tileY)) {
+    const def = mapResource.getSpriteSetResource(spriteSetId)?.data?.sprites.find((s) => s.id === spriteId)
+    if (def?.tileProperties) return def.tileProperties
   }
   return { walkable: true }
+}
+
+/** What is painted at a cell on the layers one can see, the topmost first, as the map has it this moment. */
+export function picturesAt(
+  mapResource: MapResource,
+  tileX: number,
+  tileY: number,
+): (Pick<TileSprite, 'spriteSetId' | 'spriteId' | 'solid'> & { readonly plane: LayerPlane })[] {
+  return orderLayersForWalkOn(mapResource.mapData?.layers ?? [])
+    .filter(isLayerDataVisible)
+    .flatMap((layer) => {
+      const editor = mapResource.getTileMapForLayer(layer.id)?.get(MapEditorComponent)
+      const refs: readonly Pick<TileSprite, 'spriteSetId' | 'spriteId' | 'solid'>[] = editor
+        ? getSpritesAt(editor, tileX, tileY, layer.id)
+        : (layer.sprites?.filter(({ x, y }) => x === tileX && y === tileY) ?? [])
+      const plane = layer.plane ?? DEFAULT_LAYER_PLANE
+      return refs.toReversed().map(({ spriteSetId, spriteId, solid }) => ({ spriteSetId, spriteId, solid, plane }))
+    })
 }
 
 /**

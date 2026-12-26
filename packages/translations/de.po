@@ -4310,6 +4310,9 @@ msgstr "Noch sind sie verschieden: %s"
 msgid "Now your hero can beat them."
 msgstr "Jetzt kann deine Spielfigur sie besiegen."
 
+msgid "Now your hero can walk over it."
+msgstr "Jetzt kann deine Spielfigur darüber gehen."
+
 msgid "Now your hero can walk over them."
 msgstr "Jetzt kann deine Spielfigur darüberlaufen."
 
@@ -7071,6 +7074,9 @@ msgstr "Jetzt hält Wasser deine Spielfigur auf."
 msgid "Water stops your hero."
 msgstr "Wasser hält deine Spielfigur auf."
 
+msgid "Water under it stops your hero. Should it be a bridge?"
+msgstr "Wasser darunter hält deine Spielfigur auf. Soll es eine Brücke sein?"
+
 #. Drawn on the map (`entity/round.ts`); the JSON is for Full view and the assistant.
 msgid "Waypoints"
 msgstr "Wegpunkte"
@@ -7481,6 +7487,10 @@ msgstr "Sprache: %s. Klicke zum Wechseln."
 
 msgid "Yellow"
 msgstr "Gelb"
+
+#. A short button, so that the question keeps the room on a phone.
+msgid "Yes"
+msgstr "Ja"
 
 msgid "Yes or no"
 msgstr "Ja oder nein"
@@ -8212,3 +8222,9 @@ msgstr "…"
 #, javascript-format
 msgid "→ %s"
 msgstr "→ %s"
+
+#~ msgid "Make it a bridge"
+#~ msgstr "Zur Brücke machen"
+
+#~ msgid "There is still water under it, and water stops your hero."
+#~ msgstr "Darunter ist noch Wasser, und Wasser hält deine Spielfigur auf."
