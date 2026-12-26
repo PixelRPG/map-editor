@@ -81,6 +81,21 @@ export default async () => {
       }
     })
 
+    await it('has the row in sight that was asked for from another page', async () => {
+      const many = Array.from({ length: 40 }, (_unused, i) => `person ${i + 10}`)
+      for (const page of probe.openLibrary()) {
+        page.leave()
+        page.library(...many)
+        const { isChosen, place } = page.show('person 40')
+        expect([page.name, isChosen, place > 0, place < 1]).toStrictEqual([page.name, true, true, true])
+        page.close()
+      }
+    })
+
+    await it('shows on a list that was filled later what a friend has open', async () => {
+      expect(probe.marksOnHiddenList()).toStrictEqual([0, 1])
+    })
+
     await it('says at once what somebody does who was made into an enemy, and keeps it with the next pick', async () => {
       const page = probe.openPerson()
       expect(page.does()).toBe('still')

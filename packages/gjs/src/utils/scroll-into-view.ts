@@ -4,7 +4,7 @@ import Gtk from '@girs/gtk-4.0'
 
 import { SignalScope } from './signal-scope.ts'
 
-/** How many idles to wait for a widget that is mapped but not laid out yet. */
+/** How many frames to wait for a widget that is mapped but not laid out yet. */
 const LAYOUT_ATTEMPTS = 8
 /** How often the wait may restart on a `map` — once is enough for present-after-setup. */
 const MAP_WAITS = 1
@@ -20,7 +20,7 @@ const MAP_WAITS = 1
  * the Library re-hydrates its galleries, which rebuilds every card, so
  * the card captured at call time is an orphan when the idle runs. The
  * resolver looks the current widget up instead. A target that is mapped
- * but not laid out yet is retried on a later idle, a bounded number of
+ * but not laid out yet is retried after the next frame, a bounded number of
  * times; one that cannot be resolved, or has no viewport ancestor, is
  * left alone.
  *
@@ -159,7 +159,7 @@ function whenLaidOut(
   mapWaitsLeft = MAP_WAITS,
 ): void {
   let attemptsLeft = LAYOUT_ATTEMPTS
-  GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+  const attempt = (): boolean => {
     const widget = resolve()
     if (!widget) return GLib.SOURCE_REMOVE
     // Not mapped is not "not ready yet": a dialog whose page was set up
@@ -178,11 +178,23 @@ function whenLaidOut(
     // size of 1 and land nowhere.
     if (widget.get_height() === 0 || viewport.get_height() === 0) {
       attemptsLeft -= 1
-      return attemptsLeft > 0 ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE
+      // Only a frame lays out, and many idles fit in before the next one. The
+      // viewport is asked for it: the widget may be built anew meanwhile.
+      if (attemptsLeft > 0) onceDrawn(viewport, attempt)
+      return GLib.SOURCE_REMOVE
     }
     const [ok, bounds] = widget.compute_bounds(content)
     if (!ok) return GLib.SOURCE_REMOVE
     act(widget, viewport, bounds)
+    return GLib.SOURCE_REMOVE
+  }
+  GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, attempt)
+}
+
+/** Run `act` on the idle after the next frame of `widget`: a tick comes before the layout of its own frame. */
+function onceDrawn(widget: Gtk.Widget, act: () => boolean): void {
+  widget.add_tick_callback(() => {
+    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, act)
     return GLib.SOURCE_REMOVE
   })
 }

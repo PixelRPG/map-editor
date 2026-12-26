@@ -11,13 +11,21 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { AddAnimationDialog, FloatingFab, MapPreview, type MapSelectionBar, type SceneEditor } from '@pixelrpg/gjs'
+import {
+  type ActionPlace,
+  AddAnimationDialog,
+  FloatingFab,
+  MapPreview,
+  type MapSelectionBar,
+  type SceneEditor,
+} from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import applicationStyle from '../application.css'
 import { TEMPLATES_ROOT } from '../services/templates.ts'
 import type Gdk from '@girs/gdk-4.0'
-import type { TileStamp } from '@pixelrpg/engine'
+import type { EntityDefinition, TileStamp } from '@pixelrpg/engine'
+import type { ActionHome } from '../services/action-asker.ts'
 import type { BrushMemory } from '../services/recent-brushes-store.ts'
 import { PlayerOptionsService } from '../services/player-options.service.ts'
 import { CoachMarksService } from '../services/coach-marks.service.ts'
@@ -25,6 +33,7 @@ import { CollabIdentityService } from '../services/collab-identity.service.ts'
 import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
 import type { GameView } from './game-view.ts'
+import type { LibraryView } from './library-view.ts'
 // The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
@@ -974,6 +983,139 @@ export async function gamePageUnasked() {
   const shown = filled
   window.destroy()
   return { whenOpened, before, afterFriend, friends, isFilledWhenShown: shown > 0 }
+}
+
+/** Let the main loop run until `isThere`, five seconds at most. */
+async function until(isThere: () => boolean): Promise<boolean> {
+  const end = GLib.get_monotonic_time() + 5_000_000
+  while (!isThere() && GLib.get_monotonic_time() < end) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    settle()
+  }
+  return isThere()
+}
+
+/**
+ * What the Library builds while somebody is on the World page, and what each way
+ * into it finds: an action by name, "Find", what a friend changed or took away.
+ */
+export async function libraryUnasked() {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const { _projects, _projectStore, _library_view, _router, _showAction } = internals as unknown as {
+    _projects: { ctx: { adoptProject(p: unknown): void; setProject(p: unknown): void } }
+    _projectStore: { _events: { emit(event: 'entity-library-changed', change: { source: 'remote' }): void } }
+    _library_view: LibraryView
+    _router: { setView(view: 'world'): void }
+    _showAction(home: ActionHome, place: ActionPlace, then: () => void): void
+  }
+  const { objectsView, castView, tilesView, _object_detail, _cast_detail, _tiles_detail } = _library_view
+  const built: string[] = []
+  const watch = (owner: object, ...names: string[]) => {
+    const methods = owner as Record<string, (...args: unknown[]) => unknown>
+    for (const name of names) {
+      const method = methods[name]
+      methods[name] = (...args) => {
+        built.push(name)
+        return method.apply(owner, args)
+      }
+    }
+  }
+  watch(objectsView, '_rebuildList', '_fillDetail')
+  watch(castView, '_rebuildRoster', '_fillDetail')
+  watch(tilesView, '_fillGallery', '_fillAppearances')
+  watch(_tiles_detail, 'setPaletteFromSpriteSheet')
+  const act = (action: string, id: string) => {
+    internals._winActions.activate_action(action, GLib.Variant.new_string(id))
+    settle()
+  }
+  const says = (part: Gtk.Widget, words: string) => textsUnder(part).includes(words)
+  /** On the World page a friend changes the library; what that builds. */
+  const friend = (change: (library: EntityDefinition[]) => EntityDefinition[]) => {
+    _router.setView('world')
+    settle()
+    built.length = 0
+    let heard = false
+    const { setCharacters } = castView
+    castView.setCharacters = (...args) => {
+      setCharacters.apply(castView, args)
+      heard = true
+    }
+    data.entityLibrary = change(data.entityLibrary ?? [])
+    _projectStore._events.emit('entity-library-changed', { source: 'remote' })
+    return until(() => heard).then(() => [...built])
+  }
+
+  _router.setView('world')
+  built.length = 0
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/zelda-like/game-project.json`)
+  const { data } = project.resource
+  _projects.ctx.adoptProject(project)
+  _projects.ctx.setProject(project)
+  await until(() => castView.activeItemId !== '' && tilesView.activeItemId === 'kokiri-forest')
+  const whenOpened = [...built]
+  act('open-object', 'sign-pond')
+  const byAction = { list: says(objectsView, 'Pond sign'), page: says(_object_detail, 'Pond sign') }
+
+  const rename = (id: string, name: string) => (library: EntityDefinition[]) =>
+    library.map((one) => (one.id === id ? { ...one, name } : one))
+  const afterFriend = await friend(rename('snail-coach', 'Snail friend'))
+  const coach = data.entityLibrary?.find(({ id }) => id === 'snail-coach')
+  const list = coach?.components.find(({ type }) => type === 'actions') as unknown as { actions: { id: string }[] }
+  let isRevealed = false
+  _showAction.call(window, { kind: 'entity', id: 'snail-coach' }, { path: [], action: list.actions[0].id }, () => {
+    isRevealed = true
+  })
+  await until(() => isRevealed)
+  const byFind = { isRevealed, list: says(castView, 'Snail friend'), page: says(_cast_detail, 'Snail friend') }
+
+  await friend((library) => library.filter(({ id }) => id !== 'sign-pond'))
+  const open = objectsView.activeItemId
+  act('library-chip', 'things')
+  act('mode', 'library')
+  const taken = {
+    open,
+    page: _object_detail._detail_stack.get_visible_child_name(),
+    isListed: says(objectsView, 'Pond sign'),
+  }
+
+  _router.setView('world')
+  settle()
+  act('open-tileset', 'water')
+  act('library-chip', 'graphics')
+  act('mode', 'library')
+  await until(() => built.includes('setPaletteFromSpriteSheet'))
+  const tiles = (_tiles_detail._palette as unknown as { _tiles: unknown[] })._tiles.length
+  internals._uiTier.fullView = false
+  window.destroy()
+  return { whenOpened, byAction, afterFriend, byFind, taken, hasTiles: tiles > 0, isPage: tilesView.activeItemId }
+}
+
+/** Which lists the Library builds on the first way in, for a game with its people under Things. */
+export async function libraryFirstSeen() {
+  const { window, internals } = openWindow()
+  window.present()
+  const { _projects, _library_view, _router } = internals as unknown as {
+    _projects: { ctx: { adoptProject(p: unknown): void; setProject(p: unknown): void } }
+    _library_view: LibraryView
+    _router: { setView(view: 'world' | 'library'): void }
+  }
+  _router.setView('world')
+  settle()
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+  const oma = { id: 'oma', name: 'Oma', components: [], editorData: { template: 'npc' } }
+  project.resource.data.entityLibrary = [...(project.resource.data.entityLibrary ?? []), oma]
+  _projects.ctx.adoptProject(project)
+  _projects.ctx.setProject(project)
+  const { objectsView, castView } = _library_view
+  await until(() => castView.activeItemId !== '' && objectsView.activeItemId !== '')
+  _router.setView('library')
+  settle()
+  const isBuilt = (view: object) => (view as { _rows: Map<string, Gtk.Widget> })._rows.size > 0
+  const seen = { page: _library_view.chip, things: isBuilt(objectsView), characters: isBuilt(castView) }
+  window.destroy()
+  return seen
 }
 
 /** Go from the Game page to a map and back; how often the page was filled anew, before and after the way back. */
