@@ -46,6 +46,7 @@ function model(playerOptions: PlayerOptionsSummary): GameViewModel {
     flags: [],
     items: [],
     routines: [],
+    sounds: { own: [], roles: { hit: '', step: '', door: '', words: '' }, isOn: true },
     tasks: {
       project: '',
       tasks: [],

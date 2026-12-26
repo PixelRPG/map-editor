@@ -42,6 +42,7 @@ import {
   SOUNDS_SET_KIND,
   type SoundEntry,
   type SoundKind,
+  type SoundUsage,
   type TaskData,
   type RoutineDefinition,
   type ItemDefinition,
@@ -52,6 +53,7 @@ import {
   type FlagKind,
   type FlagScope,
   findFlagUsages,
+  findSoundUsages,
   findRoutineUsages,
   newRoutineId,
   type CreditEntry,
@@ -156,13 +158,15 @@ import {
   withTypedName,
 } from '@pixelrpg/engine'
 import type { NewPicture, SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
-import { importedSound, soundChoices } from '@pixelrpg/gjs/sound-picker'
+import { importedSound, soundChoices, soundFileExtension } from '@pixelrpg/gjs/sound-picker'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
 import { EVERY_TEMPLATE } from './entity-templates.ts'
 import { FileExchange } from './file-exchange.ts'
 import { asPng } from './png-file.ts'
 import { isAboutWords, RecentWords, textsOf } from './recent-words.ts'
+import type { ComponentRefOptions } from '@pixelrpg/gjs'
+import { soundsStillPlayed } from './sound-bank-edit.ts'
 import { SoundPreview } from './sound-preview.ts'
 import {
   changePlacement,
@@ -301,6 +305,9 @@ const UNREAD_SHEET_SPAN = 4096
 
 /** The project folder. Plain text work: the specs run on Node as well, without GLib. */
 const folderOf = ({ path }: GameProjectResource) => path.slice(0, path.lastIndexOf('/')) || '.'
+
+/** The two ways to a sound that is not in the bank yet: a file, and the microphone. */
+export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
 
 /**
  * THE single write pipeline for project-level data — the one owner of:
@@ -810,8 +817,7 @@ export class ProjectStore {
     sounds: { value: string; label: string; kind: SoundKind }[]
     previewSound: (soundId: string) => void
     stopSound: () => void
-    importSound: (kind: SoundKind, sourcePath: string) => string | null
-  } {
+  } & SoundWays {
     const resource = this.resource
     return {
       ...buildRefOptions(
@@ -833,9 +839,12 @@ export class ProjectStore {
       sounds: soundChoices(this.sounds(), undefined, uiLanguage()),
       previewSound: (id) => this._soundPreview().play(id),
       stopSound: () => this._preview?.stop(),
-      importSound: (kind, sourcePath) => this.importSound(kind, sourcePath),
+      ...this.soundWays,
     }
   }
+
+  /** How a picker gets a sound that is not in the bank yet; the window sets it. */
+  soundWays: SoundWays = {}
 
   private _preview: SoundPreview | null = null
   private _audioSettings: AudioSettings | undefined
@@ -861,18 +870,16 @@ export class ProjectStore {
   }
 
   /**
-   * The sound picker's "Add a sound…": copy the audio file into the
-   * project's `sounds/` folder, add it to the bank and a line to the
-   * credits (licence to be filled in Game › Credits). Returns its id.
+   * Put a sound into the project's `sounds/` folder and the bank; answers its
+   * id. A file gets a line in the credits (licence to be filled in Game ›
+   * Credits), a recording of one's `own` is called that and asks for nothing.
    */
-  importSound(kind: SoundKind, sourcePath: string): string | null {
+  addSound(kind: SoundKind, fileName: string, bytes: Uint8Array, own?: string): string | null {
     const resource = this.resource
     if (!resource?.data) return null
-    const fileName = GLib.path_get_basename(sourcePath)
-    const bytes = this.io.readBinary(sourcePath)
     const { sound, credit } = importedSound(
-      fileName,
-      bytes ? contentMark(bytes) : '',
+      own === undefined ? fileName : `${own}${soundFileExtension(fileName)}`,
+      contentMark(bytes),
       kind,
       this.sounds().map((x) => x.id),
       this.credits().map((x) => x.id),
@@ -880,13 +887,21 @@ export class ProjectStore {
     )
     const dest = projectFile(resource.path, sound.path)
     // The same sound again: its file is there, and Undo or a friend's copy may still use it.
-    if (!bytes || (!this.io.exists(dest) && !this.io.writeBinary(dest, bytes))) {
+    if (!this.io.exists(dest) && !this.io.writeBinary(dest, bytes)) {
       this._events.emit('notice', { kind: 'sound-copy-failed' })
       return null
     }
-    this.setSounds([...this.sounds(), sound])
-    this.setCredits([...this.credits(), credit])
+    this.setSounds([...this.sounds(), own === undefined ? sound : { ...sound, name: own }])
+    if (own === undefined) this.setCredits([...this.credits(), credit])
     return sound.id
+  }
+
+  /** Where each sound is played, by its id. */
+  soundUsages(): ReadonlyMap<string, readonly SoundUsage[]> {
+    const { data, resource } = this
+    if (!data) return new Map()
+    const sheets = [...(resource?.spriteSets.values() ?? [])].map((sheet) => sheet.data)
+    return findSoundUsages(data, this.mapDatas(), sheets)
   }
 
   /**
@@ -1574,6 +1589,7 @@ export class ProjectStore {
   /** An edit of the project record: things, items, routines, tasks, flags and the settings beside them. */
   private _applyRemoteRecord(data: GameProjectData, op: RecordOp): void {
     const filesBefore = op.kind === SOUNDS_SET_KIND ? this._namedFiles() : null
+    const soundsBefore = this.sounds()
     const taken = op.kind === SOUNDS_SET_KIND ? this._theirSoundsSet(op) : op
     const lost = this._lost()
     if (!this._order.receive(data, taken, lost.tell)) return
@@ -1581,6 +1597,7 @@ export class ProjectStore {
     this._emitRecordChange(data, op)
     if (!lost.say()) this._writtenOver(op)
     for (const one of removedUnder(op, this._order.unseenBy(op))) this._sayRemoved(one)
+    if (op.kind === SOUNDS_SET_KIND) this._keepPlayedSounds(soundsBefore)
     if (filesBefore) this._files?.want([...this._namedFiles().keys()].filter((path) => !filesBefore.has(path)))
   }
 
@@ -1588,6 +1605,17 @@ export class ProjectStore {
     const { sounds, before } = op.payload
     const payload = { sounds: this._theirSounds(sounds), ...(before ? { before: this._theirSounds(before) } : {}) }
     return { ...op, payload }
+  }
+
+  /** A sound the peer deleted and something here plays goes back to both: they could not know. */
+  private _keepPlayedSounds(before: readonly SoundEntry[]): void {
+    if (before.length === 0) return
+    const kept = soundsStillPlayed(before, this.sounds(), this.soundUsages())
+    if (kept.length === 0) return
+    this.setSounds([...this.sounds(), ...kept])
+    for (const { id, name } of kept) {
+      this._events.emit('notice', { kind: 'sheet-kept', name: resolveText(name, uiLanguage(), id) })
+    }
   }
 
   /** Collects what an edit of the peer wrote over, to say it in one message. */

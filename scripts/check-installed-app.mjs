@@ -37,7 +37,7 @@ const PERMISSIONS = {
   '--share=network': 'sharing a game: the host is reached over the network',
   '--socket=fallback-x11': 'a window without Wayland',
   '--socket=wayland': 'a window',
-  '--socket=pulseaudio': 'sounds and music of a game',
+  '--socket=pulseaudio': 'sounds and music of a game, and the microphone for a sound of one’s own',
   '--filesystem=home': 'games lie in a folder that somebody picks, as several files',
   '--system-talk-name=org.freedesktop.Avahi': 'finding games nearby (system-avahi.ts)',
 }

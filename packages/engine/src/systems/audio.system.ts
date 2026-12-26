@@ -23,14 +23,16 @@ import { MUSIC_CROSSFADE_MS, musicAt, planMusic } from '../services/music-plan.t
 import { type MapData, type MapMusic, sameMusic } from '../types/data/MapData.ts'
 import {
   createFootstepVoice,
+  DEFAULT_FOOTSTEP_SOUND,
   FOOTSTEP_VOLUME,
   footstepJitterCents,
   PEOPLE_STEP_GAP_MS,
   peopleStepGain,
   resolveFootstep,
 } from '../services/footstep-sound.ts'
-import { HIT_GAP_MS, HIT_SOUND, HIT_VOLUME } from '../services/hit-sound.ts'
+import { HIT_GAP_MS, HIT_VOLUME } from '../services/hit-sound.ts'
 import { resolveSound } from '../services/sound-bank.ts'
+import { roleSound } from '../services/sound-roles.ts'
 import { pixelFontReady, loadPixelFont } from '../services/pixel-font.ts'
 import { SoundCueTracker } from '../services/sound-cue.ts'
 import { SoundCueView } from '../services/sound-cue-view.ts'
@@ -48,6 +50,8 @@ const MUSIC_STAY_MS = MUSIC_CROSSFADE_MS
 export interface AudioSystemOptions {
   /** The map of this scene as it is now: what somebody edits during a run is heard from the hero's next step on. */
   map?: () => Pick<MapData, 'music' | 'zones'>
+  /** The settings of the `audio` system: which sound the whole game has for a hit, a step, a door and words. */
+  config?: Readonly<Record<string, unknown>>
   /** What the ground of a tile says about itself. Absent = the steps of people are not heard. */
   ground?: (tileX: number, tileY: number) => Readonly<Record<string, unknown>>
   /** True when animations are unwanted: a crossfade becomes a cut. */
@@ -63,8 +67,8 @@ export interface AudioSystemOptions {
  * `pickupSound`, a weapon's `sound` on its swing. All work happens in the
  * event subscriptions; the per-tick body is empty.
  *
- * A hit (`DAMAGE_DEALT`, whoever deals it) is heard as {@link HIT_SOUND}, if the
- * bank has one.
+ * A hit (`DAMAGE_DEALT`, whoever deals it), a door and a text window are heard
+ * as what the game has for them ({@link roleSound}), if the bank has it.
  *
  * Footsteps: `WALKED_ONTO_TILE` resolves the tile's `footstepSound`, then its
  * `surface` (`services/footstep-sound.ts`). That event comes from
@@ -148,6 +152,8 @@ export class AudioSystem extends System {
       this.events.on(EngineEvent.ITEM_PICKED_UP, ({ pickupSound }) => this.request(pickupSound)),
       this.events.on(EngineEvent.ATTACK_SWUNG, ({ sound }) => this.request(sound)),
       this.events.on(EngineEvent.DAMAGE_DEALT, () => this.hit()),
+      this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.request(roleSound(this.options.config, 'door'))),
+      this.events.on(EngineEvent.SHOW_TEXT_REQUESTED, () => this.request(roleSound(this.options.config, 'words'))),
       this.events.on(EngineEvent.WALKED_ONTO_TILE, ({ properties }) => this.step(properties)),
       this.events.on(EngineEvent.NPC_TILE_CHANGED, ({ entityId }) => {
         const person = world.entityManager.getById(entityId)
@@ -303,7 +309,10 @@ export class AudioSystem extends System {
     gain: number,
   ): SoundEntry | undefined {
     if (!resolveFootstep(properties, this.voice)) return undefined
-    const entry = this.lookup(this.voice.sound)
+    // The surface says how a step is bent, the game which one it is.
+    const { sound } = this.voice
+    const id = sound === DEFAULT_FOOTSTEP_SOUND ? roleSound(this.options.config, 'step') : sound
+    const entry = id ? this.lookup(id) : undefined
     if (!entry) return undefined
     this.stepOptions.volume = FOOTSTEP_VOLUME * this.voice.gain * gain
     this.stepOptions.pitch = this.voice.cents + footstepJitterCents(this.steps++)
@@ -315,7 +324,7 @@ export class AudioSystem extends System {
   private hit(): void {
     if (this.hitQuietMs > 0 || !this.audio || !this.scene) return
     if (!SessionState.get(this.scene, RuntimeModeComponent)) return
-    const entry = resolveSound(this.bank, HIT_SOUND)
+    const entry = resolveSound(this.bank, roleSound(this.options.config, 'hit'))
     if (!entry) return
     this.hitQuietMs = HIT_GAP_MS
     this.audio.play(entry, this.hitOptions)

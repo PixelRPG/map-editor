@@ -41,7 +41,11 @@ export function sectionAfterNameTap(): string {
 export function nameOnAboutAfterRename(name: string): (string | null)[] {
   Adw.init()
   const view = new GameView()
-  view.bindCallbacks({ setProjectField: () => {}, tasks: {} } as unknown as Parameters<GameView['bindCallbacks']>[0])
+  view.bindCallbacks({
+    setProjectField: () => {},
+    tasks: {},
+    sounds: { refOptions: () => ({}) },
+  } as unknown as Parameters<GameView['bindCallbacks']>[0])
   return [name, ''].map((typed) => {
     view._name_row.set_text(typed)
     const text = view._name_row.get_delegate() as Gtk.Text
@@ -64,6 +68,7 @@ export function flipWhileAFriendFlips(mine: string, friend: string) {
   view.bindCallbacks({
     setGameSystemEnabled: (id: string, enabled: boolean) => flips.push([id, enabled]),
     tasks: {},
+    sounds: { refOptions: () => ({}) },
   } as unknown as Parameters<GameView['bindCallbacks']>[0])
   const model = (on: readonly string[]) =>
     buildGameRulesModel({

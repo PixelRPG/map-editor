@@ -36,6 +36,7 @@ import {
   type TileStamp,
   boundsAfter,
   type SideChange,
+  type SoundKind,
 } from '@pixelrpg/engine'
 import {
   AddAnimationDialog,
@@ -65,6 +66,7 @@ import {
   finishTyping,
   wayOutOfDoor,
   terrainLabel,
+  chooseSoundFile,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
@@ -185,6 +187,10 @@ import {
 } from './world/map-dialogs.ts'
 import { type MapSizeAnswer, presentMapSizeDialog } from './world/map-size-dialog.ts'
 import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
+import { playSamples } from '../services/own-voice.ts'
+import { MOST_NOISE_SECONDS, MOST_SOUND_MB, type SoundFileProblem } from '../services/sound-file-check.ts'
+import { SoundMaker } from '../services/sound-maker.ts'
+import { presentRecordSound } from './record-sound-dialog.ts'
 import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
@@ -422,6 +428,15 @@ export class ApplicationWindow
    * window-owned resources (the live engine, map-file IO, dialogs).
    */
   private readonly _projectStore = new ProjectStore()
+  private readonly _sounds: SoundMaker<Gtk.Widget> = new SoundMaker<Gtk.Widget>({
+    // Only somebody who wants a sound needs GStreamer's encoders.
+    tools: () => import('../services/sound-files.gst.ts'),
+    present: (request) => presentRecordSound(request, (samples, onEnd) => this._playRecording(samples, onEnd)),
+    chooseFile: chooseSoundFile,
+    nextName: (kind) => this._nextSoundName(kind),
+    add: (kind, fileName, bytes, own) => this._projectStore.addSound(kind, fileName, bytes, own),
+    report: (problem, fileName) => void this._showNotice(this._soundFileText(problem, fileName)),
+  })
   private get _loadedProject(): LoadedProject | null {
     return this._projectStore.project
   }
@@ -1342,8 +1357,8 @@ export class ApplicationWindow
     this._scene_editor_view.itemCreator = (name) => this._projectStore.createItem(name)
     this._scene_editor_view.routineCreator = (name) => this._projectStore.createRoutine(name)
     const soundOptions = () => {
-      const { sounds, previewSound, stopSound, importSound } = this._projectStore.refOptions()
-      return { sounds, previewSound, stopSound, importSound }
+      const { sounds, previewSound, stopSound, importSound, recordSound } = this._projectStore.refOptions()
+      return { sounds, previewSound, stopSound, importSound, recordSound }
     }
     this._scene_editor_view.soundOptions = soundOptions
     const { importPicture, mapPicture } = pictureOptions(this._projectStore)
@@ -1818,6 +1833,7 @@ export class ApplicationWindow
     }
     this._liftToasts()
     this.signals.connect(this._shell_stack, 'notify::visible-child-name', () => {
+      this._sounds.stopListening()
       this._dropFocus()
       const page = this._shell_stack.get_visible_child_name()
       if (page && this._actions && stringState(this._actions.mode) !== page) {
@@ -1895,6 +1911,7 @@ export class ApplicationWindow
 
     this._refreshSessionBrowsing()
     this.signals.connect(this._root_stack, 'notify::visible-child-name', () => {
+      this._sounds.stopListening()
       this._dropFocus()
       // Back from a map to the page it was opened from: the shell stack did not change.
       if (this._router.currentView === 'game') this._gameCtl?.refresh()
@@ -1922,6 +1939,7 @@ export class ApplicationWindow
    * until the other person was told, at most {@link GOODBYE_LIMIT_MS}.
    */
   async goodbye(): Promise<void> {
+    this._sounds.stopListening()
     const app = this.get_application()
     app?.hold()
     const told = this._session.goodbye().catch((err) => console.warn('[ApplicationWindow] goodbye failed:', err))
@@ -1970,6 +1988,10 @@ export class ApplicationWindow
       // single descriptor write + collab-broadcast path); appearance /
       // animation edits route through the cast controller's methods.
       this._tilesCtl = new TilesController(library.tilesView, this._projectStore, this._castCtl, this)
+    }
+    this._projectStore.soundWays = {
+      importSound: (kind, path) => this._sounds.addFile(kind, path),
+      recordSound: (kind, anchor) => this._sounds.record(kind, anchor),
     }
     if (!this._gameCtl) this._gameCtl = new GameController(this._game_view, this._projectStore, this)
     if (!this._objectsCtl) this._objectsCtl = new ObjectsController(library.objectsView, this._projectStore, this)
@@ -2312,6 +2334,7 @@ export class ApplicationWindow
       togglePause: () => void this._togglePause(),
       setViewPlaying: (playing) => {
         this._scene_editor_view.setPlaying(playing)
+        if (playing) this._sounds.stopListening()
         if (playing) this._runReturn.began(this._playFromStart.mapLeftBehind())
         // Sampled at once, so what the run left is not taken for a later pan.
         this._places.save()
@@ -3975,6 +3998,39 @@ export class ApplicationWindow
 
   reportSkinFileProblem(problem: SkinFileProblem, saveTemplate: () => void): void {
     explainSkinFile(this, problem, saveTemplate)
+  }
+
+  /** As loud as the picker plays it later. */
+  private _playRecording(samples: Float32Array, onEnd: () => void): () => void {
+    const { muted, volumeMaster, volumeEffects } = this._playerOptions
+    return playSamples(samples, muted ? 0 : volumeMaster * volumeEffects, onEnd)
+  }
+
+  private _nextSoundName(kind: SoundKind): string {
+    // Translators: what a recording is called until somebody writes a better name; %d is its number.
+    const pattern = kind === 'music' ? _('My music %d') : _('My sound %d')
+    const taken = new Set(this._projectStore.refOptions().sounds.map(({ label }) => label))
+    let n = 1
+    while (taken.has(pattern.replace('%d', String(n)))) n++
+    return pattern.replace('%d', String(n))
+  }
+
+  private _soundFileText(problem: SoundFileProblem, fileName: string): string {
+    const text = {
+      'no-sound': _('There is no sound in “%s” that a game can play.'),
+      'too-large': _('“%s” is too big. A sound can be %d MB at most.'),
+      'too-long': _('“%s” is longer than %d seconds. Add it as music instead.'),
+    }[problem]
+    const most = problem === 'too-large' ? MOST_SOUND_MB : MOST_NOISE_SECONDS
+    return text.replace('%d', String(most)).replace('%s', () => fileName)
+  }
+
+  /** {@link SoundRemoveHost}: a sound was removed; Undo puts it back. */
+  reportSoundRemoved(name: string, offer: UndoOffer): void {
+    this._showDeleted(
+      _('Removed sound “%s”').replace('%s', () => name),
+      offer,
+    )
   }
 
   /** {@link RoutineRemoveHost} — a routine was removed; Undo puts it back. */
