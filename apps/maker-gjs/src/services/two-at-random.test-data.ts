@@ -88,7 +88,8 @@ async function gameOnDisk(): Promise<GameProjectResource> {
   for (const name of ['maps', 'spritesets']) GLib.mkdir_with_parents(`${folder}/${name}`, 0o755)
   const write = (path: string, value: object) => GLib.file_set_contents(`${folder}/${path}`, JSON.stringify(value))
   for (const [id, map] of Object.entries(maps)) write(`maps/${id}.json`, withLand(map))
-  write('spritesets/terrain.json', land())
+  // The file of a sheet can have another name in it than the project has for the sheet.
+  write('spritesets/terrain.json', { ...land(), id: 'land' })
   GLib.file_set_contents(`${folder}/spritesets/terrain.png`, picture(randomFrom(1), 128))
   write('game-project.json', {
     ...data,
@@ -339,6 +340,7 @@ export interface RandomRun {
  * @param rounds after each one both wait until all is there, and compare.
  * @param delay how many ms a message is on its way, at most.
  * @param friends how many build along with the host. The first is there from the beginning, the others come in one round after the other.
+ * @param comeBack in every round after the first a guest goes in the middle of it, and comes back while the others go on.
  * @param only the deeds to choose from, all by default.
  */
 export async function twoAtRandom({
@@ -348,6 +350,7 @@ export async function twoAtRandom({
   delay = 30,
   only = [] as readonly string[],
   friends = 1,
+  comeBack = false,
 }): Promise<RandomRun> {
   const random = randomFrom(seed)
   const rig = await twoGames({ friends })
@@ -363,14 +366,14 @@ export async function twoAtRandom({
   }
   const host = personOf(rig.host)
   rig.host.attach = (session) => host.store.setCollabSession(session)
-  const guests: Person[] = []
-  const everybody = [host]
+  let guests: Person[] = []
+  let everybody = [host]
   const able = (person: Person) => ({
     ...person,
     can: Object.entries(deeds(person, random, undoAfter)).filter(([name]) => only.length === 0 || only.includes(name)),
   })
   const undoAfter = 80 + 2 * delay
-  const people = [able(host)]
+  let people = [able(host)]
   const letIn = async (side: Side): Promise<void> => {
     let guest: Person | null = null
     side.attach = (session) => {
@@ -383,6 +386,13 @@ export async function twoAtRandom({
     everybody.push(guest)
     people.push(able(guest))
   }
+  const goAndComeBack = async ({ side }: Person): Promise<void> => {
+    const isOther = (person: Person) => person.side !== side
+    ;[guests, everybody, people] = [guests.filter(isOther), everybody.filter(isOther), people.filter(isOther)]
+    await side.service.leaveSession()
+    side.closeMap()
+    await letIn(side)
+  }
   await letIn(rig.guest)
   const isUnderWay = rig.slow(() => random() * delay)
   const isLoading = () => everybody.some(({ side }) => side.session?.projectRecord?.isLoading)
@@ -391,8 +401,12 @@ export async function twoAtRandom({
   for (let round = 0; round < rounds && found.length === 0; round++) {
     // The others go on while somebody comes in.
     const next = rig.guests[guests.length]
-    const coming = next && round > 0 ? letIn(next) : null
+    let coming = next && round > 0 ? letIn(next) : null
     for (let i = 0; i < deedsPerRound; i++) {
+      if (comeBack && round > 0 && i === Math.floor(deedsPerRound / 3)) {
+        await coming
+        coming = goAndComeBack(guests[Math.floor(random() * guests.length)])
+      }
       const person = people[Math.floor(random() * people.length)]
       const [name, act] = person.can[Math.floor(random() * person.can.length)]
       log.push(`${person.side.name} ${name}`)

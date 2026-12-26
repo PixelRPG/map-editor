@@ -53,6 +53,7 @@ function makeSession() {
     ops,
     adds,
     mapCreates,
+    pictureTurn: 'host',
     sendProjectOp: (build) => ops.push(build({ peerId: 'local-peer', seq: ops.length })),
     sendSpriteSetAdd: (payload) => adds.push(payload),
     sendMapCreate: (payload) => mapCreates.push(payload),
@@ -105,12 +106,17 @@ export default async () => {
     await it('sends a new sheet with its picture, and an edit of it as an op without one', async () => {
       const session = makeSession()
       broadcastSpriteSetAdd(session, descriptor, 'AAAA')
-      broadcastSpriteSetUpdate(session, descriptor, { ...descriptor, name: 'Before' })
+      // The file has a name of its own for the sheet; the others know the one of the project.
+      const inFile = { ...descriptor, id: 'from-elsewhere' }
+      broadcastSpriteSetUpdate(session, 'tiles', { data: inFile, before: { ...inFile, name: 'Before' } })
 
       expect(session.adds[0].imageBase64).toBe('AAAA')
       expect(session.adds[0].data.id).toBe('tiles')
       const [update] = session.ops
-      if (update.kind === SPRITESET_UPDATE_KIND) expect(update.payload.before?.name).toBe('Before')
+      if (update.kind === SPRITESET_UPDATE_KIND) {
+        expect([update.payload.data.id, update.payload.before?.id]).toStrictEqual(['tiles', 'tiles'])
+        expect(update.payload.before?.name).toBe('Before')
+      }
       expect(session.ops.map(({ kind }) => kind)).toStrictEqual([SPRITESET_UPDATE_KIND])
     })
 
@@ -142,7 +148,7 @@ export default async () => {
       broadcastProjectMeta(null, { name: 'Renamed', properties: {} })
       broadcastSpriteSetRemove(null, 'tiles')
       broadcastSpriteSetAdd(null, descriptor, 'AAAA')
-      broadcastSpriteSetUpdate(null, descriptor, descriptor)
+      broadcastSpriteSetUpdate(null, 'tiles', { data: descriptor, before: descriptor })
       broadcastMapCreate(null, mapRef, mapData)
       broadcastMapRename(null, 'cave', { name: 'Deep Cave' })
       broadcastMapRemove(null, 'cave')

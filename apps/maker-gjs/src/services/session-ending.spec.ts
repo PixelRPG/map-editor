@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { createFileWantedOp } from '@pixelrpg/engine'
+import { createFileWantedOp, LINE_BUSY_CODE } from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
 import { JoinError } from './join-error.ts'
@@ -91,17 +91,17 @@ export default async () => {
       const { host, guest } = rig
       await host.openMap('room')
       await rig.startJoin()
-      expect(rig.knock()).toBe(false)
+      expect(await rig.knock()).toBe(false)
       rig.connect()
       for (let i = 0; i < 100 && !guest.session; i++) await wait(5)
       const { session } = host
-      expect(rig.knock()).toBe(false)
+      expect(await rig.knock()).toBe(false)
       expect(host.session === session).toBe(true)
       void host.service.leaveSession()
       rig.smuggle({ kind: 'tile.cells', payload: stroke(1, 1).payload, peerId: 'peer-Tom', seq: 0, mapId: 'room' })
       await wait(20)
       expect(host.row('room')).toStrictEqual({})
-      expect(rig.knock()).toBe(false)
+      expect(await rig.knock()).toBe(false)
       await rig.close()
     })
 
@@ -221,7 +221,7 @@ export default async () => {
     await it('knows why a join did not work, and does not wait for a timeout', async () => {
       const rig = await twoGames()
       await rig.startJoin()
-      rig.hangUp(1013)
+      rig.hangUp(LINE_BUSY_CODE)
       await wait(20)
       expect(rig.joinProblem()).toBe('full')
       expect(rig.guest.service.getState().kind).toBe('idle')

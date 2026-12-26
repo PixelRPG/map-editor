@@ -16,6 +16,7 @@ function input(overrides: Partial<TogetherInput> = {}): TogetherInput {
     selfColor: '#3584e4',
     participants: [],
     followedPeerId: null,
+    places: 4,
     locations: new Map(),
     shareUrlFor: (roomId) => `pixelrpg://join/${roomId}`,
     ...overrides,
@@ -35,6 +36,13 @@ export default async () => {
 
     await it('is sharing while hosting, even before a peer arrives', async () => {
       expect(togetherMode('hosting', undefined)).toBe('sharing')
+    })
+
+    await it('counts the places that are left, without the assistant', async () => {
+      const left = (...others: CollaboratorEntry[]) =>
+        buildTogetherPresentation(input({ participants: others })).placesLeft
+      const three = [peer(MIA, 'Mia'), peer('b', 'Ben'), peer('e', 'Eva')]
+      expect([left(), left(peer(AI, 'AI', true), three[0]), left(...three)]).toStrictEqual([3, 2, 0])
     })
 
     await it('is starting while a join negotiates', async () => {

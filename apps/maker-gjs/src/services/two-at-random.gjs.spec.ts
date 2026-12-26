@@ -36,6 +36,11 @@ export default async () => {
         )
       }
       await it(
+        'also when friends go in the middle of it and come back',
+        () => same({ seed: FIRST, friends: 3, comeBack: true }),
+        PATIENT,
+      )
+      await it(
         'also when one moves the edges of a map where the other paints',
         () => same({ seed: FIRST, only: EDGES, friends: 2 }),
         PATIENT,

@@ -34,9 +34,9 @@ let wrapCounter = 0
 export const LAN_CONNECT_TIMEOUT_MS = 5_000
 
 /**
- * LAN signalling — one host accepts one joiner over a plain
- * WebSocket. Routes SDP / ICE / bye frames bidirectionally without
- * the room concept (there's only the local pair; the relay-style
+ * LAN signalling — a host accepts each joiner over a plain
+ * WebSocket of their own. Routes SDP / ICE / bye frames bidirectionally
+ * without the room concept (every line is a pair; the relay-style
  * `apps/signalling-server` exists for cross-network sessions where
  * the two peers can't see each other on mDNS).
  *
@@ -200,12 +200,12 @@ export function wrapWebSocket(ws: Pick<WebSocket, 'send' | 'close' | 'on'>): Sig
       // The host may have hung up before anybody listened.
       if (cutWith !== null) queueMicrotask(() => handler(cutWith ?? 1006))
     },
-    close(): void {
+    close(code = 1000): void {
       if (closed) return
       closed = true
-      wlog(wrapId, `close() called`)
+      wlog(wrapId, `close(${code}) called`)
       try {
-        ws.close(1000, 'closed-by-host')
+        ws.close(code, code === LINE_BUSY_CODE ? 'host-busy' : 'closed-by-host')
       } catch {
         /* already closed */
       }
@@ -228,10 +228,8 @@ export interface LanHostServerOptions {
   /** Bind address. Default `127.0.0.1` — set to `0.0.0.0` for LAN visibility. */
   host?: string
   /**
-   * Fires once per accepted peer WebSocket. The host's owning
-   * service typically constructs a `PeerSession` + `SessionController`
-   * on top. Subsequent connections while one is active are rejected
-   * with `1013` (try-again-later) — Pair-Editing is point-to-point.
+   * Fires once per accepted peer WebSocket. Whether that person fits in is
+   * the session's to say; it closes the line with `LINE_BUSY_CODE` if not.
    */
   onPeerConnected: (transport: SignallingTransport) => void
   /** What a guest has to show, see `roomPass`. Without it everybody on the network could copy the game. */
@@ -244,10 +242,7 @@ export interface LanHostServerHandle {
 }
 
 /**
- * Bind a `WebSocketServer` for joiner connections. Accepts ONE peer
- * at a time — a second connect attempt closes immediately with code
- * `1013` so the joiner-side surfaces "host is busy" rather than
- * stalling on a dead negotiation.
+ * Bind a `WebSocketServer` for joiner connections, one line for each.
  */
 export async function startLanHostServer(opts: LanHostServerOptions): Promise<LanHostServerHandle> {
   const host = opts.host ?? '127.0.0.1'
@@ -269,30 +264,12 @@ export async function startLanHostServer(opts: LanHostServerOptions): Promise<La
   const boundAddress = wss.address()
   const boundPort = boundAddress && typeof boundAddress !== 'string' ? boundAddress.port : opts.port
 
-  let activePeer: WebSocket | null = null
-
   wss.on('connection', (ws: WebSocket, request: { url?: string }) => {
     if (opts.pass !== undefined && request.url !== `/${opts.pass}`) {
       ws.close(WRONG_PASS_CODE, 'wrong-code')
       return
     }
-    if (activePeer) {
-      ws.close(LINE_BUSY_CODE, 'host-busy')
-      return
-    }
-    activePeer = ws
-    ws.on('close', () => {
-      if (activePeer === ws) activePeer = null
-    })
-    const line = wrapWebSocket(ws)
-    opts.onPeerConnected({
-      ...line,
-      close() {
-        // Free at once: a guest who vanished never answers the closing, and the next one would be refused.
-        if (activePeer === ws) activePeer = null
-        line.close()
-      },
-    })
+    opts.onPeerConnected(wrapWebSocket(ws))
   })
 
   return {

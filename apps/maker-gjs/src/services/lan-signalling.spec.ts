@@ -101,12 +101,12 @@ export default async () => {
     await it('tells once when the other end hangs up, also when nobody listened yet', async () => {
       const ws = new FakeWs()
       const transport = wrapWebSocket(ws as never)
-      ws.emit('close', 1013)
-      ws.emit('close', 1013)
+      ws.emit('close', 4013)
+      ws.emit('close', 4013)
       const codes: number[] = []
       transport.onClose?.((code) => codes.push(code))
       await Promise.resolve()
-      expect(codes).toStrictEqual([1013])
+      expect(codes).toStrictEqual([4013])
     })
 
     await it('does not call its own close a hang-up', async () => {

@@ -1,6 +1,6 @@
 import type Gdk from '@girs/gdk-4.0'
 import type Gtk from '@girs/gtk-4.0'
-import type { Engine, GameProjectResource } from '@pixelrpg/engine'
+import { ASSISTANT_PEER_ID, type Engine, type GameProjectResource } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import type { CollaboratorEntry } from '@pixelrpg/gjs'
 import type { CollabIdentityService } from './collab-identity.service.ts'
@@ -18,7 +18,7 @@ import {
   type SessionState,
 } from './session-service.ts'
 import { recordEarlierCopies } from './recent-projects.ts'
-import { endSentence, joinedSentence, ownVersionName } from './session-sentences.ts'
+import { endSentence, joinedSentence, leftSentence, ownVersionName } from './session-sentences.ts'
 import { blocksJoin } from './session-state.ts'
 import { SharedCopies } from './shared-copies.ts'
 import { TogetherController } from './together-controller.ts'
@@ -51,8 +51,8 @@ export interface SessionCoordinatorContext {
   openSharedCopy(projectPath: string): Promise<boolean>
   /** Project-op channel: the store broadcasts + applies inbound peer ops. */
   setStoreCollabSession(collab: CollabSession | null): void
-  /** Show (or hide, on `none`) the connection chip — REDESIGN.md § 4.7. */
-  setConnectionIndicator(indicator: ConnectionIndicator): void
+  /** Show (or hide, on `none`) the connection chip — REDESIGN.md § 4.7. `who`: the one of several it is about. */
+  setConnectionIndicator(indicator: ConnectionIndicator, who: string | null): void
   /** Live roster for the collaborators bar + camera follow. */
   setPresenceSession(collab: CollabSession | null): void
   /** The live roster, AI first, exactly as the roster chip shows it. */
@@ -81,8 +81,8 @@ export interface SessionCoordinatorContext {
  */
 export class SessionCoordinator {
   private _svc: SessionService | null = null
-  /** Closes the link-blip subscription of the session shown right now. */
-  private _linkUnsub: (() => void) | null = null
+  /** Closes the subscriptions to the session shown right now. */
+  private _collabUnsub: (() => void) | null = null
   /** Drained atomically on `stop()` — every subscription opened by `start()`. */
   private _unsubscribes: Array<() => void> = []
   /** The copy of a host's game that is being opened. */
@@ -210,14 +210,19 @@ export class SessionCoordinator {
         this._together.sessionEnded(end.by !== 'me' || end.role === 'joiner')
         this.ctx.showNotice(endSentence(end), this._wayBack(end))
       }),
-      svc.on('games-differ', () => this._together.askToBeginAgain()),
+      svc.on('guest-left', (end) => {
+        const message = leftSentence(end)
+        if (end.by === 'peer') this.ctx.showToast(message)
+        else this.ctx.showNotice(message)
+      }),
+      svc.on('games-differ', (what) => this._together.sayGamesDiffer(what)),
     ]
   }
 
   /** A host whose guest got lost still shares, so the guest gets in again with the same code. */
   private _wayBack({ role, by }: SessionEnd): { label: string; press: () => void } | undefined {
     const code = this._friendsCode
-    if (role === 'host' || by !== 'lost' || !code) return undefined
+    if (role === 'host' || (by !== 'lost' && by !== 'slow') || !code) return undefined
     return { label: _('Join again'), press: () => void this.joinByRoomId(code) }
   }
 
@@ -234,8 +239,8 @@ export class SessionCoordinator {
   stop(): void {
     for (const dispose of this._unsubscribes) dispose()
     this._unsubscribes = []
-    this._linkUnsub?.()
-    this._linkUnsub = null
+    this._collabUnsub?.()
+    this._collabUnsub = null
     this._svc?.stopBrowsing()
   }
 
@@ -351,7 +356,7 @@ export class SessionCoordinator {
     } catch (err) {
       const sentences: Record<JoinProblem, string> = {
         'not-found': notFound,
-        full: _('Somebody else is building there already. Try again later.'),
+        full: _('Nobody else fits into this game right now. Try again when somebody has left.'),
         busy: _('You are already building together. Leave that game first.'),
         failed: _('Joining did not work. Please try again.'),
       }
@@ -447,14 +452,26 @@ export class SessionCoordinator {
     this.ctx.setStoreCollabSession(collab)
     this.ctx.setPresenceSession(collab)
 
-    this._linkUnsub?.()
-    this._linkUnsub = null
-    const show = () =>
-      this.ctx.setConnectionIndicator(connectionIndicator(state, collab?.peer.isReconnecting() ?? false))
+    this._collabUnsub?.()
+    this._collabUnsub = null
+    const show = () => {
+      const who = collab && collab.size > 1 ? collab.silentName : null
+      this.ctx.setConnectionIndicator(connectionIndicator(state, collab?.isReconnecting() ?? false), who)
+    }
     if (collab) {
-      const sub = collab.peer.events.on('link-changed', show)
-      this._linkUnsub = () => sub.close()
+      const subs = [collab.on('link-changed', show), collab.on('guest-left', show)]
+      // The host hears it from the line itself, and why.
+      if (collab.isGuest)
+        subs.push(collab.awareness.on('peer-left', ({ peerId }) => this._otherGuestLeft(collab, peerId)))
+      this._collabUnsub = () => {
+        for (const unsub of subs) unsub()
+      }
     }
     show()
+  }
+
+  private _otherGuestLeft(collab: CollabSession, peerId: string): void {
+    if (peerId === ASSISTANT_PEER_ID || peerId === collab.hostId) return
+    this.ctx.showToast(leftSentence({ by: 'peer', peerName: collab.nameOf(peerId) }))
   }
 }

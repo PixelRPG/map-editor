@@ -904,7 +904,7 @@ export class ApplicationWindow
     saveOpenGame: () => this.saveOrTell() === null,
     openSharedCopy: (path) => this._projects.loadSandbox(path),
     setStoreCollabSession: (collab) => this._projectStore.setCollabSession(collab),
-    setConnectionIndicator: (indicator) => this._applyConnectionIndicator(indicator),
+    setConnectionIndicator: (indicator, who) => this._applyConnectionIndicator(indicator, who),
     setPresenceSession: (collab) => {
       // “The connection broke” is not true any more once somebody is back.
       if (collab) this._sessionNotice?.dismiss()
@@ -3346,10 +3346,14 @@ export class ApplicationWindow
     return sentence.replace(/%s/g, () => parts.shift() ?? '')
   }
 
-  private _applyConnectionIndicator(indicator: ConnectionIndicator): void {
+  private _applyConnectionIndicator(indicator: ConnectionIndicator, who: string | null): void {
     this._connection_chip.set_visible(indicator !== 'none')
     if (indicator === 'connecting') this._connection_label.set_label(_('Connecting…'))
-    else if (indicator === 'reconnecting') this._connection_label.set_label(_('Reconnecting…'))
+    else if (indicator === 'reconnecting') {
+      // Translators: one of several friends does not answer for a moment; %s is their name.
+      const waiting = who === null ? _('Reconnecting…') : _('Waiting for %s…').replace('%s', () => who)
+      this._connection_label.set_label(waiting)
+    }
   }
 
   /** On a phone the three destinations are tabs at the bottom, and World has the bar of the picked map above them. */

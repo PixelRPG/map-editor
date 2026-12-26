@@ -44,6 +44,8 @@ export interface TogetherPresentation {
   /** The open project's name, or `null` when none is open. */
   readonly projectName: string | null
   readonly people: readonly TogetherPerson[]
+  /** How many more people fit in. */
+  readonly placesLeft: number
 }
 
 /**
@@ -71,6 +73,8 @@ export interface TogetherInput {
   /** The roster `buildParticipantRoster` produced: the AI first, then peers. */
   readonly participants: readonly CollaboratorEntry[]
   readonly followedPeerId: string | null
+  /** How many people can be in a session, the host included. */
+  readonly places: number
   /** peerId → where that peer is, already resolved to a map name by the caller. */
   readonly locations: ReadonlyMap<string, string>
   /**
@@ -151,5 +155,6 @@ export function buildTogetherPresentation(input: TogetherInput): TogetherPresent
     shareUrl: roomId ? input.shareUrlFor(roomId) : null,
     projectName: input.projectName,
     people,
+    placesLeft: Math.max(0, input.places - people.filter(({ isAI }) => !isAI).length),
   }
 }

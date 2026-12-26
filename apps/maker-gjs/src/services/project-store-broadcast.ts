@@ -54,6 +54,7 @@ import {
   type SpriteSetData,
   type TitleConfig,
   type UiSetPayload,
+  type PictureTurn,
 } from '@pixelrpg/engine'
 
 import type { ClosedMaps } from './collab-map-ops.ts'
@@ -82,6 +83,8 @@ export interface ProjectOpContext {
   readonly seq: number
   /** The line it goes out on. A host has one for each guest, and each has numbers of its own. */
   readonly to?: string
+  /** Whose edit is passed on, as the host knows it. */
+  readonly by?: string
 }
 
 /** Takes in a whole sheet, map or picture. `false`: it was refused, and is not for the others either. */
@@ -90,6 +93,8 @@ export type FileSink<T> = (payload: T, from?: string) => unknown
 export interface ProjectSyncSession {
   /** The game came from the other side, so files it names may still be missing here. */
   readonly isGuest?: boolean
+  /** Which numbers new pictures get here. */
+  readonly pictureTurn: PictureTurn
   /** To everybody, or on the one line `to`. `build` is asked once for each line. */
   sendProjectOp(build: (ctx: ProjectOpContext) => ProjectOp, to?: string): void
   /** Host only: pass on an edit that came by the line `from` to all the others. */
@@ -335,11 +340,14 @@ export function broadcastSpriteSetAdd(
 /** Broadcast a sheet's descriptor and the one `before`, so peers keep their own changes; they have all pictures but the new ones. */
 export function broadcastSpriteSetUpdate(
   session: ProjectOpSender | null,
-  data: SpriteSetData,
-  before: SpriteSetData,
-  pictures?: readonly NewSheetPicture[],
+  id: string,
+  change: { data: SpriteSetData; before: SpriteSetData; pictures?: readonly NewSheetPicture[] },
 ): void {
-  session?.sendProjectOp(({ peerId, seq }) => createSpriteSetUpdateOp({ peerId, seq, data, before, pictures }))
+  // The project's name for the sheet: a file from elsewhere can have another one in it.
+  const [data, before] = [change.data, change.before].map((sheet) => ({ ...sheet, id }))
+  session?.sendProjectOp(({ peerId, seq }) =>
+    createSpriteSetUpdateOp({ peerId, seq, data, before, pictures: change.pictures }),
+  )
 }
 
 /** Broadcast a created or edited flag; `before` is what the edit replaced, so peers keep their own changes. */

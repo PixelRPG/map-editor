@@ -49,12 +49,19 @@ export interface SignallingTransport {
    * Called at most once, also when it happened before the handler was there.
    */
   onClose?(handler: (code: number) => void): void
-  /** Close the underlying socket / connection. Idempotent. */
-  close(): void
+  /** Close the underlying socket / connection. Idempotent. `code` tells the other end why, e.g. {@link LINE_BUSY_CODE}. */
+  close(code?: number): void
 }
 
-/** A host's signalling line hangs up with this WebSocket code when somebody else is already there. */
-export const LINE_BUSY_CODE = 1013
+/**
+ * A host's signalling line hangs up with this WebSocket code when nobody more
+ * fits in. One of our own: of the registered 1013 for "try again later",
+ * libsoup makes a protocol error, so a guest never heard why.
+ */
+export const LINE_BUSY_CODE = 4013
+
+/** The reason a session is closed with when the other side takes in less than it is sent. */
+export const TOO_SLOW = 'too-slow'
 
 /** The signalling line was closed before the two were connected. */
 export class SignallingClosedError extends Error {

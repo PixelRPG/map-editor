@@ -76,22 +76,30 @@ export class InMemoryTransport implements SignallingTransport {
     queueMicrotask(() => this.other?.handler?.(message))
   }
 
+  /** The code the other end closed with. */
+  private cutWith: number | null = null
+
   onMessage(handler: (message: SignallingMessage) => void): void {
     this.handler = handler
   }
 
   onClose(handler: (code: number) => void): void {
     this.closeHandler = handler
+    const code = this.cutWith
+    if (code !== null) queueMicrotask(() => handler(code))
   }
 
-  close(): void {
+  close(code?: number): void {
     this.closed = true
+    if (code !== undefined) this.cut(code)
   }
 
   /** This end is gone, as when the system closes the sockets of a dead app: the other end notices. */
   cut(code = 1006): void {
     this.closed = true
-    this.other?.closeHandler?.(code)
+    if (!this.other) return
+    this.other.cutWith = code
+    this.other.closeHandler?.(code)
   }
 }
 
@@ -103,6 +111,8 @@ export class InMemoryTransport implements SignallingTransport {
 export class FakeDataChannel {
   public readyState: RTCDataChannelState = 'connecting'
   public sentFrames: string[] = []
+  /** What a real channel still has to send. */
+  public bufferedAmount = 0
   public onopen: (() => void) | null = null
   public onclose: (() => void) | null = null
   public onerror: ((ev: unknown) => void) | null = null

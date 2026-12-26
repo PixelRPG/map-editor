@@ -2,8 +2,8 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { ColourDot, SignalScope } from '@pixelrpg/gjs'
-import { gettext as _ } from 'gettext'
+import { ColourDot, discard, SignalScope, signalsOf } from '@pixelrpg/gjs'
+import { gettext as _, ngettext } from 'gettext'
 
 import type { TogetherPerson, TogetherPresentation } from '../services/together-model.ts'
 
@@ -94,8 +94,12 @@ export class TogetherDialog extends Adw.Dialog {
   declare connect_after: GObject.SignalMethods<this, TogetherDialogSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, TogetherDialogSignals>['emit']
 
-  /** Rows currently in the People group — removed wholesale on each sync. */
+  /** Rows currently in the People group — removed wholesale when anything about the people changed. */
   private _rows: Gtk.Widget[] = []
+  /** What the rows show. */
+  private _shown = ''
+  /** peerId → the button of that person's row. */
+  private readonly _follows = new Map<string, Gtk.Widget>()
   /** Suppresses the AI switch's own `notify` while a sync writes into it. */
   private _syncing = false
   private readonly _scope = new SignalScope()
@@ -139,13 +143,20 @@ export class TogetherDialog extends Adw.Dialog {
   }
 
   private _syncPeople(view: TogetherPresentation, assistantPaused: boolean): void {
-    for (const row of this._rows) this._people_group.remove(row)
+    const next = JSON.stringify([view.people, assistantPaused])
+    if (next === this._shown) return
+    this._shown = next
+    // The others come, go and walk about while somebody is here with the keyboard.
+    const focused = [...this._follows].find(([, button]) => button.is_focus())?.[0]
+    for (const row of this._rows) discard(this._people_group, row)
     this._rows = []
+    this._follows.clear()
     for (const person of view.people) {
       const row = person.isAI ? this._buildAssistantRow(person, assistantPaused) : this._buildPersonRow(person)
       this._people_group.add(row)
       this._rows.push(row)
     }
+    if (focused) this._follows.get(focused)?.grab_focus()
     this._people_group.set_description(view.people.length > 1 ? '' : _('Nobody else is here yet.'))
   }
 
@@ -169,7 +180,8 @@ export class TogetherDialog extends Adw.Dialog {
           ? _('Stop following %s').replace('%s', person.name)
           : _('Follow %s around the project').replace('%s', person.name),
       })
-      this._scope.connect(follow, 'clicked', () => {
+      this._follows.set(person.peerId, follow)
+      signalsOf(row).connect(follow, 'clicked', () => {
         if (this._syncing) return
         this.emit('follow-toggled', person.peerId)
       })
@@ -200,7 +212,7 @@ export class TogetherDialog extends Adw.Dialog {
       row.add_css_class('dim-label')
     }
     row.add_prefix(prefix)
-    this._scope.connect(row, 'notify::active', () => {
+    signalsOf(row).connect(row, 'notify::active', () => {
       if (this._syncing) return
       this.emit('assistant-toggled', row.get_active())
     })
@@ -247,9 +259,13 @@ export class TogetherDialog extends Adw.Dialog {
   private _codeHint(view: TogetherPresentation): string {
     if (view.mode === 'joined') return _('You joined with this code.')
     const somebodyIsHere = view.people.some((person) => !person.isSelf && !person.isAI)
-    return somebodyIsHere
-      ? _('Only one friend at a time can join.')
-      : _('Give this code to a friend in the same Wi-Fi, or send them the link.')
+    if (!somebodyIsHere) return _('Give this code to a friend in the same Wi-Fi, or send them the link.')
+    if (view.placesLeft === 0) return _('Everybody is here. More people do not fit in.')
+    return ngettext(
+      'One more friend can join with this code.',
+      '%d more friends can join with this code.',
+      view.placesLeft,
+    ).replace('%d', String(view.placesLeft))
   }
 
   /**

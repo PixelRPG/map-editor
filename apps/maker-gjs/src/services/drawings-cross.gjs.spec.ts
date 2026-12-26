@@ -87,6 +87,7 @@ class Person {
     let seq = 0
     this.session = {
       isGuest,
+      pictureTurn: isGuest ? 'guest' : 'host',
       sendProjectOp: (build) => {
         const op = build({ peerId: isGuest ? 'guest' : 'host', seq: seq++ })
         if (!op.kind.startsWith('__project/file.')) this.other?.arriving.push(JSON.parse(JSON.stringify(op)))
