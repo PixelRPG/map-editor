@@ -8,7 +8,7 @@
  *
  * - `node scripts/run-display-tests.mjs` from the workspace root: the parts of
  *   both packages side by side, each on a screen of its own (`with-display.sh`,
- *   or the command in `PIXELRPG_DISPLAY`).
+ *   or the command in `PIXELRPG_DISPLAY`). Outside CI and without labwc: as below.
  * - `--here` from a package: its parts one after the other on the display that
  *   is there, because parts side by side would take the focus from each other.
  *   Without a display its tests skip.
@@ -19,22 +19,30 @@
  */
 import { spawn } from 'node:child_process'
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { basename, delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
-import { failureLines, ignoredTests, outOfTime, passedTests } from './test-output.mjs'
-import { readParts, RUN_LIMIT, runJobs } from './test-parts.mjs'
+import { annotate, failureLines, ignoredTests, outOfTime, passedTests } from './test-output.mjs'
+import { packagesWithTests, RUN_LIMIT, readParts, runTasks } from './test-parts.mjs'
 
 const SCRIPTS = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(SCRIPTS, '..')
 const ENTRY = 'src/test.display.mts'
 const OUT = 'dist/display'
 const isHere = process.argv.includes('--here')
-const PACKAGES = isHere ? [process.cwd()] : [join(ROOT, 'packages/gjs'), join(ROOT, 'apps/maker-gjs')]
-const SCREEN = isHere ? [] : [process.env.PIXELRPG_DISPLAY ?? join(SCRIPTS, 'with-display.sh')]
+const PACKAGES = isHere ? [process.cwd()] : packagesWithTests(ENTRY).map((folder) => join(ROOT, folder))
+const hasScreens = Boolean(process.env.PIXELRPG_DISPLAY || process.env.CI || isInstalled('labwc'))
+/** The parts share the display that is there. */
+const isShared = isHere || !hasScreens
+if (!isHere && isShared) console.log('No labwc here: the display tests run one after the other on your own display.')
+const SCREEN = isShared ? [] : [process.env.PIXELRPG_DISPLAY ?? join(SCRIPTS, 'with-display.sh')]
 
 /** Tests that cannot run on CI's display: the name `it.skip` prints → why not. */
 const MAY_BE_IGNORED = new Map([])
+
+function isInstalled(program) {
+  return (process.env.PATH ?? '').split(delimiter).some((folder) => existsSync(join(folder, program)))
+}
 
 function run([command, ...args], options) {
   return new Promise((resolve) => {
@@ -47,8 +55,8 @@ function run([command, ...args], options) {
 /** What is wrong with a finished run, or nothing. */
 function problemsOf(status, lines) {
   const { names, count } = ignoredTests(lines)
-  if (status !== 0 || (passedTests(lines) === 0 && !(isHere && count > 0))) return failureLines(lines)
-  if (isHere) return []
+  if (status !== 0 || (passedTests(lines) === 0 && !(isShared && count > 0))) return failureLines(lines)
+  if (isShared) return []
   const problems = names.filter((name) => !MAY_BE_IGNORED.has(name)).map((name) => `✖ ignored: ${name}`)
   // `on('…')` stands down without a name.
   if (count !== names.length) problems.push(`✖ ${count} ignored, but only ${names.length} said which`)
@@ -68,13 +76,16 @@ async function runLogged(command, dir, log, env = {}) {
   return { status, lines: stripVTControlCharacters(readFileSync(log, 'utf8')).split('\n') }
 }
 
-async function build(dir) {
+/** Builds the display suites of a package; its parts come next. */
+async function build({ dir, parts }) {
   const start = Date.now()
   const log = join(dir, 'dist/test-logs/display-build.log')
   const command = ['gjsify', 'build', ENTRY, '--app', 'gjs', '--outfile', `${OUT}/test.gjs.mjs`]
   const { status, lines } = await runLogged(command, dir, log)
   console.log(`${status === 0 ? '✔' : '✗'} ${basename(dir)} built after ${since(start)} s`)
-  return { name: `${basename(dir)}: build`, log, problems: status === 0 ? [] : lines.slice(-40) }
+  if (status === 0) return parts.map((part) => () => runPart({ dir, part }))
+  results.push({ dir, name: `${basename(dir)}: build`, log, problems: lines.slice(-40), tests: 0, ignored: 0 })
+  return []
 }
 
 async function runPart({ dir, part }) {
@@ -87,6 +98,7 @@ async function runPart({ dir, part }) {
   const env = { ...RUN_LIMIT, PIXELRPG_TEST_PART: part }
   const { status, lines } = await runLogged([...SCREEN, ...test], dir, log, env)
   const result = {
+    dir,
     name: `${basename(dir)}: ${part}`,
     log,
     problems: problemsOf(status, lines),
@@ -96,37 +108,37 @@ async function runPart({ dir, part }) {
     seconds: since(start),
   }
   console.log(`${result.problems.length === 0 ? '✔' : '✗'} ${result.name} finished after ${result.seconds} s`)
-  return result
+  results.push(result)
 }
 
-function report(results) {
-  for (const { name, log, problems } of results) {
-    if (problems.length > 0) console.log(`\n── ${name} (${log}) ──\n${problems.join('\n')}`)
-  }
-  // Not `process.exit`: a pipe is written to later, and it would drop what is still waiting.
-  if (results.some(({ problems }) => problems.length > 0)) process.exitCode = 1
-}
-
-const jobs = PACKAGES.flatMap((dir) => {
+const packages = PACKAGES.map((dir) => {
   if (!existsSync(join(dir, ENTRY))) throw new Error(`no ${ENTRY} in ${dir}`)
   const parts = readParts(readFileSync(join(dir, ENTRY), 'utf8'))
   if (!parts?.size) throw new Error(`${dir}/${ENTRY} declares no PARTS`)
-  return [...parts.keys()].map((part) => ({ dir, part }))
+  return { dir, parts: [...parts.keys()] }
 })
+const results = []
+await runTasks(
+  packages.map((one) => () => build(one)),
+  isShared ? 1 : undefined,
+)
+results.sort((a, b) => a.name.localeCompare(b.name))
 
-const builds = await runJobs(PACKAGES, build)
-report(builds)
-if (!process.exitCode) {
-  const results = await runJobs(jobs, runPart, isHere ? 1 : undefined)
-  report(results)
-  console.log('\nDisplay tests by part:')
-  for (const { name, problems, tests, ignored, late, seconds } of results) {
-    const outcome = late ?? `${tests} passed, ${ignored} ignored`
-    console.log(`  ${problems.length === 0 ? '✔' : '✗'} ${name}: ${outcome} (${seconds} s)`)
-  }
-  for (const dir of PACKAGES) {
-    const own = results.filter(({ name }) => name.startsWith(`${basename(dir)}: `))
-    const sum = (key) => own.reduce((total, one) => total + one[key], 0)
-    console.log(`  ${basename(dir)}: ${sum('tests')} passed, ${sum('ignored')} ignored in all`)
-  }
+for (const { name, log, problems, late } of results) {
+  if (problems.length === 0) continue
+  console.log(`\n── ${name} (${log}) ──\n${problems.join('\n')}`)
+  annotate(`display ${name}`, late, problems)
+  // Not `process.exit`: a pipe is written to later, and it would drop what is still waiting.
+  process.exitCode = 1
+}
+
+console.log('\nDisplay tests by part:')
+for (const { name, problems, tests, ignored, late, seconds } of results) {
+  const outcome = late ?? (seconds ? `${tests} passed, ${ignored} ignored (${seconds} s)` : 'FAILED')
+  console.log(`  ${problems.length === 0 ? '✔' : '✗'} ${name}: ${outcome}`)
+}
+for (const { dir } of packages) {
+  const own = results.filter((result) => result.dir === dir)
+  const sum = (key) => own.reduce((total, one) => total + one[key], 0)
+  console.log(`  ${basename(dir)}: ${sum('tests')} passed, ${sum('ignored')} ignored in all`)
 }
