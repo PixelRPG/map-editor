@@ -123,6 +123,7 @@ function makeProject(data: GameProjectData, maps: MapData[] = []): LoadedProject
     data,
     spriteSets: new Map(),
     maps: new Map(maps.map((mapData) => [mapData.id, { mapData }])),
+    loadMap: async () => {},
   }
   return {
     projectPath: resource.path,
@@ -2108,8 +2109,8 @@ export default async () => {
       expect(store.resource?.maps.has('map-1')).toBe(false)
       // The start map followed the deletion, or the project stops validating.
       expect(data.startup?.initialMapId).toBe('map-2')
-      expect(session.sent).toHaveLength(1)
-      expect(session.sent[0].kind).toBe(MAP_REMOVE_KIND)
+      // The host says where the game starts now: the first map need not be the same one on both sides.
+      expect(session.sent.map(({ kind }) => kind)).toStrictEqual([STARTUP_SET_KIND, MAP_REMOVE_KIND])
       expect(removed).toStrictEqual(['map-1'])
     })
 
@@ -2133,7 +2134,7 @@ export default async () => {
       store.removeMap('map-1')?.undo()
       expect(data.maps?.map(({ id }) => id)).toStrictEqual(['map-2', 'map-1'])
       expect(session.sentMaps.map(({ reference }) => reference.id)).toStrictEqual(['map-1'])
-      expect(session.sent.map(({ kind }) => kind)).toStrictEqual([MAP_REMOVE_KIND, STARTUP_SET_KIND])
+      expect(session.sent.map(({ kind }) => kind)).toStrictEqual([STARTUP_SET_KIND, MAP_REMOVE_KIND, STARTUP_SET_KIND])
     })
 
     await it('removeMap refuses the last map and an unknown id', async () => {
@@ -2286,8 +2287,8 @@ export default async () => {
       expect(data.startup?.initialMapId).toBe('map-1') // repointed at the survivor
       expect(io.removes).toStrictEqual([mapFile('map-2')])
 
-      // Inbound ops never loop back onto the wire.
-      expect(session.sent).toHaveLength(0)
+      // Inbound ops never loop back onto the wire; where the game starts now is the host's to say.
+      expect(session.sent.map(({ kind }) => kind)).toStrictEqual([STARTUP_SET_KIND])
       expect(session.sentMaps).toHaveLength(0)
     })
 

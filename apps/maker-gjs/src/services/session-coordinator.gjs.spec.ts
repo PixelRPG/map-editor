@@ -4,13 +4,14 @@ import { describe, expect, it, on } from '@gjsify/unit'
 
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { SessionCoordinator, type SessionCoordinatorContext } from './session-coordinator.ts'
-import type { SessionBackend } from './session-service.ts'
+import type { SessionBackend, SessionEnd, SessionService } from './session-service.ts'
 
 const GAME = { name: 'Demo', host: '', address: '10.0.0.7', port: 9999, txt: { room: 'abc', project: 'Demo' } }
 
 /** A window that notes what it is asked to show, on a network where nobody answers. */
 function person({ named = true } = {}) {
   const seen: string[] = []
+  const buttons: { label: string; press: () => void }[] = []
   const list = new Set<string>()
   let hears: (event: LanDiscoveryEvent) => void = () => {}
   const nobody = async (): Promise<never> => {
@@ -35,7 +36,12 @@ function person({ named = true } = {}) {
       seen.push(`+ ${message}`)
       return () => void seen.push(`- ${message}`)
     },
-    showNotice: (message: string) => void seen.push(`! ${message}`),
+    showNotice: (message: string, button?: { label: string; press: () => void }) => {
+      seen.push(`! ${message}`)
+      if (button) buttons.push(button)
+    },
+    openSharedCopy: async () => false,
+    saveOpenGame: () => false,
     addDiscoveredService: ({ name }: { name: string }) => list.add(name),
     removeDiscoveredService: (name: string) => list.delete(name),
     leaveGame: (join: () => Promise<boolean>) => join(),
@@ -45,8 +51,13 @@ function person({ named = true } = {}) {
   } as unknown as SessionCoordinatorContext
   const sessions = new SessionCoordinator(ctx, backend)
   sessions.start()
-  return { sessions, seen, list, hear: (event: LanDiscoveryEvent) => hears(event) }
+  const service = (
+    sessions as unknown as { _svc: Pick<SessionService, 'getState'> & { emit(name: string, what: object): void } }
+  )._svc
+  return { sessions, seen, buttons, service, list, hear: (event: LanDiscoveryEvent) => hears(event) }
 }
+
+const wait = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 export default async () => {
   await on('Gjs', async () => {
@@ -75,6 +86,25 @@ export default async () => {
         await sessions.joinLan(GAME)
         expect(seen[seen.length - 1]).toBe('! This game is not shared any more.')
         expect([...list]).toStrictEqual([])
+      })
+    })
+
+    await describe('a shared game that is over', async () => {
+      await it('offers the way back with the same code where the connection broke', async () => {
+        const { service, seen, buttons } = person()
+        service.emit('sandbox-project-ready', { roomId: 'ukiu8fi3', sandboxProjectPath: '/nowhere/game-project.json' })
+        await wait()
+        const ends = (by: SessionEnd['by'], role: SessionEnd['role'] = 'joiner') =>
+          service.emit('session-ended', { role, by, peerName: 'Ada' })
+        ends('me')
+        ends('peer')
+        ends('lost', 'host')
+        expect(buttons).toStrictEqual([])
+        ends('lost')
+        expect(buttons.map(({ label }) => label)).toStrictEqual(['Join again'])
+        buttons[0].press()
+        await wait()
+        expect(seen).toContain('+ Joining…')
       })
     })
   })

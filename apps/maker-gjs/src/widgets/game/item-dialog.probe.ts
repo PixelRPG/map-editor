@@ -170,5 +170,5 @@ export function writingOnItem() {
   const offersWords = potion.row.get_mapped()
   potion.form.dialog.force_close()
   window.destroy()
-  return { saved, offersWords }
+  return { saved: saved.map(({ id: _id, ...action }) => action), offersWords }
 }

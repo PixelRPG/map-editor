@@ -505,14 +505,14 @@ export class ProjectStore {
 
   private _sharedRecord(data: GameProjectData): SharedRecord {
     const order = this._order
-    const loading = this._sheetsLoading
+    const [sheets, maps] = [this._sheetsLoading, this._mapsLoading]
     return {
       digest: () => order.digest(data, (ref) => this._valueNow(ref)),
       get counts() {
         return order.counts
       },
       get isLoading() {
-        return loading.size > 0
+        return sheets.size > 0 || maps.size > 0
       },
       shared: () => order.shared(),
       confirm: (seen) => order.confirm(seen),
@@ -1560,7 +1560,8 @@ export class ProjectStore {
     } else if (op.kind === FILE_PART_KIND) {
       this._files?.take(op)
     } else if (op.kind === MAP_REMOVE_KIND) {
-      this._applyMapRemoval(op.payload.mapId, true)
+      const renamed = this._order.renamedUnder(op)
+      if (this._applyMapRemoval(op.payload.mapId, true) && renamed) this._sayRemoved(renamed)
     }
   }
 
@@ -1633,6 +1634,8 @@ export class ProjectStore {
     const mapData = { ...payload.mapData, id }
     try {
       assertMapPaths(mapData)
+      // The copy of a map can come behind the end of a sheet it still names.
+      if (mapData.spriteSets) mapData.spriteSets = mapData.spriteSets.filter((ref) => this._isListed(ref.id))
     } catch (error) {
       console.warn('[ProjectStore] Rejected peer map:', error)
       return
@@ -1643,6 +1646,7 @@ export class ProjectStore {
     }
     applyMapCreate(data, { ...payload.reference, id, path: paths.referencePath })
     this._persistProject()
+    this._readNewMap(id)
     this._events.emit('maps-changed', { added: id })
   }
 
@@ -1653,22 +1657,54 @@ export class ProjectStore {
    */
   private _applyRemoteValue(op: ValueOp): void {
     const ref = valueRefOf(op)
-    const loading = ref.what === 'sheet' ? this._sheetsLoading.get(ref.id) : undefined
+    const loading = ref.what === 'sheet' ? this._sheetsLoading.get(ref.id) : this._mapsLoading.get(ref.id)
     if (loading) {
       void loading.then(() => this._applyRemoteValue(op))
       return
     }
     const now = this._valueNow(ref)
     const lost = this._lost()
-    const next = this._order.receiveValue(now, this._theirValue(op), lost.tell)
+    const edited = this._order.receiveValue(now, this._theirValue(op), lost.tell)
+    const next = ref.what === 'map-sheets' ? this._withoutDeleted(edited, now) : edited
     if (isSameValue(now, next)) return
     const oldPicture = op.kind === SPRITESET_UPDATE_KIND ? this._takeTheirPictures(op.payload, now, next) : null
     if (!this._putValue(ref, next)) {
+      if (ref.what === 'start-map') this._tellStart()
       if (oldPicture) this._putPictureBack(ref.id, oldPicture)
       return
     }
     if (oldPicture) void this._reloadPictures(ref.id)
     if (!lost.say()) this._writtenOver(op)
+  }
+
+  /**
+   * The sheets of a map without those the project does not have: put on it by
+   * one of the two in the moment the other deleted the sheet.
+   */
+  private _withoutDeleted(edited: unknown, now: unknown): unknown {
+    const there = new Set((now as readonly SpriteSetReference[] | undefined)?.map(({ id }) => id))
+    return (edited as readonly SpriteSetReference[]).filter(({ id }) => there.has(id) || this._isListed(id))
+  }
+
+  /** A new map of the friend is read from its file first; until then an edit of the friend, or the end of a sheet, waits. */
+  private _readNewMap(id: string): void {
+    if (!this.resource) return
+    const reading = this.resource
+      .loadMap(id)
+      .catch(() => {})
+      .then(() => {
+        if (this._mapsLoading.get(id) === reading) this._mapsLoading.delete(id)
+      })
+    this._mapsLoading.set(id, reading)
+  }
+
+  /**
+   * When the start map goes, the game starts on the first one there is, and
+   * that need not be the same map on both sides. The host says which it is.
+   */
+  private _tellStart(): void {
+    const start = this.startMapId()
+    if (start && this._session && !this._session.isGuest) broadcastStartupSet(this._out, start)
   }
 
   /**
@@ -1857,6 +1893,11 @@ export class ProjectStore {
     if (renamed && isInMapFile) this._persistMap(renamed)
     this._persistProject()
     this._events.emit('maps-changed', { renamed: mapId })
+    // One that is still being read has the old name in its file.
+    void this._mapsLoading.get(mapId)?.then(() => {
+      const now = this._mapName(mapId)
+      if (this.data === data && now?.name) this._putMapName(mapId, now as MapName)
+    })
     return true
   }
 
@@ -2427,7 +2468,7 @@ export class ProjectStore {
     this._persistProject()
     broadcastSpriteSetAdd(this._session, data, GLib.base64_encode(asPng(image)))
     await this._loadSpriteSetLive(paths.descriptor, id, 'Imported')
-    if (resource !== this.resource) return
+    if (resource !== this.resource || !this._isListed(id)) return
     for (const mapId of onMaps) if (resource.maps.has(mapId)) this._attachToMap(mapId, id)
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
   }
@@ -2447,14 +2488,17 @@ export class ProjectStore {
     applySpriteSetRemove(resource.data, id)
     resource.spriteSets.delete(id)
     this._persistProject()
-    for (const map of resource.maps.values()) {
-      const { mapData } = map
-      if (!mapData?.spriteSets?.some((ref) => ref.id === id)) continue
+    const takeOff = (mapId: string) => {
+      const map = resource.maps.get(mapId)
+      const { mapData } = map ?? {}
+      if (!map || !mapData?.spriteSets?.some((ref) => ref.id === id)) return
       // A map that still names it asks for its file the next time the game opens.
       mapData.spriteSets = mapData.spriteSets.filter((ref) => ref.id !== id)
       map.dropSpriteSet(id)
       this._persistMap(mapData)
     }
+    for (const mapId of resource.maps.keys()) takeOff(mapId)
+    for (const [mapId, reading] of this._mapsLoading) void reading.then(() => this._isListed(id) || takeOff(mapId))
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
   }
 
@@ -2780,11 +2824,13 @@ export class ProjectStore {
     const data = this.data
     // The reference that names the file goes with the map.
     const paths = this._mapPaths(mapId)
+    const wasStart = this.startMapId() === mapId
     if (!data || !applyMapRemove(data, mapId)) return false
     if (paths) deleteMapFile(this.io, paths)
     this.resource?.maps.delete(mapId)
     this._persistProject()
     this._events.emit('maps-changed', { removed: mapId, byPeer })
+    if (wasStart) this._tellStart()
     return true
   }
 
@@ -2815,6 +2861,8 @@ export class ProjectStore {
 
   /** Sheets of a peer that are being loaded; an edit of one waits for it. */
   private readonly _sheetsLoading = new Map<string, Promise<void>>()
+  /** The same for a new map, see {@link _readNewMap}. */
+  private readonly _mapsLoading = new Map<string, Promise<void>>()
 
   /**
    * Load a freshly-written descriptor into the live resource map so the

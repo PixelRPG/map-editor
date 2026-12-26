@@ -42,6 +42,7 @@ import type { ProjectStoreIo } from './project-store-persistence.ts'
 const IO = {
   pathInFolder: (folder: string, path: string) => folder + path,
   writeText: () => true,
+  remove: () => true,
   exists: () => false,
   readInFolder: () => null,
 } as unknown as ProjectStoreIo
@@ -982,6 +983,43 @@ export default async () => {
           expect([host.notices, guest.notices]).toStrictEqual([[], []])
           expect(record(guest.data)).toStrictEqual(record(host.data))
         }
+      }
+    })
+
+    await it('is told when they renamed a map the friend deletes', async () => {
+      if (!hasGLibPaths) return
+      for (const editorIsHost of [true, false]) {
+        const { host, guest } = pair()
+        const [editor, remover] = editorIsHost ? [host, guest] : [guest, host]
+        editor.store.renameMap('map-2', 'Forest')
+        remover.store.removeMap('map-2')
+        editor.receive()
+        remover.receive()
+        expect(editor.notices).toStrictEqual([{ kind: 'removed-under', name: 'Forest', words: 'Forest' }])
+        expect(remover.notices).toStrictEqual([])
+        // One the friend had seen is no news.
+        editor.store.renameMap('map-1', 'Cave')
+        remover.receive()
+        remover.store.removeMap('map-1')
+        editor.receive()
+        expect(editor.notices.length).toBe(1)
+      }
+    })
+
+    await it('starts the game on one map when somebody deletes the one the other chose', async () => {
+      if (!hasGLibPaths) return
+      for (const editorIsHost of [true, false]) {
+        const { host, guest } = pair()
+        const [editor, remover] = editorIsHost ? [host, guest] : [guest, host]
+        for (const { store } of [host, guest]) store.setStartMap('map-3')
+        host.receive()
+        guest.receive()
+        editor.store.setStartMap('map-2')
+        remover.store.removeMap('map-2')
+        for (let i = 0; i < 2; i++) for (const person of [host, guest]) person.receive()
+        const starts = [host, guest].map(({ store }) => store.startMapId())
+        expect(starts[1]).toBe(starts[0])
+        expect(host.data.maps.some(({ id }) => id === starts[0])).toBe(true)
       }
     })
 

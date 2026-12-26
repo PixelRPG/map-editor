@@ -34,8 +34,48 @@ export default async () => {
       expect(editedLike(thing(1, ['a', 'B'], [light]), lit, from)).toStrictEqual(thing(1, ['a', 'B']))
     })
 
-    await it('takes a list as a whole once its positions mean something else', async () => {
-      expect(editedLike(thing(1, ['new', 'a', 'b']), from, thing(1, ['A', 'b']))).toStrictEqual(thing(1, ['A', 'b']))
+    await it('keeps the lines both of them added', async () => {
+      const lines = (now: string, was: string, to: string) =>
+        editedLike(now.split(' '), was.split(' '), to.split(' ')).join(' ')
+      expect(lines('new a b', 'a b', 'A b')).toBe('new A b')
+      expect(lines('a b x', 'a b', 'a b y')).toBe('a b x y')
+      expect(lines('a x b', 'a b', 'y a b')).toBe('y a x b')
+      // Taken away by one, and the same words added by both.
+      expect(lines('a c', 'a b c', 'a b c d')).toBe('a c d')
+      expect(lines('a b x', 'a b', 'a b x y')).toBe('a b x y')
+      expect(editedLike<{ l?: string[] }>({ l: ['x'] }, {}, { l: ['y'] })).toStrictEqual({ l: ['x', 'y'] })
+    })
+
+    await it('keeps the steps both of them added, also two of one id', async () => {
+      const step = (id: string, text = id) => ({ id, type: 'show-text', text })
+      const [say, ask] = [step('say'), step('ask')]
+      const [mine, theirs] = [step('say-2', 'mine'), step('say-2', 'theirs')]
+      const both = editedLike([say, theirs, ask], [say, ask], [say, mine, ask])
+      expect(both).toStrictEqual([say, theirs, { ...mine, id: 'say-2-2' }, ask])
+      expect(editedLike(both, [say, ask], [say, mine, ask])).toStrictEqual(both)
+      expect(editedLike([theirs], [], [mine])).toStrictEqual([theirs, { ...mine, id: 'say-2-2' }])
+    })
+
+    await it('keeps the order of who moved a step, and the new one behind its neighbour', async () => {
+      const list = (ids: string) => [...ids].map((id) => ({ id }))
+      const order = (now: string, was: string, to: string) =>
+        editedLike(list(now), list(was), list(to))
+          .map(({ id }) => id)
+          .join('')
+      expect(order('abxc', 'abc', 'cab')).toBe('cabx')
+      expect(order('cab', 'abc', 'abxc')).toBe('cabx')
+      expect(order('abcx', 'abc', 'abc')).toBe('abcx')
+      expect(order('ac', 'abc', 'abyc')).toBe('ayc')
+    })
+
+    await it('leaves a step that one took away and the other changed', async () => {
+      const [was, changed] = [
+        { id: 'a', text: 'old' },
+        { id: 'a', text: 'new' },
+      ]
+      expect(editedLike([changed], [was], [])).toStrictEqual([changed])
+      expect(editedLike([], [was], [changed])).toStrictEqual([changed])
+      expect(editedLike([was], [was], [])).toStrictEqual([])
     })
 
     await it('says which values it won over, and only those', async () => {

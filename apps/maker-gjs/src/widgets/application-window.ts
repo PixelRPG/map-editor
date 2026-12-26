@@ -850,7 +850,7 @@ export class ApplicationWindow
       const toast = this._showToast(message)
       return () => toast.dismiss()
     },
-    showNotice: (message) => this._showSessionNotice(message),
+    showNotice: (message, button) => this._showSessionNotice(message, button),
     getProjectName: () => (this._loadedProject ? gameName(this._loadedProject) : null),
     getParentWindow: () => this,
     getDisplay: () => this.get_display(),
@@ -862,6 +862,8 @@ export class ApplicationWindow
     setStoreCollabSession: (collab) => this._projectStore.setCollabSession(collab),
     setConnectionIndicator: (indicator) => this._applyConnectionIndicator(indicator),
     setPresenceSession: (collab) => {
+      // “The connection broke” is not true any more once somebody is back.
+      if (collab) this._sessionNotice?.dismiss()
       this._collabPresenceCtl.attachSession(collab)
       // A session opens with the user already somewhere — usually deep
       // in a map — and nothing navigates afterwards, so the first
@@ -3466,10 +3468,10 @@ export class ApplicationWindow
     if (width > 0 && width < PHONE_WIDTH) toast.set_custom_title(this._wrappingTitle(text, narrow))
   }
 
-  private _showSessionNotice(message: string): void {
+  private _showSessionNotice(message: string, button?: { label: string; press: () => void }): void {
     // The newest is true, the one before it may not be any more.
     this._sessionNotice?.dismiss()
-    this._sessionNotice = this._showNotice(message)
+    this._sessionNotice = this._showNotice(message, button, button && 14)
   }
 
   /** A sentence that has to be read: in full on a phone too, and before other toasts. */
