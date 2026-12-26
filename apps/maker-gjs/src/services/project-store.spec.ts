@@ -2204,6 +2204,21 @@ export default async () => {
       expect(removed).toStrictEqual(['map-1'])
     })
 
+    await it('removeMap makes the engine forget the map, so it opens the one that comes back', async () => {
+      if (!hasGLibPaths) return
+      const { store } = makeStore(twoMapProject(), 'ok', [
+        makeMapData('map-1', 'First'),
+        makeMapData('map-2', 'Second'),
+      ])
+      const maps = new Map([
+        ['map-1', {}],
+        ['map-2', {}],
+      ])
+      store.liveEngine = () => ({ gameProjectResource: { maps } }) as never
+      store.removeMap('map-2')
+      expect([...maps.keys()]).toStrictEqual(['map-1'])
+    })
+
     await it('brings a deleted map back where it was, with the start of the game, for everybody', async () => {
       if (!hasGLibPaths) return
       const first = makeMapData('map-1', 'First')

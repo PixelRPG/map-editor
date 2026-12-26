@@ -2979,6 +2979,8 @@ export class ProjectStore {
     if (!data || !applyMapRemove(data, mapId)) return false
     if (paths) deleteMapFile(this.io, paths)
     this.resource?.maps.delete(mapId)
+    // The engine too: when the map comes back it would show the old one, and what is painted there is never saved.
+    this.liveEngine()?.gameProjectResource?.maps.delete(mapId)
     this._persistProject()
     // Before we say where the game starts now.
     passOn()
