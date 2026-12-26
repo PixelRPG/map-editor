@@ -338,6 +338,7 @@ export interface RandomRun {
 /**
  * @param rounds after each one both wait until all is there, and compare.
  * @param delay how many ms a message is on its way, at most.
+ * @param friends how many build along with the host. The first is there from the beginning, the others come in one round after the other.
  * @param only the deeds to choose from, all by default.
  */
 export async function twoAtRandom({
@@ -346,9 +347,10 @@ export async function twoAtRandom({
   deedsPerRound = 60,
   delay = 30,
   only = [] as readonly string[],
+  friends = 1,
 }): Promise<RandomRun> {
   const random = randomFrom(seed)
-  const rig = await twoGames()
+  const rig = await twoGames({ friends })
   rig.host.resource = await gameOnDisk()
   const personOf = (side: Side): Person => {
     const store = new ProjectStore()
@@ -360,22 +362,38 @@ export async function twoAtRandom({
     return { side, store }
   }
   const host = personOf(rig.host)
-  await rig.join()
-  host.store.setCollabSession(rig.host.session)
-  const guest = personOf(rig.guest)
-  guest.store.setCollabSession(rig.guest.session)
-  const isUnderWay = rig.slow(() => random() * delay)
-  const isLoading = () => [rig.host, rig.guest].some(({ session }) => session?.projectRecord?.isLoading)
-  const undoAfter = 80 + 2 * delay
-  const people = [host, guest].map((person) => ({
+  rig.host.attach = (session) => host.store.setCollabSession(session)
+  const guests: Person[] = []
+  const everybody = [host]
+  const able = (person: Person) => ({
     ...person,
     can: Object.entries(deeds(person, random, undoAfter)).filter(([name]) => only.length === 0 || only.includes(name)),
-  }))
+  })
+  const undoAfter = 80 + 2 * delay
+  const people = [able(host)]
+  const letIn = async (side: Side): Promise<void> => {
+    let guest: Person | null = null
+    side.attach = (session) => {
+      guest = personOf(side)
+      guest.store.setCollabSession(session)
+    }
+    await rig.join(side)
+    if (!guest) throw new Error(`${side.name} has no game`)
+    guests.push(guest)
+    everybody.push(guest)
+    people.push(able(guest))
+  }
+  await letIn(rig.guest)
+  const isUnderWay = rig.slow(() => random() * delay)
+  const isLoading = () => everybody.some(({ side }) => side.session?.projectRecord?.isLoading)
   const log: string[] = []
   const found: string[] = []
   for (let round = 0; round < rounds && found.length === 0; round++) {
+    // The others go on while somebody comes in.
+    const next = rig.guests[guests.length]
+    const coming = next && round > 0 ? letIn(next) : null
     for (let i = 0; i < deedsPerRound; i++) {
-      const person = people[Math.floor(random() * 2)]
+      const person = people[Math.floor(random() * people.length)]
       const [name, act] = person.can[Math.floor(random() * person.can.length)]
       log.push(`${person.side.name} ${name}`)
       touched = []
@@ -383,15 +401,17 @@ export async function twoAtRandom({
       log[log.length - 1] += ` ${touched.join(' ')}`
       if (random() < 0.5) await wait(random() * 6)
     }
+    await coming
     // Undo of a deleted sheet comes last.
     await wait(undoAfter + 20)
     const until = Date.now() + 1_500 + 8 * delay
     do await wait(Math.min(delay, 100))
     while ((isUnderWay() || isLoading()) && Date.now() < until)
     await wait(20)
-    found.push(...compare(host, guest).map((difference) => `round ${round}: ${difference}`))
+    for (const guest of guests)
+      found.push(...compare(host, guest).map((one) => `round ${round}, ${guest.side.name}: ${one}`))
   }
-  const saidToDiffer = rig.host.differs + rig.guest.differs
+  const saidToDiffer = everybody.reduce((sum, { side }) => sum + side.differs, 0)
   await rig.close()
   return { log, differences: found, saidToDiffer }
 }

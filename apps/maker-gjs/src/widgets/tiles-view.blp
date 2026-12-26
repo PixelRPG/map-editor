@@ -37,6 +37,11 @@ template $TilesView : Adw.Bin {
 
           Gtk.SearchEntry search_entry {
             placeholder-text: _("Search graphics…");
+
+            accessibility {
+              label: _("Search graphics");
+            }
+
             hexpand: true;
           }
 

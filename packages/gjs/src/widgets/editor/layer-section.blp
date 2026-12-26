@@ -47,6 +47,8 @@ template $PixelRpgLayerSection : Adw.Bin {
 
     Gtk.ListBox list {
       selection-mode: single;
+      // Tab would choose every row it passes; the arrows go from row to row.
+      tab-behavior: item;
       styles ["boxed-list"]
     }
 

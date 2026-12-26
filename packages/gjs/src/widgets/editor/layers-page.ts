@@ -20,6 +20,7 @@ import {
   SECTION_PLANES,
 } from './layer-sections.ts'
 import { discardChildren, signalsOf } from '../../utils/discard.ts'
+import { onArrows, onMenuKey } from '../../utils/row-keys.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 
 import Template from './layers-page.blp'
@@ -248,6 +249,7 @@ export class LayersPage extends Adw.Bin {
       return
     }
     const open = this._openRename()
+    const focused = this._focusedLayer()
     this._descriptors = [...layers]
     this._layers.clear()
     for (const [section, plane] of this._sections()) {
@@ -256,6 +258,8 @@ export class LayersPage extends Adw.Bin {
       for (const layer of rows) this._appendRow(section.list, layer, plane)
       section.setEmpty(rows.length === 0)
     }
+    // Whoever moved a layer by key moves it on, or goes on from it.
+    if (focused) this._layers.get(focused)?.row.grab_focus()
     if (!open) return
     const row = this._layers.get(open.id)?.widget
     if (row) row.beginRename(open.rename)
@@ -270,6 +274,13 @@ export class LayersPage extends Adw.Bin {
     row.tileCount = layer.tileCount
     this.setLayerState(layer.id, 'visible', isLayerDataVisible(layer))
     this.setLayerState(layer.id, 'locked', layer.locked ?? false)
+  }
+
+  private _focusedLayer(): string | null {
+    const focus = this.get_root()?.get_focus()
+    if (!focus) return null
+    for (const [id, { row }] of this._layers) if (focus === row || focus.is_ancestor(row)) return id
+    return null
   }
 
   /** The rename somebody is typing while the rows are drawn anew. */
@@ -360,6 +371,15 @@ export class LayersPage extends Adw.Bin {
     const boxRow = new Gtk.ListBoxRow() as LayerBoxRow
     boxRow.layerId = layer.id
     boxRow.set_child(row)
+    // Not through `boxRow`: the handlers on `row` would then keep both for ever.
+    const say = () => row.get_parent()?.update_property([Gtk.AccessibleProperty.LABEL], [row.layerName])
+    signalsOf(row).connect(row, 'notify::layer-name', say)
+    say()
+    onMenuKey(boxRow, () => row.popupMenu())
+    onArrows(boxRow, Gdk.ModifierType.ALT_MASK, (_dx, dy) => {
+      if (dy) this._nudge(layer.id, dy < 0 ? 'up' : 'down')
+      return dy !== 0
+    })
     list.append(boxRow)
     this._layers.set(layer.id, { row: boxRow, widget: row, plane })
   }

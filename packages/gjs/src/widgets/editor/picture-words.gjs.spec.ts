@@ -4,7 +4,15 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from '@gjsify/unit'
 
 import { cellsCalled, type PictureSetData } from './picture-picker.model.ts'
-import { firstWord, picturesToLookFor, pictureWords, sharedWords, SORTS, tagsWritten } from './picture-words.ts'
+import {
+  firstWord,
+  picturesToLookFor,
+  pictureWords,
+  sharedWords,
+  SORTS,
+  tagsWritten,
+  wordOfTile,
+} from './picture-words.ts'
 
 type Finds = Readonly<Record<string, readonly [col: number, row: number]>>
 
@@ -134,6 +142,12 @@ export default async () => {
       expect(firstWord(['terrain', 'water'])).toBe('Water')
       expect(firstWord(['terrain'])).toBe(null)
       expect(firstWord()).toBe(null)
+    })
+
+    await it('are said for a tile of a sheet too, before the name that came with it', async () => {
+      expect(wordOfTile({ name: 'Pond 3', tags: ['terrain', 'water'] })).toBe('Water')
+      expect(wordOfTile({ name: 'Pond 3', tags: ['terrain'] })).toBe('Pond 3')
+      expect(wordOfTile({ name: '' })).toBe(null)
     })
 
     await it('that are more than one tile large lie on the sheet, and share no tile', async () => {

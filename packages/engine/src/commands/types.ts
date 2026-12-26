@@ -143,6 +143,10 @@ export interface Operation<K extends string = string, P = unknown> {
    * `removedUnderOnMap`; an older guest does not say it.
    */
   seen?: number
+  /** As in `ProjectOp`. */
+  by?: string
+  /** As in `ProjectOp`. */
+  knew?: number
   /** As in `ProjectOp`: the sender knowingly wrote over words of the other person. */
   over?: true
   /** Name of a tile edit, the same when it is undone and done again. See `services/tile-history.ts`. */

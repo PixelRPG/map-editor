@@ -200,6 +200,10 @@ template $PixelRpgBrushPage : Adw.Bin {
 
             child: $PixelRpgTileSheet sheet {
               show-walls: bind walls_toggle.active;
+
+              accessibility {
+                label: _("Tiles");
+              }
             };
           }
 

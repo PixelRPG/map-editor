@@ -145,6 +145,7 @@ export type PlacementGrip = 'none' | 'open' | 'closed'
 export type MapCursorKey =
   | { readonly kind: 'show'; readonly view: PixelRect }
   | { readonly kind: 'press'; readonly view: PixelRect }
+  | { readonly kind: 'menu'; readonly view: PixelRect }
   | {
       readonly kind: 'step'
       readonly dx: number

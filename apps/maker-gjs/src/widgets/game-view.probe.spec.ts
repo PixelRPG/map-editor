@@ -18,6 +18,10 @@ export default async () => {
       expect(probe.textFocusAfterOpening('start')).toBe(false)
     })
 
+    await it('is not led through all its sections by Tab', async () => {
+      expect(probe.tabPassesSections()).toBe(true)
+    })
+
     await it('leads from the name on Info to where it is changed', async () => {
       expect(probe.sectionAfterNameTap()).toBe('start')
     })

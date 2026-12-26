@@ -191,6 +191,20 @@ export function firstWord(tags: readonly string[] = []): string | null {
 }
 
 /**
+ * What a tile of a sheet is called, for whoever hears it. Its word first, as the
+ * cursor on the map says it: a name comes with the sheet and is English.
+ */
+export function wordOfTile({
+  name,
+  tags,
+}: {
+  readonly name?: string
+  readonly tags?: readonly string[]
+}): string | null {
+  return firstWord(tags) ?? (name || null)
+}
+
+/**
  * The tags of one tile after somebody wrote `text`, words with commas between
  * them, where `shown` was written before. What that did not show stays.
  */

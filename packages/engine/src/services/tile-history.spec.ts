@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { MapData } from '../types/data/index.ts'
 import type { TileSprite } from './map-editor-shadow.service.ts'
-import { editNameOf, TileHistory, tileHistoryOf } from './tile-history.ts'
+import { appOfEdit, editNameOf, TileHistory, tileHistoryOf } from './tile-history.ts'
 
 const at = { layerId: 'ground', tileX: 1, tileY: 1 }
 const tile = (spriteId: number): TileSprite[] => [{ spriteSetId: 'terrain', spriteId }]
@@ -65,17 +65,27 @@ export default async () => {
 
     await it('says what a copy shows that knows only the edits made since', async () => {
       const history = new TileHistory()
-      const old = editNameOf({})
-      paint(history, 'friend of yesterday', 1)
-      paint(history, old, 2)
-      history.share()
-      paint(history, 'friend', 3)
-      expect([history.isShared(old), history.isShared('friend')]).toStrictEqual([false, true])
-      // Nobody is there any more who could take it back.
-      expect(history.knows('friend of yesterday')).toBe(false)
-      expect(history.shownInCopy(at)).toStrictEqual(tile(2))
-      history.switch(old, [at], false)
-      expect([history.shownInCopy(at), history.shown(at)]).toStrictEqual([tile(1), tile(3)])
+      paint(history, 'mia-1', 1)
+      paint(history, 'mia-2', 2)
+      history.share('first')
+      paint(history, 'tom-1', 3)
+      history.share('second')
+      expect(['first', 'second'].map((copy) => history.isShared('mia-2', copy))).toStrictEqual([false, false])
+      expect(['first', 'second'].map((copy) => history.isShared('tom-1', copy))).toStrictEqual([true, false])
+      expect(history.shownInCopy(at, 'first')).toStrictEqual(tile(2))
+      history.switch('mia-2', [at], false)
+      expect(history.shownInCopy(at, 'first')).toStrictEqual(tile(1))
+      expect([history.shownInCopy(at, 'second'), history.shown(at)]).toStrictEqual([tile(3), tile(3)])
+    })
+
+    await it('forgets whose edits they were when a friend is gone', async () => {
+      const history = new TileHistory()
+      paint(history, 'tom-1', 1)
+      paint(history, 'eva-1', 2)
+      history.leave('first', new Set([appOfEdit('tom-7')]))
+      expect(['tom-1', 'eva-1'].map((edit) => history.knows(edit))).toStrictEqual([false, true])
+      history.switch('eva-1', [at], false)
+      expect(history.shown(at)).toStrictEqual(tile(1))
     })
 
     await it('belongs to the map, and an edit keeps its name', async () => {

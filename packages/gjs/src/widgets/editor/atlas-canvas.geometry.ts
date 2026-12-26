@@ -185,3 +185,27 @@ export function scrollClearOfBottom(
   const wanted = Math.min(scroll + overlap, offset)
   return Math.max(scroll, Math.min(upper - pageSize, wanted))
 }
+
+/**
+ * The map an arrow key goes to from `from`: the nearest one on that side, where
+ * one straight ahead comes before one far off to the side. `null` where there is none.
+ */
+export function neighbourOf(
+  rects: ReadonlyMap<string, SceneRect>,
+  from: string,
+  [dx, dy]: readonly [dx: number, dy: number],
+): string | null {
+  const start = rects.get(from)
+  if (!start) return null
+  const middle = ({ x, y, w, h }: SceneRect) => ({ x: x + w / 2, y: y + h / 2 })
+  const here = middle(start)
+  let nearest: { id: string; way: number } | null = null
+  for (const [id, rect] of rects) {
+    const there = middle(rect)
+    const ahead = (there.x - here.x) * dx + (there.y - here.y) * dy
+    const aside = Math.abs((there.x - here.x) * dy) + Math.abs((there.y - here.y) * dx)
+    const way = ahead + 2 * aside
+    if (id !== from && ahead > 0 && (!nearest || way < nearest.way)) nearest = { id, way }
+  }
+  return nearest?.id ?? null
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import {
   isTap,
+  neighbourOf,
   rectExtent,
   type SceneBox,
   type SceneRect,
@@ -260,6 +261,29 @@ export default async () => {
 
       await it('honours a custom slop', async () => {
         expect(isTap(10, 0, 12)).toBe(true)
+      })
+    })
+
+    await describe('neighbourOf', async () => {
+      const at = (x: number, y: number): SceneRect => ({ x, y, w: 10, h: 10 })
+      const maps = new Map([
+        ['home', at(0, 0)],
+        ['right', at(40, 5)],
+        ['far right', at(90, 0)],
+        ['below', at(5, 40)],
+        ['corner', at(30, 80)],
+      ])
+
+      await it('goes to the nearest map on that side, one straight ahead first', async () => {
+        expect(neighbourOf(maps, 'home', [1, 0])).toBe('right')
+        expect(neighbourOf(maps, 'right', [1, 0])).toBe('far right')
+        expect(neighbourOf(maps, 'home', [0, 1])).toBe('below')
+        expect(neighbourOf(maps, 'below', [0, -1])).toBe('home')
+      })
+
+      await it('stays where there is none', async () => {
+        expect(neighbourOf(maps, 'home', [-1, 0])).toBe(null)
+        expect(neighbourOf(maps, 'gone', [1, 0])).toBe(null)
       })
     })
 

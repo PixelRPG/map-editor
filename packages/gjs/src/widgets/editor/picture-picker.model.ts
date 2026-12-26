@@ -3,6 +3,7 @@
 
 import type { ComponentData, ComponentSpec } from '@pixelrpg/engine'
 
+import { matchOf, searchedText, typedWords, WordMatch } from '../../utils/find-words.ts'
 import type { SheetSpan } from './tile-sheet.geometry.ts'
 
 /** The fields of a sprite set this reads; structurally a part of `SpriteSetData`. */
@@ -81,17 +82,12 @@ export function cellOfSprite(set: PictureSetData, spriteId: number): number | nu
 
 /**
  * Whether each word of `wanted` starts a word of `text`, or is one where `whole`.
- * Never in the middle of a word: "Ei" would find every "Stein".
+ * Found as in the search of the whole game (`find-words.ts`): never in the middle
+ * of a word, and "Brücke" also by "Bruecke" and "Brucke".
  */
 export function hasWord(text: string, wanted: string, whole = false): boolean {
-  const wordsIn = (value: string) =>
-    value
-      .toLocaleLowerCase()
-      .split(/[^\p{L}\p{N}]+/u)
-      .filter(Boolean)
-  const words = wordsIn(text)
-  const typed = wordsIn(wanted)
-  return typed.length > 0 && typed.every((one) => words.some((word) => (whole ? word === one : word.startsWith(one))))
+  const match = matchOf(searchedText(text), typedWords(wanted))
+  return match !== null && (!whole || match <= WordMatch.Has)
 }
 
 /**

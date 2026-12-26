@@ -28,14 +28,21 @@ export default async () => {
       for (let seed = FIRST; seed <= (LAST ?? FIRST); seed++) {
         await it(`have the same game in the end (seed ${seed})`, () => same({ seed }), PATIENT)
       }
+      for (const friends of [2, 3]) {
+        await it(
+          `also when ${friends} friends build along (seed ${FIRST})`,
+          () => same({ seed: FIRST, friends }),
+          PATIENT,
+        )
+      }
       await it(
         'also when one moves the edges of a map where the other paints',
-        () => same({ seed: FIRST, only: EDGES }),
+        () => same({ seed: FIRST, only: EDGES, friends: 2 }),
         PATIENT,
       )
       await it(
         'also when a message is more than a second on its way',
-        () => same({ seed: FIRST, rounds: 1, delay: 1_500 }),
+        () => same({ seed: FIRST, rounds: 2, delay: 1_000, friends: 2 }),
         PATIENT,
       )
     }, 100_000)

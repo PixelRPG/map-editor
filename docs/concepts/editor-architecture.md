@@ -161,11 +161,29 @@ Somebody without a mouse or a finger builds the map with a **tile cursor**.
 | arrows | the cursor goes one tile; the view goes along, no further than it has to |
 | Enter, Space | a tap with the tool in the hand; held down it is still one |
 | Shift + arrows | the mouse button held down until Shift is let go: a line with Paint and Erase, a frame with Pick, a thing taken along with Select; with the other tools the cursor only moves |
+| Menu, Shift+F10 | the menu of the thing below the cursor, as a right click opens it |
 
 - **One path for both.** `KeyCursor` (`systems/key-cursor.ts`) names tiles, a pointer names places on the screen; `TileEditorSystem` turns both into a `TileHit`, and from there on everything is the same: guards, commands, one undo step for one line, what friends see. It goes by tiles because a place behind the chrome is still a place.
 - **`MapCursorComponent`** on the session singleton is where it is and whether it shows. It shows from the first key on and goes when a pointer moves or presses. It is never saved or sent; friends see it as the cursor everybody has (`TILE_HOVERED`).
 - **The keys are the host's.** `MapKeys` (`packages/gjs/src/widgets/editor/map-keys.ts`) listens in the window while the map has the focus and nobody plays, and asks `Engine.mapCursor`. In a run it is off, and `RunFocus` has the keys.
-- **A screen reader** hears where the cursor rests and what lies there ("3, 4: Water, Sign"), after a tap only what is there now. The word is the tile's own (`firstWord`), the picture is the topmost one shown (`Engine.whatLiesAt`). The canvas itself says how to get out.
+- **A screen reader** hears where the cursor rests and what lies there ("3, 4: Water, Sign"), after a tap only what is there now. The word is the tile's own (`firstWord`), the picture is the topmost one shown (`Engine.whatLiesAt`). While zones are drawn it hears the zone too. A tool taken by its letter is said by the tool group. The canvas itself says how to get out.
+
+### Without a mouse
+
+Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORTCUT_SECTIONS` lists them (`Ctrl+?`).
+
+| Key | Where | What it does |
+|---|---|---|
+| Menu, Shift+F10 | a map, a person or thing, a layer, a card | opens the menu a right click or its "⋯" opens; the keyboard is back where it was when that closes (`onMenuKey`, `returnFocusTo`) |
+| Alt + arrows | a layer, a card, a picture of an animation | moves it, and the keyboard goes along |
+| arrows, Shift + arrows | the maps in the World | from map to map (`neighbourOf`), and the map itself by one step of the grid |
+| arrows, Enter, Shift + arrows | a sheet of tiles (`TileSheet`) | from tile to tile, pick, mark a block that is picked when Shift is let go |
+| Up, Down, Enter | the grabber of the phone sheet | a detent up or down, or the next one |
+
+- **There is always a place for the keyboard** (`keepKeyboardPlace`). A page that changes, a panel that closes or a run that ends takes the focus with it. Then it goes back to where the last key was pressed, or to what the page names: the map, or the switcher of the pages. Not for a mouse or a finger, not in a run, not after words were typed.
+- **One stop of Tab for one thing.** A list whose row opens something has `tab-behavior: item`, or Tab would choose every row on its way. A card in a `Gtk.FlowBox` goes in with `appendCard`, or its cell is a stop of its own that does nothing. A grid of a thousand tiles is one stop, and the arrows walk in it.
+- **Everything the keyboard reaches has a name.** `names.probe.spec.ts` opens every page and dialog and asks GTK (`GTK_A11Y=test`) for a label, a `labelled-by`, a tooltip or words on the button. What needs none stands in `unnamed-controls.probe.ts` with its reason. A new dialog needs a line in `names.probe.ts`.
+- **What only a colour shows is said too**: the chosen one of several with `sayChosen`.
 
 ### Finding things in a game
 

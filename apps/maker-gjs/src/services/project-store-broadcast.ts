@@ -77,19 +77,32 @@ import type { ClosedMaps } from './collab-map-ops.ts'
  * itself on. Structural so tests can pass an in-memory fake without
  * constructing a real WebRTC session.
  */
+export interface ProjectOpContext {
+  readonly peerId: string
+  readonly seq: number
+  /** The line it goes out on. A host has one for each guest, and each has numbers of its own. */
+  readonly to?: string
+}
+
+/** Takes in a whole sheet, map or picture. `false`: it was refused, and is not for the others either. */
+export type FileSink<T> = (payload: T, from?: string) => unknown
+
 export interface ProjectSyncSession {
   /** The game came from the other side, so files it names may still be missing here. */
   readonly isGuest?: boolean
-  sendProjectOp(build: (ctx: { peerId: string; seq: number }) => ProjectOp): void
+  /** To everybody, or on the one line `to`. `build` is asked once for each line. */
+  sendProjectOp(build: (ctx: ProjectOpContext) => ProjectOp, to?: string): void
+  /** Host only: pass on an edit that came by the line `from` to all the others. */
+  passOn?(from: string, build: (ctx: ProjectOpContext) => ProjectOp): void
   sendSpriteSetAdd(payload: SpriteSetAddPayload): void
   sendMapCreate(payload: MapCreatePayload): void
   sendSkinPicture(payload: SkinPicturePayload): void
   /** An edit of ours on a map that no engine shows. */
   sendMapEdit(mapId: string, command: Command, direction?: CommandDirection): void
-  onProjectOpReceived: ((op: ProjectOp) => void) | null
-  onSpriteSetAddReceived: ((payload: SpriteSetAddPayload) => void) | null
-  onMapCreateReceived: ((payload: MapCreatePayload) => void) | null
-  onSkinPictureReceived: ((payload: SkinPicturePayload) => void) | null
+  onProjectOpReceived: ((op: ProjectOp, from?: string) => void) | null
+  onSpriteSetAddReceived: FileSink<SpriteSetAddPayload> | null
+  onMapCreateReceived: FileSink<MapCreatePayload> | null
+  onSkinPictureReceived: FileSink<SkinPicturePayload> | null
   /** Where edits of a map go that no engine shows. */
   closedMaps?: ClosedMaps | null
   /** Everything of the host below this number is in the copy of the game a guest opened. */
@@ -109,24 +122,26 @@ export interface ProjectSyncSession {
 /** The part of a session that carries small edits. */
 export type ProjectOpSender = Pick<ProjectSyncSession, 'sendProjectOp'>
 
-/** What a session has to know of the project record to notice that the two are not the same. */
+/** What a session has to know of the project record to notice that two are not the same. Everything is by line. */
 export interface SharedRecord {
-  digest(): string
-  readonly counts: Readonly<RecordCounts>
+  digest(line?: string): string
+  counts(line?: string): Readonly<RecordCounts>
   /** A sheet of the peer is loading, and edits of it may wait for that: they are in no count yet. */
   readonly isLoading: boolean
   /** The guest gets a copy now. Answers the number of our next edit. */
-  shared(): number
+  shared(line?: string): number
   /** The host has all our edits below `seen`. */
-  confirm(seen: number): void
+  confirm(seen: number, line?: string): void
+  /** This guest is gone. */
+  gone(line: string): void
 }
 
 /** The inbound handlers the single applier registers on a session. */
 export interface ProjectOpSinks {
-  projectOp: (op: ProjectOp) => void
-  spriteSetAdd: (payload: SpriteSetAddPayload) => void
-  mapCreate: (payload: MapCreatePayload) => void
-  skinPicture: (payload: SkinPicturePayload) => void
+  projectOp: (op: ProjectOp, from?: string) => void
+  spriteSetAdd: FileSink<SpriteSetAddPayload>
+  mapCreate: FileSink<MapCreatePayload>
+  skinPicture: FileSink<SkinPicturePayload>
   closedMaps?: ClosedMaps
   projectRecord?: SharedRecord
   isWritingOver?: () => boolean
@@ -140,14 +155,13 @@ export interface ProjectOpSinks {
  * applier is ready for them.
  */
 export function bindProjectSinks(session: ProjectSyncSession, sinks: ProjectOpSinks | null): void {
-  // First, because setting a sink hands it what waited: the picture has to be there before the `ui.set` that names it, and a sheet before the edit of it.
   session.onSkinPictureReceived = sinks?.skinPicture ?? null
   session.onSpriteSetAddReceived = sinks?.spriteSetAdd ?? null
   session.onProjectOpReceived = sinks?.projectOp ?? null
   session.onMapCreateReceived = sinks?.mapCreate ?? null
   session.onMapWrittenOver = sinks?.mapWrittenOver ?? null
   session.onMapEditLost = sinks?.mapEditLost ?? null
-  // Last: an edit may be for a map that one of the others brings.
+  // What waited comes out in the order it arrived in. This one is last: an edit may be for a map that one of the others brings.
   session.closedMaps = sinks?.closedMaps ?? null
   session.projectRecord = sinks?.projectRecord ?? null
   session.isWritingOver = sinks?.isWritingOver ?? null

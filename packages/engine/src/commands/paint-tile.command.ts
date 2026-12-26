@@ -236,10 +236,14 @@ export function cellsNow(scene: Scene, command: Command): CellSprites[] | null {
  * made. The copy knows no edit to switch, so this says what lies there now,
  * below everything painted since. `null` when there is nothing to say.
  */
-export function groundAfter(map: MapResource, command: TileCommand<{ layerId: string }>): PaintCellsCommand | null {
+export function groundAfter(
+  map: MapResource,
+  command: TileCommand<{ layerId: string }>,
+  copy: string,
+): PaintCellsCommand | null {
   const history = tileHistoryOf(map.mapData)
   const cells = cellsOf(command).flatMap((address) => {
-    const sprites = history.shownInCopy(address)
+    const sprites = history.shownInCopy(address, copy)
     return sprites ? [{ ...address, sprites: [...sprites], previousSprites: [] }] : []
   })
   return cells.length > 0 ? new PaintCellsCommand({ layerId: command.payload.layerId, isGround: true, cells }) : null
