@@ -357,7 +357,6 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._rebuild()
   }
 
-  /** Component types a host edits elsewhere; see `_excludedTypes`. */
   /** What the thing in the Library has for itself on maps: whoever writes here has to know that it is not said there. */
   setOwnOnMaps(own: OwnOnMaps): void {
     this._ownOnMaps = own
@@ -377,6 +376,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     return note.replace('%s', () => GLib.markup_escape_text(names, -1))
   }
 
+  /** Component types a host edits elsewhere; see `_excludedTypes`. */
   setExcludedTypes(types: readonly string[]): void {
     this._excludedTypes = [...types]
     this._rebuild()
