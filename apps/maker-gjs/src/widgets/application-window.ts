@@ -3972,8 +3972,8 @@ export class ApplicationWindow
   }
 
   /** {@link CreditRemoveHost} — "Test in": the same choice as the player's on the options page of the game. */
-  setTestLocale(locale: string | undefined): void {
-    this._playerOptions.set({ gameLanguage: locale ?? '' })
+  setTestLocale(locale: string): void {
+    this._playerOptions.set({ gameLanguage: locale })
   }
 
   /** {@link CreditRemoveHost} — a credit was removed; Undo writes the previous list back. */

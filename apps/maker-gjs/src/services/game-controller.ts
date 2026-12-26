@@ -126,7 +126,7 @@ export interface CreditRemoveHost {
   reportCreditRemoved(name: string, offer: UndoOffer): void
   /** "Test in": the language a run speaks (`undefined` = the project default). */
   testLocale(): string | undefined
-  setTestLocale(locale: string | undefined): void
+  setTestLocale(locale: string): void
   /** A flag was removed: a toast with Undo. */
   reportFlagRemoved(name: string, offer: UndoOffer): void
   /** The project's own text colours were dropped: a toast with Undo. */

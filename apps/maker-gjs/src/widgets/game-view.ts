@@ -215,7 +215,7 @@ export interface GameViewCallbacks {
   textsIn: (locale: string) => TextsPageModel
   /** The language a run speaks, here and on the options page of the game; `undefined` = the project default. */
   testLocale: () => string | undefined
-  setTestLocale: (locale: string | undefined) => void
+  setTestLocale: (locale: string) => void
   /** Remove one flag; the controller refuses a used one and tells the user why. */
   removeFlag: (flagId: string) => void
   /** Give a flag another name; whatever uses it goes by its id. */
@@ -1171,7 +1171,7 @@ export class GameView extends ResponsiveEditorView {
     this._textsPage?.close()
     const page = new TextsPage(callbacks.textsIn(code), language, {
       play: () => {
-        callbacks.setTestLocale(language.isDefault ? undefined : code)
+        callbacks.setTestLocale(code)
         this.activate_action('win.play-from-start', null)
       },
       makeDefault: () => this._changeLanguages(makeDefaultLanguage(this._currentLanguages(), code)),
@@ -1216,10 +1216,10 @@ export class GameView extends ResponsiveEditorView {
     const languages = this._model?.languages ?? []
     const picked = languages[this._test_language_row.get_selected()]
     if (!picked) return
-    // The default is "no choice": it follows the game if its default changes.
-    const locale = picked.isDefault ? undefined : picked.code
-    if (locale === this._callbacks?.testLocale()) return
-    this._callbacks?.setTestLocale(locale)
+    const locale = this._callbacks?.testLocale()
+    if (locale === undefined ? picked.isDefault : locale === picked.code) return
+    // Also the default by its name: without a choice the language of the device comes first.
+    this._callbacks?.setTestLocale(picked.code)
   }
 
   private readonly _creditRows = new KeptRows<CreditEntry>(
