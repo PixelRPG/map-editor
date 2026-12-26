@@ -1709,6 +1709,7 @@ msgstr ""
 msgid "Direction"
 msgstr ""
 
+#. Only the floor of a new map: its brush is the path.
 msgid "Dirt"
 msgstr ""
 
@@ -2586,7 +2587,7 @@ msgstr ""
 msgid "Its own time"
 msgstr ""
 
-#. Translators: %s is the name of a set of pictures, such as "Land and houses".
+#. Translators: %s is the name of a set of pictures, such as "Landscape".
 #, javascript-format
 msgid "Its picture came along: %s"
 msgstr ""
@@ -2662,7 +2663,7 @@ msgstr ""
 msgid "Lamp lamps lantern light"
 msgstr ""
 
-msgid "Land and houses"
+msgid "Landscape"
 msgstr ""
 
 msgid "Language options"

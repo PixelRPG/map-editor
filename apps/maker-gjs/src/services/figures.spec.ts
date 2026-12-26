@@ -34,7 +34,7 @@ export default async () => {
         expect(spriteSetLabel('hero', { name: 'Corn', properties })).toBe('Corn')
         expect(spriteSetLabel('hero')).toBe('hero')
         const kenney = { author: 'Kenney Vleugels for Kenney (www.kenney.nl)' }
-        expect(spriteSetLabel('roguelike', { name: 'Roguelike', properties: kenney })).toBe('<Land and houses>')
+        expect(spriteSetLabel('roguelike', { name: 'Roguelike', properties: kenney })).toBe('<Landscape>')
         expect(spriteSetLabel('roguelike', { name: 'My land', properties: kenney })).toBe('My land')
         expect(spriteSetLabel('roguelike', { name: 'Roguelike' })).toBe('Roguelike')
       } finally {

@@ -172,12 +172,15 @@ export default async () => {
       expect(ids).toStrictEqual([2, 3])
     })
 
-    await it('are called like their brush, else by their own name', async () => {
+    await it('are called by their own name, else like their brush', async () => {
       const data = {
-        sprites: [{ ...sprites[0], name: 'Grass' }, { ...sprites[1], name: 'Dirt' }, sprites[2]],
-        terrains: [{ id: 'path', name: 'Path', tiles: { '255': 1 } }],
+        sprites: [sprites[0], { ...sprites[1], name: 'Dirt' }, sprites[2]],
+        terrains: [
+          { id: 'path', name: 'Path', tiles: { '255': 1 } },
+          { id: 'leaves', name: 'Leaves', tiles: { '255': 0 } },
+        ],
       } as never
-      expect([0, 1, 2].map((id) => floorName(data, id))).toStrictEqual(['Grass', 'Path', null])
+      expect([0, 1, 2].map((id) => floorName(data, id))).toStrictEqual(['Leaves', 'Dirt', null])
     })
 
     await it('falls back to the first tiles for a bare sheet', async () => {

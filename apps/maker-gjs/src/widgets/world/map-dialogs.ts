@@ -64,7 +64,14 @@ function pickButton(paintable: Gdk.Paintable | null, caption: string | null, too
   image.set_pixel_size(PICK_SIZE)
   box.append(image)
   if (caption) {
-    const label = new Gtk.Label({ label: caption, ellipsize: 3, maxWidthChars: 10 })
+    const label = new Gtk.Label({
+      label: caption,
+      ellipsize: 3,
+      maxWidthChars: 10,
+      wrap: true,
+      lines: 2,
+      justify: Gtk.Justification.CENTER,
+    })
     label.add_css_class('caption')
     box.append(label)
   }

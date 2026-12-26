@@ -31,7 +31,7 @@ export function figureFor(behaviour: string): string | undefined {
 
 /** Sheets of others that come with the app under a name that tells a child nothing, and what they are called on screen. */
 const PLAIN_NAMES: readonly { id: string; name: string; author: string; label: string }[] = [
-  { id: 'roguelike', name: 'Roguelike', author: 'Kenney', label: N_('Land and houses') },
+  { id: 'roguelike', name: 'Roguelike', author: 'Kenney', label: N_('Landscape') },
 ]
 
 /** The part of a sprite set that says what to call it. */

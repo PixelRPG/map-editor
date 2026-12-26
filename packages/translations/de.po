@@ -1708,6 +1708,7 @@ msgstr "Andere Ebenen abdunkeln"
 msgid "Direction"
 msgstr "Richtung"
 
+#. Only the floor of a new map: its brush is the path.
 msgid "Dirt"
 msgstr "Erde"
 
@@ -2586,7 +2587,7 @@ msgstr "Eigenes Tempo"
 msgid "Its own time"
 msgstr "Eigene Dauer"
 
-#. Translators: %s is the name of a set of pictures, such as "Land and houses".
+#. Translators: %s is the name of a set of pictures, such as "Landscape".
 #, javascript-format
 msgid "Its picture came along: %s"
 msgstr "Das Bild dazu ist jetzt da: %s"
@@ -2662,8 +2663,8 @@ msgstr "Leiter Leitern"
 msgid "Lamp lamps lantern light"
 msgstr "Lampe Lampen Laterne Licht"
 
-msgid "Land and houses"
-msgstr "Land und Häuser"
+msgid "Landscape"
+msgstr "Landschaft"
 
 msgid "Language options"
 msgstr "Mehr zu dieser Sprache"

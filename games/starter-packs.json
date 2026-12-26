@@ -2,7 +2,7 @@
   "packs": [
     {
       "id": "roguelike",
-      "name": "Land and houses",
+      "name": "Landscape",
       "spriteSet": "blank-starter/spritesets/roguelike.json",
       "license": "CC0",
       "pictures": {

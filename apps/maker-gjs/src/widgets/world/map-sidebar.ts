@@ -202,6 +202,7 @@ export class MapSidebar extends Adw.Bin {
   setFullView(fullView: boolean): void {
     if (this._fullView === fullView) return
     this._fullView = fullView
+    this._tile_size_row.set_visible(fullView)
     this._rebuild()
   }
 

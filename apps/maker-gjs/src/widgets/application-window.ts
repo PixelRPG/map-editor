@@ -3695,7 +3695,7 @@ export class ApplicationWindow
 
   /** {@link NewThingHost} — the sheet for its picture came along with a new thing. */
   reportPictureBrought(name: string, offer: UndoOffer): void {
-    // Translators: %s is the name of a set of pictures, such as "Land and houses".
+    // Translators: %s is the name of a set of pictures, such as "Landscape".
     const text = _('Its picture came along: %s').replace('%s', () => _(name))
     this._showWrappingUndoToast(text, offer)
   }
