@@ -185,9 +185,6 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 
 ## Cleanup / debt
 
-- **209 early returns in the logic specs leave tests out in silence** — `if (!DOM_AVAILABLE) return`,
-  `hasGLibPaths` and the like, for the Node leg; the GJS leg runs them. Inside an `it` the test then
-  even counts as passed. Say it with `it.skip`, as the display suites do.
 - **A `.blp` that compiles but cannot be instantiated is only seen where the smoke check goes** —
   `accessible-name:` on a `Gtk.Button` passes the compiler and GTK then drops the whole template.
   `scripts/smoke-open-map.mjs` is red for it on the start page, the atlas and the editor. A dialog or
