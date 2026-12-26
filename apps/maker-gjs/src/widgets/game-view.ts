@@ -20,6 +20,7 @@ import {
   ProjectMenuButton,
   promptNewRoutine,
   RosterChip,
+  discardChildren,
   SignalScope,
   whenShown,
   calmNumberRow,
@@ -52,7 +53,7 @@ import {
   replaceCredit,
 } from '../services/credits-edit.ts'
 import { addLanguage, makeDefaultLanguage, removeLanguage } from '../services/languages-edit.ts'
-import { buildCheckupFixRow, buildCheckupRow } from './game/checkup-list.ts'
+import { buildCheckupFixRow, buildCheckupGroup, buildCheckupRow } from './game/checkup-list.ts'
 import { CreditRow } from './game/credit-row.ts'
 import { FlagListRow } from './game/flags-list.ts'
 import { type ItemDialog, presentItemDialog } from './game/item-dialog.ts'
@@ -691,15 +692,15 @@ export class GameView extends ResponsiveEditorView {
     this._checkupFound = found
     const shown = withSolved(this._checkupShown, found, this._checkupPressed)
     this._checkupShown = shown
-    let child = this._checkup_list.get_first_child()
-    while (child) {
-      const next = child.get_next_sibling()
-      this._checkup_list.remove(child)
-      child = next
-    }
+    discardChildren(this._checkup_list)
     const lastPicture = shown.findLast(({ row }) => row.fact.kind === 'picture-missing')?.row
     for (const { row, solved } of shown) {
-      this._checkup_list.append(buildCheckupRow(row, solved ? null : this._checkupActivation(row), solved))
+      const { places } = row
+      this._checkup_list.append(
+        places && !solved
+          ? buildCheckupGroup({ ...row, places }, (link) => this._activateLink(link), this._checkupUnfolded)
+          : buildCheckupRow(row, solved ? null : this._checkupActivation(row), solved),
+      )
       const fix = this._checkupFix(row, row === lastPicture)
       if (!fix) continue
       const button = buildCheckupFixRow(fix.title, () => {
@@ -717,6 +718,8 @@ export class GameView extends ResponsiveEditorView {
   private _checkupFound: readonly CheckupRow[] = []
   private _checkupShown: readonly ShownRow<CheckupRow>[] = []
   private readonly _checkupPressed = new Set<string>()
+  /** The findings that are open to name everybody: they stay so when somebody comes back from one. */
+  private readonly _checkupUnfolded = new Set<string>()
 
   /** Somebody left the page: the next visit shows only what is still to do. */
   private _forgetSolved(): void {

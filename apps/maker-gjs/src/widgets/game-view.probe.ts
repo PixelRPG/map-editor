@@ -3,7 +3,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { CheckupRow } from '../services/game-checkup.model.ts'
+import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import { FIGHTING } from '../services/hero-kit.ts'
 import { buildGameRulesModel } from '../services/game-rules-model.ts'
 import { GameView } from './game-view.ts'
@@ -139,6 +139,49 @@ export function checkupAroundWhatDidNotOpen(): string[][] {
   seen.push(read())
   inner._setCheckup([entries])
   seen.push(read())
+  window.destroy()
+  return seen
+}
+
+/**
+ * A finding about two, opened: each row in it, where a tap on the second one
+ * leads, and whether it is still open when the list was built again.
+ */
+export function checkupNamesAll() {
+  Adw.init()
+  const view = new GameView()
+  const window = new Adw.Window({ content: view, defaultWidth: 1280, defaultHeight: 720 })
+  window.present()
+  view.openSection('checkup')
+  const led: unknown[] = []
+  const inner = view as unknown as {
+    _setCheckup(rows: readonly CheckupRow[]): void
+    _activateLink(link: CheckupLink): void
+  }
+  inner._activateLink = (link) => led.push(link.target)
+  const places = ['Inn', 'Shop'].map(
+    (ownerName) =>
+      ({
+        ownerKind: 'thing',
+        ownerName,
+        mapName: 'Town',
+        link: { action: 'win.open-object', target: ownerName },
+      }) as const,
+  )
+  const fact = { kind: 'unfinished', name: 'Inn', others: 1 } as const
+  const found: CheckupRow[] = [{ id: 'unfinished', fact, severity: 'hint', link: places[0].link, places }]
+  inner._setCheckup(found)
+  const group = () => view._checkup_list.get_first_child() as Adw.ExpanderRow
+  group().expanded = true
+  const rows: Adw.ActionRow[] = []
+  const walk = (widget: Gtk.Widget) => {
+    if (widget instanceof Adw.ActionRow && widget.get_title() !== group().title) rows.push(widget)
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  walk(group())
+  rows[1]?.emit('activated')
+  inner._setCheckup(found)
+  const seen = { rows: rows.map((row) => `${row.title} | ${row.subtitle}`), led, staysOpen: group().expanded }
   window.destroy()
   return seen
 }

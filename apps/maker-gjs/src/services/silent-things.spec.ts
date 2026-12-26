@@ -51,6 +51,12 @@ function storeOf(data: GameProjectData) {
   return { store: store as unknown as Parameters<typeof mendSilent>[0], written }
 }
 
+/** What is found, those of the library by their names. */
+const named = (...input: Parameters<typeof silentThings>) => {
+  const { library, placed } = silentThings(...input)
+  return { library: library.map(({ name }) => name), placed }
+}
+
 export default async () => {
   await describe('things nothing ever starts', async () => {
     await it('are those with words or actions and no trigger, also when the words are in a state', async () => {
@@ -62,7 +68,7 @@ export default async () => {
         thing('ann', [WORDS, BUTTON]),
         thing('stone', []),
       )
-      expect(silentThings(data, [])).toStrictEqual({ names: ['DOG', 'CAT', 'DOOR'], placed: [] })
+      expect(named(data, [])).toStrictEqual({ library: ['DOG', 'CAT', 'DOOR'], placed: [] })
     })
 
     await it('are none that wait for a word, chose "Never", or start in one of their states', async () => {
@@ -74,15 +80,15 @@ export default async () => {
         thing('never', [WORDS, { type: 'trigger', on: 'none' }]),
         thing('later', [WORDS], [{ id: 'awake', components: [BUTTON] }]),
       )
-      expect(silentThings(data, []).names).toStrictEqual([])
+      expect(named(data, []).library).toStrictEqual([])
     })
 
     await it('are not in the library when each on a map has its trigger, and are shown on the map when only one there is', async () => {
       const data = game(thing('dog', [WORDS]), thing('ann', []))
-      expect(silentThings(data, [map(place('p', 'dog', BUTTON))])).toStrictEqual({ names: [], placed: [] })
-      expect(silentThings(data, [map(place('p', 'dog', BUTTON), place('q', 'dog'))]).names).toStrictEqual(['DOG'])
-      expect(silentThings(data, [map(place('p', 'dog', BUTTON), place('q', 'ann', WORDS))])).toStrictEqual({
-        names: [],
+      expect(named(data, [map(place('p', 'dog', BUTTON))])).toStrictEqual({ library: [], placed: [] })
+      expect(named(data, [map(place('p', 'dog', BUTTON), place('q', 'dog'))]).library).toStrictEqual(['DOG'])
+      expect(named(data, [map(place('p', 'dog', BUTTON), place('q', 'ann', WORDS))])).toStrictEqual({
+        library: [],
         placed: [{ mapId: 'wood', placementId: 'q', name: 'ANN' }],
       })
     })
@@ -94,7 +100,7 @@ export default async () => {
       const offer = mendSilent(store, [])
       expect(written).toStrictEqual(['dog'])
       expect(data.entityLibrary?.[0].components).toStrictEqual([WORDS, JOINS, BUTTON])
-      expect(silentThings(data, []).names).toStrictEqual([])
+      expect(named(data, []).library).toStrictEqual([])
       expect((data.entityLibrary ?? []).flatMap((entity) => validateEntityDefinition(entity))).toStrictEqual([])
       offer?.undo()
       expect(data.entityLibrary).toStrictEqual(before)
@@ -106,14 +112,14 @@ export default async () => {
         [zeldaLike, kokiri],
       ] as unknown as [GameProjectData, MapData][]
       for (const [project, scene] of shipped) {
-        expect(silentThings(project, [scene])).toStrictEqual({ names: [], placed: [] })
+        expect(named(project, [scene])).toStrictEqual({ library: [], placed: [] })
       }
       const told = (words: string) => JSON.parse(words.replaceAll('""', '"x"').replaceAll('[]', '["x"]'))
       const made = ENTITY_TEMPLATES.map(({ id, components, states }) =>
         // With every blank filled in, so that nothing is left out for being empty.
         thing(id, told(JSON.stringify(components)), states),
       )
-      expect(silentThings(game(...made), []).names).toStrictEqual([])
+      expect(named(game(...made), []).library).toStrictEqual([])
     })
   })
 }

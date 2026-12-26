@@ -33,6 +33,20 @@ export default async () => {
           firstUser: 'Anna',
           link: { action: 'win.focus-placement', target: ['home', 'p1'] },
           others: 1,
+          users: [
+            {
+              ownerKind: 'thing',
+              ownerName: 'Anna',
+              mapName: 'Home',
+              link: { action: 'win.focus-placement', target: ['home', 'p1'] },
+            },
+            {
+              ownerKind: 'thing',
+              ownerName: 'House',
+              mapName: null,
+              link: { action: 'win.open-object', target: 'house' },
+            },
+          ],
         },
       ])
     })
