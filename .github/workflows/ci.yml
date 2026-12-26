@@ -34,6 +34,10 @@ jobs:
     # against the pre-fix build it exits 1 with "no active layer — the
     # editor has no paint target".
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     container:
       image: fedora:45
     defaults:
@@ -132,6 +136,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pictures
+          name: pictures-${{ matrix.part }}
           path: out
 

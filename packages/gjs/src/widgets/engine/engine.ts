@@ -806,10 +806,20 @@ export class Engine extends Adw.Bin {
                 res: excalibur.screen.resolution,
                 cv: [excalibur.canvas.width, excalibur.canvas.height],
                 w: [this._widget?.get_allocated_width(), this._widget?.get_allocated_height(), this._widget?.get_mapped()],
-                running: excalibur.clock.isRunning(),
+                running: excalibur.clock.isRunning,
                 elapsed: excalibur.stats.currFrame.id,
+                name: excalibur.currentSceneName,
+                dir: [(excalibur.director as any).isTransitioning, (excalibur.director as any)._isTransitioning, !!excalibur.director.currentTransition, excalibur.isReady],
+                viewport: (excalibur.graphicsContext as any).__gl?.getParameter?.(0x0ba2)?.join?.(),
+                fb: String((excalibur.graphicsContext as any).__gl?.getParameter?.(0x8ca6)),
+                opac: (excalibur.graphicsContext as any).opacity,
+                bounds: [excalibur.screen.getWorldBounds().left, excalibur.screen.getWorldBounds().top, excalibur.screen.getWorldBounds().right, excalibur.screen.getWorldBounds().bottom],
+                active: sc?.isInitialized,
+                ents: sc?.world?.entityManager?.entities?.length,
+                gl: (excalibur.graphicsContext as any).__gl?.getError?.(),
+                lost: (excalibur.graphicsContext as any).__gl?.isContextLost?.(),
                 scenes: Object.keys(excalibur.scenes),
-                maps: (sc?.tileMaps ?? []).map((t: any) => [t.madeTiles?.().length, t.isInitialized, t.isOffscreen, t.graphics?.isVisible, t.graphics?.opacity]),
+                maps: (sc?.tileMaps ?? []).map((t: any) => [t.has?.('ex.offscreen') || t.hasTag?.('ex.offscreen'), [...(t.components?.values?.() ?? [])].map((c: any) => c.constructor.name).join(), t.isActive, t.pos?.x, t.pos?.y, t.madeTiles?.().length, t.isInitialized, t.isOffscreen, t.graphics?.isVisible, t.graphics?.opacity, ...[...(t.components?.values?.() ?? [])].filter((c: any) => c.slots).map((c: any) => [c.dirty.map((d: any) => d.size), c.slots.map((l: any) => l.map((x: any) => x && [!!x.canvas, x.width, x.height, x.live.length, x.canvas?.getContext('2d')?.getImageData(5, 5, 1, 1).data.join(',')])), JSON.stringify(c.scratchChunks)])]),
                 rest: [!!st?.held, st?.pend, !!st?.stopWaiting, st?.isDrawing],
               }),
           )
@@ -826,7 +836,7 @@ export class Engine extends Adw.Bin {
         finish(gl ? readFramebufferPng(gl) : null)
       }
       const timer = setTimeout(() => {
-        console.log('STUCK', excalibur.isRunning(), '\n' + ((this._rest as any)?.rest.log ?? []).join('\n'))
+        console.log('STUCK', excalibur.clock.isRunning, '\n' + ((this._rest as any)?.rest.log ?? []).join('\n'))
         finish(null)
       }, timeoutMs)
       excalibur.on('postframe', read)
