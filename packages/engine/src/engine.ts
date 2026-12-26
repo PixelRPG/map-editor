@@ -1,4 +1,4 @@
-import { type Actor, Color, DisplayMode, EventEmitter, Engine as ExcaliburEngine, Logger, Vector } from 'excalibur'
+import { Color, DisplayMode, EventEmitter, Engine as ExcaliburEngine, Logger, Vector } from 'excalibur'
 import type { Command } from './commands/index.ts'
 import {
   type ActiveZone,
@@ -6,24 +6,12 @@ import {
   MapCursorComponent,
   type EditorTool,
   type EditorViewFlags,
-  DialogueStateComponent,
   GameSaveStateComponent,
   LOCAL_PLAYER_ID,
-  saveSnapshot,
-  type SaveSnapshot,
-  InputSourceComponent,
-  AskStateComponent,
-  PlayerActorComponent,
-  EntityStatesComponent,
   PlacementIdComponent,
-  SkipOfferComponent,
   PausedComponent,
   TitleStateComponent,
-  SaveCardsComponent,
-  MenuStateComponent,
 } from './components/index.ts'
-import { StatsComponent } from './components/stats.component.ts'
-import { StatsRuntimeComponent } from './components/stats-runtime.component.ts'
 import type { HistoryStep } from './commands/types.ts'
 import { CommandHistory } from './engine/command-history.ts'
 import { EditOperations } from './engine/edit-operations.ts'
@@ -40,6 +28,7 @@ import {
 } from './engine/pointer-observers.ts'
 import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
+import { type RuntimeSnapshot, runtimeSnapshot } from './engine/runtime-snapshot.ts'
 import { announceSkinChange, skinKey } from './engine/skin-change.ts'
 import { GraphicsRecoveryPlugin } from './engine/graphics-recovery.plugin.ts'
 import { RectangleUploadPlugin } from './engine/rectangle-upload.plugin.ts'
@@ -55,8 +44,7 @@ import { applyEditorViewMode } from './services/editor-view.ts'
 import { resolveTitle } from './services/title-config.ts'
 import type { SaveFile } from './format/save-file.ts'
 import { SaveLoadFailure } from './services/save-load.ts'
-import type { SaveCardFailure } from './services/save-menu.ts'
-import type { OpenSaveStore, SaveSlotId, SaveSlotInfo, SaveStore } from './services/save-store.ts'
+import type { OpenSaveStore, SaveSlotId, SaveStore } from './services/save-store.ts'
 import { flashTiles } from './services/edit-flash.ts'
 import { tileToWorldCenter } from './services/tile-geometry.ts'
 import { findTileMapForLayer } from './services/tile-paint.service.ts'
@@ -73,13 +61,10 @@ import {
   StoragePlayerOptions,
 } from './services/player-options.ts'
 import { stepPlayCamera } from './services/play-camera.ts'
-import { optionsOpen } from './services/ask-state.ts'
 import { writeFlag } from './services/flag-write.ts'
-import { captureSnapshot } from './services/save-snapshot.ts'
 import { writeBagItem, writeEquipped, writeGold } from './services/inventory-write.ts'
 import { clearColour } from './services/clear-colour.ts'
 import { applyRuntimeMode, isRuntimeModeActive } from './services/runtime-mode.ts'
-import { actorFootOffset, actorTile } from './services/actor-tile.ts'
 import { refreshAllTileGraphics } from './services/tile-graphics.manager.ts'
 import { refreshWallOverlayFor } from './services/wall-overlay.ts'
 import {
@@ -108,7 +93,6 @@ import { watchKeyTimes } from './services/key-times.ts'
 import { watchGamepads } from './services/gamepads.ts'
 import { watchHands } from './services/keyboard-seen.ts'
 import { RunHome, setRunHome } from './services/run-home.ts'
-import { topMenuPage } from './services/menu-state.ts'
 import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
 import { setCanQuit } from './services/host-quit.ts'
@@ -120,7 +104,6 @@ import type { WalkPreview } from './components/walk-preview.component.ts'
 import type { WayDraft } from './components/pending-way.component.ts'
 import { tapWay, undoWay, type WayTap, wayStart } from './services/way-drawing.ts'
 import { walkerIdOf } from './services/route-overlay.ts'
-import { findPlayerActor } from './utils/combat.ts'
 import { EDITOR_CONSTANTS } from './utils/constants.ts'
 import { wholeMapZoom } from './utils/play-camera.ts'
 import { PlayCameraComponent } from './components/play-camera.component.ts'
@@ -146,55 +129,11 @@ import { boundsOf, mapPixelRect, nearestInBounds } from './services/map-bounds.t
 // re-exported so existing `@pixelrpg/engine` import sites keep working.
 export { DEFAULT_ASSISTANT_INFO } from './services/assistant-presence.ts'
 export type { MapLoadOptions } from './engine/project-loader.ts'
+export type { RuntimeSnapshot } from './engine/runtime-snapshot.ts'
 export type { PointerTileEvent, PointerWorldEvent } from './engine/pointer-observers.ts'
 
 /** Empty border per side, as a fraction of the view, that {@link Engine.frameMap} leaves around the map. */
 const FRAME_MARGIN = 0.1
-
-/**
- * What a playtest driver can read back from the running game.
- *
- * The save record's half of it is {@link SaveSnapshot} — `flags` (flat
- * and game-scoped, the shape every existing driver reads), the
- * thing-scoped values beside it, the removed things, and each player's
- * record. The rest is live frame state: where the hero stands right now,
- * what the text box says, what the input source publishes.
- */
-export interface RuntimeSnapshot extends SaveSnapshot {
-  /** Each player's bag (item id → quantity), copied out of `players` for the panel. */
-  bags: Record<string, Record<string, number>>
-  /** Each player's purse. */
-  gold: Record<string, number>
-  /** What each player holds, wears or carries, by slot. */
-  equipped: Record<string, Partial<Record<SlotId, string>>>
-  /** The LOCAL player's tile, read off the live actor. */
-  playerTile: { x: number; y: number } | null
-  /** The state `StateSystem` resolved per placement id that declares states; `null` = base composition. */
-  placementStates: Record<string, string | null>
-  /** The hero's facing direction. */
-  facing: string | null
-  /** The hero's live hit points, `null` without a `stats` component. */
-  hp: { hp: number; maxHp: number; attack: number; defense: number } | null
-  /** Whether the text box is open. */
-  dialogueOpen: boolean
-  /** The Skip control is on screen: a host's back gesture belongs to the scene then. */
-  skipOffered: boolean
-  /** The run stands still; a host's back gesture lets it go on. */
-  paused: boolean
-  /** The menu page on screen, the title page included: its rows and which one a confirm picks. */
-  menu: { page: string; rows: string[]; cursor: number } | null
-  /** What the open box says: its speaker and the text of the page on screen (null when closed). */
-  dialogue: { speaker: string | null; text: string; page: number; pageCount: number } | null
-  /** The open question: option count, highlighted row, rows visible and live, whether the player may back out. */
-  ask: { count: number; highlight: number; rowsOpen: boolean; leavable: boolean } | null
-  /** What the input source publishes this frame. */
-  input: { actionHeld: boolean; confirmHeld: boolean; cancelHeld: boolean; menuY: number } | null
-  /**
-   * The slots as they were last read (`SAVE_SLOTS_READ`), and what went wrong
-   * last with one. `null` outside a run, and where this player cannot save.
-   */
-  saves: { slots: readonly SaveSlotInfo[]; failed: Partial<Record<SaveSlotId, SaveCardFailure>> } | null
-}
 
 /**
  * The editor's façade over Excalibur.
@@ -1644,76 +1583,10 @@ export class Engine {
     return isRunPaused(scene) || holdsTouchControl(scene) || points.some(({ x, y }) => isOnTouchControl(scene, x, y))
   }
 
-  /**
-   * Read-back of the running game for a playtest driver: the save
-   * record and the player's tile. `null` without an active map scene.
-   *
-   * `flags` stays the flat game-scoped bag every existing driver reads;
-   * the rest of the record — thing-scoped values, removed things, each
-   * player's position — sits beside it. See
-   * `docs/concepts/save-record.md`.
-   */
+  /** What a playtest driver reads back from the running game, see {@link runtimeSnapshot}. `null` without an active map. */
   getRuntimeSnapshot(): RuntimeSnapshot | null {
     const scene = this.activeMapScene()
-    if (!scene) return null
-    const record = captureSnapshot(scene, scene.componentRegistry, this._localPlayerId)
-    const snap = saveSnapshot(record, this._localPlayerId)
-    const player = findPlayerActor(scene)
-    const map = scene.mapResource?.mapData
-    const tw = map?.tileWidth ?? 16
-    const th = map?.tileHeight ?? 16
-    const ask = SessionState.get(scene, AskStateComponent)
-    const box = SessionState.get(scene, DialogueStateComponent)
-    const src = SessionState.get(scene, InputSourceComponent)
-    const saves = SessionState.get(scene, SaveCardsComponent)
-    const openMenu = SessionState.get(scene, MenuStateComponent)
-    const menu = openMenu && topMenuPage(openMenu)
-    const placementStates: Record<string, string | null> = {}
-    for (const e of scene.world.entities) {
-      const states = e.get(EntityStatesComponent)
-      const id = e.get(PlacementIdComponent)?.id
-      if (states && id) placementStates[id] = states.activeStateId
-    }
-    return {
-      ...snap,
-      bags: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, { ...p.bag }])),
-      gold: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, p.gold])),
-      equipped: Object.fromEntries(Object.entries(snap.players).map(([id, p]) => [id, { ...p.equipped }])),
-      placementStates,
-      playerTile: player ? footTile(player, tw, th) : null,
-      facing: player?.get(PlayerActorComponent)?.facing ?? null,
-      hp: (() => {
-        const live = player?.get(StatsRuntimeComponent)
-        const authored = player?.get(StatsComponent)
-        return live
-          ? { hp: live.hp, maxHp: live.maxHp, attack: authored?.attack ?? 0, defense: authored?.defense ?? 0 }
-          : null
-      })(),
-      dialogueOpen: box != null,
-      skipOffered: SessionState.get(scene, SkipOfferComponent) != null,
-      paused: isRunPaused(scene),
-      menu: menu ? { page: menu.id, rows: menu.rows.map(({ id }) => id), cursor: menu.cursor } : null,
-      saves: saves?.slots ? { slots: saves.slots, failed: Object.fromEntries(saves.failures) } : null,
-      dialogue: box
-        ? {
-            speaker: box.speaker,
-            text: (box.pages[box.page] ?? []).join(' '),
-            page: box.page,
-            pageCount: box.pages.length,
-          }
-        : null,
-      ask: ask
-        ? {
-            count: ask.count,
-            highlight: ask.highlight,
-            rowsOpen: box ? optionsOpen(box) : false,
-            leavable: ask.cancelIndex !== null,
-          }
-        : null,
-      input: src
-        ? { actionHeld: src.actionHeld, confirmHeld: src.confirmHeld, cancelHeld: src.cancelHeld, menuY: src.menuY }
-        : null,
-    }
+    return scene && runtimeSnapshot(scene, this._localPlayerId)
   }
 
   /** The stable placement id of a runtime entity, for events that carry `Entity.id`. */
@@ -1880,10 +1753,4 @@ export class Engine {
     this.status = status
     this.events.emit(EngineEvent.STATUS_CHANGED, { status })
   }
-}
-
-/** The tile an actor's feet are on, in the snapshot's `{ x, y }` shape. */
-function footTile(actor: Actor, tileWidth: number, tileHeight: number): { x: number; y: number } {
-  const { tileX, tileY } = actorTile(actor.pos.x, actor.pos.y, actorFootOffset(actor), tileWidth, tileHeight)
-  return { x: tileX, y: tileY }
 }
