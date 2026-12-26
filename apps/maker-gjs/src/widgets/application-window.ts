@@ -2499,7 +2499,10 @@ export class ApplicationWindow
       hasProject,
       showToast,
       showThings: () => this._showLibrary('things'),
-      presentNewThing: () => library.objectsView.presentNewThing(),
+      presentNewThing: () => {
+        this._prepareView('library')
+        library.objectsView.presentNewThing(undefined, () => this._showLibrary('things'))
+      },
       createFromTemplate: (templateId) => this._objectsCtl?.createFromTemplate(templateId),
       focusObject: (id) => library.objectsView.focusObject(id),
       toggleCastMember: (id) => this._objectsCtl?.toggleCastMember(id),
