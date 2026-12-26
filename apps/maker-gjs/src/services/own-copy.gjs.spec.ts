@@ -44,6 +44,7 @@ function lifecycleOn(documents: string, loads = true, locale = 'en') {
       return () => {}
     },
     showNotice: () => {},
+    offerEarlier: () => false,
     offerStartFresh: (message: string, startFresh: () => void) => {
       offers.push({ message, startFresh })
       return () => {}
