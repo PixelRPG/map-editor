@@ -96,7 +96,7 @@ export function readGameId(projectPath: string): string | null {
   return readProject(projectPath)?.id ?? null
 }
 
-/** What a project file says, and the files it lists. Kept until the file changes: the list may hold a hundred. */
+/** What a project file says, and the files it lists. Kept until the file changes, once it is not new any more: the list may hold a hundred. */
 interface ReadProject {
   state: FileState
   facts: Omit<GameFacts, 'changedAt'> | null
@@ -108,6 +108,8 @@ interface ReadProject {
 }
 
 const alreadyRead = new Map<string, ReadProject>()
+/** A file written just now may be written again without its time telling: some disks count in steps of two seconds. */
+const SETTLED_MS = 2500
 
 function readProject(projectPath: string): ReadProject | null {
   const state = fileState(projectPath)
@@ -124,7 +126,8 @@ function readProject(projectPath: string): ReadProject | null {
     return null
   }
   const read = { state, ...parseFacts(text, projectPath) }
-  alreadyRead.set(projectPath, read)
+  if (Date.now() - state.writtenAt > SETTLED_MS) alreadyRead.set(projectPath, read)
+  else alreadyRead.delete(projectPath)
   return read
 }
 
