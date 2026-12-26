@@ -28,6 +28,7 @@ import {
   writeTileShapes,
   writeTileSurface,
 } from './project-store-sprite-sets.ts'
+import { blocksOtherwise, changedFacts, isAsLeft, takeBack, type TileChange } from './tile-change.ts'
 import type { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
@@ -64,6 +65,9 @@ export class SheetEdits {
     private readonly host: SheetEditsHost,
     private readonly _events: Pick<TypedEmitter<ProjectStoreEvents>, 'emit'>,
   ) {}
+
+  /** The last change made here of each tile, by sheet and number. A friend's is not among them. */
+  private readonly _lastChange = new Map<string, object>()
 
   private get io(): ProjectStoreIo {
     return this.host.io()
@@ -195,8 +199,8 @@ export class SheetEdits {
    * replace it. The shapes are sized from the sheet's own grid, so a
    * half-tile box is 8 px on a 16 px sheet and 16 px on a 32 px one.
    */
-  setTileCollision(spriteSetId: string, spriteId: number, preset: string): void {
-    this.setTileCollisions(spriteSetId, [spriteId], preset)
+  setTileCollision(spriteSetId: string, spriteId: number, preset: string): TileChange | null {
+    return this.setTileCollisions(spriteSetId, [spriteId], preset)
   }
 
   /**
@@ -207,12 +211,11 @@ export class SheetEdits {
    * One descriptor write, one broadcast and one `tile-properties-changed`
    * for the whole stroke: per-tile calls would re-serialise the sprite
    * set once per tile and hand peers a hundred chunks for one gesture.
-   * Like the pictograms it leaves no undo entry — see TODO.md.
    */
-  setTileCollisions(spriteSetId: string, spriteIds: readonly number[], preset: string): void {
+  setTileCollisions(spriteSetId: string, spriteIds: readonly number[], preset: string): TileChange | null {
     const chosen = writableCollisionPreset(preset)
-    if (!chosen || spriteIds.length === 0) return
-    this._mutateSpriteTiles(spriteSetId, spriteIds, (def, data) => {
+    if (!chosen || spriteIds.length === 0) return null
+    return this.changeTiles(spriteSetId, spriteIds, (def, data) => {
       writeTileCollision(def, chosen, data.spriteWidth, data.spriteHeight)
     })
   }
@@ -223,11 +226,10 @@ export class SheetEdits {
    *
    * Unlike {@link setTileCollisions} there is no preset to validate
    * against: the shapes come from the editor's own draft, already
-   * snapped to the tile grid. Like the pictograms it leaves no undo
-   * entry — see TODO.md.
+   * snapped to the tile grid.
    */
-  setTileShapes(spriteSetId: string, spriteId: number, shapes: readonly ColliderShape[]): void {
-    this._mutateSpriteTiles(spriteSetId, [spriteId], (def) => writeTileShapes(def, shapes))
+  setTileShapes(spriteSetId: string, spriteId: number, shapes: readonly ColliderShape[]): TileChange | null {
+    return this.changeTiles(spriteSetId, [spriteId], (def) => writeTileShapes(def, shapes))
   }
 
   /** Set / clear a tile's surface kind (`tileProperties.surface`) on a sprite-set descriptor. */
@@ -261,32 +263,57 @@ export class SheetEdits {
   }
 
   /** Make tiles bridges, or no bridges any more. `null` when nothing changed. */
-  setTileBridges(spriteSetId: string, spriteIds: readonly number[], on: boolean): UndoOffer | null {
+  setTileBridges(spriteSetId: string, spriteIds: readonly number[], on: boolean): TileChange | null {
     return this.changeTiles(spriteSetId, spriteIds, (def) => writeTileBridge(def, on))
   }
 
-  /** Change what tiles block or carry; the Undo takes back just that. `null` when nothing changed. */
+  /**
+   * Change what tiles block or carry: one step with one Undo. `null` when
+   * nothing changed. The Undo takes the change back where a tile still reads as
+   * it was left, and says which ones a friend has changed since. It is gone once
+   * every tile was changed again here: then the newer change has an Undo.
+   */
   changeTiles(
     spriteSetId: string,
     spriteIds: readonly number[],
-    change: (def: SpriteSetData['sprites'][number]) => void,
-  ): UndoOffer | null {
+    change: (def: SpriteSetData['sprites'][number], data: SpriteSetData) => void,
+  ): TileChange | null {
     const resource = this.resource
-    const wanted = new Set(spriteIds)
-    const read = () =>
-      new Map(
-        (resource?.spriteSets.get(spriteSetId)?.data?.sprites ?? [])
-          .filter(({ id }) => wanted.has(id))
-          .map(({ id, solid, colliders, tileProperties }) => [id, { solid, colliders, tileProperties }]),
-      )
-    const before = read()
-    const state = () => JSON.stringify([...read()])
-    const was = state()
+    const tiles = () =>
+      new Map((resource?.spriteSets.get(spriteSetId)?.data?.sprites ?? []).map((def) => [def.id, def]))
+    const before = tiles()
     this._mutateSpriteTiles(spriteSetId, spriteIds, change)
-    if (state() === was) return null
+    const after = tiles()
+    const changed = [...new Set(spriteIds)].flatMap((id) => {
+      const [old, now] = [before.get(id), after.get(id)]
+      const facts = old && now ? changedFacts(old, now) : []
+      return old && now && facts.length > 0
+        ? [{ id, key: `${spriteSetId}/${id}`, facts, isMet: blocksOtherwise(old, now) }]
+        : []
+    })
+    if (changed.length === 0) return null
+
+    const mine = {}
+    const earlier = new Map(changed.map(({ key }) => [key, this._lastChange.get(key)]))
+    for (const { key } of changed) this._lastChange.set(key, mine)
+    const newest = () => changed.filter(({ id, key }) => this._lastChange.get(key) === mine && tiles().has(id))
     return {
-      left: () => this.resource === resource && state(),
-      undo: () => this._mutateSpriteTiles(spriteSetId, spriteIds, (def) => Object.assign(def, before.get(def.id))),
+      count: changed.filter(({ isMet }) => isMet).length,
+      left: () => this.resource === resource && newest().length > 0,
+      undo: () => {
+        const now = tiles()
+        const own = newest()
+        const back = new Map(own.filter(({ id, facts }) => isAsLeft(now.get(id)!, facts)).map((one) => [one.id, one]))
+        for (const { key } of own) {
+          const older = earlier.get(key)
+          if (older) this._lastChange.set(key, older)
+          else this._lastChange.delete(key)
+        }
+        if (back.size > 0)
+          this._mutateSpriteTiles(spriteSetId, [...back.keys()], (def) => takeBack(def, back.get(def.id)!.facts))
+        const kept = own.length - back.size
+        if (kept > 0) this._events.emit('notice', { kind: 'tiles-kept', count: kept, isAll: back.size === 0 })
+      },
     }
   }
 
