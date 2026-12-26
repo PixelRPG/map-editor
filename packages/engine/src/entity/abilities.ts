@@ -1,5 +1,6 @@
 import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { ComponentSpec, ComponentSpecRegistry } from './component-spec.ts'
+import { enemyLevelOf, withEnemyLevel } from './enemy-level.ts'
 import { chasesHero } from './round.ts'
 
 /**
@@ -96,10 +97,13 @@ export function withoutAbility(
   kept: readonly string[] = [],
 ): ComponentData[] {
   const gone = components[index]
+  // An enemy got the hearts of its level, and they are its own only while it is on one.
+  const level = gone?.type === 'hostile' ? enemyLevelOf(components) : null
+  const asBrought = (need: ComponentData) => (level ? withEnemyLevel([need], level) : []).concat(need)
   let left = components.filter((component) => component !== gone)
   for (const need of gone ? needsOf([gone.type], registry, components) : []) {
     const at = components.findIndex(({ type }) => type === need.type)
-    if (at < 0 || kept.includes(need.type) || !isSame(components[at], need)) continue
+    if (at < 0 || kept.includes(need.type) || !asBrought(need).some((one) => isSame(components[at], one))) continue
     // Without a setting it looks the same whoever gave it. What was there first was not brought.
     if (Object.keys(need).length === 1 && at < index) continue
     const others = left.filter((component) => component !== components[at])
