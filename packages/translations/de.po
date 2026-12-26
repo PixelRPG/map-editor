@@ -2854,8 +2854,8 @@ msgid "Its file is “%s”. What you build with it is kept."
 msgstr "Die Datei heißt „%s“. Was du damit baust, bleibt erhalten."
 
 #, javascript-format
-msgid "Its file “%s” is broken or missing. The rest of your game is fine."
-msgstr "Ihre Datei „%s“ ist kaputt oder fehlt. Der Rest deines Spiels ist in Ordnung."
+msgid "Its file “%s” is missing, broken or from a newer app. The rest of your game is fine."
+msgstr "Ihre Datei „%s“ fehlt, ist kaputt oder kommt aus einer neueren App. Der Rest deines Spiels ist in Ordnung."
 
 msgid "Its layer is locked."
 msgstr "Die Ebene ist gesperrt."

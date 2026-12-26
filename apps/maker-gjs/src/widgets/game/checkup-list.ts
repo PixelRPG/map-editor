@@ -122,7 +122,7 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
     case 'map-missing':
       return {
         title: _('The map “%s” did not open').replace('%s', () => fact.name),
-        subtitle: _('Its file “%s” is broken or missing. The rest of your game is fine.').replace(
+        subtitle: _('Its file “%s” is missing, broken or from a newer app. The rest of your game is fine.').replace(
           '%s',
           () => fact.file,
         ),
