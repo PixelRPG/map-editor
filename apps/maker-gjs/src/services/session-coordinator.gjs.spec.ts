@@ -81,7 +81,7 @@ function person({ named = true, open = null as string | null, opens = false, sto
     goAlone: () => seen.push('alone'),
     settle: () => ({ gone: [], own: { path: COPY, name: 'Demo', version: 1 } }),
     joined() {},
-    sameAsHost: (path: string) => seen.push(`= ${path}`),
+    sameAsHostNow: async (path: string) => seen.push(`= ${path}`),
   } as unknown as SharedCopies
   const sessions = new SessionCoordinator(ctx, backend, copies, new SharingCodes(() => `${root}/codes.json`))
   sessions.start()

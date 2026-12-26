@@ -83,6 +83,7 @@ import togetherModelSuite from './services/together-model.spec.js'
 import playerOptionsSummarySuite from './services/player-options-summary.model.spec.js'
 import projectCrossingSuite from './services/project-crossing.spec.js'
 import projectLoaderSuite from './services/project-loader.spec.js'
+import folderDigestSuite from './services/folder-digest.gjs.spec.js'
 import sharedCopiesSuite from './services/shared-copies.gjs.spec.js'
 import whoChangedSuite from './services/who-changed.spec.js'
 import wayBackControllerSuite from './services/way-back-controller.spec.js'
@@ -305,6 +306,7 @@ const PARTS = {
     linkRowSuite,
     recentProjectsSuite,
     sharedCopiesSuite,
+    folderDigestSuite,
     sharingCodesSuite,
     thingsCalledSuite,
     sandboxPathSuite,

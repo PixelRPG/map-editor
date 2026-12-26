@@ -275,7 +275,7 @@ export class SessionCoordinator {
       svc.on('nearby-changed', () => this._wayBack.look()),
       svc.on('in-step', () => {
         // An app that is killed cannot do it any more, and its copy would count as built on alone.
-        if (this._copyPath && this.ctx.storeEdits()) this.copies.sameAsHost(this._copyPath)
+        if (this._copyPath && this.ctx.storeEdits()) void this.copies.sameAsHostNow(this._copyPath)
       }),
       svc.on('games-differ', (what) => this._together.sayGamesDiffer(what)),
     ]
