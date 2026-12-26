@@ -53,6 +53,24 @@ export default async () => {
       expect(seen).toStrictEqual(['Sign: Hello', 'Sign: Bye'])
     })
 
+    await it('says that the words are missing when somebody has none, once for each press', async () => {
+      const { events, seen } = rig(undefined, ['', { en: '  ' }])
+      let told = 0
+      events.on(EngineEvent.WORDS_MISSING, () => told++)
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'up' })
+      expect([told, seen]).toStrictEqual([1, []])
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'up' })
+      expect(told).toBe(2)
+    })
+
+    await it('misses no words where there are some', async () => {
+      const { events } = rig()
+      let told = 0
+      events.on(EngineEvent.WORDS_MISSING, () => told++)
+      events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'up' })
+      expect(told).toBe(0)
+    })
+
     await it('uses the active language', async () => {
       const { events, seen } = rig('de')
       events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'up' })

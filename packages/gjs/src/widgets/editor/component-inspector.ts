@@ -65,6 +65,9 @@ import { wholeChoices } from '../common/whole-choices.ts'
 import { rememberFocus } from './keep-focus.ts'
 import type { QuestionChoice } from './question-picker.model.ts'
 
+/** The first line a thing says, or the button for one, by which a link finds it. */
+export const FIRST_LINE_NAME = 'first-line'
+
 /** What an action wants to be shown on a map. */
 export type ActionMapQuestion =
   /** Where a teleport goes; `targetMapId` is the map it goes to so far. */
@@ -992,6 +995,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       // The buttons below the lines stay the same ones.
       list.remove_all()
       built = lines.map((_line, i) => buildLine(i))
+      addRow.name = built.length === 0 ? FIRST_LINE_NAME : ''
+      if (built.length > 0) built[0].name = FIRST_LINE_NAME
       for (const row of built) list.append(row)
       list.append(addRow)
       if (this._offersQuestion) list.append(askRow)

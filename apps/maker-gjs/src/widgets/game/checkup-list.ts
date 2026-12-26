@@ -298,6 +298,18 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('Put it further away, so there is time to look around first.')}`,
       }
     }
+    case 'without-words': {
+      const { name, mapName, others } = fact
+      return {
+        title:
+          others === 0
+            ? _('“%s” has nothing to say').replace('%s', () => name)
+            : ngettext('“%s” and %d more have nothing to say', '“%s” and %d more have nothing to say', others)
+                .replace('%d', String(others))
+                .replace('%s', () => name),
+        subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('Nothing happens when your hero talks to them. Write some words.')}`,
+      }
+    }
     case 'gold-in-vain': {
       const { name, mapName, others } = fact
       return {

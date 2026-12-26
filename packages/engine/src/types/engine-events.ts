@@ -64,6 +64,7 @@ export enum EngineEvent {
   WALKED_ONTO_TILE = 'walked-onto-tile',
   TELEPORT_REQUESTED = 'teleport-requested',
   TARGET_MISSING = 'target-missing',
+  WORDS_MISSING = 'words-missing',
   WAY_BLOCKED = 'way-blocked',
   ITEM_PICKED_UP = 'item-picked-up',
   ITEM_TAKEN = 'item-taken',
@@ -437,6 +438,11 @@ export interface EngineEventMap {
    * anywhere. Like {@link EngineEvent.ITEM_MISSING}, only the maker says it.
    */
   [EngineEvent.TARGET_MISSING]: Record<string, never>
+  /**
+   * The player pressed the button at somebody who is made to say something and
+   * has no words yet. Like {@link EngineEvent.ITEM_MISSING}, only the maker says it.
+   */
+  [EngineEvent.WORDS_MISSING]: Record<string, never>
   /**
    * The player wants the hero where nobody gets: they are held against `tiles`,
    * or one of them was tapped. Once until they go on or meet another tile. The

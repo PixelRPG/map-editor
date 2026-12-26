@@ -2902,6 +2902,9 @@ msgstr "Es endet auf %1$s. Deine Spielfigur kommt nicht zu „%2$s“ auf %3$s, 
 msgid "It goes to the autosave, never over a save the player made."
 msgstr "Das geht in den automatischen Spielstand, nie über einen selbst gespeicherten."
 
+msgid "It has nothing to say yet. Write some words here."
+msgstr "Hier gibt es noch nichts zu sagen. Schreib ein paar Worte hinein."
+
 msgid "It has the new name everywhere"
 msgstr "Es heißt jetzt überall so"
 
@@ -3797,6 +3800,10 @@ msgstr "Noch keine Kacheln"
 msgid "No tilesets yet. Add a pack or import one to start painting maps."
 msgstr "Noch keine Kachelsätze. Füge ein Paket hinzu oder importiere einen, um Karten zu malen."
 
+#. Translators: said in a test run after the hero talked to a person or read a sign without any text.
+msgid "No words yet. Write some."
+msgstr "Noch keine Worte. Schreib welche."
+
 msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr "Noch keine Zonen. Markiere einen Bereich der Karte, zum Beispiel für eigene Musik oder Stimmung."
 
@@ -3962,6 +3969,9 @@ msgstr "Hier passiert im Spiel noch nichts"
 
 msgid "Nothing happens in it yet"
 msgstr "Hier passiert noch nichts"
+
+msgid "Nothing happens when your hero talks to them. Write some words."
+msgstr "Wenn deine Spielfigur hingeht und reden will, passiert nichts. Schreib ein paar Worte."
 
 msgid "Nothing happens yet. Add what should happen after this answer."
 msgstr "Noch passiert nichts. Füge hinzu, was nach dieser Antwort passieren soll."
@@ -7511,6 +7521,12 @@ msgstr[0] "„%s“ und %d weitere Figur können nicht besiegt werden"
 msgstr[1] "„%s“ und %d weitere Figuren können nicht besiegt werden"
 
 #, javascript-format
+msgid "“%s” and %d more have nothing to say"
+msgid_plural "“%s” and %d more have nothing to say"
+msgstr[0] "„%s“ und %d weitere Sache haben nichts zu sagen"
+msgstr[1] "„%s“ und %d weitere Sachen haben nichts zu sagen"
+
+#, javascript-format
 msgid "“%s” and %d more say and do nothing in the game"
 msgid_plural "“%s” and %d more say and do nothing in the game"
 msgstr[0] "„%s“ und %d weitere sagen und tun im Spiel nichts"
@@ -7575,6 +7591,10 @@ msgstr "Den Gegenstand hat „%s“, und deine Spielfigur kommt nicht hin."
 #, javascript-format
 msgid "“%s” has no round to walk yet"
 msgstr "„%s“ hat noch keine Runde"
+
+#, javascript-format
+msgid "“%s” has nothing to say"
+msgstr "„%s“ hat nichts zu sagen"
 
 #, javascript-format
 msgid "“%s” is already in this project"

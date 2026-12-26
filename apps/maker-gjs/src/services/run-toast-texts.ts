@@ -10,6 +10,12 @@ export function targetMissingToastText(): string {
   return _('It leads nowhere yet. Choose a map.')
 }
 
+/** The same for somebody who is made to talk and has nothing to say. */
+export function wordsMissingToastText(): string {
+  // Translators: said in a test run after the hero talked to a person or read a sign without any text.
+  return _('No words yet. Write some.')
+}
+
 /** A bridge of a game older than them stops the hero, or stairs, a ladder, an open door. */
 export function oldBridgeToastText(isBridge: boolean): string {
   return isBridge ? _('This bridge is still a wall.') : _('Your hero cannot walk on this yet.')

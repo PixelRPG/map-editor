@@ -23,6 +23,7 @@ import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { askerOf } from '../format/questions.ts'
+import { lacksWords } from '../services/action-word.ts'
 import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts'
 import type { FindPlacement } from '../services/friend-home.ts'
 import { isLineFullFor, LINE_IS_FULL } from '../services/friend-line.ts'
@@ -254,7 +255,10 @@ export class EventActionSystem extends System {
           ...dialogueSteps(entity.get(DialogueComponent), this.languages, this.locale),
           ...(entity.get(EventActionsComponent)?.actions ?? []),
         ]
-        if (actions.length === 0) return
+        if (actions.length === 0) {
+          if (by === 'action-button' && lacksWords(entity)) this.events.emit(EngineEvent.WORDS_MISSING, {})
+          return
+        }
         this.start(entity, actions, by, playerId ?? this.localPlayerId)
       }),
     )

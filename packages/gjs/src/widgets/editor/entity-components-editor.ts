@@ -21,6 +21,7 @@ import {
   isPerson,
   missingNeeds,
   missingTrigger,
+  needsWords,
   isDraftCondition,
   type Named,
 } from '@pixelrpg/engine'
@@ -860,6 +861,9 @@ export class EntityComponentsEditor extends Adw.Bin {
   /** On a map the words that moved leave an empty line behind, which looks as if they were lost. */
   private _whySilent(): string | null {
     if (chasesHero(this._components)) return _('It chases your hero and does not talk.')
+    if (!this._isHero && needsWords({ components: this._components, states: this._states })) {
+      return _('It has nothing to say yet. Write some words here.')
+    }
     const list = this._components.find(({ type }) => type === 'actions')?.actions as ActionData[] | undefined
     const first = list?.[0]
     const talksBelow = first?.type === 'if' && leadingTexts(first.otherwise ?? []).length > 0

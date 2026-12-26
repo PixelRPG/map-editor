@@ -103,6 +103,19 @@ export default async () => {
       ])
     })
 
+    await it('hints at people without words, and leads to the empty line of each', async () => {
+      const row = { kind: 'words' }
+      const mutes = ['ann', 'bob'].map((id) => ({ mapId: 'forest', placementId: id, name: id }))
+      const [found, ...more] = buildGameCheckup({ ...healthy, withoutWords: mutes })
+      expect([found.severity, more.length]).toStrictEqual(['hint', 0])
+      expect(found.fact).toStrictEqual({ kind: 'without-words', name: 'ann', mapName: 'Kokiri Forest', others: 1 })
+      expect(found.link).toStrictEqual({ action: 'win.focus-placement', target: ['forest', 'ann'], row })
+      expect(found.places?.map(({ link }) => [link?.target, link?.row])).toStrictEqual([
+        [['forest', 'ann'], row],
+        [['forest', 'bob'], row],
+      ])
+    })
+
     await it('hints at the first enemy that sees the hero at the start, and leads to it', async () => {
       const seen = ['wolf-1', 'wolf-2'].map((placementId) => ({ mapId: 'forest', placementId, name: 'Wolf' }))
       const [row, ...more] = buildGameCheckup({ ...healthy, seenAtTheStart: seen })

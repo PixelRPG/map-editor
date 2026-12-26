@@ -79,6 +79,7 @@ import {
   revealNamed,
   revealWords,
   START_BUTTON_NAME,
+  FIRST_LINE_NAME,
   PRESENCE_ROW_NAME,
   stateRowName,
 } from '@pixelrpg/gjs'
@@ -141,7 +142,12 @@ import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { type KnownThing, laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
 import { doorForHouse } from '../services/ready-made.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
-import { itemMissingToastText, oldBridgeToastText, targetMissingToastText } from '../services/run-toast-texts.ts'
+import {
+  itemMissingToastText,
+  oldBridgeToastText,
+  targetMissingToastText,
+  wordsMissingToastText,
+} from '../services/run-toast-texts.ts'
 import { mendOldBridges } from '../services/old-bridges.ts'
 import { starterOf } from '../services/starter-names.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
@@ -1459,6 +1465,7 @@ export class ApplicationWindow
       },
       itemMissing: () => this._toasts.showRunToast(itemMissingToastText()),
       targetMissing: () => this._toasts.showRunToast(targetMissingToastText()),
+      wordsMissing: () => this._toasts.showRunToast(wordsMissingToastText()),
       wayBlocked: (where) => this._bridgeNotice.blocked(where),
       dialogueClosed: () => this._toasts.textBoxClosed(),
       afterFrame: (then) => this._afterFrame(then),
@@ -3257,6 +3264,7 @@ export class ApplicationWindow
       if (row.kind === 'state') revealNamed(page, stateRowName(row.state), isStillHere)
       else if (row.kind === 'presence') revealNamed(page, PRESENCE_ROW_NAME, isStillHere)
       else if (row.kind === 'start') revealNamed(page, START_BUTTON_NAME, isStillHere)
+      else if (row.kind === 'words') revealNamed(page, FIRST_LINE_NAME, isStillHere)
       else showWords()
     }
   }

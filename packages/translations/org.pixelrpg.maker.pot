@@ -2902,6 +2902,9 @@ msgstr ""
 msgid "It goes to the autosave, never over a save the player made."
 msgstr ""
 
+msgid "It has nothing to say yet. Write some words here."
+msgstr ""
+
 msgid "It has the new name everywhere"
 msgstr ""
 
@@ -3797,6 +3800,10 @@ msgstr ""
 msgid "No tilesets yet. Add a pack or import one to start painting maps."
 msgstr ""
 
+#. Translators: said in a test run after the hero talked to a person or read a sign without any text.
+msgid "No words yet. Write some."
+msgstr ""
+
 msgid "No zones yet. Mark an area of the map, for example to give it its own music or mood."
 msgstr ""
 
@@ -3961,6 +3968,9 @@ msgid "Nothing happens here in the game yet"
 msgstr ""
 
 msgid "Nothing happens in it yet"
+msgstr ""
+
+msgid "Nothing happens when your hero talks to them. Write some words."
 msgstr ""
 
 msgid "Nothing happens yet. Add what should happen after this answer."
@@ -7510,6 +7520,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "“%s” and %d more have nothing to say"
+msgid_plural "“%s” and %d more have nothing to say"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "“%s” and %d more say and do nothing in the game"
 msgid_plural "“%s” and %d more say and do nothing in the game"
 msgstr[0] ""
@@ -7573,6 +7589,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” has no round to walk yet"
+msgstr ""
+
+#, javascript-format
+msgid "“%s” has nothing to say"
 msgstr ""
 
 #, javascript-format

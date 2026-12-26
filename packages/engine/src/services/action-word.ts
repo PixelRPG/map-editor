@@ -70,6 +70,11 @@ export function actionWord(
   return gives ? ACTION_WORDS.take : ACTION_WORDS.look
 }
 
+/** Whether `thing` is made to say something and has no words yet, so that a press on it does nothing. */
+export function lacksWords(thing: Entity): boolean {
+  return thing.has(DialogueComponent) && actionWord(thing) === null
+}
+
 /** Whether `step` only chooses between words ("Say something else when…"), as a sign can. */
 function choosesWords(step: ActionData | undefined): boolean {
   if (step?.type !== 'if' || !step.otherwise) return false

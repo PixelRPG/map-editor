@@ -96,6 +96,29 @@ export function enemyAndBack(): { steps: string[][]; note: string | null; after:
   return { steps, note, after: said() }
 }
 
+/** What stands above the words of a person: while there are none, once one is stored, and with words from the start. */
+export function noteOfWords(): (string | null)[] {
+  Adw.init()
+  const parts = (...lines: string[]): ComponentData[] => [
+    { type: 'dialogue', lines },
+    { type: 'trigger', on: 'action-button' },
+  ]
+  const noteOf = (editor: EntityComponentsEditor) => {
+    const words = [...editor['_editors'].values()].find(
+      (one): one is ComponentInspector => one instanceof ComponentInspector && one.componentType === 'dialogue',
+    )
+    return { words, said: words?.description || null }
+  }
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  editor.setEntity({ id: 'p', name: 'Anna', components: parts('') })
+  const { words, said } = noteOf(editor)
+  words?.emit('data-changed', JSON.stringify({ type: 'dialogue', lines: ['Hello'] }))
+  const after = noteOf(editor).said
+  editor.setEntity({ id: 'q', name: 'Bob', components: parts('Hi') })
+  return [said, after, noteOf(editor).said]
+}
+
 /** The titles of the rows of a person with hearts, before and after they became an enemy. */
 export function rowsOfAnEnemy(): { before: string[]; after: string[] } {
   Adw.init()

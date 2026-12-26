@@ -179,6 +179,7 @@ export interface EngineControllerEvents {
   'thing-triggered': { placementId: string }
   'item-missing': EngineEventMap[EngineEvent.ITEM_MISSING]
   'target-missing': EngineEventMap[EngineEvent.TARGET_MISSING]
+  'words-missing': EngineEventMap[EngineEvent.WORDS_MISSING]
   'way-blocked': EngineEventMap[EngineEvent.WAY_BLOCKED]
   /** What a player holds or wears changed; `auto` = a pickup equipped itself. */
   'equipment-changed': EquipmentChangedPayload
@@ -778,6 +779,7 @@ export class EngineController {
         }),
         engine.events.on(EngineEvent.ITEM_MISSING, (payload) => this._events.emit('item-missing', payload)),
         engine.events.on(EngineEvent.TARGET_MISSING, (payload) => this._events.emit('target-missing', payload)),
+        engine.events.on(EngineEvent.WORDS_MISSING, (payload) => this._events.emit('words-missing', payload)),
         engine.events.on(EngineEvent.WAY_BLOCKED, (payload) => this._events.emit('way-blocked', payload)),
         engine.events.on(EngineEvent.EQUIPMENT_CHANGED, (payload) => this._events.emit('equipment-changed', payload)),
         engine.events.on(EngineEvent.FLAG_SET, (payload) => this._events.emit('flag-set', payload)),

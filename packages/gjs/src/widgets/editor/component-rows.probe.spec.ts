@@ -40,6 +40,10 @@ export default async () => {
       expect(after || null).toBe(null)
     })
 
+    await it('says of somebody without words that they are missing, until there are some', async () => {
+      expect(probe.noteOfWords()).toStrictEqual(['It has nothing to say yet. Write some words here.', null, null])
+    })
+
     await it('says one number for what an enemy does to the hero', async () => {
       const { before, after } = probe.rowsOfAnEnemy()
       expect([before.includes('Attack'), before.includes('Touch damage')]).toStrictEqual([true, false])

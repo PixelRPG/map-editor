@@ -249,6 +249,7 @@ import answersInARunSuite from './engine/answers-in-a-run.spec.js'
 import questionsSuite from './format/questions.spec.js'
 import abilitiesSuite from './entity/abilities.spec.js'
 import canTalkSuite from './entity/can-talk.spec.js'
+import needsWordsSuite from './entity/needs-words.spec.js'
 import personUsagesSuite from './format/person-usages.spec.js'
 import hitEffectSuite from './systems/hit-effect.system.spec.js'
 import lungeSuite from './systems/lunge.system.spec.js'
@@ -727,6 +728,7 @@ const PARTS = {
     speakerInFrontSuite,
     abilitiesSuite,
     canTalkSuite,
+    needsWordsSuite,
     hitEffectSuite,
     lungeSuite,
     enemyHeartsSuite,
