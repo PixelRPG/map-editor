@@ -15,6 +15,7 @@ import { run } from '@gjsify/unit'
 // when one gets much slower than the others.
 import editHistoriesSuite from './utils/edit-histories.spec.js'
 import stepsOfAMapSuite from './engine/steps-of-a-map.spec.js'
+import thingsInARunSuite from './engine/things-in-a-run.spec.js'
 import commandHistorySuite from './engine/command-history.spec.js'
 import objectPreviewSuite from './services/object-preview.spec.js'
 import startFlagSuite from './services/start-flag.spec.js'
@@ -350,6 +351,7 @@ import zoomSuite from './utils/zoom.spec.js'
 
 const PARTS = {
   first: {
+    thingsInARunSuite,
     editOperationsSuite,
     objectPreviewSuite,
     startFlagSuite,

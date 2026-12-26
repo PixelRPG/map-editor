@@ -72,6 +72,8 @@ import { stepPausedScene } from './paused-step.ts'
  * parameters.
  */
 export interface MapSceneOptions {
+  /** Build no things with the scene: a run begins right after and does, see {@link MapScene.rebuildThings}. */
+  leavesThings?: boolean
   /** Project entity library — resolves `defId` placements at spawn time. */
   entityLibrary?: readonly EntityDefinition[]
   /** The project's authored-text languages (`GameProjectData.languages`). */
@@ -215,7 +217,10 @@ export class MapScene extends Scene {
     this.world.add(new TileEditorSystem(events))
     this.world.add(new SelectionHighlightSystem())
     this.world.add(new RouteOverlaySystem(mapResource, events))
-    this.world.add(new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry, () => this.awayIds()))
+    if (!options.leavesThings)
+      this.world.add(
+        new ObjectSpawnSystem(mapResource, this.entityLibrary, this.componentRegistry, () => this.awayIds()),
+      )
 
     this.addGameSystems()
 
@@ -371,13 +376,17 @@ export class MapScene extends Scene {
    * or led away. A run gets it as its record has it.
    */
   rebuildThings(): void {
-    // With what only the run knew, like something an enemy dropped.
-    for (const entity of [...this.world.entities]) if (entity.has(PlacementIdComponent)) this.removeEntity(entity)
+    this.removeThings()
     const taken = isRuntimeModeActive(this) ? SessionState.get(this, GameSaveStateComponent)?.world.removedThings : []
     for (const placement of this.mapResource.mapData?.objectPlacements ?? []) {
       if (!taken?.includes(placement.id)) this.spawnPlacement(placement)
     }
     if (SessionState.get(this, EditorViewModeComponent)?.dimInactiveLayers) applyEditorViewMode(this)
+  }
+
+  /** Take every placed thing off the map, with what only the run knew, like something an enemy dropped. */
+  removeThings(): void {
+    for (const entity of [...this.world.entities]) if (entity.has(PlacementIdComponent)) this.removeEntity(entity)
   }
 
   /**

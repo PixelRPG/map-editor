@@ -105,6 +105,9 @@ const receiver = () => ({
   currentFrameWheel: [],
 })
 
+/** The input every scene of Excalibur has beside that of the engine: the scene updates it, `retireScene` lets go of it. */
+const sceneInput = () => ({ update() {}, setEnabled() {}, pointers: { ...receiver(), detach() {} } })
+
 /** What `ex.Engine` does for the loader: hold scenes and initialise the one it goes to. */
 function fakeExcalibur() {
   const scenes: Record<string, Scene> = {}
@@ -225,7 +228,7 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void, op
     },
     /** Whole frames of the scene, the way Excalibur steps it: a pause is decided there. */
     frame(times = 1, elapsedMs = 16) {
-      Object.assign(scene(), { input: { update() {}, pointers: receiver() }, _isInitialized: true })
+      Object.assign(scene(), { input: sceneInput(), _isInitialized: true })
       Object.assign(scene().camera, { _screen: excalibur.screen })
       for (let i = 0; i < times; i++) scene().update(excalibur as unknown as ExcaliburEngine, elapsedMs)
     },

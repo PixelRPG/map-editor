@@ -554,9 +554,8 @@ export class MapResource implements Loadable<TileMap> {
    * hatching) ask the same question the collider build asks, instead of
    * re-deriving solidity from sprite definitions and drifting from it.
    *
-   * `memo` is an optional per-pass cache for the definition lookup,
-   * which is a linear scan of the sprite set: a full-map pass over a
-   * 1024-tile set is otherwise dominated by it. It is deliberately
+   * `memo` is an optional per-pass cache for what a definition means,
+   * for a full-map pass over a few sprites. It is deliberately
    * caller-owned and short-lived — a cache kept across passes would
    * have to be invalidated on every descriptor edit.
    */
@@ -606,7 +605,10 @@ export class MapResource implements Loadable<TileMap> {
   }
 
   private definitionOf(spriteSetId: string, spriteId: number) {
-    return this.spriteSetResources.get(spriteSetId)?.data?.sprites.find((s) => s.id === spriteId)
+    const sprites = this.spriteSetResources.get(spriteSetId)?.data?.sprites
+    // Asked for every tile of a map, and a sheet of a thousand almost always lists them in order.
+    const there = sprites?.[spriteId]
+    return there?.id === spriteId ? there : sprites?.find((s) => s.id === spriteId)
   }
 
   getAllSpriteSetResources(): Map<string, SpriteSetResource> {

@@ -1,4 +1,13 @@
-import { Actor, CollisionType, type Entity } from 'excalibur'
+import {
+  ActionsComponent,
+  Actor,
+  BodyComponent,
+  ColliderComponent,
+  CollisionType,
+  type Entity,
+  MotionComponent,
+  PointerComponent,
+} from 'excalibur'
 import { EntityStatesComponent, PlacementIdComponent, TileTransformComponent } from '../components/index.ts'
 import {
   conditionStateFor,
@@ -63,7 +72,8 @@ export function buildPlacementEntity(
     // damage, triggers) is a tile/pixel distance test, never a physics
     // event. A default `Passive` actor would still be scanned against the
     // tilemap's boxes by the broadphase every run frame (2,070 of them on
-    // the 256x256 bench map: 25 ms), so the box stays only as geometry.
+    // the 256x256 bench map: 25 ms), so the box stays only as geometry; see
+    // also `takeOffUnused`.
     collisionType: CollisionType.PreventCollision,
   })
   actor.addComponent(new TileTransformComponent(placement.tileX, placement.tileY, placement.layerId))
@@ -97,6 +107,10 @@ export function buildPlacementEntity(
     runtimeStates.activeStateId = active?.id ?? null
     actor.addComponent(runtimeStates)
   }
+  takeOffUnused(
+    actor,
+    components.some(({ type }) => registry[type]?.moves),
+  )
   applyPlacementGraphic(actor, shown, mapResource, registry, options)
 
   const layer = layersById.get(placement.layerId)
@@ -106,6 +120,22 @@ export function buildPlacementEntity(
   if (!isLayerVisible(mapResource, placement.layerId)) actor.graphics.isVisible = false
 
   return actor
+}
+
+/**
+ * Excalibur computes something for each of these parts in every step of a run,
+ * for the lamp at the far end of the map too, and with a thousand things a slow
+ * phone gets no further. Nobody asks for them: a thing is clicked, touched and
+ * hit by its tile, and only somebody who walks or can be pushed has a speed (`moves` of its specs).
+ * A state never changes who that is (`OVERLAYABLE_COMPONENT_TYPES`).
+ */
+function takeOffUnused(actor: Actor, moves: boolean): void {
+  actor.removeComponent(ColliderComponent, true)
+  actor.removeComponent(PointerComponent, true)
+  actor.removeComponent(ActionsComponent, true)
+  if (moves) return
+  actor.removeComponent(BodyComponent, true)
+  actor.removeComponent(MotionComponent, true)
 }
 
 /**

@@ -14,16 +14,27 @@ const KEYS = {
   ArrowDown: { keyCode: 40 },
 }
 
-export async function openChrome(address, { width, height, touch = false, ratio = 1, languages = 'en-US,en' }) {
+export async function openChrome(
+  address,
+  {
+    width,
+    height,
+    touch = false,
+    ratio = 1,
+    languages = 'en-US,en',
+    graphics = false,
+    slowdown = Number(process.env.SLOWDOWN ?? 1),
+  },
+) {
   const { url, close, pid } = await startBrowser(
     process.env.CHROME ?? 'google-chrome',
     'chrome',
     (profile) => [
       '--headless=new',
       '--no-first-run',
-      '--disable-gpu',
-      // WebGL without a graphics card.
+      // WebGL without a graphics card, and with it where somebody measures.
       '--enable-unsafe-swiftshader',
+      ...(graphics ? ['--use-angle=gl-egl', '--ignore-gpu-blocklist'] : ['--disable-gpu']),
       `--accept-lang=${languages}`,
       '--remote-debugging-port=0',
       `--user-data-dir=${profile}`,
@@ -49,7 +60,6 @@ export async function openChrome(address, { width, height, touch = false, ratio 
   await Promise.all([page('Runtime.enable'), page('Log.enable'), page('Page.enable')])
   await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: ratio, mobile: touch })
   if (touch) await page('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
-  const slowdown = Number(process.env.SLOWDOWN ?? 1)
   if (slowdown > 1) await page('Emulation.setCPUThrottlingRate', { rate: slowdown })
   await page('Page.navigate', { url: address })
 
@@ -71,6 +81,8 @@ export async function openChrome(address, { width, height, touch = false, ratio 
     pid,
     errors,
     close,
+    /** Anything else the protocol can do, such as a profile. */
+    command: page,
     async evaluate(expression) {
       const { result, exceptionDetails } = await page('Runtime.evaluate', {
         expression,
