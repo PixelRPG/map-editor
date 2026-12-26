@@ -24,7 +24,8 @@ export declare const GTypeName: "PixelRpgObjectDetailPane";
  */
 export declare const InternalChildren: [
   "detail_stack",
-  "none_diagram_slot",
+  "none_slot",
+  "none_page",
   "none_templates",
   "place_button",
   "on_maps",
@@ -37,8 +38,9 @@ export declare const InternalChildren: [
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _detail_stack: Gtk.Stack;
-  _none_diagram_slot: Gtk.Box;
-  _none_templates: Gtk.FlowBox;
+  _none_slot: Gtk.Box;
+  _none_page: GObject.Object;
+  _none_templates: Gtk.ListBox;
   _place_button: Gtk.Button;
   _on_maps: GObject.Object;
   _name_row: Adw.EntryRow;

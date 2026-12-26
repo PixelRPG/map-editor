@@ -37,7 +37,7 @@ import type { AskingPlace } from './action-list-path.model.ts'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
 import { type BespokeEditorKey, bespokeEditorKeyFor } from './bespoke-editors.model.ts'
 import { renderedFieldsOf, unusedKeysOf } from './component-inspector.model.ts'
-import { ComponentInspector, type ComponentRefOptions } from './component-inspector.ts'
+import { ComponentInspector, type ComponentRefOptions, type LockAsk } from './component-inspector.ts'
 import {
   type AddableComponentGroup,
   addableComponentGroups,
@@ -64,6 +64,7 @@ import {
   lockOf,
   staysOpen,
 } from './door-lock.model.ts'
+import { gateOpenerOf, gateWith, isGateByHand } from './gate-lock.model.ts'
 import { sayGone } from './keep-focus.ts'
 import { PresenceGroup } from './presence-group.ts'
 import { questionOf } from './condition-model.ts'
@@ -217,6 +218,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   /** The thing as the host sent it. What no row here is about (its words in other languages, a field of a newer app) stays in it. */
   private _entity: EntityDefinition = { id: '', name: '', components: [] }
   private _states: EntityDefinition['states']
+  private _statesAreFixed = false
   private _stateCards = new Map<string, StateCard>()
   /** The state the running game resolved; `undefined` outside a run, `null` = base composition. */
   private _activeState: string | null | undefined
@@ -567,12 +569,12 @@ export class EntityComponentsEditor extends Adw.Bin {
       this._refOptions.askForLock?.((gate) => {
         // Something else may have been opened meanwhile.
         if (id === this._id) use(gate)
-      }, !staysOpen(this._lockable()))
+      }, this._lockAsk())
     }
     return new DoorLockGroup({
       // Somebody may have locked it while the question was open.
       lock: () => ask((gate) => this._mayLock() && this._lock(gate)),
-      change: () => ask((gate) => this._setActions(lockedWith(this._lockable(), gate))),
+      change: () => ask((gate) => void this._changeLock(gate)),
       unlock: () => this._unlock(),
     })
   }
@@ -651,6 +653,26 @@ export class EntityComponentsEditor extends Adw.Bin {
     for (const editor of this._editors.values()) if (editor instanceof EventActionListEditor) editor.showNew(block.id)
   }
 
+  private _lockAsk(): LockAsk {
+    const thing = this._lockable()
+    if (isDoor(thing)) return { remembers: !staysOpen(thing) }
+    return { isGate: true, keysOnly: this._statesAreFixed }
+  }
+
+  private async _changeLock(asking: readonly ActionData[]): Promise<void> {
+    if (isDoor(this._lockable())) return this._setActions(lockedWith(this._lockable(), asking))
+    const lost = gateWith(this._lockable(), asking)?.lost ?? []
+    const thing = this._id
+    if (lost.length > 0 && !(await this._mayGoToo(lost, _('Open it with a switch?'), _('Change')))) return
+    // A friend may have changed it while the question was open.
+    const next = this._id === thing ? gateWith(this._lockable(), asking) : null
+    if (!next || next.lost.length > lost.length) return
+    this._components = [...next.components]
+    this._states = [...next.states]
+    this._rebuild()
+    this._emitChange()
+  }
+
   private _unlock(): void {
     const lock = lockOf(this._lockable())
     if (!lock) return
@@ -678,10 +700,13 @@ export class EntityComponentsEditor extends Adw.Bin {
     const mayChange = !!this._refOptions.askForLock && 'actions' in this._offeredRegistry()
     const lock = mayChange ? lockOf(this._lockable()) : null
     const { items = [], flags = [] } = this._refOptions
-    const openers = lock?.switchFlag == null ? items : flags
-    const opener = lock?.switchFlag ?? lock?.itemId
-    if (lock) group.showLocked(openers.find(({ value }) => value === opener)?.label ?? null)
-    else if (mayChange && isLockedByHand(this._lockable())) group.showByHand()
+    const itemName = (id: string | null) => items.find(({ value }) => value === id)?.label ?? null
+    const flagName = (id: string | null) => flags.find(({ value }) => value === id)?.label ?? null
+    const gate = mayChange ? gateOpenerOf(this._lockable()) : null
+    if (lock) group.showLocked(lock.switchFlag === null ? itemName(lock.itemId) : flagName(lock.switchFlag))
+    else if (gate && 'itemId' in gate) group.showGate(itemName(gate.itemId), true)
+    else if (gate && 'switchFlag' in gate) group.showGate(flagName(gate.switchFlag), !this._statesAreFixed)
+    else if (mayChange && (isLockedByHand(this._lockable()) || isGateByHand(this._lockable()))) group.showByHand()
     else group.showOpen(this._mayLock())
   }
 
@@ -927,12 +952,16 @@ export class EntityComponentsEditor extends Adw.Bin {
     return [...this._editors.values()].find((editor) => editor instanceof EventActionListEditor)
   }
 
-  private _mayGoToo(others: readonly ActionData[]): Promise<boolean> {
+  private _mayGoToo(
+    others: readonly ActionData[],
+    heading = _('No longer say this?'),
+    destructiveLabel = _('Remove'),
+  ): Promise<boolean> {
     const list = this._actionList()
     return confirmDestructive(this, {
-      heading: _('No longer say this?'),
+      heading,
       body: `${_('This will not happen any more either:')}\n${others.map((action) => `• ${list?.titleOf(action) ?? ''}`).join('\n')}`,
-      destructiveLabel: _('Remove'),
+      destructiveLabel,
     })
   }
 
@@ -1099,6 +1128,12 @@ export class EntityComponentsEditor extends Adw.Bin {
     this.setActiveState(this._activeState)
   }
 
+  /** The host stores no states: those of one thing on a map are those of its kind. */
+  setStatesFixed(areFixed: boolean): void {
+    this._statesAreFixed = areFixed
+    this._refreshLockRow()
+  }
+
   /** Mark the card of the state the running game resolved; `undefined` (no run) marks none. */
   setActiveState(stateId: string | null | undefined): void {
     this._activeState = stateId
@@ -1112,6 +1147,8 @@ export class EntityComponentsEditor extends Adw.Bin {
     whenShown(this, () => {
       const editors = [...this._editors.values()]
       const list = editors.find((editor) => editor instanceof EventActionListEditor)
+      // What it says stands at the top of the page, and once more in its actions.
+      if (place && this._talkGroup?.goToLine(place.action)) return done()
       if (place && list) return list.reveal(place, done)
       const way = editors.find((editor) => editor instanceof ComponentInspector && editor.componentType === 'teleport')
       if (!place && way instanceof ComponentInspector) way.focusGoal()

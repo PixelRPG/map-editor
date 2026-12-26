@@ -116,6 +116,17 @@ export default async () => {
       ])
     })
 
+    await it('hints at an empty line, and leads to that line', async () => {
+      const row = { kind: 'step', place: { path: [], action: 'say' } } as const
+      const [found, ...more] = buildGameCheckup({
+        ...healthy,
+        emptyLines: [{ mapId: 'forest', placementId: 'ann', name: 'Ann', row }],
+      })
+      expect([found.severity, more.length]).toStrictEqual(['hint', 0])
+      expect(found.fact).toStrictEqual({ kind: 'empty-line', name: 'Ann', mapName: 'Kokiri Forest', others: 0 })
+      expect(found.link).toStrictEqual({ action: 'win.focus-placement', target: ['forest', 'ann'], row })
+    })
+
     await it('hints at the first enemy that sees the hero at the start, and leads to it', async () => {
       const seen = ['wolf-1', 'wolf-2'].map((placementId) => ({ mapId: 'forest', placementId, name: 'Wolf' }))
       const [row, ...more] = buildGameCheckup({ ...healthy, seenAtTheStart: seen })

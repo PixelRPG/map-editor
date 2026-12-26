@@ -1,5 +1,5 @@
 import type Gtk from '@girs/gtk-4.0'
-import type { CardGallery, SignalScope, TileInspector, TilePalette } from '@pixelrpg/gjs'
+import type { CardGallery, SignalScope, TileInspector } from '@pixelrpg/gjs'
 
 import { type TilesetSort, tilesetSortAtIndex } from '../../services/tiles-view-model.ts'
 
@@ -69,39 +69,18 @@ export function wireAppearanceGallery(
   })
 }
 
-/** The search entry + sort dropdown above the galleries. */
-export interface GalleryQueryControls {
-  searchEntry: Gtk.SearchEntry
-  sortDropdown: Gtk.DropDown
+/** The order of the tileset cards. */
+export function wireSort(scope: SignalScope, dropdown: Gtk.DropDown, setSort: (sort: TilesetSort) => void): void {
+  scope.connect(dropdown, 'notify::selected', () => setSort(tilesetSortAtIndex(dropdown.get_selected())))
 }
 
-export interface GalleryQueryActions {
-  setSearch(search: string): void
-  setSort(sort: TilesetSort): void
-}
-
-export function wireGalleryQuery(
-  scope: SignalScope,
-  controls: GalleryQueryControls,
-  actions: GalleryQueryActions,
-): void {
-  scope.connect(controls.searchEntry, 'search-changed', () => {
-    actions.setSearch(controls.searchEntry.get_text())
-  })
-  scope.connect(controls.sortDropdown, 'notify::selected', () => {
-    actions.setSort(tilesetSortAtIndex(controls.sortDropdown.get_selected()))
-  })
-}
-
-/** The tileset detail page: the palette, its inspector, and the phone sheet's close button. */
+/** The tileset detail page: the inspector, and the phone sheet's close button. */
 export interface TileEditingWidgets {
-  palette: TilePalette
   inspector: TileInspector
   sheetClose: Gtk.Button
 }
 
 export interface TileEditingActions {
-  selectTile(tileId: number): void
   clearTileSelection(): void
   setCollision(preset: string): void
   setBridge(on: boolean): void
@@ -113,9 +92,6 @@ export interface TileEditingActions {
 }
 
 export function wireTileEditing(scope: SignalScope, widgets: TileEditingWidgets, actions: TileEditingActions): void {
-  scope.connect(widgets.palette, 'tile-selected', (_p: TilePalette, tileId: number) => {
-    actions.selectTile(tileId)
-  })
   scope.connect(widgets.sheetClose, 'clicked', () => {
     actions.clearTileSelection()
   })

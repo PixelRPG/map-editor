@@ -18,9 +18,10 @@ const PREVIEW_SIZE = 96
  * Cap on a label's NATURAL width so a long name can't widen a card. It
  * is not the rendered width: the labels fill whatever width the card
  * was given (the flow box stretches cards to the row), and ellipsize
- * only when the text is wider than that.
+ * only when the text is wider than that. So many leave two cards side
+ * by side on a phone.
  */
-const LABEL_MAX_CHARS = 16
+const LABEL_MAX_CHARS = 13
 
 /** Milliseconds within which a second click counts as a double-click. */
 const DOUBLE_CLICK_PRESSES = 2

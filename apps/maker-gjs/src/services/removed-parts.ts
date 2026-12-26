@@ -5,6 +5,8 @@ export interface RemovedPart {
   /** Where the list is, by key; in a list by the id or the type of the entry, else by its place. */
   readonly path: readonly string[]
   readonly gone: readonly unknown[]
+  /** It was the one choice of a field, not an entry of a list. */
+  readonly isPick?: boolean
 }
 
 export type Json = Record<string, unknown>
@@ -15,7 +17,46 @@ export type Json = Record<string, unknown>
  */
 export function removedParts(before: unknown, after: unknown): RemovedPart[] {
   const found = changedLists(before, after, [])
+  if (found.length === 0) return removedPick(before, after)
   return found.some(({ came }) => came) ? [] : found.filter(({ gone }) => gone.some((entry) => !isEmpty(entry)))
+}
+
+/** The fields somebody picks something for: they hold its id, where a text is typed letter by letter. */
+const PICKED = /(?:Id|[sS]ound)$/
+
+/**
+ * "Remove" at an item, a sound or a person somebody had picked. Nothing else
+ * changes with it; a field that empties along with its neighbour is another
+ * choice there, like "everybody" instead of somebody.
+ */
+function removedPick(before: unknown, after: unknown): RemovedPart[] {
+  const [change, ...more] = changedValues(before, after, [])
+  if (!change || more.length > 0 || !PICKED.test(change.path.at(-1) ?? '')) return []
+  const isRemoved = typeof change.was === 'string' && change.was !== '' && !change.next
+  return isRemoved ? [{ path: change.path, gone: [change.was], isPick: true }] : []
+}
+
+interface ChangedValue {
+  readonly path: readonly string[]
+  readonly was: unknown
+  readonly next: unknown
+}
+
+/** Every value that is another one, as far as the lists on the way have the same entries. */
+function changedValues(was: unknown, next: unknown, path: readonly string[]): ChangedValue[] {
+  if (sameJsonValue(was, next)) return []
+  if (isObject(was) && isObject(next)) {
+    return [...new Set([...Object.keys(was), ...Object.keys(next)])].flatMap((key) =>
+      changedValues(was[key], next[key], [...path, key]),
+    )
+  }
+  if (!Array.isArray(was) || !Array.isArray(next) || was.length !== next.length) return [{ path, was, next }]
+  const key = keyOf(path, [...was, ...next])
+  return was.flatMap((entry, i) => {
+    const step = key ? String((entry as Json)[key]) : String(i)
+    const same = key ? next.find((one) => (one as Json)[key] === (entry as Json)[key]) : next[i]
+    return changedValues(entry, same, [...path, step])
+  })
 }
 
 interface ChangedList extends RemovedPart {
@@ -77,8 +118,12 @@ function isEmpty(entry: unknown): boolean {
 export function isStillGone(
   now: EntityDefinition | null,
   before: EntityDefinition,
-  { path, gone }: RemovedPart,
+  { path, gone, isPick }: RemovedPart,
 ): boolean {
+  if (isPick) {
+    const field = valueAt(now, path)
+    return isObject(field.owner) && !field.value
+  }
   const [list, was] = [listAt(now, path), listAt(before, path)]
   if (!list || !was) return false
   const key = keyOf(path, [...list, ...was])
@@ -87,6 +132,14 @@ export function isStillGone(
 }
 
 function listAt(entity: EntityDefinition | null, path: readonly string[]): unknown[] | null {
+  const { value, owner } = valueAt(entity, path)
+  if (Array.isArray(value)) return value
+  // The last one took the list with it.
+  return isObject(owner) && value === undefined ? [] : null
+}
+
+/** What is at `path`, and what it is in. */
+function valueAt(entity: EntityDefinition | null, path: readonly string[]): { value: unknown; owner: unknown } {
   let at: unknown = entity
   let owner: unknown = null
   path.forEach((step, i) => {
@@ -96,7 +149,5 @@ function listAt(entity: EntityDefinition | null, path: readonly string[]): unkno
       at = key ? at.find((entry) => (entry as Json)[key] === step) : at[Number(step)]
     } else at = isObject(at) ? at[step] : undefined
   })
-  if (Array.isArray(at)) return at
-  // The last one took the list with it.
-  return isObject(owner) && at === undefined ? [] : null
+  return { value: at, owner }
 }

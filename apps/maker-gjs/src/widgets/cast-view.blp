@@ -15,33 +15,11 @@ template $CastView : Adw.Bin {
     orientation: vertical;
     spacing: 0;
 
-    // Role filter — All / Heroes / NPCs.
-    Gtk.Box filter_bar {
-      orientation: horizontal;
-      halign: start;
-      spacing: 6;
-      margin-top: 8;
-      margin-bottom: 8;
+    // Above what scrolls: in a long list it is wanted at any place.
+    Adw.Bin search_place {
+      margin-top: 6;
       margin-start: 12;
       margin-end: 12;
-
-      Gtk.ToggleButton filter_all {
-        label: _("All");
-        active: true;
-        styles ["pill"]
-      }
-
-      Gtk.ToggleButton filter_heroes {
-        label: _("Heroes");
-        group: filter_all;
-        styles ["pill"]
-      }
-
-      Gtk.ToggleButton filter_npcs {
-        label: _("People");
-        group: filter_all;
-        styles ["pill"]
-      }
     }
 
     Gtk.ScrolledWindow {
@@ -54,7 +32,35 @@ template $CastView : Adw.Bin {
         spacing: 12;
         margin-start: 12;
         margin-end: 12;
+        margin-top: 12;
         margin-bottom: 12;
+
+        // It scrolls away with the list, and is gone while a word is looked for.
+        Adw.ToggleGroup role_filter {
+          homogeneous: false;
+          can-shrink: true;
+
+          Adw.Toggle {
+            name: "all";
+            label: _("All");
+          }
+
+          Adw.Toggle {
+            name: "heroes";
+            label: _("Heroes");
+          }
+
+          Adw.Toggle {
+            name: "npcs";
+            label: _("People");
+          }
+        }
+
+        Gtk.Label nothing_found {
+          label: _("Nothing found");
+          visible: false;
+          styles ["dim-label"]
+        }
 
         Gtk.ListBox roster_list {
           selection-mode: single;
@@ -63,12 +69,20 @@ template $CastView : Adw.Bin {
           styles ["boxed-list"]
         }
 
-        // Empty-roster hint (shown by TS when no character matches).
-        Adw.StatusPage roster_empty {
-          icon-name: "system-users-symbolic";
-          title: _("No characters");
-          description: _("Add a hero or a person to get started.");
-          vexpand: false;
+        // A slim hint: who belongs here is beside it.
+        Gtk.Label roster_empty {
+          label: _("Nobody here yet.");
+          wrap: true;
+          justify: center;
+          margin-top: 6;
+          styles ["dim-label"]
+        }
+
+        // On a phone the page of an empty list, see `EmptyPage`.
+        Gtk.Box none_slot {
+          orientation: vertical;
+          visible: false;
+          margin-top: 12;
         }
 
         Gtk.ListBox {

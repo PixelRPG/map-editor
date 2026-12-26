@@ -2,6 +2,7 @@ import {
   Actor,
   Animation,
   CollisionType,
+  type Entity,
   type EventEmitter,
   Logger,
   type Scene,
@@ -15,6 +16,7 @@ import {
   CameraFocusComponent,
   CollisionComponent,
   emptyPlayerRecord,
+  EntityStatesComponent,
   GameSaveStateComponent,
   GroundEffectComponent,
   LOCAL_PLAYER_ID,
@@ -29,6 +31,7 @@ import {
   TileTransformComponent,
 } from '../components/index.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
+import { opensTheWay } from '../entity/opens-the-way.ts'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
 import { SightComponent } from '../components/sight.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -325,7 +328,7 @@ export class PlayerSystem extends System {
    */
   private resolveSpawnTile(scene: Scene): { tileX: number; tileY: number; facing?: Facing } {
     const override = SessionState.get(scene, SpawnOverrideComponent)
-    if (override && (!override.onlyIfOpen || this.isOpen(scene, override))) {
+    if (override && (!override.onlyIfOpen || this.isOpen(scene, override) || this.isInGate(scene, override))) {
       return { tileX: override.tileX, tileY: override.tileY, facing: override.facing }
     }
     const playerSpawn = findPlayerSpawn(scene.world)
@@ -354,9 +357,25 @@ export class PlayerSystem extends System {
   /** Neither a wall nor taken by a thing that blocks. Its tile turns solid with the first frame of a run only. */
   private isOpen(scene: Scene, { tileX, tileY }: TileCoord): boolean {
     if (!isTileOpen(this.mapResource, tileX, tileY, true)) return false
-    return !scene.world.queryManager
+    return this.blockersOn(scene, { tileX, tileY }).length === 0
+  }
+
+  /** Whether nothing but a gate is in the way there: `StateSystem` opens it for whoever stands in it. */
+  private isInGate(scene: Scene, tile: TileCoord): boolean {
+    const blockers = this.blockersOn(scene, tile)
+    return (
+      blockers.length > 0 &&
+      blockers.every((entity) => {
+        const states = entity.get(EntityStatesComponent)
+        return !!states && opensTheWay(states.baseComponents, states.states)
+      })
+    )
+  }
+
+  private blockersOn(scene: Scene, { tileX, tileY }: TileCoord): Entity[] {
+    return scene.world.queryManager
       .createQuery([CollisionComponent, TileTransformComponent])
-      .entities.some((entity) => {
+      .entities.filter((entity) => {
         const at = entity.get(TileTransformComponent)
         return at?.tileX === tileX && at.tileY === tileY
       })

@@ -1,6 +1,6 @@
 using Gtk 4.0;
 
-// One character in the Cast roster: animated avatar, name + role and an
+// One character in the Cast roster: how it stands, name + role and an
 // accent "Player" badge for the player character. No per-row trash —
 // Delete is a context-menu item the view attaches (§ 4.4).
 template $CastRosterRow : Gtk.ListBoxRow {
@@ -16,11 +16,9 @@ template $CastRosterRow : Gtk.ListBoxRow {
     margin-start: 6;
     margin-end: 6;
 
-    $PixelRpgCharacterPreview avatar {
-      frame-size: 40;
-      show-controls: false;
-      auto-cycle: false;
-      highlighted: false;
+    Gtk.Image picture {
+      icon-name: "avatar-default-symbolic";
+      pixel-size: 48;
     }
 
     Gtk.Box {

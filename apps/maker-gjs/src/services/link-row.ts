@@ -90,7 +90,7 @@ function holds(value: unknown, id: string): boolean {
 }
 
 /** Every action list of a thing, a placement, an item or a routine that is in no step. */
-function listsIn(holder: unknown): ActionData[][] {
+export function listsIn(holder: unknown): ActionData[][] {
   if (typeof holder !== 'object' || holder === null) return []
   return Object.entries(holder).flatMap(([key, value]) =>
     key === 'actions' && Array.isArray(value) ? [value as ActionData[]] : listsIn(value),

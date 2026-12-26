@@ -142,6 +142,35 @@ export default async () => {
         expect(now()).toBe(null)
       })
 
+      for (const page of ['things', 'characters'] as const) {
+        await it(`brings back the one thing that was picked, for ${page}`, async () => {
+          const gives = (itemId: string, qty = 1) => mia(['Hi'], { id: 'g', type: 'give-item', itemId, qty })
+          const { store, edit, said, mia: now } = open(page, gives('key'))
+          store.upsertItem({ id: 'key', name: 'Old key', kind: 'key' } as never)
+          edit(gives(''))
+          expect(said.map(({ message, of }) => [message, of])).toStrictEqual([['Removed “Old key”', 'mia']])
+          const { offer } = said[0]
+          edit(gives('', 3))
+          expect(offer.left()).toBe(true)
+          offer.undo()
+          expect(now()).toStrictEqual(gives('key', 3))
+          expect(offer.left()).toBe(false)
+          expect(said.length).toBe(1)
+        })
+      }
+
+      await it('has nothing to bring back once something else was picked, or its action is gone', async () => {
+        const rings = (sound: string) => mia(['Hi'], { id: 's', type: 'play-sfx', sound })
+        const { edit, said } = open('things', rings('bell'))
+        edit(rings(''))
+        expect(said[0].message).toBe('Removed')
+        edit(rings('dog'))
+        expect(said[0].offer.left()).toBe(false)
+        edit(rings(''))
+        edit(mia(['Hi']))
+        expect(said[1].offer.left()).toBe(false)
+      })
+
       await it('is not offered for somebody who is gone', async () => {
         const { store, edit, said } = open('things', mia(['Hi', 'Bye']))
         edit(mia(['Hi']))

@@ -1,7 +1,6 @@
 // GENERATED from roster-row.blp — do not edit. ADR 0088 says what these exports mean.
 // Regenerate with `gjsify blueprint types`; `scripts/check-blueprint-sidecars.mjs` holds it.
 
-import type GObject from "gi://GObject?version=2.0";
 import type Gtk from "gi://Gtk?version=4.0";
 
 /** The GtkBuilder XML this `.blp` compiles to. */
@@ -21,11 +20,11 @@ export declare const GTypeName: "CastRosterRow";
  * which is the property that matters. `status/open-todos/blueprint.md` carries the
  * upstream half.
  */
-export declare const InternalChildren: ["avatar", "name_label", "role", "peers_slot"];
+export declare const InternalChildren: ["picture", "name_label", "role", "peers_slot"];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
-  _avatar: GObject.Object;
+  _picture: Gtk.Image;
   _name_label: Gtk.Label;
   _role: Gtk.Label;
   _peers_slot: Gtk.Box;

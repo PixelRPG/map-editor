@@ -192,6 +192,7 @@ export class LibraryView extends ResponsiveEditorView {
     this._objects_view.connect('detail-gone', () => this._leaveDetail('things'))
     this._objects_view.connect('detail-title', (_v: ObjectsView, title: string) => this._setTitle('things', title))
     this._tiles_view.connect('detail-requested', () => this._showDetail())
+    this._tiles_view.connect('detail-gone', () => this._leaveDetail('graphics'))
     this._tiles_view.connect('detail-title', (_v: TilesView, title: string) => this._setTitle('graphics', title))
 
     // Presence: any gallery's selection can move the Library's place,

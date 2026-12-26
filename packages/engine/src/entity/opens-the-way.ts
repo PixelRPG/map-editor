@@ -3,7 +3,8 @@ import type { ComponentData, EntityState } from '../types/data/index.ts'
 /** Who has one of these goes about. */
 const WALKERS: ReadonlySet<string> = new Set(['movement', 'npc-route', 'hostile'])
 
-const isBlocking = (list: readonly ComponentData[]): boolean =>
+/** Whether a thing made of `list` stands in the way. */
+export const isBlocking = (list: readonly ComponentData[]): boolean =>
   list.some((data) => data.type === 'collision' && (data as { blocking?: unknown }).blocking !== false)
 
 const isLettingThrough = (list: readonly ComponentData[]): boolean =>

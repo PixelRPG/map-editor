@@ -4,14 +4,12 @@ import Gtk from '@girs/gtk-4.0'
 import { TilePalette } from './tile-palette.ts'
 
 /** A grid of three tiles in a window, and what it says when the second one gets keys. GTK-only; the spec loads it lazily. */
-export function keysOnSecondTile(paintMode: boolean, keys: readonly ('Return' | 'space' | 'up')[]): string[] {
+export function keysOnSecondTile(keys: readonly ('Return' | 'space' | 'up')[]): string[] {
   const palette = new TilePalette()
   palette.setTiles([5, 6, 7].map((id) => ({ id, color: '#888888' })))
-  palette.paintMode = paintMode
   const window = new Gtk.Window({ child: palette })
   const said: string[] = []
   palette.connect('tile-selected', (_palette, id) => void said.push(`picked ${id}`))
-  palette.connect('tiles-painted', (_palette, ids) => void said.push(`painted ${ids.join()}`))
   try {
     window.present()
     palette._flow.get_child_at_index(1)?.grab_focus()
