@@ -14,7 +14,7 @@ template $PixelRpgGameMemoryPage : Adw.Bin {
     // flags reads as a fact and not as a failed load.
     Gtk.Label empty_label {
       visible: false;
-      label: _("This game has no flags yet. The ones it sets will show up here.");
+      label: _("The game remembers nothing yet. As soon as it does, it stands here.");
       wrap: true;
       xalign: 0;
       styles ["dim-label"]
@@ -22,7 +22,7 @@ template $PixelRpgGameMemoryPage : Adw.Bin {
 
     Adw.PreferencesGroup game_group {
       title: _("The whole game");
-      description: _("Change a value to try the game with it.");
+      description: _("Change something to try the game with it.");
     }
 
     Adw.PreferencesGroup saves_group {

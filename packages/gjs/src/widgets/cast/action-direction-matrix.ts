@@ -369,8 +369,12 @@ export class ActionDirectionMatrix extends Adw.Bin {
 
     // Status pill — required-role coverage.
     const total = REQUIRED_ROLES.length
-    const pill = _('%d of %d have pictures')
-    this._statusPill.set_label(pill.replace('%d', String(filled)).replace('%d', String(total)))
+    const missing = total - filled
+    this._statusPill.set_label(
+      missing === 0
+        ? _('All pictures are there')
+        : ngettext('%d picture is missing', '%d pictures are missing', missing).replace('%d', String(missing)),
+    )
     this._statusPill.remove_css_class('success')
     this._statusPill.remove_css_class('warning')
     this._statusPill.add_css_class(filled === total ? 'success' : 'warning')

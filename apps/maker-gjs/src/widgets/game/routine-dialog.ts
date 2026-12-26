@@ -79,7 +79,7 @@ function presentStillUsed(parent: Gtk.Widget, row: RoutineRow): void {
   const shown = places.slice(0, NAMED_PLACES).map((place) => `• ${place}`)
   if (places.length > NAMED_PLACES) shown.push('…')
   const alert = new Adw.AlertDialog({
-    heading: _('This routine is still used'),
+    heading: _('This scene is still used'),
     body: `${_('Take it out of these places first:')}\n${shown.join('\n')}`,
   })
   alert.add_response('close', _('OK'))
@@ -127,7 +127,7 @@ export function presentRoutineDialog(
 
   const editor = actionListField({
     title: _('Actions'),
-    emptyText: _('Nothing happens yet. Add what this routine should do.'),
+    emptyText: _('Nothing happens yet. Add what should happen in this scene.'),
     ownerName: initial.name,
     routineId: initial.id,
     refOptions,
@@ -153,12 +153,12 @@ export function presentRoutineDialog(
     )
     for (const row of usageRows) usedIn.add(row as Adw.ActionRow)
     usedIn.set_description(
-      current.usages.length === 0 ? _('Nowhere yet. Add “Run a routine” to a list of actions.') : '',
+      current.usages.length === 0 ? _('Nowhere yet. Add “Play a scene” to a list of actions.') : '',
     )
   }
   showUsages()
 
-  const remove = new Adw.ButtonRow({ title: _('Remove routine') })
+  const remove = new Adw.ButtonRow({ title: _('Remove scene') })
   remove.add_css_class('destructive-action')
   signalsOf(remove).connect(remove, 'activated', () => {
     if (current.usages.length > 0) presentStillUsed(dialog, current)
@@ -177,7 +177,7 @@ export function presentRoutineDialog(
     note.commit()
   })
   discardWhenClosed(dialog).present(parent)
-  const pageName = _('Routine')
+  const pageName = _('Scene')
   // Start on the page, not in the name: a focused entry raises a phone's keyboard,
   // and one key would replace the selected name. Tab leads on from here. The
   // dialog's own first choice is the name, and it makes it once it is on screen.

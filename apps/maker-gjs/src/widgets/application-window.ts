@@ -1414,7 +1414,8 @@ export class ApplicationWindow
     this._scene_editor_view.memoryWriter.saveLoader = (slotId) => void this._loadRun(slotId)
     this._scene_editor_view.memoryWriter.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
-    this._projectStore.onFlagCreated = (flag) => this._toasts.showToast(_('Added flag “%s”').replace('%s', flag.name))
+    this._projectStore.onFlagCreated = (flag) =>
+      this._toasts.showToast(_('The game can remember “%s” now').replace('%s', flag.name))
     this._projectStore.on('map-music-changed', ({ mapId }) => {
       this._atlas_view.refreshMusic(mapId)
       this._refreshMusicName()
@@ -4018,7 +4019,7 @@ export class ApplicationWindow
   /** {@link CreditRemoveHost} — a flag was removed; Undo puts it back. */
   reportFlagRemoved(name: string, offer: UndoOffer): void {
     this._toasts.showDeleted(
-      _('Removed flag “%s”').replace('%s', () => name),
+      _('The game no longer remembers “%s”').replace('%s', () => name),
       offer,
     )
   }
@@ -4097,7 +4098,7 @@ export class ApplicationWindow
   /** {@link RoutineRemoveHost} — a routine was removed; Undo puts it back. */
   reportRoutineRemoved(name: string, offer: UndoOffer): void {
     this._toasts.showDeleted(
-      _('Removed routine “%s”').replace('%s', () => name),
+      _('Removed scene “%s”').replace('%s', () => name),
       offer,
     )
   }
@@ -4142,14 +4143,14 @@ export class ApplicationWindow
 
   /** {@link CreditRemoveHost} — a used flag stays; the Flags list says where. */
   reportFlagNameTaken(name: string): void {
-    this._toasts.showToast(_('There is already a flag called “%s”.').replace('%s', () => name))
+    this._toasts.showToast(_('There is already one called “%s”.').replace('%s', () => name))
   }
 
   reportFlagInUse(name: string, count: number): void {
     this._toasts.showToast(
       ngettext(
-        '“%s” is still used in %d place. See Game › Flags.',
-        '“%s” is still used in %d places. See Game › Flags.',
+        '“%s” is still used in %d place. See Game › What it remembers.',
+        '“%s” is still used in %d places. See Game › What it remembers.',
         count,
       )
         .replace('%s', name)

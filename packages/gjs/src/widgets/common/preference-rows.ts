@@ -48,6 +48,8 @@ export function spinRow(
   value: number,
   range: { min: number; max: number; step: number },
   onChange: (value: number) => void,
+  /** How many of them behind the point; whole numbers unless said. */
+  digits = 0,
 ): Adw.SpinRow {
   const adjustment = new Gtk.Adjustment({
     lower: range.min,
@@ -55,8 +57,8 @@ export function spinRow(
     stepIncrement: range.step,
     value,
   })
-  const row = calmNumberRow(new Adw.SpinRow({ title, adjustment, digits: 0 }))
-  signalsOf(row).connect(row, 'notify::value', () => onChange(Math.round(row.get_value())))
+  const row = calmNumberRow(new Adw.SpinRow({ title, adjustment, digits }))
+  signalsOf(row).connect(row, 'notify::value', () => onChange(Number(row.get_value().toFixed(digits))))
   return row
 }
 

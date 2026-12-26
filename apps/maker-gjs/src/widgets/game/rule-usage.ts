@@ -17,7 +17,7 @@ export function describeUsage(usage: GameRuleUsage): string {
 function counted(kind: OtherUser, count: number): string {
   const words: Record<OtherUser, () => string> = {
     item: () => ngettext('%d item', '%d items', count),
-    routine: () => ngettext('%d routine', '%d routines', count),
+    routine: () => ngettext('%d scene', '%d scenes', count),
     task: () => ngettext('%d task', '%d tasks', count),
     map: () => ngettext('%d map', '%d maps', count),
     area: () => ngettext('%d zone', '%d zones', count),

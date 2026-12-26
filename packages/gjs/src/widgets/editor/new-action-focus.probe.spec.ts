@@ -47,14 +47,14 @@ export default async () => {
       await thing.switchLanguage('Text')
       expect(thing.has('Show text: Hallo')).toBe(true)
       await thing.type('Text', 'Moin')
-      await thing.type('Speaker (optional)', '')
+      await thing.type('Who speaks', '')
       expect(thing.has('Show text: Moin')).toBe(true)
       expect(thing.actions()[0]).toStrictEqual({ id: 'a', type: 'show-text', text: { en: 'Hello', de: 'Moin' } })
       thing.close()
     })
 
     const PELL = { name: 'Mrs Pell', names: { de: 'Frau Pell' }, editorData: { template: 'npc' } } as const
-    const SPEAKER = 'Speaker (optional)'
+    const SPEAKER = 'Who speaks'
 
     await it('shows under which name a person says a text, and keeps it out where it is taken out', async () => {
       const list = [{ id: 'a', type: 'show-text', text: 'Hello' }]
@@ -103,7 +103,7 @@ export default async () => {
       const thing = probe.openThing([{ type: 'actions', actions: [setFlag] }])
       await thing.makeFlag('Lamp')
       expect((thing.actions()[0] as { flag: string }).flag).toBe('lamp')
-      expect(await thing.focused('Flag')).toBe('Flag')
+      expect(await thing.focused('What')).toBe('What')
       thing.close()
     })
 
@@ -113,7 +113,7 @@ export default async () => {
       const block = { id: 'i', type: 'if', condition, otherwise: [], then: [] } as unknown as ActionData
       const thing = probe.openThing([{ type: 'actions', actions: [block] }])
       await thing.makeFlag('Lamp')
-      expect(await thing.focused('Flag')).toBe('Flag')
+      expect(await thing.focused('What')).toBe('What')
       thing.close()
     })
 
@@ -269,7 +269,7 @@ export default async () => {
       expect(await thing.answerWhen('Bell')).toBe('Line 1')
       expect(thing.talk()).toStrictEqual([
         [null, 'Where is my bell?'],
-        ['When the player has item Bell', ''],
+        ['When “Bell” is in the bag', ''],
       ])
       await thing.inTalk(1, { line: 0, words: 'Oh, my bell!' })
       await thing.inTalk(0, { line: 0, words: 'Have you seen my bell?' })
@@ -294,8 +294,8 @@ export default async () => {
       await thing.answerWhen('')
       expect(thing.talk()).toStrictEqual([
         [null, 'Hello', 'Well'],
-        ['When the player has item …', ''],
-        ['When the player has item Bell', '', 'Thank you!'],
+        ['When “…” is in the bag', ''],
+        ['When “Bell” is in the bag', '', 'Thank you!'],
       ])
       expect(thing.actions().length).toBe(1)
       thing.close()
@@ -368,7 +368,7 @@ export default async () => {
       // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block
       const block = { id: 'if', type: 'if', condition: { type: 'has-item', itemId: 'bell' }, then: [] } as object
       const thing = probe.openThing([{ type: 'actions', actions: [block as ActionData, ASK] }])
-      const question = 'Ask: Will you help me? (2)'
+      const question = 'Ask: Will you help me?'
       expect(thing.places(question)).toStrictEqual(['Then', 'Otherwise'])
       expect(thing.places('If “Bell” is in the bag')).toStrictEqual(['Yes', 'No'])
       await thing.put(question, 'Otherwise')

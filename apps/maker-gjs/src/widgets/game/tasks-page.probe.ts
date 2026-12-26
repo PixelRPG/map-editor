@@ -153,7 +153,7 @@ export function openTasks() {
       page.bindCallbacks(callbacks)
       return found
     },
-    /** What a new task's page offers: the kinds in their order, and the flag that comes with "A flag is". */
+    /** What a new task's page offers: the kinds in their order, and the flag that comes with "The game remembers". */
     newTask() {
       const task: TaskData = { ...LANTERN, id: 'crown', doneWhen: { type: 'has-item', itemId: '' } }
       model = { ...model, tasks: [...model.tasks, task] }
@@ -166,11 +166,11 @@ export function openTasks() {
       page.editTask('crown')
       settle()
       // The first is that of "Shows when", which is hidden.
-      const kind = all(Adw.ComboRow).findLast((row) => row.title === 'Kind')
+      const kind = all(Adw.ComboRow).findLast((row) => row.title === 'What it is about')
       const names = kind?.get_model() as Gtk.StringList
       const kinds = Array.from({ length: names.get_n_items() }, (_v, i) => names.get_string(i))
       const [selected] = [kind?.get_selected()]
-      kind?.set_selected(kinds.indexOf('A flag is'))
+      kind?.set_selected(kinds.indexOf('The game remembers'))
       settle()
       dialog()?.force_close()
       settle()

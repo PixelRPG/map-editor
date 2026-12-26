@@ -34,8 +34,8 @@ export interface FlagRowCallbacks {
  */
 export class FlagListRow implements KeptRow<FlagRow> {
   readonly widget = new Adw.ExpanderRow({ useMarkup: false, titleLines: 1, subtitleLines: 1 })
-  private readonly _rename = new Adw.ButtonRow({ title: _('Rename flag') })
-  private readonly _remove = new Adw.ButtonRow({ title: _('Remove flag') })
+  private readonly _rename = new Adw.ButtonRow({ title: _('Rename') })
+  private readonly _remove = new Adw.ButtonRow({ title: _('Remove') })
   private readonly _usages: KeptRows<FlagUsageRow>
   private _row: FlagRow
 
@@ -59,7 +59,8 @@ export class FlagListRow implements KeptRow<FlagRow> {
   show(row: FlagRow): void {
     this._row = row
     this.widget.set_title(row.name)
-    this.widget.set_subtitle(flagUsageSummary(row.usages.length))
+    const used = flagUsageSummary(row.usages.length)
+    this.widget.set_subtitle(row.isOwn ? `${_('Each on its own')} · ${used}` : used)
     this._usages.show(row.usages)
     this._rename.set_visible(row.isListed)
     this._remove.set_visible(row.usages.length === 0)

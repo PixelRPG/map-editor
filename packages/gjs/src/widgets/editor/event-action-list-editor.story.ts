@@ -225,14 +225,14 @@ export class EventActionListEditorDeepStory extends EventActionListEditorStory {
 
 GObject.type_ensure(EventActionListEditorDeepStory.$gtype)
 
-/** The "Run a routine" card in each of its states; a tap on its routine row opens the picker. */
+/** The "Play a scene" card in each of its states; a tap on its routine row opens the picker. */
 export class EventActionListEditorRoutinesStory extends EventActionListEditorStory {
   static {
     GObject.registerClass({ GTypeName: 'EventActionListEditorRoutinesStory' }, EventActionListEditorRoutinesStory)
   }
 
   constructor() {
-    super('Routines', 'routines')
+    super('Scenes', 'routines')
   }
 }
 

@@ -8,6 +8,8 @@ function fill(template: string, ...args: Array<string | number>): string {
   return template.replace(/%(\d+)\$s/g, (_m, n: string) => String(args[Number(n) - 1] ?? ''))
 }
 
+const secondsText = (ms: number) => (ms / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })
+
 /**
  * The sentences of an action's row title, translated. Each msgid is a
  * literal `_()` call so `xgettext` finds it; a placeholder is `%N$s`.
@@ -17,7 +19,7 @@ export function summaryText(): SummaryText {
     // Translators: %1$s is the title of an action ("Your hero gets 1× Sword"), which happens once and never again.
     onlyOnce: (action) => fill(_('%1$s, only the first time'), action),
     showText: (text) => fill(_('Show text: %1$s'), text),
-    teleport: (map, x, y) => fill(_('Go to %1$s (%2$s, %3$s)'), map, x, y),
+    teleport: (map) => fill(_('Go to %1$s'), map),
     teleportNowhere: () => _('Go to another place: nowhere yet'),
     giveItem: (qty, item) => fill(_('Your hero gets %1$s× %2$s'), qty, item),
     takeItem: (qty, item) => fill(_('Your hero gives away %1$s× %2$s'), qty, item),
@@ -25,12 +27,13 @@ export function summaryText(): SummaryText {
     setFlagYesNo: (flag, on) =>
       // Translators: %1$s is the name of something the game remembers, such as "Door is open".
       fill(on ? _('The game remembers: “%1$s”') : _('The game forgets: “%1$s”'), flag),
-    setFlagValue: (flag, value) => fill(_('Set “%1$s” to %2$s'), flag, value),
+    setFlagValue: (flag, value) => fill(_('The game remembers: “%1$s” is %2$s'), flag, value),
     changeCounter: (flag, amount) =>
       fill(amount < 0 ? _('Change “%1$s” by %2$s') : _('Change “%1$s” by +%2$s'), flag, amount),
     playSound: (sound) => fill(_('Play sound: %1$s'), sound),
-    wait: (ms) => fill(_('Wait %1$s milliseconds'), ms),
-    ask: (prompt, answers) => fill(_('Ask: %1$s (%2$s)'), prompt, answers),
+    // Translators: %1$s is a number like 0.5.
+    wait: (ms) => fill(_('Wait %1$s seconds'), secondsText(ms)),
+    ask: (prompt) => fill(_('Ask: %1$s'), prompt),
     heal: (amount) =>
       amount === 'full'
         ? _('Heal fully')
@@ -39,20 +42,20 @@ export function summaryText(): SummaryText {
     saveGame: () => _('Save the game'),
     equip: (item) => fill(_('Equip %1$s'), item),
     unequip: (slot) => fill(_('Unequip %1$s'), isSlotId(slot) ? slotLabels()[slot] : slot),
-    // Translators: the title of a condition block; %1$s is a short condition ("“Gate” is yes").
+    // Translators: the title of a condition block; %1$s is a short condition ("“Gate” is true").
     ifBlock: (condition) => fill(_('If %1$s'), condition),
     conditionText: conditionText(),
     repeatBlock: (times) => ngettext('Repeat %d time', 'Repeat %d times', times).replace('%d', String(times)),
     stopHere: () => _('Stop here'),
-    // Translators: the title of an action that runs a routine; %1$s is the routine's name.
-    callRoutine: (routine) => fill(_('Run “%1$s”'), routine),
+    // Translators: the title of an action that plays a scene; %1$s is its name.
+    callRoutine: (routine) => fill(_('Play the scene “%1$s”'), routine),
     // Translators: the title of an action that moves the camera; %1$s is the name of a thing on the map.
     lookAtThing: (thing) => fill(_('Look at %1$s'), thing),
     lookAtMissingThing: () => _('Look at a thing that was removed'),
-    lookAtTile: (x, y) => fill(_('Look at tile (%1$s, %2$s)'), x, y),
+    lookAtTile: () => _('Look at a place'),
     lookAtPlayer: () => _('Look at the player'),
-    callNoRoutine: () => _('Run a routine: none chosen'),
-    callMissingRoutine: () => _('Run a routine that was removed'),
+    callNoRoutine: () => _('Play a scene: none chosen'),
+    callMissingRoutine: () => _('Play a scene that was removed'),
     // Translators: the title of an action that makes somebody walk; %1$s is a name, "This thing" or "The player".
     walks: (who) => fill(_('%1$s walks'), who),
     thisThing: () => _('This thing'),
@@ -167,9 +170,9 @@ export function actionLabel(type: ActionData['type']): string {
     case 'change-gold':
       return _('Change gold')
     case 'set-flag':
-      return _('Set flag')
+      return _('Remember something')
     case 'change-counter':
-      return _('Change counter')
+      return _('Count something')
     case 'play-sfx':
       return _('Play sound')
     case 'wait':
@@ -193,7 +196,7 @@ export function actionLabel(type: ActionData['type']): string {
     case 'stop':
       return _('Stop here')
     case 'call-routine':
-      return _('Run a routine')
+      return _('Play a scene')
     case 'camera-look-at':
       return _('Look at something')
     case 'move-route':

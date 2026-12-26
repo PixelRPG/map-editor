@@ -819,7 +819,7 @@ export class ProjectStore {
     return made?.item.id ?? null
   }
 
-  /** "New routine…": make an empty routine called `name` and return its id, or `null` for an empty name. */
+  /** "New scene…": make an empty routine called `name` and return its id, or `null` for an empty name. */
   createRoutine(name: string): string | null {
     const label = name.trim()
     if (!label) return null

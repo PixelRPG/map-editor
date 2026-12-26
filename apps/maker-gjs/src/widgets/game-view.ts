@@ -103,8 +103,8 @@ const SECTION_TITLES: Record<GameSection, () => string> = {
   tasks: () => _('Tasks'),
   items: () => _('Items'),
   sounds: () => _('Sounds'),
-  flags: () => _('Flags'),
-  routines: () => _('Routines'),
+  flags: () => _('What it remembers'),
+  routines: () => _('Scenes'),
   checkup: () => _('Checkup'),
   about: () => _('About'),
 }
@@ -1056,7 +1056,7 @@ export class GameView extends ResponsiveEditorView {
   // ────────────────────────────────────────────────────────────
 
   private _renameFlag(row: FlagRow): void {
-    void promptRename(this, { heading: _('Rename flag'), current: row.name }).then((name) => {
+    void promptRename(this, { heading: _('Rename'), current: row.name }).then((name) => {
       if (name) this._callbacks?.renameFlag(row.id, name)
     })
   }

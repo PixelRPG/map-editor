@@ -14,10 +14,10 @@ export default async () => {
       return
     }
 
-    await it('names the map and the tile, and asks like a door does', async () => {
+    await it('names the map, and asks like a door does', async () => {
       const card = probe.teleportCard('cave')
-      expect(card.titles()).toStrictEqual(['Goes to', 'Facing'])
-      expect(card.says()).toBe('Cave · (4, 7)')
+      expect(card.titles()).toStrictEqual(['Goes to', 'Arrive facing'])
+      expect(card.says()).toBe('Cave')
       card.tap()
       expect(card.asks[0].place).toStrictEqual({ path: [], action: 'go' })
       expect(card.asks[0].question).toStrictEqual({ kind: 'arrival', targetMapId: 'cave' })
@@ -34,19 +34,19 @@ export default async () => {
     await it('shows the numbers of the tile in Full view only, once there is a map', async () => {
       expect(probe.teleportCard('cave', { fullView: true }).titles()).toStrictEqual([
         'Goes to',
-        'Tile X',
-        'Tile Y',
-        'Facing',
+        'Tiles from the left',
+        'Tiles from the top',
+        'Arrive facing',
       ])
-      expect(probe.teleportCard('', { fullView: true }).titles()).toStrictEqual(['Goes to', 'Facing'])
+      expect(probe.teleportCard('', { fullView: true }).titles()).toStrictEqual(['Goes to', 'Arrive facing'])
     })
 
     await it('keeps the list of maps and the numbers where there is no map to tap on', async () => {
       expect(probe.teleportCard('cave', { canPick: false }).titles()).toStrictEqual([
         'Goes to',
-        'Tile X',
-        'Tile Y',
-        'Facing',
+        'Tiles from the left',
+        'Tiles from the top',
+        'Arrive facing',
       ])
     })
 

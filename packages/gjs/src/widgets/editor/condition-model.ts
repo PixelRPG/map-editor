@@ -61,7 +61,7 @@ function firstOf(kind: LeafKind, { flags = [], items, tasks, placements = [], fr
       if (kind === 'comes-along' && friendsOff) return ''
       return personEntries(placements, kind, '')[0]?.value ?? ''
     default:
-      return flags.find((flag) => leafKindForFlag(flag.kind) === kind)?.value ?? ''
+      return flags.find((flag) => !flag.own && leafKindForFlag(flag.kind) === kind)?.value ?? ''
   }
 }
 
@@ -185,6 +185,8 @@ export interface ConditionFlag {
   value: string
   label: string
   kind?: FlagKind
+  /** Each thing has its own of it: nothing a story asks about. */
+  own?: boolean
 }
 
 /** The shape one leaf has; the `{ flag, equals }` shorthand reads as `flag-is`. */

@@ -261,7 +261,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   flagCreator: ((name: string, kind?: FlagKind, scope?: FlagScope) => string | null) | null = null
   /** The store's "New item…" for the item pickers; set by the window. */
   itemCreator: ((name: string) => string | null) | null = null
-  /** The routine picker's "New routine…", wired by the window like `itemCreator`. */
+  /** The routine picker's "New scene…", wired by the window like `itemCreator`. */
   routineCreator: ((name: string) => string | null) | null = null
   /** Set by the window: where a teleport in a thing's list goes. */
   askOnMap: AskOnMap | null = null

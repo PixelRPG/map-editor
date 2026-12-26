@@ -293,7 +293,13 @@ export class SelectedPage extends Adw.Bin {
     if (isOther) this._name.reset(desc.definition.name)
     else this._name.show(desc.definition.name)
     this.kind = desc.kind
-    this._position_row.set_subtitle(`(${desc.tileX}, ${desc.tileY}) · ${desc.layerName}`)
+    this._position_row.set_subtitle(
+      // Translators: where something stands on the map, counted in tiles; %3$s is a layer, like “Ground”.
+      _('%1$s from the left, %2$s from the top · %3$s')
+        .replace('%1$s', String(desc.tileX))
+        .replace('%2$s', String(desc.tileY))
+        .replace('%3$s', () => desc.layerName),
+    )
     this._door_row.set_visible(!!desc.doorTarget)
     this._door_row.set_subtitle(desc.doorTarget?.summary ?? '')
     this._door_warning.set_visible(desc.doorTarget?.broken === true)

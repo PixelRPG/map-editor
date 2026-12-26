@@ -269,7 +269,7 @@ export function openThing(
       await settle()
     },
     async makeFlag(name: string) {
-      const flag = openCardOf(row<Adw.ComboRow>('Flag'))
+      const flag = openCardOf(row<Adw.ComboRow>('What'))
       const model = flag?.model as Gtk.StringList
       const words = Array.from({ length: model.get_n_items() }, (_unused, i) => model.get_string(i))
       flag?.grab_focus()

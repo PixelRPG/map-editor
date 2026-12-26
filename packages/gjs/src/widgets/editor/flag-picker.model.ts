@@ -6,6 +6,8 @@
 export interface FlagChoice {
   value: string
   label: string
+  /** Each thing has its own of it, like "Door is open": no part of the story. */
+  own?: boolean
 }
 
 /** The list entry that means "make a new flag" — never a real id (ids match `^[a-z0-9]`). */
@@ -18,23 +20,26 @@ export interface FlagPickerLabels {
   create: string
   /** Shown for an id the project no longer has: the id itself would mean nothing to a child. */
   missing: string
+  /** The name of a flag each thing has for itself. */
+  own(label: string): string
 }
 
 /**
  * The rows of a flag picker, in order: the empty choice, the project's
  * flags by name, a stored id the project lost (so the row still shows
- * what the action holds instead of silently picking the first flag), and
- * "New…" last.
+ * what the action holds instead of silently picking the first flag), "New…",
+ * and apart from them those every door or chest has for itself.
  */
 export function flagPickerOptions(
   flags: readonly FlagChoice[],
   current: string,
   labels: FlagPickerLabels,
 ): FlagChoice[] {
-  const rows: FlagChoice[] = [{ value: '', label: labels.none }, ...flags]
+  const rows: FlagChoice[] = [{ value: '', label: labels.none }, ...flags.filter(({ own }) => !own)]
   if (current && !flags.some((f) => f.value === current)) rows.push({ value: current, label: labels.missing })
   rows.push({ value: NEW_FLAG_VALUE, label: labels.create })
-  return rows
+  const own = flags.filter((flag) => flag.own).map(({ value, label }) => ({ value, label: labels.own(label) }))
+  return [...rows, ...own]
 }
 
 /** A flag's name for display; an id the project lost reads `missing`, never the raw id. */

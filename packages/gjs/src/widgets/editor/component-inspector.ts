@@ -98,7 +98,7 @@ export interface ComponentRefOptions {
   /** What the people of the project are called, in every language. A function, like `createItem`. */
   peopleNames?: () => readonly LocalizedText[]
   /** The project's flags by name; the flag pickers of actions list these. */
-  flags?: ReadonlyArray<{ value: string; label: string; kind?: FlagKind }>
+  flags?: ReadonlyArray<{ value: string; label: string; kind?: FlagKind; own?: boolean }>
   /** The project's items by name and picture; the item pickers list these. */
   items?: ReadonlyArray<ItemChoice>
   /** The project's tasks by what they say; a condition can ask about one. */

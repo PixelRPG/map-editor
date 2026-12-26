@@ -171,7 +171,7 @@ export interface EntityTemplate {
   /**
    * Flags the template's actions and states name. The editor adds any that
    * the project does not have yet when it seeds an entity, so a fresh chest
-   * works without a trip to Game › Flags.
+   * works without a trip to Game › What it remembers.
    */
   flags?: FlagData[]
   /**

@@ -10,6 +10,7 @@ import {
   effectiveLanguages,
   type EntityDefinition,
   type FlagKind,
+  type FlagScope,
   type GameProjectData,
   isPerson,
   isScenery,
@@ -48,8 +49,8 @@ export interface RefOption {
 /** An item as the pickers list it, with what it looks like. */
 export type ItemOption = RefOption & { picture?: SpriteRef; isKey?: true }
 
-/** A flag as the pickers list it; `kind` picks the editor of its value. */
-export type FlagOption = RefOption & { kind?: FlagKind }
+/** A flag as the pickers list it; `kind` picks the editor of its value, `own` says that each thing has its own of it. */
+export type FlagOption = RefOption & { kind?: FlagKind; own?: boolean }
 
 /** A routine as the pickers list it, with what the "may it stand here" rules read. */
 export type RoutineOption = RefOption & { mayAsk: boolean; runs: string[]; ends: boolean; empty: boolean }
@@ -118,7 +119,7 @@ export function buildRefOptions(
   maps: readonly MapReference[] | undefined,
   spriteSets: ReadonlyMap<string, { data?: SpriteSetNaming }> | undefined,
   languages?: TextLanguages,
-  flags?: readonly { id: string; name: string; kind?: FlagKind }[],
+  flags?: readonly { id: string; name: string; kind?: FlagKind; scope?: FlagScope }[],
   items?: readonly ItemOption[],
   routines: readonly RoutineDefinition[] = [],
   placements?: readonly PlacementOption[],
@@ -144,7 +145,12 @@ export function buildRefOptions(
     })),
     placements: [...(placements ?? [])],
     ...(languages ? { languages } : {}),
-    flags: (flags ?? []).map((f) => ({ value: f.id, label: f.name, ...(f.kind ? { kind: f.kind } : {}) })),
+    flags: (flags ?? []).map(({ id, name, kind, scope }) => ({
+      value: id,
+      label: name,
+      ...(kind && { kind }),
+      ...(scope === 'thing' && { own: true }),
+    })),
     maps: (maps ?? []).map((m) => ({ value: m.id, label: m.name ?? m.id })),
     appearances: spriteSets
       ? [...spriteSets.entries()].map(([id, set]) => ({ value: id, label: spriteSetLabel(id, set.data) }))

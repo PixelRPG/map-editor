@@ -49,7 +49,7 @@ function scopeGroupFor(
   onPick: (s: FlagScope) => void,
 ): Adw.PreferencesGroup {
   const group = new Adw.PreferencesGroup({
-    title: _('Remembered by'),
+    title: _('Who remembers it'),
     description: _('“Each thing on its own” gives every chest, door or pot its own answer.'),
   })
   let first: Gtk.CheckButton | null = null
@@ -91,7 +91,7 @@ export function promptNewFlag(parent: Gtk.Widget, fixedKind?: FlagKind): Promise
       const kindGroup = new Adw.PreferencesGroup()
       kindGroup.add(
         comboRow(
-          _('Holds'),
+          _('What it is'),
           FLAG_KINDS.map((k) => ({ value: k, label: kindText[k] })),
           kind,
           (value) => {
@@ -109,8 +109,8 @@ export function promptNewFlag(parent: Gtk.Widget, fixedKind?: FlagKind): Promise
     )
 
     const dialog = new Adw.AlertDialog({
-      heading: _('New flag'),
-      body: _('A flag is something the game remembers. Give it a name and say what it holds.'),
+      heading: _('Something to remember'),
+      body: _('What should the game remember?'),
       extraChild: box,
     })
     enterPressesBlue(dialog)

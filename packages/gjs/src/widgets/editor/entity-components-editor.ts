@@ -889,7 +889,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       before.get('states')?.widget ??
       new Gtk.Label({
         // Translators: shown above the list of a thing's states.
-        label: _('States are checked from top to bottom. The first one whose condition holds is used.'),
+        label: _('From top to bottom: what is true first counts.'),
         wrap: true,
         xalign: 0,
         cssClasses: ['dim-label', 'caption'],

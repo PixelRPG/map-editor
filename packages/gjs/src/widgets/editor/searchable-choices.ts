@@ -22,7 +22,7 @@ export interface SearchableRow {
 export interface SearchableGroup {
   readonly widget: Adw.PreferencesGroup
   readonly rows: readonly SearchableRow[]
-  /** It holds a row that is no choice ("New routine…"), so it stays. */
+  /** It holds a row that is no choice ("New scene…"), so it stays. */
   readonly stays?: boolean
 }
 
@@ -78,7 +78,7 @@ export function searchRows<R extends Gtk.ListBoxRow>(
 ): (typed: string) => R[] {
   const held = rows.map(({ row, text }) => ({ row, text: searchedText(text) }))
   const lists = new Set(rows.map(({ row }) => row.get_parent()).filter((list) => list instanceof Gtk.ListBox))
-  // A row that is no choice ("New routine…") stays at the end.
+  // A row that is no choice ("New scene…") stays at the end.
   const place = new Map<Gtk.ListBoxRow, number>()
   const placeOf = (row: Gtk.ListBoxRow) => place.get(row) ?? 2 * rows.length
   held.forEach(({ row }, i) => void place.set(row, i))
