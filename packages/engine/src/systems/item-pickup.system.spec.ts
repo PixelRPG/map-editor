@@ -12,6 +12,7 @@ import type { EntityDefinition, ItemDefinition } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { InventorySystem } from './inventory.system.ts'
+import { PresenceSystem } from './presence.system.ts'
 import { ItemPickupSystem } from './item-pickup.system.ts'
 import { ObjectSpawnSystem } from './object-spawn.system.ts'
 
@@ -42,6 +43,7 @@ function rig(itemId = 'key', pickupSound?: string) {
   const store = new GameSaveStateComponent(initialSaveRecord([]))
   SessionState.set(scene, store)
   new InventorySystem(events, ITEMS, 'ana').onInitialize(scene.world, scene)
+  new PresenceSystem({ events, mapResource, entityLibrary: [], localPlayerId: 'ana' }).onInitialize(scene.world, scene)
   new ItemPickupSystem(events, ITEMS).onInitialize(scene.world, scene)
   const pickup = new Entity()
   pickup.addComponent(new ItemComponent(itemId, 1, pickupSound))

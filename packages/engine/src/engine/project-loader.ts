@@ -12,6 +12,7 @@ import {
   GameOverStateComponent,
   PausedComponent,
 } from '../components/index.ts'
+import { findArrivals } from '../format/arrivals.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { friendsOf } from '../format/save-record.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
@@ -22,8 +23,9 @@ import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
 import { clearColour } from '../services/clear-colour.ts'
 import { placementById } from '../services/map-lookup.ts'
+import { startFlags } from '../services/start-flag.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
-import { gameNamed, nameText, textLanguages } from '../types/data/index.ts'
+import { gameNamed, type MapData, nameText, textLanguages } from '../types/data/index.ts'
 import { pauseRun } from '../services/run-pause.ts'
 import { SaveLoadFailure, SavePlace, savedRunOf } from '../services/save-load.ts'
 import { captureSnapshot, restoreSnapshot } from '../services/save-snapshot.ts'
@@ -177,6 +179,8 @@ export class ProjectLoader {
    * a map load is still in flight behind your back".
    */
   private startupMapLoad: Promise<void> | null = null
+  /** The maps of a host that keeps them itself (`ProjectLoadOptions.mapData`). */
+  private hostMapData: ProjectLoadOptions['mapData']
   /** Set for the duration of a {@link loadProject} — see the guard there. */
   private loadInFlight = false
   /** The last map change asked for. They run one after the other: two at once would leave a mix of both. */
@@ -241,6 +245,7 @@ export class ProjectLoader {
     this.logger.info(`[Engine] Loading project: ${projectPath}`)
 
     this.startupMapLoad = null
+    this.hostMapData = options?.mapData
     this.disposeAudio()
     this.resource = new GameProjectResource(projectPath, {
       preloadAllSpriteSets: options?.preloadAllSpriteSets ?? true,
@@ -321,6 +326,11 @@ export class ProjectLoader {
     return new Promise((resolve) => this.waitingForSettled.push(resolve))
   }
 
+  /** Whether a project is being loaded or a map change is under way. */
+  get isChanging(): boolean {
+    return this.changesUnderWay > 0
+  }
+
   /** The host stopped: a run it asked for before does not begin after all. */
   stopped(): void {
     this.stops++
@@ -365,6 +375,8 @@ export class ProjectLoader {
     return this.inTurn(async () => {
       const beginning = where()
       if (!beginning || !isWanted()) return false
+      await this.fetchDoorsTo(beginning.mapId)
+      if (!isWanted()) return false
       if (beginning.mapId !== this.activeMapId) await this.changeMap(beginning.mapId)
       if (!isWanted()) return false
       this.begun++
@@ -580,6 +592,10 @@ export class ProjectLoader {
         projectData?.maps.some(({ id }) => id === mapId)
           ? placementById(this.resource?.maps.get(mapId)?.mapData, placementId)
           : undefined,
+      doorsInto: (mapId) =>
+        findArrivals({ entityLibrary: projectData?.entityLibrary }, this.knownMaps()).filter(
+          (arrival) => arrival.mapId === mapId && arrival.from?.mapId !== mapId,
+        ),
       flags: projectData?.flags,
       items: projectData?.items,
       routines: projectData?.routines,
@@ -600,6 +616,26 @@ export class ProjectLoader {
       reducedMotion: () => this.host.reducedMotion?.() ?? false,
       hud: () => this.resource?.data.ui?.hud,
     }
+  }
+
+  /** The maps as far as they are known: all of a host that keeps them, else those that were loaded. */
+  private knownMaps(): MapData[] {
+    return (this.resource?.data.maps ?? []).flatMap(
+      ({ id }) => this.hostMapData?.(id) ?? this.resource?.maps.get(id)?.mapData ?? [],
+    )
+  }
+
+  /**
+   * Have the maps with a door to `mapId` at hand where the hero begins at one:
+   * on a map without a start. One that does not come has no door, and the game
+   * begins all the same.
+   */
+  private async fetchDoorsTo(mapId: string): Promise<void> {
+    const { resource } = this
+    if (!resource || this.hostMapData) return
+    const { mapData } = await resource.loadMap(mapId)
+    if (startFlags(mapData, resource.data.entityLibrary ?? []).length > 0) return
+    await Promise.all(resource.data.maps.map(({ id }) => resource.loadMap(id).catch(() => null)))
   }
 
   private loadedPictures(): LoadedPictures {

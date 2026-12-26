@@ -30,11 +30,13 @@ import { applyPlacementGraphic } from '../entity/placement-graphic.ts'
 import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
+import type { TileCoord } from '../services/actor-tile.ts'
 import { applyEditorViewMode, areObjectsVisible } from '../services/editor-view.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { isRunPaused } from '../services/run-pause.ts'
+import { isThere } from '../services/presence.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
@@ -101,6 +103,8 @@ export interface MapSceneOptions {
   mapIds?: readonly string[]
   /** A thing of any map that was loaded: a friend may live on another one than this. */
   findPlacement?: FindPlacement
+  /** Where the doors of the other maps lead to on the map with this id. */
+  doorsInto?: (mapId: string) => readonly TileCoord[]
   /**
    * The key the local player's half of the save record is filed under
    * (`players[id]`). Supplied by the host; absent falls back to
@@ -313,6 +317,7 @@ export class MapScene extends Scene {
         locale: options.locale,
         mapIds: options.mapIds,
         findPlacement: options.findPlacement,
+        doorsHere: () => options.doorsInto?.(this.mapResource.mapData?.id) ?? [],
         localPlayerId: options.localPlayerId ?? LOCAL_PLAYER_ID,
         saves: options.saves,
         playerCharacter: options.playerCharacter,
@@ -380,10 +385,9 @@ export class MapScene extends Scene {
    */
   rebuildThings(): void {
     this.removeThings()
-    const taken = isRuntimeModeActive(this) ? SessionState.get(this, GameSaveStateComponent)?.world.removedThings : []
     const away = this.awayIds()
     for (const placement of this.mapResource.mapData?.objectPlacements ?? []) {
-      if (!taken?.includes(placement.id) && !away.has(placement.id)) this.standThing(placement)
+      if (!away.has(placement.id)) this.standThing(placement)
     }
     if (SessionState.get(this, EditorViewModeComponent)?.dimInactiveLayers) applyEditorViewMode(this)
   }
@@ -472,11 +476,13 @@ export class MapScene extends Scene {
     if (!mapData) return
     const def = resolvePlacementDefinition(placement, this.entityLibrary)
     if (!def) return
+    const store = SessionState.get(this, GameSaveStateComponent)
+    if (isRuntimeModeActive(this) && !isThere(placement, def, store)) return
     const layersById = new Map(mapData.layers.map((l) => [l.id, l]))
     const entity = buildPlacementEntity(placement, def, this.mapResource, layersById, this.componentRegistry, {
       runtime: isRuntimeModeActive(this),
-      world: SessionState.get(this, GameSaveStateComponent)?.world,
-      held: heldViewOf(SessionState.get(this, GameSaveStateComponent)),
+      world: store?.world,
+      held: heldViewOf(store),
     })
     // Respect the global objects toggle for live spawns (place / undo).
     if (entity instanceof Actor && !areObjectsVisible(this)) entity.graphics.isVisible = false

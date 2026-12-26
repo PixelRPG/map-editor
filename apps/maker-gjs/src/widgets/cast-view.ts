@@ -22,6 +22,7 @@ import {
   FRIENDS,
   sayIfGone,
   scrollIntoView,
+  UntilShown,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { AskOnMap } from '../services/action-asker.ts'
@@ -99,6 +100,8 @@ export class CastView extends Adw.Bin {
 
   /** The content half, joined by {@link attachDetail}. */
   private _detail: CastDetailPane | null = null
+  private readonly _roster = new UntilShown(this)
+  private _page: UntilShown | null = null
   private _filter: RoleFilter = 'all'
   private _characters: CharacterDefinition[] = []
   private _sheets: SpriteSetChoice[] = []
@@ -206,6 +209,7 @@ export class CastView extends Adw.Bin {
    */
   attachDetail(detail: CastDetailPane): void {
     this._detail = detail
+    this._page = new UntilShown(detail)
     detail.bindActions(this._detailActions())
     this._refreshActive()
   }
@@ -272,6 +276,7 @@ export class CastView extends Adw.Bin {
   /** Select a character AND reveal its detail (creation landing + tooling drill-in), with its row in sight. */
   focusCharacter(id: string): void {
     this._selectCharacter(id)
+    this._roster.catchUp()
     scrollIntoView(() => this._rows.get(id) ?? null)
   }
 
@@ -305,6 +310,7 @@ export class CastView extends Adw.Bin {
 
   /** Open the active character's cell menu for `animId` (the `win.show-animation-menu` entry). */
   popupAnimationMenu(animId: string): boolean {
+    this._page?.catchUp()
     return this._detail?.popupAnimationMenu(animId) ?? false
   }
 
@@ -364,13 +370,13 @@ export class CastView extends Adw.Bin {
     // The one that was taken opens again when it comes back.
     const shown = this._takenId ?? characters[0]?.id
     if (!this._activeCharacterId && characters.some((c) => c.id === shown)) this._setActiveId(shown)
-    this._rebuildRoster()
+    this._roster.fillWith(() => this._rebuildRoster())
     this._refreshActive()
   }
 
   setSheets(sheets: SpriteSetChoice[]): void {
     this._sheets = sheets
-    this._detail?.setSheets(this._sheets, this._currentCharacter()?.spriteSetId ?? null)
+    this._tellDetail((detail) => detail.setSheets(this._sheets, this._currentCharacter()?.spriteSetId ?? null))
   }
 
   // ── Roster (master) ─────────────────────────────────────────────
@@ -440,7 +446,8 @@ export class CastView extends Adw.Bin {
     if (!character) return
     this._setActiveId(id)
     this._refreshActive()
-    const row = this._rows.get(id)
+    // A list that waits marks the row itself when it is built.
+    const row = this._roster.isBehind ? null : this._rows.get(id)
     if (row && this._roster_list.get_selected_row() !== row) this._roster_list.select_row(row)
     // Drill into the detail pane when collapsed (phone); on desktop both
     // panes are already visible so the host's answer is a no-op.
@@ -517,13 +524,23 @@ export class CastView extends Adw.Bin {
   }
 
   private _refreshActive(): void {
-    const character = this._currentCharacter()
     // The host's detail header takes its title from here — also when the
     // pane is not attached yet, so a roster that arrives during
     // construction still names the header.
-    this.emit('detail-title', character?.name || _('Character'))
+    this.emit('detail-title', this._currentCharacter()?.name || _('Character'))
+    this._page?.fillWith(() => this._fillDetail())
+  }
+
+  /** Tell the detail one thing where somebody sees it; else it gets everything when it is shown. */
+  private _tellDetail(tell: (detail: CastDetailPane) => void): void {
+    if (this._detail?.get_mapped()) tell(this._detail)
+    else this._refreshActive()
+  }
+
+  private _fillDetail(): void {
     const detail = this._detail
     if (!detail) return
+    const character = this._currentCharacter()
     if (!character) {
       detail.showEmpty()
       return
@@ -545,7 +562,7 @@ export class CastView extends Adw.Bin {
   /** The project has other things to choose from: the open character's lists follow. */
   refreshRefOptions(): void {
     const id = this._currentCharacter()?.id
-    if (id) this._detail?.setRefOptions(this._refOptionsFor(id))
+    if (id) this._tellDetail((detail) => detail.setRefOptions(this._refOptionsFor(id)))
   }
 
   private _refOptionsFor(id: string): ComponentRefOptions {
@@ -557,6 +574,7 @@ export class CastView extends Adw.Bin {
 
   /** Show the action at `place` of the open character; `then` runs once it is on screen. */
   revealAction(place: ActionPlace, then: () => void): void {
+    this._page?.catchUp()
     this._detail?.revealAction(place, then)
   }
 

@@ -335,8 +335,9 @@ export function broadcastSpriteSetAdd(
   session: ProjectSyncSession | null,
   data: SpriteSetData,
   imageBase64: string,
+  { isBack = false }: { isBack?: boolean } = {},
 ): void {
-  session?.sendSpriteSetAdd({ data, imageBase64 })
+  session?.sendSpriteSetAdd({ data, imageBase64, ...(isBack && { isBack }) })
 }
 
 /** Broadcast a sheet's descriptor and the one `before`, so peers keep their own changes; they have all pictures but the new ones. */

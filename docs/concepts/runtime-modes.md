@@ -77,9 +77,12 @@ if (!inRuntime) { /* hide player, zero velocity, skip input */ }
 
 `PlayerSystem` owns spawn handling. The rule: if `SpawnOverrideComponent` is present on the session singleton, prefer it over the map's spawn-point placement; otherwise fall back to the placement (see `resolveSpawnTile` in `player.system.ts`).
 
-A map without a spawn point has a start all the same: the free tile nearest to its middle, no wall, no water, with nothing
-standing on it (`startTile` in `services/start-tile.ts`). It follows from the map alone, never from the view, so the maker,
-"Play from the start", a friend and the browser player all begin on the same tile. The starters ship with a spawn point,
+A map without a spawn point has a start all the same (`PlayerSystem.resolveSpawnTile`): the place where the first door of
+another map leads that is free there, in the order of the project; without one the free tile nearest to its middle, no
+wall, no water, with nothing standing on it and out of sight of every enemy if there is such a tile (`startTile` in
+`services/start-tile.ts`). It follows from the maps alone, never from the view, so the maker, "Start from the beginning", a
+friend and the browser player all begin on the same tile. The browser player fetches the other maps before such a run
+begins, and only then (`ProjectLoader.fetchDoorsTo`). The starters ship with a spawn point,
 which the editor draws as a flag.
 
 A map has **one** start, for every player: whoever joins begins there too. Placing or duplicating a second one
@@ -413,10 +416,10 @@ The action `end-game` ends the run the way a defeat does: `ENDING_REACHED { text
 The picture goes black at once. After 0.7 seconds (`RUN_OVER_QUIET_MS`, shared with a defeat) come the pages (`services/credits-pages.ts`), so the press that closed the last text turns nothing:
 
 1. **What the hero got just before**, where no line has told it yet (`GainNewsComponent`): a chest that gives something and ends the game. Only "Next" leads on.
-2. **The end:** the author's text, or "The End" without one, under the name of the game.
+2. **The end:** the author's text, or "The End" without one, under the name of the game. The way out comes first and is chosen, so whoever presses on is back where the game begins; "Credits" below it says where it goes.
 3. **The credits**, a page or more for each role in the order of `CREDIT_ROLES`: name, licence, address. The last page names the font. Not every credit of the project is read (`services/shown-credits.ts`): a new game brings more pictures along than it uses, so the maker of a picture nothing draws with is named only where the licence asks for it (anything but CC0 and its like, also none at all). A picture of the author's own, in use, puts the name of the author (`properties.author`) first. The list in Game › Credits stays whole. What the app says about the pictures and sounds it brings along is shown in the language of whoever plays (`services/credit-words.ts`), titles and names as they are; words the author wrote stay in the language they were written in. A project without credits has none of these pages.
 
-"Next" leads on, as does a press anywhere (`onward`). The other row leads out, on every other page, and so do cancel and a back gesture:
+On the pages with "Next" it leads on, as does a press anywhere (`onward`); on the end a press anywhere leads out. The other row leads out, on every page but the first, and so do cancel and a back gesture:
 
 | Row | There when | Does |
 |---|---|---|
@@ -440,6 +443,7 @@ What plays belongs to the tile the hero stands on: the music of the zone there (
 | steps on a tile with other music | follows after 600 ms, or not at all when the hero is back by then. Walking along a border therefore changes nothing. The wait is as long as a crossfade: there are two music decks, and a third sound inside of one fade would cut the first off |
 | steps on a tile with the same sound at another volume | plays on; the volume glides over after the same wait (at once with reduced motion) |
 
+- **An action can change it** ([`change-music`](action-sequencer.md#other-music-and-another-mood)): the map then has that music, or none, instead of its own (`withHeldMusic`), at once and until another such step. A zone's own still wins.
 - **An edit during a run** of a zone, its music or the map's music is heard from the hero's next step on, whoever made it. The wait looks again when it is over, so a zone that was deleted meanwhile does not begin to play.
 - **Reduced motion** makes the crossfade a cut. The wait stays, since it is there against flicker and moves nothing.
 - **Sound off** in the options is the gain 0. The music goes on changing unheard, and "on" is heard in the right place.
@@ -461,6 +465,7 @@ A map or a zone can have a mood: `evening`, `night`, `cave`, `fog`, or `clear` f
 - **It costs nothing where there is none.** The element exists only while there is a colour, and it is a tinted pixel in the batch of the world's pictures.
 - **A pause holds a change**, reduced motion makes it at once, and the end of a run takes the colour away. It lies in the world, exactly as large as the map, so the zoom and another window size need no thought, in a pause neither, and what is around a map smaller than the window stays as it is without a mood, dark blue or the map's `backgroundColor`.
 - **What one can use stays readable.** One flat colour shrinks every difference between two colours by its strength, so the strength is the limit: door, chest and sign keep at least 70 % of their contrast to the meadow of the starter game (CIELAB distance, pinned in `mood-plan.spec.ts`).
+- **An action can change it** ([`change-mood`](action-sequencer.md#other-music-and-another-mood)), over the same 600 ms: the map then has that mood instead of its own (`withHeldMood`). A zone's own still wins.
 - **An edit during a run** counts from the hero's next step on.
 - **A mood this build does not know** counts as absent, so a zone falls back to its map. `MapFormat.validate` reports it and it stays in the file.
 - The editor and the title page are in full light. Only the pictures in the list of moods show one, see [the Zones page](editor-architecture.md#the-zones-page).

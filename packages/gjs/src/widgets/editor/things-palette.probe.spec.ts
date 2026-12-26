@@ -38,6 +38,39 @@ export default async () => {
       close()
     })
 
+    await it('has a search from as many things on as the Library, which takes the one it finds', async () => {
+      const { page, brushes, picked, shown, type, tap, enter, hasSearch, findsNothing, says, marked, close } =
+        probe.manyThings()
+      expect(hasSearch()).toBe(true)
+      expect(shown().length).toBe(brushes.length)
+      type('sign')
+      expect(shown()).toStrictEqual(['Welcome sign', 'Sign', 'Signal fire'])
+      tap(1)
+      expect([says(), picked.at(-1)]).toStrictEqual(['Sign', 't1'])
+      type('door')
+      // The chosen one stays chosen while another word is looked for.
+      expect([shown(), says(), marked()]).toStrictEqual([['Old door', 'Doormat'], 'Sign', []])
+      enter()
+      expect([says(), picked.at(-1), marked()]).toStrictEqual(['Old door', 't4', ['Old door']])
+      type('xylophone')
+      expect([shown(), findsNothing()]).toStrictEqual([[], true])
+      type('')
+      expect([shown().length, findsNothing(), marked()]).toStrictEqual([brushes.length, false, ['Old door']])
+      page.setObjectBrushes(brushes.slice(1))
+      expect(hasSearch()).toBe(false)
+      close()
+    })
+
+    await it('shows a thing that is taken elsewhere, whatever is looked for', async () => {
+      const { page, shown, type, typed, says, marked, close } = probe.manyThings()
+      type('chest')
+      page.selectObjectBrush('t3')
+      expect([typed(), shown()]).toStrictEqual(['chest', ['Chest']])
+      page.selectObjectBrush('t5')
+      expect([typed(), says(), marked()]).toStrictEqual(['', 'Doormat', ['Doormat']])
+      close()
+    })
+
     await it('says nothing where there is no thing to choose', async () => {
       const { page, isShown, close } = probe.thingsPage()
       page.setObjectBrushes([])

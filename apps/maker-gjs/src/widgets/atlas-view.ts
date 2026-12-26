@@ -234,6 +234,17 @@ export class AtlasView extends ResponsiveEditorView {
     this._atlas.fit()
   }
 
+  /** Whether there are maps to bring back. */
+  setHasDeleted(hasDeleted: boolean): void {
+    this._map_sidebar.setHasDeleted(hasDeleted)
+  }
+
+  /** Show the map that is back where it lies, also where the list covers it. */
+  showReturned(id: string): void {
+    this.focusScene(id)
+    if (this._split.get_collapsed()) this._split.set_show_sidebar(false)
+  }
+
   /**
    * Select one map's card and centre the camera on it — where back from
    * the map editor lands (REDESIGN.md § 3.4, step 5). The zoom the user

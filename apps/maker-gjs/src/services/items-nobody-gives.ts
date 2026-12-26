@@ -29,7 +29,7 @@ interface Asker {
 }
 
 /**
- * The items a lock, a question or a state waits for in vain, because whoever
+ * The items a lock, a question, a state or somebody who is only there then waits for in vain, because whoever
  * gave them is on no map any more, or never was. Only what is certain is
  * named: a question another answer can open is left alone. A task that waits
  * for one has a row of its own (`tasksNeverDone`).
@@ -61,7 +61,8 @@ export function itemsNobodyGives(input: InGameInput): ItemNobodyGives[] {
     }
   }
   for (const { place, lists, whens } of inGame) {
-    for (const { state, when } of whens) ask(when, place, { kind: 'state', state })
+    for (const { state, when } of whens)
+      ask(when, place, state === null ? { kind: 'presence' } : { kind: 'state', state })
     for (const list of lists) visit(place, list)
   }
 

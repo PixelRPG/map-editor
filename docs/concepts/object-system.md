@@ -154,11 +154,33 @@ Component rule: data only. No methods that mutate state, no references to system
 | `TriggerSystem` | Match the hero's tile changes and action presses against entities with `TriggerComponent`, and start `auto` ones when a run shows the map. Emits `engine.events.emit('trigger-fired', { entityId, by: 'walk-onto' \| 'walk-off' \| 'action-button' \| 'auto' \| 'defeated' })`; a `defeated` one starts on `ENTITY_DEFEATED`, see [lists on a defeat](action-sequencer.md#lists-on-a-defeat). |
 | `TeleportSystem` | Listens for `trigger-fired`. If the firing entity has a `TeleportComponent`, emits `teleport-requested` with the target; the engine loads the map and places the player (`ProjectLoader.teleport`). A thing whose own action list is still running is asked for its teleport when that list is over, so a door can open, or say something, before the hero leaves. An empty `targetMapId` is a door nobody has pointed anywhere yet: it does nothing but emit `target-missing`. |
 | `ItemPickupSystem` | Listens for `trigger-fired`. If the entity has an `ItemComponent`: emit `item-picked-up` (`item-missing` when the id is empty or not the project's), play pickup sound, remove the entity. `TriggerComponent.once` already guarantees re-pickup is impossible in the same scene visit (the trigger never re-fires) so there is no separate "once per scene" check here. |
-| `SolidThingSystem` | While a run is on, marks the ground-plane tile of every entity carrying `CollisionComponent` solid, so the hero stops in front of it, and restores the tile when the run stops. Nothing in edit mode. A one-tile wall can be skipped on a very long frame, as a one-tile tile wall can. |
+| `SolidThingSystem` | While a run is on, marks the ground-plane tile of every entity carrying `CollisionComponent` solid, so the hero stops in front of it, and restores the tile when the run stops. A gate that is open frees its tile whatever is painted there ([`state-overlays.md`](state-overlays.md) § A gate on a painted wall). Nothing in edit mode. A one-tile wall can be skipped on a very long frame, as a one-tile tile wall can. |
 | `WalkOnTileSystem` | On player tile-step: look up the tile cell in `TileMap`, resolve the `SpriteData.properties` via the sprite-set, emit `engine.events.emit('walked-onto-tile', { tileX, tileY, properties })`. Other systems (audio, encounter, blocker) listen on this. |
 | `PlayerSystem` (spawn handling) | On scene activate, find the entity with `SpawnPointComponent { spawnId: 'player' }` and either move the existing player entity there or instantiate one (`spawnPlayer` / `resolveSpawnTile` in `player.system.ts`). |
 
+| `PresenceSystem` | While a run is on: brings and takes the things that are [only there at times](#somebody-who-is-not-there), and writes down who is gone for good. |
+
 System rule: no state beyond per-tick scratch buffers. All persistent state lives in components on entities, or in scene-attached resources.
+
+### Somebody who is not there
+
+A thing can be gone for good (a taken pickup, a defeated enemy, somebody who [went away](action-sequencer.md#somebody-goes-away)), and it can be there only while something holds:
+
+```ts
+{ type: 'presence', when?: Condition }
+```
+
+**Not there means no entity.** So it takes no room, says nothing, is not drawn, hits nobody and does not count in a fight, and no other system has to know. `isThere(placement, definition, record)` (`services/presence.ts`) is the one answer; everybody who builds a placed thing for a run asks it: the start of a map, `ObjectSpawnSystem`, the return of a defeated enemy.
+
+- **It is a component, not a state.** A [state](state-overlays.md) says what a thing is like, and there is always one. Whether it is there at all is a question before that, asked of the thing itself: a `presence` inside a state is not read.
+- **Without a `when`, or while a part of it is still to be picked, the thing is there.** So a placement can say "always" where its library entry does not (`{ type: 'presence' }`), and somebody halfway through the dialog loses nobody.
+- **It follows the record**, when its revision moves, in the middle of a run too. Two of them wait: who is in the middle of a list goes when it is over, and who would come where the hero stands comes when they have left the tile.
+- **What it was in the middle of is not kept.** It comes back whole, at its place. What it remembers in the record (flags of its own, that it went off once in this visit) is still there.
+- **A friend who comes along is not taken away** while they do; at the next door it counts again.
+- **The editor shows everything**: a thing with a condition is half see-through in a dashed frame, also on a map nobody plays. Its page has one row for all, "Only there when …" (`PresenceGroup`), and it is not among the abilities. The hero and a start have none.
+- **The Checkup** counts the condition as somebody who asks (`listsInGame.whens`), leaves an enemy out of "sees the hero at the start" who is not there then, and calls nobody a ring who goes away or whose list ends their own condition. It does not work out whether a giver may be gone before they gave.
+
+**An app that does not know it** cannot join a session (`PROJECT_SNAPSHOT_VERSION` is 6 since then). It opens the game: an unknown step stays in the list and is passed over, a library entry with `presence` is set aside and kept, and a map with a thing of its own that has it does not open.
 
 ### Layer z-ordering between tiles and objects
 

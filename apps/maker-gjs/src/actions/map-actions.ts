@@ -16,6 +16,8 @@ export interface MapActionsContext {
   presentRenameMap(): void
   presentDuplicateMap(): void
   confirmDeleteMap(): void
+  /** Show the maps that were deleted, to bring one back. */
+  presentDeletedMaps(): void
   /** Point `startup.initialMapId` at the selected map. */
   startHere(): void
   /** Choose the music of the map that is open. */
@@ -89,6 +91,10 @@ export function installMapActions(
   const deleteMap = new Gio.SimpleAction({ name: 'delete-map', enabled: false })
   deleteMap.connect('activate', () => ctx.confirmDeleteMap())
   addAction(group, deleteMap)
+
+  const deletedMaps = new Gio.SimpleAction({ name: 'deleted-maps' })
+  deletedMaps.connect('activate', () => ctx.presentDeletedMaps())
+  addAction(group, deletedMaps)
 
   const startMap = new Gio.SimpleAction({ name: 'start-map', enabled: false })
   startMap.connect('activate', () => ctx.startHere())

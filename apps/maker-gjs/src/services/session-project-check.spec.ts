@@ -1,11 +1,12 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { projectDigest } from '@pixelrpg/engine'
+import { PROJECT_CHECK_KIND, projectDigest } from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
+import { until } from '@pixelrpg/engine/until'
 
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore } from './project-store.ts'
 import type { ProjectStoreIo } from './project-store-persistence.ts'
-import { type Side, twoGames, wait } from './two-games.test-data.ts'
+import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
 
 const IO = {
   writeText: () => true,
@@ -13,8 +14,16 @@ const IO = {
   exists: () => true,
   readInFolder: () => null,
 } as unknown as ProjectStoreIo
-/** A little longer than the quiet time before the host asks. */
-const ASKED = 3_400
+
+/** Until the host has asked whether the two games are the same, which it does once it was quiet for 3 s. */
+async function hostAsks({ guest }: Rig): Promise<void> {
+  let isAsked = false
+  guest.session?.peer.events.on('op-received', ({ op }) => {
+    if ((op as { kind?: string }).kind === PROJECT_CHECK_KIND) isAsked = true
+  })
+  await until(() => isAsked)
+  await wait(20)
+}
 
 /** Two people in one session, each with a real store over their project. */
 async function together() {
@@ -52,7 +61,7 @@ export default async () => {
       const names = guest.items().map(({ name }) => (typeof name === 'string' ? name : name.en))
       expect(names.slice(-2)).toStrictEqual(['Rope', 'Lamp'])
       expect(digests()[0]).toBe(digests()[1])
-      await wait(ASKED)
+      await hostAsks(rig)
       expect([rig.host.differs, rig.guest.differs]).toStrictEqual([0, 0])
       await rig.close()
     })
@@ -85,7 +94,7 @@ export default async () => {
         const { rig, guest } = await together()
         if (!hasTime) for (const line of rig.host.pc.channels) line.send = () => {}
         guest.createItem('Lamp')
-        if (hasTime) await wait(ASKED)
+        if (hasTime) await hostAsks(rig)
         for (const line of [...rig.host.pc.channels]) line.close()
         await wait(30)
         expect(rig.guest.ends.map(({ undelivered }) => undelivered)).toStrictEqual([hasTime ? undefined : true])
@@ -99,7 +108,7 @@ export default async () => {
       const [theirs] = rig.guest.resource?.data.items ?? []
       theirs.name = 'Something else'
       guest.createItem('Net')
-      await wait(ASKED)
+      await hostAsks(rig)
       expect([rig.host.differs, rig.guest.differs]).toStrictEqual([1, 1])
       await rig.close()
     })

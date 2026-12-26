@@ -23,6 +23,7 @@ export declare const GTypeName: "PixelRpgMapSidebar";
  */
 export declare const InternalChildren: [
   "map_list",
+  "deleted_row",
   "details_box",
   "details_group",
   "name_row",
@@ -36,6 +37,7 @@ export declare const InternalChildren: [
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _map_list: Gtk.ListBox;
+  _deleted_row: Adw.ActionRow;
   _details_box: Gtk.Box;
   _details_group: Adw.PreferencesGroup;
   _name_row: Adw.EntryRow;

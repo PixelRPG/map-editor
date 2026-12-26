@@ -87,7 +87,8 @@ export default async () => {
     await it('leaves pixel art its pixels, and its size until somebody says', async () => {
       const own = { asksForSize: true, asksForCollision: false, grid: [1, 1], roles: 8, cell: [32, 40], stored: null }
       expect(probe.importDrawing(32, 40)).toStrictEqual({ ...own, worldHeight: undefined })
-      expect(probe.importDrawing(32, 40, 3)).toStrictEqual({ ...own, worldHeight: 72 })
+      // "As it was drawn" comes before the usual sizes.
+      expect(probe.importDrawing(32, 40, 4)).toStrictEqual({ ...own, worldHeight: 72 })
     })
 
     await it('takes the paper from a drawing, and leaves it when somebody says so', async () => {

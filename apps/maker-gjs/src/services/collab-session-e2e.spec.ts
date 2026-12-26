@@ -37,6 +37,7 @@ import {
   type SessionProtocolOp,
   SnapshotExchange,
 } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 
 import { connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
 
@@ -68,10 +69,7 @@ async function createWebSocketSessionPair(): Promise<
     const joinerTransport = await connectLanJoinerTransport(hostServer.address.host, hostServer.address.port)
 
     // 3. Wait for the server side to have wired its transport.
-    const start = Date.now()
-    while (hostTransportFromServer === null && Date.now() - start < 2000) {
-      await new Promise<void>((r) => setTimeout(r, 25))
-    }
+    await until(() => hostTransportFromServer !== null)
     if (hostTransportFromServer === null) {
       throw new Error('createWebSocketSessionPair: server never observed the joiner connection')
     }

@@ -26,6 +26,7 @@ import {
   type TextLanguages,
   textLanguages,
 } from '@pixelrpg/engine'
+import { isWeapon } from './new-item.ts'
 import { spriteSetLabel, type SpriteSetNaming } from './figures.ts'
 
 /**
@@ -36,6 +37,8 @@ import { spriteSetLabel, type SpriteSetNaming } from './figures.ts'
 
 /** The game system that lets somebody come along with the hero. */
 const FRIENDS = 'companion'
+const SOUND = 'audio'
+const MOODS = 'atmosphere'
 /** The one with enemies to beat on the map. */
 const FIGHTING = 'combat-action'
 
@@ -46,7 +49,7 @@ export interface RefOption {
 }
 
 /** An item as the pickers list it, with what it looks like. */
-export type ItemOption = RefOption & { picture?: SpriteRef; isKey?: true }
+export type ItemOption = RefOption & { picture?: SpriteRef; isKey?: true; isWeapon?: true }
 
 /** A flag as the pickers list it; `kind` picks the editor of its value. */
 export type FlagOption = RefOption & { kind?: FlagKind }
@@ -152,14 +155,18 @@ export function buildRefOptions(
   }
 }
 
-/** What the action lists have to know about friends; each is said only while it holds. */
-export function friendsOption(project: Pick<GameProjectData, 'gameSystems'> | undefined): {
+/** What the action lists have to know about the game systems; each is said only while it holds. */
+export function systemsOption(project: Pick<GameProjectData, 'gameSystems'> | undefined): {
   friendsOff?: true
+  soundOff?: true
+  moodsOff?: true
   hasFights?: true
 } {
   const systems = new Set(project && effectiveGameSystems(project).map(({ id }) => id))
   return {
     ...(project && !systems.has(FRIENDS) && { friendsOff: true }),
+    ...(project && !systems.has(SOUND) && { soundOff: true }),
+    ...(project && !systems.has(MOODS) && { moodsOff: true }),
     ...(systems.has(FIGHTING) && { hasFights: true }),
   }
 }
@@ -187,6 +194,7 @@ export function itemChoices(
       label: resolveText(item.name, locale, locale),
       ...(picture && { picture }),
       ...(item.kind === 'key' && { isKey: true as const }),
+      ...(isWeapon(item) && { isWeapon: true as const }),
     }
   })
 }

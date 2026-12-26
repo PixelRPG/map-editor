@@ -7,6 +7,7 @@ import { BUILT_IN_COMPONENT_SPECS, type ComponentData, type ComponentSpec } from
 import { ComponentInspector } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
 import { pumpUntil } from './pixel-probe.ts'
+import { PresenceGroup } from './presence-group.ts'
 
 /** The longest German words these rows hold. */
 const GERMAN: Record<string, string> = {
@@ -157,3 +158,54 @@ export function mendWords(isHero: boolean): string[][] | null {
   ;(fix as Gtk.Button | null)?.emit('clicked')
   return fix ? steps : null
 }
+
+const OPEN = { type: 'flag-is', flag: 'open' }
+const FLAGS = [{ value: 'open', label: 'Gate open', kind: 'yes-no' as const }]
+
+function presenceOf(editor: EntityComponentsEditor): PresenceGroup | null {
+  let found: PresenceGroup | null = null
+  const walk = (widget: Gtk.Widget) => {
+    if (widget instanceof PresenceGroup) found = widget
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  walk(editor)
+  return found
+}
+
+function thing(components: ComponentData[], isHero = false): EntityComponentsEditor {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  editor.setIsHero(isHero)
+  editor.setRefOptions({ flags: FLAGS })
+  editor.setEntity({ id: 'owl', name: 'Owl', components })
+  return editor
+}
+
+const WORDS: ComponentData = { type: 'dialogue', lines: ['Hoo'] }
+
+/** What the row "Only there when …" says of a thing; `null` where it has none. */
+export function presenceWords(components: ComponentData[], isHero = false): string | null {
+  return presenceOf(thing([WORDS, ...components], isHero))?.['_row'].subtitle ?? null
+}
+
+/** Ask for something in that row, then for nothing: what is handed over each time, and whether the row stays. */
+export function changePresence(fromLibrary: boolean): { stored: unknown[]; staysTheSame: boolean } {
+  const editor = thing(fromLibrary ? [WORDS, { type: 'presence', when: OPEN }] : [WORDS])
+  if (fromLibrary) editor.setNonRemovableTypes(['dialogue', 'presence'])
+  const stored: unknown[] = []
+  editor.connect('entity-changed', (_editor, json) => {
+    const { components } = JSON.parse(json) as { components: ComponentData[] }
+    stored.push(components.find(({ type }) => type === 'presence') ?? null)
+  })
+  const row = presenceOf(editor)
+  row?.['_change'](OPEN as never)
+  row?.['_change'](undefined)
+  return { stored, staysTheSame: presenceOf(editor) === row }
+}
+
+/** What "Add an ability" offers. */
+export const offeredAbilities = (): string[] =>
+  thing([WORDS])
+    ['_addableGroups']()
+    .flatMap(({ specs }) => specs.map(({ type }) => type))

@@ -153,6 +153,29 @@ Rejected: a reference-counted per-tile mask of thing-contributed solidity, mirro
 *state-bearing* solids, but it puts a second mutable solidity source next to the tilemap's own for a
 case nobody has.
 
+## A gate on a painted wall
+
+A person paints a row of trees and puts a gate on one of them. That tree is still painted there when the
+gate opens. So a thing that blocks and that one of its states opens (`opensTheWay`, `entity/opens-the-way.ts`:
+gates and locked doors, nobody who walks) is a way through:
+
+- **Open, its tile is free**, on every plane, whatever is painted on it. `SolidThingSystem` tells the map
+  (`MapResource.setGate`), and `refsToTouch` then finds nothing to touch in that cell, so a later paint or a
+  swimmer's water cannot close it. Shut, gone or after the run the tile is again what is painted. Something else
+  that stands in the open gate still blocks. Everybody else gives the tile back as it was: a person who steps off
+  a wall, a crate that is taken away.
+- **What is in the way there is not drawn** during a run, open or shut (`services/gate-picture.ts`), so only the
+  gate changes when it opens. That is a blocking tile one sees the ground around, a tree or a rock. A tile without a
+  hole stays: it is the wall of a house around its door, and nobody can say what would be there instead.
+- **Above and below.** The crown of a tree that stands in the gate goes with its trunk, one column wide: of a
+  broader tree the other half stays, and is still a wall. The tip of the tree below goes where it reaches over the
+  gate, or it would hide the gate and whoever stands in it; that tree stays.
+- **The editor draws everything**, so nobody wonders where a painted tree went.
+
+The Checkup names a gate or door nobody gets to or through (`walledIn` in the maker): walls on all four sides, a
+hidden door that lies on a wall, a gate with a wall behind it (a hint only). It looks at the tiles right beside it;
+whether the hero gets that far is not asked.
+
 ## Map change, and what gets saved
 
 **Nothing extra gets saved.** A state is derived from flags, every time, everywhere. There is no
@@ -299,6 +322,7 @@ not an event.
 
 ## Related concepts
 
+- [`object-system.md`](object-system.md#somebody-who-is-not-there) — whether a thing is there at all, which no state decides.
 - [`game-systems.md`](game-systems.md) — the flag store, the conditional-state runtime and the reach
   table this round fills in.
 - [`entity-and-appearance-model.md`](entity-and-appearance-model.md) — `EntityState`, the component

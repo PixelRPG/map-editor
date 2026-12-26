@@ -27,6 +27,7 @@ import atlasCameraStoreSuite from './services/atlas-camera-store.spec.js'
 import recentBrushesStoreSuite from './services/recent-brushes-store.spec.js'
 import firstStepsSuite from './services/first-steps.spec.js'
 import newDoorQuestionSuite from './services/new-door-question.spec.js'
+import deletedMapsSuite from './services/deleted-maps.spec.js'
 import newFigureSuite from './services/new-figure.spec.js'
 import gameNameQuestionSuite from './services/game-name-question.spec.js'
 import waterHintSuite from './services/water-hint.spec.js'
@@ -166,6 +167,8 @@ import heroKitSuite from './services/hero-kit.spec.js'
 import newThingDraftSuite from './services/new-thing-draft.spec.js'
 import newThingSuite from './services/new-thing.spec.js'
 import readyMadeSuite from './services/ready-made.spec.js'
+import roomBehindSuite from './services/room-behind.spec.js'
+import roomsMadeSuite from './services/rooms-made.spec.js'
 import projectStoreBroadcastSuite from './services/project-store-broadcast.spec.js'
 import projectStoreEntitiesSuite from './services/project-store-entities.spec.js'
 import newMapHandSuite from './services/new-map-hand.spec.js'
@@ -199,6 +202,7 @@ import selfTeleportsSuite from './services/self-teleports.spec.js'
 import doorSidesSuite from './services/door-sides.spec.js'
 import freeArrivalSuite from './services/free-arrival.spec.js'
 import arrivalsInWallsSuite from './services/arrivals-in-walls.spec.js'
+import walledInSuite from './services/walled-in.spec.js'
 import broughtSystemsSuite from './services/brought-systems.spec.js'
 import gateKeyReminderSuite from './services/gate-key-reminder.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
@@ -286,6 +290,7 @@ const PARTS = {
     recentBrushesStoreSuite,
     firstStepsSuite,
     newDoorQuestionSuite,
+    deletedMapsSuite,
     newFigureSuite,
     gameNameQuestionSuite,
     waterHintSuite,
@@ -364,6 +369,8 @@ const PARTS = {
     newThingDraftSuite,
     newThingSuite,
     readyMadeSuite,
+    roomBehindSuite,
+    roomsMadeSuite,
     participantRosterSuite,
     pixelrpgUrlSuite,
     playerOptionsSummarySuite,
@@ -408,6 +415,7 @@ const PARTS = {
     doorSidesSuite,
     freeArrivalSuite,
     arrivalsInWallsSuite,
+    walledInSuite,
     broughtSystemsSuite,
     undoToastsSuite,
     gateKeyReminderSuite,

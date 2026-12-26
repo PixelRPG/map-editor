@@ -26,6 +26,7 @@ const SIMPLE_VIEW_TYPES = [
   'item',
   'movement',
   'npc-route',
+  'presence',
   'shop',
   'spawn-point',
   'stats',

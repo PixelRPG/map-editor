@@ -126,6 +126,17 @@ export default async () => {
       expect(migrateSaveRecord(odd).world.doneOnce).toStrictEqual(['granny-1/gift'])
     })
 
+    await it('remembers the music and mood a map was given, and says nothing where there is none', async () => {
+      const record = initialSaveRecord(FLAGS)
+      const { world } = migrateSaveRecord(JSON.parse(JSON.stringify(record)))
+      expect('mapMusic' in world || 'mapMood' in world).toBe(false)
+      const mapMusic = { cave: { soundId: 'drip' }, town: null, odd: 3, odder: { soundId: '' } }
+      const mapMood = { cave: 'night', town: 'a mood of a newer app', odd: 4 }
+      const read = migrateSaveRecord({ ...record, world: { ...record.world, mapMusic, mapMood } }).world
+      expect(read.mapMusic).toStrictEqual({ cave: { soundId: 'drip' }, town: null })
+      expect(read.mapMood as unknown).toStrictEqual({ cave: 'night', town: 'a mood of a newer app' })
+    })
+
     await it('remembers whose list on a defeat is done, and says nothing where there is none', async () => {
       const record = initialSaveRecord(FLAGS)
       expect('defeatedOnce' in migrateSaveRecord(JSON.parse(JSON.stringify(record))).world).toBe(false)

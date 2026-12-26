@@ -34,6 +34,9 @@ export interface MoodPickerRow {
   select(stored: string | null | undefined): void
 }
 
+/** What a mood is called. */
+export const moodWord = (mood: MapMood): string => _(MOOD_WORDS[mood])
+
 /** The name of a stored mood of a map: "Full light" where it has none. */
 export const moodName = (stored: unknown): string => _(MOOD_WORDS[moodSeen(moodChoice(stored, false), null)])
 

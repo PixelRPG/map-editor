@@ -35,3 +35,16 @@ export function musicAt(
 ): MapMusic | null {
   return ofPlace(map, tile, ({ music }) => (music && hasSound(music.soundId) ? music : null))
 }
+
+/**
+ * `map` with the music an action gave it, where one did: `null` = none is to
+ * play. A sound the game no longer has leaves the map its own.
+ */
+export function withHeldMusic<M extends Pick<MapData, 'music'>>(
+  map: M,
+  held: MapMusic | null | undefined,
+  hasSound: (soundId: string) => boolean,
+): M {
+  if (held === undefined || (held && !hasSound(held.soundId))) return map
+  return { ...map, music: held ?? undefined }
+}

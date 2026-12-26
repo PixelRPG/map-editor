@@ -286,6 +286,8 @@ export interface SpriteSetAddPayload {
   by?: string
   data: SpriteSetData
   imageBase64: string
+  /** The game had it before it was deleted: it goes back on the maps it was on. */
+  isBack?: boolean
 }
 
 /**

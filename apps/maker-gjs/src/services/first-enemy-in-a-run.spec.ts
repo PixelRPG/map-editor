@@ -4,14 +4,21 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type ObjectPlacement, PlacementIdComponent, SessionState, TouchInputComponent } from '@pixelrpg/engine'
+import {
+  applyEntityUpsert,
+  type EntityDefinition,
+  type ObjectPlacement,
+  PlacementIdComponent,
+  SessionState,
+  TouchInputComponent,
+} from '@pixelrpg/engine'
 import { DOM_AVAILABLE, open } from '@pixelrpg/engine/played-project'
 
 import { createThing } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
 
-/** The hero of the played project starts on this tile's row; the enemy stands beside it. */
+/** The enemy stands beside the start: without one, a run begins where no enemy sees the hero. */
 async function play(tilesAway: number) {
   const game = await open()
   const { engine, data, maps } = game
@@ -25,13 +32,10 @@ async function play(tilesAway: number) {
     resource: { path: '/tmp/first-enemy-spec/game-project.json', data, spriteSets: new Map(), maps: new Map() },
   } as unknown as LoadedProject)
   const made = createThing(store, [], 'enemy', (msgid) => msgid)!
+  const start = { id: 'start', name: 'Start', components: [{ type: 'spawn-point', spawnId: 'player' }] }
+  applyEntityUpsert(data, start as unknown as EntityDefinition)
   engine.projectChanged()
-  maps.room.objectPlacements = []
-  await engine.loadMap('room')
-  engine.setRuntimeMode(true)
-  game.frame(2)
-  const at = engine.getRuntimeSnapshot()!.playerTile!
-  engine.setRuntimeMode(false)
+  const at = { x: 2, y: 2 }
   const enemy: ObjectPlacement = {
     id: 'plum',
     defId: made.id,
@@ -39,7 +43,7 @@ async function play(tilesAway: number) {
     tileX: at.x,
     tileY: at.y + tilesAway,
   }
-  maps.room.objectPlacements = [enemy]
+  maps.room.objectPlacements = [{ id: 'flag', defId: 'start', layerId: 'ground', tileX: at.x, tileY: at.y }, enemy]
   await engine.loadMap('cave')
   await engine.loadMap('room')
   engine.setRuntimeMode(true)

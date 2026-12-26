@@ -1,0 +1,147 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from '@gjsify/unit'
+import { type EntityDefinition, type MapData, MapFormat, type MapResource, type SpriteSetData } from '@pixelrpg/engine'
+
+import { wayBackOf } from './door-sides.ts'
+import { freeArrival } from './free-arrival.ts'
+import { READY_MADE, ROOMS, readyMadeStamp } from './ready-made.ts'
+import { isSameRoom, roomFor, roomMap } from './room-behind.ts'
+
+const STARTER = JSON.parse(
+  new TextDecoder().decode(readFileSync('../../games/blank-starter/spritesets/roguelike.json')),
+) as SpriteSetData
+const byId = new Map(STARTER.sprites.map((sprite) => [sprite.id, sprite]))
+
+const DOOR: EntityDefinition = {
+  id: 'door',
+  name: 'Door',
+  components: [
+    { type: 'visual', spriteSetId: 'roguelike', spriteId: 152 },
+    { type: 'trigger', on: 'action-button' },
+    { type: 'teleport', targetMapId: '', label: 'Home' },
+  ],
+}
+
+/** A map as the engine has it, with nothing to look up but its tiles. */
+const live = (mapData: MapData) =>
+  ({
+    mapData,
+    tileMaps: () => [],
+    syncShadowToMapData: () => {},
+    getSpriteSetResource: () => ({ data: STARTER }),
+  }) as unknown as MapResource
+
+/** A map with the ready-made thing `id` two tiles from its corner. */
+function village(id: string): MapResource {
+  const made = READY_MADE.find((one) => one.id === id)
+  const stamp = made && readyMadeStamp(made, STARTER)
+  if (!stamp) throw new Error(`no ${id}`)
+  const sprites = stamp.piece.layers[0].cells.flatMap((stack, index) =>
+    stack.map((tile) => ({ x: 2 + (index % stamp.columns), y: 2 + Math.floor(index / stamp.columns), ...tile })),
+  )
+  return live({ id: 'village', columns: 20, rows: 20, layers: [{ id: 'l', sprites }] } as unknown as MapData)
+}
+
+function built(index: number): MapData {
+  const room = ROOMS[index]
+  const stamp = readyMadeStamp({ tiles: room.tiles }, STARTER)
+  if (!stamp) throw new Error(`no ${room.id}`)
+  return roomMap(
+    { room, stamp, belongs: true },
+    { definition: DOOR, mapId: 'village', out: { tile: { x: 5, y: 9 }, facing: 'down' } },
+    { id: 'inside', name: 'Inside', slot: { x: 1, y: 2 }, layerName: 'Ground' },
+  )
+}
+
+export default async () => {
+  await describe('the ready-made rooms', async () => {
+    await it('are closed all around but for the door, with room to walk from it', async () => {
+      for (const [index, room] of ROOMS.entries()) {
+        const map = built(index)
+        const solid = new Set(
+          map.layers[0].sprites?.flatMap(({ x, y, spriteId }) => (byId.get(spriteId)?.solid ? [`${x},${y}`] : [])),
+        )
+        const cells = Array.from({ length: map.columns * map.rows }, (_, i) => ({
+          x: i % map.columns,
+          y: Math.floor(i / map.columns),
+        }))
+        const open = cells.filter(({ x, y }) => !solid.has(`${x},${y}`))
+        const edge = open.filter(({ x, y }) => x === 0 || y === 0 || x === map.columns - 1 || y === map.rows - 1)
+        expect(edge).toStrictEqual([room.door])
+        expect(Math.abs(room.arrival.x - room.door.x) + Math.abs(room.arrival.y - room.door.y)).toBe(1)
+        // Every free tile can be walked to: nothing of the furniture shuts one off.
+        const reached = [{ ...room.arrival }]
+        for (const { x, y } of reached) {
+          const next = open.filter((to) => Math.abs(to.x - x) + Math.abs(to.y - y) === 1)
+          reached.push(...next.filter((to) => !reached.some((at) => at.x === to.x && at.y === to.y)))
+        }
+        expect(reached.length).toBe(open.length)
+        expect(open.length).toBeGreaterThan(20)
+        expect(freeArrival(live(map), [], room.arrival)).toStrictEqual(room.arrival)
+      }
+    })
+
+    await it('have ground on every tile and are maps the game can open', async () => {
+      for (const index of ROOMS.keys()) {
+        const map = built(index)
+        MapFormat.validate(map)
+        const { floor } = map
+        const ground = map.layers[0].sprites?.filter(({ spriteId }) => spriteId === floor?.spriteId) ?? []
+        expect(ground.length).toBe(map.columns * map.rows)
+        expect(ground.every(({ spriteId }) => !byId.get(spriteId)?.solid)).toBe(true)
+      }
+    })
+  })
+
+  await describe('the room behind a door', async () => {
+    await it('is the one that fits what is around the door', async () => {
+      const found = (id: string, x: number, y: number) => {
+        const offer = roomFor(village(id), { x, y }, STARTER)
+        return [offer?.room.id, offer?.belongs]
+      }
+      for (const { id, door } of READY_MADE) {
+        if (door) expect([id, ...found(id, 2 + door.x, 2 + door.y)]).toStrictEqual([id, 'room-house', true])
+      }
+      expect(found('cave', 5, 3)).toStrictEqual(['room-cave', true])
+      expect(found('cave', 5, 6)).toStrictEqual(['room-cave', true])
+      expect(found('cave', 15, 15)).toStrictEqual(['room-house', false])
+    })
+
+    await it('is none where the sheet has lost one of its tiles', async () => {
+      const cut = { ...STARTER, sprites: STARTER.sprites.filter(({ col, row }) => col !== 15 || row !== 3) }
+      expect(roomFor(village('house-small'), { x: 3, y: 5 }, cut)).toBe(null)
+      expect(roomFor(village('cave'), { x: 5, y: 3 }, cut)?.room.id).toBe('room-cave')
+    })
+
+    await it('has a door like the first one that leads back out, known as its way back', async () => {
+      const map = built(0)
+      const [back] = map.objectPlacements ?? []
+      expect(back.inline?.components.find(({ type }) => type === 'teleport')).toStrictEqual({
+        type: 'teleport',
+        targetMapId: 'village',
+        targetTileX: 5,
+        targetTileY: 9,
+        facing: 'down',
+      })
+      const teleport = { targetMapId: 'inside', targetTileX: 4, targetTileY: 6 }
+      const door = { mapId: 'village', tile: { x: 5, y: 8 }, definition: DOOR, teleport, libraryId: 'door' }
+      expect(wayBackOf(door, live(map))?.placement.id).toBe(back.id)
+    })
+  })
+
+  await describe('a room somebody has worked in', async () => {
+    await it('is told from one that was only looked at', async () => {
+      const made = built(0)
+      const [layer] = made.layers
+      const saved = {
+        ...made,
+        editorData: { atlasX: 400 },
+        layers: [{ ...layer, sprites: [...(layer.sprites ?? [])].sort((a, b) => a.x - b.x) }],
+      }
+      expect(isSameRoom(made, saved)).toBe(true)
+      expect(isSameRoom(made, { ...made, name: 'My room' })).toBe(false)
+      expect(isSameRoom(made, { ...made, objectPlacements: [] })).toBe(false)
+      expect(isSameRoom(made, { ...made, layers: [{ ...layer, sprites: layer.sprites?.slice(1) }] })).toBe(false)
+    })
+  })
+}

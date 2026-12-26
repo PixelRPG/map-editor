@@ -16,6 +16,10 @@ export default async () => {
       expect(probe.leadTo('Line 31')).toStrictEqual({ open: ['Row 31'], focus: true })
     })
 
+    await it('finds them in a row that only fills once it is open', async () => {
+      expect(probe.leadTo('Line 31', true)).toStrictEqual({ open: ['Row 31'], focus: true })
+    })
+
     await it('leaves a page that is not shown alone', async () => {
       expect(probe.leadTo('Only on the other page')).toStrictEqual({ open: [], focus: false })
     })

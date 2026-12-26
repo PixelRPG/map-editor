@@ -40,6 +40,27 @@ export default async () => {
       expect(result.focusInList).toBe(true)
     })
 
+    await it('says what other music and another mood do, and why nothing happens', async () => {
+      const steps: ActionData[] = [
+        { id: 'a', type: 'change-music', to: 'sound', soundId: 'sad' },
+        { id: 'b', type: 'change-music', to: 'sound', soundId: '' },
+        { id: 'c', type: 'change-music', to: 'map' },
+        { id: 'd', type: 'change-mood', mood: 'night' },
+      ]
+      const stays = 'Stays on this map until a step changes it again'
+      expect(probe.musicAndMoodCards(steps)).toStrictEqual([
+        { title: 'The music changes: Sad song', skipped: false, rows: ['What plays', 'Music', stays] },
+        { title: 'The music changes: …', skipped: true, rows: ['What plays', 'Music', stays] },
+        { title: 'The music of the map plays again', skipped: false, rows: ['What plays'] },
+        { title: 'The mood changes: Night', skipped: false, rows: ['Mood', stays] },
+      ])
+      const off = probe.musicAndMoodCards([steps[2], steps[3]], { moodsOff: true })
+      expect(off.map(({ skipped, rows }) => [skipped, rows.at(-1)])).toStrictEqual([
+        [false, 'What plays'],
+        [true, 'Switched off in Game › Rules'],
+      ])
+    })
+
     await it('shows an action of a newer version and leaves it as it was', async () => {
       const { title, skipped, info, stored } = probe.openNewerAction()
       expect([title, skipped, info]).toStrictEqual(['From a newer version', true, 'This app does not know this action'])
@@ -167,6 +188,28 @@ export default async () => {
         { title: always, once: undefined },
         { title: first, once: true },
       ])
+    })
+  })
+
+  await describe('EventActionListEditor — what is only made once somebody looks', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./event-action-focus.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display')
+      return
+    }
+
+    await it('fills a card when it opens and a menu when it is pressed, and the host hears nothing of it', async () => {
+      const { closed, opened, stored } = probe.cardsBeforeAndAfterOpening()
+      expect(closed).toStrictEqual({ fields: [[], [], []], menus: [false, false, false] })
+      expect(opened.fields[0]).toStrictEqual(['Text', 'Speaker (optional)', 'Only the first time'])
+      expect([opened.fields[1].at(-1), opened.fields[2][0]]).toStrictEqual(['Only the first time', 'Target'])
+      expect(opened.menus).toStrictEqual([true, false, false])
+      expect(stored).toBe(0)
+    })
+
+    await it('draws a thing for Full view once its page is shown', async () => {
+      expect(probe.fullViewOnHiddenPage()).toStrictEqual({ hidden: 1, shown: 2 })
     })
   })
 }

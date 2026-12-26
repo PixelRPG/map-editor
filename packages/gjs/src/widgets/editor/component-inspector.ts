@@ -78,6 +78,13 @@ export interface ActionMapAsk {
   leave(): void
 }
 
+/** What a new item is besides its name. */
+export interface NewItemLook {
+  readonly picture?: Picture
+  /** It is held in the hand and makes every hit stronger. */
+  readonly isWeapon?: boolean
+}
+
 /** Project-scoped options injected by the host for the `*-ref` field pickers. */
 export interface ComponentRefOptions {
   maps?: ReadonlyArray<{ value: string; label: string }>
@@ -126,6 +133,10 @@ export interface ComponentRefOptions {
   currentMap?: MapBounds & { readonly id: string }
   /** The game does not use friends, so nobody comes along; absent = it does, or the host cannot know. */
   friendsOff?: boolean
+  /** The game has no sound, so no music plays; absent as for {@link friendsOff}. */
+  soundOff?: boolean
+  /** The game shows no moods; absent as for {@link friendsOff}. */
+  moodsOff?: boolean
   /** The game has fighting, so a friend can help in it. */
   hasFights?: boolean
   /**
@@ -133,7 +144,7 @@ export interface ComponentRefOptions {
    * not be made. A function like `createFlag`, so it is invisible to the
    * options' JSON comparison.
    */
-  createItem?: (name: string) => string | null
+  createItem?: (name: string, look?: NewItemLook) => string | null
   /** The project's sound bank, named for the UI language; the sound pickers list these. */
   sounds?: ReadonlyArray<{ value: string; label: string; kind: SoundKind }>
   /** Play a sound of the bank once (a looping one until `stopSound`). Functions, like `createItem`. */
@@ -375,6 +386,13 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     this._textLanguage.setLanguages(options.languages)
     if (this._spec) this._rebuild()
   }
+
+  /** Whether the thing is a weapon, so "New…" in its item row makes one. Before {@link setSpec}. */
+  setIsWeapon(isWeapon: boolean): void {
+    this._isWeapon = isWeapon
+  }
+
+  private _isWeapon = false
 
   /** Set the component spec (title + which rows to render). */
   setSpec(spec: ComponentSpec): void {
@@ -724,7 +742,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
    */
   private _buildItemRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
     let current = typeof field.default === 'string' ? field.default : ''
-    const row = itemPickerRow(this._refOptions, current, label, (id) => {
+    const row = itemPickerRow({ ...this._refOptions, isWeapon: this._isWeapon }, current, label, (id) => {
       this._setLiveRow(field, id)
       onEdit()
     })

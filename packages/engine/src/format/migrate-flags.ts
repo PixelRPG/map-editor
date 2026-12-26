@@ -37,6 +37,7 @@ function visitActions(actions: unknown, visit: (ref: FlagRef) => void): void {
 function visitComponentFlagRefs(components: readonly ComponentData[] | undefined, visit: (ref: FlagRef) => void) {
   for (const component of components ?? []) {
     if (component?.type === 'actions') visitActions((component as { actions?: unknown }).actions, visit)
+    else if (component?.type === 'presence') visitConditionFlagRefs(component.when, visit)
   }
 }
 

@@ -1,4 +1,5 @@
 import { WontTalkComponent } from '../../components/wont-talk.component.ts'
+import { SightComponent } from '../../components/sight.component.ts'
 import { HostileComponent, type HostileBehaviour } from '../../components/index.ts'
 import type { ComponentData } from '../../types/data/index.ts'
 import type { ComponentSpec } from '../component-spec.ts'
@@ -118,6 +119,8 @@ export const hostileSpec: ComponentSpec = {
   sight: (data) => buildHostileComponent(data as HostileData).sightTiles,
   build: (data) => {
     const hostile = buildHostileComponent(data as HostileData)
-    return hostile.behaviour === 'chase' ? [hostile, new WontTalkComponent()] : hostile
+    return hostile.behaviour === 'chase'
+      ? [hostile, new WontTalkComponent(), new SightComponent(hostile.sightTiles)]
+      : hostile
   },
 }

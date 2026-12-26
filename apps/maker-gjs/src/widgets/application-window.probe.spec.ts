@@ -61,6 +61,21 @@ export default async () => {
       expect(seen.isFilledWhenShown).toBe(true)
     })
 
+    await it('fills the Library when it is asked for, whoever asks', async () => {
+      const seen = await probe.libraryUnasked()
+      expect(seen.whenOpened).toStrictEqual([])
+      expect(seen.byAction).toStrictEqual({ list: true, page: true })
+      expect(seen.afterFriend).toStrictEqual([])
+      expect(seen.byFind).toStrictEqual({ isRevealed: true, list: true, page: true })
+      // Nothing else opens in its place.
+      expect(seen.taken).toStrictEqual({ open: '', page: 'empty', isListed: false })
+      expect([seen.hasTiles, seen.isPage]).toStrictEqual([true, 'water'])
+    })
+
+    await it('fills only the page the Library opens on', async () => {
+      expect(await probe.libraryFirstSeen()).toStrictEqual({ page: 'things', things: true, characters: false })
+    })
+
     await it('goes on with a shared session when the close was refused', async () => {
       expect(probe.refusedClose()).toStrictEqual({ refused: 0, closed: 1 })
     })
@@ -76,7 +91,9 @@ export default async () => {
     await it('names who is on a map before it is deleted', async () => {
       const map = { name: 'Cave', doorsOn: [] }
       expect(probe.mapDeleteBody({ ...map, visitors: ['Tom'] })).toContain('Tom')
-      expect(probe.mapDeleteBody({ ...map, visitors: [] })).toBe('“Cave” and everything on it will be deleted.')
+      expect(probe.mapDeleteBody({ ...map, visitors: [] })).toBe(
+        '“Cave” and everything on it will be deleted. You can bring the map back for 30 days.',
+      )
       expect(probe.mapDeleteBody({ ...map, doorsOn: ['Beach', 'Town'], visitors: [] })).toContain('“Beach”, “Town”')
     })
 
@@ -293,6 +310,21 @@ export default async () => {
       const { rows, answer } = probe.doorToNewMap()
       expect(rows).toStrictEqual(['New map'])
       expect(answer).toStrictEqual({ targetMapId: 'house', addDoorBack: true })
+    })
+
+    await it('offers a room to go inside, first for the door of a house', async () => {
+      const house = probe.doorToNewRoom(true)
+      expect(house).toStrictEqual({
+        rows: ['Make a room inside', 'Add a door back', 'Forest', 'New map'],
+        made: 1,
+        chosen: 0,
+      })
+      expect(probe.doorToNewRoom(false).rows).toStrictEqual([
+        'Add a door back',
+        'Forest',
+        'Make a room inside',
+        'New map',
+      ])
     })
   })
 }

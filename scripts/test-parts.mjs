@@ -19,9 +19,14 @@ export const SIDE_BY_SIDE = Math.min(4, availableParallelism())
  * How long one test process may take, for its environment: the one place for
  * every suite. `@gjsify/unit` allows 120 s, which a part that needs 30 s goes
  * over on a busy machine. It is there to end a run that hangs, not to measure
- * one; the limits of single tests are their own.
+ * one. The same for one test and one `describe`, which `@gjsify/unit` gives 5 s
+ * and 30 s; those that need more say so themselves.
  */
-export const RUN_LIMIT = { GJSIFY_RUN_TIMEOUT: process.env.GJSIFY_RUN_TIMEOUT ?? String(5 * 60 * 1000) }
+export const RUN_LIMIT = {
+  GJSIFY_RUN_TIMEOUT: process.env.GJSIFY_RUN_TIMEOUT ?? String(5 * 60 * 1000),
+  GJSIFY_SUITE_TIMEOUT: process.env.GJSIFY_SUITE_TIMEOUT ?? String(2 * 60 * 1000),
+  GJSIFY_TEST_TIMEOUT: process.env.GJSIFY_TEST_TIMEOUT ?? String(30 * 1000),
+}
 
 /** Runs `job` for each of `items`, so many `atOnce`. The results come in the order of the items. */
 export async function runJobs(items, job, atOnce = SIDE_BY_SIDE) {

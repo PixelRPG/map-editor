@@ -164,6 +164,20 @@ export default async () => {
       })
     }
 
+    await it('takes them off a map that was made right before, too, and puts them back there', async () => {
+      const { rig, stores, asked, offers, remove } = await roseOnMaps()
+      const copy = stores.host.duplicateMap('room', 'Copy') ?? ''
+      const there = (side: Side) => side.map(copy).objectPlacements?.filter(({ defId }) => defId === 'npc').length
+      remove(stores.host)
+      expect(asked[0]).toContain('Copy')
+      await wait(20)
+      expect([rig.host, rig.guest].map(there)).toStrictEqual([0, 0])
+      offers[0].undo()
+      await wait(20)
+      expect([rig.host, rig.guest].map(there)).toStrictEqual([2, 2])
+      await rig.close()
+    })
+
     await it('names the scenes that need them', async () => {
       const { rig, stores, needers, remove } = await roseOnMaps()
       const [{ id }] = roses(rig.host)

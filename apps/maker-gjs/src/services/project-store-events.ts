@@ -51,6 +51,8 @@ export type ProjectStoreNotice =
   /** Files of a shared game that did not get here: too large, or not what they say they are. */
   | { kind: 'files-left-out'; names: string[] }
   | { kind: 'sprite-set-save-failed' }
+  /** An Undo left `count` tiles alone, because a friend had changed them; `isAll`: there was nothing else to take back. */
+  | { kind: 'tiles-kept'; count: number; isAll: boolean }
   /**
    * The other person wrote over what was just chosen here; both strings empty
    * where it is no text. `takeMine` puts the words back.

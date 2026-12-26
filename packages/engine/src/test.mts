@@ -227,6 +227,7 @@ import fightInARunSuite from './engine/fight-in-a-run.spec.js'
 import heldInARunSuite from './engine/held-in-a-run.spec.js'
 import manyMapsInARunSuite from './engine/many-maps-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
+import goneInARunSuite from './engine/gone-in-a-run.spec.js'
 import givenOnceInARunSuite from './engine/given-once-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
 import friendFightInARunSuite from './engine/friend-fight-in-a-run.spec.js'
@@ -298,6 +299,8 @@ import hoverInRunSuite from './systems/hover-in-run.spec.js'
 import inputSystemSuite from './systems/input.system.spec.js'
 import actorTileSuite from './services/actor-tile.spec.js'
 import playerSystemSuite from './systems/player.system.spec.js'
+import beginningInARunSuite from './engine/beginning-in-a-run.spec.js'
+import gatePictureSuite from './services/gate-picture.spec.js'
 import solidThingSystemSuite from './systems/solid-thing.system.spec.js'
 import npcMovementSystemSuite from './systems/npc-movement.system.spec.js'
 import moveRouteSuite from './types/data/move-route.spec.js'
@@ -608,6 +611,8 @@ const PARTS = {
     actorTileSuite,
     playerSystemSuite,
     solidThingSystemSuite,
+    gatePictureSuite,
+    beginningInARunSuite,
     moveRouteSystemSuite,
     combatActionSuite,
     cornersInARunSuite,
@@ -619,6 +624,7 @@ const PARTS = {
     edgeInARunSuite,
     defeatedInARunSuite,
     givenOnceInARunSuite,
+    goneInARunSuite,
     swimSuite,
     engineDisposeSuite,
     graphicsRecoverySuite,

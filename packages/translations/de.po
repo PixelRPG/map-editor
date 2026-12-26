@@ -37,6 +37,11 @@ msgstr "%1$s kommt mit"
 msgid "%1$s does not come along"
 msgstr "%1$s kommt nicht mit"
 
+#. Translators: the title of an action after which somebody or something is not on the map any more; %1$s is a name or "This thing".
+#, javascript-format
+msgid "%1$s goes away"
+msgstr "%1$s verschwindet"
+
 #. Translators: the title of a goodbye; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s goes home"
@@ -116,6 +121,12 @@ msgid "%d door"
 msgid_plural "%d doors"
 msgstr[0] "%d Tür"
 msgstr[1] "%d Türen"
+
+#, javascript-format
+msgid "%d door on it leads nowhere, because the map behind it is gone."
+msgid_plural "%d doors on it lead nowhere, because the maps behind them are gone."
+msgstr[0] "%d Tür darauf führt nirgendwohin, weil die Karte dahinter weg ist."
+msgstr[1] "%d Türen darauf führen nirgendwohin, weil die Karten dahinter weg sind."
 
 #, javascript-format
 msgid "%d down"
@@ -338,6 +349,12 @@ msgstr[0] "%d Sache in diesem Spiel ließ sich nicht öffnen"
 msgstr[1] "%d Sachen in diesem Spiel ließen sich nicht öffnen"
 
 #, javascript-format
+msgid "%d thing is missing, because it was deleted from the Library."
+msgid_plural "%d things are missing, because they were deleted from the Library."
+msgstr[0] "%d Ding fehlt, weil es aus der Bibliothek gelöscht wurde."
+msgstr[1] "%d Dinge fehlen, weil sie aus der Bibliothek gelöscht wurden."
+
+#, javascript-format
 msgid "%d tile"
 msgid_plural "%d tiles"
 msgstr[0] "%d Kachel"
@@ -350,10 +367,41 @@ msgstr[0] "%d Kachel ist jetzt eine Brücke"
 msgstr[1] "%d Kacheln sind jetzt Brücken"
 
 #, javascript-format
+msgid "%d tile is a wall now"
+msgid_plural "%d tiles are walls now"
+msgstr[0] "%d Kachel ist jetzt eine Wand"
+msgstr[1] "%d Kacheln sind jetzt Wände"
+
+#, javascript-format
+msgid "%d tile is empty now, because its picture was deleted from the game."
+msgid_plural "%d tiles are empty now, because their pictures were deleted from the game."
+msgstr[0] "%d Kachel ist jetzt leer, weil ihr Bild aus dem Spiel gelöscht wurde."
+msgstr[1] "%d Kacheln sind jetzt leer, weil ihre Bilder aus dem Spiel gelöscht wurden."
+
+#, javascript-format
+msgid "%d tile is free to walk on now"
+msgid_plural "%d tiles are free to walk on now"
+msgstr[0] "Über %d Kachel kann man jetzt laufen"
+msgstr[1] "Über %d Kacheln kann man jetzt laufen"
+
+#, javascript-format
 msgid "%d tile is no bridge any more"
 msgid_plural "%d tiles are no bridges any more"
 msgstr[0] "%d Kachel ist keine Brücke mehr"
 msgstr[1] "%d Kacheln sind keine Brücken mehr"
+
+#. Translators: a part of each tile stops the hero, the rest is free.
+#, javascript-format
+msgid "%d tile is partly a wall now"
+msgid_plural "%d tiles are partly walls now"
+msgstr[0] "%d Kachel ist jetzt zum Teil eine Wand"
+msgstr[1] "%d Kacheln sind jetzt zum Teil Wände"
+
+#, javascript-format
+msgid "%d tile stays. Somebody changed it since."
+msgid_plural "%d tiles stay. Somebody changed them since."
+msgstr[0] "%d Kachel bleibt so. Jemand hat sie inzwischen geändert."
+msgstr[1] "%d Kacheln bleiben so. Jemand hat sie inzwischen geändert."
 
 #, javascript-format
 msgid "%d up"
@@ -617,6 +665,11 @@ msgstr "Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 msgid "A creature that chases the player and hurts on contact."
 msgstr "Ein Wesen, das die Spielfigur jagt und bei Berührung wehtut."
 
+#. Translators: %d is a number of days, always more than one.
+#, javascript-format
+msgid "A deleted map stays here for %d days."
+msgstr "Eine gelöschte Karte bleibt %d Tage lang hier."
+
 msgid "A door goes nowhere"
 msgstr "Eine Tür führt ins Leere"
 
@@ -632,6 +685,9 @@ msgstr "Eine Flagge ist etwas, das sich das Spiel merkt. Gib ihr einen Namen und
 
 msgid "A flag is something your game remembers. It shows up here once you use one."
 msgstr "Eine Flagge ist etwas, das sich dein Spiel merkt. Sie erscheint hier, sobald du eine benutzt."
+
+msgid "A friend goes home"
+msgstr "Ein Freund geht nach Hause"
 
 msgid "A ground brush paints a whole area. You draw where it goes, and the edges and corners pick themselves."
 msgstr "Ein Boden-Pinsel malt eine ganze Fläche. Du zeichnest, wohin er soll, und Kanten und Ecken ergeben sich von selbst."
@@ -711,6 +767,9 @@ msgstr "Ein Ding"
 
 msgid "A thing that was removed comes along"
 msgstr "Ein entferntes Ding kommt mit"
+
+msgid "A thing that was removed goes away"
+msgstr "Ein entferntes Ding verschwindet"
 
 msgid "A thing that was removed walks"
 msgstr "Ein entferntes Ding geht"
@@ -917,6 +976,16 @@ msgstr "Auch zum Drehen und Warten"
 msgid "Also turns on"
 msgstr "Schaltet außerdem ein"
 
+#. Translators: a person or a thing that stands on the map all the time.
+msgid "Always there"
+msgstr "Immer da"
+
+msgid "An area with its own mood keeps it"
+msgstr "Ein Bereich mit eigener Stimmung behält sie"
+
+msgid "An area with its own music keeps it"
+msgstr "Ein Bereich mit eigener Musik behält sie"
+
 msgid "An example game — look around and change it"
 msgstr "Ein Beispielspiel — schau dich um und ändere es"
 
@@ -982,6 +1051,12 @@ msgstr "Blickrichtung bei der Ankunft"
 
 msgid "Arrow arrows"
 msgstr "Pfeil Pfeile"
+
+msgid "As it is now"
+msgstr "So, wie es jetzt ist"
+
+msgid "As it was drawn"
+msgstr "So, wie es gezeichnet ist"
 
 msgid "As large as the hero"
 msgstr "So groß wie die Spielfigur"
@@ -1153,8 +1228,16 @@ msgstr "Eckblöcke unten rechts"
 msgid "Bowl bowls soup"
 msgstr "Schüssel Schüsseln Schale Suppe"
 
+msgid "Bring back"
+msgstr "Zurückholen"
+
 msgid "Bring one of your own."
 msgstr "Nimm ein eigenes."
+
+#. Translators: for a screen reader; %s is the name of a map.
+#, javascript-format
+msgid "Bring “%s” back"
+msgstr "„%s“ zurückholen"
 
 msgid "Brown"
 msgstr "Braun"
@@ -1261,6 +1344,12 @@ msgstr "Größe der Karte ändern"
 msgid "Change the game"
 msgstr "Spiel verändern"
 
+msgid "Change the mood"
+msgstr "Stimmung ändern"
+
+msgid "Change the music"
+msgstr "Musik ändern"
+
 msgid "Change the words here"
 msgstr "Ändere hier den Text"
 
@@ -1316,6 +1405,13 @@ msgstr "Ändert sie"
 #, javascript-format
 msgid "Changes it, on %s"
 msgstr "Ändert sie, auf %s"
+
+msgid "Changes the music to it"
+msgstr "Macht ihn zur Musik"
+
+#, javascript-format
+msgid "Changes the music to it, on %s"
+msgstr "Macht ihn zur Musik, auf %s"
 
 #. The host's detail header takes its title from here — also when the
 #. pane is not attached yet, so a roster that arrives during
@@ -1776,10 +1872,18 @@ msgstr "Zone löschen"
 msgid "Delete “%s”?"
 msgstr "„%s“ löschen?"
 
+msgid "Deleted maps"
+msgstr "Gelöschte Karten"
+
 #. A function, so that a `$` in the name stays a `$`.
 #, javascript-format
 msgid "Deleted “%s”"
 msgstr "„%s“ gelöscht"
+
+#. Translators: %s is a time like “today, 14:32”, “yesterday” or “3 days ago”.
+#, javascript-format
+msgid "Deleted: %s"
+msgstr "Gelöscht: %s"
 
 msgid "Description"
 msgstr "Beschreibung"
@@ -2109,6 +2213,7 @@ msgstr "Einpassen"
 msgid "Fit all maps in view"
 msgstr "Alle Karten einpassen"
 
+#. It is said once in a run, to somebody who has both hands on the game.
 msgid "Fix"
 msgstr "Beheben"
 
@@ -2319,9 +2424,6 @@ msgstr "Greift Gegner in der Nähe an. Einem Freund kann nichts passieren."
 msgid "Goes from stop to stop. You draw them on the map."
 msgstr "Geht von Station zu Station. Du zeichnest sie auf die Karte."
 
-msgid "Goes home"
-msgstr "Geht nach Hause"
-
 msgid "Goes nowhere"
 msgstr "Führt ins Leere"
 
@@ -2346,6 +2448,9 @@ msgstr "Gold Schatz"
 #, javascript-format
 msgid "Gone from these maps too: %s."
 msgstr "Verschwindet dann auch von %s."
+
+msgid "Gone until somebody starts a new game"
+msgstr "Weg, bis jemand ein neues Spiel beginnt"
 
 msgid "Good first game"
 msgstr "Gut für dein erstes Spiel"
@@ -2627,6 +2732,12 @@ msgstr "Tinte Tintenfass Feder"
 
 msgid "Inn"
 msgstr "Gasthaus"
+
+msgid "Inside the cave"
+msgstr "In der Höhle"
+
+msgid "Inside the house"
+msgstr "Im Haus"
 
 #, javascript-format
 msgid "Into slot %s"
@@ -3015,11 +3126,17 @@ msgstr "Erstelle eine Karte, auf der das Spiel beginnt."
 msgid "Make a new thing in the Library"
 msgstr "Mach ein neues Ding in der Bibliothek"
 
+msgid "Make a room inside"
+msgstr "Einen Raum dahinter bauen"
+
 msgid "Make default"
 msgstr "Zum Standard machen"
 
 msgid "Make it happen"
 msgstr "Etwas bewirken"
+
+msgid "Make its own room"
+msgstr "Eigener Raum"
 
 msgid "Make left from right"
 msgstr "Links aus rechts machen"
@@ -3291,6 +3408,9 @@ msgstr "Name, z. B. „Roter Trank“"
 msgid "Name, like “Say hello”"
 msgstr "Name, z. B. „Hallo sagen“"
 
+msgid "Name, like “Sword”"
+msgstr "Name, z. B. „Schwert“"
+
 msgid "Navigation"
 msgstr "Navigation"
 
@@ -3367,6 +3487,9 @@ msgstr "Neues Ding"
 msgid "New tiles"
 msgstr "Neue Kacheln"
 
+msgid "New weapon"
+msgstr "Neue Waffe"
+
 msgid "New zone"
 msgstr "Neue Zone"
 
@@ -3411,6 +3534,9 @@ msgstr "Keine Tür führt dorthin, die Spielfigur kann es also nicht erreichen."
 
 msgid "No door goes there, so the hero cannot reach them."
 msgstr "Keine Tür führt dorthin, die Spielfigur kann sie also nicht erreichen."
+
+msgid "No door leads to this map any more."
+msgstr "Zu dieser Karte führt keine Tür mehr."
 
 msgid "No file chosen"
 msgstr "Keine Datei gewählt"
@@ -3595,6 +3721,10 @@ msgstr "Nicht alles ist gespeichert"
 
 msgid "Not painted yet"
 msgstr "Noch nicht gemalt"
+
+#. Not "(None)": that would be the silence of the choice above.
+msgid "Not picked yet"
+msgstr "Noch keine gewählt"
 
 msgid "Not saved"
 msgstr "Nicht gespeichert"
@@ -3781,6 +3911,10 @@ msgid "On %s. Give it a map to lead to."
 msgstr "Auf %s. Gib ihr eine Karte als Ziel."
 
 #, javascript-format
+msgid "On %s. It is on a wall, and the hero has to walk onto it."
+msgstr "Auf %s. Sie liegt auf einer Wand, und deine Spielfigur muss darauf laufen."
+
+#, javascript-format
 msgid "On %s. It starts by itself and can go to the same map, where it starts again."
 msgstr "Auf %s. Es startet von selbst und kann zur selben Karte führen, wo es von Neuem startet."
 
@@ -3791,6 +3925,14 @@ msgstr "Auf %s. Es startet von selbst und führt zur selben Karte, wo es von Neu
 #, javascript-format
 msgid "On %s. The hero cannot get out there. Choose again where it leads."
 msgstr "Auf %s. Von dort kommt die Spielfigur nicht mehr weg. Wähle neu, wohin sie führt."
+
+#, javascript-format
+msgid "On %s. There are walls all around it. Take one of them away."
+msgstr "Auf %s. Rundherum sind Wände. Nimm eine davon weg."
+
+#, javascript-format
+msgid "On %s. There is a wall behind it, also when it is open."
+msgstr "Auf %s. Dahinter ist eine Wand, auch wenn es offen ist."
 
 msgid "On a map"
 msgstr "Auf einer Karte"
@@ -3877,6 +4019,10 @@ msgstr "Nur ein Ende konnte entfernt werden"
 msgid "Only the first time"
 msgstr "Nur beim ersten Mal"
 
+#. Translators: a row on the page of a person or a thing; below it stands "Always there", or when it is there, like "When “Dragon asleep” is yes".
+msgid "Only there when …"
+msgstr "Nur da, wenn …"
+
 #. Translators: a heading in the list of things, above grass, stones and the like, which do nothing.
 msgid "Only to look at"
 msgstr "Nur zum Anschauen"
@@ -3917,6 +4063,9 @@ msgstr "Beutel öffnen"
 msgid "Open the menu of a map, a thing, a layer or a card"
 msgstr "Das Menü von einer Karte, einem Ding, einer Ebene oder einer Grafik öffnen"
 
+msgid "Open the room"
+msgstr "Raum öffnen"
+
 msgid "Open things and people"
 msgstr "Dinge und Personen öffnen"
 
@@ -3947,6 +4096,9 @@ msgstr "Oranger Teppich"
 
 msgid "Orange rug"
 msgstr "Orange Matte"
+
+msgid "Other music"
+msgstr "Andere Musik"
 
 msgid "Others bump into it"
 msgstr "Andere stoßen daran"
@@ -4913,6 +5065,10 @@ msgstr "Jemand anderes"
 msgid "Somebody else you can play."
 msgstr "Noch jemand, den du spielen kannst."
 
+#. Translators: an action: a person or a thing is not on the map any more. Not the goodbye of a friend who came along.
+msgid "Somebody goes away"
+msgstr "Jemand verschwindet"
+
 msgid "Somebody has built there since, so it stays."
 msgstr "Dort hat inzwischen jemand gebaut, darum bleibt es so."
 
@@ -5040,6 +5196,9 @@ msgstr "Bleibt so"
 
 msgid "Stays on its spot and does not run after anybody."
 msgstr "Bleibt auf seinem Platz und läuft niemandem nach."
+
+msgid "Stays on this map until a step changes it again"
+msgstr "Bleibt auf dieser Karte so, bis ein Schritt es wieder ändert"
 
 msgid "Stays put"
 msgstr "Bleibt stehen"
@@ -5408,6 +5567,14 @@ msgstr "Das offene Spiel wird vorher gespeichert und geschlossen."
 msgid "The hero can walk on it"
 msgstr "Die Spielfigur kann darauf laufen"
 
+#, javascript-format
+msgid "The hero cannot get through “%s”"
+msgstr "Durch „%s“ kommt deine Spielfigur nicht hindurch"
+
+#, javascript-format
+msgid "The hero cannot get to “%s”"
+msgstr "Zu „%s“ kommt deine Spielfigur nicht hin"
+
 msgid "The hero cannot go in"
 msgstr "Die Spielfigur kommt nicht hinein"
 
@@ -5467,6 +5634,31 @@ msgstr "Die Karte „%s“ konnte nicht gespeichert werden. Gibt es ihren Ordner
 #, javascript-format
 msgid "The map “%s” did not open"
 msgstr "Die Karte „%s“ ließ sich nicht öffnen"
+
+#. Translators: the title of an action; %1$s is a mood, such as "Night" or "Full light".
+#, javascript-format
+msgid "The mood changes: %1$s"
+msgstr "Die Stimmung ändert sich: %1$s"
+
+msgid "The mood of the map"
+msgstr "Die Stimmung der Karte"
+
+msgid "The mood of the map comes back"
+msgstr "Die Stimmung der Karte kommt zurück"
+
+#. Translators: the title of an action; %1$s is the name of a piece of music.
+#, javascript-format
+msgid "The music changes: %1$s"
+msgstr "Die Musik wechselt: %1$s"
+
+msgid "The music of the map"
+msgstr "Die Musik der Karte"
+
+msgid "The music of the map plays again"
+msgstr "Die Musik der Karte spielt wieder"
+
+msgid "The music stops"
+msgstr "Die Musik hört auf"
 
 msgid "The new way is set"
 msgstr "Der neue Weg ist fertig"
@@ -5564,6 +5756,9 @@ msgstr "Auf den Karten gibt es noch keine Dinge."
 msgid "There are words or actions, but nothing starts them."
 msgstr "Da sind Worte oder Aktionen, aber nichts startet sie."
 
+msgid "There is a room behind this door now."
+msgstr "Hinter dieser Tür ist jetzt ein Raum."
+
 #, javascript-format
 msgid "There is already a flag called “%s”."
 msgstr "Es gibt schon eine Flagge namens „%s“."
@@ -5647,6 +5842,10 @@ msgstr "Das kam mit dazu: %s"
 
 msgid "This computer cannot store a recording. You can take a sound from a file."
 msgstr "Dieser Computer kann keine Aufnahme speichern. Du kannst einen Klang aus einer Datei nehmen."
+
+#. Translators: said after a copy of a house was put down; “the first” is the house it was copied from.
+msgid "This door leads into the same room as the first."
+msgstr "Diese Tür führt in denselben Raum wie die erste."
 
 msgid "This door no longer leads anywhere"
 msgstr "Diese Tür führt nirgendwohin mehr"
@@ -6225,6 +6424,9 @@ msgstr "Was gehört zusammen?"
 msgid "What does it look like?"
 msgstr "Wie sieht es aus?"
 
+msgid "What follows in this list still happens"
+msgstr "Was danach in der Liste steht, passiert trotzdem"
+
 msgid "What happens when you use it"
 msgstr "Was passiert, wenn du es benutzt"
 
@@ -6278,6 +6480,9 @@ msgstr "Was öffnet es?"
 
 msgid "What players can change"
 msgstr "Was man beim Spielen ändern kann"
+
+msgid "What plays"
+msgstr "Was gespielt wird"
 
 msgid "What should we call you?"
 msgstr "Wie sollen wir dich nennen?"
@@ -6459,6 +6664,9 @@ msgstr "Wer"
 msgid "Who comes along"
 msgstr "Wer mitkommt"
 
+msgid "Who goes away"
+msgstr "Wer verschwindet"
+
 msgid "Who goes home"
 msgstr "Wer nach Hause geht"
 
@@ -6477,6 +6685,9 @@ msgstr "Wer geht"
 msgid "Whoever goes home stops here"
 msgstr "Wer nach Hause geht, bleibt hier stehen"
 
+msgid "Whoever holds a weapon hits harder. Give it a name."
+msgstr "Wer eine Waffe in der Hand hat, trifft härter. Gib ihr einen Namen."
+
 msgid "Wide house"
 msgstr "Breites Haus"
 
@@ -6489,11 +6700,17 @@ msgstr "Fenster"
 msgid "Windows"
 msgstr "Fenster"
 
+msgid "With a bed, a fireplace and a door back out"
+msgstr "Mit Bett, Kamin und einer Tür nach draußen"
+
 msgid "With a fixed size every player sees the same part of the map, with a border around it."
 msgstr "Bei einer festen Größe sehen alle gleich viel von der Karte, mit einem Rand darum."
 
 msgid "With a word you find it again when you paint. You can write more than one, with commas."
 msgstr "Mit einem Wort findest du es beim Malen wieder. Mehrere gehen auch, mit Komma dazwischen."
+
+msgid "With rocks, a torch and a door back out"
+msgstr "Mit Felsen, Fackel und einer Tür nach draußen"
 
 msgid "Without a text it says “The End”. Saved games stay as they are."
 msgstr "Ohne Text steht dort „Ende“. Gespeicherte Spiele bleiben, wie sie sind."
@@ -6548,6 +6765,11 @@ msgstr "Du teilst jetzt nicht mehr."
 #. Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.
 msgid "You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall."
 msgstr "Ein Haus baust du selbst: erst eine Wand, darüber ein Dach. Dann kommt eine „Tür“ aus „Dinge“ auf die Wand."
+
+#. Translators: %d is a number of days, always more than one.
+#, javascript-format
+msgid "You can bring the map back for %d days."
+msgstr "Du kannst die Karte %d Tage lang zurückholen."
 
 msgid "You got 10 gold"
 msgstr "Du hast 10 Gold bekommen"
@@ -6750,20 +6972,26 @@ msgstr "wählen Auswahl Antwort ja nein reden"
 msgid "credits win over finish"
 msgstr "Abspann gewinnen gewonnen Schluss vorbei Ende fertig"
 
+msgid "dark night light bright day fog cave evening weather"
+msgstr "dunkel dunkler Nacht Licht hell heller Tag Nebel Höhle Abend Wetter"
+
 msgid "door travel teleport map room house cave"
 msgstr "tür reise teleport karte gehen Raum Haus Höhle"
 
 msgid "friend follow come with take along dog"
 msgstr "Freund folgen mitgehen mitkommen mitnehmen begleiten Hund"
 
-msgid "friend follow leave stay send away"
-msgstr "Freund folgen wegschicken dableiben bleiben zurück"
+msgid "friend follow stay behind back"
+msgstr "Freund folgen dableiben bleiben zurück verabschieden"
 
 msgid "get present gift reward treasure chest"
 msgstr "bekommen schenken Geschenk Belohnung Schatz Truhe"
 
 msgid "go run move step path"
 msgstr "laufen gehen bewegen Schritt Weg"
+
+msgid "gone leave send away disappear vanish fly hide remove open"
+msgstr "weg weggehen geh weg wegschicken verschwinden fliegt fliegen fort verlassen abhauen verstecken entfernen öffnen"
 
 msgid "green"
 msgstr "grün grüne grüner"
@@ -6844,6 +7072,9 @@ msgstr "jemand"
 
 msgid "somebody who is on no map"
 msgstr "jemand, der auf keiner Karte ist"
+
+msgid "song tune melody background quiet silence sad happy"
+msgstr "Lied Melodie Hintergrund leise still Stille Ruhe traurig fröhlich"
 
 msgid "take off"
 msgstr "ausziehen weglegen"
@@ -7030,6 +7261,11 @@ msgstr "„%s“ ist jetzt auf dieser Karte"
 #, javascript-format
 msgid "“%s” is still in use"
 msgstr "„%s“ wird noch benutzt"
+
+#. Translators: said after an undo; %s is the name of a map.
+#, javascript-format
+msgid "“%s” is still there, because something was changed in it."
+msgstr "„%s“ ist noch da, weil darin etwas geändert wurde."
 
 #, javascript-format
 msgid "“%s” is still used in %d place."

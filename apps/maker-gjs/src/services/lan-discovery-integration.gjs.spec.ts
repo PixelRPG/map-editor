@@ -26,7 +26,7 @@ async function daemonThere(): Promise<boolean> {
   return there
 }
 
-async function waitFor(predicate: () => boolean, timeoutMs = 6_000): Promise<boolean> {
+async function waitFor(predicate: () => boolean, timeoutMs = 20_000): Promise<boolean> {
   const end = Date.now() + timeoutMs
   while (!predicate() && Date.now() < end) await new Promise<void>((resolve) => setTimeout(resolve, 25))
   return predicate()

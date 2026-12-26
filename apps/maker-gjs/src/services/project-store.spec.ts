@@ -94,6 +94,7 @@ import {
   tasksOn,
   taskTitle,
 } from './tasks-edit.ts'
+import { type DeletedMap, DeletedMaps, type DeletedMapsDisk } from './deleted-maps.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /**
@@ -125,7 +126,9 @@ function makeProject(data: GameProjectData, maps: MapData[] = []): LoadedProject
     data,
     spriteSets: new Map(),
     maps: new Map(maps.map((mapData) => [mapData.id, { mapData }])),
-    loadMap: async () => {},
+    addMap(mapData: MapData) {
+      this.maps.set(mapData.id, { mapData: structuredClone(mapData) })
+    },
   }
   return {
     projectPath: resource.path,
@@ -874,6 +877,23 @@ export default async () => {
       mine.store.setLanguages(german)
       const id = mine.store.createItem('Seil')
       expect(mine.store.items().find((item) => item.id === id)?.name).toStrictEqual({ de: 'Seil' })
+    })
+
+    await it('makes a new item as somebody saw it, and a weapon where one is asked for', async () => {
+      const { mine, theirs, cross } = two()
+      const picture = { spriteSetId: 'town', spriteId: 4 }
+      const id = mine.store.createItem('Axe', { picture, isWeapon: true })
+      cross()
+      const made = theirs.store.items().find((item) => item.id === id)
+      expect([made?.kind, made?.slot, made?.modifiers, made?.icon]).toStrictEqual([
+        'gear',
+        'hand',
+        { attack: 1 },
+        picture,
+      ])
+      const rope = mine.store.createItem('Rope', {})
+      const plain = mine.store.items().find((item) => item.id === rope)
+      expect([plain?.kind, plain?.icon]).toStrictEqual(['thing', undefined])
     })
   })
 
@@ -1790,6 +1810,92 @@ export default async () => {
       expect(JSON.stringify([first, ...engineSet.data.sprites.slice(1)])).toBe(before)
     })
 
+    await it('one stroke over tiles is one step, and its Undo makes each of them what it was', async () => {
+      if (!hasGLibPaths) return
+      const { store, io, session, engineSet } = makeStoreWithSpriteSet()
+      store.sheets.setTileCollision('tiles', 0, 'half-top')
+      store.sheets.setTileSurface('tiles', 0, 'wood')
+      const before = structuredClone(engineSet.data.sprites)
+      const [writes, sent] = [io.writes.length, session.sentSpriteSets.length]
+
+      const stroke = store.sheets.setTileCollisions('tiles', [0, 1, 1, 99], 'wall')
+      expect([stroke?.count, io.writes.length, session.sentSpriteSets.length]).toStrictEqual([2, writes + 1, sent + 1])
+      expect(engineSet.data.sprites.map(({ solid, colliders }) => [solid, colliders])).toStrictEqual([
+        [true, undefined],
+        [true, undefined],
+      ])
+      // Nothing to take back where all of them are walls already.
+      expect(store.sheets.setTileCollisions('tiles', [0, 1], 'wall')).toBe(null)
+
+      stroke?.undo()
+      expect(engineSet.data.sprites).toStrictEqual(before)
+      expect([io.writes.length, session.sentSpriteSets.length]).toStrictEqual([writes + 3, sent + 3])
+      expect(stroke?.left()).toBe(false)
+    })
+
+    await it('a tile that was free without saying so counts as free', async () => {
+      if (!hasGLibPaths) return
+      const { store } = makeStoreWithSpriteSet()
+      expect(store.sheets.setTileCollisions('tiles', [0, 1], 'free')?.count).toBe(0)
+    })
+
+    await it('a drawn shape and a pictogram each go back to what was there', async () => {
+      if (!hasGLibPaths) return
+      const { store, engineSet } = makeStoreWithSpriteSet()
+      const tile = () => JSON.stringify(engineSet.data.sprites[0])
+      store.sheets.setTileCollision('tiles', 0, 'corner-top-left')
+      const corner = tile()
+
+      const drawn = store.sheets.setTileShapes('tiles', 0, [{ type: 'circle', radius: 5, offset: { x: 8, y: 8 } }])
+      expect(engineSet.data.sprites[0].colliders?.[0].type).toBe('circle')
+      const circle = tile()
+      const free = store.sheets.setTileCollision('tiles', 0, 'free')
+      // The newer change of the same tile has the Undo now, and hands it back.
+      expect([drawn?.left(), free?.left()]).toStrictEqual([false, true])
+      free?.undo()
+      expect(tile()).toBe(circle)
+      expect(drawn?.left()).toBe(true)
+      drawn?.undo()
+      expect(tile()).toBe(corner)
+    })
+
+    await it('an Undo leaves the tile a friend changed since, and says how many stay', async () => {
+      if (!hasGLibPaths) return
+      const { store, engineSet } = makeStoreWithSpriteSet()
+      const notices: unknown[] = []
+      store.on('notice', (notice) => notices.push(notice))
+      const theirs = (sprites: unknown[]) =>
+        store.applyRemoteProjectOp(
+          createSpriteSetUpdateOp({
+            peerId: 'peer',
+            seq: 0,
+            data: { ...engineSet.data, sprites } as SpriteSetData,
+            before: engineSet.data,
+          }),
+        )
+      const stroke = store.sheets.setTileCollisions('tiles', [0, 1], 'wall')
+      const [first, second] = engineSet.data.sprites
+      theirs([
+        { ...first, tileProperties: { surface: 'stone' } },
+        { ...second, solid: false },
+      ])
+
+      expect(stroke?.left()).toBe(true)
+      stroke?.undo()
+      expect(engineSet.data.sprites.map(({ solid }) => solid)).toStrictEqual([undefined, false])
+      // What the friend said of it beside the wall is no reason to leave it, and stays.
+      expect(engineSet.data.sprites[0].tileProperties).toStrictEqual({ surface: 'stone' })
+      expect(notices).toStrictEqual([{ kind: 'tiles-kept', count: 1, isAll: false }])
+
+      const pick = store.sheets.setTileCollision('tiles', 1, 'wall')
+      theirs([engineSet.data.sprites[0], { ...engineSet.data.sprites[1], solid: false }])
+      expect(pick?.left()).toBe(true)
+      const sent = JSON.stringify(engineSet.data)
+      pick?.undo()
+      expect(JSON.stringify(engineSet.data)).toBe(sent)
+      expect(notices.at(-1)).toStrictEqual({ kind: 'tiles-kept', count: 1, isAll: true })
+    })
+
     await it('changePieces makes a tree of tiles in one write, and its Undo takes back the tree and its walls', async () => {
       if (!hasGLibPaths) return
       const { store, io, session, engineSet, events } = makeStoreWithSpriteSet()
@@ -2097,6 +2203,17 @@ export default async () => {
       expect(added).toStrictEqual(['forest'])
     })
 
+    await it('addMap gives a second map of one name a number', async () => {
+      if (!hasGLibPaths) return
+      const { store, data } = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'Inside the house')])
+      const id = store.addMap('Inside the house', (id, name, slot) => ({
+        ...makeMapData(id, name),
+        editorData: { atlasX: slot.x, atlasY: slot.y },
+      }))
+      expect(id).toBe('inside-the-house-2')
+      expect(data.maps?.at(-1)?.name).toBe('Inside the house 2')
+    })
+
     await it('createMap registers nothing when the file cannot be written', async () => {
       if (!hasGLibPaths) return
       const { store, data, toasts } = makeStore(makeProjectData(), 'fail', [makeMapData('map-1', 'First')])
@@ -2142,8 +2259,8 @@ export default async () => {
 
       expect(id).toBe('copy-of-first')
       expect(data.maps?.[1].name).toBe('Copy of First')
-      // The live resource entry is the host's job — the store only writes.
-      expect(store.mapDatas().map((m) => m.id)).toStrictEqual(['map-1'])
+      // There at once: whoever asks what is on the maps would miss it otherwise.
+      expect(store.mapDatas().map((m) => m.id)).toStrictEqual(['map-1', 'copy-of-first'])
       expect(store.duplicateMap('no-such-map', 'Copy')).toBe(null)
 
       const written = MapFormat.deserialize(io.writes[0].contents)
@@ -2207,6 +2324,21 @@ export default async () => {
       expect(removed).toStrictEqual(['map-1'])
     })
 
+    await it('removeMap makes the engine forget the map, so it opens the one that comes back', async () => {
+      if (!hasGLibPaths) return
+      const { store } = makeStore(twoMapProject(), 'ok', [
+        makeMapData('map-1', 'First'),
+        makeMapData('map-2', 'Second'),
+      ])
+      const maps = new Map([
+        ['map-1', {}],
+        ['map-2', {}],
+      ])
+      store.liveEngine = () => ({ gameProjectResource: { maps } }) as never
+      store.removeMap('map-2')
+      expect([...maps.keys()]).toStrictEqual(['map-1'])
+    })
+
     await it('brings a deleted map back where it was, with the start of the game, for everybody', async () => {
       if (!hasGLibPaths) return
       const first = makeMapData('map-1', 'First')
@@ -2230,6 +2362,111 @@ export default async () => {
         ['map-1', ['map-2']],
       ])
       expect(session.sent.map(({ kind }) => kind)).toStrictEqual([STARTUP_SET_KIND, MAP_REMOVE_KIND, STARTUP_SET_KIND])
+    })
+
+    await describe('a map that was deleted', async () => {
+      if (!hasGLibPaths) return
+      /** The files the app keeps, as they lie there between two starts. */
+      const makeDisk = () => {
+        const files = new Map<string, DeletedMap>()
+        const disk: DeletedMapsDisk = {
+          read: () => [...files.values()].map((map) => structuredClone(map)),
+          write: (_path, map) => void files.set(map.reference.id, map),
+          remove: (_path, id) => void files.delete(id),
+        }
+        return { files, disk }
+      }
+      /** Two maps with doors to each other, a thing of the Library and tiles of a sheet on the second. */
+      const makeWorld = (disk: DeletedMapsDisk) => {
+        const sheet = { id: 'tiles', path: './spritesets/tiles.json', type: 'spriteset', firstGid: 1 }
+        const data = {
+          ...twoMapProject(),
+          spriteSets: [sheet] as GameProjectData['spriteSets'],
+          entityLibrary: [{ ...npc }],
+        }
+        const sprite = { x: 0, y: 0, spriteSetId: 'tiles', spriteId: 0 }
+        const maps = [
+          makeMapData('map-1', 'First', { objectPlacements: doorInto('map-2') }),
+          makeMapData('map-2', 'Second', {
+            spriteSets: [{ ...sheet }] as MapData['spriteSets'],
+            layers: [{ id: 'layer_0', name: 'Ground', visible: true, sprites: [sprite, { ...sprite, x: 1 }] }],
+            objectPlacements: [
+              ...(doorInto('map-1') ?? []),
+              { id: 'rose', layerId: 'layer_0', tileX: 3, tileY: 3, defId: 'npc-1' },
+            ],
+          } as Partial<MapData>),
+        ]
+        const open = () => {
+          const store = new ProjectStore(makeIo(), new DeletedMaps(disk))
+          const there = maps.filter(({ id }) => data.maps?.some((map) => map.id === id))
+          store.setProject(makeProject(data, there))
+          return store
+        }
+        return { data, open }
+      }
+      const listed = (store: ProjectStore) => store.mapsToBringBack().map(({ reference }) => reference.id)
+
+      await it('comes back whole after the app was closed, doors and all', async () => {
+        const { data, open } = makeWorld(makeDisk().disk)
+        const list = JSON.stringify(data.maps)
+        open().removeMap('map-1')
+        const store = open()
+        expect(listed(store)).toStrictEqual(['map-1'])
+        const session = makeSession()
+        store.setCollabSession(session)
+        expect(store.bringMapBack('map-1')).toStrictEqual({ tiles: 0, things: 0, doorsNowhere: 0, isCutOff: false })
+        expect(JSON.stringify(data.maps)).toBe(list)
+        expect(store.mapsLeadingTo('map-1')).toStrictEqual(['Second'])
+        expect(session.sentMaps.map(({ reference }) => reference.id)).toStrictEqual(['map-1'])
+        expect(listed(store)).toStrictEqual([])
+        expect(listed(open())).toStrictEqual([])
+      })
+
+      await it('says what of it is gone', async () => {
+        const { data, open } = makeWorld(makeDisk().disk)
+        open().removeMap('map-2')
+        data.spriteSets = []
+        data.entityLibrary = []
+        const store = open()
+        store.createMap('Third', MAP_SIZE_PRESETS.small)
+        store.removeMap('map-1')
+        expect(store.bringMapBack('map-2')).toStrictEqual({ tiles: 2, things: 1, doorsNowhere: 1, isCutOff: true })
+        const back = store.resource?.maps.get('map-2')?.mapData
+        expect(back?.objectPlacements?.map(({ id }) => id)).toStrictEqual(['door-map-1-1'])
+        expect([back?.spriteSets, back?.layers[0].sprites]).toStrictEqual([[], []])
+      })
+
+      await it('is not listed any more once the message took it back, or an undo made it go', async () => {
+        const { files, disk } = makeDisk()
+        const store = makeWorld(disk).open()
+        store.removeMap('map-2')?.undo()
+        expect([listed(store), files.size]).toStrictEqual([[], 0])
+        store.removeMap('map-2', { isUndo: true })
+        expect([listed(store), files.size]).toStrictEqual([[], 0])
+      })
+
+      await it('keeps its id, so its doors lead to no other map meanwhile', async () => {
+        const { data, open } = makeWorld(makeDisk().disk)
+        const store = open()
+        const forest = store.createMap('Forest', MAP_SIZE_PRESETS.small) ?? ''
+        store.removeMap(forest)
+        expect(store.createMap('Forest', MAP_SIZE_PRESETS.small)).toBe('forest-2')
+        store.bringMapBack('forest')
+        expect(data.maps?.map(({ id }) => id)).toStrictEqual(['map-1', 'map-2', 'forest-2', 'forest'])
+        const slots = store.mapDatas().map(({ editorData }) => JSON.stringify(editorData))
+        expect(new Set(slots.slice(2)).size).toBe(2)
+      })
+
+      await it('can be brought back by whoever saw it go, and is gone from the list when the friend did', async () => {
+        const { data, open } = makeWorld(makeDisk().disk)
+        const store = open()
+        const [, second] = store.mapDatas()
+        const [, reference] = data.maps ?? []
+        store.applyRemoteProjectOp(createMapRemoveOp({ peerId: 'mia', seq: 0, mapId: 'map-2' }), 'mia')
+        expect(listed(store)).toStrictEqual(['map-2'])
+        store.applyRemoteMapCreate({ reference, mapData: second, followedBy: [] })
+        expect(listed(store)).toStrictEqual([])
+      })
     })
 
     await it('removeMap refuses the last map and an unknown id', async () => {
