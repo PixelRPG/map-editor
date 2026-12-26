@@ -5,7 +5,12 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Logger } from 'excalibur'
-import { PlacementIdComponent, StatsRuntimeComponent, TouchInputComponent } from '../components/index.ts'
+import {
+  PlacementIdComponent,
+  PlayerActorComponent,
+  StatsRuntimeComponent,
+  TouchInputComponent,
+} from '../components/index.ts'
 import { withAbility } from '../entity/abilities.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
@@ -74,6 +79,20 @@ async function play(facing: Facing, aside: number, edge = false, components: rea
     guard,
     hp: () => guard()?.get(StatsRuntimeComponent)?.hp ?? 0,
     walk: (frames: number) => press({ moveX: dx, moveY: dy }, frames),
+    facing: () => hero.get(PlayerActorComponent)?.facing,
+    look(facing: Facing) {
+      const player = hero.get(PlayerActorComponent)
+      if (player) player.facing = facing
+    },
+    farther(tiles: number) {
+      hero.pos.x -= dx * tiles * TILE
+      hero.pos.y -= dy * tiles * TILE
+      game.frame(2)
+    },
+    swingWalking(moveX: number, moveY: number) {
+      press({ moveX, moveY, attackHeld: true }, 1)
+      game.frame(5)
+    },
     swing() {
       press({ attackHeld: true }, 1)
       game.frame(24)
@@ -127,6 +146,31 @@ export default async () => {
         game.walk(8)
       }
       expect([game.guard(), swings < 9]).toStrictEqual([undefined, true])
+    })
+
+    for (const looks of ['up', 'down', 'left'] as const) {
+      await it(`hits the guard on the right by the button, though the hero looks ${looks}`, async () => {
+        const game = await play('right', 0)
+        game.walk(20)
+        game.look(looks)
+        game.swing()
+        expect([game.hp(), game.facing()]).toStrictEqual([HP - 1, 'right'])
+      })
+    }
+
+    await it('does not turn a hero who walks away', async () => {
+      const game = await play('right', 0)
+      game.walk(20)
+      game.swingWalking(-1, 0)
+      expect([game.hp(), game.facing()]).toStrictEqual([HP, 'left'])
+    })
+
+    await it('leaves a hero as they look who has nobody in reach', async () => {
+      const game = await play('right', 0)
+      game.look('up')
+      game.farther(3)
+      game.swing()
+      expect([game.hp(), game.facing()]).toStrictEqual([HP, 'up'])
     })
 
     await it('throws the guard straight, so it stays on its line', async () => {

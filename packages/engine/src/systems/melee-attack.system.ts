@@ -1,16 +1,19 @@
 import { type Actor, type EventEmitter, type Query, type Scene, System, SystemType, type World } from 'excalibur'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
+import { HostileComponent } from '../components/hostile.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
+import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
+import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { combatSession, isInSwing, isInvulnerable, type Swing, swingReach } from '../utils/combat.ts'
+import { combatSession, facingVector, isInSwing, isInvulnerable, type Swing, swingReach } from '../utils/combat.ts'
 import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -86,14 +89,53 @@ export class MeleeAttackSystem extends System {
     const held = player.get(EquippedHandComponent)
     const reachTiles = swingReach(player, weapon)
     session.nextSwingAtMs = session.nowMs + (held?.swingMs ?? weapon.swingMs)
+    this.turnToEnemy(player, reachTiles, input)
     this.strike(player, weapon, reachTiles, session.nowMs)
+  }
+
+  /**
+   * Whoever strikes means the enemy beside them: a hit has thrown the hero past it, or it has
+   * walked round them. They turn to the nearest one in reach, but not against the way
+   * the player walks, and not away from one they already look at.
+   */
+  private turnToEnemy(player: Actor, reachTiles: number, { moveX, moveY }: InputSourceComponent): void {
+    const hero = player.get(PlayerActorComponent)
+    if (!hero) return
+    const from = actorFoot(player, this.heroFeet)
+    const { width, height } = this.tile()
+    let nearest = Number.POSITIVE_INFINITY
+    let wanted = hero.facing
+    for (const enemy of this.hurtboxQuery?.entities ?? []) {
+      if (!enemy.has(HostileComponent) || enemy.has(CompanionComponent)) continue
+      if (enemy.get(StatsRuntimeComponent)?.hp === 0) continue
+      const at = actorFoot(enemy as Actor, this.feet)
+      const reaches = (facing: Facing) => isInSwing({ from, facing, reachTiles }, at, width, height)
+      if (reaches(hero.facing)) return
+      const away = Math.hypot(at.x - from.x, at.y - from.y)
+      if (away >= nearest) continue
+      const facing = facingsTo(at.x - from.x, at.y - from.y).find((way) => {
+        const { x, y } = facingVector(way)
+        return x * moveX + y * moveY >= 0 && reaches(way)
+      })
+      if (!facing) continue
+      nearest = away
+      wanted = facing
+    }
+    hero.facing = wanted
+  }
+
+  private tile(): { width: number; height: number } {
+    const { tileWidth, tileHeight } = this.mapResource.mapData ?? {}
+    return {
+      width: tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
+      height: tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE,
+    }
   }
 
   /** Emit a hit for every hurtbox inside the swing. */
   private strike(player: Actor, weapon: WeaponComponent, reachTiles: number, nowMs: number): void {
     const facing = player.get(PlayerActorComponent)?.facing ?? 'down'
-    const tileWidth = this.mapResource.mapData?.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const tileHeight = this.mapResource.mapData?.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
+    const { width, height } = this.tile()
     const swing: Swing = { from: actorFoot(player, this.heroFeet), facing, reachTiles }
 
     this.events.emit(EngineEvent.ATTACK_SWUNG, { sourceId: player.id, sound: weapon.sound })
@@ -105,9 +147,16 @@ export class MeleeAttackSystem extends System {
       if (target.id === player.id || target.has(CompanionComponent)) continue
       const actor = target as Actor
       if (!actor.pos) continue
-      if (!isInSwing(swing, actorFoot(actor, this.feet), tileWidth, tileHeight)) continue
+      if (!isInSwing(swing, actorFoot(actor, this.feet), width, height)) continue
       if (isInvulnerable(target, nowMs)) continue
       this.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: target.id, amount, sourceId: player.id })
     }
   }
+}
+
+/** The two ways somebody can look who has a thing `dx`, `dy` from them, the better one first. */
+function facingsTo(dx: number, dy: number): Facing[] {
+  const across: Facing = dx < 0 ? 'left' : 'right'
+  const along: Facing = dy < 0 ? 'up' : 'down'
+  return Math.abs(dx) > Math.abs(dy) ? [across, along] : [along, across]
 }

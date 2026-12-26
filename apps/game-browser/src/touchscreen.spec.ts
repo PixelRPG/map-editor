@@ -6,7 +6,7 @@ export default async () => {
     await it('has the buttons ready on a touchscreen, and only there', async () => {
       const noted = (maxTouchPoints: number) => {
         let times = 0
-        reportTouchscreen({ noteTouch: () => void times++ }, { maxTouchPoints })
+        reportTouchscreen({ noteTouchscreen: () => void times++ }, { maxTouchPoints })
         return times
       }
       expect([noted(0), noted(1), noted(10)]).toStrictEqual([0, 1, 1])

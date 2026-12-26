@@ -64,12 +64,18 @@ import { refreshWallOverlayFor } from './services/wall-overlay.ts'
 import type { ViewportInset } from './services/viewport-inset.ts'
 import { type TileContent, whatLiesAt } from './services/what-lies-there.ts'
 import { followUiSkin } from './services/scene-skin.ts'
-import { holdsTouchControl, isOnTouchControl, noteTouch, setTouchHand, watchTouch } from './services/scene-touch.ts'
+import {
+  holdsTouchControl,
+  isOnTouchControl,
+  noteTouchscreen,
+  setTouchHand,
+  watchTouch,
+} from './services/scene-touch.ts'
 import { untilNextPicture } from './services/next-picture.ts'
 import { steadyClock } from './services/frame-steps.ts'
 import { watchKeyTimes } from './services/key-times.ts'
 import { watchGamepads } from './services/gamepads.ts'
-import { watchHands } from './services/keyboard-seen.ts'
+import { noteClick, noteFinger, watchHands } from './services/keyboard-seen.ts'
 import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
 import { setCanQuit } from './services/host-quit.ts'
@@ -1316,7 +1322,17 @@ export class Engine {
    * canvas is noticed without this.
    */
   noteTouch(): void {
-    noteTouch(this.excalibur)
+    noteFinger(this.excalibur)
+  }
+
+  /** The device has a touch screen: the same, until the first key or a mouse says that nobody uses it. */
+  noteTouchscreen(): void {
+    noteTouchscreen(this.excalibur)
+  }
+
+  /** The host saw a click outside the canvas: a run needs no on-screen controls until the next finger. */
+  noteClick(): void {
+    noteClick(this.excalibur)
   }
 
   /**
