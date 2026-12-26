@@ -183,8 +183,10 @@ export class LibraryView extends ResponsiveEditorView {
     // can land while the Library is unmapped and those titles would be
     // dropped silently.
     this._cast_view.connect('detail-requested', () => this._showDetail())
+    this._cast_view.connect('detail-gone', () => this._leaveDetail('characters'))
     this._cast_view.connect('detail-title', (_v: CastView, title: string) => this._setTitle('characters', title))
     this._objects_view.connect('detail-requested', () => this._showDetail())
+    this._objects_view.connect('detail-gone', () => this._leaveDetail('things'))
     this._objects_view.connect('detail-title', (_v: ObjectsView, title: string) => this._setTitle('things', title))
     this._tiles_view.connect('detail-requested', () => this._showDetail())
     this._tiles_view.connect('detail-title', (_v: TilesView, title: string) => this._setTitle('graphics', title))
@@ -297,6 +299,11 @@ export class LibraryView extends ResponsiveEditorView {
    */
   private _showDetail(): void {
     this._split.set_show_content(true)
+  }
+
+  /** What was open is deleted: on a phone back to the list, where the others are; beside the list it says to pick one. */
+  private _leaveDetail(chip: LibraryChip): void {
+    if (this.chip === chip) this.popPage()
   }
 
   /**

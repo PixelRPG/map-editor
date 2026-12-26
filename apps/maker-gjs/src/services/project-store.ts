@@ -268,6 +268,7 @@ import { namesFollowLanguage, speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import { type DeletedMap, DeletedParts, type PartOf, type PartToKeep } from './deleted-parts.ts'
+import { DeletionSteps } from './deletion-steps.ts'
 import { doorsToNowhere, type NotMended, onFreeSlot, withoutWhatIsGone } from './map-comes-back.ts'
 import { spriteSetLabel } from './figures.ts'
 import { askedOptions } from './question-choices.ts'
@@ -451,6 +452,7 @@ export class ProjectStore {
     this._unsaved = null
     this._deletedSheets.clear()
     this._deletedThings.clear()
+    this.deletionSteps.clear()
     this._saveMigratedSheets()
     this.deleted.open(project?.resource.path ?? null)
     // Old maps named flags by text: loading them added flags to the project, which
@@ -589,11 +591,30 @@ export class ProjectStore {
     return [...new Set(owners.map(({ ownerName }) => ownerName))]
   }
 
-  /** Take the thing `entityId` off every map; the answer is what {@link putOnMaps} needs to bring it back. */
-  takeOffMaps(entityId: string): PlacedThing[] {
-    const places = placesOf(entityId, this.mapDatas())
-    for (const place of places) editMap(this._mapEditPorts(), place.mapId, takingOff(place))
-    return places
+  /** Take the thing `entityId` off every map. It is one step on each of them, and the answer is those steps. */
+  takeOffMaps(entityId: string): Command[] {
+    const histories = this._project?.editHistories
+    const steps = new Map<string, Command>()
+    // An undo goes from the last one to the first, and like that they come back in their old order.
+    for (const place of placesOf(entityId, this.mapDatas()).toReversed()) {
+      const command = this.takeOffMap(place)
+      if (!command || !histories) continue
+      const { mapId } = place
+      // On the open map the engine has made it a step already.
+      if (histories.newest(mapId) !== command) histories.record(mapId, command)
+      const step = steps.get(mapId)
+      if (step) histories.join(step, { mapId, command })
+      else steps.set(mapId, command)
+    }
+    return [...steps.values()]
+  }
+
+  readonly deletionSteps = new DeletionSteps(() => this._project?.editHistories)
+
+  /** A deleted thing or person is in the Library again. `undone`: the step of a map that was undone for it. */
+  entityIsBack(entityId: string, undone?: Command): void {
+    this.deleted.drop('entity', entityId)
+    this.deletionSteps.drop(entityId, undone)
   }
 
   /** Take one thing off its map. The command that did it, or `null` when it was gone. */

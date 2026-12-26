@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 import { stillAlive } from '@pixelrpg/gjs/live-count'
 import { PRESENCE_ROW_NAME, presentAddActionDialog } from '@pixelrpg/gjs'
 
@@ -24,7 +24,7 @@ import { askWayBack } from './way-back-dialog.ts'
 import type { ObjectsView } from './objects-view.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import { offerEarlierDays, presentEarlierDays } from './earlier-days-dialog.ts'
-import { notMendedWords, notReturnedWords, tellWhatIsMissing } from './deleted-parts-dialog.ts'
+import { notMendedWords, notReturnedWords, presentDeleted, tellWhatIsMissing } from './deleted-parts-dialog.ts'
 import { PreferencesDialog } from './preferences-dialog.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import { loudMenuButtons, unnamedControls } from './unnamed-controls.probe.ts'
@@ -220,6 +220,8 @@ export async function lookAtDialogs(): Promise<Dialogs> {
     wasLedTo: true,
   } as never)
   await open('deleted maps', () => act('deleted', 'maps'))
+  const cave = () => ({ name: 'Cave', deletedAt: Date.now(), picture: new Gtk.Image(), bringBack: () => true })
+  await open('deleted games', () => presentDeleted(window, 'Deleted games', [cave()], 'In the bin'))
   const missing = { mapsGone: ['Forest'], placesTaken: ['Cave'], hasNoPicture: true, lacksSomething: true }
   await open('what is not back', () =>
     tellWhatIsMissing(window, 'Forest', [

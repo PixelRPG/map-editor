@@ -67,6 +67,7 @@ export interface CastViewSignals extends Adw.Bin.SignalSignatures {
   'character-entity-changed': (entityJson: string) => void
   'detail-requested': () => void
   'detail-title': (title: string) => void
+  'detail-gone': () => void
 }
 
 /**
@@ -108,8 +109,8 @@ export class CastView extends Adw.Bin {
   private _characters: CharacterDefinition[] = []
   private _sheets: SpriteSetChoice[] = []
   private _activeCharacterId: string | null = null
-  /** The character that was open went away under somebody; nobody is open until they pick. */
-  private _takenId: string | null = null
+  /** The character that was open is gone; nobody is open until somebody picks, or they come back. */
+  private _goneId: string | null = null
   private _spriteSetsById = new Map<string, GdkSpriteSetResource | null>()
   /** charId → its roster row, so selection + active-id stay in sync. */
   private _rows = new Map<string, CastRosterRow>()
@@ -200,6 +201,8 @@ export class CastView extends Adw.Bin {
           'character-entity-changed': { param_types: [GObject.TYPE_STRING] },
           'detail-requested': {},
           'detail-title': { param_types: [GObject.TYPE_STRING] },
+          // See `ObjectsView`.
+          'detail-gone': {},
         },
       },
       CastView,
@@ -365,28 +368,31 @@ export class CastView extends Adw.Bin {
     this._onMirrorSide = callbacks.mirrorSide
   }
 
-  /** `byPeer`: somebody else changed the library. */
+  /** `byPeer`: somebody else changed the library. `isOther`: it is that of another project. */
   setCharacters(
     characters: CharacterDefinition[],
     spriteSetsById: Map<string, GdkSpriteSetResource | null>,
     byPeer = false,
+    isOther = false,
   ): void {
     const open = this._currentCharacter()
-    if (this._detail && open && !characters.some((c) => c.id === open.id))
-      this._takenId = sayIfGone(this._detail, open.name, byPeer) ? open.id : null
+    const isGone = open !== null && !characters.some((c) => c.id === open.id)
+    if (this._detail && isGone) sayIfGone(this._detail, open.name, byPeer)
+    if (isOther) this._goneId = null
+    else if (isGone) this._goneId = open.id
     // Maybe the next project's: nobody of this one comes back.
-    else if (characters.length === 0) this._takenId = null
+    else if (characters.length === 0) this._goneId = null
     this._characters = characters
     this._spriteSetsById = spriteSetsById
     if (this._activeCharacterId && !characters.find((c) => c.id === this._activeCharacterId)) {
       this._setActiveId(null)
     }
-    // Not another one where it was taken from somebody: they would go on writing in that.
-    // The one that was taken opens again when it comes back.
-    const shown = this._takenId ?? characters[0]?.id
+    // Not another one where the open one is gone, see `ObjectsView.setObjects`.
+    const shown = this._goneId ?? characters[0]?.id
     if (!this._activeCharacterId && characters.some((c) => c.id === shown)) this._setActiveId(shown)
     this._roster.fillWith(() => this._rebuildRoster())
     this._refreshActive()
+    if (isGone && !byPeer && !isOther) this.emit('detail-gone')
   }
 
   setSheets(sheets: SpriteSetChoice[]): void {
@@ -502,7 +508,7 @@ export class CastView extends Adw.Bin {
     const had = this._activeCharacterId !== null
     const was = this._activeCharacterId
     this._activeCharacterId = id
-    if (id !== null) this._takenId = null
+    if (id !== null) this._goneId = null
     if (had !== (id !== null)) this.notify('has-active')
     if (was !== id) this.notify('active-item-id')
   }

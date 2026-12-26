@@ -635,13 +635,13 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** After an undo or redo by hand: fix up the inspector and say what happened. `kept`: why nothing did. */
   showHistoryStep(direction: 'undo' | 'redo', step: HistoryStep, kept?: string, who: string | null = null): void {
     this.refreshSelectedPlacement()
-    if (kept) this.sayKept(kept)
+    if (kept) this.sayStep(kept)
     else this._editor.showHistoryStep(direction, step, who)
   }
 
-  /** Say why an undo or redo left something as it is. */
-  sayKept(sentence: string): void {
-    this._editor.sayKept(sentence)
+  /** Say in a sentence of its own what an undo or redo did, or why it did nothing. */
+  sayStep(sentence: string): void {
+    this._editor.sayStep(sentence)
   }
 
   /** The maps the name beside "‹" lists, in the order to show them. */

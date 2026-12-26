@@ -61,6 +61,7 @@ type Store = Pick<
   | 'data'
   | 'deleted'
   | 'entities'
+  | 'entityIsBack'
   | 'findEntity'
   | 'flags'
   | 'idMark'
@@ -132,7 +133,8 @@ export function bringPartBack(store: Store, kind: EntryKind, id: string): { id: 
   const { fits, mapsGone, placesTaken } = sortPlaces(part.kind === 'entity' ? part.places : [], store.mapDatas())
   const backId = putBack(store, part.kind === 'entity' ? { ...part, places: fits } : part, isFree)
   if (backId === null) return null
-  store.deleted.drop(kind, id)
+  if (kind === 'entity') store.entityIsBack(id)
+  else store.deleted.drop(kind, id)
   const isKnown = (sheet: string) => !!data.spriteSets?.some((one) => one.id === sheet)
   return {
     id: backId,

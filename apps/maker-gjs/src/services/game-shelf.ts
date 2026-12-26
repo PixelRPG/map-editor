@@ -2,24 +2,35 @@ import type Gtk from '@girs/gtk-4.0'
 import { confirmDestructive } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { fileExists } from './file-io.ts'
+import { binnedAs, type BinnedGame, binnedGames, takeOutOfBin } from './game-bin.ts'
+import type { UndoOffer } from './undo-toasts.ts'
 import { forgetFirstSteps, loadFirstSteps, saveFirstSteps } from './first-steps-store.ts'
 import { type EarlierDay, EarlierDays } from './earlier-days.ts'
 import {
   binGame,
   copyGame,
   documentsDir,
+  fileIdentity,
   gameCopyName,
   isOwnGame,
   readGameFacts,
   tornGameFacts,
 } from './own-game-files.ts'
 import { duplicateMapName } from './project-store-maps.ts'
-import { forgetRecent, loadRecentProjects, type RecentProject, recordRecentProject } from './recent-projects.ts'
+import {
+  forgetRecent,
+  loadRecentProjects,
+  type RecentProject,
+  recordRecentProject,
+  restoreRecent,
+} from './recent-projects.ts'
 
 export interface GameShelfContext {
   getWindow(): Gtk.Widget
   /** A sentence that names something: in full, on a phone too. */
   showNotice(message: string): void
+  /** The same with an Undo, for as long as nobody goes elsewhere. */
+  showDeleted(message: string, offer: UndoOffer): void
   /** The list of games changed. */
   refresh(): void
 }
@@ -28,12 +39,14 @@ export interface GameShelfContext {
 const PARTS = {
   documents: documentsDir,
   bin: (projectPath: string): boolean => binGame(projectPath),
+  binned: binnedGames,
   confirm: confirmDestructive,
   games: loadRecentProjects as () => readonly RecentProject[],
   record: recordRecentProject,
+  restore: restoreRecent,
   forget: forgetRecent,
   exists: fileExists,
-  days: new EarlierDays() as Pick<EarlierDays, 'hasAny' | 'writeTo' | 'forgetting'>,
+  days: new EarlierDays() as Pick<EarlierDays, 'writeTo' | 'forgetting'>,
 }
 
 /** Copying, deleting and forgetting a game from the first screen, where none is open. */
@@ -100,27 +113,67 @@ export class GameShelf {
   }
 
   async delete(path: string): Promise<void> {
-    const game = this.parts.games().find((recent) => recent.path === path)
+    const games = this.parts.games()
+    const place = games.findIndex((recent) => recent.path === path)
+    const game = games[place]
     if (!game || !isOwnGame(path, this.parts.documents())) return
     const sure = await this.parts.confirm(this.ctx.getWindow(), {
       heading: _('Delete game?'),
-      body: [
-        _('“%s” goes to the bin. You can get it back from there.').replace('%s', () => game.name),
-        ...(this.parts.days.hasAny(path) ? [_('Its earlier days are then gone for good.')] : []),
-      ].join(' '),
+      body: _('“%s” goes to the bin. Until somebody empties it, you can bring the game back.').replace(
+        '%s',
+        () => game.name,
+      ),
     })
     if (!sure) return
-    const forgetDays = this.parts.days.forgetting(path)
+    const identity = fileIdentity(path)
+    const learned = loadFirstSteps(path)
     if (!this.parts.bin(path)) {
       this.ctx.showNotice(_('The bin does not work here. “%s” is still there.').replace('%s', () => game.name))
       return
     }
-    forgetDays()
     // The next new game may get the same folder, and starts with the first task.
     forgetFirstSteps(path)
     this.parts.forget(path)
     this.ctx.refresh()
-    this.ctx.showNotice(_('“%s” is in the bin now').replace('%s', () => game.name))
+    const words = _('“%s” is in the bin now').replace('%s', () => game.name)
+    const binned = binnedAs(identity, this.deleted())
+    // A computer can have a bin of another kind. Then there is only the way through it.
+    if (!binned) {
+      this.ctx.showNotice(words)
+      return
+    }
+    this.ctx.showDeleted(words, {
+      undo: () => {
+        const back = this.takeOut(binned, game.name)
+        if (back === null) return
+        if (learned) saveFirstSteps(back, learned)
+        this.parts.restore({ ...game, path: back }, place)
+        this.ctx.refresh()
+      },
+      left: () => this.parts.exists(binned.path),
+    })
+  }
+
+  /** The games in the bin of the computer, whoever put them there. */
+  deleted(): BinnedGame[] {
+    return this.parts.binned(this.parts.documents())
+  }
+
+  /** Bring a game back from the bin, to the top of the list. */
+  bringBack(game: BinnedGame): void {
+    const facts = readGameFacts(game.path) ?? tornGameFacts(game.path)
+    const name = facts?.name || _('Game without a name')
+    const back = this.takeOut(game, name)
+    if (back !== null)
+      this.parts.record({ path: back, name, caption: facts?.caption ?? '', sceneCount: facts?.sceneCount })
+    this.ctx.refresh()
+    if (back !== null) this.ctx.showNotice(_('“%s” is back').replace('%s', () => name))
+  }
+
+  private takeOut(game: BinnedGame, name: string): string | null {
+    const back = takeOutOfBin(game)
+    if (back === null) this.ctx.showNotice(_('“%s” could not be brought back').replace('%s', () => name))
+    return back
   }
 
   /** Take a game off the list; its files stay where they are. Of one that is gone nothing is kept any more. */

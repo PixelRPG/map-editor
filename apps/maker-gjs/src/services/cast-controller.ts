@@ -5,6 +5,7 @@ import {
   type CharacterDefinition,
   characterToEntity,
   type EntityDefinition,
+  type GameProjectData,
   mergeCharacterIntoEntity,
   type SpriteSetData,
   withoutUnusedPictures,
@@ -37,6 +38,7 @@ import {
   type EntityDeleteHost,
   type TalkHost,
 } from './entity-deletion.ts'
+import { offerRemovedPart, type PartRemovalHost } from './part-removal.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import { pictureOptions } from './picture-options.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -96,6 +98,7 @@ export class CastController {
       TalkHost &
       AnimationChangeHost &
       RenameHost &
+      PartRemovalHost &
       Pick<NewThingHost, 'reportPictureFailed'>,
   ) {
     view.bindCallbacks(this.callbacks)
@@ -143,8 +146,10 @@ export class CastController {
    */
   upsertCharacterEntity(entity: EntityDefinition): void {
     // Somebody removed it meanwhile: storing would bring it back.
-    if (!this.store.findEntity(entity.id)) return
+    const before = this.store.findEntity(entity.id)
+    if (!before) return
     this.store.upsertEntity(entity, 'cast')
+    offerRemovedPart(this.store, this.host, 'cast', before, () => void this.refresh())
     void this.refresh()
   }
 
@@ -188,9 +193,14 @@ export class CastController {
     // animation editor now, sharing the memoised cache).
     this.view.setSheets(sheets)
     // Read again: a name may have changed while the pictures were loading.
-    this.view.setCharacters(listCharacterViewModels(this.store.data), spriteSetsById, byPeer)
+    const { data } = this.store
+    this.view.setCharacters(listCharacterViewModels(data), spriteSetsById, byPeer, this._shown !== data)
+    this._shown = data
     this._events.emit('appearances-changed', { sheets, spriteSetsById })
   }
+
+  /** The project whose characters the view shows. */
+  private _shown: GameProjectData | null = null
 
   /** Wire once into `CastView.bindCallbacks`. */
   readonly callbacks = {

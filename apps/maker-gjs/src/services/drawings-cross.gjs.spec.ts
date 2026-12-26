@@ -105,6 +105,7 @@ class Person {
       confirmEntityDelete() {},
       reportEntityDeleted() {},
       reportRenamed() {},
+      reportPartRemoved() {},
       reportPictureFailed() {},
       reportTalkTakenOut() {},
       reportAnimationChange: (_change, _id, offer) => {
