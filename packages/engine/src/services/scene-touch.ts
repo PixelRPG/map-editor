@@ -76,12 +76,15 @@ const layouts = new WeakMap<Scene, LaidOut>()
 /**
  * The controls as they are now, the same object until something moves them;
  * `null` while no run is on or it is paused. For somebody who has not touched
- * the screen it is the pause button alone, and `null` while the mouse rests.
+ * the screen it is the pause button alone, and `null` while the mouse rests;
+ * not during a text or a scene, where whoever reads moves nothing and needs a
+ * way out most.
  */
 export function sceneTouchLayout(scene: Scene): TouchLayout | null {
   const laidOut = isRunPaused(scene) ? null : layOut(scene)
-  if (!laidOut || !(laidOut.touched || (awake.get(scene.engine) ?? 0) > 0)) return null
-  return SessionState.get(scene, ControlLockComponent) ? laidOut.locked : laidOut.free
+  if (!laidOut) return null
+  if (SessionState.get(scene, ControlLockComponent)) return laidOut.locked
+  return laidOut.touched || (awake.get(scene.engine) ?? 0) > 0 ? laidOut.free : null
 }
 
 /**

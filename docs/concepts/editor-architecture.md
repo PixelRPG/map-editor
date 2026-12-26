@@ -80,7 +80,9 @@ The maker keeps the pieces of the open project in the "last used" strip (`widget
 
 ### The edge of the map
 
-With "Select" the map has a handle beside each side (`services/edge-handles.ts`). A drag of one, with the mouse or a finger, shows the size the map would get (`systems/edge-drag.ts`) and ends in `MAP_EDGE_DRAGGED`. The engine changes nothing: the host does it at once when nothing is lost, else it opens the size dialog with these numbers, which names what would go.
+The map has a handle beside each side (`services/edge-handles.ts`), with every tool. One that draws keeps every tile of the map: with it only the part of the handle outside of the map can be taken, so a stroke may begin right at the edge. A drag of one, with the mouse or a finger, shows the size the map would get (`systems/edge-drag.ts`) and ends in `MAP_EDGE_DRAGGED`. The engine changes nothing: the host does it at once when nothing is lost, else it opens the size dialog with these numbers, which names what would go.
+
+New cells go on with the ground that lies at the edge (`continuedGround` in `services/map-continue.ts`): water beside water, a path as a path, with the border tiles the ground brush would lay. Ground is a tile of a terrain or the floor itself. Beside anything else, a bridge or a wall, the next cell along that edge decides, and where none is ground the new cells get the floor.
 
 > **The floor under what is erased:** a map may name the tile its ground is made of, `MapData.floor = { layerId, spriteSetId, spriteId }`. On that layer a cell is never left empty: whatever takes the last tile away puts the floor there instead (`onFloor` in `services/tile-holes.ts`, `buildEraseCommand` in `services/terrain-paint.service.ts`), and erasing the bare floor changes nothing. So "paint, then erase" gives back the meadow for a path or water too, whose own tiles replaced it. The rule is applied while the command is built: the payload carries the floor tile, undo and a peer need to know nothing. A map without `floor` behaves as before. The blank starter and every new map with a floor tile have one.
 >

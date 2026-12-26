@@ -26,6 +26,13 @@ export function resizeError(payload: ResizeMapPayload | null | undefined): strin
   if (!payload || !isMapSize(payload.before) || !isMapSize(payload.after)) return 'no map can have this size'
   const { fill, gone } = payload
   if (fill !== undefined && !(isId(fill?.layerId) && isTile(fill.sprite))) return 'the new ground is no tile'
+  const { ground } = payload
+  if (
+    ground !== undefined &&
+    !(isPacked(ground) && ground.layerId === fill?.layerId && tilesIn(ground) <= MOST_TILES)
+  ) {
+    return 'the ground that goes on is wrong'
+  }
   if (gone === undefined) return null
   if (!Array.isArray(gone?.tiles) || !Array.isArray(gone.things) || !Array.isArray(gone.zones)) {
     return 'what was cut off is not complete'

@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { CharacterAnimation } from '@pixelrpg/engine'
 
+import { pumpUntil } from '../editor/pixel-probe.ts'
 import { ActionDirectionMatrix } from './action-direction-matrix.ts'
 
 /** GTK-only; the spec loads this lazily. */
@@ -27,6 +28,41 @@ export function matrixWords(fullView: boolean): string[] {
   matrix.setCharacter({ id: 'bird', name: 'Bird', kind: 'hero', spriteSetId: 'bird', animations })
   matrix.fullView = fullView
   return wordsIn(matrix)
+}
+
+/** Whether the "⋯" of the last walk has the focus, before and after its pictures changed. */
+export function focusOverAnEdit(): boolean[] {
+  Adw.init()
+  const matrix = new ActionDirectionMatrix()
+  const show = (pictures: number) => {
+    const frames = Array.from({ length: pictures }, (_, spriteId) => ({ spriteId, duration: 200 }))
+    const animations = ['walk-down', 'walk-right'].map((id) => ({ id, frames }))
+    matrix.setCharacter({ id: 'bird', name: 'Bird', kind: 'hero', spriteSetId: 'bird', animations })
+  }
+  show(1)
+  const window = new Gtk.Window({ default_width: 360, default_height: 640, child: matrix })
+  window.present()
+  pumpUntil(() => matrix.get_width() > 0, 'the page of the animations')
+  const lastMenu = () =>
+    menusIn(matrix)
+      .filter((button) => button.get_mapped())
+      .at(-1)
+  const isThere = () => {
+    const [focus, menu] = [window.get_focus(), lastMenu()]
+    return !!focus && !!menu && (focus === menu || focus.is_ancestor(menu))
+  }
+  lastMenu()?.grab_focus()
+  const seen = [isThere()]
+  show(2)
+  seen.push(isThere())
+  window.destroy()
+  return seen
+}
+
+function menusIn(widget: Gtk.Widget): Gtk.MenuButton[] {
+  const own = widget instanceof Gtk.MenuButton ? [widget] : []
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) own.push(...menusIn(child))
+  return own
 }
 
 /** What the page offers to mirror for `animations`, and what it asks for when each is tapped. */

@@ -37,6 +37,7 @@ import pieceGesturesSuite from './systems/piece-gestures.spec.js'
 import mapPieceSuite from './services/map-piece.spec.js'
 import paintTileCommandSuite from './commands/paint-tile.command.spec.js'
 import mapBoundsSuite from './services/map-bounds.spec.js'
+import mapContinueSuite from './services/map-continue.spec.js'
 import resizeMapCommandSuite from './commands/resize-map.command.spec.js'
 import zoneCommandSuite from './commands/zone.command.spec.js'
 import footprintSuite from './commands/footprint.spec.js'
@@ -371,6 +372,7 @@ const PARTS = {
     mapMoodValidationSuite,
     boundsDerivationSuite,
     mapBoundsSuite,
+    mapContinueSuite,
     terrainSampleSuite,
     bridgeSuite,
     tileCollisionSuite,

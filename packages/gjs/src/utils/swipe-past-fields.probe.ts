@@ -55,6 +55,30 @@ export function finger(on: 'text' | 'number', ends: 'released' | 'cancel') {
   return result
 }
 
+/** What a number of 6 is after a finger on its + that ends like this, after `ms` on it. */
+export async function fingerOnPlus(ends: 'released' | 'cancel', ms = 0): Promise<{ down: number; after: number }> {
+  Adw.init()
+  const row = spinRow('Speed', 6, { min: 0, max: 99, step: 1 }, () => {})
+  const list = new Gtk.ListBox()
+  list.append(row)
+  const window = new Gtk.Window({ child: new Gtk.ScrolledWindow({ child: list }) })
+  const own = controllersOf(window, Gtk.GestureClick)
+  swipePastFields(window)
+  const gesture = controllersOf(window, Gtk.GestureClick).find((each) => !own.includes(each))
+  window.present()
+  settle()
+  const plus = descendants(row).find((each) => each instanceof Gtk.Button && each.has_css_class('up'))
+  Object.defineProperty(window, 'pick', { value: () => plus })
+  gesture?.emit('pressed', 1, 5, 5)
+  if (ms > 0) await new Promise<void>((done) => setTimeout(done, ms))
+  const down = row.get_value()
+  if (ends === 'released') gesture?.emit('released', 1, 5, 5)
+  else gesture?.emit('cancel', null)
+  const after = row.get_value()
+  window.destroy()
+  return { down, after }
+}
+
 /** How many listeners of ours a dialog has while the window shows it, and after it was closed. */
 export function dialogListeners(): { open: number; closed: number } {
   Adw.init()

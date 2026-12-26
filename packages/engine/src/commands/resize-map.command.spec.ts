@@ -103,6 +103,30 @@ export default async () => {
       expect(map.getTileMapForLayer('ground')?.getTile(-2, -1)?.x).toBe(-2)
     })
 
+    await it('lays the ground it brings where there is some, on every peer, and undo takes it back', async () => {
+      const { data, history, resize, digest, at } = await open()
+      const before = digest()
+      const sea = { spriteSetId: 'terrain', spriteId: 7 }
+      const payload: ResizeMapPayload = {
+        before: { columns: 4, rows: 3 },
+        after: { columns: 5, rows: 3 },
+        fill: { layerId: 'ground', sprite: { spriteSetId: 'terrain', spriteId: GRASS } },
+        ground: { layerId: 'ground', stacks: [[sea]], runs: [[0, 1, 4, 4]] },
+      }
+      history.execute(new ResizeMapCommand(JSON.parse(JSON.stringify(payload))))
+      expect([0, 1, 2].map((y) => at(0, 4, y))).toStrictEqual([[GRASS], [7], [GRASS]])
+      const wide = digest()
+      history.undo()
+      expect(digest()).toBe(before)
+      history.redo()
+      expect(digest()).toBe(wide)
+      const wrong = { ...payload, after: { columns: 6, rows: 3 }, before: payload.after }
+      history.execute(new ResizeMapCommand({ ...wrong, ground: { ...payload.ground!, layerId: 'roof' } }))
+      expect(data.columns).toBe(5)
+      resize({ columns: 4, rows: 3 })
+      expect(data.columns).toBe(4)
+    })
+
     await it('undo takes it back exactly, and so it does with a cut', async () => {
       const { data, history, resize, digest } = await open()
       const before = digest()

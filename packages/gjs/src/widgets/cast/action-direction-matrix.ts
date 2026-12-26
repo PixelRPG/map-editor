@@ -324,6 +324,7 @@ export class ActionDirectionMatrix extends Adw.Bin {
   private _rebuild(): void {
     const anims = this._animations()
     const byId = new Map(anims.map((a) => [a.id, a]))
+    const giveFocusBack = this._holdFocus()
     this._rowsById.clear()
     this._menuButtons.clear()
     this._clear(this._lists)
@@ -379,6 +380,28 @@ export class ActionDirectionMatrix extends Adw.Bin {
     }
 
     this._applyHighlight()
+    giveFocusBack()
+  }
+
+  /**
+   * Keep the focus on the same cell over a rebuild. GTK would give it to the
+   * first row there is, and scroll the page there. Returns what puts it back.
+   */
+  private _holdFocus(): () => void {
+    const root = this.get_root()
+    const focus = root?.get_focus()
+    if (!root || !focus?.is_ancestor(this)) return () => {}
+    const holds = (widget: Gtk.Widget) => focus === widget || focus.is_ancestor(widget)
+    const onMenu = [...this._menuButtons].find(([, buttons]) => buttons.some(holds))
+    const cell = onMenu ?? [...this._rowsById].find(([, row]) => holds(row))
+    if (!cell) return () => {}
+    root.set_focus(null)
+    const [animId] = cell
+    return () => {
+      const next = onMenu ? this._menuButtons.get(animId)?.find((button) => button.get_mapped()) : null
+      const to = next ?? this._rowsById.get(animId)
+      to?.grab_focus()
+    }
   }
 
   private _newList(): Gtk.ListBox {

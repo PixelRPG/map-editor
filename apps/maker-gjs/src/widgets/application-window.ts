@@ -138,6 +138,7 @@ import { MapPlaces } from '../services/map-places.ts'
 import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
 import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
+import { RunReturn } from '../services/run-return.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
 import { captureWidgetPng } from '../services/screenshot.ts'
 import type { ConnectionIndicator } from '../services/connection-indicator.ts'
@@ -548,6 +549,7 @@ export class ApplicationWindow
     playing: () => this._isTestRunOn(),
     mapIsUp: () => this._engineCtl.engine?.currentMapId != null,
     setView: (view) => this._router.setView(view),
+    currentMapId: () => this._scenes.currentSceneId,
     project: () => {
       const data = this._projectStore.data
       return data ? { startMapId: this._projectStore.startMapId(), hasHero: !!resolvePlayerCharacter(data) } : null
@@ -612,7 +614,7 @@ export class ApplicationWindow
     populateInspector: async (project, sceneId) => {
       const layerId = this._places.remembered(sceneId)?.layerId
       await this._scene_editor_view.populateFromProject(project, sceneId, layerId)
-      this._places.arrive(sceneId)
+      this._places.arrive(sceneId, !this._playFromStart.isOnTheWay)
       this._beginMap(sceneId)
       this._refreshMapList()
       this._refreshFirstSteps()
@@ -2265,7 +2267,11 @@ export class ApplicationWindow
     })
 
     const { play } = installPlaytestActions(group, {
-      saveEdits: () => this.saveEdits(),
+      saveEdits: () => {
+        this.saveEdits()
+        // The run may end on another map, and this one opens again where it is now.
+        this._places.save()
+      },
       setRuntimeMode: (playing) => {
         // The run shows what is being typed, too.
         if (playing) finishTyping(this)
@@ -2274,8 +2280,7 @@ export class ApplicationWindow
       togglePause: () => void this._togglePause(),
       setViewPlaying: (playing) => {
         this._scene_editor_view.setPlaying(playing)
-        if (playing) this._runBeganOn = this._engineCtl.engine?.currentMapId ?? null
-        else this._lookAroundAfterRun()
+        if (playing) this._runReturn.began(this._playFromStart.mapLeftBehind())
         // Sampled at once, so what the run left is not taken for a later pan.
         this._places.save()
         if (playing) {
@@ -2287,7 +2292,9 @@ export class ApplicationWindow
         } else {
           this._liveState.stop()
           this._runToasts.clear()
+          // First, so that the way back knows the page.
           this._playFromStart.runEnded()
+          this._runReturn.ended()
         }
         this._broadcastPlace()
       },
@@ -3339,13 +3346,21 @@ export class ApplicationWindow
     })
   }
 
-  private _runBeganOn: string | null = null
-
-  /** The engine gives back the view of the map a run began on. On another one, look where the person did last. */
-  private _lookAroundAfterRun(): void {
-    const mapId = this._engineCtl.engine?.currentMapId
-    if (this._loadedProject && mapId && mapId !== this._runBeganOn) this._places.show(this._loadedProject, mapId)
-  }
+  /** The engine gives back the view of the map a run began on; from another one this leads back. */
+  private readonly _runReturn = new RunReturn({
+    view: () => this._router.currentView,
+    playing: () => this._isTestRunOn(),
+    shownMapId: () => this._engineCtl.engine?.currentMapId ?? null,
+    hasMap: (mapId) => !!this._scenes.getScene(mapId),
+    setCurrentMap: (mapId) => {
+      this._scenes.currentSceneId = mapId
+    },
+    openMap: (mapId, ready) => this._scenes.open(mapId, ready),
+    selection: () => this._engineCtl.engine?.getSelectedPlacements() ?? [],
+    select: (ids) => this._engineCtl.engine?.setSelectedPlacements(ids),
+    // Opened anew for the tool in the hand and the place it was left at.
+    stay: (mapId) => this._scenes.open(mapId),
+  })
 
   /** Close every toast on screen — `win.dismiss-toasts`. */
   private _dismissToasts(): void {

@@ -17,6 +17,7 @@ import {
   fillOf,
   type MapContent,
   type MapFill,
+  type PackedTiles,
   packStacks,
   runsInside,
   unpackTiles,
@@ -27,8 +28,10 @@ import {
   shadowCoordKey,
   type TileSprite,
 } from '../services/map-editor-shadow.service.ts'
+import { continuedGround } from '../services/map-continue.ts'
 import { rebuildMap } from '../services/map-rebuild.ts'
 import { forgetPlacement } from '../services/placement-store.service.ts'
+import { terrainCatalogForMap } from '../services/terrain-catalog.ts'
 import { editNameOf, type EditedCell, type TileHistory, tileHistoryOf } from '../services/tile-history.ts'
 import { addCells, sharedCells, unzonedCells } from '../services/zone-cells.ts'
 import type { LayerData, MapData, ObjectPlacement, SpriteDataMap } from '../types/data/index.ts'
@@ -41,6 +44,8 @@ export interface ResizeMapPayload {
   after: MapBounds
   /** What the new cells get. Absent = nothing, for a map whose ground has holes of its own. */
   fill?: MapFill
+  /** New cells that go on with other ground than `fill`, on its layer. Laid out by whoever did the step: peers need no sheet for it. */
+  ground?: PackedTiles
   /** What was cut off, for the way back. Absent = nothing. */
   gone?: MapContent
 }
@@ -70,16 +75,20 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
 
   /** The `gone` that was found to be sound: it can be long, and is asked for often. */
   private checked: MapContent | null | undefined = null
+  /** {@link ResizeMapPayload.ground} by cell, once it is needed. */
+  private continued: CellStacks | null = null
 
   /** The step that gives the map of `resource` these `bounds`. */
   static of(resource: MapResource, bounds: MapBounds): ResizeMapCommand {
     resource.syncShadowToMapData()
     const map = resource.mapData
     const fill = fillOf(map)
+    const ground = fill && continuedGround(map, fill, bounds, terrainCatalogForMap(resource))
     const command = new ResizeMapCommand({
       before: boundsOf(map),
       after: boundsOf(bounds),
       ...(fill ? { fill } : {}),
+      ...(ground ? { ground } : {}),
     })
     command.takeStock(map)
     return command
@@ -179,13 +188,11 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
     if (contentOutside({ ...map, layers: [] }, to).zones.length > 0) return true
     const history = tileHistoryOf(map)
     return map.layers.some((layer) => {
-      const own = JSON.stringify(this.fillFor(layer.id))
-      return history
-        .cellsOf(layer.id)
-        .some(
-          (cell) =>
-            isCut(cell.tileX, cell.tileY) && JSON.stringify(history.shown(cell) ?? this.fillFor(layer.id)) !== own,
-        )
+      return history.cellsOf(layer.id).some((cell) => {
+        if (!isCut(cell.tileX, cell.tileY)) return false
+        const own = this.fillFor(layer.id, cell.tileX, cell.tileY)
+        return JSON.stringify(history.shown(cell) ?? own) !== JSON.stringify(own)
+      })
     })
   }
 
@@ -211,12 +218,16 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
   private groundFor(cells: readonly Cell[]): Map<string, CellStacks> {
     const { fill } = this.payload
     if (!fill) return new Map()
-    return new Map([[fill.layerId, new Map(cells.map(({ x, y }) => [shadowCoordKey(x, y), [fill.sprite]]))]])
+    const stacks = cells.map(({ x, y }) => [shadowCoordKey(x, y), this.fillFor(fill.layerId, x, y)] as const)
+    return new Map([[fill.layerId, new Map(stacks)]])
   }
 
-  private fillFor(layerId: string): TileSprite[] {
-    const { fill } = this.payload
-    return fill?.layerId === layerId ? [copyTileSprite(fill.sprite)] : []
+  /** What this step lays on one new cell of a layer. */
+  private fillFor(layerId: string, x: number, y: number): TileSprite[] {
+    const { fill, ground } = this.payload
+    if (fill?.layerId !== layerId) return []
+    this.continued ??= ground ? stacksOf(ground) : new Map()
+    return (this.continued.get(shadowCoordKey(x, y)) ?? [fill.sprite]).map(copyTileSprite)
   }
 
   /**
@@ -231,7 +242,7 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
       history
         .cellsOf(layerId)
         .filter(({ tileX, tileY }) => wanted.has(shadowCoordKey(tileX, tileY)))
-        .map((cell) => ({ ...cell, sprites: this.fillFor(layerId), ground: undefined })),
+        .map((cell) => ({ ...cell, sprites: this.fillFor(layerId, cell.tileX, cell.tileY), ground: undefined })),
     )
   }
 

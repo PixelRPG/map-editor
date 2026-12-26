@@ -39,13 +39,15 @@ export default async () => {
       expect(resolveDragIntent({ ...onThing, editing: false })).toBe('pan')
     })
 
-    await it('takes an edge of the map with the select tool, with the mouse or a finger', async () => {
+    await it('takes an edge of the map with every tool, with the mouse or a finger', async () => {
       const onEdge = { ...base, tool: 'select', onEdge: true } as const
       expect(resolveDragIntent(onEdge)).toBe('edge')
       expect(resolveDragIntent({ ...onEdge, source: 'finger' })).toBe('edge')
       expect(resolveDragIntent({ ...onEdge, onThing: true })).toBe('move')
       expect(resolveDragIntent({ ...onEdge, source: 'middle' })).toBe('pan')
-      expect(resolveDragIntent({ ...onEdge, tool: 'fill' })).toBe('pan')
+      for (const tool of ['pencil', 'eraser', 'fill', 'eyedropper', 'object'] as const) {
+        expect(resolveDragIntent({ ...onEdge, tool })).toBe('edge')
+      }
     })
 
     await it('pans with the point tools', async () => {

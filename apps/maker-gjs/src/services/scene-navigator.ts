@@ -57,6 +57,11 @@ export class SceneNavigator {
     return this._currentSceneId
   }
 
+  /** After a test run on another page: which map is worked on, wherever the hero went. */
+  set currentSceneId(sceneId: string | null) {
+    this._currentSceneId = sceneId
+  }
+
   /** The loaded project's atlas scenes, in project order. */
   get scenes(): SampleScene[] {
     return [...this._scenesById.values()]

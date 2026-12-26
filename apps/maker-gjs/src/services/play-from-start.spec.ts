@@ -7,16 +7,18 @@ import type { ViewName } from './view-mode-map.ts'
 function window(view: ViewName, project: { startMapId: string | null; hasHero: boolean } | null = ready) {
   const said: string[] = []
   let arrive = () => {}
-  const state = { view, playing: false, mapIsUp: true }
+  const state = { view, playing: false, mapIsUp: true, mapId: 'cave' }
   const trip = new PlayFromStart({
     view: () => state.view,
     playing: () => state.playing,
     mapIsUp: () => state.mapIsUp,
+    currentMapId: () => state.mapId,
     setView: (next) => {
       state.view = next
     },
     project: () => project,
-    openMap: (_mapId, onReady) => {
+    openMap: (mapId, onReady) => {
+      state.mapId = mapId
       state.view = 'map'
       arrive = onReady
     },
@@ -49,6 +51,15 @@ export default async () => {
         await settled()
         expect(w.state.view).toBe(from)
       }
+    })
+
+    await it('knows which map was worked on before', async () => {
+      const w = window('game')
+      await w.reach()
+      expect(w.state.mapId).toBe('room')
+      expect(w.trip.mapLeftBehind()).toBe('cave')
+      w.trip.runEnded()
+      expect(w.trip.mapLeftBehind()).toBe('room')
     })
 
     await it('stays on the map when the game is started there', async () => {

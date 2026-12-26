@@ -854,7 +854,7 @@ export default async () => {
       expect(graphics.isVisible).toBe(false)
     })
 
-    await it('stays when it is put back, when a second finger comes, and with other tools', async () => {
+    await it('stays when it is put back, and when a second finger comes', async () => {
       const t = await openMap('select')
       t.press('finger', 8, 1.5)
       t.move('finger', 11, 1.5)
@@ -864,9 +864,20 @@ export default async () => {
       t.move('finger', 11, 1.5)
       t.press('finger', 1, 1, 1)
       expect(t.heard).toStrictEqual([])
-      const fill = await openMap('fill')
-      fill.drag('mouse', [8, 1.5], [11, 1.5])
-      expect([fill.heard.length, fill.panned()]).toStrictEqual([0, true])
+    })
+
+    await it('can be dragged with every tool, and a stroke begins right at the edge all the same', async () => {
+      for (const tool of ['pencil', 'fill', 'eraser', 'eyedropper', 'object'] as const) {
+        const t = await openMap(tool)
+        t.drag('mouse', [8, 1.5], [11, 1.5])
+        t.drag('finger', [8, 1.5], [9, 1.5])
+        expect([tool, t.heard, t.panned()]).toStrictEqual([tool, ['right 3', 'right 1'], false])
+      }
+      const pencil = await openMap('pencil')
+      pencil.press('mouse', 7, 1.5)
+      expect(pencil.grip()).toBe('none')
+      pencil.lift('mouse', 7, 1.5)
+      expect(pencil.heard).toStrictEqual([])
     })
 
     await it('has a hand for the mouse where it can be taken', async () => {
