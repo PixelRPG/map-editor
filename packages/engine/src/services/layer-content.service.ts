@@ -127,7 +127,9 @@ export function detachLayer(scene: Scene, payload: LayerContent): void {
   const at = layers.findIndex((l) => l.id === payload.layer.id)
   if (at < 0) return
 
-  for (const placement of payload.placements) detachPlacement(scene, placement.id)
+  // What is on it now, like the tiles below: a friend may have put a thing there meanwhile.
+  const things = scene.mapResource.mapData.objectPlacements ?? []
+  for (const { id, layerId } of things) if (layerId === payload.layer.id) detachPlacement(scene, id)
 
   // Before the splice, while the plane lookup still resolves.
   const target = findTileMapForLayer(scene, payload.layer.id)

@@ -13,6 +13,8 @@ import {
   flagValueFitsKind,
   isBlockAction,
   type LocalizedText,
+  markedId,
+  newIdMark,
   REPEAT_MAX_TIMES,
   resolveText,
 } from '@pixelrpg/engine'
@@ -479,15 +481,16 @@ export function valueEditorKind(flagKind: FlagKind | undefined, value: unknown):
   return flagKind ?? flagKindOfValue(value)
 }
 
-/** Generate a `<type>-<n>` id not already present in `taken`. */
+/** An id for a new action. Not counted: two people may add one to the same list in the same moment. */
 export function makeActionId(type: ActionData['type'], taken: ReadonlySet<string>): string {
-  let n = 1
-  let id = `${type}-${n}`
-  while (taken.has(id)) {
-    n += 1
-    id = `${type}-${n}`
+  return freshId(type, taken)
+}
+
+function freshId(base: string, taken: ReadonlySet<string>): string {
+  for (;;) {
+    const id = markedId(base, newIdMark())
+    if (!taken.has(id)) return id
   }
-  return id
 }
 
 /** The `ask` variant of {@link ActionData}. */
@@ -574,12 +577,9 @@ export function collectActionIds(data: unknown, into: Set<string> = new Set()): 
   return into
 }
 
-/** A fresh answer id for `ask`: counts upward from the answer count, so a removed answer's id is not reused at once. */
+/** A fresh answer id for `ask`, for the same reason not counted. */
 export function makeOptionId(ask: AskAction): string {
-  const taken = new Set(ask.options.map((o) => o.id))
-  let n = ask.options.length + 1
-  while (taken.has(`${ask.id}-opt-${n}`)) n += 1
-  return `${ask.id}-opt-${n}`
+  return freshId(`${ask.id}-opt`, new Set(ask.options.map(({ id }) => id)))
 }
 
 /** `list` with the item at `from` moved to index `to` (clamped); a copy, never the input. */

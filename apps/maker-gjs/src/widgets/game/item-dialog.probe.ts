@@ -181,7 +181,9 @@ export function writingOnItem() {
   potion.row.set_text('Trink mich')
   const drunk = potion.save()
   window.destroy()
-  return { written, isOffered, drunk }
+  // An id is a new one each time.
+  const withoutIds = (actions: ActionData[]) => actions.map(({ id: _id, ...action }) => action)
+  return { written: withoutIds(written), isOffered, drunk: withoutIds(drunk) }
 }
 
 /** Call a new item "Key", and "Schlüssel" with the switch of the words on "Deutsch"; what the form saves. */

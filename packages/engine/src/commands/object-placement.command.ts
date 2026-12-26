@@ -98,6 +98,8 @@ function placementFootprint(placement: ObjectPlacement): CommandFootprint {
 /** Put a thing on the map, and with it the layer it is on, should an undo have taken that away. */
 function put(scene: MapScene, placement: ObjectPlacement): void {
   if (bringLayerBack(scene, placement.layerId, 'layer-filled')) showPaintOf(scene, placement.layerId)
+  // Somebody deleted the layer in the same moment: a map with a thing on no layer could not be read again.
+  if (!scene.mapResource.mapData.layers.some(({ id }) => id === placement.layerId)) return
   attachPlacement(scene, placement)
   forgetTaken(scene.mapResource.mapData, { thingId: placement.id })
 }

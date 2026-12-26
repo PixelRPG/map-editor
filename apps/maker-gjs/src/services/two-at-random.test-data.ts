@@ -1,0 +1,341 @@
+/**
+ * Two people who do whatever comes to their mind in one game, over a slow
+ * line. A seed says what: the same one gives the same deeds, though not to the
+ * millisecond.
+ */
+
+import GLib from '@girs/glib-2.0'
+import { type ActionData, GameProjectFormat, GameProjectResource, type MapData, MapFormat } from '@pixelrpg/engine'
+import { textureOf } from '@pixelrpg/gjs/drawing-picture'
+import { open as playedProject } from '@pixelrpg/engine/played-project'
+
+import { readBinaryFile } from './file-io.ts'
+import type { LoadedProject } from './project-loader.ts'
+import { ProjectStore } from './project-store.ts'
+import { type Side, twoGames, wait } from './two-games.test-data.ts'
+
+/** What the deed being done now is about, for the log. */
+let touched: string[] = []
+const noted = (id: string) => {
+  touched.push(id)
+  return id
+}
+
+/** Evenly spread numbers below 1 that a seed fixes. */
+export function randomFrom(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296
+  }
+}
+
+const WORDS = ['Forest', 'Lamp', 'Bell', 'Boat', 'Key', 'Rope']
+
+interface Person {
+  readonly side: Side
+  readonly store: ProjectStore
+}
+
+/** A game on disk, so that a map made meanwhile can be read. */
+async function gameOnDisk(): Promise<GameProjectResource> {
+  const { data, maps } = await playedProject()
+  const folder = GLib.dir_make_tmp('pixelrpg-random-XXXXXX')
+  GLib.mkdir_with_parents(`${folder}/maps`, 0o755)
+  const write = (path: string, value: object) => GLib.file_set_contents(`${folder}/${path}`, JSON.stringify(value))
+  for (const [id, map] of Object.entries(maps)) write(`maps/${id}.json`, map)
+  write('game-project.json', data)
+  const resource = new GameProjectResource(`${folder}/game-project.json`, { preloadAllMaps: true })
+  await resource.load()
+  return resource
+}
+
+/** A picture of its own for every call; the big one does not fit into one message. */
+function picture(random: () => number, isBig: boolean): Uint8Array {
+  const side = isBig ? 256 : 32
+  const data = Uint8Array.from({ length: side * side * 4 }, (_, at) => (at % 4 === 3 ? 255 : random() * 256))
+  return textureOf({ data, width: side, height: side }).save_to_png_bytes().get_data() as Uint8Array
+}
+
+function deeds({ side, store }: Person, random: () => number, undoAfter: number) {
+  const below = (count: number) => Math.floor(random() * count)
+  const one = <T>(list: readonly T[]): T | undefined => list[below(list.length)]
+  const word = () => `${one(WORDS)} ${below(100)}`
+  const tile = () => [below(6), below(6)] as const
+  const layer = () => noted(one(side.map(side.engine?.currentMapId ?? 'room').layers)?.id ?? 'ground')
+  const placement = () => one(side.map(side.engine?.currentMapId ?? 'room').objectPlacements ?? [])
+  const say = (): ActionData => ({ id: `say-${below(1e6)}`, type: 'show-text', text: word() }) as ActionData
+  const mapId = () => noted(one(store.data?.maps ?? [])?.id ?? 'room')
+  const longer = <T>(list: readonly T[], entry: T) => list.toSpliced(below(list.length + 1), 0, entry)
+  const shorter = <T>(list: readonly T[]) => list.toSpliced(below(list.length), 1)
+  const sheet = () => noted(one(store.data?.spriteSets ?? [])?.id ?? '')
+  // Nobody edits a map they do not see yet.
+  const loaded = (id: string | null) => id && side.resource?.loadMap(id)
+  return {
+    openMap: () => side.openMap(one(['room', 'cave']) ?? 'room'),
+    closeMap: () => side.closeMap(),
+    switchMap: () => side.engine && side.switchMap(one(['room', 'cave']) ?? 'room'),
+    paint: () => {
+      const [tileX] = tile()
+      side.paint(tileX, below(4))
+    },
+    paintMore: () => {
+      for (let tileX = 0; tileX < 6; tileX++) side.paint(tileX, below(4))
+    },
+    place: () => noted(side.engine?.placeObjectAt('counter', layer(), ...tile()) ?? ''),
+    movePlacement: () => side.engine?.movePlacement(noted(placement()?.id ?? ''), ...tile()),
+    removePlacement: () => side.engine?.removeObject(noted(placement()?.id ?? '')),
+    changeFar: () => {
+      const map = one(store.mapDatas())
+      const thing = one(map?.objectPlacements ?? [])
+      if (map && thing) store.changePlacement(map.id, thing.id, (was) => ({ ...was, tileX: below(6) }))
+    },
+    addLayer: () =>
+      side.engine?.addLayer({
+        id: noted(`layer-${below(1e6)}`),
+        name: word(),
+        visible: true,
+        plane: 'ground',
+        sprites: [],
+      }),
+    renameLayer: () => side.engine?.renameLayer(layer(), word()),
+    moveLayer: () => side.engine?.reorderLayer(layer(), below(3)),
+    removeLayer: () => side.engine?.removeLayer(layer()),
+    addZone: () => side.engine?.addZone(word()),
+    undo: () => side.engine?.undo(),
+    redo: () => side.engine?.redo(),
+    addItem: () => store.createItem(word()),
+    editItem: () => {
+      const item = one(store.items())
+      if (item) store.upsertItem({ ...item, ...one([{ name: word() }, { price: below(99) }]) }, item)
+    },
+    removeItem: () => store.removeItem(one(store.items())?.id ?? ''),
+    addRoutine: () => store.createRoutine(word()),
+    longerRoutine: () => {
+      const routine = one(store.routines())
+      if (routine) store.upsertRoutine({ ...routine, actions: longer(routine.actions, say()) }, routine)
+    },
+    shorterRoutine: () => {
+      const routine = one(store.routines())
+      if (routine) store.upsertRoutine({ ...routine, actions: shorter(routine.actions) }, routine)
+    },
+    addTask: () => {
+      const id = `task-${below(1e6)}`
+      store.upsertTask({ id, title: word(), doneWhen: { type: 'flag-is', flag: 'count', atLeast: 1 } as never })
+    },
+    editTask: () => {
+      const task = one(store.tasks())
+      if (task) store.upsertTask({ ...task, ...one([{ title: word() }, { note: word() }]) }, task)
+    },
+    orderTasks: () => {
+      const ids = store.tasks().map(({ id }) => id)
+      if (ids.length > 1) store.orderTasks([...ids.slice(1), ids[0]])
+    },
+    removeTask: () => store.removeTask(one(store.tasks())?.id ?? ''),
+    addFlag: () => store.createFlag(word()),
+    editThing: () => {
+      const thing = one(store.entities())
+      if (thing) store.upsertEntity({ ...thing, name: word() }, 'objects', thing)
+    },
+    addMap: () => loaded(store.createMap(word(), { columns: 4, rows: 4, tileWidth: 16, tileHeight: 16 } as never)),
+    copyMap: () => loaded(store.duplicateMap(mapId(), word())),
+    renameMap: () => store.renameMap(mapId(), word()),
+    mood: () => store.setMapMood(mapId(), one(['night', 'evening', null]) as never),
+    // The two that an engine shows stay: whoever is on one that goes is sent away by the window.
+    removeMap: () => {
+      const id = mapId()
+      if (id !== 'room' && id !== 'cave') store.removeMap(id)
+    },
+    startMap: () => store.setStartMap(mapId()),
+    renameGame: () => store.renameProject(word()),
+    author: () => store.editProjectProperties({ author: word() }),
+    switchRules: () => store.setGameSystemEnabled(one(['tasks', 'swimming', 'shops']) ?? 'tasks', random() < 0.5),
+    addSheet: async () => {
+      const isBig = random() < 0.3
+      const name = word()
+      const cells = isBig ? 16 : 2
+      const sprites = Array.from({ length: cells * cells }, (_, id) => ({
+        id,
+        col: id % cells,
+        row: Math.floor(id / cells),
+      }))
+      const size = { spriteWidth: 16, spriteHeight: 16, columns: cells, rows: cells }
+      const data = { version: '1.0.0', id: name.toLowerCase().replace(' ', '-'), name, ...size, sprites }
+      // Not waited for: the other one goes on while it is read.
+      void store.importSpriteSet({ data, sourcePath: '', image: picture(random, isBig) } as never)
+    },
+    // Few different files, so that both bring in the same one now and then.
+    addSound: () => {
+      const file = GLib.build_filenamev([GLib.get_tmp_dir(), `pixelrpg-random-${below(4)}.ogg`])
+      GLib.file_set_contents(file, `OggS${file} `.repeat(400))
+      store.importSound('sfx', file)
+    },
+    removeSound: () => store.setSounds(shorter(store.sounds())),
+    renameSheet: () => store.renameSpriteSet(sheet(), word()),
+    removeSheet: () => {
+      // Not in the moment a map of the friend is still being read.
+      if (!store.data?.maps.every(({ id }) => side.resource?.maps.has(id))) return
+      const offer = store.deleteSpriteSet(sheet())
+      // A person needs longer for the button than a message does.
+      if (offer && random() < 0.5) setTimeout(() => offer.left() && offer.undo(), undoAfter)
+    },
+    sheetOnMap: () => {
+      const id = sheet()
+      if (id) store.putSheetOnMap(mapId(), id)
+    },
+    sheetOffMap: () => {
+      const map = mapId()
+      store.takeSheetOffMap(map, one(store.sheetsOfMap(map))?.id ?? '')
+    },
+    tagTiles: () => store.setTileTags(sheet(), new Map([[below(4), [word()]]])),
+    copyLayer: () => side.engine?.duplicateLayer(layer(), { id: noted(`copy-${below(1e6)}`), name: word() }),
+    resize: () => {
+      const id = mapId()
+      store.resizeMap(id, { columns: 4 + below(5), rows: 4 + below(5) } as never)
+    },
+    credit: () => store.setCredits([...store.credits(), { id: `credit-${below(1e6)}`, name: word() } as never]),
+    skin: () => store.setUi({ section: 'skin', value: { base: one(['night', 'plain']) ?? 'plain' } }),
+  }
+}
+
+/** Where two values are not the same, as `path: one | other`. */
+function* differences(one: unknown, other: unknown, path = ''): Generator<string> {
+  const isDeep = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+  if (isDeep(one) && isDeep(other)) {
+    for (const key of new Set([...Object.keys(one), ...Object.keys(other)])) {
+      yield* differences(one[key], other[key], `${path}/${key}`)
+    }
+  } else if (one !== other) yield `${path}: ${JSON.stringify(one)} | ${JSON.stringify(other)}`
+}
+
+/** What a sheet says, and what is in its picture on disk. */
+function sheetAsSaved(store: ProjectStore, id: string): object {
+  const { image, ...data } = store.resource?.spriteSets.get(id)?.data ?? {}
+  return { ...structuredClone(data), mark: image && markOf(store, `spritesets/${image.path}`) }
+}
+
+/** What is in a file of the game, in short. */
+function markOf(store: ProjectStore, path: string): string {
+  const bytes = readBinaryFile(`${GLib.path_get_dirname(store.resource?.path ?? '')}/${path}`)
+  return bytes ? GLib.compute_checksum_for_data(GLib.ChecksumType.MD5, bytes) : `no file ${path}`
+}
+
+/** What a map is, without the order of what has none. */
+function mapAsSaved(map: MapData): object {
+  const sorted = <T>(list: readonly T[] | undefined, key: (entry: T) => string) =>
+    [...(list ?? [])].sort((a, b) => key(a).localeCompare(key(b)))
+  return JSON.parse(
+    JSON.stringify({
+      ...map,
+      objectPlacements: sorted(map.objectPlacements, ({ id }) => id),
+      zones: sorted(map.zones, ({ id }) => id),
+      layers: map.layers.map((layer) => ({
+        ...layer,
+        sprites: sorted(layer.sprites, ({ x, y }) => `${x},${y}`),
+      })),
+    }),
+  )
+}
+
+export interface RandomRun {
+  /** Everything done, in order, for whoever looks for a fault. */
+  readonly log: readonly string[]
+  /** What was not the same afterwards. */
+  readonly differences: readonly string[]
+  /** How often the two were told that their games are not the same. */
+  readonly saidToDiffer: number
+}
+
+/**
+ * @param rounds after each one both wait until all is there, and compare.
+ * @param delay how many ms a message is on its way, at most.
+ */
+export async function twoAtRandom({ seed = 1, rounds = 4, deedsPerRound = 60, delay = 30 }): Promise<RandomRun> {
+  const random = randomFrom(seed)
+  const rig = await twoGames()
+  rig.host.resource = await gameOnDisk()
+  const personOf = (side: Side): Person => {
+    const store = new ProjectStore()
+    const project = { resource: side.resource, projectPath: side.resource?.path, editHistories: side.histories }
+    store.setProject(project as unknown as LoadedProject)
+    store.liveEngine = () => side.engine
+    // As the window does it.
+    store.on('maps-changed', ({ added }) => void (added && side.resource?.loadMap(added)))
+    return { side, store }
+  }
+  const host = personOf(rig.host)
+  await rig.join()
+  host.store.setCollabSession(rig.host.session)
+  const guest = personOf(rig.guest)
+  guest.store.setCollabSession(rig.guest.session)
+  const isUnderWay = rig.slow(() => random() * delay)
+  const isLoading = () => [rig.host, rig.guest].some(({ session }) => session?.projectRecord?.isLoading)
+  const undoAfter = 80 + 2 * delay
+  const people = [host, guest].map((person) => ({ ...person, can: Object.entries(deeds(person, random, undoAfter)) }))
+  const log: string[] = []
+  const found: string[] = []
+  for (let round = 0; round < rounds && found.length === 0; round++) {
+    for (let i = 0; i < deedsPerRound; i++) {
+      const person = people[Math.floor(random() * 2)]
+      const [name, act] = person.can[Math.floor(random() * person.can.length)]
+      log.push(`${person.side.name} ${name}`)
+      touched = []
+      await act()
+      log[log.length - 1] += ` ${touched.join(' ')}`
+      if (random() < 0.5) await wait(random() * 6)
+    }
+    // Undo of a deleted sheet comes last.
+    await wait(undoAfter + 20)
+    const until = Date.now() + 1_500 + 8 * delay
+    do await wait(Math.min(delay, 100))
+    while ((isUnderWay() || isLoading()) && Date.now() < until)
+    await wait(20)
+    found.push(...compare(host, guest).map((difference) => `round ${round}: ${difference}`))
+  }
+  const saidToDiffer = rig.host.differs + rig.guest.differs
+  await rig.close()
+  return { log, differences: found, saidToDiffer }
+}
+
+function compare(host: Person, guest: Person): string[] {
+  for (const { side } of [host, guest]) side.collect()
+  const [ours, theirs] = [host, guest].map(({ store }) => ({
+    ...store.data,
+    // Two new ones at once stand in the order each side heard of them.
+    maps: Object.fromEntries((store.data?.maps ?? []).map((map) => [map.id, map])),
+  }))
+  // The tile numbers of a sheet belong to each computer, and so does the order.
+  const [sheets, theirSheets] = [host, guest].map(({ store }) =>
+    Object.fromEntries((store.data?.spriteSets ?? []).map(({ id }) => [id, sheetAsSaved(store, id)])),
+  )
+  const found = [...differences({ ...ours, spriteSets: sheets }, { ...theirs, spriteSets: theirSheets }, 'project')]
+  for (const { id } of host.store.data?.maps ?? []) {
+    const [one, other] = [host, guest].map(({ store }) => store.mapDatas().find((map) => map.id === id))
+    if (one && other) found.push(...differences(mapAsSaved(one), mapAsSaved(other), id))
+    else found.push(`${id}: ${one ? 'there' : 'missing'} | ${other ? 'there' : 'missing'}`)
+  }
+  for (const { side, store } of [host, guest]) {
+    const files = [
+      ...store.sounds().map(({ path }) => path),
+      ...[...(store.resource?.spriteSets.values() ?? [])].flatMap(({ data }) =>
+        data?.image ? `spritesets/${data.image.path}` : [],
+      ),
+    ]
+    for (const path of files)
+      if (markOf(store, path).startsWith('no file')) found.push(`${side.name} has ${markOf(store, path)}`)
+    const parts = [
+      () => GameProjectFormat.validate(store.data),
+      ...store.mapDatas().map((map) => () => MapFormat.validate(map)),
+    ]
+    for (const validate of parts) {
+      try {
+        validate()
+      } catch (error) {
+        found.push(`${side.name} could not open it again: ${error}`)
+      }
+    }
+  }
+  return found
+}

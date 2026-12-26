@@ -58,7 +58,7 @@ export class Side {
   differs = 0
   engine: Engine | null = null
   /** The project stays open, so what can be undone does too. */
-  private readonly histories: EditHistories
+  readonly histories: EditHistories
   resource: GameProjectResource | null = null
   readonly copies: SharedCopies
   readonly service: SessionService
@@ -215,6 +215,8 @@ export interface Rig {
   knock(): boolean
   /** The line from this side is slow: what it sends waits until the answer is called. */
   hold(from: 'host' | 'guest'): () => void
+  /** From now on every message is `delay` ms on its way, in both directions. None overtakes another. Answers whether any still is. */
+  slow(delay: () => number): () => boolean
   /** Join and wait until both are in. */
   join(): Promise<void>
   /** Ask to join, up to where the two would connect. */
@@ -347,6 +349,27 @@ export async function twoGames({ hangingRoom = false, steps = MAX_STEPS } = {}):
         line.send = send
         for (const message of waiting) line.send(message)
       }
+    },
+    slow(delay) {
+      let underWay = 0
+      for (const side of [host, guest]) {
+        for (const label of [CHANNEL_OP, CHANNEL_AWARENESS]) {
+          const line = channel(side, label)
+          const send = line.send
+          const waiting: Parameters<typeof send>[0][] = []
+          line.send = (message) => {
+            waiting.push(message)
+            underWay++
+            // Whichever timer ends first takes the oldest one along.
+            setTimeout(() => {
+              underWay--
+              const next = waiting.shift()
+              if (next !== undefined) send.call(line, next)
+            }, delay())
+          }
+        }
+      }
+      return () => underWay > 0
     },
     killHost() {
       for (const line of host.pc.channels) line.send = () => {}

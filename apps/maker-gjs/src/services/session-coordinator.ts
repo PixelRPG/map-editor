@@ -34,7 +34,7 @@ export interface SessionCoordinatorContext {
   /** Returns how to take the toast down again. */
   showToast(message: string): () => void
   /** A sentence that has to be read: it wraps, and `stays` until it is closed. */
-  showNotice(message: string): void
+  showNotice(message: string, button?: { label: string; press: () => void }): void
   /** The loaded project's display name, or `null` when none is open. */
   getProjectName(): string | null
   /** Modal parent + clipboard owner for the Together dialog. */
@@ -88,6 +88,8 @@ export class SessionCoordinator {
   /** The copy of a host's game that is being opened. */
   private _opening: Promise<void> | null = null
   private _copyPath: string | null = null
+  /** The code of the friend's game that is open here, or was last. */
+  private _friendsCode: string | null = null
   private readonly _together: TogetherController
   private readonly _joining: JoinController
   /** The games nearby that are known right now, by name. */
@@ -198,6 +200,7 @@ export class SessionCoordinator {
         this.ctx.showNotice(_('Somebody could not get into your game. Try it once more.'))
       }),
       svc.on('sandbox-project-ready', (event) => {
+        this._friendsCode = event.roomId
         this._opening = this._openCopy(event.sandboxProjectPath)
       }),
       svc.on('state-changed', (state) => this._wireSession(state)),
@@ -205,10 +208,17 @@ export class SessionCoordinator {
         this._rememberCopy(end)
         // On a phone the open dialog would cover the sentence. A host who stops may want to share again.
         this._together.sessionEnded(end.by !== 'me' || end.role === 'joiner')
-        this.ctx.showNotice(endSentence(end))
+        this.ctx.showNotice(endSentence(end), this._wayBack(end))
       }),
       svc.on('games-differ', () => this._together.askToBeginAgain()),
     ]
+  }
+
+  /** A host whose guest got lost still shares, so the guest gets in again with the same code. */
+  private _wayBack({ role, by }: SessionEnd): { label: string; press: () => void } | undefined {
+    const code = this._friendsCode
+    if (role === 'host' || by !== 'lost' || !code) return undefined
+    return { label: _('Join again'), press: () => void this.joinByRoomId(code) }
   }
 
   /** The local peer id — the awareness roster carries everyone but us. */
