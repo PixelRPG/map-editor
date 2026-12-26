@@ -9,8 +9,10 @@ import {
   type ActionData,
   GameProjectFormat,
   GameProjectResource,
+  getSpritesAt,
   mapBottom,
   type MapData,
+  MapEditorComponent,
   MapFormat,
   mapLeft,
   mapRight,
@@ -329,6 +331,23 @@ function mapAsSaved(map: MapData): object {
 }
 
 /**
+ * The tiles of a layer by cell, as they are on screen. Read and not collected:
+ * in the app painted tiles reach the data only now and then, and a fault that
+ * needs some which have not must still show here.
+ */
+function tilesOf(side: Side, mapId: string, layer: MapData['layers'][number]): (x: number, y: number) => string {
+  const tileMaps = [...(side.engine?.gameProjectResource?.getMapResource(mapId)?.tileMaps() ?? [])]
+  const editors = tileMaps.flatMap((tileMap) => tileMap.get(MapEditorComponent) ?? [])
+  if (editors.length > 0) {
+    return (x, y) => textOf(editors.flatMap((editor) => getSpritesAt(editor, x, y, layer.id)))
+  }
+  const tiles = Map.groupBy(layer.sprites ?? [], ({ x, y }) => `${x},${y}`)
+  return (x, y) => textOf(tiles.get(`${x},${y}`) ?? [])
+}
+
+const textOf = (tiles: readonly { spriteId: number }[]) => tiles.map(({ spriteId }) => spriteId).join('+')
+
+/**
  * The first cell on which the tiles of a map are not what its history says, or
  * `null`. The two go together with every edit, so this names the moment of a
  * fault that a difference between two people shows only much later.
@@ -336,19 +355,17 @@ function mapAsSaved(map: MapData): object {
 function tornCell({ side }: Person): string | null {
   // Halfway through a map change nobody can say.
   if (side.engine?.whenSettled()) return null
-  side.collect()
-  const textOf = (tiles: readonly { spriteId: number }[]) => tiles.map(({ spriteId }) => spriteId).join('+')
   for (const id of ['room', 'cave']) {
     const map = side.map(id)
     const history = tileHistoryOf(map)
     for (const layer of map.layers) {
-      const tiles = Map.groupBy(layer.sprites ?? [], ({ x, y }) => `${x},${y}`)
+      const shownAt = tilesOf(side, id, layer)
       for (const cell of history.cellsOf(layer.id)) {
         const isOutside = cell.tileX < mapLeft(map) || cell.tileX >= mapRight(map)
         if (isOutside || cell.tileY < mapTop(map) || cell.tileY >= mapBottom(map)) continue
-        const at = `${cell.tileX},${cell.tileY}`
-        const [shown, known] = [textOf(tiles.get(at) ?? []), textOf(history.shown(cell) ?? [])]
-        if (shown !== known) return `${side.name}: ${id}/${layer.name}/${at} shows ${shown}, its history says ${known}`
+        const [shown, known] = [shownAt(cell.tileX, cell.tileY), textOf(history.shown(cell) ?? [])]
+        const at = `${id}/${layer.name}/${cell.tileX},${cell.tileY}`
+        if (shown !== known) return `${side.name}: ${at} shows ${shown}, its history says ${known}`
       }
     }
   }
