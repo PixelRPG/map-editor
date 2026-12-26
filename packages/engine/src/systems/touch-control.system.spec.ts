@@ -30,7 +30,7 @@ import { loadPixelFont } from '../services/pixel-font.ts'
 import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { claimedUi, scenePicture } from '../services/scene-ui.ts'
 import { setCoveredAreas } from '../services/covered-areas.ts'
-import { noteTouch, sceneTouchLayout } from '../services/scene-touch.ts'
+import { noteTouch, noteTouchscreen, sceneTouchLayout, watchTouch } from '../services/scene-touch.ts'
 import type { UiRect } from '../services/ui-anchor.ts'
 import type { TouchVerb } from '../services/touch-layout.ts'
 import { WALK_HINT_SLOT } from '../services/walk-hint.ts'
@@ -46,14 +46,24 @@ const STICK = { x: 70, y: 560 }
 const FREE = { x: 180, y: 120 }
 
 /** A run on a 360×640 phone somebody has touched before. */
-function run({ touchedBefore = true } = {}) {
+function run({ touchedBefore = true, watched = false } = {}) {
   const scene = new Scene()
   const pointers = Object.assign(new EventEmitter(), { isDown: (id: number) => fingers.has(id) })
   const fingers = new Set<number>()
   scene.engine = {
-    screen: { resolution: { width: 360, height: 640 }, pixelRatio: 1, contentAreaOffset: { x: 0, y: 0 } },
+    screen: {
+      resolution: { width: 360, height: 640 },
+      pixelRatio: 1,
+      contentAreaOffset: { x: 0, y: 0 },
+      screenToWorldCoordinates: (at: Vector) => at,
+    },
     input: { pointers, keyboard: Object.assign(new EventEmitter(), { isHeld: () => false }) },
   } as unknown as Engine
+  // As the engine does, before there is any system.
+  if (watched) {
+    watchTouch(scene.engine)
+    watchHands(scene.engine)
+  }
   const events = new EventEmitter<EngineEventMap>()
   const systems = [
     new PointerGestureSystem(events),
@@ -369,8 +379,6 @@ export default async () => {
       }
       scene.engine.input.keyboard.emit('press' as never, {} as never)
       expect(named()).toBe(true)
-      send('down', 1, FREE, PointerType.Mouse)
-      expect(named()).toBe(true)
       send('down', 2)
       expect(named()).toBe(false)
       scene.engine.input.keyboard.emit('press' as never, {} as never)
@@ -438,6 +446,61 @@ export default async () => {
       noteTouch(scene.engine)
       tick()
       expect(visible()).toStrictEqual(['touch-action', 'touch-attack', 'touch-pause'])
+    })
+  })
+
+  await describe('a mouse beside a touch screen', async () => {
+    const BUTTONS = ['touch-action', 'touch-attack']
+    const buttons = (names: string[]) => names.filter((name) => BUTTONS.includes(name))
+    const game = () => {
+      const played = run({ watched: true })
+      played.tick()
+      return played
+    }
+
+    await it('takes the buttons off the map, and the next finger brings them back', async () => {
+      const { send, tick, visible } = game()
+      expect(buttons(visible())).toStrictEqual(BUTTONS)
+      send('move', 1, { x: 100, y: 100 }, PointerType.Mouse)
+      tick()
+      // So far it only lies there: a browser reports that too.
+      expect(buttons(visible())).toStrictEqual(BUTTONS)
+      send('move', 1, { x: 110, y: 100 }, PointerType.Mouse)
+      tick()
+      expect([buttons(visible()), visible().includes('touch-pause')]).toStrictEqual([[], true])
+      send('down', 2)
+      tick()
+      expect(buttons(visible())).toStrictEqual(BUTTONS)
+    })
+
+    await it('walks to what lay under a button with its first click', async () => {
+      const { send, middle, taps, tick } = game()
+      const under = middle('action')
+      send('down', 1, under, PointerType.Mouse)
+      send('up', 1, under, PointerType.Mouse)
+      expect([taps, tick()]).toStrictEqual([[under], NEUTRAL])
+    })
+
+    await it('leaves a finger on the stick alone, and no step behind when it takes over', async () => {
+      const { send, tick, visible } = game()
+      send('down', 2, STICK)
+      send('move', 2, { x: STICK.x + 40, y: STICK.y })
+      send('move', 1, { x: 100, y: 100 }, PointerType.Mouse)
+      send('move', 1, { x: 200, y: 100 }, PointerType.Mouse)
+      expect([tick().moveX, buttons(visible())]).toStrictEqual([1, BUTTONS])
+      send('up', 2, { x: STICK.x + 40, y: STICK.y })
+      send('move', 1, { x: 300, y: 100 }, PointerType.Mouse)
+      expect(tick()).toStrictEqual(NEUTRAL)
+    })
+
+    await it('and keys need no buttons where nobody has put a finger yet', async () => {
+      const { scene, tick, visible } = run({ touchedBefore: false })
+      noteTouchscreen(scene.engine)
+      tick()
+      expect(buttons(visible())).toStrictEqual(BUTTONS)
+      noteKeyboard(scene.engine)
+      tick()
+      expect(buttons(visible())).toStrictEqual([])
     })
   })
 

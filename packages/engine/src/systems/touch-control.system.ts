@@ -163,6 +163,7 @@ export class TouchControlSystem extends System {
   private people: readonly Query<ComponentCtor<Component>>[] = []
   /** What fingers did in a step of the frame that is still to come. */
   private later: LateTouch[] = []
+  private hasWritten = false
 
   constructor(
     private readonly declared: readonly TouchButtonSpec[] = [],
@@ -342,8 +343,10 @@ export class TouchControlSystem extends System {
     if (!input) return
     const { moveX, moveY } = controls.stick?.steers ? stickVector(controls.stick.knob) : { moveX: 0, moveY: 0 }
     input.pauseHeld = isHeld(controls, 'pause')
-    // A mouse has the pause button alone; the rest is not this system's to clear.
-    if (!touchInUse(scene.engine)) return
+    // A mouse has the pause button alone; the rest is not this system's to clear, but for what it wrote itself.
+    const isInUse = touchInUse(scene.engine)
+    if (!isInUse && !this.hasWritten) return
+    this.hasWritten = isInUse
     input.moveX = moveX
     input.moveY = moveY
     input.actionHeld = isHeld(controls, 'action')

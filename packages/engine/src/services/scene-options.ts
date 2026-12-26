@@ -4,7 +4,7 @@ import type { ProjectLanguages } from '../types/data/LocalizedText.ts'
 import type { SoundEntry } from '../types/data/SoundEntry.ts'
 import { audibleSoundKinds, type OptionsInput } from './options-menu.ts'
 import { playerOptions } from './player-options.ts'
-import { touchInUse } from './scene-touch.ts'
+import { hasTouch } from './scene-touch.ts'
 
 /** What a game has that an option could change. */
 export interface GameWithOptions {
@@ -20,6 +20,6 @@ export function sceneOptions(scene: Scene, { languages, sounds, pages }: GameWit
     options: playerOptions(scene.engine),
     languages,
     sounds: audibleSoundKinds(pages, sounds),
-    touch: touchInUse(scene.engine),
+    touch: hasTouch(scene.engine),
   }
 }
