@@ -270,7 +270,7 @@ function resolvePreviewTarget(scene: Scene, hover: PencilPreviewHover): PreviewT
   const bounds = mapData ?? undefined
 
   // The armed terrain wins, exactly as the click does
-  // (`TileEditorSystem.applyMutatingTool`): the two are mutually
+  // (`TileTools.tap`): the two are mutually
   // exclusive, so this is a preference only in the ordering sense.
   const terrain = SessionState.get(scene, ActiveTerrainComponent)?.address
   if (terrain) {

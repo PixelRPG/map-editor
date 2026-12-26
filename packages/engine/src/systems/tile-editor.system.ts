@@ -9,10 +9,9 @@ import {
   vec,
   type World,
 } from 'excalibur'
-import { type Command, PlaceObjectCommand, type PaintTilePayload } from '../commands/index.ts'
+import type { Command } from '../commands/index.ts'
 import {
   ActiveLayerComponent,
-  ActiveObjectComponent,
   ActiveTerrainComponent,
   ActiveTileComponent,
   ActiveToolComponent,
@@ -26,11 +25,10 @@ import {
   PendingWayComponent,
   SelectedPlacementsComponent,
 } from '../components/index.ts'
-import type { TerrainAddress } from '../resource/terrain.ts'
-import { isPattern, isPieceStamp, type PieceStamp, type TileStamp } from '../resource/tile-stamp.ts'
+import { isPieceStamp, type PieceStamp } from '../resource/tile-stamp.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { executeCommandOnScene } from '../services/command-dispatch.ts'
-import { type BrushTool, type DragIntent, isBrushTool, resolveDragIntent } from '../services/drag-router.ts'
+import { type DragIntent, isBrushTool, resolveDragIntent } from '../services/drag-router.ts'
 import { layerById, placementById } from '../services/map-lookup.ts'
 import { type OpenStroke, setOpenStroke } from '../services/open-stroke.ts'
 import { BRUSH_SAMPLE_STEP, strokeSamples } from '../services/stroke-samples.ts'
@@ -50,52 +48,20 @@ import { PieceFraming } from './piece-framing.ts'
 import { EdgeDrag } from './edge-drag.ts'
 import { answerWithTap, isTapSpokenFor } from './tap-questions.ts'
 import { ThingDrag } from './thing-drag.ts'
+import { TileTools } from './tile-tools.ts'
 import { ZoneEditing } from './zone-editing.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { areObjectsVisible } from '../services/editor-view.ts'
 import { isLayerVisible } from '../services/layer-visibility.ts'
-import { fillWithPattern, layPiece, takePiece, type TilePoint } from '../services/map-piece.ts'
+import { takePiece, type TilePoint } from '../services/map-piece.ts'
 import { pickTopmostPlacementAt } from '../services/placement-picking.ts'
 import { handleAt } from '../services/edge-handles.ts'
 import { worldUnder } from '../services/play-camera.ts'
-import { makePlacementId } from '../services/placement-id.ts'
-import { asPlaced } from '../services/start-flag.ts'
-import { findTileIdForSpriteInfo } from '../services/sprite-info.resolver.ts'
-import { resolveMapBounds } from '../services/tile-edit-target.ts'
-import { buildTerrainFillCommand, buildTileFillCommand } from '../services/tile-fill.service.ts'
-import { buildEraseCommand, buildTerrainPaintCommand, terrainCatalogForMap } from '../services/terrain-paint.service.ts'
-import { buildTallEraseCommand, pieceInHand } from '../services/tall-piece.ts'
-import { buildTileStampCommand } from '../services/tile-stamp.service.ts'
-import { snapshotPreviousSprites } from '../services/tile-paint.service.ts'
+import { pieceInHand } from '../services/tall-piece.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
 import { type DragSource, EngineEvent, type EngineEventMap, type PlacementGrip } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
-
-/** Everything a mutating tool handler needs about one resolved tap. */
-interface ToolContext {
-  readonly scene: MapScene
-  readonly hit: TileHit
-  readonly layerId: string
-  readonly previousSprites: PaintTilePayload['previousSprites']
-  /**
-   * The armed brush's top-left tile sprite id, or `null` when nothing
-   * is armed — what the single-tile tools (fill) consume.
-   */
-  readonly tileId: number | null
-  /**
-   * The armed brush as a block; a single tile is its 1×1 case. `null`
-   * when nothing is armed. The pencil lays this.
-   */
-  readonly stamp: TileStamp | null
-  /**
-   * The armed TERRAIN brush, or `null` when a plain tile is armed
-   * instead. Mutually exclusive with {@link tileId} / {@link stamp} —
-   * `EditorSession` guarantees it — so the handlers below can read this
-   * first and fall through to the tile path when it is `null`.
-   */
-  readonly terrain: TerrainAddress | null
-}
 
 /**
  * The drag-local half of a stroke in progress (TERRAIN.md §6.3) — what
@@ -172,6 +138,7 @@ export class TileEditorSystem extends System {
 
   private readonly overlays = new HoverOverlays()
   private readonly zones = new ZoneEditing((command) => this.dispatchCommand(command))
+  private readonly tools: TileTools
   private readonly frame = new PieceFraming((area, below) => this.overlays.setFrame(area, below))
   private readonly edge = new EdgeDrag((area, below) => this.overlays.setFrame(area, below))
   private readonly drag = new ThingDrag((at) => this.showDraggedThing(at))
@@ -204,6 +171,11 @@ export class TileEditorSystem extends System {
 
   constructor(private readonly events: EventEmitter<EngineEventMap>) {
     super()
+    this.tools = new TileTools(events, {
+      execute: (scene, command, partOf) => executeCommandOnScene(scene, events, command, undefined, partOf),
+      thingAt: (coords) => this.movableThingAt(coords),
+      select: (coords, placementId) => this.selectPlacement(coords, placementId, true),
+    })
   }
 
   public onInitialize(world: World, scene: Scene): void {
@@ -537,32 +509,8 @@ export class TileEditorSystem extends System {
 
     if (LAYING_TOOLS.includes(tool)) this.letGoOfThing()
     if (tool === 'pencil' && this.pieceInHand()) this.layPiece(hit)
-    else this.applyMutatingTool(tool, this.toolContext(scene, hit, layerId))
+    else this.tools.tap(tool, { scene, hit, layerId })
     this.emitTileClicked(hit)
-  }
-
-  /**
-   * Everything a mutating tool needs about one resolved hit, read off
-   * the session singleton at the moment of the edit.
-   *
-   * Shared by the tap and by every cell of a stroke, so a stroke paints
-   * with the brush the tap would have used. Re-read per cell rather
-   * than captured once per gesture: the eyedropper's long press can
-   * change the armed tile mid-gesture, and the pointer path has never
-   * cached arming state.
-   */
-  private toolContext(scene: MapScene, hit: TileHit, layerId: string): ToolContext {
-    return {
-      scene,
-      hit,
-      layerId,
-      // Captured once for BOTH the command's revert payload and the
-      // eyedropper's read.
-      previousSprites: snapshotPreviousSprites(hit.editor, layerId, hit.coords.x, hit.coords.y),
-      tileId: SessionState.get(scene, ActiveTileComponent)?.spriteId ?? null,
-      stamp: SessionState.get(scene, ActiveTileComponent)?.stamp ?? null,
-      terrain: SessionState.get(scene, ActiveTerrainComponent)?.address ?? null,
-    }
   }
 
   /**
@@ -587,15 +535,7 @@ export class TileEditorSystem extends System {
       const layerId = activeLayerId(scene)
       // No lock guard — a pick only reads, same as the eyedropper's own
       // tap path.
-      this.applyEyedropper({
-        scene,
-        hit,
-        layerId,
-        previousSprites: snapshotPreviousSprites(hit.editor, layerId, hit.coords.x, hit.coords.y),
-        tileId: null,
-        stamp: null,
-        terrain: null,
-      })
+      this.tools.pick({ scene, hit, layerId })
       return true
     }
 
@@ -667,128 +607,6 @@ export class TileEditorSystem extends System {
     this.selectPlacement(at, placementId, true)
     if (thing.tileX === at.x && thing.tileY === at.y) return
     this.events.emit(EngineEvent.PLACEMENT_MOVE_REQUESTED, { placementId, coords: at })
-  }
-
-  private applyMutatingTool(tool: EditorTool, ctx: ToolContext): void {
-    switch (tool) {
-      // Pencil + fill need an armed brush; the eraser is the one
-      // mutating tool that works without one. A terrain is *what* is
-      // painted, not a sixth tool (TERRAIN.md §6.2), so both read the
-      // armed terrain first and fall through to the tile path when
-      // none is armed — the two can never both be set.
-      //
-      // The pencil and the eraser share `buildBrushCommand` because
-      // they are the two tools a DRAG also drives (§6.3); the fill and
-      // the object brush stay tap tools and keep their own paths.
-      case 'pencil':
-      case 'eraser':
-        this.applyBrush(ctx, tool)
-        break
-      case 'fill':
-        if (ctx.terrain) this.applyTerrainFill(ctx, ctx.terrain)
-        else if (ctx.stamp && isPattern(ctx.stamp)) this.applyPatternFill(ctx, ctx.stamp)
-        else if (ctx.tileId !== null) this.applyFill(ctx, ctx.tileId)
-        break
-      case 'eyedropper':
-        this.applyEyedropper(ctx)
-        break
-      case 'object':
-        this.applyObjectStamp(ctx)
-        break
-    }
-  }
-
-  /**
-   * One application of a CONTINUOUS brush at `ctx.hit`: the command it
-   * produces plus the tile id to report, or `null` when there is
-   * nothing to lay (the pencil with no armed brush, or an origin whose
-   * whole footprint falls outside the map).
-   *
-   * **The one place the two brushes route**, because two paths now ask
-   * the question: a tap dispatches the command, and a stroke applies it
-   * into the running preview and moves on (§6.3). A second copy of this
-   * routing is how the stroke would eventually stop closing the paths
-   * the tap closes.
-   *
-   * The pencil lays the armed TERRAIN first and falls through to the
-   * tile stamp — a terrain is *what* is painted, not a sixth tool
-   * (§6.2), and `EditorSession` guarantees the two are never both set.
-   * The eraser takes the top thing off a cell. When that is a piece of
-   * a path it re-resolves the ring around it, so the path's edges are
-   * reshaped instead of still pointing at the hole.
-   */
-  private buildBrushCommand(ctx: ToolContext, tool: BrushTool): { command: Command; tileId: number } | null {
-    // Same bounds authority as the fill and the hit test: the map's
-    // persisted extent, so a brush at the edge writes what fits.
-    const bounds = resolveMapBounds(ctx.scene.mapResource?.mapData, ctx.hit.tileMap)
-
-    if (tool === 'eraser') {
-      const { x: tileX, y: tileY } = ctx.hit.coords
-      const tall = buildTallEraseCommand({ scene: ctx.scene, layerId: ctx.layerId, tileX, tileY })
-      if (tall) return { command: tall, tileId: 0 }
-      const command = buildEraseCommand({
-        editor: ctx.hit.editor,
-        mapResource: ctx.scene.mapResource,
-        layerId: ctx.layerId,
-        tileX: ctx.hit.coords.x,
-        tileY: ctx.hit.coords.y,
-        bounds,
-      })
-      // Reported as tile `0`: an erase has no tile id to name.
-      return command ? { command, tileId: 0 } : null
-    }
-
-    if (ctx.terrain) {
-      const command = buildTerrainPaintCommand({
-        editor: ctx.hit.editor,
-        mapResource: ctx.scene.mapResource,
-        layerId: ctx.layerId,
-        tileX: ctx.hit.coords.x,
-        tileY: ctx.hit.coords.y,
-        bounds,
-        terrain: ctx.terrain,
-      })
-      // Also tile `0` — a terrain edit has no single global tile id
-      // either: the footprint may be 2×2 and the ring re-resolves
-      // besides, and the resolved cells are already in the command the
-      // peers receive.
-      return command ? { command, tileId: 0 } : null
-    }
-
-    if (!ctx.stamp) return null
-    const command = buildTileStampCommand({
-      editor: ctx.hit.editor,
-      layerId: ctx.layerId,
-      originX: ctx.hit.coords.x,
-      originY: ctx.hit.coords.y,
-      stamp: ctx.stamp,
-      bounds,
-      // Lets the builder resolve the stamp's global ids to refs and see
-      // which of them belong to a terrain — a flower stamped into a
-      // path closes the path around it (§6.2). A 1×1 stamp produces
-      // exactly the paint command the pencil has always produced;
-      // `buildTileStampCommand` owns that choice.
-      mapResource: ctx.scene.mapResource,
-    })
-    if (!command) return null
-    // Reported as the anchor tile, like every other single-tile event:
-    // hosts use this to mirror "a tile was placed here", and the
-    // block's extent is already in the command the peers receive.
-    return { command, tileId: ctx.stamp.spriteIds[0] ?? 0 }
-  }
-
-  /** A single tap of the pencil or the eraser: build it, dispatch it, report it. */
-  private applyBrush(ctx: ToolContext, tool: BrushTool): void {
-    const brush = this.buildBrushCommand(ctx, tool)
-    const thingId = tool === 'eraser' ? this.movableThingAt(ctx.hit.coords)?.id : undefined
-    if (brush) this.dispatchCommand(brush.command)
-    if (thingId) this.events.emit(EngineEvent.THING_NOT_ERASED, { placementId: thingId })
-    if (!brush) return
-    this.events.emit(EngineEvent.TILE_PLACED, {
-      coords: ctx.hit.coords,
-      tileId: brush.tileId,
-      layerId: ctx.layerId,
-    })
   }
 
   /**
@@ -891,7 +709,7 @@ export class TileEditorSystem extends System {
     }
     const layerId = activeLayerId(scene)
     const hit = this.hitAt(area)
-    if (hit) this.applyEyedropper(this.toolContext(scene, hit, layerId))
+    if (hit) this.tools.pick({ scene, hit, layerId })
   }
 
   /** The piece the pencil would lay, or `null` with any other brush. `taken`: only one that was taken from a map. */
@@ -907,17 +725,9 @@ export class TileEditorSystem extends System {
     if (hit) this.layPiece(hit)
   }
 
-  private layPiece({ coords, tileMap }: TileHit): void {
-    const scene = this.scene
+  private layPiece(hit: TileHit): void {
     const stamp = this.pieceInHand()
-    if (!scene || !stamp) return
-    const bounds = resolveMapBounds(scene.mapResource?.mapData, tileMap)
-    const command = layPiece({ scene, stamp, origin: coords, bounds, events: this.events }, (part, partOf) =>
-      executeCommandOnScene(scene, this.events, part, undefined, partOf),
-    )
-    const layerId = command?.footprint?.()?.layerId
-    if (!layerId) return
-    this.events.emit(EngineEvent.TILE_PLACED, { coords, tileId: stamp.spriteIds[0] ?? 0, layerId })
+    if (this.scene && stamp) this.tools.layPiece(this.scene, hit, stamp)
   }
 
   /** Publish the intent for `CameraControlSystem` to read on each move. */
@@ -1027,7 +837,7 @@ export class TileEditorSystem extends System {
     }
     if (!stroke.session.claim(hit.coords.x, hit.coords.y)) return
     if (tool === 'eraser') stroke.thingId ??= this.movableThingAt(hit.coords)?.id ?? null
-    const brush = this.buildBrushCommand(this.toolContext(scene, hit, stroke.layerId), tool)
+    const brush = this.tools.brush(tool, { scene, hit, layerId: stroke.layerId })
     if (!brush) return
     stroke.session.apply(brush.command)
     // A rub over the crown that goes on over the trunk is one rub over one tree.
@@ -1109,122 +919,11 @@ export class TileEditorSystem extends System {
     this.zones.abandonStroke()
   }
 
-  /**
-   * Eyedropper: pick the **top** sprite from the active layer at this
-   * tile — sprites on a single (tile, layer) slot are stacked
-   * back-to-front, so the last entry is what the user actually sees.
-   *
-   * When that sprite belongs to a terrain, its id rides along: a tap on
-   * a stretch of path means "give me the Path brush", not the single
-   * corner piece that sits there (TERRAIN.md §6.2). Which of the two
-   * the pick arms is still the host's call — the long press wants the
-   * exact tile — so this reports both and writes neither.
-   */
-  private applyEyedropper(ctx: ToolContext): void {
-    const top = ctx.previousSprites[ctx.previousSprites.length - 1]
-    if (!top) return
-    const mapResource = ctx.scene.mapResource
-    if (!mapResource) return
-    const globalTileId = findTileIdForSpriteInfo(mapResource, top.spriteSetId, top.spriteId)
-    if (globalTileId === null) return
-    const terrain = terrainCatalogForMap(mapResource).terrainOfSprite(top.spriteSetId, top.spriteId)
-    this.events.emit(EngineEvent.TILE_PICKED, {
-      coords: ctx.hit.coords,
-      layerId: ctx.layerId,
-      spriteSetId: top.spriteSetId,
-      localSpriteId: top.spriteId,
-      globalTileId,
-      ...(terrain ? { terrainId: terrain.id } : {}),
-    })
-  }
-
-  /**
-   * Object tool: stamp the armed "object brush" (a library entity id) at the
-   * clicked tile and select it: whoever looks at the selection next wants that
-   * one. Quietly and with the brush still in hand, so ten in a row stay ten taps.
-   */
-  private applyObjectStamp(ctx: ToolContext): void {
-    const defId = SessionState.get(ctx.scene, ActiveObjectComponent)?.defId ?? null
-    if (!defId) return
-    const { x: tileX, y: tileY } = ctx.hit.coords
-    const placement = { id: makePlacementId(tileX, tileY), layerId: ctx.layerId, tileX, tileY, defId }
-    const payload = asPlaced(placement, ctx.scene.mapResource?.mapData, ctx.scene.entityLibrary, (layerId) =>
-      this.isLayerLocked(layerId),
-    )
-    if (!payload) return
-    this.dispatchCommand(new PlaceObjectCommand(payload))
-    this.selectPlacement(ctx.hit.coords, payload.placement.id, true)
-    this.events.emit(EngineEvent.TILE_PLACED, { coords: ctx.hit.coords, tileId: 0, layerId: ctx.layerId })
-  }
-
   private emitTileClicked(hit: TileHit): void {
     this.events.emit(EngineEvent.TILE_CLICKED, {
       coords: hit.coords,
       tileMapId: hit.tileMap.id.toString(),
     })
-  }
-
-  /**
-   * Fill-tool click handler. Flood-fills the contiguous region of tiles
-   * whose sprite signature (on the active layer) matches the clicked
-   * tile, replacing each with `tileId`. The whole region is one atomic
-   * {@link FillTileCommand} → a single undo step + a single collab op.
-   * No-op when the clicked tile already shows the fill tile.
-   */
-  private applyFill(ctx: ToolContext, tileId: number): void {
-    const mapResource = ctx.scene.mapResource
-    if (!mapResource) return
-    const command = buildTileFillCommand(
-      ctx.hit.editor,
-      mapResource,
-      // The flood-fill region is bounded by the map's persisted extent,
-      // same authority as the hit test above.
-      resolveMapBounds(mapResource.mapData, ctx.hit.tileMap),
-      ctx.layerId,
-      ctx.hit.coords.x,
-      ctx.hit.coords.y,
-      tileId,
-    )
-    if (command) this.dispatchCommand(command)
-    // Emitted even when the region already showed the fill tile (no
-    // command): the host's "a tile was placed here" signal is about the
-    // click, not about whether the map changed.
-    this.events.emit(EngineEvent.TILE_PLACED, { coords: ctx.hit.coords, tileId, layerId: ctx.layerId })
-  }
-
-  /** Bucket with a block or a piece in the hand, see {@link fillWithPattern}. */
-  private applyPatternFill({ scene, hit, layerId }: ToolContext, stamp: TileStamp): void {
-    const bounds = resolveMapBounds(scene.mapResource?.mapData, hit.tileMap)
-    const command = fillWithPattern(
-      { scene, editor: hit.editor, layerId, origin: hit.coords, bounds, stamp, events: this.events },
-      (part, partOf) => executeCommandOnScene(scene, this.events, part, undefined, partOf),
-    )
-    if (!command) return
-    this.events.emit(EngineEvent.TILE_PLACED, { coords: hit.coords, tileId: stamp.spriteIds[0] ?? 0, layerId })
-  }
-
-  /**
-   * Bucket with a TERRAIN armed: flood the clicked region, then lay the
-   * brush across every cell whose whole footprint fits inside it — see
-   * {@link buildTerrainFillCommand} for why the footprint decides.
-   *
-   * Reports as tile `0` for the same reason {@link applyTerrainPaint}
-   * does: the cells carry different sprites, so no single id names it.
-   */
-  private applyTerrainFill(ctx: ToolContext, terrain: TerrainAddress): void {
-    const mapResource = ctx.scene.mapResource
-    if (!mapResource) return
-    const command = buildTerrainFillCommand({
-      editor: ctx.hit.editor,
-      mapResource,
-      bounds: resolveMapBounds(mapResource.mapData, ctx.hit.tileMap),
-      layerId: ctx.layerId,
-      originX: ctx.hit.coords.x,
-      originY: ctx.hit.coords.y,
-      terrain,
-    })
-    if (command) this.dispatchCommand(command)
-    this.events.emit(EngineEvent.TILE_PLACED, { coords: ctx.hit.coords, tileId: 0, layerId: ctx.layerId })
   }
 
   /**

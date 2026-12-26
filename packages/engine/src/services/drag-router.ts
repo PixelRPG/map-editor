@@ -25,7 +25,7 @@ export type DragIntent = 'pan' | 'stroke' | 'frame' | 'carry' | 'move' | 'edge' 
 
 /**
  * The CONTINUOUS tools: the ones a drag paints with rather than
- * panning, and the ones `TileEditorSystem.buildBrushCommand` can lay a
+ * panning, and the ones `TileTools.brush` can lay a
  * single application of.
  */
 export type BrushTool = 'pencil' | 'eraser'

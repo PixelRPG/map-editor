@@ -34,9 +34,10 @@ import type { EditorSession } from '../engine/editor-session.ts'
 import type { LayerOperations } from '../engine/layer-operations.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
-import { tileAtWorld } from '../services/tile-hit.ts'
+import { tileAtWorld, type TileHit, tileHitAt } from '../services/tile-hit.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import type { TileToolHands } from './tile-tools.ts'
 import { TileEditorSystem } from './tile-editor.system.ts'
 
 /**
@@ -191,7 +192,7 @@ export default async () => {
   await describe('object stamp — pointer path vs programmatic path', async () => {
     /**
      * The two object-stamp paths are the pair the round-2 audit flagged:
-     * `TileEditorSystem.applyObjectStamp` (a click) and
+     * `TileTools.tap` (a click) and
      * `EditOperations.placeObject` (D-Bus/MCP). They build the same
      * command from the same tile, and they used to bounds-check against
      * different sources — agreeing only by coincidence. This drives BOTH
@@ -243,24 +244,15 @@ export default async () => {
       const events = new EventEmitter<EngineEventMap>()
       events.on(EngineEvent.PLACEMENT_SELECTED, ({ placementId, quiet }) => selected?.({ placementId, quiet }))
       const dispatched: Command[] = []
-      const system = new TileEditorSystem(events)
-      ;(system as unknown as { scene: Scene }).scene = scene as unknown as Scene
-      ;(system as unknown as { dispatchCommand(c: Command): void }).dispatchCommand = (c) => {
-        dispatched.push(c)
+      SessionState.set(scene, new ActiveToolComponent('object'))
+      const system = new TileEditorSystem(events) as unknown as {
+        scene: Scene
+        tools: { hands: TileToolHands }
+        applyClick(hit: TileHit | null): void
       }
-      const tileMap = [...scene.world.entityManager.entities].find((e) => e instanceof TileMap) as TileMap
-      const editor = tileMap.get(MapEditorComponent)
-      ;(
-        system as unknown as {
-          applyObjectStamp(ctx: unknown): void
-        }
-      ).applyObjectStamp({
-        scene,
-        hit: { tileMap, coords: { x: tileX, y: tileY }, editor },
-        layerId: LAYER,
-        previousSprites: [],
-        tileId: null,
-      })
+      system.scene = scene
+      system.tools.hands.execute = (_scene, command) => void dispatched.push(command)
+      system.applyClick(tileHitAt(scene, { x: tileX, y: tileY }))
       const payload = dispatched[0]?.payload as ObjectPlacementPayload | undefined
       return payload?.placement ?? null
     }
@@ -455,7 +447,7 @@ export default async () => {
       const painted: unknown[] = []
       events.on(EngineEvent.PLACEMENT_SELECTED, ({ placementId, quiet }) => selected.push([placementId, quiet]))
       const system = new TileEditorSystem(events)
-      Object.assign(system, { scene, applyBrush: (_ctx: unknown, tool: string) => painted.push(tool) })
+      Object.assign(system, { scene, tools: { tap: (tool: string) => painted.push(tool) } })
       const tap = (x: number, y: number): void =>
         (system as unknown as { applyClick(hit: unknown): void }).applyClick({
           coords: { x, y },

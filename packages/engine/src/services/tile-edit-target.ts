@@ -138,11 +138,8 @@ export function resolveTileEditTarget<TTileMap extends TileGrid, TEditor>(
  * A scene's `TileMap`s are DERIVED from exactly those two fields
  * (`resource/tilemap-builder.ts` → `buildPlaneTileMaps` copies them
  * verbatim into every plane), so tilemap dimensions are a mirror, never
- * a second source of truth. Checking against the mirror is how the two
- * editor paths came to disagree: `TileEditorSystem.applyObjectStamp`
- * bounded against the tilemap while `EditOperations.placeObject`
- * bounded against `mapData`, and they only agreed by coincidence.
- * `bounds-derivation.spec.ts` fails if the derivation ever breaks.
+ * a second source of truth. `bounds-derivation.spec.ts` fails if the
+ * derivation ever breaks.
  *
  * A `null` bounds means "no parsed map data" and is treated as
  * unbounded — the pre-existing behaviour of the programmatic object

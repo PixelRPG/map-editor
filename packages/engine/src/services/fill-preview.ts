@@ -250,7 +250,7 @@ function resolveFillTarget(scene: Scene): FillTarget | null {
 
 /**
  * What the bucket is loaded with, in the order the click reads it
- * (`TileEditorSystem.applyMutatingTool`): the armed terrain first, the
+ * (`TileTools.tap`): the armed terrain first, the
  * armed tile otherwise. The two are mutually exclusive, so the order is
  * only a tie-break that can never trigger.
  *
