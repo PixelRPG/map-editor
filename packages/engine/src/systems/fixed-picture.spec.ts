@@ -34,7 +34,7 @@ import { applyRuntimeMode } from '../services/runtime-mode.ts'
 import { noteTouch, pauseButtonRect } from '../services/scene-touch.ts'
 import { sceneSkin, setUiSkin } from '../services/scene-skin.ts'
 import { deviceSurface, scenePicture } from '../services/scene-ui.ts'
-import { overlaps } from '../services/ui-anchor.ts'
+import { overlaps, type UiRect } from '../services/ui-anchor.ts'
 import { getUiInset, setUiInset } from '../services/ui-inset.ts'
 import { UI_RESOLUTIONS } from '../services/ui-screen.ts'
 import { resolveUiSkin } from '../services/ui-skin.ts'
@@ -424,6 +424,19 @@ export default async () => {
       const slots = drawn.filter(({ name }) => name === 'hud-gold' || name === 'hud-hearts')
       if (!rows || slots.length !== 2) throw new Error('no answers or no slots')
       expect(slots.filter((slot) => overlaps(rows, slot))).toStrictEqual([])
+    })
+
+    await it('keeps the answers off what the host draws over the picture, also when that comes later', async () => {
+      const rig = makeRig({ width: 480, height: 320, size: '240x160' })
+      const options = ['a', 'b', 'c', 'd'].map((id) => ({ id, label: `${id}: ${'and on '.repeat(8)}end` }))
+      rig.events.emit(EngineEvent.ASK_REQUESTED, { prompt: 'Where to?', options } as never)
+      rig.frame()
+      const rows = () => uiRects(rig).find(({ name }) => name === 'ask-rows') as UiRect
+      const { x, y, width } = rows()
+      const toolbar = { x: x + width - 60, y, width: 60, height: 40 }
+      setCoveredAreas(rig.engine, [toolbar])
+      rig.frame()
+      expect(overlaps(rows(), toolbar)).toBe(false)
     })
 
     await it('gives the answer the highlight moves to its lines, in the same frame', async () => {

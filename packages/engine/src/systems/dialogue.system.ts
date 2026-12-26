@@ -16,6 +16,7 @@ import { InputSourceComponent } from '../components/input-source.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { TalkPlaceComponent } from '../components/talk-place.component.ts'
+import { getCoveredAreas } from '../services/covered-areas.ts'
 import { type DialogueFrame, DialogueGraphic } from '../services/dialogue-graphic.ts'
 import {
   DIALOGUE_LINES,
@@ -220,7 +221,10 @@ export class DialogueSystem extends System {
       figures: figuresOnScreen(scene, new Set([...(this.heroes?.entities ?? []), ...inTalk, ...speaking]), ratio),
       labels: SessionState.get(scene, AskStateComponent)?.labels ?? [],
       advance,
-      keepOff: [...(pause ? [scaleRect(pause, ratio)] : []), ...occupiedPixels(scene)],
+      keepOff: [
+        ...[...(pause ? [pause] : []), ...getCoveredAreas(scene.engine)].map((rect) => scaleRect(rect, ratio)),
+        ...occupiedPixels(scene),
+      ],
     })
     const now = SessionState.get(scene, TalkPlaceComponent)
     const at = lines === undefined ? place : { ...place, lines }
