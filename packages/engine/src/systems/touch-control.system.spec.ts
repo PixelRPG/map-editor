@@ -18,6 +18,7 @@ import {
   HudStateComponent,
   InputSourceComponent,
   PlayerComponent,
+  TileTransformComponent,
   TriggerComponent,
 } from '../components/index.ts'
 import { combatActionGameSystem } from '../game-systems/specs/combat-action.ts'
@@ -72,6 +73,7 @@ function run({ touchedBefore = true, watched = false } = {}) {
       undefined,
       undefined,
       events,
+      () => ({ width: 16, height: 16 }),
     ),
     new InputSystem(),
   ]
@@ -535,6 +537,20 @@ export default async () => {
       setHudSlot(scene, ACTION_PROMPT_SLOT, null)
       granny.pos = vec(20, 20)
       expect(press('action')).toStrictEqual([true, false, []])
+    })
+
+    await it('hands it on to a way out without a picture, too', async () => {
+      const { scene, taps, send, middle, tick } = run()
+      Object.assign(scene.engine.screen, { worldToScreenCoordinates: (at: Vector) => at })
+      const place = middle('action')
+      const wayOut = new Actor({ pos: vec(place.x, place.y) })
+      wayOut.addComponent(new TriggerComponent('walk-onto'))
+      const [tileX, tileY] = [Math.floor(place.x / 16), Math.floor(place.y / 16)]
+      wayOut.addComponent(new TileTransformComponent(tileX, tileY, 'ground'))
+      scene.add(wayOut)
+      tick()
+      send('down', 0, place)
+      expect([tick().actionHeld, taps]).toStrictEqual([false, [{ x: place.x, y: place.y }]])
     })
 
     await it('fades without a jump, stays where it is and works, and comes back', async () => {

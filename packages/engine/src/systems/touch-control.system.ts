@@ -1,6 +1,7 @@
 import {
   type Component,
   type ComponentCtor,
+  type Entity,
   type EventEmitter,
   type PointerEvent,
   PointerType,
@@ -37,6 +38,9 @@ import { pixelFontReady } from '../services/pixel-font.ts'
 import { claimUi, deviceSurface, sceneSurface } from '../services/scene-ui.ts'
 import { eventTime, type FrameStep, frameStep, stepAt } from '../services/frame-steps.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
+import type { TileSize } from '../services/foot-step.ts'
+import { worldUnder } from '../services/play-camera.ts'
+import { tileOf } from '../services/tapped-thing.ts'
 import { figuresOnScreen } from '../services/talk-place.ts'
 import { overlaps, toUiRect, type UiRect, uiSafeArea } from '../services/ui-anchor.ts'
 import { isStickExplained } from '../services/walk-hint.ts'
@@ -170,6 +174,8 @@ export class TouchControlSystem extends System {
     private readonly languages?: ProjectLanguages,
     private locale?: string,
     private readonly events?: EventEmitter<EngineEventMap>,
+    /** The size of a tile in world pixels. */
+    private readonly tile?: () => TileSize,
   ) {
     super()
   }
@@ -450,7 +456,22 @@ export class TouchControlSystem extends System {
   private isNothingButInTheWay(scene: Scene, { x, y }: StickPoint): boolean {
     if (SessionState.get(scene, HudStateComponent)?.values.has(ACTION_PROMPT_SLOT) || isPlayerBusy(scene)) return false
     const others = this.people.flatMap(({ entities }) => entities).filter((entity) => !entity.has(PlayerComponent))
-    return figuresOnScreen(scene, new Set(others), 1).some((figure) => onRect(figure, x, y))
+    return (
+      figuresOnScreen(scene, new Set(others), 1).some((figure) => onRect(figure, x, y)) ||
+      this.isOnThing(scene, others, { x, y })
+    )
+  }
+
+  /** Whether one of `things` has the tile under a point: a way out one walks onto often has no picture of its own. */
+  private isOnThing(scene: Scene, things: readonly Entity[], point: StickPoint): boolean {
+    const size = this.tile?.()
+    const at = size && worldUnder(scene, vec(point.x, point.y))
+    if (!size || !at) return false
+    const [tileX, tileY] = [Math.floor(at.x / size.width), Math.floor(at.y / size.height)]
+    return things.some((thing) => {
+      const on = thing.isActive ? tileOf(thing, size) : null
+      return on?.tileX === tileX && on.tileY === tileY
+    })
   }
 
   /** Which of `elements` lie on somebody now. */
