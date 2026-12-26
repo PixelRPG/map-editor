@@ -153,6 +153,32 @@ export default async () => {
       expect(times).toStrictEqual([0, 0, 10])
     })
 
+    await it('takes a question to the top once somebody paints at the bottom', async () => {
+      const { toasts, overlays, said } = setUp()
+      const shown: string[] = []
+      for (const place of ['toast', 'top'] as const) {
+        const add = overlays[place].add_toast.bind(overlays[place])
+        overlays[place].add_toast = (toast) => {
+          shown.push(`${place}: ${toast.get_title()}`)
+          add(toast)
+        }
+      }
+      let answers = 0
+      const question = toasts.offer('You were on “Village”.', 'Back', () => answers++, 0)
+      toasts.offer('It has a room now', 'Open', () => {}, 5)
+      const paintedLow = () => (toasts as unknown as { _raiseQuestions(): void })._raiseQuestions()
+      paintedLow()
+      paintedLow()
+      expect(shown).toStrictEqual([
+        'toast: You were on “Village”.',
+        'toast: It has a room now',
+        'top: You were on “Village”.',
+      ])
+      expect(said()).toStrictEqual(['You were on “Village”.', 'It has a room now'])
+      question.emit('button-clicked')
+      expect([answers, said()]).toStrictEqual([1, ['It has a room now']])
+    })
+
     await it('says what is new before a question that stays', async () => {
       const { toasts } = setUp()
       expect(toasts.showToast('Saved').get_priority()).toBe(Adw.ToastPriority.NORMAL)
