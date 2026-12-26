@@ -22,10 +22,31 @@ In the browser's console `pixelrpg` is the engine, and `pixelrpg.getRuntimeSnaps
 ## Test
 
 - `test` needs a built `dist/`: it checks that every built-in sound is where the page asks for it.
-- `test:play` plays the example game on the built page in Chrome and in Firefox, each at 800x450 with keys and at 360x640 with a finger: title, new game, a sign, a shop, the language, a door with the network cut, save, reload, continue; then a few steps in the blank starter with a hero whose sheet has a `worldHeight`; then a broken game that is mended, on a browser set to German: the words for it, "Try again", the page while it loads, the title page in German, the hero in the tab. It fails on any error in the console and on any file that is not there; the pictures are in `dist/played/`. `node scripts/play-in-browser.mjs firefox` runs one browser, `keys` or `finger` behind it one game; `CHROME` and `FIREFOX` name the programs. `SLOWDOWN=8 node scripts/play-in-browser.mjs chrome` plays it on a processor eight times slower: run that after changing how the suite walks or talks. CI plays once with a finger at 4. Both get a throwaway profile.
+- `test:play` plays the example game on the built page in Chrome, in Firefox and, where `webkit` is asked for, in WebKitGTK, each at 800x450 with keys and at 360x640 with a finger: title, new game, a sign, a shop, the language, a door with the network cut, save, reload, continue; then a few steps in the blank starter with a hero whose sheet has a `worldHeight`; then a broken game that is mended, on a browser set to German: the words for it, "Try again", the page while it loads, the title page in German, the hero in the tab. It fails on any error in the console and on any file that is not there; the pictures are in `dist/played/`. `node scripts/play-in-browser.mjs firefox` runs one browser, `keys` or `finger` behind it one game; `CHROME`, `FIREFOX` and `WEBKIT_DRIVER` name the programs. `SLOWDOWN=8 node scripts/play-in-browser.mjs chrome` plays it on a processor eight times slower: run that after changing how the suite walks or talks. CI plays once with a finger at 4. All get a throwaway profile.
 - `test:browser` runs, in a headless Chrome, the specs that need real layout: the canvas keeps the window's shape when a phone is turned.
 
-CI runs all three. `check:browser-imports` keeps modules of GJS and Node out of the engine and this app.
+CI runs all three, WebKit in a job of its own.
+
+### WebKit
+
+```
+scripts/with-display.sh node scripts/play-in-browser.mjs webkit
+```
+
+It has no mode without a screen, so it needs one that nobody sees (`labwc` and `wlr-randr`), and `gjs` and `webkitgtk6.0`, which brings `WebKitWebDriver`. The page is in a window of our own (`scripts/browser/webkit-window.js`). Sound is decoded by GStreamer, so what plays depends on its packages: OGG with those CI installs; MP3, WAV and AAC too on a full desktop.
+
+This is the engine of Safari, and of other browsers on an iPhone or iPad too, but not Safari. A green run says nothing about:
+
+- **Fingers.** WebKit's driver sends a mouse for a finger, so the page makes its own pointer events. Touch events of the toolkit were tried by hand once, in WebKitGTK 2.54: a menu row, the button that skips a scene and the stick work.
+- **Sound files.** Safari reads OGG [from 18.4 on](https://webkit.org/blog/16574/webkit-features-in-safari-18-4/) (iOS 18.4). The built-in sounds are OGG: an older iPhone plays none of them, while a project's own MP3 and WAV files still play.
+- **Sound only after a touch.** The host asks for it on every gesture (`src/unlock-audio.ts`); here only a key was seen to wake it.
+- **The screen that turns, the home bar, the notch.** `src/safe-area.ts` reports them, and WebKitGTK has none.
+- **A gamepad** is there for the page only after a button on it was pressed. The suite stands in for one.
+- **How long saves stay.** Safari [deletes what a page has stored](https://webkit.org/tracking-prevention/), IndexedDB and `localStorage` alike, after seven days in which Safari was used and the person did not touch or type on that site. Every visit with a tap starts the seven days anew. A page put on the home screen is exempt; its saves are its own, apart from those in Safari. Nothing tells the player yet.
+
+### Beside the tests
+
+`check:browser-imports` keeps modules of GJS and Node out of the engine and this app.
 
 How it runs on a slow phone is measured, not tested: `node scripts/bench/play-bench.mjs` takes a minute and tells how long the start takes and what a frame costs while one walks, reads, fights and looks through a bag (Chrome with a processor six times slower; `firefox` as it is). `--page <folder>` measures another build of the page, so two can be compared in turns. `node scripts/bench/play-memory.mjs` plays half an hour in a minute and weighs the page. Both need a graphics card.
 
