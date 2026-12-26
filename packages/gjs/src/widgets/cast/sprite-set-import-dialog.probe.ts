@@ -4,6 +4,7 @@ import GdkPixbuf from '@girs/gdkpixbuf-2.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { type CharacterAnimation, pngSize, type SpriteSetData, type SpriteSetKind } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 
 import { pixelsOf, textureOf } from './drawing-picture.ts'
 import type { SheetPicture } from './sheet-profile.ts'
@@ -228,7 +229,7 @@ export function importDrawings(pages: readonly SheetPicture[], { first, other, w
 }
 
 /**
- * Type `digits` into "Width" of a drawing, and wait; then type `more` and press
+ * Type `digits` into "Width" of a drawing, and wait until they count; then type `more` and press
  * Enter. The cut after each, and how often it was imported.
  */
 export async function typeWidth(page: SheetPicture, digits: string, more: string) {
@@ -243,16 +244,9 @@ export async function typeWidth(page: SheetPicture, digits: string, more: string
   inside._loadImages([path])
   let imported = 0
   inside._import_button.connect('clicked', () => imported++)
-  const wait = (ms: number) =>
-    new Promise<void>((done) => {
-      GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
-        done()
-        return GLib.SOURCE_REMOVE
-      })
-    })
   inside._width_row.set_text(digits)
   const typing = inside._summary_label.get_label()
-  await wait(600)
+  await until(() => inside._summary_label.get_label() !== typing)
   const typed = inside._summary_label.get_label()
   inside._width_row.set_text(more)
   const isTaken = inside._takeNumber(inside._width_row.get_delegate() as unknown as Gtk.Widget)

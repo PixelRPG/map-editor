@@ -5,6 +5,7 @@ import GLib from '@girs/glib-2.0'
 import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { BUILT_IN_COMPONENT_SPECS, type ComponentData } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
@@ -71,13 +72,14 @@ export function openItemThing() {
     find<Adw.ActionRow>(list, (w) => w instanceof Adw.ActionRow && w.title === 'New…')?.activate()
     return window.get_visible_dialog() as Adw.AlertDialog
   }
+  /** Whether the keyboard is on the row, or in it. */
+  const isFocused = () => {
+    const focus = window.get_focus()
+    return focus !== null && (focus === row() || focus.is_ancestor(row()))
+  }
   return {
     stored,
-    /** Whether the keyboard is on the row, or in it. */
-    isFocused: () => {
-      const focus = window.get_focus()
-      return focus !== null && (focus === row() || focus.is_ancestor(row()))
-    },
+    isFocused,
     shown: () => row().subtitle,
     /**
      * Choose "New…" in the open list, as a person does, and see whether typing goes into
@@ -93,7 +95,7 @@ export function openItemThing() {
           return GLib.SOURCE_REMOVE
         }),
       )
-      for (let i = 0; i < 100 && isTyping === null; i++) await settle()
+      await until(() => isTyping !== null)
       dialog.force_close()
       return isTyping
     },
@@ -104,6 +106,8 @@ export function openItemThing() {
       ;(dialog.extraChild as Gtk.Entry).set_text(name)
       dialog.emit('response', 'create')
       dialog.force_close()
+      await until(() => stored.length > 0 && isFocused())
+      // Whether it is stored once more, or the focus goes on.
       for (let i = 0; i < 8; i += 1) await settle()
     },
     close: () => window.destroy(),

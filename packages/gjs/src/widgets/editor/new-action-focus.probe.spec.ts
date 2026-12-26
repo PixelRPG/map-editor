@@ -24,7 +24,7 @@ export default async () => {
       await thing.press('Add action')
       await thing.choose('Show text')
       expect(thing.actions().map(({ type }) => type)).toStrictEqual(['show-text'])
-      expect(thing.focused()).toBe('Text')
+      expect(await thing.focused('Text')).toBe('Text')
       thing.close()
     })
 
@@ -103,7 +103,7 @@ export default async () => {
       const thing = probe.openThing([{ type: 'actions', actions: [setFlag] }])
       await thing.makeFlag('Lamp')
       expect((thing.actions()[0] as { flag: string }).flag).toBe('lamp')
-      expect(thing.focused()).toBe('Flag')
+      expect(await thing.focused('Flag')).toBe('Flag')
       thing.close()
     })
 
@@ -113,7 +113,7 @@ export default async () => {
       const block = { id: 'i', type: 'if', condition, otherwise: [], then: [] } as unknown as ActionData
       const thing = probe.openThing([{ type: 'actions', actions: [block] }])
       await thing.makeFlag('Lamp')
-      expect(thing.focused()).toBe('Flag')
+      expect(await thing.focused('Flag')).toBe('Flag')
       thing.close()
     })
 
@@ -122,7 +122,7 @@ export default async () => {
       await thing.press('Add an ability')
       await thing.choose('Dialogue')
       expect(thing.types()).toContain('dialogue')
-      expect(thing.focused()).toBe('Who speaks')
+      expect(await thing.focused('Who speaks')).toBe('Who speaks')
       thing.close()
     })
 
@@ -151,7 +151,7 @@ export default async () => {
       await thing.press('Let something happen after that')
       expect(thing.types()).toStrictEqual(['dialogue', 'trigger', 'actions'])
       expect(thing.has('Let something happen after that')).toBe(false)
-      expect(thing.focused()).toBe('Add action')
+      expect(await thing.focused('Add action')).toBe('Add action')
       thing.close()
     })
 
@@ -320,7 +320,7 @@ export default async () => {
       await thing.put(question, 'Take out of here')
       expect(thing.actions().map(({ id }) => id)).toStrictEqual(['if', 'ask'])
       expect(thing.isPageOpen()).toBe(false)
-      expect(thing.focused()).toBe(question)
+      expect(await thing.focused(question)).toBe(question)
       thing.close()
     })
 

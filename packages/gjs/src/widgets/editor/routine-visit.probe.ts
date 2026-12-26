@@ -4,6 +4,7 @@ import Adw from '@girs/adw-1'
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { until } from '@pixelrpg/engine/until'
 
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
@@ -80,7 +81,7 @@ export function openCall(routineId: string, hostRoutine: string | null = null) {
       dialog.emit('response', 'create')
       dialog.force_close()
       // The page opens once the chooser has slid away.
-      for (let i = 0; i < 60 && !steps.some((step) => step.startsWith('visit')); i++) await settle()
+      await until(() => steps.some((step) => step.startsWith('visit')))
     },
     close: () => window.destroy(),
   }

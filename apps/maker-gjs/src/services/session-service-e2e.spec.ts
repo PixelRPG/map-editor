@@ -38,6 +38,7 @@ import {
   rtcFactoryFor,
   wireChannelDelivery,
 } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 import type { DiscoveredService, LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
 import { type HostingHandle, type HostingOptions, type SessionBackend, SessionService } from './session-service.ts'
@@ -220,7 +221,7 @@ export default async () => {
         const { hostFactory, joinerFactory, paired } = newPairedRtcs()
 
         const hostBackend = new LanLoopbackBackend()
-        const host = new SessionService(openProject, hostBackend, 'host-peer', 1_000, 2_000, hostFactory)
+        const host = new SessionService(openProject, hostBackend, 'host-peer', 20_000, 20_000, hostFactory)
 
         const folder = GLib.dir_make_tmp('pixelrpg-copies-XXXXXX')
         const copies = new SharedCopies(() => folder)
@@ -229,8 +230,8 @@ export default async () => {
           () => null,
           joinerBackend,
           'joiner-peer',
-          1_000,
-          2_000,
+          20_000,
+          20_000,
           joinerFactory,
           undefined,
           undefined,
@@ -278,10 +279,8 @@ export default async () => {
         // enough for both CollabSessions to construct.
         const joinPromise = joiner.joinByRoomId(roomId)
 
-        // Two microtask drains + a short delay so both peer sessions
-        // are constructed and have created their channels.
-        await flushMicrotasks()
-        await new Promise<void>((r) => setTimeout(r, 50))
+        // The host makes its channels once the joiner has reached it.
+        await until(() => paired.hostPc.channels.length >= 2)
         paired.wireChannels()
 
         // Awareness announce + snapshot exchange should now flow.

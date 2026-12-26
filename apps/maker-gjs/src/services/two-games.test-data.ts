@@ -26,6 +26,7 @@ import {
   wireChannelDelivery,
 } from '@pixelrpg/engine'
 import { open as playedProject } from '@pixelrpg/engine/played-project'
+import { until } from '@pixelrpg/engine/until'
 
 import { closedMapsOf } from './closed-maps.ts'
 import { changePlacement, type PlacementChange, resizeMap, undoStep } from './own-map-edit.ts'
@@ -355,7 +356,7 @@ export async function twoGames({
       // Whoever is let in is listened to.
       const stranger = { send() {}, onMessage: () => (answer ??= true), close: () => (answer = false) }
       for (const callback of callbacks) callback(stranger as unknown as SignallingTransport)
-      for (let i = 0; i < 800 && answer === null; i++) await wait(5)
+      await until(() => answer !== null)
       return answer === true
     },
     async startJoin(guest = first) {
@@ -440,12 +441,12 @@ export async function twoGames({
       const before = host.pc
       await rig.startJoin(guest)
       // At a full table the host first listens whether everybody is still there.
-      for (let i = 0; i < 80 && host.pc === before && !problem; i++) await wait(50)
+      await until(() => host.pc !== before || !!problem)
       if (host.pc === before) throw new Error(`the host took ${guest.name} not in: ${problem}`)
       hostEnds.set(guest, host.pc)
       rig.connect(guest)
       await joining
-      for (let i = 0; i < 100 && !guest.session; i++) await wait(5)
+      await until(() => !!guest.session)
       if (!host.session || !guest.session) throw new Error(`no session: ${problem}`)
     },
     async close() {
