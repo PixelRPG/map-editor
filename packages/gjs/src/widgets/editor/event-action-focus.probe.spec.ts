@@ -169,4 +169,26 @@ export default async () => {
       ])
     })
   })
+
+  await describe('EventActionListEditor — what is only made once somebody looks', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./event-action-focus.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display')
+      return
+    }
+
+    await it('fills a card when it opens and a menu when it is pressed, and the host hears nothing of it', async () => {
+      const { closed, opened, stored } = probe.cardsBeforeAndAfterOpening()
+      expect(closed).toStrictEqual({ fields: [[], [], []], menus: [false, false, false] })
+      expect(opened.fields[0]).toStrictEqual(['Text', 'Speaker (optional)', 'Only the first time'])
+      expect([opened.fields[1].at(-1), opened.fields[2][0]]).toStrictEqual(['Only the first time', 'Target'])
+      expect(opened.menus).toStrictEqual([true, false, false])
+      expect(stored).toBe(0)
+    })
+
+    await it('draws a thing for Full view once its page is shown', async () => {
+      expect(probe.fullViewOnHiddenPage()).toStrictEqual({ hidden: 1, shown: 2 })
+    })
+  })
 }

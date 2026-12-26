@@ -24,6 +24,7 @@ import {
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { discard, signalsOf } from '../../utils/discard.ts'
+import { UntilShown } from '../../utils/until-shown.ts'
 import { openRowsAround } from '../../utils/reveal-words.ts'
 import { usesFinger } from '../../utils/input-kind.ts'
 import { scrollRectToStart } from '../../utils/scroll-into-view.ts'
@@ -185,6 +186,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _components: ComponentData[] = []
   private _refOptions: ComponentRefOptions = {}
   private _fullView = true
+  private readonly _otherView = new UntilShown(this)
   /**
    * Component types a host edits through a friendlier surface of its own
    * (the Characters page's appearance + speed rows). They render no
@@ -283,7 +285,8 @@ export class EntityComponentsEditor extends Adw.Bin {
     if (this._fullView === value) return
     this._fullView = value
     this.notify('full-view')
-    this._rebuild()
+    // Every page has one of these, and at most one of them is on screen.
+    this._otherView.fillWith(() => this._rebuild())
   }
 
   /**
@@ -883,6 +886,7 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   /** Show the action at `place` open, once this editor is on screen; `done` runs after that. */
   revealAction(place: ActionPlace, done: () => void = () => {}): void {
+    this._otherView.catchUp()
     openRowsAround(this)
     whenShown(this, () => {
       const list = [...this._editors.values()].find((editor) => editor instanceof EventActionListEditor)

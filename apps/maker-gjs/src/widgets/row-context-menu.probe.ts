@@ -2,11 +2,11 @@
 import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import type { CharacterDefinition, EntityDefinition } from '@pixelrpg/engine'
+import type { UntilShown } from '@pixelrpg/gjs'
 import { countAlive } from '@pixelrpg/gjs/live-count'
 
 // The barrel: it registers every type the views' templates name.
 import { CastView, ObjectsView } from './index.ts'
-import type { UntilShown } from './until-shown.ts'
 
 export { hasDisplay } from './display.probe.ts'
 

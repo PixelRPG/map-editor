@@ -24,8 +24,8 @@ export interface RowMenuOptions {
   remove(): void
   /** Offers "Duplicate" where set. */
   duplicate?(): void
-  /** Where else the row can go: into another list beside it, or out of its own. */
-  readonly places?: readonly RowPlaces[]
+  /** Where else the row can go: into another list beside it, or out of its own. Asked when the menu opens. */
+  places?(): readonly RowPlaces[]
 }
 
 /** Other lists a row can be put into, under one heading. */
@@ -38,7 +38,6 @@ export interface RowPlaces {
 const escapeMnemonic = (label: string): string => label.replaceAll('_', '__')
 
 export function rowMenu(options: RowMenuOptions): Gtk.MenuButton {
-  const { index, length } = options
   const button = new Gtk.MenuButton({
     iconName: 'view-more-symbolic',
     tooltipText: _('More actions'),
@@ -47,6 +46,20 @@ export function rowMenu(options: RowMenuOptions): Gtk.MenuButton {
     widthRequest: TARGET_PX,
     heightRequest: TARGET_PX,
   })
+  quietTip(button)
+  // A menu costs as much as the rest of the head of a card, and most are never opened.
+  let isFilled = false
+  button.set_create_popup_func(() => {
+    if (!isFilled) fillMenu(button, options)
+    isFilled = true
+  })
+  // GTK holds the function, and it reaches the list the row is in.
+  signalsOf(button).onEnd(() => button.set_create_popup_func(null))
+  return button
+}
+
+function fillMenu(button: Gtk.MenuButton, options: RowMenuOptions): void {
+  const { index, length } = options
   const group = new Gio.SimpleActionGroup()
   const add = (name: string, enabled: boolean, run: () => void) => {
     const action = new Gio.SimpleAction({ name, enabled })
@@ -63,7 +76,7 @@ export function rowMenu(options: RowMenuOptions): Gtk.MenuButton {
   move.append(_('Move up'), 'row.move-up')
   move.append(_('Move down'), 'row.move-down')
   menu.append_section(null, move)
-  options.places?.forEach(({ title, choices }, i) => {
+  options.places?.().forEach(({ title, choices }, i) => {
     const section = Gio.Menu.new()
     choices.forEach(({ label, enabled = true, choose }, j) => {
       add(`place-${i}-${j}`, enabled, choose)
@@ -76,10 +89,8 @@ export function rowMenu(options: RowMenuOptions): Gtk.MenuButton {
   change.append(options.removeLabel, 'row.remove')
   menu.append_section(null, change)
 
-  button.set_menu_model(menu)
-  quietTip(button)
   button.insert_action_group('row', group)
-  return button
+  button.set_menu_model(menu)
 }
 
 /** The row being dragged; one per widget that owns rows. */
