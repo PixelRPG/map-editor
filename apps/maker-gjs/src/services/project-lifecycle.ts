@@ -4,6 +4,7 @@ import { gettext as _ } from 'gettext'
 import { ProjectFileError } from '@pixelrpg/engine'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { chooseProjectFile, type WayOut } from './project-dialogs.ts'
+import { putLeftOversAway } from './left-over-files.ts'
 import { type LoadedProject, loadProjectAsAtlas, gameName } from './project-loader.ts'
 import { nextFreeGameDir } from './new-game-folder.ts'
 import { nameNewGame } from './new-game-names.ts'
@@ -215,7 +216,11 @@ export class ProjectLifecycle {
       // Again for edits made while it loaded: from here on the old project is gone.
       if (!(await this.mayGo('other-game'))) return 'stayed'
       // What is shared is the game that was open until now.
-      if (!options.shared) void this.ctx.leaveSession()
+      if (!options.shared) {
+        void this.ctx.leaveSession()
+        // Before anything can be edited: what is on disk is then all there is.
+        putLeftOversAway(GLib.path_get_dirname(projectPath))
+      }
       this.ctx.setShareEnabled(true)
       this.ctx.adoptProject(project)
       this.ctx.setProject(project)

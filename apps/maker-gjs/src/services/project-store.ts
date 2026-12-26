@@ -755,8 +755,9 @@ export class ProjectStore {
 
   /**
    * Copy a picture for the windows into the project, `bytes` being checked
-   * already. Nothing is drawn from it until {@link setUi} names it. Files are
-   * never removed: Undo and other people's projects may still name them.
+   * already. Nothing is drawn from it until {@link setUi} names it. One
+   * nothing names any more goes with `putLeftOversAway`, not before: Undo and
+   * other people's projects may still name it.
    */
   addSkinPicture(bytes: Uint8Array): ImageReference | null {
     const resource = this.resource
@@ -1540,8 +1541,8 @@ export class ProjectStore {
 
   /**
    * Copy a picture for the title page into the project, `png` being checked
-   * already. Nothing shows it until {@link setTitle} names it. Files are never
-   * removed: Undo and other people's projects may still name them.
+   * already. Nothing shows it until {@link setTitle} names it. One nothing
+   * names any more goes with `putLeftOversAway`, as in {@link addSkinPicture}.
    */
   addTitlePicture(name: string, png: Uint8Array): ImageReference | null {
     const resource = this.resource
