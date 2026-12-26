@@ -59,6 +59,32 @@ export const DEFAULT_PROJECT_STORE_IO: ProjectStoreIo = {
   regrownSheet,
 }
 
+/**
+ * Whether `file` lies in the folder of the game at `projectPath` itself: a game
+ * can come from somebody else, and a link in it can lead anywhere on this disk.
+ * The folder may be reached through one.
+ */
+function isInGame(io: Pick<ProjectStoreIo, 'pathInFolder'>, projectPath: string, file: string): boolean {
+  const folder = projectPath.slice(0, projectPath.lastIndexOf('/') + 1)
+  return file.startsWith(folder) && io.pathInFolder(folder, file.slice(folder.length)) !== null
+}
+
+/** `io` that writes and deletes in the folder of the open game only. What is refused answers `false`, as a full disk does. */
+export function insideGame(io: ProjectStoreIo, projectPath: () => string | undefined): ProjectStoreIo {
+  const inside = (file: string, change: () => boolean): boolean => {
+    if (isInGame(io, projectPath() ?? '', file)) return change()
+    console.warn('[project-store-persistence] This is outside the folder of the game, not touched:', file)
+    return false
+  }
+  return {
+    ...io,
+    writeText: (path, text) => inside(path, () => io.writeText(path, text)),
+    writeBinary: (path, bytes) => inside(path, () => io.writeBinary(path, bytes)),
+    copy: (from, to) => inside(to, () => io.copy(from, to)),
+    remove: (path) => inside(path, () => io.remove(path)),
+  }
+}
+
 /** The three filenames a project sprite set owns. */
 export interface SpriteSetPaths {
   /** Descriptor-relative image filename (`<id>.png`) — what `data.image.path` carries. */
@@ -140,9 +166,7 @@ export function mapPaths(projectPath: string, id: string, named?: string): MapPa
  * `.json` in its folder, not behind a link, and not the project file itself.
  */
 export function isMapFileOf(io: Pick<ProjectStoreIo, 'pathInFolder'>, projectPath: string, file: string): boolean {
-  const folder = projectPath.slice(0, projectPath.lastIndexOf('/') + 1)
-  if (!file.startsWith(folder) || file === projectPath || !file.endsWith('.json')) return false
-  return io.pathInFolder(folder, file.slice(folder.length)) !== null
+  return file !== projectPath && file.endsWith('.json') && isInGame(io, projectPath, file)
 }
 
 /**
