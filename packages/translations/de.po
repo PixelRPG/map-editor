@@ -283,6 +283,12 @@ msgstr[0] "%d weiterer Schritt"
 msgstr[1] "%d weitere Schritte"
 
 #, javascript-format
+msgid "%d more task that nobody can finish"
+msgid_plural "%d more tasks that nobody can finish"
+msgstr[0] "%d weitere Aufgabe, die niemand schaffen kann"
+msgstr[1] "%d weitere Aufgaben, die niemand schaffen kann"
+
+#, javascript-format
 msgid "%d more thing is like that."
 msgid_plural "%d more things are like that."
 msgstr[0] "%d anderes Ding ist auch so."
@@ -1638,6 +1644,9 @@ msgstr "Nimm dort zuerst einen anderen Klang. Dann kannst du diesen entfernen."
 msgid "Choose drawings"
 msgstr "Zeichnungen auswählen"
 
+msgid "Choose for each when it is done."
+msgstr "Wähle für jede, wann sie erledigt ist."
+
 msgid "Choose one from your computer."
 msgstr "Wähle eins von deinem Computer."
 
@@ -2579,6 +2588,11 @@ msgstr "Geht an und aus"
 msgid "Goes to"
 msgstr "Führt nach"
 
+#. Translators: %s is the name of a map; for a door.
+#, javascript-format
+msgid "Goes to %s"
+msgstr "Führt nach %s"
+
 #. No "›": the entry opens a dialog, and §5.5's chevron described a
 #. submenu the flow does not use.
 msgid "Goes to…"
@@ -3488,6 +3502,9 @@ msgstr "Mehr"
 msgid "More actions"
 msgstr "Weitere Aktionen"
 
+msgid "More gates and doors use it up than your game has."
+msgstr "Mehr Tore und Türen verbrauchen ihn, als dein Spiel hat."
+
 msgid "More hearts"
 msgstr "Mehr Herzen"
 
@@ -3877,6 +3894,13 @@ msgstr "In dieses Spiel passt gerade niemand mehr hinein. Versuch es noch einmal
 
 msgid "Nobody else is here yet."
 msgstr "Noch ist niemand sonst hier."
+
+#. Translators: about items of the game, like a letter or a key.
+#, javascript-format
+msgid "Nobody gives %d more item"
+msgid_plural "Nobody gives %d more items"
+msgstr[0] "Niemand gibt %d weiteren Gegenstand"
+msgstr[1] "Niemand gibt %d weitere Gegenstände"
 
 #. Translators: %s is an item of the game, like a letter or a key.
 #, javascript-format
@@ -5328,6 +5352,9 @@ msgstr "Manche Kacheln sind Wände"
 msgid "Somebody"
 msgstr "Jemand"
 
+msgid "Somebody asks for each of them. Let somebody give it, or put it on a map."
+msgstr "Nach jedem davon fragt jemand. Lass ihn jemanden geben oder leg ihn auf eine Karte."
+
 msgid "Somebody changed these actions by hand. Change them above."
 msgstr "Jemand hat diese Aktionen von Hand geändert. Ändere sie oben."
 
@@ -5865,6 +5892,12 @@ msgstr "Das Spiel beginnt jetzt auf „%s“"
 msgid "The game remembers"
 msgstr "Das Spiel merkt sich"
 
+msgid "The game remembers it"
+msgstr "Das merkt sich das Spiel"
+
+msgid "The game remembers nothing yet."
+msgstr "Das Spiel merkt sich noch nichts."
+
 msgid "The game remembers nothing yet. As soon as it does, it stands here."
 msgstr "Das Spiel merkt sich noch nichts. Sobald es das tut, steht es hier."
 
@@ -6088,6 +6121,12 @@ msgstr "Es gibt noch keine Klänge."
 
 msgid "There are no things on the maps yet."
 msgstr "Auf den Karten gibt es noch keine Dinge."
+
+#, javascript-format
+msgid "There are not enough of %d more item"
+msgid_plural "There are not enough of %d more items"
+msgstr[0] "Von %d weiteren Gegenstand gibt es nicht genug"
+msgstr[1] "Von %d weiteren Gegenständen gibt es nicht genug"
 
 #. Translators: %s is an item of the game, like a key.
 #, javascript-format

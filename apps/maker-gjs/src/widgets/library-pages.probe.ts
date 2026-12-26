@@ -199,3 +199,22 @@ export function deleteTheOpenOne(isPhone: boolean) {
   window.destroy()
   return { before, ...after }
 }
+
+/** The second lines of two people of one name, before and after one of them is put on a map. */
+export function linesOfTwoMums(): string[][] {
+  Adw.init()
+  const view = new ObjectsView()
+  const close = shown(view)
+  let standsOn: string[] = []
+  view.marksOf = () => new Map([['b', { leadsTo: ['Cave'], standsOn }]])
+  view.setObjects(['a', 'b'].map(person))
+  settle()
+  const lines = () =>
+    [...(view as unknown as { _rows: Map<string, Adw.ActionRow> })._rows.values()].map((r) => r.subtitle)
+  const before = lines()
+  standsOn = ['Village', 'Forest', 'Lake']
+  view.refreshMarks()
+  const answer = [before, lines()]
+  close()
+  return answer
+}

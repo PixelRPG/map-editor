@@ -402,12 +402,13 @@ export function openThing(
       await settle()
     },
     async makeFlag(name: string) {
-      const flag = openCardOf(row<Adw.ComboRow>('What'))
-      const model = flag?.model as Gtk.StringList
-      const words = Array.from({ length: model.get_n_items() }, (_unused, i) => model.get_string(i))
+      const flag = openCardOf(row<Adw.ActionRow>('What'))
       flag?.grab_focus()
-      flag?.set_selected(words.indexOf('New…'))
+      flag?.emit('activated')
       await settle()
+      const list = window.get_visible_dialog()
+      if (list) find<Adw.ActionRow>(list, titled('New…'))?.emit('activated')
+      await until(() => window.get_visible_dialog() instanceof Adw.AlertDialog)
       const dialog = window.get_visible_dialog() as Adw.AlertDialog
       const entry = find<Gtk.Entry>(dialog.extraChild as Gtk.Widget, (w) => w instanceof Gtk.Entry)
       entry?.set_text(name)

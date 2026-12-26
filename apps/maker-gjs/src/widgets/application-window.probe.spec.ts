@@ -366,6 +366,11 @@ export default async () => {
       expect(answer).toStrictEqual({ targetMapId: 'house', addDoorBack: true })
     })
 
+    await it('has the current one of thirty maps at the top, and finds the others by name', async () => {
+      const list = { first: 'Map 17', hits: 11 }
+      expect(probe.longListsOfMaps()).toStrictEqual([list, list])
+    })
+
     await it('offers a room to go inside, first for the door of a house', async () => {
       const house = probe.doorToNewRoom(true)
       expect(house).toStrictEqual({

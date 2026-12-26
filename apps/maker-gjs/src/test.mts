@@ -19,6 +19,7 @@ import peopleAskedForSuite from './services/people-asked-for.spec.js'
 import answersAskedForSuite from './services/answers-asked-for.spec.js'
 import thingsStepsNeedSuite from './services/things-steps-need.spec.js'
 import findInGameSuite from './services/find-in-game.model.spec.js'
+import tellApartSuite from './services/tell-apart.spec.js'
 import findReturnSuite from './services/find-return.spec.js'
 import playFromStartSuite from './services/play-from-start.spec.js'
 import windowActionsSuite from './actions/window-actions.gjs.spec.js'
@@ -439,6 +440,7 @@ const PARTS = {
     thingsStepsNeedSuite,
     playFromStartSuite,
     findInGameSuite,
+    tellApartSuite,
     findReturnSuite,
     windowActionsSuite,
     newGameFolderSuite,

@@ -206,20 +206,23 @@ Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORT
 
 ### Finding things in a game
 
-`win.find` opens one field over one list (`FindInGame`). `GameIndex` (`services/find-in-game.model.ts`) knows by word: maps, what stands on them, what stands nowhere yet, tasks, items, and the words somebody says. The words come from `textPlaces`, the source of the Languages page, and `usageOwnerLookup` says whose they are.
+`win.find` opens one field over one list (`FindInGame`). `GameIndex` (`services/find-in-game.model.ts`) knows by word: maps, what stands on them, what stands nowhere yet, tasks, items, scenes, what the game remembers, own sounds, and the words somebody says. The words come from `textPlaces`, the source of the Languages page, and `usageOwnerLookup` says whose they are.
 
 - **How a word finds** is `utils/find-words.ts`: from the start of a word, never from its middle; "Brücke" also as "Bruecke" and "Brucke". The whole text comes first, a whole word before one that only begins like this, names before spoken words. Only where nothing is found at all, `meantWords` forgives one slip (a letter too many, too few, wrong, or two swapped) in words of four letters and more; every search goes through it, and Find says that it guessed.
 - **One row for one thing on one map.** Three trees are one row, and each tap goes to the next of them (`linkOf`).
-- **A row is an action** that exists anyway (`focus-placement`, `open-scene-by-id`, the pages of a task and an item), so a tap lands where a deep link does.
+- **A door is found by where it leads, too** ("Forest → Cave"), below everything that is called so. The same door of the Library with two targets on one map is two rows (`doorTargetOf`).
+- **A row is an action** that exists anyway (`focus-placement`, `open-scene-by-id`, the pages of a task, an item and a scene), so a tap lands where a deep link does. What has no page of its own is a row in its list on the Game page (`listed`).
 - **The list is built from the game as it is**, again with every change of it, also a friend's. A tap asks once more: what is gone says so and leads nowhere.
 - **Without a word** it shows every map with what is on it, the one worked on last first; a full map leaves room for the others.
-- **The way back** is `FindReturn`: where they searched, for as long as nobody goes elsewhere. `leave-found` in [the back order](responsive-chrome.md#the-back-order) reads it; on wide a toast offers it too.
+- **The way back** is `FindReturn`: where they searched, for as long as nobody goes elsewhere. `leave-found` in [the back order](responsive-chrome.md#the-back-order) reads it; on wide a toast offers it too. On a phone the header of a page that covers its list has a back of its own, `win.back`, and a "Find" (`CoveringPageButtons`): the back of `Adw.HeaderBar` only slides to the list.
 - **On the page of a thing** "On maps" (`OnMapsGroup`) asks the same `placesOnMaps` and leads the same way.
+- **In the Library** a door says where it leads, and things that share a name say where they stand (`marksOf` in `services/tell-apart.ts`). All others need only their name.
+- **A list of choices has a search** from `SEARCHABLE_FROM` rows on, the lists of maps, of flags and of tasks as well. In a list of maps the current one stands first.
 
 **One way leads to what a link is about**: the window's `goTo(link)`, for "Find", the Checkup, "Used in" and the texts of a language.
 
 - **A thing on a map** is chosen, its page is the one shown, nothing is in the hand that would paint with the next tap, and a yellow frame says "here" for 2.8 s (`markFound`; it does not pulse where less motion is wanted). The camera moves only if the thing is out of sight, and shows no more beside the map than it must (`EditorCamera.goTo`). On a phone the page stays down, or it would lie over the thing.
-- **A row of a page**: a link may carry one (`LinkRow` in `services/link-row.ts`): a text by its path, the step that names a flag or an item, a step itself, the condition of a state, or the button that mends a thing nothing sets off (`revealNamed`, by the name of the widget). It is looked up when somebody goes there and not before, so it is right after an edit. `revealAction` opens the pages on the way to a step, `revealWords` finds the field of a text, opens the rows around it and puts the cursor into it.
+- **A row of a page**: a link may carry one (`LinkRow` in `services/link-row.ts`): a text by its path, the step that names a flag or an item, a step itself, the condition of a state, the button that mends a thing nothing sets off (`revealNamed`, by the name of the widget), or a row in a list of the Game page, which opens (`openNamed`). It is looked up when somebody goes there and not before, so it is right after an edit. `revealAction` opens the pages on the way to a step, `revealWords` finds the field of a text, opens the rows around it and puts the cursor into it.
 
 A map in a list has its picture (`mapPicture`): the bake of `MapPreview`, made once per map, in short pieces between frames, and kept.
 
@@ -272,7 +275,7 @@ Full view waits the same way: a hidden editor is built again when somebody comes
 pressed. The card itself, its line of words and its place in the list are there from the start. Whoever looks for a
 field in a closed card by code calls `fillNow` first, as `revealWords` does for Find.
 
-A finding of the Checkup about several opens to name each, with its own way there (`CheckupRow.places`, `buildCheckupGroup`). A row that counts others has to carry them.
+A finding of the Checkup about several opens to name each, with its own way there (`CheckupRow.places`, `buildCheckupGroup`). A row that counts others has to carry them. A kind with a row for each has at most `CHECKUP_MAX_ROWS_PER_KIND` of them; one more row counts and names the rest, and none is dropped.
 
 ### Can the game be finished?
 
