@@ -3,7 +3,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { Logger } from 'excalibur'
 import { memorySaves } from '../services/memory-save-store.ts'
-import { applyEntityUpsert, applyFlagUpsert, applyRoutineUpsert } from '../sync/project-operations.ts'
+import { applyEntityUpsert, applyFlagUpsert, applyItemUpsert, applyRoutineUpsert } from '../sync/project-operations.ts'
 import type { ActionData, EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
 import { DOM_AVAILABLE, open, place } from './played-project.ts'
@@ -32,6 +32,7 @@ async function play(...actions: ActionData[]) {
   } as unknown as EntityDefinition)
   for (const id of ['gifts', 'talks', 'extra'])
     applyFlagUpsert(data, { id, name: id, kind: 'number', initial: 0, scope: 'game' })
+  applyItemUpsert(data, { id: 'flower', name: 'Flower', kind: 'thing' })
   applyRoutineUpsert(data, { id: 'again', name: 'Again', actions: [add('extra', true)] })
   maps.room.objectPlacements = [place('g1', 4, 'granny'), place('g2', 5, 'granny')]
   maps.cave.objectPlacements = []
@@ -46,6 +47,10 @@ async function play(...actions: ActionData[]) {
       const { gifts, talks, extra } = engine.getRuntimeSnapshot()?.flags ?? {}
       return { gifts, talks, extra }
     },
+    flowers: (qty?: number) =>
+      qty === undefined
+        ? (engine.getRuntimeSnapshot()?.players.local?.bag.flower ?? 0)
+        : engine.setBagItem('local', 'flower', qty),
     async comeBack() {
       for (const map of ['cave', 'room']) {
         await engine.loadMap(map, { keepRuntimeMode: true, spawnOverride: { tileX: 0, tileY: 3, facing: 'left' } })
@@ -89,6 +94,46 @@ export default async () => {
       game.frame(5)
       await game.comeBack()
       expect(game.counts().gifts).toBe(2)
+    })
+
+    /** Asks for a flower and takes it: "Then" counts a talk, "Otherwise" an extra. */
+    const wantsFlower = (once?: boolean): ActionData => ({
+      id: 'if',
+      type: 'if',
+      condition: { type: 'has-item', itemId: 'flower' },
+      // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+      then: [
+        { id: 'take', type: 'take-item', itemId: 'flower', ...(once && { once }) },
+        { ...add('gifts', true), id: 'gift' },
+        { ...add('talks'), id: 'thanks' },
+      ],
+      otherwise: [{ ...add('extra'), id: 'ask' }],
+    })
+
+    await it('is asked for no more once it was handed over, and the save knows', async () => {
+      const game = await play(wantsFlower(true))
+      expect(game.counts()).toStrictEqual({ gifts: 0, talks: 0, extra: 2 })
+      // One for the first of the two; each of them remembers for itself.
+      game.flowers(1)
+      await game.comeBack()
+      expect([game.counts(), game.flowers()]).toStrictEqual([{ gifts: 1, talks: 1, extra: 3 }, 0])
+      const file = await game.save()
+      // Another flower stays with the hero as far as the first is concerned.
+      game.flowers(2)
+      await game.comeBack()
+      expect([game.counts(), game.flowers()]).toStrictEqual([{ gifts: 2, talks: 3, extra: 3 }, 1])
+      await game.engine.loadSave(file)
+      game.frame(5)
+      await game.comeBack()
+      expect(game.counts()).toStrictEqual({ gifts: 1, talks: 2, extra: 4 })
+    })
+
+    await it('is asked for every time without the mark, as in a game from before', async () => {
+      const game = await play(wantsFlower())
+      game.flowers(2)
+      await game.comeBack()
+      await game.comeBack()
+      expect([game.counts(), game.flowers()]).toStrictEqual([{ gifts: 2, talks: 2, extra: 4 }, 0])
     })
 
     await it('leaves a list without the mark as it was, in the run and in the save', async () => {

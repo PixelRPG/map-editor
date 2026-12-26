@@ -246,6 +246,26 @@ export function openThing(
       return line?.get_mapped() === true
     },
     offers: (title: string) => row(title)?.get_mapped() === true,
+    states: () => thing.states,
+    /** Whether the words `text` stand anywhere on the page. */
+    hints: (text: string) => find(editor, (w) => w instanceof Gtk.Label && w.label === text && w.get_mapped()) !== null,
+    async goTo(action: string) {
+      editor.revealAction({ path: [], action })
+      await settle()
+    },
+    /** What stands in the row of a talk that has the focus; `null` when none has. */
+    focusedWords() {
+      const group = find(editor, (w) => w instanceof TalkGroup)
+      const at = window.get_focus()
+      const held = group && at ? at.get_ancestor(Adw.EntryRow.$gtype) : null
+      return group && held?.is_ancestor(group) ? (held as Adw.EntryRow).text : null
+    },
+    /** Press the button `label` at the end of the row `title`. */
+    async pressIn(title: string, label: string) {
+      const held = row(title)
+      if (held) find<Gtk.Button>(held, (w) => w instanceof Gtk.Button && w.label === label)?.emit('clicked')
+      await settle()
+    },
     /** Press the small switch at the end of the text row `title`. */
     async switchLanguage(title: string) {
       const entry = row(title)

@@ -316,6 +316,18 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('Nothing happens when your hero talks to them. Write some words.')}`,
       }
     }
+    case 'empty-line': {
+      const { name, mapName, others } = fact
+      return {
+        title:
+          others === 0
+            ? _('“%s” has an empty line').replace('%s', () => name)
+            : ngettext('“%s” and %d more have an empty line', '“%s” and %d more have an empty line', others)
+                .replace('%d', String(others))
+                .replace('%s', () => name),
+        subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('Nothing is said there. Write some words.')}`,
+      }
+    }
     case 'gold-in-vain': {
       const { name, mapName, others } = fact
       return {

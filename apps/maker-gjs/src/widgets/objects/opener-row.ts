@@ -7,7 +7,8 @@ import { type GameSwitch, NEW_SWITCH, switchValue } from '../../services/openers
 /** Everything that can open a gate or a door. */
 export interface Openers {
   readonly items: readonly ItemChoice[]
-  readonly switches?: readonly GameSwitch[]
+  /** `null` where no switch can open it. */
+  readonly switches?: readonly GameSwitch[] | null
   readonly pictureSheet?: ComponentRefOptions['pictureSheet']
 }
 
@@ -24,8 +25,8 @@ export function openerRow(
   const heading = _('Switches')
   const choices = [
     ...items,
-    ...switches.map(({ flag, name, picture }) => ({ value: switchValue(flag), label: name, picture, heading })),
-    { value: NEW_SWITCH, label: _('A new switch'), heading },
+    ...(switches ?? []).map(({ flag, name, picture }) => ({ value: switchValue(flag), label: name, picture, heading })),
+    ...(switches ? [{ value: NEW_SWITCH, label: _('A new switch'), heading }] : []),
   ]
   return itemPickerRow({ items: choices, pictureSheet }, current, _('What opens it?'), onPick, _('A new key'))
 }

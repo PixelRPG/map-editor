@@ -2987,9 +2987,8 @@ msgstr "Dort ist es im Spiel schwarz. Wenn du das nicht willst, male darüber."
 msgid "It is defeated"
 msgstr "Wenn es besiegt ist"
 
-#. Translators: "Otherwise" is the second list of an "Only if" step.
-msgid "It is no longer in the bag then. The next time, “Otherwise” happens."
-msgstr "Dann ist es nicht mehr im Beutel. Beim nächsten Mal geschieht, was unter „Sonst“ steht."
+msgid "It is no longer in the bag then."
+msgstr "Dann ist es nicht mehr im Beutel."
 
 #. Translators: %s is the name of a map.
 #, javascript-format
@@ -4075,6 +4074,9 @@ msgstr "Noch hakt nichts im Spiel sie ab. Wähle, wann sie erledigt ist."
 msgid "Nothing is deleted — their settings stay, and start working again the moment you turn this back on."
 msgstr "Nichts wird gelöscht — die Einstellungen bleiben und wirken wieder, sobald du das erneut einschaltest."
 
+msgid "Nothing is said there. Write some words."
+msgstr "Dort sagt niemand etwas. Schreib ein paar Worte."
+
 #, javascript-format
 msgid "Nothing leads to %s"
 msgstr "Nichts führt zu %s"
@@ -4247,6 +4249,10 @@ msgstr "Auf dieser Karte"
 msgid "On which map?"
 msgstr "Auf welcher Karte?"
 
+#. Translators: "Then" is the first list of an "Only if" step.
+msgid "Once is enough. After that, “Then” happens without it."
+msgstr "Einmal reicht. Danach geschieht auch ohne, was unter „Dann“ steht."
+
 msgid "Once more"
 msgstr "Noch einmal"
 
@@ -4258,6 +4264,9 @@ msgstr "Danach ist eines aus deinem Beutel weg."
 
 msgid "One layer is locked or hidden, so its part is missing."
 msgstr "Eine Ebene ist gesperrt oder versteckt, darum fehlt ihr Teil."
+
+msgid "One line is still empty. Write some words there."
+msgstr "Eine Zeile ist noch leer. Schreib dort ein paar Worte hinein."
 
 #, javascript-format
 msgid "One more friend can join with this code."
@@ -4282,6 +4291,9 @@ msgstr "Zwiebelhaut"
 
 msgid "Only a hero who has it can go through. The door keeps it."
 msgstr "Nur wer das hat, kommt durch. Die Tür behält es."
+
+msgid "Only a hero who has it can open the gate. The gate keeps it."
+msgstr "Nur wer das hat, kann das Tor öffnen. Das Tor behält es."
 
 msgid "Only for trying things out. They are gone when the test run ends."
 msgstr "Nur zum Ausprobieren. Sie sind weg, wenn der Testlauf endet."
@@ -4346,6 +4358,9 @@ msgstr "Für alle offen"
 
 msgid "Open it"
 msgstr "Öffnen"
+
+msgid "Open it with a switch?"
+msgstr "Mit einem Schalter öffnen?"
 
 msgid "Open map"
 msgstr "Karte öffnen"
@@ -5386,6 +5401,9 @@ msgstr "Jemand, den es nicht mehr gibt"
 msgid "Something else"
 msgstr "Etwas anderes"
 
+msgid "Something else opens it"
+msgstr "Etwas anderes öffnet es"
+
 msgid "Something happens when your hero walks here."
 msgstr "Etwas passiert, wenn deine Spielfigur hierhin läuft."
 
@@ -6023,6 +6041,10 @@ msgstr "Die Musik hört auf"
 
 msgid "The new way is set"
 msgstr "Der neue Weg ist fertig"
+
+#. Translators: "Otherwise" is the second list of an "Only if" step.
+msgid "The next time, “Otherwise” happens again."
+msgstr "Beim nächsten Mal geschieht wieder, was unter „Sonst“ steht."
 
 msgid "The part of the figure that others bump into. It is the same in every picture."
 msgstr "Der Teil der Figur, an den andere stoßen. Er ist in jedem Bild gleich."
@@ -6778,6 +6800,10 @@ msgstr "Wände"
 msgid "Wanders around"
 msgstr "Läuft herum"
 
+#. Translators: whether somebody wants an item again and again, like a shopkeeper, or only once.
+msgid "Wants it every time"
+msgstr "Will es jedes Mal haben"
+
 msgid "Water"
 msgstr "Wasser"
 
@@ -7236,6 +7262,9 @@ msgstr "Du hast dieses Spiel zusammen mit %s gebaut."
 msgid "You can bring the map back for %d days."
 msgstr "Du kannst die Karte %d Tage lang zurückholen."
 
+msgid "You can choose something else in the Library."
+msgstr "In der Bibliothek kannst du etwas anderes auswählen."
+
 #, javascript-format
 msgid "You can play it all the same. Once somebody does “%s”, this page checks the way there, too."
 msgstr "Du kannst es trotzdem spielen. Sobald bei jemandem „%s“ vorkommt, prüft diese Seite auch den Weg dorthin."
@@ -7693,6 +7722,12 @@ msgstr[0] "„%s“ und %d weitere Figur können nicht besiegt werden"
 msgstr[1] "„%s“ und %d weitere Figuren können nicht besiegt werden"
 
 #, javascript-format
+msgid "“%s” and %d more have an empty line"
+msgid_plural "“%s” and %d more have an empty line"
+msgstr[0] "„%s“ und %d weitere Sache haben eine leere Zeile"
+msgstr[1] "„%s“ und %d weitere Sachen haben eine leere Zeile"
+
+#, javascript-format
 msgid "“%s” and %d more have nothing to say"
 msgid_plural "“%s” and %d more have nothing to say"
 msgstr[0] "„%s“ und %d weitere Sache haben nichts zu sagen"
@@ -7758,6 +7793,10 @@ msgstr "„%s“ führt ins Leere"
 #, javascript-format
 msgid "“%s” goes to the bin. Until somebody empties it, you can bring the game back."
 msgstr "„%s“ kommt in den Papierkorb. Bis ihn jemand leert, kannst du das Spiel zurückholen."
+
+#, javascript-format
+msgid "“%s” has an empty line"
+msgstr "„%s“ hat eine leere Zeile"
 
 #. Translators: %s is a person or a thing that has an item.
 #, javascript-format

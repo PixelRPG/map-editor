@@ -4,12 +4,15 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
+import type { Actor } from 'excalibur'
 import {
   ActionRunComponent,
   CollisionComponent,
   EntityStatesComponent,
   PlacementIdComponent,
+  TileTransformComponent,
 } from '../components/index.ts'
+import { actorFootOffset } from '../services/actor-tile.ts'
 import { memorySaves } from '../services/memory-save-store.ts'
 import { applyEntityUpsert, applyFlagUpsert, applyGameSystemsSet, applyItemUpsert } from '../sync/project-operations.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
@@ -74,6 +77,13 @@ const gateOfLever = opening('lever-gate', 'lever', [
   { id: 'shut', type: 'show-text', text: 'Something else opens it.' },
 ])
 
+/** Somebody who can walk. */
+const wolf = {
+  id: 'wolf',
+  name: 'wolf',
+  components: [{ type: 'collision' }, { type: 'movement', tilesPerSec: 4 }],
+} as unknown as EntityDefinition
+
 const openDoor = { id: 'open', type: 'set-flag', flag: 'door-open', value: true }
 const toCave = { type: 'teleport', targetMapId: 'cave', targetTileX: 4, targetTileY: 3 }
 
@@ -125,6 +135,7 @@ async function play(actions: unknown[] = [openDoor], target: Record<string, unkn
   applyFlagUpsert(data, { id: 'lever', name: 'Lever is on', kind: 'yes-no', initial: false, scope: 'game' })
   applyEntityUpsert(data, lever)
   applyEntityUpsert(data, gateOfLever)
+  applyEntityUpsert(data, wolf)
   applyGameSystemsSet(data, { 'combat-action': { enabled: false } })
   maps.room.objectPlacements = [
     place('g1', 1, 'gate'),
@@ -134,6 +145,9 @@ async function play(actions: unknown[] = [openDoor], target: Record<string, unkn
     place('w1', 5, 'way'),
     place('g3', 6, 'lever-gate'),
     place('s1', 7, 'lever'),
+    // On the map, with room to stand in and to walk on.
+    { ...place('g5', 3, 'lever-gate'), tileY: 3 },
+    { ...place('w2', 1, 'wolf'), tileY: 5 },
   ]
   maps.cave.objectPlacements = [place('g4', 1, 'lever-gate')]
   await engine.loadMap('room')
@@ -171,6 +185,31 @@ async function play(actions: unknown[] = [openDoor], target: Record<string, unkn
     /** Open by its state, and no longer in the way. */
     isOpen: (id: string) =>
       thing(id).get(EntityStatesComponent)?.activeStateId === 'open' && !thing(id).has(CollisionComponent),
+    isBlocked: () => game.scene().mapResource.getTileMapForPlane('ground')?.getTile(3, 3)?.isSolid,
+    /** Put the hero's feet there, in tiles: 3.5 is the middle of tile 3. */
+    stand(x: number, y: number) {
+      const hero = game.heroes()[0] as Actor
+      hero.pos.x = x * 16
+      hero.pos.y = y * 16 - actorFootOffset(hero)
+      game.frame(3)
+    },
+    /** Lead somebody to a tile, as their own walk does. */
+    lead(id: string, tileX: number, tileY: number) {
+      const who = thing(id) as Actor
+      who.pos.x = (tileX + 0.5) * 16
+      who.pos.y = (tileY + 0.5) * 16
+      Object.assign(who.get(TileTransformComponent), { tileX, tileY })
+      engine.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: who.id })
+      game.frame(3)
+    },
+    async saveAndLoad() {
+      engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      await settled()
+      const content = await engine.saveStore?.read('1')
+      if (!content || !('file' in content)) throw new Error('nothing was saved')
+      await engine.loadSave(content.file)
+      game.frame(3)
+    },
     talks: (id: string) => thing(id).has(ActionRunComponent),
     keys: () => engine.getRuntimeSnapshot()?.players.local?.bag.key ?? 0,
     mapId: () => engine.currentMapId,
@@ -249,6 +288,73 @@ export default async () => {
       await game.engine.loadMap('room', { keepRuntimeMode: true })
       game.frame(3)
       expect(game.isOpen('g3')).toBe(true)
+    })
+  })
+
+  await describe('a gate that shuts while somebody stands in it', async () => {
+    if (!DOM_AVAILABLE) return
+
+    /** The lever is on and off again, with `enter` between the two. */
+    const shutOn = async (enter: (game: Awaited<ReturnType<typeof play>>) => void) => {
+      const game = await play()
+      await game.use('s1')
+      enter(game)
+      await game.use('s1')
+      return game
+    }
+
+    await it('stays open until the hero is off its tile', async () => {
+      const game = await shutOn(({ stand }) => stand(3.5, 3.5))
+      expect([game.isOpen('g5'), game.isBlocked()]).toStrictEqual([true, false])
+      // One foot is still in it.
+      game.stand(3.5, 4.1)
+      expect(game.isOpen('g5')).toBe(true)
+      game.stand(3.5, 4.3)
+      expect([game.isOpen('g5'), game.isBlocked()]).toStrictEqual([false, true])
+    })
+
+    await it('shuts at once on a hero who stands beside it', async () => {
+      const game = await shutOn(({ stand }) => stand(3.5, 4.3))
+      expect(game.isOpen('g5')).toBe(false)
+    })
+
+    await it('stays open when the switch is on again before they leave', async () => {
+      const game = await shutOn(({ stand }) => stand(3.5, 3.5))
+      await game.use('s1')
+      game.stand(3.5, 4.5)
+      expect(game.isOpen('g5')).toBe(true)
+    })
+
+    await it('waits for somebody else who walks', async () => {
+      const game = await shutOn(({ lead }) => lead('w2', 3, 3))
+      expect(game.isOpen('g5')).toBe(true)
+      game.lead('w2', 3, 4)
+      expect([game.isOpen('g5'), game.isBlocked()]).toStrictEqual([false, true])
+    })
+
+    await it('is open for a hero who was saved in it', async () => {
+      const game = await shutOn(({ stand }) => stand(3.5, 3.5))
+      await game.saveAndLoad()
+      expect([game.isOpen('g5'), game.isBlocked()]).toStrictEqual([true, false])
+      game.stand(3.5, 4.5)
+      expect([game.isOpen('g5'), game.isBlocked()]).toStrictEqual([false, true])
+    })
+
+    await it('is open for a hero who begins in it, also after a restart', async () => {
+      const game = await play()
+      applyEntityUpsert(game.data, {
+        id: 'start',
+        name: 'start',
+        components: [{ type: 'spawn-point', spawnId: 'player' }],
+      } as unknown as EntityDefinition)
+      game.maps.room.objectPlacements?.push({ ...place('start', 3), tileY: 3 })
+      for (let time = 0; time < 2; time++) {
+        await game.engine.newGame('room')
+        game.frame(3)
+        expect([game.isOpen('g5'), game.isBlocked()]).toStrictEqual([true, false])
+        game.stand(3.5, 4.5)
+        expect(game.isOpen('g5')).toBe(false)
+      }
     })
   })
 

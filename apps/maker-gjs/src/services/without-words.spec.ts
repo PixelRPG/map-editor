@@ -7,7 +7,7 @@ import zeldaLike from '../../../../games/zelda-like/game-project.json' with { ty
 import kokiri from '../../../../games/zelda-like/maps/kokiri-forest.json' with { type: 'json' }
 import treeHouse from '../../../../games/zelda-like/maps/tree-house.json' with { type: 'json' }
 import { ENTITY_TEMPLATES } from './entity-templates.ts'
-import { withoutWords } from './without-words.ts'
+import { emptyLines, withoutWords } from './without-words.ts'
 
 const partsOf = (id: string) => ENTITY_TEMPLATES.find((template) => template.id === id)?.components ?? []
 const project = {
@@ -38,10 +38,31 @@ export default async () => {
       expect(withoutWords(project, [mapWith(place('npc', { type: 'dialogue', lines: ['Hi'] }))])).toStrictEqual([])
     })
 
+    await it('is a talk of theirs that is still empty, and where that is', async () => {
+      const say = (id: string, text: string) => ({ id, type: 'show-text', text })
+      const talk = (then: string) => ({
+        type: 'actions',
+        // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+        actions: [{ id: 'if', type: 'if', condition: {}, then: [say('new', then)], otherwise: [say('old', 'Hi')] }],
+      })
+      const maps = [mapWith(place('npc', talk('Again?') as never), place('sign', talk(' ') as never))]
+      expect(withoutWords(project, maps)).toStrictEqual([])
+      expect(emptyLines(project, maps)).toStrictEqual([
+        {
+          mapId: 'wood',
+          placementId: 'sign-1',
+          name: 'SIGN',
+          row: { kind: 'step', place: { path: [{ action: 'if', body: 'then' }], action: 'new' } },
+        },
+      ])
+    })
+
     await it('is nobody in the games that come with the app', async () => {
       const maps = (...all: unknown[]) => all as MapData[]
       expect(withoutWords(blankStarter as unknown as GameProjectData, maps(blankScene))).toStrictEqual([])
       expect(withoutWords(zeldaLike as unknown as GameProjectData, maps(kokiri, treeHouse))).toStrictEqual([])
+      expect(emptyLines(blankStarter as unknown as GameProjectData, maps(blankScene))).toStrictEqual([])
+      expect(emptyLines(zeldaLike as unknown as GameProjectData, maps(kokiri, treeHouse))).toStrictEqual([])
     })
   })
 }

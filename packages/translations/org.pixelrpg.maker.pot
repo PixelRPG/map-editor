@@ -2987,8 +2987,7 @@ msgstr ""
 msgid "It is defeated"
 msgstr ""
 
-#. Translators: "Otherwise" is the second list of an "Only if" step.
-msgid "It is no longer in the bag then. The next time, “Otherwise” happens."
+msgid "It is no longer in the bag then."
 msgstr ""
 
 #. Translators: %s is the name of a map.
@@ -4075,6 +4074,9 @@ msgstr ""
 msgid "Nothing is deleted — their settings stay, and start working again the moment you turn this back on."
 msgstr ""
 
+msgid "Nothing is said there. Write some words."
+msgstr ""
+
 #, javascript-format
 msgid "Nothing leads to %s"
 msgstr ""
@@ -4246,6 +4248,10 @@ msgstr ""
 msgid "On which map?"
 msgstr ""
 
+#. Translators: "Then" is the first list of an "Only if" step.
+msgid "Once is enough. After that, “Then” happens without it."
+msgstr ""
+
 msgid "Once more"
 msgstr ""
 
@@ -4256,6 +4262,9 @@ msgid "One is gone from the bag afterwards."
 msgstr ""
 
 msgid "One layer is locked or hidden, so its part is missing."
+msgstr ""
+
+msgid "One line is still empty. Write some words there."
 msgstr ""
 
 #, javascript-format
@@ -4280,6 +4289,9 @@ msgid "Onion skin"
 msgstr ""
 
 msgid "Only a hero who has it can go through. The door keeps it."
+msgstr ""
+
+msgid "Only a hero who has it can open the gate. The gate keeps it."
 msgstr ""
 
 msgid "Only for trying things out. They are gone when the test run ends."
@@ -4344,6 +4356,9 @@ msgid "Open for everybody"
 msgstr ""
 
 msgid "Open it"
+msgstr ""
+
+msgid "Open it with a switch?"
 msgstr ""
 
 msgid "Open map"
@@ -5385,6 +5400,9 @@ msgstr ""
 msgid "Something else"
 msgstr ""
 
+msgid "Something else opens it"
+msgstr ""
+
 msgid "Something happens when your hero walks here."
 msgstr ""
 
@@ -6021,6 +6039,10 @@ msgid "The music stops"
 msgstr ""
 
 msgid "The new way is set"
+msgstr ""
+
+#. Translators: "Otherwise" is the second list of an "Only if" step.
+msgid "The next time, “Otherwise” happens again."
 msgstr ""
 
 msgid "The part of the figure that others bump into. It is the same in every picture."
@@ -6777,6 +6799,10 @@ msgstr ""
 msgid "Wanders around"
 msgstr ""
 
+#. Translators: whether somebody wants an item again and again, like a shopkeeper, or only once.
+msgid "Wants it every time"
+msgstr ""
+
 msgid "Water"
 msgstr ""
 
@@ -7233,6 +7259,9 @@ msgstr ""
 #. Translators: %d is a number of days, always more than one.
 #, javascript-format
 msgid "You can bring the map back for %d days."
+msgstr ""
+
+msgid "You can choose something else in the Library."
 msgstr ""
 
 #, javascript-format
@@ -7692,6 +7721,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "“%s” and %d more have an empty line"
+msgid_plural "“%s” and %d more have an empty line"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "“%s” and %d more have nothing to say"
 msgid_plural "“%s” and %d more have nothing to say"
 msgstr[0] ""
@@ -7756,6 +7791,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” goes to the bin. Until somebody empties it, you can bring the game back."
+msgstr ""
+
+#, javascript-format
+msgid "“%s” has an empty line"
 msgstr ""
 
 #. Translators: %s is a person or a thing that has an item.

@@ -19,7 +19,13 @@ import type { NewThingAnswers } from '../widgets/objects/new-thing-dialog.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { withCastMembership } from './cast-membership.ts'
 import { deleteEntity, type EntityDeleteHost } from './entity-deletion.ts'
-import { LOCK_TEMPLATE_ID, type OfferedTemplate, offeredTemplates, SWITCH_TEMPLATE_ID } from './entity-templates.ts'
+import {
+  GATE_OPEN_FLAG,
+  LOCK_TEMPLATE_ID,
+  type OfferedTemplate,
+  offeredTemplates,
+  SWITCH_TEMPLATE_ID,
+} from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
 import { hasSameLook, itemLikeThing, withChosenItemPicture } from './item-picture.ts'
 import {
@@ -319,13 +325,14 @@ export class ObjectsController {
     }
   }
 
-  /** Ask what opens the door `doorId`. `onChosen` gets what a gate for it does; a new key is made at once. */
-  askForLock(parent: Gtk.Widget, ...[doorId, onChosen, remembers]: Parameters<AskForLock>): void {
+  /** Ask what opens the door or gate `doorId`. `onChosen` gets what a gate for it does; a new key is made at once. */
+  askForLock(parent: Gtk.Widget, ...[doorId, onChosen, ask]: Parameters<AskForLock>): void {
     const { data } = this.store
     if (!data) return
     const question = {
       items: itemChoices(data),
-      switches: switchesIn(this.store.entities(), this.store.flags()),
+      switches: ask.keysOnly ? null : switchesIn(this.store.entities(), this.store.flags()),
+      isGate: ask.isGate,
       freeKey: freeKey(data, this.store.mapDatas(), this._packs()),
       pictureSheet: this._refOptions().pictureSheet,
     }
@@ -336,11 +343,9 @@ export class ObjectsController {
       if (opener === '' || opener === NEW_SWITCH) return
       if (made) this.refresh()
       const flag = switchFlagOf(opener)
-      onChosen(
-        flag === null
-          ? gateActions(data, opener, remembers ? openFlag(this.store, _) : undefined)
-          : switchActions(flag),
-      )
+      const remembers = () =>
+        ask.isGate ? openFlag(this.store, _, GATE_OPEN_FLAG) : ask.remembers && openFlag(this.store, _)
+      onChosen(flag === null ? gateActions(data, opener, remembers() || undefined) : switchActions(flag))
       const key = this._gateKey(made?.thingId ?? null, opener)
       if (key) this.host.reportDoorLocked(doorId, key)
     })
