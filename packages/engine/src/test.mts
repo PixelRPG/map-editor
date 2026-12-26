@@ -456,6 +456,7 @@ const PARTS = {
     playCameraSuite,
     gamepadSuite,
     mapInReachSuite,
+    editorCameraSuite,
     pictureInkSuite,
     pieceRowSuite,
     playerInputSuite,
@@ -547,7 +548,6 @@ const PARTS = {
   third: {
     commandHistorySuite,
     collisionModeSuite,
-    editorCameraSuite,
     editorSessionSuite,
     screenCoordinatesSuite,
     layerFlagCommandSuite,
