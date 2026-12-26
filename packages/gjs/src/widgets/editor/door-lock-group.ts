@@ -11,7 +11,7 @@ export interface DoorLockActions {
   unlock(): void
 }
 
-/** On the page of a door: lock it, or say what opens it and take that back. */
+/** On the page of a door: lock it, or say what opens it and take that back. On that of a gate: what opens it. */
 export class DoorLockGroup extends Adw.PreferencesGroup {
   private readonly _lock = new Adw.ButtonRow({
     // Translators: a button on the page of a door; it asks which item or switch opens the door.
@@ -54,6 +54,13 @@ export class DoorLockGroup extends Adw.PreferencesGroup {
     this._needs.set_title(_('Needs: %s').replace('%s', () => opener ?? _('Not chosen yet')))
     this._needs.set_subtitle('')
     this._show(this._needs, this._change, this._unlock)
+  }
+
+  /** A gate, which `opener` opens. Without a lock it would be none, so there is no way back. */
+  showGate(opener: string | null, mayChange: boolean): void {
+    this.showLocked(opener)
+    this._needs.set_subtitle(mayChange ? '' : _('You can choose something else in the Library.'))
+    this._show(this._needs, ...(mayChange ? [this._change] : []))
   }
 
   /** The actions ask for something in a way this row does not know. */

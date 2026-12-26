@@ -23,6 +23,7 @@ import { appendFileSync, closeSync, mkdirSync, openSync, readFileSync, rmSync } 
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, stripVTControlCharacters } from 'node:util'
+import { claim } from './one-run.mjs'
 import { RUN_LIMIT, runJobs, SIDE_BY_SIDE } from './test-parts.mjs'
 
 const SCRIPTS = dirname(fileURLToPath(import.meta.url))
@@ -122,6 +123,7 @@ function report(games, cases, minutes) {
 }
 
 const order = asked()
+claim([join(MAKER, OUT)])
 rmSync(LOGS, { recursive: true, force: true })
 mkdirSync(LOGS, { recursive: true })
 

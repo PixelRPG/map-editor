@@ -12,7 +12,7 @@ import { solidPaintableRect } from './pixel-probe.ts'
 import { SheetGrabber } from './sheet-grabber.ts'
 import { type SheetStampPick, sheetGridOf } from './tile-sheet.geometry.ts'
 import { TilePalette } from './tile-palette.ts'
-import { TileSheet } from './tile-sheet.ts'
+import { type SheetTakes, TileSheet } from './tile-sheet.ts'
 
 const { ALT_MASK, SHIFT_MASK } = Gdk.ModifierType
 const GREY = { r: 90, g: 90, b: 90 }
@@ -56,13 +56,18 @@ function letGoOfShift(widget: Gtk.Widget): void {
 }
 
 /** Walk a sheet of 4 × 3 tiles, with a tree two tiles tall at its lower right; what it picked, and what a screen reader heard. */
-export function onTheSheet(steps: readonly (readonly [Key, Held?])[]): { picked: string[]; said: string[] } {
+export function onTheSheet(
+  steps: readonly (readonly [Key, Held?])[],
+  takes: SheetTakes = 'block',
+): { picked: string[]; said: string[] } {
   const sheet = new TileSheet()
   sheet.setSheet(
     solidPaintableRect(64, 48, GREY),
     sheetGridOf({ columns: 4, rows: 3, spriteWidth: 16, spriteHeight: 16 }, 64, 48),
   )
   sheet.setPieces([{ col: 3, row: 1, columns: 1, rows: 2 }])
+  sheet.takes = takes
+  sheet.markTiles([1, 5])
   sheet.setWords((index) => (index === 1 ? 'Water' : null))
   const picked: string[] = []
   const said: string[] = []
@@ -71,6 +76,7 @@ export function onTheSheet(steps: readonly (readonly [Key, Held?])[]): { picked:
   sheet.connect('stamp-selected', (_s: TileSheet, { span }: SheetStampPick) => {
     picked.push(`${span.columns} × ${span.rows}`)
   })
+  sheet.connect('tiles-painted', (_s: TileSheet, tiles: number[]) => void picked.push(tiles.join('+')))
   return onScreen(sheet, (window) => {
     sheet.grab_focus()
     for (const [key, held = null] of steps) press(window, key, held)

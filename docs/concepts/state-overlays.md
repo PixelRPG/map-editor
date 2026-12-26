@@ -293,6 +293,21 @@ not an event.
 12. **A restart forgets** — `Engine.newGame()` puts the chest back to closed on the next
     build; a map change in between does not.
 
+## Nobody is caught
+
+A gate that a switch opens also shuts, and somebody may stand in it. What would **begin** to block
+the way (`blocking` false → true) stays as it is until its tile is free: `StateSystem` leaves
+`seenRevision` unset, so the thing is asked again in every frame, and only then. The whole state
+waits, picture and actions too, so what is seen is what is so.
+
+- On the tile (`services/stands-on-tile.ts`): a hero with one foot, everybody else who walks (a
+  friend, an enemy, a walker) by their tile. One who only touches the gate does not count, nor
+  does a thing.
+- A hero who **arrives** in something shut that has a state without `blocking` finds that state:
+  saved while the gate waited, sent there by a door, or beginning there. A saved place in a gate
+  is therefore a place (`PlayerSystem.isInGate`), one in a wall is not.
+- Nothing about it is saved. The switch says "off" and the gate follows as soon as it can.
+
 ## Phase tracker
 
 | # | Scope | Status |

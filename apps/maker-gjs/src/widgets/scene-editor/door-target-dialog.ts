@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
-import { discardWhenClosed, MapPreview, signalsOf } from '@pixelrpg/gjs'
+import { addSearch, discardWhenClosed, MapPreview, type SearchableRow, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 /**
@@ -103,7 +103,10 @@ export function presentDoorTargetDialog(
     // is that there is nowhere to go yet.
     mapsGroup.set_description(_('This project has no other map yet.'))
   }
-  for (const map of options.maps) {
+  const mapRows: SearchableRow[] = []
+  // What is chosen stands first: nobody scrolls through thirty maps to see it.
+  const isChosen = ({ id }: DoorTargetMapOption) => id === options.currentTargetMapId
+  for (const map of [...options.maps.filter(isChosen), ...options.maps.filter((one) => !isChosen(one))]) {
     const row = new Adw.ActionRow({
       title: map.name,
       subtitle: map.subtitle,
@@ -113,7 +116,7 @@ export function presentDoorTargetDialog(
       activatable: true,
     })
     row.add_prefix(thumbnail(map.id, options.projectResource))
-    if (map.id === options.currentTargetMapId) {
+    if (isChosen(map)) {
       row.add_suffix(new Gtk.Image({ iconName: 'object-select-symbolic', valign: Gtk.Align.CENTER }))
     }
     signalsOf(row).connect(row, 'activated', () => {
@@ -123,6 +126,7 @@ export function presentDoorTargetDialog(
       onChoose({ targetMapId: map.id, addDoorBack: doorBack.get_active() })
     })
     mapsGroup.add(row)
+    mapRows.push({ row, text: map.name })
   }
   const roomRow = options.room && makeRoomRow(options.room, dialog)
   if (roomRow && !options.room?.isFirst) mapsGroup.add(roomRow)
@@ -147,6 +151,7 @@ export function presentDoorTargetDialog(
 
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(new Adw.HeaderBar())
+  addSearch(dialog, view, page, [{ widget: mapsGroup, rows: mapRows, stays: onNewMap !== null }], parent)
   dialog.set_child(view)
   discardWhenClosed(dialog).present(parent)
 }

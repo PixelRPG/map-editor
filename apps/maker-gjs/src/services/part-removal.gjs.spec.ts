@@ -7,6 +7,7 @@ import type { CastView } from '../widgets/cast-view.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { CastController } from './cast-controller.ts'
 import { ObjectsController } from './objects-controller.ts'
+import { offerTalkBack } from './part-removal.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -114,6 +115,60 @@ export default async () => {
         expect(said[0].message).toBe('Removed')
         said[0].offer.undo()
         expect(now()).toStrictEqual(start)
+      })
+
+      await it('brings one talk back, whatever a friend did to the thing meanwhile', async () => {
+        const { store, said, mia: now } = open('things', mia(['Hi'], say('a', 'One')))
+        const talk = {
+          words: 'Removed “Oh”',
+          of: 'mia',
+          isMissing: (thing: EntityDefinition | null) => thing !== null && thing.name !== 'Mia, and a talk',
+          putBack: (thing: EntityDefinition) => ({ ...thing, name: `${thing.name}, and a talk` }),
+        }
+        const host = {
+          reportPartRemoved: (message: string, offer: UndoOffer, of: string) => said.push({ message, offer, of }),
+        }
+        offerTalkBack(store, host, 'objects', talk, () => {})
+        const [{ message, offer, of }] = said
+        expect([message, of, offer.left()]).toStrictEqual(['Removed “Oh”', 'mia', true])
+        store.upsertEntity(mia(['Hello'], say('a', 'Two')), 'remote')
+        expect(offer.left()).toBe(true)
+        offer.undo()
+        expect(now()).toStrictEqual({ ...mia(['Hello'], say('a', 'Two')), name: 'Mia, and a talk' })
+        expect(offer.left()).toBe(false)
+        store.removeEntity('mia', 'remote')
+        expect(offer.left()).toBe(false)
+        offer.undo()
+        expect(now()).toBe(null)
+      })
+
+      for (const page of ['things', 'characters'] as const) {
+        await it(`brings back the one thing that was picked, for ${page}`, async () => {
+          const gives = (itemId: string, qty = 1) => mia(['Hi'], { id: 'g', type: 'give-item', itemId, qty })
+          const { store, edit, said, mia: now } = open(page, gives('key'))
+          store.upsertItem({ id: 'key', name: 'Old key', kind: 'key' } as never)
+          edit(gives(''))
+          expect(said.map(({ message, of }) => [message, of])).toStrictEqual([['Removed “Old key”', 'mia']])
+          const { offer } = said[0]
+          edit(gives('', 3))
+          expect(offer.left()).toBe(true)
+          offer.undo()
+          expect(now()).toStrictEqual(gives('key', 3))
+          expect(offer.left()).toBe(false)
+          expect(said.length).toBe(1)
+        })
+      }
+
+      await it('has nothing to bring back once something else was picked, or its action is gone', async () => {
+        const rings = (sound: string) => mia(['Hi'], { id: 's', type: 'play-sfx', sound })
+        const { edit, said } = open('things', rings('bell'))
+        edit(rings(''))
+        expect(said[0].message).toBe('Removed')
+        edit(rings('dog'))
+        expect(said[0].offer.left()).toBe(false)
+        edit(rings(''))
+        edit(mia(['Hi']))
+        expect(said[1].offer.left()).toBe(false)
       })
 
       await it('is not offered for somebody who is gone', async () => {

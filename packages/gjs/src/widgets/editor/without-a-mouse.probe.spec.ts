@@ -18,7 +18,7 @@ export default async () => {
 
     await it('goes over the sheet of tiles, says where one is, and picks a tile', async () => {
       const { picked, said } = probe.onTheSheet([['Right'], ['Down'], ['Return']])
-      expect(said).toStrictEqual(['2, 1: Water', '2, 2'])
+      expect(said).toStrictEqual(['2, 1: Water, marked', '2, 2: marked'])
       expect(picked).toStrictEqual(['5'])
     })
 
@@ -36,6 +36,20 @@ export default async () => {
       expect(probe.onTheSheet([...way, ['Return'], ['Return']]).picked).toStrictEqual(['7', '1 × 2', '7', '1 × 2'])
       expect(probe.onTheSheet([...way, ['Return'], ['Menu']]).picked).toStrictEqual(['7', '1 × 2', '7'])
       expect(probe.onTheSheet([...way, ['F10', 'Shift']]).picked).toStrictEqual(['7'])
+    })
+
+    await it('paints a tile with Enter, once for a key held down, and a block with Shift', async () => {
+      expect(probe.onTheSheet([['Right'], ['Return'], ['Return']], 'paint').picked).toStrictEqual(['1'])
+      expect(
+        probe.onTheSheet(
+          [
+            ['Right', 'Shift'],
+            ['Down', 'Shift'],
+          ],
+          'paint',
+        ).picked,
+      ).toStrictEqual(['0+1+4+5'])
+      expect(probe.onTheSheet([['Right', 'Shift'], ['Return']], 'one').picked).toStrictEqual(['1'])
     })
 
     await it('passes a grid of tiles with one Tab, and stops once at each card', async () => {

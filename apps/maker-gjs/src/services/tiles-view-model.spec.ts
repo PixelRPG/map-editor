@@ -4,12 +4,12 @@ import type { CharacterAnimation } from '@pixelrpg/engine'
 import {
   type ActiveTileset,
   editableTilesetId,
-  filterSortTilesets,
   isBuiltInSpriteSet,
   moveBefore,
   orderByProjectSpriteSets,
   resolvePaletteTarget,
   sheetAsCharacter,
+  sortTilesets,
   type TilesetSortKey,
   tilesetSortAtIndex,
 } from './tiles-view-model.ts'
@@ -52,33 +52,23 @@ export default async () => {
     })
   })
 
-  await describe('filterSortTilesets', async () => {
+  await describe('sortTilesets', async () => {
     const entries = [entry('c', 'Cave', 16, 1), entry('a', 'Forest', 32, 5), entry('b', 'Beach', 8, 3)]
 
     await it('keeps the caller order for the default sort', async () => {
-      expect(ids(filterSortTilesets(entries, keyOf, { search: '', sort: 'default' }))).toStrictEqual(['c', 'a', 'b'])
-    })
-
-    await it('filters case-insensitively on the display name', async () => {
-      expect(ids(filterSortTilesets(entries, keyOf, { search: 'EA', sort: 'default' }))).toStrictEqual(['b'])
-      expect(ids(filterSortTilesets(entries, keyOf, { search: '  fore ', sort: 'default' }))).toStrictEqual(['a'])
-      expect(ids(filterSortTilesets(entries, keyOf, { search: 'nothing', sort: 'default' }))).toStrictEqual([])
+      expect(ids(sortTilesets(entries, keyOf, 'default'))).toStrictEqual(['c', 'a', 'b'])
     })
 
     await it('sorts by name, and by size / usage descending', async () => {
-      expect(ids(filterSortTilesets(entries, keyOf, { search: '', sort: 'name' }))).toStrictEqual(['b', 'c', 'a'])
-      expect(ids(filterSortTilesets(entries, keyOf, { search: '', sort: 'size' }))).toStrictEqual(['a', 'c', 'b'])
-      expect(ids(filterSortTilesets(entries, keyOf, { search: '', sort: 'usage' }))).toStrictEqual(['a', 'b', 'c'])
-    })
-
-    await it('sorts what the search left over', async () => {
-      expect(ids(filterSortTilesets(entries, keyOf, { search: 'e', sort: 'size' }))).toStrictEqual(['a', 'c', 'b'])
+      expect(ids(sortTilesets(entries, keyOf, 'name'))).toStrictEqual(['b', 'c', 'a'])
+      expect(ids(sortTilesets(entries, keyOf, 'size'))).toStrictEqual(['a', 'c', 'b'])
+      expect(ids(sortTilesets(entries, keyOf, 'usage'))).toStrictEqual(['a', 'b', 'c'])
     })
 
     await it('keeps equal keys in caller order', async () => {
       const tied = [entry('x', 'X', 16, 2), entry('y', 'Y', 16, 2), entry('z', 'Z', 16, 2)]
-      expect(ids(filterSortTilesets(tied, keyOf, { search: '', sort: 'size' }))).toStrictEqual(['x', 'y', 'z'])
-      expect(ids(filterSortTilesets(tied, keyOf, { search: '', sort: 'usage' }))).toStrictEqual(['x', 'y', 'z'])
+      expect(ids(sortTilesets(tied, keyOf, 'size'))).toStrictEqual(['x', 'y', 'z'])
+      expect(ids(sortTilesets(tied, keyOf, 'usage'))).toStrictEqual(['x', 'y', 'z'])
     })
   })
 

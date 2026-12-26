@@ -1,5 +1,6 @@
+import type { ActionData } from '../types/data/ActionData.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
-import { definitionCanTalk } from './can-talk.ts'
+import { definitionCanTalk, hasWords } from './can-talk.ts'
 import { effectiveComponents } from './state-overlay.ts'
 
 /** What answers a press without a word, or is there to be fought. */
@@ -20,4 +21,15 @@ export function needsWords({ components, states = [] }: Pick<EntityDefinition, '
     components.some(({ type }) => type === 'dialogue') &&
     components.some(({ type, on }) => type === 'trigger' && on === 'action-button')
   )
+}
+
+/**
+ * Whether `step` of `list` is a line nobody has written yet: the first one,
+ * where the whole list has no words. An empty line beside others is only
+ * passed over, as in a talk without conditions.
+ */
+export function saysNothing(step: ActionData, list: readonly ActionData[]): boolean {
+  if (step.type !== 'show-text') return false
+  const lines = list.filter((other) => other.type === 'show-text')
+  return lines[0] === step && !lines.some(({ text }) => hasWords(text))
 }

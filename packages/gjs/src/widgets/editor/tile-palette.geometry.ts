@@ -54,18 +54,3 @@ export function swatchDimensions(
 export function linePolicy(columns: number, wrap: boolean, wrapCap: number): [number, number] {
   return wrap ? [1, wrapCap] : [columns, columns]
 }
-
-/** A point in a widget's own coordinate space. */
-export interface PalettePoint {
-  x: number
-  y: number
-}
-
-/**
- * The stroke walk now lives in `@pixelrpg/engine`
- * (`services/stroke-samples.ts`) — the canvas stroke of TERRAIN.md §6.3
- * needs the identical math, and a second copy of it is a second place
- * for a flick to start skipping cells. Re-exported here so the palette
- * and everything matching its geometry keep one import.
- */
-export { BRUSH_SAMPLE_STEP, strokeSamples } from '@pixelrpg/engine'

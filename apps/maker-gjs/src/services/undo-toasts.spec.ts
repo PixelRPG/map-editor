@@ -124,6 +124,19 @@ export default async () => {
       expect([...shown]).toStrictEqual(['Mr Holm'])
     })
 
+    await it('goes and comes with the page of the thing something was taken out of', async () => {
+      const { remove, open, wait, shown } = shelf()
+      open('People › Mia')
+      remove('Hi', UndoLife.KeptByThing)
+      open('People › Anna')
+      wait(STAYS_MS)
+      expect([...shown]).toStrictEqual([])
+      open('People › Mia')
+      expect([...shown]).toStrictEqual(['Hi'])
+      wait(STAYS_MS * 30)
+      expect([...shown]).toStrictEqual(['Hi'])
+    })
+
     await it('stays ten seconds more on another page, and is there again on the way back', async () => {
       const { remove, open, wait, shown, press, undone } = shelf()
       remove('Mr Holm')

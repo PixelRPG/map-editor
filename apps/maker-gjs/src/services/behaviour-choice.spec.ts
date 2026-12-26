@@ -92,7 +92,7 @@ export default async () => {
         'Stands still',
         'Walks around',
         'Walks its round',
-        'Follows the player',
+        'Follows the hero',
       ])
     })
 

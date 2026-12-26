@@ -1,9 +1,13 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { type ComponentData, type EntityDefinition, isCharacterEntity } from '@pixelrpg/engine'
-import { appendCard, type ComponentRefOptions, itemPictureImage, type Picture, PeerDots } from '@pixelrpg/gjs'
+import { type ComponentRefOptions, itemPictureImage, type Picture, PeerDots, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
+
+const THING_PICTURE_PX = 48
+/** An icon is no picture of the thing, and does not shout. */
+const THING_ICON_PX = 32
 
 /** A gallery row plus the presence cluster the view feeds (§ 4.7). */
 export interface ObjectRow {
@@ -34,10 +38,21 @@ export function buildObjectRow(
   onActivate: () => void,
 ): ObjectRow {
   const isCharacter = isCharacterEntity(object)
-  const row = new Adw.ActionRow({ title: object.name || object.id, activatable: true })
+  const row = new Adw.ActionRow({
+    title: object.name || object.id,
+    activatable: true,
+    useMarkup: false,
+    subtitleLines: 1,
+  })
   const icon = isCharacter ? 'avatar-default-symbolic' : (object.editorData?.icon ?? 'view-grid-symbolic')
   const picture = pictureOf(object)
-  row.add_prefix(picture ? itemPictureImage(picture, pictureSheet) : new Gtk.Image({ iconName: icon, pixelSize: 24 }))
+  const image = picture ? itemPictureImage(picture, pictureSheet) : new Gtk.Image({ iconName: icon })
+  // As large as the people on their page: a picture is found faster than a word.
+  image.set_pixel_size(picture ? THING_PICTURE_PX : THING_ICON_PX)
+  image.set_size_request(THING_PICTURE_PX, THING_PICTURE_PX)
+  image.set_margin_top(6)
+  image.set_margin_bottom(6)
+  row.add_prefix(image)
   if (isCharacter) {
     row.add_suffix(
       new Gtk.Label({ label: _('Character'), valign: Gtk.Align.CENTER, cssClasses: ['caption', 'accent'] }),
@@ -50,61 +65,25 @@ export function buildObjectRow(
   return { row, peerDots }
 }
 
-/**
- * The template archetypes the empty state offers as one-click tiles —
- * § 4.9's four, in its order. A tap creates and opens the thing on the
- * spot; the full grid (and the name page) is the "New thing" dialog.
- */
+/** What the page of an empty list offers, § 4.9's four in its order. All of them are in the "New thing" dialog. */
 const EMPTY_STATE_TEMPLATE_IDS = ['door', 'chest', 'sign', 'item']
 
-/** Fill the empty state's relationship diagram: Graphics → Characters → Things. */
-export function buildRelationshipDiagram(slot: Gtk.Box): void {
-  // msgids stay literal here so extraction sees them.
-  const chips: Array<[string, string, boolean]> = [
-    [_('Graphics'), _('art'), false],
-    [_('Characters'), _('who'), false],
-    [_('Things'), _('placed on maps'), true],
-  ]
-  chips.forEach(([title, sub, accent], i) => {
-    if (i > 0) {
-      slot.append(
-        new Gtk.Image({
-          iconName: 'go-next-symbolic',
-          cssClasses: ['dim-label'],
-          valign: Gtk.Align.CENTER,
-          marginStart: 8,
-          marginEnd: 8,
-        }),
-      )
-    }
-    const chip = new Gtk.Box({
-      orientation: Gtk.Orientation.VERTICAL,
-      cssClasses: accent ? ['card', 'objects-rel-chip', 'objects-rel-accent'] : ['card', 'objects-rel-chip'],
-    })
-    chip.append(new Gtk.Label({ label: title, cssClasses: accent ? ['heading', 'accent'] : ['heading'] }))
-    chip.append(new Gtk.Label({ label: sub, cssClasses: ['caption', 'dim-label'] }))
-    slot.append(chip)
-  })
-}
-
-/**
- * Fill the empty state's template tiles. They reuse the same creation
- * path as the "+" template chooser.
- */
-export function buildTemplateTiles(
-  slot: Gtk.FlowBox,
+/** One row for each, which says what it is; a tap makes the thing and opens it. */
+export function buildTemplateRows(
   templates: readonly EntityTemplate[],
   onPick: (templateId: string) => void,
-): void {
-  for (const id of EMPTY_STATE_TEMPLATE_IDS) {
+): Adw.ActionRow[] {
+  return EMPTY_STATE_TEMPLATE_IDS.flatMap((id) => {
     const template = templates.find((t) => t.id === id)
-    if (!template) continue
-    const button = new Gtk.Button({ cssClasses: ['flat', 'objects-template-tile'] })
-    const row = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 8 })
-    row.append(new Gtk.Image({ iconName: template.icon }))
-    row.append(new Gtk.Label({ label: _(template.label) }))
-    button.set_child(row)
-    button.connect('clicked', () => onPick(template.id))
-    appendCard(slot, button)
-  }
+    if (!template) return []
+    const row = new Adw.ActionRow({
+      title: _(template.label),
+      subtitle: _(template.description),
+      activatable: true,
+    })
+    row.add_prefix(new Gtk.Image({ iconName: template.icon }))
+    row.add_suffix(new Gtk.Image({ iconName: 'list-add-symbolic', cssClasses: ['dim-label'] }))
+    signalsOf(row).connect(row, 'activated', () => onPick(id))
+    return [row]
+  })
 }

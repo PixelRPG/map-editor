@@ -14,6 +14,13 @@ function rowsOf(widget: Gtk.Widget, title: string): Gtk.Widget[] {
   return found
 }
 
+function allRows(widget: Gtk.Widget): Adw.PreferencesRow[] {
+  if (widget instanceof Adw.PreferencesRow) return [widget]
+  const found: Adw.PreferencesRow[] = []
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) found.push(...allRows(child))
+  return found
+}
+
 function clearButtonOf(widget: Gtk.Widget): Gtk.Button | null {
   if (widget instanceof Gtk.Button && widget.label === 'Remove') return widget
   for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
@@ -48,6 +55,8 @@ export function openCondition(condition: Condition) {
   })
   return {
     stored: () => stored,
+    /** The title of every row, top to bottom. */
+    titles: () => allRows(editor).map(({ title }) => title),
     /** Change the row called `title`: a word to pick, a number, a switch, or `null` for its “Clear”. The last one, if there are several. */
     async set(title: string, value: string | number | boolean | null) {
       const row = rowsOf(editor, title).at(-1)

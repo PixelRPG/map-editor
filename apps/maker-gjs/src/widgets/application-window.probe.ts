@@ -12,7 +12,14 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import { type ActionPlace, AddAnimationDialog, MapPreview, type MapSelectionBar, type SceneEditor } from '@pixelrpg/gjs'
+import {
+  type ActionPlace,
+  AddAnimationDialog,
+  Engine,
+  MapPreview,
+  type MapSelectionBar,
+  type SceneEditor,
+} from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import applicationStyle from '../application.css'
@@ -33,6 +40,7 @@ import type { RecentProjectsDialog } from './recent-projects-dialog.ts'
 // The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
 import { threeWindowButtons } from './desktop.probe.ts'
+import { presentStartMapDialog } from './game/game-dialogs.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import { presentNewMapDialog, selectOnFirstTap } from './world/map-dialogs.ts'
 
@@ -228,6 +236,32 @@ export function undoFromToast({ later }: { later: boolean }): string[] {
   Object.defineProperty(internals._engineCtl, 'engine', { value: null })
   window.destroy()
   return ran
+}
+
+/** What the buttons and keys for Undo and Redo ask of the map: their own way, not that of the assistant. */
+export function stepsByHand(): string[] {
+  const { window, internals } = openWindow()
+  const asked: string[] = []
+  const excalibur = {
+    nextStep: () => ({}),
+    finishStroke: () => {},
+    getPendingWay: () => null,
+    stepByHand: (direction: string) => {
+      asked.push(direction)
+      return null
+    },
+  }
+  const { undo, redo } = Engine.prototype
+  const engine = { excalibur, _excalibur: excalibur, undo, redo }
+  Object.defineProperty(internals._engineCtl, 'engine', { configurable: true, value: engine })
+  for (const name of ['undo', 'redo']) {
+    // No map is open, so there is no history to enable it.
+    ;(internals._winActions.lookup_action(name) as Gio.SimpleAction).set_enabled(true)
+    window.activateAction('win', name)
+  }
+  Object.defineProperty(internals._engineCtl, 'engine', { value: null })
+  window.destroy()
+  return asked
 }
 
 /** Resize the open map and take the step back; which messages are still there after each. */
@@ -1206,7 +1240,7 @@ export async function libraryUnasked() {
   watch(objectsView, '_rebuildList', '_fillDetail')
   watch(castView, '_rebuildRoster', '_fillDetail')
   watch(tilesView, '_fillGallery', '_fillAppearances')
-  watch(_tiles_detail, 'setPaletteFromSpriteSheet')
+  watch(_tiles_detail, 'showTiles')
   const act = (action: string, id: string) => {
     internals._winActions.activate_action(action, GLib.Variant.new_string(id))
     settle()
@@ -1267,11 +1301,11 @@ export async function libraryUnasked() {
   act('open-tileset', 'water')
   act('library-chip', 'graphics')
   act('mode', 'library')
-  await until(() => built.includes('setPaletteFromSpriteSheet'))
-  const tiles = (_tiles_detail._palette as unknown as { _tiles: unknown[] })._tiles.length
+  await until(() => built.includes('showTiles'))
+  const hasTiles = _tiles_detail._sheet.grid !== null
   internals._uiTier.fullView = false
   window.destroy()
-  return { whenOpened, byAction, afterFriend, byFind, taken, hasTiles: tiles > 0, isPage: tilesView.activeItemId }
+  return { whenOpened, byAction, afterFriend, byFind, taken, hasTiles, isPage: tilesView.activeItemId }
 }
 
 /** Which lists the Library builds on the first way in, for a game with its people under Things. */
@@ -1706,6 +1740,43 @@ export function doorToNewMap(): { rows: string[]; answer: unknown } {
   settle()
   window.destroy()
   return { rows: rows.map((row) => row.title), answer }
+}
+
+/** The two lists of 30 maps: which one stands first, and what is left after "map 2" is typed. */
+export function longListsOfMaps(): { first: string; hits: number }[] {
+  const maps = Array.from({ length: 30 }, (_, i) => ({ id: `m${i}`, name: `Map ${i}`, subtitle: '' }))
+  const projectResource = null
+  const lists = [
+    (over: Gtk.Widget) =>
+      presentDoorTargetDialog(
+        over,
+        { maps, projectResource, currentTargetMapId: 'm17', doorBack: 'none' },
+        () => {},
+        () => {},
+      ),
+    (over: Gtk.Widget) => presentStartMapDialog(over, { maps, projectResource, currentMapId: 'm17' }, () => {}),
+  ]
+  return lists.map((present) => {
+    const { window } = openWindow()
+    window.present()
+    settle()
+    present(window)
+    settle()
+    const rows: Adw.ActionRow[] = []
+    const fields: Gtk.SearchEntry[] = []
+    const walk = (widget: Gtk.Widget): void => {
+      if (widget instanceof Adw.ActionRow && widget.title.startsWith('Map ')) rows.push(widget)
+      if (widget instanceof Gtk.SearchEntry) fields.push(widget)
+      for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+    }
+    if (window.visibleDialog) walk(window.visibleDialog)
+    fields[0]?.set_text('map 2')
+    fields[0]?.emit('search-changed')
+    settle()
+    const answer = { first: rows[0].title, hits: rows.filter((row) => row.get_visible()).length }
+    window.destroy()
+    return answer
+  })
 }
 
 /** The choice for a door with a room to make: what it offers in order, and what was asked for by a tap on the room. */

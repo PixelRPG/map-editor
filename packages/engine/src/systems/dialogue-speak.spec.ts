@@ -1,10 +1,15 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { Entity, EventEmitter, Scene } from 'excalibur'
 
-import { DialogueComponent, TileTransformComponent, TriggerComponent } from '../components/index.ts'
+import {
+  DialogueComponent,
+  EventActionsComponent,
+  TileTransformComponent,
+  TriggerComponent,
+} from '../components/index.ts'
 import { dialogueSpec } from '../entity/specs/dialogue.ts'
 import { migrateMapDialogue, migrateProjectDialogue } from '../format/migrate-dialogue.ts'
-import type { GameProjectData, MapData } from '../types/data/index.ts'
+import type { ActionData, GameProjectData, MapData } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EventActionSystem } from './event-action.system.ts'
 import { TriggerSystem } from './trigger.system.ts'
@@ -30,7 +35,7 @@ function rig(
   actions.onInitialize(scene.world, scene)
   const seen: string[] = []
   events.on(EngineEvent.SHOW_TEXT_REQUESTED, (p) => seen.push(`${p.speaker}: ${p.text}`))
-  return { events, seen, actions }
+  return { events, seen, actions, sign }
 }
 
 export default async () => {
@@ -69,6 +74,28 @@ export default async () => {
       events.on(EngineEvent.WORDS_MISSING, () => told++)
       events.emit(EngineEvent.PLAYER_ACTION_PRESSED, { tileX: 5, tileY: 6, facing: 'up' })
       expect(told).toBe(0)
+    })
+
+    await it('misses the words of a talk that is only empty, once for each press', async () => {
+      const say = (id: string, text: string) => ({ id, type: 'show-text' as const, text })
+      const { events, sign } = rig(undefined, [])
+      let told = 0
+      events.on(EngineEvent.WORDS_MISSING, () => told++)
+      const press = () => events.emit(EngineEvent.TRIGGER_FIRED, { entityId: sign.id, by: 'action-button' })
+      const talk = (otherwise: ActionData[]): ActionData[] => [
+        {
+          id: 'if',
+          type: 'if',
+          condition: { type: 'flag-is', flag: 'met', equals: true },
+          // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+          then: [say('o', 'Later')],
+          otherwise,
+        },
+      ]
+      sign.addComponent(new EventActionsComponent(talk([say('a', ''), say('b', '')])))
+      press()
+      for (let i = 0; i < 4; i++) events.emit(EngineEvent.DIALOGUE_CLOSED, {})
+      expect(told).toBe(1)
     })
 
     await it('uses the active language', async () => {

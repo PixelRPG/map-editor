@@ -14,6 +14,7 @@ import '@pixelrpg/engine/needs-test-home'
 import { run } from '@gjsify/unit'
 
 import findWordsSuite from './utils/find-words.spec.js'
+import hasDisplaySuite from './utils/has-display.gjs.spec.js'
 import placeholdersSuite from './utils/placeholders.spec.js'
 import uiLocaleSuite from './utils/ui-locale.spec.js'
 import addAnimationDialogModelSuite from './widgets/cast/add-animation-dialog.model.spec.js'
@@ -56,11 +57,14 @@ import thingPickerModelSuite from './widgets/editor/thing-picker.model.spec.js'
 import personPickerModelSuite from './widgets/editor/person-picker.model.spec.js'
 import questionPickerModelSuite from './widgets/editor/question-picker.model.spec.js'
 import pictureForNameModelSuite from './widgets/editor/picture-for-name.model.spec.js'
+import gateLockModelSuite from './widgets/editor/gate-lock.model.spec.js'
 import doorLockModelSuite from './widgets/editor/door-lock.model.spec.js'
 import lootModelSuite from './widgets/editor/loot.model.spec.js'
 import branchMovesModelSuite from './widgets/editor/branch-moves.model.spec.js'
 import questionOutlineModelSuite from './widgets/editor/question-outline.model.spec.js'
 import otherWordsModelSuite from './widgets/editor/other-words.model.spec.js'
+import talkBackModelSuite from './widgets/editor/talk-back.model.spec.js'
+import rosterChipGeometrySuite from './widgets/editor/roster-chip.geometry.spec.js'
 import talkModelSuite from './widgets/editor/talk.model.spec.js'
 import goAwayModelSuite from './widgets/editor/go-away.model.spec.js'
 import friendModelSuite from './widgets/editor/friend.model.spec.js'
@@ -87,6 +91,7 @@ import terrainThumbnailGeometrySuite from './widgets/editor/terrain-thumbnail.ge
 import tilePaletteGeometrySuite from './widgets/editor/tile-palette.geometry.spec.js'
 import terrainDefineDialogModelSuite from './widgets/tiles/terrain-define-dialog.model.spec.js'
 import tileSheetGeometrySuite from './widgets/editor/tile-sheet.geometry.spec.js'
+import tileStrokeSuite from './widgets/editor/tile-stroke.spec.js'
 import pieceCanvasGeometrySuite from './widgets/tiles/piece-canvas.geometry.spec.js'
 import sheetThumbnailGeometrySuite from './widgets/tiles/sheet-thumbnail.geometry.spec.js'
 import eventTimesSuite from './widgets/engine/event-times.spec.js'
@@ -99,6 +104,7 @@ import zoneListModelSuite from './widgets/editor/zone-list.model.spec.js'
 run({
   picturePickerModelSuite,
   findWordsSuite,
+  hasDisplaySuite,
   addAnimationDialogModelSuite,
   animationCellModelSuite,
   animationDraftSuite,
@@ -140,10 +146,13 @@ run({
   questionPickerModelSuite,
   pictureForNameModelSuite,
   doorLockModelSuite,
+  gateLockModelSuite,
   lootModelSuite,
   branchMovesModelSuite,
   questionOutlineModelSuite,
   otherWordsModelSuite,
+  talkBackModelSuite,
+  rosterChipGeometrySuite,
   talkModelSuite,
   goAwayModelSuite,
   friendModelSuite,
@@ -173,6 +182,7 @@ run({
   tilePaletteGeometrySuite,
   pieceCanvasGeometrySuite,
   tileSheetGeometrySuite,
+  tileStrokeSuite,
   eventTimesSuite,
   touchGestureSuite,
   frameRestSuite,

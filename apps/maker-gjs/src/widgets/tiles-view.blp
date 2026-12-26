@@ -13,128 +13,149 @@ template $TilesView : Adw.Bin {
   // Each section keeps its own "+" rather than sharing the host's bottom
   // "New …" row: a new picture sheet is either a tileset or an
   // appearance, and the gallery is where that choice is visible.
-  Gtk.ScrolledWindow {
-    hexpand: true;
-    vexpand: true;
-    hscrollbar-policy: never;
-    min-content-width: 1;
+  Gtk.Box {
+    orientation: vertical;
 
-    child: Adw.Clamp {
+    // Above what scrolls: in a long list it is wanted at any place.
+    Adw.Clamp search_place {
       maximum-size: 480;
+      margin-top: 6;
+      margin-start: 12;
+      margin-end: 12;
+    }
 
-      child: Gtk.Box {
-        orientation: vertical;
-        spacing: 12;
-        margin-top: 12;
-        margin-bottom: 12;
-        margin-start: 12;
-        margin-end: 12;
+    Gtk.ScrolledWindow {
+      hexpand: true;
+      vexpand: true;
+      hscrollbar-policy: never;
+      min-content-width: 1;
 
-        // Search + sort over the sheet cards.
-        // On a phone they do not fit beside each other.
-        Adw.WrapBox {
-          child-spacing: 8;
-          line-spacing: 8;
-          justify: fill;
-          justify-last-line: true;
+      child: Adw.Clamp {
+        maximum-size: 480;
 
-          Gtk.SearchEntry search_entry {
-            placeholder-text: _("Search graphics…");
+        child: Gtk.Box {
+          orientation: vertical;
+          spacing: 12;
+          margin-top: 12;
+          margin-bottom: 12;
+          margin-start: 12;
+          margin-end: 12;
 
-            accessibility {
-              label: _("Search graphics");
+          // On a phone the page of an empty list, see `EmptyPage`.
+          Gtk.Box none_slot {
+            orientation: vertical;
+            visible: false;
+            margin-top: 12;
+          }
+
+          // A search shows one or the other first, or neither.
+          Gtk.Box sections {
+            orientation: vertical;
+            spacing: 20;
+
+            Gtk.Box tilesets_section {
+              orientation: vertical;
+              spacing: 12;
+
+              Gtk.Box {
+                orientation: horizontal;
+                spacing: 8;
+
+                Gtk.Label {
+                  label: _("Tilesets");
+                  halign: start;
+                  hexpand: true;
+                  styles ["heading"]
+                }
+
+                Gtk.Button {
+                  icon-name: "list-add-symbolic";
+                  action-name: "win.add-graphics";
+                  tooltip-text: _("Add graphics");
+                  valign: center;
+                  styles ["flat", "circular"]
+                }
+              }
+
+              // Only where there is something to sort, see `TilesView`.
+              Gtk.DropDown sort_dropdown {
+                tooltip-text: _("Sort tilesets");
+
+                model: Gtk.StringList {
+                  strings [
+                    _("Default order"),
+                    _("Name"),
+                    _("Tile size"),
+                    _("Usage"),
+                  ]
+                };
+              }
+
+              $PixelRpgCardGallery tilesets_gallery {
+                empty-title: _("No tilesets yet. Add a pack or import one to start painting maps.");
+                empty-icon: "view-grid-symbolic";
+                delete-tooltip: _("Delete tileset");
+              }
+
+              // Phone: the detail pane is out of sight, so the packs are
+              // offered here, under the empty Tilesets list.
+              $PixelRpgStarterPackShelf starter_shelf {}
             }
 
-            hexpand: true;
+            // ── Appearances (character sprite sheets) ──────────────────
+            // The other kind of picture sheet: a character's look + its
+            // animations. Managed here as raw assets (import / delete /
+            // glance); the detail's "Edit animations" jumps to the
+            // Characters matrix to author them (`win.edit-appearance`).
+            Gtk.Box appearances_section {
+              orientation: vertical;
+              spacing: 12;
+
+              Gtk.Box {
+                orientation: horizontal;
+                spacing: 8;
+
+                Gtk.Label {
+                  label: _("Appearances");
+                  halign: start;
+                  hexpand: true;
+                  styles ["heading"]
+                }
+
+                Gtk.Button {
+                  icon-name: "list-add-symbolic";
+                  action-name: "win.new-spriteset";
+                  tooltip-text: _("Import an appearance");
+                  valign: center;
+                  styles ["flat", "circular"]
+                }
+              }
+
+              $PixelRpgCardGallery appearances_gallery {
+                empty-title: _("No appearances yet. Import one to animate your characters.");
+                empty-icon: "image-x-generic-symbolic";
+                delete-tooltip: _("Delete appearance");
+              }
+            }
           }
 
-          Gtk.DropDown sort_dropdown {
-            valign: center;
-            tooltip-text: _("Sort tilesets");
-
-            model: Gtk.StringList {
-              strings [
-                _("Default order"),
-                _("Name"),
-                _("Tile size"),
-                _("Usage"),
-              ]
-            };
-          }
-        }
-
-        Gtk.Box {
-          orientation: horizontal;
-          spacing: 8;
-
-          Gtk.Label {
-            label: _("Tilesets");
-            halign: start;
-            hexpand: true;
-            styles ["heading"]
+          Gtk.Label nothing_found {
+            label: _("Nothing found");
+            visible: false;
+            styles ["dim-label"]
           }
 
-          Gtk.Button {
-            icon-name: "list-add-symbolic";
-            action-name: "win.add-graphics";
-            tooltip-text: _("Add graphics");
-            valign: center;
-            styles ["flat", "circular"]
+          Gtk.ListBox {
+            visible: bind deleted_row.visible;
+            selection-mode: none;
+            styles ["boxed-list"]
+
+            $PixelRpgDeletedRow deleted_row {
+              page: "graphics";
+            }
           }
-        }
-
-        $PixelRpgCardGallery tilesets_gallery {
-          empty-title: _("No tilesets yet. Add a pack or import one to start painting maps.");
-          empty-icon: "view-grid-symbolic";
-          delete-tooltip: _("Delete tileset");
-        }
-
-        // Phone: the detail pane is out of sight, so the packs are
-        // offered here, under the empty Tilesets list.
-        $PixelRpgStarterPackShelf starter_shelf {}
-
-        // ── Appearances (character sprite sheets) ──────────────────
-        // The other kind of picture sheet: a character's look + its
-        // animations. Managed here as raw assets (import / delete /
-        // glance); the detail's "Edit animations" jumps to the
-        // Characters matrix to author them (`win.edit-appearance`).
-        Gtk.Box {
-          orientation: horizontal;
-          spacing: 8;
-          margin-top: 8;
-
-          Gtk.Label {
-            label: _("Appearances");
-            halign: start;
-            hexpand: true;
-            styles ["heading"]
-          }
-
-          Gtk.Button {
-            icon-name: "list-add-symbolic";
-            action-name: "win.new-spriteset";
-            tooltip-text: _("Import an appearance");
-            valign: center;
-            styles ["flat", "circular"]
-          }
-        }
-
-        $PixelRpgCardGallery appearances_gallery {
-          empty-title: _("No appearances yet. Import one to animate your characters.");
-          empty-icon: "image-x-generic-symbolic";
-          delete-tooltip: _("Delete appearance");
-        }
-
-        Gtk.ListBox {
-          visible: bind deleted_row.visible;
-          selection-mode: none;
-          styles ["boxed-list"]
-
-          $PixelRpgDeletedRow deleted_row {
-            page: "graphics";
-          }
-        }
+        };
       };
-    };
+    }
   }
 }

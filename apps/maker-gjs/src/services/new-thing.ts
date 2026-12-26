@@ -201,12 +201,20 @@ export function makesSwitch(templateId: string, choices?: NewThingChoices): bool
 
 /**
  * The key a new gate starts on: the first one nothing asks for yet. One key
- * opens one gate, so without such a key the gate gets a new one.
+ * opens one gate, so without such a key the gate gets a new one. An item that
+ * was made in a talk with the picture of a key is one as well, after the others.
  */
-export function freeKey(data: GameProjectData, maps: readonly MapData[]): string | undefined {
+export function freeKey(
+  data: GameProjectData,
+  maps: readonly MapData[],
+  packs: readonly StarterPack[],
+): string | undefined {
   const usages = findItemUsages(data, maps)
   const isAsked = (id: string) => usages.get(id)?.some(({ via }) => via === 'has-item') ?? false
-  return data.items?.find(({ id, kind }) => kind === 'key' && !isAsked(id))?.id
+  const isDrawnAsKey = ({ icon }: ItemDefinition) =>
+    packs.some(({ id, pictures }) => icon?.spriteSetId === id && pictures[KEY_PICTURE]?.includes(icon.spriteId))
+  const free = data.items?.filter(({ id }) => !isAsked(id)) ?? []
+  return (free.find(({ kind }) => kind === 'key') ?? free.find(isDrawnAsKey))?.id
 }
 
 /**
@@ -295,10 +303,14 @@ export function makeKey(
   return { item: made.item, thing: giving }
 }
 
-/** The flag with which a door remembers that it was opened. It comes into the game with the first one that needs it. */
-export function openFlag(store: NewThingStore, translate: (msgid: string) => string): string {
-  const { id, name } = DOOR_OPEN_FLAG
-  if (!store.flags().some((flag) => flag.id === id)) store.upsertFlag({ ...DOOR_OPEN_FLAG, name: translate(name) })
+/** The flag with which a door or a gate remembers that it was opened. It comes into the game with the first one that needs it. */
+export function openFlag(
+  store: NewThingStore,
+  translate: (msgid: string) => string,
+  own: FlagData = DOOR_OPEN_FLAG,
+): string {
+  const { id, name } = own
+  if (!store.flags().some((flag) => flag.id === id)) store.upsertFlag({ ...own, name: translate(name) })
   return id
 }
 

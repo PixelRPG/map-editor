@@ -1,0 +1,31 @@
+using Gtk 4.0;
+
+// What a page of the Library shows while there is nothing in it yet: what
+// belongs there, and below that what the page adds to make the first one.
+// No `Adw.StatusPage`: that one scrolls by itself, and on a phone this stands
+// in a list that scrolls already.
+template $PixelRpgEmptyPage : Gtk.Box {
+  orientation: vertical;
+  spacing: 12;
+  valign: center;
+
+  Gtk.Image icon {
+    icon-name: bind template.icon-name;
+    pixel-size: 96;
+    styles ["dim-label"]
+  }
+
+  Gtk.Label {
+    label: bind template.title;
+    wrap: true;
+    justify: center;
+    styles ["title-2"]
+  }
+
+  Gtk.Label text {
+    label: bind template.description;
+    wrap: true;
+    justify: center;
+    styles ["dim-label"]
+  }
+}

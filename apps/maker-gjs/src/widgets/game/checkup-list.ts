@@ -159,6 +159,8 @@ function whoGives({ giver, waitsFor, giverName }: WaitsFact): string {
   return waitsFor === 'item' ? _('Nobody in the game gives it.') : _('But that never happens in the game.')
 }
 
+const countText = (text: string, count: number): string => text.replace('%d', String(count))
+
 /** `text` with the names in the places of `%1$s`, `%2$s` and so on. */
 const withNames = (text: string, ...names: readonly string[]): string =>
   text.replace(/%(\d)\$s/g, (all, nth) => names[Number(nth) - 1] ?? all)
@@ -314,6 +316,18 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('Nothing happens when your hero talks to them. Write some words.')}`,
       }
     }
+    case 'empty-line': {
+      const { name, mapName, others } = fact
+      return {
+        title:
+          others === 0
+            ? _('“%s” has an empty line').replace('%s', () => name)
+            : ngettext('“%s” and %d more have an empty line', '“%s” and %d more have an empty line', others)
+                .replace('%d', String(others))
+                .replace('%s', () => name),
+        subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('Nothing is said there. Write some words.')}`,
+      }
+    }
     case 'gold-in-vain': {
       const { name, mapName, others } = fact
       return {
@@ -385,6 +399,29 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
             ? _('Nothing in the game ticks it off yet. Choose when it is done.')
             : // Translators: %s is an item of the game, like a letter or a key.
               _('It needs “%s”, and nobody in the game gives that.').replace('%s', () => fact.itemNobodyGives ?? ''),
+      }
+    case 'more-tasks-never-done':
+      return {
+        title: countText(
+          ngettext('%d more task that nobody can finish', '%d more tasks that nobody can finish', fact.count),
+          fact.count,
+        ),
+        subtitle: _('Choose for each when it is done.'),
+      }
+    case 'more-items-nobody-gives':
+      return {
+        // Translators: about items of the game, like a letter or a key.
+        title: countText(ngettext('Nobody gives %d more item', 'Nobody gives %d more items', fact.count), fact.count),
+        subtitle: _('Somebody asks for each of them. Let somebody give it, or put it on a map.'),
+      }
+    case 'more-too-few-keys':
+      return {
+        // Translators: about items of the game that a gate uses up, like a key.
+        title: countText(
+          ngettext('There are not enough of %d more item', 'There are not enough of %d more items', fact.count),
+          fact.count,
+        ),
+        subtitle: _('More gates and doors use it up than your game has.'),
       }
     case 'item-nobody-gives': {
       // Translators: the first %s is a person or a thing of the game, the second one an item, like a letter or a key.
@@ -508,10 +545,11 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: _('They stand still until you draw it.'),
       }
     case 'arrives-in-wall': {
-      const what = _('On %s. The hero cannot get out there. Choose again where it leads.').replace(
-        '%s',
-        () => fact.mapName,
-      )
+      const what = (
+        fact.isForEver
+          ? _('On %s. The hero cannot get out there. Choose again where it leads.')
+          : _('On %s. The hero stands in it until you walk out. Choose again where it leads.')
+      ).replace('%s', () => fact.mapName)
       const more = ngettext('%d more door is like that.', '%d more doors are like that.', fact.others)
       return {
         title: _('“%s” puts the hero into a wall').replace('%s', () => fact.name),

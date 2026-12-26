@@ -236,7 +236,7 @@ export class AddAnimationDialog extends Adw.Dialog {
     this._sequence_strip.setSpriteSet(this._spriteSet)
     this._palette.tileSize = sheetTileSize(cellAspectOf(sheet?.sprites[0]))
     const drawn = new Set(this._spriteSet?.data.sprites.map(({ id }) => id))
-    if (sheet) this._palette.setFromSpriteSheet(sheet, undefined, null, drawn)
+    if (sheet) this._palette.setFromSpriteSheet(sheet, undefined, drawn)
     else this._palette.setTiles([])
   }
 

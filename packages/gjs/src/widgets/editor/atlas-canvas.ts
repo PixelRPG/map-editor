@@ -26,6 +26,7 @@ import Template from './atlas-canvas.blp'
 import {
   CARD_MIN_SHORT_SIDE,
   CARD_MIN_SHORT_SIDE_PHONE,
+  cardFloorAt,
   cardPixelSize,
   centeredScroll,
   clampAtlasZoom,
@@ -80,6 +81,15 @@ const NEW_CARD_GAP = 24
  * the fit math sees.
  */
 const FIT_MARGIN = 56
+
+/** What {@link fit} leaves free on each side once the names are measured as well: the header lies over the top. */
+const FIT_EDGE = { x: 24, y: 48 }
+
+/** How many smaller zooms {@link fit} tries. */
+const FIT_PASSES = 12
+
+/** What each of them is of the one before. */
+const FIT_STEP = 0.92
 
 /** Zoom factor applied per Ctrl+scroll notch (≈10 % per step). */
 const ZOOM_WHEEL_FACTOR = 1.1
@@ -173,6 +183,8 @@ export class AtlasCanvas extends Adw.Bin {
   private _origin = { x: 0, y: 0 }
   private _surfaceW = 0
   private _surfaceH = 0
+  /** What all cards need together, names included. */
+  private _cardsExtent = { w: 0, h: 0 }
   /** Free px above the topmost and below the lowest card. */
   private _padY = 0
   /** Px at the bottom of the view that something floats over, see {@link bottomReserve}. */
@@ -715,9 +727,14 @@ export class AtlasCanvas extends Adw.Bin {
     super.vfunc_unmap()
   }
 
-  /** Card-size floor for the current form factor. */
-  private get _minShortSide(): number {
+  /** Card-size floor for the current form factor, before the zoom has its say. */
+  private get _floor(): number {
     return this._compact ? CARD_MIN_SHORT_SIDE_PHONE : CARD_MIN_SHORT_SIDE
+  }
+
+  /** Card-size floor at the zoom of now. */
+  private get _minShortSide(): number {
+    return cardFloorAt(this._zoom, this._floor)
   }
 
   /**
@@ -756,15 +773,32 @@ export class AtlasCanvas extends Adw.Bin {
       const h = this._scroller.hadjustment
       const v = this._scroller.vadjustment
       this._fitViewport = { w: h.page_size, h: v.page_size }
-      this._zoom = fitZoom({ w: h.page_size, h: v.page_size }, sceneRects(this._scenes), FIT_MARGIN, this._minShortSide)
+      this._zoom = fitZoom({ w: h.page_size, h: v.page_size }, sceneRects(this._scenes), FIT_MARGIN, this._floor)
       this._fitted = true
       this._relayout()
+      this._shrinkUntilItFits({ w: h.page_size - 2 * FIT_EDGE.x, h: v.page_size - 2 * FIT_EDGE.y })
       const middle = (this._surfaceH - v.page_size) / 2
       this._applyScroll((this._surfaceW - h.page_size) / 2, this._clearOfReserve(this._selectedId, middle))
     } finally {
       this._fitting = false
     }
     this.emit('camera-changed')
+  }
+
+  /** Many small cards make room for each other, which only the layout knows. Names do not shrink, so it may not end. */
+  private _shrinkUntilItFits(available: { w: number; h: number }): void {
+    const overflow = () => Math.max(this._cardsExtent.w / available.w, this._cardsExtent.h / available.h)
+    let best = { zoom: this._zoom, overflow: overflow() }
+    for (let pass = 0; pass < FIT_PASSES && best.overflow > 1; pass += 1) {
+      const next = clampAtlasZoom(this._zoom * FIT_STEP)
+      if (next === this._zoom) break
+      this._zoom = next
+      this._relayout()
+      if (overflow() < best.overflow) best = { zoom: next, overflow: overflow() }
+    }
+    if (best.zoom === this._zoom) return
+    this._zoom = best.zoom
+    this._relayout()
   }
 
   /**
@@ -1423,6 +1457,7 @@ export class AtlasCanvas extends Adw.Bin {
       this._drawnCards.set(id, { x: origin.x + rect.x, y: origin.y + rect.y, w: rect.w, h: rect.h })
     }
 
+    this._cardsExtent = { w: maxX - minX, h: maxY - minY }
     this._surfaceW = maxX - minX + padX * 2
     this._surfaceH = maxY - minY + padY * 2
     this._padY = padY

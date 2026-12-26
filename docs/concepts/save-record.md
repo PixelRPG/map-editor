@@ -433,7 +433,7 @@ hero anew.
 | `SavePlace` | |
 |---|---|
 | `saved` | where they were |
-| `spawn-point` | on the spawn point of that map: the tile is a wall by now, taken by a thing that blocks, or not on the map |
+| `spawn-point` | on the spawn point of that map: the tile is a wall by now, taken by a thing that blocks, or not on the map. In a gate they stay, and it is [open](state-overlays.md#nobody-is-caught) |
 | `start-map` | on the map the game begins with: the saved one is gone |
 
 An item, a flag or a gear the project no longer has stays in the record without effect, like everything this build

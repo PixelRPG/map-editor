@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { ComponentData, EntityState } from '../types/data/EntityDefinition.ts'
-import { needsWords } from './needs-words.ts'
+import type { ActionData } from '../types/data/ActionData.ts'
+import { needsWords, saysNothing } from './needs-words.ts'
 
 const EMPTY = { type: 'dialogue', lines: ['', { en: ' ' }] }
 const BUTTON = { type: 'trigger', on: 'action-button' }
@@ -30,6 +31,25 @@ export default async () => {
       expect(needs([EMPTY, BUTTON, { type: 'hostile', behaviour: 'stationary' }])).toBe(false)
       expect(needs([EMPTY])).toBe(false)
       expect(needs([EMPTY, { type: 'trigger', on: 'defeated' }])).toBe(false)
+    })
+  })
+
+  await describe('a step without words', async () => {
+    const say = (text: unknown) => ({ id: String(text), type: 'show-text', text }) as ActionData
+    const silent = (...steps: ActionData[]) => steps.map((step) => saysNothing(step, steps))
+
+    await it('is the first empty line of a list that says nothing at all', async () => {
+      expect(silent(say(''))).toStrictEqual([true])
+      expect(silent({ id: 'g', type: 'change-gold', amount: 1 }, say({ en: ' ' }), say(''))).toStrictEqual([
+        false,
+        true,
+        false,
+      ])
+    })
+
+    await it('is none beside words, as in a talk of its own', async () => {
+      expect(silent(say(''), say('Hi'))).toStrictEqual([false, false])
+      expect(silent({ id: 'g', type: 'change-gold', amount: 1 })).toStrictEqual([false])
     })
   })
 }

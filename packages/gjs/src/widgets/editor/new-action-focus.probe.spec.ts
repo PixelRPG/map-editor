@@ -1,6 +1,6 @@
 /** Where the keyboard is after an action or a flag was made, and the way from words to actions. Needs GTK and a display. */
 
-import { type ActionData, BLOCK_MAX_DEPTH } from '@pixelrpg/engine'
+import { type ActionData, BLOCK_MAX_DEPTH, type ComponentData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
 const WORDS_SPEAKER = 'Who speaks'
@@ -250,6 +250,41 @@ export default async () => {
       door.close()
     })
 
+    await it('lets something else open a gate that is there', async () => {
+      const when = (flag: string) => ({
+        id: 'open',
+        when: { flag },
+        components: [{ type: 'collision', blocking: false }],
+      })
+      const wants = (condition: object, then: object[] = []) =>
+        // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+        [{ id: 'g', type: 'if', condition, then, otherwise: [shut] }] as never[]
+      const shut = { id: 'x', type: 'show-text', text: 'It is locked.' }
+      const byKey = wants({ type: 'has-item', itemId: 'bell' }, [
+        { id: 't', type: 'take-item', itemId: 'bell' },
+        { id: 'f', type: 'set-flag', flag: 'opened', value: true },
+      ])
+      const byLever = wants({ type: 'flag-is', flag: 'lever', equals: true })
+      const flags = [{ value: 'lever', label: 'Lever is on', kind: 'yes-no' as const }]
+      const parts = (actions: object[]) => [{ type: 'collision' }, { type: 'actions', actions }]
+
+      const gate = probe.openThing(parts(byKey), false, [], undefined, {
+        states: [when('opened')],
+        gate: byLever,
+        flags,
+      })
+      expect([gate.offers('Needs: Bell'), gate.offers('Open for everybody')]).toStrictEqual([true, false])
+      await gate.pressIn('Needs: Bell', 'Change')
+      expect(gate.offers('Needs: Lever is on')).toBe(true)
+      expect(gate.states()).toStrictEqual([when('lever')])
+      gate.close()
+
+      const back = probe.openThing(parts([shut]), false, [], undefined, { states: [when('lever')], gate: byKey, flags })
+      await back.pressIn('Needs: Lever is on', 'Change')
+      expect([back.offers('Needs: Bell'), back.states()]).toStrictEqual([true, [when('opened')]])
+      back.close()
+    })
+
     await it('locks a hidden way, which has no list yet, and leaves it as it was', async () => {
       const way = [{ type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 }]
       const gate = [
@@ -397,6 +432,52 @@ export default async () => {
       return [{ type: 'actions', actions: [outer as unknown as ActionData, setFlag] }]
     }
 
+    await it('says that a line of a talk is empty, and leads to it', async () => {
+      const [list] = JSON.parse(JSON.stringify(gifted()).replace('Again', '')) as ComponentData[]
+      const thing = probe.openThing([list])
+      const hint = 'One line is still empty. Write some words there.'
+      expect(thing.hints(hint)).toBe(true)
+      await thing.goTo('b')
+      expect(thing.talk().find((talk) => talk.at(-1) === '')?.length).toBe(2)
+      expect(thing.focusedWords()).toBe('')
+      await thing.inTalk(2, { line: 0, words: 'Again' })
+      // Words count once one leaves the line.
+      await thing.goTo('a')
+      expect(thing.hints(hint)).toBe(false)
+      thing.close()
+    })
+
+    const talk = (id: string, text: string) => {
+      const say = (said: string) => ({ id: `${id}-${said}`, type: 'show-text', text: said })
+      const condition = { type: 'has-item', itemId: 'bell' }
+      // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block
+      return { id, type: 'if', condition, then: [say(text)], otherwise: [say('Hello')] } as unknown as ActionData
+    }
+
+    await it('puts the keyboard into no field after a talk went or came back, whoever did it', async () => {
+      // Two talks and one: the group stays, or plain words take its place.
+      for (const [talks, at] of [
+        [gifted(), 1],
+        [gifted(), 2],
+        [[{ type: 'actions', actions: [talk('one', 'Oh')] }], 1],
+      ] as const) {
+        const thing = probe.openThing([...talks])
+        await thing.rest(at)
+        await thing.takeOut(at, 'confirm')
+        expect(await thing.typesInto()).toBe(null)
+        await thing.undo()
+        expect(await thing.typesInto()).toBe(null)
+        // A friend takes it out while the keyboard is on its bin.
+        await thing.rest(at)
+        await thing.friendTakesOut(at)
+        expect(await thing.typesInto()).toBe(null)
+        await thing.rest(null)
+        await thing.undo()
+        expect(await thing.typesInto()).toBe(null)
+        thing.close()
+      }
+    })
+
     await it('says before it goes what else happens with a talk', async () => {
       const thing = probe.openThing(gifted())
       expect(await thing.takeOut(1, 'cancel')).toContain('Your hero gets 1× Bell')
@@ -410,14 +491,14 @@ export default async () => {
       thing.close()
     })
 
-    await it('keeps the first words when the "If" is removed in the list, and an Undo only for its own thing', async () => {
+    await it('keeps the first words when the "If" is removed in the list, and its Undo while another thing is shown', async () => {
       const thing = probe.openThing(gifted())
       await thing.remove('If “Bell” is in the bag')
       expect(await thing.answerWarning('confirm')).toContain('Your hero gets 1× Bell')
       expect(thing.talk().map((talk) => talk.at(-1))).toStrictEqual(['First', 'Again'])
       expect(thing.undos()).toStrictEqual([['Removed “Thanks”', true]])
       thing.show({ id: 'other', name: 'Other', components: gifted() })
-      expect(thing.undos()).toStrictEqual([['Removed “Thanks”', false]])
+      expect(thing.undos()).toStrictEqual([['Removed “Thanks”', true]])
       thing.close()
     })
 
@@ -473,9 +554,14 @@ export default async () => {
         const then = () => (thing.actions()[0] as unknown as { then: ActionData[] }).then
         expect(await thing.turn('Hand it over', true)).toStrictEqual(['2 actions', 'No actions yet'])
         expect(then().map(({ id: _, ...step }) => step as object)).toStrictEqual([
-          { type: 'take-item', itemId: 'bell' },
+          { type: 'take-item', itemId: 'bell', once: true },
           { type: 'show-text', text: 'Thank you!' },
         ])
+        // A shopkeeper wants it again; so did everybody in a game from before.
+        await thing.turn('Wants it every time', true)
+        expect(then()[0].once).toBe(undefined)
+        await thing.turn('Wants it every time', false)
+        expect(then()[0].once).toBe(true)
         await thing.turn('Hand it over', false)
         expect(then()).toStrictEqual([thanks as ActionData])
         thing.close()

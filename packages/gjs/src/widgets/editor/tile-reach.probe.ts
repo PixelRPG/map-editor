@@ -97,6 +97,7 @@ interface SheetParts {
   _onHold(): void
   _onDragUpdate(dx: number, dy: number): void
   _onDragEnd(dx: number, dy: number): void
+  _clearDrag(): void
 }
 
 export interface DragReport {
@@ -155,6 +156,37 @@ export function rightClickOnTree(taps: number): string[] {
 export function tapOnTree(taps: number, by: 'mouse' | 'held finger' = 'mouse'): string[] {
   const { taken, tap } = treeSheet(by)
   for (let i = 0; i < taps; i++) tap()
+  return taken
+}
+
+/** What the same way says on a sheet that is painted on: the strokes. */
+export function paintOverTiles(by: 'mouse' | 'finger' | 'held finger' | 'tapping finger'): string[] {
+  const { sheet, taken } = treeSheet()
+  sheet.takes = 'paint'
+  sheet.connect('tiles-painted', (_s: TileSheet, tiles: number[]) => void taken.push(tiles.join('+')))
+  const parts = sheet as unknown as SheetParts
+  const device = { get_source: () => (by === 'mouse' ? Gdk.InputSource.MOUSE : Gdk.InputSource.TOUCHSCREEN) }
+  const gesture = { get_current_event_device: () => device, set_state: () => true }
+  parts._drag = gesture
+  parts._onDragBegin(gesture, 10, 10)
+  if (by === 'held finger') parts._onHold()
+  const step = 17 * sheet.scale
+  if (by === 'finger') parts._clearDrag()
+  else if (by !== 'tapping finger') parts._onDragUpdate(2 * step, 0)
+  parts._onDragEnd(by === 'tapping finger' ? 0 : 2 * step, 0)
+  return taken
+}
+
+/** A tap on the lower half of the tree, and a way over three tiles, where only one tile is taken at a time. */
+export function takeOneOfTree(): string[] {
+  const { sheet, taken, tap } = treeSheet()
+  sheet.takes = 'one'
+  tap()
+  const parts = sheet as unknown as SheetParts
+  parts._onDragBegin(parts._drag, 10, 10)
+  const step = 17 * sheet.scale
+  parts._onDragUpdate(2 * step, 0)
+  parts._onDragEnd(2 * step, 0)
   return taken
 }
 

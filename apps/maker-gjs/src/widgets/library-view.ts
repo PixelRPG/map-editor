@@ -13,6 +13,7 @@ import {
 import { markersIn, type PlaceMarkers } from '../services/peer-places.ts'
 import { CastDetailPane } from './cast/cast-detail-pane.ts'
 import { CastView } from './cast-view.ts'
+import { CoveringPageButtons } from './covering-page-buttons.ts'
 import Template from './library-view.blp'
 import type { OnMapsGroup } from './find/on-maps-group.ts'
 import { ObjectDetailPane } from './objects/object-detail-pane.ts'
@@ -105,6 +106,7 @@ export class LibraryView extends ResponsiveEditorView {
    * header. Starts true because that is where the template packs them.
    */
   private _headerEndCollapsed = true
+  private readonly _coveringButtons: CoveringPageButtons
   /**
    * The last title each chip's gallery reported. A chip switch re-applies
    * its own, so the detail header never sits above the previous chip's
@@ -167,6 +169,7 @@ export class LibraryView extends ResponsiveEditorView {
   constructor() {
     super()
     applyShellSidebarWidth(this._split)
+    this._coveringButtons = new CoveringPageButtons(this._detail_header)
     // Join each gallery to its detail pane, once. NOT in `vfunc_map`:
     // the two halves map and unmap independently once the split is
     // collapsed, so the join has to outlive both.
@@ -189,6 +192,7 @@ export class LibraryView extends ResponsiveEditorView {
     this._objects_view.connect('detail-gone', () => this._leaveDetail('things'))
     this._objects_view.connect('detail-title', (_v: ObjectsView, title: string) => this._setTitle('things', title))
     this._tiles_view.connect('detail-requested', () => this._showDetail())
+    this._tiles_view.connect('detail-gone', () => this._leaveDetail('graphics'))
     this._tiles_view.connect('detail-title', (_v: TilesView, title: string) => this._setTitle('graphics', title))
 
     // Presence: any gallery's selection can move the Library's place,
@@ -255,6 +259,7 @@ export class LibraryView extends ResponsiveEditorView {
     const from = this._headerEndCollapsed ? this._shell_header.header : this._detail_header
     const to = collapsed ? this._shell_header.header : this._detail_header
     this._headerEndCollapsed = collapsed
+    this._coveringButtons.setCovering(collapsed)
     this._detail_header.remove(this._detail_end)
     from.remove(menu)
     from.remove(chip)
