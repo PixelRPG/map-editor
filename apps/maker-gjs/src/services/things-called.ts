@@ -1,4 +1,4 @@
-import type { GameProjectData, LocalizedText, MapData } from '@pixelrpg/engine'
+import { type GameProjectData, type LocalizedText, type MapData, resolvePlacementDefinition } from '@pixelrpg/engine'
 
 import { wordsOf } from './find-in-game.model.ts'
 
@@ -21,7 +21,10 @@ export function thingsCalled(name: string, project: GameProjectData | null, maps
   if (!project) return 0
   const { entityLibrary = [], items = [], routines = [], tasks = [] } = project
   const placed = maps.flatMap(({ objectPlacements = [] }) =>
-    objectPlacements.map(({ id, overrides }) => ({ id, name: overrides?.name, names: overrides?.names })),
+    objectPlacements.map((placement): Named => {
+      const { name, names } = resolvePlacementDefinition(placement, entityLibrary) ?? placement.overrides ?? {}
+      return { id: placement.id, name, names }
+    }),
   )
   const parts = maps.flatMap((map): Named[] => [map, ...map.layers, ...(map.zones ?? [])])
   const all: Named[] = [...entityLibrary, ...items, ...routines, ...tasks, ...placed, ...parts]
