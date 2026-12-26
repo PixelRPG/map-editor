@@ -15,8 +15,8 @@ import type { DragSource } from '../types/engine-events.ts'
 
 /**
  * The things a one-finger drag can be. `'frame'` draws a frame around a piece
- * of the map to take it. `'carry'` moves a piece in the hand and lays it where
- * the finger lifts: smeared like a tile it would lie on itself in every cell.
+ * of the map to take it. `'carry'` moves a piece of a map in the hand and lays it
+ * where the finger lifts; a tree of the sheet makes a row instead (`piece-row.ts`).
  * `'spent'` is a stroke or a move that ended before the finger lifted: it does
  * no more, and must not begin to pan either. `'move'` takes a thing along,
  * `'edge'` an edge of the map.
@@ -59,7 +59,7 @@ export interface DragIntentQuery {
   readonly onThing: boolean
   /** Whether it began on a handle beside the map. */
   readonly onEdge: boolean
-  /** Whether a piece of a map is in the hand. */
+  /** Whether a piece that was taken from a map is in the hand. */
   readonly piece: boolean
   /**
    * Whether a stroke could not draw: its layer is padlocked, or zones are

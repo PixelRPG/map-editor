@@ -57,6 +57,7 @@ import { worldToTile } from '../services/tile-geometry.ts'
 import { isTileOutsideMap, resolveMapBounds } from '../services/tile-edit-target.ts'
 import { buildTerrainFillCommand, buildTileFillCommand } from '../services/tile-fill.service.ts'
 import { buildEraseCommand, buildTerrainPaintCommand, terrainCatalogForMap } from '../services/terrain-paint.service.ts'
+import { PieceRow } from '../services/piece-row.ts'
 import { buildTallEraseCommand, pieceInHand } from '../services/tall-piece.ts'
 import { buildTileStampCommand } from '../services/tile-stamp.service.ts'
 import { snapshotPreviousSprites } from '../services/tile-paint.service.ts'
@@ -129,6 +130,8 @@ interface StrokeDrag {
   session: StrokeSession | null
   /** The first thing the eraser met. */
   thingId: string | null
+  /** The trees the stroke plants, with a tall picture in the hand. */
+  readonly row: PieceRow | null
 }
 
 /**
@@ -883,7 +886,7 @@ export class TileEditorSystem extends System {
       zones: this.zones.active,
       onThing: thing !== null,
       onEdge,
-      piece: this.pieceInHand() !== null,
+      piece: this.pieceInHand('taken') !== null,
       blocked: this.zones.active ? !this.zones.canStroke(tool) : layerId === null || this.isLayerLocked(layerId),
     })
     if (intent === 'move' && thing) {
@@ -1031,9 +1034,17 @@ export class TileEditorSystem extends System {
       last: { x: screenPos.x, y: screenPos.y },
       session: null,
       thingId: null,
+      row: this.activeTool() === 'pencil' ? this.newPieceRow(scene) : null,
     }
     setOpenStroke(scene, this.openedStroke)
     this.paintHits(hits)
+  }
+
+  private newPieceRow(scene: MapScene): PieceRow | null {
+    const stamp = this.pieceInHand()
+    if (!stamp) return null
+    const { events } = this
+    return new PieceRow((origin) => ({ scene, stamp, origin, bounds: scene.mapResource?.mapData, events }))
   }
 
   /**
@@ -1098,11 +1109,16 @@ export class TileEditorSystem extends System {
       // per cell would be a label for a command that does not exist.
       const terrain = SessionState.get(scene, ActiveTerrainComponent)?.address ?? null
       stroke.session = new StrokeSession(scene, hit.editor, stroke.layerId, {
-        verb: tool === 'eraser' ? 'erase' : 'paint',
+        verb: tool === 'eraser' ? 'erase' : stroke.row ? 'stamp' : 'paint',
         ...(terrain ? { terrain } : {}),
       })
     }
     if (!stroke.session.claim(hit.coords.x, hit.coords.y)) return
+    if (stroke.row) {
+      const tree = stroke.row.reach(hit.coords)
+      if (tree) stroke.session.apply(tree)
+      return
+    }
     if (tool === 'eraser') stroke.thingId ??= this.movableThingAt(hit.coords)?.id ?? null
     const brush = this.buildBrushCommand(this.toolContext(scene, hit, stroke.layerId), tool)
     if (!brush) return
@@ -1124,9 +1140,17 @@ export class TileEditorSystem extends System {
     const stroke = this.endStroke()
     this.zones.commitStroke()
     if (!stroke?.session || !stroke.layerId) return
-    const command = stroke.session.toCommand()
+    const drawn = stroke.session.toCommand()
     const origin = stroke.session.lastOrigin
-    if (command) this.dispatchCommand(command)
+    if (drawn) this.dispatchCommand(drawn)
+    const { scene } = this
+    const command =
+      scene && stroke.row
+        ? stroke.row.layWaiting(
+            (part, partOf) => executeCommandOnScene(scene, this.events, part, undefined, partOf),
+            drawn,
+          )
+        : drawn
     if (stroke.thingId) this.events.emit(EngineEvent.THING_NOT_ERASED, { placementId: stroke.thingId })
     if (!command) return
     if (origin) this.events.emit(EngineEvent.TILE_PLACED, { coords: origin, tileId: 0, layerId: stroke.layerId })
