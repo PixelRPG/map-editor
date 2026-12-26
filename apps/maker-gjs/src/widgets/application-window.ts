@@ -1137,7 +1137,7 @@ export class ApplicationWindow
     super({ application })
     quitOverDialogs(this, () => application.activate_action('quit', null))
     this._projectStore.setAudioSettings(this._playerOptions)
-    this._scene_editor_view.playLocale = () => this._playLocale()
+    this._scene_editor_view.memoryWriter.playLocale = () => this._playLocale()
     this._installActions()
     this._attachShellSwitchers()
     this._shareSidebarState()
@@ -1364,19 +1364,20 @@ export class ApplicationWindow
   }
 
   private _wireStoreEvents(): void {
-    this._scene_editor_view.setLiveState(this._liveState)
+    this._scene_editor_view.memoryWriter.setLiveState(this._liveState)
     // A friend's rename; one made here comes in through `gameRenamed`.
     this._projectStore.on('project-meta-changed', () => this.gameRenamed())
-    this._scene_editor_view.flagWriter = (flag, value, thing) =>
+    this._scene_editor_view.memoryWriter.flagWriter = (flag, value, thing) =>
       void this._engineCtl.engine?.setFlag(flag, value, thing ?? undefined)
-    this._scene_editor_view.bagWriter = (playerId, itemId, qty) =>
+    this._scene_editor_view.memoryWriter.bagWriter = (playerId, itemId, qty) =>
       this._engineCtl.engine?.setBagItem(playerId, itemId, qty)
-    this._scene_editor_view.goldWriter = (playerId, amount) => this._engineCtl.engine?.setGold(playerId, amount)
-    this._scene_editor_view.equipWriter = (playerId, slot, itemId) =>
+    this._scene_editor_view.memoryWriter.goldWriter = (playerId, amount) =>
+      this._engineCtl.engine?.setGold(playerId, amount)
+    this._scene_editor_view.memoryWriter.equipWriter = (playerId, slot, itemId) =>
       this._engineCtl.engine?.setEquipped(playerId, slot, itemId)
-    this._scene_editor_view.saveWriter = (slotId) => this._engineCtl.engine?.requestSave(slotId)
-    this._scene_editor_view.saveLoader = (slotId) => void this._loadRun(slotId)
-    this._scene_editor_view.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
+    this._scene_editor_view.memoryWriter.saveWriter = (slotId) => this._engineCtl.engine?.requestSave(slotId)
+    this._scene_editor_view.memoryWriter.saveLoader = (slotId) => void this._loadRun(slotId)
+    this._scene_editor_view.memoryWriter.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
     this._projectStore.onFlagCreated = (flag) => this._showToast(_('Added flag “%s”').replace('%s', flag.name))
     this._projectStore.on('map-music-changed', ({ mapId }) => {
