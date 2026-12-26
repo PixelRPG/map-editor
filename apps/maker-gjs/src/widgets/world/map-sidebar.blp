@@ -36,16 +36,8 @@ template $PixelRpgMapSidebar : Adw.Bin {
           action-name: "win.new-map";
         }
 
-        Adw.ActionRow deleted_row {
-          title: _("Deleted maps");
-          activatable: true;
-          visible: false;
-          action-name: "win.deleted-maps";
-
-          [suffix]
-          Image {
-            icon-name: "go-next-symbolic";
-          }
+        $PixelRpgDeletedRow deleted_row {
+          page: "maps";
         }
       }
 

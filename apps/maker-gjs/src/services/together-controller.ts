@@ -9,6 +9,7 @@ import type { CollabIdentityService } from './collab-identity.service.ts'
 import { buildPixelrpgJoinUrl } from './pixelrpg-url.ts'
 import { MAX_GUESTS, type SessionEvents, type SessionService } from './session-service.ts'
 import { buildTogetherPresentation } from './together-model.ts'
+import type { WayBack } from './way-back.ts'
 
 /**
  * The invite link for a room, or `null` when no valid link exists.
@@ -38,8 +39,10 @@ export interface TogetherHost {
   getParentWindow(): Gtk.Widget
   /** The `Gdk.Display` for clipboard access, or `null` if unrealised. */
   getDisplay(): Gdk.Display | null
-  /** Static host display name for the mDNS TXT record. */
-  getHostDisplayName(): string
+  /** Let friends into the open game. */
+  startSharing(): Promise<unknown>
+  /** End the session for good, also for those who still have the code. */
+  stopSharing(): Promise<void>
   /** Ask what to call this person, the first time only. `false`: they went back. */
   askName(): Promise<boolean>
   /** The game is open to friends now. */
@@ -62,6 +65,9 @@ export interface TogetherHost {
   setAssistantPaused(paused: boolean): void
   /** The user's chosen name / colour and the two Together switches. */
   getIdentity(): CollabIdentityService
+  /** How a guest whose session is over gets back in; `null` when there is nothing to get back into. */
+  getWayBack(): WayBack | null
+  goBack(): void
   /**
    * Hand a session-event unsubscribe back to the host so the window's
    * single teardown list drains it on unmap. Together's `state-changed`
@@ -130,6 +136,7 @@ export class TogetherController {
       places: MAX_GUESTS + 1,
       locations: this.host.getPeerLocations(),
       shareUrlFor: safeJoinUrl,
+      wayBack: this.host.getWayBack(),
     })
     this._syncing = true
     try {
@@ -169,7 +176,8 @@ export class TogetherController {
     dialog.set_default_response('later')
     dialog.connect('response', (_dialog, response) => {
       if (this._differs === dialog) this._differs = null
-      if (response === 'end') void this._stopShare()
+      // Only for a moment: they are to come back.
+      if (response === 'end') void this.host.getSessionService()?.leaveSession()
     })
     this._differs = dialog
     dialog.present(this.host.getParentWindow())
@@ -189,6 +197,7 @@ export class TogetherController {
     dialog.connect('start-requested', () => {
       void this._startShare()
     })
+    dialog.connect('back-requested', () => this.host.goBack())
     dialog.connect('stop-requested', () => {
       void this._stopShare()
     })
@@ -227,18 +236,12 @@ export class TogetherController {
 
   private async _startShare(): Promise<void> {
     if (!(await this.host.askName())) return
-    const svc = this.host.getSessionService()
-    const projectName = this.host.getProjectName()
-    if (!svc || projectName == null) {
+    if (!this.host.getSessionService() || this.host.getProjectName() == null) {
       this.host.showToast(_('Open a project before sharing it.'))
       return
     }
     try {
-      await svc.startHosting({
-        gameName: () => this.host.getProjectName() ?? projectName,
-        hostDisplayName: this.host.getHostDisplayName(),
-        publishLocally: this.host.getIdentity().visibleNearby,
-      })
+      await this.host.startSharing()
       this.host.gameShared()
     } catch (err) {
       console.warn('[TogetherController] sharing did not start:', err)
@@ -249,6 +252,6 @@ export class TogetherController {
 
   /** The window says that it is over, in the same words as when the other person ends it. */
   private async _stopShare(): Promise<void> {
-    await this.host.getSessionService()?.leaveSession()
+    await this.host.stopSharing()
   }
 }

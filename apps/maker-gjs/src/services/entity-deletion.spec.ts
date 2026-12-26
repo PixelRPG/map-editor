@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition } from '@pixelrpg/engine'
 
+import { DeletedParts } from './deleted-parts.ts'
 import { captureEntityDeletion, deletedEntityLabel, entityDeletionOffer } from './entity-deletion.ts'
 import type { ProjectStore } from './project-store.ts'
 
@@ -43,8 +44,9 @@ export default async () => {
       const data = { entityLibrary: library.slice(1), playerActorId: hero }
       const store = {
         data,
+        deleted: new DeletedParts(),
         findEntity: (id: string) => data.entityLibrary.find((e) => e.id === id) ?? null,
-        upsertEntity: (e: EntityDefinition) => void data.entityLibrary.push(e),
+        upsertEntity: (e: EntityDefinition) => data.entityLibrary.push(e) > 0,
         putOnMaps() {},
         setPlayerActor: (id: string) => {
           data.playerActorId = id

@@ -1,62 +1,47 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import type { GameProjectResource } from '@pixelrpg/engine'
-import { discardWhenClosed, MapPreview, signalsOf } from '@pixelrpg/gjs'
+import { discardWhenClosed, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
-import { type DeletedMap, KEPT_DAYS } from '../../services/deleted-maps.ts'
-import type { NotMended } from '../../services/map-comes-back.ts'
-import { formatRelativeTime } from '../../services/recent-time.ts'
-import { TIME_WORDS } from '../recent-project-row.ts'
+import { KEPT_DAYS } from '../services/deleted-parts.ts'
+import type { NotMended } from '../services/map-comes-back.ts'
+import type { NotReturned } from '../services/part-comes-back.ts'
+import { formatRelativeTime } from '../services/recent-time.ts'
+import { TIME_WORDS } from './recent-project-row.ts'
 
-const PICTURE_PX = 64
-
-function pictureOf({ mapData }: DeletedMap, project: GameProjectResource): Adw.Bin {
-  const preview = new MapPreview()
-  void preview.setFromMap(project, mapData)
-  return new Adw.Bin({
-    widthRequest: PICTURE_PX,
-    heightRequest: PICTURE_PX,
-    valign: Gtk.Align.CENTER,
-    marginTop: 6,
-    marginBottom: 6,
-    child: preview,
-  })
+/** One deleted thing in the dialog. */
+export interface DeletedEntry {
+  readonly name: string
+  readonly deletedAt: number
+  /** What it looked like; a task or a scene looks like nothing. */
+  readonly picture: Gtk.Widget | null
+  bringBack(): void
 }
 
-/** The maps that were deleted, each with its picture and the way back. */
-export function presentDeletedMaps(
-  parent: Gtk.Widget,
-  {
-    maps,
-    project,
-    nameOf,
-  }: { maps: readonly DeletedMap[]; project: GameProjectResource; nameOf: (map: DeletedMap) => string },
-  onBringBack: (map: DeletedMap) => void,
-): void {
-  const dialog = new Adw.Dialog({ title: _('Deleted maps'), contentWidth: 420 })
+/** What was deleted on one page, each with its picture and the way back. */
+export function presentDeleted(parent: Gtk.Widget, title: string, entries: readonly DeletedEntry[]): void {
+  const dialog = new Adw.Dialog({ title, contentWidth: 420 })
   const group = new Adw.PreferencesGroup({
     // Translators: %d is a number of days, always more than one.
-    description: _('A deleted map stays here for %d days.').replace('%d', String(KEPT_DAYS)),
+    description: _('What was deleted stays here for %d days.').replace('%d', String(KEPT_DAYS)),
   })
-  for (const map of maps) {
-    const name = nameOf(map)
+  for (const { name, deletedAt, picture, bringBack } of entries) {
     const row = new Adw.ActionRow({
       title: name,
       // Translators: %s is a time like “today, 14:32”, “yesterday” or “3 days ago”.
-      subtitle: _('Deleted: %s').replace('%s', () => formatRelativeTime(map.deletedAt, Date.now(), TIME_WORDS)),
+      subtitle: _('Deleted: %s').replace('%s', () => formatRelativeTime(deletedAt, Date.now(), TIME_WORDS)),
       useMarkup: false,
     })
-    row.add_prefix(pictureOf(map, project))
+    if (picture) row.add_prefix(picture)
     const button = new Gtk.Button({ label: _('Bring back'), valign: Gtk.Align.CENTER })
     button.update_property(
       [Gtk.AccessibleProperty.LABEL],
-      // Translators: for a screen reader; %s is the name of a map.
+      // Translators: for a screen reader; %s is the name of what was deleted.
       [_('Bring “%s” back').replace('%s', () => name)],
     )
     signalsOf(button).connect(button, 'clicked', () => {
       dialog.close()
-      onBringBack(map)
+      bringBack()
     })
     row.add_suffix(button)
     group.add(row)
@@ -103,11 +88,27 @@ export function notMendedWords({ tiles, things, doorsNowhere, isCutOff }: NotMen
   ]
 }
 
-/** The map is back, but not all of it. A dialog and no toast: this is said nowhere else. */
-export function tellWhatIsNotMended(parent: Gtk.Widget, name: string, missing: NotMended): void {
+/** What did not come back with a person, a thing or an entry of the game, a sentence for each. */
+export function notReturnedWords({ mapsGone, placesTaken, hasNoPicture, lacksSomething }: NotReturned): string[] {
+  return [
+    ...mapsGone.map((map) =>
+      // Translators: %s is the name of a map that was deleted, too.
+      _('It is not back on “%s”, because that map is gone.').replace('%s', () => map),
+    ),
+    ...placesTaken.map((map) =>
+      // Translators: %s is the name of a map.
+      _('It is not back on “%s”, because its place there is taken or gone.').replace('%s', () => map),
+    ),
+    ...(hasNoPicture ? [_('Its picture was deleted from the game.')] : []),
+    ...(lacksSomething ? [_('It needs something that is no longer in the game. Take a look at it.')] : []),
+  ]
+}
+
+/** It is back, but not all of it. A dialog and no toast: this is said nowhere else. */
+export function tellWhatIsMissing(parent: Gtk.Widget, name: string, sentences: readonly string[]): void {
   const dialog = new Adw.AlertDialog({
     heading: _('“%s” is back').replace('%s', () => name),
-    body: notMendedWords(missing).join('\n'),
+    body: sentences.join('\n'),
   })
   dialog.add_response('close', _('OK'))
   dialog.present(parent)

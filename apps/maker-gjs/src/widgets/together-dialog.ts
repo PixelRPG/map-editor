@@ -7,6 +7,7 @@ import { gettext as _, ngettext } from 'gettext'
 
 import type { TogetherPerson, TogetherPresentation } from '../services/together-model.ts'
 
+import { notConnected } from './way-back-dialog.ts'
 import Template from './together-dialog.blp'
 
 /**
@@ -20,6 +21,8 @@ import Template from './together-dialog.blp'
 export interface TogetherDialogSignals extends Adw.Dialog.SignalSignatures {
   'start-requested': () => void
   'stop-requested': () => void
+  /** A guest wants to get back into their friend's game. */
+  'back-requested': () => void
   'copy-requested': () => void
   /** The Follow toggle on a peer row was clicked — argument is its peerId. */
   'follow-toggled': (peerId: string) => void
@@ -55,6 +58,9 @@ export class TogetherDialog extends Adw.Dialog {
   declare _copy_button: Gtk.Button
   declare _nearby_group: Adw.PreferencesGroup
   declare _nearby_row: Adw.SwitchRow
+  declare _back_group: Adw.PreferencesGroup
+  declare _back_row: Adw.ActionRow
+  declare _back_button: Gtk.Button
   declare _stop_group: Adw.PreferencesGroup
   declare _stop_row: Adw.ButtonRow
 
@@ -75,12 +81,16 @@ export class TogetherDialog extends Adw.Dialog {
           'copy_button',
           'nearby_group',
           'nearby_row',
+          'back_group',
+          'back_row',
+          'back_button',
           'stop_group',
           'stop_row',
         ],
         Signals: {
           'start-requested': {},
           'stop-requested': {},
+          'back-requested': {},
           'copy-requested': {},
           'follow-toggled': { param_types: [GObject.TYPE_STRING] },
           'assistant-toggled': { param_types: [GObject.TYPE_BOOLEAN] },
@@ -109,6 +119,7 @@ export class TogetherDialog extends Adw.Dialog {
     super()
     this._scope.connect(this._start_button, 'clicked', () => this.emit('start-requested'))
     this._scope.connect(this._stop_row, 'activated', () => this.emit('stop-requested'))
+    this._scope.connect(this._back_button, 'clicked', () => this.emit('back-requested'))
     this._scope.connect(this._copy_button, 'clicked', () => this.emit('copy-requested'))
   }
 
@@ -125,6 +136,7 @@ export class TogetherDialog extends Adw.Dialog {
     this._syncing = true
     try {
       this._syncPeople(view, assistantPaused)
+      this._syncWayBack(view)
       this._syncInvite(view)
     } finally {
       this._syncing = false
@@ -217,6 +229,11 @@ export class TogetherDialog extends Adw.Dialog {
       this.emit('assistant-toggled', row.get_active())
     })
     return row
+  }
+
+  private _syncWayBack({ wayBack }: TogetherPresentation): void {
+    this._back_group.set_visible(wayBack !== null)
+    if (wayBack) this._back_row.title = notConnected(wayBack)
   }
 
   private _syncInvite(view: TogetherPresentation): void {

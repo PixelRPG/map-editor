@@ -12,6 +12,7 @@ import {
   textLanguages,
 } from '@pixelrpg/engine'
 
+import type { DeletedParts, DeletedTask } from './deleted-parts.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /** The game system a list of tasks needs to be seen by a player. */
@@ -29,6 +30,7 @@ export interface TaskStore {
   upsertFlag(flag: FlagData): unknown
   removeFlag(flagId: string): { removed: boolean; previous?: FlagData }
   setGameSystemEnabled(id: string, enabled: boolean): void
+  readonly deleted: Pick<DeletedParts, 'keep' | 'drop'>
 }
 
 /** The window's side of deleting a task: a toast with Undo. */
@@ -135,27 +137,43 @@ export function moveTask(store: TaskStore, taskId: string, by: -1 | 1): boolean 
   return store.orderTasks(ids)
 }
 
+/** A deleted task, as it goes back into the list. */
+type TaskToRestore = Pick<DeletedTask, 'task' | 'flag' | 'after'>
+
+/**
+ * Put a deleted task back with its flag, behind the one it followed. What
+ * others moved in the meantime stays where it is.
+ */
+export function restoreTask(
+  store: Pick<TaskStore, 'flags' | 'orderTasks' | 'tasks' | 'upsertFlag' | 'upsertTask'>,
+  { task, flag, after }: TaskToRestore,
+): boolean {
+  if (flag && !store.flags().some(({ id }) => id === flag.id)) store.upsertFlag(flag)
+  if (!store.upsertTask(task)) return false
+  const ids = store.tasks().flatMap(({ id }) => (id === task.id ? [] : [id]))
+  const earlier = after.findLast((id) => ids.includes(id))
+  ids.splice(earlier === undefined ? 0 : ids.indexOf(earlier) + 1, 0, task.id)
+  store.orderTasks(ids)
+  return true
+}
+
 /**
  * Delete a task at once and offer Undo. Its own flag goes with it unless
  * something else uses it (the store refuses that removal). Undo brings both
- * back and puts the task behind the one it followed, leaving what others
- * moved in the meantime where it is.
+ * back, see {@link restoreTask}.
  */
 export function removeTaskWithUndo(store: TaskStore, host: TaskRemoveHost, taskId: string): boolean {
   const data = store.data
-  const before = store.tasks().map(({ id }) => id)
+  const ids = store.tasks().map(({ id }) => id)
+  const after = ids.slice(0, Math.max(0, ids.indexOf(taskId)))
   const task = data ? store.removeTask(taskId) : null
   if (!data || !task) return false
   const flag = store.removeFlag(taskFlagId(taskId))
   const flagGone = flag.removed ? flag.previous : undefined
+  store.deleted.keep({ kind: 'task', task, flag: flagGone, after })
   host.reportTaskRemoved(taskTitle(task, data), {
     undo: () => {
-      if (flagGone) store.upsertFlag(flagGone)
-      store.upsertTask(task)
-      const ids = store.tasks().flatMap(({ id }) => (id === taskId ? [] : [id]))
-      const earlier = before.slice(0, before.indexOf(taskId)).findLast((id) => ids.includes(id))
-      ids.splice(earlier === undefined ? 0 : ids.indexOf(earlier) + 1, 0, taskId)
-      store.orderTasks(ids)
+      if (restoreTask(store, { task, flag: flagGone, after })) store.deleted.drop('task', taskId)
     },
     left: () =>
       JSON.stringify([

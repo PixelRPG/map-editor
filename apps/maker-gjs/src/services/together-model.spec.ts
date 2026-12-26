@@ -19,6 +19,7 @@ function input(overrides: Partial<TogetherInput> = {}): TogetherInput {
     places: 4,
     locations: new Map(),
     shareUrlFor: (roomId) => `pixelrpg://join/${roomId}`,
+    wayBack: null,
     ...overrides,
   }
 }
@@ -43,6 +44,14 @@ export default async () => {
         buildTogetherPresentation(input({ participants: others })).placesLeft
       const three = [peer(MIA, 'Mia'), peer('b', 'Ben'), peer('e', 'Eva')]
       expect([left(), left(peer(AI, 'AI', true), three[0]), left(...three)]).toStrictEqual([3, 2, 0])
+    })
+
+    await it('has the way back to a friend only while nobody is connected', async () => {
+      const back = (kind: string, role?: string) =>
+        buildTogetherPresentation(input({ session: { kind, role }, wayBack: { who: 'Mia' } })).wayBack
+      expect([back('idle'), back('browsing')]).toStrictEqual([{ who: 'Mia' }, { who: 'Mia' }])
+      expect([back('connecting'), back('connected', 'joiner'), back('hosting')]).toStrictEqual([null, null, null])
+      expect(buildTogetherPresentation(input()).wayBack).toBeNull()
     })
 
     await it('is starting while a join negotiates', async () => {

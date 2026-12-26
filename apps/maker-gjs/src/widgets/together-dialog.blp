@@ -27,6 +27,24 @@ template $TogetherDialog: Adw.Dialog {
         title: _("People");
       }
 
+      // For a guest whose session ended: before the invitation, which is about somebody new.
+      Adw.PreferencesGroup back_group {
+        visible: false;
+
+        Adw.ActionRow back_row {
+          use-markup: false;
+          subtitle: _("Until you join again, you are building alone in your copy.");
+          activatable-widget: back_button;
+
+          [suffix]
+          Gtk.Button back_button {
+            label: _("Join again");
+            valign: center;
+            styles ["suggested-action"]
+          }
+        }
+      }
+
       // The stack is the group's ONLY child: `adw_preferences_group_add`
       // routes rows into its list box and everything else into a box
       // *below* it, so a switch row in here would jump above the code.
