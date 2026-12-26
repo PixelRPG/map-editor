@@ -3988,6 +3988,12 @@ msgstr ""
 msgid "Nothing leads to %s"
 msgstr ""
 
+#, javascript-format
+msgid "Nothing leads to %s and %d more map from the start"
+msgid_plural "Nothing leads to %s and %d more maps from the start"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Nothing missing"
 msgstr ""
 
@@ -5944,6 +5950,9 @@ msgstr ""
 msgid "The whole game"
 msgstr ""
 
+msgid "Their doors only lead to each other. Put a door to one of them on a map your hero gets to."
+msgstr ""
+
 msgid "Then"
 msgstr ""
 
@@ -7058,7 +7067,6 @@ msgstr ""
 msgid "You can bring the map back for %d days."
 msgstr ""
 
-#. Translators: %s is the title of a step, “The game ends”.
 #, javascript-format
 msgid "You can play it all the same. Once somebody does “%s”, this page checks the way there, too."
 msgstr ""

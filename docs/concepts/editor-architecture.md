@@ -292,6 +292,8 @@ one, because a child believes the app.
   people and their answers, then flags. If that leads to the end, the one of them it does not go without is the reason: nobody gives it,
   it lies behind what asks for it, or the hero cannot get to who has it. If nothing helps, something is in the way: of
   the end, or of the door on the last map the hero gets to.
+- **Rooms that only lead to each other** have one row for the whole group (`mapsApart`), not one for each: they lack one
+  door. A map without any way in keeps its own row, and nothing is said of what lies only behind it.
 - **A new kind of step** does not compile until `walk.ts` says what it does (`_do`). **A new component that opens,
   moves, gives or brings** has to be added there by hand, or it makes a false alarm.
 - **It never holds up the window**: `EndWatch` works in pieces of a few milliseconds. A large map is read a few rows at a time. A game of the size a child makes has

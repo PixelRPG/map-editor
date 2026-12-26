@@ -3988,6 +3988,12 @@ msgstr "Nichts wird gelöscht — die Einstellungen bleiben und wirken wieder, s
 msgid "Nothing leads to %s"
 msgstr "Nichts führt zu %s"
 
+#, javascript-format
+msgid "Nothing leads to %s and %d more map from the start"
+msgid_plural "Nothing leads to %s and %d more maps from the start"
+msgstr[0] "Vom Start führt nichts zu %s und %d weiteren Karte"
+msgstr[1] "Vom Start führt nichts zu %s und %d weiteren Karten"
+
 msgid "Nothing missing"
 msgstr "Nichts fehlt"
 
@@ -5945,6 +5951,9 @@ msgstr "Der Weg"
 msgid "The whole game"
 msgstr "Das ganze Spiel"
 
+msgid "Their doors only lead to each other. Put a door to one of them on a map your hero gets to."
+msgstr "Ihre Türen führen nur zueinander. Setz auf eine Karte, die deine Spielfigur erreicht, eine Tür zu einer davon."
+
 msgid "Then"
 msgstr "Dann"
 
@@ -7059,7 +7068,6 @@ msgstr "Du hast dieses Spiel zusammen mit %s gebaut."
 msgid "You can bring the map back for %d days."
 msgstr "Du kannst die Karte %d Tage lang zurückholen."
 
-#. Translators: %s is the title of a step, “The game ends”.
 #, javascript-format
 msgid "You can play it all the same. Once somebody does “%s”, this page checks the way there, too."
 msgstr "Du kannst es trotzdem spielen. Sobald bei jemandem „%s“ vorkommt, prüft diese Seite auch den Weg dorthin."

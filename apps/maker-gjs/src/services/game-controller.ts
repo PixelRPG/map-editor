@@ -4,6 +4,7 @@ import {
   DEFAULT_ROLE_SOUNDS,
   EDITOR_CONSTANTS,
   effectiveLanguages,
+  findArrivals,
   hasTextIn,
   localeLabel,
   type GameProjectData,
@@ -582,6 +583,7 @@ export class GameController {
         startMapId,
         maps: maps.map((map) => ({ ...mapOption(map), spriteSetIds: map.spriteSets?.map(({ id }) => id) })),
         doors,
+        ways: findArrivals(data, maps).map(({ mapId, from }) => ({ from: from?.mapId ?? null, to: mapId })),
         arrivalsInWalls: arrivalsInWalls(doors, resource.maps),
         noEnd: endFinding(
           this._endWatch.look(resource.path, { project: data, maps: [...resource.maps.values()] }),

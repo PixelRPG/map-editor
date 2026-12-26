@@ -535,6 +535,17 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         title: _('Nothing leads to %s').replace('%s', fact.mapName),
         subtitle: _('No door goes there, so the hero cannot reach it.'),
       }
+    case 'maps-apart':
+      return {
+        title: ngettext(
+          'Nothing leads to %s and %d more map from the start',
+          'Nothing leads to %s and %d more maps from the start',
+          fact.others,
+        )
+          .replace('%d', String(fact.others))
+          .replace('%s', () => fact.mapName),
+        subtitle: _('Their doors only lead to each other. Put a door to one of them on a map your hero gets to.'),
+      }
     case 'more-unreachable':
       return {
         title: ngettext('%d more map has no way in', '%d more maps have no way in', fact.count).replace(
