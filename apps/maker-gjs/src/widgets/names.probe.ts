@@ -23,7 +23,7 @@ import { JoinDialog } from './join-dialog.ts'
 import type { ObjectsView } from './objects-view.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import { offerEarlierDays, presentEarlierDays } from './earlier-days-dialog.ts'
-import { tellWhatIsNotMended } from './world/deleted-maps-dialog.ts'
+import { notMendedWords, notReturnedWords, tellWhatIsMissing } from './deleted-parts-dialog.ts'
 import { PreferencesDialog } from './preferences-dialog.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import { loudMenuButtons, unnamedControls } from './unnamed-controls.probe.ts'
@@ -211,15 +211,20 @@ export async function lookAtDialogs(): Promise<Dialogs> {
   await open('new map', () => act('new-map'))
   await open('size of a map', () => act('map-size'))
   const [gone] = parts._projectStore.mapDatas()
-  parts._projectStore.deletedMaps.keep({
+  parts._projectStore.deleted.keep({
+    kind: 'map',
     reference: { id: 'gone' },
     mapData: gone,
     followedBy: [],
     wasLedTo: true,
   } as never)
-  await open('deleted maps', () => act('deleted-maps'))
-  await open('what is not mended', () =>
-    tellWhatIsNotMended(window, 'Forest', { tiles: 2, things: 1, doorsNowhere: 1, isCutOff: true }),
+  await open('deleted maps', () => act('deleted', 'maps'))
+  const missing = { mapsGone: ['Forest'], placesTaken: ['Cave'], hasNoPicture: true, lacksSomething: true }
+  await open('what is not back', () =>
+    tellWhatIsMissing(window, 'Forest', [
+      ...notMendedWords({ tiles: 2, things: 1, doorsNowhere: 1, isCutOff: true }),
+      ...notReturnedWords(missing),
+    ]),
   )
   await open('a game that did not open', () => offerEarlierDays(window, 'It did not open', () => {}))
   await open('earlier days', () =>

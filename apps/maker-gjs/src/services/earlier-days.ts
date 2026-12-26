@@ -161,7 +161,7 @@ export class EarlierDays {
     return this.look(projectPath, write) ?? false
   }
 
-  /** Forget the days and the deleted maps of a game that is deleted. Answers what does it once the game is gone. */
+  /** Forget the days and what was deleted from a game that is deleted itself. Answers what does it once the game is gone. */
   forgetting(projectPath: string): () => void {
     // Asked while it is there: afterwards its folder cannot say which game it was.
     const dir = this.look(projectPath, (kept) => kept)

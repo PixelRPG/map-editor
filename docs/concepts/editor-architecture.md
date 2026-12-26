@@ -433,12 +433,17 @@ Each toast comes with an `UndoOffer`: `undo()`, and `left()`, which reads what t
 
 The Undo of a delete has no clock of its own: it stays while the page is open on which something was deleted. On another page it can be pressed for ten seconds more; after that it waits and is there again on the way back. Deleting a character or thing takes it off every map at once, and there is no Ctrl+Z for that, so one look elsewhere must not be the end of it. After the Undo the Library shows who came back; on another page a message says so.
 
-**A deleted map can come back for 30 days**, also after the app was closed. The World page has a row "Deleted maps" below "New map", only when there are any, with each map's picture, name and "Bring back" (`DeletedMaps`, `services/deleted-maps.ts`; `ProjectStore.bringMapBack`).
+**What was deleted can come back for 30 days**, also after the app was closed: maps, people and things of the Library, items, tasks, scenes, and what the game remembers. Picture sheets cannot yet. Each page has one row ("Deleted maps", "Deleted things", …; `DeletedRow`, `win.deleted`), only while there is something to bring back there, and it opens a list with picture, name, time and "Bring back". All kinds share one store (`DeletedParts`, `services/deleted-parts.ts`).
 
-- **It is the Undo of the toast, later:** the same `__project/map.create` with the same id, so the doors that still name the map lead there again. A new map does not get the id of one that can come back, or those doors would lead to the wrong place, and a new thing not the id of one that stands on it.
-- **It fits into the game as it is now** (`map-comes-back.ts`): tiles of a sheet that is gone and things whose entry in the Library is gone are left out. What could not be mended is said in a dialog, also doors to maps that are gone and that no door leads to the map any more. Does another map lie at its place in the atlas, it goes beside it.
-- **The maps are with the app, not in the game:** `deleted-maps/` in the folder the app keeps for this game ([What the app keeps of a game](#what-the-app-keeps-of-a-game)). Whoever gives a game away or copies it would else give away what they took out.
-- **With a friend** each side keeps the maps it saw go, whoever deleted them, and whoever has one in the list may bring it back. It is an edit like any other. Somebody who joins later does not get the list of the host.
+- **It is the Undo of the toast, later:** the same project ops with the same id, so whatever still names the deleted one finds it again. No new map or thing gets the id of one that can come back, and no new thing the id of one that stands on a deleted map.
+- **Only what somebody deleted on purpose is kept.** The deeds behind the pages keep it (`entity-deletion.ts`, `items-edit.ts`, …), not the `remove…` of the store, which taking back "New" uses as well. The Undo of the toast drops the entry.
+- **It fits into the game as it is now.** What could not come along is said in a dialog.
+  - A map (`map-comes-back.ts`): tiles of a sheet that is gone and things whose entry in the Library is gone are left out; doors to maps that are gone are counted, and whether any door leads to the map. Does another map lie at its place in the atlas, it goes beside it.
+  - A person or thing (`part-comes-back.ts`): it stands again where it stood, on maps that are still there, on tiles where nothing else stands now. The other places are named by their map. It is the hero again if nobody else is by now.
+  - Everything but maps: a sheet, item, flag or scene it needs and that is gone.
+- **Somebody else has its id by now** (a friend made one): both stay. The old one gets a new id, and what names itself (its places, the flag of a task) goes along. Two flags of one name could not be told apart, so the second gets a number.
+- **It is with the app, not in the game:** `deleted-maps/` in the folder the app keeps for this game ([What the app keeps of a game](#what-the-app-keeps-of-a-game)), named when it held only maps. Whoever gives a game away or copies it would else give away what they took out. One game may have 50 MB there; above that the oldest go, never the last one.
+- **With a friend:** a map is kept on each side that saw it go, whoever deleted it. Everything else only by the one who deleted it. Bringing back is an edit like any other and goes to everybody. Somebody who joins later does not get the list of the host.
 - **A ready-made room that an undo took away** is not listed: redo brings it back. On the side of a friend it is.
 
 What was only changed can be changed back where it is, so its Undo lasts as long as any toast. That of a picture of a character (`UndoLife.Page`) also goes as soon as another page is open.
@@ -489,7 +494,7 @@ Every way to another game asks the same question while the window stays: a file,
 
 ### What the app keeps of a game
 
-`KeptGames` (`services/kept-games.ts`) has one folder per game under `pixelrpg/kept/` in the user data folder: its deleted maps and how it used to be. Not in the folder of the game, which people give away, and not in the cache, which some programs empty.
+`KeptGames` (`services/kept-games.ts`) has one folder per game under `pixelrpg/kept/` in the user data folder: what was deleted from it and how it used to be. Not in the folder of the game, which people give away, and not in the cache, which some programs empty.
 
 **Which game is which.** A game is known by its id (`GameProjectData.id`) and by its folder on this disk (`id::file`), with the path as a help. So it is found again after its folder was renamed, moved or taken to another disk. A torn project file has no id to read; then the folder or the path is enough. Deleted maps that were filed by path alone are taken over when their game is opened.
 
@@ -502,7 +507,7 @@ Every way to another game asks the same question while the window stays: a file,
 - **Not kept:** while a save has failed, when the project file, a map or a tileset is missing or damaged, and when less than 100 MB would stay free on the disk. Whatever goes wrong here, the save that comes next goes on, and nobody is told.
 - **How much:** 300 MB for all games together. Above that the oldest days go first, but never the last one of a game. The 30 days count from when a state was put away, so after the holidays the day before them is still there.
 - **The way back:** "How it used to be" in the menu of a game on the first screen, only when there is such a day, and in a dialog when a game did not open. Of a broken copy of an example, whoever leaves that without opening a day is offered "Start fresh", as when there are no days. "Open as a copy" makes a game of its own with the day in its name. Nothing is ever written over the open game, so friends in a session see nothing of it.
-- **Going away:** a deleted game takes its days and its deleted maps along for good, which the question says, also when the game is taken back from the bin. A game whose files are gone loses them with "Remove from this list", else after the 30 days.
+- **Going away:** a deleted game takes its days and what was deleted from it along for good, which the question says, also when the game is taken back from the bin. A game whose files are gone loses them with "Remove from this list", else after the 30 days.
 
 ### A sheet whose picture did not load
 
@@ -538,7 +543,7 @@ Nothing a person deletes leaves cells, people or lists behind that point at noth
 | An item, a flag, a routine | Refused by the store; their pages list where. |
 | A task | Goes, with Undo. Its flag stays while something else asks for it. |
 | A map | Asked first, naming the maps with doors to it. Those doors stay and are in the Checkup. |
-| A person or thing of the library | Asked first when it stands on maps or a condition asks for it, naming both. It is taken off all maps (`services/entity-deletion.ts`), and the toast's Undo brings back both. |
+| A person or thing of the library | Asked first when it stands on maps or a condition asks for it, naming both. It is taken off all maps (`services/entity-deletion.ts`), and the toast's Undo brings back both, for 30 days also "Deleted characters" and "Deleted things". |
 | A zone, a thing on a map | A step of the map's undo stack; nothing refers to a zone. |
 | Somebody a condition asks for (`comes-along`, `talked-to`) | The condition stays and names somebody who is gone; the Checkup has it, a task under its own name, everything else together (`services/people-asked-for.ts`). |
 | A question or an answer a condition asks for (`answered`) | The condition stays and is no longer true; the Checkup has it (`services/answers-asked-for.ts`). |
@@ -546,7 +551,7 @@ Nothing a person deletes leaves cells, people or lists behind that point at noth
 | A thing on a map that a step is about (who walks or comes along, what the camera looks at) | The step stays, a run skips it, and its row says so. The question before the delete names the scenes, and the Checkup has them (`services/things-steps-need.ts`). |
 | The music of a map | Only the choice is taken back. The sound bank has no Delete. |
 
-An id that something still names is not free (`services/placed-things.ts`): a new person with the id of a deleted one would stand where that one stood, with its words. (A map is another matter: one made again under the old name gets its doors back.) The id of a thing deleted here stays taken until the game is closed, because an undo on a map can bring one back to its place.
+An id that something still names is not free (`services/placed-things.ts`): a new person with the id of a deleted one would stand where that one stood, with its words. (A map is another matter: one made again under the old name gets its doors back.) The id of a thing deleted here stays taken as long as it can come back, and at least until the game is closed, because an undo on a map can bring one back to its place.
 
 The id of a sheet whose file is missing is not free either: an imported picture gets another one, and room is left for the numbers of the missing tiles.
 

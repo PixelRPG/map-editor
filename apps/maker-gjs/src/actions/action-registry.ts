@@ -81,6 +81,7 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'edit-task',
     'show-full-view',
     'show-help-overlay',
+    'deleted',
   ],
   back: ['back'],
   project: [
@@ -143,7 +144,6 @@ export const WINDOW_ACTION_NAMES_BY_MODULE = {
     'rename-map',
     'duplicate-map',
     'delete-map',
-    'deleted-maps',
     'start-map',
     'map-music',
     'map-size',

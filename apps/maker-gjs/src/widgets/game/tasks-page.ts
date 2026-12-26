@@ -6,6 +6,7 @@ import { resolveText, type TaskData, type TextLanguages } from '@pixelrpg/engine
 import { type ComponentRefOptions, promptName } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
+import { DeletedRow } from '../deleted-row.ts'
 import { type KeptRow, KeptRows } from './kept-rows.ts'
 import { presentTaskDialog, type TaskDialog, type TaskPageData } from './task-dialog.ts'
 
@@ -51,6 +52,7 @@ export class TasksPage extends Adw.Bin {
     description: _('Write down what there is to do. Players find the list in the pause menu.'),
   })
   private readonly _add = new Adw.ButtonRow({ title: _('Add a task'), startIconName: 'list-add-symbolic' })
+  private readonly _deleted = new DeletedRow()
   private readonly _rows = new KeptRows<TaskData>(
     () => this._list,
     ({ id }) => id,
@@ -69,6 +71,7 @@ export class TasksPage extends Adw.Bin {
 
   constructor() {
     super()
+    this._deleted.page = 'tasks'
     this._turnOn.connect('clicked', () => this._callbacks?.turnOn())
     this._offRow.add_suffix(this._turnOn)
     this._off.append(this._offRow)
@@ -76,6 +79,7 @@ export class TasksPage extends Adw.Bin {
     this.connect('unmap', () => this._showOff(false))
     const addList = boxedList()
     addList.append(this._add)
+    addList.append(this._deleted)
     this._add.connect('activated', () => this._new())
 
     const box = new Gtk.Box({
@@ -97,6 +101,11 @@ export class TasksPage extends Adw.Bin {
 
   bindCallbacks(callbacks: TasksPageCallbacks): void {
     this._callbacks = callbacks
+  }
+
+  /** `pages`: where something can be brought back. */
+  showDeleted(pages: ReadonlySet<string>): void {
+    this._deleted.showFor(pages)
   }
 
   setData(model: TasksPageModel | null): void {
