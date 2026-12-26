@@ -53,6 +53,8 @@ export async function openPicker() {
   const sheet = find(dialog) as unknown as SheetInternals
   return {
     picked,
+    sheet: dialog as Gtk.Widget,
+    leave: () => dialog.force_close(),
     press(cell: number) {
       sheet._anchor = cell
       sheet._onDragEnd(0, 0)

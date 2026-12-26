@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 
-import { signalsOf } from '../../utils/discard.ts'
+import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { projectFieldAt } from './project-field.ts'
 
 const ENTER: ReadonlySet<number> = new Set([Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_ISO_Enter])
@@ -11,7 +11,7 @@ const ENTER: ReadonlySet<number> = new Set([Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gd
  * Enter presses the blue button of `dialog`, also after a click on a size, a
  * picture or a number. GTK gives the key to whatever was clicked last, which
  * takes it and does nothing one can see. What needs Enter for itself keeps it,
- * and so does a field `takes` answers true for.
+ * and so does a field `takes` answers true for. The dialog is one that is made anew each time.
  */
 export function enterPressesBlue<T extends Adw.Dialog>(dialog: T, takes?: (focus: Gtk.Widget) => boolean): T {
   const keys = new Gtk.EventControllerKey()
@@ -22,7 +22,7 @@ export function enterPressesBlue<T extends Adw.Dialog>(dialog: T, takes?: (focus
     return !!focus?.is_ancestor(dialog) && (takes?.(focus) || pressBlue(dialog, focus))
   })
   dialog.add_controller(keys)
-  return dialog
+  return discardWhenClosed(dialog)
 }
 
 /** Enter while `focus` has the keyboard. `false`: it is for `focus` itself, or nothing is blue. */

@@ -6,6 +6,7 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
+import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import {
@@ -45,7 +46,9 @@ export interface PicturePickerOptions {
 export async function presentPicturePicker(parent: Gtk.Widget, options: PicturePickerOptions): Promise<void> {
   const sheets = await Promise.all(options.sets.map((set) => options.load(set.value)))
 
-  const dialog = new Adw.Dialog({ title: _('Picture'), contentWidth: DIALOG_WIDTH, contentHeight: DIALOG_HEIGHT })
+  const dialog = discardWhenClosed(
+    new Adw.Dialog({ title: _('Picture'), contentWidth: DIALOG_WIDTH, contentHeight: DIALOG_HEIGHT }),
+  )
   const view = new Adw.ToolbarView()
   view.add_top_bar(new Adw.HeaderBar())
   dialog.set_child(view)
@@ -69,6 +72,8 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   view.add_top_bar(chooser)
 
   const sheet = new TileSheet({ pickOne: true })
+  // A function made here holds everything in here, and the sheet with it.
+  signalsOf(sheet).onEnd(() => sheet.setPickable(null))
   // Scrolling to the focus would jump to the sheet's corner: it is one widget.
   const viewport = new Gtk.Viewport({ child: sheet, scrollToFocus: false })
   const scroller = new Gtk.ScrolledWindow({ child: viewport, vexpand: true })
@@ -168,14 +173,14 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   if (search) {
     stack.add_named(nothingFound(picturesToLookFor(tags)), 'nothing')
     search.set_key_capture_widget(dialog)
-    search.connect('search-changed', () => {
+    signalsOf(search).connect(search, 'search-changed', () => {
       const at = [home, ...sheets.keys()].find((set) => foundIn(set).size > 0) ?? home
       if (at === chooser.get_selected()) return mark()
       const stays = home
       chooser.set_selected(at)
       home = stays
     })
-    search.connect('activate', () => {
+    signalsOf(search).connect(search, 'activate', () => {
       const cell = steps.next()
       if (cell === null) return
       sheet.selectTile(cell)
@@ -189,7 +194,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     view.add_top_bar(row)
   }
 
-  sheet.connect('tile-selected', (_s: TileSheet, cell: number) => {
+  signalsOf(sheet).connect(sheet, 'tile-selected', (_s: TileSheet, cell: number) => {
     const loaded = active()
     const spriteId = loaded ? spriteIdAtCell(loaded.data, cell) : null
     const set = options.sets[chooser.get_selected()]
@@ -197,7 +202,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     dialog.close()
     options.onPick({ spriteSetId: set.value, spriteId }, loaded)
   })
-  sheet.connect('cursor-moved', (_s: TileSheet, cell: number) => {
+  signalsOf(sheet).connect(sheet, 'cursor-moved', (_s: TileSheet, cell: number) => {
     const rect = rectOf(cell)
     if (rect) {
       scroller.get_hadjustment().clamp_page(rect.x, rect.x + rect.width)
@@ -212,7 +217,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   chooser.set_selected(Math.max(0, own))
   show()
   home = chooser.get_selected()
-  chooser.connect('notify::selected', () => {
+  signalsOf(chooser).connect(chooser, 'notify::selected', () => {
     home = chooser.get_selected()
     show()
   })
@@ -251,7 +256,7 @@ function ownPictureButton(dialog: Adw.Dialog, options: PicturePickerOptions): Gt
     marginEnd: 12,
     marginBottom: 6,
   })
-  button.connect('clicked', () => {
+  signalsOf(button).connect(button, 'clicked', () => {
     options.importPicture?.(dialog, (pick, sheet) => {
       dialog.close()
       options.onPick(pick, sheet)
@@ -280,7 +285,7 @@ function noPictures(dialog: Adw.Dialog, options: PicturePickerOptions): Gtk.Widg
     cssClasses: ['suggested-action', 'pill'],
     actionName: 'win.new-spriteset',
   })
-  add.connect('clicked', () => dialog.close())
+  signalsOf(add).connect(add, 'clicked', () => dialog.close())
   return new Adw.StatusPage({
     iconName: 'image-x-generic-symbolic',
     title: _('No pictures yet'),

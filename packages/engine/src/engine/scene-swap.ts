@@ -23,6 +23,8 @@ export interface SceneSwapHost {
   addScene(key: string, scene: Scene): void
   removeScene(key: string): void
   goToScene(key: string): Promise<void>
+  /** Excalibur's `Director`, which remembers every scene it showed. */
+  readonly director?: object
 }
 
 /**
@@ -105,13 +107,14 @@ export function retireScene(host: SceneSwapHost, key: string): void {
   if (!scene) return
   if (hasWorld(scene)) scene.world.clearSystems()
   host.removeScene(key)
+  // `Director.remove` leaves the scene in this private set for good (TODO.md, "Upstream").
+  ;(host.director as { _loadedScenes?: Set<unknown> } | undefined)?._loadedScenes?.delete(scene)
 }
 
 /**
  * Take everything out of a scene that was left, its systems first, so none of them hears its things go.
  *
- * The `Director` remembers each scene it ever showed (TODO.md, "Upstream"), and the undo
- * stack of a map, which outlives the scene, leads back to it; this leaves only a shell.
+ * The undo stack of a map, which outlives the scene, leads back to it; this leaves only a shell.
  *
  * Only what is still its own: the tile maps belong to the map, and a map that is
  * entered again has put them into its new scene already. For the same reason they

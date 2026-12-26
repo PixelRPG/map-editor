@@ -40,6 +40,22 @@ export default async () => {
       expect(await probe.numberRowsAlive()).toBe(0)
     })
 
+    await it('frees a closed import dialog with its picture', async () => {
+      expect(await probe.importDialogsAlive()).toBe(0)
+    })
+
+    await it('frees a closed picture sheet', async () => {
+      expect(await probe.pictureSheetsAlive()).toBe(0)
+    })
+
+    await it('frees the rows of a bag once the run is over', async () => {
+      expect(await probe.memoryRowsAlive()).toBe(0)
+    })
+
+    await it('stores the words of a text row whose dialog closes', async () => {
+      expect(await probe.wordsStoredOnClose()).toStrictEqual(['Grace'])
+    })
+
     await it('stores the words a text row still holds', async () => {
       expect(probe.wordsStoredOnDiscard()).toStrictEqual(['Grace'])
     })

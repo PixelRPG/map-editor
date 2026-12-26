@@ -1,11 +1,12 @@
 import Adw from '@girs/adw-1'
-import Gdk from '@girs/gdk-4.0'
+import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { iterateSpriteGrid, type SpriteDataSet, type SpriteSetData, type SpriteSetKind } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 
+import { discardChildren, signalsOf } from '../../utils/discard.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import type { DirectionRole } from './character-animation.ts'
 import { CollisionPreview } from './collision-preview.ts'
@@ -602,9 +603,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
   }
 
   private _refreshOthers(): void {
-    for (let child = this._others_row.get_first_child(); child; child = this._others_row.get_first_child()) {
-      this._others_row.remove(child)
-    }
+    discardChildren(this._others_row)
     const texture = this._texture
     const picked = this._look?.picked
     const others = otherGuesses(this._guesses, this._slicing(), ({ look }) => look.picked !== picked)
@@ -639,7 +638,7 @@ export class SpriteSetImportDialog extends Adw.Dialog {
       box.append(new Gtk.Label({ label: caption, wrap: true, css_classes: ['caption'] }))
       const button = new Gtk.Button({ child: box, css_classes: ['flat'] })
       button.update_property([Gtk.AccessibleProperty.LABEL], [caption])
-      button.connect('clicked', () => {
+      signalsOf(button).connect(button, 'clicked', () => {
         this._take(guess)
         // The tapped button is gone with the redraw.
         this._hand_row.grab_focus()

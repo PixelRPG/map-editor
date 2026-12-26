@@ -3,6 +3,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { FlagValue, SaveSlotId, SlotId } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { discard } from '../../utils/discard.ts'
 import { comboRow, entryRow, spinRow, switchRow } from '../common/preference-rows.ts'
 import { projectFieldAt } from '../common/project-field.ts'
 import { valueEditorKind } from './event-action-model.ts'
@@ -246,7 +247,7 @@ export class GameMemoryPage extends Adw.Bin {
 
   /** To look at only: a talk or a walk together is made in the game. */
   private _buildPeople(g: PlayerGroups, p: MemoryPlayer): void {
-    for (const row of g.peopleRows) g.people.remove(row)
+    for (const row of g.peopleRows) discard(g.people, row)
     g.peopleRows = p.people.map(({ name, comesAlong, talked }) => {
       const facts = [...(comesAlong ? [_('Comes along')] : []), ...(talked ? [_('Already talked')] : [])]
       return new Adw.ActionRow({
@@ -260,7 +261,7 @@ export class GameMemoryPage extends Adw.Bin {
   }
 
   private _buildWearing(g: PlayerGroups, p: MemoryPlayer): void {
-    for (const c of g.combos.values()) g.wearing.remove(c.row)
+    for (const c of g.combos.values()) discard(g.wearing, c.row)
     g.combos.clear()
     for (const w of p.wearing) {
       const ids = [null, ...w.options.map((o) => o.itemId)]
@@ -279,7 +280,7 @@ export class GameMemoryPage extends Adw.Bin {
   }
 
   private _buildBag(g: PlayerGroups, p: MemoryPlayer): void {
-    for (const row of g.bagRows) g.bag.remove(row)
+    for (const row of g.bagRows) discard(g.bag, row)
     g.bagRows = []
     g.spinners.clear()
     const add = (
@@ -307,7 +308,7 @@ export class GameMemoryPage extends Adw.Bin {
   }
 
   private _removePlayer({ people, wearing, bag }: PlayerGroups): void {
-    for (const group of [people, wearing, bag]) this._players_box.remove(group)
+    for (const group of [people, wearing, bag]) discard(this._players_box, group)
   }
 
   /** Reflect the frame-time switch; `path` is the file it writes to while on. */
@@ -334,9 +335,9 @@ export class GameMemoryPage extends Adw.Bin {
   }
 
   private _clearRows(): void {
-    for (const row of this._gameRows) this._game_group.remove(row)
+    for (const row of this._gameRows) discard(this._game_group, row)
     this._gameRows = []
-    for (const group of this._thingGroups) this._things_box.remove(group)
+    for (const group of this._thingGroups) discard(this._things_box, group)
     this._thingGroups = []
     this._updaters.clear()
   }
