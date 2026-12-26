@@ -45,6 +45,7 @@ export { hasDisplay } from './display.probe.ts'
 MapPreview.prototype.loadProject = async () => {}
 
 const NO_DISK = {
+  pathInFolder: (folder: string, path: string) => folder + path,
   writeText: () => true,
   writeBinary: () => true,
   copy: () => true,

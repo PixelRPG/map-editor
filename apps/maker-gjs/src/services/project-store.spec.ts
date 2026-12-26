@@ -153,6 +153,7 @@ function makeIo(behaviour: 'ok' | 'fail' | 'throw' = 'ok'): ProjectStoreIo & {
     removes,
     files,
     exists: (path: string) => files.has(path),
+    pathInFolder: (folder: string, path: string) => folder + path,
     writeText: (path: string, contents: string) => {
       if (behaviour === 'throw') throw new Error('disk on fire')
       writes.push({ path, contents })
@@ -2263,7 +2264,7 @@ export default async () => {
     })
 
     await describe('a map whose file is not called after it', async () => {
-      const file = GLib.build_filenamev(['/tmp/project-store-spec', 'levels', 'one.json'])
+      const file = '/tmp/project-store-spec/levels/one.json'
       const project = () =>
         makeProjectData({
           maps: [

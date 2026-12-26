@@ -138,6 +138,7 @@ async function openProject() {
       sendMapEditorDataChange: () => {},
     },
     {
+      pathInFolder: (folder: string, path: string) => folder + path,
       writeText: (path, contents) => {
         if (disk.fails) return false
         writes.push({ path, map: MapFormat.deserialize(contents) })
