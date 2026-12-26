@@ -56,7 +56,7 @@ MapPreview.prototype.loadProject = async () => {}
 /** The window's private parts the callbacks under test hang on. */
 interface Internals {
   _scene_editor_view: { emit(signal: 'layer-deleted' | 'zone-deleted', name: string): void }
-  _toasts: { _liveToasts: Set<Adw.Toast>; _undoToasts: { refresh(): void }; _sessionNotice: Adw.Toast | null }
+  _toasts: { _liveToasts: Set<Adw.Toast>; _undoToasts: { refresh(): void } }
   _winActions: Gio.SimpleActionGroup
   _scenes: object
   _projectStore: object
@@ -138,6 +138,26 @@ export async function doorCounts(): Promise<(string | undefined)[]> {
   return answer
 }
 
+/** Take a thing in the hand, rub over another, and leave the map; the messages before and after. */
+export function messagesOfLeftMap(): [number, number] {
+  const { window, internals } = openWindow()
+  const parts = internals as unknown as {
+    _scene_editor_view: { placementName(id: string): string | null }
+    _offerToDelete(id: string): void
+    _sayTapTheMap(): void
+  }
+  parts._scene_editor_view.placementName = () => 'Tree'
+  internals._router.setView('map')
+  parts._offerToDelete('tree')
+  parts._sayTapTheMap()
+  const live = internals._toasts._liveToasts
+  const before = live.size
+  internals._router.setView('world')
+  const after = live.size
+  window.destroy()
+  return [before, after]
+}
+
 /** Delete the map the person is on, or another one; report the page they land on and what they read. */
 export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page: string | null; text: string | null } {
   const { window, internals } = openWindow()
@@ -149,7 +169,7 @@ export function deletedMap(which: 'here' | 'elsewhere', byPeer: boolean): { page
   internals._router.setView('map')
   scenes._currentSceneId = 'cave'
   internals._mapRemoved(which === 'here' ? 'cave' : 'room', byPeer)
-  const label = internals._toasts._sessionNotice?.get_custom_title() as Gtk.Label | null | undefined
+  const label = [...internals._toasts._liveToasts].at(-1)?.get_custom_title() as Gtk.Label | null | undefined
   const answer = { page: internals._router.currentView, text: label?.get_label() ?? null }
   window.destroy()
   return answer
@@ -418,6 +438,37 @@ export function coveredInWorld(width: number, height: number): string[] {
   Gtk.StyleContext.remove_provider_for_display(display, style)
   if (settings) settings.gtk_enable_animations = animated
   return covered
+}
+
+/** On a phone: what the World page keeps free above the bar of the picked map, and altogether without one. */
+export function freeAboveMapBar(): [number, number] {
+  const { window } = openWindow()
+  const { _atlas_view: world, _root_stack: root } = window as unknown as {
+    _root_stack: Gtk.Stack
+    _atlas_view: {
+      compact: boolean
+      mapBar: MapSelectionBar
+      _scenes: { id: string }[]
+      _atlas: { _bottomReserve: number; _deselect(): void }
+      focusScene(id: string): void
+    }
+  }
+  window.set_default_size(360, 640)
+  root.set_visible_child_name('shell')
+  window.present()
+  world.compact = true
+  world.focusScene(world._scenes[0].id)
+  const { mapBar, _atlas: atlas } = world
+  const until = Date.now() + 5000
+  while (!mapBar.get_height() && Date.now() < until) {
+    settle()
+    GLib.usleep(5000)
+  }
+  const above = atlas._bottomReserve - mapBar.get_height() - mapBar.get_margin_bottom()
+  atlas._deselect()
+  const without = atlas._bottomReserve
+  window.destroy()
+  return [above, without]
 }
 
 /** Open the sheet over the map while the tips run; report what they are told. */
@@ -1465,6 +1516,73 @@ export function toastsWrap(width: number): boolean[] {
   const wraps = toasts.map((toast) => (toast.get_custom_title() as Gtk.Label | null)?.wrap === true)
   window.destroy()
   return wraps
+}
+
+/** Two things deleted on a phone and the second one undone: the words of the message about the first, as they are on screen. */
+export function wordsOfReturnedMessage(): string | null {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  // No frame is drawn everywhere, so the window is told its width.
+  Object.defineProperty(window, 'get_width', { value: () => 360 })
+  const { _toasts: toasts } = internals as unknown as {
+    _toasts: { showDeleted(message: string, offer: object, shown: (toast: Adw.Toast) => void): void }
+  }
+  const shown: Adw.Toast[] = []
+  const until = (isSo: () => boolean) => {
+    const end = Date.now() + 3000
+    while (!isSo() && Date.now() < end) {
+      settle()
+      GLib.usleep(5000)
+    }
+  }
+  const isUp = (index: number) => shown[index]?.get_custom_title()?.get_mapped() === true
+  const remove = (words: string) => {
+    toasts.showDeleted(words, { undo: () => {}, left: () => null }, (toast) => void shown.push(toast))
+    until(() => isUp(shown.length - 1))
+  }
+  remove('Deleted “Key”')
+  // What JS has seen of the first widget keeps it alive, as it is in the app until memory is swept.
+  const seen: Gtk.Widget[] = []
+  for (let at = shown[0].get_custom_title()?.get_parent(); at && !(at instanceof Adw.ToastOverlay); ) {
+    seen.push(at)
+    at = at.get_parent()
+  }
+  remove('Deleted “Apple”')
+  until(() => !isUp(0))
+  shown[1].emit('button-clicked')
+  until(() => isUp(0))
+  const title = shown[0].get_custom_title() as Gtk.Label
+  const words = isUp(0) && !seen.includes(title.get_parent() as Gtk.Widget) ? title.get_label() : null
+  window.destroy()
+  return words
+}
+
+/** A question that waits on a phone and is taken to the top: its words, as they are on screen up there. */
+export function wordsOfRaisedQuestion(): string | null {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  Object.defineProperty(window, 'get_width', { value: () => 360 })
+  const { _toasts: toasts, _top_overlay: top } = internals as unknown as {
+    _toasts: { offer(words: string, button: string, press: () => void, s: number): Adw.Toast; _raiseQuestions(): void }
+    _top_overlay: Adw.ToastOverlay
+  }
+  const title = toasts.offer('Where does this door lead?', 'Choose…', () => {}, 0).get_custom_title() as Gtk.Label
+  const isAtTop = () => title.get_mapped() && title.get_ancestor(Adw.ToastOverlay.$gtype) === top
+  const until = (isSo: () => boolean) => {
+    const end = Date.now() + 1500
+    while (!isSo() && Date.now() < end) {
+      settle()
+      GLib.usleep(5000)
+    }
+  }
+  until(() => title.get_mapped())
+  toasts._raiseQuestions()
+  until(isAtTop)
+  const words = isAtTop() ? title.get_label() : null
+  window.destroy()
+  return words
 }
 
 /** Messages of one, two and three lines on a phone, without and with a button: the lines of each, and the room above and below them together. */

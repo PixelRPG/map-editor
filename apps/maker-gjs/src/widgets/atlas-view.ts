@@ -32,13 +32,10 @@ GObject.type_ensure(FloatingFab.$gtype)
 GObject.type_ensure(FloatingZoom.$gtype)
 GObject.type_ensure(AtlasOverview.$gtype)
 
-/**
- * Phone: the selection pill floats above the zoom pill / FAB row, so the
- * selected card has to clear this much of the canvas bottom (pill margin
- * 72 + pill ~64 + breathing room).
- */
+/** Phone: the selection pill floats above the zoom pill / FAB row. */
 const PHONE_PILL_LIFT_PX = 72
-const PHONE_PILL_RESERVE_PX = 150
+/** What stays free between it and the selected card: the label of a line below that card has room there. */
+const PHONE_PILL_GAP_PX = 44
 const WIDE_PILL_LIFT_PX = 12
 
 /**
@@ -183,6 +180,13 @@ export class AtlasView extends ResponsiveEditorView {
     this._selection_bar.set_margin_bottom(compact ? PHONE_PILL_LIFT_PX : WIDE_PILL_LIFT_PX)
     // The sidebar's details group replaces the pill on wide.
     this._selection_bar.set_visible(compact)
+    this._reserveForBar()
+  }
+
+  private _reserveForBar(): void {
+    const { barHeight: height } = this._selection_bar
+    const isOverMap = this.compact && height > 0
+    this._atlas.bottomReserve = isOverMap ? PHONE_PILL_LIFT_PX + height + PHONE_PILL_GAP_PX : 0
   }
 
   protected override _onInspectorCollapsedChanged(collapsed: boolean): void {
@@ -389,6 +393,7 @@ export class AtlasView extends ResponsiveEditorView {
     const scene = id ? (this._scenes.find((s) => s.id === id) ?? null) : null
     const facts = scene ? mapSelectionFacts(scene, this._teleports) : null
     this._selection_bar.setMap(scene?.name ?? null, facts)
+    this._reserveForBar()
     this._map_sidebar.setSelected(scene?.id ?? null)
   }
 
@@ -406,7 +411,7 @@ export class AtlasView extends ResponsiveEditorView {
     super.vfunc_map()
     this.signals.connect(this._atlas, 'scene-selected', (_a: AtlasCanvas, id: string) => {
       this._refreshSelectedScene(id)
-      if (this.compact) this._atlas.revealAboveBottom(id, PHONE_PILL_RESERVE_PX)
+      this._atlas.revealAboveBottom(id)
     })
     this.signals.connect(this._atlas, 'scene-deselected', () => {
       this._refreshSelection()
@@ -423,6 +428,8 @@ export class AtlasView extends ResponsiveEditorView {
     })
     this.signals.connect(this._atlas, 'scene-moved', (_a: AtlasCanvas, id: string, x: number, y: number) => {
       this.emit('scene-moved', id, x, y)
+      // It may have been put down under the bar that came up with the drag.
+      this._atlas.revealAboveBottom(id)
     })
     this.signals.connect(
       this._atlas,

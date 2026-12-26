@@ -2,6 +2,7 @@
 
 import Adw from '@girs/adw-1'
 import { afterEach, describe, expect, it } from '@gjsify/unit'
+import { Matter } from '../services/matters.ts'
 import type { ToastHost, ToastWindow } from './window-toasts.ts'
 
 /** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate it. */
@@ -127,6 +128,41 @@ export default async () => {
       toasts.showSessionNotice('Mia is back')
       expect(said()).toStrictEqual(['Mia is back'])
       toasts.dismissSessionNotice()
+      expect(said()).toStrictEqual([])
+    })
+
+    await it('takes away what is about a game when another one opens, and only that', async () => {
+      const { toasts, said } = setUp()
+      const undo = { left: () => true, undo: () => {} }
+      toasts.showSessionNotice('The connection broke', { label: 'Join again', press: () => {} })
+      toasts.offer('There is a room', 'Open the room', () => {})
+      toasts.showNotice('Mia changed it too', { label: 'Take mine', press: () => {} })
+      toasts.about(Matter.NotOpened, () => toasts.showNotice('Something did not open'))
+      toasts.showLostWords('“Anna” is gone', 'Hello')
+      toasts.showUndoToast('Now it is off', undo)
+      toasts.showToast('Saved')
+      toasts.gameChanged()
+      expect(said()).toStrictEqual(['The connection broke', '“Anna” is gone', 'Saved'])
+    })
+
+    await it('takes away what a friend did in the game with that game', async () => {
+      const { toasts, said } = setUp()
+      toasts.showSessionNotice('Mia is back')
+      toasts.showFriendsDeed('Mia deleted the map “Cave”')
+      expect(said()).toStrictEqual(['Mia deleted the map “Cave”'])
+      toasts.gameChanged()
+      expect(said()).toStrictEqual([])
+    })
+
+    await it('takes away what a change settled', async () => {
+      const { toasts, said } = setUp()
+      let isThere = true
+      const show = () => toasts.offer('The eraser leaves “Tree” there', 'Delete', () => {})
+      toasts.about(Matter.NotErased, show, { isOver: () => !isThere })
+      toasts.somethingChanged()
+      expect(said().length).toBe(1)
+      isThere = false
+      toasts.somethingChanged()
       expect(said()).toStrictEqual([])
     })
 

@@ -221,6 +221,7 @@ import endWatchSuite from './services/reach/end-watch.gjs.spec.js'
 import broughtSystemsSuite from './services/brought-systems.spec.js'
 import gateKeyReminderSuite from './services/gate-key-reminder.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
+import mattersSuite from './services/matters.spec.js'
 import viewModeMapSuite from './services/view-mode-map.spec.js'
 import welcomeModelSuite from './services/welcome-model.spec.js'
 
@@ -451,6 +452,7 @@ const PARTS = {
     endWatchSuite,
     broughtSystemsSuite,
     undoToastsSuite,
+    mattersSuite,
     gateKeyReminderSuite,
   },
 }

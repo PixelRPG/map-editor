@@ -38,6 +38,11 @@ export default async () => {
       expect(probe.newMapInAWorld({ x: 160, y: 110 }, 1).isClear).toBe(true)
     })
 
+    await it('lifts the lowest card above a bar, and does not move when that comes or goes', async () => {
+      // More than the free edge around the world.
+      expect(probe.lowestCardAndABar(240)).toStrictEqual({ comes: 0, goes: 0, free: 240, picked: 240 })
+    })
+
     await it('shows which line was pressed while its menu is open', async () => {
       const [before, during, after] = probe.linesThatStandOut()
       expect(before).toStrictEqual([true, true, false])
