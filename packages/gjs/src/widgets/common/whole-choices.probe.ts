@@ -3,6 +3,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { until } from '@pixelrpg/engine/until'
 
 import { comboRow } from './preference-rows.ts'
 
@@ -33,11 +34,14 @@ export async function openChoice(title: string, labels: readonly string[], selec
   group.add(row)
   const window = new Adw.Window({ content: group, defaultWidth: 360, defaultHeight: 640 })
   window.present()
-  await settle()
+  await until(() => row.get_mapped() && row.get_width() > 0)
   row.emit('activate')
-  await settle()
   const popover = all(row, Gtk.Popover)[0]
-  const words = all(popover, Gtk.Label).filter((label) => label.get_mapped())
+  const shown = () => all(popover, Gtk.Label).filter((label) => label.get_mapped() && label.get_width() > 0)
+  await until(() => shown().length >= labels.length)
+  // The list may still take its last width.
+  await settle()
+  const words = shown()
   const read = {
     listed: words.map((label) => label.label),
     cut: words.filter((label) => label.get_layout().is_ellipsized()).map((label) => label.label),

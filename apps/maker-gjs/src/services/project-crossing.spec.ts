@@ -26,6 +26,7 @@ import {
   type SpriteSetData,
   type TaskData,
 } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 
 import { CollabSession } from './collab-session.ts'
 import { creditFromDraft, draftOfCredit, replaceCredit } from './credits-edit.ts'
@@ -629,24 +630,23 @@ export default async () => {
           session.peer.events.emit('op-received', { op })
         return { session, store, differs: () => differs }
       }
-      const until = Date.now() + 5_000
       const loaded = async ({ store }: { store: ProjectStore }) => {
         const name = () => store.resource?.spriteSets.get('new')?.data?.name
-        while (name() !== 'Newer' && Date.now() < until) await new Promise((r) => setTimeout(r, 10))
+        await until(() => name() === 'Newer')
         expect(name()).toBe('Newer')
       }
       const first = burst()
       await loaded(first)
       const second = burst(first.session.projectRecord?.digest())
       await loaded(second)
-      await new Promise((r) => setTimeout(r, 700))
-      expect(second.differs()).toBe(false)
       // And it does ask again: another game is still noticed.
       const other = burst('another game')
       expect(other.differs()).toBe(false)
       await loaded(other)
-      await new Promise((r) => setTimeout(r, 700))
+      await until(other.differs)
       expect(other.differs()).toBe(true)
+      // Asked before that one, and so answered before it.
+      expect(second.differs()).toBe(false)
       for (const { session } of [first, second, other]) session.close()
     })
 

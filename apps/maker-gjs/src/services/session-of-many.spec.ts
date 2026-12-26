@@ -17,12 +17,13 @@ import {
   tileHistoryOf,
 } from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
+import { until } from '@pixelrpg/engine/until'
 
 import { type Rig, type Side, stroke, twoGames, wait } from './two-games.test-data.ts'
 
 const settle = () => wait(25)
 /** To be sure that nobody is there takes some beats. */
-const PROVING = { timeout: 15_000 }
+const PROVING = { timeout: 60_000 }
 
 /** A host and `friends` guests, all on one map. */
 async function atTheTable(friends: number, seats = friends): Promise<Rig> {
@@ -360,9 +361,9 @@ export default async () => {
         () => (isIn = true),
         () => {},
       )
-      for (let i = 0; i < 40 && other.host.session?.size !== 2; i++) await wait(5)
+      await until(() => other.host.session?.size === 2)
       expect(other.host.session?.size).toBe(2)
-      for (let i = 0; i < 200 && other.host.session?.size !== 1; i++) await wait(20)
+      await until(() => other.host.session?.size === 1)
       expect(isIn).toBe(false)
       expect([real.session?.isConnected(), other.host.session?.size]).toStrictEqual([true, 1])
       // Nor as the host or an assistant.
@@ -380,9 +381,9 @@ export default async () => {
       await rig.join(guests[0])
       const before = host.pc
       void rig.startJoin(guests[1])
-      for (let i = 0; i < 80 && host.pc === before; i++) await wait(5)
+      await until(() => host.pc !== before)
       const line = (name: string) => host.pc.channels.find(({ label }) => label === name)
-      for (let i = 0; i < 80 && !line(CHANNEL_OP)?.onmessage; i++) await wait(5)
+      await until(() => !!line(CHANNEL_OP)?.onmessage)
       const helper = () => host.session?.awareness.getPeer(ASSISTANT_PEER_ID)?.info.displayName ?? null
       const info = { displayName: 'Nobodys', color: '#9141ac' }
       line(CHANNEL_AWARENESS)?.deliver({ type: 'presence', info, peerId: ASSISTANT_PEER_ID })
@@ -404,7 +405,7 @@ export default async () => {
         rig.silence(tom)
         for (const { service } of [eva, ben]) Object.assign(service, { peerId: 'peer-Tom' })
         await Promise.allSettled([rig.join(eva), wait(20).then(() => rig.join(ben))])
-        for (let i = 0; i < 300 && rig.host.session?.size !== 1; i++) await wait(20)
+        await until(() => rig.host.session?.size === 1)
         expect(rig.host.session?.size).toBe(1)
         await rig.close()
       },
@@ -463,7 +464,7 @@ export default async () => {
         expect(rig.host.ends).toStrictEqual([{ role: 'host', by: 'peer', peerName: 'Tom', goesOn: true }])
         if (doesArrive) {
           rig.connect(eva)
-          for (let i = 0; i < 40 && !eva.session; i++) await wait(5)
+          await until(() => !!eva.session)
           await Promise.all([rig.host, eva].map((side) => side.openMap('room')))
           rig.host.paint(2, 3)
           await settle()

@@ -27,6 +27,7 @@ import {
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { discard, signalsOf } from '../../utils/discard.ts'
+import { fillOnceOpen } from '../../utils/fill-once-open.ts'
 import { comboRow, entryRow, type RowOption, spinRow, switchRow } from '../common/preference-rows.ts'
 import { askingFor, isHandedOver, withHandOver } from './hand-over.model.ts'
 import { type LocalizedEntryRow, localizedEntryRow } from './language-text-row.ts'
@@ -967,7 +968,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     // A title holds authored words and comparisons such as "Coins < 3", never markup.
     const row = new Adw.ExpanderRow({ useMarkup: false, title: this._summary(action) })
     row.add_prefix(new Gtk.Image({ iconName: actionIcon(action) }))
-    row.add_suffix(this._buildRowMenu(list, index, _('Remove action'), true, this._otherPlaces(list, index)))
+    row.add_suffix(this._buildRowMenu(list, index, _('Remove action'), true, () => this._otherPlaces(list, index)))
     this._attachReorder(row, list, index)
     this._trackExpanded(row, action.id)
     // A closed walk says its way; open, its own row does.
@@ -992,6 +993,24 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       showWay()
       this._emitChange()
     }
+    this._fillCard(row, () => this._addFields(row, list, index, afterEdit))
+    return row
+  }
+
+  /** The fields of a card are there once it opens; they report nothing while they are made. */
+  private _fillCard(row: Adw.ExpanderRow, fill: () => void): void {
+    const textRows = this._textRowsOfCard
+    fillOnceOpen(row, () => {
+      const wasSilent = this._silent
+      this._silent = true
+      this._textRowsOfCard = textRows
+      fill()
+      this._silent = wasSilent
+    })
+  }
+
+  private _addFields(row: Adw.ExpanderRow, list: ActionData[], index: number, afterEdit: () => void): void {
+    const action = list[index]
     // "Stop here" says it anyway, and whoever puts it there means it.
     if (action.type !== 'stop' && index < list.length - 1 && endsRun(action, this._routineEnds)) {
       row.add_row(this._warningRow(_('Nothing after this happens. Move this step to the bottom.')))
@@ -1007,7 +1026,6 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         }),
       )
     }
-    return row
   }
 
   /** An expanded walk card asks for its way on the map. */
@@ -1027,7 +1045,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     index: number,
     removeLabel: string,
     canRemove: boolean,
-    places?: RowPlaces[],
+    places?: () => RowPlaces[],
   ): Gtk.MenuButton {
     return rowMenu({
       index,
