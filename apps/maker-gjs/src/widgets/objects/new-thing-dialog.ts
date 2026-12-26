@@ -10,10 +10,11 @@ import {
   type ComponentRefOptions,
   enterPressesBlue,
   fewCarriedPictures,
-  forInput,
   type ItemChoice,
   itemPickerRow,
   itemPictureImage,
+  itemsLike,
+  noPictureHasIt,
   type Picture,
   pictureRow,
   promptNewItem,
@@ -23,13 +24,8 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { CHEST_TEMPLATE_ID, LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
-import {
-  givesItem,
-  ITEM_TEMPLATE_ID,
-  NEW_WEAPON_STRENGTH,
-  type NewThingChoices,
-  WEAPON_TEMPLATE_ID,
-} from '../../services/new-thing.ts'
+import { givesItem, ITEM_TEMPLATE_ID, type NewThingChoices, WEAPON_TEMPLATE_ID } from '../../services/new-thing.ts'
+import { NEW_WEAPON_STRENGTH } from '../../services/new-item.ts'
 import { choicesFor } from '../../services/behaviour-choice.ts'
 import { figureFor } from '../../services/figures.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
@@ -67,13 +63,14 @@ export interface NewThingOptions {
   /** Loads the sheet a template's picture is on. */
   readonly pictureSheet?: ComponentRefOptions['pictureSheet']
   /** The game's pictures, for whoever wants another one than the name suggests. */
-  readonly pictures?: Pick<ComponentRefOptions, 'appearances' | 'pictureSheet' | 'searchedPictures' | 'spriteSets'>
+  readonly pictures?: Pick<
+    ComponentRefOptions,
+    'appearances' | 'pictureSheet' | 'searchedPictures' | 'spriteSets' | 'importPicture'
+  >
   /** The picture that fits a name, if there is one. */
   readonly pictureForName?: (name: string) => Picture | null
   /** Every item of the project: any of them may open a new gate, be given by a new thing to pick up or lie in a chest. */
   readonly items: readonly ItemChoice[]
-  /** The ids of those among them that are held in the hand: what a new weapon can give. */
-  readonly weapons?: readonly string[]
   /** The key among them that opens no gate yet. */
   readonly freeKey?: string
   /** What a new thing of a template can look like; nothing to choose for most. */
@@ -129,13 +126,13 @@ export function asksWhatIsInside(templateId: string): boolean {
 }
 
 /** What a chest holds: an item of the project, or the name of a new one. */
-type Inside = Pick<NewThingAnswers, 'itemId' | 'newItem'> & { readonly label: string }
+type Inside = Pick<NewThingAnswers, 'itemId' | 'newItem' | 'newItemPicture'> & { readonly label: string }
 
 /** The page of a chest before its name: the row IS the choice. */
 function insidePage(
   dialog: Adw.Dialog,
   template: OfferedTemplate,
-  { items, pictureSheet }: NewThingOptions,
+  { items, pictureSheet, pictures }: NewThingOptions,
   onPick: (inside?: Inside) => void,
 ): Adw.NavigationPage {
   // A list of its own: among the items the search would put it last.
@@ -143,8 +140,8 @@ function insidePage(
   const group = new Adw.PreferencesGroup()
   const add = new Adw.ButtonRow({ title: _('New item…'), startIconName: 'list-add-symbolic' })
   signalsOf(add).connect(add, 'activated', () => {
-    void promptNewItem(add).then((name) => {
-      if (name) onPick({ newItem: name, label: name })
+    void promptNewItem(add, { ...pictures, items }).then((made) => {
+      if (made) onPick({ newItem: made.name, newItemPicture: asThingPicture(made.picture), label: made.name })
     })
   })
   first.add(add)
@@ -233,16 +230,8 @@ function templateImage(template: OfferedTemplate, pictureSheet: NewThingOptions[
   return image
 }
 
-const asThingPicture = (picture: Picture | null): NewThingChoices['picture'] =>
+const asThingPicture = (picture?: Picture | null): NewThingChoices['picture'] =>
   picture ? { spriteSetId: picture.spriteSetId, ids: [picture.spriteId] } : undefined
-
-/** Said of a name somebody typed that no picture has. */
-function noPictureHasIt(entry: Gtk.Widget): string {
-  return forInput(entry, {
-    mouse: _('No picture has this name. Click to choose one.'),
-    finger: _('No picture has this name. Tap to choose one.'),
-  })
-}
 
 /** How much a new weapon adds to every hit. */
 function strengthRow(): Adw.SpinRow {
@@ -267,18 +256,9 @@ function namePage(
   inside: Inside | undefined,
   onCreate: (answers: NewThingAnswers) => void,
 ): Adw.NavigationPage {
-  const {
-    existingNames,
-    freeKey = '',
-    weapons = [],
-    figuresOf,
-    askOwnPicture,
-    pictures,
-    pictureForName,
-    pictureSheet,
-  } = options
+  const { existingNames, freeKey = '', figuresOf, askOwnPicture, pictures, pictureForName, pictureSheet } = options
   const isWeapon = template.id === WEAPON_TEMPLATE_ID
-  const items = isWeapon ? options.items.filter(({ value }) => weapons.includes(value)) : options.items
+  const items = itemsLike(options.items, isWeapon)
   // A name that a picture fits, not the word for all of them.
   const suggestion = nextThingName(isWeapon ? _('Sword') : _(template.label), existingNames)
   const entry = new Adw.EntryRow({ title: _('Name'), text: suggestion })
@@ -381,6 +361,7 @@ function namePage(
       itemId,
       ...(strength && { strength: Math.round(strength.get_value()) }),
       newItem: inside?.newItem,
+      newItemPicture: inside?.newItemPicture,
       figure: figure?.getFigure(),
       ownPicture: figure?.getOwnPicture(),
       picture: look ? asThingPicture(chosenPicture()) : undefined,

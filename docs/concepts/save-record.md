@@ -152,7 +152,7 @@ a start.
 |---|---|---|
 | `world.flags` | `FlagSystem` | `FLAG_SET` without a `thing` |
 | `world.things[placementId][flagId]` | `FlagSystem` | `FLAG_SET` carrying `thing` |
-| `world.removedThings` | `InventorySystem` | `THING_REMOVED` (emitted by `ItemPickupSystem` for the placement it consumed, and by `DefeatSystem` for an enemy that does not come back; `TriggerSystem` emits it for one with a [list on its defeat](action-sequencer.md#lists-on-a-defeat), when that list begins) |
+| `world.removedThings` | `PresenceSystem` | `THING_REMOVED` (emitted by `ItemPickupSystem` for the placement it consumed, by `EventActionSystem` for whoever [goes away](action-sequencer.md#somebody-goes-away), and by `DefeatSystem` for an enemy that does not come back; `TriggerSystem` emits it for one with a [list on its defeat](action-sequencer.md#lists-on-a-defeat), when that list begins) |
 | `world.defeatedOnce` | `TriggerSystem` | a list on a defeat with `once` begins |
 | `world.doneOnce` | `EventActionSystem`, `TriggerSystem` | an `auto` list with `once` begins (`<placement id>`), or an action with `once` runs for a thing on the map (`<placement id>/<action id>`, with the routine's id between them inside a routine) |
 | `players[id].mapId/tileX/tileY/facing` | `PlayerSystem` | when the hero arrives on a map, enters a tile or turns |

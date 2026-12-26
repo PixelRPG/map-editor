@@ -104,11 +104,22 @@ export function walkerProblem(
   if (action.target === 'this') return facts.ownerWalks === false ? 'self-cannot-walk' : null
   const { placements, currentMapId } = facts
   const id = action.targetPlacementId
+  const missing = thingProblem(action, facts)
+  if (missing) return missing
   if (action.target !== 'placement' || !id || !placements) return null
   const found = findThing(placements, id, currentMapId)
-  if (!found) return 'removed'
-  if (isOnAnotherMap(placements, id, currentMapId)) return 'other-map'
+  if (!found) return null
   // Without a current map any of its copies may be the one the run finds.
   const candidates = currentMapId === undefined ? placements.filter((t) => t.value === id) : [found]
   return candidates.every((t) => t.walks === false) ? 'thing-cannot-walk' : null
+}
+
+/** Why the thing an action picks is not there for a run. */
+export function thingProblem(
+  { target, targetPlacementId: id }: { readonly target: string; readonly targetPlacementId?: string },
+  { placements, currentMapId }: MovePlaceFacts,
+): 'removed' | 'other-map' | null {
+  if (target !== 'placement' || !id || !placements) return null
+  if (!findThing(placements, id, currentMapId)) return 'removed'
+  return isOnAnotherMap(placements, id, currentMapId) ? 'other-map' : null
 }

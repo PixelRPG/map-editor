@@ -8,15 +8,22 @@ import { presentWithField } from '../common/present-with-field.ts'
 /**
  * Ask for the name of a new thing over `parent`. Create stays off while the
  * name is empty and Enter in the entry activates it. Resolves `null` on
- * cancel.
+ * cancel. `below` adds what stands under the field.
  */
 export function promptName(
   parent: Gtk.Widget,
   words: { heading: string; body: string; placeholder: string },
+  below?: (entry: Gtk.Entry) => Gtk.Widget,
 ): Promise<string | null> {
   return new Promise((resolve) => {
     const entry = new Gtk.Entry({ placeholderText: words.placeholder, activatesDefault: true })
-    const dialog = new Adw.AlertDialog({ heading: words.heading, body: words.body, extraChild: entry })
+    const dialog = new Adw.AlertDialog({ heading: words.heading, body: words.body })
+    if (below) {
+      const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12 })
+      box.append(entry)
+      box.append(below(entry))
+      dialog.set_extra_child(box)
+    } else dialog.set_extra_child(entry)
     dialog.add_response('cancel', _('Cancel'))
     dialog.add_response('create', _('Create'))
     dialog.set_response_appearance('create', Adw.ResponseAppearance.SUGGESTED)

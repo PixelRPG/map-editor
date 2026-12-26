@@ -227,6 +227,7 @@ import fightInARunSuite from './engine/fight-in-a-run.spec.js'
 import heldInARunSuite from './engine/held-in-a-run.spec.js'
 import manyMapsInARunSuite from './engine/many-maps-in-a-run.spec.js'
 import defeatedInARunSuite from './engine/defeated-in-a-run.spec.js'
+import goneInARunSuite from './engine/gone-in-a-run.spec.js'
 import givenOnceInARunSuite from './engine/given-once-in-a-run.spec.js'
 import friendInARunSuite from './engine/friend-in-a-run.spec.js'
 import friendFightInARunSuite from './engine/friend-fight-in-a-run.spec.js'
@@ -619,6 +620,7 @@ const PARTS = {
     edgeInARunSuite,
     defeatedInARunSuite,
     givenOnceInARunSuite,
+    goneInARunSuite,
     swimSuite,
     engineDisposeSuite,
     graphicsRecoverySuite,

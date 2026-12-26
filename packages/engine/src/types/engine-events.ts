@@ -460,9 +460,10 @@ export interface EngineEventMap {
    */
   [EngineEvent.ITEM_TAKEN]: { itemId: string; qty: number; playerId?: string }
   /**
-   * A placement was consumed (a pickup taken, an enemy beaten for good) and must stay gone.
-   * `ItemPickupSystem`, `DefeatSystem` and, for a list that had to wait, `TriggerSystem` emit it; `InventorySystem` is the one writer of
-   * `world.removedThings`, and `ObjectSpawnSystem` skips the id when a map loads.
+   * A placement is gone for the whole playthrough: a pickup taken, an enemy beaten for good, somebody who
+   * went away (`go-away`). `ItemPickupSystem`, `DefeatSystem`, `EventActionSystem` and, for a list that had to
+   * wait, `TriggerSystem` emit it and take the body away themselves. `PresenceSystem` is the one writer of
+   * `world.removedThings`, and nobody builds the id again in this playthrough (`services/presence.ts`).
    */
   [EngineEvent.THING_REMOVED]: { placementId: string }
   /** A `change-gold` action asked for `amount` (signed) to be added to a player's gold. */

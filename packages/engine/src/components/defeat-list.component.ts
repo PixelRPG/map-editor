@@ -5,6 +5,9 @@ import { Component } from 'excalibur'
  * leaves the world at once, and a run ends with the entity it is on. What the
  * list needs of the body was copied over when it fell.
  *
+ * The list of somebody who goes away in the middle of it (`go-away`) ends on
+ * one too; it is `begun` from the start.
+ *
  * Runtime only. `TriggerSystem` makes and removes it.
  */
 export class DefeatListComponent extends Component {
