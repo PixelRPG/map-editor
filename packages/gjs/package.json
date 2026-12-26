@@ -23,6 +23,7 @@
   },
   "exports": {
     "./index.css": "./src/index.css",
+    "./atlas-geometry": "./src/widgets/editor/atlas-canvas.geometry.ts",
     "./action-crumbs": "./src/widgets/editor/action-crumbs.model.ts",
     "./door-target": "./src/widgets/editor/door-target.model.ts",
     "./drawing-picture": "./src/widgets/cast/drawing-picture.ts",

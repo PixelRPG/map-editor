@@ -1,7 +1,8 @@
 import type { EntityDefinition, GameProjectData, LayerData, MapData } from '@pixelrpg/engine'
+import { nearestFreePlace, type SceneRect, sceneRects } from '@pixelrpg/gjs/atlas-geometry'
 
-import { savedAtlasPlace } from './project-loader.ts'
-import { freeAtlasSlot } from './project-store-maps.ts'
+import { withAtlasPosition } from './map-editor-data.ts'
+import { buildAtlasScenes, savedAtlasPlace } from './project-loader.ts'
 
 /** What of a map did not come back with it, because the game went on without it. */
 export interface NotMended {
@@ -48,16 +49,21 @@ export function withoutWhatIsGone(
   }
 }
 
-/** `map` where it was in the atlas, or beside the others when a map lies there now. */
-export function onFreeSlot(
-  map: MapData,
-  corner: { readonly x: number; readonly y: number },
-  others: readonly { readonly x: number; readonly y: number }[],
-): MapData {
-  const isTaken = others.some(({ x, y }) => Math.abs(x - corner.x) < 40 && Math.abs(y - corner.y) < 40)
-  if (!isTaken) return map
-  const place = savedAtlasPlace(map, freeAtlasSlot(others))
-  return { ...map, editorData: { ...map.editorData, atlasX: place.x, atlasY: place.y } }
+/** Room for a name between two cards, in atlas space. */
+const CARD_GAP = 12
+
+/** `map` where it lies in the atlas, or beside `others` when one of them lies there too, where it would hide it. */
+export function onFreeSpot(map: MapData, others: readonly MapData[]): MapData {
+  // The place of a map that was never moved depends on how many come before it.
+  const cards = sceneRects(buildAtlasScenes([...others, map]))
+  const card = cards.pop()
+  const isOver = (one: SceneRect, other: SceneRect) =>
+    one.x < other.x + other.w && other.x < one.x + one.w && one.y < other.y + other.h && other.y < one.y + one.h
+  if (!card || !cards.some((other) => isOver(card, other))) return map
+  const middle = { x: card.x + card.w / 2, y: card.y + card.h / 2 }
+  const free = nearestFreePlace({ w: card.w, h: card.h }, middle, cards, { gap: CARD_GAP, min: { x: 0, y: 0 } })
+  const { x, y } = savedAtlasPlace(map, free)
+  return { ...map, editorData: withAtlasPosition(map.editorData, Math.round(x), Math.round(y)) }
 }
 
 /** How many doors of `map` lead to a map that is not among `maps`. */
