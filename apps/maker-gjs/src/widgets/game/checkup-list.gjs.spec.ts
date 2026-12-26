@@ -37,8 +37,8 @@ export default async () => {
       await it('has gates that never open, with the reason', async () => {
         const asker = { ownerKind: 'thing', ownerName: 'Gate', mapName: 'Cellar', link: null } as const
         const waits = { asker, waitsFor: 'flag', name: 'Switch is on', giver: 'nobody' } as const
-        const { title, subtitle } = checkupRowText({ kind: 'stays-shut', name: 'Gate', waits })
-        expect(title).toBe('“Gate” never opens')
+        const { title, subtitle } = checkupRowText({ kind: 'stays-shut', name: 'Gate', mapName: 'Cellar', waits })
+        expect(title).toBe('“Gate” on Cellar never opens')
         expect(subtitle).toBe(
           '“Gate” waits until the game remembers “Switch is on”. But that never happens in the game.',
         )

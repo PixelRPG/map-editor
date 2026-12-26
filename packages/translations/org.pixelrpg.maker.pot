@@ -7716,6 +7716,11 @@ msgstr ""
 msgid "“%1$s” leads to “%2$s”."
 msgstr ""
 
+#. Translators: %1$s is a gate or a door, %2$s is the map it is on.
+#, javascript-format
+msgid "“%1$s” on %2$s never opens"
+msgstr ""
+
 #. Translators: a name in quotation marks.
 #, javascript-format
 msgid "“%s”"
@@ -7888,11 +7893,6 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” may send the hero round and round"
-msgstr ""
-
-#. Translators: %s is a gate or a door.
-#, javascript-format
-msgid "“%s” never opens"
 msgstr ""
 
 #, javascript-format

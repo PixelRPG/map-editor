@@ -296,8 +296,10 @@ one, because a child believes the app.
 - **It says nothing where it does not know**: a map did not open, there is no start map, a list has a step this version
   does not know (`ACTION_TYPES`), or the missing part belongs to a game system that is off, which has a row of its own.
 - **A game without an end** (no `end-game` that somebody on a map, or an item somebody gives, can start) is no fault. It
-  gets a `note`, which stands below the rest and leaves "Ready to play" as it is. The walk is done all the same, and a gate
-  the hero gets to that never opens has a row (`whatStaysShut`), worked out like the reason below.
+  gets a `note`, which stands below the rest and leaves "Ready to play" as it is. The walk is done all the same.
+- **A gate that never opens** is a hint, in a game without an end and beside the way to one: it may be meant to stay
+  shut. `whatStaysShut` tells one the hero gets to, the plainest first, worked out like the reason below; the walk goes on
+  behind the end for it. In a game nobody can finish only the reason for that is told.
 - **Why** (`whyNoEnd`): the walk is done again with what was asked for in vain handed to the hero, items first, then
   people and their answers, then flags. If that leads to the end, the one of them it does not go without is the reason: nobody gives it,
   it lies behind what asks for it, or the hero cannot get to who has it. If nothing helps, something is in the way: of

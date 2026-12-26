@@ -7717,6 +7717,11 @@ msgstr "„%1$s“ ist „%2$s“"
 msgid "“%1$s” leads to “%2$s”."
 msgstr "„%1$s“ führt nach „%2$s“."
 
+#. Translators: %1$s is a gate or a door, %2$s is the map it is on.
+#, javascript-format
+msgid "“%1$s” on %2$s never opens"
+msgstr "„%1$s“ auf %2$s geht nie auf"
+
 #. Translators: a name in quotation marks.
 #, javascript-format
 msgid "“%s”"
@@ -7890,11 +7895,6 @@ msgstr "„%s“ ist zu groß. Ein Klang darf höchstens %d MB haben."
 #, javascript-format
 msgid "“%s” may send the hero round and round"
 msgstr "„%s“ schickt die Spielfigur vielleicht immer im Kreis"
-
-#. Translators: %s is a gate or a door.
-#, javascript-format
-msgid "“%s” never opens"
-msgstr "„%s“ geht nie auf"
 
 #, javascript-format
 msgid "“%s” puts the hero into a wall"

@@ -254,7 +254,7 @@ export interface GameCheckupInput {
   readonly ways?: readonly MapWay[]
   /** Doors that put the hero into a wall (`arrivalsInWalls`). */
   readonly arrivalsInWalls?: readonly ArrivalInWall[]
-  /** That the game cannot be finished, and why, or that it has no end yet (`endFinding`). */
+  /** That the game cannot be finished, and why, that it has no end yet, or a gate that never opens (`endFinding`). */
   readonly noEnd?: EndFinding | null
   /** Gates and doors with walls in the hero's way (`walledIn`). */
   readonly walledIn?: readonly WalledIn[]
@@ -439,7 +439,7 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
 
   // It says more than the rows about the same gate, item or map, so those stay out below.
   const { noEnd } = input
-  if (noEnd?.row.severity === 'problem') problems.push(noEnd.row)
+  if (noEnd?.row?.severity === 'problem') problems.push(noEnd.row)
   if (noEnd?.shut) hints.push(noEnd.shut)
 
   for (const { mapId, name, file } of missingMaps) {
@@ -881,7 +881,7 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   }
 
   // Below the rest, and never in the way of "Ready to play".
-  const notes = noEnd?.row.severity === 'note' ? [noEnd.row] : []
+  const notes = noEnd?.row?.severity === 'note' ? [noEnd.row] : []
   if (problems.length === 0 && hints.length === 0) {
     return [{ id: 'ready', fact: { kind: 'ready' }, severity: 'ready', link: null }, ...notes]
   }

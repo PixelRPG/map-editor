@@ -1,9 +1,7 @@
 import GLib from '@girs/glib-2.0'
 
-import { type EndOutOfReach, type NoEndYet, whyNoEnd } from './can-be-finished.ts'
+import { type EndAnswer, whyNoEnd } from './can-be-finished.ts'
 import type { ReachInput } from './reach-world.ts'
-
-type EndAnswer = EndOutOfReach | NoEndYet | null
 
 /** How long one piece of work may hold up the window: well inside a frame. */
 const PIECE_MS = 6

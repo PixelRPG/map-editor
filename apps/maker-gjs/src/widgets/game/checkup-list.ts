@@ -576,8 +576,8 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
       }
     case 'stays-shut':
       return {
-        // Translators: %s is a gate or a door.
-        title: _('“%s” never opens').replace('%s', () => fact.name),
+        // Translators: %1$s is a gate or a door, %2$s is the map it is on.
+        title: withNames(_('“%1$s” on %2$s never opens'), fact.name, fact.mapName),
         subtitle: waitsInVain(fact.waits),
       }
     case 'map-unreachable':

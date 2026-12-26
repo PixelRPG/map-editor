@@ -8,7 +8,7 @@ import type {
   MapResource,
 } from '@pixelrpg/engine'
 
-import { atOnce, type EndOutOfReach, type NoEndYet, whyNoEnd } from './can-be-finished.ts'
+import { atOnce, type EndAnswer, whyNoEnd } from './can-be-finished.ts'
 
 const WALL = 1
 const LAKE = 2
@@ -60,7 +60,7 @@ const THINGS: Record<string, Kind> = {
 function why(
   drawn: Record<string, string[]>,
   { things = {}, ...more }: { things?: Record<string, Kind> } & Partial<GameProjectData> = {},
-): EndOutOfReach | NoEndYet | null {
+): EndAnswer {
   const kinds = { ...THINGS, ...things }
   const entityLibrary = Object.entries(kinds).map(([id, kind]) => ({ id, name: id, ...kind }))
   const maps = Object.entries(drawn).map(([id, rows]) => {
@@ -91,9 +91,10 @@ function why(
 }
 
 /** The reason in a few words. */
-const short = (found: EndOutOfReach | NoEndYet | null): string | null => {
+const short = (found: EndAnswer): string | null => {
   if (!found) return null
   if (found.why === 'none-yet') return found.shut ? `no end, and ${short(found.shut.waits)}` : 'no end'
+  if (found.why === 'side-gate') return short(found.shut.waits)
   if (found.why === 'wall') return `wall ${found.place.placementId}${found.endMapId ? ` to ${found.endMapId}` : ''}`
   if (found.why === 'no-way') return `no way from ${found.lastMapId} to ${found.endMapId}`
   const { asker, giver, givenAt } = found
@@ -131,6 +132,23 @@ export default async () => {
       expect(
         short(why({ one: ['KS.G.'] }, { things: { K }, gameSystems: { 'combat-action': { enabled: false } } })),
       ).toBe('no end')
+    })
+
+    await it('can be reached, and a side gate never opens all the same', async () => {
+      const locked: Kind = { components: [body, hand], states: opens({ flag: 'open' }) }
+      const G = { things: { G: locked }, ...flag('open') }
+      expect(short(why({ one: ['ES.G..'] }, G))).toBe('one:G waits, nobody')
+      expect(short(why({ one: ['ES.G.K'] }))).toBe('one:G waits, behind one:K')
+      expect(short(why({ one: ['ES.G.#K'] }))).toBe('one:G waits, apart one:K')
+      expect(why({ one: ['EKS.G..'] })).toBe(null)
+      // What opens it may lie behind whoever ends the game, too: nobody has to end it at once.
+      expect(why({ one: ['S.G..', 'E..D.'], two: ['K'] })).toBe(null)
+      // What nobody gives at all has a row of its own, and so has a part that is switched off.
+      expect(why({ one: ['ES.G..'] })).toBe(null)
+      const K: Kind = { components: [{ type: 'hostile', dropItemId: 'key' }] }
+      expect(why({ one: ['KSEG.'] }, { things: { K }, gameSystems: { 'combat-action': { enabled: false } } })).toBe(
+        null,
+      )
     })
 
     await it('is out of reach behind a wall, and in reach around it', async () => {
