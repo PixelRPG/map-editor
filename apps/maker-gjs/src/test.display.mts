@@ -54,6 +54,7 @@ import addGraphicsDialogProbeSuite from './widgets/tiles/add-graphics-dialog.pro
 import newThingDialogProbeSuite from './widgets/objects/new-thing-dialog.probe.spec.js'
 import firstStepsHelpSuite from './widgets/scene-editor/first-steps-help.gjs.spec.js'
 import memoryWriterSuite from './widgets/scene-editor/memory-writer.gjs.spec.js'
+import windowToastsSuite from './widgets/window-toasts.gjs.spec.js'
 import objectDescriptorsSuite from './widgets/scene-editor/object-descriptors.gjs.spec.js'
 import recentProjectRowSuite from './widgets/recent-project-row.gjs.spec.js'
 import preferencesDialogProbeSuite from './widgets/preferences-dialog.probe.spec.js'
@@ -140,6 +141,7 @@ const PARTS = {
     newThingDialogProbeSuite,
     firstStepsHelpSuite,
     memoryWriterSuite,
+    windowToastsSuite,
     rowContextMenuProbeSuite,
     tileWordsProbeSuite,
     pieceMarkingProbeSuite,
