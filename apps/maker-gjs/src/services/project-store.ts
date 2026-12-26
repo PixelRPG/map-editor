@@ -1678,8 +1678,11 @@ export class ProjectStore {
    * resolves — persist, and notify so the host loads it live.
    * Idempotent: re-applying overwrites the same file and replaces the
    * reference by id. Does NOT re-broadcast.
+   * A host that had to move it answers with the map as it lies now, for the
+   * others to get (see `FileSink`): they do not know the map yet, so the edit
+   * that tells its maker the new place says nothing to them.
    */
-  applyRemoteMapCreate(payload: MapCreatePayload): boolean {
+  applyRemoteMapCreate(payload: MapCreatePayload): boolean | Pick<MapCreatePayload, 'mapData'> {
     const data = this.data
     if (!data) return false
     const id = payload.reference.id
@@ -1716,7 +1719,7 @@ export class ProjectStore {
     const isBack = this.deleted.list('map').some(({ reference }) => reference.id === id)
     this.deleted.drop('map', id)
     this._events.emit('maps-changed', { added: id, byPeer: true, isBack })
-    return true
+    return placed === mapData || { mapData: placed }
   }
 
   private _tellPlace({ id: mapId, editorData }: MapData): void {
