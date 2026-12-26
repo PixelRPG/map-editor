@@ -100,6 +100,8 @@ export const hostileSpec: ComponentSpec = {
       label: N_('Time between attacks'),
       input: 'int',
       unit: 'milliseconds',
+      // What "How strong it is" sets is not hidden.
+      basic: true,
       default: DEFAULTS.attackEveryMs,
       min: 0,
       max: 10000,

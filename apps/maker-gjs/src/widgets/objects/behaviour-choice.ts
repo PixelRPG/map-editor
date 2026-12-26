@@ -15,6 +15,7 @@ export interface BehaviourChoiceSignals extends Adw.PreferencesGroup.SignalSigna
  * An `Adw.PreferencesGroup` of `Adw.ActionRow`s rather than a toggle
  * group: four titled segments do not fit a 360 px phone, while a row
  * each keeps the words readable and the whole row is the tap target.
+ * "How strong it is" on an enemy's page is one as well.
  * Used by the Things detail and the new-thing dialog, so both say it the
  * same way. The mapping choice ↔ data lives in `services/behaviour-choice`.
  */
@@ -79,11 +80,11 @@ export class BehaviourChoiceGroup extends Adw.PreferencesGroup {
     this.set_description(note ? _(note) : null)
   }
 
-  /** Show `behaviour` as picked, without reporting it back. */
+  /** Show `behaviour` as picked, without reporting it back; none for one that is no choice. */
   setBehaviour(behaviour: string): void {
     this._silent = true
     try {
-      this._checks.get(behaviour)?.set_active(true)
+      for (const [value, check] of this._checks) check.set_active(value === behaviour)
     } finally {
       this._silent = false
     }

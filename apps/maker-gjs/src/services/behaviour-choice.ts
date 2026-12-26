@@ -1,5 +1,14 @@
-import { type ActionData, N_, type ComponentData, type EntityDefinition, type NpcBehavior } from '@pixelrpg/engine'
-import { NPC_BEHAVIORS } from '@pixelrpg/engine'
+import {
+  type ActionData,
+  type ComponentData,
+  type EnemyLevel,
+  enemyLevelOf,
+  type EntityDefinition,
+  N_,
+  NPC_BEHAVIORS,
+  type NpcBehavior,
+  withEnemyLevel,
+} from '@pixelrpg/engine'
 import { PRESS_AGAIN, SWITCH_TEMPLATE_ID } from './entity-templates.ts'
 import { flagOfSwitch } from './openers.ts'
 
@@ -75,6 +84,28 @@ export const ENEMY_CHOICES: readonly BehaviourChoice<'chase' | 'stationary' | 'p
   },
 ]
 
+/** How strong an enemy is: three words for the numbers further down on its page. */
+export const LEVEL_CHOICES: readonly BehaviourChoice<EnemyLevel>[] = [
+  {
+    value: 'easy',
+    title: N_('Easy'),
+    subtitle: N_('Slow, and leaves your hero time between two hits. Good for a first fight.'),
+    icon: 'emote-love-symbolic',
+  },
+  {
+    value: 'normal',
+    title: N_('Normal'),
+    subtitle: N_('Quicker, and has one heart more.'),
+    icon: 'face-angry-symbolic',
+  },
+  {
+    value: 'hard',
+    title: N_('Hard'),
+    subtitle: N_('Fast, hits often and has many hearts.'),
+    icon: 'sword-symbolic',
+  },
+]
+
 /** What pressing a switch does. */
 export const SWITCH_CHOICES: readonly BehaviourChoice<'once' | 'again'>[] = [
   {
@@ -140,6 +171,20 @@ export function choicesFor(
   }
   if (!offersBehaviour({ components: template.components, editorData: { template: template.id } })) return null
   return { choices: BEHAVIOUR_CHOICES, picked: behaviourOf(template) }
+}
+
+/** How strong an enemy can be and is; `null` for everybody else. One with numbers of its own has none picked. */
+export function levelsFor({ components }: Pick<EntityDefinition, 'components'>): OfferedChoices | null {
+  if (!components.some(({ type }) => type === 'hostile')) return null
+  const picked = enemyLevelOf(components)
+  if (picked) return { choices: LEVEL_CHOICES, picked }
+  return { choices: LEVEL_CHOICES, picked: '', note: N_('This enemy has numbers of its own. Pick one to change them.') }
+}
+
+/** `entity` as strong as `level` says. */
+export function withLevel<T extends Pick<EntityDefinition, 'components'>>(entity: T, level: string): T {
+  const choice = LEVEL_CHOICES.find(({ value }) => value === level)
+  return choice ? { ...entity, components: withEnemyLevel(entity.components, choice.value) } : entity
 }
 
 /** `entity` doing `behaviour`, be it an enemy, a person or a switch. */

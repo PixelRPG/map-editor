@@ -37,6 +37,8 @@ export interface ObjectDetailActions {
   setCast(isCast: boolean): void
   /** The "What it does" pick of a person or an enemy. */
   setBehaviour(behaviour: string): void
+  /** The "How strong it is" pick of an enemy. */
+  setLevel(level: string): void
   entityChanged(entityJson: string): void
   /** A template tile on the "no things yet" page was clicked. */
   createFromTemplate(templateId: string): void
@@ -52,6 +54,8 @@ export interface ObjectDetailContent {
   isCast: boolean
   /** What a person or an enemy can do and does, or `null` for any other thing (the group stays hidden). */
   behaviour: OfferedChoices | null
+  /** How strong an enemy can be and is, `null` likewise. */
+  level: OfferedChoices | null
   refOptions: ComponentRefOptions
 }
 
@@ -80,6 +84,7 @@ export class ObjectDetailPane extends Adw.Bin {
   declare _name_row: Adw.EntryRow
   declare _cast_row: Adw.SwitchRow
   declare _behaviour_choice: BehaviourChoiceGroup
+  declare _level_choice: BehaviourChoiceGroup
   declare _editor: EntityComponentsEditor
 
   private _actions: ObjectDetailActions | null = null
@@ -104,6 +109,7 @@ export class ObjectDetailPane extends Adw.Bin {
           'name_row',
           'cast_row',
           'behaviour_choice',
+          'level_choice',
           'editor',
         ],
         Properties: {
@@ -138,6 +144,9 @@ export class ObjectDetailPane extends Adw.Bin {
     })
     this.signals.connect(this._behaviour_choice, 'behaviour-changed', (_g: BehaviourChoiceGroup, value: string) => {
       this._actions?.setBehaviour(value)
+    })
+    this.signals.connect(this._level_choice, 'behaviour-changed', (_g: BehaviourChoiceGroup, value: string) => {
+      this._actions?.setLevel(value)
     })
     this.signals.connect(this._editor, 'entity-changed', (_e: EntityComponentsEditor, json: string) => {
       this._actions?.entityChanged(json)
@@ -198,7 +207,7 @@ export class ObjectDetailPane extends Adw.Bin {
    * rows must not report back the values they were just given.
    */
   showObject(content: ObjectDetailContent): void {
-    const { object, canBeCast, isCast, behaviour, refOptions } = content
+    const { object, canBeCast, isCast, behaviour, level, refOptions } = content
     this._detail_stack.set_visible_child_name('info')
     if (object.id === this._shownId) this._name.show(object.name)
     else {
@@ -214,18 +223,23 @@ export class ObjectDetailPane extends Adw.Bin {
     } finally {
       this._silentCast = false
     }
-    this.setBehaviour(behaviour)
+    this.setChoices(behaviour, level)
     this._editor.setRefOptions(refOptions)
     this._editor.setEntity(object)
   }
 
-  /** What the thing can do and does, without touching the rest of the page. */
-  setBehaviour(behaviour: OfferedChoices | null): void {
-    this._behaviour_choice.set_visible(behaviour !== null)
-    if (behaviour === null) return
-    this._behaviour_choice.setChoices(behaviour.choices)
-    this._behaviour_choice.setNote(behaviour.note)
-    this._behaviour_choice.setBehaviour(behaviour.picked)
+  /** What the thing can do and does, and how strong it is, without touching the rest of the page. */
+  setChoices(behaviour: OfferedChoices | null, level: OfferedChoices | null): void {
+    for (const [group, offered] of [
+      [this._behaviour_choice, behaviour],
+      [this._level_choice, level],
+    ] as const) {
+      group.set_visible(offered !== null)
+      if (offered === null) continue
+      group.setChoices(offered.choices)
+      group.setNote(offered.note)
+      group.setBehaviour(offered.picked)
+    }
   }
 
   /** Where the thing on the page stands. */

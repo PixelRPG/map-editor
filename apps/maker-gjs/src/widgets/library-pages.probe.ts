@@ -132,6 +132,37 @@ function searchOn(view: ObjectsView | CastView | TilesView) {
 }
 
 /** The Things page with `count` things, some `more` and the person Pia made last; what is listed, and which one is open. */
+/** The page of an enemy, and what the page writes. */
+export function openEnemy() {
+  Adw.init()
+  const view = new ObjectsView()
+  const detail = new ObjectDetailPane()
+  view.attachDetail(detail)
+  view.setComponentRegistry(BUILT_IN_COMPONENT_SPECS)
+  const components = [{ type: 'movement', tilesPerSec: 2 }, { type: 'hostile' }, { type: 'stats' }]
+  view.setObjects([{ id: 'slime', name: 'Slime', components }, person('Pia')])
+  const written: EntityDefinition[] = []
+  view.connect('object-changed', (_view: ObjectsView, json: string) => void written.push(JSON.parse(json)))
+  const { _level_choice: level } = detail
+  return {
+    close: shown(view, detail),
+    show: (id: string) => {
+      view.focusObject(id)
+      settle()
+    },
+    level: () => (level.get_visible() ? level.getBehaviour() : null),
+    note: () => level.get_description(),
+    pick: (value: string) => level.emit('behaviour-changed', value),
+    /** A number changed by hand, further down on the page. */
+    edit: (type: string, field: Record<string, number>) => {
+      const last = written.at(-1) as EntityDefinition
+      const next = { ...last, components: last.components.map((c) => (c.type === type ? { ...c, ...field } : c)) }
+      detail._editor.emit('entity-changed', JSON.stringify(next))
+    },
+    written: () => written.at(-1)?.components,
+  }
+}
+
 export function openManyThings(count: number, ...more: string[]) {
   Adw.init()
   const view = new ObjectsView()

@@ -448,9 +448,9 @@ touched by hand is theirs from then on.
 `stats` is not added, that one is for the swing of the hero; the field says so with `unusedBeside`, and an enemy shows no
 "Attack" row. Games made before keep the number in their file. An enemy with one hits less hard there than it did, never harder.
 
-The template enemy is made for a first fight: one heart of damage, two and a half seconds between two hits
-(the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). Three hearts so last five seconds for a hero who
-does nothing. Enemies take turns: after a touch nobody hurts the hero for the interval of the one that did (`CombatSessionComponent.safeUntilMs`),
+The template enemy is made for a first fight: "Easy" (`entity/enemy-level.ts`), one heart of damage, five seconds between two hits and no respawn ("Comes back", in Simple view). Three hearts so last ten seconds after the first touch for a hero who
+does nothing. **"How strong it is"** on the page of an enemy (Easy, Normal, Hard) sets the pace, the time between two hits and the hearts, and is
+not written down: whoever has the numbers of a level is on it, anybody else has numbers of their own. "Normal" is what an enemy without numbers has, so no older game changes. Enemies take turns: after a touch nobody hurts the hero for the interval of the one that did (`CombatSessionComponent.safeUntilMs`),
 so two beside the hero hurt no faster than one. The 1.5 seconds after a text are the same rule, and the longer of the two counts. `invulnerable` alone does not do that, its grace is over after 0.8 seconds. A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
 distance, but still in front of the hero, where it is seen and where a swing reaches it. One that stands is a wall and
 holds the hero further off than that, so there it is enough to be against its tile (`isHeroAgainstTile`).

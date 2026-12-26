@@ -21,7 +21,7 @@ import { gettext as _, ngettext } from 'gettext'
 import type { AskOnMap } from '../services/action-asker.ts'
 import type { AskForLock } from './objects/lock-dialog.ts'
 import { ENTITY_TEMPLATES, type OfferedTemplate, templatesForView } from '../services/entity-templates.ts'
-import { choicesFor, type OfferedChoices, withChoice } from '../services/behaviour-choice.ts'
+import { choicesFor, levelsFor, type OfferedChoices, withChoice, withLevel } from '../services/behaviour-choice.ts'
 import { canBeCastMember } from '../services/entity-visuals.ts'
 import { loadFigures, loadPictureToCome } from '../services/starter-pack-catalog.ts'
 import type { ThingMark } from '../services/tell-apart.ts'
@@ -252,22 +252,13 @@ export class ObjectsView extends Adw.Bin {
       setCast: (isCast) => {
         if (this._activeId) this.emit('object-cast-toggle-requested', this._activeId, isCast)
       },
-      setBehaviour: (behaviour) => {
-        const open = this._objects.find((o) => o.id === this._activeId)
-        if (!open) return
-        const next = withChoice(open, behaviour)
-        // Our own edits do not come back through the library event, and the
-        // components editor below still holds the old value — it would write
-        // it back with its next edit — so show the new data right away.
-        this._objects = this._objects.map((o) => (o.id === next.id ? next : o))
-        this.emit('object-changed', JSON.stringify(next))
-        this._refreshDetail()
-      },
+      setBehaviour: (behaviour) => this._changeOpen((open) => withChoice(open, behaviour)),
+      setLevel: (level) => this._changeOpen((open) => withLevel(open, level)),
       entityChanged: (json) => {
         const next = JSON.parse(json) as EntityDefinition
         // The library does not tell us of our own edits: "What it does" follows here, and its picks build on the new data.
         this._objects = this._objects.map((o) => (o.id === next.id ? next : o))
-        if (next.id === this._activeId) this._detail?.setBehaviour(this._choicesOf(next))
+        if (next.id === this._activeId) this._detail?.setChoices(this._choicesOf(next), this._levelsOf(next))
         this.emit('object-changed', json)
       },
       // § 4.9: on the empty state one tap creates and opens the thing,
@@ -282,6 +273,18 @@ export class ObjectsView extends Adw.Bin {
         if (this._activeId) this.activate_action('win.place-thing', GLib.Variant.new_string(this._activeId))
       },
     }
+  }
+
+  private _changeOpen(change: (open: EntityDefinition) => EntityDefinition): void {
+    const open = this._objects.find((o) => o.id === this._activeId)
+    if (!open) return
+    const next = change(open)
+    // Our own edits do not come back through the library event, and the
+    // components editor below still holds the old value — it would write
+    // it back with its next edit — so show the new data right away.
+    this._objects = this._objects.map((o) => (o.id === next.id ? next : o))
+    this.emit('object-changed', JSON.stringify(next))
+    this._refreshDetail()
   }
 
   vfunc_unmap(): void {
@@ -621,6 +624,7 @@ export class ObjectsView extends Adw.Bin {
         canBeCast: canBeCastMember(object),
         isCast: isCharacterEntity(object),
         behaviour: this._choicesOf(object),
+        level: this._levelsOf(object),
         refOptions: this._refOptions,
       })
     } else if (this._hasThings()) detail.showEmpty()
@@ -631,6 +635,10 @@ export class ObjectsView extends Adw.Bin {
   private _choicesOf({ components, states, editorData }: EntityDefinition): OfferedChoices | null {
     if (!this._fights && components.some(({ type }) => type === 'hostile')) return null
     return choicesFor({ id: editorData?.template ?? '', components, states })
+  }
+
+  private _levelsOf(object: EntityDefinition): OfferedChoices | null {
+    return this._fights ? levelsFor(object) : null
   }
 
   /**
