@@ -81,12 +81,14 @@ export class ConditionRows {
   /**
    * `onChange(next, created)`: `created` means a flag or item was just made,
    * so the host has new options to show. `onRebuilt` runs after the rows were
-   * replaced, for a host that keeps rows of its own below them.
+   * replaced, for a host that keeps rows of its own below them. `place`: the action
+   * the condition is of, see {@link ChoiceListOptions.place}.
    */
   constructor(
     private readonly _host: ConditionRowHost,
     private readonly _onChange: (next: Condition, created: boolean) => void,
     private readonly _onRebuilt: () => void = () => {},
+    private readonly _place?: string,
   ) {}
 
   get condition(): Condition {
@@ -181,6 +183,7 @@ export class ConditionRows {
   private _leafRows(leaf: ConditionLeaf, index: number, grouped: boolean, removable: boolean): Gtk.Widget[] {
     const rows: Gtk.Widget[] = []
     const kind = leafKindOf(leaf)
+    const place = this._place && `${this._place}/${index}/${kind}`
     // The rows of one leaf change it together and none draws the others anew,
     // so each edit starts from the leaf as it is now, never from `leaf`.
     const edit: EditLeaf = (change, rebuild = false, created = false) => {
@@ -211,7 +214,7 @@ export class ConditionRows {
     if (kind === 'has-item') {
       const has = leaf as HasItemCondition
       rows.push(
-        itemPickerRow(this._refOptions, has.itemId, _('Item'), (id, created) =>
+        itemPickerRow({ ...this._refOptions, place }, has.itemId, _('Item'), (id, created) =>
           edit<HasItemCondition>((held) => ({ ...held, itemId: id }), created, created),
         ),
         spinRow(_('How many'), itemQty(has), QTY_RANGE, (n) =>
@@ -220,14 +223,18 @@ export class ConditionRows {
       )
       return rows
     }
-    if ('taskId' in leaf) return [...rows, ...this._taskRows(leaf, edit)]
-    if ('askId' in leaf) return [...rows, ...questionRows(this._refOptions, leaf, edit)]
-    if (isPersonCondition(leaf)) return [...rows, ...this._personRows(leaf, edit)]
+    if ('taskId' in leaf) return [...rows, ...this._taskRows(leaf, edit, place)]
+    if ('askId' in leaf) return [...rows, ...questionRows(this._refOptions, leaf, edit, place)]
+    if (isPersonCondition(leaf)) return [...rows, ...this._personRows(leaf, edit, place)]
     const flagId = (leaf as { flag: string }).flag
     rows.push(
-      flagPickerRow(this._refOptions, flagId, undefined, (id, created) => {
-        edit((held) => leafForFlag(held, id, this._flagKind(id)), true, created)
-      }),
+      flagPickerRow(
+        this._refOptions,
+        flagId,
+        undefined,
+        (id, created) => edit((held) => leafForFlag(held, id, this._flagKind(id)), true, created),
+        place,
+      ),
     )
     if ('type' in leaf && leaf.type === 'counter') {
       const counter = leaf
@@ -254,24 +261,28 @@ export class ConditionRows {
   }
 
   /** Who, and whether it is asked for the yes or the no. */
-  private _personRows(leaf: PersonCondition, edit: EditLeaf): Gtk.Widget[] {
+  private _personRows(leaf: PersonCondition, edit: EditLeaf, place?: string): Gtk.Widget[] {
     const change = (patch: Partial<PersonCondition>) =>
       edit<PersonCondition>((held) => {
         const next = { ...held, ...patch }
         if (next.equals === true) delete next.equals
         return next
       })
-    const who = personPickerRow(this._refOptions, leaf.type, leaf.entityId, (entityId) => change({ entityId })).row
+    const pick = (entityId: string) => change({ entityId })
+    const who = personPickerRow(this._refOptions, leaf.type, leaf.entityId, pick, place).row
     const yes = switchRow(yesText(leaf.type), leaf.equals !== false, (equals) => change({ equals }))
     const needsFriends = leaf.type === 'comes-along' && this._refOptions.friendsOff
     return needsFriends ? [who, yes, systemOffRow(FRIENDS)] : [who, yes]
   }
 
   /** Which task, and whether it is asked for the yes or the no. */
-  private _taskRows(leaf: TaskDoneCondition, edit: EditLeaf): Gtk.Widget[] {
+  private _taskRows(leaf: TaskDoneCondition, edit: EditLeaf, place?: string): Gtk.Widget[] {
     return [
-      taskPickerRow(this._refOptions, leaf.taskId, (taskId) =>
-        edit<TaskDoneCondition>((held) => ({ ...held, taskId })),
+      taskPickerRow(
+        this._refOptions,
+        leaf.taskId,
+        (taskId) => edit<TaskDoneCondition>((held) => ({ ...held, taskId })),
+        place,
       ),
       switchRow(_('Is done'), leaf.equals !== false, (yes) =>
         edit<TaskDoneCondition>(({ type, taskId }) => ({ type, taskId, ...(!yes && { equals: false }) })),

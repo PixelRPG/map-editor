@@ -48,6 +48,7 @@ export function personPickerRow(
   question: PersonCondition['type'],
   current: string,
   onPick: (entityId: string) => void,
+  place?: string,
 ): PickerRow {
   const picture = new Gtk.Image({ pixelSize: PICTURE_PX, valign: Gtk.Align.CENTER })
   const things = () => refOptions.placements ?? []
@@ -60,6 +61,7 @@ export function personPickerRow(
     emptyText: nobodyText(question),
     onRefresh: (id) => void drawPerson(picture, refOptions, id),
     onPick,
+    place,
   })
   picker.row.add_prefix(picture)
   return picker

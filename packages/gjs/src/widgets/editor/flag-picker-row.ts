@@ -25,6 +25,7 @@ export function flagPickerRow(
   current: string,
   onlyKind: FlagKind | undefined,
   onPick: (flagId: string, created: boolean) => void,
+  place?: string,
 ): Adw.ActionRow {
   const flags = (refOptions.flags ?? []).filter((f) => !onlyKind || f.kind === onlyKind || f.value === current)
   const options = flagPickerOptions(flags, {
@@ -35,6 +36,7 @@ export function flagPickerRow(
   const picker: PickerRow = choicePickerRow({
     title: _('What'),
     current,
+    place,
     describe: (id) => {
       if (!id) return _('Not chosen yet')
       return options.find(({ value }) => value === id)?.label ?? _('Not there any more')
