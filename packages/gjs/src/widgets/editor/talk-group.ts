@@ -59,6 +59,7 @@ export class TalkGroup extends Adw.PreferencesGroup {
   constructor(
     private readonly _thingId: () => string,
     private readonly _onChange: (actions: ActionData[]) => void,
+    private readonly _onTakeOut: (id: string) => void,
   ) {
     super({ title: _('What it says') })
     const row = new Adw.ButtonRow({ title: _('Say something else when…'), startIconName: ACTION_ICONS.if })
@@ -92,6 +93,11 @@ export class TalkGroup extends Adw.PreferencesGroup {
   /** Ask when the words of the case `id` are said, then go to them. */
   openNew(id: string): void {
     whenShown(this, () => this._sections.get(id)?.when?.ask(() => this._write(id)))
+  }
+
+  /** Where the keyboard goes once a talk was taken out. */
+  rest(): void {
+    this._other.child_focus(Gtk.DirectionType.TAB_FORWARD)
   }
 
   private _write(id: string): void {
@@ -159,7 +165,17 @@ export class TalkGroup extends Adw.PreferencesGroup {
       new WhenRow(_('Say something else when…'), talkCase.condition, this._refOptions, (condition) =>
         this._onChange(withCondition(this._actions, key, condition, this._refOptions.items ?? [])),
       )
-    if (when) list.append(when)
+    if (when) {
+      const takeOut = new Gtk.Button({
+        iconName: 'user-trash-symbolic',
+        tooltipText: _('No longer say this'),
+        cssClasses: ['flat'],
+        valign: Gtk.Align.CENTER,
+      })
+      signalsOf(list).connect(takeOut, 'clicked', () => this._onTakeOut(key))
+      when.add_suffix(takeOut)
+      list.append(when)
+    }
     const add = new Adw.ButtonRow({ title: _('Add a line'), startIconName: 'list-add-symbolic' })
     signalsOf(list).connect(add, 'activated', () => this._addLine(key))
     list.append(add)

@@ -139,6 +139,11 @@ export interface EntityDeleteHost {
 /** What a toast says about an animation. */
 export type AnimationChange = 'added' | 'changed' | 'cleared'
 
+/** Says that one of several talks of a thing was taken out; the way back stands while its page is open. */
+export interface TalkHost {
+  reportTalkTakenOut(words: string, offer: UndoOffer): void
+}
+
 /** The window's side of a change to an animation: a toast with Undo. */
 export interface AnimationChangeHost {
   reportAnimationChange(change: AnimationChange, animationId: string, offer: UndoOffer): void

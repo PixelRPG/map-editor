@@ -3606,6 +3606,12 @@ msgstr "Kein Gegenstand. Wähle einen."
 msgid "No key needed"
 msgstr "Kein Schlüssel nötig"
 
+msgid "No longer say this"
+msgstr "Das nicht mehr sagen"
+
+msgid "No longer say this?"
+msgstr "Das nicht mehr sagen?"
+
 msgid "No map yet"
 msgstr "Noch keine Karte"
 
@@ -4739,6 +4745,9 @@ msgstr "Szene „%s“ entfernt"
 #, javascript-format
 msgid "Removed sound “%s”"
 msgstr "Klang „%s“ entfernt"
+
+msgid "Removed the other words"
+msgstr "Die anderen Worte sind entfernt"
 
 #, javascript-format
 msgid "Removed “%s”"
@@ -6110,6 +6119,9 @@ msgstr "Dieses Ding wurde entfernt"
 
 msgid "This tile has a custom shape."
 msgstr "Diese Kachel hat eine eigene Form."
+
+msgid "This will not happen any more either:"
+msgstr "Das geschieht dann auch nicht mehr:"
 
 msgid "Throne thrones king queen furniture"
 msgstr "Thron König Königin Möbel"

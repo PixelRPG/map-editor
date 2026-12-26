@@ -426,6 +426,16 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._ctx.session.refreshAll()
   }
 
+  /** See {@link ActionListSession.takeOutTalk}; the thing itself knows what it says. */
+  setTakeOutTalk(takeOut: (id: string) => boolean): void {
+    this._ctx.session.takeOutTalk = takeOut
+  }
+
+  /** What `action` does, as its card says it. */
+  titleOf(action: ActionData): string {
+    return this._summary(action)
+  }
+
   /** Whether the thing this list belongs to can walk, where the host knows the thing. */
   setOwnerWalks(walks: boolean): void {
     if (walks === this._ownerWalks) return
@@ -1134,6 +1144,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       this._commit()
       return
     }
+    // The first words of the thing are in there too: they stay.
+    if (list === this._actions && this._ctx.session.takeOutTalk(this._actions[index].id)) return
     this._removeIn(list, index)
   }
 

@@ -271,7 +271,12 @@ export class WindowToasts {
   }
 
   /** Something was deleted, and this is the way back, see {@link UndoToasts}. `shown` hears of its toast, also on the way back to the page. */
-  showDeleted(message: string, offer: UndoOffer, shown?: (toast: Adw.Toast) => void): void {
+  showDeleted(
+    message: string,
+    offer: UndoOffer,
+    shown?: (toast: Adw.Toast) => void,
+    life: UndoLife.Kept | UndoLife.Page = UndoLife.Kept,
+  ): void {
     this._undoToasts.offer(
       offer,
       (press) => {
@@ -295,7 +300,7 @@ export class WindowToasts {
         shown?.(toast)
         return toast
       },
-      UndoLife.Kept,
+      life,
     )
   }
 

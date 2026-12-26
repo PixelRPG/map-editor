@@ -217,6 +217,8 @@ export interface ActionListMember {
 export class ActionListSession {
   /** The name of the thing that "This thing" means here; empty where that is not known. */
   thingName = ''
+  /** Takes the talk that the `if` with this id asks for out of what the thing says; `false` where it is none. */
+  takeOutTalk: (id: string) => boolean = () => false
   /** Who says the thing's own words, where it has some. */
   thingSpeaker: LocalizedText | undefined
   /** A person says the words that name nobody; `null` for a thing, a routine and an item. */

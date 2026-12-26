@@ -124,7 +124,13 @@ import { FirstSteps, type OpenStep } from '../services/first-steps.ts'
 import { loadFirstSteps, saveFirstSteps } from '../services/first-steps-store.ts'
 import { copiedName, copyEntity } from '../services/entity-copy.ts'
 import { EngineController } from '../services/engine-controller.ts'
-import type { AnimationChange, AnimationChangeHost, EntityDeleteHost, EntityUses } from '../services/entity-deletion.ts'
+import type {
+  AnimationChange,
+  AnimationChangeHost,
+  EntityDeleteHost,
+  EntityUses,
+  TalkHost,
+} from '../services/entity-deletion.ts'
 import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
 import { GateKeyReminder } from '../services/gate-key-reminder.ts'
 import type { GateKey, NewThingHost } from '../services/objects-controller.ts'
@@ -398,7 +404,7 @@ function startOf(words: string): string {
  */
 export class ApplicationWindow
   extends Adw.ApplicationWindow
-  implements EntityDeleteHost, AnimationChangeHost, NewThingHost, FightingHost, RenameHost
+  implements EntityDeleteHost, TalkHost, AnimationChangeHost, NewThingHost, FightingHost, RenameHost
 {
   declare _welcome_view: WelcomeView
   declare _atlas_view: AtlasView
@@ -423,7 +429,8 @@ export class ApplicationWindow
       mapId: () => this._engineCtl.engine?.currentMapId ?? null,
     },
     page: () => this._openPage(),
-    thing: () => JSON.stringify([this._openPage(), this._library_view.activeItemId]),
+    thing: () =>
+      JSON.stringify([this._openPage(), this._library_view.activeItemId, this._scene_editor_view.selectedPlacementId]),
     // On a phone the three destinations are tabs at the bottom, and World has the bar of the picked map above them.
     barsBelow: () => {
       const tabs = this._view_switcher_bar.reveal && this._root_stack.visibleChildName === 'shell'
@@ -1538,6 +1545,8 @@ export class ApplicationWindow
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
     this._scene_editor_view.onRenamed = (renamed) => this.reportRenamed(renamed)
+    this._scene_editor_view.offerUndo = (words, offer) => this.reportTalkTakenOut(words, offer)
+    this._scene_editor_view.onThingShown = () => this._toasts.pageMoved()
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
       this._projectStore.on(event, () => this._scene_editor_view.refreshRounds())
@@ -4291,6 +4300,11 @@ export class ApplicationWindow
         .replace('%s', name)
         .replace('%d', String(count)),
     )
+  }
+
+  /** {@link TalkHost}: its Undo goes with the page of the thing, which it writes through. */
+  reportTalkTakenOut(words: string, offer: UndoOffer): void {
+    this._toasts.showDeleted(words, offer, undefined, UndoLife.Page)
   }
 
   /** {@link AnimationChangeHost}: Undo restores the pictures of the animation. */

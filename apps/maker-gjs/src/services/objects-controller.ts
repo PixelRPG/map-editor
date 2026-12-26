@@ -18,7 +18,7 @@ import { type AskForLock, presentLockDialog } from '../widgets/objects/lock-dial
 import type { NewThingAnswers } from '../widgets/objects/new-thing-dialog.ts'
 import type { ObjectsView } from '../widgets/objects-view.ts'
 import { withCastMembership } from './cast-membership.ts'
-import { deleteEntity, type EntityDeleteHost } from './entity-deletion.ts'
+import { deleteEntity, type EntityDeleteHost, type TalkHost } from './entity-deletion.ts'
 import { LOCK_TEMPLATE_ID, type OfferedTemplate, offeredTemplates } from './entity-templates.ts'
 import type { FightingHost } from './hero-kit.ts'
 import { hasSameLook, itemLikeThing, withChosenItemPicture } from './item-picture.ts'
@@ -87,7 +87,7 @@ export class ObjectsController {
   constructor(
     public readonly view: ObjectsView,
     private readonly store: ProjectStore,
-    private readonly host: EntityDeleteHost & NewThingHost & FightingHost & RenameHost,
+    private readonly host: EntityDeleteHost & TalkHost & NewThingHost & FightingHost & RenameHost,
   ) {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
     view.connect('object-create-requested', (_v: ObjectsView, templateId: string, answers: NewThingAnswers | null) =>
@@ -133,6 +133,7 @@ export class ObjectsController {
     return {
       ...this.store.refOptions(),
       ...pictureOptions(this.store),
+      offerUndo: (words, offer) => this.host.reportTalkTakenOut(words, offer),
     }
   }
 

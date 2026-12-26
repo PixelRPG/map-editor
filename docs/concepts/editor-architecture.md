@@ -441,7 +441,7 @@ The Undo of a delete has no clock of its own: it stays while the page is open on
 - **With a friend** each side keeps the maps it saw go, whoever deleted them, and whoever has one in the list may bring it back. It is an edit like any other. Somebody who joins later does not get the list of the host.
 - **A ready-made room that an undo took away** is not listed: redo brings it back. On the side of a friend it is.
 
-What was only changed can be changed back where it is, so its Undo lasts as long as any toast. That of a picture of a character (`UndoLife.Page`) also goes as soon as another page is open.
+What was only changed can be changed back where it is, so its Undo lasts as long as any toast. That of a picture of a character (`UndoLife.Page`) also goes as soon as another page is open. That of a talk that was taken out has no clock either, but writes through the page of its thing, so it goes with that one, on a map with the selection.
 
 **What somebody does to a wall changes every map with that tile**, by stroke, pictogram or drawn shape, and so does a bridge. Its Undo stays as long as that of a delete (`WindowToasts.showStroke`). One stroke is one step and there is one message at a time; after an Undo the stroke before is offered. `SheetEdits.changeTiles` remembers per tile what the change made different, so the Undo leaves everything else said of the tile alone. Here `left()` asks whether a newer change was made *on this side*: a tile a friend changed since stays as it is, and a message says how many did.
 

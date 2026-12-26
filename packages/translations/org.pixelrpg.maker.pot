@@ -3606,6 +3606,12 @@ msgstr ""
 msgid "No key needed"
 msgstr ""
 
+msgid "No longer say this"
+msgstr ""
+
+msgid "No longer say this?"
+msgstr ""
+
 msgid "No map yet"
 msgstr ""
 
@@ -4737,6 +4743,9 @@ msgstr ""
 
 #, javascript-format
 msgid "Removed sound “%s”"
+msgstr ""
+
+msgid "Removed the other words"
 msgstr ""
 
 #, javascript-format
@@ -6108,6 +6117,9 @@ msgid "This thing was removed"
 msgstr ""
 
 msgid "This tile has a custom shape."
+msgstr ""
+
+msgid "This will not happen any more either:"
 msgstr ""
 
 msgid "Throne thrones king queen furniture"

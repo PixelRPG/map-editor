@@ -92,6 +92,12 @@ export interface NewItemLook {
   readonly isWeapon?: boolean
 }
 
+/** The way back from a change; it stands while `left` reads as it did right after that. */
+export interface UndoWay {
+  undo(): void
+  left(): unknown
+}
+
 /** Project-scoped options injected by the host for the `*-ref` field pickers. */
 export interface ComponentRefOptions {
   maps?: ReadonlyArray<{ value: string; label: string }>
@@ -138,6 +144,8 @@ export interface ComponentRefOptions {
    * offers to be locked.
    */
   askForLock?: (onChosen: (gate: readonly ActionData[]) => void, remembers: boolean) => void
+  /** Say that something was taken out, with the way back as long as the page of the thing is open. A function, like `createItem`. */
+  offerUndo?: (words: string, offer: UndoWay) => void
   /** The map the edited lists are on, where the host knows it. */
   currentMap?: MapBounds & { readonly id: string }
   /** The game does not use friends, so nobody comes along; absent = it does, or the host cannot know. */

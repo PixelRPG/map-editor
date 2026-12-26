@@ -23,6 +23,7 @@ import {
   missingTrigger,
   isDraftCondition,
   type Named,
+  resolveText,
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { discard, signalsOf } from '../../utils/discard.ts'
@@ -46,6 +47,8 @@ import {
   dormantComponentFacts,
   runsWhenDefeated,
 } from './entity-components-editor.model.ts'
+import { uiLocale } from '../../utils/ui-locale.ts'
+import { confirmDestructive } from '../common/dialogs.ts'
 import { finishTyping, takeTyping } from '../common/project-field.ts'
 import { DoorLockGroup } from './door-lock-group.ts'
 import {
@@ -61,8 +64,10 @@ import {
 import { sayGone } from './keep-focus.ts'
 import { PresenceGroup } from './presence-group.ts'
 import { questionOf } from './condition-model.ts'
-import { leadingTexts } from './event-action-model.ts'
-import { type Words, withOtherWords } from './other-words.model.ts'
+import { clip } from './action-crumbs.model.ts'
+import { leadingTexts, type ShowTextAction } from './event-action-model.ts'
+import { asPlainWords, type Words, withOtherWords } from './other-words.model.ts'
+import { talkOf, withoutCase } from './talk.model.ts'
 import { StateCard } from './state-card.ts'
 import { TalkGroup } from './talk-group.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
@@ -109,6 +114,24 @@ const THEN_ROW = 'then-actions'
 
 /** The key of the words that stand in the list of actions, see {@link TalkGroup}. */
 const TALK_ROW = 'talk'
+
+const isWords = (type: string): boolean => type === 'dialogue' || type === 'actions'
+
+/** The words and actions as one value to compare: on a map the host puts their fields into another order. */
+function wordsKey(components: readonly ComponentData[]): string {
+  const words = components.find(({ type }) => type === 'dialogue')
+  const list = components.find(({ type }) => type === 'actions')
+  return JSON.stringify([words?.lines ?? [], words?.speaker ?? null, list?.actions ?? []])
+}
+
+/** As much of the words as a message has room for on a phone. */
+const TAKEN_OUT_LENGTH = 40
+
+/** The message about a talk that was taken out, by its first words. */
+function takenOutWords(texts: readonly ShowTextAction[]): string {
+  const first = texts.map(({ text }) => resolveText(text, uiLocale(), 'en').trim()).find((text) => text !== '')
+  return first ? _('Removed “%s”').replace('%s', () => clip(first, TAKEN_OUT_LENGTH)) : _('Removed the other words')
+}
 
 /** The key of the button that locks a door. */
 const LOCK_ROW = 'lock'
@@ -710,6 +733,11 @@ export class EntityComponentsEditor extends Adw.Bin {
       )
       editor.setOwnerName(this._entity.name, true)
       this._tellAboutOwner(editor)
+      editor.setTakeOutTalk((id) => {
+        if (!withoutCase(this._talk(), id)) return false
+        void this._takeOutTalk(id)
+        return true
+      })
     }
     if (editor instanceof EventActionListEditor) editor.setFullView(this._fullView)
     editor.setRefOptions(this._refOptions)
@@ -745,6 +773,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     const group = new TalkGroup(
       () => this._id,
       (actions) => this._setActions(actions),
+      (id) => void this._takeOutTalk(id),
     )
     group.setRefOptions(this._refOptions)
     return group
@@ -829,6 +858,69 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._rebuild()
     this._emitChange()
     this._talkGroup?.openNew(asked[0].id)
+  }
+
+  /**
+   * Take one of several talks out. What else happened then goes with it, so
+   * that is said before. A thing with one talk left has plain words again.
+   */
+  private async _takeOutTalk(id: string): Promise<void> {
+    finishTyping(this)
+    const asked = withoutCase(this._talk(), id)
+    if (!asked) return
+    const thing = this._id
+    if (asked.others.length > 0 && !(await this._mayGoToo(asked.others))) return
+    // A friend may have changed it while the question was open.
+    const found = this._id === thing ? withoutCase(this._talk(), id) : null
+    if (!found) return
+    const before = this._words()
+    this._putWords(this._wordsWith(found.actions))
+    if (this._talkGroup?.visible) this._talkGroup.rest()
+    else this._reveal('dialogue')
+    this._refOptions.offerUndo?.(takenOutWords(found.texts), {
+      left: () => (this._id === thing ? wordsKey(this._words()) : null),
+      undo: () => this._putWords(before),
+    })
+  }
+
+  private _mayGoToo(others: readonly ActionData[]): Promise<boolean> {
+    const list = [...this._editors.values()].find((editor) => editor instanceof EventActionListEditor)
+    return confirmDestructive(this, {
+      heading: _('No longer say this?'),
+      body: `${_('This will not happen any more either:')}\n${others.map((action) => `• ${list?.titleOf(action) ?? ''}`).join('\n')}`,
+      destructiveLabel: _('Remove'),
+    })
+  }
+
+  /** What the thing says and does when one talks to it. */
+  private _words(): ComponentData[] {
+    return this._components.filter(({ type }) => isWords(type))
+  }
+
+  /** The same with `actions`: as plain words where these can hold what is left. */
+  private _wordsWith(actions: ActionData[]): ComponentData[] {
+    const list = this._components.find(({ type }) => type === 'actions')
+    const held = this._components.find(({ type }) => type === 'dialogue')
+    const plain = talkOf(actions) ? null : asPlainWords(actions)
+    if (!list) return this._words()
+    if (!plain) return [...(held ? [held] : []), { ...list, actions }]
+    const { speaker: _speaker, ...kept } = held ?? ({ type: 'dialogue' } as ComponentData)
+    const staysEmpty = this._nonRemovableTypes.includes('actions')
+    return [
+      { ...kept, ...plain.words },
+      ...(plain.actions.length > 0 || staysEmpty ? [{ ...list, actions: plain.actions }] : []),
+    ]
+  }
+
+  private _putWords(words: readonly ComponentData[]): void {
+    const at = Math.max(
+      0,
+      this._components.findIndex(({ type }) => isWords(type)),
+    )
+    const others = this._components.filter(({ type }) => !isWords(type))
+    this._components = [...others.slice(0, at), ...words, ...others.slice(at)]
+    this._rebuild()
+    this._emitChange()
   }
 
   /**
