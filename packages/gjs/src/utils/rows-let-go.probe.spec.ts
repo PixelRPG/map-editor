@@ -35,5 +35,9 @@ export default async () => {
     await it('lets go of the editor of every ability', async () => {
       expect(await probe.abilitiesThatStay()).toStrictEqual([])
     })
+
+    await it('lets go of the groups that are more than one ability', async () => {
+      expect(await probe.groupsThatStay()).toStrictEqual([])
+    })
   })
 }
