@@ -1,5 +1,6 @@
 // MUST stay the first import: it defines `window` before excalibur's module body runs.
 import '@pixelrpg/engine/node-test-globals'
+import '@pixelrpg/engine/needs-test-home'
 import { run } from '@gjsify/unit'
 
 // HAND-MAINTAINED: `gjsify test` runs only what is imported and passed to `run()` (`check:specs` guards it).
