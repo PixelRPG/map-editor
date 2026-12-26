@@ -11,12 +11,14 @@ export default async () => {
     }
 
     await it('stays on the map with the thing in the hand, and then with the thing chosen', async () => {
-      const { start, above, closed, made, down } = await probe.placesOfNewThing()
+      const { start, above, closed, made, down, order } = await probe.placesOfNewThing()
       expect(start).toBe('map')
       expect(above).toStrictEqual(['New thing', 'map'])
       expect(closed).toBe('map')
       expect(made).toStrictEqual(['map', 'object'])
-      expect(down).toStrictEqual(['map', 'selected', true])
+      expect(down).toStrictEqual(['map', 'selected'])
+      // The half-open sheet of a phone shows the first rows: not those that lead away.
+      expect(order).toStrictEqual(['Dialogue', 'Edit in Library'])
     }, 60_000)
 
     await it('says what it changed and what to do in one message, and Undo empties the hand', async () => {

@@ -974,7 +974,8 @@ See §4.9. "New thing" opens an `Adw.Dialog` whose first page is a template grid
 child name + one line: "Door — takes the hero to another map"), second page the name. Creating
 in the Library lands on the detail with "Place on map" focused. Creating beside a map leaves the
 map open: the thing is in the hand, the sheet of a phone goes down, one tap puts it there, and
-then it is the chosen thing, whose rows lead to its Library page. Templates offered come from the
+then it is the chosen thing. Its page says first what it does, and below that the way to the
+Library: a half-open sheet shows only the first rows. Templates offered come from the
 enabled game systems.
 
 ### 6.7 Game view structure

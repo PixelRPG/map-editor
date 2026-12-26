@@ -97,9 +97,10 @@ export async function placesOfNewThing() {
   const made = [router.currentView, view._activeTool]
   putDown()
   await until(() => view._activeTool === 'select')
-  const down = [router.currentView, view._shownPage, wordsIn(view._pages.selected).includes('Edit in Library')]
+  const down = [router.currentView, view._shownPage]
+  const order = wordsIn(view._pages.selected).filter((words) => ['Dialogue', 'Edit in Library'].includes(words))
   close()
-  return { start, above, closed, made, down }
+  return { start, above, closed, made, down, order }
 }
 
 /** What is said while a new enemy and a new gate are in the hand, and what is in it after Undo. */

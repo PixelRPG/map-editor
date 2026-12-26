@@ -47,20 +47,6 @@ template $PixelRpgSelectedPage : Adw.Bin {
             }
           }
 
-          Adw.ActionRow kind_row {
-            use-markup: false;
-            title: _("Kind");
-          }
-
-          // Deliberately kept though the design's header list omits it:
-          // this is the only place the user sees WHICH LAYER the
-          // placement sits on, and the layer decides whether an edit is
-          // allowed at all (a locked layer refuses).
-          Adw.ActionRow position_row {
-            use-markup: false;
-            title: _("Position");
-          }
-
           // Only a door has this row, and only the host knows: it owns
           // the project's map list, so it hands the page the finished
           // sentence (REDESIGN § 6.2).
@@ -115,6 +101,30 @@ template $PixelRpgSelectedPage : Adw.Bin {
               styles ["dim-label"]
             }
           }
+        }
+
+        // The generated component groups for THIS placement's
+        // overrides. Filled by the host with an `EntityComponentsEditor`
+        // so this page stays free of the component registry.
+        Adw.Bin components_slot {}
+
+        // Below what the thing does: on a phone the half-open sheet shows just
+        // the first rows, and with the way to the Library among them that
+        // looked like the way to what a person says.
+        Adw.PreferencesGroup {
+          Adw.ActionRow kind_row {
+            use-markup: false;
+            title: _("Kind");
+          }
+
+          // Deliberately kept though the design's header list omits it:
+          // this is the only place the user sees WHICH LAYER the
+          // placement sits on, and the layer decides whether an edit is
+          // allowed at all (a locked layer refuses).
+          Adw.ActionRow position_row {
+            use-markup: false;
+            title: _("Position");
+          }
 
           Adw.ActionRow library_row {
             title: _("Edit in Library");
@@ -128,11 +138,6 @@ template $PixelRpgSelectedPage : Adw.Bin {
             }
           }
         }
-
-        // The generated component groups for THIS placement's
-        // overrides. Filled by the host with an `EntityComponentsEditor`
-        // so this page stays free of the component registry.
-        Adw.Bin components_slot {}
 
         Adw.PreferencesGroup {
           Adw.ButtonRow duplicate_row {
