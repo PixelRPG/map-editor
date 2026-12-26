@@ -199,6 +199,11 @@ export default async () => {
       expect(kinds.indexOf(ITEM_UPSERT_KIND)).toBeGreaterThan(-1)
       expect(kinds.indexOf(ITEM_UPSERT_KIND)).toBeLessThan(kinds.indexOf(ENTITY_UPSERT_KIND))
 
+      const seen = newGame()
+      const crown = { spriteSetId: 'roguelike', ids: [266] as const }
+      createThing(makeStore(seen).store, packs, 'chest', plain, { newItem: 'Crown', newItemPicture: crown })
+      expect(seen.items?.[0].icon).toStrictEqual({ spriteSetId: 'roguelike', spriteId: 266 })
+
       const later = newGame()
       createThing(makeStore(later).store, packs, 'chest', plain)
       expect([given(later), later.items]).toStrictEqual(['', undefined])
