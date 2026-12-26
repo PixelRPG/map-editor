@@ -29,6 +29,8 @@ import {
   type SignallingTransport,
   type SkinPicturePayload,
   type SpriteSetAddPayload,
+  receivedTaken,
+  takeOver,
   tileHistoryOf,
   writtenOverOnMap,
 } from '@pixelrpg/engine'
@@ -426,7 +428,33 @@ export class CollabSession implements CollabLinkOwner {
   }
   set closedMaps(maps: ClosedMaps | null) {
     this.maps = maps
+    // Before the first edit reaches one of them.
+    if (maps) this.takeOverTaken(maps)
     this.eachLink((link) => link.setMaps(maps))
+  }
+
+  /** What came with the copy as taken off its maps, by map, until the maps are open. */
+  private readonly takenOffMaps = new Map<string, unknown>()
+
+  private rememberTaken({ project, maps }: ProjectSnapshot): void {
+    for (const { path, taken } of maps) {
+      const id = project.maps.find((map) => map.path === path)?.id
+      if (taken && id !== undefined) this.takenOffMaps.set(id, taken)
+    }
+  }
+
+  private takeOverTaken(maps: ClosedMaps): void {
+    for (const [mapId, taken] of this.takenOffMaps) {
+      const hand = () => {
+        const map = maps.find(mapId)
+        if (map && !(map instanceof Promise)) takeOver(map.mapData, receivedTaken(taken, map.mapData))
+      }
+      const map = maps.find(mapId)
+      // One that cannot be read says so where it is opened.
+      if (map instanceof Promise) void map.then(hand, () => {})
+      else hand()
+    }
+    this.takenOffMaps.clear()
   }
 
   /** See `ProjectSyncSession.recordStart`; known once the copy is here. */
@@ -484,6 +512,7 @@ export class CollabSession implements CollabLinkOwner {
   async requestSnapshot(timeoutMs?: number): Promise<ProjectSnapshot> {
     const [link] = this.links
     const snapshot = await link.requestSnapshot(this.opts.roomId ?? '', timeoutMs)
+    this.rememberTaken(snapshot)
     this.tellKeepsWork()
     return snapshot
   }

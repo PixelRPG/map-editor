@@ -1,5 +1,6 @@
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import { SpriteSetFormat } from '../format/SpriteSetFormat.ts'
+import { takenOff } from '../services/friends-work.ts'
 import { isSkinFile, isSkinFilePath } from '../services/skin-file.ts'
 import { resolveUiSkin } from '../services/ui-skin.ts'
 import { projectPathFrom } from '../services/received-file.ts'
@@ -45,7 +46,7 @@ export async function captureProjectSnapshot(
   // As it is now: what is edited while the files are read is sent as an edit of its own. All of it, because a map has
   // its name here and in its file: new in one of them only, the edit looks done to the guest and the other stays old.
   const project = structuredClone(resource.data)
-  const copies = new Map([...resource.maps].map(([id, { mapData }]) => [id, copyOfMap(mapData)]))
+  const copies = new Map([...resource.maps].map(([id, { mapData }]) => [id, copyWithTaken(mapData)]))
   const sheets = project.spriteSets.map(({ id, path }) => ({ id, path, loaded: resource.spriteSets.get(id)?.data }))
   // Loaded already, but what lies elsewhere on this disk is not the project's to give away.
   const file = getFilename(resource.path)
@@ -60,10 +61,10 @@ export async function captureProjectSnapshot(
       const copy =
         copies.get(id) ??
         (await resource.loadMap(id).then(
-          (map) => copyOfMap(map.mapData),
+          (map) => copyWithTaken(map.mapData),
           () => null,
         ))
-      return copy ? [{ path, data: copy }] : []
+      return copy ? [{ path, ...copy }] : []
     }),
   )
   const spriteSets: ProjectSnapshot['spriteSets'] = []
@@ -91,6 +92,11 @@ async function readSheet(resource: GameProjectResource, id: string, path: string
     console.warn(`[snapshot-capture] sprite-set "${id}" cannot be read and stays here:`, err)
     return null
   }
+}
+
+function copyWithTaken(map: MapData): Omit<ProjectSnapshot['maps'][number], 'path'> {
+  const taken = takenOff(map)
+  return { data: copyOfMap(map), ...(taken ? { taken } : {}) }
 }
 
 /** The map apart from what edits change in it. Tiles are replaced as whole lists, so those are safe to share. */

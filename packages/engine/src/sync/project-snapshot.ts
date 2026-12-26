@@ -46,6 +46,7 @@ import { MapFormat } from '../format/MapFormat.ts'
 import { SpriteSetFormat } from '../format/SpriteSetFormat.ts'
 import { receivedFile, receivedSheet } from '../services/received-file.ts'
 import { isSkinFilePath, receivedSkinFile } from '../services/skin-file.ts'
+import type { TakenOffMap } from '../services/friends-work.ts'
 import { resolveUiSkin } from '../services/ui-skin.ts'
 import type { GameProjectData, MapData, SpriteSetData } from '../types/index.ts'
 import type { SnapshotOpWatermark } from './op-watermark.ts'
@@ -69,9 +70,11 @@ export interface ProjectSnapshot {
   /**
    * Per-map JSON payload keyed by the `path` field of the matching
    * `MapReference` inside `project.maps[]`. Caller writes each
-   * `data` to `${targetDir}/${path}`.
+   * `data` to `${targetDir}/${path}`. `taken`: what undos took off the map and
+   * an edit can still bring back. It goes to no file, and an older app does
+   * without it. Read it with `receivedTaken`.
    */
-  maps: Array<{ path: string; data: MapData }>
+  maps: Array<{ path: string; data: MapData; taken?: TakenOffMap }>
   /**
    * Per-sprite-set entry: the JSON descriptor plus any binary
    * images the descriptor references (typically the single PNG
