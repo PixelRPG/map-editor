@@ -2,7 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { FlagData, MapData, MapReference } from '@pixelrpg/engine'
 
 import { DAY_MS, DeletedParts } from './deleted-parts.ts'
-import { doorsToNowhere, onFreeSlot, withoutWhatIsGone } from './map-comes-back.ts'
+import { doorsToNowhere, onFreeSpot, withoutWhatIsGone } from './map-comes-back.ts'
 
 const deleted = (id: string) => ({
   kind: 'map' as const,
@@ -75,8 +75,15 @@ export default async () => {
     })
 
     await it('lies where it was, or beside the map that lies there now', async () => {
-      expect(onFreeSlot(map, { x: 20, y: 20 }, [{ x: 400, y: 20 }])).toBe(map)
-      expect(onFreeSlot(map, { x: 20, y: 20 }, [{ x: 20, y: 30 }]).editorData).not.toStrictEqual(map.editorData)
+      const at = (atlasX: number, atlasY: number) => ({ ...map, id: 'other', editorData: { atlasX, atlasY } })
+      const here = { ...map, editorData: { atlasX: 20, atlasY: 20, custom: 1 } }
+      expect(onFreeSpot(here, [at(400, 20)])).toBe(here)
+      const others = [at(20, 21), at(20, 90)]
+      const { editorData } = onFreeSpot(here, others)
+      expect(editorData).not.toStrictEqual(here.editorData)
+      expect(editorData).toStrictEqual({ ...here.editorData, atlasX: editorData?.atlasX, atlasY: editorData?.atlasY })
+      const moved = { ...here, editorData }
+      expect(onFreeSpot(moved, others)).toBe(moved)
     })
 
     await it('counts the doors to maps that are gone, and none to itself', async () => {

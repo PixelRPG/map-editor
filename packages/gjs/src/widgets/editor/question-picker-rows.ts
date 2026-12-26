@@ -40,6 +40,7 @@ export function questionRows(
   refOptions: ComponentRefOptions,
   leaf: AnsweredCondition,
   edit: (change: (held: AnsweredCondition) => AnsweredCondition, rebuild?: boolean) => void,
+  place?: string,
 ): Gtk.Widget[] {
   const questions = () => refOptions.questions ?? []
   const words = questionWords()
@@ -56,6 +57,7 @@ export function questionRows(
       questions().map((each) => ({ value: each.value, label: each.label || words.noWords, detail: whereAsked(each) })),
     emptyText: _('Nobody in this game asks anything yet. Let somebody ask a question first.'),
     clearable: false,
+    place,
     onPick: (value) => {
       const question = questions().find((known) => known.value === value)
       if (question) edit((held) => aboutQuestion(held, question), true)

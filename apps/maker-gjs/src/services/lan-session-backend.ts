@@ -3,7 +3,7 @@ import type { SignallingTransport } from '@pixelrpg/engine'
 import { scopedLogger } from './collab-log.ts'
 import { LanBrowser, LanPublisher } from './lan-discovery.ts'
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
-import { connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
+import { answersKnock, connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
 import { connectRelaySignalling, defaultRelayUrl } from './relay-signalling.ts'
 import { announcer, roomPass } from './session-advertisement.ts'
 import type { HostingHandle, HostingOptions, SessionBackend } from './session-service.ts'
@@ -118,6 +118,10 @@ export class LanSessionBackend implements SessionBackend {
 
   async connectLan(host: string, port: number, roomId: string): Promise<SignallingTransport> {
     return connectLanJoinerTransport(host, port, undefined, roomPass(roomId))
+  }
+
+  isAwake(host: string, port: number): Promise<boolean> {
+    return answersKnock(host, port)
   }
 
   async connectRelay(roomId: string, role: 'host' | 'joiner'): Promise<SignallingTransport> {

@@ -95,8 +95,8 @@ export interface EngineEventBridgeContext {
   friendsWorkKept(work: FriendsWork): void
   /** The story of the run is told to its end. */
   endingReached(): void
-  /** The same, at once: before the screen lets go of a thing that is gone. */
-  thingTouched(placementId: string, byPeer: boolean): void
+  /** The same, at once: before the screen lets go of a thing that is gone. `null`: it can be any of them. */
+  thingTouched(placementId: string | null, byPeer: boolean): void
   /** What the tools draw changed: the Zones page and the brush chip follow. */
   activeZoneChanged(): void
   /**
@@ -188,8 +188,8 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
     ctx.commandDone(mapId, command, origin, { partOf, redo }),
   )
   engine.on('active-zone-changed', () => ctx.activeZoneChanged())
-  engine.on('placements-changed', ({ placementId, byPeer }) => {
-    ctx.thingTouched(placementId, byPeer)
+  engine.on('placements-changed', ({ placementId, byPeer, isWhole }) => {
+    ctx.thingTouched(isWhole ? null : placementId, byPeer)
     ctx.afterFrame(() => ctx.placementsChanged(placementId, byPeer))
   })
   engine.on('friends-work-kept', ({ work }) => ctx.afterFrame(() => ctx.friendsWorkKept(work)))

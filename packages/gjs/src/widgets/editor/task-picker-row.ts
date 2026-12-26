@@ -13,6 +13,7 @@ export function taskPickerRow(
   refOptions: ComponentRefOptions,
   current: string,
   onPick: (taskId: string) => void,
+  place?: string,
 ): Adw.ActionRow {
   if (!current && !refOptions.tasks?.length) {
     return new Adw.ActionRow({
@@ -30,5 +31,6 @@ export function taskPickerRow(
     emptyText: _('Your game has no tasks yet'),
     clearable: false,
     onPick,
+    place,
   }).row
 }

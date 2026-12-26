@@ -83,13 +83,15 @@ export function layerListChange(command: Command): LayerListChange | null {
  * `PLACEMENTS_CHANGED` payload, or `null` for any other command. A move and
  * a changed override are placements of the same id, so they count. A new size
  * that takes things along or brings them back names one of them, and so does a
- * map that was taken over: whoever hears it reads all of them again.
+ * map that was taken over (`isWhole`): whoever hears it reads all of them again.
  */
-export function placementsChange(command: Command): { placementId: string } | null {
+export function placementsChange(command: Command): { placementId: string; isWhole?: true } | null {
   if (command instanceof PlaceObjectCommand || command instanceof RemoveObjectCommand) {
     return { placementId: command.payload.placement.id }
   }
-  if (command instanceof TakeOverMapCommand) return { placementId: command.payload.objectPlacements?.[0]?.id ?? '' }
+  if (command instanceof TakeOverMapCommand) {
+    return { placementId: command.payload.objectPlacements?.[0]?.id ?? '', isWhole: true }
+  }
   const cut = command instanceof ResizeMapCommand ? command.payload.gone?.things[0] : undefined
   return cut ? { placementId: cut.id } : null
 }

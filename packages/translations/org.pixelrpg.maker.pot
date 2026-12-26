@@ -575,6 +575,10 @@ msgstr[1] ""
 msgid "%s brought back the map “%s”."
 msgstr ""
 
+#, javascript-format
+msgid "%s can get the game anew with one press. You can go on."
+msgstr ""
+
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
 #, javascript-format
 msgid "%s changed the same thing at the same moment. That choice counts now."
@@ -641,10 +645,6 @@ msgstr ""
 
 #, javascript-format
 msgid "%s has more than one start"
-msgstr ""
-
-#, javascript-format
-msgid "%s has to leave and join again, with the same code."
 msgstr ""
 
 #, javascript-format
@@ -2559,6 +2559,13 @@ msgstr ""
 msgid "Gentle"
 msgstr ""
 
+#. Translators: a button. The game of the friend comes once more, whole.
+msgid "Get it anew"
+msgstr ""
+
+msgid "Get the game anew. Then you have the same one as everybody else."
+msgstr ""
+
 msgid "Give a picture"
 msgstr ""
 
@@ -3246,9 +3253,6 @@ msgid "Leads to %s"
 msgstr ""
 
 msgid "Leave"
-msgstr ""
-
-msgid "Leave and join again. Then you have the same game as everybody else."
 msgstr ""
 
 msgid "Leave out"
@@ -7352,6 +7356,11 @@ msgid "Yesterday"
 msgstr ""
 
 msgid "You are already building together. Leave that game first."
+msgstr ""
+
+#. Translators: %s is a friend whose game it is. The connection to them had broken.
+#, javascript-format
+msgid "You are building with %s again."
 msgstr ""
 
 msgid "You are here"

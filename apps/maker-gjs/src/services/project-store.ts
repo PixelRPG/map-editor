@@ -22,6 +22,7 @@ import {
   isPlainFilename,
   applyMapCreate,
   applyMapEditorData,
+  createMapEditorDataOp,
   applyMapMoodSet,
   applyMapMusicSet,
   applyMapSpriteSetsSet,
@@ -269,7 +270,7 @@ import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import { type DeletedMap, DeletedParts, type PartOf, type PartToKeep } from './deleted-parts.ts'
 import { DeletionSteps } from './deletion-steps.ts'
-import { doorsToNowhere, type NotMended, onFreeSlot, withoutWhatIsGone } from './map-comes-back.ts'
+import { doorsToNowhere, type NotMended, onFreeSpot, withoutWhatIsGone } from './map-comes-back.ts'
 import { spriteSetLabel } from './figures.ts'
 import { type LeftToDo, meantSoKey } from './left-to-do.ts'
 import { shopsInGame } from './shops-in-game.ts'
@@ -1501,7 +1502,7 @@ export class ProjectStore {
     const kept = this.mapsToBringBack().find(({ reference }) => reference.id === mapId)
     if (!data || !kept) return null
     const { map, tiles, things } = withoutWhatIsGone(kept.mapData, data)
-    const placed = onFreeSlot(map, buildAtlasScenes([map])[0], buildAtlasScenes(this.mapDatas()))
+    const placed = onFreeSpot(map, this.mapDatas())
     if (!this._bringMapBack(kept.reference, placed, kept.followedBy)) return null
     return {
       tiles,
@@ -1677,8 +1678,11 @@ export class ProjectStore {
    * resolves — persist, and notify so the host loads it live.
    * Idempotent: re-applying overwrites the same file and replaces the
    * reference by id. Does NOT re-broadcast.
+   * A host that had to move it answers with the map as it lies now, for the
+   * others to get (see `FileSink`): they do not know the map yet, so the edit
+   * that tells its maker the new place says nothing to them.
    */
-  applyRemoteMapCreate(payload: MapCreatePayload): boolean {
+  applyRemoteMapCreate(payload: MapCreatePayload): boolean | Pick<MapCreatePayload, 'mapData'> {
     const data = this.data
     if (!data) return false
     const id = payload.reference.id
@@ -1692,6 +1696,7 @@ export class ProjectStore {
       return false
     }
     const mapData = { ...payload.mapData, id }
+    const others = this.mapDatas().filter((map) => map.id !== id)
     try {
       assertMapPaths(mapData)
       // The copy of a map can come behind the end of a sheet it still names.
@@ -1700,18 +1705,26 @@ export class ProjectStore {
       console.warn('[ProjectStore] Rejected peer map:', error)
       return false
     }
-    if (!writeMapData(this.io, paths.project, paths.file, mapData)) {
+    // Two who make a map in the same moment take the same free place; the host knows both maps.
+    const placed = this._session?.isGuest === false ? onFreeSpot(mapData, others) : mapData
+    if (!writeMapData(this.io, paths.project, paths.file, placed)) {
       console.warn('[ProjectStore] Failed to write peer map:', paths.file)
       return false
     }
     const followedBy = Array.isArray(payload.followedBy) ? payload.followedBy : []
     applyMapCreate(data, { ...payload.reference, id, path: paths.referencePath }, followedBy)
     this._persistProject()
-    this._takeNewMap(mapData)
+    this._takeNewMap(placed)
+    if (placed !== mapData) this._tellPlace(placed)
     const isBack = this.deleted.list('map').some(({ reference }) => reference.id === id)
     this.deleted.drop('map', id)
     this._events.emit('maps-changed', { added: id, byPeer: true, isBack })
-    return true
+    return placed === mapData || { mapData: placed }
+  }
+
+  private _tellPlace({ id: mapId, editorData }: MapData): void {
+    const { atlasX, atlasY } = editorData ?? {}
+    this._out?.sendProjectOp((ctx) => createMapEditorDataOp({ ...ctx, mapId, editorData: { atlasX, atlasY } }))
   }
 
   /**

@@ -212,4 +212,30 @@ export default async () => {
       expect(probe.fullViewOnHiddenPage()).toStrictEqual({ hidden: 1, shown: 2 })
     })
   })
+
+  await describe('EventActionListEditor — a friend edits while a list to choose from is open', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./event-action-focus.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display')
+      return
+    }
+
+    await it('closes it with a word when the action is gone, and gives nothing to the next one', async () => {
+      const { isOpen, said, stored } = probe.pickWhileFriendEdits(probe.FRIENDS_EDITS.removed)
+      expect(isOpen).toBe(false)
+      expect(said).toStrictEqual(['["","",true]'])
+      expect(stored).toBeNull()
+    })
+
+    await it('leaves it open when the action is still there, and the choice goes into it', async () => {
+      const { isOpen, said, stored } = probe.pickWhileFriendEdits(probe.FRIENDS_EDITS.bigger)
+      expect(isOpen).toBe(true)
+      expect(said).toStrictEqual([])
+      expect(stored).toStrictEqual([
+        ['one', 'apple'],
+        ['two', ''],
+      ])
+    })
+  })
 }

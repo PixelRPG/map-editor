@@ -76,6 +76,7 @@ import {
   presentZoneDialog,
   firstWord,
   forInput,
+  sayGone,
   sayIfGone,
   type EditToUndo,
   type ZoneDialog,
@@ -1419,7 +1420,10 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (this.hasSelection()) return
     const shown = this._pages.selected.placement
     if (shown && !this._mapData?.objectPlacements?.some(({ id }) => id === shown.placementId)) {
-      sayIfGone(this._pages.selected, this._pages.selected.nameNow, this._touchedByPeer === shown.placementId)
+      const { selected } = this._pages
+      // Nobody removed it here, and nobody can say who did.
+      if (this._isMapAnew) sayGone(selected, selected.nameNow, undefined, false)
+      else sayIfGone(selected, selected.nameNow, this._touchedByPeer === shown.placementId)
     }
     this._syncSelectedObjectProps(null)
   }
@@ -1427,8 +1431,12 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** The thing somebody else changed last, if nobody here changed one since. */
   private _touchedByPeer: string | null = null
 
-  thingTouched(placementId: string, byPeer: boolean): void {
+  /** The last change was the whole map of a friend, in the place of one that had come out different. */
+  private _isMapAnew = false
+
+  thingTouched(placementId: string | null, byPeer: boolean): void {
     this._touchedByPeer = byPeer ? placementId : null
+    this._isMapAnew = placementId === null
   }
 
   /** Somebody else moved or changed a thing: the Selected page follows. */

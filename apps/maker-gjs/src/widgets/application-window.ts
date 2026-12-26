@@ -472,7 +472,7 @@ export class ApplicationWindow
       return { tabs, mapBar, pageEndsThere: tabs && (isDetail || isGame) }
     },
     isTextBoxOpen: () => this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true,
-    peerName: () => this._session.connectedCollab()?.peerName,
+    peerName: () => this._session.connectedCollab()?.peerName ?? this._touchedBy,
     thingsCalled: (name) => thingsCalled(name, this._projectStore.data, this._projectStore.mapDatas()),
   })
   /**
@@ -1110,6 +1110,12 @@ export class ApplicationWindow
       return !this._projectStore.unsaved && this._mapPersistCtl.unsaved === null
     },
     openSharedCopy: (path) => this._projects.loadSandbox(path),
+    getMapInView: () => (this._router.currentView === 'map' ? this._scenes.currentSceneId : null),
+    showMap: (mapId) => {
+      const isThere = this._scenes.getScene(mapId) != null
+      if (isThere) this._scenes.open(mapId)
+      return isThere
+    },
     setStoreCollabSession: (collab) => this._projectStore.setCollabSession(collab),
     setConnectionIndicator: (indicator, who) => this._applyConnectionIndicator(indicator, who),
     showWayBack: (back) => {
@@ -1482,7 +1488,10 @@ export class ApplicationWindow
         this._newThing.commandDone(command, origin)
       },
       thingSetOff: (placementId) => this._firstSteps.thingSetOff(placementId),
-      thingTouched: (placementId, byPeer) => this._scene_editor_view.thingTouched(placementId, byPeer),
+      thingTouched: (placementId, byPeer) => {
+        this._touchedBy = (byPeer && this._session.connectedCollab()?.authorName) || null
+        this._scene_editor_view.thingTouched(placementId, byPeer)
+      },
       placementsChanged: (placementId, byPeer) => {
         if (byPeer) this._scene_editor_view.followPeerEdit(placementId)
         else this._toasts.settle(Matter.ThingInHand)
@@ -1802,6 +1811,9 @@ export class ApplicationWindow
     if (friend === null || this._router.currentView !== 'world') return
     this._mapDeed = this._toasts.showFriendsDeed(this._friendsMaps.tell(friend, deed, mapId, name))
   }
+
+  /** Who changed a thing last, if a friend did: the page of the thing hears of it a frame later, when nobody is at work any more. */
+  private _touchedBy: string | null = null
 
   /** Who does what just happens here, as well as it is known. */
   private _friendNow(): string {

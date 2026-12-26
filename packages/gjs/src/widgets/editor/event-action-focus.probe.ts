@@ -527,3 +527,48 @@ export function fullViewOnHiddenPage(): { hidden: number; shown: number } {
   window.destroy()
   return result
 }
+
+const gift = (id: string, qty = 1) => ({ id, type: 'give-item', itemId: '', qty })
+
+/**
+ * The list of items is open for the first of two gifts when a friend changes
+ * the actions to `after`; then the apple is tapped, if the list is still there.
+ */
+export function pickWhileFriendEdits(after: object[]): { isOpen: boolean; said: string[]; stored: unknown } {
+  Adw.init()
+  const editor = new EventActionListEditor()
+  editor.setData({ type: 'actions', actions: [gift('one'), gift('two')] } as never)
+  editor.setRefOptions({ items: [{ value: 'apple', label: 'Apple' }] } as never)
+  let stored: unknown = null
+  editor.connect('data-changed', (_e: EventActionListEditor, json: string) => {
+    stored = JSON.parse(json).actions.map((action: { id: string; itemId: string }) => [action.id, action.itemId])
+  })
+  const said: string[] = []
+  const window = new Adw.Window({ content: editor, defaultWidth: 360, defaultHeight: 640 })
+  const group = new Gio.SimpleActionGroup()
+  const gone = Gio.SimpleAction.new('say-gone', new GLib.VariantType('(ssb)'))
+  gone.connect('activate', (_a, words) => said.push(JSON.stringify(words?.deepUnpack())))
+  group.add_action(gone)
+  window.insert_action_group('win', group)
+  window.present()
+  settle()
+  ;(find(editor, (w) => w instanceof Adw.ExpanderRow) as Adw.ExpanderRow).set_expanded(true)
+  settle()
+  const row = (within: Gtk.Widget, title: string) =>
+    find(within, (w) => w instanceof Adw.ActionRow && w.title === title) as Adw.ActionRow | null
+  row(editor, 'Item')?.activate()
+  settle()
+  const apple = row(window.get_visible_dialog() as Gtk.Widget, 'Apple')
+
+  editor.setData({ type: 'actions', actions: after } as never)
+  settle()
+  const isOpen = window.get_visible_dialog() !== null
+  // Also where it is closed: a tap may be on its way.
+  apple?.activate()
+  settle()
+  window.destroy()
+  return { isOpen, said, stored }
+}
+
+/** The list a friend leaves when the first gift is taken out, or only made bigger. */
+export const FRIENDS_EDITS = { removed: [gift('two')], bigger: [gift('one', 5), gift('two')] }

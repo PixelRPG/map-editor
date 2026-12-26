@@ -22,6 +22,9 @@ import {
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 import { until } from '@pixelrpg/engine/until'
 
+import type { LoadedProject } from './project-loader.ts'
+import { ProjectStore } from './project-store.ts'
+import type { ProjectStoreIo } from './project-store-persistence.ts'
 import { type Rig, type Side, stroke, twoGames, wait } from './two-games.test-data.ts'
 
 const settle = () => wait(25)
@@ -56,6 +59,32 @@ function draw(side: Side, columns: readonly number[], sprite: number): void {
   const cell = (id: number | undefined) => (id ? [{ spriteSetId: 'terrain', spriteId: id }] : [])
   const cells = columns.map((tileX) => ({ tileX, tileY: 0, sprites: cell(sprite), previousSprites: cell(row[tileX]) }))
   side.engine?.executeCommand(new PaintCellsCommand({ layerId: 'ground', cells }))
+}
+
+/** Everybody has a real project store, which writes nothing. */
+async function withStores(friends: number): Promise<{ rig: Rig; stores: ProjectStore[] }> {
+  const io = {
+    pathInFolder: (folder: string, path: string) => folder + path,
+    writeText: () => true,
+    remove: () => true,
+    exists: () => false,
+    readInFolder: () => null,
+  } as unknown as ProjectStoreIo
+  const rig = await twoGames({ friends })
+  const stores = new Map<Side, ProjectStore>()
+  for (const side of everybody(rig)) {
+    side.attach = (session) => {
+      const store = stores.get(side) ?? new ProjectStore(io)
+      if (!stores.has(side)) {
+        store.setProject({ resource: side.resource, editHistories: side.histories } as unknown as LoadedProject)
+      }
+      stores.set(side, store)
+      store.setCollabSession(session)
+    }
+  }
+  for (const guest of rig.guests) await rig.join(guest)
+  await settle()
+  return { rig, stores: everybody(rig).map((side) => stores.get(side) as ProjectStore) }
 }
 
 export default async () => {
@@ -852,6 +881,31 @@ export default async () => {
         ['Eva', 0],
       ])
       await rig.close()
+    })
+
+    await it('puts maps made in the same moment beside each other, in one place for everybody', async () => {
+      // Who makes one: the host is 0. The other order is the one in which they reach the host.
+      for (const makers of [
+        [1, 2],
+        [2, 1],
+        [0, 1],
+        [0, 2],
+        [0, 1, 2],
+      ]) {
+        const { rig, stores } = await withStores(2)
+        const ids = makers.map((i) => stores[i].createMap('Cave', { columns: 20, rows: 14 }) ?? '')
+        await settle()
+        const places = stores.map((store) =>
+          ids.map((id) => {
+            const { atlasX, atlasY } = store.resource?.maps.get(id)?.mapData?.editorData ?? {}
+            return `${atlasX}, ${atlasY}`
+          }),
+        )
+        expect(places).toStrictEqual(always(places[0], 3))
+        expect(new Set(places[0]).size).toBe(makers.length)
+        expect(places[0].some((place) => place.includes('undefined'))).toBe(false)
+        await rig.close()
+      }
     })
   })
 }

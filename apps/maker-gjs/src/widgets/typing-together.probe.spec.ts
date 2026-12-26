@@ -5,7 +5,7 @@
 
 import type Adw from '@girs/adw-1'
 import { describe, expect, it } from '@gjsify/unit'
-import type { EntityDefinition } from '@pixelrpg/engine'
+import { copyMap, type EntityDefinition, TakeOverMapCommand } from '@pixelrpg/engine'
 
 import { createTask } from '../services/tasks-edit.ts'
 import type { Together } from './typing-together.probe.ts'
@@ -408,6 +408,34 @@ export default async () => {
         expect(t.notices()).toStrictEqual([['Tom removed “Wave”.', 'Copy my words']])
         t.pressNotice()
         expect((await t.clipboard())?.split('\n').toSorted()).toStrictEqual(['A long story', 'Wave'])
+      })
+    })
+
+    await it('names the one of several friends who removed the thing that is open', async () => {
+      await shared(async (t) => {
+        const line = PAGES['the name of a thing on the map']
+        await line.open(t)
+        // With several friends there is a name only while the edit of one goes in.
+        const collab = t.internals._session.connectedCollab()
+        Object.defineProperty(collab, 'peerName', { get: () => collab?.authorName ?? null })
+        line.remove(t)
+        await t.arrive()
+        expect(t.notices().map(([words]) => words)).toStrictEqual(['Tom removed “Sign”.'])
+      })
+    })
+
+    await it('says that the open thing is gone when the map of the host has none', async () => {
+      await shared(async (t) => {
+        const line = PAGES['the name of a thing on the map']
+        await line.open(t)
+        const engine = t.myEngine()
+        const map = t.internals._projectStore.mapDatas().find(({ id }) => id === engine.currentMapId)
+        if (!map) throw new Error('no map is open')
+        const copy = copyMap(map)
+        const objectPlacements = copy.objectPlacements?.filter(({ id }) => id !== 'here')
+        engine.applyRemote({ command: new TakeOverMapCommand({ ...copy, objectPlacements }), direction: 'apply' }, [])
+        await t.arrive()
+        expect(t.notices().map(([words]) => words)).toStrictEqual(['“Sign” is gone.'])
       })
     })
 

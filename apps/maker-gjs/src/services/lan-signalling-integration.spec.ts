@@ -34,7 +34,7 @@ import { createConnection } from 'node:net'
 import { describe, expect, it, on } from '@gjsify/unit'
 import { LINE_BUSY_CODE, type SignallingMessage, type SignallingTransport } from '@pixelrpg/engine'
 
-import { connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
+import { answersKnock, connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
 import { roomKey, roomPass } from './session-advertisement.ts'
 
 // Small helper: poll a predicate up to `timeoutMs`, return whether
@@ -68,6 +68,22 @@ export default async () => {
       } finally {
         await server.close()
       }
+    })
+
+    await it('answers a knock, and nobody there hears of a guest', async () => {
+      let guests = 0
+      const server = await startLanHostServer({ port: 0, pass: 'secret', onPeerConnected: () => guests++ })
+      try {
+        expect(await answersKnock('127.0.0.1', server.address.port)).toBe(true)
+        // The next line is there after the knock, so a guest of the knock would be counted.
+        const line = await connectLanJoinerTransport('127.0.0.1', server.address.port, undefined, 'secret')
+        expect(await waitFor(() => guests > 0)).toBe(true)
+        expect(guests).toBe(1)
+        line.close()
+      } finally {
+        await server.close()
+      }
+      expect(await answersKnock('127.0.0.1', server.address.port)).toBe(false)
     })
 
     await it('joiner CAN connect to the bound 127.0.0.1:port and onPeerConnected fires', async () => {

@@ -341,3 +341,18 @@ export async function connectLanJoinerTransport(
   log.info(`joiner connected to ${url}`)
   return wrapWebSocket(ws)
 }
+
+/**
+ * Whether the app of a host answers. A computer goes on taking calls for one
+ * that hangs, so only the handshake counts. Without the pass the host hangs up
+ * by itself, and nobody there hears of a guest who did not come in.
+ */
+export async function answersKnock(hostAddress: string, port: number, timeoutMs = 2_000): Promise<boolean> {
+  try {
+    const line = await connectLanJoinerTransport(hostAddress, port, timeoutMs)
+    line.close()
+    return true
+  } catch {
+    return false
+  }
+}

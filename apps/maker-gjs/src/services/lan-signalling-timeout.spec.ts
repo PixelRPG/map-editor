@@ -19,7 +19,7 @@ import { createServer as createNetServer, type Server as NetServer, type Socket 
 import { describe, expect, it } from '@gjsify/unit'
 
 import { CollabTimeoutError } from './collab-log.ts'
-import { connectLanJoinerTransport } from './lan-signalling.ts'
+import { answersKnock, connectLanJoinerTransport } from './lan-signalling.ts'
 
 interface SilentServer {
   server: NetServer
@@ -92,6 +92,15 @@ export default async () => {
         // Should fire within roughly the timeout, plus event-loop slack.
         // Allow generous upper bound for slow CI runners (1.5 s).
         expect(elapsed).toBeLessThan(1_500)
+      } finally {
+        await silent.close()
+      }
+    })
+
+    await it('finds nobody awake behind a port that takes the call and never answers', async () => {
+      const silent = await listenSilent()
+      try {
+        expect(await answersKnock('127.0.0.1', silent.port, 200)).toBe(false)
       } finally {
         await silent.close()
       }

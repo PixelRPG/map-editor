@@ -28,7 +28,8 @@ const pickers = new WeakMap<Adw.ActionRow, PickerRow>()
  * With `none` that is the first entry of the list, in place of a way to clear the row.
  */
 export function itemPickerRow(
-  refOptions: PictureSource & Pick<ComponentRefOptions, 'items' | 'createItem'> & { isWeapon?: boolean },
+  refOptions: PictureSource &
+    Pick<ComponentRefOptions, 'items' | 'createItem'> & { isWeapon?: boolean; place?: string },
   current: string,
   title: string,
   onPick: (itemId: string, created: boolean) => void,
@@ -50,6 +51,7 @@ export function itemPickerRow(
   const picker: PickerRow = choicePickerRow({
     title,
     current,
+    place: refOptions.place,
     describe: (id) => (id ? itemDisplayName(items, id, _('Missing item')) : (none ?? _('Not chosen yet'))),
     choices: () => (none ? [{ value: '', label: none }, ...items] : items),
     emptyText: _('There are no items yet.'),

@@ -16,7 +16,15 @@ const COPY = '/shared/demo/game-project.json'
 const GAME = { name: 'Demo', host: '', address: '10.0.0.7', port: 9999, txt: { room: 'abc', project: 'Demo' } }
 
 /** A window that notes what it is asked to show, on a network where nobody answers. */
-function person({ named = true, open = null as string | null, opens = false, stores = true, disk = '' } = {}) {
+function person({
+  named = true,
+  open = null as string | null,
+  opens = false,
+  stores = true,
+  disk = '',
+  map = null as string | null,
+  own = true,
+} = {}) {
   const seen: string[] = []
   const buttons: { label: string; press: () => void }[] = []
   const list = new Set<string>()
@@ -64,6 +72,12 @@ function person({ named = true, open = null as string | null, opens = false, sto
       { peerId: 'ben', name: 'Ben', isAI: false },
     ],
     openSharedCopy: async () => opens,
+    getMapInView: () => map,
+    showMap: (id: string) => {
+      const isThere = id === 'cave'
+      if (isThere) seen.push(`on ${id}`)
+      return isThere
+    },
     saveOpenGame: () => false,
     storeEdits: () => stores,
     addDiscoveredService: ({ name }: { name: string }) => list.add(name),
@@ -79,7 +93,7 @@ function person({ named = true, open = null as string | null, opens = false, sto
     wayBack: (path: string) =>
       path === COPY ? { code: 'ukiu8fi3', who: 'Ada', game: 'Demo', alone: seen.includes('alone') } : null,
     goAlone: () => seen.push('alone'),
-    settle: () => ({ gone: [], own: { path: COPY, name: 'Demo', version: 1 } }),
+    settle: () => ({ gone: [], own: own ? { path: COPY, name: 'Demo', version: 1 } : null }),
     joined() {},
     sameAsHostNow: async (path: string) => seen.push(`= ${path}`),
   } as unknown as SharedCopies
@@ -148,6 +162,52 @@ export default async () => {
       })
     })
 
+    await describe('a guest who goes back after a break', async () => {
+      const goesBack = async (map: string | null, own = false) => {
+        const one = person({ open: COPY, opens: true, map, own })
+        const joining = Promise.withResolvers<void>()
+        Object.assign(one.service, { copyOpened: () => true, joinByRoomId: () => joining.promise })
+        one.sessions.gameChanged()
+        one.sessions.goBack()
+        await wait()
+        one.service.emit('sandbox-project-ready', { sandboxProjectPath: COPY })
+        joining.resolve()
+        await wait()
+        return one.seen.filter((words) => /^(on|!)/.test(words))
+      }
+
+      await it('is on the map they were on', async () => {
+        expect(await goesBack('cave')).toStrictEqual(['on cave', '! You are building with Ada again.'])
+        expect(await goesBack('cave', true)).toStrictEqual([
+          'on cave',
+          '! You are in! Your own version stays: “Demo (your version)”. You find it on the start page.',
+        ])
+      })
+
+      await it('is asked to open one where theirs is gone, or none was open', async () => {
+        for (const map of ['gone', null])
+          expect(await goesBack(map)).toStrictEqual(['! You are in! Open a map and build together.'])
+      })
+    })
+
+    await describe('a guest whose game is another one than the host’s', async () => {
+      await it('gets it anew with one press', async () => {
+        const { sessions, service, seen } = person({ open: COPY })
+        Object.assign(service, {
+          leaveSession: async () => {
+            seen.push('leaves')
+            service.emit('session-ended', { role: 'joiner', by: 'me', peerName: 'Ada' })
+          },
+        })
+        sessions.gameChanged()
+        await sessions.getAnew()
+        await wait()
+        const said = seen.filter((words) => /^(leaves|[+!])/.test(words))
+        // Nothing in between: “You left” would be wrong for somebody who is on the way in.
+        expect(said.slice(0, 2)).toStrictEqual(['leaves', '+ Joining…'])
+      })
+    })
+
     await describe('the copy of a guest', async () => {
       await it('counts as the host’s game each time both have the same, once it is on disk', async () => {
         for (const stores of [true, false]) {
@@ -187,6 +247,7 @@ export default async () => {
         sessions.gameChanged()
         expect(seen).toStrictEqual(['~ Ada'])
         hear({ kind: 'resolved', service: { ...GAME, txt: { room: 'other', project: 'Demo', host: 'Ada' } } })
+        await wait()
         expect(seen).toStrictEqual(['~ Ada', '! Ada is sharing “Demo” again.'])
       })
 

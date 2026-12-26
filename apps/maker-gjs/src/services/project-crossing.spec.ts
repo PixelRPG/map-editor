@@ -504,6 +504,23 @@ export default async () => {
       expect(host.store.createMap('Cave', { columns: 4, rows: 4 })).toBe('cave')
     })
 
+    await itWithFiles('puts two new maps beside each other, in one place for both', async () => {
+      for (const hostFirst of [true, false]) {
+        const people = pair()
+        const { host, guest } = people
+        const ids = [host, guest].map(({ store }) => store.createMap('Cave', { columns: 20, rows: 14 }) ?? '')
+        for (const person of hostFirst ? [host, guest, host, guest] : [guest, host, guest]) person.receive()
+        const places = ({ store }: Person) =>
+          ids.map((id) => {
+            const { atlasX, atlasY } = store.resource?.maps.get(id)?.mapData?.editorData ?? {}
+            return { atlasX, atlasY }
+          })
+        expect(places(guest)).toStrictEqual(places(host))
+        const [one, two] = places(host)
+        expect(one.atlasX === two.atlasX && one.atlasY === two.atlasY).toBe(false)
+      }
+    })
+
     await itWithFiles('has one name, music and mood of a map, chosen by the guest', async () => {
       const edits = (who: string): Edit[] => [
         (store) => void store.renameMap('map-1', `Cave ${who}`),

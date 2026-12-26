@@ -1,6 +1,12 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import type { GameProjectResource, SignallingMessage, SignallingTransport } from '@pixelrpg/engine'
+import {
+  FakeRTCPeerConnection,
+  type GameProjectResource,
+  rtcFactoryFor,
+  type SignallingMessage,
+  type SignallingTransport,
+} from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { advertisementOf } from './session-advertisement.ts'
@@ -21,6 +27,13 @@ class MockTransport implements SignallingTransport {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onMessage(_handler: (msg: SignallingMessage) => void): void {
     /* no-op */
+  }
+  private onHangUp: (code: number) => void = () => {}
+  onClose(handler: (code: number) => void): void {
+    this.onHangUp = handler
+  }
+  hangUp(): void {
+    this.onHangUp(1000)
   }
   close(): void {
     this.closed = true
@@ -208,6 +221,23 @@ export default async () => {
       expect(failed).toBe(1)
       // The room stays open: the next one may have more luck.
       expect(service.getState().kind).toBe('hosting')
+      await service.leaveSession()
+    })
+
+    await it('says nothing of a guest who gave up first', async () => {
+      const backend = new MockBackend()
+      // Without a real connection: where there is no WebRTC it would fail before anybody can hang up.
+      const connect = rtcFactoryFor(new FakeRTCPeerConnection())
+      const service = new SessionService(openProject, backend, 'peer-test', 50, 50, connect)
+      await service.startHosting({ gameName: () => 'A', hostDisplayName: 'A' })
+      let failed = 0
+      service.on('guest-failed', () => failed++)
+      const line = new MockTransport()
+      for (const cb of backend.peerCallbacks) cb(line)
+      line.hangUp()
+      // Longer than the limits above, so a failure would have been told.
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      expect(failed).toBe(0)
       await service.leaveSession()
     })
 

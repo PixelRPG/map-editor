@@ -1,9 +1,11 @@
 import Adw from '@girs/adw-1'
+import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { quietTip } from '../../utils/quiet-tip.ts'
+import { sayGone } from './keep-focus.ts'
 import { addSearch, type SearchableGroup, type SearchableRow, TARGET_PX } from './searchable-choices.ts'
 
 export { TARGET_PX }
@@ -58,7 +60,8 @@ export interface ChoiceListOptions {
   onStop?(): void
   /**
    * Which value this is, for a row that is drawn again when somebody else
-   * changes it: the open list then goes on with the new row.
+   * changes it: the open list then goes on with the new row. Where no new row
+   * comes the value is gone, and the list closes with a word about it.
    */
   readonly place?: string
 }
@@ -81,6 +84,8 @@ export interface OpenChoices {
   readonly place: string | undefined
   mark(value: string): void
   pick: (value: string) => void
+  /** What it was opened for is gone. */
+  gone(): void
 }
 
 let openChoices: OpenChoices | null = null
@@ -143,6 +148,17 @@ export function choicePickerRow(options: PickerRowOptions): PickerRow {
     choices.pick = pick
     choices.mark(value)
   }
+  if (options.place) {
+    signalsOf(row).onEnd(() => {
+      const open = choices
+      if (!open || open !== openChoices) return
+      // The new row is made right after the old one went.
+      GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+        if (open === openChoices && open.pick === pick) open.gone()
+        return GLib.SOURCE_REMOVE
+      })
+    })
+  }
 
   for (const suffix of options.suffixes ?? []) row.add_suffix(suffix)
   row.add_suffix(menu)
@@ -184,7 +200,10 @@ export function presentChoices(
   startGroup(choices[0]?.heading ?? '')
   if (choices.length === 0) groups[groups.length - 1].widget.set_description(options.emptyText)
 
+  const around = parent.get_ancestor(Adw.PreferencesGroup.$gtype)
+  let isChosen = false
   const choose = (value: string) => {
+    isChosen = true
     dialog.close()
     open.pick(value)
   }
@@ -230,6 +249,14 @@ export function presentChoices(
       for (const [entry, tick] of ticks) tick.set_visible(entry === value)
     },
     pick: onChoose,
+    gone() {
+      if (isChosen) return
+      // “New…” may still be open above the list, and answer later.
+      open.pick = () => {}
+      // Gone with everything around it: that has a word of its own.
+      if (around?.get_mapped()) sayGone(dialog, '')
+      dialog.force_close()
+    },
   }
   open.mark(selected)
   openChoices = open

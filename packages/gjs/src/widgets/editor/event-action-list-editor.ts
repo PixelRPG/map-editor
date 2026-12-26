@@ -905,8 +905,12 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._commit()
   }
 
-  /** Merge a field patch into the action at `index` (no rebuild — keeps the row expanded). */
-  private _patch(list: ActionData[], index: number, patch: Record<string, unknown>): void {
+  /**
+   * Merge a field patch into the action `id` at `index` (no rebuild — keeps the row expanded).
+   * A friend may have removed it since: another action is at its place then, or none.
+   */
+  private _patch(list: ActionData[], index: number, id: string, patch: Record<string, unknown>): void {
+    if (list[index]?.id !== id) return
     list[index] = { ...list[index], ...patch } as ActionData
   }
 
@@ -1035,7 +1039,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     }
 
     const afterEdit = () => {
-      if (this._silent) return
+      if (this._silent || list[index]?.id !== action.id) return
       row.set_title(this._summary(list[index]))
       showWay()
       this._emitChange()
@@ -1068,7 +1072,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     if ((mayBeOnce(action.type) || (action.once && isReward(action.type))) && !this._ctx.session.ofItem) {
       row.add_row(
         switchRow(_('Only the first time'), action.once === true, (on) => {
-          this._patch(list, index, { once: on || undefined })
+          this._patch(list, index, action.id, { once: on || undefined })
           afterEdit()
         }),
       )
@@ -1186,7 +1190,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     // Every field writes its patch and then re-summarises the row; the
     // per-type builders below only decide WHICH fields exist.
     const patch = (fields: Record<string, unknown>) => {
-      this._patch(list, index, fields)
+      this._patch(list, index, action.id, fields)
       afterEdit()
     }
     const ownSpeaker = () => this._ctx.session.ownSpeaker(this._textLanguage.languages)
@@ -1214,21 +1218,31 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       case 'give-item':
       case 'take-item':
         return [
-          itemPickerRow(this._refOptions, action.itemId, _('Item'), (id, created) => {
-            if (!created) return patch({ itemId: id })
-            // The host re-sends the options with the new item; this commit shows it selected.
-            this._patch(list, index, { itemId: id })
-            this._commit()
-          }),
+          itemPickerRow(
+            { ...this._refOptions, place: `${action.id}/item` },
+            action.itemId,
+            _('Item'),
+            (id, created) => {
+              if (!created) return patch({ itemId: id })
+              // The host re-sends the options with the new item; this commit shows it selected.
+              this._patch(list, index, action.id, { itemId: id })
+              this._commit()
+            },
+          ),
           spinRow(_('Quantity'), action.qty ?? 1, QUANTITY_RANGE, (v) => patch({ qty: v })),
         ]
       case 'equip':
         return [
-          itemPickerRow(this._refOptions, action.itemId, _('Item'), (id, created) => {
-            if (!created) return patch({ itemId: id })
-            this._patch(list, index, { itemId: id })
-            this._commit()
-          }),
+          itemPickerRow(
+            { ...this._refOptions, place: `${action.id}/item` },
+            action.itemId,
+            _('Item'),
+            (id, created) => {
+              if (!created) return patch({ itemId: id })
+              this._patch(list, index, action.id, { itemId: id })
+              this._commit()
+            },
+          ),
         ]
       case 'unequip':
         return [
@@ -1488,7 +1502,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       other: (action.easeMs ?? CAMERA_EASE_DEFAULT_MS) === CAMERA_EASE_DEFAULT_MS ? _('Normal') : _('Its own speed'),
     }
     rows.push(
-      this._timingRow(_('How fast it moves'), speed, speedLabels, (easeMs) => this._patch(list, index, { easeMs })),
+      this._timingRow(_('How fast it moves'), speed, speedLabels, (easeMs) =>
+        this._patch(list, index, action.id, { easeMs }),
+      ),
     )
     const stay = stayChoices(action.holdMs)
     const stayLabels = {
@@ -1499,7 +1515,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       other: _('Its own time'),
     }
     rows.push(
-      this._timingRow(_('How long it waits there'), stay, stayLabels, (holdMs) => this._patch(list, index, { holdMs })),
+      this._timingRow(_('How long it waits there'), stay, stayLabels, (holdMs) =>
+        this._patch(list, index, action.id, { holdMs }),
+      ),
     )
     rows.push(
       new Adw.ActionRow({
@@ -1543,8 +1561,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       const min = first === undefined ? TILE_RANGE.min : Math.min(first, value)
       const max = end === undefined ? TILE_RANGE.max : Math.max(end - 1, value)
       return spinRow(title, value, { ...TILE_RANGE, min, max }, (next) => {
-        const held = list[index] as LookAction
-        this._patch(list, index, { tileX: held.tileX ?? 0, tileY: held.tileY ?? 0, [key]: next })
+        const held = list[index] as LookAction | undefined
+        this._patch(list, index, action.id, { tileX: held?.tileX ?? 0, tileY: held?.tileY ?? 0, [key]: next })
         afterEdit()
       })
     }
@@ -1629,7 +1647,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     )
     // A switch changes no other row, so nothing is drawn again.
     const store = (patch: Partial<MoveAction>) => {
-      this._patch(list, index, patch)
+      this._patch(list, index, action.id, patch)
       this._ctx.walks.touch(action.id)
       this._emitChange()
     }
@@ -1752,7 +1770,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const rows: Adw.PreferencesRow[] = [who]
     if (action.target === 'person') {
       const pick = (entityId: string) => this._replaceLater(action.id, (held) => ({ ...held, entityId }) as ActionData)
-      rows.push(personPickerRow(this._refOptions, 'comes-along', action.entityId ?? '', pick).row)
+      rows.push(
+        personPickerRow(this._refOptions, 'comes-along', action.entityId ?? '', pick, `${action.id}/person`).row,
+      )
     }
     rows.push(
       new Adw.ActionRow({
@@ -1890,6 +1910,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
    */
   private _addIfRows(row: Adw.ExpanderRow, list: ActionData[], index: number, afterEdit: () => void): void {
     const block = () => list[index] as IfAction
+    const { id } = block()
     const items = () => this._refOptions.items ?? []
     const handOver = switchRow(_('Hand it over'), isHandedOver(block(), items()) === true, (on) => {
       if (isHandedOver(block(), items()) === on) return
@@ -1930,6 +1951,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const rows = new ConditionRows(
       { add: (child) => row.add_row(child), remove: (child) => row.remove(child) },
       (condition, created) => {
+        if (list[index]?.id !== id) return
         list[index] = askingFor(block(), condition, items())
         this.fieldChanged()
         // A new flag or item: the host re-sends the options, and this shows it selected.
@@ -1944,6 +1966,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         }
         shown = true
       },
+      id,
     )
     rows.setCondition(block().condition, this._refOptions)
   }
@@ -2045,7 +2068,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         set: (next) => {
           const place = at()
           if (place < 0) return false
-          this._patch(held(), place, { text: next })
+          this._patch(held(), place, id, { text: next })
           afterEdit()
           return true
         },
@@ -2104,8 +2127,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
    */
   private _buildAskRows(list: ActionData[], index: number, afterEdit: () => void): Adw.PreferencesRow[] {
     const ask = (): AskAction => list[index] as AskAction
-    const set = (next: AskAction) => {
-      list[index] = next
+    const { id } = ask()
+    const set = (change: (held: AskAction) => AskAction) => {
+      if (list[index]?.id === id) list[index] = change(ask())
     }
     const rows: Adw.PreferencesRow[] = []
     rows.push(
@@ -2113,7 +2137,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         _('Question'),
         () => ask().prompt,
         (v) => {
-          set({ ...ask(), prompt: v })
+          set((held) => ({ ...held, prompt: v }))
           afterEdit()
         },
       ),
@@ -2125,7 +2149,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         this._answerName(i),
         () => ask().options[i].label,
         (text) => {
-          set(setAnswerLabel(ask(), i, text))
+          set((held) => setAnswerLabel(held, i, text))
           refreshCancel()
           afterEdit()
         },
@@ -2146,7 +2170,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     addAnswerRow.set_sensitive(canAddAnswer(ask()))
     signalsOf(addAnswerRow).connect(addAnswerRow, 'activated', () => {
       const added = addAnswer(ask())
-      set(added)
+      set(() => added)
       this._commit()
       this._revealAnswer(added.options[added.options.length - 1].id)
     })
@@ -2162,7 +2186,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     ]
     const cancel = comboRow(_('When one goes back'), choices(), ask().cancelOptionId ?? '', (v) => {
       if (refreshing) return
-      set(setCancelOption(ask(), v || undefined))
+      set((held) => setCancelOption(held, v || undefined))
       afterEdit()
     })
     cancel.set_subtitle(_('The answer picked when the player backs out.'))
@@ -2189,19 +2213,21 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
    */
   private _flagRow(list: ActionData[], index: number, afterEdit: () => void, onlyKind?: FlagKind): Adw.ActionRow {
     const held = () => list[index] as Extract<ActionData, { type: 'set-flag' | 'change-counter' }>
+    const { id: actionId } = held()
     // Store a pick; true when the value editor has to change with it.
     const store = (id: string): boolean => {
       const kind = this._flagKind(id)
       const action = held()
       if (!kind || action.type !== 'set-flag') {
-        this._patch(list, index, { flag: id })
+        this._patch(list, index, actionId, { flag: id })
         return false
       }
       const before = valueEditorKind(this._flagKind(action.flag), action.value)
-      this._patch(list, index, { flag: id, value: flagValueForKind(action.value, kind) })
+      this._patch(list, index, actionId, { flag: id, value: flagValueForKind(action.value, kind) })
       return kind !== before
     }
-    return flagPickerRow(this._refOptions, held().flag, onlyKind, (id, created) => {
+    const pick = (id: string, created: boolean) => {
+      if (held()?.id !== actionId) return
       const rebuild = store(id)
       if (created) {
         // The host re-sends the options with the new flag; this rebuild shows it selected.
@@ -2213,7 +2239,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
           return GLib.SOURCE_REMOVE
         })
       } else afterEdit()
-    })
+    }
+    return flagPickerRow(this._refOptions, held().flag, onlyKind, pick, `${actionId}/flag`)
   }
 
   /** The value of a `set-flag`, edited the way the flag's kind asks: a switch, a number or a word. */
