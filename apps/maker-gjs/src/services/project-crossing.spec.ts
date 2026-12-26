@@ -12,6 +12,8 @@ import {
   type GameProjectData,
   InMemoryTransport,
   type ItemDefinition,
+  type MapCreatePayload,
+  type MapData,
   PlaceObjectCommand,
   PROJECT_CHECK_KIND,
   projectDigest,
@@ -83,18 +85,14 @@ const game = (): GameProjectData =>
     }),
   )
 
+const mapOf = (mapData: MapData) => ({
+  mapData,
+  takeSpriteSets: () => false,
+  dropSpriteSet: () => {},
+  tilesOf: () => [],
+})
 const maps = () =>
-  new Map(
-    ['map-1', 'map-2'].map((id) => [
-      id,
-      {
-        mapData: draftMapData(id, id, { columns: 2, rows: 2 }, { x: 0, y: 0 }),
-        takeSpriteSets: () => false,
-        dropSpriteSet: () => {},
-        tilesOf: () => [],
-      },
-    ]),
-  )
+  new Map(['map-1', 'map-2'].map((id) => [id, mapOf(draftMapData(id, id, { columns: 2, rows: 2 }, { x: 0, y: 0 }))]))
 const tiles = () => ({
   data: {
     version: '1',
@@ -123,7 +121,7 @@ function asOld(op: ProjectOp): ProjectOp {
 /** One person: a real store, and the edits that are still on their way to them. */
 class Person {
   readonly store: ProjectStore
-  readonly arriving: (ProjectOp | SpriteSetAddPayload)[] = []
+  readonly arriving: (ProjectOp | SpriteSetAddPayload | MapCreatePayload)[] = []
   /** What this person was told. */
   readonly notices: ProjectStoreNotice[] = []
   other!: Person
@@ -142,7 +140,7 @@ class Person {
         this.other.arriving.push(version === 'old' ? asOld(op) : (JSON.parse(JSON.stringify(op)) as ProjectOp))
       },
       sendSpriteSetAdd: (payload) => void this.other.arriving.push(JSON.parse(JSON.stringify(payload))),
-      sendMapCreate() {},
+      sendMapCreate: (payload) => void this.other.arriving.push(JSON.parse(JSON.stringify(payload))),
       sendSkinPicture() {},
       sendMapEdit() {},
       onProjectOpReceived: null,
@@ -150,13 +148,14 @@ class Person {
       onMapCreateReceived: null,
       onSkinPictureReceived: null,
     }
+    const known = maps()
     this.store.setProject({
       resource: {
         path: '/game/game-project.json',
         data: game(),
         spriteSets: new Map([['tiles', tiles()]]),
-        maps: maps(),
-        loadMap: async () => {},
+        maps: known,
+        addMap: (mapData: MapData) => void known.set(mapData.id, mapOf(structuredClone(mapData))),
       },
     } as unknown as LoadedProject)
     this.store.on('notice', (notice) => {
@@ -170,6 +169,7 @@ class Person {
   receive(count = this.arriving.length): void {
     for (const op of this.arriving.splice(0, count)) {
       if ('imageBase64' in op) this.session.onSpriteSetAddReceived?.(op)
+      else if ('reference' in op) this.session.onMapCreateReceived?.(op)
       else this.session.onProjectOpReceived?.(op)
     }
   }
@@ -183,9 +183,11 @@ class Person {
 /** A map is written to a path that GLib puts together; Node has none. */
 const hasGLibPaths = typeof (GLib as { path_get_dirname?: unknown }).path_get_dirname === 'function'
 
+const PICTURE = () => GLib.file_get_contents('../../games/zelda-like/spritesets/tree-house-cozy.png')[1]
+
 /** Two people whose first map lists a sheet nobody draws with yet. */
 function sharedSheet(byGuest: boolean) {
-  const picture = GLib.file_get_contents('../../games/zelda-like/spritesets/tree-house-cozy.png')[1]
+  const picture = PICTURE()
   const io = { ...IO, writeBinary: () => true, remove: () => true, readBinary: () => picture }
   const people = [false, true].map((isGuest) => new Person(isGuest, 'new', io as unknown as ProjectStoreIo))
   const [host, guest] = people
@@ -195,8 +197,6 @@ function sharedSheet(byGuest: boolean) {
     const ref = { id: 'tiles', type: 'spriteset' as const, firstGid: 1 }
     data.spriteSets = [{ ...ref, path: './spritesets/tiles.json' }]
     theMap(store).spriteSets = [{ ...ref, path: '../spritesets/tiles.json' }]
-    const map = store.resource?.maps.get('map-1')
-    if (map) Object.assign(map, { dropSpriteSet() {}, takeSpriteSets() {} })
   }
   return byGuest ? { deleter: guest, user: host } : { deleter: host, user: guest }
 }
@@ -698,19 +698,9 @@ export default async () => {
 
       await itWithFiles('and it is gone from the copy of a map that was made in that moment', async () => {
         const { deleter, user } = sharedSheet(true)
-        const { resource } = user.store
-        if (!resource) throw new Error('no project')
-        const map = { ...maps().get('map-1'), mapData: { ...theMap(user.store), id: 'copy' } }
-        // The new map is read from its file, which takes longer than the message.
-        resource.loadMap = async (id) => {
-          await new Promise((resolve) => setTimeout(resolve, 5))
-          resource.maps.set(id, map as never)
-          return map as never
-        }
         deleter.store.deleteSpriteSet('tiles')
         user.store.duplicateMap('map-1', 'Copy')
         user.receive()
-        await new Promise((resolve) => setTimeout(resolve, 30))
         expect(user.store.mapDatas().map(({ spriteSets }) => spriteSets ?? [])).toStrictEqual([[], [], []])
       })
 
@@ -730,6 +720,84 @@ export default async () => {
         }
         expect(deleter.notices).toStrictEqual([])
         expect(user.notices.map(({ kind }) => kind)).toStrictEqual(['sheet-deleted'])
+      })
+    })
+
+    await describe('a sheet that was deleted comes back on every map', async () => {
+      const onMaps = ({ store }: Person) =>
+        Object.fromEntries(store.mapDatas().map(({ name, spriteSets = [] }) => [name, spriteSets.map(({ id }) => id)]))
+      const everywhere = { 'map-1': ['tiles'], 'map-2': [], Copy: ['tiles'] }
+      const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
+      const both = async (people: Pair) => {
+        for (let i = 0; i < 4; i++) {
+          for (const person of [people.deleter, people.user]) person.receive()
+          await settle()
+        }
+        return [onMaps(people.deleter), onMaps(people.user)]
+      }
+      type Pair = ReturnType<typeof sharedSheet>
+
+      for (const byGuest of [true, false]) {
+        const who = byGuest ? 'the guest' : 'the host'
+
+        await itWithFiles(`${who}: also on one that was made right before`, async () => {
+          const people = sharedSheet(byGuest)
+          people.deleter.store.duplicateMap('map-1', 'Copy')
+          const offer = people.deleter.store.deleteSpriteSet('tiles')
+          await settle()
+          offer?.undo()
+          expect(await both(people)).toStrictEqual([everywhere, everywhere])
+        })
+
+        await itWithFiles(`${who}: also on one that was away meanwhile`, async () => {
+          const people = sharedSheet(byGuest)
+          const { store } = people.deleter
+          store.duplicateMap('map-1', 'Copy')
+          const id = store.mapDatas()[2]?.id ?? ''
+          const map = store.removeMap(id)
+          const sheet = store.deleteSpriteSet('tiles')
+          map?.undo()
+          expect(onMaps(people.deleter)).toStrictEqual({ 'map-1': [], 'map-2': [], Copy: [] })
+          sheet?.undo()
+          expect(await both(people)).toStrictEqual([everywhere, everywhere])
+        })
+
+        // What the friend does is under way while the sheet goes and comes back.
+        const deeds: Record<string, [Edit, object]> = {
+          'copies a map': [(store) => void store.duplicateMap('map-1', 'Copy'), everywhere],
+          'puts it on another': [
+            (store) => void store.putSheetOnMap('map-2', 'tiles'),
+            { 'map-1': ['tiles'], 'map-2': ['tiles'] },
+          ],
+        }
+        for (const [deed, [act, expected]] of Object.entries(deeds)) {
+          for (const heard of ['before the undo', 'after it']) {
+            await itWithFiles(`${who} deletes, the friend ${deed}, heard of ${heard}`, async () => {
+              const people = sharedSheet(byGuest)
+              const { deleter, user } = people
+              act(user.store)
+              const offer = deleter.store.deleteSpriteSet('tiles')
+              if (heard === 'before the undo') deleter.receive()
+              await settle()
+              offer?.undo()
+              expect(await both(people)).toStrictEqual([expected, expected])
+              expect(deleter.notices).toStrictEqual([])
+            })
+          }
+        }
+      }
+
+      await itWithFiles('but not one that is new and has the same id', async () => {
+        const people = sharedSheet(false)
+        const { deleter, user } = people
+        const data = theSheet(deleter.store)
+        deleter.store.deleteSpriteSet('tiles')
+        user.receive()
+        const image = PICTURE()
+        await deleter.store.importSpriteSet({ data, sourcePath: '', image } as never, { isPack: true })
+        const none = { 'map-1': [], 'map-2': [] }
+        expect(await both(people)).toStrictEqual([none, none])
+        expect(user.data.spriteSets.map(({ id }) => id)).toStrictEqual(['tiles'])
       })
     })
 

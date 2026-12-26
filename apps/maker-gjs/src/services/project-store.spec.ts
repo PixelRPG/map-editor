@@ -125,7 +125,9 @@ function makeProject(data: GameProjectData, maps: MapData[] = []): LoadedProject
     data,
     spriteSets: new Map(),
     maps: new Map(maps.map((mapData) => [mapData.id, { mapData }])),
-    loadMap: async () => {},
+    addMap(mapData: MapData) {
+      this.maps.set(mapData.id, { mapData: structuredClone(mapData) })
+    },
   }
   return {
     projectPath: resource.path,
@@ -2153,8 +2155,8 @@ export default async () => {
 
       expect(id).toBe('copy-of-first')
       expect(data.maps?.[1].name).toBe('Copy of First')
-      // The live resource entry is the host's job — the store only writes.
-      expect(store.mapDatas().map((m) => m.id)).toStrictEqual(['map-1'])
+      // There at once: whoever asks what is on the maps would miss it otherwise.
+      expect(store.mapDatas().map((m) => m.id)).toStrictEqual(['map-1', 'copy-of-first'])
       expect(store.duplicateMap('no-such-map', 'Copy')).toBe(null)
 
       const written = MapFormat.deserialize(io.writes[0].contents)
