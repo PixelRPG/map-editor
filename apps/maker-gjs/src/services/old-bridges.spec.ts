@@ -39,17 +39,19 @@ function game(sheet: SpriteSetData, map: MapData, isCopy = true) {
   const store = {
     resource: { spriteSets: sets },
     mapDatas: () => [map],
-    changeTiles(_id: string, ids: readonly number[], change: (def: Sprite) => void) {
-      const before = structuredClone(set.data)
-      const next = structuredClone(set.data)
-      for (const sprite of next.sprites) if (ids.includes(sprite.id)) change(sprite)
-      set.data = next
-      return {
-        left: () => JSON.stringify(set.data),
-        undo() {
-          set.data = before
-        },
-      }
+    sheets: {
+      changeTiles(_id: string, ids: readonly number[], change: (def: Sprite) => void) {
+        const before = structuredClone(set.data)
+        const next = structuredClone(set.data)
+        for (const sprite of next.sprites) if (ids.includes(sprite.id)) change(sprite)
+        set.data = next
+        return {
+          left: () => JSON.stringify(set.data),
+          undo() {
+            set.data = before
+          },
+        }
+      },
     },
   } as unknown as Parameters<typeof mendOldBridges>[0]
   return {

@@ -273,7 +273,7 @@ export class CastController {
     const before = this._animationsOf(sheetId)
     const put = (draft: SpriteSetData, ids: ReadonlyMap<number, number>) =>
       applyAnimationEdit(draft, (anims) => edit(anims, renumbered(animation, ids)))
-    void this.store.addPictures(sheetId, pictures, put).then((added) => {
+    void this.store.sheets.addPictures(sheetId, pictures, put).then((added) => {
       if (added) this._reportChange(sheetId, change, animation.id, before, added)
     })
   }
@@ -434,7 +434,7 @@ export class CastController {
     edit: (anims: readonly CharacterAnimation[]) => CharacterAnimation[] | null,
     unused: readonly number[] = [],
   ): boolean {
-    const mutated = this.store.mutateSpriteSetData(spriteSetId, (draft) => {
+    const mutated = this.store.sheets.mutateSpriteSetData(spriteSetId, (draft) => {
       if (!applyAnimationEdit(draft, edit)) return false
       draft.sprites = withoutUnusedPictures(draft, unused).sprites
     })

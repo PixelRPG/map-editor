@@ -9,7 +9,7 @@ export function pictureSizes(store: ProjectStore): PictureSizes {
   const hero = async () => standingFigure(await loadPictureSheet(sheetOf(heroSheetId() ?? '')))
   return {
     hero,
-    choose: (id, worldHeight) => void store.setWorldHeight(id, worldHeight),
+    choose: (id, worldHeight) => void store.sheets.setWorldHeight(id, worldHeight),
     async read(id) {
       const data = sheetOf(id)?.data
       if (!data || !isSizedSheet(data)) return null

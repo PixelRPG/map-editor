@@ -1,0 +1,202 @@
+import {
+  type FilePartOp,
+  type FileWantedOp,
+  storedTitle,
+  TITLE_SET_KIND,
+  type TitleConfig,
+  type SoundEntry,
+  licenceFileOf,
+  MAX_FILE_BYTES,
+  namedFiles,
+  projectPathFrom,
+  sanitizeSounds,
+  type ProjectFileKind,
+  type GameProjectResource,
+  SPRITESET_UPDATE_KIND,
+  type ValueOp,
+  type SpriteSetData,
+  type SoundsSetOp,
+} from '@pixelrpg/engine'
+import { FileExchange } from './file-exchange.ts'
+import type { ProjectSyncSession } from './project-store-broadcast.ts'
+import { contentMark, type ProjectStoreIo } from './project-store-persistence.ts'
+
+/** The project folder. Plain text work: the specs run on Node as well, without GLib. */
+const folderOf = ({ path }: GameProjectResource) => path.slice(0, path.lastIndexOf('/')) || '.'
+
+/** What {@link SharedFiles} needs of the open project. */
+export interface SharedFilesHost {
+  io(): ProjectStoreIo
+  resource(): GameProjectResource | null
+  session(): ProjectSyncSession | null
+  /** Everything that was wanted has been dealt with. */
+  done(result: { arrived: readonly string[]; leftOut: readonly string[] }): void
+}
+
+/**
+ * The files of the project that friends give each other: the sounds, licence
+ * texts and the title picture.
+ *
+ * It knows which of them this side may give away, and what of an edit of
+ * somebody else is not taken over because it names a file they were not given.
+ * With several friends it asks each one on their own line for what they told of.
+ */
+export class SharedFiles {
+  /** By line, whoever told of a file has it. */
+  private readonly _files = new Map<string, FileExchange>()
+
+  /**
+   * The files this side named itself or received. Somebody else can name any
+   * file in the folder with an edit, and must not get it for that.
+   */
+  private _mayGive = new Set<string>()
+
+  constructor(private readonly host: SharedFilesHost) {}
+
+  private get io(): ProjectStoreIo {
+    return this.host.io()
+  }
+
+  private get resource(): GameProjectResource | null {
+    return this.host.resource()
+  }
+
+  private get session(): ProjectSyncSession | null {
+    return this.host.session()
+  }
+
+  /** Another project is open: what it names was named here. */
+  open(): void {
+    this._mayGive = new Set(this.named().keys())
+  }
+
+  /** This side has the file by its own doing and may give it. */
+  own(path: string): void {
+    this._mayGive.add(path)
+  }
+
+  /** The session or the project is another: nothing is on its way any more. */
+  restart(): void {
+    this._files.clear()
+  }
+
+  /** The friend on this line is gone. */
+  gone(line: string): void {
+    this._files.get(line)?.close()
+    this._files.delete(line)
+  }
+
+  /** Get those of `paths` that are not here from whoever told of them. */
+  want(paths: Iterable<string>, from?: string): void {
+    this._filesOf(from)?.want(paths)
+  }
+
+  give(op: FileWantedOp, from?: string): void {
+    this._filesOf(from)?.give(op)
+  }
+
+  take(op: FilePartOp, from?: string): void {
+    this._filesOf(from)?.take(op)
+  }
+
+  /** The files the project names right now. */
+  named(): Map<string, ProjectFileKind> {
+    const resource = this.resource
+    if (!resource?.data) return new Map()
+    const sets = (resource.data.spriteSets ?? []).flatMap(({ id, path }) => {
+      const data = resource.spriteSets.get(id)?.data
+      return data ? [{ path, data }] : []
+    })
+    return namedFiles(resource.data, sets)
+  }
+
+  private _filesOf(from = ''): FileExchange | null {
+    const { session, resource } = this
+    const line = session?.isGuest ? '' : from
+    if (!session || !resource) return null
+    const files = this._files.get(line) ?? this._fileExchange(session, resource, line)
+    this._files.set(line, files)
+    return files
+  }
+
+  private _fileExchange(session: ProjectSyncSession, resource: GameProjectResource, line: string): FileExchange {
+    const folder = folderOf(resource)
+    return new FileExchange({
+      send: (build) => session.sendProjectOp(build, line || undefined),
+      awaited: (path) => {
+        for (const other of this._files.values()) {
+          const here = other.awaited(path)
+          if (here) return here
+        }
+        return null
+      },
+      named: () => this.named(),
+      has: (path) => this.io.exists(`${folder}/${path}`),
+      read: (path, kind) => (this._mayGive.has(path) ? this.io.readInFolder(folder, path, MAX_FILE_BYTES[kind]) : null),
+      store: (path, bytes) => {
+        const isStored = this.io.addInFolder(folder, path, bytes)
+        if (isStored) this._mayGive.add(path)
+        return isStored
+      },
+      done: (result) => this.host.done(result),
+    })
+  }
+
+  /**
+   * An edit of somebody else names a file that lies here and that this side
+   * never named. Such a name is not taken over: once saved, it would look like
+   * one of our own the next time the game is opened. Except when the mark in the
+   * name fits what lies here: then they have the same file already.
+   */
+  private _isNotTheirs(path: string | null | undefined): boolean {
+    const resource = this.resource
+    const inside = path && resource ? projectPathFrom('', path) : null
+    if (!resource || !inside || this._mayGive.has(inside)) return false
+    if (!this.io.exists(`${folderOf(resource)}/${inside}`)) return false
+    const mark = /^(?:sounds|title)\/.*-([0-9a-f]{16})\.\w+$/.exec(inside)?.[1]
+    const bytes = mark ? this.io.readInFolder(folderOf(resource), inside, MAX_FILE_BYTES.sound) : null
+    if (bytes && contentMark(bytes) === mark) {
+      this._mayGive.add(inside)
+      return false
+    }
+    console.warn(`[ProjectStore] Somebody else's edit names "${inside}", which lies here: not taken over`)
+    return true
+  }
+
+  /** What the peer sends of a sheet names no file of ours that it was not given. */
+  theirValue(op: ValueOp): ValueOp {
+    if (op.kind === TITLE_SET_KIND) {
+      const { title, before } = op.payload
+      return { ...op, payload: { ...(before === undefined ? {} : { before }), title: this._theirTitle(title) } }
+    }
+    if (op.kind !== SPRITESET_UPDATE_KIND) return op
+    const { data, before } = op.payload
+    const payload = { data: this.theirSheet(data), ...(before ? { before: this.theirSheet(before) } : {}) }
+    return { ...op, payload }
+  }
+
+  theirSoundsSet(op: SoundsSetOp): SoundsSetOp {
+    const { sounds, before } = op.payload
+    const payload = { sounds: this._theirSounds(sounds), ...(before ? { before: this._theirSounds(before) } : {}) }
+    return { ...op, payload }
+  }
+
+  theirSheet(data: SpriteSetData): SpriteSetData {
+    if (!this._isNotTheirs(licenceFileOf(`spritesets/${data.id}.json`, data))) return data
+    const { licenseFile: _, ...properties } = data.properties ?? {}
+    return { ...data, properties }
+  }
+
+  private _theirSounds(sounds: readonly SoundEntry[]): SoundEntry[] {
+    return sanitizeSounds(sounds)
+      .filter(({ path }) => !this._isNotTheirs(path))
+      .map(({ licenseFile, ...sound }) =>
+        licenseFile === undefined || this._isNotTheirs(licenseFile) ? sound : { ...sound, licenseFile },
+      )
+  }
+
+  private _theirTitle(title: TitleConfig | null): TitleConfig | null {
+    const stored = storedTitle(title)
+    return this._isNotTheirs(stored?.image?.path) ? storedTitle({ skip: stored?.skip }) : stored
+  }
+}

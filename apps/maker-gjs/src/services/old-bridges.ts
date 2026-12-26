@@ -1,6 +1,7 @@
 import type { MapData, SpriteSetData } from '@pixelrpg/engine'
 
 import type { ProjectStore } from './project-store.ts'
+import type { SheetEdits } from './sheet-edits.ts'
 import type { SearchedSet } from './starter-names.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
@@ -53,7 +54,7 @@ export function oldBridges(
 
 /** Make them what the starter's are today. Answers the way back, or `null` when there was nothing to do. */
 export function mendOldBridges(
-  store: Pick<ProjectStore, 'resource' | 'mapDatas' | 'changeTiles'>,
+  store: Pick<ProjectStore, 'resource' | 'mapDatas'> & { readonly sheets: Pick<SheetEdits, 'changeTiles'> },
   starterOf: FindStarter,
 ): UndoOffer | null {
   const sets = store.resource?.spriteSets
@@ -61,7 +62,7 @@ export function mendOldBridges(
   const offers = oldBridges(sets, store.mapDatas(), starterOf).flatMap(({ spriteSetId, tileIds }) => {
     const { data = null, path = '' } = sets.get(spriteSetId) ?? {}
     const today = new Map((data && starterOf({ data, path }))?.sprites.map((sprite) => [sprite.id, sprite]))
-    const offer = store.changeTiles(spriteSetId, tileIds, (def) => {
+    const offer = store.sheets.changeTiles(spriteSetId, tileIds, (def) => {
       delete def.solid
       def.tileProperties = { ...today.get(def.id)?.tileProperties }
     })

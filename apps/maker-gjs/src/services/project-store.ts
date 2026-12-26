@@ -34,9 +34,7 @@ import {
   applyStartupSet,
   applyTitleSet,
   storedTitle,
-  TITLE_SET_KIND,
   type TitleConfig,
-  type ColliderShape,
   type ComponentSpecRegistry,
   newText,
   SOUNDS_SET_KIND,
@@ -60,7 +58,6 @@ import {
   copyRecord,
   editedValue,
   effectiveComponentRegistry,
-  effectiveLanguages,
   projectHasSimpleViewHiddenContent,
   type EntityDefinition,
   type ImageReference,
@@ -70,22 +67,17 @@ import {
   isSkinFile,
   isSkinFilePath,
   licenceFileOf,
-  MAX_FILE_BYTES,
   MAX_SKIN_FILE_BYTES,
-  namedFiles,
   projectPathFrom,
   receivedFile,
   receivedSkinFile,
   resolveText,
-  sanitizeSounds,
   resolveUiSkin,
-  type ProjectFileKind,
   type SkinPicturePayload,
   type TextLanguages,
   UI_SET_KIND,
   type UiSetPayload,
   type ProjectLanguages,
-  CollisionPreset,
   type Engine,
   type GameProjectData,
   type GameProjectResource,
@@ -108,44 +100,31 @@ import {
   type ValueOp,
   type ValueRef,
   valueRefOf,
-  type NewSheetPicture,
   type SpriteSetAddPayload,
   type SpriteSetData,
   type SpriteSetReference,
   SpriteSetResource,
-  type SheetPiece,
-  type TerrainData,
   textLanguages,
   withGameSystemConfig,
   withGameSystemEnabled,
-  writableCollisionPreset,
   ENTITY_UPSERT_KIND,
   ENTITY_REMOVE_KIND,
   PLAYER_SET_KIND,
   isRecordOp,
   isSameValue,
-  bytesToBase64,
-  freePictureIds,
-  grownSheet,
   isValueOp,
-  pngSize,
   projectDigest,
   projectMetaOf,
   type Command,
   type Overruled,
   withPayloadValue,
-  differences,
   type LostEdit,
-  type ObjectPlacement,
   type LocalizedText,
   removedUnder,
-  resolvePlacementDefinition,
   writtenOver,
   writtenOverOnMap,
   type Properties,
   type GameSystemSettings,
-  type SoundsSetOp,
-  RecordOrder,
   type RecordOp,
   type ResizeMapCommand,
   gameNamed,
@@ -157,14 +136,12 @@ import {
   withNameText,
   withTypedName,
 } from '@pixelrpg/engine'
-import type { NewPicture, SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
+import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { importedSound, soundChoices, soundFileExtension } from '@pixelrpg/gjs/sound-picker'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
 import { EVERY_TEMPLATE } from './entity-templates.ts'
-import { FileExchange } from './file-exchange.ts'
 import { asPng } from './png-file.ts'
-import { isAboutWords, RecentWords, textsOf } from './recent-words.ts'
 import type { ComponentRefOptions } from '@pixelrpg/gjs'
 import { soundsStillPlayed } from './sound-bank-edit.ts'
 import { SoundPreview } from './sound-preview.ts'
@@ -220,12 +197,10 @@ import {
   broadcastProjectMeta,
   broadcastSpriteSetAdd,
   broadcastSpriteSetRemove,
-  broadcastSpriteSetUpdate,
   broadcastStartupSet,
   broadcastTitle,
   type ProjectOpSender,
   type ProjectSyncSession,
-  type SharedRecord,
 } from './project-store-broadcast.ts'
 import {
   buildRefOptions,
@@ -278,17 +253,14 @@ import {
 } from './project-store-persistence.ts'
 import {
   buildImportedSpriteSetData,
-  draftSpriteSetData,
   orderSpriteSetReferences,
-  type TerrainTileWrite,
   uniqueIdFrom,
   withImagePath,
-  writeTileBridge,
-  writeTileCollision,
-  writeTerrainTiles,
-  writeTileShapes,
-  writeTileSurface,
 } from './project-store-sprite-sets.ts'
+import { SheetEdits } from './sheet-edits.ts'
+import { overruledNotice, removedNotice, writtenOverNotice } from './lost-words.ts'
+import { SessionLines } from './session-lines.ts'
+import { SharedFiles } from './shared-files.ts'
 import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
 import { namesFollowLanguage, speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -303,9 +275,6 @@ export type { EntityLibraryChangeSource, ProjectStoreEvents, ProjectStoreNotice 
 /** Numbers kept free behind a sheet whose file is missing: nobody knows how many tiles it has when it is back. */
 const UNREAD_SHEET_SPAN = 4096
 
-/** The project folder. Plain text work: the specs run on Node as well, without GLib. */
-const folderOf = ({ path }: GameProjectResource) => path.slice(0, path.lastIndexOf('/')) || '.'
-
 /** The two ways to a sound that is not in the bank yet: a file, and the microphone. */
 export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
 
@@ -317,8 +286,8 @@ export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
  *   - persistence of `game-project.json` + `spritesets/<id>.json`
  *     (atomic Gio writes via `project-store-persistence.ts`),
  *   - every `entityLibrary` / `playerActorId` mutation,
- *   - sprite-set CRUD (import / delete / rename / reorder / descriptor
- *     mutation) including the on-disk `<id>.png` + `<id>.json` pair,
+ *   - sprite-set CRUD (import / delete / reorder here, edits of one sheet
+ *     in {@link SheetEdits}) including the on-disk `<id>.png` + `<id>.json` pair,
  *   - map CRUD (create / duplicate / rename / delete / start map)
  *     including the on-disk `maps/<id>.json`,
  *   - the collab broadcast for all of the above
@@ -329,9 +298,11 @@ export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
  *
  * The class itself is the coordinator: it holds the state, the write
  * ORDER and the event emission. The decisions each step makes are pure
- * module functions in the three `project-store-*` siblings (data
- * transforms, wire construction, disk paths) so they unit-test without
- * a project, a session or a filesystem.
+ * module functions in the `project-store-*` siblings and `lost-words.ts`
+ * (data transforms, wire construction, disk paths, what a person is told)
+ * so they unit-test without a project, a session or a filesystem. What has
+ * state of its own that nobody else needs is a part: {@link SheetEdits},
+ * {@link SharedFiles} and {@link SessionLines}.
  *
  * Every mutation follows the same sequence: mutate the in-memory
  * `GameProjectData` (via the engine's idempotent `apply*` functions),
@@ -356,33 +327,57 @@ export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
  *   a file that does not exist here. A rename writes the EXISTING file
  *   best-effort instead (the name already lives in the project file).
  * - `spritesets/<id>.json` (descriptor CONTENT — name, animations, tile
- *   properties): write-then-commit via {@link _commitSpriteSet}. The
- *   next descriptor is built as a detached object, serialised + written
- *   FIRST, and only replaces the live one once the write succeeded.
- *   A rejected or unwritable edit therefore persists nothing,
- *   broadcasts nothing and emits nothing. Broadcasting a descriptor we
- *   could not save would put peers and disk permanently out of step,
- *   and this path is reachable from an inbound peer chunk, not just
- *   from local UI.
- *
- * Every descriptor write path goes through {@link _commitSpriteSet} —
- * a new one that hand-rolls its own persist re-opens the exact drift
- * this class exists to prevent. `project-store.spec.ts` keeps a
- * table-driven guard over that family; extend it with the path.
+ *   properties) and the picture beside it: write-then-commit, see
+ *   {@link SheetEdits}.
  */
 export class ProjectStore {
   private _project: LoadedProject | null = null
-  /**
-   * Active collab session, when one is live. Set by the host window on
-   * session start/stop. While set, every local mutation also broadcasts
-   * the matching `__project/*` op so peers stay in sync; inbound ops
-   * arrive via the sinks registered in {@link setCollabSession}. Null in
-   * solo editing (the common case) — then mutations only persist locally.
-   */
-  private _session: ProjectSyncSession | null = null
   private readonly _events = new TypedEmitter<ProjectStoreEvents>()
 
-  constructor(private readonly io: ProjectStoreIo = DEFAULT_PROJECT_STORE_IO) {}
+  /** Every edit of a sheet that is there. Which sheets there are is decided here. */
+  readonly sheets: SheetEdits
+  private readonly _files: SharedFiles
+  private readonly _lines: SessionLines
+
+  constructor(private readonly io: ProjectStoreIo = DEFAULT_PROJECT_STORE_IO) {
+    this._lines = new SessionLines({
+      data: () => this.data,
+      isWritingOver: () => this.isWritingOver(),
+    })
+    this._files = new SharedFiles({
+      io: () => this.io,
+      resource: () => this.resource,
+      session: () => this._session,
+      done: ({ arrived, leftOut }) => {
+        // It was built while they were missing.
+        if (arrived.length > 0) this._forgetPreview()
+        const picture = this.title()?.image?.path
+        if (picture && arrived.includes(picture)) this._events.emit('maps-changed', { startupChanged: true })
+        if (leftOut.length > 0)
+          this._events.emit('notice', { kind: 'files-left-out', names: leftOut.map(this._fileName) })
+      },
+    })
+    this.sheets = new SheetEdits(
+      {
+        io: () => this.io,
+        resource: () => this.resource,
+        paths: (id) => this._spriteSetPaths(id),
+        out: () => this._out,
+        pictureTurn: () => this._session?.pictureTurn ?? null,
+      },
+      this._events,
+    )
+  }
+
+  /** Active collab session, `null` in solo editing. Set by the host window, see {@link setCollabSession}. */
+  private get _session(): ProjectSyncSession | null {
+    return this._lines.session
+  }
+
+  /** The way out for every `__project/*` edit, `null` without a session: then mutations only persist locally. */
+  private get _out(): ProjectOpSender | null {
+    return this._lines.out
+  }
 
   /** Subscribe to a store event. Returns an unsubscribe closure. */
   on<K extends keyof ProjectStoreEvents>(event: K, listener: (payload: ProjectStoreEvents[K]) => void): () => void {
@@ -420,8 +415,8 @@ export class ProjectStore {
    */
   setProject(project: LoadedProject | null): void {
     this._project = project
-    for (const order of this._orders.values()) order.open(this.data, this._session?.recordStart)
-    this._mayGive = new Set(this._namedFiles().keys())
+    this._lines.open()
+    this._files.open()
     this._unsaved = null
     this._deletedSheets.clear()
     this._deletedThings.clear()
@@ -448,25 +443,9 @@ export class ProjectStore {
    */
   setCollabSession(session: ProjectSyncSession | null): void {
     if (session !== this._session) {
-      this._session = session
-      this._orders.clear()
-      // Now: it keeps the game as the host has it, without what is done here from now on.
-      if (session?.isGuest) this._order()
+      this._lines.attach(session)
     }
     this._refreshSessionSinks()
-  }
-
-  /** By line: a host counts with every guest on its own. */
-  private readonly _orders = new Map<string, RecordOrder>()
-
-  private _order(from = ''): RecordOrder {
-    const line = this._session?.isGuest ? '' : from
-    const known = this._orders.get(line)
-    if (known) return known
-    const order = new RecordOrder(this._session?.isGuest ?? false)
-    order.open(this.data, this._session?.recordStart)
-    this._orders.set(line, order)
-    return order
   }
 
   /**
@@ -479,34 +458,6 @@ export class ProjectStore {
 
   /** Whether what is being stored now was typed over words of the friend. The window knows, it has the fields. */
   isWritingOver: () => boolean = () => false
-  /** What was written here lately: only of these words it is news that they are gone. */
-  private readonly _written = new RecentWords()
-
-  /** The way out for every `__project/*` edit: past {@link _order}, which counts them. `null` without a session. */
-  private get _out(): ProjectOpSender | null {
-    const session = this._session
-    if (!session) return null
-    return {
-      sendProjectOp: (build) =>
-        session.sendProjectOp((stamp) => {
-          const op = this._order(stamp.to).sent(build(stamp))
-          if (isRecordOp(op) || isValueOp(op)) this._written.add(textsOf(writtenOver(op)?.changes, op.payload))
-          return this.isWritingOver() ? { ...op, over: true } : op
-        }),
-    }
-  }
-
-  /** Host only: what came by the line `from` is in our game now, and the other guests get it in this place of the order. */
-  private _passOn(op: ProjectOp, from: string | undefined): void {
-    if (from === undefined) return
-    this._session?.passOn?.(from, ({ peerId, seq, to = '', by }) => {
-      const knew = this._order(from).firstUnseen(op, to)
-      const { knew: _, ...edit } = op
-      const passed = { ...edit, peerId, seq, by: by ?? op.peerId, ...(knew === undefined ? {} : { knew }) } as ProjectOp
-      return this._order(to).sent(passed, { line: from, seq: op.seq })
-    })
-  }
-
   /**
    * Register (or clear) the inbound project-op sinks on the active
    * session. Sinks are registered ONLY once a project is present so the
@@ -516,7 +467,7 @@ export class ProjectStore {
    * session) the sinks are cleared, returning the session to buffering.
    */
   private _refreshSessionSinks(): void {
-    this._files.clear()
+    this._files.restart()
     if (!this._session) return
     bindProjectSinks(
       this._session,
@@ -527,32 +478,18 @@ export class ProjectStore {
             mapCreate: (payload) => this.applyRemoteMapCreate(payload),
             skinPicture: (payload) => this.applyRemoteSkinPicture(payload),
             closedMaps: this._closedMaps(this._project.resource),
-            projectRecord: this._sharedRecord(this._project.resource.data),
+            projectRecord: this._lines.sharedRecord(this._project.resource.data, {
+              valueNow: (ref) => this._valueNow(ref),
+              isLoading: () => this._sheetsLoading.size > 0 || this._mapsLoading.size > 0,
+              gone: (line) => this._files.gone(line),
+            }),
             isWritingOver: () => this.isWritingOver(),
             mapWrittenOver: (mapId, command) => this._mapWrittenOver(mapId, command),
             mapEditLost: (lost) => this._sayRemoved(lost),
           }
         : null,
     )
-    if (this._session.isGuest) this._filesOf()?.want(this._namedFiles().keys())
-  }
-
-  private _sharedRecord(data: GameProjectData): SharedRecord {
-    const [sheets, maps] = [this._sheetsLoading, this._mapsLoading]
-    return {
-      digest: (line) => this._order(line).digest(data, (ref) => this._valueNow(ref)),
-      counts: (line) => this._order(line).counts,
-      get isLoading() {
-        return sheets.size > 0 || maps.size > 0
-      },
-      shared: (line) => this._order(line).shared(),
-      confirm: (seen, line) => this._order(line).confirm(seen),
-      gone: (line) => {
-        this._orders.delete(line)
-        this._files.get(line)?.close()
-        this._files.delete(line)
-      },
-    }
+    if (this._session.isGuest) this._files.want(this._files.named().keys())
   }
 
   private _closedMaps(resource: GameProjectResource) {
@@ -658,100 +595,6 @@ export class ProjectStore {
   /** Whether `command` still is what an undo on this map would take back. */
   isNewestStep(mapId: string, command: ResizeMapCommand): boolean {
     return this._project?.editHistories.newest(mapId) === command
-  }
-
-  /** Gets and gives the sounds, licence texts and the title picture while a session is on. */
-  /** By line, like {@link _orders}: whoever told of a file has it. */
-  private readonly _files = new Map<string, FileExchange>()
-
-  private _filesOf(from = ''): FileExchange | null {
-    const line = this._session?.isGuest ? '' : from
-    const { _session: session, resource } = this
-    if (!session || !resource) return null
-    const files = this._files.get(line) ?? this._fileExchange(session, resource, line)
-    this._files.set(line, files)
-    return files
-  }
-
-  /**
-   * The files this side named itself or received. Somebody else can name any
-   * file in the folder with an edit, and must not get it for that.
-   */
-  private _mayGive = new Set<string>()
-
-  /**
-   * An edit of somebody else names a file that lies here and that this side
-   * never named. Such a name is not taken over: once saved, it would look like
-   * one of our own the next time the game is opened. Except when the mark in the
-   * name fits what lies here: then they have the same file already.
-   */
-  private _isNotTheirs(path: string | null | undefined): boolean {
-    const resource = this.resource
-    const inside = path && resource ? projectPathFrom('', path) : null
-    if (!resource || !inside || this._mayGive.has(inside)) return false
-    if (!this.io.exists(`${folderOf(resource)}/${inside}`)) return false
-    const mark = /^(?:sounds|title)\/.*-([0-9a-f]{16})\.\w+$/.exec(inside)?.[1]
-    const bytes = mark ? this.io.readInFolder(folderOf(resource), inside, MAX_FILE_BYTES.sound) : null
-    if (bytes && contentMark(bytes) === mark) {
-      this._mayGive.add(inside)
-      return false
-    }
-    console.warn(`[ProjectStore] Somebody else's edit names "${inside}", which lies here: not taken over`)
-    return true
-  }
-
-  private _theirSounds(sounds: readonly SoundEntry[]): SoundEntry[] {
-    return sanitizeSounds(sounds)
-      .filter(({ path }) => !this._isNotTheirs(path))
-      .map(({ licenseFile, ...sound }) =>
-        licenseFile === undefined || this._isNotTheirs(licenseFile) ? sound : { ...sound, licenseFile },
-      )
-  }
-
-  private _theirSheet(data: SpriteSetData): SpriteSetData {
-    if (!this._isNotTheirs(licenceFileOf(`spritesets/${data.id}.json`, data))) return data
-    const { licenseFile: _, ...properties } = data.properties ?? {}
-    return { ...data, properties }
-  }
-
-  private _fileExchange(session: ProjectSyncSession, resource: GameProjectResource, line: string): FileExchange {
-    const folder = folderOf(resource)
-    return new FileExchange({
-      send: (build) => session.sendProjectOp(build, line || undefined),
-      awaited: (path) => {
-        for (const other of this._files.values()) {
-          const here = other.awaited(path)
-          if (here) return here
-        }
-        return null
-      },
-      named: () => this._namedFiles(),
-      has: (path) => this.io.exists(`${folder}/${path}`),
-      read: (path, kind) => (this._mayGive.has(path) ? this.io.readInFolder(folder, path, MAX_FILE_BYTES[kind]) : null),
-      store: (path, bytes) => {
-        const isStored = this.io.addInFolder(folder, path, bytes)
-        if (isStored) this._mayGive.add(path)
-        return isStored
-      },
-      done: ({ arrived, leftOut }) => {
-        // It was built while they were missing.
-        if (arrived.length > 0) this._forgetPreview()
-        const picture = this.title()?.image?.path
-        if (picture && arrived.includes(picture)) this._events.emit('maps-changed', { startupChanged: true })
-        if (leftOut.length > 0)
-          this._events.emit('notice', { kind: 'files-left-out', names: leftOut.map(this._fileName) })
-      },
-    })
-  }
-
-  private _namedFiles(): Map<string, ProjectFileKind> {
-    const resource = this.resource
-    if (!resource?.data) return new Map()
-    const sets = (resource.data.spriteSets ?? []).flatMap(({ id, path }) => {
-      const data = resource.spriteSets.get(id)?.data
-      return data ? [{ path, data }] : []
-    })
-    return namedFiles(resource.data, sets)
   }
 
   /** What a person knows a file of the project by. */
@@ -1247,9 +1090,9 @@ export class ProjectStore {
   setSounds(sounds: readonly SoundEntry[]): void {
     const data = this.data
     if (!data) return
-    const [filesBefore, before] = [this._namedFiles(), data.sounds ?? []]
+    const [filesBefore, before] = [this._files.named(), data.sounds ?? []]
     const stored = applySoundsSet(data, sounds)
-    for (const path of this._namedFiles().keys()) if (!filesBefore.has(path)) this._mayGive.add(path)
+    for (const path of this._files.named().keys()) if (!filesBefore.has(path)) this._files.own(path)
     this._persistProject()
     broadcastSounds(this._out, stored, before)
     this._events.emit('sounds-changed', undefined)
@@ -1606,7 +1449,7 @@ export class ProjectStore {
       this._events.emit('notice', { kind: 'image-copy-failed' })
       return null
     }
-    this._mayGive.add(path)
+    this._files.own(path)
     return { id: name, type: 'image', path }
   }
 
@@ -1629,43 +1472,41 @@ export class ProjectStore {
     } else if (isValueOp(op)) {
       this._applyRemoteValue(op, from)
     } else if (op.kind === SPRITESET_REMOVE_KIND) {
-      if (this._applyRemoteSpriteSetRemove(op.payload.spriteSetId)) this._passOn(op, from)
+      if (this._applyRemoteSpriteSetRemove(op.payload.spriteSetId)) this._lines.passOn(op, from)
     } else if (op.kind === MAP_EDITOR_DATA_KIND) {
       this._applyRemoteMapEditorData(op.payload)
-      this._passOn(op, from)
+      this._lines.passOn(op, from)
     } else if (op.kind === FILE_WANTED_KIND) {
-      this._filesOf(from)?.give(op)
+      this._files.give(op, from)
     } else if (op.kind === FILE_PART_KIND) {
-      this._filesOf(from)?.take(op)
+      this._files.take(op, from)
     } else if (op.kind === MAP_REMOVE_KIND) {
-      const renamed = this._order(from).renamedUnder(op)
-      const isRemoved = this._applyMapRemoval(op.payload.mapId, true, () => this._passOn(op, from))
+      const renamed = this._lines.order(from).renamedUnder(op)
+      const isRemoved = this._applyMapRemoval(op.payload.mapId, true, () => this._lines.passOn(op, from))
       if (isRemoved && renamed) this._sayRemoved(renamed)
     }
   }
 
   /** An edit of the project record: things, items, routines, tasks, flags and the settings beside them. */
   private _applyRemoteRecord(data: GameProjectData, op: RecordOp, from?: string): void {
-    const filesBefore = op.kind === SOUNDS_SET_KIND ? this._namedFiles() : null
+    const filesBefore = op.kind === SOUNDS_SET_KIND ? this._files.named() : null
     const soundsBefore = this.sounds()
-    const taken = op.kind === SOUNDS_SET_KIND ? this._theirSoundsSet(op) : op
+    const taken = op.kind === SOUNDS_SET_KIND ? this._files.theirSoundsSet(op) : op
     const lost = this._lost()
-    const order = this._order(from)
+    const order = this._lines.order(from)
     const isChanged = order.receive(data, taken, lost.tell)
-    this._passOn(op, from)
+    this._lines.passOn(op, from)
     if (!isChanged) return
     this._persistProject()
     this._emitRecordChange(data, op)
     if (!order.isOurLoss(op) || !lost.say()) this._writtenOver(op)
     for (const one of removedUnder(op, order.unseenBy(op))) this._sayRemoved(one)
     if (op.kind === SOUNDS_SET_KIND) this._keepPlayedSounds(soundsBefore)
-    if (filesBefore) this._filesOf(from)?.want([...this._namedFiles().keys()].filter((path) => !filesBefore.has(path)))
-  }
-
-  private _theirSoundsSet(op: SoundsSetOp): SoundsSetOp {
-    const { sounds, before } = op.payload
-    const payload = { sounds: this._theirSounds(sounds), ...(before ? { before: this._theirSounds(before) } : {}) }
-    return { ...op, payload }
+    if (filesBefore)
+      this._files.want(
+        [...this._files.named().keys()].filter((path) => !filesBefore.has(path)),
+        from,
+      )
   }
 
   /** A sound the peer deleted and something here plays goes back to both: they could not know. */
@@ -1685,10 +1526,9 @@ export class ProjectStore {
     return {
       tell: (one: Overruled) => void all.push(one),
       say: (): boolean => {
-        if (all.length === 0) return false
-        const { was = '', next = '' } = all.find(isAboutWords) ?? {}
-        this._events.emit('notice', { kind: 'overruled', words: String(was), theirs: String(next) })
-        return true
+        const notice = overruledNotice(all)
+        if (notice) this._events.emit('notice', notice)
+        return notice !== null
       },
     }
   }
@@ -1761,18 +1601,18 @@ export class ProjectStore {
     }
     const now = this._valueNow(ref)
     const lost = this._lost()
-    const order = this._order(from)
-    const edited = order.receiveValue(now, this._theirValue(op), lost.tell)
-    this._passOn(op, from)
+    const order = this._lines.order(from)
+    const edited = order.receiveValue(now, this._files.theirValue(op), lost.tell)
+    this._lines.passOn(op, from)
     const next = ref.what === 'map-sheets' ? this._withoutDeleted(edited, now) : edited
     if (isSameValue(now, next)) return
-    const oldPicture = op.kind === SPRITESET_UPDATE_KIND ? this._takeTheirPictures(op.payload, now, next) : null
+    const oldPicture = op.kind === SPRITESET_UPDATE_KIND ? this.sheets.takeTheirPictures(op.payload, now, next) : null
     if (!this._putValue(ref, next)) {
       if (ref.what === 'start-map') this._tellStart()
-      if (oldPicture) this._putPictureBack(ref.id, oldPicture)
+      if (oldPicture) this.sheets.putPictureBack(ref.id, oldPicture)
       return
     }
-    if (oldPicture) void this._reloadPictures(ref.id)
+    if (oldPicture) void this.sheets.reloadPictures(ref.id)
     if (ref.what === 'title') this._wantTitlePicture(from)
     if (!order.isOurLoss(op) || !lost.say()) this._writtenOver(op)
   }
@@ -1816,13 +1656,13 @@ export class ProjectStore {
     if (!over) return
     // What was there before comes from the friend's app too.
     const back = isValueOp(over.back)
-      ? this._theirValue(over.back)
+      ? this._files.theirValue(over.back)
       : over.back.kind === SOUNDS_SET_KIND
-        ? this._theirSoundsSet(over.back)
+        ? this._files.theirSoundsSet(over.back)
         : over.back
     this._sayWrittenOver(
       over.changes,
-      (words) => this._written.has(words),
+      (words) => this._lines.hasWritten(words),
       () => this._takeBack(back),
     )
   }
@@ -1842,10 +1682,8 @@ export class ProjectStore {
     isOurs: (words: string) => boolean,
     takeMine: () => void,
   ): void {
-    const lost = changes.find((change) => isAboutWords(change) && isOurs(String(change.was)))
-    if (!lost) return
-    const { was, next = '' } = lost
-    this._events.emit('notice', { kind: 'overruled', words: String(was), theirs: String(next), takeMine })
+    const notice = writtenOverNotice(changes, isOurs, takeMine)
+    if (notice) this._events.emit('notice', notice)
   }
 
   /** Whether the friend's edit is what holds here now. A later one of ours may have been on its way. */
@@ -1854,7 +1692,7 @@ export class ProjectStore {
     if (!data) return false
     if (isValueOp(op)) {
       const now = this._valueNow(valueRefOf(op))
-      return isSameValue(now, editedValue(now, this._theirValue(op)))
+      return isSameValue(now, editedValue(now, this._files.theirValue(op)))
     }
     const theirs = copyRecord(data) as GameProjectData
     applyRecordOp(theirs, op)
@@ -1862,29 +1700,8 @@ export class ProjectStore {
   }
 
   /** The friend removed what was changed here before they could see it. */
-  private _sayRemoved({ what, changes }: LostEdit): void {
-    // The other way round, `was` is what was written here.
-    const words = changes
-      .flatMap(({ before, after }) => differences(this._asSeen(after), this._asSeen(before ?? withoutOwnWords(after))))
-      .filter(isAboutWords)
-      .map(({ was }) => String(was))
-    this._events.emit('notice', {
-      kind: 'removed-under',
-      name: this._nameOf(what),
-      words: [...new Set(words)].join('\n'),
-    })
-  }
-
-  /** A thing of a map as its page shows it: what it has of its own, over what its kind says. */
-  private _asSeen(what: unknown): unknown {
-    return isPlacement(what) ? (resolvePlacementDefinition(what, this.entities()) ?? what) : what
-  }
-
-  /** What a person calls a record, or a thing, zone or layer of a map. */
-  private _nameOf(what: unknown): string {
-    const { name, title } = this._asSeen(what) as { name?: LocalizedText; title?: LocalizedText }
-    const { default: locale } = effectiveLanguages(this.data?.languages)
-    return resolveText(name ?? title, locale, locale)
+  private _sayRemoved(lost: LostEdit): void {
+    this._events.emit('notice', removedNotice(lost, this.data))
   }
 
   /** Do an edit that puts words back, here and at the friend's, who hears of it in turn. */
@@ -1916,23 +1733,6 @@ export class ProjectStore {
     } finally {
       this.isWritingOver = before
     }
-  }
-
-  /** What the peer sends of a sheet names no file of ours that it was not given. */
-  private _theirValue(op: ValueOp): ValueOp {
-    if (op.kind === TITLE_SET_KIND) {
-      const { title, before } = op.payload
-      return { ...op, payload: { ...(before === undefined ? {} : { before }), title: this._theirTitle(title) } }
-    }
-    if (op.kind !== SPRITESET_UPDATE_KIND) return op
-    const { data, before } = op.payload
-    const payload = { data: this._theirSheet(data), ...(before ? { before: this._theirSheet(before) } : {}) }
-    return { ...op, payload }
-  }
-
-  private _theirTitle(title: TitleConfig | null): TitleConfig | null {
-    const stored = storedTitle(title)
-    return this._isNotTheirs(stored?.image?.path) ? storedTitle({ skip: stored?.skip }) : stored
   }
 
   private _valueNow({ what, id }: ValueRef): unknown {
@@ -1970,7 +1770,7 @@ export class ProjectStore {
       case 'title':
         return this._putTitle(value as TitleConfig | null)
       case 'sheet':
-        return this._putTheirSheet(id, value as SpriteSetData)
+        return this.sheets.putTheirSheet(id, value as SpriteSetData)
     }
   }
 
@@ -2034,7 +1834,7 @@ export class ProjectStore {
   /** The friend's picture is a file of its own, which is not here yet. */
   private _wantTitlePicture(from?: string): void {
     const picture = this.title()?.image?.path
-    if (picture) this._filesOf(from)?.want([picture])
+    if (picture) this._files.want([picture], from)
   }
 
   /**
@@ -2162,7 +1962,11 @@ export class ProjectStore {
       console.warn('[ProjectStore] Failed to write peer sprite-set image:', paths.image)
       return false
     }
-    writeSpriteSetDescriptor(this.io, paths.descriptor, withImagePath(this._theirSheet(payload.data), paths.imageFile))
+    writeSpriteSetDescriptor(
+      this.io,
+      paths.descriptor,
+      withImagePath(this._files.theirSheet(payload.data), paths.imageFile),
+    )
     // gid space is per-peer; the sender's value may collide with ours, so we
     // assign our own. On re-apply REUSE the existing firstGid — recomputing
     // would shift it (once the set's sprites are loaded `_nextFirstGid` counts
@@ -2183,80 +1987,10 @@ export class ProjectStore {
       if (this._sheetsLoading.get(id) === loading) this._sheetsLoading.delete(id)
       this._events.emit('sprite-sets-changed', { spriteSetId: id })
       const licence = licenceFileOf(`spritesets/${id}.json`, payload.data)
-      if (licence) this._filesOf(from)?.want([licence])
+      if (licence) this._files.want([licence], from)
       if (this._deletedSheets.delete(id))
         this._events.emit('notice', { kind: 'sheet-back', name: payload.data.name || id })
     })()
-    return true
-  }
-
-  /**
-   * Put the pictures a peer added into our picture of the sheet, before the
-   * descriptor names them. Answers what the picture was when it is another one now.
-   */
-  private _takeTheirPictures(
-    { pictures = [] }: { pictures?: readonly NewSheetPicture[] },
-    now: unknown,
-    next: unknown,
-  ): Uint8Array | null {
-    const [from, to] = [now, next] as [SpriteSetData | undefined, SpriteSetData]
-    if (!from) return null
-    const isSameGrid = from.rows === to.rows && from.spriteWidth === to.spriteWidth
-    if (pictures.length === 0 && isSameGrid) return null
-    const places = new Set(to.sprites.map(({ id }) => id))
-    const added = pictures.flatMap(({ id, imageBase64 }) => {
-      const png = places.has(id) ? receivedFile('picture.png', 'picture', imageBase64) : null
-      return png ? [{ id, png }] : []
-    })
-    const old = this._regrow(from.id, from, to, added)
-    if (!old || added.length < pictures.length) {
-      this._events.emit('notice', { kind: 'files-left-out', names: [from.name || from.id] })
-    }
-    // One that cannot be read must not shift the others: the cells may be wider now.
-    return old ?? this._regrow(from.id, from, to, [])
-  }
-
-  /** Write the picture of a sheet anew, for the cells of `to` and with `pictures` in it. Answers what it was, `null` when nothing was written. */
-  private _regrow(
-    id: string,
-    from: SpriteSetData,
-    to: SpriteSetData,
-    pictures: readonly NewPicture[],
-  ): Uint8Array | null {
-    const paths = this._spriteSetPaths(id)
-    const image = paths && this.io.readBinary(paths.image)
-    const grown = image && this.io.regrownSheet(image, from, to, pictures)
-    return grown && this.io.writeBinary(paths.image, grown) ? image : null
-  }
-
-  /** The descriptor was not stored: the picture has to fit the one that stays. */
-  private _putPictureBack(id: string, image: Uint8Array): void {
-    const paths = this._spriteSetPaths(id)
-    if (paths) this.io.writeBinary(paths.image, image)
-  }
-
-  /** The file of a sheet has more pictures: read it again, and tell everybody who draws from it. */
-  private async _reloadPictures(id: string): Promise<void> {
-    const sheet = this.resource?.spriteSets.get(id)
-    if (!sheet?.data) return
-    try {
-      await sheet.takePictures(sheet.data)
-    } catch (error) {
-      console.warn('[ProjectStore] The picture of a sheet cannot be read again:', error)
-    }
-    this._events.emit('sprite-sets-changed', { spriteSetId: id })
-  }
-
-  /**
-   * Store the descriptor a peer's edit makes and tell everybody who draws from
-   * the sheet. Rides {@link _commitSpriteSet}, so one this project cannot
-   * serialise or write leaves ours untouched.
-   */
-  private _putTheirSheet(id: string, data: SpriteSetData): boolean {
-    if (!isPlainFilename(id) || !this._commitSpriteSet(id, () => data)) return false
-    this._events.emit('tile-properties-changed', { spriteSetId: id })
-    this._events.emit('terrains-changed', { spriteSetId: id })
-    this._events.emit('sprite-sets-changed', { spriteSetId: id })
     return true
   }
 
@@ -2291,7 +2025,7 @@ export class ProjectStore {
     const paths = spriteSetPaths(resource.path, id)
     const finalData = buildImportedSpriteSetData(data, id, paths.imageFile)
     const licence = licenceFileOf(`spritesets/${id}.json`, finalData)
-    if (licence) this._mayGive.add(licence)
+    if (licence) this._files.own(licence)
 
     const isThere = image ? this.io.writeBinary(paths.image, image) : this.io.copy(sourcePath, paths.image)
     if (!isThere) {
@@ -2325,39 +2059,6 @@ export class ProjectStore {
         tilesetId: finalData.kind === 'character' ? null : id,
       })
     return { id, name: finalData.name }
-  }
-
-  /**
-   * Put more pictures on a sheet, with the edit that shows them: one step for
-   * who does it, and one op for the friend. `edit` gets the numbers they have
-   * now by those they came with. Answers these numbers, `null` when nothing
-   * was stored.
-   */
-  async addPictures(
-    spriteSetId: string,
-    pictures: readonly NewPicture[],
-    edit: (draft: SpriteSetData, ids: ReadonlyMap<number, number>) => boolean | void,
-  ): Promise<readonly number[] | null> {
-    const before = this.resource?.spriteSets.get(spriteSetId)?.data
-    if (!before) return null
-    const ids = freePictureIds(before, pictures.length, this._session?.pictureTurn ?? null)
-    const width = Math.max(...pictures.map(({ png }) => pngSize(png)?.width ?? 0))
-    const next = draftSpriteSetData(grownSheet(before, ids, width))
-    if (edit(next, new Map(pictures.map(({ id }, i) => [id, ids[i]]))) === false) return null
-    const added = pictures.map(({ png }, i) => ({ id: ids[i], png }))
-    const oldPicture = this._regrow(spriteSetId, before, next, added)
-    if (!oldPicture) {
-      this._events.emit('notice', { kind: 'image-copy-failed' })
-      return null
-    }
-    if (!this._commitSpriteSet(spriteSetId, () => next)) {
-      this._putPictureBack(spriteSetId, oldPicture)
-      return null
-    }
-    const sent = added.map(({ id, png }) => ({ id, imageBase64: bytesToBase64(png) }))
-    broadcastSpriteSetUpdate(this._out, spriteSetId, { data: next, before, pictures: sent })
-    await this._reloadPictures(spriteSetId)
-    return ids
   }
 
   /** The sheets there are, and the ones whose file is missing: those come back, and are not another picture then. */
@@ -2602,24 +2303,6 @@ export class ProjectStore {
   }
 
   /**
-   * Rename a sprite set's display name (the `name` in its
-   * `spritesets/<id>.json`). Works for both a character sheet and a
-   * world tileset — the single owner of the file write + collab
-   * broadcast. Persists, broadcasts a descriptor update so peers rename
-   * too, and notifies so every view re-hydrates. No-op on a blank name,
-   * an unchanged name, an unknown id, or a failed write.
-   */
-  renameSpriteSet(id: string, name: string): void {
-    const trimmed = name.trim()
-    if (!trimmed) return
-    const renamed = this._editSpriteSet(id, (current) =>
-      current.name === trimmed ? null : { ...current, name: trimmed },
-    )
-    if (!renamed) return
-    this._events.emit('sprite-sets-changed', { spriteSetId: id })
-  }
-
-  /**
    * Rewrite the project's `spriteSets[]` reference order to match
    * `orderedIds` (the Sheets gallery's display order after a drag).
    * References whose id isn't in the list keep their relative order at
@@ -2637,271 +2320,6 @@ export class ProjectStore {
     data.spriteSets = sorted
     this._persistProject()
     this._events.emit('sprite-sets-changed', {})
-  }
-
-  /**
-   * Apply a closure to a DRAFT of a sprite set's descriptor data, then
-   * persist the descriptor JSON + broadcast
-   * `__project/spriteset.update` so peers pick the change up. The
-   * one write+broadcast path for descriptor content edits (animations).
-   * Deliberately does NOT emit `sprite-sets-changed` — the initiating
-   * lens refreshes itself; the set LIST didn't change.
-   *
-   * `mutator` receives a detached copy and returns `false` to REJECT the
-   * edit. A rejected edit persists nothing and broadcasts nothing — a
-   * local no-op must never ship a full-sheet upsert that clobbers a
-   * peer's concurrent edit with stale data. Returns whether the
-   * descriptor actually changed (`false` for an unknown id, a rejected
-   * mutation, or a failed write).
-   */
-  // biome-ignore lint/suspicious/noConfusingVoidType: the everyday mutator is a void-returning block (`(d) => { d.name = x }`), which `boolean | undefined` would reject; only an explicit `false` means "rejected"
-  mutateSpriteSetData(spriteSetId: string, mutator: (data: SpriteSetData) => boolean | void): boolean {
-    return this._editSpriteSet(spriteSetId, (current) => {
-      const draft = draftSpriteSetData(current)
-      return mutator(draft) === false ? null : draft
-    })
-  }
-
-  /** Say how tall the pictures of a sheet stand in the game, in map pixels. */
-  setWorldHeight(spriteSetId: string, worldHeight: number): boolean {
-    const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
-      if (data.worldHeight === worldHeight) return false
-      data.worldHeight = worldHeight
-    })
-    if (changed) this._events.emit('sprite-sets-changed', { spriteSetId })
-    return changed
-  }
-
-  /**
-   * Define a terrain brush on a sprite set, or replace the one that
-   * already carries `terrain.id` (TERRAIN.md §5) — persist, broadcast
-   * and `terrains-changed`.
-   *
-   * Replace-by-id rather than add-or-fail, because the definition
-   * dialog reopens on an existing brush to fix a frame: the second save
-   * is the same brush, not a second one.
-   *
-   * Rejected (`false`, nothing written) when the id is unusable or the
-   * table is empty. An empty table is the case worth naming: it would
-   * put a chip on the Ground row that paints nothing at all, and the
-   * only way to find out would be to try it.
-   *
-   * `tiles` is what saving the brush says about its tiles (walkable, and
-   * "What is it?"). It goes into the same write, so one Save costs one
-   * persist and peers get one update with the brush and its tiles.
-   */
-  setTerrain(spriteSetId: string, terrain: TerrainData, tiles?: TerrainTileWrite): boolean {
-    const id = terrain.id?.trim()
-    if (!id || Object.keys(terrain.tiles ?? {}).length === 0) return false
-    const written: TerrainData = { ...terrain, id }
-    const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
-      const terrains = data.terrains ?? []
-      const at = terrains.findIndex((existing) => existing.id === id)
-      data.terrains = at < 0 ? [...terrains, written] : terrains.map((existing, i) => (i === at ? written : existing))
-      if (tiles) writeTerrainTiles(data, tiles)
-    })
-    if (!changed) return false
-    this._events.emit('terrains-changed', { spriteSetId })
-    if (tiles) this._events.emit('tile-properties-changed', { spriteSetId })
-    return true
-  }
-
-  /**
-   * Drop a terrain brush from a sprite set — `false` when the set has no
-   * such brush, so a double-confirm writes the descriptor once.
-   *
-   * The maps keep their pictures: a cell "is Path" because of the sprite
-   * sitting in it (§3.2), so removing the brush removes the way to paint
-   * more of it, never the painted tiles. The last brush takes `terrains`
-   * with it rather than leaving `[]`, which keeps a sheet that has none
-   * indistinguishable from one that never had any.
-   */
-  removeTerrain(spriteSetId: string, terrainId: string): boolean {
-    const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
-      const terrains = data.terrains ?? []
-      const kept = terrains.filter((existing) => existing.id !== terrainId)
-      if (kept.length === terrains.length) return false
-      if (kept.length === 0) data.terrains = undefined
-      else data.terrains = kept
-    })
-    if (!changed) return false
-    this._events.emit('terrains-changed', { spriteSetId })
-    return true
-  }
-
-  /**
-   * Set a tile's collision from a pictogram preset — the sprite-set
-   * `solid` flag plus the preset's shapes (persist + broadcast + notify
-   * collision).
-   *
-   * An unknown preset name and `custom` are both ignored: a hand-made
-   * shape is edited in the shape editor, and no picture may silently
-   * replace it. The shapes are sized from the sheet's own grid, so a
-   * half-tile box is 8 px on a 16 px sheet and 16 px on a 32 px one.
-   */
-  setTileCollision(spriteSetId: string, spriteId: number, preset: string): void {
-    this.setTileCollisions(spriteSetId, [spriteId], preset)
-  }
-
-  /**
-   * Set the same preset on MANY tiles at once — the Wall brush's write
-   * (REDESIGN.md § 6.4), where a single drag can cross a hundred tiles
-   * of a 1024-tile set.
-   *
-   * One descriptor write, one broadcast and one `tile-properties-changed`
-   * for the whole stroke: per-tile calls would re-serialise the sprite
-   * set once per tile and hand peers a hundred chunks for one gesture.
-   * Like the pictograms it leaves no undo entry — see TODO.md.
-   */
-  setTileCollisions(spriteSetId: string, spriteIds: readonly number[], preset: string): void {
-    const chosen = writableCollisionPreset(preset)
-    if (!chosen || spriteIds.length === 0) return
-    this._mutateSpriteTiles(spriteSetId, spriteIds, (def, data) => {
-      writeTileCollision(def, chosen, data.spriteWidth, data.spriteHeight)
-    })
-  }
-
-  /**
-   * Replace a tile's hand-drawn collision shapes — what the Full-view
-   * shape editor saves (REDESIGN.md § 6.4).
-   *
-   * Unlike {@link setTileCollisions} there is no preset to validate
-   * against: the shapes come from the editor's own draft, already
-   * snapped to the tile grid. Like the pictograms it leaves no undo
-   * entry — see TODO.md.
-   */
-  setTileShapes(spriteSetId: string, spriteId: number, shapes: readonly ColliderShape[]): void {
-    this._mutateSpriteTiles(spriteSetId, [spriteId], (def) => writeTileShapes(def, shapes))
-  }
-
-  /** Set / clear a tile's surface kind (`tileProperties.surface`) on a sprite-set descriptor. */
-  setTileSurface(spriteSetId: string, spriteId: number, surface: string | null): void {
-    this._mutateSpriteTiles(spriteSetId, [spriteId], (def) => writeTileSurface(def, surface))
-  }
-
-  /**
-   * Say what tiles are: the `tags` the search finds each of them by. `null`
-   * when nothing changed. The Undo takes back these tags and nothing else.
-   */
-  setTileTags(spriteSetId: string, tags: ReadonlyMap<number, readonly string[]>): UndoOffer | null {
-    const resource = this.resource
-    const read = () => {
-      const sprites = resource?.spriteSets.get(spriteSetId)?.data?.sprites ?? []
-      return new Map(sprites.filter(({ id }) => tags.has(id)).map((sprite) => [sprite.id, sprite.tags]))
-    }
-    const before = read()
-    const write = (next: ReadonlyMap<number, readonly string[] | undefined>) =>
-      this._mutateSpriteTiles(spriteSetId, [...next.keys()], (def) => {
-        const given = next.get(def.id)
-        if (given) def.tags = [...given]
-        else delete def.tags
-      })
-    if ([...before].every(([id, own]) => JSON.stringify(own ?? []) === JSON.stringify(tags.get(id)))) return null
-    write(tags)
-    return {
-      left: () => this.resource === resource && JSON.stringify([...read()]),
-      undo: () => write(before),
-    }
-  }
-
-  /** Make tiles bridges, or no bridges any more. `null` when nothing changed. */
-  setTileBridges(spriteSetId: string, spriteIds: readonly number[], on: boolean): UndoOffer | null {
-    return this.changeTiles(spriteSetId, spriteIds, (def) => writeTileBridge(def, on))
-  }
-
-  /** Change what tiles block or carry; the Undo takes back just that. `null` when nothing changed. */
-  changeTiles(
-    spriteSetId: string,
-    spriteIds: readonly number[],
-    change: (def: SpriteSetData['sprites'][number]) => void,
-  ): UndoOffer | null {
-    const resource = this.resource
-    const wanted = new Set(spriteIds)
-    const read = () =>
-      new Map(
-        (resource?.spriteSets.get(spriteSetId)?.data?.sprites ?? [])
-          .filter(({ id }) => wanted.has(id))
-          .map(({ id, solid, colliders, tileProperties }) => [id, { solid, colliders, tileProperties }]),
-      )
-    const before = read()
-    const state = () => JSON.stringify([...read()])
-    const was = state()
-    this._mutateSpriteTiles(spriteSetId, spriteIds, change)
-    if (state() === was) return null
-    return {
-      left: () => this.resource === resource && state(),
-      undo: () => this._mutateSpriteTiles(spriteSetId, spriteIds, (def) => Object.assign(def, before.get(def.id))),
-    }
-  }
-
-  /**
-   * Say which tiles of a sheet are one picture. `walls` are tiles that stop the
-   * hero from now on, like the trunk of a tree: one step with one Undo, which
-   * takes back just that. `change` gets `undefined` from a sheet nobody was asked
-   * about yet. `null` when nothing changed.
-   */
-  changePieces(
-    spriteSetId: string,
-    change: (pieces: readonly SheetPiece[] | undefined) => readonly SheetPiece[],
-    walls: readonly number[] = [],
-  ): UndoOffer | null {
-    const resource = this.resource
-    const sheet = () => resource?.spriteSets.get(spriteSetId)?.data
-    const isWall = new Set(walls)
-    const read = () => {
-      const { pieces, sprites = [] } = sheet() ?? {}
-      const blocking = sprites.filter(({ id }) => isWall.has(id))
-      return { pieces, tiles: blocking.map(({ id, solid, colliders }) => ({ id, solid, colliders })) }
-    }
-    const before = read()
-    const state = () => JSON.stringify(read())
-    const was = state()
-    const write = (edit: (draft: SpriteSetData) => void) => {
-      if (this.mutateSpriteSetData(spriteSetId, edit)) this._events.emit('tile-properties-changed', { spriteSetId })
-    }
-    const next = change(before.pieces)
-    if (walls.length === 0 && JSON.stringify(next) === JSON.stringify(before.pieces)) return null
-    write((draft) => {
-      draft.pieces = [...next]
-      for (const def of draft.sprites) {
-        if (isWall.has(def.id)) writeTileCollision(def, CollisionPreset.Wall, draft.spriteWidth, draft.spriteHeight)
-      }
-    })
-    if (state() === was) return null
-    return {
-      left: () => this.resource === resource && state(),
-      undo: () =>
-        write((draft) => {
-          draft.pieces = before.pieces && [...before.pieces]
-          for (const { id, ...own } of before.tiles)
-            Object.assign(draft.sprites.find((def) => def.id === id) ?? {}, own)
-        }),
-    }
-  }
-
-  /**
-   * Apply a closure to each named sprite definition in a sprite set, then
-   * persist the descriptor JSON, broadcast the descriptor update, and
-   * emit `tile-properties-changed` so live engine collision refreshes
-   * (when a scene is open). One write+broadcast path for every
-   * tile-property editor. Unknown sprite ids are skipped; the whole call
-   * is a no-op for an unknown set, an empty id list or a failed write.
-   */
-  private _mutateSpriteTiles(
-    spriteSetId: string,
-    spriteIds: readonly number[],
-    mutator: (def: SpriteSetData['sprites'][number], data: SpriteSetData) => void,
-  ): void {
-    const changed = this._editSpriteSet(spriteSetId, (current) => {
-      const draft = draftSpriteSetData(current)
-      const wanted = new Set(spriteIds)
-      const targets = draft.sprites.filter((s) => wanted.has(s.id))
-      if (targets.length === 0) return null
-      for (const def of targets) mutator(def, draft)
-      return draft
-    })
-    if (!changed) return
-    this._events.emit('tile-properties-changed', { spriteSetId })
   }
 
   // ────────────────────────────────────────────────────────────
@@ -2994,18 +2412,6 @@ export class ProjectStore {
     }
   }
 
-  /**
-   * An edit of ours on a sheet: store it as {@link _commitSpriteSet} does, then
-   * broadcast it with what the sheet was before.
-   */
-  private _editSpriteSet(spriteSetId: string, next: (current: SpriteSetData) => SpriteSetData | null): boolean {
-    const engineSet = this.resource?.spriteSets.get(spriteSetId)
-    const before = engineSet?.data
-    if (!before || !this._commitSpriteSet(spriteSetId, next)) return false
-    broadcastSpriteSetUpdate(this._out, spriteSetId, { data: engineSet.data ?? before, before })
-    return true
-  }
-
   /** Sheets of a peer that are being loaded; an edit of one waits for it. */
   private readonly _sheetsLoading = new Map<string, Promise<void>>()
   /** The same for a new map, see {@link _readNewMap}. */
@@ -3080,37 +2486,6 @@ export class ProjectStore {
   }
 
   /**
-   * The ONE write+commit step for a sprite-set descriptor
-   * (`spritesets/<id>.json`) — every content edit goes through here.
-   *
-   * `next` receives the live descriptor and returns the DETACHED next
-   * one, or `null` to reject the edit (unknown target, no-op, protected
-   * role). The returned descriptor is serialised + written FIRST and
-   * only then replaces `engineSet.data`, so neither a rejected edit nor
-   * a `SpriteSetFormat.serialize` throw can leave the in-memory
-   * descriptor ahead of the disk — the shape a per-call-site persist
-   * kept getting wrong (and the throw escaped straight out of the
-   * inbound-peer sink).
-   *
-   * Returns whether the descriptor changed. `false` means: persisted
-   * nothing — so the caller must not broadcast and must not emit.
-   */
-  private _commitSpriteSet(spriteSetId: string, next: (current: SpriteSetData) => SpriteSetData | null): boolean {
-    const engineSet = this.resource?.spriteSets.get(spriteSetId)
-    if (!engineSet?.data) return false
-    const paths = this._spriteSetPaths(spriteSetId)
-    if (!paths) return false
-    const committed = next(engineSet.data)
-    if (!committed) return false
-    if (!writeSpriteSetDescriptor(this.io, paths.descriptor, committed)) {
-      this._events.emit('notice', { kind: 'sprite-set-save-failed' })
-      return false
-    }
-    engineSet.data = committed
-    return true
-  }
-
-  /**
    * Serialise the in-memory `GameProjectData` back to disk. Best-
    * effort — the in-memory state still updates so the UI doesn't snap
    * back to old values. A failure is told once, until its cause changes.
@@ -3141,15 +2516,6 @@ export class ProjectStore {
   saveAgain(): void {
     if (this._unsaved) this._persistProject()
   }
-}
-
-function isPlacement(what: unknown): what is ObjectPlacement {
-  return typeof what === 'object' && what !== null && 'layerId' in what && 'tileX' in what
-}
-
-/** A thing just put there says what its kind says. */
-function withoutOwnWords(what: unknown): unknown {
-  return isPlacement(what) ? { ...what, overrides: undefined } : {}
 }
 
 function entityOf(notice: ProjectSaveNotice | null): string | null {
