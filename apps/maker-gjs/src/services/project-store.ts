@@ -46,7 +46,6 @@ import {
   type ItemDefinition,
   findItemUsages,
   newIdMark,
-  newItemId,
   type FlagData,
   type FlagKind,
   type FlagScope,
@@ -142,7 +141,7 @@ import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
 import { EVERY_TEMPLATE } from './entity-templates.ts'
 import { asPng } from './png-file.ts'
-import type { ComponentRefOptions } from '@pixelrpg/gjs'
+import type { ComponentRefOptions, NewItemLook } from '@pixelrpg/gjs'
 import { soundsStillPlayed } from './sound-bank-edit.ts'
 import { SoundPreview } from './sound-preview.ts'
 import {
@@ -156,6 +155,7 @@ import {
 } from './own-map-edit.ts'
 import { askersFor } from './people-asked-for.ts'
 import { neededBy } from './things-steps-need.ts'
+import { NEW_WEAPON_STRENGTH, newItem } from './new-item.ts'
 import { type PlacedThing, placesOf, puttingBack, takenThingIds, takingOff } from './placed-things.ts'
 import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
@@ -710,7 +710,7 @@ export class ProjectStore {
     placements: PlacementOption[]
     peopleNames: () => LocalizedText[]
     createFlag: (name: string, kind?: FlagKind, scope?: FlagScope) => string | null
-    createItem: (name: string) => string | null
+    createItem: (name: string, look?: NewItemLook) => string | null
     routines: RoutineOption[]
     createRoutine: (name: string) => string | null
     sounds: { value: string; label: string; kind: SoundKind }[]
@@ -733,7 +733,7 @@ export class ProjectStore {
       tasks: taskChoices(this.tasks(), this.languages().default),
       peopleNames: () => peopleNames(this.data),
       createFlag: (name, kind, scope) => this.createFlag(name, kind, scope),
-      createItem: (name) => this.createItem(name),
+      createItem: (name, look) => this.createItem(name, look),
       createRoutine: (name) => this.createRoutine(name),
       sounds: soundChoices(this.sounds(), undefined, uiLanguage()),
       previewSound: (id) => this._soundPreview().play(id),
@@ -804,18 +804,17 @@ export class ProjectStore {
   }
 
   /**
-   * The picker's "New…": make a plain item called `name` and return its
-   * id (`null` for an empty name). The kind, picture and price are set in
-   * Game › Items.
+   * The picker's "New…": make an item called `name` that looks as somebody
+   * saw it there, and return its id (`null` for an empty name). The kind and
+   * the price are set in Game › Items.
    */
-  createItem(name: string): string | null {
+  createItem(name: string, { picture, isWeapon }: NewItemLook = {}): string | null {
     const label = name.trim()
     if (!label) return null
-    const made = this.upsertItem({
-      id: newItemId(this.items(), label, this.idMark()),
-      name: newText(label, this.languages()),
-      kind: 'thing',
-    })
+    const strength = isWeapon ? NEW_WEAPON_STRENGTH : undefined
+    const made = this.upsertItem(
+      newItem(this.items(), label, { languages: this.languages(), mark: this.idMark(), picture, strength }),
+    )
     return made?.item.id ?? null
   }
 

@@ -411,6 +411,8 @@ The Undo of a delete has no clock of its own: it stays while the page is open on
 
 What was only changed can be changed back where it is, so its Undo lasts as long as any toast. That of a picture of a character (`UndoLife.Page`) also goes as soon as another page is open.
 
+**What somebody does to a wall changes every map with that tile**, by stroke, pictogram or drawn shape, and so does a bridge. Its Undo stays as long as that of a delete (`WindowToasts.showStroke`). One stroke is one step and there is one message at a time; after an Undo the stroke before is offered. `SheetEdits.changeTiles` remembers per tile what the change made different, so the Undo leaves everything else said of the tile alone. Here `left()` asks whether a newer change was made *on this side*: a tile a friend changed since stays as it is, and a message says how many did.
+
 A new toast with an Undo goes through `WindowToasts.showUndoToast`. `undo()` must write only what `left()` reads: a whole-list snapshot would destroy what was added to the list in between.
 
 ### Messages over the map

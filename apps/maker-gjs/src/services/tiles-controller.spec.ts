@@ -9,21 +9,44 @@ function controller() {
   const heard = new Map<string, (event: unknown) => void>()
   const counted: unknown[] = []
   const resource = { data: {} }
+  const change = (count: number) => ({ count, left: () => true, undo: () => {} })
+  const sheets = {
+    setTileCollision: () => change(1),
+    setTileCollisions: (_id: string, ids: readonly number[]) => (ids.length > 0 ? change(ids.length - 1) : null),
+    setTileShapes: () => change(1),
+  }
+  const walls: unknown[] = []
+  let callbacks: TilesController['callbacks'] | null = null
   const view = {
-    bindCallbacks: () => {},
+    bindCallbacks: (all: TilesController['callbacks']) => {
+      callbacks = all
+    },
+    refreshInspectorForSelection: () => {},
+    refreshTileCollision: () => {},
     bindAppearanceCallbacks: () => {},
     connect: () => 0,
     refreshMapUsage: (project: unknown) => counted.push(project),
   }
-  const store = { on: (name: string, listener: (event: unknown) => void) => heard.set(name, listener), resource }
+  const store = {
+    on: (name: string, listener: (event: unknown) => void) => heard.set(name, listener),
+    resource,
+    sheets,
+  }
   const cast = { on: () => {} } as unknown as Args[2]
   new TilesController(view as unknown as Args[0], store as unknown as Args[1], cast, {
     reportDeleted: () => {},
     reportNamed: () => {},
     reportBridges: () => {},
+    reportWalls: (count, now) => walls.push([count, now]),
     reportPiece: () => {},
   })
-  return { mapsChanged: (event: object) => heard.get('maps-changed')?.(event), counted, resource }
+  return {
+    mapsChanged: (event: object) => heard.get('maps-changed')?.(event),
+    counted,
+    resource,
+    walls,
+    edit: () => callbacks!,
+  }
 }
 
 export default async () => {
@@ -40,6 +63,29 @@ export default async () => {
       const { mapsChanged, counted } = controller()
       mapsChanged({})
       expect(counted.length).toBe(0)
+    })
+  })
+
+  await describe('Library › Graphics — what is said after a wall', async () => {
+    await it('names what the tiles are now, and only those that are another one', async () => {
+      const { edit, walls } = controller()
+      edit().setCollision('tiles', 1, 'wall')
+      edit().setCollision('tiles', 1, 'half-top')
+      edit().setShapes('tiles', 1, [])
+      edit().setCollisions('tiles', [1, 2, 3], 'free')
+      expect(walls).toStrictEqual([
+        [1, 'wall'],
+        [1, 'part'],
+        [1, 'part'],
+        [2, 'free'],
+      ])
+    })
+
+    await it('says nothing where nothing changed', async () => {
+      const { edit, walls } = controller()
+      edit().setCollisions('tiles', [], 'wall')
+      edit().setCollisions('tiles', [1], 'free')
+      expect(walls).toStrictEqual([])
     })
   })
 }

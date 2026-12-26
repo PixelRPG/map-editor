@@ -801,6 +801,7 @@ export class GameView extends ResponsiveEditorView {
         title: id ? _('Change item') : _('Add an item'),
         draft,
         saveLabel: id ? _('Save') : _('Add'),
+        isNew: id === null,
         refOptions: this._itemRefOptions(id, opened),
         fullView: this.fullView,
       },

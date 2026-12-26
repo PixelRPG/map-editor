@@ -5,7 +5,7 @@ import { gettext as _ } from 'gettext'
 
 import { signalsOf } from '../../utils/discard.ts'
 import { usesFinger } from '../../utils/input-kind.ts'
-import { isWholeWord, matchOf, meantWords, searchedText, type TypedWords, typedWords } from '../../utils/find-words.ts'
+import { findAmong } from '../../utils/find-words.ts'
 
 /** A longer list gets a search field: scrolling past this many is slower than typing. */
 export const SEARCHABLE_FROM = 12
@@ -68,47 +68,31 @@ export function nothingFound(examples: readonly string[]): Adw.StatusPage {
 }
 
 /**
- * Search the rows of one or more lists by their texts. What it returns shows
- * the rows that fit a word, those that are called just so before those that
- * only begin like it, and hands them out in that order: "Tür" is a door before
- * it is "Türkis". Where nothing fits, a slip of the finger is forgiven.
+ * Search the rows of one or more lists by their texts, see {@link findAmong}.
+ * What it returns shows the rows that fit a word, the best first, and hands
+ * them out in that order.
  */
 export function searchRows<R extends Gtk.ListBoxRow>(
   rows: readonly { readonly row: R; readonly text: string }[],
 ): (typed: string) => R[] {
-  const held = rows.map(({ row, text }) => ({ row, text: searchedText(text) }))
+  const find = findAmong(rows.map(({ text }) => text))
   const lists = new Set(rows.map(({ row }) => row.get_parent()).filter((list) => list instanceof Gtk.ListBox))
   // A row that is no choice ("New routine…") stays at the end.
   const place = new Map<Gtk.ListBoxRow, number>()
-  const placeOf = (row: Gtk.ListBoxRow) => place.get(row) ?? 2 * rows.length
-  held.forEach(({ row }, i) => void place.set(row, i))
+  const placeOf = (row: Gtk.ListBoxRow) => place.get(row) ?? rows.length
+  rows.forEach(({ row }, i) => void place.set(row, i))
   for (const list of lists) list.set_sort_func((a, b) => placeOf(a) - placeOf(b))
 
-  const show = (typed: string, words: TypedWords): boolean => {
-    let isAny = false
-    held.forEach(({ row, text }, i) => {
-      const match = matchOf(text, words)
-      isAny ||= match !== null
-      row.set_visible(!typed || match !== null)
-      place.set(row, match === null || isWholeWord(match) ? i : rows.length + i)
-    })
-    return isAny
-  }
-
   return (typed) => {
-    const words = typedWords(typed)
-    if (!show(typed, words)) {
-      const meant = meantWords(
-        words,
-        held.map(({ text }) => text),
-      )
-      if (meant) show(typed, meant)
+    const hits = find(typed).map((i) => rows[i].row)
+    const found = new Set(hits)
+    hits.forEach((row, i) => void place.set(row, i))
+    for (const { row } of rows) {
+      row.set_visible(found.has(row))
+      if (!found.has(row)) place.set(row, rows.length)
     }
     for (const list of lists) list.invalidate_sort()
-    return held
-      .map(({ row }) => row)
-      .filter((row) => row.get_visible())
-      .sort((a, b) => placeOf(a) - placeOf(b))
+    return hits
   }
 }
 

@@ -44,8 +44,26 @@ export default async () => {
     await it('is silent once a step gives gold, however deep, and not when it takes some', async () => {
       const deep = { id: 'r', type: 'repeat', times: 2, actions: [gold(1)] }
       expect(found([[INN], [actions(deep)]])).toStrictEqual([])
-      expect(found([[INN]], { routines: [{ id: 'r', name: 'R', actions: [gold(2)] }] })).toStrictEqual([])
+      const calls = actions({ id: 'c', type: 'call-routine', routineId: 'r' })
+      const routines = [{ id: 'r', name: 'R', actions: [gold(2)] }]
+      expect(found([[INN], [calls]], { routines })).toStrictEqual([])
       expect(found([[INN], [actions(gold(-2))]])).toStrictEqual(['Thing 0'])
+    })
+
+    await it('counts nobody who stands on no map, and no routine nobody calls', async () => {
+      const giver = { id: 'aunt', name: 'Aunt', components: [actions(gold(5))] }
+      const finder = { id: 'bush', name: 'Bush', components: [{ type: 'item', itemId: 'potion' }] }
+      expect(found([[INN]], { entityLibrary: [giver] })).toStrictEqual(['Thing 0'])
+      expect(found([[sells()]], { entityLibrary: [finder] })).toStrictEqual(['Thing 0'])
+      expect(found([[INN]], { routines: [{ id: 'r', name: 'R', actions: [gold(2)] }] })).toStrictEqual(['Thing 0'])
+      // The hero is in every game.
+      expect(found([[INN]], { entityLibrary: [giver], playerActorId: 'aunt' })).toStrictEqual([])
+    })
+
+    await it('says nothing while a map is missing: who stands there is not known', async () => {
+      const giver = { id: 'aunt', name: 'Aunt', components: [actions(gold(5))] }
+      const maps = [{ id: 'town' }, { id: 'cave' }]
+      expect(found([[INN]], { entityLibrary: [giver], maps })).toStrictEqual([])
     })
 
     await it('knows that a shop buys what one finds', async () => {
