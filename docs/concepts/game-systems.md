@@ -136,7 +136,7 @@ The base layer's payload this round is the thing that makes the simple view able
 - **`EntityStatesComponent`** is attached by the spawn pipeline when a definition declares `states`, carrying the authored states, the entity's base components and the revision it last resolved at.
 - **`StateSystem`** (priority `Highest`, registered before the collision systems) resolves the first matching state and rebuilds the overlaid components of that entity (`entity/state-overlay.ts`): the same Actor, only `actions`, `visual` and `collision` replaced. It compares the save record's `revision` with the entity's `seenRevision` and does nothing while they match. Resolved by a compare rather than event-driven: it covers entities spawned after a flag was set, needs no ordering agreement with `FlagSystem`, and cannot miss an event. Gated on `RuntimeModeComponent` — the editor always shows the base composition.
 
-**A small typed condition union** (`types/data/Condition.ts`), read by one pure `evaluateCondition(condition, flags)` that `StateSystem` and the editor both use: `flag-is` (yes-no or text flag equals a value), `counter` (number flag compared with `=`, `≠`, `<`, `≤`, `>`, `≥`), `has-item` (`itemId`, `qty` default 1 and a whole number ≥ 1: holds when the bag carries at least that many; an id nobody declared never holds), `comes-along` and `talked-to` ([about people](#conditions-about-people)). A condition reads `{ flags, bag, gold, friends, talkedTo }`. `StateSystem` hands a state the UNION of every player's bag (highest quantity per id: a door opens if anyone in the session has the key, and does not flicker as players move), built once per record revision — `INVENTORY_CHANGED` is a `commit`, so a bag change costs each stateful thing one integer compare. A condition addressed to a person ("you may pass") reads that player's own bag (`playerHeldView`, keyed by the run's `playerId`), and the groups `all`, `any`, `not`, which hold leaves only — one level of nesting, no tree. The old `{ flag, equals? }` stays valid and is read as `flag-is`; nothing rewrites author data. A missing flag, a kind mismatch or any other shape evaluates false and never throws, so a project from a newer editor opens with reduced behaviour instead of an error. The `change-counter` action adds an amount (negative subtracts) to a number flag through `COUNTER_CHANGED` → `FlagSystem`, which re-emits `FLAG_SET` with the total. The first matching state still wins.
+**A small typed condition union** (`types/data/Condition.ts`), read by one pure `evaluateCondition(condition, flags)` that `StateSystem` and the editor both use: `flag-is` (yes-no or text flag equals a value), `counter` (number flag compared with `=`, `≠`, `<`, `≤`, `>`, `≥`), `has-item` (`itemId`, `qty` default 1 and a whole number ≥ 1: holds when the bag carries at least that many; an id nobody declared never holds), `comes-along` and `talked-to` ([about people](#conditions-about-people)), `task-done` ([about a task](#a-condition-about-a-task)). A condition reads `{ flags, bag, gold, friends, talkedTo, doneTasks }`. `StateSystem` hands a state the UNION of every player's bag (highest quantity per id: a door opens if anyone in the session has the key, and does not flicker as players move), built once per record revision — `INVENTORY_CHANGED` is a `commit`, so a bag change costs each stateful thing one integer compare. A condition addressed to a person ("you may pass") reads that player's own bag (`playerHeldView`, keyed by the run's `playerId`), and the groups `all`, `any`, `not`, which hold leaves only — one level of nesting, no tree. The old `{ flag, equals? }` stays valid and is read as `flag-is`; nothing rewrites author data. A missing flag, a kind mismatch or any other shape evaluates false and never throws, so a project from a newer editor opens with reduced behaviour instead of an error. The `change-counter` action adds an amount (negative subtracts) to a number flag through `COUNTER_CHANGED` → `FlagSystem`, which re-emits `FLAG_SET` with the total. The first matching state still wins.
 
 ### Conditions about people
 
@@ -156,6 +156,20 @@ The base layer's payload this round is the thing that makes the simple view able
 - `findPersonUsages` (`format/person-usages.ts`) lists every condition that asks about a person.
 
 Who can be picked: `definitionCanWalk`, `definitionCanTalk`. Spec: `engine/friend-in-a-run.spec.ts`, `engine/talking-in-a-run.spec.ts`, `types/data/condition.spec.ts`.
+
+### A condition about a task
+
+```ts
+{ type: 'task-done', taskId, equals?: boolean }
+```
+
+- **It reads what the player was told**, `players[id].doneTasks`, not the task's own `doneWhen`: a task whose fish was handed over stays done. A state asks about the world, so there it is enough that anybody has done it.
+- **One task can wait for another** in `showWhen` or `doneWhen`. `TaskSystem` goes round again while a round has a new one done, so both are told at the same moment.
+- **Tasks that wait for each other, or for themselves, are never done.** `tasksNeverDone` (maker) begins with none that can be done and adds those that can until nothing changes, so a ring is found however long it is. The Checkup names them.
+- **It is a use of `tasks`** wherever it stands (a state, an `if`, an item's use, a routine): with the system off nothing is ever done, and the Checkup says that it is missed (`GameSystemReads.question`).
+- **An app that does not know it** does not open a game that has one, and cannot join a session: `PROJECT_SNAPSHOT_VERSION` is 5 since then.
+
+**What the editor suggests.** A new question ("Say something else when…", a state's "When", an `if`) begins with what the game has: its first item, else its first task, else somebody to talk to or who comes along, else a flag. The list of kinds has the same order. A task's own conditions keep theirs: item, talk, then the rest (`condition-model.ts`).
 
 **Overlayable types: `actions`, `visual`, `collision`.** A state overlaying any other component type validates with a warning and stays inert. The rebuild keeps the Actor and its runtime companions (`TriggerFiredComponent`), rebuilds the picture and re-derives depth from it; `collision.blocking: false` makes a door stop blocking. See [`state-overlays.md`](state-overlays.md).
 
@@ -226,6 +240,10 @@ Somebody who walks a round goes from stop to stop and starts again: a person who
 - **One tap is one operation** (`EditOperations.tapRoundStop`, a `PlaceObjectCommand` of the same id), so it is one undo step and a peer sees the round grow. A tap on a stop takes it away; the next tap then goes into its place in the order, which is how a stop is moved.
 - **A stop nobody gets to is allowed and drawn as a cross** (`missedStops`): in a wall, behind one, or off the map. People take exactly the steps the check takes; an enemy slides along walls, so for it the check is a close guess. A stop off the map is dropped by the next tap.
 - **Without stops they stand still.** The *Selected* page says "No stops yet" and the Checkup names them (`walkersWithoutStops`).
+
+### How far an enemy sees
+
+`RouteOverlaySystem` also draws a red ring around the selected enemy, as wide as `hostile.aggroRange`, and `object-preview.ts` draws it around one that is about to be placed. `sightOf` (`entity/abilities.ts`) says who has one: only an enemy that chases. The ring is what `HostileAiSystem` measures, straight from tile to tile and through walls. An enemy on the first map that sees the hero on the start tile is a hint in the Checkup (`seenAtTheStart`), not an error: some games want that.
 
 `npc-route.facing` is the way somebody stands until they first turn or walk: `standingPicture` (`services/figure-picture.ts`) gives the first picture of `idle-<facing>` in the editor and in a run. A sheet without that side, or a pose of its own such as sleeping, keeps the authored picture.
 
@@ -546,6 +564,7 @@ an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it ski
 | `inventory` bag — `players[id].bag` / `.gold` in the save record, `InventoryComponent` (the player id key only) on the player actor, `InventorySystem` as the single writer, `INVENTORY_CHANGED` / `GOLD_CHANGED`, the `take-item` and `change-gold` actions, item `use`, `heal` and `open-bag`; the [bag page of the pause menu](runtime-modes.md#pause) | **landed** |
 | `has-item` reading the bag (union view, `qty`) | **landed** |
 | [Conditions about people](#conditions-about-people): `comes-along`, `talked-to` | **landed** |
+| [A condition about a task](#a-condition-about-a-task): `task-done` | **landed** |
 | `equipped`, its writer and the bag's gear answers | **landed** |
 | `stats.speed` | planned, with `combat-turn`'s speed-sorted `TurnOrderSystem` — its only reader |
 | The end of a game: `GAME_OVER`, `GameOverSystem` in `game-ui`, `heroGetsUp` | **landed** |
