@@ -5,8 +5,10 @@
  * parts have `run-test-parts.mjs`. Arguments go on to `gjsify test`.
  */
 import { spawn } from 'node:child_process'
+import { claim } from './one-run.mjs'
 import { RUN_LIMIT } from './test-parts.mjs'
 
+claim(['dist/test-bundles'])
 const child = spawn('gjsify', ['test', ...process.argv.slice(2)], {
   stdio: 'inherit',
   env: { ...process.env, ...RUN_LIMIT },
