@@ -67,6 +67,7 @@ import {
   promptRename,
   readDoorTeleport,
   returnTo,
+  SEARCHABLE_FROM,
   SignalScope,
   soundDisplayName,
   type Tile,
@@ -148,6 +149,8 @@ import { GateKeyReminder } from '../services/gate-key-reminder.ts'
 import type { GateKey, NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
+import { asChosen, type ListMemory } from '../services/list-order.ts'
+import { storedListMemory } from '../services/list-order-store.ts'
 import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
 import { LiveRefresh } from '../services/live-refresh.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
@@ -679,6 +682,8 @@ export class ApplicationWindow
     activeLayerId: () => this._scene_editor_view.chosenLayerId,
     following: () => this._collabPresenceCtl.followedPeerId != null,
   })
+  /** How this person likes the long lists; nobody else sees it. */
+  private readonly _listMemory: ListMemory = storedListMemory(() => this._loadedProject?.projectPath ?? null)
   private readonly _scenes: SceneNavigator = new SceneNavigator({
     getProject: () => this._loadedProject,
     reportMapMissing: (mapId) => {
@@ -699,6 +704,7 @@ export class ApplicationWindow
     setScene: (scene) => {
       this._newDoor.drop()
       this._scene_editor_view.setScene(scene)
+      this._listMemory.use('maps', scene.id)
       this._broadcastPlace()
     },
     sceneRenamed: (scene) => this._scene_editor_view.nameScene(scene),
@@ -1602,6 +1608,9 @@ export class ApplicationWindow
         this._projectStore.on(event, () => group.refresh())
       }
     }
+    this._atlas_view.listMemory = this._listMemory
+    this._library_view.castView.head.memory = this._listMemory
+    this._library_view.objectsView.head.memory = this._listMemory
     this._library_view.objectsView.marksOf = (things) => marksOf(things, this._projectStore.mapDatas())
     for (const event of ['things-changed', 'maps-changed'] as const) {
       this._projectStore.on(event, () => this._library_view.objectsView.refreshMarks())
@@ -1618,7 +1627,7 @@ export class ApplicationWindow
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
     this._scene_editor_view.onRenamed = (renamed) => this.reportRenamed(renamed)
-    this._scene_editor_view.offerUndo = (words, offer) => this._reportTalkTakenOut(words, offer)
+    this._scene_editor_view.offerUndo = (words, offer) => this._reportEditToUndo(words, offer)
     this._scene_editor_view.onThingShown = () => this._toasts.pageMoved()
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
@@ -1869,8 +1878,9 @@ export class ApplicationWindow
     const project = this._loadedProject
     const sceneId = this._scenes.currentSceneId
     if (!project || !sceneId) return
-    // In the order of the project, not by last use as elsewhere: every map stays where one found it.
-    this._scene_editor_view.setMaps(this._scenes.scenes, sceneId, project.resource)
+    // As the list of the World stands, not by last use as in the search: every map stays where one found it.
+    const maps = asChosen(this._scenes.scenes, 'maps', this._listMemory, SEARCHABLE_FROM)
+    this._scene_editor_view.setMaps(maps, sceneId, project.resource)
     this._refreshMusicName()
     this._refreshMoodName()
   }
@@ -4566,8 +4576,8 @@ export class ApplicationWindow
     )
   }
 
-  /** On a map the Undo of a talk goes with the page of the thing: the arrow has it after that. */
-  private _reportTalkTakenOut(words: string, offer: UndoOffer): void {
+  /** On a map the Undo of such an edit goes with the page of the thing: the arrow has it after that. */
+  private _reportEditToUndo(words: string, offer: UndoOffer): void {
     this._toasts.showDeleted(words, offer, undefined, UndoLife.Page)
   }
 

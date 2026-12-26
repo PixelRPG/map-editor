@@ -38,6 +38,7 @@ import type { ObjectDetailActions, ObjectDetailPane } from './objects/object-det
 import { markText } from './find/found-row.ts'
 import { buildObjectRow } from './objects/object-gallery.ts'
 import { groupOfRows, LibrarySearch } from './library-search.ts'
+import { ListHead } from './list-head.ts'
 import Template from './objects-view.blp'
 import { RowContextMenu } from './row-context-menu.ts'
 
@@ -211,9 +212,13 @@ export class ObjectsView extends Adw.Bin {
     shown: ({ typed, isNothing }) => this._sayItems(typed, isNothing),
   })
 
+  /** The search and the order of the list; the window gives it its memory. */
+  readonly head = new ListHead(this._search.entry, 'things', () => this._showInOrder())
+  private _groups: readonly ThingGroup[] = []
+
   constructor() {
     super()
-    this._search_place.set_child(this._search.entry)
+    this._search_place.set_child(this.head)
     this._items_line.connect('clicked', () => this.openItems())
   }
 
@@ -386,6 +391,7 @@ export class ObjectsView extends Adw.Bin {
     const open = this._objects.find((o) => o.id === this._activeId)
     const isGone = open !== undefined && !objects.some((o) => o.id === open.id)
     if (this._detail && isGone) sayIfGone(this._detail, open.name, byPeer)
+    if (isOther) this.head.lookAgain()
     if (isOther) this._goneId = null
     else if (isGone) this._goneId = open.id
     // Maybe the next project's things: nothing of this one comes back.
@@ -394,7 +400,8 @@ export class ObjectsView extends Adw.Bin {
     // Characters live on their own page; Things lists what a map holds.
     const things = objects.filter((o) => !isCharacterEntity(o))
     const groups = groupThingsByCategory(things)
-    this._list.fillWith(() => this._rebuildList(groups))
+    this._groups = groups
+    this._showInOrder()
     this._placeEmptyPage()
     // The vanish check runs against ALL objects, not just the things:
     // flipping the open thing into a character takes it out of the
@@ -407,6 +414,19 @@ export class ObjectsView extends Adw.Bin {
     if (!this._activeId && objects.some((o) => o.id === shown)) this._setActive(shown)
     this._refreshDetail()
     if (isGone && !byPeer && !isOther) this.emit('detail-gone')
+  }
+
+  private _showInOrder(): void {
+    this._list.fillWith(() => {
+      this.head.count = this._groups.reduce((sum, { things }) => sum + things.length, 0)
+      const groups = this._groups.map((group) => ({ ...group, things: this.head.sort(group.things) }))
+      this._rebuildList(this.head.sortGroups(groups, ({ things }) => things.map(({ id }) => id)))
+    })
+  }
+
+  vfunc_map(): void {
+    if (this.head.lookAgain()) this._showInOrder()
+    super.vfunc_map()
   }
 
   private _rebuildList(groups: readonly ThingGroup[]): void {
@@ -478,6 +498,7 @@ export class ObjectsView extends Adw.Bin {
   /** The same for a row that was tapped: the list stays where it is. */
   private _open(id: string): void {
     if (!this._objects.some((o) => o.id === id)) return
+    this.head.use(id)
     this._setActive(id)
     this._refreshDetail()
     this.emit('detail-requested')

@@ -776,6 +776,16 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                     title: _("Ready to play");
                     visible: false;
                   }
+
+                  // Quiet, below what is wrong: nothing here has to be done.
+                  Adw.PreferencesGroup left_group {
+                    visible: false;
+
+                    Gtk.ListBox left_list {
+                      selection-mode: none;
+                      styles ["boxed-list"]
+                    }
+                  }
                 }
               }
             };

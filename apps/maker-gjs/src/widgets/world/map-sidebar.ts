@@ -25,12 +25,16 @@ import {
   finishTyping,
   ProjectField,
   quietTip,
+  searchField,
+  usesFinger,
   sayGone,
 } from '@pixelrpg/gjs'
+import { findAmong } from '@pixelrpg/gjs/find-words'
 import { gettext as _ } from 'gettext'
 
 import { type KeptRow, KeptRows } from '../game/kept-rows.ts'
 import { DeletedRow } from '../deleted-row.ts'
+import { ListHead } from '../list-head.ts'
 import Template from './map-sidebar.blp'
 import {
   type MapDoorModel,
@@ -102,6 +106,8 @@ function drawThumbnail(bin: Adw.Bin, scene: SampleScene, project: GameProjectRes
 export class MapSidebar extends Adw.Bin {
   declare _map_list: Gtk.ListBox
   declare _details_box: Gtk.Box
+  declare _head_place: Adw.Bin
+  declare _nothing_found: Gtk.Label
   declare _name_row: Adw.EntryRow
   declare _size_row: Adw.ActionRow
   declare _tile_size_row: Adw.ActionRow
@@ -144,6 +150,8 @@ export class MapSidebar extends Adw.Bin {
         InternalChildren: [
           'map_list',
           'details_box',
+          'head_place',
+          'nothing_found',
           'name_row',
           'size_row',
           'tile_size_row',
@@ -175,8 +183,21 @@ export class MapSidebar extends Adw.Bin {
   private _namedId: string | null = null
   private _namedAs = ''
 
+  private readonly _searchEntry = searchField(() => this._map_list.get_row_at_index(0)?.grab_focus())
+  /** The search and the order of the maps; the window gives it its memory. */
+  readonly head = new ListHead(this._searchEntry, 'maps', () => this._showRows())
+  /** Every map in the order chosen. {@link _rows} has the ones looked for first. */
+  private _models: MapRowModel[] = []
+  private _hits: readonly MapRowModel[] = []
+
   constructor() {
     super()
+    this._head_place.set_child(this.head)
+    const signals = signalsOf(this._searchEntry)
+    signals.connect(this._searchEntry, 'search-changed', () => this._showRows())
+    signals.connect(this._searchEntry, 'activate', () => {
+      if (this._searchEntry.get_text().trim() && this._hits[0]) this.emit('map-opened', this._hits[0].id)
+    })
     this._name = new ProjectField(this._name_row, {
       isName: true,
       write: (name) => {
@@ -229,16 +250,33 @@ export class MapSidebar extends Adw.Bin {
     // Words typed for the map shown until now are stored for that one.
     if (id !== this._selectedId) this._finishName()
     this._selectedId = id
+    // Chosen on the canvas: it is to be seen, whatever was looked for.
+    if (id && !this._hits.some((map) => map.id === id)) this._searchEntry.set_text('')
     this._syncSelection()
     this._refreshDetails()
   }
 
   private _rebuild(): void {
-    this._rows = mapRows(this._scenes, this._teleports, this._startMapId)
-    for (const id of this._dots.keys()) if (rowIndexOf(this._rows, id) < 0) this._dots.delete(id)
-    this._mapRows.show(this._rows)
-    this._syncSelection()
+    this._models = mapRows(this._scenes, this._teleports, this._startMapId)
+    for (const id of this._dots.keys()) if (rowIndexOf(this._models, id) < 0) this._dots.delete(id)
+    this.head.lookAgain()
+    this.head.count = this._models.length
+    if (!this.head.visible) this._searchEntry.set_text('')
+    this._showRows()
     this._refreshDetails()
+  }
+
+  /** The maps that fit what is looked for, the best first; the others are only hidden, an open menu stays. */
+  private _showRows(): void {
+    const models = this.head.sort(this._models)
+    this._hits = findAmong(models.map(({ name }) => name))(this._searchEntry.get_text().trim()).map((i) => models[i])
+    const found = new Set(this._hits)
+    this._rows = [...this._hits, ...models.filter((model) => !found.has(model))]
+    this._mapRows.show(this._rows)
+    for (const model of this._rows) this._mapRows.widget(model.id)?.set_visible(found.has(model))
+    this._map_list.set_visible(found.size > 0)
+    this._nothing_found.set_visible(this._rows.length > 0 && found.size === 0)
+    this._syncSelection()
   }
 
   private _buildRow(first: MapRowModel): KeptRow<MapRowModel> {
@@ -271,7 +309,11 @@ export class MapSidebar extends Adw.Bin {
     })
     row.add_suffix(menu)
     onMenuKey(row, () => menu.popup())
+    let shown: MapRowModel | null = null
     const show = (model: MapRowModel) => {
+      // A letter of the search changes no map, and drawing thirty of them takes its time.
+      if (model === shown) return
+      shown = model
       row.title = model.name
       row.subtitle = mapCaption(model.facts, { things: this._fullView })
       star.visible = model.isStart
@@ -286,6 +328,11 @@ export class MapSidebar extends Adw.Bin {
     }
     show(first)
     return { widget: row, show }
+  }
+
+  /** The list was opened over the world: a finger wants a map, and a focused search raises the keyboard over them. */
+  opened(): void {
+    if (usesFinger(this)) this._map_list.get_row_at_index(0)?.grab_focus()
   }
 
   private _syncSelection(): void {
@@ -427,6 +474,7 @@ export class MapSidebar extends Adw.Bin {
   }
 
   vfunc_map(): void {
+    if (this.head.lookAgain()) this._showRows()
     super.vfunc_map()
     this.signals.connect(this._map_list, 'row-selected', (_l: Gtk.ListBox, row: Gtk.ListBoxRow | null) => {
       if (this._suppress || !row) return

@@ -40,6 +40,7 @@ import mapSwitcherProbeSuite from './widgets/editor/map-switcher.probe.spec.js'
 import mapSelectionBarProbeSuite from './widgets/editor/map-selection-bar.probe.spec.js'
 import rosterChipProbeSuite from './widgets/editor/roster-chip.probe.spec.js'
 import moodPickerProbeSuite from './widgets/editor/mood-picker.probe.spec.js'
+import shopStockProbeSuite from './widgets/editor/shop-stock.probe.spec.js'
 import phoneChromeProbeSuite from './widgets/editor/phone-chrome.probe.spec.js'
 import runFocusProbeSuite from './widgets/editor/run-focus.probe.spec.js'
 import mapKeysProbeSuite from './widgets/editor/map-keys.probe.spec.js'
@@ -141,6 +142,7 @@ const PARTS = {
     followBannerProbeSuite,
     actionSearchSuite,
     moodPickerProbeSuite,
+    shopStockProbeSuite,
     newActionFocusProbeSuite,
     routineVisitProbeSuite,
     thingKeepsAllProbeSuite,

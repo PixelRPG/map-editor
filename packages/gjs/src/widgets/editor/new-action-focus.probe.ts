@@ -14,7 +14,7 @@ import {
 import { until } from '@pixelrpg/engine/until'
 
 import { keepOutOfFields } from '../../utils/calm-focus.ts'
-import type { ComponentRefOptions, TalkTakenOut } from './component-inspector.ts'
+import type { ComponentRefOptions, EditToUndo } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
 import { asPlainWords } from './other-words.model.ts'
 import { TalkGroup } from './talk-group.ts'
@@ -97,7 +97,7 @@ export function openThing(
   who: Partial<EntityDefinition> = {},
 ) {
   Adw.init()
-  const talks: TalkTakenOut[] = []
+  const talks: EditToUndo[] = []
   const flags: { value: string; label: string; kind: 'yes-no' }[] = [...(door?.flags ?? [])]
   let thing: EntityDefinition = { id: 'sign', name: 'Sign', components, states: door?.states, ...who }
   const editor = new EntityComponentsEditor()
@@ -105,7 +105,7 @@ export function openThing(
     flags: [...flags],
     items: [{ value: 'bell', label: 'Bell' }],
     languages,
-    onTalkTakenOut: (talk) => talks.push(talk),
+    onEditToUndo: (talk) => talks.push(talk),
     ...(door ? { askForLock: (onChosen) => onChosen(door.gate) } : {}),
     createFlag: (name) => {
       flags.push({ value: name.toLowerCase(), label: name, kind: 'yes-no' })
@@ -216,9 +216,9 @@ export function openThing(
       await settle()
     },
     /** The talks that were taken out so far: their words, and whether each can come back. */
-    undos: () => talks.map(({ words, isMissing }) => [words, isMissing(thing)]),
+    undos: () => talks.map(({ words, canUndo }) => [words, canUndo(thing)]),
     async undo() {
-      thing = talks.at(-1)?.putBack(thing) ?? thing
+      thing = talks.at(-1)?.undo(thing) ?? thing
       editor.setEntity(thing)
       await settle()
     },

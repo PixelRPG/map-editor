@@ -165,6 +165,10 @@ import mapSidebarModelSuite from './widgets/world/map-sidebar.model.spec.js'
 import layerDescriptorsSuite from './services/layer-descriptors.spec.js'
 import layerDraftSuite from './services/layer-draft.spec.js'
 import libraryChipSuite from './services/library-chip.spec.js'
+import leftToDoSuite from './services/left-to-do.spec.js'
+import shopsInGameSuite from './services/shops-in-game.spec.js'
+import listOrderSuite from './services/list-order.spec.js'
+import listOrderStoreSuite from './services/list-order-store.spec.js'
 import libraryPageStoreSuite from './services/library-page-store.spec.js'
 import firstEnemySuite from './services/first-enemy-in-a-run.spec.js'
 import partComesBackSuite from './services/part-comes-back.spec.js'
@@ -395,6 +399,10 @@ const PARTS = {
     mapSidebarModelSuite,
     libraryChipSuite,
     libraryPageStoreSuite,
+    leftToDoSuite,
+    shopsInGameSuite,
+    listOrderSuite,
+    listOrderStoreSuite,
     mapEditorDataSuite,
     firstEnemySuite,
     endSignalsSuite,
