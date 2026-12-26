@@ -73,10 +73,10 @@ export function markFound(scene: MapScene, placementId: string, isStill: boolean
   mark.z = zFor('overlay') + 26
   mark.graphics.forceOnScreen = true
   mark.graphics.use(new FoundFrame(scene, { width, height }))
-  let elapsed = 0
-  mark.onPostUpdate = (_engine, elapsedMs: number) => {
-    elapsed += elapsedMs
-    const strength = isRuntimeModeActive(scene) ? null : foundMarkStrength(elapsed, isStill)
+  // By the clock: a frame that stands still lets the editor rest, and Excalibur counts a rest as next to nothing.
+  const since = performance.now()
+  mark.onPostUpdate = () => {
+    const strength = isRuntimeModeActive(scene) ? null : foundMarkStrength(performance.now() - since, isStill)
     if (strength === null) mark.kill()
     else {
       mark.pos = thing.pos
