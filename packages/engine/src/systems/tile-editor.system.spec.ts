@@ -34,6 +34,7 @@ import type { EditorSession } from '../engine/editor-session.ts'
 import type { LayerOperations } from '../engine/layer-operations.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
+import { tileAtWorld } from '../services/tile-hit.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { TileEditorSystem } from './tile-editor.system.ts'
@@ -161,47 +162,29 @@ export default async () => {
     })
   })
 
-  await describe('TileEditorSystem.toTileCoords — bounds authority', async () => {
-    /**
-     * A scene whose PERSISTED extent is smaller than the tilemap it was
-     * (supposedly) derived from. The mismatch never happens in practice
-     * — `buildPlaneTileMaps` copies `columns`/`rows` verbatim, pinned by
-     * `resource/bounds-derivation.spec.ts` — but it is the only way to
-     * observe WHICH source the pointer path trusts.
-     */
-    function makeMismatchedScene(): { system: TileEditorSystem; tileMap: TileMap } {
+  await describe('tileAtWorld — bounds authority', async () => {
+    /** A map whose tilemap is 8×8 tiles, whatever its data says. */
+    const sceneWith = (mapData?: { columns: number; rows: number }) => {
       const tileMap = new TileMap({ tileWidth: 16, tileHeight: 16, columns: 8, rows: 8 })
-      const scene = {
-        mapResource: { mapData: { columns: 4, rows: 4 } },
-      } as unknown as MapScene
-      const system = new TileEditorSystem(new EventEmitter<EngineEventMap>())
-      ;(system as unknown as { scene: Scene }).scene = scene as unknown as Scene
-      return { system, tileMap }
+      const mapResource = { mapData, getTileMapForPlane: () => tileMap }
+      return { mapResource, entities: [] } as unknown as MapScene
     }
 
-    const coordsOf = (system: TileEditorSystem, tileMap: TileMap, world: Vector) =>
-      (
-        system as unknown as {
-          toTileCoords(t: TileMap, w: Vector): { x: number; y: number } | null
-        }
-      ).toTileCoords(tileMap, world)
-
+    /**
+     * The two never differ in practice: `buildPlaneTileMaps` copies `columns`/`rows`,
+     * pinned by `resource/bounds-derivation.spec.ts`. It is the only way to see
+     * WHICH source the pointer path trusts.
+     */
     await it('bounds-checks the pointer path against the PERSISTED map extent', async () => {
-      // Same verdict `EditOperations.placeObject` gives for the same
-      // tile — the two paths share `isTileOutsideMap` and the same
-      // authority. They used to read different sources and agree only
-      // by coincidence.
-      const { system, tileMap } = makeMismatchedScene()
-      expect(coordsOf(system, tileMap, new Vector(24, 24))).toStrictEqual({ x: 1, y: 1 })
-      expect(coordsOf(system, tileMap, new Vector(88, 24))).toBe(null)
+      const scene = sceneWith({ columns: 4, rows: 4 })
+      expect(tileAtWorld(scene, new Vector(24, 24))).toStrictEqual({ x: 1, y: 1 })
+      expect(tileAtWorld(scene, new Vector(88, 24))).toBe(null)
     })
 
     await it('falls back to the tilemap when the scene carries no map data', async () => {
-      const tileMap = new TileMap({ tileWidth: 16, tileHeight: 16, columns: 8, rows: 8 })
-      const system = new TileEditorSystem(new EventEmitter<EngineEventMap>())
-      ;(system as unknown as { scene: Scene }).scene = {} as unknown as Scene
-      expect(coordsOf(system, tileMap, new Vector(88, 24))).toStrictEqual({ x: 5, y: 1 })
-      expect(coordsOf(system, tileMap, new Vector(200, 24))).toBe(null)
+      const scene = sceneWith()
+      expect(tileAtWorld(scene, new Vector(88, 24))).toStrictEqual({ x: 5, y: 1 })
+      expect(tileAtWorld(scene, new Vector(200, 24))).toBe(null)
     })
   })
 
@@ -273,7 +256,7 @@ export default async () => {
         }
       ).applyObjectStamp({
         scene,
-        hit: { tileMap, tile: tileMap.getTile(tileX, tileY), coords: { x: tileX, y: tileY }, editor },
+        hit: { tileMap, coords: { x: tileX, y: tileY }, editor },
         layerId: LAYER,
         previousSprites: [],
         tileId: null,
@@ -347,14 +330,7 @@ export default async () => {
 
     await it('neither path accepts a tile outside the persisted 4×4 extent', async () => {
       // Pointer path: the click never resolves to tile coords at all.
-      const scene = makeScene()
-      const tileMap = [...scene.world.entityManager.entities].find((e) => e instanceof TileMap) as TileMap
-      const system = new TileEditorSystem(new EventEmitter<EngineEventMap>())
-      ;(system as unknown as { scene: Scene }).scene = scene as unknown as Scene
-      const coords = (
-        system as unknown as { toTileCoords(t: TileMap, w: Vector): { x: number; y: number } | null }
-      ).toTileCoords(tileMap, new Vector(72, 8))
-      expect(coords).toBe(null)
+      expect(tileAtWorld(makeScene(), new Vector(72, 8))).toBe(null)
       // Programmatic path: refused by the shared bounds predicate.
       expect(stampProgrammatically(makeScene(), 4, 0)).toBe(null)
     })
