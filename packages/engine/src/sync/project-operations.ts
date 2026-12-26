@@ -44,7 +44,7 @@ import { isEntityDefinition } from '../types/data/EntityDefinition.ts'
 import { isStableId } from '../types/data/stable-id.ts'
 import { sanitizeTasks, type TaskData } from '../types/data/TaskData.ts'
 import type { TitleConfig } from '../types/GameStartupConfig.ts'
-import { editedPieces } from '../resource/sheet-piece.ts'
+import { editedPieces, isSheetPiece } from '../resource/sheet-piece.ts'
 import { withRoom } from '../services/grown-sheet.ts'
 import { storedTitle } from '../services/title-config.ts'
 import { uiScreenErrors } from '../services/ui-screen.ts'
@@ -1737,7 +1737,9 @@ export function applySpriteSetUpdate(
   { data, before }: SpriteSetUpdateOp['payload'],
   tell?: OnOverruled,
 ): SpriteSetData {
-  const { image: _theirs, ...next } = before ? editedSheet(local, before, data, tell) : data
+  const { image: _theirs, ...merged } = before ? editedSheet(local, before, data, tell) : data
+  // The ones a file with them would not open with stay out.
+  const next = merged.pieces ? { ...merged, pieces: merged.pieces.filter(isSheetPiece) } : merged
   return local.image ? { ...next, image: local.image } : next
 }
 

@@ -4,6 +4,7 @@ import {
   type SheetPiece,
   type SpriteDataSet,
   type SpriteSetData,
+  isSheetPiece,
   usualAbove,
   withoutPiece,
   withPiece,
@@ -67,7 +68,7 @@ export class PieceMarking {
     const { marked } = this
     const known = marked && this.pieceAt(sheet, marked)
     // One tile is a picture anyway.
-    const isBlock = marked !== null && marked.columns * marked.rows > 1
+    const isBlock = marked !== null && marked.columns * marked.rows > 1 && isSheetPiece(marked)
     const piece = known ?? (isBlock ? { ...marked, above: usualAbove(marked.rows) } : null)
     detail?.showPieces({
       sheet: { id: sheet.id, texture, grid, pieces },

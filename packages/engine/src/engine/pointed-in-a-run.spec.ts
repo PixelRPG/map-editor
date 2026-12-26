@@ -6,6 +6,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type Actor, Logger } from 'excalibur'
 import {
+  GroundEffectComponent,
   InputSourceComponent,
   PlacementIdComponent,
   StatsRuntimeComponent,
@@ -30,19 +31,41 @@ interface Setup {
   walls?: [number, number][]
   things?: { id: string; x: number; y: number; components: unknown[] }[]
   fighting?: boolean
+  /** Where the hero swims. */
+  water?: [number, number][]
 }
 
-async function play({ hero: [heroX, heroY] = [1, 5], walls = [], things = [], fighting = false }: Setup = {}) {
+async function play({
+  hero: [heroX, heroY] = [1, 5],
+  walls = [],
+  things = [],
+  fighting = false,
+  water = [],
+}: Setup = {}) {
   Logger.getInstance().clearAppenders()
-  const isWall = (x: number, y: number) => walls.some(([wallX, wallY]) => wallX === x && wallY === y)
+  const isIn = (tiles: [number, number][], x: number, y: number) =>
+    tiles.some(([tileX, tileY]) => tileX === x && tileY === y)
   const game = await open((maps) => {
     maps.room.columns = maps.room.rows = SIZE
     maps.room.layers[0].sprites = Array.from({ length: SIZE * SIZE }, (_, i) => {
       const [x, y] = [i % SIZE, Math.floor(i / SIZE)]
-      return { x, y, spriteSetId: 'tiles', spriteId: 0, ...(isWall(x, y) && { solid: true }) }
+      return {
+        x,
+        y,
+        spriteSetId: 'tiles',
+        spriteId: Number(isIn(water, x, y)),
+        ...(isIn(walls, x, y) && { solid: true }),
+      }
     })
   })
   const { engine, data } = game
+  const { loader } = engine as unknown as { loader: { resource: { spriteSetResources: Map<string, unknown> } } }
+  const tiles = ['grass', 'water'].map((surface, id) => ({ id, tileProperties: { walkable: true, surface } }))
+  loader.resource.spriteSetResources.set('tiles', {
+    data: { id: 'tiles', sprites: tiles },
+    sprites: {},
+    animations: {},
+  })
   Object.assign(engine.excalibur.screen, { screenToWorldCoordinates: (at: { x: number; y: number }) => at })
   const define = (id: string, components: unknown[]) =>
     applyEntityUpsert(data, { id, name: id, components } as unknown as EntityDefinition)
@@ -54,7 +77,7 @@ async function play({ hero: [heroX, heroY] = [1, 5], walls = [], things = [], fi
     { type: 'hurtbox' },
     { type: 'weapon', damage: 1, reachTiles: 1, swingMs: 250 },
   ])
-  applyGameSystemsSet(data, { 'combat-action': { enabled: fighting } })
+  applyGameSystemsSet(data, { 'combat-action': { enabled: fighting }, swimming: { enabled: water.length > 0 } })
   game.maps.room.objectPlacements = [{ ...place('spawn', heroX), tileY: heroY }]
   for (const { id, x, y, components } of things) {
     define(id, components)
@@ -174,6 +197,28 @@ export default async () => {
       expect([Math.round(x), Math.round(y)]).toStrictEqual([8 * TILE + 8, 5 * TILE + 8])
     })
 
+    await it('takes a bridge that is about as near, and swims where the way round is long', async () => {
+      /** A river of two columns over the whole room, with a bridge in one row. */
+      const river = (bridge: number) =>
+        Array.from({ length: 2 * SIZE }, (_, i): [number, number] => [5 + (i % 2), Math.floor(i / 2)]).filter(
+          ([, y]) => y !== bridge,
+        )
+      for (const [bridge, swims] of [
+        [6, false],
+        [7, false],
+        [9, true],
+        [11, true],
+      ] as const) {
+        const game = await play({ hero: [4, 5], water: river(bridge) })
+        let wet = false
+        game.tap(7, 5)
+        game.wait(4000, 17, () => {
+          wet ||= game.hero.has(GroundEffectComponent)
+        })
+        expect([bridge, game.tile(), wet]).toStrictEqual([bridge, [7, 5], swims])
+      }
+    })
+
     await it('goes as near as it can, and says no where that is where the hero is', async () => {
       const walls: [number, number][] = Array.from({ length: SIZE }, (_, y) => [5, y])
       const game = await play({ walls })
@@ -290,6 +335,24 @@ export default async () => {
       game.tap(8, 8)
       game.wait(3000)
       expect([game.tile(), game.said, game.isWalking()]).toStrictEqual([[4, 8], [], false])
+    })
+
+    await it('speaks across a counter that has the words, and to nobody through a wall', async () => {
+      const keeper = { id: 'keeper', x: 8, y: 2, components: [solid, button, says('Mine')] }
+      const row = Array.from({ length: SIZE }, (_, x): [number, number] => [x, 3])
+      const counter = { id: 'counter', x: 8, y: 3, components: [solid, button, says('What do you want?')] }
+      const beside = { ...counter, id: 'beside', x: 7 }
+      for (const [things, said] of [
+        [[keeper, counter], ['What do you want?']],
+        [[keeper, beside], []],
+        [[keeper], []],
+      ] as const) {
+        const walls = row.filter(([x]) => !things.some((thing) => thing.y === 3 && thing.x === x))
+        const game = await play({ walls, things: [...things] })
+        game.tap(8, 2)
+        game.wait(3000)
+        expect([game.tile(), game.said, game.isWalking()]).toStrictEqual([[8, 4], said, false])
+      }
     })
 
     await it('catches up with somebody who walks about', async () => {

@@ -14,6 +14,7 @@ import {
   type World,
 } from 'excalibur'
 import { ControlLockComponent } from '../components/control-lock.component.ts'
+import { HudStateComponent } from '../components/hud-state.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
@@ -35,6 +36,7 @@ import { keyboardInUse } from '../services/keyboard-seen.ts'
 import { pixelFontReady } from '../services/pixel-font.ts'
 import { claimUi, deviceSurface, sceneSurface } from '../services/scene-ui.ts'
 import { eventTime, type FrameStep, frameStep, stepAt } from '../services/frame-steps.ts'
+import { isPlayerBusy } from '../services/player-busy.ts'
 import { figuresOnScreen } from '../services/talk-place.ts'
 import { overlaps, toUiRect, type UiRect, uiSafeArea } from '../services/ui-anchor.ts'
 import { isStickExplained } from '../services/walk-hint.ts'
@@ -68,6 +70,7 @@ import {
 } from '../types/data/LocalizedText.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
+import { ACTION_PROMPT_SLOT } from './action-prompt.system.ts'
 
 /** Under the text box and the captions, over the game and the border around its picture (990). */
 const Z = 995
@@ -286,6 +289,10 @@ export class TouchControlSystem extends System {
       const from = { x: screenPos.x, y: screenPos.y }
       controls.stick = { pointerId, origin, knob: stickKnobOffset(origin, from), from, heldMs: 0, steers: false }
     } else if (control) {
+      if (control === 'action' && this.isNothingButInTheWay(scene, screenPos)) {
+        this.events?.emit(EngineEvent.POINTER_TAP, { screenPos: { x: screenPos.x, y: screenPos.y } })
+        return
+      }
       controls.buttons.push({ pointerId, verb: control, on: true })
       controls.tapped.push(control)
     }
@@ -434,6 +441,13 @@ export class TouchControlSystem extends System {
     if (!stick) return
     centre(drawn.base, stick.origin.x, stick.origin.y, drawn.layout)
     centre(drawn.knob, stick.origin.x + stick.knob.x, stick.origin.y + stick.knob.y, drawn.layout)
+  }
+
+  /** The button would do nothing now and lies on somebody just there, so the finger means them. */
+  private isNothingButInTheWay(scene: Scene, { x, y }: StickPoint): boolean {
+    if (SessionState.get(scene, HudStateComponent)?.values.has(ACTION_PROMPT_SLOT) || isPlayerBusy(scene)) return false
+    const others = this.people.flatMap(({ entities }) => entities).filter((entity) => !entity.has(PlayerComponent))
+    return figuresOnScreen(scene, new Set(others), 1).some((figure) => onRect(figure, x, y))
   }
 
   /** Which of `elements` lie on somebody now. */

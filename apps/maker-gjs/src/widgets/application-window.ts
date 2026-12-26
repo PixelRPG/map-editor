@@ -583,7 +583,7 @@ export class ApplicationWindow
   private readonly _places: MapPlaces = new MapPlaces({
     engine: () => this._engineCtl.engine,
     projectPath: () => this._loadedProject?.projectPath ?? null,
-    activeLayerId: () => this._scene_editor_view.activeLayerId,
+    activeLayerId: () => this._scene_editor_view.chosenLayerId,
     following: () => this._collabPresenceCtl.followedPeerId != null,
   })
   private readonly _scenes: SceneNavigator = new SceneNavigator({
