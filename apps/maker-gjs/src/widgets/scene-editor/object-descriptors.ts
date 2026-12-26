@@ -12,6 +12,7 @@ import {
 } from '@pixelrpg/gjs'
 import { visualOf } from '../../services/entity-visuals.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
+import { groupThingsByCategory } from '../../services/thing-categories.ts'
 import { markerPaintable } from './marker-paintable.ts'
 
 /** Sprite sheets keyed by sprite-set id; `null` marks a failed load. */
@@ -105,10 +106,12 @@ export function roundSummaryFor(def: EntityDefinition | null, missed: () => numb
 
 /**
  * Brush swatches for the Brush page's Things grid, so picking an object
- * looks and feels exactly like picking a tile.
+ * looks and feels exactly like picking a tile. In the order of the Library:
+ * people first.
  */
 export function buildBrushOptions(defs: readonly EntityDefinition[], sheets: ObjectSheets): ObjectBrushOption[] {
-  return defs.map((def) => ({
+  const things = groupThingsByCategory(defs).flatMap((group) => group.things)
+  return things.map((def) => ({
     id: def.id,
     name: def.name,
     // Without a picture: the sign it has on the map.
