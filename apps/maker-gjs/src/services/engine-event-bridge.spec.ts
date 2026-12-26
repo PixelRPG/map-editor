@@ -25,7 +25,8 @@ function wire() {
     adoptPickedTile: noop,
     adoptPiece: ({ things }) => toasts.push(`piece:${things}`),
     bringSheets: (mapId, ids) => toasts.push(`sheets:${mapId}:${ids}`),
-    pieceLaid: ({ moved }) => toasts.push(`laid:${moved}`),
+    layerFor: ({ mapId, plane }) => ({ id: `${mapId}-${plane}`, name: 'Oben', visible: true, plane }),
+    pieceLaid: ({ closed }) => toasts.push(`laid:${closed}`),
     thingNotErased: (id) => toasts.push(`stays:${id}`),
     mapEdgeDragged: (change) => toasts.push(`edge:${JSON.stringify(change)}`),
     selectPlacement: (id, quiet) => toasts.push(`selected:${id}:${quiet}`),
@@ -85,10 +86,17 @@ export default async () => {
       const b = wire()
       b.fire('piece-taken', { stamp: null, things: 2, atLimit: false })
       b.fire('piece-sheets-wanted', { mapId: 'm', spriteSetIds: ['town'] })
-      b.fire('piece-laid', { mapId: 'm', moved: ['overlay'], closed: false, sheetGone: false })
+      b.fire('piece-laid', { mapId: 'm', closed: true, sheetGone: false })
       expect(b.toasts).toStrictEqual(['sheets:m:town'])
       b.endFrame()
-      expect(b.toasts).toStrictEqual(['sheets:m:town', 'piece:2', 'laid:overlay'])
+      expect(b.toasts).toStrictEqual(['sheets:m:town', 'piece:2', 'laid:true'])
+    })
+
+    await it('names the layer a tree needs before it is laid', async () => {
+      const b = wire()
+      const layers: string[] = []
+      b.fire('layer-wanted', { mapId: 'm', plane: 'overlay', use: ({ id, name }) => layers.push(id, name) })
+      expect(layers).toStrictEqual(['m-overlay', 'Oben'])
     })
 
     await it('says after the frame that the eraser left a thing', async () => {

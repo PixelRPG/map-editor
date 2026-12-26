@@ -5,7 +5,7 @@ import type { SaveFailure } from '../services/save-refusal.ts'
 import type { SaveReplace, SaveSlotId } from '../services/save-store.ts'
 import type { Command, CommandDirection } from '../commands/types.ts'
 import type { TileStamp } from '../resource/tile-stamp.ts'
-import type { Facing, LayerPlane, SlotId } from './data/index.ts'
+import type { Facing, LayerData, LayerPlane, SlotId } from './data/index.ts'
 import type { ResolvedUiSkin } from '../services/ui-skin.ts'
 import type { EngineStatus } from './engine-status.ts'
 import type { ProjectLoadOptions } from './project-options.ts'
@@ -34,6 +34,7 @@ export enum EngineEvent {
   PIECE_TAKEN = 'piece-taken',
   PIECE_SHEETS_WANTED = 'piece-sheets-wanted',
   PIECE_LAID = 'piece-laid',
+  LAYER_WANTED = 'layer-wanted',
   THING_NOT_ERASED = 'thing-not-erased',
   MAP_EDGE_DRAGGED = 'map-edge-dragged',
   PLACEMENT_SELECTED = 'placement-selected',
@@ -211,12 +212,16 @@ export interface EngineEventMap {
    */
   [EngineEvent.PIECE_SHEETS_WANTED]: { mapId: string; spriteSetIds: string[] }
   /**
-   * What laying a piece could not do as it was taken: `moved` are the planes
-   * the map has no layer for, `closed` means a part was left out because its
-   * layer is locked or hidden, `sheetGone` that nothing was laid because the
-   * project has a picture sheet of the piece no more. Mostly all is well.
+   * What laying a piece could not do: `closed` means a part was left out
+   * because its layer is locked or hidden, `sheetGone` that nothing was laid
+   * because the project has a picture sheet of the piece no more. Mostly all is well.
    */
-  [EngineEvent.PIECE_LAID]: { mapId: string; moved: readonly LayerPlane[]; closed: boolean; sheetGone: boolean }
+  [EngineEvent.PIECE_LAID]: { mapId: string; closed: boolean; sheetGone: boolean }
+  /**
+   * Something is about to be laid on a height this map has no layer for. A host
+   * that names layers in the language of the app calls `use` before it returns.
+   */
+  [EngineEvent.LAYER_WANTED]: { mapId: string; plane: LayerPlane; use: (layer: LayerData) => void }
   /** The eraser went over a thing, which stays: it takes tiles. Once per stroke, for the first one it met. */
   [EngineEvent.THING_NOT_ERASED]: { placementId: string }
   /**

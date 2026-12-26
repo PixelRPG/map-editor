@@ -19,6 +19,7 @@ import { loadTextFile } from '../utils'
 import { extractDirectoryPath, getFilename, joinPaths } from '../utils/url'
 import { readingProjectFile } from './project-file.error.ts'
 import { foldShadowToLayerSprites } from './shadow-fold.ts'
+import { isAboveHero } from './sheet-piece.ts'
 import { SpriteSetResource } from './SpriteSetResource.ts'
 import {
   type TileCollisionData,
@@ -527,10 +528,19 @@ export class MapResource implements Loadable<TileMap> {
     }
     const found = refs.map(toRef)
     if (editor === this.tileMapsByPlane.get('overlay')?.get(MapEditorComponent)) {
-      return found.map((ref) => ({ ...ref, carries: false }))
+      // Behind the crown of a tree one can walk, whatever its tile is anywhere else.
+      return found.map((ref, i) => ({ ...ref, carries: false, ...(this.isCrown(refs[i]) && { solid: false }) }))
     }
     if (!found.some(({ carries }) => carries)) return found
     return fromBridgeUp(sortRefsByLayerOrder(refs, layerOrderIndex(this._mapData.layers)).map(toRef))
+  }
+
+  private isCrown(ref: TileSpriteRef | undefined): boolean {
+    return (
+      ref !== undefined &&
+      ref.solid === undefined &&
+      isAboveHero(this.getSpriteSetResource(ref.spriteSetId)?.data, ref.spriteId)
+    )
   }
 
   /**

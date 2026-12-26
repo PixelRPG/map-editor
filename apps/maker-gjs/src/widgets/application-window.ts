@@ -22,6 +22,8 @@ import {
   floorSpriteIdOf,
   isCharacterEntity,
   isLayerPlane,
+  type LayerData,
+  type LayerPlane,
   isMapMood,
   isPieceStamp,
   type MapResource,
@@ -1153,6 +1155,10 @@ export class ApplicationWindow
         this._projectStore.attachSheets(mapId, spriteSetIds)
         const project = this._loadedProject
         if (project) void this._scene_editor_view.refreshTilesets(project, mapId)
+      },
+      layerFor: ({ mapId, plane }) => {
+        const layers = this._loadedProject?.resource.maps.get(mapId)?.mapData?.layers
+        return layers ? this._layerDraft(layers, plane, () => _('Above the hero')) : null
       },
       pieceLaid: ({ mapId, ...laid }) => this._sayHowLaid(mapId, laidWords(laid), laid.sheetGone),
       thingNotErased: (placementId) => this._offerToDelete(placementId),
@@ -3071,6 +3077,14 @@ export class ApplicationWindow
    * name and so adds where the user is painting — the active layer's
    * plane.
    */
+  private _layerDraft(
+    layers: readonly LayerData[],
+    plane: LayerPlane | undefined,
+    nameFor = (number: string) => _('Layer %s').replace('%s', number),
+  ): LayerData {
+    return nextLayerDraft(layers, plane, nameFor, this._engineCtl.engine?.usedLayerIds(), this._projectStore.idMark())
+  }
+
   private _createLayer(plane: string): void {
     const sceneId = this._scenes.currentSceneId
     if (!sceneId) return
@@ -3079,13 +3093,7 @@ export class ApplicationWindow
     const activeId = this._scene_editor_view.activeLayerId
     const active = activeId ? layers.find((l) => l.id === activeId) : undefined
     const engine = this._engineCtl.engine
-    const layer = nextLayerDraft(
-      layers,
-      isLayerPlane(plane) ? plane : active?.plane,
-      (number) => _('Layer %s').replace('%s', number),
-      engine?.usedLayerIds(),
-      this._projectStore.idMark(),
-    )
+    const layer = this._layerDraft(layers, isLayerPlane(plane) ? plane : active?.plane)
     if (!engine?.addLayer(layer)) return
     this._scene_editor_view.selectLayer(layer.id)
     this._showToast(_('Added “%s”').replace('%s', layer.name))

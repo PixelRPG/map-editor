@@ -7,13 +7,14 @@ import { cameraView } from './fill-preview.ts'
 import { getSpritesAt } from './map-editor-shadow.service.ts'
 import { floorOnLayer, isBareFloor } from './tile-holes.ts'
 import { RegionGraphic } from './region-graphic.ts'
+import { buildTallEraseCommand } from './tall-piece.ts'
 import { findTileMapForLayer } from './tile-paint.service.ts'
 
 /**
  * Eraser-tool hover preview — the cell an eraser click would clear.
  *
  * What the eraser removes is exact and narrow: something on the ACTIVE
- * layer at that tile (`buildEraseCommand`) and nothing else — other layers'
+ * layer at that tile (`buildEraseCommand`), or a whole tree (`buildTallEraseCommand`), and nothing else — other layers'
  * sprites at the same tile stay, and object placements are untouched.
  * The preview says exactly that, in two states:
  *
@@ -48,6 +49,9 @@ interface EraserGraphics {
   readonly tileHeight: number
   readonly erasing: RegionGraphic
   readonly nothingToErase: RegionGraphic
+  /** Around a whole tree, for where it lies as seen from the tile under the pointer. */
+  whole: { readonly key: string; readonly graphic: RegionGraphic } | null
+  readonly around: (cells: readonly { x: number; y: number }[]) => RegionGraphic
 }
 
 const graphicsByActor = new WeakMap<Actor, EraserGraphics>()
@@ -79,7 +83,9 @@ export function refreshEraserPreview(actor: Actor, scene: Scene, hover: EraserPr
   const sprites = getSpritesAt(target.editor, x, y, target.layerId)
   const floor = floorOnLayer((scene as MapScene).mapResource, target.layerId)
   const erasing = sprites.length > 0 && !isBareFloor(sprites, floor)
-  actor.graphics.use(erasing ? graphics.erasing : graphics.nothingToErase)
+  const tree = buildTallEraseCommand({ scene: scene as MapScene, layerId: target.layerId, tileX: x, tileY: y })
+  if (tree) actor.graphics.use(aroundTree(graphics, tree.footprint().tiles, hover.coords))
+  else actor.graphics.use(erasing ? graphics.erasing : graphics.nothingToErase)
   actor.pos = new Vector(
     target.tileMap.pos.x + x * target.tileMap.tileWidth,
     target.tileMap.pos.y + y * target.tileMap.tileHeight,
@@ -87,10 +93,22 @@ export function refreshEraserPreview(actor: Actor, scene: Scene, hover: EraserPr
   actor.graphics.isVisible = true
 }
 
+function aroundTree(
+  graphics: EraserGraphics,
+  tiles: readonly { tileX: number; tileY: number }[],
+  from: EraserPreviewHover['coords'],
+): RegionGraphic {
+  const cells = tiles.map(({ tileX, tileY }) => ({ x: tileX - from.x, y: tileY - from.y }))
+  const key = JSON.stringify(cells)
+  if (graphics.whole?.key !== key) graphics.whole = { key, graphic: graphics.around(cells) }
+  return graphics.whole.graphic
+}
+
 /** Whether the preview currently promises a removal (`true`), marks an empty cell (`false`), or is hidden (`null`). */
 export function previewedErase(actor: Actor): boolean | null {
   if (!actor.graphics.isVisible) return null
-  return actor.graphics.current === graphicsByActor.get(actor)?.erasing
+  const graphics = graphicsByActor.get(actor)
+  return [graphics?.erasing, graphics?.whole?.graphic].some((it) => it && it === actor.graphics.current)
 }
 
 function resolveEraserTarget(scene: Scene): EraserTarget | null {
@@ -119,23 +137,29 @@ function ensureGraphics(actor: Actor, tileMap: TileMap, scene: Scene): EraserGra
 
   const tint = Color.fromHex(EDITOR_CONSTANTS.ERASE_PREVIEW_COLOR)
   tint.a = EDITOR_CONSTANTS.ERASE_PREVIEW_TINT_ALPHA
-  const cell = { cells: [{ x: 0, y: 0 }], tileWidth: tileMap.tileWidth, tileHeight: tileMap.tileHeight }
-  // A single cell needs no viewport culling, but the stroke still
+  const size = { tileWidth: tileMap.tileWidth, tileHeight: tileMap.tileHeight }
+  const cell = { ...size, cells: [{ x: 0, y: 0 }] }
+  // So few cells need no viewport culling, but the stroke still
   // follows the zoom.
   const view = () => {
     const camera = cameraView(scene)
     return camera ? { bounds: null, zoom: camera.zoom } : null
   }
-  const built: EraserGraphics = {
-    tileWidth: tileMap.tileWidth,
-    tileHeight: tileMap.tileHeight,
-    erasing: new RegionGraphic({
-      ...cell,
+  const around: EraserGraphics['around'] = (cells) =>
+    new RegionGraphic({
+      ...size,
+      cells: [...cells],
       tintColor: tint,
       strokeColor: Color.fromHex(EDITOR_CONSTANTS.ERASE_PREVIEW_COLOR),
       lineWidth: EDITOR_CONSTANTS.HOVER_BORDER_LINE_WIDTH,
       view,
-    }),
+    })
+  const built: EraserGraphics = {
+    tileWidth: tileMap.tileWidth,
+    tileHeight: tileMap.tileHeight,
+    erasing: around(cell.cells),
+    whole: null,
+    around,
     nothingToErase: new RegionGraphic({
       ...cell,
       tintColor: null,
