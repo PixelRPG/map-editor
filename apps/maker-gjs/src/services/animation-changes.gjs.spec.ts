@@ -45,6 +45,7 @@ function open(...animations: CharacterAnimation[]) {
     confirmEntityDelete() {},
     reportEntityDeleted() {},
     reportRenamed() {},
+    reportPartRemoved() {},
     reportPictureFailed() {},
     reportTalkTakenOut() {},
     reportAnimationChange(change, id, undo) {
