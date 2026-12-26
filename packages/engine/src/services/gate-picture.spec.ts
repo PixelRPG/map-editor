@@ -5,7 +5,7 @@ import { Scene } from 'excalibur'
 
 import { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
-import { crownsOver, withoutTreesInGates } from './gate-picture.ts'
+import { cellsWithTreeInGate, withoutTreesInGates } from './gate-picture.ts'
 
 const SET = 'tiles'
 /** A sheet of two columns: a tree of 1 × 2 in the first, the other tiles by themselves. */
@@ -74,9 +74,21 @@ export default async () => {
         expect(shown(map, 1, 2, GRASS, TRUNK)).toStrictEqual([GRASS])
         expect(shown(map, 1, 1, CROWN)).toStrictEqual([])
       }
-      expect(crownsOver(map, 1, 2)).toStrictEqual([{ tileX: 1, tileY: 1 }])
       map.setGate(1, 2, null)
       expect(shown(map, 1, 1, CROWN)).toStrictEqual([CROWN])
+    })
+
+    await it('changes the picture only where a tree is', async () => {
+      const map = makeMap()
+      expect(cellsWithTreeInGate(map, 1, 2)).toStrictEqual([
+        { tileX: 1, tileY: 2 },
+        { tileX: 1, tileY: 1 },
+      ])
+      // The tip of the tree below.
+      expect(cellsWithTreeInGate(map, 1, 1)).toStrictEqual([{ tileX: 1, tileY: 1 }])
+      // The wall of the house, and nothing at all.
+      expect(cellsWithTreeInGate(map, 2, 2)).toStrictEqual([])
+      expect(cellsWithTreeInGate(map, 3, 3)).toStrictEqual([])
     })
 
     await it('keeps the wall of the house around a door', async () => {

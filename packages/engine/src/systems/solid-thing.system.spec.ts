@@ -222,6 +222,27 @@ export default async () => {
       expect(walkOn(scene, walker)).toBe(true)
     })
 
+    await it('begins a second run like the first, also with a tree in the gate', async () => {
+      const { scene, mapResource } = makeScene(WALL_X)
+      const door = gate(scene, false)
+      const seen = () => [groundTile(mapResource, WALL_X).isSolid, mapResource.hasGate(WALL_X, 1)]
+      const run = () => {
+        applyRuntimeMode(scene, true)
+        tick(scene)
+        const shut = seen()
+        door.removeComponent(CollisionComponent, true)
+        tick(scene)
+        const open = seen()
+        applyRuntimeMode(scene, false)
+        door.addComponent(new CollisionComponent())
+        tick(scene)
+        return { shut, open, after: seen() }
+      }
+      const first = run()
+      expect(first).toStrictEqual({ shut: [true, true], open: [false, true], after: [true, false] })
+      expect(run()).toStrictEqual(first)
+    })
+
     await it('stops the hero while a crate stands in the open gate', async () => {
       const { scene, mapResource } = makeScene(WALL_X)
       const door = gate(scene, false)

@@ -19,7 +19,7 @@ import { opensTheWay } from '../entity/opens-the-way.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { PlaneTileMap } from '../resource/plane-tile-map.ts'
 import { layerOpacity } from '../services/editor-view.ts'
-import { crownsOver } from '../services/gate-picture.ts'
+import { cellsWithTreeInGate } from '../services/gate-picture.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { rebuildAllTileGraphics } from '../services/tile-graphics.manager.ts'
 import { DEFAULT_LAYER_PLANE, LAYER_PLANES, type LayerPlane } from '../types/data/LayerData.ts'
@@ -217,11 +217,12 @@ export class SolidThingSystem extends System {
     })
   }
 
-  /** The gate's own cell, and those above it that show the crown of a tree growing in it. */
+  /** Where a tree stands in the gate, its cell and those that show the crown. */
   private redraw(tileX: number, tileY: number): void {
+    const cells = cellsWithTreeInGate(this.mapResource, tileX, tileY)
+    if (cells.length === 0) return
     const scene = this.scene
     const opacityFor = scene ? layerOpacity(scene) : () => 1
-    const cells = [{ tileX, tileY }, ...crownsOver(this.mapResource, tileX, tileY)]
     for (const plane of LAYER_PLANES) {
       const map = this.mapResource.getTileMapForPlane(plane)
       for (const cell of cells) {

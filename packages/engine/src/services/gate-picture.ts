@@ -33,13 +33,19 @@ export function withoutTreesInGates(
   })
 }
 
-/** The cells above `(tileX, tileY)` with the crown of a tree that stands there. */
-export function crownsOver(map: MapResource, tileX: number, tileY: number): TileCoord[] {
-  const rows = refsAt(map, tileX, tileY).map(({ spriteSetId, spriteId }) => {
+/**
+ * The cells a gate at `(tileX, tileY)` changes the picture of: its own and
+ * those with the crown of a tree in it. None where no tree is, which is nearly
+ * every gate, so that nothing is drawn anew for those.
+ */
+export function cellsWithTreeInGate(map: MapResource, tileX: number, tileY: number): TileCoord[] {
+  const trees = refsAt(map, tileX, tileY).filter((ref) => growsHere(map, ref))
+  if (trees.length === 0) return []
+  const rows = trees.map(({ spriteSetId, spriteId }) => {
     const found = pieceOfSprite(map.getSpriteSetResource(spriteSetId)?.data, spriteId)
     return found && found.y === (found.piece.above ?? 0) ? found.y : 0
   })
-  return Array.from({ length: Math.max(0, ...rows) }, (_, i) => ({ tileX, tileY: tileY - 1 - i }))
+  return Array.from({ length: Math.max(0, ...rows) + 1 }, (_, i) => ({ tileX, tileY: tileY - i }))
 }
 
 /** Whether a sprite is in the way, or a crown, and one sees the ground around it. */
