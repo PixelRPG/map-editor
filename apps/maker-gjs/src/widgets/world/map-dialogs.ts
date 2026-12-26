@@ -13,6 +13,7 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { nameList } from '../name-list.ts'
+import { KEPT_DAYS } from '../../services/deleted-maps.ts'
 import type { EntityUses } from '../../services/entity-deletion.ts'
 import {
   MAP_SIZE_PRESETS,
@@ -365,7 +366,8 @@ export function mapDeleteBody(map: MapToDelete): string {
   // Translators: %s is a list of the maps that have a door to the map that is deleted.
   const doors = _('Doors on %s lead here and will stop working.').replace('%s', () => nameList(map.doorsOn))
   const visitors = map.visitors.map((name) => _('%s is on this map right now.').replace('%s', () => name))
-  const wayBack = _('You can bring the map back for 30 days.')
+  // Translators: %d is a number of days, always more than one.
+  const wayBack = _('You can bring the map back for %d days.').replace('%d', String(KEPT_DAYS))
   return [...visitors, sentence, ...(map.doorsOn.length > 0 ? [doors] : []), wayBack].join(' ')
 }
 

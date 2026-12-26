@@ -6654,8 +6654,10 @@ msgstr "Du teilst jetzt nicht mehr."
 msgid "You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall."
 msgstr "Ein Haus baust du selbst: erst eine Wand, darüber ein Dach. Dann kommt eine „Tür“ aus „Dinge“ auf die Wand."
 
-msgid "You can bring the map back for 30 days."
-msgstr "Du kannst die Karte 30 Tage lang zurückholen."
+#. Translators: %d is a number of days, always more than one.
+#, javascript-format
+msgid "You can bring the map back for %d days."
+msgstr "Du kannst die Karte %d Tage lang zurückholen."
 
 msgid "You got 10 gold"
 msgstr "Du hast 10 Gold bekommen"

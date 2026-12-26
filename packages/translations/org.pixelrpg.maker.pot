@@ -6653,7 +6653,9 @@ msgstr ""
 msgid "You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall."
 msgstr ""
 
-msgid "You can bring the map back for 30 days."
+#. Translators: %d is a number of days, always more than one.
+#, javascript-format
+msgid "You can bring the map back for %d days."
 msgstr ""
 
 msgid "You got 10 gold"

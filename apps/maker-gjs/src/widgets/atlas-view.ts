@@ -234,12 +234,6 @@ export class AtlasView extends ResponsiveEditorView {
     this._atlas.fit()
   }
 
-  /**
-   * Select one map's card and centre the camera on it — where back from
-   * the map editor lands (REDESIGN.md § 3.4, step 5). The zoom the user
-   * left behind is kept; only the scroll offset moves. Unknown ids leave
-   * the camera where it is.
-   */
   /** Whether there are maps to bring back. */
   setHasDeleted(hasDeleted: boolean): void {
     this._map_sidebar.setHasDeleted(hasDeleted)
@@ -251,6 +245,12 @@ export class AtlasView extends ResponsiveEditorView {
     if (this._split.get_collapsed()) this._split.set_show_sidebar(false)
   }
 
+  /**
+   * Select one map's card and centre the camera on it — where back from
+   * the map editor lands (REDESIGN.md § 3.4, step 5). The zoom the user
+   * left behind is kept; only the scroll offset moves. Unknown ids leave
+   * the camera where it is.
+   */
   focusScene(id: string): void {
     if (!this._scenes.some((scene) => scene.id === id)) return
     this._atlas.selectedId = id
