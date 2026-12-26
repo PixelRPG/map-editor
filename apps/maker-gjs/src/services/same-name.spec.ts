@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition, GameProjectData, ItemDefinition, MapData, ObjectPlacement } from '@pixelrpg/engine'
 
-import { type NameHolder, othersCalled, type Renamed, renamedFrom, takeAlong } from './same-name.ts'
+import { isWorthTaking, type NameHolder, othersCalled, type Renamed, renamedFrom, takeAlong } from './same-name.ts'
 
 const CHEST = 'Herb Chest'
 const BASKET = 'Herb Basket'
@@ -89,6 +89,19 @@ export default async () => {
       const { store } = game([lying('a')])
       const renamed: Renamed = { holder: { kind: 'item', id: 'herb' }, own: CHEST, before: CHEST }
       expect(called(othersCalled(store, renamed))).toStrictEqual(['thing chest'])
+    })
+
+    await it('is no longer worth asking once the thing is gone, has its old name again, or nobody else has it', async () => {
+      const { store } = game([lying('a', { name: BASKET })])
+      const [a] = store.mapDatas()[0].objectPlacements ?? []
+      expect(isWorthTaking(store, onMap('a'))).toBe(true)
+      store.changePlacement('beach', 'a', () => lying('a'))
+      expect(isWorthTaking(store, onMap('a'))).toBe(false)
+      store.changePlacement('beach', 'a', () => a)
+      takeAlong(store, onMap('a'), othersCalled(store, onMap('a')))
+      expect(isWorthTaking(store, onMap('a'))).toBe(false)
+      const { store: empty } = game([])
+      expect(isWorthTaking(empty, onMap('a'))).toBe(false)
     })
 
     await it('takes them all along, keeps the words of other languages, and goes back in one step', async () => {

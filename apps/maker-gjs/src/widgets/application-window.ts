@@ -46,7 +46,6 @@ import {
   type ActionMapQuestion,
   type ActionPlace,
   type CollaboratorEntry,
-  type DoorSide,
   Engine,
   GdkSpriteSetResource,
   type MapAnswer,
@@ -169,7 +168,7 @@ import { TestRun } from '../services/test-run.ts'
 import { type PieceEdit, TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import type { UnseenKind } from '../services/thing-pictures.ts'
-import { othersCalled, type Renamed, type RenameHost, takeAlong } from '../services/same-name.ts'
+import { isWorthTaking, othersCalled, type Renamed, type RenameHost, takeAlong } from '../services/same-name.ts'
 import { stillCalled } from './same-name-words.ts'
 import { UndoLife, type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
 import { BroughtSystems } from '../services/brought-systems.ts'
@@ -3658,19 +3657,27 @@ export class ApplicationWindow
 
   /** {@link RenameHost} — for a player it is one thing, so its other names are offered the new one. */
   reportRenamed(renamed: Renamed): void {
-    this._sameNameToast?.dismiss()
-    this._sameNameToast = null
+    this._dropSameName()
     const store = this._projectStore
     const others = othersCalled(store, renamed)
     if (others.length === 0) return
-    this._sameNameToast = this._offer(stillCalled(others, renamed.before), _('Rename there too'), () => {
+    const toast = this._offer(stillCalled(others, renamed.before), _('Rename there too'), () => {
       // A friend may have renamed one of them meanwhile.
       const offer = takeAlong(store, renamed, othersCalled(store, renamed))
       if (offer) this._showUndoToast(_('It has the new name everywhere'), offer)
     })
+    this._sameName = { toast, renamed }
+    toast.connect('dismissed', () => {
+      if (this._sameName?.toast === toast) this._sameName = null
+    })
   }
 
-  private _sameNameToast: Adw.Toast | null = null
+  private _sameName: { readonly toast: Adw.Toast; readonly renamed: Renamed } | null = null
+
+  private _dropSameName(): void {
+    this._sameName?.toast.dismiss()
+    this._sameName = null
+  }
 
   /** The name of the map and what to do there are said together, not one after the other. */
   private _saysWhereItIs = false
@@ -3908,6 +3915,8 @@ export class ApplicationWindow
   private _somethingChanged(): void {
     this._undoToasts.refresh()
     this._brought.refresh()
+    // Whoever was renamed may be gone, or have the old name again.
+    if (this._sameName && !isWorthTaking(this._projectStore, this._sameName.renamed)) this._dropSameName()
   }
 
   /** What an action switched on goes again with it. */

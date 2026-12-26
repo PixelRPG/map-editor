@@ -135,6 +135,14 @@ export function othersCalled(store: NamesStore, { holder, before }: Renamed): Na
   return found.filter((one) => !isSame(one, holder))
 }
 
+/** Whether `renamed` is still there under another name than before, and something else still has the old one. */
+export function isWorthTaking(store: NamesStore, renamed: Renamed): boolean {
+  const { default: locale } = textLanguages(store.data)
+  const words = wordsOf(store, renamed.holder)
+  const name = words && resolveText(words, locale, locale)
+  return !!name && name !== renamed.before && othersCalled(store, renamed).length > 0
+}
+
 /** Give `others` the new name of `renamed` too. The way back takes everything back, the first new name as well. */
 export function takeAlong(store: NamesStore, renamed: Renamed, others: readonly NameHolder[]): UndoOffer | null {
   const languages = textLanguages(store.data)
