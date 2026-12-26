@@ -2213,10 +2213,7 @@ export class ApplicationWindow
     // The zone itself is a step of the map's undo stack, so the toast takes back only the switch.
     this.signals.connect(this._scene_editor_view, 'zone-mood-chosen', (_v: unknown, mood: string) => {
       const offer = isMapMood(mood) ? turnMoodsOn(this._projectStore, mood) : null
-      if (!offer) return
-      this._scene_editor_view.afterZoneDialog(() => {
-        if (offer.left()) this.reportSystemTurnedOn(_('Mood'), offer)
-      })
+      if (offer) this.reportSystemTurnedOn(_('Mood'), offer)
     })
 
     // The § 6.2 flow's two window-bound ends: the question (from the
@@ -4207,12 +4204,10 @@ export class ApplicationWindow
     if (!system || !this._projectStore.data || isOn()) return
     this._projectStore.setGameSystemEnabled(id, true)
     this._brought.bring(id)
-    this._afterDialogs(() => {
-      if (!isOn()) return
-      this.reportSystemTurnedOn(_(system.editor.label), {
-        undo: () => this._projectStore.setGameSystemEnabled(id, false),
-        left: isOn,
-      })
+    // At once, in the dialog of a scene too: later nobody knows which step it was.
+    this.reportSystemTurnedOn(_(system.editor.label), {
+      undo: () => this._projectStore.setGameSystemEnabled(id, false),
+      left: isOn,
     })
   }
 
@@ -4255,19 +4250,6 @@ export class ApplicationWindow
         this._projectStore.setGameSystemEnabled(SWIMMING, false)
         this._toasts.showToast(_('Water stops your hero now.'))
       },
-    })
-  }
-
-  /** A toast shows under an open dialog, where nobody can press its Undo. */
-  private _afterDialogs(then: () => void): void {
-    const dialog = this.get_visible_dialog()
-    if (!dialog) {
-      then()
-      return
-    }
-    const handler = dialog.connect('closed', () => {
-      dialog.disconnect(handler)
-      this._afterDialogs(then)
     })
   }
 

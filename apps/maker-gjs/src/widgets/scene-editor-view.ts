@@ -622,12 +622,6 @@ export class SceneEditorView extends ResponsiveEditorView {
     })
   }
 
-  /** Run `then` once no zone dialog is open: a toast behind it cannot be tapped, and is gone before the dialog is. */
-  afterZoneDialog(then: () => void): void {
-    if (this._zoneDialog) this._zoneDialog.dialog.connect('closed', then)
-    else then()
-  }
-
   /** The open zone dialog follows its zone, the map's mood and the game systems, and goes with the zone. */
   syncZoneDialog(): void {
     const open = this._zoneDialog

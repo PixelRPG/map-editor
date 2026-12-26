@@ -37,7 +37,6 @@ export default async () => {
       const cave = probe.chooseMood('Cave')
       expect(cave.edits).toStrictEqual([['pond', { mood: 'cave' }]])
       expect(cave.heard).toStrictEqual(['cave'])
-      expect([cave.early, cave.late]).toStrictEqual([0, 1])
     })
 
     await it('takes the mood of a zone away again without a word to the window', async () => {
