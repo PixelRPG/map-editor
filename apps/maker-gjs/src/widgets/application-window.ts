@@ -6,6 +6,7 @@ import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
 import {
   type FriendsWork,
+  type HistoryStep,
   type AgentMapData,
   ASSISTANT_PEER_ID,
   chosenLocale,
@@ -179,6 +180,7 @@ import { APP_FILES } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { GameNameQuestion } from '../services/game-name-question.ts'
 import { NameAsker } from '../services/name-asker.ts'
+import { askWayBack, notConnected } from './way-back-dialog.ts'
 import { TestRun } from '../services/test-run.ts'
 import { type PieceEdit, TilesController, type WallKind } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
@@ -414,6 +416,9 @@ export class ApplicationWindow
   declare _kept_overlay: Adw.ToastOverlay
   declare _top_overlay: Adw.ToastOverlay
   declare _connection_chip: Gtk.Box
+  declare _way_back_line: Gtk.Revealer
+  declare _way_back_label: Gtk.Label
+  declare _way_back_button: Gtk.Button
   declare _connection_label: Gtk.Label
 
   private signals = new SignalScope()
@@ -1054,6 +1059,7 @@ export class ApplicationWindow
     },
     showNotice: (message, button) => this._toasts.showSessionNotice(message, button),
     getProjectName: () => (this._loadedProject ? gameName(this._loadedProject) : null),
+    getProjectPath: () => this._loadedProject?.projectPath ?? null,
     getParentWindow: () => this,
     getDisplay: () => this.get_display(),
     addDiscoveredService: (service) => this._welcome_view.addDiscoveredService(service),
@@ -1063,6 +1069,13 @@ export class ApplicationWindow
     openSharedCopy: (path) => this._projects.loadSandbox(path),
     setStoreCollabSession: (collab) => this._projectStore.setCollabSession(collab),
     setConnectionIndicator: (indicator, who) => this._applyConnectionIndicator(indicator, who),
+    showWayBack: (back) => {
+      this._way_back_line.set_reveal_child(back !== null)
+      if (back) this._way_back_label.set_label(notConnected(back))
+      const missing = back && { name: back.who ?? '', words: notConnected(back) }
+      for (const view of this._rosterViews()) view.setMissing(missing)
+    },
+    askWayBack: (back, isShared) => askWayBack(this, back, isShared),
     setPresenceSession: (collab) => {
       // “The connection broke” is not true any more once somebody is back.
       if (collab) this._toasts.dismissSessionNotice()
@@ -1154,6 +1167,7 @@ export class ApplicationWindow
       this._mapPersistCtl.forget()
       this._earlierDays.open(project?.projectPath ?? null)
       this._projectStore.setProject(project)
+      this._session.gameChanged()
       // Now, and not only on the way in: the page shown until then would be filled first.
       this._openLibraryPage()
       this._atlas_view.refreshSelectedMusic()
@@ -1233,6 +1247,9 @@ export class ApplicationWindow
           'kept_overlay',
           'top_overlay',
           'connection_chip',
+          'way_back_line',
+          'way_back_label',
+          'way_back_button',
           'connection_label',
         ],
         Properties: {
@@ -1555,6 +1572,7 @@ export class ApplicationWindow
       this._projectStore.on(event, () => this._scene_editor_view.refreshRounds())
     }
     this._projectStore.on('entity-library-changed', ({ source }) => {
+      this._emptyHand()
       this._firstSteps.libraryChanged(source !== 'remote')
       if (this._router.currentView === 'map') void this._scene_editor_view.refreshThings()
       this._refreshFirstSteps()
@@ -1576,6 +1594,7 @@ export class ApplicationWindow
     this._projectStore.on('sprite-sets-changed', ({ spriteSetId }) => {
       const sheet = spriteSetId ? this._projectStore.resource?.spriteSets.get(spriteSetId)?.data : undefined
       this._engineCtl.engine?.spriteSetsChanged(sheet)
+      this._emptyHand()
       const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
       if (project && mapId) void this._scene_editor_view.refreshTilesets(project, mapId)
     })
@@ -1634,6 +1653,7 @@ export class ApplicationWindow
     // a snapshot taken when the sheet loaded, so it has to be retaken.
     this._projectStore.on('terrains-changed', ({ spriteSetId }) => {
       const data = this._projectStore.resource?.spriteSets.get(spriteSetId)?.data
+      this._emptyHand()
       this._scene_editor_view.refreshTerrains(spriteSetId, data?.terrains, data?.spriteWidth ?? 0)
     })
     // An inbound `__project/map.editor-data` patched a map (the store
@@ -1979,7 +1999,7 @@ export class ApplicationWindow
       void this._projects.openTemplate(templateId)
     })
     this.signals.connect(this._welcome_view, 'recent-selected', (_v: WelcomeView, path: string) => {
-      void this._projects.load(path)
+      this._pickGame(path)
     })
 
     this.signals.connect(this._welcome_view, 'game-copy', (_v: WelcomeView, path: string) => this._shelf.copy(path))
@@ -2124,6 +2144,7 @@ export class ApplicationWindow
     this.signals.connect(this._welcome_view, 'session-selected', (_v: WelcomeView, service: DiscoveredService) => {
       void this._session.joinLan(service)
     })
+    this.signals.connect(this._way_back_button, 'clicked', () => this._session.goBack())
     this._session.start()
 
     this._refreshSessionBrowsing()
@@ -2488,11 +2509,11 @@ export class ApplicationWindow
       undo: () => {
         if (this._arrivals.undoTap()) return
         const step = this._step('undo', () => this._engineCtl.engine?.undo())
-        if (step) this._scene_editor_view.showHistoryStep('undo', step, this._keptText(step.kept))
+        if (step) this._sayStep('undo', step)
       },
       redo: () => {
         const step = this._step('redo', () => this._engineCtl.engine?.redo())
-        if (step) this._scene_editor_view.showHistoryStep('redo', step, this._keptText(step.kept))
+        if (step) this._sayStep('redo', step)
       },
       createLayer: (plane) => this._createLayer(plane),
     })
@@ -3287,6 +3308,10 @@ export class ApplicationWindow
     this._welcome_view.setRecentProjects(loadRecentProjects(), countAllGames())
   }
 
+  private _pickGame(path: string): void {
+    void this._session.pickGame(path, () => void this._projects.load(path))
+  }
+
   /** The days on which a game was different. One is opened as a game of its own, never over this one. */
   private _presentEarlierDays(path: string, onLeft?: () => void): void {
     presentEarlierDays(this, {
@@ -3307,7 +3332,7 @@ export class ApplicationWindow
     dialog.setRecentProjects(loadAllGames())
     dialog.connect('recent-selected', (_d: RecentProjectsDialog, path: string) => {
       dialog.close()
-      void this._projects.load(path)
+      this._pickGame(path)
     })
     dialog.present(this)
   }
@@ -3380,13 +3405,15 @@ export class ApplicationWindow
     void presentMoreTilesDialog(this, project, mapId, this._projectStore.sheetsOfMap(mapId), {
       sheet: (id) => this.activateAction('win', 'add-tileset', id),
       takeOff: (id) => this._takeSheetOffMap(mapId, id),
+      onMap: () => this._projectStore.sheetsOfMap(mapId),
       showTiles: (id) => this._scene_editor_view.showTilesOf(id),
       pack: (id) => this.activateAction('win', 'add-starter-pack', id),
       import: () => this._importForMap(),
     })
   }
 
-  private _takeSheetOffMap(mapId: string, spriteSetId: string): void {
+  /** Answers whether it is off now. */
+  private _takeSheetOffMap(mapId: string, spriteSetId: string): boolean {
     const name = this._projectStore.sheetsOfMap(mapId).find(({ id }) => id === spriteSetId)?.name
     const offer = this._projectStore.takeSheetOffMap(mapId, spriteSetId)
     // Translators: %s is the name of a sheet of tiles that was just taken off the open map.
@@ -3395,6 +3422,7 @@ export class ApplicationWindow
         _('“%s” is off this map').replace('%s', () => name ?? spriteSetId),
         offer,
       )
+    return offer !== null || !this._projectStore.isSheetOnMap(mapId, spriteSetId)
   }
 
   /** Import a picture to paint this map with: it is on the map and in the hand at once. */
@@ -3525,6 +3553,18 @@ export class ApplicationWindow
     this._session.setBrowsing(this._router.currentView === 'welcome')
   }
 
+  /** What is in the hand on the map may just have gone; who took it is known only in this moment. */
+  private _emptyHand(): void {
+    const [project, mapId] = [this._loadedProject, this._scenes.currentSceneId]
+    const gone = project && mapId ? this._scene_editor_view.dropWhatIsGone(project, mapId) : null
+    const who = this._session.connectedCollab()?.authorName
+    // Of a sheet that was deleted the store tells by itself.
+    if (!gone || gone.isDeleted || !who || this._router.currentView !== 'map') return
+    // Translators: first a friend, then what somebody was painting with here.
+    const sentence = gone.kind === 'sheet' ? _('%s took the tiles “%s” off this map.') : _('%s removed “%s”.')
+    this._toasts.showSessionNotice(this._ofFriend(sentence, gone.name))
+  }
+
   /** Only who has a sheet in the hand misses it when the friend deletes it. */
   private _isPaintingWith(spriteSetId: string): boolean {
     return this._router.currentView === 'map' && this._scene_editor_view.sheetInHand === spriteSetId
@@ -3549,7 +3589,9 @@ export class ApplicationWindow
         label: _('Paint with it'),
         press: () => this._goToMapWith(id, { arm: paint, armOnOpened: paint }),
       })
-    } else if (['files-left-out', 'tiles-kept', 'sheet-deleted', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
+    } else if (notice.kind === 'sheet-deleted') {
+      this._toasts.showSessionNotice(text)
+    } else if (['files-left-out', 'tiles-kept', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
       this._toasts.showNotice(text)
     } else if (notice.kind === 'overruled') {
       const { words, takeMine } = notice
@@ -3628,6 +3670,13 @@ export class ApplicationWindow
       case 'sprite-set-imported':
         return _('Imported the pictures “%s”').replace('%s', notice.name)
     }
+  }
+
+  private _sayStep(direction: 'undo' | 'redo', step: HistoryStep): void {
+    const mapId = this._scenes.currentSceneId
+    const collab = this._session.connectedCollab()
+    const who = (mapId && collab?.whoChanged(mapId, step.command.payload)) || null
+    this._scene_editor_view.showHistoryStep(direction, step, this._keptText(step.kept), who)
   }
 
   /** Why an undo or redo did nothing; empty when it did what it should. */

@@ -23,6 +23,9 @@ export declare const GTypeName: "TogetherDialog";
  */
 export declare const InternalChildren: [
   "people_group",
+  "back_group",
+  "back_row",
+  "back_button",
   "invite_group",
   "invite_stack",
   "solo_hint",
@@ -40,6 +43,9 @@ export declare const InternalChildren: [
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
 export interface Children {
   _people_group: Adw.PreferencesGroup;
+  _back_group: Adw.PreferencesGroup;
+  _back_row: Adw.ActionRow;
+  _back_button: Gtk.Button;
   _invite_group: Adw.PreferencesGroup;
   _invite_stack: Gtk.Stack;
   _solo_hint: Gtk.Label;

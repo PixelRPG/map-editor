@@ -269,6 +269,24 @@ export default async () => {
       expect(await probe.sheetDeletedByFriend('pencil', 'corn')).toStrictEqual({ tool: 'pencil', said: [] })
     })
 
+    await it('shows on the map too that the friend whose game it is is not there', async () => {
+      const words = 'Not connected to Mia'
+      expect(probe.friendMissing()).toStrictEqual({
+        out: { line: words, chipOnMap: words, discs: 1 },
+        back: { line: null, chipOnMap: 'Invite someone to this project', discs: 0 },
+      })
+    })
+
+    await it('empties the hand when its sheet leaves the map or its ground the sheet, and says which friend did it', async () => {
+      const both = { before: 'pencil', after: 'select' }
+      expect(await probe.takenFromHand('sheet', 'Mia')).toStrictEqual({
+        ...both,
+        said: ['Mia took the tiles “Landscape” off this map.'],
+      })
+      expect(await probe.takenFromHand('terrain', 'Mia')).toStrictEqual({ ...both, said: ['Mia removed “Path”.'] })
+      expect(await probe.takenFromHand('sheet', null)).toStrictEqual({ ...both, said: [] })
+    })
+
     await it('keeps a piece of the map in hand on another map, and in the strip after that', async () => {
       expect(await probe.pieceInHand()).toStrictEqual({
         taken: {

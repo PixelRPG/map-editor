@@ -499,6 +499,16 @@ msgstr ""
 msgid "%s changed the same thing at the same moment. That choice counts now."
 msgstr ""
 
+#. Translators: %s is a friend who builds along.
+#, javascript-format
+msgid "%s changed this. Nothing was redone."
+msgstr ""
+
+#. Translators: %s is a friend who builds along.
+#, javascript-format
+msgid "%s changed this. Nothing was undone."
+msgstr ""
+
 #, javascript-format
 msgid "%s copy"
 msgstr ""
@@ -561,8 +571,18 @@ msgstr ""
 msgid "%s is making this game. Join in!"
 msgstr ""
 
+#. Translators: %s is a friend whose game somebody wants to get back into.
+#, javascript-format
+msgid "%s is not sharing this game right now. Are you in the same Wi-Fi?"
+msgstr ""
+
 #, javascript-format
 msgid "%s is on this map right now."
+msgstr ""
+
+#. Translators: a friend, and the name of the game both built.
+#, javascript-format
+msgid "%s is sharing “%s” again."
 msgstr ""
 
 #. Translators: first the name of the other person, then of a picture that was deleted here.
@@ -615,6 +635,11 @@ msgid "%s tile visible"
 msgid_plural "%s tiles visible"
 msgstr[0] ""
 msgstr[1] ""
+
+#. Translators: first a friend, then what somebody was painting with here.
+#, javascript-format
+msgid "%s took the tiles “%s” off this map."
+msgstr ""
 
 #. Translators: two people wrote in one field at once; first the other person, then what is in the field.
 #, javascript-format
@@ -1135,6 +1160,10 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
+#, javascript-format
+msgid "Back to %s"
+msgstr ""
+
 msgid "Back to World"
 msgstr ""
 
@@ -1275,10 +1304,18 @@ msgstr ""
 msgid "Build a scene once and play it in many places, like a night at the inn."
 msgstr ""
 
+#, javascript-format
+msgid "Build with %s again?"
+msgstr ""
+
 msgid "Built in"
 msgstr ""
 
 msgid "Built together"
+msgstr ""
+
+#, javascript-format
+msgid "Built together with %s"
 msgstr ""
 
 msgid "Built with Excalibur.js running natively in GJS through gjsify's Web/DOM compatibility layer, and a GTK4/libadwaita UI."
@@ -2441,6 +2478,9 @@ msgstr ""
 msgid "Go back, then make a chest in the Library"
 msgstr ""
 
+msgid "Go on alone"
+msgstr ""
+
 msgid "Go on anyway"
 msgstr ""
 
@@ -2709,6 +2749,10 @@ msgid "If %1$s"
 msgstr ""
 
 msgid "If you close now, that change is lost."
+msgstr ""
+
+#, javascript-format
+msgid "If you go on alone, %s does not see what you change."
 msgstr ""
 
 msgid "If you open another game now, that change is lost."
@@ -3815,6 +3859,11 @@ msgstr ""
 msgid "Not chosen yet"
 msgstr ""
 
+#. Translators: %s is the friend whose game it is.
+#, javascript-format
+msgid "Not connected to %s"
+msgstr ""
+
 #. Translators: %s is a list of words, like "Tree, House, Water".
 #, javascript-format
 msgid "Not every picture has a name. You can look for: %s"
@@ -4838,6 +4887,10 @@ msgid "Right"
 msgstr ""
 
 msgid "Right half blocks"
+msgstr ""
+
+#, javascript-format
+msgid "Right now %s is sharing this game."
 msgstr ""
 
 msgid "Rock rocks stone stones mountain cave"
@@ -6365,6 +6418,9 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
+msgid "Until you join again, you are building alone in your copy."
+msgstr ""
+
 msgid "Untouchable after a hit (milliseconds)"
 msgstr ""
 
@@ -6977,6 +7033,10 @@ msgstr ""
 msgid "You build a scene once and play it in many places, like a night at the inn."
 msgstr ""
 
+#, javascript-format
+msgid "You built this game together with %s."
+msgstr ""
+
 #. Translators: %d is a number of days, always more than one.
 #, javascript-format
 msgid "You can bring the map back for %d days."
@@ -7559,6 +7619,11 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” sends the hero round and round"
+msgstr ""
+
+#. Translators: %s is a sheet of tiles that somebody wants to take off the open map.
+#, javascript-format
+msgid "“%s” stays: somebody has just painted with it."
 msgstr ""
 
 #, javascript-format

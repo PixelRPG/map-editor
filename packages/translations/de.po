@@ -498,6 +498,16 @@ msgstr "%s verlangt „%s“. Lass es jemanden hergeben oder leg es auf eine Kar
 msgid "%s changed the same thing at the same moment. That choice counts now."
 msgstr "%s hat im selben Moment dasselbe geändert. Diese Wahl gilt jetzt."
 
+#. Translators: %s is a friend who builds along.
+#, javascript-format
+msgid "%s changed this. Nothing was redone."
+msgstr "%s hat das geändert. Nichts wurde wiederhergestellt."
+
+#. Translators: %s is a friend who builds along.
+#, javascript-format
+msgid "%s changed this. Nothing was undone."
+msgstr "%s hat das geändert. Nichts wurde rückgängig gemacht."
+
 #, javascript-format
 msgid "%s copy"
 msgstr "%s Kopie"
@@ -560,9 +570,19 @@ msgstr "%s ist in dieser Sitzung"
 msgid "%s is making this game. Join in!"
 msgstr "%s baut gerade an diesem Spiel. Mach mit!"
 
+#. Translators: %s is a friend whose game somebody wants to get back into.
+#, javascript-format
+msgid "%s is not sharing this game right now. Are you in the same Wi-Fi?"
+msgstr "%s teilt dieses Spiel gerade nicht. Seid ihr im selben WLAN?"
+
 #, javascript-format
 msgid "%s is on this map right now."
 msgstr "%s ist gerade auf dieser Karte."
+
+#. Translators: a friend, and the name of the game both built.
+#, javascript-format
+msgid "%s is sharing “%s” again."
+msgstr "%s teilt „%s“ wieder."
 
 #. Translators: first the name of the other person, then of a picture that was deleted here.
 #, javascript-format
@@ -614,6 +634,11 @@ msgid "%s tile visible"
 msgid_plural "%s tiles visible"
 msgstr[0] "%s Kachel sichtbar"
 msgstr[1] "%s Kacheln sichtbar"
+
+#. Translators: first a friend, then what somebody was painting with here.
+#, javascript-format
+msgid "%s took the tiles “%s” off this map."
+msgstr "%s hat die Kacheln „%s“ von dieser Karte genommen."
 
 #. Translators: two people wrote in one field at once; first the other person, then what is in the field.
 #, javascript-format
@@ -1134,6 +1159,10 @@ msgstr "Axt Äxte Beil"
 msgid "Back"
 msgstr "Zurück"
 
+#, javascript-format
+msgid "Back to %s"
+msgstr "Zurück zu %s"
+
 msgid "Back to World"
 msgstr "Zurück zur Welt"
 
@@ -1274,11 +1303,19 @@ msgstr "Pinsel"
 msgid "Build a scene once and play it in many places, like a night at the inn."
 msgstr "Bau eine Szene einmal und lass sie an vielen Stellen spielen, zum Beispiel eine Nacht im Gasthaus."
 
+#, javascript-format
+msgid "Build with %s again?"
+msgstr "Wieder mit %s bauen?"
+
 msgid "Built in"
 msgstr "Eingebaut"
 
 msgid "Built together"
 msgstr "Zusammen gebaut"
+
+#, javascript-format
+msgid "Built together with %s"
+msgstr "Zusammen mit %s gebaut"
 
 msgid "Built with Excalibur.js running natively in GJS through gjsify's Web/DOM compatibility layer, and a GTK4/libadwaita UI."
 msgstr "Gebaut mit Excalibur.js, das über die Web-/DOM-Kompatibilitätsschicht von gjsify nativ in GJS läuft, und einer GTK4/libadwaita-Oberfläche."
@@ -2441,6 +2478,9 @@ msgstr "Gibt ihn her, auf %s"
 msgid "Go back, then make a chest in the Library"
 msgstr "Geh zurück und mach in der Bibliothek eine Truhe"
 
+msgid "Go on alone"
+msgstr "Allein weiterbauen"
+
 msgid "Go on anyway"
 msgstr "Trotzdem weitermachen"
 
@@ -2710,6 +2750,10 @@ msgstr "Wenn: %1$s"
 
 msgid "If you close now, that change is lost."
 msgstr "Wenn du jetzt schließt, ist diese Änderung weg."
+
+#, javascript-format
+msgid "If you go on alone, %s does not see what you change."
+msgstr "Wenn du allein weiterbaust, sieht %s nicht, was du änderst."
 
 msgid "If you open another game now, that change is lost."
 msgstr "Wenn du jetzt ein anderes Spiel öffnest, ist diese Änderung weg."
@@ -3815,6 +3859,11 @@ msgstr "Gar nicht"
 msgid "Not chosen yet"
 msgstr "Noch nicht gewählt"
 
+#. Translators: %s is the friend whose game it is.
+#, javascript-format
+msgid "Not connected to %s"
+msgstr "Nicht mit %s verbunden"
+
 #. Translators: %s is a list of words, like "Tree, House, Water".
 #, javascript-format
 msgid "Not every picture has a name. You can look for: %s"
@@ -4840,6 +4889,10 @@ msgstr "Rechts"
 
 msgid "Right half blocks"
 msgstr "Rechte Halbblöcke"
+
+#, javascript-format
+msgid "Right now %s is sharing this game."
+msgstr "Gerade teilt %s dieses Spiel."
 
 msgid "Rock rocks stone stones mountain cave"
 msgstr "Fels Felsen Stein Steine Berg Höhle"
@@ -6366,6 +6419,9 @@ msgstr "%1$s ablegen"
 msgid "Unknown"
 msgstr "Unbekannt"
 
+msgid "Until you join again, you are building alone in your copy."
+msgstr "Bis du wieder drin bist, baust du allein in deiner Kopie."
+
 msgid "Untouchable after a hit (milliseconds)"
 msgstr "Geschützt nach einem Treffer (Millisekunden)"
 
@@ -6978,6 +7034,10 @@ msgstr "Ein Haus baust du selbst: erst eine Wand, darüber ein Dach. Dann kommt 
 msgid "You build a scene once and play it in many places, like a night at the inn."
 msgstr "Eine Szene baust du einmal und lässt sie an vielen Stellen spielen, zum Beispiel eine Nacht im Gasthaus."
 
+#, javascript-format
+msgid "You built this game together with %s."
+msgstr "Du hast dieses Spiel zusammen mit %s gebaut."
+
 #. Translators: %d is a number of days, always more than one.
 #, javascript-format
 msgid "You can bring the map back for %d days."
@@ -7561,6 +7621,11 @@ msgstr "„%s“ sieht deine Spielfigur gleich am Anfang"
 #, javascript-format
 msgid "“%s” sends the hero round and round"
 msgstr "„%s“ schickt die Spielfigur immer im Kreis"
+
+#. Translators: %s is a sheet of tiles that somebody wants to take off the open map.
+#, javascript-format
+msgid "“%s” stays: somebody has just painted with it."
+msgstr "„%s“ bleibt: Gerade hat jemand damit gemalt."
 
 #, javascript-format
 msgid "“%s” uses it."

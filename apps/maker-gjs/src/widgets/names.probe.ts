@@ -20,6 +20,7 @@ import type { LoadedProject } from '../services/project-loader.ts'
 import { openWindow } from './application-window.probe.ts'
 import { presentTaskDialog } from './game/task-dialog.ts'
 import { JoinDialog } from './join-dialog.ts'
+import { askWayBack } from './way-back-dialog.ts'
 import type { ObjectsView } from './objects-view.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import { offerEarlierDays, presentEarlierDays } from './earlier-days-dialog.ts'
@@ -237,6 +238,7 @@ export async function lookAtDialogs(): Promise<Dialogs> {
   await open('recent games', () => act('open-recent-projects'))
   await open('together', () => act('share-session'))
   await open('keys', () => act('show-help-overlay'))
+  await open('the way back', () => void askWayBack(window, { who: 'Mia' }, true))
   await open('join', () => new JoinDialog().present(window))
   await open('preferences', () => {
     const dialog = new PreferencesDialog()

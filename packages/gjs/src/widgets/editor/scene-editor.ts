@@ -830,16 +830,20 @@ export class SceneEditor extends Adw.Bin {
     this._zoom_osd.setZoom(zoom)
   }
 
-  /** Say what an undo or redo of the person at this screen just did. */
+  /** Say what an undo or redo of the person at this screen just did. `who`: the friend it found the work of. */
   showHistoryStep(
     direction: 'undo' | 'redo',
     { command, changed }: { command: Pick<Command, 'kind' | 'payload'>; changed: boolean },
+    who: string | null = null,
   ): void {
     if (!changed) {
-      const nothing =
-        direction === 'undo'
-          ? _('This is different now. Nothing was undone.')
-          : _('This is different now. Nothing was redone.')
+      const [byFriend, plain] = {
+        // Translators: %s is a friend who builds along.
+        undo: [_('%s changed this. Nothing was undone.'), _('This is different now. Nothing was undone.')],
+        // Translators: %s is a friend who builds along.
+        redo: [_('%s changed this. Nothing was redone.'), _('This is different now. Nothing was redone.')],
+      }[direction]
+      const nothing = who === null ? plain : byFriend.replace('%s', () => who)
       this._undo_osd.say(nothing, UNDO_OSD_SENTENCE_MS)
       return
     }

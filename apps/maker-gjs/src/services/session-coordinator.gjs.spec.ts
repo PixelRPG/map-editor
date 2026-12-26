@@ -2,17 +2,26 @@
 
 import { describe, expect, it, on } from '@gjsify/unit'
 
+import GLib from '@girs/glib-2.0'
+
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { SessionCoordinator, type SessionCoordinatorContext } from './session-coordinator.ts'
 import type { SessionBackend, SessionEnd, SessionService } from './session-service.ts'
+import type { SharedCopies } from './shared-copies.ts'
+import { SharingCodes } from './sharing-codes.ts'
+import type { WayBack } from './way-back.ts'
 
+/** The project file of a friend's game on this computer. */
+const COPY = '/shared/demo/game-project.json'
 const GAME = { name: 'Demo', host: '', address: '10.0.0.7', port: 9999, txt: { room: 'abc', project: 'Demo' } }
 
 /** A window that notes what it is asked to show, on a network where nobody answers. */
-function person({ named = true } = {}) {
+function person({ named = true, open = null as string | null } = {}) {
   const seen: string[] = []
   const buttons: { label: string; press: () => void }[] = []
   const list = new Set<string>()
+  /** The codes this person shared with. */
+  const codes: string[] = []
   let hears: (event: LanDiscoveryEvent) => void = () => {}
   const nobody = async (): Promise<never> => {
     throw new Error('refused')
@@ -23,11 +32,16 @@ function person({ named = true } = {}) {
       hears = onEvent
     },
     stopBrowsing() {},
-    startHosting: nobody,
+    startHosting: async ({ roomId }) => {
+      codes.push(roomId)
+      return { port: 1, onPeerConnected() {}, setVisible() {}, renamed() {}, close: async () => {} }
+    },
     connectLan: nobody,
     connectRelay: nobody,
   }
   const ctx = {
+    getProjectPath: () => open,
+    getProjectName: () => 'Demo',
     getEngine: () => null,
     isEngineComing: () => false,
     askName: async () => named,
@@ -49,15 +63,25 @@ function person({ named = true } = {}) {
     setStoreCollabSession() {},
     setConnectionIndicator() {},
     setPresenceSession() {},
+    showWayBack: (back: WayBack | null) => seen.push(back ? `~ ${back.who}` : '~'),
   } as unknown as SessionCoordinatorContext
-  const sessions = new SessionCoordinator(ctx, backend)
+  const root = GLib.dir_make_tmp('pixelrpg-session-XXXXXX')
+  const copies = {
+    wayBack: (path: string) =>
+      path === COPY ? { code: 'ukiu8fi3', who: 'Ada', game: 'Demo', alone: seen.includes('alone') } : null,
+    goAlone: () => seen.push('alone'),
+  } as unknown as SharedCopies
+  const sessions = new SessionCoordinator(ctx, backend, copies, new SharingCodes(() => `${root}/codes.json`))
   sessions.start()
   const service = (
     sessions as unknown as { _svc: Pick<SessionService, 'getState'> & { emit(name: string, what: object): void } }
   )._svc
-  return { sessions, seen, buttons, service, list, hear: (event: LanDiscoveryEvent) => hears(event) }
+  return { sessions, seen, buttons, codes, service, list, hear: (event: LanDiscoveryEvent) => hears(event) }
 }
 
+/** What “Stop sharing” in Together does. */
+const stopSharing = (sessions: SessionCoordinator) =>
+  (sessions as unknown as { _together: { _stopShare(): Promise<void> } })._together._stopShare()
 const wait = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 export default async () => {
@@ -92,9 +116,8 @@ export default async () => {
 
     await describe('a shared game that is over', async () => {
       await it('offers the way back with the same code where the connection broke', async () => {
-        const { service, seen, buttons } = person()
-        service.emit('sandbox-project-ready', { roomId: 'ukiu8fi3', sandboxProjectPath: '/nowhere/game-project.json' })
-        await wait()
+        const { sessions, service, seen, buttons } = person({ open: COPY })
+        sessions.gameChanged()
         const ends = (by: SessionEnd['by'], role: SessionEnd['role'] = 'joiner') =>
           service.emit('session-ended', { role, by, peerName: 'Ada' })
         ends('me')
@@ -108,6 +131,36 @@ export default async () => {
         expect(seen).toContain('+ Joining…')
         ends('slow')
         expect(buttons.map(({ label }) => label)).toStrictEqual(['Join again', 'Join again'])
+      })
+
+      await it('keeps the way back in sight, and says when the friend shares again', async () => {
+        const { sessions, seen, hear } = person({ open: COPY })
+        sessions.gameChanged()
+        expect(seen).toStrictEqual(['~ Ada'])
+        hear({ kind: 'resolved', service: { ...GAME, txt: { room: 'other', project: 'Demo', host: 'Ada' } } })
+        expect(seen).toStrictEqual(['~ Ada', '! Ada is sharing “Demo” again.'])
+      })
+
+      await it('says whose game it is that nobody shares now', async () => {
+        const { service, sessions, seen, buttons } = person({ open: COPY })
+        sessions.gameChanged()
+        service.emit('session-ended', { role: 'joiner', by: 'lost', peerName: 'Ada' })
+        buttons[0].press()
+        await wait()
+        expect(seen).toContain('! Ada is not sharing this game right now. Are you in the same Wi-Fi?')
+        // Out again, so the way back is in sight again.
+        expect(seen.filter((words) => words.startsWith('~'))).toStrictEqual(['~ Ada', '~', '~ Ada'])
+      })
+
+      await it('lets friends in with the same code again until somebody stops sharing', async () => {
+        const { sessions, codes } = person({ open: `${GLib.get_tmp_dir()}/game-project.json` })
+        await sessions.startHosting()
+        await sessions.leave()
+        await sessions.startHosting()
+        expect(codes[1]).toBe(codes[0])
+        await stopSharing(sessions)
+        await sessions.startHosting()
+        expect(codes[2]).not.toBe(codes[0])
       })
 
       await it('tells a host for a moment who left, and until it is read who got lost', async () => {
