@@ -4,6 +4,55 @@ import { describe, expect, it } from '@gjsify/unit'
 
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
+/** The starter's sheet, see `piece-marking.probe.spec.ts`: the lower half of a tree. */
+const TRUNK = { col: 13, row: 11, columns: 1, rows: 1 }
+
+async function chosenSpecs(probe: typeof import('./tile-words.probe.ts')) {
+  await describe('the tile that is chosen on the sheet', async () => {
+    await it('is one tile also of a tree, has the ring, and its properties are shown', async () => {
+      const sheet = await probe.openSheet()
+      expect([sheet.ringed(), sheet.title()]).toStrictEqual([null, 'No tile selected'])
+      sheet.press(TRUNK.col, TRUNK.row)
+      expect(sheet.ringed()).toStrictEqual(TRUNK)
+      expect(sheet.title() === 'No tile selected').toBe(false)
+      sheet.closeSheet()
+      expect([sheet.ringed(), sheet.title()]).toStrictEqual([null, 'No tile selected'])
+      sheet.close()
+    })
+
+    await it('has a card below the sheet on a phone, with the place for the questions about it', async () => {
+      const sheet = await probe.openSheet()
+      sheet.onPhone()
+      expect(sheet.card().isOpen).toBe(false)
+      sheet.press(TRUNK.col, TRUNK.row)
+      const title = sheet.title()
+      expect(sheet.card()).toStrictEqual({ isOpen: true, title, saysTwice: false, hasBrushes: false })
+      sheet.collect()
+      expect(sheet.card().title).toBe('Tap all the tiles that belong to it')
+      sheet.stop()
+      expect(sheet.card()).toStrictEqual({
+        isOpen: false,
+        title: 'No tile selected',
+        saysTwice: false,
+        hasBrushes: true,
+      })
+      sheet.close()
+    })
+
+    await it('keeps its ring when the sheet is loaded again, and after a brush was in hand', async () => {
+      const sheet = await probe.openSheet()
+      sheet.press(TRUNK.col, TRUNK.row)
+      await sheet.loadAgain()
+      expect(sheet.ringed()).toStrictEqual(TRUNK)
+      sheet.paintWalls()
+      expect(sheet.ringed()).toBe(null)
+      sheet.stop()
+      expect(sheet.ringed()).toStrictEqual(TRUNK)
+      sheet.close()
+    })
+  })
+}
+
 async function bridgeSpecs(probe: typeof import('./tile-words.probe.ts')) {
   await describe('the bridge brush', async () => {
     await it('shows the bridges, makes some of a stroke, and takes away where it starts on one', async () => {
@@ -39,6 +88,7 @@ export default async () => {
       await it.skip('needs GJS + a display: somebody says what a tile is')
       return
     }
+    await chosenSpecs(probe)
     await bridgeSpecs(probe)
 
     await it('are shown in the language of the app and written on Enter', async () => {

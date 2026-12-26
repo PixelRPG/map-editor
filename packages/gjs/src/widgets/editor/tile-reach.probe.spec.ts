@@ -38,6 +38,18 @@ export default async () => {
       expect(probe.tapOnTree(1, 'held finger')).toStrictEqual(['tile 57'])
     })
 
+    await it('on a sheet that is painted on a mouse and a finger that rests first make a stroke, a tap one tile', async () => {
+      expect(probe.paintOverTiles('mouse')).toStrictEqual(['0+1+2'])
+      expect(probe.paintOverTiles('held finger')).toStrictEqual(['0+1+2'])
+      expect(probe.paintOverTiles('tapping finger')).toStrictEqual(['0'])
+      // The scroller took it.
+      expect(probe.paintOverTiles('finger')).toStrictEqual([])
+    })
+
+    await it('takes one tile of the tree where the question is about a tile', async () => {
+      expect(probe.takeOneOfTree()).toStrictEqual(['tile 57', 'tile 0'])
+    })
+
     await it('the sheet follows a pull at its handle all the way', async () => {
       expect(probe.pullHandle('full', 250)).toBe('half')
       expect(probe.pullHandle('half', -250)).toBe('full')

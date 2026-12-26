@@ -35,10 +35,8 @@ export declare const InternalChildren: [
   "walls_toggle",
   "brush_group",
   "terrains_row",
-  "palette_scroller",
-  "palette",
-  "piece_scroller",
-  "piece_sheet",
+  "sheet_scroller",
+  "sheet",
   "tile_sheet",
   "sheet_title",
   "sheet_close",
@@ -63,10 +61,8 @@ export interface Children {
   _walls_toggle: Gtk.ToggleButton;
   _brush_group: Adw.ToggleGroup;
   _terrains_row: Adw.ActionRow;
-  _palette_scroller: Gtk.ScrolledWindow;
-  _palette: GObject.Object;
-  _piece_scroller: Gtk.ScrolledWindow;
-  _piece_sheet: GObject.Object;
+  _sheet_scroller: Gtk.ScrolledWindow;
+  _sheet: GObject.Object;
   _tile_sheet: Gtk.Revealer;
   _sheet_title: Gtk.Label;
   _sheet_close: Gtk.Button;

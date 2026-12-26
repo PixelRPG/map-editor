@@ -83,6 +83,8 @@ export class TileInspector extends Adw.Bin {
   private _isCollecting = false
   private _isStoring = false
   private _fullView = false
+  private _isPhone = false
+  private _isOfOneTile = true
   /** Set during host-driven refresh so input changes don't loop back. */
   private _silentUpdate = false
   private _signals = new SignalScope()
@@ -110,6 +112,9 @@ export class TileInspector extends Adw.Bin {
           'bridge_row',
           'surface_row',
         ],
+        Properties: {
+          title: GObject.ParamSpec.string('title', 'Title', 'What it is about', GObject.ParamFlags.READABLE, ''),
+        },
         Signals: {
           'collision-changed': { param_types: [GObject.TYPE_STRING] },
           'bridge-changed': { param_types: [GObject.TYPE_BOOLEAN] },
@@ -276,7 +281,7 @@ export class TileInspector extends Adw.Bin {
   setCollected(sprites: readonly SpriteDataSet[]): void {
     this._sprite = null
     this._showParts(false)
-    this._title_label.set_label(
+    this._setTitle(
       sprites.length > 0
         ? ngettext('%d tile', '%d tiles', sprites.length).replace('%d', String(sprites.length))
         : _('Tap all the tiles that belong to it'),
@@ -284,8 +289,27 @@ export class TileInspector extends Adw.Bin {
     this._showWords(sprites, true)
   }
 
+  /** What it is about: the card around it on a phone has this in its header. */
+  get title(): string {
+    return this._title_label?.get_label() ?? ''
+  }
+
+  private _setTitle(title: string): void {
+    this._title_label.set_label(title)
+    this.notify('title')
+  }
+
+  /** On a phone the tile is in sight just above, and the card says the title: the place is for the questions. */
+  setPhone(isPhone: boolean): void {
+    this._isPhone = isPhone
+    this._title_label.set_visible(!isPhone)
+    this._showParts(this._isOfOneTile)
+  }
+
   private _showParts(ofOneTile: boolean): void {
-    for (const part of [this._preview_frame, this._collision_group, this._properties_group]) part.set_visible(ofOneTile)
+    this._isOfOneTile = ofOneTile
+    this._preview_frame.set_visible(ofOneTile && !this._isPhone)
+    for (const part of [this._collision_group, this._properties_group]) part.set_visible(ofOneTile)
     // Beside one tile the question says enough, and the walls are to stay in sight.
     this._words_group.set_description(
       ofOneTile ? null : _('With a word you find it again when you paint. You can write more than one, with commas.'),
@@ -325,7 +349,7 @@ export class TileInspector extends Adw.Bin {
       if (sprite) {
         this._preview.set_paintable(paintable)
         const name = sprite.name ?? _('Tile %d').replace('%d', String(sprite.id))
-        this._title_label.set_label(name)
+        this._setTitle(name)
         const preset = collisionPresetOf(sprite, this._tileSize.width, this._tileSize.height)
         const custom = preset === CollisionPreset.Custom
         // No pictogram describes a custom shape, so none is active and
@@ -339,7 +363,7 @@ export class TileInspector extends Adw.Bin {
         this._surface_row.set_sensitive(true)
       } else {
         this._preview.set_paintable(null)
-        this._title_label.set_label(_('No tile selected'))
+        this._setTitle(_('No tile selected'))
         this._showCollision(null)
         this._setCollisionSensitive(false)
         this._custom_hint.set_visible(false)

@@ -90,6 +90,7 @@ import terrainThumbnailGeometrySuite from './widgets/editor/terrain-thumbnail.ge
 import tilePaletteGeometrySuite from './widgets/editor/tile-palette.geometry.spec.js'
 import terrainDefineDialogModelSuite from './widgets/tiles/terrain-define-dialog.model.spec.js'
 import tileSheetGeometrySuite from './widgets/editor/tile-sheet.geometry.spec.js'
+import tileStrokeSuite from './widgets/editor/tile-stroke.spec.js'
 import pieceCanvasGeometrySuite from './widgets/tiles/piece-canvas.geometry.spec.js'
 import sheetThumbnailGeometrySuite from './widgets/tiles/sheet-thumbnail.geometry.spec.js'
 import eventTimesSuite from './widgets/engine/event-times.spec.js'
@@ -179,6 +180,7 @@ run({
   tilePaletteGeometrySuite,
   pieceCanvasGeometrySuite,
   tileSheetGeometrySuite,
+  tileStrokeSuite,
   eventTimesSuite,
   touchGestureSuite,
   frameRestSuite,

@@ -29,6 +29,7 @@ import {
   TileShapeDialog,
   tagsWritten,
   UntilShown,
+  wordOfTile,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -58,7 +59,7 @@ import {
   promptTilesetRename,
 } from './tiles/tiles-dialogs.ts'
 import { type MarkedSheet, PieceMarking } from './tiles/piece-marking.ts'
-import type { TileCollisionMap, TilesDetailActions, TilesDetailPane } from './tiles/tiles-detail-pane.ts'
+import type { ShownTiles, TileCollisionMap, TilesDetailActions, TilesDetailPane } from './tiles/tiles-detail-pane.ts'
 import { wireAppearanceGallery, wireSort, wireTilesetGallery } from './tiles/tiles-view.wiring.ts'
 import {
   animationCountLabel,
@@ -732,7 +733,7 @@ export class TilesView extends Adw.Bin {
     const id = this._active?.id ?? null
     // A grid that waits reads both when it is filled.
     if (!this._grid?.isBehind) {
-      this._detail?.setPaletteCollision(this._collisionFor(id))
+      this._detail?.setCollision(this._collisionFor(id))
       this._detail?.setBridges(this._bridgesOf(id))
     }
     this._marking.refresh()
@@ -816,7 +817,7 @@ export class TilesView extends Adw.Bin {
     this._detail?.setStarterPacks([])
     this._packCards = []
     this._starter_shelf.setCards([])
-    this._grid?.fillWith(() => this._detail?.clearPalette())
+    this._grid?.fillWith(() => this._detail?.clearTiles())
     this._detail?.setSprite(null, null)
     this._refreshDetail()
     this._notifyActiveItem()
@@ -969,17 +970,30 @@ export class TilesView extends Adw.Bin {
     if (this._active?.id !== id) return
     this._active = active
     this._notifyActiveItem()
-    // The sprite-sheet aware loader auto-adopts the sheet's native column
-    // count, so a set renders in its canonical grid (32×N for
-    // kokiri-forest) instead of an arbitrary wrap.
-    this._grid?.fillWith(() => {
-      if (sheet) this._detail?.setPaletteFromSpriteSheet(sheet, this._collisionFor(id))
-      else this._detail?.clearPalette()
-      this._detail?.setBridges(this._bridgesOf(id))
-    })
     if (isOther) this._marking.mark(null)
-    else this._marking.refresh()
     this._refreshInspector()
+    this._grid?.fillWith(() => {
+      const tiles = sheet ? this._shownTiles() : null
+      if (tiles) this._detail?.showTiles(tiles)
+      else this._detail?.clearTiles()
+      this._detail?.setBridges(this._bridgesOf(id))
+      this._marking.refresh()
+      // Another picture has lost its ring and its marks.
+      this._refreshInspector()
+    })
+  }
+
+  private _shownTiles(): ShownTiles | null {
+    const active = this._activeSpriteSet()
+    const data = active?.resource.data
+    const texture = active?.gdk?.imageTexture?.texture
+    if (!active || !data || !texture) return null
+    const describe = (tileId: number) => {
+      const sprite = searchedPictures({ data, path: active.resource.path }).sprites.find(({ id }) => id === tileId)
+      return sprite ? wordOfTile(sprite) : null
+    }
+    const grid = sheetGridOf(data, texture.get_width(), texture.get_height())
+    return { texture, grid, collision: this._collisionFor(active.id), describe }
   }
 
   /**

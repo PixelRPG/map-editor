@@ -1,5 +1,5 @@
 import type Gtk from '@girs/gtk-4.0'
-import type { CardGallery, SignalScope, TileInspector, TilePalette } from '@pixelrpg/gjs'
+import type { CardGallery, SignalScope, TileInspector } from '@pixelrpg/gjs'
 
 import { type TilesetSort, tilesetSortAtIndex } from '../../services/tiles-view-model.ts'
 
@@ -74,15 +74,13 @@ export function wireSort(scope: SignalScope, dropdown: Gtk.DropDown, setSort: (s
   scope.connect(dropdown, 'notify::selected', () => setSort(tilesetSortAtIndex(dropdown.get_selected())))
 }
 
-/** The tileset detail page: the palette, its inspector, and the phone sheet's close button. */
+/** The tileset detail page: the inspector, and the phone sheet's close button. */
 export interface TileEditingWidgets {
-  palette: TilePalette
   inspector: TileInspector
   sheetClose: Gtk.Button
 }
 
 export interface TileEditingActions {
-  selectTile(tileId: number): void
   clearTileSelection(): void
   setCollision(preset: string): void
   setBridge(on: boolean): void
@@ -94,9 +92,6 @@ export interface TileEditingActions {
 }
 
 export function wireTileEditing(scope: SignalScope, widgets: TileEditingWidgets, actions: TileEditingActions): void {
-  scope.connect(widgets.palette, 'tile-selected', (_p: TilePalette, tileId: number) => {
-    actions.selectTile(tileId)
-  })
   scope.connect(widgets.sheetClose, 'clicked', () => {
     actions.clearTileSelection()
   })

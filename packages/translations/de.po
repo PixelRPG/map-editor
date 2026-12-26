@@ -7524,6 +7524,10 @@ msgstr "nach oben schauen"
 msgid "lose pay away"
 msgstr "verlieren bezahlen weg"
 
+#. Translators: said by a screen reader of a tile that is one of those somebody collected or that are bridges.
+msgid "marked"
+msgstr "markiert"
+
 msgid "money coins pay"
 msgstr "Geld Münzen bezahlen"
 

@@ -1206,7 +1206,7 @@ export async function libraryUnasked() {
   watch(objectsView, '_rebuildList', '_fillDetail')
   watch(castView, '_rebuildRoster', '_fillDetail')
   watch(tilesView, '_fillGallery', '_fillAppearances')
-  watch(_tiles_detail, 'setPaletteFromSpriteSheet')
+  watch(_tiles_detail, 'showTiles')
   const act = (action: string, id: string) => {
     internals._winActions.activate_action(action, GLib.Variant.new_string(id))
     settle()
@@ -1267,11 +1267,11 @@ export async function libraryUnasked() {
   act('open-tileset', 'water')
   act('library-chip', 'graphics')
   act('mode', 'library')
-  await until(() => built.includes('setPaletteFromSpriteSheet'))
-  const tiles = (_tiles_detail._palette as unknown as { _tiles: unknown[] })._tiles.length
+  await until(() => built.includes('showTiles'))
+  const hasTiles = _tiles_detail._sheet.grid !== null
   internals._uiTier.fullView = false
   window.destroy()
-  return { whenOpened, byAction, afterFriend, byFind, taken, hasTiles: tiles > 0, isPage: tilesView.activeItemId }
+  return { whenOpened, byAction, afterFriend, byFind, taken, hasTiles, isPage: tilesView.activeItemId }
 }
 
 /** Which lists the Library builds on the first way in, for a game with its people under Things. */
