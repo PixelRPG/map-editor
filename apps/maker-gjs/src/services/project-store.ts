@@ -238,6 +238,7 @@ import {
   DEFAULT_PROJECT_STORE_IO,
   deleteMapFile,
   deleteSpriteSetFiles,
+  insideGame,
   type MapPaths,
   mapPaths,
   contentMark,
@@ -342,10 +343,14 @@ export class ProjectStore {
   private readonly _files: SharedFiles
   private readonly _lines: SessionLines
 
+  /** Everything the store and its parts write or delete goes through here. */
+  private readonly io: ProjectStoreIo
+
   constructor(
-    private readonly io: ProjectStoreIo = DEFAULT_PROJECT_STORE_IO,
+    io: ProjectStoreIo = DEFAULT_PROJECT_STORE_IO,
     readonly deletedMaps = new DeletedMaps(),
   ) {
+    this.io = insideGame(io, () => this.resource?.path)
     this._lines = new SessionLines({
       data: () => this.data,
       isWritingOver: () => this.isWritingOver(),
@@ -2019,13 +2024,12 @@ export class ProjectStore {
       this._events.emit('notice', { kind: 'files-left-out', names: [payload.data.name || id] })
     } else if (!this.io.writeBinary(paths.image, picture)) {
       console.warn('[ProjectStore] Failed to write peer sprite-set image:', paths.image)
+      this._events.emit('notice', { kind: 'sprite-set-save-failed' })
       return false
     }
-    writeSpriteSetDescriptor(
-      this.io,
-      paths.descriptor,
-      withImagePath(this._files.theirSheet(payload.data), paths.imageFile),
-    )
+    const theirs = withImagePath(this._files.theirSheet(payload.data), paths.imageFile)
+    if (!writeSpriteSetDescriptor(this.io, paths.descriptor, theirs))
+      this._events.emit('notice', { kind: 'sprite-set-save-failed' })
     // gid space is per-peer; the sender's value may collide with ours, so we
     // assign our own. On re-apply REUSE the existing firstGid — recomputing
     // would shift it (once the set's sprites are loaded `_nextFirstGid` counts
