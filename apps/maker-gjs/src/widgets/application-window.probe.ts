@@ -55,7 +55,7 @@ interface Internals {
   _session: { ctx: { showNotice(message: string): void }; goodbye(): Promise<void> }
   _showStoreNotice(notice: { kind: 'project-save-failed' }): void
   _revealFullView(): void
-  _remindOfKey(): void
+  _gateKey: { thingsChanged(): void }
   _mapRemoved(mapId: string, byPeer: boolean): void
   _router: { currentView: string | null; setView(name: string): void }
   _closeQuestion: Adw.AlertDialog | null
@@ -809,7 +809,7 @@ export function gateOfAnotherProject(): number {
   store._events.emit('project-changed', null)
   Object.defineProperty(store, 'mapDatas', { value: () => [{ objectPlacements: [{ defId: 'gate' }] }] })
   const before = internals._toasts._liveToasts.size
-  internals._remindOfKey()
+  internals._gateKey.thingsChanged()
   const added = internals._toasts._liveToasts.size - before
   window.destroy()
   return added
@@ -827,7 +827,7 @@ export function hideTheKey(): string[] {
     { undo: () => {}, left: () => null },
   )
   placed.push({ defId: 'gate' })
-  internals._remindOfKey()
+  internals._gateKey.thingsChanged()
   const toast = [...internals._toasts._liveToasts].at(-1)
   const title = toast?.get_title() ?? ''
   toast?.emit('button-clicked')

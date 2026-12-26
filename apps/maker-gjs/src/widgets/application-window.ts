@@ -124,6 +124,7 @@ import { copiedName, copyEntity } from '../services/entity-copy.ts'
 import { EngineController } from '../services/engine-controller.ts'
 import type { AnimationChange, AnimationChangeHost, EntityDeleteHost, EntityUses } from '../services/entity-deletion.ts'
 import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
+import { GateKeyReminder } from '../services/gate-key-reminder.ts'
 import type { GateKey, NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
@@ -1253,7 +1254,7 @@ export class ApplicationWindow
         // The sign may be gone, or back.
         this._refreshFirstSteps()
         this._projectStore.thingsChanged()
-        this._remindOfKey()
+        this._gateKey.thingsChanged()
         this._somethingChanged()
       },
       // Only a run can switch maps behind the window's back; outside one
@@ -1469,7 +1470,7 @@ export class ApplicationWindow
     this._projectStore.on('project-changed', refreshHiddenContent)
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
-    this._projectStore.on('project-changed', () => this._forgetGateKey())
+    this._projectStore.on('project-changed', () => this._gateKey.forget())
     this._projectStore.on('project-changed', () => {
       this._toasts.clearUndo()
       this._brought.clear()
@@ -3881,59 +3882,32 @@ export class ApplicationWindow
     return this._projectStore.mapDatas().some((map) => map.objectPlacements?.some((p) => p.defId === id))
   }
 
-  /** A gate whose key is not on a map yet, and the toast that speaks of it. */
-  private _gateKey: { gateId: string; keyThingId: string; name: string; toast?: Adw.Toast; reminded: boolean } | null =
-    null
+  private readonly _gateKey = new GateKeyReminder({
+    isPlaced: (id) => this._isPlaced(id),
+    askToHide: (name, keyThingId) => {
+      const toast = new Adw.Toast({
+        // Translators: %s is the name of an item, such as Key or Ticket.
+        title: _('Now hide “%s”').replace('%s', () => name),
+        useMarkup: false,
+        buttonLabel: _('Place it'),
+        timeout: 10,
+      })
+      toast.connect('button-clicked', () => this.activateAction('win', 'place-thing', keyThingId))
+      this._toasts.addToast(toast)
+      return toast
+    },
+  })
 
   /** {@link NewThingHost} — a gate was made, and perhaps its key. */
   reportGateMade(gateId: string, { name, isNew, thingId }: GateKey, offer: UndoOffer): void {
-    this._gateKey?.toast?.dismiss()
     // Translators: %s is the name of the item that opens the gate.
     const title = isNew ? _('Made a gate and its key') : _('Made a gate for “%s”').replace('%s', () => name)
-    const toast = this._toasts.showUndoToast(title, {
-      undo: () => {
-        this._gateKey = null
-        offer.undo()
-      },
-      left: () => offer.left(),
-    })
-    this._gateKey = thingId === null ? null : { gateId, keyThingId: thingId, name, toast, reminded: false }
+    this._gateKey.gateMade(gateId, name, thingId, offer, (undo) => this._toasts.showUndoToast(title, undo))
   }
 
   /** {@link NewThingHost} — a door wants an item now; hiding that comes next. */
   reportDoorLocked(doorId: string, { name, thingId }: GateKey): void {
-    this._forgetGateKey()
-    if (thingId === null) return
-    this._gateKey = { gateId: doorId, keyThingId: thingId, name, reminded: false }
-    this._remindOfKey()
-  }
-
-  /** Another project: neither the reminder nor the Undo may reach into it. */
-  private _forgetGateKey(): void {
-    this._gateKey?.toast?.dismiss()
-    this._gateKey = null
-  }
-
-  /** Once the gate stands on a map its key is what comes next; once that lies there too, nothing is. */
-  private _remindOfKey(): void {
-    const waiting = this._gateKey
-    if (!waiting) return
-    if (this._isPlaced(waiting.keyThingId)) {
-      this._forgetGateKey()
-      return
-    }
-    if (waiting.reminded || !this._isPlaced(waiting.gateId)) return
-    waiting.toast?.dismiss()
-    const toast = new Adw.Toast({
-      // Translators: %s is the name of an item, such as Key or Ticket.
-      title: _('Now hide “%s”').replace('%s', () => waiting.name),
-      useMarkup: false,
-      buttonLabel: _('Place it'),
-      timeout: 10,
-    })
-    toast.connect('button-clicked', () => this.activateAction('win', 'place-thing', waiting.keyThingId))
-    this._toasts.addToast(toast)
-    this._gateKey = { ...waiting, toast, reminded: true }
+    this._gateKey.doorLocked(doorId, name, thingId)
   }
 
   /** {@link CreditRemoveHost} — "Test in". */
