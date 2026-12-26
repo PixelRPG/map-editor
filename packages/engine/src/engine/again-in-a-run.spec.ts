@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import { Actor, Entity, TileMap } from 'excalibur'
-import { CombatSessionComponent, GameOverStateComponent, PlacementIdComponent } from '../components/index.ts'
+import { GameOverStateComponent, PlacementIdComponent } from '../components/index.ts'
 import { applyFlagUpsert, applyGameSystemsSet, applyItemUpsert } from '../sync/project-operations.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -229,7 +229,7 @@ export default async () => {
     await it('goes on after Stop and Play, with nobody there twice', async () => {
       const game = await lively()
       liveThrough(game)
-      const clock = () => SessionState.get(game.scene(), CombatSessionComponent)?.nowMs ?? 0
+      const clock = () => Number(/"nowMs":(\d+)/.exec([...everythingIn(game).values()].join())?.[1])
       const before = clock()
       game.engine.setRuntimeMode(false)
       game.frame(2)

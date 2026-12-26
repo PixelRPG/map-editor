@@ -32,8 +32,8 @@ export function isSheetPiece(value: unknown): value is SheetPiece {
 const cells = new WeakMap<readonly SheetPiece[], Map<string, CellOfPiece | null>>()
 
 function cellAt(pieces: readonly SheetPiece[], col: number, row: number): CellOfPiece | null {
-  let known = cells.get(pieces)
-  if (!known) cells.set(pieces, (known = new Map()))
+  const known = cells.get(pieces) ?? new Map<string, CellOfPiece | null>()
+  cells.set(pieces, known)
   const key = `${col},${row}`
   let found = known.get(key)
   if (found === undefined) {
