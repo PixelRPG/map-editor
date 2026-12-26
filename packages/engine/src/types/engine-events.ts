@@ -61,6 +61,7 @@ export enum EngineEvent {
   TRIGGER_FIRED = 'trigger-fired',
   WALKED_ONTO_TILE = 'walked-onto-tile',
   TELEPORT_REQUESTED = 'teleport-requested',
+  TARGET_MISSING = 'target-missing',
   ITEM_PICKED_UP = 'item-picked-up',
   ITEM_TAKEN = 'item-taken',
   ITEM_MISSING = 'item-missing',
@@ -422,6 +423,11 @@ export interface EngineEventMap {
     facing?: Facing
   }
   /**
+   * A door or a `teleport` action went off that names no map yet: nobody went
+   * anywhere. Like {@link EngineEvent.ITEM_MISSING}, only the maker says it.
+   */
+  [EngineEvent.TARGET_MISSING]: Record<string, never>
+  /**
    * Emitted by `ItemPickupSystem` when a player triggers an
    * item-bearing entity, and by a `give-item` action. The maker host
    * surfaces it as a playtest toast; `InventorySystem` folds it into the
@@ -771,9 +777,8 @@ export interface EngineEventMap {
    * only to avoid relay loops). `origin` is the remote op's
    * attribution field: `ASSISTANT_PEER_ID` when the sending peer's
    * AI collaborator initiated the edit, absent for that peer's own
-   * human edits. This is the hook UI attribution (e.g. an "AI
-   * painted here" flash/badge for remote AI edits) subscribes to —
-   * see TODO.md.
+   * human edits. This is the hook UI attribution (an "AI painted
+   * here" flash) subscribes to.
    */
   [EngineEvent.REMOTE_COMMAND_APPLIED]: {
     command: Command

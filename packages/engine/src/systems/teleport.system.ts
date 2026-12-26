@@ -28,7 +28,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * after `EventActionSystem`, whose run is there to be seen by then. A list
  * that ends at a `stop` keeps the hero here, which is how a door is locked.
  *
- * A thing that names no map yet goes nowhere, without an error.
+ * A thing that names no map yet goes nowhere: `target-missing` tells the maker, a player hears nothing.
  */
 export class TeleportSystem extends System {
   public readonly systemType = SystemType.Update
@@ -53,7 +53,12 @@ export class TeleportSystem extends System {
         this.haltedId = null
         const entity = world.entityManager.getById(entityId)
         if (!entity || isHalted) return
-        if (!entity.get(TeleportComponent)?.targetMapId) return
+        const teleport = entity.get(TeleportComponent)
+        if (!teleport) return
+        if (!teleport.targetMapId) {
+          this.events.emit(EngineEvent.TARGET_MISSING, {})
+          return
+        }
         if (entity.has(ActionRunComponent)) this.waiting = entity
         else this.request(entity)
       }),

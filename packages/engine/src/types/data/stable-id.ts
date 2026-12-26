@@ -4,7 +4,7 @@
  */
 
 /** What a project-data id may look like. */
-export const STABLE_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/
+const STABLE_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/
 
 /** Is `value` an id project data may carry? */
 export function isStableId(value: unknown): value is string {

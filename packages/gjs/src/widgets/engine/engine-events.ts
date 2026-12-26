@@ -89,6 +89,7 @@ export function forwardEngineEvents(engine: ExcaliburEngine, sink: EngineEventSi
     fwd(EngineEvent.ITEM_PICKED_UP),
     // Nothing to give: the host tells the author why, in a test run.
     fwd(EngineEvent.ITEM_MISSING),
+    fwd(EngineEvent.TARGET_MISSING),
     // What a player holds or wears; the host merges an auto-equip into the pickup toast.
     fwd(EngineEvent.EQUIPMENT_CHANGED),
     // What a bag or purse holds; the Game memory panel re-reads on both.

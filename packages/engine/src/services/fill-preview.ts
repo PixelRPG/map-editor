@@ -15,6 +15,7 @@ import { terrainFootprint } from '../resource/terrain.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import type { GridCell } from './flood-fill.ts'
+import { layerById } from './map-lookup.ts'
 import { RegionGraphic, type RegionView } from './region-graphic.ts'
 import { terrainCatalogForMap } from './terrain-paint.service.ts'
 import { resolveMapBounds } from './tile-edit-target.ts'
@@ -225,7 +226,7 @@ function resolveFillTarget(scene: Scene): FillTarget | null {
 
   const layerId = SessionState.get(scene, ActiveLayerComponent)?.layerId ?? mapResource.getFirstLayerId?.()
   if (!layerId) return null
-  const layer = mapResource.mapData?.layers.find((l) => l.id === layerId)
+  const layer = layerById(mapResource.mapData, layerId)
   if (layer?.locked) return null
 
   const found = findTileMapForLayer(mapScene, layerId)
@@ -249,7 +250,7 @@ function resolveFillTarget(scene: Scene): FillTarget | null {
 
 /**
  * What the bucket is loaded with, in the order the click reads it
- * (`TileEditorSystem.applyMutatingTool`): the armed terrain first, the
+ * (`TileTools.tap`): the armed terrain first, the
  * armed tile otherwise. The two are mutually exclusive, so the order is
  * only a tie-break that can never trigger.
  *

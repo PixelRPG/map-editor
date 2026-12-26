@@ -41,7 +41,8 @@ interface Thing {
   on?: 'auto' | 'walk-onto'
   once?: boolean
   actions?: ActionData[]
-  teleport?: boolean
+  /** To which map; `true` = one that is there, `''` = nobody has chosen one. */
+  teleport?: boolean | ''
   /** A state that empties the list once the flag `seen` is set. */
   unlessSeen?: boolean
 }
@@ -51,7 +52,7 @@ function thing({ on = 'auto', once = false, actions = [], teleport = false, unle
   entity.addComponent(new TileTransformComponent(1, 1, 'ground'))
   entity.addComponent(new TriggerComponent(on, once))
   if (actions.length > 0) entity.addComponent(new EventActionsComponent(actions))
-  if (teleport) entity.addComponent(new TeleportComponent('cellar', 0, 0))
+  if (teleport !== false) entity.addComponent(new TeleportComponent(teleport ? 'cellar' : '', 0, 0))
   if (unlessSeen) {
     entity.addComponent(
       new EntityStatesComponent(
@@ -253,6 +254,20 @@ export default async () => {
         return count
       })
       expect(left).toStrictEqual([1, 1, 1, 0, 0, 0])
+    })
+
+    await it('says that a door leads nowhere yet, but not of one that is locked', async () => {
+      const told = ([[], [give('a')], [{ id: 'e', type: 'stop' }]] as ActionData[][]).map((actions) => {
+        const game = map([{ on: 'walk-onto', actions, teleport: '' }])
+        const heard: string[] = []
+        game.events.on(EngineEvent.TARGET_MISSING, () => heard.push('nowhere'))
+        game.events.on(EngineEvent.TELEPORT_REQUESTED, () => heard.push('left'))
+        game.play()
+        game.events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX: 1, tileY: 1, previous: null, facing: 'down' })
+        game.tick(10)
+        return heard.join()
+      })
+      expect(told).toStrictEqual(['nowhere', 'nowhere', ''])
     })
 
     await it('lets nobody through a door that could not run its list', async () => {

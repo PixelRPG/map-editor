@@ -263,13 +263,7 @@ function scratchBuffer(
  * Compose one chunk's static tiles into its slot at `level` (`1/2^level`
  * resolution); collects the tiles that must stay live.
  */
-export function bakeChunk(
-  map: TileMap,
-  baked: BakedChunksComponent,
-  level: number,
-  chunkX: number,
-  chunkY: number,
-): void {
+function bakeChunk(map: TileMap, baked: BakedChunksComponent, level: number, chunkX: number, chunkY: number): void {
   const grid = baked.grid
   const index = chunkY * grid.chunkColumns + chunkX
   const range = tileRangeOfChunk(grid, chunkX, chunkY, baked.scratchTiles)

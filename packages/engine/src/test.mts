@@ -320,7 +320,6 @@ import depthSortSuite from './services/depth-sort.spec.js'
 import depthSortSystemSuite from './systems/depth-sort.system.spec.js'
 import objectSpawnSystemSuite from './systems/object-spawn.system.spec.js'
 import textLayoutSuite from './services/text-layout.spec.js'
-import fontChainSuite from './services/font-chain.spec.js'
 import fontMetricsSuite from './services/font-metrics.spec.js'
 import pixelFontSuite from './services/pixel-font.spec.js'
 import pixelTextSuite from './services/pixel-text.spec.js'
@@ -352,6 +351,9 @@ import pixelScaleSuite from './utils/pixel-scale.spec.js'
 import jsonEditSuite from './utils/json-edit.spec.js'
 import playCameraSuite from './utils/play-camera.spec.js'
 import gamepadSuite from './utils/gamepad.spec.js'
+import pieceRowSuite from './services/piece-row.spec.js'
+import pictureInkSuite from './services/picture-ink.spec.js'
+import mapInReachSuite from './services/map-in-reach.spec.js'
 import playerInputSuite from './utils/player-input.spec.js'
 import spriteSetUtilsSuite from './utils/sprite-set.utils.spec.js'
 import subscriptionRegistrySuite from './utils/subscription-registry.spec.js'
@@ -445,6 +447,9 @@ const PARTS = {
     jsonEditSuite,
     playCameraSuite,
     gamepadSuite,
+    mapInReachSuite,
+    pictureInkSuite,
+    pieceRowSuite,
     playerInputSuite,
     zoomSuite,
     routeOverlaySystemSuite,
@@ -697,7 +702,6 @@ const PARTS = {
     gateInARunSuite,
     depthSortSuite,
     objectSpawnSystemSuite,
-    fontChainSuite,
     fontMetricsSuite,
     skinSheetSuite,
     windowRasterSuite,

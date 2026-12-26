@@ -33,6 +33,8 @@ import { isPlayerBusy } from '../services/player-busy.ts'
 import type { FootBox } from '../services/round-corner.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { actionWord } from '../services/action-word.ts'
+import { cornersToTalk } from '../services/way-to-talk.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { deedOf, tappedThing, tileOf } from '../services/tapped-thing.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { findWay } from '../services/walk-way.ts'
@@ -169,7 +171,7 @@ export class TapWalkSystem extends System {
   // ── a tap ─────────────────────────────────────────────────────────
 
   private tap(scene: Scene, screenPos: { x: number; y: number }): void {
-    if (!SessionState.get(scene, RuntimeModeComponent) || isRunPaused(scene) || isPlayerBusy(scene)) return
+    if (!isRuntimeModeActive(scene) || isRunPaused(scene) || isPlayerBusy(scene)) return
     const hero = this.hero()
     const point = worldUnder(scene, vec(screenPos.x, screenPos.y))
     if (this.calmMs < AFTER_BUSY_MS || !hero || !point || hero.has(MoveRouteComponent) || !this.speed(hero)) return
@@ -206,9 +208,10 @@ export class TapWalkSystem extends System {
 
   private plan(hero: Actor, walk: TapWalkComponent): TileCoord {
     const doors = this.doors()
+    const feet = this.box(hero)
     const way = findWay({
       map: this.mapResource,
-      feet: this.box(hero),
+      feet,
       goal: walk.goal,
       beside: walk.target !== null,
       isAvoided: (tileX, tileY) => doors.has(`${tileX},${tileY}`),
@@ -217,7 +220,8 @@ export class TapWalkSystem extends System {
     // As near as they are already is no way.
     const here = this.tileUnder(hero)
     const goesOn = here.tileX !== way.end.tileX || here.tileY !== way.end.tileY
-    walk.corners = way.arrives || goesOn ? [...way.corners] : []
+    const corners = walk.target?.deed === 'use' ? cornersToTalk(this.mapResource, feet, way, walk.goal) : way.corners
+    walk.corners = way.arrives || goesOn ? [...corners] : []
     walk.plannedMs = 0
     walk.heldUpMs = 0
     return way.end

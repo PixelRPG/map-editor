@@ -31,9 +31,11 @@ import { RemoteCursorRenderer } from '../sync/index.ts'
 import { AssistantPresenceController } from '../services/assistant-presence.ts'
 import { CommandHistory } from './command-history.ts'
 import { EditOperations } from './edit-operations.ts'
+import { EditorCamera } from './editor-camera.ts'
 import { EditorSession } from './editor-session.ts'
 import { LayerOperations } from './layer-operations.ts'
 import { ProjectLoader } from './project-loader.ts'
+import { RunControl } from './run-control.ts'
 import { ViewModeController } from './view-mode.controller.ts'
 import { ZoneOperations } from './zone-operations.ts'
 
@@ -196,19 +198,27 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void, op
     events,
     excalibur,
     loader,
+    run: new RunControl({
+      excalibur: excalibur as unknown as ExcaliburEngine,
+      events,
+      loader,
+      activeScene: scene,
+      project: () => engine.gameProjectResource,
+      saveStore: () => engine.saveStore,
+      turned: () => (engine as unknown as { paintClearColour(): void }).paintClearColour(),
+    }),
     history,
     session,
     assistant,
     layers,
+    camera: new EditorCamera(excalibur as unknown as ExcaliburEngine, scene, events),
     zones: new ZoneOperations(scene, execute),
     edits: new EditOperations({ activeScene: scene, session, layers, assistant, events, execute }),
     viewMode: new ViewModeController(excalibur as unknown as ExcaliburEngine, scene, events),
     _backdropColor: Color.Transparent,
     _localPlayerId: 'local',
-    _viewportInset: { top: 0, right: 0, bottom: 0, left: 0 },
   })
   engine.setPlayerOptions(undefined)
-  ;(engine as unknown as { hearBeginRequests(): void }).hearBeginRequests()
   await engine.loadProject('game-project.json', { projectData: data, mapData: (id) => maps[id], ...options })
 
   const texts: string[] = []

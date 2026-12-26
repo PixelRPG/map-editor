@@ -10,7 +10,7 @@ import { isOnMap, isWaterToSwim } from './tile-entry.ts'
  * More than any screen shows, and few enough that a tap costs no frame: it is
  * the same work on the largest map.
  */
-export const WAY_REACH = 30
+const WAY_REACH = 30
 const SIDE = 2 * WAY_REACH + 1
 
 const STRAIGHT = 10
@@ -212,7 +212,7 @@ function look(map: MapResource, tileX: number, tileY: number): number {
 }
 
 /** The box around two of the same size: all that feet touch on the straight line between them, and some more. */
-function around(a: FootBox, b: FootBox): FootBox {
+export function around(a: FootBox, b: FootBox): FootBox {
   return {
     x: (a.x + b.x) / 2,
     y: (a.y + b.y) / 2,

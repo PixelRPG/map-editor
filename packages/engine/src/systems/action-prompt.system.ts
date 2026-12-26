@@ -20,6 +20,7 @@ import { actionTargets, followsHero, isBusy } from '../services/action-target.ts
 import { actionWord } from '../services/action-word.ts'
 import { KEY_OF_VERB } from '../services/key-words.ts'
 import { keyboardInUse } from '../services/keyboard-seen.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { touchInUse } from '../services/scene-touch.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
 import { adjacentTile, triggerAt } from '../services/trigger-at.ts'
@@ -138,7 +139,7 @@ export class ActionPromptSystem extends System {
   }
 
   private wordInReach(scene: Scene): { word: string; about: readonly Entity[] } | null {
-    if (!SessionState.get(scene, RuntimeModeComponent) || SessionState.get(scene, ControlLockComponent)) return null
+    if (!isRuntimeModeActive(scene) || SessionState.get(scene, ControlLockComponent)) return null
     if (this.walkedHero?.entities.length) return null
     const hero = this.hero?.entities[0]
     const facing = hero?.get(PlayerActorComponent)?.facing

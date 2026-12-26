@@ -123,6 +123,14 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       page._sheet_scroller.get_hadjustment().set_value(0)
       outer.get_vadjustment().set_value(0)
     },
+    /** How far down the page and how far right the sheet is scrolled. */
+    place: () =>
+      [outer.get_vadjustment(), page._sheet_scroller.get_hadjustment()].map((adj) => Math.round(adj.get_value())),
+    scrollTo(down: number, right: number) {
+      outer.get_vadjustment().set_value(down)
+      page._sheet_scroller.get_hadjustment().set_value(right)
+    },
+    waitFor: (holds: () => boolean, what: string) => pumpUntil(holds, what),
     isTyping: () => window.get_focus()?.is_ancestor(finder.field) ?? false,
     raise: () => editor.fillWithSheet(),
     height: () => editor.detent,

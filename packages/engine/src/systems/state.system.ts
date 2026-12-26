@@ -19,13 +19,14 @@ import {
   type WorldRecord,
 } from '../components/game-save-state.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import { applyOverlay, effectiveComponents, matchState, type OverlayContext } from '../entity/state-overlay.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { depthSpan } from '../services/depth-sort.ts'
+import { layerById } from '../services/map-lookup.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
@@ -106,7 +107,7 @@ export class StateSystem extends System {
   public onUpdate(_elapsed: number): void {
     const scene = this.scene
     if (!scene || !this.statesQuery) return
-    if (!SessionState.get(scene, RuntimeModeComponent)) return
+    if (!isRuntimeModeActive(scene)) return
 
     const store = SessionState.get(scene, GameSaveStateComponent)
     // A scene with no record reads as one at revision 0; stores count from 1.
@@ -145,7 +146,7 @@ export class StateSystem extends System {
   private contextFor(entity: Entity): OverlayContext {
     const at = entity.get(TileTransformComponent)
     const mapData = this.mapResource?.mapData
-    const layer = mapData?.layers.find((l) => l.id === at?.layerId)
+    const layer = layerById(mapData, at?.layerId)
     return {
       registry: this.registry,
       mapResource: this.mapResource,

@@ -16,7 +16,7 @@ export interface RasterSize {
 }
 
 /** Device-pixel size of the frame and text images for `geometry` (whole numbers). */
-export function rasterSize(geometry: DialogueGeometry): RasterSize {
+function rasterSize(geometry: DialogueGeometry): RasterSize {
   return { width: geometry.boxWidth * geometry.k, height: (geometry.boxHeight + DIALOGUE_TAB_HEIGHT) * geometry.k }
 }
 

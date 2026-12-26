@@ -3,6 +3,7 @@ import type { MapData, TerrainData } from '../types/data/index.ts'
 import { isInBounds, type MapBounds, mapBottom, mapLeft, mapRight, mapTop } from './map-bounds.ts'
 import { type MapFill, type PackedTiles, packStacks } from './map-cut.ts'
 import { copyTileSprite, shadowCoordKey, type TileSprite } from './map-editor-shadow.service.ts'
+import { layerById } from './map-lookup.ts'
 import type { TerrainCatalog } from './terrain-catalog.ts'
 
 type Stack = readonly TileSprite[]
@@ -61,7 +62,7 @@ function groundCells(
   isGround: (tile: TileSprite) => boolean,
 ): Map<string, TileSprite[]> {
   const cells = new Map<string, TileSprite[]>()
-  for (const tile of map.layers.find(({ id }) => id === layerId)?.sprites ?? []) {
+  for (const tile of layerById(map, layerId)?.sprites ?? []) {
     if (!isGround(tile)) continue
     const key = shadowCoordKey(tile.x, tile.y)
     const stack = cells.get(key)

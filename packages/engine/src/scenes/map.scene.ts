@@ -33,6 +33,7 @@ import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { applyEditorViewMode, areObjectsVisible } from '../services/editor-view.ts'
 import { setCollisionActive } from '../services/collision-mode.ts'
 import { type FindPlacement, friendsOfPlayer } from '../services/friend-home.ts'
+import { placementById } from '../services/map-lookup.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { SaveHost } from '../services/save-store.ts'
@@ -402,7 +403,7 @@ export class MapScene extends Scene {
     if (!gameSystems.some(({ id }) => id === COMPANION)) return new Set()
     const map = this.mapResource.mapData
     const here = (mapId: string, placementId: string) =>
-      mapId === map?.id ? map.objectPlacements?.find(({ id }) => id === placementId) : undefined
+      mapId === map?.id ? placementById(map, placementId) : undefined
     const { record } = SessionState.get(this, GameSaveStateComponent) ?? {}
     const friends = friendsOfPlayer(record, localPlayerId, here, this.entityLibrary)
     return new Set(friends.map(({ placement }) => placement.id))

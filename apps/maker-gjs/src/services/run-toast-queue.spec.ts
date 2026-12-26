@@ -25,6 +25,12 @@ export default async () => {
       q.flush()
       expect(shown.length).toBe(2)
     })
+    await it('shows the same words once, however often they are said', async () => {
+      const shown: string[] = []
+      const q = new RunToastQueue(into(shown))
+      for (const message of ['a', 'b', 'a', 'a']) q.push(message, false)
+      expect(shown.join()).toBe('b,a')
+    })
     await it('drops held toasts when the run ends', async () => {
       const shown: string[] = []
       const q = new RunToastQueue(into(shown))

@@ -108,6 +108,8 @@ export interface EngineEventBridgeContext {
   pointerInput(): void
   /** A chest or pickup of the running game had no item to give. The window says so to the author. */
   itemMissing(): void
+  /** A door of the running game leads nowhere yet. The window says so to the author. */
+  targetMissing(): void
   /** The in-game text box closed. */
   dialogueClosed(): void
   /**
@@ -182,6 +184,7 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('friends-work-kept', ({ work }) => ctx.afterFrame(() => ctx.friendsWorkKept(work)))
   engine.on('map-loaded', ({ mapId }) => ctx.mapLoaded(mapId))
   engine.on('item-missing', () => ctx.itemMissing())
+  engine.on('target-missing', () => ctx.targetMissing())
   engine.on('equipment-changed', () => ctx.heldChanged())
   engine.on('inventory-changed', () => ctx.heldChanged())
   engine.on('gold-changed', () => ctx.heldChanged())

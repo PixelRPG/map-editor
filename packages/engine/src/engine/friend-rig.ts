@@ -15,7 +15,7 @@ import { actorFootOffset, actorTile } from '../services/actor-tile.ts'
 import { memorySaves } from '../services/memory-save-store.ts'
 import { topMenuPage } from '../services/menu-state.ts'
 import { applyEntityUpsert, applyFlagUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
-import { type Condition } from '../types/data/Condition.ts'
+import type { Condition } from '../types/data/Condition.ts'
 import type { EntityDefinition, Facing } from '../types/data/index.ts'
 import type { MoveStep } from '../types/data/move-route.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -31,7 +31,6 @@ export const asks = (condition: Condition, then: unknown[], otherwise: unknown[]
   id: 'asks',
   type: 'if',
   condition,
-  // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
   then,
   otherwise,
 })

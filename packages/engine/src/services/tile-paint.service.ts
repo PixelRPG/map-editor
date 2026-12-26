@@ -16,6 +16,7 @@ import type { MapResource } from '../resource/MapResource.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
 import { copyTileSprite, getSpritesAt } from './map-editor-shadow.service.ts'
+import { layerById } from './map-lookup.ts'
 import { findSpriteInfoForTileId } from './sprite-info.resolver.ts'
 import { floorOnLayer, holesOnLayer, layTile, onFloor } from './tile-holes.ts'
 
@@ -85,7 +86,7 @@ export function findTileMapForLayer(
   scene: MapScene,
   layerId: string,
 ): { tileMap: TileMap; editor: MapEditorComponent } | null {
-  const layer = scene.mapResource?.mapData?.layers.find((l) => l.id === layerId)
+  const layer = layerById(scene.mapResource?.mapData, layerId)
   if (!layer) return null // reject unknown layer ids (don't silently fall back to the default plane)
   const plane = layer.plane ?? DEFAULT_LAYER_PLANE
   for (const entity of scene.world.entityManager.entities) {

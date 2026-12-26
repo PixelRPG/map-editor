@@ -15,6 +15,7 @@ import type { LayerPlane } from '../types/data/LayerData.ts'
 import type { LayerData, MapData, ObjectPlacement, SpriteDataMap } from '../types/data/index.ts'
 import { attachLayer, detachLayer, type LayerContent, snapshotLayerContent } from './layer-content.service.ts'
 import { isInBounds } from './map-bounds.ts'
+import { placementById } from './map-lookup.ts'
 import { attachPlacement } from './placement-store.service.ts'
 import { copyTileSprite } from './map-editor-shadow.service.ts'
 import { tileHistoryOf } from './tile-history.ts'
@@ -94,13 +95,13 @@ export function noteFriend(
   const undone = undoneOn(map)
   for (const id of layerIds) undone.layersOfFriend.add(id)
   if (moved !== undefined) undone.movedByFriend.add(moved)
-  const thing = thingId === undefined ? undefined : thingOn(map, thingId)
+  const thing = thingId === undefined ? undefined : placementById(map, thingId)
   if (thing && !undone.thingsBefore.has(thing.id)) undone.thingsBefore.set(thing.id, likeness(thing))
 }
 
 /** Whether the friend changed the thing, and not back again, since it was put there as `placed`. */
 export function isFriendsThing(map: MapData, placed: ObjectPlacement): boolean {
-  const thing = thingOn(map, placed.id)
+  const thing = placementById(map, placed.id)
   const before = undoneOn(map).thingsBefore.get(placed.id)
   if (!thing || before === undefined) return false
   const now = likeness(thing)
@@ -177,7 +178,7 @@ export function workOnNew({ layer }: LayerContent): FriendsWork {
 /** Undo the coming of a thing, unless it is another one than the undoer saw (`ifLike`). */
 export function undoThing(scene: MapScene, id: string, ifLike: string, by: Command, detach: () => void): void {
   const map = scene.mapResource.mapData
-  const thing = thingOn(map, id)
+  const thing = placementById(map, id)
   if (!thing) return
   if (likeness(thing) !== ifLike) {
     tell(map, by, 'thing-changed')
@@ -248,7 +249,7 @@ export function putThing(scene: MapScene, id: string, thing: ObjectPlacement | u
     return
   }
   const map = scene.mapResource.mapData
-  if (!thingOn(map, id)) return
+  if (!placementById(map, id)) return
   map.objectPlacements = map.objectPlacements?.filter((other) => other.id !== id)
   scene.despawnPlacement(id)
 }
@@ -283,10 +284,6 @@ export function isStillAt(layers: readonly LayerData[], layerId: string, spot: L
   const has = (id: string | null) => id === null || layers.some((other) => other.id === id)
   if (!has(spot.below) && !has(spot.above)) return true
   return (has(spot.below) && now.below === spot.below) || (has(spot.above) && now.above === spot.above)
-}
-
-function thingOn(map: MapData, id: string): ObjectPlacement | undefined {
-  return map.objectPlacements?.find((thing) => thing.id === id)
 }
 
 /** An undo found that the friend had moved the layer. */

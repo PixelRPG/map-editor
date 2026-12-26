@@ -87,7 +87,7 @@ function spritesOf(editor: MapEditorComponent, tileX: number, tileY: number): st
 
 /**
  * The command a single brush application produces — the same shape
- * `buildBrushCommand` hands the session, built here so the test does
+ * `TileTools.brush` hands the session, built here so the test does
  * not need the planner or an armed brush.
  */
 function paintCells(cells: Array<{ tileX: number; tileY: number; spriteId: number | null }>): Command {

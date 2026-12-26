@@ -16,15 +16,12 @@ import { isOnMap } from './tile-entry.ts'
  * its sprite-set entry wins; a tile that says nothing about itself lets
  * what is under it answer, be it the ground a flower stands on or the
  * layer below. No match returns the engine default (walkable, no
- * surface). Raw array order used to decide this on its own, so an
- * `overlay` layer placed first in the file rendered above the player and
- * still lost the lookup.
+ * surface).
  *
  * Source of truth: the LIVE tilemap shadow (`MapEditorComponent` via
  * {@link getSpritesAt}) — the same state tile paints mutate and collision
  * reads — so a tile painted mid-play behaves immediately.
- * `mapData.layers[].sprites` only updates on the persistence fold, so
- * reading it here raced live edits. Layers without a live tilemap
+ * `mapData.layers[].sprites` only updates on the persistence fold. Layers without a live tilemap
  * (headless contexts) fall back to the mapData snapshot.
  *
  * Meant for a tile step or an arrival, not for every frame: it sorts the

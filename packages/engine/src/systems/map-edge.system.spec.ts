@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, EventEmitter } from 'excalibur'
+import { type Actor, EventEmitter } from 'excalibur'
 import { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
 import type { MapData } from '../types/data/index.ts'

@@ -1,9 +1,7 @@
 /**
  * Render a thrown/rejected value as a readable string — a bare
  * `console.warn(..., err)` of an Error prints `{}` in GJS, so every
- * log/diagnostic site routes through here. ONE definition: four
- * subsystem-local variants previously formatted the same failure
- * differently depending on which layer caught it.
+ * log/diagnostic site routes through here.
  */
 export function formatError(err: unknown): string {
   if (err === null) return 'null'

@@ -317,6 +317,11 @@ export class Engine extends Adw.Bin {
     return this._excalibur?.frameMap() ?? false
   }
 
+  /** Forward to `Engine.resetZoom`; in a run the zoom that fits the window. */
+  public resetZoom(): void {
+    if (!this.stepPlayZoom(0)) this._excalibur?.resetZoom()
+  }
+
   /** Forward to `Engine.focusOnPlacement` — smoothly pans the camera. */
   public focusOnPlacement(placementId: string, durationMs?: number): Promise<boolean> {
     return this._excalibur?.focusOnPlacement(placementId, durationMs) ?? Promise.resolve(false)

@@ -1,4 +1,3 @@
-export * from './AudioReference'
 export * from './FileReference'
 export * from './ImageReference'
 export * from './MapReference'

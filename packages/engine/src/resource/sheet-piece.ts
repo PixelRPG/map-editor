@@ -13,7 +13,7 @@ export interface CellOfPiece {
 }
 
 /** Larger than any picture of tiles, and small enough to go over all of its cells. */
-export const MAX_SHEET_PIECE_SIDE = 64
+const MAX_SHEET_PIECE_SIDE = 64
 
 /** Whether `value` is a block of cells that can be one picture. It may come out of any file, or from a friend. */
 export function isSheetPiece(value: unknown): value is SheetPiece {

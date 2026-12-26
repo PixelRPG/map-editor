@@ -53,10 +53,6 @@ export const BUILT_IN_COMMANDS: CommandRegistry = {
   [PaintTileCommand.KIND]: (payload) => new PaintTileCommand(payload as PaintTilePayload),
   [EraseTileCommand.KIND]: (payload) => new EraseTileCommand(payload as Omit<PaintTilePayload, 'spriteId'>),
   [FillTileCommand.KIND]: (payload) => new FillTileCommand(payload as FillTilePayload),
-  // `tile.cells` was `tile.stamp` until TERRAIN.md §7.1 widened it to a
-  // sprite LIST per cell. The old kind was removed rather than kept
-  // beside its successor — the format is pre-release, and two kinds for
-  // one concept is the parallel state the widening existed to avoid.
   [PaintCellsCommand.KIND]: (payload) => new PaintCellsCommand(payload as PaintCellsPayload),
   [PlaceObjectCommand.KIND]: (payload) => new PlaceObjectCommand(payload as ObjectPlacementPayload),
   [RemoveObjectCommand.KIND]: (payload) => new RemoveObjectCommand(payload as ObjectPlacementPayload),

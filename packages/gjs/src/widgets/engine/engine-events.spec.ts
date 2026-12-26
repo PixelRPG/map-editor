@@ -6,7 +6,7 @@ import { forwardEngineEvents } from './engine-events.ts'
 export default async () => {
   await describe('forwardEngineEvents', async () => {
     // A host hears only what is relayed: an event left out of the list is silent in the maker.
-    await it('relays what happens to items in a run', async () => {
+    await it('relays what happens to items in a run, and a door that leads nowhere', async () => {
       const events = new EventEmitter<EngineEventMap>()
       const sink = new EventEmitter<EngineEventMap>()
       forwardEngineEvents({ events } as unknown as Parameters<typeof forwardEngineEvents>[0], {
@@ -17,9 +17,11 @@ export default async () => {
       const heard: string[] = []
       sink.on(EngineEvent.ITEM_PICKED_UP, ({ itemId }) => heard.push(`picked:${itemId}`))
       sink.on(EngineEvent.ITEM_MISSING, ({ itemId }) => heard.push(`missing:${itemId}`))
+      sink.on(EngineEvent.TARGET_MISSING, () => heard.push('nowhere'))
       events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'key', qty: 1 })
       events.emit(EngineEvent.ITEM_MISSING, { itemId: '' })
-      expect(heard).toStrictEqual(['picked:key', 'missing:'])
+      events.emit(EngineEvent.TARGET_MISSING, {})
+      expect(heard).toStrictEqual(['picked:key', 'missing:', 'nowhere'])
     })
 
     await it('relays the taps that move a thing, point a door and set a stop', async () => {
