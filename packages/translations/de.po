@@ -3670,6 +3670,10 @@ msgstr "Nicht alles ist gespeichert"
 msgid "Not painted yet"
 msgstr "Noch nicht gemalt"
 
+#. Not "(None)": that would be the silence of the choice above.
+msgid "Not picked yet"
+msgstr "Noch keine gewählt"
+
 msgid "Not saved"
 msgstr "Nicht gespeichert"
 

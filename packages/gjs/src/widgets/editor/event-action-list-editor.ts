@@ -1729,10 +1729,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const stays = this._staysRow(_('An area with its own music keeps it'))
     if (action.to === 'silence') return [what, stays]
     const pick = (soundId: string) => this._replaceLater(action.id, (held) => ({ ...held, soundId }) as ActionData)
-    const place = `${action.id}/music`
+    // Not "(None)": that would be the silence of the choice above.
+    const words = { place: `${action.id}/music`, none: _('Not picked yet') }
     return [
       what,
-      soundPickerRow(this._refOptions, 'music', action.soundId ?? '', _('Music'), pick, { place }).row,
+      soundPickerRow(this._refOptions, 'music', action.soundId ?? '', _('Music'), pick, words).row,
       stays,
     ]
   }

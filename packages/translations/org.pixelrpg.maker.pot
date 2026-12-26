@@ -3670,6 +3670,10 @@ msgstr ""
 msgid "Not painted yet"
 msgstr ""
 
+#. Not "(None)": that would be the silence of the choice above.
+msgid "Not picked yet"
+msgstr ""
+
 msgid "Not saved"
 msgstr ""
 
