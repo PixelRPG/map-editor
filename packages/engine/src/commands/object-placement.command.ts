@@ -3,6 +3,7 @@ import { MapScene } from '../scenes/map.scene.ts'
 import { bringLayerBack, bringThingBack, forgetTaken, undoThing } from '../services/friends-work.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { attachPlacement, detachPlacement } from '../services/placement-store.service.ts'
+import { withSoundLists } from '../types/data/action-list.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
 import { editedLike, sameJsonValue } from '../utils/json-edit.ts'
 import { showPaintOf } from './paint-tile.command.ts'
@@ -62,7 +63,7 @@ export class PlaceObjectCommand implements Command<ObjectPlacementPayload> {
     }
     const { replaced } = this.payload
     if (!replaced) put(scene, placement)
-    else if (existing) put(scene, editedLike(existing, replaced, placement))
+    else if (existing) put(scene, withSoundLists(editedLike(existing, replaced, placement), placement))
   }
 
   /** A thing that is still there stayed because a friend changed it, and it stays like that. */
@@ -83,7 +84,7 @@ export class PlaceObjectCommand implements Command<ObjectPlacementPayload> {
     }
     for (const id of bringThingBack(scene, placement.id)) showPaintOf(scene, id)
     const existing = placementOn(scene, placement.id)
-    if (existing) put(scene, editedLike(existing, placement, replaced))
+    if (existing) put(scene, withSoundLists(editedLike(existing, placement, replaced), replaced))
   }
 
   footprint(): CommandFootprint {
