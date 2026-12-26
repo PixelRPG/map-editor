@@ -31,19 +31,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readParts } from './test-parts.mjs'
+import { packagesWithTests, readParts } from './test-parts.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-/** Packages whose `test.mts` registers suites (have a `test` script). */
-const PACKAGES = [
-  'packages/engine',
-  'packages/gjs',
-  'apps/maker-gjs',
-  'apps/signalling-server',
-  'apps/mcp-bridge',
-  'apps/game-browser',
-]
+const PACKAGES = packagesWithTests()
 
 /** Recursively collect `*.spec.ts` files under `dir` (skips node_modules/dist). */
 function collectSpecs(dir, acc = []) {
@@ -95,11 +87,6 @@ let failures = 0
 for (const pkg of PACKAGES) {
   const srcDir = join(ROOT, pkg, 'src')
   const entries = [{ file: 'test.mts', path: join(srcDir, 'test.mts') }]
-  if (!existsSync(entries[0].path)) {
-    console.error(`✗ [${pkg}] missing src/test.mts — cannot verify spec registration`)
-    failures++
-    continue
-  }
   const displayPath = join(srcDir, DISPLAY_ENTRY)
   if (existsSync(displayPath)) {
     entries.push({ file: DISPLAY_ENTRY, path: displayPath })

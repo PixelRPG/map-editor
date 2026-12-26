@@ -1,95 +1,134 @@
 #!/usr/bin/env node
 /**
- * Runs a package's `src/test.mts` in the parts it declares (see
+ * Runs `src/test.mts` of a package in the parts it declares (see
  * `test-parts.mjs`), side by side: one process for everything takes minutes on a
  * busy machine. A part that goes over `RUN_LIMIT` is ended, and the summary says so.
+ *
+ * From the package directory: `node ../../scripts/run-test-parts.mjs [gjs|node]`.
+ * From the root, several packages out of one queue, so that no core waits while
+ * another package is bundled: `node scripts/run-test-parts.mjs packages/engine
+ * apps/maker-gjs`, or `--all` for every package that has tests. One without
+ * `PARTS` is one part.
  *
  * Each runtime is built once; every part is its own process. Output goes to
  * `dist/test-logs/`, and only the summaries and the failures are printed, at
  * the end, where a cut-off CI log still has them.
- *
- * Run from the package directory: `node ../../scripts/run-test-parts.mjs [gjs|node]`.
  */
 import { spawn } from 'node:child_process'
 import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { basename, join, relative, resolve } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
-import { failureLines, ignoredTests, outOfTime, passedTests } from './test-output.mjs'
-import { readParts, RUN_LIMIT, runJobs } from './test-parts.mjs'
+import { annotate, failureLines, ignoredTests, outOfTime, passedTests } from './test-output.mjs'
+import { packagesWithTests, RUN_LIMIT, readParts, runTasks } from './test-parts.mjs'
 
-const LOG_DIR = join('dist', 'test-logs')
+const RUNTIMES = ['gjs', 'node']
+/** The one part of a package that declares none. */
+const WHOLE = 'whole'
 
-const runtimes = process.argv[2] ? [process.argv[2]] : ['gjs', 'node']
-const parts = readParts(readFileSync(join('src', 'test.mts'), 'utf8'))
-if (!parts?.size) {
-  console.error('✗ src/test.mts declares no PARTS')
-  process.exit(1)
-}
+const asked = process.argv.slice(2)
+const runtimes = RUNTIMES.filter((runtime) => asked.includes(runtime))
+const folders = asked.filter((word) => word !== '--all' && !RUNTIMES.includes(word))
+const isAll = asked.includes('--all')
+const packages = (isAll ? packagesWithTests() : folders.length > 0 ? folders : ['.']).map((folder) => {
+  const dir = resolve(folder)
+  const parts = readParts(readFileSync(join(dir, 'src', 'test.mts'), 'utf8'))
+  if (parts?.size === 0) throw new Error(`${folder}/src/test.mts declares PARTS and none is in it`)
+  return { dir, name: basename(dir), parts: parts ? [...parts.keys()] : [WHOLE] }
+})
+/** Whose test it is, where there are several packages. */
+const titleOf = ({ name }, what) => (packages.length > 1 ? `${name}: ${what}` : what)
 
-function gjsify(args, options) {
-  return new Promise((resolve) => {
-    const child = spawn('gjsify', args, options)
-    child.on('error', (error) => resolve(error.message))
-    child.on('close', (code, signal) => resolve(signal ?? code))
-  })
-}
-
-async function runPart(runtime, part) {
-  const log = join(LOG_DIR, `${runtime}-${part}.log`)
+/** Runs `gjsify` in `dir` and keeps what it says in `log`. */
+async function gjsify(dir, args, log, env = {}) {
   const file = openSync(log, 'w')
   const start = Date.now()
-  const status = await gjsify(['test', '--no-build', '--runtime', runtime], {
-    env: { ...process.env, ...RUN_LIMIT, PIXELRPG_TEST_PART: part },
-    stdio: ['ignore', file, file],
+  const status = await new Promise((done) => {
+    const child = spawn('gjsify', args, {
+      cwd: dir,
+      env: { ...process.env, ...env },
+      stdio: ['ignore', file, file],
+    })
+    child.on('error', (error) => done(error.message))
+    child.on('close', (code, signal) => done(signal ?? code))
   })
   closeSync(file)
-  const seconds = ((Date.now() - start) / 1000).toFixed(1)
   const lines = stripVTControlCharacters(readFileSync(log, 'utf8')).split('\n')
-  const tests = passedTests(lines)
-  const ignored = ignoredTests(lines).count
-  const result = { runtime, name: `${runtime} ${part}`, log, lines, tests, ignored, seconds }
-  result.ok = status === 0 && tests > 0
-  result.late = outOfTime(lines)
-  console.log(`${result.ok ? '✔' : '✗'} ${result.name} finished after ${seconds} s`)
-  return result
+  return { status, lines, seconds: ((Date.now() - start) / 1000).toFixed(1) }
 }
 
-for (const runtime of runtimes) {
-  const status = await gjsify(['build', 'src/test.mts', '--app', runtime, '--outfile', `dist/test.${runtime}.mjs`], {
-    stdio: 'inherit',
+const logOf = ({ dir }, name) => relative('.', join(dir, 'dist', 'test-logs', `${name}.log`))
+
+const results = []
+
+async function runPart(pkg, runtime, part) {
+  const log = logOf(pkg, `${runtime}-${part}`)
+  const env = { ...RUN_LIMIT, ...(part === WHOLE ? {} : { PIXELRPG_TEST_PART: part }) }
+  const { status, lines, seconds } = await gjsify(pkg.dir, ['test', '--no-build', '--runtime', runtime], log, env)
+  const tests = passedTests(lines)
+  const ok = status === 0 && tests > 0
+  const title = titleOf(pkg, `${runtime} ${part}`)
+  const ignored = ignoredTests(lines).count
+  results.push({
+    pkg,
+    runtime,
+    title,
+    log,
+    ok,
+    tests,
+    ignored,
+    seconds,
+    said: failureLines(lines),
+    late: outOfTime(lines),
   })
-  if (status !== 0) {
-    console.error(`✗ building the ${runtime} test bundle failed (${status})`)
-    process.exit(1)
+  console.log(`${ok ? '✔' : '✗'} ${title} finished after ${seconds} s`)
+}
+
+/** Builds the tests of a package for one runtime; its parts come next. */
+async function build(pkg, runtime) {
+  const log = logOf(pkg, `${runtime}-build`)
+  const args = ['build', 'src/test.mts', '--app', runtime, '--outfile', `dist/test.${runtime}.mjs`]
+  const { status, lines, seconds } = await gjsify(pkg.dir, args, log)
+  const title = titleOf(pkg, `${runtime} bundle`)
+  console.log(`${status === 0 ? '✔' : '✗'} ${title} built after ${seconds} s`)
+  if (status === 0) return pkg.parts.map((part) => () => runPart(pkg, runtime, part))
+  results.push({ pkg, runtime, title, log, ok: false, tests: 0, ignored: 0, seconds, said: lines.slice(-60) })
+  return []
+}
+
+for (const { dir } of packages) {
+  const logs = join(dir, 'dist', 'test-logs')
+  mkdirSync(logs, { recursive: true })
+  // Only its own: `run-display-tests.mjs` keeps its logs here too.
+  for (const file of readdirSync(logs)) {
+    if (RUNTIMES.some((runtime) => file.startsWith(`${runtime}-`))) rmSync(join(logs, file))
   }
 }
 
-mkdirSync(LOG_DIR, { recursive: true })
-// Only its own: `run-display-tests.mjs` keeps its logs here too.
-for (const file of readdirSync(LOG_DIR)) {
-  if (runtimes.some((runtime) => file.startsWith(`${runtime}-`))) rmSync(join(LOG_DIR, file))
-}
-
-const jobs = runtimes.flatMap((runtime) => [...parts.keys()].map((part) => ({ runtime, part })))
-const results = await runJobs(jobs, ({ runtime, part }) => runPart(runtime, part))
-results.sort((a, b) => a.name.localeCompare(b.name))
+// GJS first, everywhere: it takes several times as long, and what is long must not come last.
+const wanted = runtimes.length > 0 ? runtimes : RUNTIMES
+await runTasks(wanted.flatMap((runtime) => packages.map((pkg) => () => build(pkg, runtime))))
+results.sort((a, b) => a.title.localeCompare(b.title))
 
 const failed = results.filter((result) => !result.ok)
-for (const result of failed) {
-  console.log(`\n── ${result.name} (${result.log}) ──`)
-  console.log(failureLines(result.lines).join('\n'))
+for (const { title, log, said, late } of failed) {
+  console.log(`\n── ${title} (${log}) ──`)
+  console.log(said.join('\n'))
+  annotate(title, late, said)
 }
 
-console.log(`\nTests of ${basename(process.cwd())} by part:`)
-for (const { ok, name, tests, ignored, late, seconds } of results) {
-  console.log(
-    `  ${ok ? '✔' : '✗'} ${name}: ${ok ? `${tests} passed, ${ignored} ignored` : (late ?? 'FAILED')} (${seconds} s)`,
-  )
-}
-for (const runtime of runtimes) {
-  const good = results.filter((result) => result.runtime === runtime && result.ok)
-  const sum = (key) => good.reduce((total, result) => total + result[key], 0)
-  console.log(`  ${runtime}: ${sum('tests')} passed, ${sum('ignored')} ignored in the parts that succeeded`)
+for (const pkg of packages) {
+  const own = results.filter((result) => result.pkg === pkg)
+  console.log(`\nTests of ${pkg.name} by part:`)
+  for (const { ok, title, tests, ignored, late, seconds } of own) {
+    console.log(
+      `  ${ok ? '✔' : '✗'} ${title}: ${ok ? `${tests} passed, ${ignored} ignored` : (late ?? 'FAILED')} (${seconds} s)`,
+    )
+  }
+  for (const runtime of wanted) {
+    const good = own.filter((result) => result.runtime === runtime && result.ok)
+    const sum = (key) => good.reduce((total, result) => total + result[key], 0)
+    console.log(`  ${runtime}: ${sum('tests')} passed, ${sum('ignored')} ignored in the parts that succeeded`)
+  }
 }
 if (failed.length > 0) {
   console.log(`\n✗ ${failed.length} of ${results.length} parts failed`)
