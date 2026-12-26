@@ -152,6 +152,7 @@ import saveFileSuite from './format/save-file.spec.js'
 import indexedDbSaveStoreSuite from './services/indexed-db-save-store.spec.js'
 import saveRefusalSuite from './services/save-refusal.spec.js'
 import memorySaveStoreSuite from './services/memory-save-store.spec.js'
+import partingSaveStoreSuite from './services/parting-save-store.spec.js'
 import saveStoreSuite from './services/save-store.spec.js'
 import saveSnapshotSuite from './services/save-snapshot.spec.js'
 import audioServiceSuite from './services/audio-service.spec.js'
@@ -533,6 +534,7 @@ const PARTS = {
     restartInARunSuite,
     indexedDbSaveStoreSuite,
     memorySaveStoreSuite,
+    partingSaveStoreSuite,
     nameTagSuite,
     builtinSoundsSuite,
     skipOfferSuite,

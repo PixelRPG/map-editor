@@ -185,6 +185,12 @@ export async function openWebKit(address, { width, height, touch = false, langua
       mouse({ type: 'pointerMove', x: Math.round(x), y: Math.round(y) }, { type: 'pointerDown', button: 0 }),
     mouseUp: () => mouse({ type: 'pointerUp', button: 0 }),
     reload: () => leaveFor('location.reload()'),
+    /** Leave the game for an empty page and come back: the window has one page, and its saves go with it. */
+    async reopen() {
+      const there = JSON.stringify(address)
+      await leaveFor(`location.href = new URL('favicon.svg', ${there}).href`)
+      await leaveFor(`location.href = ${there}`)
+    },
     shot: async () => Buffer.from(await call('GET', `${session}/screenshot`), 'base64'),
   }
 }

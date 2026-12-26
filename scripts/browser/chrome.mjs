@@ -54,14 +54,18 @@ export async function openChrome(
       errors.push(`${params.entry.text} ${params.entry.url ?? ''}`)
   })
   const { targetInfos } = await send('Target.getTargets')
-  const { targetId } = targetInfos.find(({ type }) => type === 'page')
-  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
+  let { targetId } = targetInfos.find(({ type }) => type === 'page')
+  let sessionId
   const page = (method, params) => send(method, params, { sessionId })
-  await Promise.all([page('Runtime.enable'), page('Log.enable'), page('Page.enable')])
-  await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: ratio, mobile: touch })
-  if (touch) await page('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
-  if (slowdown > 1) await page('Emulation.setCPUThrottlingRate', { rate: slowdown })
-  await page('Page.navigate', { url: address })
+  const visit = async () => {
+    sessionId = (await send('Target.attachToTarget', { targetId, flatten: true })).sessionId
+    await Promise.all([page('Runtime.enable'), page('Log.enable'), page('Page.enable')])
+    await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: ratio, mobile: touch })
+    if (touch) await page('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+    if (slowdown > 1) await page('Emulation.setCPUThrottlingRate', { rate: slowdown })
+    await page('Page.navigate', { url: address })
+  }
+  await visit()
 
   const key = (type, code) => {
     const { text, ...rest } = KEYS[code] ?? { key: code.slice(-1).toLowerCase(), keyCode: code.charCodeAt(3) }
@@ -100,6 +104,14 @@ export async function openChrome(
     mouseDown: (x, y) => mouse('mousePressed', x, y, 1),
     mouseUp: (x, y) => mouse('mouseReleased', x, y, 0),
     reload: () => page('Page.reload'),
+    /** Close the tab, and open the game in another one. */
+    async reopen() {
+      const old = targetId
+      // First, for a browser without a tab ends.
+      targetId = (await send('Target.createTarget', { url: 'about:blank' })).targetId
+      await send('Target.closeTarget', { targetId: old })
+      await visit()
+    },
     shot: async () => Buffer.from((await page('Page.captureScreenshot')).data, 'base64'),
   }
 }

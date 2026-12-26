@@ -68,6 +68,15 @@ export function restoreSnapshot(
   })
 }
 
+/** Whoever goes on from `record` has all their hearts: a hero of whom none are written begins with them. */
+export function restHero(record: GameSaveRecord, localPlayerId: string): void {
+  const components = record.players[localPlayerId]?.components
+  const stats = components && asObject(components.stats)
+  if (!stats) return
+  const { hp: _, ...kept } = stats
+  components.stats = kept
+}
+
 /** Whether `entity` is the hero of the local player `localPlayerId`. */
 export function isHeroOf(entity: Entity, localPlayerId: string): boolean {
   // The bag names whose hero it is; one without a bag yet is the local one, fresh from the spawn.

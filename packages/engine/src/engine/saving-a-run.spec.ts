@@ -5,11 +5,18 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import type { Actor } from 'excalibur'
-import { ActionRunComponent, InputSourceComponent } from '../components/index.ts'
+import { type Actor, Entity } from 'excalibur'
+import {
+  ActionRunComponent,
+  DialogueStateComponent,
+  InputSourceComponent,
+  SightComponent,
+  TileTransformComponent,
+} from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { captureSnapshot } from '../services/save-snapshot.ts'
 import { type SaveReplace, type SaveSlotId, type SaveStore, SaveWrite } from '../services/save-store.ts'
+import { AUTOSAVE_GAP_MS } from '../systems/moment-save.system.ts'
 import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
 import type { ActionData, EntityDefinition } from '../types/data/index.ts'
 import { EngineEvent } from '../types/index.ts'
@@ -82,6 +89,8 @@ const TEXT = { type: 'show-text', text: 'Good night' }
 const SAVE = { type: 'save-game' }
 const count = (amount: number) => ({ type: 'change-counter', flag: 'count', amount })
 const teleport = (targetMapId: string) => ({ type: 'teleport', targetMapId, targetTileX: 1, targetTileY: 4 })
+
+type Rig = Awaited<ReturnType<typeof play>>
 
 export default async () => {
   await describe('saving a run — on request', async () => {
@@ -270,6 +279,83 @@ export default async () => {
       game.tick()
       await settled()
       expect([game.written.length, game.answers.length]).toStrictEqual([0, 0])
+    })
+  })
+
+  await describe('saving a run — a calm moment', async () => {
+    if (!DOM_AVAILABLE) return
+    const GAP_FRAMES = Math.ceil(AUTOSAVE_GAP_MS / 16) + 20
+    const got = (game: Rig) => game.engine.events.emit(EngineEvent.ITEM_PICKED_UP, { itemId: 'apple', qty: 1 })
+    // This rig answers for the box, so it takes it away too.
+    const closeText = (game: Rig) => {
+      SessionState.unset(game.scene(), DialogueStateComponent)
+      game.read()
+    }
+    const after = async (game: Rig, frames: number) => {
+      game.frame(frames)
+      await settled()
+      return game.answers.length
+    }
+
+    await it('saves what was got, with all hearts, and not again for a while', async () => {
+      const game = await play()
+      game.hurt(2)
+      got(game)
+      expect(await after(game, 3)).toBe(1)
+      const { bag, components } = game.written[0].file.record.players.local
+      expect([game.answers[0], bag, components]).toStrictEqual([
+        'auto written',
+        { apple: 1 },
+        { stats: { level: 1, exp: 0 } },
+      ])
+      expect(await after(game, GAP_FRAMES)).toBe(1)
+      got(game)
+      got(game)
+      expect(await after(game, 20)).toBe(2)
+      got(game)
+      expect(await after(game, 60)).toBe(2)
+      expect(await after(game, GAP_FRAMES)).toBe(3)
+    })
+
+    await it('waits for the end of a text, and until no enemy is near', async () => {
+      const game = await play()
+      game.start([TEXT])
+      got(game)
+      expect(await after(game, 40)).toBe(0)
+      const { x, y } = game.engine.getRuntimeSnapshot()?.playerTile ?? { x: 0, y: 0 }
+      const foe = new Entity([new SightComponent(0), new TileTransformComponent(x, y + 3, 'ground')])
+      game.scene().add(foe)
+      closeText(game)
+      expect(await after(game, 40)).toBe(0)
+      foe.get(TileTransformComponent)!.tileY += 1
+      expect(await after(game, 40)).toBe(1)
+    })
+
+    await it('saves at once for a player who leaves, once, also in a pause, but not in a text or after the end', async () => {
+      const game = await play()
+      const leave = () => game.engine.saveOnLeaving()
+      game.start([TEXT])
+      leave()
+      expect(await after(game, 1)).toBe(0)
+      closeText(game)
+      game.tick()
+      game.engine.pauseRun()
+      leave()
+      leave()
+      await settled()
+      expect(game.answers).toStrictEqual(['auto written'])
+      game.engine.resumeRun()
+      await after(game, 2)
+      got(game)
+      leave()
+      await settled()
+      expect(game.answers).toHaveLength(2)
+      await after(game, GAP_FRAMES)
+      game.start([{ type: 'end-game' }], 'end')
+      game.tick()
+      leave()
+      await settled()
+      expect(game.answers).toHaveLength(2)
     })
   })
 

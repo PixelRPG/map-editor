@@ -1,4 +1,4 @@
-import { type Scene, System, SystemType, type World } from 'excalibur'
+import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TaskNewsComponent } from '../components/task-news.component.ts'
@@ -8,6 +8,7 @@ import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../servi
 import { type TaskStatus, taskStatuses } from '../services/task-list.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import type { TaskData } from '../types/data/TaskData.ts'
+import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -40,6 +41,7 @@ export class TaskSystem extends System {
     private readonly languages?: ProjectLanguages,
     private locale?: string,
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
+    private readonly events?: EventEmitter<EngineEventMap>,
   ) {
     super()
   }
@@ -115,6 +117,7 @@ export class TaskSystem extends System {
       players[this.localPlayerId].doneTasks = [...known, ...fresh]
     })
     SessionState.notifyMutation(scene, store)
+    this.events?.emit(EngineEvent.TASK_DONE, {})
     return true
   }
 
