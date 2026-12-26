@@ -523,9 +523,14 @@ export default async () => {
         const then = () => (thing.actions()[0] as unknown as { then: ActionData[] }).then
         expect(await thing.turn('Hand it over', true)).toStrictEqual(['2 actions', 'No actions yet'])
         expect(then().map(({ id: _, ...step }) => step as object)).toStrictEqual([
-          { type: 'take-item', itemId: 'bell' },
+          { type: 'take-item', itemId: 'bell', once: true },
           { type: 'show-text', text: 'Thank you!' },
         ])
+        // A shopkeeper wants it again; so did everybody in a game from before.
+        await thing.turn('Wants it every time', true)
+        expect(then()[0].once).toBe(undefined)
+        await thing.turn('Wants it every time', false)
+        expect(then()[0].once).toBe(true)
         await thing.turn('Hand it over', false)
         expect(then()).toStrictEqual([thanks as ActionData])
         thing.close()

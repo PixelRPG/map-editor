@@ -353,6 +353,11 @@ const MAY_BE_ONCE: ReadonlySet<ActionData['type']> = new Set(['give-item', 'chan
 
 export const mayBeOnce = (type: ActionData['type']): boolean => MAY_BE_ONCE.has(type)
 
+const REWARDS: ReadonlySet<ActionData['type']> = new Set(['give-item', 'change-gold', 'change-counter'])
+
+/** Whether it may be what one gets for something that is handed over. */
+export const isReward = (type: ActionData['type']): boolean => REWARDS.has(type)
+
 /**
  * {@link defaultAction} for a person's or thing's own list: a new gift is given
  * once, or it could be had again and again. A `repeat` means its number. A new
@@ -362,7 +367,9 @@ export function newAction(type: ActionData['type'], id: string, place: NewAction
   const action = defaultAction(type, id, place.ownerWalks)
   if (type === 'if' && place.question) return { ...action, condition: place.question } as ActionData
   if (type === 'show-text' && place.speaker) return { ...action, speaker: place.speaker } as ActionData
-  return type === 'give-item' && place.hasThing && !place.repeats ? { ...action, once: true } : action
+  if (!place.hasThing || place.repeats) return action
+  const isOnce = place.handsOver ? place.handsOver === 'once' && isReward(type) : type === 'give-item'
+  return isOnce ? { ...action, once: true } : action
 }
 
 export interface NewActionPlace {
@@ -374,6 +381,8 @@ export interface NewActionPlace {
   readonly hasThing: boolean
   /** The list is in a `repeat`. */
   readonly repeats: boolean
+  /** The list follows on an item that is handed over: a reward comes as often as that. */
+  readonly handsOver?: 'once' | 'every-time' | null
   /** Who speaks where the action goes. */
   readonly speaker?: LocalizedText
 }

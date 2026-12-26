@@ -2,7 +2,14 @@ import type { ActionData, Condition } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { IfAction } from './event-action-model.ts'
-import { askingFor, isHandedOver, withHandOver } from './hand-over.model.ts'
+import {
+  askingFor,
+  handsOverAt,
+  isHandedOver,
+  isWantedEveryTime,
+  withEveryTime,
+  withHandOver,
+} from './hand-over.model.ts'
 
 const ITEMS = [
   { value: 'net', label: 'Net' },
@@ -41,6 +48,47 @@ export default async () => {
       expect(askingFor(given, has('gate-key'), ITEMS).then).toStrictEqual([THANKS])
       expect(askingFor(given, { flag: 'met' } as Condition, ITEMS).then).toStrictEqual(given.then)
       expect(askingFor(asks(has('net'), THANKS), has('fish'), ITEMS).then).toStrictEqual([THANKS])
+    })
+  })
+
+  await describe('handing it over once, or every time', async () => {
+    const GIFT: ActionData = { id: 'gift', type: 'give-item', itemId: 'gate-key', qty: 1 }
+    const GOLD: ActionData = { id: 'gold', type: 'change-gold', amount: 5 }
+    const once = (action: ActionData) => ({ ...action, once: true })
+
+    await it('is a mark on the step that takes it, and what one gets for it goes along', async () => {
+      const given = withHandOver(asks(has('net'), THANKS, GIFT, GOLD), ITEMS, true, 'take-1', true)
+      expect(given.then as object[]).toStrictEqual([{ ...take('net'), once: true }, THANKS, once(GIFT), once(GOLD)])
+      expect(isWantedEveryTime(given, ITEMS)).toBe(false)
+      const every = withEveryTime(given, ITEMS, true)
+      expect(every.then as object[]).toStrictEqual([take('net'), THANKS, GIFT, GOLD])
+      expect(isWantedEveryTime(every, ITEMS)).toBe(true)
+      expect(withEveryTime(every, ITEMS, false)).toStrictEqual(given)
+      expect(withEveryTime(every, ITEMS, true)).toBe(every)
+    })
+
+    await it('is no question where nothing is handed over', async () => {
+      const block = asks(has('net'), THANKS)
+      expect(isWantedEveryTime(block, ITEMS)).toBe(null)
+      expect(withEveryTime(block, ITEMS, false)).toBe(block)
+    })
+
+    await it('asks anew for another item, and not for another number', async () => {
+      const given = withHandOver(asks(has('net')), ITEMS, true, 'take-1', true)
+      const [more] = askingFor(given, has('net', 2), ITEMS).then
+      expect(more as object).toStrictEqual({ ...take('net', 2), once: true })
+      const [other] = askingFor(given, has('fish'), ITEMS).then
+      expect([other.type, other.once, other.id === 'take-1']).toStrictEqual(['take-item', true, false])
+    })
+
+    await it('tells a new step of the branch how often its item is given', async () => {
+      const root = (every: boolean): ActionData[] => [
+        withHandOver(asks(has('net'), { id: 'r', type: 'repeat', times: 2, actions: [] }), ITEMS, true, 't', !every),
+      ]
+      const then = [{ action: 'if', body: 'then' }]
+      expect([true, false].map((every) => handsOverAt(root(every), then, ITEMS))).toStrictEqual(['every-time', 'once'])
+      expect(handsOverAt(root(false), [], ITEMS)).toBe(null)
+      expect(handsOverAt(root(false), [...then, { action: 'r', body: 'actions' }], ITEMS)).toBe(null)
     })
   })
 }

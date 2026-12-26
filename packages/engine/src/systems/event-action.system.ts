@@ -25,6 +25,7 @@ import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-ti
 import { askerOf } from '../format/questions.ts'
 import { saysNothing } from '../entity/needs-words.ts'
 import { lacksWords } from '../services/action-word.ts'
+import { handedOverFor } from '../services/handed-over.ts'
 import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts'
 import type { FindPlacement } from '../services/friend-home.ts'
 import { isLineFullFor, LINE_IS_FULL } from '../services/friend-line.ts'
@@ -567,13 +568,18 @@ export class EventActionSystem extends System {
   private isFirstTime(run: ActionRunComponent, action: ActionData, thing: string): boolean {
     const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
     if (!this.scene || !store) return true
-    const key = [thing, routineOf(run), action.id].filter((part) => part !== undefined).join('/')
-    if (store.world.doneOnce?.includes(key)) return false
+    if (this.wasDone(run, action, thing)) return false
     store.commit(({ world }) => {
-      world.doneOnce = [...(world.doneOnce ?? []), key]
+      world.doneOnce = [...(world.doneOnce ?? []), onceKey(run, action, thing)]
     })
     SessionState.notifyMutation(this.scene, store)
     return true
+  }
+
+  /** Whether `action`, which is only for the first time, ran for `thing` in this game. */
+  private wasDone(run: ActionRunComponent, action: ActionData, thing: string): boolean {
+    const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
+    return store?.world.doneOnce?.includes(onceKey(run, action, thing)) ?? false
   }
 
   /** The player is needed again, so the camera has to be where the scene has it by now. */
@@ -723,9 +729,12 @@ export class EventActionSystem extends System {
       case 'if': {
         const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : undefined
         const state = runConditionState(store?.record, thing ?? null, run.playerId)
-        const branch = evaluateCondition(action.condition, state)
-          ? action.then
-          : this.withLockWords(action.otherwise ?? NO_ACTIONS, action.condition, state)
+        const given = handedOverFor(action)
+        const isAnswered = given !== null && thing !== undefined && this.wasDone(run, given, thing)
+        const branch =
+          isAnswered || evaluateCondition(action.condition, state)
+            ? action.then
+            : this.withLockWords(action.otherwise ?? NO_ACTIONS, action.condition, state)
         // An empty branch is a question answered and nothing to do, not a frame to push.
         if (branch.length === 0) return DONE
         return { kind: 'enter', actions: branch, frameKind: 'branch' }
@@ -975,4 +984,9 @@ export class EventActionSystem extends System {
   private refuseCall(run: ActionRunComponent, routineId: string, why: string): StepOutcome {
     return this.skip(run, `the call of routine "${routineId}"`, why)
   }
+}
+
+/** What the save calls a step that is only for the first time, inside a routine with the name of that. */
+function onceKey(run: ActionRunComponent, action: ActionData, thing: string): string {
+  return [thing, routineOf(run), action.id].filter((part) => part !== undefined).join('/')
 }

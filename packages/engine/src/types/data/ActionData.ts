@@ -21,6 +21,7 @@ export type ActionData = ActionBody & {
    * Runs the first time the list gets to it, and is passed over from then on:
    * a gift that is given once. Kept in the save for each thing on the map
    * (`WorldRecord.doneOnce`); a list no thing owns (an item's use) does it every time.
+   * On a `take-item` in the "then" of an `if` that asks for the item it also answers the `if` from then on.
    */
   once?: boolean
 }
