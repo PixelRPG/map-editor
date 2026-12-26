@@ -459,8 +459,8 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _buildStartRow(): Gtk.Widget {
     const row = new Adw.ActionRow({
       // Translators: a thing has words or actions, but nothing in the game ever starts them.
-      title: _('Nothing sets this off yet'),
-      subtitle: _('In the game nothing would happen.'),
+      title: _('Nothing happens here in the game yet'),
+      subtitle: _('It is still missing when it happens.'),
       titleLines: 0,
       subtitleLines: 0,
     })

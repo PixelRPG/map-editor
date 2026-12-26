@@ -3935,9 +3935,9 @@ export class ApplicationWindow
     this._showWrappingUndoToast(_('Now your hero can beat them.'), offer)
   }
 
-  /** {@link GameHost} — the Checkup gave what was silent something that starts it. */
+  /** {@link GameHost} — the Checkup gave what was silent something that starts it: the button, or its defeat for an enemy. */
   reportStarted(offer: UndoOffer): void {
-    this._showWrappingUndoToast(_('Now your hero can start it.'), offer)
+    this._showWrappingUndoToast(_('Now it happens in the game.'), offer)
   }
 
   /** {@link GameHost} — the Checkup opened the bridges of an older game. */
