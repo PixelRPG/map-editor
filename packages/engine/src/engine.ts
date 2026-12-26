@@ -8,8 +8,6 @@ import {
   GameSaveStateComponent,
   LOCAL_PLAYER_ID,
   PlacementIdComponent,
-  PausedComponent,
-  TitleStateComponent,
 } from './components/index.ts'
 import type { HistoryStep } from './commands/types.ts'
 import { CommandHistory } from './engine/command-history.ts'
@@ -28,6 +26,7 @@ import {
 } from './engine/pointer-observers.ts'
 import { type MapLoadOptions, ProjectLoader } from './engine/project-loader.ts'
 import { synthesizePointerMoveAtTile } from './engine/pointer-synthesis.ts'
+import { RunControl } from './engine/run-control.ts'
 import { type RuntimeSnapshot, runtimeSnapshot } from './engine/runtime-snapshot.ts'
 import { announceSkinChange, skinKey } from './engine/skin-change.ts'
 import { GraphicsRecoveryPlugin } from './engine/graphics-recovery.plugin.ts'
@@ -41,7 +40,6 @@ import { MapScene } from './scenes/map.scene.ts'
 import { AssistantPresenceController } from './services/assistant-presence.ts'
 import { ASSISTANT_PEER_ID } from './sync/awareness.ts'
 import { applyEditorViewMode } from './services/editor-view.ts'
-import { resolveTitle } from './services/title-config.ts'
 import type { SaveFile } from './format/save-file.ts'
 import { SaveLoadFailure } from './services/save-load.ts'
 import type { OpenSaveStore, SaveSlotId, SaveStore } from './services/save-store.ts'
@@ -60,25 +58,17 @@ import { stepPlayCamera } from './services/play-camera.ts'
 import { writeFlag } from './services/flag-write.ts'
 import { writeBagItem, writeEquipped, writeGold } from './services/inventory-write.ts'
 import { clearColour } from './services/clear-colour.ts'
-import { applyRuntimeMode, isRuntimeModeActive } from './services/runtime-mode.ts'
+import { isRuntimeModeActive } from './services/runtime-mode.ts'
 import { refreshAllTileGraphics } from './services/tile-graphics.manager.ts'
 import { refreshWallOverlayFor } from './services/wall-overlay.ts'
 import type { ViewportInset } from './services/viewport-inset.ts'
 import { type TileContent, whatLiesAt } from './services/what-lies-there.ts'
 import { followUiSkin } from './services/scene-skin.ts'
-import {
-  holdsTouchControl,
-  isOnTouchControl,
-  noteTouch,
-  setTouchHand,
-  wakePauseButton,
-  watchTouch,
-} from './services/scene-touch.ts'
+import { holdsTouchControl, isOnTouchControl, noteTouch, setTouchHand, watchTouch } from './services/scene-touch.ts'
 import { steadyClock } from './services/frame-steps.ts'
 import { watchKeyTimes } from './services/key-times.ts'
 import { watchGamepads } from './services/gamepads.ts'
 import { watchHands } from './services/keyboard-seen.ts'
-import { RunHome, setRunHome } from './services/run-home.ts'
 import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
 import { setCoveredAreas } from './services/covered-areas.ts'
 import { setCanQuit } from './services/host-quit.ts'
@@ -121,6 +111,7 @@ export type { PointerTileEvent, PointerWorldEvent } from './engine/pointer-obser
  * owns a single slice of engine behaviour:
  *
  * - {@link ProjectLoader} — project + map loading and scene switching
+ * - {@link RunControl} — begins and ends a run, from the start or from a save
  * - {@link EditorSession} — the per-scene tool / tile / brush / layer /
  *   selection state on the session-singleton
  * - {@link ViewModeController} — render-only editor view flags
@@ -146,6 +137,7 @@ export class Engine {
 
   private readonly assistant: AssistantPresenceController
   private readonly loader: ProjectLoader
+  private readonly run: RunControl
   private readonly session: EditorSession
   private readonly viewMode: ViewModeController
   private readonly history: CommandHistory
@@ -272,6 +264,15 @@ export class Engine {
       saveStore: () => this.saveStore,
       isGuest: () => this._isGuest,
     })
+    this.run = new RunControl({
+      excalibur: this.excalibur,
+      events: this.events,
+      loader: this.loader,
+      activeScene,
+      project: () => this.gameProjectResource,
+      saveStore: () => this.saveStore,
+      turned: () => this.paintClearColour(),
+    })
     this.session = new EditorSession(activeScene, this.events)
     this.viewMode = new ViewModeController(this.excalibur, activeScene, this.events)
     this.history = new CommandHistory(activeScene, this.events, {
@@ -314,7 +315,6 @@ export class Engine {
     this.events.on(EngineEvent.TELEPORT_REQUESTED, ({ targetMapId, targetTileX, targetTileY, facing }) =>
       this.loader.teleport(targetMapId, targetTileX, targetTileY, facing),
     )
-    this.hearBeginRequests()
     followUiSkin(this.excalibur, this.events, () => this.gameProjectResource)
     this.setPlayerOptions(undefined)
   }
@@ -1039,50 +1039,14 @@ export class Engine {
     return this.viewMode.getFlags()
   }
 
-  /**
-   * Toggle between editor and runtime mode on the active `MapScene`.
-   * Ending a run shows the map as it was made; the next one goes on from
-   * what the last remembers, see {@link newGame}. No-op without an active scene.
-   */
+  /** Toggle between editor and runtime mode on the active map, see {@link RunControl.setOn}. */
   setRuntimeMode(active: boolean): void {
-    if (!active) this.loader.stopped()
-    else if (!this.isRuntimeMode()) this.loader.started()
-    this.switchRuntimeMode(active)
-    if (!active) for (const tell of this.atRunEnd?.splice(0) ?? []) tell()
+    this.run.setOn(active)
   }
-
-  private atRunEnd?: Array<() => void>
 
   /** Resolves when the run that is on ends; `null` when none is. */
   whenRunEnds(): Promise<void> | null {
-    if (!this.isRuntimeMode()) return null
-    this.atRunEnd ??= []
-    const waiting = this.atRunEnd
-    return new Promise((resolve) => waiting.push(resolve))
-  }
-
-  /** `isBetweenRuns`: the next run begins at once, so nobody sees the map as the editor shows it. */
-  private switchRuntimeMode(active: boolean, withSound = true, isBetweenRuns = false): void {
-    const scene = this.activeMapScene()
-    if (!scene) return
-    const isTurning = active !== this.isRuntimeMode()
-    if (active && isTurning) {
-      this.loader.updateScene(scene)
-      scene.renewGameSystems()
-    }
-    // Sound lives only as long as a run: a run builds it, ending the run closes it.
-    if (!active) this.loader.disposeAudio()
-    else if (withSound) void this.loader.loadAudio()
-    applyRuntimeMode(scene, active)
-    refreshWallOverlayFor(scene)
-    if (active) wakePauseButton(this.excalibur)
-    // What was edited while the run was on waited until here.
-    if (!active) this.loader.updateScene(scene)
-    this.paintClearColour()
-    // With them goes or comes the placement chrome (cell frames + logic
-    // markers), so a playtest shows only the real sprites.
-    if (isTurning && isBetweenRuns) scene.removeThings()
-    else if (isTurning) scene.rebuildThings()
+    return this.run.whenEnds()
   }
 
   /**
@@ -1313,88 +1277,29 @@ export class Engine {
     return (scene && SessionState.get(scene, PlayCameraComponent)?.cut) ?? null
   }
 
-  /**
-   * Begin a new game: nothing of the last run is left, neither what it
-   * remembers nor what it did to the map, and the hero stands on the spawn
-   * point of `mapId` (default: the map the game begins with). The open map
-   * keeps its undo stack, selection and zoom.
-   *
-   * @returns `false` when there was nothing to begin or {@link setRuntimeMode}
-   * stopped it before it did. Rejects when the map cannot be loaded.
-   */
+  /** Begin a new game, see {@link RunControl.newGame}. */
   newGame(mapId?: string): Promise<boolean> {
-    return this.loader.newGame(mapId, () => this.beginAnew())
+    return this.run.newGame(mapId)
   }
 
-  /**
-   * Begin a new game where the run that is on began: on that map, whatever
-   * door or save it went through since. Without a run it begins on the open map.
-   * Answers like {@link newGame}.
-   */
+  /** Begin a new game where the run that is on began, see {@link RunControl.restart}. */
   restart(): Promise<boolean> {
-    return this.loader.restart(() => this.beginAnew())
+    return this.run.restart()
   }
 
-  private beginAnew(withSound = true): void {
-    if (this.isRuntimeMode()) this.switchRuntimeMode(false, false, true)
-    this.activeMapScene()?.forgetRun()
-    this.switchRuntimeMode(true, withSound)
-  }
-
-  /**
-   * What somebody who plays this project sees first: its title page, or the
-   * game itself where `startup.title.skip` says so. For a host that runs a
-   * finished game; an editor begins its test runs with {@link setRuntimeMode}.
-   * Answers like {@link newGame}.
-   */
+  /** What somebody who plays this project sees first, see {@link RunControl.openGame}. */
   openGame(): Promise<boolean> {
-    const resource = this.gameProjectResource
-    const { skip, image } = resolveTitle(resource?.data.startup.title)
-    setRunHome(this.excalibur, skip ? RunHome.Game : RunHome.Title)
-    if (!resource || skip) return this.newGame()
-    return this.loader.newGame(undefined, () => {
-      this.beginAnew(false)
-      const scene = this.activeMapScene()
-      if (!scene) return
-      SessionState.set(scene, new TitleStateComponent(image && resource.resolvePath(image.path)))
-      // From here to the first page too.
-      if (!isRunPaused(scene)) SessionState.set(scene, new PausedComponent(false))
-    })
+    return this.run.openGame()
   }
 
-  /** Go on from what is in a slot: {@link loadSave} with the reading before it. Never rejects. */
-  async loadSlot(slotId: SaveSlotId): Promise<SaveLoadFailure | null> {
-    const content = await this.saveStore?.read(slotId).catch(() => null)
-    if (content && 'file' in content) return this.loadSave(content.file, slotId)
-    this.events.emit(EngineEvent.SAVE_LOAD_FAILED, { reason: SaveLoadFailure.NoSave, slotId })
-    return SaveLoadFailure.NoSave
+  /** Go on from what is in a slot, see {@link RunControl.loadSlot}. */
+  loadSlot(slotId: SaveSlotId): Promise<SaveLoadFailure | null> {
+    return this.run.loadSlot(slotId)
   }
 
-  /** Begin a run the way the player asked for in a menu; the systems have no engine to ask. */
-  private hearBeginRequests(): void {
-    const begin = (beginning: Promise<boolean>) =>
-      beginning.catch((error: unknown) => {
-        const cause = error instanceof Error ? error : new Error(String(error))
-        this.events.emit(EngineEvent.ERROR, { message: 'The game could not begin', cause })
-      })
-    this.events.on(EngineEvent.NEW_GAME_REQUESTED, ({ here }) => {
-      void begin(here ? this.restart() : this.newGame())
-    })
-    this.events.on(EngineEvent.TITLE_REQUESTED, () => void begin(this.openGame()))
-    this.events.on(EngineEvent.LOAD_REQUESTED, ({ slotId }) => void this.loadSlot(slotId))
-  }
-
-  /**
-   * Go on from a save, in the place of a run that is on or from the editor.
-   * Never rejects. The answer is `null` or why not, and then nothing has
-   * changed; it is also announced, as `SAVE_LOADED` or `SAVE_LOAD_FAILED`.
-   *
-   * @param slotId where `file` was read. A save by itself may then write over
-   * a newer build's save there: it is the one the player went on with.
-   */
+  /** Go on from a save, see {@link RunControl.loadSave}. */
   loadSave(file: SaveFile, slotId?: SaveSlotId): Promise<SaveLoadFailure | null> {
-    wakePauseButton(this.excalibur)
-    return this.loader.loadSave(file, slotId)
+    return this.run.loadSave(file, slotId)
   }
 
   /**

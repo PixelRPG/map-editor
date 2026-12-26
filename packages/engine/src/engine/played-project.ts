@@ -35,6 +35,7 @@ import { EditorCamera } from './editor-camera.ts'
 import { EditorSession } from './editor-session.ts'
 import { LayerOperations } from './layer-operations.ts'
 import { ProjectLoader } from './project-loader.ts'
+import { RunControl } from './run-control.ts'
 import { ViewModeController } from './view-mode.controller.ts'
 import { ZoneOperations } from './zone-operations.ts'
 
@@ -197,6 +198,15 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void, op
     events,
     excalibur,
     loader,
+    run: new RunControl({
+      excalibur: excalibur as unknown as ExcaliburEngine,
+      events,
+      loader,
+      activeScene: scene,
+      project: () => engine.gameProjectResource,
+      saveStore: () => engine.saveStore,
+      turned: () => (engine as unknown as { paintClearColour(): void }).paintClearColour(),
+    }),
     history,
     session,
     assistant,
@@ -209,7 +219,6 @@ export async function open(prepare?: (maps: Record<string, MapData>) => void, op
     _localPlayerId: 'local',
   })
   engine.setPlayerOptions(undefined)
-  ;(engine as unknown as { hearBeginRequests(): void }).hearBeginRequests()
   await engine.loadProject('game-project.json', { projectData: data, mapData: (id) => maps[id], ...options })
 
   const texts: string[] = []
