@@ -4,6 +4,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import {
   type ActionData,
+  AS_THE_MAP,
   BLOCK_MAX_DEPTH,
   CAMERA_EASE_DEFAULT_MS,
   type CameraLookTarget,
@@ -16,8 +17,10 @@ import {
   type GoodbyeTarget,
   ITEM_SLOTS,
   type LocalizedText,
+  MAP_MOODS,
   type Named,
   type MoveRouteTarget,
+  type MusicChange,
   REPEAT_MAX_TIMES,
   isInBounds,
   mapBottom,
@@ -55,24 +58,31 @@ import { ConditionRows } from './condition-rows.ts'
 import { flagDisplayName } from './flag-picker.model.ts'
 import { actionCountLabel, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
-import { friendsOffRow } from './friends-off-row.ts'
 import { personLabel, personPickerRow } from './person-picker-row.ts'
 import { taskLabel } from './task-picker-row.ts'
 import {
   type FriendJoinAction,
   type FriendLeaveAction,
-  FRIENDS,
-  needsFriends,
   setFriendTarget,
   setGoodbyeTarget,
   setHelps,
 } from './friend.model.ts'
 import { type GoAwayAction, setAwayTarget } from './go-away.model.ts'
+import {
+  type ChangeMoodAction,
+  type ChangeMusicAction,
+  changesNothing,
+  isSystemOff,
+  setMusicChange,
+  systemNeededBy,
+} from './music-and-mood.model.ts'
+import { moodWord } from './mood-picker-row.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 import { type RoutineProblem, routineProblem } from './routine-picker.model.ts'
 import { routinePickerRow, routineWarning } from './routine-picker-row.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
+import { systemOffRow } from './system-off-row.ts'
 import { soundDisplayName } from './sound-picker.model.ts'
 import { findThing, isOnAnotherMap } from './thing-picker.model.ts'
 import { type DoorTargetState, doorTargetState } from './door-target.model.ts'
@@ -805,7 +815,8 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     this._commit()
     this._revealNew(id)
     // The first use is the wish to have it; the window says so, with the way back.
-    if (needsFriends(type)) this.activate_action('win.use-game-system', GLib.Variant.new_string(FRIENDS))
+    const system = systemNeededBy(type)
+    if (system) this.activate_action('win.use-game-system', GLib.Variant.new_string(system))
   }
 
   /** The new card is at the end of the list, often below the edge of a phone. */
@@ -1197,6 +1208,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
             place: `${action.id}/sound`,
           }).row,
         ]
+      case 'change-music':
+        return [...this._buildMusicRows(action), ...this._systemOffRows(action)]
+      case 'change-mood':
+        return [...this._buildMoodRows(action), ...this._systemOffRows(action)]
       case 'wait':
         return [spinRow(_('Milliseconds'), action.ms, WAIT_RANGE, (v) => patch({ ms: v }))]
       case 'heal':
@@ -1238,9 +1253,9 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       case 'go-away':
         return this._buildAwayRows(action)
       case 'friend-join':
-        return [...this._buildFriendRows(action), ...this._friendsOffRows()]
+        return [...this._buildFriendRows(action), ...this._systemOffRows(action)]
       case 'friend-leave':
-        return [...this._buildGoodbyeRows(action), ...this._friendsOffRows()]
+        return [...this._buildGoodbyeRows(action), ...this._systemOffRows(action)]
       case 'end-game':
         return this._buildEndRows(list, index, patch)
       default:
@@ -1694,10 +1709,53 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     return rows
   }
 
-  /** Friends were switched off after this action came: why nothing happens, and the way back. */
-  private _friendsOffRows(): Adw.PreferencesRow[] {
-    if (!this._refOptions.friendsOff) return []
-    return [friendsOffRow()]
+  /** What the action needs was switched off after it came: why nothing happens, and the way back. */
+  private _systemOffRows(action: ActionData): Adw.PreferencesRow[] {
+    const system = systemNeededBy(action.type)
+    return system && isSystemOff(system, this._refOptions) ? [systemOffRow(system)] : []
+  }
+
+  /** "Change the music": a piece, none, or what the map has. */
+  private _buildMusicRows(action: ChangeMusicAction): Adw.PreferencesRow[] {
+    const choices: { value: MusicChange; label: string }[] = [
+      { value: 'sound', label: _('Other music') },
+      { value: 'silence', label: _('No music') },
+      { value: AS_THE_MAP, label: _('The music of the map') },
+    ]
+    const what = comboRow(_('What plays'), choices, action.to, (to) =>
+      this._replaceLater(action.id, (held) => setMusicChange(held as ChangeMusicAction, to as MusicChange)),
+    )
+    if (action.to === AS_THE_MAP) return [what]
+    const stays = this._staysRow(_('An area with its own music keeps it'))
+    if (action.to === 'silence') return [what, stays]
+    const pick = (soundId: string) => this._replaceLater(action.id, (held) => ({ ...held, soundId }) as ActionData)
+    // Not "(None)": that would be the silence of the choice above.
+    const words = { place: `${action.id}/music`, none: _('Not picked yet') }
+    return [what, soundPickerRow(this._refOptions, 'music', action.soundId ?? '', _('Music'), pick, words).row, stays]
+  }
+
+  /** "Change the mood": one of them, or the one the map has. */
+  private _buildMoodRows(action: ChangeMoodAction): Adw.PreferencesRow[] {
+    const choices: RowOption[] = [
+      ...MAP_MOODS.map((value) => ({ value, label: moodWord(value) })),
+      { value: AS_THE_MAP, label: _('The mood of the map') },
+    ]
+    // A mood of a newer version stays until somebody picks another one.
+    const isKnown = choices.some(({ value }) => value === action.mood)
+    if (!isKnown) choices.push({ value: action.mood, label: _('From a newer version') })
+    const mood = comboRow(_('Mood'), choices, action.mood, (value) =>
+      this._replaceLater(action.id, (held) => ({ ...held, mood: value }) as ActionData),
+    )
+    return action.mood === AS_THE_MAP ? [mood] : [mood, this._staysRow(_('An area with its own mood keeps it'))]
+  }
+
+  private _staysRow(subtitle: string): Adw.ActionRow {
+    return new Adw.ActionRow({
+      title: _('Stays on this map until a step changes it again'),
+      subtitle,
+      titleLines: 0,
+      subtitleLines: 0,
+    })
   }
 
   /** A combo over named timings; picking one stores its milliseconds, which are never shown. */
@@ -1746,7 +1804,10 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     if (action.type === 'teleport' && this._refOptions.maps) return this._teleportState(action).kind !== 'set'
     if (action.type === 'call-routine') return this._routineProblem(action.routineId) !== null
     if (action.type === 'move-route') return this._moveProblems(action).length > 0
-    if (needsFriends(action.type) && this._refOptions.friendsOff) return true
+    if (isSystemOff(systemNeededBy(action.type), this._refOptions)) return true
+    if (action.type === 'change-music' || action.type === 'change-mood') {
+      return changesNothing(action, this._refOptions.sounds)
+    }
     if (action.type === 'go-away') return thingProblem(action, this._placeFacts()) !== null
     if (action.type === 'friend-join') return walkerProblem(action, this._placeFacts()) !== null
     if (action.type !== 'camera-look-at' || action.target !== 'placement' || !action.targetPlacementId) return false

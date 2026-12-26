@@ -9,10 +9,15 @@ import { tilePropertiesAt } from './tile-surface.ts'
 /**
  * Where the hero begins on a map without a spawn point: the free tile nearest
  * to its middle, not a wall, not water, with nothing standing on it and, if
- * there is one, with some ground. Asks only the map, never the view, so it is
- * the same tile for everybody who plays the game, in the maker and elsewhere.
+ * there is one, with some ground. Where no enemy sees the hero, if there is
+ * such a tile. Asks only the map, never the view, so it is the same tile for
+ * everybody who plays the game, in the maker and elsewhere.
  */
-export function startTile(mapResource: MapResource, isTaken: (tile: TileCoord) => boolean): TileCoord {
+export function startTile(
+  mapResource: MapResource,
+  isTaken: (tile: TileCoord) => boolean,
+  isSeen: (tile: TileCoord) => boolean = () => false,
+): TileCoord {
   const map = mapResource.mapData
   if (!map) return { tileX: 0, tileY: 0 }
   const middle = {
@@ -24,13 +29,15 @@ export function startTile(mapResource: MapResource, isTaken: (tile: TileCoord) =
     if (isTaken(tile) || !isTileOpen(mapResource, tileX, tileY, true)) return false
     return tilePropertiesAt(mapResource, tileX, tileY).surface !== 'water'
   }
-  let bare: TileCoord | null = null
+  // The nearest of each kind: painted and unseen, painted, unseen, any.
+  const best: (TileCoord | undefined)[] = []
   for (const tile of nearestFirst(middle, map)) {
     if (!isFree(tile)) continue
-    if (isPainted(mapResource, tile)) return tile
-    bare ??= tile
+    const kind = (isPainted(mapResource, tile) ? 0 : 2) + (isSeen(tile) ? 1 : 0)
+    if (kind === 0) return tile
+    best[kind] ??= tile
   }
-  return bare ?? middle
+  return best.find((tile) => tile !== undefined) ?? middle
 }
 
 /** Every tile of the map, in rings around `middle`; within a ring the closest first, then row by row. */

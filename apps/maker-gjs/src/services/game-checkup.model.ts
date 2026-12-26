@@ -33,6 +33,7 @@ import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
 import type { UnfinishedThing } from './unfinished-things.ts'
 import type { UsageOwnerRow } from './usage-owner.model.ts'
+import { type Walled, type WalledIn, walledInRows } from './walled-in.ts'
 import type { SystemOffButUsed } from './systems-off-but-used.ts'
 import type { TaskNeverDone } from './tasks-never-done.ts'
 import type { StartTooMany } from './starts-too-many.ts'
@@ -69,6 +70,14 @@ export type CheckupFact =
   | { readonly kind: 'texts-missing'; readonly code: string; readonly label: string; readonly count: number }
   /** A door that puts the hero into a wall. `others` doors do that, too. */
   | { readonly kind: 'arrives-in-wall'; readonly name: string; readonly mapName: string; readonly others: number }
+  /** Walls keep the hero from a gate or a door, or from getting through. `others` are like that, too. */
+  | {
+      readonly kind: 'walled-in'
+      readonly walled: Walled
+      readonly name: string
+      readonly mapName: string
+      readonly others: number
+    }
   /** A map no door leads into — reachable only by being the start map. */
   | { readonly kind: 'map-unreachable'; readonly mapId: string; readonly mapName: string }
   /** A sprite set whose picture did not load; `file` is `''` when it is not a file. */
@@ -209,6 +218,8 @@ export interface GameCheckupInput {
   readonly doors?: Iterable<CheckupDoor>
   /** Doors that put the hero into a wall (`arrivalsInWalls`). */
   readonly arrivalsInWalls?: readonly ArrivalInWall[]
+  /** Gates and doors with walls in the hero's way (`walledIn`). */
+  readonly walledIn?: readonly WalledIn[]
   /**
    * The ids of the project's characters. Given, a `playerActorId` that
    * resolves to none of them reads as "no hero" — which is what it is.
@@ -421,6 +432,8 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       ...ifSeveral((input.arrivalsInWalls ?? []).map(onMap)),
     })
   }
+
+  for (const row of walledInRows(input.walledIn, names)) (row.severity === 'problem' ? problems : hints).push(row)
 
   for (const { spriteSetId, name, file } of input.missingPictures ?? []) {
     const mapNames = maps

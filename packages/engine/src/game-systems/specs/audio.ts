@@ -18,6 +18,9 @@ import { N_ } from '../../utils/i18n.ts'
  * door to a room with the same sound keeps it, another sound crossfades. The
  * music of a zone (`ZoneData.music`) plays instead while the hero is in it.
  *
+ * A `change-music` action gives the map other music for the rest of the
+ * playthrough (`WorldRecord.mapMusic`); a zone's own still wins.
+ *
  * Switchable and dormant when off: a `play-sfx` action stays in the data and
  * nothing is heard. It requires nothing — with `combat-action` off there is
  * simply no swing to hear. Runtime only; the editor is silent.
@@ -32,7 +35,7 @@ export const audioGameSystem: GameSystemSpec = {
   components: [],
   // Not the steps on a floor that says what it is made of: that is every floor.
   reads: {
-    actions: ['play-sfx'],
+    actions: ['play-sfx', 'change-music'],
     component: (data) => Boolean(data.pickupSound) || (data.type === 'weapon' && Boolean(data.sound)),
     place: ({ music }) => music !== undefined,
     tile: ({ tileProperties }) => Boolean(tileProperties?.footstepSound),

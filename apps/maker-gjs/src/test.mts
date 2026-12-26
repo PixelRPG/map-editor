@@ -27,6 +27,7 @@ import atlasCameraStoreSuite from './services/atlas-camera-store.spec.js'
 import recentBrushesStoreSuite from './services/recent-brushes-store.spec.js'
 import firstStepsSuite from './services/first-steps.spec.js'
 import newDoorQuestionSuite from './services/new-door-question.spec.js'
+import deletedMapsSuite from './services/deleted-maps.spec.js'
 import newFigureSuite from './services/new-figure.spec.js'
 import gameNameQuestionSuite from './services/game-name-question.spec.js'
 import waterHintSuite from './services/water-hint.spec.js'
@@ -201,6 +202,7 @@ import selfTeleportsSuite from './services/self-teleports.spec.js'
 import doorSidesSuite from './services/door-sides.spec.js'
 import freeArrivalSuite from './services/free-arrival.spec.js'
 import arrivalsInWallsSuite from './services/arrivals-in-walls.spec.js'
+import walledInSuite from './services/walled-in.spec.js'
 import broughtSystemsSuite from './services/brought-systems.spec.js'
 import gateKeyReminderSuite from './services/gate-key-reminder.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
@@ -288,6 +290,7 @@ const PARTS = {
     recentBrushesStoreSuite,
     firstStepsSuite,
     newDoorQuestionSuite,
+    deletedMapsSuite,
     newFigureSuite,
     gameNameQuestionSuite,
     waterHintSuite,
@@ -412,6 +415,7 @@ const PARTS = {
     doorSidesSuite,
     freeArrivalSuite,
     arrivalsInWallsSuite,
+    walledInSuite,
     broughtSystemsSuite,
     undoToastsSuite,
     gateKeyReminderSuite,

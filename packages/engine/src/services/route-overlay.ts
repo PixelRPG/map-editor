@@ -13,6 +13,7 @@ import {
 } from 'excalibur'
 // combat-boundary-ok: 2026-12-24, removed when walkers are claimed by a neutral marker
 import { HostileComponent } from '../components/hostile.component.ts'
+import { SightComponent } from '../components/sight.component.ts'
 import {
   CollisionComponent,
   EntityStatesComponent,
@@ -67,7 +68,7 @@ function routeToDraw(target: Actor): readonly NpcWaypoint[] | null {
 
 /** What the selection of `target` draws: the stops of its round, or how far it sees; `null` for nothing. */
 function sourceOf(target: Actor): readonly NpcWaypoint[] | number | null {
-  return routeToDraw(target) ?? (target.get(HostileComponent)?.sightTiles || null)
+  return routeToDraw(target) ?? (target.get(SightComponent)?.tiles || null)
 }
 
 /** Centre of a tile in scene pixels — the same point the walkers walk to. */

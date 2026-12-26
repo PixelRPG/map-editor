@@ -103,8 +103,87 @@ async function game({ spawn = 1 } = {}) {
   }
 }
 
+/** A list on the map reaches a step for other music. */
+const change = ({ engine }: Awaited<ReturnType<typeof game>>, music: MapMusic | null | 'map') =>
+  engine.events.emit(EngineEvent.MUSIC_CHANGE_REQUESTED, { music })
+const reeds: MapMusic = { soundId: 'reeds' }
+
 export default async () => {
   if (!DOM_AVAILABLE) return
+
+  await describe('music that an action changes', async () => {
+    await it('is heard at once, stays behind a door, and gives way to an area with its own', async () => {
+      const g = await game()
+      g.play()
+      g.news()
+      change(g, reeds)
+      g.frame()
+      expect(g.news()).toStrictEqual(['reeds, fade 600'])
+      g.stand(4)
+      g.frame(60)
+      expect(g.news()).toStrictEqual(['pond, fade 600'])
+      await g.door('cave', 1)
+      g.frame(60)
+      expect(g.news()).toStrictEqual(['drip, fade 600'])
+      await g.door('room', 1)
+      g.frame(60)
+      expect(g.news()).toStrictEqual(['reeds, fade 600'])
+    })
+
+    await it('plays on where the hero stands in such an area, and is there when they leave it', async () => {
+      const g = await game({ spawn: 4 })
+      g.play()
+      g.news()
+      change(g, reeds)
+      g.frame(60)
+      expect(g.news()).toStrictEqual([])
+      g.stand(1)
+      g.frame(60)
+      expect(g.news()).toStrictEqual(['reeds, fade 600'])
+    })
+
+    await it('can be silence, and the own music of the map again', async () => {
+      const g = await game()
+      g.play()
+      g.news()
+      change(g, null)
+      g.frame(60)
+      expect(g.news()).toStrictEqual(['stop, fade 600'])
+      g.stand(2)
+      g.frame(60)
+      expect(g.news()).toStrictEqual([])
+      change(g, 'map')
+      g.frame()
+      expect(g.news()).toStrictEqual(['song, fade 0'])
+    })
+
+    await it('is the own music of the map where the game has no such sound', async () => {
+      const g = await game()
+      g.play()
+      g.news()
+      change(g, { soundId: 'gone' })
+      g.frame(60)
+      expect(g.news()).toStrictEqual([])
+    })
+
+    await it('is in the save, and not in a new game', async () => {
+      const g = await game()
+      g.engine.setSaveStore(memorySaves())
+      g.play()
+      change(g, reeds)
+      g.frame()
+      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      await settled()
+      await g.engine.newGame()
+      g.frame(60)
+      expect(g.news().at(-1)).toBe('song, fade 0')
+      g.engine.setRuntimeMode(false)
+      g.news()
+      expect(await g.engine.loadSlot('1')).toBe(null)
+      g.frame(60)
+      expect(g.news()).toStrictEqual(['reeds, fade 0'])
+    })
+  })
 
   await describe('the music as the hero arrives', async () => {
     await it('is the zone at once, on the spawn point', async () => {

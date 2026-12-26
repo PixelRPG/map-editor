@@ -11,6 +11,7 @@ import {
 import { ActionRunComponent } from '../components/action-run.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { FigureComponent } from '../components/figure.component.ts'
+import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { NpcWalkComponent } from '../components/npc-walk.component.ts'
@@ -18,7 +19,7 @@ import { PausedComponent } from '../components/paused.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { TileCoord } from '../services/actor-tile.ts'
 import type { AudioPlayer, PlaySoundOptions } from '../services/audio-service.ts'
-import { MUSIC_CROSSFADE_MS, musicAt, planMusic } from '../services/music-plan.ts'
+import { MUSIC_CROSSFADE_MS, musicAt, planMusic, withHeldMusic } from '../services/music-plan.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { type MapData, type MapMusic, sameMusic } from '../types/data/MapData.ts'
 import {
@@ -49,7 +50,7 @@ const MUSIC_STAY_MS = MUSIC_CROSSFADE_MS
 /** Where the system learns about its map, and how motion-sensitive the person is. */
 export interface AudioSystemOptions {
   /** The map of this scene as it is now: what somebody edits during a run is heard from the hero's next step on. */
-  map?: () => Pick<MapData, 'music' | 'zones'>
+  map?: () => Pick<MapData, 'id' | 'music' | 'zones'>
   /** The settings of the `audio` system: which sound the whole game has for a hit, a step, a door and words. */
   config?: Readonly<Record<string, unknown>>
   /** What the ground of a tile says about itself. Absent = the steps of people are not heard. */
@@ -83,6 +84,9 @@ export interface AudioSystemOptions {
  * loaded save) is answered at once, a step after {@link MUSIC_STAY_MS}, and not
  * at all if the hero is back by then. Leaving the run stops the music; the
  * editor stays silent.
+ *
+ * A `change-music` action gives the map other music ({@link withHeldMusic}): it
+ * is written into the save record here and heard at once.
  *
  * A pause holds the music, and it goes on where it stood.
  *
@@ -165,6 +169,7 @@ export class AudioSystem extends System {
         this.musicPending = true
       }),
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, (tile) => this.stepMusic(tile)),
+      this.events.on(EngineEvent.MUSIC_CHANGE_REQUESTED, ({ music }) => this.holdMusic(music)),
     )
   }
 
@@ -248,7 +253,27 @@ export class AudioSystem extends System {
 
   private musicOn(tile: TileCoord | null): MapMusic | null {
     const map = this.options.map?.()
-    return map ? musicAt(map, tile, (soundId) => this.lookup(soundId) !== undefined) : null
+    if (!map) return null
+    const hasSound = (soundId: string) => this.lookup(soundId) !== undefined
+    const store = this.scene ? SessionState.get(this.scene, GameSaveStateComponent) : null
+    return musicAt(withHeldMusic(map, store?.world.mapMusic?.[map.id], hasSound), tile, hasSound)
+  }
+
+  /** From now on this map has other music, until the next such step. */
+  private holdMusic(music: MapMusic | null | 'map'): void {
+    const map = this.options.map?.()
+    const store = this.scene && SessionState.get(this.scene, GameSaveStateComponent)
+    if (!map || !this.scene || !store || !isRuntimeModeActive(this.scene)) return
+    if (music && music !== 'map' && !this.lookup(music.soundId)) return
+    store.commit(({ world }) => {
+      const { [map.id]: _, ...others } = world.mapMusic ?? {}
+      world.mapMusic = music === 'map' ? others : { ...others, [map.id]: music }
+    })
+    SessionState.notifyMutation(this.scene, store)
+    // Before the hero has arrived nothing is asked for; the arrival looks into the record.
+    if (!this.tile) return
+    this.stayMs = 0
+    this.musicPending = true
   }
 
   /** Compare what plays with the music of the hero's tile and do the one thing that makes them agree. */

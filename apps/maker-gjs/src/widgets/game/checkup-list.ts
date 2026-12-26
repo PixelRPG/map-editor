@@ -57,6 +57,27 @@ function lostRef({ ref, refId }: Extract<CheckupFact, { kind: 'task-lost-ref' }>
   }
 }
 
+function walledIn({ walled, mapName }: Extract<CheckupFact, { kind: 'walled-in' }>): CheckupRowText {
+  const on = (text: string) => text.replace('%s', () => mapName)
+  switch (walled) {
+    case 'around':
+      return {
+        title: _('The hero cannot get to “%s”'),
+        subtitle: on(_('On %s. There are walls all around it. Take one of them away.')),
+      }
+    case 'under':
+      return {
+        title: _('The hero cannot get to “%s”'),
+        subtitle: on(_('On %s. It is on a wall, and the hero has to walk onto it.')),
+      }
+    case 'behind':
+      return {
+        title: _('The hero cannot get through “%s”'),
+        subtitle: on(_('On %s. There is a wall behind it, also when it is open.')),
+      }
+  }
+}
+
 /** The sentence pair one finding reads as. */
 export function checkupRowText(fact: CheckupFact): CheckupRowText {
   switch (fact.kind) {
@@ -366,6 +387,14 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
       return {
         title: _('“%s” puts the hero into a wall').replace('%s', () => fact.name),
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
+    case 'walled-in': {
+      const { title, subtitle } = walledIn(fact)
+      const more = ngettext('%d more thing is like that.', '%d more things are like that.', fact.others)
+      return {
+        title: title.replace('%s', () => fact.name),
+        subtitle: fact.others > 0 ? `${subtitle} ${more.replace('%d', String(fact.others))}` : subtitle,
       }
     }
     case 'map-unreachable':
