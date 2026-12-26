@@ -39,23 +39,41 @@ export function openLibrary() {
       const view = new ObjectsView()
       const detail = new ObjectDetailPane()
       view.attachDetail(detail)
-      return { view, detail, library: (...ids: string[]) => view.setObjects(ids.map(person), true) }
+      const show = (id: string) => view.focusObject(id)
+      return { view, detail, show, library: (...ids: string[]) => view.setObjects(ids.map(person), true) }
     },
     characters() {
       const view = new CastView()
       const detail = new CastDetailPane()
       view.attachDetail(detail)
-      return { view, detail, library: (...ids: string[]) => view.setCharacters(ids.map(figure), new Map(), true) }
+      const show = (id: string) => view.focusCharacter(id)
+      const library = (...ids: string[]) => view.setCharacters(ids.map(figure), new Map(), true)
+      return { view, detail, show, library }
     },
   }
   return Object.entries(pages).map(([name, make]) => {
-    const { view, detail, library } = make()
+    const { view, detail, show, library } = make()
     return {
       name,
       library,
       close: shown(view, detail),
       isEmpty: () => detail._detail_stack.get_visible_child_name() === 'empty',
       open: () => view.activeItemId,
+      /** Open `id` as the app does after it was made; whether its row is chosen, and how far down it is in the list one sees, 0 to 1. */
+      show(id: string) {
+        show(id)
+        const row = (view as unknown as { _rows: Map<string, Gtk.Widget> })._rows.get(id)
+        const viewport = row?.get_ancestor(Gtk.Viewport.$gtype) as Gtk.Viewport
+        for (let i = 0; i < 200 && !viewport.vadjustment?.value; i++) {
+          settle()
+          GLib.usleep(5000)
+        }
+        // From the content and how far it is scrolled: where the row is drawn only follows with the next layout.
+        const [, at] = row?.compute_bounds(viewport.get_child() as Gtk.Widget) ?? [false, null]
+        const down = (at?.get_y() ?? -1) - (viewport.vadjustment?.value ?? 0)
+        const isChosen = ((row?.get_state_flags() ?? 0) & Gtk.StateFlags.SELECTED) !== 0
+        return { isChosen, place: down / viewport.get_height() }
+      },
     }
   })
 }
