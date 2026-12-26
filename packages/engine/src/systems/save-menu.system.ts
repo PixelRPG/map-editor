@@ -35,7 +35,13 @@ import {
 } from '../services/save-menu.ts'
 import type { MenuPage } from '../types/MenuPage.ts'
 import { LOCAL_PLAYER_ID } from '../format/save-record.ts'
-import { namedSlots, type SaveHost, type SaveSlotId, type SaveSlotInfo } from '../services/save-store.ts'
+import {
+  namedSlots,
+  type SaveHeader,
+  type SaveHost,
+  type SaveSlotId,
+  type SaveSlotInfo,
+} from '../services/save-store.ts'
 import { effectiveLanguages, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -105,7 +111,7 @@ export class SaveMenuSystem extends System {
       this.events.on(EngineEvent.SAVE_LOADED, ({ place }) => {
         if (place !== SavePlace.Saved && scene.engine.currentScene === scene) openMenu(scene, arrivedPage(place))
       }),
-      this.events.on(EngineEvent.SAVE_WRITTEN, ({ slotId }) => this.settle(slotId, null)),
+      this.events.on(EngineEvent.SAVE_WRITTEN, ({ slotId, header }) => this.written(slotId, header)),
       this.events.on(EngineEvent.SAVE_FAILED, ({ slotId, reason }) => this.settle(slotId, reason)),
     )
   }
@@ -244,6 +250,24 @@ export class SaveMenuSystem extends System {
       this.logger.error(`[SaveMenuSystem] the older copy of slot ${slotId} could not be put back:`, error)
     }
     this.settle(slotId, restored ? null : 'older')
+  }
+
+  /**
+   * The game saves by itself while somebody walks, and reading all slots again
+   * would be seen on a slow device. What is in this one is known.
+   */
+  private written(slotId: SaveSlotId, header: SaveHeader): void {
+    const cards = this.cards()
+    if (slotId !== 'auto' || !cards?.slots || !this.host) {
+      this.settle(slotId, null)
+      return
+    }
+    const [slot] = namedSlots([{ slotId, kind: 'ok', header }], this.host)
+    cards.slots = cards.slots.map((known) => (known.slotId === slotId ? slot : known))
+    cards.busy.delete(slotId)
+    cards.failures.delete(slotId)
+    this.show()
+    this.events.emit(EngineEvent.SAVE_SLOTS_READ, {})
   }
 
   /** Something was done to a slot. Its card says how that went once the slots are read again. */

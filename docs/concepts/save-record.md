@@ -373,7 +373,27 @@ it speaks the language of the run, and falls back to the string when that map is
 - **At a rest point**, the action `save-game`. A list that runs cannot be saved, so the step only says that a
   save is due. It is taken when the whole list is over, with everything the list still did.
 
-A due save waits until no blocking list runs, and until every `auto` list of the map has begun (`VisitBegunComponent`,
+- **In a calm moment** (`MomentSaveSystem`), so that a small game without doors is not lost: after something got, a
+  task done, a friend who joined or an enemy beaten, at most every five seconds (`AUTOSAVE_GAP_MS`), and at once when
+  the player leaves (`Engine.saveOnLeaving`; the browser's page calls it when it is hidden and when it goes, also in a
+  pause). `isCalmMoment` says when: no scene, text, question, list or door under way, the hero on open ground where a
+  load can put them, and nobody who fights within sight. What is due waits for it; a player who leaves before it has
+  the save before.
+
+**A page that is closed has no time to wait.** Chrome ended the game before IndexedDB was through in 9 of 24 closed
+tabs. So what is saved while the page is hidden or goes (`pageLeaving`) is also put into `localStorage`, which answers at once, and goes into
+its slot on the next visit, if nothing later is there (`services/parting-save-store.ts`).
+
+**These saves have all hearts** (`rested`: the file has no `hp`, and `restoredStats` gives such a hero the
+maximum of today, with the hearts of their levels and gear). "Back to the last save" leads there after a
+defeat, and a save with the one heart that was left would lead into the same defeat again. So closing the
+page heals. That is meant: nobody is harmed by it, and the game is for children. A door and `save-game` keep
+the hearts as they are.
+
+**What a killed browser loses:** everything since the last of these saves. Nothing is said to a page that is killed,
+so up to five seconds after something got, and what was only walked or switched since.
+
+A save after a door or at a rest point waits until no blocking list runs, and until every `auto` list of the map has begun (`VisitBegunComponent`,
 set by `TriggerSystem`). A map without such a list is saved at once, before the hero takes a step. A door takes it along: when the list ends in a door, or one is
 entered before the list is over, the save is taken on the other side, once. When the other side cannot be
 loaded, it is taken here. Stop and Restart drop it, and so does the [end of the story](runtime-modes.md#the-end-of-a-story).
@@ -578,7 +598,7 @@ they have two lifetimes.
   `GameSaveStateComponent`, `initialFlagValues`, `resolvedFlagView`.
 - **The file** — `packages/engine/src/format/save-file.ts`: `SaveFile`, `SaveDamage`, `parseSaveFile`,
   `serializeSaveFile`.
-- **The store** — `services/save-store.ts` (the interface and what both hosts decide alike), `services/indexed-db-save-store.ts`,
+- **The store** — `services/save-store.ts` (the interface and what both hosts decide alike), `services/indexed-db-save-store.ts` (with `parting-save-store.ts` for a page that goes),
   `apps/maker-gjs/src/services/file-save-store.ts` + `save-file-ops.ts`; `services/save-refusal.ts`.
 - **On screen** — `services/save-menu.ts`, `systems/save-menu.system.ts` (the cards); `services/save-offer.ts`,
   `services/save-offer-menu.ts` (going on from the newest save), `systems/title.system.ts`, `systems/game-over.system.ts` (where).
@@ -606,7 +626,7 @@ they have two lifetimes.
 - **The cards** — `services/save-menu.ts`, `systems/save-menu.system.ts`, `components/save-cards.component.ts`, words in `services/menu-words.ts`.
 - **Saving** — `systems/save.system.ts`, `components/save-session.component.ts`, `engine/project-loader.ts` (what a door hands on).
 - **Loading and a new game** — `services/save-load.ts`, `engine/project-loader.ts` (`loadSave`, `newGame`), `engine.ts` (`loadSlot`), `scenes/map.scene.ts` (`forgetRun`), `services/memory-save-store.ts`.
-- **Specs** — `engine/saving-a-run.spec.ts` (a played project over a store double), `engine/loading-a-run.spec.ts` (the same with saves in memory), `services/memory-save-store.spec.ts`, `format/save-file.spec.ts` (round trip, older, newer and damaged files), `apps/maker-gjs/src/services/file-save-store.gjs.spec.ts` (a real directory, cut off after every step), `services/indexed-db-save-store.spec.ts` (`npm run test:browser` in `packages/engine`, a headless Chrome), `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
+- **Specs** — `engine/saving-a-run.spec.ts` (a played project over a store double), `engine/loading-a-run.spec.ts` (the same with saves in memory), `services/memory-save-store.spec.ts`, `services/parting-save-store.spec.ts`, `format/save-file.spec.ts` (round trip, older, newer and damaged files), `apps/maker-gjs/src/services/file-save-store.gjs.spec.ts` (a real directory, cut off after every step), `services/indexed-db-save-store.spec.ts` (`npm run test:browser` in `packages/engine`, a headless Chrome), `services/save-snapshot.spec.ts`, `engine/project-run.spec.ts` (hearts through a door, a defeat, a restart), `services/flag-write.spec.ts`, `services/inventory-write.spec.ts`, `components/game-save-state.component.spec.ts` (shape, migration, resolved view),
   `systems/state.system.spec.ts` (two placements, two players, the snapshot).
 
 ## Related concepts

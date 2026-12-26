@@ -27,5 +27,9 @@ export class SaveSessionComponent extends Component {
   public autosaveDue = false
   /** A door was entered: an autosave waits for the other side. */
   public leaving = false
+  /** Something happened that nobody wants to lose: it is saved as soon as the moment is calm. */
+  public momentDue = false
+  /** Since the game last saved by itself. */
+  public msSinceAutosave = Number.POSITIVE_INFINITY
   public saves: RunSaves = { header: {}, slots: new Set() }
 }

@@ -14,16 +14,26 @@ import { hasDefeatListWaiting } from '../services/defeat-list.ts'
 import { hasStoryEnded } from '../services/run-over.ts'
 import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { type SaveFailure, SaveImpossible, saveRefusal } from '../services/save-refusal.ts'
-import { captureSnapshot } from '../services/save-snapshot.ts'
-import { isNewer, type SaveHost, type SaveReplace, type SaveSlotId, SaveWrite } from '../services/save-store.ts'
+import { captureSnapshot, restHero } from '../services/save-snapshot.ts'
+import {
+  headerOf,
+  isNewer,
+  type SaveHeader,
+  type SaveHost,
+  type SaveSlotId,
+  SaveWrite,
+} from '../services/save-store.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
+type SaveWish = Pick<EngineEventMap[EngineEvent.SAVE_REQUESTED], 'replace' | 'rested'>
+
 /**
  * Takes a save when somebody asks (`SAVE_REQUESTED`), and by itself into the
  * `auto` slot at a rest point (`SAVE_POINT_REACHED`) and after a door, when the
- * `auto` lists of the map are over. Every
+ * `auto` lists of the map are over. What else it saves by itself is up to
+ * `MomentSaveSystem`, which asks like anybody. Every
  * request is answered by `SAVE_WRITTEN` or `SAVE_FAILED`.
  *
  * It only hears events and has nothing to do per frame. The save is taken
@@ -37,7 +47,7 @@ export class SaveSystem extends System {
   private readonly subscriptions = new SubscriptionScope()
   private scene: Scene | null = null
   /** The slots asked for in this tick, and what may be written over there. */
-  private readonly asked = new Map<SaveSlotId, SaveReplace | undefined>()
+  private readonly asked = new Map<SaveSlotId, SaveWish>()
   private scheduled = false
 
   constructor(
@@ -66,10 +76,10 @@ export class SaveSystem extends System {
     this.subscriptions.add(
       () => entityRemoved$.unsubscribe(runEnded),
       () => defeatListRemoved$.unsubscribe(runEnded),
-      this.events.on(EngineEvent.SAVE_REQUESTED, ({ slotId, replace }) => {
+      this.events.on(EngineEvent.SAVE_REQUESTED, ({ slotId, replace, rested }) => {
         // While a door swaps the maps, both of them hear this.
         if (scene.engine.currentScene !== scene) return
-        this.asked.set(slotId, replace ?? this.asked.get(slotId))
+        this.asked.set(slotId, { replace: replace ?? this.asked.get(slotId)?.replace, rested })
         this.schedule()
       }),
       this.events.on(EngineEvent.SAVE_POINT_REACHED, () => {
@@ -83,7 +93,9 @@ export class SaveSystem extends System {
       SessionState.subscribe(scene, RuntimeModeComponent, (mode) => {
         const session = SessionState.get(scene, SaveSessionComponent)
         // One that still waited belongs to the run that is over.
-        if (!mode && session) session.autosaveDue = false
+        if (mode || !session) return
+        session.autosaveDue = false
+        session.momentDue = false
       }),
       this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.setLeaving(true)),
       // The other side could not be loaded, so the player is still here.
@@ -135,18 +147,23 @@ export class SaveSystem extends System {
     if (session.autosaveDue && !session.leaving && !this.isListLeft(scene)) {
       session.autosaveDue = false
       // Without permission to write over a save of another run: nobody is there to be asked.
-      if (isRuntimeModeActive(scene) && !this.asked.has('auto')) this.asked.set('auto', undefined)
+      // A door keeps the hearts as they are, also when another save was wanted in this tick.
+      if (isRuntimeModeActive(scene)) this.asked.set('auto', { replace: this.asked.get('auto')?.replace })
+    }
+    if (this.asked.has('auto')) {
+      session.momentDue = false
+      session.msSinceAutosave = 0
     }
     const asked = [...this.asked]
     this.asked.clear()
-    for (const [slotId, replace] of asked) void this.save(scene, session, slotId, replace)
+    for (const [slotId, wish] of asked) void this.save(scene, session, slotId, wish)
   }
 
   private async save(
     scene: Scene,
     session: SaveSessionComponent,
     slotId: SaveSlotId,
-    replace: SaveReplace | undefined,
+    { replace, rested }: SaveWish,
   ): Promise<void> {
     const fail = (reason: SaveFailure) => void this.events.emit(EngineEvent.SAVE_FAILED, { slotId, reason })
     // Behind the title page and after the end nobody plays, and that run would take the place of a real one.
@@ -160,9 +177,12 @@ export class SaveSystem extends System {
     if (!host || !store) return fail(SaveImpossible.NoStore)
 
     let result: SaveWrite
+    let header: SaveHeader | null = null
     const savedAt = new Date().toISOString()
     try {
       const file = this.fileOf(scene, session, host, savedAt)
+      if (rested) restHero(file.record, this.localPlayerId)
+      header = headerOf(file)
       // The player chose to go on with a newer build's save, and what this run writes stays one.
       const isOwn = isNewer(file) && session.saves.slots.has(slotId)
       result = await store.write(slotId, file, replace ?? (isOwn ? SaveWrite.HoldsNewer : undefined))
@@ -170,10 +190,10 @@ export class SaveSystem extends System {
       this.logger.error(`[SaveSystem] slot ${slotId} could not be saved:`, error)
       result = SaveWrite.Failed
     }
-    if (result !== SaveWrite.Written) return fail(result)
+    if (result !== SaveWrite.Written || !header) return fail(result === SaveWrite.Written ? SaveWrite.Failed : result)
     session.saves.slots.add(slotId)
     session.saves.lastSavedAt = Date.parse(savedAt)
-    this.events.emit(EngineEvent.SAVE_WRITTEN, { slotId, savedAt })
+    this.events.emit(EngineEvent.SAVE_WRITTEN, { slotId, savedAt, header })
   }
 
   private fileOf(scene: Scene, session: SaveSessionComponent, host: SaveHost, savedAt: string): SaveFile {

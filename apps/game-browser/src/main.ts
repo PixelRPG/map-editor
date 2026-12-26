@@ -1,11 +1,18 @@
-import { Engine, EngineEvent, indexedDbSaveStore, type OptionStorage, StoragePlayerOptions } from '@pixelrpg/engine'
+import {
+  Engine,
+  EngineEvent,
+  indexedDbSaveStore,
+  PartingSaveStore,
+  type SaveStore,
+  StoragePlayerOptions,
+} from '@pixelrpg/engine'
 import { AudioContextFactory } from 'excalibur'
 import { creditFontOnTitle } from './font-credit.ts'
 import { waitForPicture } from './lost-graphics.ts'
 import { namePage } from './name-page.ts'
 import { fetchOtherMaps } from './other-maps.ts'
 import { pageAssetRoot } from './page-assets.ts'
-import { pauseWhenLeft } from './pause-when-left.ts'
+import { pageLeaving, pauseWhenLeft } from './pause-when-left.ts'
 import { quietWhenHidden } from './quiet-when-hidden.ts'
 import { reportReducedMotion } from './reduced-motion.ts'
 import { reportSafeArea } from './safe-area.ts'
@@ -35,14 +42,15 @@ async function main(): Promise<void> {
   const options = new StoragePlayerOptions(deviceStorage(), navigator.languages)
   window.addEventListener('storage', () => options.refresh())
   engine.setPlayerOptions(options)
-  engine.setSaveStore((projectId) => indexedDbSaveStore(projectId))
+  const isLeaving = pageLeaving(window, document)
+  engine.setSaveStore((projectId) => pageSaveStore(projectId, isLeaving))
   engine.setSoundAssetRoot(pageAssetRoot(document.baseURI))
   creditFontOnPage(engine)
   waitForPictureOnPage(engine, canvas)
   reportSafeArea(engine)
   reportReducedMotion(engine)
   reportTouchscreen(engine, navigator)
-  pauseWhenLeft(engine)
+  pauseWhenLeft(engine, window, document)
   quietWhenHidden(document, () => AudioContextFactory.create())
   unlockAudioOnGesture(window, () => AudioContextFactory.create())
 
@@ -78,8 +86,13 @@ function waitForPictureOnPage(engine: Engine, canvas: HTMLCanvasElement): void {
   waitForPicture(engine, { canvas, box, text, button }, document)
 }
 
+function pageSaveStore(projectId: string, isLeaving: () => boolean): SaveStore | null {
+  const [store, shelf] = [indexedDbSaveStore(projectId), deviceStorage()]
+  return store && shelf ? new PartingSaveStore(store, projectId, shelf, isLeaving) : store
+}
+
 /** `undefined` where the browser keeps nothing for this page, so the options last as long as it does. */
-function deviceStorage(): OptionStorage | undefined {
+function deviceStorage(): Storage | undefined {
   try {
     return window.localStorage
   } catch {

@@ -1083,6 +1083,14 @@ export class Engine {
     return scene !== null && pauseRun(scene)
   }
 
+  /**
+   * The player goes and may not come back: a host calls it before the page is
+   * hidden or closed, and the run saves by itself if it is a moment to come back to.
+   */
+  saveOnLeaving(): void {
+    this.events.emit(EngineEvent.PLAYER_LEAVES, {})
+  }
+
   /** Let a paused run go on where it stood; `false` when none is paused. */
   resumeRun(): boolean {
     const scene = this.activeMapScene()

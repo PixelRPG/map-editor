@@ -152,7 +152,7 @@ export function slotText(file: SaveFile, projectId: string): string | null {
 }
 
 /** Copies the values one by one, so a card holds on to nothing of the record. */
-function headerOf(file: SaveFile): SaveHeader {
+export function headerOf(file: SaveFile): SaveHeader {
   const { projectId, projectName, savedAt, mapName, playTimeMs, playerId } = file
   const mapId = playerId === null ? null : file.record.players[playerId]?.mapId
   return {

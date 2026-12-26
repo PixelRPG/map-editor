@@ -1,6 +1,7 @@
 import { EndingSystem } from '../../systems/ending.system.ts'
 import { GameOverSystem } from '../../systems/game-over.system.ts'
 import { MenuSystem } from '../../systems/menu.system.ts'
+import { MomentSaveSystem } from '../../systems/moment-save.system.ts'
 import { SaveMenuSystem } from '../../systems/save-menu.system.ts'
 import { SaveSystem } from '../../systems/save.system.ts'
 import { TitleSystem } from '../../systems/title.system.ts'
@@ -47,6 +48,7 @@ export const gameUiGameSystem: GameSystemSpec = {
     new GameOverSystem(ctx.events, ctx.saves, ctx.languages),
     new EndingSystem(ctx.events, ctx.saves?.title, ctx.credits, ctx.items, ctx.languages),
     new SaveSystem(ctx.events, ctx.mapResource, ctx.componentRegistry, ctx.localPlayerId, ctx.saves),
+    ...(ctx.saves ? [new MomentSaveSystem(ctx.events, ctx.mapResource, ctx.localPlayerId)] : []),
   ],
 }
 

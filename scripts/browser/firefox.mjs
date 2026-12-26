@@ -39,9 +39,12 @@ user_pref('app.update.disabledForTesting', true);
   await send('session.new', { capabilities: {} })
   await send('session.subscribe', { events: ['log.entryAdded'] })
   const { contexts } = await send('browsingContext.getTree')
-  const { context } = contexts[0]
-  await send('browsingContext.setViewport', { context, viewport: { width, height }, devicePixelRatio: ratio })
-  await send('browsingContext.navigate', { context, url: address, wait: 'none' })
+  let { context } = contexts[0]
+  const visit = async () => {
+    await send('browsingContext.setViewport', { context, viewport: { width, height }, devicePixelRatio: ratio })
+    await send('browsingContext.navigate', { context, url: address, wait: 'none' })
+  }
+  await visit()
 
   const act = (source) => send('input.performActions', { context, actions: [source] })
   const key = (type, code) =>
@@ -71,6 +74,14 @@ user_pref('app.update.disabledForTesting', true);
     mouseDown: (x, y) => mouse({ type: 'pointerMove', x, y }, { type: 'pointerDown', button: 0 }),
     mouseUp: () => mouse({ type: 'pointerUp', button: 0 }),
     reload: () => send('browsingContext.reload', { context, wait: 'none' }),
+    /** Close the tab, and open the game in another one. */
+    async reopen() {
+      const old = context
+      // First, for a browser without a tab ends.
+      context = (await send('browsingContext.create', { type: 'tab' })).context
+      await send('browsingContext.close', { context: old })
+      await visit()
+    },
     shot: async () => Buffer.from((await send('browsingContext.captureScreenshot', { context })).data, 'base64'),
   }
 }

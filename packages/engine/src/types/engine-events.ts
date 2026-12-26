@@ -2,7 +2,7 @@ import type { FriendsWork } from '../services/friends-work.ts'
 import type { SaveLoadFailure, SavePlace } from '../services/save-load.ts'
 import type { PixelRect, SideChange } from '../services/map-bounds.ts'
 import type { SaveFailure } from '../services/save-refusal.ts'
-import type { SaveReplace, SaveSlotId } from '../services/save-store.ts'
+import type { SaveHeader, SaveReplace, SaveSlotId } from '../services/save-store.ts'
 import type { Command, CommandDirection } from '../commands/types.ts'
 import type { TileStamp } from '../resource/tile-stamp.ts'
 import type { Facing, LayerData, LayerPlane, MapMood, MapMusic, SlotId } from './data/index.ts'
@@ -105,6 +105,8 @@ export enum EngineEvent {
   LOAD_REQUESTED = 'load-requested',
   SAVE_REQUESTED = 'save-requested',
   SAVE_POINT_REACHED = 'save-point-reached',
+  PLAYER_LEAVES = 'player-leaves',
+  TASK_DONE = 'task-done',
   SAVE_WRITTEN = 'save-written',
   SAVE_FAILED = 'save-failed',
   SAVE_SLOTS_READ = 'save-slots-read',
@@ -662,13 +664,17 @@ export interface EngineEventMap {
   /**
    * Somebody wants the game saved in this slot. `SaveSystem` answers with
    * `SAVE_WRITTEN` or `SAVE_FAILED`. `replace` is the answer of an earlier try
-   * that the player has agreed to write over.
+   * that the player has agreed to write over. `rested`: whoever goes on from it has all their hearts.
    */
-  [EngineEvent.SAVE_REQUESTED]: { slotId: SaveSlotId; replace?: SaveReplace }
+  [EngineEvent.SAVE_REQUESTED]: { slotId: SaveSlotId; replace?: SaveReplace; rested?: true }
   /** A `save-game` action ran: save by itself, once the list it is in is over. */
   [EngineEvent.SAVE_POINT_REACHED]: Record<string, never>
-  /** The save is on the disk. `savedAt` is the time in its header. */
-  [EngineEvent.SAVE_WRITTEN]: { slotId: SaveSlotId; savedAt: string }
+  /** The page is hidden or closed: `MomentSaveSystem` saves at once, if this is a moment to come back to. */
+  [EngineEvent.PLAYER_LEAVES]: Record<string, never>
+  /** `TaskSystem` saw the local player finish something. */
+  [EngineEvent.TASK_DONE]: Record<string, never>
+  /** The save is on the disk. `savedAt` is the time in its `header`. */
+  [EngineEvent.SAVE_WRITTEN]: { slotId: SaveSlotId; savedAt: string; header: SaveHeader }
   /** The slot is as it was. Also for a save the game wanted by itself. */
   [EngineEvent.SAVE_FAILED]: { slotId: SaveSlotId; reason: SaveFailure }
   /** What is known of the slots is new: `RuntimeSnapshot.saves`. Follows every save, load and restored copy, and a refusal whose reason is over. */

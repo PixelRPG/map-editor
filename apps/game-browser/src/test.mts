@@ -10,6 +10,7 @@ import lostGraphicsSuite from './lost-graphics.spec.js'
 import namePageSuite from './name-page.spec.js'
 import otherMapsSuite from './other-maps.spec.js'
 import pageAssetsSuite from './page-assets.spec.js'
+import pauseWhenLeftSuite from './pause-when-left.spec.js'
 import quietWhenHiddenSuite from './quiet-when-hidden.spec.js'
 import tabPictureSuite from './tab-picture.spec.js'
 import touchscreenSuite from './touchscreen.spec.js'
@@ -21,6 +22,7 @@ run({
   namePageSuite,
   otherMapsSuite,
   pageAssetsSuite,
+  pauseWhenLeftSuite,
   quietWhenHiddenSuite,
   tabPictureSuite,
   touchscreenSuite,

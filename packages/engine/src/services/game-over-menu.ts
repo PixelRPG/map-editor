@@ -39,7 +39,7 @@ export function gameOverPage(saves: OfferedSaves, home: RunHome): MenuPage {
 
 /**
  * The question before `row` begins anew, or `null` where no save is left behind.
- * The three saves of the player stay; the game's own is written over at the next door.
+ * The three saves of the player stay; the game's own is written over soon.
  */
 export function beginAnewPage({ slots }: OfferedSaves, row: string): MenuPage | null {
   const saved = (slots ?? []).filter(({ kind }) => kind === 'ok')

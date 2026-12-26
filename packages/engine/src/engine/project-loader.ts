@@ -561,6 +561,8 @@ export class ProjectLoader {
     arrived.playTimeMs += left.playTimeMs
     arrived.saves = left.saves
     arrived.autosaveDue ||= isOtherMap || left.autosaveDue
+    arrived.momentDue ||= left.momentDue
+    arrived.msSinceAutosave = left.msSinceAutosave
   }
 
   /** Hand `scene` the project as it is now. Not during a run: that keeps what it started with. */

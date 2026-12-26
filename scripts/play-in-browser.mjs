@@ -26,6 +26,8 @@ const STEP_MS = 60_000
 const WAY_MS = 60_000
 /** Longer than any page is deaf at first: 800 ms by the clock for one that comes by itself (`UNASKED_SETTLE_MS`). */
 const SETTLE_MS = 900
+/** Between two saves of the game itself, as in the engine. */
+const AUTOSAVE_GAP_MS = 5000
 /** So many frames without a step, and something is in the way. */
 const STUCK_FRAMES = 15
 /** How far from the middle of a tile will do, in tiles. */
@@ -541,6 +543,54 @@ function starterWithDrawing() {
   return folder
 }
 
+/** The blank starter with a cake two steps from the start, and no door. */
+function starterWithCake() {
+  const folder = starterCopy()
+  const [file, mapFile] = ['game-project.json', 'maps/blank-scene.json'].map((name) => join(folder, name))
+  const [game, map] = [file, mapFile].map((name) => JSON.parse(readFileSync(name, 'utf8')))
+  game.items = [{ id: 'cake', name: 'Cake', kind: 'thing' }]
+  const components = [
+    { type: 'visual', spriteSetId: 'roguelike', spriteId: 19 },
+    { type: 'item', itemId: 'cake', qty: 1 },
+    { type: 'trigger', on: 'walk-onto' },
+  ]
+  game.entityLibrary.push({ id: 'cake', name: 'Cake', components })
+  const start = map.objectPlacements.find(({ defId }) => defId === 'start')
+  map.objectPlacements.push({ ...start, id: 'cake', defId: 'cake', tileX: start.tileX - 2 })
+  writeFileSync(file, JSON.stringify(game))
+  writeFileSync(mapFile, JSON.stringify(map))
+  return folder
+}
+
+/** Get something, go on, and close the tab: no door, no save of one's own. The next visit goes on there. */
+async function playClosing(page, hands, picture) {
+  await hands.pick('new-game')
+  const { playerTile } = await until(page, 'the run', (run) => !run.menu && !run.paused && run.playerTile)
+  await goTo(page, hands, playerTile.x - 2, playerTile.y)
+  await until(page, 'the cake', ({ players }) => players.local.bag.cake === 1)
+  await until(page, 'the save after the cake', ({ saves }) =>
+    saves?.slots.some(({ slotId, kind }) => slotId === 'auto' && kind === 'ok'),
+  )
+  // Nothing asks for a save any more, but the player who leaves.
+  await goTo(page, hands, playerTile.x - 4, playerTile.y)
+  await wait(AUTOSAVE_GAP_MS)
+  const place = ({ playerTile: at }) => `${at.x},${at.y}`
+  const left = place(await look(page))
+  await page.reopen()
+  await until(page, 'the title page in the new tab', ({ menu }) => menu?.rows.includes('continue-game'))
+  await settle(page)
+  await picture('closed-title')
+  await hands.pick('new-game')
+  await until(page, 'the question before a new game', ({ menu }) => menu?.page === 'begin-anew')
+  await picture('closed-asks')
+  await hands.pick('back')
+  await hands.pick('continue-game')
+  const on = await until(page, 'the run going on', ({ menu, paused }) => !menu && !paused)
+  await picture('closed-goes-on')
+  if (on.players.local.bag.cake !== 1) throw new Error('The cake is gone')
+  if (place(on) !== left) throw new Error(`Closed at ${left}, goes on at ${place(on)}`)
+}
+
 /** The blank starter with a sign that asks, and in "Yes" asks again. */
 function starterWithTalk() {
   const folder = starterCopy()
@@ -754,6 +804,7 @@ const wants = (word) => only.length === 0 || only.includes(word)
 mkdirSync(PICTURES, { recursive: true })
 const drawing = starterWithDrawing()
 const asking = starterWithTalk()
+const doorless = starterWithCake()
 // Browsers side by side, the games of each in turn: a machine of CI has few cores.
 const outcomes = await Promise.all(
   (named.length ? named : ALWAYS).map(async (name) => [
@@ -762,6 +813,7 @@ const outcomes = await Promise.all(
     only.length > 0 || (await playOnce(name, false, drawing, playDrawing, 'own drawing')),
     only.length > 0 || (await playOnce(name, false, asking, playTalk, 'a question in an answer')),
     only.length > 0 || (await playOnce(name, true, asking, playTalk, 'a question in an answer')),
+    !wants('keys') || (await playOnce(name, false, doorless, playClosing, 'closed without a door')),
     !wants('pad') || (await playOnce(name, false, join(ROOT, 'games/blank-starter'), playPad, 'gamepad')),
     only.length > 0 || (await playOnce(name, true, brokenStarter(), playOpening, 'broken and mended', 'de-AT,en')),
   ]),

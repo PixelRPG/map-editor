@@ -21,5 +21,5 @@ export const tasksGameSystem: GameSystemSpec = {
   pausePages: ['tasks'],
   // Last at the top, so it makes room for hearts and purse and they never move for it.
   hud: [{ id: TASK_SLOT, kind: 'line', news: true, anchor: 'top', order: 10 }],
-  runtime: (ctx) => [new TaskSystem(ctx.tasks, ctx.languages, ctx.locale, ctx.localPlayerId)],
+  runtime: (ctx) => [new TaskSystem(ctx.tasks, ctx.languages, ctx.locale, ctx.localPlayerId, ctx.events)],
 }
