@@ -3,7 +3,7 @@ import { LAYER_PLANES } from '../types/data/LayerData.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { isRoomFor } from './foot-room.ts'
 import type { FootBox } from './round-corner.ts'
-import { isOnMap } from './tile-entry.ts'
+import { isOnMap, isWaterToSwim } from './tile-entry.ts'
 
 /**
  * So far from where the hero stands a way may lead, in tiles to each side.
@@ -15,17 +15,21 @@ const SIDE = 2 * WAY_REACH + 1
 
 const STRAIGHT = 10
 const SLANTED = 14
+/** A step into water counts for so many: it takes twice the time, and one rather stays dry. */
+const IN_WATER = 3
 /** The four straight ones first. */
 const DX = [0, 1, 0, -1, 1, 1, -1, -1]
 const DY = [-1, 0, 1, 0, -1, 1, 1, -1]
 /** One step makes the guess of a whole way longer by at most this, so so many buckets hold all there are. */
-const BUCKETS = 2 * SLANTED + 1
+const BUCKETS = (IN_WATER + 1) * SLANTED + 1
 
 const UNSEEN = 0
 const FREE = 1
 const SHUT = 2
 /** Something with a shape of its own stands there, which leaves room or not. */
 const SHAPED = 3
+/** Free, and the hero swims there. */
+const WET = 4
 
 /** Kept, so that a tap makes no garbage. One search runs at a time. */
 const ground = new Uint8Array(SIDE * SIDE)
@@ -56,7 +60,8 @@ export interface Way {
 /**
  * The shortest way of a hero to `goal`, in the eight directions they have on
  * a stick, or to the place nearest to it that they get to. They have their
- * width all along it, so it touches nothing that blocks.
+ * width all along it, so it touches nothing that blocks. A bridge
+ * that is about as near is taken; where the way round is long they swim.
  */
 export function findWay({ map, feet, goal, beside = false, isAvoided }: WayRequest): Way {
   const { tileWidth, tileHeight } = map.mapData
@@ -89,9 +94,14 @@ export function findWay({ map, feet, goal, beside = false, isAvoided }: WayReque
     if (aside === SHUT || below === SHUT) return false
     // Over the corner of a door is through it.
     if (slanted && (isDoor(toX, y) || isDoor(x, toY))) return false
-    if (there === FREE && aside === FREE && below === FREE && groundAt(x, y) === FREE) return true
+    const isShaped = there === SHAPED || aside === SHAPED || below === SHAPED || groundAt(x, y) === SHAPED
+    if (!isShaped) return true
     return isRoomFor(map, around(middle(x, y), middle(toX, toY)))
   }
+
+  /** What the step into `(x, y)` costs. */
+  const stepTo = (x: number, y: number, dir: number): number =>
+    (dir > 3 ? SLANTED : STRAIGHT) * (groundAt(x, y) === WET ? IN_WATER : 1)
 
   // The first step is from where the hero really is, or from the middle of the tile, if they get there.
   const here = middle(WAY_REACH, WAY_REACH)
@@ -150,7 +160,7 @@ export function findWay({ map, feet, goal, beside = false, isAvoided }: WayReque
       if (toX < 0 || toY < 0 || toX >= SIDE || toY >= SIDE) continue
       const to = toY * SIDE + toX
       if (settled[to]) continue
-      const walked = cost[at] + (dir > 3 ? SLANTED : STRAIGHT)
+      const walked = cost[at] + stepTo(toX, toY, dir)
       if (cost[to] >= 0 && cost[to] <= walked) continue
       if (at === first ? !(centres && isFree(x, y, dir)) && !goesDirect(dir) : !isFree(x, y, dir)) continue
       cost[to] = walked
@@ -168,9 +178,9 @@ export function findWay({ map, feet, goal, beside = false, isAvoided }: WayReque
     const last = steps[steps.length - 1]
     if (last !== undefined && last !== dir) {
       const before = (y - DY[last]) * SIDE + x - DX[last]
-      const step = last > 3 ? SLANTED : STRAIGHT
       const known = x - DX[last] >= 0 && x - DX[last] < SIDE && before !== first && settled[before]
-      if (known && cost[before] + step === cost[at] && isFree(x - DX[last], y - DY[last], last)) dir = last
+      if (known && cost[before] + stepTo(x, y, last) === cost[at] && isFree(x - DX[last], y - DY[last], last))
+        dir = last
     }
     steps.push(dir)
     at -= DY[dir] * SIDE + DX[dir]
@@ -198,7 +208,7 @@ function look(map: MapResource, tileX: number, tileY: number): number {
     if (tile.getColliders().length === 0) return SHUT
     found = SHAPED
   }
-  return found
+  return found === FREE && isWaterToSwim(map, tileX, tileY) ? WET : found
 }
 
 /** The box around two of the same size: all that feet touch on the straight line between them, and some more. */

@@ -32,6 +32,7 @@ import { worldUnder } from '../services/play-camera.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import type { FootBox } from '../services/round-corner.ts'
 import { isRunPaused } from '../services/run-pause.ts'
+import { actionWord } from '../services/action-word.ts'
 import { deedOf, tappedThing, tileOf } from '../services/tapped-thing.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { findWay } from '../services/walk-way.ts'
@@ -71,7 +72,8 @@ const LEAN = 0.001
  * (`services/walk-way.ts`); after that this only steers, over
  * {@link InputSourceComponent}, right after `InputSystem` has written what the
  * devices say. So doors, plates, enemies and water are as with the stick. A way
- * past a door does not lead through it.
+ * past a door does not lead through it. Whoever is behind a counter is spoken to
+ * across it, where the counter has the words.
  *
  * Any input of the player's own ends it, and a hit, a text, a menu, a scene, a
  * door, a pause and the next tap. While something is open a tap belongs to that.
@@ -324,7 +326,7 @@ export class TapWalkSystem extends System {
 
   // ── what is there ─────────────────────────────────────────────────
 
-  private isInReach(hero: Actor, { target, corners }: TapWalkComponent): boolean {
+  private isInReach(hero: Actor, { target, corners, arrives }: TapWalkComponent): boolean {
     if (!target) return false
     const [dx, dy] = this.toward(hero, target)
     if (target.deed === 'strike') {
@@ -336,7 +338,18 @@ export class TapWalkSystem extends System {
     if (corners.length > 0 && !isGoing) return false
     const { tileX, tileY } = this.tileUnder(hero)
     const facing = pickFacing(dx, dy, hero.get(PlayerActorComponent)?.facing ?? 'down')
-    return actionTargets(this.triggers?.entities ?? [], { tileX, tileY, facing }).includes(target.thing)
+    const inReach = actionTargets(this.triggers?.entities ?? [], { tileX, tileY, facing })
+    // Behind a counter nobody gets nearer: the counter in front of them speaks for them.
+    return inReach.includes(target.thing) || (!arrives && this.isBetween(inReach[0], { tileX, tileY }, target.thing))
+  }
+
+  /** Whether `thing` has a word for the button and lies in a straight line before `behind`. */
+  private isBetween(thing: Entity | undefined, from: TileCoord, behind: Entity): boolean {
+    const [at, to] = [thing && tileOf(thing, this.size()), tileOf(behind, this.size())]
+    if (!thing || !at || !to || !actionWord(thing)) return false
+    const isOneFrom = Math.abs(at.tileX - from.tileX) + Math.abs(at.tileY - from.tileY) === 1
+    const isOneFurther = to.tileX - at.tileX === at.tileX - from.tileX && to.tileY - at.tileY === at.tileY - from.tileY
+    return isOneFrom && isOneFurther
   }
 
   /** Turn to them and press the button once: what follows is what always follows on that. */

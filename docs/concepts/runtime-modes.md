@@ -673,13 +673,15 @@ Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`, 
 
 *Landed.* One taps or clicks where one wants to go. `TapWalkSystem` (`systems/tap-walk.system.ts`) runs right after `InputSystem` and, while no device says anything, writes the direction into `InputSourceComponent`. So it is the player's own walking: speed, doors, plates, enemies, water and walls are what they are with the stick, and there is no second way to move a hero. The state is `TapWalkComponent` on the session singleton.
 
-- **The way** is `findWay` (`services/walk-way.ts`): the shortest in eight directions, with the whole width of the feet all along it (`isRoomFor`), so it cuts no corner. It looks 30 tiles to each side and no further, which is past any screen and the same work on every map. On the 256 × 256 map of the bench a tap takes about 0.1 ms, and one on a place nobody gets to 2 to 7 ms (GJS).
+- **The way** is `findWay` (`services/walk-way.ts`): the shortest in eight directions, with the whole width of the feet all along it (`isRoomFor`), so it cuts no corner. A step into water counts for three (`IN_WATER`): a hero who swims takes the bridge that is about as near, and swims where the way round is long. It looks 30 tiles to each side and no further, which is past any screen and the same work on every map. On the 256 × 256 map of the bench a tap takes about 0.1 ms, and one on a place nobody gets to 2 to 7 ms (GJS).
 - **A door is entered only when it was tapped.** On the way elsewhere the hero goes round it. Every other plate is stepped on.
 - **A place nobody gets to**: the hero goes as near as one gets, and the ring lies there. When they stand there already, a cross says no where the tap was.
+- **Somebody behind a counter** is as far away for a tap as for the button: nobody gets beside them. The hero goes in front of the counter, and if the counter itself has something to say or to do, the tap does that. Nothing is said through a wall.
 - **A tap on somebody or something** (`services/tapped-thing.ts`: its tile, else its picture, since a head is over the tile above) goes beside it, turns to it and presses the action button once. Somebody who walks on is walked after.
 - **A tap on an enemy strikes once**, as soon as it is in reach. One tap is one blow, as with the button: a hero who only walked up would stand there and be hit, and one who fought on by themselves would leave nothing to play. An enemy is whoever has hit points and no words, so `core` knows nothing of fighting; without a weapon the button does nothing.
 - **It ends** with any input of the player's own, a hit, a text, menu or scene, a door, a loaded save, a pause and the next tap, which leads to the new place. Held up by somebody, the hero looks for another way, six times at most.
 - **While something is open a tap belongs to that**, and for 350 ms after it: whoever reads fast taps once too often.
+- **Somebody under the action button** is meant by a finger just on them, as long as the button has nothing to do itself, that is while no word stands over it (`TouchControlSystem.press`). The attack button always strikes.
 - **The mark** (`services/way-mark.ts`) breathes in two pictures, and is still with reduced motion. At a thing it lies around the feet.
 - Never while editing: it needs a run.
 

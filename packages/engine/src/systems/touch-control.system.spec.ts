@@ -1,8 +1,25 @@
 /** Fingers on the on-screen controls become the player's input, and leave none behind. */
 import { describe, expect, it } from '@gjsify/unit'
-import { Actor, Color, type Engine, EventEmitter, PointerType, Scene, ScreenElement, type Vector, vec } from 'excalibur'
+import {
+  Actor,
+  Color,
+  type Component,
+  type Engine,
+  EventEmitter,
+  PointerType,
+  Scene,
+  ScreenElement,
+  type Vector,
+  vec,
+} from 'excalibur'
 
-import { ControlLockComponent, HudStateComponent, InputSourceComponent, TriggerComponent } from '../components/index.ts'
+import {
+  ControlLockComponent,
+  HudStateComponent,
+  InputSourceComponent,
+  PlayerComponent,
+  TriggerComponent,
+} from '../components/index.ts'
 import { combatActionGameSystem } from '../game-systems/specs/combat-action.ts'
 import { coreGameSystem } from '../game-systems/specs/core.ts'
 import { enterFrame, enterStep } from '../services/frame-steps.ts'
@@ -19,6 +36,7 @@ import type { TouchVerb } from '../services/touch-layout.ts'
 import { WALK_HINT_SLOT } from '../services/walk-hint.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { ACTION_PROMPT_SLOT } from './action-prompt.system.ts'
 import { InputSystem } from './input.system.ts'
 import { PICTURE_BORDER_Z } from './picture-border.system.ts'
 import { PointerGestureSystem } from './pointer-gesture.system.ts'
@@ -424,6 +442,38 @@ export default async () => {
   })
 
   await describe('a button over somebody', async () => {
+    await it('hands the finger on to whoever is under it, while it has nothing to do itself', async () => {
+      const { scene, taps, send, middle, tick } = run()
+      Object.assign(scene.engine.screen, { worldToScreenCoordinates: (at: Vector) => at })
+      const place = middle('action')
+      const press = (verb: TouchVerb) => {
+        const at = middle(verb)
+        send('down', 0, at)
+        const { actionHeld, attackHeld } = tick()
+        send('up', 0, at)
+        tick()
+        return [actionHeld, attackHeld, taps.splice(0)]
+      }
+      const stand = (...components: Component[]) => {
+        const actor = new Actor({ pos: vec(place.x, place.y), width: 16, height: 16, color: Color.Red })
+        for (const component of components) actor.addComponent(component)
+        scene.add(actor)
+        tick()
+        return actor
+      }
+      // The hero alone is nobody to go to.
+      stand(new PlayerComponent())
+      expect(press('action')).toStrictEqual([true, false, []])
+      const granny = stand(new TriggerComponent('action-button'))
+      expect(press('action')).toStrictEqual([false, false, [{ x: place.x, y: place.y }]])
+      expect(press('attack')).toStrictEqual([false, true, []])
+      setHudSlot(scene, ACTION_PROMPT_SLOT, 'Talk')
+      expect(press('action')).toStrictEqual([true, false, []])
+      setHudSlot(scene, ACTION_PROMPT_SLOT, null)
+      granny.pos = vec(20, 20)
+      expect(press('action')).toStrictEqual([true, false, []])
+    })
+
     await it('fades without a jump, stays where it is and works, and comes back', async () => {
       const { scene, send, middle, tick } = run()
       Object.assign(scene.engine.screen, { worldToScreenCoordinates: (at: Vector) => at })
@@ -447,9 +497,11 @@ export default async () => {
       expect(shown()[0] > 0.3 && shown()[0] < 0.6).toBe(true)
       expect(shown()[1]).toBe(1)
       expect(button('action').pos.equals(before)).toBe(true)
+      setHudSlot(scene, ACTION_PROMPT_SLOT, 'Talk')
       send('down', 0, place)
       expect(tick().actionHeld).toBe(true)
       send('up', 0, place)
+      tick()
 
       granny.pos = vec(20, 20)
       frames(30)
