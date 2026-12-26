@@ -863,7 +863,7 @@ for all kinds, because on a phone it is all that is left to leave.
 
 The entry points of the door's pick are three and they converge on one road:
 `win.door-target`, the canvas placement menu's "Goes to…" (appended
-only while the selection is a door) and the *Selected* page's "Goes
+only while the selection is a door, like the button of the phone bar) and the *Selected* page's "Goes
 to" row all reach `SceneEditorView.requestDoorTargetForSelection()`,
 which emits `door-target-requested`. The window's `ArrivalFlow`
 answers it with the map picker, and only then arms the pick.
@@ -1378,7 +1378,7 @@ on the scene the load then replaces and vanishes silently.
 | The placement menu's "Goes to…" for doors, the *Selected* page's "Goes to" row and `win.door-target` — all three emit `door-target-requested`, and the §6.2 picker follows (REDESIGN § 5.5 / § 9 step 5.5) | **landed** |
 | `picking` as the third chrome stage: the pick banner is the only chrome a pick leaves, Cancel is a signal so the host can return the map they came from (REDESIGN § 6.2 / § 9 step 5.5) | **landed** |
 | A way out without a picture says so on the *Selected* page (`isUnseenWay` in `door-target.model.ts`): players do not see it, so paint a path or a sign, or leave it a secret. The Checkup says nothing, because it cannot tell a painted road from bare grass, nor a secret way from a forgotten one | **landed** |
-| A fifth pill for "Goes to" in the phone selection bar (REDESIGN § 5.4) — the row in the *Selected* page and the long-press menu carry it instead | deferred, tracked in `TODO.md` |
+| "Goes to" in the phone selection bar (REDESIGN § 5.4): for a door it stands in the place of Copy, as a glyph, because at 360 px the German words leave no room for one more button. Copy is in the long-press menu | **landed** |
 | One-finger drag paints a stroke (REDESIGN § 5.5) | **landed** |
 | On phone every inspector reveal lands on the sheet, never the editor's drawer (`_onShowInspectorChanged`) | **landed** |
 | The *Selected* page edits a placement (name + component overrides, Duplicate, Delete) and the phone bar's second row becomes the contextual action bar — a canvas selection fills both and does NOT open the sheet (REDESIGN § 5.4 / § 9 step 3.3) | **landed** |
