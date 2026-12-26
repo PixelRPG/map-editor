@@ -526,6 +526,8 @@ After a stop the view is the editor's again, zoom and place: a test run is a loo
 
 **Where a map has no tile it is a calm dark blue.** The clamp keeps the view inside the map's columns and rows, but cells without a tile and the margin around a small map still show. In a run they are `#15192b`, one colour around the map and inside it, or a room with empty corners would stand in a box; the editor shows the host's backdrop there, which follows the app theme and may be light. A `backgroundColor` on the map wins in both (`services/clear-colour.ts`).
 
+**A corner under a button** (`services/clear-of-buttons.ts`). The view stops at the edge of the map, so a hero in a corner leaves the middle of the screen and comes under the buttons there, and so does the way out they want to tap. `PlayCameraStrategy` therefore goes past the edge just as far as the tile of the hero and the ones around it need to be free of every button: the pause button, hand and sword for either hand, and what the host draws there. The buttons of a corner count as one, and the way out of it is the shorter one: up or down on a phone held upright, sideways on a wide screen. It depends on where the hero stands and grows with every step over three tiles, so there is no timer and no jump, and it is the same for a map smaller than the screen. Away from the corners nothing of the empty ground is seen. The buttons do not give way instead, because a thumb has to find them where they were. Spec: `runtime/free-corners.spec.ts`.
+
 ### A fixed picture
 
 `GameProjectData.ui.screen` is `{ zoom: 'dynamic' | 'fixed', resolution? }`. Absent or `dynamic` is everything above. `fixed` shows the same number of game pixels on every screen, with a border around them. The sizes are one table, `UI_RESOLUTIONS` (`services/ui-screen.ts`): `240x160`, `320x180` (the preset), `384x216`, `320x240`.
@@ -683,7 +685,7 @@ Specs: `services/touch-layout.spec.ts`, `systems/touch-control.system.spec.ts`, 
 - **A tap on an enemy strikes once**, as soon as it is in reach. One tap is one blow, as with the button: a hero who only walked up would stand there and be hit, and one who fought on by themselves would leave nothing to play. An enemy is whoever has hit points and no words, so `core` knows nothing of fighting; without a weapon the button does nothing.
 - **It ends** with any input of the player's own, a hit, a text, menu or scene, a door, a loaded save, a pause and the next tap, which leads to the new place. Held up by somebody, the hero looks for another way, six times at most.
 - **While something is open a tap belongs to that**, and for 350 ms after it: whoever reads fast taps once too often.
-- **Somebody under the action button** is meant by a finger just on them, as long as the button has nothing to do itself, that is while no word stands over it (`TouchControlSystem.press`). The attack button always strikes.
+- **Somebody or something under the action button** is meant by a finger just on them, also a way out that has no picture of its own, as long as the button has nothing to do itself, that is while no word stands over it (`TouchControlSystem.press`). The attack button always strikes.
 - **The mark** (`services/way-mark.ts`) breathes in two pictures, and is still with reduced motion. At a thing it lies around the feet.
 - Never while editing: it needs a run.
 

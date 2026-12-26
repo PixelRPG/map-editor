@@ -114,7 +114,10 @@ interface LaidOut {
   readonly free: TouchLayout
   /** The same pause button, as an object too. */
   readonly locked: TouchLayout
+  readonly buttonsOverMap: readonly UiRect[]
 }
+
+const NOTHING: readonly UiRect[] = []
 
 const layouts = new WeakMap<Scene, LaidOut>()
 
@@ -139,6 +142,15 @@ export function sceneTouchLayout(scene: Scene): TouchLayout | null {
  */
 export function pauseButtonRect(scene: Scene): UiRect | null {
   return layOut(scene)?.free.pause ?? null
+}
+
+/**
+ * What lies over the map of a run and takes the press meant for it, in CSS pixels: the
+ * buttons, and what the host draws there. The same list until something moves, also
+ * during a text or while the pause button has gone for a resting mouse.
+ */
+export function buttonsOverMap(scene: Scene): readonly UiRect[] {
+  return layOut(scene)?.buttonsOverMap ?? NOTHING
 }
 
 function layOut(scene: Scene): LaidOut | null {
@@ -169,7 +181,8 @@ function layOut(scene: Scene): LaidOut | null {
     const request = { ...surface, covered, picture, handed, verbs: controls.verbs, mouse: !isTouched }
     const free = touchLayout(request)
     const locked = { ...touchLayout({ ...request, locked: true }), pause: free.pause }
-    last = { width, height, ratio, inset, covered, picture, handed, touched: isTouched, free, locked }
+    const buttonsOverMap = [...free.buttons, free.pause, ...covered]
+    last = { width, height, ratio, inset, covered, picture, handed, touched: isTouched, free, locked, buttonsOverMap }
     layouts.set(scene, last)
   }
   return last
