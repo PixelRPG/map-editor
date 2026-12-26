@@ -23,6 +23,7 @@
  * migrate`) share the same prefix.
  */
 
+import type { MapCopy } from './map-copy.ts'
 import type { ProjectSnapshot } from './project-snapshot.ts'
 
 export const SESSION_PROTOCOL_PREFIX = '__session/'
@@ -150,6 +151,31 @@ export interface MapDiffersOp {
   seq: number
 }
 
+/** Guest → host: "mine is another one, send me yours." Only to a host that says it mends (`ProjectSnapshot.mends`). */
+export const MAP_WANTED_KIND = '__session/map-wanted'
+
+export interface MapWantedOp {
+  kind: typeof MAP_WANTED_KIND
+  payload: { mapId: string }
+  peerId: string
+  seq: number
+}
+
+/**
+ * Host → guest: the answer. It holds every edit the host sent before it and
+ * none it sends after it. The channel keeps the order, so the guest needs no
+ * number to know which are in it.
+ */
+export const MAP_COPY_KIND = '__session/map-copy'
+
+export interface MapCopyOp {
+  kind: typeof MAP_COPY_KIND
+  /** `copy` is `null` when there is no such map any more. `seen`: as in {@link MapCheckOp}. */
+  payload: { mapId: string; copy: MapCopy | null; seen: number }
+  peerId: string
+  seq: number
+}
+
 export type SessionProtocolOp =
   | SnapshotRequestOp
   | SnapshotResponseOp
@@ -158,6 +184,8 @@ export type SessionProtocolOp =
   | MapCheckOp
   | ProjectCheckOp
   | MapDiffersOp
+  | MapWantedOp
+  | MapCopyOp
 
 /**
  * Discriminator: is this raw op a session-protocol message that

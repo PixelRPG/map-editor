@@ -137,6 +137,8 @@ export interface ProjectSnapshot {
    * does not say this, is only sent undos it does as we do.
    */
   keepsWork?: true
+  /** The host sends one map again when a guest's came out different (`MAP_WANTED_KIND`). */
+  mends?: true
   /** The place this guest has at the host's table, from 0; no other guest has the same. */
   seat?: number
 }
@@ -159,6 +161,7 @@ export function serializeProjectSnapshot(snapshot: ProjectSnapshot): string {
     ...(snapshot.opWatermark ? { opWatermark: snapshot.opWatermark } : {}),
     ...(snapshot.gameId ? { gameId: snapshot.gameId } : {}),
     ...(snapshot.keepsWork ? { keepsWork: true } : {}),
+    ...(snapshot.mends ? { mends: true } : {}),
     ...(snapshot.seat === undefined ? {} : { seat: snapshot.seat }),
   })
 }

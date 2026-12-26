@@ -15,10 +15,15 @@ import {
   isValueOp,
   type LostEdit,
   MAP_CHECK_KIND,
+  MAP_COPY_KIND,
   MAP_DIFFERS_KIND,
   MAP_REMOVE_KIND,
+  MAP_WANTED_KIND,
+  type MapCopy,
+  type MapCopyOp,
   type MapCreatePayload,
   MapCreateReassembler,
+  mapCopyError,
   OpChunkReassembler,
   type Operation,
   type PeerRole,
@@ -44,7 +49,8 @@ import {
 import { routeInboundOp } from './collab-inbound-route.ts'
 import { scopedLogger, withTimeout } from './collab-log.ts'
 import { MapCheck } from './collab-map-check.ts'
-import { type ClosedMaps, MapOpRouter } from './collab-map-ops.ts'
+import { MapMender } from './collab-map-mend.ts'
+import { type ClosedMaps, MapOpRouter, TooManyEditsError } from './collab-map-ops.ts'
 import { OutboundOpStamper } from './collab-op-stamper.ts'
 import { UnconfirmedOps } from './collab-own-ops.ts'
 import { waitForPeerConnected } from './collab-peer-connect.ts'
@@ -78,6 +84,10 @@ export interface CollabLinkOwner {
   /** No map is being opened and no stroke drawn. */
   isIdle(): boolean
   digestOf(mapId: string): string | null
+  /** Host: resolves when nobody here is in the middle of a stroke. */
+  calm(): Promise<void>
+  /** Host: the map as it is at this moment, `null` when there is none. */
+  copyOf(mapId: string): MapCopy | null
   capture(link: CollabLink): Promise<ProjectSnapshot | null>
   /** An edit of ours is about to be sent; answers what it says beside the edit. */
   marksOf(op: Operation): Partial<Operation>
@@ -154,6 +164,11 @@ export class CollabLink {
   })
   private readonly underway = new EditsUnderway<Operation>()
   private readonly check: MapCheck
+  private readonly mender: MapMender
+  /** Guest: the host can send a map again, see `ProjectSnapshot.mends`. */
+  private hostMends = false
+  /** Host: the maps the guest waits for. */
+  private readonly wanted = new Set<string>()
   /** The same for the project record, which has edits and counts of its own. */
   private readonly projectCheck: MapCheck
   private readonly stamper: OutboundOpStamper
@@ -207,14 +222,18 @@ export class CollabLink {
       during: (op, run) => owner.during(this.authorOf(op), run),
       applied: (op) => owner.applied(this, op),
       done: (op) => owner.during(this.authorOf(op), () => this.peerEditDone(op)),
-      failed: () => this.drifted(true),
+      failed: (mapId, error) => this.notApplied(mapId, error),
+    })
+    this.mender = new MapMender({
+      ask: (mapId) => this.sendControl(MAP_WANTED_KIND, { mapId }),
+      gaveUp: () => this.drifted(true),
     })
     this.check = new MapCheck({
-      isIdle: () => this.router.isEmpty && owner.isIdle(),
+      isIdle: () => this.router.isEmpty && !this.mender.isWaiting && owner.isIdle(),
       digest: (mapId) => owner.digestOf(mapId),
       counts: () => ({ own: this.count.next, peer: this.peerSeq }),
       ask: (check) => this.sendControl(MAP_CHECK_KIND, check),
-      differs: () => this.drifted(true),
+      differs: (mapId) => this.mend(mapId),
       same: () => this.checked(),
     })
     this.projectCheck = new MapCheck({
@@ -251,7 +270,11 @@ export class CollabLink {
       // Inbound awareness frames arrive via the unreliable channel.
       events.on('awareness-received', ({ data }) => this.owner.awarenessCame(this, data)),
       events.on('error', ({ error }) => log.warn('peer emitted error', error)),
-      events.on('op-received', ({ op }) => this.handleInboundOp(op)),
+      events.on('op-coming', () => this.mender.heard()),
+      events.on('op-received', ({ op }) => {
+        this.mender.heard()
+        this.handleInboundOp(op)
+      }),
       events.on('closed', ({ reason }) => {
         // The other side has read our goodbye.
         if (this.over) this.close('ended')
@@ -289,6 +312,7 @@ export class CollabLink {
   async requestSnapshot(roomId: string, timeoutMs?: number): Promise<ProjectSnapshot> {
     const snapshot = await this.snapshotExchange.request(roomId, timeoutMs)
     this.keepsWork = snapshot.keepsWork === true
+    this.hostMends = snapshot.mends === true
     this.seat = snapshot.seat ?? null
     const { opWatermark } = snapshot
     if (opWatermark) {
@@ -498,6 +522,12 @@ export class CollabLink {
       case MAP_DIFFERS_KIND:
         this.drifted(false)
         return
+      case MAP_WANTED_KIND:
+        if (!this.owner.isGuest) void this.sendMap(op.payload.mapId)
+        return
+      case MAP_COPY_KIND:
+        this.takeOver(op.payload)
+        return
       default:
         this.snapshotExchange.handle(op)
     }
@@ -540,6 +570,39 @@ export class CollabLink {
     if (!this.owner.isGuest) this.projectCheck.touch('')
   }
 
+  /** Guest: our map came out different. Nobody is told as long as the host's can take its place. */
+  private mend(mapId: string): void {
+    if (this.hostMends) this.mender.mend(mapId)
+    else this.drifted(true)
+  }
+
+  /** An edit of the other side is not in here. The host's map counts, so a guest gets it with all of them. */
+  private notApplied(mapId: string | undefined, error: unknown): void {
+    const isMendable = this.owner.isGuest && mapId !== undefined && !(error instanceof TooManyEditsError)
+    if (isMendable) this.mend(mapId)
+    else this.drifted(true)
+  }
+
+  /** Host: send that one map as it is now. What is edited after this moment follows as an edit. */
+  private async sendMap(mapId: string): Promise<void> {
+    if (this.wanted.has(mapId)) return
+    this.wanted.add(mapId)
+    await this.owner.calm()
+    this.wanted.delete(mapId)
+    const payload: MapCopyOp['payload'] = { mapId, copy: this.owner.copyOf(mapId), seen: this.peerSeq }
+    this.sendControl(MAP_COPY_KIND, payload)
+    this.check.touch(mapId)
+  }
+
+  private takeOver({ mapId, copy, seen }: MapCopyOp['payload']): void {
+    if (!this.mender.arrived(mapId) || copy === null) return
+    const wrong = mapCopyError(copy)
+    if (wrong) {
+      log.warn(`the host's copy of ${mapId} cannot be used: ${wrong}`)
+      this.drifted(true)
+    } else this.router.takeOver(mapId, copy, seen)
+  }
+
   private drifted(tellPeer: boolean): void {
     if (this.over || this.hasDrifted) return
     this.hasDrifted = true
@@ -556,7 +619,7 @@ export class CollabLink {
    * session: an edit can be on its way when somebody goes or a line breaks.
    */
   mayLackEdits(by: 'me' | EndedBy): boolean {
-    if (this.hasDrifted) return true
+    if (this.hasDrifted || this.mender.isWaiting) return true
     // They read our edits before our goodbye.
     if (by === 'me' && !this.peer.isReconnecting()) return false
     const isRecordSeen = (this.owner.projectRecord?.counts(this.id).own ?? 0) <= this.recordSeen
@@ -599,6 +662,7 @@ export class CollabLink {
     this.over = true
     this.router.close()
     this.check.close()
+    this.mender.close()
     this.projectCheck.close()
     this.snapshotExchange.dispose()
     for (const waiting of [this.projectOps, this.spriteSetAdds, this.mapCreates, this.skinPictures]) waiting.clear()

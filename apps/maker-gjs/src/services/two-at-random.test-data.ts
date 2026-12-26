@@ -293,6 +293,27 @@ function deeds({ side, store }: Person, random: () => number, undoAfter: number)
   }
 }
 
+/**
+ * Change a map of a guest in a way no edit does, and let the app do what it does
+ * when it finds that: get the map from the host again, in the middle of everything.
+ */
+function spoil({ side }: Person, random: () => number): string {
+  const id = random() < 0.5 ? 'room' : 'cave'
+  const map = side.map(id)
+  const [x, y] = [mapLeft(map) + Math.floor(random() * map.columns), mapTop(map) + Math.floor(random() * map.rows)]
+  const layer = map.layers[Math.floor(random() * map.layers.length)]
+  const what = random()
+  if (layer && what < 0.2) layer.name = 'Spoilt'
+  else if (layer && what < 0.3) map.layers = map.layers.filter((other) => other !== layer)
+  else if (what < 0.6) map.objectPlacements = map.objectPlacements?.slice(1)
+  else if (layer && !tileHistoryOf(map).shown({ layerId: layer.id, tileX: x, tileY: y })) {
+    side.collect()
+    layer.sprites = [...(layer.sprites ?? []), { x, y, spriteSetId: LAND, spriteId: 5 }]
+  }
+  side.mendNow(id)
+  return `${side.name} spoilt ${id}`
+}
+
 /** Where two values are not the same, as `path: one | other`. */
 function* differences(one: unknown, other: unknown, path = ''): Generator<string> {
   const isDeep = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -399,6 +420,7 @@ export interface RandomRun {
  * @param delay how many ms a message is on its way, at most.
  * @param friends how many build along with the host. The first is there from the beginning, the others come in one round after the other.
  * @param comeBack in every round after the first a guest goes in the middle of it, and comes back while the others go on.
+ * @param spoils now and then a map of a guest is changed behind the back of everybody.
  * @param only the deeds to choose from, all by default.
  */
 export async function twoAtRandom({
@@ -409,6 +431,7 @@ export async function twoAtRandom({
   only = [] as readonly string[],
   friends = 1,
   comeBack = false,
+  spoils = false,
 }): Promise<RandomRun> {
   const random = randomFrom(seed)
   const rig = await twoGames({ friends })
@@ -473,6 +496,7 @@ export async function twoAtRandom({
         await rig.close()
         return { log, differences: [`after ${log.at(-1)}, ${torn}`], saidToDiffer: 0 }
       }
+      if (spoils && random() < 0.1) log.push(spoil(guests[Math.floor(random() * guests.length)], random))
       if (random() < 0.5) await wait(random() * 6)
     }
     await coming

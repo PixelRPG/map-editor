@@ -4,6 +4,7 @@ import {
   type AwarenessMessage,
   type AwarenessPeerInfo,
   captureProjectSnapshot,
+  copyMap,
   type Command,
   type CommandDirection,
   decodeOperation,
@@ -13,6 +14,7 @@ import {
   type GameProjectResource,
   isAwarenessMessage,
   type LostEdit,
+  type MapCopy,
   type MapCreatePayload,
   mapDigest,
   MAX_FILE_BYTES,
@@ -568,12 +570,13 @@ export class CollabSession implements CollabLinkOwner {
       opWatermark,
       gameId,
       keepsWork: true,
+      mends: true,
       seat: link.seat ?? 0,
     }
   }
 
   /** Half a stroke must not travel: it could still be taken back. Nor a sheet that was brought in just now, without its picture. */
-  private async calm(): Promise<void> {
+  async calm(): Promise<void> {
     const until = Date.now() + CALM_WAIT_MS
     while ((this.engine?.isStroking() || this.hasSheetsLoading()) && Date.now() < until) {
       await new Promise((r) => setTimeout(r, 50))
@@ -610,6 +613,13 @@ export class CollabSession implements CollabLinkOwner {
     if (!map || map instanceof Promise) return null
     this.engine?.releaseMap(mapId)
     return mapDigest(map.mapData)
+  }
+
+  copyOf(mapId: string): MapCopy | null {
+    const map = this.maps?.find(mapId)
+    if (!map || map instanceof Promise) return null
+    this.engine?.releaseMap(mapId)
+    return copyMap(map.mapData)
   }
 
   marksOf(op: Operation): Partial<Operation> {
