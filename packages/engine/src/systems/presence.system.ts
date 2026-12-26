@@ -10,11 +10,11 @@ import {
   type World,
 } from 'excalibur'
 import { ActionRunComponent } from '../components/action-run.component.ts'
-import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent } from '../components/game-save-state.component.ts'
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
+import { ReturningThingsComponent } from '../components/returning-things.component.ts'
 import { TriggerComponent } from '../components/trigger.component.ts'
 import { TriggerFiredComponent } from '../components/trigger-fired.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
@@ -138,7 +138,7 @@ export class PresenceSystem extends System {
 
   private bring(scene: Scene, placement: ObjectPlacement, definition: EntityDefinition): void {
     const { mapResource, componentRegistry } = this.game
-    const isDue = SessionState.get(scene, CombatSessionComponent)?.respawns.some(
+    const isDue = SessionState.get(scene, ReturningThingsComponent)?.things.some(
       ({ placementId }) => placementId === placement.id,
     )
     if (isDue || willBeRemovedByList(scene, placement.id)) return

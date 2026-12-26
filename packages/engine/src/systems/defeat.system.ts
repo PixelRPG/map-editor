@@ -14,6 +14,7 @@ import { InvulnerableUntilComponent } from '../components/invulnerable-until.com
 import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { type ReturningThing, ReturningThingsComponent } from '../components/returning-things.component.ts'
 import { StatsRuntimeComponent } from '../components/stats-runtime.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
@@ -69,7 +70,7 @@ const GRACE_MS = 2000
  * `heroGetsUp: true` in the settings of `combat-action`; the hero then stands
  * up on the spot. Only the hero this device plays: another player's is theirs.
  *
- * Stateless — the respawn queue lives on {@link CombatSessionComponent}.
+ * Stateless — who comes back lives on {@link ReturningThingsComponent}.
  */
 export class DefeatSystem extends System {
   public readonly systemType = SystemType.Update
@@ -107,7 +108,9 @@ export class DefeatSystem extends System {
       // The end of a run puts everybody back, so nobody is still due. The next
       // hero can be hurt from the start, and strike.
       SessionState.subscribe(scene, RuntimeModeComponent, (running) => {
-        if (!running) SessionState.unset(scene, CombatSessionComponent)
+        if (running) return
+        SessionState.unset(scene, CombatSessionComponent)
+        SessionState.unset(scene, ReturningThingsComponent)
       }),
     )
   }
@@ -122,20 +125,27 @@ export class DefeatSystem extends System {
     if (!scene) return
     if (!isRuntimeModeActive(scene)) return
 
-    const session = combatSession(scene)
-    if (session.respawns.length === 0) return
+    const away = SessionState.get(scene, ReturningThingsComponent)?.things ?? []
+    if (away.length === 0) return
 
-    const due = session.respawns.filter((entry) => entry.atMs <= session.nowMs && this.isFree(entry.placementId, scene))
+    const { nowMs } = combatSession(scene)
+    const due = away.filter((entry) => entry.atMs <= nowMs && this.isFree(entry.placementId, scene))
     if (due.length === 0) return
-    session.respawns = session.respawns.filter((entry) => !due.includes(entry))
+    this.setAway(
+      scene,
+      away.filter((entry) => !due.includes(entry)),
+    )
     for (const entry of due) this.respawn(entry.placementId, scene)
+  }
+
+  private setAway(scene: Scene, things: readonly ReturningThing[]): void {
+    SessionState.set(scene, new ReturningThingsComponent(things))
   }
 
   /** Pay out, drop, remove, and queue the comeback. */
   private defeatHostile(entity: Entity, scene: Scene): void {
     const hostile = entity.get(HostileComponent)
     if (!hostile) return
-    const session = combatSession(scene)
 
     const player = findPlayerActor(scene)?.id ?? null
     if (player !== null && hostile.expReward > 0) {
@@ -149,7 +159,8 @@ export class DefeatSystem extends System {
 
     const placementId = entity.get(PlacementIdComponent)?.id
     if (hostile.respawn && placementId) {
-      session.respawns.push({ placementId, atMs: session.nowMs + RESPAWN_MS })
+      const away = SessionState.get(scene, ReturningThingsComponent)?.things ?? []
+      this.setAway(scene, [...away, { placementId, atMs: combatSession(scene).nowMs + RESPAWN_MS }])
     }
     if (!hostile.respawn && placementId && !leaveRemovalToList(scene, placementId)) {
       this.events.emit(EngineEvent.THING_REMOVED, { placementId })
