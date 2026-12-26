@@ -15,6 +15,7 @@ import { CollabIdentityService } from '../services/collab-identity.service.ts'
 import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { PlayerOptionsService } from '../services/player-options.service.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
+import type { LoadedProject } from '../services/project-loader.ts'
 import { openWindow } from './application-window.probe.ts'
 import { presentTaskDialog } from './game/task-dialog.ts'
 import { JoinDialog } from './join-dialog.ts'
@@ -30,7 +31,7 @@ export { canReadNames, unnamedControls } from './unnamed-controls.probe.ts'
 export type Unnamed = Record<string, string[]>
 
 interface Parts {
-  _engineCtl: { engine: { excalibur: unknown } | null }
+  _loadedProject: LoadedProject | null
   _projects: { load(path: string): Promise<string>; remember(): void }
   _winActions: { activate_action(name: string, value: GLib.Variant | null): void }
   _game_view: Gtk.Widget & {
@@ -41,7 +42,11 @@ interface Parts {
     openTexts(code: string): void
   }
   _library_view: { objectsView: ObjectsView; tilesView: { _selectedSpriteId: number; _presentShapeEditor(): void } }
-  _scene_editor_view: { _openZoneSettings(id: string): void; _mapData: { zones: { id: string }[] } }
+  _scene_editor_view: {
+    populateFromProject(project: LoadedProject, sceneId: string): Promise<void>
+    _openZoneSettings(id: string): void
+    _mapData: { zones: { id: string }[] } | null
+  }
   _atlas_view: { _atlas: { selectedId: string | null } }
 }
 
@@ -102,11 +107,19 @@ const GAME_SECTIONS = [
   'about',
 ]
 
-/** Its canvas draws nothing here, but the lists beside it are filled. */
-async function mapIsOpen(parts: Parts): Promise<void> {
-  for (let i = 0; i < 100 && !parts._engineCtl.engine?.excalibur; i++) await pause(50)
+/**
+ * The lists beside the canvas are filled once the engine is up. Without a graphics card
+ * (CI) it gives up after 20 s, so they are filled here then. A map that is not there is an
+ * error, or its pages would be looked at empty and found in order.
+ */
+async function mapIsOpen(parts: Parts): Promise<{ zones: { id: string }[] }> {
+  const view = parts._scene_editor_view
+  for (let i = 0; i < 60 && !view._mapData; i++) await pause(50)
+  if (!view._mapData && parts._loadedProject) await view.populateFromProject(parts._loadedProject, MAP)
   await pause(500)
   settle()
+  if (!view._mapData) throw new Error(`The map ${MAP} did not open`)
+  return view._mapData
 }
 
 /** Every page of the window, the start page first. */
@@ -223,11 +236,10 @@ export async function unnamedInDialogs(): Promise<Unnamed> {
   await open('shape of a tile', () => tiles._presentShapeEditor())
 
   act('open-scene-by-id', MAP)
-  await mapIsOpen(parts)
+  const map = await mapIsOpen(parts)
   await open('music of a map', () => act('map-music'))
   await open('mood of a map', () => act('map-mood', ''))
-  const editor = parts._scene_editor_view
-  await open('zone', () => editor._openZoneSettings(editor._mapData.zones[0].id))
+  await open('zone', () => parts._scene_editor_view._openZoneSettings(map.zones[0].id))
   await open('door', () =>
     presentDoorTargetDialog(
       window,

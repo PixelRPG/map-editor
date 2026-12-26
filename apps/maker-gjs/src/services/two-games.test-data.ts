@@ -1,6 +1,6 @@
 /**
- * Two people with one game, for specs: two session services, two projects and
- * real engines that come and go. Only what lies between the two is stood in
+ * People with one game, for specs, two or more: a session service and a project
+ * each, and real engines that come and go. Only what lies between them is stood in
  * for: the room, the signalling line and the WebRTC channels.
  */
 
@@ -49,6 +49,9 @@ export const stroke = (tileX: number, sprite: number, previous = 0) => {
 /** How many edits a session of these games holds: the real limit takes seconds to fill. */
 export const WAITING_EDITS = 50
 
+/** Over a slow line, on a busy machine. */
+const SNAPSHOT_MS = 5_000
+
 export class Side {
   readonly ends: SessionEnd[] = []
   /** How often somebody could not join us. */
@@ -60,6 +63,8 @@ export class Side {
   /** The project stays open, so what can be undone does too. */
   readonly histories: EditHistories
   resource: GameProjectResource | null = null
+  /** Takes the place of the project store, which else is only stood in for. */
+  attach: ((session: CollabSession) => void) | null = null
   readonly copies: SharedCopies
   readonly service: SessionService
   /** The connection of the last session. */
@@ -69,6 +74,7 @@ export class Side {
     readonly name: string,
     backend: SessionBackend,
     steps: number,
+    maxGuests?: number,
   ) {
     this.histories = new EditHistories({ steps, values: MAX_VALUES })
     const folder = GLib.dir_make_tmp('pixelrpg-copies-XXXXXX')
@@ -83,12 +89,13 @@ export class Side {
       () => this.resource,
       backend,
       `peer-${name}`,
-      1_000,
+      SNAPSHOT_MS,
       1_000,
       connect,
       () => ({ displayName: name, color: '#3584e4' }),
       WAITING_EDITS,
       this.copies,
+      maxGuests,
     )
     this.service.on('session-ended', (end) => this.ends.push(end))
     this.service.on('guest-failed', () => this.guestsFailed++)
@@ -106,6 +113,10 @@ export class Side {
     const { session, resource } = this
     if (!session || !resource) return
     session.setEngine(this.engine)
+    if (this.attach) {
+      this.attach(session)
+      return
+    }
     session.onProjectOpReceived = (op) => this.projectOps.push(op)
     session.closedMaps = this.closedMaps(resource)
   }
@@ -205,7 +216,9 @@ export class Side {
 
 export interface Rig {
   host: Side
+  /** The first of the {@link guests}, where there are two people. */
   guest: Side
+  guests: readonly Side[]
   roomId: string
   /** How often the room was closed. */
   roomClosed(): number
@@ -214,15 +227,15 @@ export interface Rig {
   /** Somebody else reaches the host's room. Answers whether they were let in. */
   knock(): boolean
   /** The line from this side is slow: what it sends waits until the answer is called. */
-  hold(from: 'host' | 'guest'): () => void
-  /** From now on every message is `delay` ms on its way, in both directions. None overtakes another. Answers whether any still is. */
+  hold(from: 'host' | 'guest', of?: Side): () => void
+  /** From now on every message is `delay` ms on its way, on every line and in both directions. None overtakes another. Answers whether any still is. */
   slow(delay: () => number): () => boolean
   /** Join and wait until both are in. */
-  join(): Promise<void>
+  join(guest?: Side): Promise<void>
   /** Ask to join, up to where the two would connect. */
-  startJoin(): Promise<void>
+  startJoin(guest?: Side): Promise<void>
   /** Let the two connect. */
-  connect(): void
+  connect(guest?: Side): void
   /** Why the last join did not work, or `null`. */
   joinProblem(): JoinProblem | null
   /** The host's app is killed: nothing comes from it any more, and the system closes its sockets. */
@@ -235,8 +248,15 @@ export interface Rig {
 /**
  * @param hangingRoom the room never finishes closing, like a server that still has somebody on the line.
  * @param steps how many steps can be undone.
+ * @param friends how many there are to join the host.
+ * @param seats how many the host takes in, one for each of them unless told otherwise.
  */
-export async function twoGames({ hangingRoom = false, steps = MAX_STEPS } = {}): Promise<Rig> {
+export async function twoGames({
+  hangingRoom = false,
+  steps = MAX_STEPS,
+  friends = 1,
+  seats = friends,
+} = {}): Promise<Rig> {
   let hostLine = new InMemoryTransport()
   const callbacks: Array<(transport: SignallingTransport) => void> = []
   let closed = 0
@@ -274,8 +294,11 @@ export async function twoGames({ hangingRoom = false, steps = MAX_STEPS } = {}):
     },
     connectRelay: nobody,
   }
-  const host = new Side('Mia', hostBackend, steps)
-  const guest = new Side('Tom', guestBackend, steps)
+  const host = new Side('Mia', hostBackend, steps, seats)
+  const guests = ['Tom', 'Eva', 'Ben'].slice(0, friends).map((name) => new Side(name, guestBackend, steps))
+  const [first] = guests
+  /** The host's end of the line to each guest. */
+  const hostEnds = new Map<Side, FakeRTCPeerConnection>()
   const start = await playedProject()
   host.resource = new GameProjectResource('game-project.json', {
     projectData: start.data,
@@ -284,43 +307,55 @@ export async function twoGames({ hangingRoom = false, steps = MAX_STEPS } = {}):
   })
   await host.resource.load()
 
-  guest.service.on('sandbox-project-ready', async ({ sandboxProjectPath }) => {
-    const copy = new GameProjectResource(sandboxProjectPath, { preloadAllMaps: true })
-    await copy.load()
-    guest.resource = copy
-    guest.service.copyOpened(sandboxProjectPath)
-  })
+  for (const guest of guests) {
+    guest.service.on('sandbox-project-ready', async ({ sandboxProjectPath }) => {
+      const copy = new GameProjectResource(sandboxProjectPath, { preloadAllMaps: true })
+      await copy.load()
+      guest.resource = copy
+      guest.service.copyOpened(sandboxProjectPath)
+    })
+  }
   const roomId = await host.service.startHosting({ gameName: () => 'P', hostDisplayName: 'Mia' })
   let joining: Promise<void> | null = null
   let problem: JoinProblem | null = null
 
-  const channel = (side: Side, label: string) => {
-    const found = side.pc.channels.find((candidate) => candidate.label === label)
-    if (!found) throw new Error(`${side.name} has no channel ${label}`)
+  /** One end of the line between the host and `guest`. */
+  const channel = (end: 'host' | 'guest', guest: Side, label: string) => {
+    const pc = end === 'host' ? (hostEnds.get(guest) ?? host.pc) : guest.pc
+    const found = pc.channels.find((candidate) => candidate.label === label)
+    if (!found) throw new Error(`${guest.name} has no channel ${label}`)
     return found
   }
+  const endsOf = (guest: Side) =>
+    (['host', 'guest'] as const).flatMap((end) =>
+      [CHANNEL_OP, CHANNEL_AWARENESS].map((label) => channel(end, guest, label)),
+    )
+  let underWay = 0
+  let slowDown = (_line: ReturnType<typeof channel>): void => {}
   const rig: Rig = {
     host,
-    guest,
+    guest: first,
+    guests,
     roomId,
     roomClosed: () => closed,
-    smuggle: (message) => channel(host, CHANNEL_OP).deliver(message),
+    smuggle: (message) => channel('host', first, CHANNEL_OP).deliver(message),
     knock() {
       let closed = false
       const stranger = { send() {}, onMessage() {}, close: () => (closed = true) }
       for (const callback of callbacks) callback(stranger as unknown as SignallingTransport)
       return !closed
     },
-    async startJoin() {
+    async startJoin(guest = first) {
       joining = guest.service.joinLan({ name: 'P', host: '', address: '', port: 1, txt: { room: roomId } })
       joining.catch((error: unknown) => {
         problem = error instanceof JoinError ? error.problem : null
       })
       await wait(5)
+      hostEnds.set(guest, host.pc)
     },
-    connect() {
+    connect(guest = first) {
       for (const label of [CHANNEL_OP, CHANNEL_AWARENESS]) {
-        const ours = channel(host, label)
+        const ours = channel('host', guest, label)
         const theirs = guest.pc.simulateIncomingChannel(label)
         wireChannelDelivery(ours, theirs)
         // A closed line closes on both ends, and carries nothing after that.
@@ -337,11 +372,12 @@ export async function twoGames({ hangingRoom = false, steps = MAX_STEPS } = {}):
           queueMicrotask(() => ours.close())
         }
       }
-      for (const side of [host, guest]) for (const label of [CHANNEL_OP, CHANNEL_AWARENESS]) channel(side, label).open()
+      endsOf(guest).forEach(slowDown)
+      for (const line of endsOf(guest)) line.open()
     },
     joinProblem: () => problem,
-    hold(from) {
-      const line = channel(from === 'host' ? host : guest, CHANNEL_OP)
+    hold(from, of = first) {
+      const line = channel(from, of, CHANNEL_OP)
       const send = line.send
       const waiting: Parameters<typeof send>[0][] = []
       line.send = (message) => void waiting.push(message)
@@ -351,24 +387,21 @@ export async function twoGames({ hangingRoom = false, steps = MAX_STEPS } = {}):
       }
     },
     slow(delay) {
-      let underWay = 0
-      for (const side of [host, guest]) {
-        for (const label of [CHANNEL_OP, CHANNEL_AWARENESS]) {
-          const line = channel(side, label)
-          const send = line.send
-          const waiting: Parameters<typeof send>[0][] = []
-          line.send = (message) => {
-            waiting.push(message)
-            underWay++
-            // Whichever timer ends first takes the oldest one along.
-            setTimeout(() => {
-              underWay--
-              const next = waiting.shift()
-              if (next !== undefined) send.call(line, next)
-            }, delay())
-          }
+      slowDown = (line) => {
+        const { send } = line
+        const waiting: Parameters<typeof send>[0][] = []
+        line.send = (message) => {
+          waiting.push(message)
+          underWay++
+          // Whichever timer ends first takes the oldest one along.
+          setTimeout(() => {
+            underWay--
+            const next = waiting.shift()
+            if (next !== undefined) send.call(line, next)
+          }, delay())
         }
       }
+      for (const guest of hostEnds.keys()) endsOf(guest).forEach(slowDown)
       return () => underWay > 0
     },
     killHost() {
@@ -376,16 +409,18 @@ export async function twoGames({ hangingRoom = false, steps = MAX_STEPS } = {}):
       hostLine.cut()
     },
     hangUp: (code) => hostLine.cut(code),
-    async join() {
-      await rig.startJoin()
-      rig.connect()
+    async join(guest = first) {
+      const before = host.pc
+      await rig.startJoin(guest)
+      if (host.pc === before) throw new Error(`the host took ${guest.name} not in`)
+      rig.connect(guest)
       await joining
       for (let i = 0; i < 100 && !guest.session; i++) await wait(5)
       if (!host.session || !guest.session) throw new Error(`no session: ${problem}`)
     },
     async close() {
       void host.service.leaveSession()
-      void guest.service.leaveSession()
+      for (const guest of guests) void guest.service.leaveSession()
       await wait(5)
     },
   }

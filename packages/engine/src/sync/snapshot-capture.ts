@@ -45,15 +45,21 @@ export async function captureProjectSnapshot(
   const project = resource.data
   // As it is now: what is edited while the files are read is sent as an edit of its own.
   const record = copyRecord(project)
+  const lists = { maps: [...project.maps], spriteSets: [...project.spriteSets] }
   const copies = new Map([...resource.maps].map(([id, { mapData }]) => [id, copyOfMap(mapData)]))
+  const sheets = lists.spriteSets.flatMap(({ id, path }) => {
+    const data = resource.spriteSets.get(id)?.data
+    if (!data) console.warn(`[snapshot-capture] sprite-set "${id}" is not loaded and stays here`)
+    return data ? [{ id, path, data }] : []
+  })
   // Loaded already, but what lies elsewhere on this disk is not the project's to give away.
-  for (const { path } of [...project.maps, ...project.spriteSets]) {
+  for (const { path } of [...lists.maps, ...lists.spriteSets]) {
     const inside = projectPathFrom('', path)
     if (!inside || !files.holds(inside)) throw new Error(`"${path}" is not in the project folder and stays here`)
   }
   // What cannot be read here stays here: the other side then misses the same map or sheet, not the game.
   const maps = await Promise.all(
-    project.maps.map(async ({ id, path }) => {
+    lists.maps.map(async ({ id, path }) => {
       const copy =
         copies.get(id) ??
         (await resource.loadMap(id).then(
@@ -63,19 +69,14 @@ export async function captureProjectSnapshot(
       return copy ? [{ path, data: copy }] : []
     }),
   )
-  const unreadSheets = new Set(resource.missingPictures().map(({ spriteSetId }) => spriteSetId))
-
   const spriteSets: ProjectSnapshot['spriteSets'] = []
-  for (const ref of project.spriteSets) {
-    if (unreadSheets.has(ref.id) && !resource.spriteSets.has(ref.id)) continue
-    spriteSets.push(await captureSpriteSet(resource, files, ref))
-  }
+  for (const sheet of sheets) spriteSets.push(await captureSpriteSet(files, sheet))
 
   const skinPicture = await captureSkinPicture(resource, files)
   return {
     version: PROJECT_SNAPSHOT_VERSION,
     projectFilename: 'game-project.json',
-    project: { ...project, ...record },
+    project: { ...project, ...lists, ...record },
     maps: maps.flat(),
     spriteSets,
     ...(skinPicture ? { skinPicture } : {}),
@@ -111,18 +112,11 @@ async function captureSkinPicture(resource: GameProjectResource, files: ProjectF
  * One sprite-set entry: the descriptor and its picture, base64. A picture that
  * cannot be read, or lies outside the project, stays here: the other side then
  * has one picture too few instead of no game at all.
- *
- * Every set has to be loaded, which it is once the project is open, or known to be unreadable.
  */
 async function captureSpriteSet(
-  resource: GameProjectResource,
   files: ProjectFiles,
-  ref: { id: string; path: string },
+  { data, ...ref }: { id: string; path: string; data: SpriteSetData },
 ): Promise<ProjectSnapshot['spriteSets'][number]> {
-  const data = resource.spriteSets.get(ref.id)?.data
-  if (!data) {
-    throw new Error(`captureProjectSnapshot: sprite-set "${ref.id}" is in the project's list but not loaded`)
-  }
   const path = data.image?.path
   // Inside the descriptor, or on the web: there is no file to send.
   if (!path || /^(data|https?):/i.test(path)) return { path: ref.path, data, images: [] }

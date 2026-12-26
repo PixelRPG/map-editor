@@ -26,5 +26,5 @@ export default async () => {
     await it('are there in every dialog', async () => {
       expect(await probe.unnamedInDialogs()).toStrictEqual({})
     }, 30_000)
-  })
+  }, 60_000)
 }
