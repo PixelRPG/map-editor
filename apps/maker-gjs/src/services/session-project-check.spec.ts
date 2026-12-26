@@ -7,7 +7,12 @@ import { ProjectStore } from './project-store.ts'
 import type { ProjectStoreIo } from './project-store-persistence.ts'
 import { type Side, twoGames, wait } from './two-games.test-data.ts'
 
-const IO = { writeText: () => true, exists: () => true, readInFolder: () => null } as unknown as ProjectStoreIo
+const IO = {
+  writeText: () => true,
+  pathInFolder: (folder: string, path: string) => folder + path,
+  exists: () => true,
+  readInFolder: () => null,
+} as unknown as ProjectStoreIo
 /** A little longer than the quiet time before the host asks. */
 const ASKED = 3_400
 

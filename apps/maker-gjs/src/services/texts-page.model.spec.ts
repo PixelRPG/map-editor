@@ -81,6 +81,7 @@ async function open(locale = 'de', change: (data: GameProjectData) => void = () 
   await map.load()
   const files: string[] = []
   const store = new ProjectStore({
+    pathInFolder: (folder: string, path: string) => folder + path,
     writeText: (_path: string, contents: string) => {
       files.push(contents)
       return true

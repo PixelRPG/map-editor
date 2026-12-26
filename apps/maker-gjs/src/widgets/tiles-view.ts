@@ -188,6 +188,7 @@ export class TilesView extends Adw.Bin {
   private _announcedItemId = ''
 
   private _onCollisionChanged: ((spriteSetId: string, spriteId: number, preset: string) => void) | null = null
+  private _onBridgesChanged: ((spriteSetId: string, spriteIds: number[], on: boolean) => void) | null = null
   private _onCollisionsChanged: ((spriteSetId: string, spriteIds: number[], preset: string) => void) | null = null
   private _onShapesChanged: ((spriteSetId: string, spriteId: number, shapes: ColliderShape[]) => void) | null = null
   private _onSurfaceChanged: ((spriteSetId: string, spriteId: number, surface: string | null) => void) | null = null
@@ -293,6 +294,7 @@ export class TilesView extends Adw.Bin {
       clearTileSelection: () => this._clearTileSelection(),
       setCollision: (preset) => this._applyCollision(preset),
       setCollisions: (tileIds, preset) => this._applyCollisions(tileIds, preset),
+      setBridges: (tileIds, on) => this._applyBridges(tileIds, on),
       setSurface: (surface) => this._applySurface(surface),
       collectTiles: (tileIds) => this._collectTiles(tileIds),
       setWords: (text, shown) => this._applyWords(text, shown.split(', ')),
@@ -371,6 +373,7 @@ export class TilesView extends Adw.Bin {
   bindCallbacks(callbacks: {
     setCollision: (spriteSetId: string, spriteId: number, preset: string) => void
     setCollisions: (spriteSetId: string, spriteIds: number[], preset: string) => void
+    setBridges: (spriteSetId: string, spriteIds: number[], on: boolean) => void
     setShapes: (spriteSetId: string, spriteId: number, shapes: ColliderShape[]) => void
     setSurface: (spriteSetId: string, spriteId: number, surface: string | null) => void
     setTags: (spriteSetId: string, tags: ReadonlyMap<number, readonly string[]>) => void
@@ -380,6 +383,7 @@ export class TilesView extends Adw.Bin {
   }): void {
     this._onCollisionChanged = callbacks.setCollision
     this._onCollisionsChanged = callbacks.setCollisions
+    this._onBridgesChanged = callbacks.setBridges
     this._onShapesChanged = callbacks.setShapes
     this._onSurfaceChanged = callbacks.setSurface
     this._onTagsChanged = callbacks.setTags
@@ -575,7 +579,9 @@ export class TilesView extends Adw.Bin {
    * inspector describes ONE tile while the hatch covers the whole grid.
    */
   refreshTileCollision(): void {
-    this._detail?.setPaletteCollision(this._collisionFor(this._active?.id ?? null))
+    const id = this._active?.id ?? null
+    this._detail?.setPaletteCollision(this._collisionFor(id))
+    this._detail?.setBridges(this._bridgesOf(id))
   }
 
   /**
@@ -787,6 +793,7 @@ export class TilesView extends Adw.Bin {
     // kokiri-forest) instead of an arbitrary wrap.
     if (sheet) this._detail?.setPaletteFromSpriteSheet(sheet, this._collisionFor(id))
     else this._detail?.clearPalette()
+    this._detail?.setBridges(this._bridgesOf(id))
     this._refreshInspector()
   }
 
@@ -799,6 +806,11 @@ export class TilesView extends Adw.Bin {
     const entry = id ? this._spriteSets.find((s) => s.id === id) : null
     const sprites = entry?.resource.data?.sprites
     return sprites ? spriteSetCollisionRefs(sprites) : null
+  }
+
+  private _bridgesOf(id: string | null): number[] {
+    const sprites = this._spriteSets.find((s) => s.id === id)?.resource.data?.sprites ?? []
+    return sprites.filter(({ tileProperties }) => tileProperties?.carries).map((sprite) => sprite.id)
   }
 
   private _selectTile(tileId: number): void {
@@ -901,6 +913,13 @@ export class TilesView extends Adw.Bin {
     const id = this._editableTilesetId()
     if (!id || tileIds.length === 0) return
     this._onCollisionsChanged?.(id, tileIds, preset)
+  }
+
+  /** Without `tileIds` it is about the tile in the inspector. */
+  private _applyBridges(tileIds: number[] | null, on: boolean): void {
+    const id = this._editableTilesetId()
+    const ids = tileIds ?? (this._selectedSpriteId === null ? [] : [this._selectedSpriteId])
+    if (id && ids.length > 0) this._onBridgesChanged?.(id, ids, on)
   }
 
   /**

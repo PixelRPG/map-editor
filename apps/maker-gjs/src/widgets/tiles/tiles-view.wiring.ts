@@ -104,6 +104,7 @@ export interface TileEditingActions {
   selectTile(tileId: number): void
   clearTileSelection(): void
   setCollision(preset: string): void
+  setBridge(on: boolean): void
   setSurface(surface: string | null): void
   setWords(text: string, shown: string): void
   nextCollection(): void
@@ -120,6 +121,9 @@ export function wireTileEditing(scope: SignalScope, widgets: TileEditingWidgets,
   })
   scope.connect(widgets.inspector, 'collision-changed', (_i: TileInspector, preset: string) => {
     actions.setCollision(preset)
+  })
+  scope.connect(widgets.inspector, 'bridge-changed', (_i: TileInspector, on: boolean) => {
+    actions.setBridge(on)
   })
   // The inspector reports "no surface" as an empty string; the project data
   // records it as null.

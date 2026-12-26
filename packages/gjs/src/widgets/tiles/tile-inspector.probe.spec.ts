@@ -62,6 +62,15 @@ export default async () => {
       expect(report.inspectorMinPx).toBeLessThanOrEqual(probe.PHONE_INSPECTOR_PX)
     })
 
+    await it('shows whether a tile is a bridge, and tells only what somebody pressed', async () => {
+      expect(report.bridgeShown).toStrictEqual([
+        [true, true],
+        [false, true],
+        [false, false],
+      ])
+      expect(report.bridgesSaid).toStrictEqual([true, false])
+    })
+
     await it('marks a preset shape and leaves a custom one unmarked', async () => {
       expect(report.presetActiveName).toBe(probe.EXPECTED_PRESET)
       // Three widgets, one answer: the half must not stay lit next to a

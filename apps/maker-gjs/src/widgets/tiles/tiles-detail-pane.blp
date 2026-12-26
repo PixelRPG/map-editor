@@ -153,6 +153,12 @@ template $PixelRpgTilesDetailPane : Adw.Bin {
                 }
 
                 Adw.Toggle {
+                  name: "bridge";
+                  icon-name: "collision-bridge-symbolic";
+                  tooltip: _("Drag to mark tiles as bridges");
+                }
+
+                Adw.Toggle {
                   name: "words";
                   icon-name: "font-x-generic-symbolic";
                   tooltip: _("Collect tiles and say what they are");

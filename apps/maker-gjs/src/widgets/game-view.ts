@@ -170,6 +170,8 @@ export interface GameViewCallbacks {
   /** Give the hero what a fight needs; the window shows a toast with Undo. */
   giveHeroKit: () => void
   mendEnemies: () => void
+  /** Let the hero walk over the bridges of an older game; the window shows a toast with Undo. */
+  mendOldBridges: () => void
   /** Give a picture to all who have none; the window shows a toast with Undo. */
   givePictures: (kind: UnseenKind) => void
   /** Point the game at a different start map. */
@@ -690,6 +692,8 @@ export class GameView extends ResponsiveEditorView {
         return { title: _('Use the default colours'), press: () => this._callbacks?.useDefaultColours() }
       case 'hero-cannot-fight':
         return { title: _('Fix'), press: () => this._callbacks?.giveHeroKit() }
+      case 'old-bridges':
+        return { title: _('Fix'), press: () => this._callbacks?.mendOldBridges() }
       case 'half-enemy':
         return { title: _('Fix'), press: () => this._callbacks?.mendEnemies() }
       case 'system-off':

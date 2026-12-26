@@ -20,6 +20,7 @@ function controller() {
   new TilesController(view as unknown as Args[0], store as unknown as Args[1], cast, {
     reportDeleted: () => {},
     reportNamed: () => {},
+    reportBridges: () => {},
   })
   return { mapsChanged: (event: object) => heard.get('maps-changed')?.(event), counted, resource }
 }

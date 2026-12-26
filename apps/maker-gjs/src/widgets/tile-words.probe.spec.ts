@@ -4,6 +4,34 @@ import { describe, expect, it } from '@gjsify/unit'
 
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
+async function bridgeSpecs(probe: typeof import('./tile-words.probe.ts')) {
+  await describe('the bridge brush', async () => {
+    await it('shows the bridges, makes some of a stroke, and takes away where it starts on one', async () => {
+      const sheet = await probe.openSheet()
+      const had = sheet.bridges()
+      const [first, second] = sheet.tagged('tree')
+      expect(sheet.lit()).toStrictEqual([])
+      sheet.build()
+      expect(had.length).toBeGreaterThan(0)
+      expect(sheet.lit()).toStrictEqual(had)
+      sheet.stroke([first, second])
+      expect(sheet.lit()).toStrictEqual(sheet.bridges())
+      expect(sheet.lit().length).toBe(had.length + 2)
+      sheet.stroke([second, had[0]])
+      expect(sheet.bridged).toStrictEqual([
+        [[first, second], true],
+        [[second, had[0]], false],
+      ])
+      sheet.stop()
+      expect(sheet.lit()).toStrictEqual([])
+      sheet.tap(first)
+      sheet.pressBridge(false)
+      expect(sheet.bridged[2]).toStrictEqual([[first], false])
+      sheet.close()
+    })
+  })
+}
+
 export default async () => {
   await describe('the words of a tile', async () => {
     const probe = isGjs ? await import('./tile-words.probe.ts') : null
@@ -11,6 +39,7 @@ export default async () => {
       await it.skip('needs GJS + a display: somebody says what a tile is')
       return
     }
+    await bridgeSpecs(probe)
 
     await it('are shown in the language of the app and written on Enter', async () => {
       const sheet = await probe.openSheet()

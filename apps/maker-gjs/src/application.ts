@@ -4,6 +4,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
+import GLibUnix from 'gi://GLibUnix?version=2.0&optional'
 import { installDevtools } from '@gjsify/devtools'
 import applicationStyle from './application.css'
 import { APP_FILES, APPLICATION_ID, PACKAGE_VERSION, RESOURCES_PATH } from './constants.ts'
@@ -14,6 +15,7 @@ import { lookupAppSettings } from './services/app-settings.ts'
 import { playerIdentity } from './services/player-identity.ts'
 import { CoachMarksService } from './services/coach-marks.service.ts'
 import { PlayerOptionsService } from './services/player-options.service.ts'
+import { onEndSignal } from './services/end-signals.ts'
 import { EditorDefaultsService } from './services/editor-defaults.service.ts'
 import { type PixelrpgIntent, pickPixelrpgIntent } from './services/pixelrpg-url.ts'
 import { coerceThemePreference } from './services/theme-preference.ts'
@@ -146,7 +148,7 @@ export class Application extends Adw.Application {
     this.connect('startup', this.onStartup)
     this.connect('shutdown', () => {
       // Quitting ends the main loop without closing the windows first.
-      for (const window of this.get_windows()) if (window instanceof ApplicationWindow) window.saveOrTell()
+      this.saveAll()
       this.control?.unexport()
     })
     this.initActions()
@@ -154,6 +156,11 @@ export class Application extends Adw.Application {
 
   protected onStartup(): void {
     this.initStyles()
+    // There is nobody to ask any more, so what cannot be saved is lost, as with "Close anyway".
+    onEndSignal(GLibUnix?.signal_add, () => {
+      this.saveAll()
+      void this.quitForGood()
+    })
     // One Gio.Settings for every key; `null` (schema not found) makes
     // all three services fall back to in-memory values with a warning.
     const settings = lookupAppSettings()
@@ -227,6 +234,10 @@ export class Application extends Adw.Application {
     }
 
     Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+  }
+
+  private saveAll(): void {
+    for (const window of this.get_windows()) if (window instanceof ApplicationWindow) window.saveOrTell()
   }
 
   /** Quit once nothing speaks against it any more; ends a shared session, so ask before and not after. */

@@ -1,8 +1,9 @@
 import {
   type ColliderShape,
-  type CollisionPreset,
+  CollisionPreset,
   markedId,
   REQUIRED_ROLES,
+  isSpriteRefSolid,
   type SpriteSetData,
   type SpriteSetReference,
   tileCollisionForPreset,
@@ -108,6 +109,22 @@ export function writeTileSurface(def: SpriteSetData['sprites'][number], surface:
   def.tileProperties = Object.keys(next).length === 0 ? undefined : next
 }
 
+/**
+ * Say whether one walks on this picture instead of on what lies below it. A
+ * bridge that is a whole wall itself would carry nobody, so it becomes free;
+ * railings, which block a part of it, stay.
+ */
+export function writeTileBridge(def: SpriteSetData['sprites'][number], on: boolean): void {
+  const { carries: _carries, ...others } = def.tileProperties ?? {}
+  if (on && isSpriteRefSolid(def) && !def.colliders?.length) {
+    def.solid = false
+    delete others.walkable
+    delete others.swimmable
+  }
+  const next = on ? { ...others, carries: true } : others
+  def.tileProperties = Object.keys(next).length === 0 ? undefined : next
+}
+
 /** What saving a ground brush writes onto its tiles; an absent answer leaves every tile as it is. */
 export interface TerrainTileWrite {
   readonly spriteIds: readonly number[]
@@ -147,6 +164,7 @@ export function writeTileCollision(
   def.solid = collision.solid
   // A wall chosen by hand is a wall for a swimmer too.
   delete def.tileProperties?.swimmable
+  if (preset === CollisionPreset.Wall) writeTileBridge(def, false)
   if (collision.colliders) def.colliders = collision.colliders
   else delete def.colliders
 }

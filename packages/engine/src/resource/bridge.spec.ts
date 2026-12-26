@@ -151,6 +151,27 @@ export default async () => {
       expect([isWall(map), paint(PLANKS), paint()]).toStrictEqual([true, false, true])
     })
 
+    for (const plane of ['ground', 'hero'] as const) {
+      await it(`opens the water of an open map when its picture becomes one: ${plane}`, async () => {
+        const planks = SHEET.sprites.find(({ id }) => id === PLANKS)
+        if (!planks) throw new Error('no planks')
+        const { tileProperties } = planks
+        try {
+          planks.tileProperties = undefined
+          const map = cell(['ground', WATER], [plane, PLANKS])
+          map.ensureTileMaps()
+          const says = (properties: typeof tileProperties) => {
+            planks.tileProperties = properties
+            map.refreshTileSolidsForSpriteSet('s')
+            return isWall(map)
+          }
+          expect([isWall(map), says({ carries: true }), says(undefined)]).toStrictEqual([true, false, true])
+        } finally {
+          planks.tileProperties = tileProperties
+        }
+      })
+    }
+
     await it('follows the order of the layers', async () => {
       const map = cell(['ground', WATER], ['ground', PLANKS])
       map.ensureTileMaps()

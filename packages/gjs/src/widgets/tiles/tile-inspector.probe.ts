@@ -58,6 +58,10 @@ export interface TileInspectorReport {
   /** The marked preset with a hand-drawn shape — `null`, and the hint shown instead. */
   customActiveName: string | null
   customHintVisible: boolean
+  /** What somebody pressing the bridge switch is told to write; nothing for one the widget moved itself. */
+  bridgesSaid: boolean[]
+  /** The switch for: a bridge, another tile, no tile. */
+  bridgeShown: [active: boolean, sensitive: boolean][]
   /** Picking a half must leave no corner or whole-tile toggle lit. */
   litGroupsAfterPreset: number
 }
@@ -126,7 +130,21 @@ export function probeTileInspector(): TileInspectorReport {
   const litGroupsAfterPreset = groups.filter((group) => group.get_active_name() !== null).length
   inspector.setSprite(CUSTOM, null, { width: TILE_PX, height: TILE_PX })
 
+  window.present()
+  const bridgesSaid: boolean[] = []
+  inspector.connect('bridge-changed', (_i, on) => bridgesSaid.push(on))
+  const bridge = { ...HALF_BOTTOM, tileProperties: { carries: true } }
+  const bridgeShown = [bridge, HALF_BOTTOM, null].map((sprite): [boolean, boolean] => {
+    inspector.setSprite(sprite, null, { width: TILE_PX, height: TILE_PX })
+    return [inspector._bridge_row.get_active(), inspector._bridge_row.get_sensitive()]
+  })
+  inspector.setSprite(CUSTOM, null, { width: TILE_PX, height: TILE_PX })
+  inspector._bridge_row.set_active(true)
+  inspector._bridge_row.set_active(false)
+
   const result: TileInspectorReport = {
+    bridgesSaid,
+    bridgeShown,
     inspectorMinPx: inspector.measure(Gtk.Orientation.HORIZONTAL, -1)[0],
     groupMinPx,
     wrapNatPx: inspector._collision_wrap.measure(Gtk.Orientation.HORIZONTAL, -1)[1],

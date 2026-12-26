@@ -62,7 +62,7 @@ export class MapPersistenceController {
 
   constructor(
     private readonly host: MapPersistenceHost,
-    private readonly io: Pick<ProjectStoreIo, 'writeText'> = DEFAULT_PROJECT_STORE_IO,
+    private readonly io: Pick<ProjectStoreIo, 'writeText' | 'pathInFolder'> = DEFAULT_PROJECT_STORE_IO,
     private readonly delayMs = SAVE_DELAY_MS,
   ) {}
 

@@ -276,6 +276,7 @@ import {
   type TerrainTileWrite,
   uniqueIdFrom,
   withImagePath,
+  writeTileBridge,
   writeTileCollision,
   writeTerrainTiles,
   writeTileShapes,
@@ -1472,8 +1473,9 @@ export class ProjectStore {
 
   private _bringMapBack(reference: MapReference, mapData: MapData, index: number): boolean {
     const data = this.data
-    const paths = this._mapPaths(reference.id)
-    if (!data || !paths) return false
+    const { resource } = this
+    if (!data || !resource || !isPlainFilename(reference.id)) return false
+    const paths = mapPaths(resource.path, reference.id, reference.path)
     if (!writeMapData(this.io, paths.project, paths.file, mapData)) {
       this._events.emit('notice', { kind: 'map-save-failed' })
       return false
@@ -2659,6 +2661,36 @@ export class ProjectStore {
     }
   }
 
+  /** Make tiles bridges, or no bridges any more. `null` when nothing changed. */
+  setTileBridges(spriteSetId: string, spriteIds: readonly number[], on: boolean): UndoOffer | null {
+    return this.changeTiles(spriteSetId, spriteIds, (def) => writeTileBridge(def, on))
+  }
+
+  /** Change what tiles block or carry; the Undo takes back just that. `null` when nothing changed. */
+  changeTiles(
+    spriteSetId: string,
+    spriteIds: readonly number[],
+    change: (def: SpriteSetData['sprites'][number]) => void,
+  ): UndoOffer | null {
+    const resource = this.resource
+    const wanted = new Set(spriteIds)
+    const read = () =>
+      new Map(
+        (resource?.spriteSets.get(spriteSetId)?.data?.sprites ?? [])
+          .filter(({ id }) => wanted.has(id))
+          .map(({ id, solid, colliders, tileProperties }) => [id, { solid, colliders, tileProperties }]),
+      )
+    const before = read()
+    const state = () => JSON.stringify([...read()])
+    const was = state()
+    this._mutateSpriteTiles(spriteSetId, spriteIds, change)
+    if (state() === was) return null
+    return {
+      left: () => this.resource === resource && state(),
+      undo: () => this._mutateSpriteTiles(spriteSetId, spriteIds, (def) => Object.assign(def, before.get(def.id))),
+    }
+  }
+
   /**
    * Apply a closure to each named sprite definition in a sprite set, then
    * persist the descriptor JSON, broadcast the descriptor update, and
@@ -2695,7 +2727,9 @@ export class ProjectStore {
   }
 
   /**
-   * Where a map's file lives in the OPEN project — `null` when no
+   * Where a map's file lives in the OPEN project, by the project's own word if
+   * it knows the map: the maps' other writer, `MapPersistenceController`, goes
+   * by that too, and a map must not get a second file. `null` when no
    * project is open or the id could escape `maps/`. The one gate every
    * filesystem path for a (possibly peer-supplied) map id passes
    * through.
@@ -2703,7 +2737,7 @@ export class ProjectStore {
   private _mapPaths(id: string): MapPaths | null {
     const resource = this.resource
     if (!resource || !isPlainFilename(id)) return null
-    return mapPaths(resource.path, id)
+    return mapPaths(resource.path, id, resource.data?.maps?.find((map) => map.id === id)?.path)
   }
 
   /**
@@ -2717,7 +2751,8 @@ export class ProjectStore {
   private _commitNewMap(name: string, build: (id: string, slot: { x: number; y: number }) => MapData): string | null {
     const data = this.data
     if (!data) return null
-    const taken = new Set((data.maps ?? []).map((m) => m.id))
+    const files = (data.maps ?? []).map((m) => GLib.path_get_basename(m.path).replace(/\.json$/, ''))
+    const taken = new Set([...(data.maps ?? []).map((m) => m.id), ...files])
     const id = uniqueMapId(name, taken, this.idMark())
     const paths = this._mapPaths(id)
     if (!paths) return null
@@ -2736,15 +2771,16 @@ export class ProjectStore {
 
   /**
    * Drop a map everywhere it is held — reference, live resource entry,
-   * `maps/<id>.json` — then persist and notify. Shared by the local
+   * its file — then persist and notify. Shared by the local
    * {@link removeMap} and the inbound `__project/map.remove`, so both
    * paths leave exactly the same state behind. Returns whether anything
    * was removed; does NOT broadcast (the local caller does).
    */
   private _applyMapRemoval(mapId: string, byPeer = false): boolean {
     const data = this.data
-    if (!data || !applyMapRemove(data, mapId)) return false
+    // The reference that names the file goes with the map.
     const paths = this._mapPaths(mapId)
+    if (!data || !applyMapRemove(data, mapId)) return false
     if (paths) deleteMapFile(this.io, paths)
     this.resource?.maps.delete(mapId)
     this._persistProject()
@@ -2753,7 +2789,7 @@ export class ProjectStore {
   }
 
   /**
-   * Write one map back to `maps/<id>.json`. Best-effort, like the
+   * Write one map back to its file. Best-effort, like the
    * project file: a failed write toasts but the in-memory map stays
    * changed, so the UI doesn't snap back on a transient disk error.
    */

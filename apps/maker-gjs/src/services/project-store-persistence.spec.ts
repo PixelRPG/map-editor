@@ -1,11 +1,18 @@
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it } from '@gjsify/unit'
-import { type GameProjectData, GameProjectFormat, type MapData, MapFormat, type SpriteSetData } from '@pixelrpg/engine'
+import {
+  type GameProjectData,
+  GameProjectFormat,
+  isProjectRelativePath,
+  type MapData,
+  MapFormat,
+  type SpriteSetData,
+} from '@pixelrpg/engine'
 
 import {
   deleteMapFile,
   deleteSpriteSetFiles,
-  isInProject,
+  isMapFileOf,
   mapPaths,
   type ProjectStoreIo,
   spriteSetPaths,
@@ -32,6 +39,7 @@ function makeIo(ok = true) {
     copy: () => ok,
     readBinary: () => null,
     exists: () => false,
+    pathInFolder: (folder, path) => (isProjectRelativePath(path) ? `${folder}${path}` : null),
     readInFolder: () => null,
     addInFolder: () => ok,
     regrownSheet: () => null,
@@ -148,14 +156,21 @@ export default async () => {
   })
 
   await describe('writeMapData', async () => {
-    await it('writes nothing outside the project folder', async () => {
+    await it('writes nothing outside the project folder, nor over the project itself', async () => {
       const io = makeIo()
       const project = '/tmp/proj/game-project.json'
-      for (const file of ['/tmp/x.json', '/tmp/proj2/x.json', '/tmp/proj/../x.json', 'maps/x.json', '/tmp/proj/']) {
-        expect(isInProject(project, file)).toBe(false)
+      for (const file of [
+        '/tmp/x.json',
+        '/tmp/proj2/x.json',
+        '/tmp/proj/../x.json',
+        'maps/x.json',
+        '/tmp/proj/',
+        project,
+      ]) {
+        expect(isMapFileOf(io, project, file)).toBe(false)
         expect(writeMapData(io, project, file, mapData())).toBe(false)
       }
-      expect(isInProject(project, '/tmp/proj/worlds/deep/x.json')).toBe(true)
+      expect(isMapFileOf(io, project, '/tmp/proj/worlds/deep/x.json')).toBe(true)
       expect(io.writes).toHaveLength(0)
     })
 

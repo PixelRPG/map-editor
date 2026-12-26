@@ -3,7 +3,6 @@ import {
   type EntityDefinition,
   type GameProjectData,
   GameProjectFormat,
-  isProjectRelativePath,
   type MapData,
   MapFormat,
   type SpriteSetData,
@@ -14,6 +13,7 @@ import {
   copyFile,
   deleteFile,
   fileExists,
+  pathInFolder,
   readBinaryFile,
   readFileInFolder,
   writeBinaryFile,
@@ -38,7 +38,8 @@ export interface ProjectStoreIo {
   readBinary: typeof readBinaryFile
   remove: typeof deleteFile
   exists: typeof fileExists
-  /** The two below take a path in the project folder and never follow a link out of it. */
+  /** The three below take a path in the project folder and never follow a link out of it. */
+  pathInFolder: typeof pathInFolder
   readInFolder: typeof readFileInFolder
   addInFolder: typeof addFileInFolder
   regrownSheet: typeof regrownSheet
@@ -52,6 +53,7 @@ export const DEFAULT_PROJECT_STORE_IO: ProjectStoreIo = {
   readBinary: readBinaryFile,
   remove: deleteFile,
   exists: fileExists,
+  pathInFolder,
   readInFolder: readFileInFolder,
   addInFolder: addFileInFolder,
   regrownSheet,
@@ -110,51 +112,56 @@ export function projectFile(projectPath: string, path: string): string {
 
 /** Where a project map's file lives, and how `game-project.json` refers to it. */
 export interface MapPaths {
-  /** Project-relative reference path (`./maps/<id>.json`) — what `MapReference.path` carries. */
+  /** Project-relative reference path, what `MapReference.path` carries. */
   referencePath: string
-  /** Absolute path of `maps/<id>.json`. */
+  /** The absolute path of the file. */
   file: string
   /** The project file they belong to. */
   project: string
 }
 
 /**
- * Locate a map's file next to the project's `game-project.json`.
- * Callers that pass a PEER-supplied id must gate on
- * {@link isPlainFilename} first — this builder does not validate.
+ * Where a map's file lives: where `named`, the project's own reference to it,
+ * says, and `maps/<id>.json` for a new one. Callers that pass a PEER-supplied
+ * id must gate on {@link isPlainFilename} first — this builder does not validate.
  */
-export function mapPaths(projectPath: string, id: string): MapPaths {
-  const mapDir = GLib.build_filenamev([GLib.path_get_dirname(projectPath), 'maps'])
+export function mapPaths(projectPath: string, id: string, named?: string): MapPaths {
+  const referencePath = named ?? `./maps/${id}.json`
+  const path = GLib.build_filenamev([GLib.path_get_dirname(projectPath), referencePath])
   return {
-    referencePath: `./maps/${id}.json`,
-    file: GLib.build_filenamev([mapDir, `${id}.json`]),
+    referencePath,
+    file: GLib.canonicalize_filename(path, null) ?? path,
     project: projectPath,
   }
 }
 
-/** Whether `file` lies in the folder of the project at `projectPath`. */
-export function isInProject(projectPath: string, file: string): boolean {
+/**
+ * Whether `file` is one a map of the project at `projectPath` may have: a
+ * `.json` in its folder, not behind a link, and not the project file itself.
+ */
+export function isMapFileOf(io: Pick<ProjectStoreIo, 'pathInFolder'>, projectPath: string, file: string): boolean {
   const folder = projectPath.slice(0, projectPath.lastIndexOf('/') + 1)
-  return file.startsWith(folder) && isProjectRelativePath(file.slice(folder.length))
+  if (!file.startsWith(folder) || file === projectPath || !file.endsWith('.json')) return false
+  return io.pathInFolder(folder, file.slice(folder.length)) !== null
 }
 
 /**
  * Serialise a map back to its file. A map's place is read from the project
- * file, which may be somebody else's, so one outside the project folder is
- * refused here again. Returns `false` when it was, when the
+ * file, which may be somebody else's, so one outside the project folder
+ * or behind a link is refused here again. Returns `false` when it was, when the
  * write failed or the data did not survive `MapFormat.validate` — same
  * two-outcome contract as {@link writeProjectData}, so the create path
  * can write-then-commit: a map that cannot be saved is never
  * registered in `game-project.json` and never broadcast.
  */
 export function writeMapData(
-  io: Pick<ProjectStoreIo, 'writeText'>,
+  io: Pick<ProjectStoreIo, 'writeText' | 'pathInFolder'>,
   projectPath: string,
   filePath: string,
   data: MapData,
 ): boolean {
-  if (!isInProject(projectPath, filePath)) {
-    console.warn('[project-store-persistence] A map outside its project is not written:', filePath)
+  if (!isMapFileOf(io, projectPath, filePath)) {
+    console.warn('[project-store-persistence] This is no file for a map of the project, not written:', filePath)
     return false
   }
   try {
@@ -166,12 +173,12 @@ export function writeMapData(
 }
 
 /**
- * Delete a project map's `maps/<id>.json`. Best-effort — a failed
- * delete doesn't abort the in-memory removal (the reference is gone
+ * Delete a project map's file, and never another one. Best-effort — a
+ * failed delete doesn't abort the in-memory removal (the reference is gone
  * either way; an orphaned file is harmless).
  */
 export function deleteMapFile(io: ProjectStoreIo, paths: MapPaths): void {
-  io.remove(paths.file)
+  if (isMapFileOf(io, paths.project, paths.file)) io.remove(paths.file)
 }
 
 /** How {@link writeProjectData} went. */

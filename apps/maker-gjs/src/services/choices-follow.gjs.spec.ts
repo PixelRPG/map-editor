@@ -30,7 +30,11 @@ function open() {
     spriteSets: [],
     entityLibrary: [granny],
   }
-  const io = { writeText: () => true, exists: () => false } as unknown as ProjectStoreIo
+  const io = {
+    writeText: () => true,
+    pathInFolder: (folder: string, path: string) => folder + path,
+    exists: () => false,
+  } as unknown as ProjectStoreIo
   const store = new ProjectStore(io)
   const lists: Record<'things' | 'cast', ComponentRefOptions> = { things: {}, cast: {} }
   const quiet = { connect: () => 0, setTemplates() {}, setItems() {}, setObjects() {}, setComponentRegistry() {} }
