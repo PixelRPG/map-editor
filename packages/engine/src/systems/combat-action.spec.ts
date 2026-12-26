@@ -258,13 +258,12 @@ export default async () => {
       expect(slime.get(StatsRuntimeComponent)?.hp).toBe(2)
     })
 
-    await it('misses what is behind it', async () => {
-      // The swing box starts at the hero's edge and runs along the
-      // facing, so a slime standing behind is untouched however close.
+    await it('turns round to what is behind it', async () => {
+      // Who walks away from it still misses: `engine/fight-in-a-run.spec.ts`.
       const { swing, slime, tick } = rig({ heroFacing: 'left', hostileHp: 3 })
       tick()
       swing()
-      expect(slime.get(StatsRuntimeComponent)?.hp).toBe(3)
+      expect(slime.get(StatsRuntimeComponent)?.hp).toBe(2)
     })
 
     await it('misses what is out of reach, and reaches it with a longer weapon', async () => {
