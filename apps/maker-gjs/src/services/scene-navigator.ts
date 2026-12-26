@@ -28,6 +28,8 @@ export interface SceneNavigatorContext {
    * would make the OSD lie about what is on screen.
    */
   followScene(scene: SampleScene): void
+  /** The map that is open is called something else by now, maybe by a friend: only its name is new. */
+  sceneRenamed(scene: SampleScene): void
   /** Bring up (or reuse) the engine for `sceneId`; rejects on failure. */
   ensureEngineForMap(projectPath: string, sceneId: string): Promise<void>
   /** A fresh engine is live — re-push window state, attach a waiting session. */
@@ -72,7 +74,10 @@ export class SceneNavigator {
   }
 
   setScenes(scenes: readonly SampleScene[]): void {
+    const shown = this._currentSceneId === null ? null : this.getScene(this._currentSceneId)
     this._scenesById = new Map(scenes.map((s) => [s.id, s]))
+    const now = shown && this.getScene(shown.id)
+    if (now && now.name !== shown.name) this.ctx.sceneRenamed(now)
   }
 
   /** The map is gone: nothing may ask for it any more. */

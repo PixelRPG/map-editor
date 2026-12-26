@@ -689,6 +689,7 @@ export class ApplicationWindow
       this._scene_editor_view.setScene(scene)
       this._broadcastPlace()
     },
+    sceneRenamed: (scene) => this._scene_editor_view.nameScene(scene),
     followScene: (scene) => {
       this._scene_editor_view.followScene(scene)
       this._broadcastPlace()

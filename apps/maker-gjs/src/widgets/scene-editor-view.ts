@@ -1641,8 +1641,7 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /** Header title + the floating chips. */
   setScene(scene: SampleScene): void {
-    this.sceneName = scene.name
-    this._editor.mapName = scene.name
+    this.nameScene(scene)
     this._editor.setZoom(1)
     // The caption stays empty until the first pointer-move arrives over
     // the canvas — see `setCursorTile`. Writing `0, 0` here would stick
@@ -1660,9 +1659,14 @@ export class SceneEditorView extends ResponsiveEditorView {
    * looking at.
    */
   followScene(scene: SampleScene): void {
-    this.sceneName = scene.name
-    this._editor.mapName = scene.name
+    this.nameScene(scene)
     this._editor.setCursorTile(null, null)
+  }
+
+  /** The name of the map in the header and on the canvas, and nothing else. */
+  nameScene({ name }: SampleScene): void {
+    this.sceneName = name
+    this._editor.mapName = name
   }
 
   /**
