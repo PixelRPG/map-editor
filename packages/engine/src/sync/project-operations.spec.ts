@@ -76,6 +76,7 @@ import {
   type SpriteSetAddPayload,
   SpriteSetAddReassembler,
 } from './project-operations.ts'
+import { ValueOrder } from './project-values.ts'
 
 function spriteSetData(id: string, _imageBase64Len = 8): SpriteSetData {
   return {
@@ -797,6 +798,23 @@ export default async () => {
         'water Water',
       ])
       expect(applySpriteSetUpdate(merged, payload)).toStrictEqual(merged)
+    })
+
+    await it('leaves the sheet the id its own file has', async () => {
+      const [local, data] = [spriteSetData('land'), { ...spriteSetData('terrain'), name: 'Meadow' }]
+      const { payload } = createSpriteSetUpdateOp({ peerId: 'p', seq: 0, data })
+      const { id, name } = applySpriteSetUpdate(local, payload)
+      expect([id, name]).toStrictEqual(['land', 'Meadow'])
+    })
+
+    await it('does so for a guest whose own edit of the sheet is still on its way', async () => {
+      const [file, before] = [spriteSetData('land'), spriteSetData('terrain')]
+      const order = new ValueOrder(true)
+      order.sent(createSpriteSetUpdateOp({ peerId: 'g', seq: 0, data: { ...before, name: 'Ours' }, before }))
+      const data = { ...before, sprites: [{ ...before.sprites[0], solid: true }, ...before.sprites.slice(1)] }
+      const theirs = { ...createSpriteSetUpdateOp({ peerId: 'h', seq: 0, data, before }), seen: 0 }
+      const { id, name, sprites } = order.receive({ ...file, name: 'Ours' }, theirs) as SpriteSetData
+      expect([id, name, sprites[0].solid]).toStrictEqual(['land', 'Ours', true])
     })
 
     await it('keeps the new pictures of both when two people add some in the same moment', async () => {

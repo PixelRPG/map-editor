@@ -45,6 +45,14 @@ export default async () => {
       }
     })
 
+    await it('gives several guests numbers of their own, and none of the host', async () => {
+      for (const count of [1, 2, 5, 8]) {
+        const all = (['host', 0, 1, 2, 3] as const).flatMap((turn) => freePictureIds(sheet(4, count), 5, turn))
+        expect(new Set(all).size).toBe(25)
+        expect(Math.min(...all) >= count).toBe(true)
+      }
+    })
+
     await it('widens a cell by an even number of pixels, and never narrows it', async () => {
       expect([25, 26, 12].map((width) => grownSheet(sheet(1, 1), [1], width).spriteWidth)).toStrictEqual([26, 26, 20])
     })

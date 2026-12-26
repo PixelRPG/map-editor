@@ -499,10 +499,10 @@ export class ProjectStore {
   /** Host only: what came by the line `from` is in our game now, and the other guests get it in this place of the order. */
   private _passOn(op: ProjectOp, from: string | undefined): void {
     if (from === undefined) return
-    this._session?.passOn?.(from, ({ peerId, seq, to = '' }) => {
+    this._session?.passOn?.(from, ({ peerId, seq, to = '', by }) => {
       const knew = this._order(from).firstUnseen(op, to)
       const { knew: _, ...edit } = op
-      const passed = { ...edit, peerId, seq, by: op.peerId, ...(knew === undefined ? {} : { knew }) } as ProjectOp
+      const passed = { ...edit, peerId, seq, by: by ?? op.peerId, ...(knew === undefined ? {} : { knew }) } as ProjectOp
       return this._order(to).sent(passed, { line: from, seq: op.seq })
     })
   }
@@ -2119,7 +2119,7 @@ export class ProjectStore {
     const paths = this._spriteSetPaths(id)
     const bytes = paths && this.io.readBinary(paths.image)
     const data = this.resource?.spriteSets.get(id)?.data
-    if (data && bytes) broadcastSpriteSetAdd(this._session, data, GLib.base64_encode(asPng(bytes)))
+    if (data && bytes) broadcastSpriteSetAdd(this._session, { ...data, id }, GLib.base64_encode(asPng(bytes)))
     // Their maps lost the sheet's name with it.
     for (const { id: mapId, spriteSets = [] } of this.mapDatas()) {
       const without = spriteSets.filter((ref) => ref.id !== id)
@@ -2340,8 +2340,7 @@ export class ProjectStore {
   ): Promise<readonly number[] | null> {
     const before = this.resource?.spriteSets.get(spriteSetId)?.data
     if (!before) return null
-    const turn = this._session ? (this._session.isGuest ? 'guest' : 'host') : null
-    const ids = freePictureIds(before, pictures.length, turn)
+    const ids = freePictureIds(before, pictures.length, this._session?.pictureTurn ?? null)
     const width = Math.max(...pictures.map(({ png }) => pngSize(png)?.width ?? 0))
     const next = draftSpriteSetData(grownSheet(before, ids, width))
     if (edit(next, new Map(pictures.map(({ id }, i) => [id, ids[i]]))) === false) return null
@@ -2356,7 +2355,7 @@ export class ProjectStore {
       return null
     }
     const sent = added.map(({ id, png }) => ({ id, imageBase64: bytesToBase64(png) }))
-    broadcastSpriteSetUpdate(this._out, next, before, sent)
+    broadcastSpriteSetUpdate(this._out, spriteSetId, { data: next, before, pictures: sent })
     await this._reloadPictures(spriteSetId)
     return ids
   }
@@ -2544,7 +2543,7 @@ export class ProjectStore {
       // Without its picture there is no way back.
       left: () => data !== undefined && !!image && this.resource === resource && !this._isListed(id),
       undo: () => {
-        if (data && image) void this._bringSheetBack(data, image, onMaps)
+        if (data && image) void this._bringSheetBack({ ...data, id }, image, onMaps)
       },
     }
   }
@@ -3003,7 +3002,7 @@ export class ProjectStore {
     const engineSet = this.resource?.spriteSets.get(spriteSetId)
     const before = engineSet?.data
     if (!before || !this._commitSpriteSet(spriteSetId, next)) return false
-    broadcastSpriteSetUpdate(this._out, engineSet.data ?? before, before)
+    broadcastSpriteSetUpdate(this._out, spriteSetId, { data: engineSet.data ?? before, before })
     return true
   }
 

@@ -407,7 +407,7 @@ export class AwarenessManager {
         this.updatePeer(payload.peerId, { selection: payload.selection })
         return
       case 'leave':
-        this.peers.delete(payload.peerId)
+        if (!this.peers.delete(payload.peerId)) return
         this.tellRecoloured(this.shareColours())
         this.emit('peer-left', { peerId: payload.peerId })
         return

@@ -126,13 +126,9 @@ export class MapFormat {
       if (message) throw new MapValidationError(message, 'origin', data.origin)
     }
 
-    // Validate layers
+    // None at all is a map as well: two people can delete the last two layers in one moment.
     if (!Array.isArray(data.layers)) {
       throw new MapValidationError('Layers must be an array', 'layers', data.layers)
-    }
-
-    if (data.layers.length === 0) {
-      throw new MapValidationError('Map must have at least one layer', 'layers')
     }
 
     data.layers.forEach((layer, index) => {

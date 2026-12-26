@@ -32,7 +32,7 @@
 
 import { createConnection } from 'node:net'
 import { describe, expect, it, on } from '@gjsify/unit'
-import type { SignallingMessage, SignallingTransport } from '@pixelrpg/engine'
+import { LINE_BUSY_CODE, type SignallingMessage, type SignallingTransport } from '@pixelrpg/engine'
 
 import { connectLanJoinerTransport, startLanHostServer } from './lan-signalling.ts'
 import { roomKey, roomPass } from './session-advertisement.ts'
@@ -218,33 +218,25 @@ export default async () => {
       })
     })
 
-    await it('a second joiner is rejected (host accepts only one peer)', async () => {
-      let firstTransport: unknown = null
-      const server = await startLanHostServer({
-        port: 0,
-        onPeerConnected: (t) => {
-          if (firstTransport === null) firstTransport = t
-        },
-      })
+    await it('has a line for everybody, and tells whom the session does not take why', async () => {
+      const lines: SignallingTransport[] = []
+      const server = await startLanHostServer({ port: 0, onPeerConnected: (line) => lines.push(line) })
       try {
         const first = await connectLanJoinerTransport(server.address.host, server.address.port)
-        await waitFor(() => firstTransport !== null)
-
-        // Second connection: the host-side onConnection handler
-        // closes immediately with 1013 (host-busy). The joiner's
-        // WebSocket emits close → our wrapper marks `closed = true`
-        // and silently drops further sends. From the joiner's
-        // perspective the connect resolves (handshake completed)
-        // but the channel is already dead.
         const second = await connectLanJoinerTransport(server.address.host, server.address.port)
-        // Give the host-side close a tick to propagate.
-        await waitFor(() => false, 100)
-        // No assertion needed — the goal is "the host doesn't fall
-        // over when a second peer arrives". A future PR could
-        // surface the host-busy close code to the joiner UI.
-
+        await waitFor(() => lines.length === 2)
+        let code = 0
+        second.onClose?.((why) => {
+          code = why
+        })
+        lines[1].close(LINE_BUSY_CODE)
+        await waitFor(() => code !== 0)
+        expect(code).toBe(LINE_BUSY_CODE)
+        const heard: string[] = []
+        lines[0].onMessage(({ type }) => heard.push(type))
+        first.send({ type: 'bye' })
+        expect(await waitFor(() => heard.length > 0)).toBe(true)
         first.close()
-        second.close()
       } finally {
         await server.close()
       }

@@ -6,15 +6,25 @@
 
 import type { SpriteSetData } from '../types/data/index.ts'
 
-/** Which numbers one of two people takes, so that both can add a picture in the same moment. */
-export type PictureTurn = 'host' | 'guest' | null
+/**
+ * Which numbers one of several people takes, so that all can add a picture in
+ * the same moment: the host the even ones, a guest the odd ones. Several guests
+ * share those by the number of their seat (`ProjectSnapshot.seat`).
+ */
+export type PictureTurn = 'host' | 'guest' | number | null
 
-/** The numbers for `count` more pictures of `sheet`. Alone the next ones, in a session every other one. */
+/** One more than a table has places for guests: somebody may come back while their old line is still there. */
+const SEATS = 4
+
+/** The numbers for `count` more pictures of `sheet`. Alone the next ones, in a session only one's own. */
 export function freePictureIds({ sprites, columns }: SpriteSetData, count: number, turn: PictureTurn = null): number[] {
   const start = sprites.reduce((next, { id, col, row }) => Math.max(next, id + 1, row * columns + col + 1), 0)
   if (turn === null) return Array.from({ length: count }, (_, i) => start + i)
-  const first = start % 2 === (turn === 'host' ? 0 : 1) ? start : start + 1
-  return Array.from({ length: count }, (_, i) => first + 2 * i)
+  const isSeated = typeof turn === 'number'
+  const step = isSeated ? 2 * SEATS : 2
+  const at = isSeated ? 2 * (turn % SEATS) + 1 : turn === 'host' ? 0 : 1
+  const first = start + ((at - (start % step) + step) % step)
+  return Array.from({ length: count }, (_, i) => first + step * i)
 }
 
 /**

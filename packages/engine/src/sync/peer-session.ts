@@ -7,6 +7,7 @@ import { peerLog } from './peer-debug.ts'
 import { PeerPulse } from './peer-pulse.ts'
 import { PendingIceBuffer } from './pending-ice-buffer.ts'
 import { resolveRtcFactory } from './rtc-factory.ts'
+import { SendBacklog } from './send-backlog.ts'
 import {
   CHANNEL_AWARENESS,
   CHANNEL_OP,
@@ -18,6 +19,7 @@ import {
   SignallingClosedError,
   type SignallingMessage,
   type SignallingTransport,
+  TOO_SLOW,
 } from './types.ts'
 
 export interface PeerSessionOptions {
@@ -44,12 +46,21 @@ export interface PeerSessionOptions {
   disconnectGraceMs?: number
   /** Time between two signs of life, 1 s unless a test wants it faster. See {@link PeerPulse}. */
   pulseMs?: number
+  /**
+   * Let go of a peer with more than this waiting for them that does not get
+   * less, see {@link SendBacklog}. Without it nobody is let go.
+   */
+  maxBacklogBytes?: number
 }
 
 /** Default grace before a transient `disconnected` becomes a hard close. */
 const DEFAULT_DISCONNECT_GRACE_MS = 5_000
 
 const DEFAULT_PULSE_MS = 1_000
+/** Beats in which a pile that is too big has to get smaller. */
+const BACKLOG_BEATS = 15
+/** Without a word in so many beats nobody is taken to be there, when somebody else asks for the place. */
+const ANSWER_BEATS = 3
 /** The sign of life. Travels with the ops and stays in here. */
 const PULSE_KIND = '__pulse'
 
@@ -115,6 +126,7 @@ export class PeerSession {
   private readonly pendingIce = new PendingIceBuffer()
   private readonly disconnectGrace: DisconnectGrace
   private readonly pulse: PeerPulse
+  private readonly backlog: SendBacklog | null
   private readonly parts = new ChunkReassembler<unknown>(PART_LIMITS)
   private bigOps = 0
 
@@ -124,6 +136,13 @@ export class PeerSession {
     this.disconnectGrace = new DisconnectGrace(opts.disconnectGraceMs ?? DEFAULT_DISCONNECT_GRACE_MS, () =>
       this.onDisconnectGraceElapsed(),
     )
+    this.backlog = opts.maxBacklogBytes
+      ? new SendBacklog({
+          maxBytes: opts.maxBacklogBytes,
+          looks: BACKLOG_BEATS,
+          onStuck: () => this.close(TOO_SLOW),
+        })
+      : null
     this.pulse = new PeerPulse({
       beatMs: opts.pulseMs ?? DEFAULT_PULSE_MS,
       send: () => this.sendPulse(),
@@ -427,7 +446,9 @@ export class PeerSession {
   }
 
   private sendPulse(): void {
-    if (this.opChannel?.readyState === 'open') this.opChannel.send(JSON.stringify({ kind: PULSE_KIND }))
+    if (this.opChannel?.readyState !== 'open') return
+    this.opChannel.send(JSON.stringify({ kind: PULSE_KIND }))
+    this.backlog?.look(this.opChannel.bufferedAmount)
   }
 
   /** Once connected, nothing travels on this line any more, but it is cut at once when the other app is gone. */
@@ -477,6 +498,12 @@ export class PeerSession {
   /** Whether the other side is out of reach right now, though the session goes on. */
   isReconnecting(): boolean {
     return this.linkDown || this.quiet
+  }
+
+  /** Whether the app on the other side is still there: asks nothing, only listens for a sign of life. */
+  isAnswering(): Promise<boolean> {
+    if (this.state !== 'connected') return Promise.resolve(!this.closed)
+    return this.pulse.isHeardWithin(ANSWER_BEATS)
   }
 
   private transitionTo(state: PeerSessionState): void {

@@ -192,7 +192,7 @@ export default async () => {
       // The create path writes BEFORE it touches `game-project.json`, so
       // `false` here is what keeps a broken map out of the project.
       expect(
-        writeMapData(io, '/tmp/proj/game-project.json', '/tmp/proj/maps/map-2.json', mapData({ layers: [] })),
+        writeMapData(io, '/tmp/proj/game-project.json', '/tmp/proj/maps/map-2.json', mapData({ columns: 0 })),
       ).toBe(false)
       expect(io.writes).toHaveLength(0)
     })

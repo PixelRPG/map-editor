@@ -60,6 +60,18 @@ export default async () => {
       beats(4)
       expect(news()).toStrictEqual([])
     })
+
+    await it('says whether anybody is there: at the next word, or not after a silence', async () => {
+      const p = new PeerPulse({ beatMs: 5, send() {}, onQuiet() {}, onGone() {} })
+      const answer = p.isHeardWithin(400)
+      p.heard()
+      expect(await answer).toBe(true)
+      expect(await p.isHeardWithin(2)).toBe(false)
+      for (let i = 0; i < 3; i++) (p as unknown as { beat(): void }).beat()
+      const was = p.isHeardWithin(3)
+      p.heard()
+      expect(await was).toBe(false)
+    })
   })
 
   await describe('PeerSession, when the other app is gone', async () => {

@@ -282,6 +282,8 @@ export interface MapSpriteSetsSetOp {
  * character that references it resolves on the peer too.
  */
 export interface SpriteSetAddPayload {
+  /** As in {@link ProjectOp}: who brought it, when the host passes it on. */
+  by?: string
   data: SpriteSetData
   imageBase64: string
 }
@@ -313,6 +315,8 @@ export interface SpriteSetAddChunkOp {
  * `path`, so the receiver has the file when it is asked to draw from it.
  */
 export interface SkinPicturePayload {
+  /** As in {@link ProjectOp}: who chose it, when the host passes it on. */
+  by?: string
   path: string
   imageBase64: string
 }
@@ -388,6 +392,8 @@ export interface SpriteSetRemoveOp {
  * `mapData` is a deep copy of another map under a fresh id/path.
  */
 export interface MapCreatePayload {
+  /** As in {@link ProjectOp}: who made it, when the host passes it on. */
+  by?: string
   reference: MapReference
   mapData: MapData
   /** The maps that come after it in the list, for one that comes back to its place; without them it is the last. */
@@ -1747,7 +1753,8 @@ const SHEET_LISTS = ['animations', 'characterAnimations', 'terrains'] as const
  * differs between the two is changed, so a rename and a new animation both
  * stay; without, the peer's data counts whole. Our picture stays ours either
  * way, also when there is none: an update brings no picture, and a peer must
- * not be able to point ours somewhere else. Pure and idempotent.
+ * not be able to point ours somewhere else. So does the id: the edit carries the
+ * one the project knows the sheet by, the file may have another. Pure and idempotent.
  */
 export function applySpriteSetUpdate(
   local: SpriteSetData,
@@ -1756,7 +1763,11 @@ export function applySpriteSetUpdate(
 ): SpriteSetData {
   const { image: _theirs, ...merged } = before ? editedSheet(local, before, data, tell) : data
   // The ones a file with them would not open with stay out.
-  const next = merged.pieces ? { ...merged, pieces: merged.pieces.filter(isSheetPiece) } : merged
+  const next = {
+    ...merged,
+    id: local.id,
+    ...(merged.pieces && { pieces: merged.pieces.filter(isSheetPiece) }),
+  }
   return local.image ? { ...next, image: local.image } : next
 }
 
