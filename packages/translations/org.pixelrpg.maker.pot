@@ -499,6 +499,16 @@ msgstr ""
 msgid "%s changed the same thing at the same moment. That choice counts now."
 msgstr ""
 
+#. Translators: %s is a friend who builds along.
+#, javascript-format
+msgid "%s changed this. Nothing was redone."
+msgstr ""
+
+#. Translators: %s is a friend who builds along.
+#, javascript-format
+msgid "%s changed this. Nothing was undone."
+msgstr ""
+
 #, javascript-format
 msgid "%s copy"
 msgstr ""

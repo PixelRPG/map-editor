@@ -6,6 +6,7 @@ import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
 import {
   type FriendsWork,
+  type HistoryStep,
   type AgentMapData,
   ASSISTANT_PEER_ID,
   chosenLocale,
@@ -2499,11 +2500,11 @@ export class ApplicationWindow
       undo: () => {
         if (this._arrivals.undoTap()) return
         const step = this._step('undo', () => this._engineCtl.engine?.undo())
-        if (step) this._scene_editor_view.showHistoryStep('undo', step, this._keptText(step.kept))
+        if (step) this._sayStep('undo', step)
       },
       redo: () => {
         const step = this._step('redo', () => this._engineCtl.engine?.redo())
-        if (step) this._scene_editor_view.showHistoryStep('redo', step, this._keptText(step.kept))
+        if (step) this._sayStep('redo', step)
       },
       createLayer: (plane) => this._createLayer(plane),
     })
@@ -3671,6 +3672,13 @@ export class ApplicationWindow
       case 'sprite-set-imported':
         return _('Imported the pictures “%s”').replace('%s', notice.name)
     }
+  }
+
+  private _sayStep(direction: 'undo' | 'redo', step: HistoryStep): void {
+    const mapId = this._scenes.currentSceneId
+    const collab = this._session.connectedCollab()
+    const who = (mapId && collab?.whoChanged(mapId, step.command.payload)) || null
+    this._scene_editor_view.showHistoryStep(direction, step, this._keptText(step.kept), who)
   }
 
   /** Why an undo or redo did nothing; empty when it did what it should. */

@@ -517,6 +517,20 @@ export default async () => {
       })
     })
 
+    await it('Undo says which friend changed it since', async () => {
+      await shared(async (t) => {
+        await t.openRoom()
+        t.myEngine().renameLayer('roof', 'mine')
+        await t.arrive()
+        t.friendsEngine().renameLayer('roof', 'theirs')
+        await t.arrive()
+        show(t, 'undo')
+        expect(t.undoSays()).toBe('Tom changed this. Nothing was undone.')
+        show(t, 'redo')
+        expect(t.undoSays()).toBe('Tom changed this. Nothing was redone.')
+      })
+    })
+
     await it('the row of a layer stays when the friend renames another', async () => {
       await shared(async (t) => {
         await t.openRoom()

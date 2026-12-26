@@ -617,10 +617,10 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /** After an undo or redo by hand: fix up the inspector and say what happened. `kept`: why nothing did. */
-  showHistoryStep(direction: 'undo' | 'redo', step: HistoryStep, kept?: string): void {
+  showHistoryStep(direction: 'undo' | 'redo', step: HistoryStep, kept?: string, who: string | null = null): void {
     this.refreshSelectedPlacement()
     if (kept) this.sayKept(kept)
-    else this._editor.showHistoryStep(direction, step)
+    else this._editor.showHistoryStep(direction, step, who)
   }
 
   /** Say why an undo or redo left something as it is. */

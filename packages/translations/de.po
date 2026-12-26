@@ -498,6 +498,16 @@ msgstr "%s verlangt „%s“. Lass es jemanden hergeben oder leg es auf eine Kar
 msgid "%s changed the same thing at the same moment. That choice counts now."
 msgstr "%s hat im selben Moment dasselbe geändert. Diese Wahl gilt jetzt."
 
+#. Translators: %s is a friend who builds along.
+#, javascript-format
+msgid "%s changed this. Nothing was redone."
+msgstr "%s hat das geändert. Nichts wurde wiederhergestellt."
+
+#. Translators: %s is a friend who builds along.
+#, javascript-format
+msgid "%s changed this. Nothing was undone."
+msgstr "%s hat das geändert. Nichts wurde rückgängig gemacht."
+
 #, javascript-format
 msgid "%s copy"
 msgstr "%s Kopie"

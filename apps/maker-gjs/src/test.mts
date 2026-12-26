@@ -84,6 +84,7 @@ import playerOptionsSummarySuite from './services/player-options-summary.model.s
 import projectCrossingSuite from './services/project-crossing.spec.js'
 import projectLoaderSuite from './services/project-loader.spec.js'
 import sharedCopiesSuite from './services/shared-copies.gjs.spec.js'
+import whoChangedSuite from './services/who-changed.spec.js'
 import wayBackControllerSuite from './services/way-back-controller.spec.js'
 import sharingCodesSuite from './services/sharing-codes.gjs.spec.js'
 import recentProjectsSuite from './services/recent-projects.spec.js'
@@ -253,6 +254,7 @@ const PARTS = {
     sessionDiscoveryIndexSuite,
     sessionEndingSuite,
     wayBackControllerSuite,
+    whoChangedSuite,
     sessionSizeSuite,
     sessionProjectCheckSuite,
     sessionOpenFlowSuite,
