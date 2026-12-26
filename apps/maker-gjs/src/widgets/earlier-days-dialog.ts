@@ -33,6 +33,8 @@ export interface EarlierDaysHost {
   /** Write the game as it was on `day` into a folder. */
   writeTo(day: EarlierDay, folder: string): boolean
   onOpen(day: EarlierDay): void
+  /** Closed without a day. */
+  onLeft?(): void
 }
 
 /** Load the picture of a day from a folder that is gone again afterwards. */
@@ -74,7 +76,12 @@ function openButton(title: string, onOpen: () => void): Gtk.Button {
 }
 
 /** A game did not open, which `words` say, but the app still has it as it was. A dialog: a message would be gone too soon. */
-export function offerEarlierDays(parent: Gtk.Widget, words: string, onLook: () => void): void {
+export function offerEarlierDays(
+  parent: Gtk.Widget,
+  words: string,
+  onLook: () => void,
+  onLeft: () => void = () => {},
+): void {
   const dialog = new Adw.AlertDialog({
     heading: words,
     body: _('But you can still open it as it was on an earlier day.'),
@@ -85,6 +92,7 @@ export function offerEarlierDays(parent: Gtk.Widget, words: string, onLook: () =
   dialog.set_default_response('look')
   dialog.connect('response', (_dialog, response) => {
     if (response === 'look') onLook()
+    else onLeft()
   })
   dialog.present(parent)
 }
@@ -96,6 +104,7 @@ export function presentEarlierDays(parent: Gtk.Widget, host: EarlierDaysHost): A
     description: _('Open your game as it was at the end of a day. You get a copy, and today’s game stays as it is.'),
   })
   const pictures: (() => Promise<void>)[] = []
+  let isChosen = false
   for (const day of host.days) {
     const title = dayTitle(day)
     const date = dateOf(day)
@@ -115,6 +124,7 @@ export function presentEarlierDays(parent: Gtk.Widget, host: EarlierDaysHost): A
     )
     row.add_suffix(
       openButton(title, () => {
+        isChosen = true
         dialog.close()
         host.onOpen(day)
       }),
@@ -129,6 +139,7 @@ export function presentEarlierDays(parent: Gtk.Widget, host: EarlierDaysHost): A
   let isOpen = true
   signalsOf(dialog).connect(dialog, 'closed', () => {
     isOpen = false
+    if (!isChosen) host.onLeft?.()
   })
   discardWhenClosed(dialog).present(parent)
   void (async () => {

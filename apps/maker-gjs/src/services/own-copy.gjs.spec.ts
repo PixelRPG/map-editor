@@ -33,8 +33,9 @@ function list(dir: string): string[] {
 }
 
 /** A lifecycle on a throwaway Documents folder that records instead of loading. */
-function lifecycleOn(documents: string, loads = true, locale = 'en') {
+function lifecycleOn(documents: string, loads = true, locale = 'en', hasDays = false) {
   const opened: string[] = []
+  const ways: (() => void)[] = []
   const toasts: string[] = []
   const offers: { message: string; startFresh: () => void }[] = []
   const ctx = {
@@ -44,7 +45,10 @@ function lifecycleOn(documents: string, loads = true, locale = 'en') {
       return () => {}
     },
     showNotice: () => {},
-    offerEarlier: () => false,
+    offerEarlier: (_message: string, _path: string, onLeft: () => void) => {
+      if (hasDays) ways.push(onLeft)
+      return hasDays
+    },
     offerStartFresh: (message: string, startFresh: () => void) => {
       offers.push({ message, startFresh })
       return () => {}
@@ -59,7 +63,7 @@ function lifecycleOn(documents: string, loads = true, locale = 'en') {
     opened.push(path)
     return loads ? 'opened' : 'failed'
   }
-  return { lifecycle, opened, toasts, offers }
+  return { lifecycle, opened, toasts, offers, ways }
 }
 
 const projectIn = (documents: string, folder: string): string => `${documents}/PixelRPG/${folder}/game-project.json`
@@ -170,6 +174,18 @@ export default async () => {
         const { lifecycle, offers } = lifecycleOn(documents, false)
         await lifecycle.openTemplate(EXAMPLE)
 
+        expect(offers.map((offer) => offer.message)).toStrictEqual(['Your copy did not open'])
+      })
+
+      await it('offers a fresh copy only after somebody left the earlier days of a broken one', async () => {
+        const documents = tempDir()
+        await lifecycleOn(documents).lifecycle.openTemplate(EXAMPLE)
+        const { lifecycle, offers, ways } = lifecycleOn(documents, false, 'en', true)
+        await lifecycle.openTemplate(EXAMPLE)
+        expect(ways.length).toBe(1)
+        expect(offers.length).toBe(0)
+
+        ways[0]()
         expect(offers.map((offer) => offer.message)).toStrictEqual(['Your copy did not open'])
       })
 
