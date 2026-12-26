@@ -13,12 +13,14 @@ interface Screen {
 /**
  * Let `engine` rest while a map stands still in the editor, see {@link FrameRest}.
  * Install it over the calls of the canvas and before the clock starts.
+ * `makeCurrent` makes the graphics context of that canvas the current one.
  * An event of the engine wakes it, and whoever has {@link watchInput} call `wake`.
  */
 export function restWhenStill(
   engine: ExcaliburEngine,
   gl: WebGL2RenderingContext,
   screen: Screen,
+  makeCurrent: () => unknown,
 ): { wake(): void; close(): void } {
   const picture = new StillPicture(gl)
   const { requestAnimationFrame, cancelAnimationFrame } = screen
@@ -40,7 +42,12 @@ export function restWhenStill(
     untilNextPicture: () => engine.untilNextPicture(),
   })
   const own: Screen = {
-    requestAnimationFrame: (frame) => rest.request(frame),
+    requestAnimationFrame: (frame) => {
+      // Excalibur asks first and draws then, and its very first frame does not come from the canvas:
+      // it was drawn into the graphics context of GTK itself.
+      makeCurrent()
+      return rest.request(frame)
+    },
     cancelAnimationFrame: (id) => rest.cancel(id),
   }
   Object.assign(screen, own)
