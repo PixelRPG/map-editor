@@ -43,6 +43,11 @@ msgstr "%1$s geht nach Hause"
 msgid "%1$s walks"
 msgstr "%1$s geht"
 
+#. Translators: %1$s is the name of a map, %2$s how often a thing stands on it, two or more.
+#, javascript-format
+msgid "%1$s · %2$s times"
+msgstr "%1$s · %2$s-mal"
+
 #. Translators: %1$s is the name of a set of pictures, %2$s the number of one picture in it.
 #, javascript-format
 msgid "%1$s · number %2$s"
@@ -889,6 +894,11 @@ msgstr "Ein Beispielspiel — schau dich um und ändere es"
 
 msgid "An item is something the player can pick up. Give it a name."
 msgstr "Ein Gegenstand ist etwas, das man aufheben kann. Gib ihm einen Namen."
+
+#. Translators: %s is a number; below a list that shows only the first rows.
+#, javascript-format
+msgid "And %s more. Type a word to find them."
+msgstr "Und %s weitere. Schreib ein Wort, um sie zu finden."
 
 msgid "Animation"
 msgstr "Animation"
@@ -1995,8 +2005,17 @@ msgstr "Alle Herzen auffüllen"
 msgid "Fills the screen"
 msgstr "Füllt den Bildschirm"
 
+msgid "Find"
+msgstr "Finden"
+
 msgid "Find brushes"
 msgstr "Pinsel finden"
+
+msgid "Find in the game"
+msgstr "Im Spiel finden"
+
+msgid "Find in the game…"
+msgstr "Im Spiel finden …"
 
 msgid "Find the block of tiles your ground is drawn in, and pick the shape it makes."
 msgstr "Suche den Kachelblock, in dem dein Boden gezeichnet ist, und wähle die Form, die er ergibt."
@@ -2845,6 +2864,9 @@ msgstr "Spielfigur ansehen"
 msgid "Look at tile (%1$s, %2$s)"
 msgstr "Kachel (%1$s, %2$s) ansehen"
 
+msgid "Look for a name, or for a word somebody says."
+msgstr "Such nach einem Namen oder nach einem Wort, das jemand sagt."
+
 msgid "Look, a cave! Shall we go in?"
 msgstr "Schau, eine Höhle! Gehen wir hinein?"
 
@@ -3106,6 +3128,14 @@ msgstr "Benötigt von %s"
 msgid "Needs a key or a ticket"
 msgstr "Braucht einen Schlüssel oder ein Ticket"
 
+msgid "Needs something from the bag"
+msgstr "Braucht etwas aus dem Beutel"
+
+#. Translators: %s is the item that opens a door, like "Golden key".
+#, javascript-format
+msgid "Needs: %s"
+msgstr "Braucht: %s"
+
 msgid "Net nets"
 msgstr "Netz Netze Fischernetz"
 
@@ -3239,6 +3269,10 @@ msgstr "Es ist noch kein Gegenstand gewählt."
 
 msgid "No item yet. Choose one."
 msgstr "Kein Gegenstand. Wähle einen."
+
+#. Translators: a button on the page of a locked door; from then on everybody can go through.
+msgid "No key needed"
+msgstr "Kein Schlüssel nötig"
 
 #, javascript-format
 msgid "No longer: “%1$s”"
@@ -3561,6 +3595,9 @@ msgstr "Auf %s. Es startet von selbst und führt zur selben Karte, wo es von Neu
 msgid "On %s. The hero cannot get out there. Choose again where it leads."
 msgstr "Auf %s. Von dort kommt die Spielfigur nicht mehr weg. Wähle neu, wohin sie führt."
 
+msgid "On a map"
+msgstr "Auf einer Karte"
+
 #, javascript-format
 msgid "On a touchscreen also: %s"
 msgstr "Auf einem Touchscreen außerdem: %s"
@@ -3571,6 +3608,12 @@ msgstr "Nur auf einem Touchscreen, unter Pause → Einstellungen: %s"
 
 msgid "On entering the map"
 msgstr "Beim Betreten der Karte"
+
+msgid "On maps"
+msgstr "Auf Karten"
+
+msgid "On no map"
+msgstr "Auf keiner Karte"
 
 msgid "On the body"
 msgstr "Am Körper"
@@ -4602,6 +4645,9 @@ msgstr "Manche Kacheln sind Wände"
 
 msgid "Somebody"
 msgstr "Jemand"
+
+msgid "Somebody changed these actions by hand. Change them above."
+msgstr "Jemand hat diese Aktionen von Hand geändert. Ändere sie oben."
 
 msgid "Somebody comes along"
 msgstr "Jemand kommt mit"
@@ -6141,6 +6187,10 @@ msgstr "Lücken siehst du auf %s."
 
 msgid "You went on alone here"
 msgstr "Hier hast du allein weitergebaut"
+
+#, javascript-format
+msgid "You were on “%s”."
+msgstr "Du warst auf „%s“."
 
 msgid "Your bridges and stairs are walls"
 msgstr "Deine Brücken und Treppen sind Wände"

@@ -79,6 +79,8 @@ export interface ComponentRefOptions {
   maps?: ReadonlyArray<{ value: string; label: string }>
   appearances?: ReadonlyArray<{ value: string; label: string }>
   spriteSets?: ReadonlyArray<{ value: string; label: string }>
+  /** A map as a small picture, wherever one chooses a map. A function, like `createItem`. */
+  mapPicture?: (mapId: string) => Gtk.Widget
   /** The pictures of one set, for the "Picture" row. A function, like `createItem`. */
   pictureSheet?: (spriteSetId: string) => Promise<GdkSpriteSetResource | null>
   /** The same set with the names a search finds its pictures by, where the set lacks them. */
@@ -161,11 +163,7 @@ const FACING_OPTIONS: readonly FieldOption[] = [
 /** One option with its msgid label translated. */
 const translated = (option: FieldOption): FieldOption => ({ ...option, label: _(option.label) })
 
-/**
- * Icon standing in for a referenced thing's picture in a reference row.
- * {@link ComponentRefOptions} carries labels only, so there is nothing
- * truer to draw yet — see TODO.md § Library.
- */
+/** Icon in a reference row where the host has no picture of what it names. */
 const REF_ICONS: Record<string, string> = {
   'map-ref': 'map-symbolic',
   'appearance-ref': 'image-x-generic-symbolic',
@@ -663,7 +661,9 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const icon = REF_ICONS[field.input] ?? 'image-x-generic-symbolic'
     let current = typeof field.default === 'string' ? field.default : ''
 
-    const thumbnail = new Gtk.Image({ iconName: icon, pixelSize: 24, valign: Gtk.Align.CENTER })
+    const pictureOf = field.input === 'map-ref' ? this._refOptions.mapPicture : undefined
+    const thumbnail = new Adw.Bin({ valign: Gtk.Align.CENTER })
+    let drawn: string | null = null
     const row = new Adw.ActionRow({ title: label, activatable: true })
     row.add_prefix(thumbnail)
     row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
@@ -674,11 +674,14 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       const match = options.find((o) => o.value === current)
       row.set_subtitle(match?.label ?? current)
       thumbnail.visible = current !== ''
+      if (drawn === current) return
+      drawn = current
+      thumbnail.child = (current && pictureOf?.(current)) || new Gtk.Image({ iconName: icon, pixelSize: 24 })
     }
     render()
 
     row.connect('activated', () => {
-      picker = presentReferencePicker(this, { title: label, options, selected: current, icon }, (value) => {
+      picker = presentReferencePicker(this, { title: label, options, selected: current, icon, pictureOf }, (value) => {
         if (value === current) return
         current = value
         render()

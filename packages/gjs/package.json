@@ -24,6 +24,7 @@
   "exports": {
     "./index.css": "./src/index.css",
     "./drawing-picture": "./src/widgets/cast/drawing-picture.ts",
+    "./find-words": "./src/utils/find-words.ts",
     "./live-count": "./src/utils/live-count.probe.ts",
     "./map-summary": "./src/widgets/editor/map-summary.model.ts",
     "./mood-picker": "./src/widgets/editor/mood-picker.model.ts",

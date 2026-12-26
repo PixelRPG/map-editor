@@ -12,6 +12,7 @@ import {
 } from '@pixelrpg/gjs'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
 import type { OfferedChoices } from '../../services/behaviour-choice.ts'
+import { OnMapsGroup } from '../find/on-maps-group.ts'
 import { scrollToTop } from '../scroll-to-top.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
 import { buildRelationshipDiagram, buildTemplateTiles } from './object-gallery.ts'
@@ -20,6 +21,7 @@ import Template from './object-detail-pane.blp'
 
 GObject.type_ensure(EntityComponentsEditor.$gtype)
 GObject.type_ensure(BehaviourChoiceGroup.$gtype)
+GObject.type_ensure(OnMapsGroup.$gtype)
 
 /**
  * Everything the detail can ask for on behalf of the thing it shows.
@@ -70,6 +72,7 @@ export class ObjectDetailPane extends Adw.Bin {
   declare _none_diagram_slot: Gtk.Box
   declare _none_templates: Gtk.FlowBox
   declare _place_button: Gtk.Button
+  declare _on_maps: OnMapsGroup
   declare _name_row: Adw.EntryRow
   declare _cast_row: Adw.SwitchRow
   declare _behaviour_choice: BehaviourChoiceGroup
@@ -92,6 +95,7 @@ export class ObjectDetailPane extends Adw.Bin {
           'none_diagram_slot',
           'none_templates',
           'place_button',
+          'on_maps',
           'name_row',
           'cast_row',
           'behaviour_choice',
@@ -200,6 +204,7 @@ export class ObjectDetailPane extends Adw.Bin {
       scrollToTop(this)
     }
     this._shownId = object.id
+    this._on_maps.showPlaces(object.id)
     this._cast_row.set_visible(canBeCast)
     this._silentCast = true
     try {
@@ -219,6 +224,11 @@ export class ObjectDetailPane extends Adw.Bin {
     this._behaviour_choice.setChoices(behaviour.choices)
     this._behaviour_choice.setNote(behaviour.note)
     this._behaviour_choice.setBehaviour(behaviour.picked)
+  }
+
+  /** Where the thing on the page stands. */
+  get onMaps(): OnMapsGroup {
+    return this._on_maps
   }
 
   /** Project-scoped picker options for the inspector's `*-ref` fields. */

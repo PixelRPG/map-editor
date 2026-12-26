@@ -28,6 +28,8 @@ export interface ViewActionsContext {
   retryPictures(): void
   /** Dismiss the first-run tip on screen, as a tap does (scripted drivers). */
   dismissCoachMark(): void
+  /** Present "Find", the search through the whole game. */
+  find(): void
   /** Put the keyboard on the first-steps card, unfolded. */
   focusFirstSteps(): void
   /**
@@ -198,6 +200,10 @@ export function installViewActions(
   const dismissCoachMark = new Gio.SimpleAction({ name: 'dismiss-coach-mark' })
   dismissCoachMark.connect('activate', () => ctx.dismissCoachMark())
   addAction(group, dismissCoachMark)
+
+  const find = new Gio.SimpleAction({ name: 'find' })
+  find.connect('activate', () => ctx.find())
+  addAction(group, find)
 
   const firstSteps = new Gio.SimpleAction({ name: 'first-steps' })
   firstSteps.connect('activate', () => ctx.focusFirstSteps())

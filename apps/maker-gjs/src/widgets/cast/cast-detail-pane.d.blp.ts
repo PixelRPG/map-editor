@@ -32,6 +32,7 @@ export declare const InternalChildren: [
   "detail_subtitle",
   "detail_actions",
   "place_button",
+  "on_maps",
   "inspector",
   "matrix",
   "advanced_slot",
@@ -48,6 +49,7 @@ export interface Children {
   _detail_subtitle: Gtk.Label;
   _detail_actions: Gtk.Box;
   _place_button: Gtk.Button;
+  _on_maps: GObject.Object;
   _inspector: GObject.Object;
   _matrix: GObject.Object;
   _advanced_slot: Gtk.Box;

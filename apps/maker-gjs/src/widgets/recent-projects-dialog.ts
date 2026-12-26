@@ -2,11 +2,12 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import { discard, SignalScope } from '@pixelrpg/gjs'
+import { discard, discardWhenClosed, searchField, SignalScope, signalsOf, usesFinger } from '@pixelrpg/gjs'
+import { matchOf, type SearchedText, searchedText, typedWords } from '@pixelrpg/gjs/find-words'
 
 import type { RecentProjectEntry } from '../services/recent-projects.ts'
 import { markNamesakes } from '../services/welcome-model.ts'
-import { buildRecentProjectRow } from './recent-project-row.ts'
+import { buildRecentProjectRow, recentTitle } from './recent-project-row.ts'
 import Template from './recent-projects-dialog.blp'
 
 /**
@@ -21,6 +22,9 @@ import Template from './recent-projects-dialog.blp'
 export interface RecentProjectsDialogSignals extends Adw.Dialog.SignalSignatures {
   'recent-selected': (projectPath: string) => void
 }
+
+/** This many are seen at a glance; a longer list gets a search field. */
+const AT_A_GLANCE = 6
 
 /**
  * All games of the person as a dialog, the last one changed first. The first
@@ -37,7 +41,13 @@ export class RecentProjectsDialog extends Adw.Dialog {
   declare _recents_list: Gtk.ListBox
   declare _empty_recents_row: Adw.ActionRow
 
-  private _rows: Gtk.Widget[] = []
+  declare _view: Adw.ToolbarView
+  declare _nothing_row: Adw.ActionRow
+
+  /** Read by the display spec, like {@link _search}. */
+  _rows: Gtk.Widget[] = []
+  private _names = new Map<Gtk.Widget, SearchedText>()
+  _search: Gtk.SearchEntry | null = null
   /** What loads the picture of a row that was not in sight yet. */
   private _unseen = new Map<Gtk.Widget, () => void>()
   private _lookQueued = false
@@ -48,7 +58,7 @@ export class RecentProjectsDialog extends Adw.Dialog {
       {
         GTypeName: 'PixelRpgRecentProjectsDialog',
         Template,
-        InternalChildren: ['scroller', 'recents_list', 'empty_recents_row'],
+        InternalChildren: ['view', 'scroller', 'recents_list', 'empty_recents_row', 'nothing_row'],
         Signals: {
           // Absolute path of the chosen `game-project.json`.
           'recent-selected': { param_types: [GObject.TYPE_STRING] },
@@ -98,13 +108,40 @@ export class RecentProjectsDialog extends Adw.Dialog {
       if (picture) this._unseen.set(row, picture)
       this._recents_list.append(row)
       this._rows.push(row)
+      this._names.set(row, searchedText(`${recentTitle(recent)} ${recent.caption}`))
     }
+    if (recents.length > AT_A_GLANCE) this._addSearch()
+    this._filter()
+  }
+
+  private _addSearch(): void {
+    if (this._search) return
+    const entry = searchField(() => this.close())
+    this._search = entry
+    signalsOf(entry).connect(entry, 'search-changed', () => this._filter())
+    signalsOf(entry).connect(entry, 'activate', () => {
+      const first = this._rows.find((row) => row.get_visible() && row.get_sensitive())
+      if (entry.get_text().trim()) first?.activate()
+    })
+    this._view.add_top_bar(new Adw.Clamp({ child: entry, marginStart: 12, marginEnd: 12, marginBottom: 6 }))
+    discardWhenClosed(this)
+    // For a finger the list comes first: the field would raise the keyboard over it.
+    this.set_focus(usesFinger(this) ? (this._rows[0] ?? null) : entry)
+  }
+
+  /** Only the games called like what was typed. */
+  private _filter(): void {
+    const typed = this._search?.get_text().trim() ?? ''
+    const words = typedWords(typed)
+    for (const [row, name] of this._names) row.set_visible(!typed || matchOf(name, words) !== null)
+    this._nothing_row.set_visible(this._rows.length > 0 && !this._rows.some((row) => row.get_visible()))
     this._lookSoon()
   }
 
   private _clear(): void {
     for (const row of this._rows) discard(this._recents_list, row)
     this._rows = []
+    this._names.clear()
     this._unseen.clear()
   }
 

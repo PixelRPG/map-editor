@@ -22,6 +22,7 @@ export const BACK_STEPS = [
   'collapse-sheet',
   'clear-selection',
   'put-tool-away',
+  'leave-found',
   'pop-page',
   'leave-map',
   'none',
@@ -71,6 +72,10 @@ export interface BackState {
   hasSelection: boolean
   /** A tool that changes the map is taken, not "Select". Read only while `inMap`. */
   toolTaken: boolean
+  /** "Find" led here, and nobody went anywhere else since: back leads to where they searched. */
+  foundHere: boolean
+  /** What is selected is still what "Find" led to. Read only with {@link foundHere}. */
+  foundSelected: boolean
   /** The visible destination has a pushed detail page to pop. */
   pushedPage: boolean
 }
@@ -95,9 +100,10 @@ export function resolveBackStep(state: BackState, byEsc = false): BackStep {
     if (state.movingThing) return 'put-thing-back'
     if (state.picking) return 'end-pick'
     if (state.sheetOpen) return 'collapse-sheet'
-    if (state.hasSelection) return 'clear-selection'
+    if (state.hasSelection && !(state.foundHere && state.foundSelected && !byEsc)) return 'clear-selection'
   }
   if (state.inMap && byEsc) return state.toolTaken ? 'put-tool-away' : 'none'
+  if (state.foundHere) return 'leave-found'
   if (state.pushedPage) return 'pop-page'
   if (state.inMap) return 'leave-map'
   return 'none'

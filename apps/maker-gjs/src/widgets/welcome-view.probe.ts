@@ -140,6 +140,17 @@ export async function picturesReadAtOnce(): Promise<number> {
   return read
 }
 
+/** The games that are left of `names` in the list of all of them when `typed` is in its field; `null` without a field. */
+export function gamesFound(names: readonly string[], typed: string): string[] | null {
+  const dialog = new RecentProjectsDialog()
+  dialog.setRecentProjects(names.map((name) => game(name, true)))
+  const entry = dialog._search
+  if (!entry) return null
+  entry.set_text(typed)
+  entry.emit('search-changed')
+  return dialog._rows.flatMap((row) => (row.get_visible() ? [(row as Adw.ActionRow).title] : []))
+}
+
 /** What a row shows of a name that would be markup. */
 export function rowTitle(name: string): string {
   const view = new WelcomeView()

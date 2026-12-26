@@ -46,6 +46,14 @@ export default async () => {
       expect(probe.wayToAllGames(9)).toBe('All my games (9): win.open-recent-projects')
     })
 
+    await it('finds a game by its name once there are more than a handful', async () => {
+      const names = ['Old island', 'Die Brücke', 'Snail race', 'Stone', 'Bridge', 'Isle', 'Forest']
+      expect(probe.gamesFound(names, 'isl')).toStrictEqual(['Old island', 'Isle'])
+      expect(probe.gamesFound(names, 'bruecke')).toStrictEqual(['Die Brücke'])
+      expect(probe.gamesFound(names, 'land')).toStrictEqual([])
+      expect(probe.gamesFound(names.slice(0, 6), 'isl')).toBeNull()
+    })
+
     await it('reads no picture of a long list before its row is in sight', async () => {
       expect(await probe.picturesReadAtOnce()).toBe(0)
     })

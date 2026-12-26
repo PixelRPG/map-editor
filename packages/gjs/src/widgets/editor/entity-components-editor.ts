@@ -37,7 +37,8 @@ import {
   runsWhenDefeated,
 } from './entity-components-editor.model.ts'
 import { finishTyping, takeTyping } from '../common/project-field.ts'
-import { canBeLocked, lockedLike } from './door-lock.model.ts'
+import { DoorLockGroup } from './door-lock-group.ts'
+import { canBeLocked, isLockedByHand, type LockableThing, lockedLike, lockedWith, lockOf } from './door-lock.model.ts'
 import { sayGone } from './keep-focus.ts'
 import { firstQuestion } from './condition-model.ts'
 import { type Words, wordsByCondition } from './other-words.model.ts'
@@ -418,41 +419,58 @@ export class EntityComponentsEditor extends Adw.Bin {
     return group
   }
 
-  /** Below what a door does: what a gate does, for a door. */
+  /** Below what a door does: what a gate does, for a door, and the way back from it. */
   private _buildLockRow(): Gtk.Widget {
-    const group = new Adw.PreferencesGroup()
-    // Translators: a button on the page of a door; it asks which item opens the door.
-    const row = new Adw.ButtonRow({ title: _('Needs a key or a ticket') })
-    row.set_start_icon_name('changes-prevent-symbolic')
-    row.connect('activated', () => {
+    const ask = (use: (gate: readonly ActionData[]) => void) => {
       const id = this._id
       this._refOptions.askForLock?.((gate) => {
-        // Something else may have been opened, or somebody locked it meanwhile.
-        if (id === this._id && this._mayLock()) this._lock(gate)
+        // Something else may have been opened meanwhile.
+        if (id === this._id) use(gate)
       })
+    }
+    return new DoorLockGroup({
+      // Somebody may have locked it while the question was open.
+      lock: () => ask((gate) => this._mayLock() && this._lock(gate)),
+      change: () => ask((gate) => this._setActions(lockedWith(this._lockable(), gate))),
+      unlock: () => this._setActions(lockOf(this._lockable())?.inside ?? null),
     })
-    group.add(row)
-    return group
+  }
+
+  private _lockable(): LockableThing {
+    return { components: this._components, states: this._states }
   }
 
   private _mayLock(): boolean {
     if (!this._refOptions.askForLock || !('actions' in this._offeredRegistry())) return false
-    return canBeLocked({ components: this._components, states: this._states })
+    return canBeLocked(this._lockable())
   }
 
   private _lock(gate: readonly ActionData[]): void {
-    const at = this._components.findIndex(({ type }) => type === 'actions')
-    const block = lockedLike((this._components[at]?.actions ?? []) as ActionData[], gate)
+    const actions = this._components.find(({ type }) => type === 'actions')?.actions ?? []
+    const block = lockedLike(actions as ActionData[], gate)
     if (!block) return
-    this._components[at] = { ...this._components[at], actions: [block] }
-    this._rebuild()
-    this._emitChange()
+    this._setActions([block])
     for (const editor of this._editors.values()) if (editor instanceof EventActionListEditor) editor.showNew(block.id)
   }
 
-  /** The row comes and goes with the list: a door that asks already needs no second question. */
+  /** The whole list of actions anew; `null` changes nothing. */
+  private _setActions(actions: readonly ActionData[] | null): void {
+    const at = this._components.findIndex(({ type }) => type === 'actions')
+    if (!actions || at < 0) return
+    this._components[at] = { ...this._components[at], actions: [...actions] }
+    this._rebuild()
+    this._emitChange()
+  }
+
+  /** The row follows the list: a door says which item it wants, or offers to want one. */
   private _refreshLockRow(): void {
-    this._drawn.get(LOCK_ROW)?.widget.set_visible(this._mayLock())
+    const group = this._drawn.get(LOCK_ROW)?.widget
+    if (!(group instanceof DoorLockGroup)) return
+    const mayChange = !!this._refOptions.askForLock && 'actions' in this._offeredRegistry()
+    const lock = mayChange ? lockOf(this._lockable()) : null
+    if (lock) group.showLocked(this._refOptions.items?.find(({ value }) => value === lock.itemId)?.label ?? null)
+    else if (mayChange && isLockedByHand(this._lockable())) group.showByHand()
+    else group.showOpen(this._mayLock())
   }
 
   /** Put a row at the end of the rendered ones, before the count row and the add row. */

@@ -1,0 +1,124 @@
+import { describe, expect, it } from '@gjsify/unit'
+import type { GameProjectData, MapData } from '@pixelrpg/engine'
+
+import { GameIndex, linkOf, placesOnMaps } from './find-in-game.model.ts'
+
+const says = (text: unknown) => ({ type: 'actions', actions: [{ id: 'a', type: 'show-text', text, speaker: 'Tom' }] })
+const thing = (id: string, name: string, components: unknown[] = []) => ({ id, name, components })
+const at = (id: string, defId: string, more = {}) => ({ id, defId, layerId: 'l', tileX: 0, tileY: 0, ...more })
+
+const game = () => {
+  const project = {
+    id: 'g',
+    name: 'Game',
+    playerActorId: 'hero',
+    maps: [
+      { id: 'harbour', name: 'Harbour' },
+      { id: 'island', name: 'Island' },
+    ],
+    entityLibrary: [
+      thing('hero', 'Mia'),
+      thing('tom', 'Tom', [says({ en: 'The bridge is broken.', de: 'Die Brücke ist kaputt.' })]),
+      thing('tree', 'Tree'),
+      thing('tomb', 'Old tombstone'),
+      thing('boat', 'Boat'),
+    ],
+    items: [{ id: 'key', name: { en: 'Golden key', de: 'Goldener Schlüssel' }, kind: 'key' }],
+    tasks: [{ id: 'mend', title: 'Mend the bridge', note: 'Ask Tom.' }],
+  } as unknown as GameProjectData
+  const maps = [
+    {
+      id: 'harbour',
+      name: 'Harbour',
+      objectPlacements: [at('t1', 'tree'), at('p1', 'tom'), at('t2', 'tree'), at('b', 'tomb')],
+    },
+    {
+      id: 'island',
+      name: 'Island',
+      objectPlacements: [at('p2', 'tom'), at('p3', 'tom', { overrides: { name: 'Captain' } })],
+    },
+  ] as unknown as MapData[]
+  return { project, maps, characterIds: ['hero', 'tom'] }
+}
+
+const titles = (list: { entries: readonly { title: string; mapName: string | null }[] }) =>
+  list.entries.map(({ title, mapName }) => (mapName ? `${title} @ ${mapName}` : title))
+
+export default async () => {
+  await describe('finding things in the game', async () => {
+    await it('finds a person on every map, the best one first', async () => {
+      const found = new GameIndex(game()).search('tom', 20)
+      expect(titles(found)).toStrictEqual(['Tom @ Harbour', 'Tom @ Island', 'Old tombstone @ Harbour', 'Ask Tom.'])
+    })
+
+    await it('finds who says something, in any language of the game', async () => {
+      const index = new GameIndex(game())
+      for (const typed of ['bridge broken', 'bruecke', 'Brücke']) {
+        const found = index.search(typed, 20).entries.find(({ kind }) => kind === 'words')
+        expect([found?.title, found?.owner?.ownerName]).toStrictEqual(['The bridge is broken.', 'Tom'])
+        expect(found?.link).toStrictEqual({ action: 'win.open-character', target: 'tom' })
+      }
+    })
+
+    await it('finds maps, tasks and items, a name before words', async () => {
+      const index = new GameIndex(game())
+      expect(titles(index.search('bridge', 20))).toStrictEqual(['Mend the bridge', 'The bridge is broken.'])
+      expect(index.search('isl', 20).entries[0].link).toStrictEqual({
+        action: 'win.open-scene-by-id',
+        target: 'island',
+      })
+      expect(index.search('schlüssel', 20).entries[0].link).toStrictEqual({ action: 'win.edit-item', target: 'key' })
+    })
+
+    await it('shows a thing that stands somewhere often once, and goes from one to the next', async () => {
+      const [trees, ...rest] = new GameIndex(game()).search('tree', 20).entries
+      expect(rest.length).toBe(0)
+      expect(trees.placementIds).toStrictEqual(['t1', 't2'])
+      const target = (selected: string | null) => linkOf(trees, selected)?.target
+      expect(target(null)).toStrictEqual(['harbour', 't1'])
+      expect(target('t1')).toStrictEqual(['harbour', 't2'])
+      expect(target('t2')).toStrictEqual(['harbour', 't1'])
+    })
+
+    await it('knows a thing by the name it has on its map', async () => {
+      const [captain] = new GameIndex(game()).search('captain', 20).entries
+      expect(linkOf(captain)?.target).toStrictEqual(['island', 'p3'])
+    })
+
+    await it('leads to the page of what stands nowhere', async () => {
+      const index = new GameIndex(game())
+      expect(linkOf(index.search('boat', 20).entries[0])).toStrictEqual({ action: 'win.open-object', target: 'boat' })
+      expect(index.search('mia', 20).entries[0].isHero).toBe(true)
+    })
+
+    await it('shows every map with what is on it while nothing is typed, a full one no more than its share', async () => {
+      const list = new GameIndex(game()).browse(['island', 'harbour'], 5)
+      expect(titles(list)).toStrictEqual(['Island @ Island', 'Tom @ Island', 'Harbour @ Harbour', 'Tree @ Harbour'])
+      expect(list.more).toBe(3)
+    })
+
+    await it('says how many more there are', async () => {
+      const list = new GameIndex(game()).search('tom', 1)
+      expect([list.entries.length, list.more]).toStrictEqual([1, 3])
+    })
+
+    await it('tells where a thing of the library stands', async () => {
+      const places = placesOnMaps('tom', game().maps)
+      expect(places.map(({ mapName, placementIds }) => [mapName, placementIds.length])).toStrictEqual([
+        ['Harbour', 1],
+        ['Island', 2],
+      ])
+      expect(linkOf(places[1], 'p2')?.target).toStrictEqual(['island', 'p3'])
+    })
+
+    await it('notices that something is gone or fewer than before', async () => {
+      const input = game()
+      const [trees] = new GameIndex(input).search('tree', 20).entries
+      const map = input.maps[0] as { objectPlacements: { id: string }[] }
+      map.objectPlacements = map.objectPlacements.filter(({ id }) => id !== 't1')
+      expect(new GameIndex(input).now(trees)?.placementIds).toStrictEqual(['t2'])
+      map.objectPlacements = []
+      expect(new GameIndex(input).now(trees)).toBe(null)
+    })
+  })
+}
