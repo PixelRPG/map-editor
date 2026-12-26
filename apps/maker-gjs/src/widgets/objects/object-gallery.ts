@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
-import { type EntityDefinition, isCharacterEntity } from '@pixelrpg/engine'
-import { PeerDots } from '@pixelrpg/gjs'
+import { type ComponentData, type EntityDefinition, isCharacterEntity } from '@pixelrpg/engine'
+import { type ComponentRefOptions, itemPictureImage, type Picture, PeerDots } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
 
@@ -9,6 +9,13 @@ import type { EntityTemplate } from '../../services/entity-templates.ts'
 export interface ObjectRow {
   readonly row: Adw.ActionRow
   readonly peerDots: PeerDots
+}
+
+/** What the thing looks like; what is not to be seen in the game has none, and shows its icon. */
+function pictureOf({ components }: EntityDefinition): Picture | null {
+  const visual = components.find(({ type }) => type === 'visual')
+  const { spriteSetId, spriteId } = visual ?? ({} as Partial<ComponentData>)
+  return typeof spriteSetId === 'string' && spriteSetId !== '' ? { spriteSetId, spriteId: Number(spriteId ?? 0) } : null
 }
 
 /**
@@ -21,11 +28,16 @@ export interface ObjectRow {
  * have to take the chevron out and put it back. It starts hidden and
  * costs a solo project one empty box per row.
  */
-export function buildObjectRow(object: EntityDefinition, onActivate: () => void): ObjectRow {
+export function buildObjectRow(
+  object: EntityDefinition,
+  pictureSheet: ComponentRefOptions['pictureSheet'],
+  onActivate: () => void,
+): ObjectRow {
   const isCharacter = isCharacterEntity(object)
   const row = new Adw.ActionRow({ title: object.name || object.id, activatable: true })
   const icon = isCharacter ? 'avatar-default-symbolic' : (object.editorData?.icon ?? 'view-grid-symbolic')
-  row.add_prefix(new Gtk.Image({ iconName: icon }))
+  const picture = pictureOf(object)
+  row.add_prefix(picture ? itemPictureImage(picture, pictureSheet) : new Gtk.Image({ iconName: icon, pixelSize: 24 }))
   if (isCharacter) {
     row.add_suffix(
       new Gtk.Label({ label: _('Character'), valign: Gtk.Align.CENTER, cssClasses: ['caption', 'accent'] }),

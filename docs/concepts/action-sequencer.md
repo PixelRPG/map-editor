@@ -292,7 +292,7 @@ Two guards, both in the sequencer:
 
 The second guard is not redundant. The control lock stops walk-onto triggers, because it zeroes movement — but `action-button` triggers survive it, and `auto` triggers need no movement at all. Relying on the lock to prevent interleaving would be relying on a side effect of a different feature.
 
-Note that `TeleportSystem`, `ItemPickupSystem` and `FlagSystem` subscribe to `TRIGGER_FIRED` independently, so one trigger fans out past the action list. The guards govern the sequencer's runs only. `TeleportSystem` runs after the sequencer and waits for the firing thing's own list, so a `teleport` component beside an action list is the last thing that happens.
+Note that `TeleportSystem`, `ItemPickupSystem` and `FlagSystem` subscribe to `TRIGGER_FIRED` independently, so one trigger fans out past the action list. The guards govern the sequencer's runs only. `TeleportSystem` runs after the sequencer and waits for the firing thing's own list, so a `teleport` component beside an action list is the last thing that happens. **Unless the list was stopped:** a `stop`, or a trigger dropped because another scene is running, is `EngineEvent.LIST_HALTED`, and the door stays shut. That is how a locked door says "It is locked." and leaves the hero where they are; the next step onto it asks again.
 
 A `teleport` **step** is terminal: it ends the run (and releases the lock) because the scene that owns both is about to be retired. A new one has no map yet (`targetMapId: ''`): a run passes over it like any step with something still to choose, `endsRun` does not count it, the card carries the "Skipped by the game" sign and the Checkup names its owner.
 

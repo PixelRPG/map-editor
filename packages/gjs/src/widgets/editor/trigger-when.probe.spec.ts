@@ -33,7 +33,7 @@ export default async () => {
     })
 
     await it('says what is chosen, also when that is the first of the list', async () => {
-      expect(probe.openWhen('walk-onto', []).said()).toBe('Walk onto')
+      expect(probe.openWhen('walk-onto', []).said()).toBe('Your hero walks onto it')
       expect(probe.openWhen('auto', []).said()).toBe('On entering the map')
     })
 
@@ -45,7 +45,7 @@ export default async () => {
     await it('is said at the actions of an enemy, as long as it holds', async () => {
       const when = probe.openWhen('defeated', ['hostile', 'actions'])
       expect(when.aboutActions()).toBe('This happens when it is defeated.')
-      when.choose('Walk onto')
+      when.choose('Your hero walks onto it')
       expect(when.aboutActions()).toBe('')
       when.choose(DEFEATED)
       expect(when.aboutActions()).toBe('This happens when it is defeated.')

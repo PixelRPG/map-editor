@@ -9,6 +9,7 @@ import { conditionText } from './condition-summary.ts'
 import { type ComponentRefOptions, sameFieldOptions } from './component-inspector.ts'
 import { itemDisplayName } from './item-picker.model.ts'
 import { personLabel } from './person-picker-row.ts'
+import { taskLabel } from './task-picker-row.ts'
 
 /**
  * Typed view of the signals {@link ConditionEditor} registers, layered on
@@ -98,6 +99,7 @@ export class ConditionEditor extends Adw.PreferencesGroup {
       conditionText(),
       (id) => itemDisplayName(this._refOptions.items ?? [], id, _('Missing item')),
       (id) => personLabel(this._refOptions, id),
+      (id) => taskLabel(this._refOptions, id),
     )
     // A group's description is read as markup, and the names in it are a person's own.
     this.set_description(GLib.markup_escape_text(summary, -1))

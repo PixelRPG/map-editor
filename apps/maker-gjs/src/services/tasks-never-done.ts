@@ -45,7 +45,7 @@ interface Reach {
  * flag, nobody gives, sells or drops the item, no step brings the person along,
  * or the person has nothing to say on any map. Only what is certain is named;
  * whether the hero ever gets to such a step is not asked. A task that asks for
- * a flag, an item or a person that is gone has a row of its own (`lostTaskRefs`).
+ * a flag, an item, a person or a task that is gone has a row of its own (`lostTaskRefs`).
  */
 export function tasksNeverDone(input: TasksNeverDoneInput): TaskNeverDone[] {
   const { project } = input
@@ -53,9 +53,12 @@ export function tasksNeverDone(input: TasksNeverDoneInput): TaskNeverDone[] {
   const reach = reachOf(input)
   const items = new Set((project.items ?? []).map(({ id }) => id))
   const people = peopleOf(project, input.maps)
+  const tasks = new Set(project.tasks.map(({ id }) => id))
+  const done = new Set<string>()
   // An id the project does not have is the other row's business, so it counts as reached.
   const leafCan = (leaf: ConditionLeaf): boolean => {
     if ('itemId' in leaf) return !items.has(leaf.itemId) || reach.items.has(leaf.itemId)
+    if ('taskId' in leaf) return leaf.equals === false || !tasks.has(leaf.taskId) || done.has(leaf.taskId)
     if (isPersonCondition(leaf)) {
       return (
         leaf.equals === false || !people.has(leaf.entityId) || (reach.people[leaf.type]?.has(leaf.entityId) ?? true)
@@ -66,8 +69,13 @@ export function tasksNeverDone(input: TasksNeverDoneInput): TaskNeverDone[] {
     return [...values].some((value) => evaluateCondition(leaf, { flags: { [leaf.flag]: value }, bag: {}, gold: 0 }))
   }
   const { default: locale } = effectiveLanguages(project.languages)
+  // From none at all, as in the game: two that wait for each other never begin.
+  for (let known = -1; known < done.size; ) {
+    known = done.size
+    for (const { id, doneWhen } of project.tasks) if (conditionCan(doneWhen, leafCan)) done.add(id)
+  }
   return project.tasks
-    .filter(({ doneWhen }) => !conditionCan(doneWhen, leafCan))
+    .filter(({ id }) => !done.has(id))
     .map(({ id, title }) => ({ taskId: id, title: resolveText(title, locale, locale) }))
 }
 

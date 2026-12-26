@@ -21,6 +21,11 @@ export function defaultComponentData(
   return { ...data, ...startsAs?.(beside) }
 }
 
+/** From how many tiles away a thing with `components` notices the hero; 0 for not at all. */
+export function sightOf(components: readonly ComponentData[], registry: ComponentSpecRegistry): number {
+  return Math.max(0, ...components.map((data) => registry[data.type]?.sight?.(data) ?? 0))
+}
+
 /** What the components of a thing need to work and it does not have. */
 export function missingNeeds(components: readonly ComponentData[], registry: ComponentSpecRegistry): ComponentData[] {
   const has = new Set(components.map(({ type }) => type))

@@ -9,6 +9,8 @@ import {
   conditionKindOf,
   conditionSummary,
   defaultLeaf,
+  firstQuestion,
+  kindsFor,
   kindsForTask,
   leafForFlag,
   leafKindForFlag,
@@ -62,35 +64,74 @@ export default async () => {
 
     await it('changes the top shape and keeps what it can', async () => {
       const leaf = { type: 'counter', flag: 'coins', op: '>', value: 2 } as const
-      expect(changeConditionKind(leaf, 'all', FLAGS)).toStrictEqual({ type: 'all', of: [leaf] })
-      expect(changeConditionKind({ type: 'all', of: [leaf, { flag: 'key' }] }, 'not', FLAGS)).toStrictEqual({
+      expect(changeConditionKind(leaf, 'all', { flags: FLAGS })).toStrictEqual({ type: 'all', of: [leaf] })
+      expect(changeConditionKind({ type: 'all', of: [leaf, { flag: 'key' }] }, 'not', { flags: FLAGS })).toStrictEqual({
         type: 'not',
         of: leaf,
       })
-      expect(changeConditionKind({ type: 'any', of: [{ flag: 'key' }, leaf] }, 'all', FLAGS)).toStrictEqual({
+      expect(changeConditionKind({ type: 'any', of: [{ flag: 'key' }, leaf] }, 'all', { flags: FLAGS })).toStrictEqual({
         type: 'all',
         of: [{ flag: 'key' }, leaf],
       })
-      expect(changeConditionKind({ type: 'any', of: [leaf] }, 'counter', FLAGS)).toStrictEqual(leaf)
-      expect(changeConditionKind(undefined, 'flag-is', FLAGS)).toStrictEqual({
+      expect(changeConditionKind({ type: 'any', of: [leaf] }, 'counter', { flags: FLAGS })).toStrictEqual(leaf)
+      expect(changeConditionKind(undefined, 'flag-is', { flags: FLAGS })).toStrictEqual({
         type: 'flag-is',
         flag: 'coins',
         equals: true,
       })
-      expect(changeConditionKind(leaf, 'has-item', FLAGS)).toStrictEqual({ type: 'has-item', itemId: '' })
+      expect(changeConditionKind(leaf, 'has-item', { flags: FLAGS })).toStrictEqual({ type: 'has-item', itemId: '' })
     })
 
     await it('has what a task mostly asks for first, and loses no kind over it', async () => {
       expect(kindsForTask(CONDITION_KINDS)).toStrictEqual([
         'has-item',
         'talked-to',
+        'task-done',
+        'comes-along',
         'flag-is',
         'counter',
-        'comes-along',
         'all',
         'any',
         'not',
       ])
+    })
+
+    await it('begins with what the game has: something to carry, then a task, then the rest', async () => {
+      const [items, tasks] = [[{ value: 'fish' }], [{ value: 'visit' }]]
+      expect(firstQuestion({ flags: FLAGS, items, tasks })).toStrictEqual({ type: 'has-item', itemId: 'fish' })
+      expect(firstQuestion({ flags: FLAGS, items: [], tasks })).toStrictEqual({ type: 'task-done', taskId: 'visit' })
+      expect(firstQuestion({ flags: FLAGS.filter(({ kind }) => kind === 'number') })).toStrictEqual(
+        defaultLeaf('counter', 'coins'),
+      )
+      expect(firstQuestion({})).toStrictEqual(defaultLeaf('flag-is'))
+      expect(kindsFor({ tasks }, CONDITION_KINDS)).toStrictEqual([
+        'task-done',
+        'has-item',
+        'talked-to',
+        'comes-along',
+        'flag-is',
+        'counter',
+        'all',
+        'any',
+        'not',
+      ])
+    })
+
+    await it('asks about a task by what it says', async () => {
+      const done = { type: 'task-done', taskId: 'visit' } as const
+      const name = (id: string) => (id === 'visit' ? 'Visit Granny' : '?')
+      const same = (id: string) => id
+      const said = (condition: Condition) => [
+        conditionSummary(condition, FLAGS, undefined, same, same, name),
+        whenSentence(condition, FLAGS, undefined, same, same, name),
+      ]
+      expect(said(done)).toStrictEqual(['“Visit Granny” is done', 'When “Visit Granny” is done'])
+      expect(said({ ...done, equals: false })).toStrictEqual([
+        '“Visit Granny” is not done yet',
+        'When “Visit Granny” is not done yet',
+      ])
+      expect(said({ type: 'not', of: done })[1]).toBe('When not: “Visit Granny” is done')
+      expect(said({ ...done, taskId: '' })[0]).toBe('“…” is done')
     })
 
     await it('edits a group one level deep and never empties it', async () => {

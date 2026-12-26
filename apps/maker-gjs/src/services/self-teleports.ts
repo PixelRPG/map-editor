@@ -152,6 +152,8 @@ function reads(condition: unknown, written: ReadonlySet<string>): boolean {
   if (!isCondition(condition)) return false
   return conditionLeaves(condition).some((leaf) => {
     if (isPersonCondition(leaf)) return written.has(leaf.type)
+    // Whatever the list does may finish a task.
+    if ('taskId' in leaf) return written.size > 0
     return written.has('itemId' in leaf ? leaf.itemId : leaf.flag)
   })
 }

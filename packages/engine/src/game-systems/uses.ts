@@ -2,6 +2,7 @@ import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { placementOwner, type UsageOwner } from '../format/usage-owner.ts'
 import { isLayerDataVisible } from '../services/layer-visibility.ts'
 import { type ActionData, rawBlockBodies } from '../types/data/ActionData.ts'
+import { conditionLeaves, isCondition } from '../types/data/Condition.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import type { MapData } from '../types/data/MapData.ts'
@@ -52,7 +53,9 @@ export function gameSystemUses(
     if (hasAction(item.use?.actions, reads)) inProject('item', item.id)
   }
   for (const routine of project.routines ?? []) if (hasAction(routine.actions, reads)) inProject('routine', routine.id)
-  for (const task of project.tasks ?? []) if (reads.task?.(task)) inProject('task', task.id)
+  for (const task of project.tasks ?? []) {
+    if (reads.task?.(task) || asks(task.showWhen, reads) || asks(task.doneWhen, reads)) inProject('task', task.id)
+  }
 
   const isTileUsed = tileReader(reads, spriteSets)
   for (const map of maps) {
@@ -106,15 +109,23 @@ function thingReader({ components, reads }: GameSystemSpec): (def: EntityDefinit
   const isUsed = (data: ComponentData) =>
     own.has(data.type) || reads.component?.(data) || (data.type === 'actions' && hasAction(data.actions, reads))
   return ({ components: base, states = [] }) =>
-    [base, ...states.map((state) => state.components)].some((list) => list.some(isUsed))
+    [base, ...states.map((state) => state.components)].some((list) => list.some(isUsed)) ||
+    states.some(({ when }) => asks(when, reads))
 }
 
-/** Whether one of the system's actions is in `list`, at any depth. Takes a list as read, whatever is in it. */
+/** Whether a condition asks about something of the system. */
+function asks(condition: unknown, { question }: GameSystemReads): boolean {
+  return question !== undefined && isCondition(condition) && conditionLeaves(condition).some(question)
+}
+
+/** Whether one of the system's actions, or a question about it, is in `list`, at any depth. Takes a list as read, whatever is in it. */
 function hasAction(list: unknown, reads: GameSystemReads): boolean {
-  if (!reads.actions || !Array.isArray(list)) return false
+  if (!(reads.actions || reads.question) || !Array.isArray(list)) return false
   return (list as (ActionData | null)[]).some(
     (action) =>
-      (action && reads.actions?.includes(action.type)) || rawBlockBodies(action).some((body) => hasAction(body, reads)),
+      (action && reads.actions?.includes(action.type)) ||
+      (action?.type === 'if' && asks(action.condition, reads)) ||
+      rawBlockBodies(action).some((body) => hasAction(body, reads)),
   )
 }
 

@@ -21,6 +21,7 @@ import type {
 import type { FindPlacement } from '../services/friend-home.ts'
 import type { SaveHost } from '../services/save-store.ts'
 import type { AudioPlayer } from '../services/audio-service.ts'
+import type { ConditionLeaf } from '../types/data/Condition.ts'
 import type { CreditEntry } from '../types/data/CreditEntry.ts'
 import type { SpriteRef } from '../types/MenuPage.ts'
 import type { EngineEventMap } from '../types/engine-events.ts'
@@ -192,6 +193,8 @@ export interface GameSystemReads {
   /** Whether a component, of whatever system, has something for this one. */
   readonly component?: (data: ComponentData) => boolean
   readonly task?: (task: TaskData) => boolean
+  /** Whether a question, of a state, an "Only if" or a task, is about something of it. */
+  readonly question?: (leaf: ConditionLeaf) => boolean
   /** Whether a map or an area of one has something for it. */
   readonly place?: (place: Pick<MapData, 'mood' | 'music'>) => boolean
   /** Whether a tile painted on a map has something for it. */

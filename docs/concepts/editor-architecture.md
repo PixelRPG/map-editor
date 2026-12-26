@@ -381,6 +381,7 @@ Nothing a person deletes leaves cells, people or lists behind that point at noth
 | A person or thing of the library | Asked first when it stands on maps or a condition asks for it, naming both. It is taken off all maps (`services/entity-deletion.ts`), and the toast's Undo brings back both. |
 | A zone, a thing on a map | A step of the map's undo stack; nothing refers to a zone. |
 | Somebody a condition asks for (`comes-along`, `talked-to`) | The condition stays and names somebody who is gone; the Checkup has it, a task under its own name, everything else together (`services/people-asked-for.ts`). |
+| A task a condition asks for (`task-done`) | The condition stays and is never true; the Checkup has it, like that of a person who is gone. |
 | A thing on a map that a step is about (who walks or comes along, what the camera looks at) | The step stays, a run skips it, and its row says so. The question before the delete names the scenes, and the Checkup has them (`services/things-steps-need.ts`). |
 | The music of a map | Only the choice is taken back. The sound bank has no Delete. |
 

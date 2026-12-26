@@ -114,7 +114,7 @@ export const ENGLISH_SUMMARY: SummaryText = {
   giveItem: (qty, item) => `Give ${qty}× ${item}`,
   takeItem: (qty, item) => `Take ${qty}× ${item}`,
   changeGold: (amount) => `Change gold by ${amount > 0 ? '+' : ''}${amount}`,
-  setFlagYesNo: (flag, on) => `Set “${flag}” to ${on ? 'yes' : 'no'}`,
+  setFlagYesNo: (flag, on) => `${on ? 'From now on' : 'No longer'}: “${flag}”`,
   setFlagValue: (flag, value) => `Set “${flag}” to ${value}`,
   changeCounter: (flag, amount) => `Change “${flag}” by ${amount > 0 ? '+' : ''}${amount}`,
   playSound: (sound) => `Play sound: ${sound}`,
@@ -324,11 +324,14 @@ export const mayBeOnce = (type: ActionData['type']): boolean => MAY_BE_ONCE.has(
  */
 export function newAction(type: ActionData['type'], id: string, place: NewActionPlace): ActionData {
   const action = defaultAction(type, id, place.ownerWalks)
+  if (type === 'if' && place.question) return { ...action, condition: place.question } as ActionData
   if (type === 'show-text' && place.speaker) return { ...action, speaker: place.speaker } as ActionData
   return type === 'give-item' && place.hasThing && !place.repeats ? { ...action, once: true } : action
 }
 
 export interface NewActionPlace {
+  /** What an "Only if" asks at first; absent = a flag still to be chosen. */
+  readonly question?: Condition
   /** See {@link defaultAction}. */
   readonly ownerWalks?: boolean
   /** The list belongs to a thing: no routine's and no item's. */
@@ -358,9 +361,10 @@ export function actionSummary(
   placementLabel: (id: string) => string | null = (id) => id,
   words: WordsOf = PLAIN_WORDS,
   personLabel: (id: string) => string = (id) => id,
+  taskLabel: (id: string) => string = (id) => id,
 ): string {
   if (a.once) {
-    const things = [itemLabel, soundLabel, routineLabel, placementLabel, words, personLabel] as const
+    const things = [itemLabel, soundLabel, routineLabel, placementLabel, words, personLabel, taskLabel] as const
     return text.onlyOnce(actionSummary({ ...a, once: false }, mapLabel, flagLabel, text, ...things))
   }
   switch (a.type) {
@@ -402,7 +406,7 @@ export function actionSummary(
     case 'ask':
       return text.ask(words(a.prompt) || '…', a.options.length)
     case 'if':
-      return text.ifBlock(ifCondition(a.condition, flagLabel, text.conditionText, itemLabel, personLabel))
+      return text.ifBlock(ifCondition(a.condition, flagLabel, text.conditionText, itemLabel, personLabel, taskLabel))
     case 'repeat':
       return text.repeatBlock(a.times)
     case 'stop':
@@ -452,11 +456,12 @@ function ifCondition(
   text: ConditionText,
   itemLabel: (id: string) => string,
   personLabel: (id: string) => string,
+  taskLabel: (id: string) => string,
 ): string {
   const flags = leavesOf(condition).flatMap((leaf) =>
     'flag' in leaf && leaf.flag ? [{ value: leaf.flag, label: flagLabel(leaf.flag) }] : [],
   )
-  return conditionSummary(condition, flags, text, itemLabel, personLabel)
+  return conditionSummary(condition, flags, text, itemLabel, personLabel, taskLabel)
 }
 
 /**

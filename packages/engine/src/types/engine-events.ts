@@ -54,6 +54,8 @@ export enum EngineEvent {
   FRIEND_JOIN_REQUESTED = 'friend-join-requested',
   FRIEND_LEAVE_REQUESTED = 'friend-leave-requested',
   TALK_FINISHED = 'talk-finished',
+  /** What follows a thing's list must not happen: the list ended at a `stop`, or never began. A door stays shut. */
+  LIST_HALTED = 'list-halted',
   TRIGGER_FIRED = 'trigger-fired',
   WALKED_ONTO_TILE = 'walked-onto-tile',
   TELEPORT_REQUESTED = 'teleport-requested',
@@ -369,6 +371,7 @@ export interface EngineEventMap {
    * made from. Can be said twice for one talk; `FlagSystem` keeps each once.
    */
   [EngineEvent.TALK_FINISHED]: { entityId: string; playerId: string }
+  [EngineEvent.LIST_HALTED]: { entityId: number }
   /**
    * Emitted by {@link PlayerSystem} when the player presses the action
    * button. `facing` resolves the adjacent tile that the `TriggerSystem`

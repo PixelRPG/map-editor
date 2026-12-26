@@ -19,6 +19,7 @@ import {
   routineMayAsk,
   routinesRunBy,
   type SpriteRef,
+  type TaskData,
   type TextLanguages,
 } from '@pixelrpg/engine'
 import { spriteSetLabel, type SpriteSetNaming } from './figures.ts'
@@ -157,6 +158,11 @@ export function friendsOption(project: Pick<GameProjectData, 'gameSystems'> | un
     ...(project && !systems.has(FRIENDS) && { friendsOff: true }),
     ...(systems.has(FIGHTING) && { hasFights: true }),
   }
+}
+
+/** The project's tasks by what they say in its default language. */
+export function taskChoices(tasks: readonly TaskData[], locale: string): RefOption[] {
+  return tasks.map(({ id, title }) => ({ value: id, label: resolveText(title, locale, locale) }))
 }
 
 /** The picker's item list: each item by its name in the project's default language, and with its picture as in the bag. */

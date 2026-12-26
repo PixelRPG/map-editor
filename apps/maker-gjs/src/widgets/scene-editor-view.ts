@@ -93,6 +93,7 @@ import {
   tileIdOfBrushKey,
 } from '../services/brush-keys.ts'
 import { type AskOnMap, withEntityMapAnswer } from '../services/action-asker.ts'
+import type { AskForLock } from './objects/lock-dialog.ts'
 import type { DoorInfo } from '../services/arrival-flow.ts'
 import { pieceName } from '../services/piece-words.ts'
 import { withChosenItemPicture } from '../services/item-picture.ts'
@@ -258,6 +259,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   routineCreator: ((name: string) => string | null) | null = null
   /** Set by the window: where a teleport in a thing's list goes. */
   askOnMap: AskOnMap | null = null
+  /** Set by the window: asks which item opens a door of the library. */
+  askForLock: AskForLock | null = null
   /** What a new layer's id has to carry, so that it is not a friend's (`ProjectStore.idMark`). */
   idMark: () => string | undefined = () => undefined
   /** What the "Picture" row of a placed thing can do beyond the project's own pictures. */
@@ -1793,6 +1796,11 @@ export class SceneEditorView extends ResponsiveEditorView {
         const placementId = this._selectedPlacementId()
         const mapId = this._mapData?.id
         if (placementId && mapId) this.askOnMap?.({ kind: 'placement', mapId, placementId }, ask)
+      },
+      askForLock: (onChosen) => {
+        const placementId = this._selectedPlacementId()
+        const doorId = this._mapData?.objectPlacements?.find(({ id }) => id === placementId)?.defId
+        if (doorId) this.askForLock?.(doorId, onChosen)
       },
       ...(this.soundOptions?.() ?? {}),
     })

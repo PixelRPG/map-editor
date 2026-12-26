@@ -25,7 +25,8 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  *
  * A thing that also carries a list travels after it: the map would
  * otherwise change under a text the list is showing. Hence registered
- * after `EventActionSystem`, whose run is there to be seen by then.
+ * after `EventActionSystem`, whose run is there to be seen by then. A list
+ * that ends at a `stop` keeps the hero here, which is how a door is locked.
  *
  * A thing that names no map yet goes nowhere, without an error.
  */
@@ -36,6 +37,8 @@ export class TeleportSystem extends System {
   private readonly subscriptions = new SubscriptionScope()
   /** The thing whose list has to end before it takes the hero along. */
   private waiting: Entity | null = null
+  /** The thing whose list was over within its trigger, at a `stop`. */
+  private haltedId: number | null = null
 
   constructor(private readonly events: EventEmitter<EngineEventMap>) {
     super()
@@ -46,11 +49,17 @@ export class TeleportSystem extends System {
 
     this.subscriptions.add(
       this.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId }) => {
+        const isHalted = this.haltedId === entityId
+        this.haltedId = null
         const entity = world.entityManager.getById(entityId)
-        if (!entity) return
+        if (!entity || isHalted) return
         if (!entity.get(TeleportComponent)?.targetMapId) return
         if (entity.has(ActionRunComponent)) this.waiting = entity
         else this.request(entity)
+      }),
+      this.events.on(EngineEvent.LIST_HALTED, ({ entityId }) => {
+        this.haltedId = entityId
+        if (this.waiting?.id === entityId) this.forget()
       }),
       // Another way out was taken first, or nobody plays any more.
       this.events.on(EngineEvent.TELEPORT_REQUESTED, () => this.forget()),
@@ -64,6 +73,7 @@ export class TeleportSystem extends System {
   }
 
   public onUpdate(_elapsed: number): void {
+    this.haltedId = null
     const waiting = this.waiting
     if (!waiting || waiting.has(ActionRunComponent)) return
     this.forget()

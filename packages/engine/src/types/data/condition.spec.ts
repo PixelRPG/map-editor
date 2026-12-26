@@ -171,6 +171,20 @@ export default async () => {
       }
     })
 
+    await it('asks about a task, for the yes and for the no', async () => {
+      const done = { type: 'task-done', taskId: 'fish' }
+      const answers = (doneTasks?: string[]) =>
+        [done, { ...done, equals: false }].map((condition) => evaluateCondition(condition, { ...state, doneTasks }))
+      expect(answers(['fish'])).toStrictEqual([true, false])
+      expect(answers(['crown'])).toStrictEqual([false, true])
+      expect(answers()).toStrictEqual([false, true])
+      expect(isCondition({ ...done, extra: 1 })).toBe(false)
+      expect([isCondition({ ...done, taskId: '' }), isDraftCondition({ ...done, taskId: '' })]).toStrictEqual([
+        false,
+        true,
+      ])
+    })
+
     await it('allows one nesting level only', async () => {
       const leaf = { type: 'flag-is', flag: 'key' }
       expect(isCondition({ type: 'all', of: [leaf] })).toBe(true)

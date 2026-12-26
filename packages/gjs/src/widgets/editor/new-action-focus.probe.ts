@@ -3,7 +3,14 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { type ActionData, BUILT_IN_COMPONENT_SPECS, type ComponentData, type TextLanguages } from '@pixelrpg/engine'
+import {
+  type ActionData,
+  BUILT_IN_COMPONENT_SPECS,
+  type ComponentData,
+  type EntityDefinition,
+  type EntityState,
+  type TextLanguages,
+} from '@pixelrpg/engine'
 
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
@@ -39,15 +46,18 @@ export function openThing(
   isQuiet = false,
   fixed: string[] = [],
   languages?: TextLanguages,
+  /** What makes it a door: its states, and the gate that answers "Needs a key or a ticket". */
+  door?: { readonly states: EntityState[]; readonly gate: ActionData[] },
 ) {
   Adw.init()
   const flags: { value: string; label: string; kind: 'yes-no' }[] = []
-  let thing = { id: 'sign', name: 'Sign', components }
+  let thing: EntityDefinition = { id: 'sign', name: 'Sign', components, states: door?.states }
   const editor = new EntityComponentsEditor()
   const options = (): ComponentRefOptions => ({
     flags: [...flags],
     items: [{ value: 'bell', label: 'Bell' }],
     languages,
+    ...(door ? { askForLock: (onChosen) => onChosen(door.gate) } : {}),
     createFlag: (name) => {
       flags.push({ value: name.toLowerCase(), label: name, kind: 'yes-no' })
       editor.setRefOptions(options())
@@ -74,6 +84,7 @@ export function openThing(
     types: () => thing.components.map(({ type }) => type),
     actions: () => (thing.components.find(({ type }) => type === 'actions')?.actions ?? []) as ActionData[],
     has: (title: string) => row(title) !== null,
+    offers: (title: string) => row(title)?.get_mapped() === true,
     /** Press the small switch at the end of the text row `title`. */
     async switchLanguage(title: string) {
       const entry = row(title)

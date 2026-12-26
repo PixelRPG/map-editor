@@ -64,7 +64,7 @@ const WORDS = (): Readonly<Record<string, string>> => ({
   bowl: _('Bowl bowls soup'),
   cup: _('Cup cups mug glass goblet tea coffee'),
   teapot: _('Teapot tea pot'),
-  letter: _('Letter letters paper'),
+  letter: _('Letter letters paper ticket'),
   scroll: _('Scroll scrolls map paper'),
   ink: _('Ink feather pen'),
   lever: _('Lever levers switch'),

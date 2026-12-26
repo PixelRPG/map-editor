@@ -104,6 +104,7 @@ import type { CoachMarksService } from '../services/coach-marks.service.ts'
 import type { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { FirstSteps, type OpenStep } from '../services/first-steps.ts'
 import { loadFirstSteps, saveFirstSteps } from '../services/first-steps-store.ts'
+import { copiedName, copyEntity } from '../services/entity-copy.ts'
 import { EngineController } from '../services/engine-controller.ts'
 import type { AnimationChange, AnimationChangeHost, EntityDeleteHost, EntityUses } from '../services/entity-deletion.ts'
 import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
@@ -1339,6 +1340,9 @@ export class ApplicationWindow
     for (const view of [this._scene_editor_view, castView, objectsView, this._game_view]) {
       view.askOnMap = (home, ask) => this._askOnMap(home, ask)
     }
+    for (const view of [this._scene_editor_view, objectsView]) {
+      view.askForLock = (doorId, onChosen) => this._objectsCtl?.askForLock(this, doorId, onChosen)
+    }
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
       this._projectStore.on(event, () => this._scene_editor_view.refreshRounds())
@@ -2327,6 +2331,7 @@ export class ApplicationWindow
       placeOnMap: (defId) => this._placeOnMap(defId),
       showAnimationMenu: (animId) => library.castView.popupAnimationMenu(animId),
       deleteCharacter: (id) => library.castView.deleteCharacter(id),
+      copyCharacter: (id) => this._presentCopy('cast', id || library.castView.activeItemId),
     })
 
     installTileActions(group, {
@@ -2357,6 +2362,7 @@ export class ApplicationWindow
       focusObject: (id) => library.objectsView.focusObject(id),
       toggleCastMember: (id) => this._objectsCtl?.toggleCastMember(id),
       deleteThing: (id) => library.objectsView.deleteThing(id),
+      copyThing: (id) => this._presentCopy('things', id || library.objectsView.activeItemId),
       placeOnMap: (defId) => this._placeOnMap(defId),
     })
 
@@ -2606,6 +2612,27 @@ export class ApplicationWindow
       confirmLabel: _('Copy'),
     }).then((name) => {
       if (name) this._projectStore.duplicateMap(selected.id, name)
+    })
+  }
+
+  /** `win.copy-character` / `win.copy-thing`: ask for the name of the second one, and show it. */
+  private _presentCopy(kind: 'cast' | 'things', id: string): void {
+    const store = this._projectStore
+    const original = store.findEntity(id)
+    if (!original) return
+    void promptRename(this, {
+      heading: kind === 'cast' ? _('Copy character') : _('Copy thing'),
+      current: copiedName(store, id, _('Copy of %s')),
+      confirmLabel: _('Copy'),
+    }).then((name) => {
+      const made = name && copyEntity(store, id, name)
+      if (!made) return
+      if (kind === 'cast') void this._castCtl?.refresh().then(() => this._library_view.castView.focusCharacter(made.id))
+      else this._library_view.objectsView.focusObject(made.id)
+      this._showUndoToast(
+        _('Copied “%s”').replace('%s', () => original.name),
+        made.offer,
+      )
     })
   }
 
@@ -3711,12 +3738,12 @@ export class ApplicationWindow
   }
 
   /** A gate whose key is not on a map yet, and the toast that speaks of it. */
-  private _gateKey: { gateId: string; keyThingId: string; name: string; toast: Adw.Toast; reminded: boolean } | null =
+  private _gateKey: { gateId: string; keyThingId: string; name: string; toast?: Adw.Toast; reminded: boolean } | null =
     null
 
   /** {@link NewThingHost} — a gate was made, and perhaps its key. */
   reportGateMade(gateId: string, { name, isNew, thingId }: GateKey, offer: UndoOffer): void {
-    this._gateKey?.toast.dismiss()
+    this._gateKey?.toast?.dismiss()
     // Translators: %s is the name of the item that opens the gate.
     const title = isNew ? _('Made a gate and its key') : _('Made a gate for “%s”').replace('%s', () => name)
     const toast = this._showUndoToast(title, {
@@ -3729,9 +3756,17 @@ export class ApplicationWindow
     this._gateKey = thingId === null ? null : { gateId, keyThingId: thingId, name, toast, reminded: false }
   }
 
+  /** {@link NewThingHost} — a door wants an item now; hiding that comes next. */
+  reportDoorLocked(doorId: string, { name, thingId }: GateKey): void {
+    this._forgetGateKey()
+    if (thingId === null) return
+    this._gateKey = { gateId: doorId, keyThingId: thingId, name, reminded: false }
+    this._remindOfKey()
+  }
+
   /** Another project: neither the reminder nor the Undo may reach into it. */
   private _forgetGateKey(): void {
-    this._gateKey?.toast.dismiss()
+    this._gateKey?.toast?.dismiss()
     this._gateKey = null
   }
 
@@ -3744,7 +3779,7 @@ export class ApplicationWindow
       return
     }
     if (waiting.reminded || !this._isPlaced(waiting.gateId)) return
-    waiting.toast.dismiss()
+    waiting.toast?.dismiss()
     const toast = new Adw.Toast({
       // Translators: %s is the name of an item, such as Key or Ticket.
       title: _('Now hide “%s”').replace('%s', () => waiting.name),

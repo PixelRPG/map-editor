@@ -21,10 +21,10 @@ export const teleportSpec: ComponentSpec = {
   system: 'core',
   editor: { label: N_('Where it leads'), icon: 'send-to-symbolic', markerColor: '#66ccff', basic: true },
   fields: [
-    { key: 'targetMapId', label: N_('Target map'), input: 'map-ref', required: true, basic: true },
+    { key: 'targetMapId', label: N_('Goes to'), input: 'map-ref', required: true, basic: true },
     {
       key: 'targetTileX',
-      label: N_('Target X'),
+      label: N_('Tiles from the left'),
       input: 'int',
       required: true,
       basic: true,
@@ -33,7 +33,7 @@ export const teleportSpec: ComponentSpec = {
     },
     {
       key: 'targetTileY',
-      label: N_('Target Y'),
+      label: N_('Tiles from the top'),
       input: 'int',
       required: true,
       basic: true,

@@ -1,10 +1,12 @@
 import { Actor, type GraphicsGroup, type Scene, type TileMap, Vector, vec } from 'excalibur'
 import { ActiveLayerComponent, ActiveObjectComponent, ActiveToolComponent, zFor } from '../components/index.ts'
+import { sightOf } from '../entity/abilities.ts'
 import { buildPlacementGraphic } from '../entity/placement-graphic.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
+import { sightRing } from './route-overlay.ts'
 
 /**
  * Object-tool hover preview — a half-transparent ghost of the armed
@@ -38,6 +40,9 @@ const ghostCache = new WeakMap<
   { def: EntityDefinition; tileWidth: number; tileHeight: number; graphic: GraphicsGroup }
 >()
 
+/** Where an enemy in hand would see the hero, as a child of the ghost. */
+const SIGHT = 'object-place-sight'
+
 /**
  * Construct the preview actor. Top-left anchored so `pos` maps directly
  * to a tile's world-space origin; z-pinned above the highest tilemap
@@ -48,6 +53,9 @@ export function createObjectPreviewActor(): Actor {
   actor.z = zFor('overlay') + 50
   actor.graphics.anchor = vec(0, 0)
   actor.graphics.isVisible = false
+  const sight = new Actor({ name: SIGHT })
+  sight.graphics.isVisible = false
+  actor.addChild(sight)
   return actor
 }
 
@@ -75,8 +83,10 @@ export function drawThingGhost(
   hover: ObjectPreviewHover | null,
   def: EntityDefinition | null,
 ): void {
+  const sight = actor.children.find((child): child is Actor => child instanceof Actor && child.name === SIGHT)
   if (!def || !hover) {
     actor.graphics.isVisible = false
+    if (sight) sight.graphics.isVisible = false
     return
   }
 
@@ -87,6 +97,10 @@ export function drawThingGhost(
     graphic.opacity = EDITOR_CONSTANTS.PAINT_PREVIEW_OPACITY
     cached = { def, tileWidth, tileHeight, graphic }
     ghostCache.set(actor, cached)
+    const tiles = sightOf(def.components, (scene as MapScene).componentRegistry ?? {})
+    if (sight && tiles > 0) sight.graphics.use(sightRing(tiles, tileWidth))
+    else sight?.graphics.hide()
+    sight?.pos.setTo(tileWidth / 2, tileHeight / 2)
   }
 
   actor.graphics.use(cached.graphic)
@@ -95,6 +109,7 @@ export function drawThingGhost(
     hover.tileMap.pos.y + hover.coords.y * tileHeight,
   )
   actor.graphics.isVisible = true
+  if (sight) sight.graphics.isVisible = true
 }
 
 /**

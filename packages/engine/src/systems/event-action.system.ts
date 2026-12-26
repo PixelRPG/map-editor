@@ -287,6 +287,8 @@ export class EventActionSystem extends System {
   private start(entity: Entity, actions: readonly ActionData[], by: ActionRunCause, playerId: string): void {
     if (entity.has(ActionRunComponent) || this.blockingRunActive()) {
       this.logger.debug(`[EventActionSystem] dropped re-trigger (${by}) while a run is active`)
+      // Whoever cannot be asked for the key now does not go through without it.
+      if (!entity.has(ActionRunComponent)) this.events.emit(EngineEvent.LIST_HALTED, { entityId: entity.id })
       return
     }
     const run = new ActionRunComponent([{ actions, cursor: 0, kind: 'list', repeatLeft: 0 }], true, by, playerId, [
@@ -429,6 +431,7 @@ export class EventActionSystem extends System {
           break
         case 'end':
           this.finish(entity)
+          this.events.emit(EngineEvent.LIST_HALTED, { entityId: entity.id })
           return
       }
     }

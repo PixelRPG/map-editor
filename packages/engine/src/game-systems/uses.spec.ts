@@ -3,6 +3,7 @@ import blankStarter from '../../../../games/blank-starter/game-project.json' wit
 import blankScene from '../../../../games/blank-starter/maps/blank-scene.json' with { type: 'json' }
 import zeldaLike from '../../../../games/zelda-like/game-project.json' with { type: 'json' }
 import kokiri from '../../../../games/zelda-like/maps/kokiri-forest.json' with { type: 'json' }
+import type { Condition } from '../types/data/Condition.ts'
 import type { ActionData, ComponentData, GameProjectData, MapData, ObjectPlacement } from '../types/data/index.ts'
 import { BUILT_IN_GAME_SYSTEMS } from './registry.ts'
 import { type GameSystemUsesInput, type GameSystemUsesOf, gameSystemUses, missedGameSystems } from './uses.ts'
@@ -103,6 +104,29 @@ export default async () => {
     await it('finds the tasks', async () => {
       const tasks = [{ id: 't', title: 'T', doneWhen: { flag: 'f' } }] as unknown as GameProjectData['tasks']
       expect(users('tasks', { project: { tasks } })).toStrictEqual(['task:t'])
+    })
+
+    await it('finds a question about a task, wherever one can ask', async () => {
+      const when: Condition = { type: 'all', of: [{ type: 'task-done', taskId: 't' }] }
+      // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+      const asking = { id: 'i', type: 'if', condition: when, then: [] } as ActionData
+      const project = {
+        entityLibrary: [
+          thing('olaf', actions({ id: 'r', type: 'repeat', times: 2, actions: [asking] })),
+          { ...thing('bridge'), states: [{ id: 'open', when, components: [] }] },
+          thing('tree', actions({ ...asking, condition: { type: 'talked-to', entityId: 'olaf' } } as ActionData)),
+        ],
+        items: [{ id: 'horn', name: 'Horn', kind: 'thing' as const, use: { actions: [asking] } }],
+        routines: [{ id: 'home', name: 'Home', actions: [asking] }],
+      }
+      const found = ['thing:olaf', 'thing:bridge', 'item:horn', 'routine:home']
+      expect(users('tasks', { project })).toStrictEqual(found)
+      expect(missedGameSystems({ project }).map(({ spec, uses }) => [spec.id, uses.length])).toStrictEqual([
+        ['tasks', 4],
+      ])
+      expect(missedGameSystems({ project: { ...project, gameSystems: { tasks: { enabled: true } } } })).toStrictEqual(
+        [],
+      )
     })
 
     await it('finds water a hero could swim in, and no water that is a wall', async () => {

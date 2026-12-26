@@ -97,13 +97,17 @@ export function choicePickerRow(options: PickerRowOptions): PickerRow {
     tooltipText: _('More'),
   })
   const popover = new Gtk.Popover()
-  const clear = new Gtk.Button({ label: _('Clear'), cssClasses: ['flat'], heightRequest: TARGET_PX })
+  const clear = new Gtk.Button({ label: _('Remove'), cssClasses: ['flat'], heightRequest: TARGET_PX })
   popover.set_child(clear)
   menu.set_popover(popover)
 
+  // A menu with nothing to take away would look like the way to choose something.
+  const arrow = new Gtk.Image({ iconName: 'go-next-symbolic' })
   const refresh = () => {
     row.set_subtitle(options.describe(value))
-    clear.set_sensitive(value !== '')
+    const canClear = options.clearable !== false && value !== ''
+    menu.set_visible(canClear)
+    arrow.set_visible(!canClear)
     options.onRefresh?.(value)
   }
   const pick = (next: string) => {
@@ -126,7 +130,8 @@ export function choicePickerRow(options: PickerRowOptions): PickerRow {
   }
 
   for (const suffix of options.suffixes ?? []) row.add_suffix(suffix)
-  row.add_suffix(options.clearable === false ? new Gtk.Image({ iconName: 'go-next-symbolic' }) : menu)
+  row.add_suffix(menu)
+  row.add_suffix(arrow)
   refresh()
 
   return {

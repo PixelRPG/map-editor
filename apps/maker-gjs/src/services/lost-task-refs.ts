@@ -11,12 +11,12 @@ import {
   resolveText,
 } from '@pixelrpg/engine'
 
-/** A flag, an item or a person a task asks about and the project does not have any more. */
+/** A flag, an item, a person or another task a task asks about and the project does not have any more. */
 export interface LostTaskRef {
   readonly taskId: string
   /** The task's title in the project's own language. */
   readonly title: string
-  readonly kind: 'flag' | 'item' | 'person'
+  readonly kind: 'flag' | 'item' | 'person' | 'task'
   readonly refId: string
 }
 
@@ -34,6 +34,7 @@ export function lostTaskRefs(
     flag: new Set((project.flags ?? []).map(({ id }) => id)),
     item: new Set((project.items ?? []).map(({ id }) => id)),
     person: peopleOf(project, maps),
+    task: new Set(project.tasks.map(({ id }) => id)),
   }
   const { default: locale } = effectiveLanguages(project.languages)
   return project.tasks.flatMap(({ id: taskId, title, showWhen, doneWhen }) => {
@@ -50,5 +51,6 @@ export function lostTaskRefs(
 
 function askedBy(leaf: ConditionLeaf): readonly [LostTaskRef['kind'], string] {
   if (isPersonCondition(leaf)) return ['person', leaf.entityId]
+  if ('taskId' in leaf) return ['task', leaf.taskId]
   return 'itemId' in leaf ? ['item', leaf.itemId] : ['flag', leaf.flag]
 }

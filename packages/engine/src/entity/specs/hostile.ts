@@ -114,6 +114,7 @@ export const hostileSpec: ComponentSpec = {
     { key: 'respawn', label: N_('Comes back'), input: 'bool', basic: true, default: DEFAULTS.respawn },
     { key: 'expReward', label: N_('Experience reward'), input: 'int', default: DEFAULTS.expReward, min: 0, max: 999 },
   ],
+  sight: (data) => buildHostileComponent(data as HostileData).sightTiles,
   build: (data) => {
     const hostile = buildHostileComponent(data as HostileData)
     return hostile.behaviour === 'chase' ? [hostile, new WontTalkComponent()] : hostile

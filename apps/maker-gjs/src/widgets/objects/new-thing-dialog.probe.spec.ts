@@ -24,6 +24,12 @@ export default async () => {
       expect(probe.gateOffers()).toStrictEqual(['A new key', 'Ticket', "Tom's key"])
     })
 
+    await it('gives a new item the picture that fits its name, but one the game has keeps its own', async () => {
+      expect(probe.newItemCalled('Fish')).toBe('town 7')
+      expect(probe.newItemCalled('net')).toBe(null)
+      expect(probe.newItemCalled('')).toBe(null)
+    })
+
     await it('asks what is in a new chest, or leaves it for later', async () => {
       expect(probe.newChest('Bell')).toBe('bell')
       expect(probe.newChest(null)).toBe('')

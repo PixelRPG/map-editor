@@ -22,7 +22,9 @@ export function summaryText(): SummaryText {
     giveItem: (qty, item) => fill(_('Give %1$s× %2$s'), qty, item),
     takeItem: (qty, item) => fill(_('Take %1$s× %2$s'), qty, item),
     changeGold: (amount) => fill(amount < 0 ? _('Change gold by %1$s') : _('Change gold by +%1$s'), amount),
-    setFlagYesNo: (flag, on) => fill(on ? _('Set “%1$s” to yes') : _('Set “%1$s” to no'), flag),
+    setFlagYesNo: (flag, on) =>
+      // Translators: %1$s is the name of something the game remembers, such as "Door is open".
+      fill(on ? _('From now on: “%1$s”') : _('No longer: “%1$s”'), flag),
     setFlagValue: (flag, value) => fill(_('Set “%1$s” to %2$s'), flag, value),
     changeCounter: (flag, amount) =>
       fill(amount < 0 ? _('Change “%1$s” by %2$s') : _('Change “%1$s” by +%2$s'), flag, amount),

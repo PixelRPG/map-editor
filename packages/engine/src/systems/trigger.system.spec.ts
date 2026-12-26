@@ -234,6 +234,42 @@ export default async () => {
       })
     }
 
+    await it('lets the hero through a door only when its list did not stop', async () => {
+      const doors = [
+        [],
+        [give('a')],
+        [WAIT],
+        [{ id: 'e', type: 'stop' }],
+        [WAIT, { id: 'e', type: 'stop' }],
+        [{ id: 'r', type: 'repeat', times: 2, actions: [{ id: 'e', type: 'stop' }] }],
+      ] as ActionData[][]
+      const left = doors.map((actions) => {
+        const game = map([{ on: 'walk-onto', actions, teleport: true }])
+        let count = 0
+        game.events.on(EngineEvent.TELEPORT_REQUESTED, () => count++)
+        game.play()
+        game.events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX: 1, tileY: 1, previous: null, facing: 'down' })
+        game.tick(10)
+        return count
+      })
+      expect(left).toStrictEqual([1, 1, 1, 0, 0, 0])
+    })
+
+    await it('lets nobody through a door that could not run its list', async () => {
+      const game = map([
+        { on: 'walk-onto', actions: [WAIT] },
+        { on: 'walk-onto', actions: [give('a')], teleport: true },
+      ])
+      let count = 0
+      game.events.on(EngineEvent.TELEPORT_REQUESTED, () => count++)
+      const step = () =>
+        game.events.emit(EngineEvent.PLAYER_TILE_CHANGED, { tileX: 1, tileY: 1, previous: null, facing: 'down' })
+      game.play()
+      step()
+      game.tick(10)
+      expect([count, game.given]).toStrictEqual([0, []])
+    })
+
     await it('lets a `once` trigger fire again in a new run', async () => {
       const game = map([{ on: 'walk-onto', once: true, actions: [give('a')] }])
       const step = () =>

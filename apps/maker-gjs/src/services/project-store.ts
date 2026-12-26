@@ -225,6 +225,7 @@ import {
   buildRefOptions,
   friendsOption,
   placementChoices,
+  taskChoices,
   type PlacementOption,
   type RoutineOption,
   itemChoices,
@@ -794,6 +795,7 @@ export class ProjectStore {
     languages: TextLanguages
     flags: FlagOption[]
     items: RefOption[]
+    tasks: RefOption[]
     placements: PlacementOption[]
     createFlag: (name: string, kind?: FlagKind, scope?: FlagScope) => string | null
     createItem: (name: string) => string | null
@@ -817,6 +819,7 @@ export class ProjectStore {
       ),
       ...friendsOption(resource?.data),
       languages: this.languages(),
+      tasks: taskChoices(this.tasks(), this.languages().default),
       createFlag: (name, kind, scope) => this.createFlag(name, kind, scope),
       createItem: (name) => this.createItem(name),
       createRoutine: (name) => this.createRoutine(name),

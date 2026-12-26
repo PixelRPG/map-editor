@@ -427,7 +427,10 @@ export class CastView extends Adw.Bin {
    */
   private _rowMenu(): RowContextMenu {
     if (!this._rowContextMenu) {
-      this._rowContextMenu = new RowContextMenu(this, [{ label: _('Delete'), action: 'win.delete-character' }])
+      this._rowContextMenu = new RowContextMenu(this, [
+        { label: _('Copy'), action: 'win.copy-character' },
+        { label: _('Delete'), action: 'win.delete-character' },
+      ])
     }
     return this._rowContextMenu
   }
