@@ -67,7 +67,7 @@ function walkComponents(components: readonly ComponentData[] | undefined, stateI
   for (const component of components ?? []) {
     if (component?.type === 'actions') {
       walkActions((component as { actions?: unknown }).actions, stateIndex, emit, null)
-    }
+    } else if (component?.type === 'presence') walkCondition(component.when, stateIndex, emit)
   }
 }
 

@@ -54,6 +54,7 @@ export default async () => {
       expect(rowOf(thing('a', 'A', only({ flag: 'x' }, asks)))).toStrictEqual({ kind: 'step', place })
       const door = { ...thing('door', 'Door'), states: [{ id: 's', when: LETTER, components: [] }] }
       expect(rowOf(door)).toStrictEqual({ kind: 'state', state: 's' })
+      expect(rowOf(thing('owl', 'Owl', { type: 'presence', when: LETTER }))).toStrictEqual({ kind: 'presence' })
     })
 
     await it('knows every way to get one', async () => {

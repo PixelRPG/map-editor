@@ -119,7 +119,9 @@ export default async () => {
     await it('says the words of the author under the name of the game', async () => {
       const page = endingPage('  Home at last.\r\nGood night! ', 'Mill', true, MENU_WORDS.done)
       expect([page.title, page.rows[0].label]).toStrictEqual(['Mill', 'Home at last.\nGood night!'])
-      expect(page.rows.slice(1).map(({ id }) => id)).toStrictEqual(['next', 'leave'])
+      // The way out is chosen, and a press anywhere takes it; the credits say what they are.
+      expect(page.rows.slice(1).map(({ id }) => id)).toStrictEqual(['leave', 'next'])
+      expect([page.onward, page.cancel, page.rows[2].label]).toStrictEqual(['leave', 'leave', MENU_WORDS.credits])
     })
 
     await it('has words of its own, and one way out where nobody is named', async () => {

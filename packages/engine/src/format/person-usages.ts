@@ -46,7 +46,10 @@ function walkActions(actions: unknown, emit: Emit): void {
 }
 
 function walkComponents(components: readonly ComponentData[] | undefined, emit: Emit): void {
-  for (const component of components ?? []) if (component?.type === 'actions') walkActions(component.actions, emit)
+  for (const component of components ?? []) {
+    if (component?.type === 'actions') walkActions(component.actions, emit)
+    else if (component?.type === 'presence') emit.condition(component.when)
+  }
 }
 
 function walkDefinition(def: EntityDefinition | undefined, emit: Emit): void {

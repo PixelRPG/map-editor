@@ -597,9 +597,11 @@ export class SpriteSetImportDialog extends Adw.Dialog {
     this._collision_group.set_visible(this._kind === 'character' && !isDrawing)
     if (!asks || !this._texture) return
     const area = this._standing()
-    const own = isLarge ? undefined : area.height
-    const worldHeight = this._sizeChosen ? this._size_row.worldHeight : own
-    this._size_row.setPicture({ texture: this._texture, area, worldHeight, hero: this._hero })
+    const drawnHeight = isLarge ? undefined : area.height
+    this._size_row.setPicture(
+      { texture: this._texture, area, worldHeight: drawnHeight, drawnHeight, hero: this._hero },
+      this._sizeChosen,
+    )
   }
 
   private _refreshOthers(): void {

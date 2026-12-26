@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { connect, startBrowser } from './wire.mjs'
 
 /** The code points WebDriver gives the keys that write nothing. */
-const KEYS = {
+export const KEYS = {
   Enter: '\uE006',
   Escape: '\uE00C',
   Space: ' ',

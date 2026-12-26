@@ -10,11 +10,11 @@ import { UndoLife, type UndoOffer, UndoToasts } from '../services/undo-toasts.ts
 /** Narrower than this, a toast's one line does not hold a sentence. */
 const PHONE_WIDTH = 600
 
-/** How many strokes over the tiles of a sheet can be taken back one after the other. */
-const MAX_STROKES = 50
-
 /** With more letters a button needs so much of a phone that the words beside it get shorter lines. */
 const LONG_BUTTON = 13
+
+/** How many strokes over the tiles of a sheet can be taken back one after the other. */
+const MAX_STROKES = 50
 
 /** What a toast has to know of the window it is in. */
 export type ToastWindow = Pick<Adw.ApplicationWindow, 'get_width' | 'get_visible_dialog' | 'get_clipboard'>
@@ -34,8 +34,10 @@ export interface ToastHost {
   page(): string
   /** The same, down to the thing whose page is open. */
   thing(): string
-  /** The bars at the bottom that a toast has to stay above. */
-  /** `pageEndsThere`: the open page has no row of buttons above the tabs. */
+  /**
+   * The bars at the bottom that a toast has to stay above.
+   * `pageEndsThere`: the open page has no row of buttons above the tabs.
+   */
   barsBelow(): { readonly tabs: boolean; readonly mapBar: boolean; readonly pageEndsThere: boolean }
   /** Whether the text box in the game is open. */
   isTextBoxOpen(): boolean

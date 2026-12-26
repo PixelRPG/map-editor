@@ -130,7 +130,7 @@ import {
 } from './scene-editor/object-descriptors.ts'
 import {
   buildRefOptions,
-  friendsOption,
+  systemsOption,
   itemChoices,
   peopleNames,
   placementChoices,
@@ -1748,7 +1748,7 @@ export class SceneEditorView extends ResponsiveEditorView {
           data?.routines,
         ),
       ),
-      ...friendsOption(data),
+      ...systemsOption(data),
       ...this._currentMapOption(),
       // Read live: the inspector keeps this function while the labels stay the same.
       pictureSheet: (id) => loadPictureSheet(this._refProject?.resource.spriteSets.get(id)),

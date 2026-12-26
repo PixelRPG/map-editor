@@ -180,17 +180,24 @@ export class AudioService implements AudioPlayer {
     return this.ready
   }
 
-  /** Decode every `sfx` entry. Idempotent; a failure is logged and leaves the service silent. */
+  /**
+   * Decode every `sfx` entry. Idempotent. One that cannot be had is logged and
+   * silent, the others play: no browser reads every kind of file.
+   */
   load(): Promise<void> {
-    this.pending ??= this.manager
-      .load()
-      .then(() => {
-        this.ready = true
-      })
-      .catch((error: unknown) => {
-        this.logger.warn(`[AudioService] loading the sound bank failed: ${String(error)}`)
-      })
+    this.pending ??= Promise.all(this.manager.getSounds().map((sound) => this.loadOne(sound))).then(() => {
+      this.ready = true
+    })
     return this.pending
+  }
+
+  private async loadOne(sound: Sound): Promise<void> {
+    try {
+      await sound.load()
+    } catch (error) {
+      this.loaded.delete(sound.name)
+      this.logger.warn(`[AudioService] the sound "${sound.name}" stays silent: ${String(error ?? 'not readable here')}`)
+    }
   }
 
   play(entry: SoundEntry, options?: PlaySoundOptions): void {

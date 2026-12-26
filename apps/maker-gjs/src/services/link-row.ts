@@ -12,6 +12,8 @@ export type LinkRow =
   | { readonly kind: 'step'; readonly place: ActionPlace }
   /** When the state `state` of a thing is on. */
   | { readonly kind: 'state'; readonly state: string }
+  /** When a thing is there at all. */
+  | { readonly kind: 'presence' }
   /** That nothing sets the thing off, with the button that mends it. */
   | { readonly kind: 'start' }
 
@@ -31,6 +33,7 @@ export function stepOf(holder: unknown, row: LinkRow): ActionPlace | null {
     case 'step':
       return row.place
     case 'state':
+    case 'presence':
     case 'start':
       return null
   }
