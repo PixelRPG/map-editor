@@ -1,5 +1,4 @@
 import {
-  appOfEdit,
   chunkMapCreate,
   chunkSkinPicture,
   chunkSpriteSetAdd,
@@ -139,8 +138,8 @@ export class CollabLink {
   proof: Promise<unknown> | null = null
   /** The person on the other side; `null` before the first word from them. */
   remoteId: string | null = null
-  /** What the names of their edits begin with, see `appOfEdit`. */
-  readonly apps = new Set<string>()
+  /** The names of the tile edits that came from there. */
+  readonly edits = new Set<string>()
 
   private resolveClosed: () => void = () => {}
   private resolveLeaving: () => void = () => {}
@@ -458,7 +457,7 @@ export class CollabLink {
         return
       case 'command': {
         const { edit } = op as Operation
-        if (edit) this.apps.add(appOfEdit(edit))
+        if (edit) this.edits.add(edit)
         this.router.push(op as Operation)
         return
       }

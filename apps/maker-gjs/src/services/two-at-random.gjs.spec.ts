@@ -13,7 +13,11 @@ const [FIRST, LAST] = (GLib.getenv('PIXELRPG_SEEDS') ?? '1-5').split('-').map(Nu
 /** A machine that has much to do needs longer. */
 const PATIENT = { timeout: 20_000 }
 
+/** Many strokes over each other just before somebody goes. */
+const COVERED = 24
+
 const EDGES = ['openMap', 'resizeOpen', 'resize', 'paintEdge', 'paintMore', 'place', 'movePlacement', 'undo', 'redo']
+const TILES = ['openMap', 'switchMap', 'closeMap', 'resizeOpen', 'paint', 'paintEdge', 'paintMore', 'undo', 'redo']
 
 async function same(run: Parameters<typeof twoAtRandom>[0]): Promise<void> {
   const { differences, saidToDiffer, log } = await twoAtRandom(run)
@@ -38,6 +42,11 @@ export default async () => {
       await it(
         'also when friends go in the middle of it and come back',
         () => same({ seed: FIRST, friends: 3, comeBack: true }),
+        PATIENT,
+      )
+      await it(
+        'also when friends come and go and all of them only paint, resize and undo',
+        () => same({ seed: COVERED, friends: 3, comeBack: true, only: [...TILES, 'copyLayer', 'moveLayer'] }),
         PATIENT,
       )
       await it(
