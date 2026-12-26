@@ -7,6 +7,7 @@ import {
   nameText,
   type TextLanguages,
 } from '@pixelrpg/engine'
+import type { DoorFacing } from './door-target.model.ts'
 
 /**
  * GTK-free half of the nested action lists: where a sub-list sits inside
@@ -117,7 +118,13 @@ export interface ActionPlace {
 
 /** What somebody showed on a map: where the hero arrives, where the camera looks, or the way of a walk. */
 export type MapAnswer =
-  | { readonly kind: 'arrival'; readonly mapId: string; readonly tile: { readonly x: number; readonly y: number } }
+  | {
+      readonly kind: 'arrival'
+      readonly mapId: string
+      readonly tile: { readonly x: number; readonly y: number }
+      /** For a door that says nothing itself. */
+      readonly facing?: DoorFacing
+    }
   | { readonly kind: 'look'; readonly tile: { readonly x: number; readonly y: number } }
   | { readonly kind: 'way'; readonly steps: readonly MoveStep[] }
 

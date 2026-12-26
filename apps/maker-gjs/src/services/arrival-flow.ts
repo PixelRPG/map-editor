@@ -8,6 +8,7 @@ import type {
 } from '@pixelrpg/engine'
 import {
   type ActionMapQuestion,
+  type DoorFacing,
   type DoorSide,
   type DoorTeleport,
   type MapAnswer,
@@ -70,7 +71,7 @@ export interface MapChoice extends DoorTargetChoice {
   /** For a walk: the thing on that map whose list it is in, or `''` when nobody can say which. */
   readonly ownerId?: string
   /** Where one arrives, for a map that was made for this question: nothing to show, nobody leaves their map. */
-  readonly arrival?: Tile
+  readonly arrival?: { readonly tile: Tile; readonly facing: DoorFacing }
 }
 
 /**
@@ -163,7 +164,7 @@ export class ArrivalFlow {
   start(asker: ArrivalAsker): void {
     this.ctx.askForMap(asker, ({ targetMapId, addDoorBack, ownerId = '', arrival }) => {
       if (arrival) {
-        this.ctx.reportMade(targetMapId, this._lead(asker, { kind: 'arrival', mapId: targetMapId, tile: arrival }))
+        this.ctx.reportMade(targetMapId, this._lead(asker, { kind: 'arrival', mapId: targetMapId, ...arrival }))
         return
       }
       asker.leave()

@@ -45,7 +45,8 @@ function rig({
       say(`take ${placement.id} off ${from}`)
       return removed
     },
-    askForMap: (_asker, onChoose) => onChoose({ targetMapId: target, addDoorBack, arrival: made }),
+    askForMap: (_asker, onChoose) =>
+      onChoose({ targetMapId: target, addDoorBack, arrival: made && { tile: made, facing: 'up' } }),
     openMap: (id, onReady) => {
       open = id
       onReady()
@@ -73,7 +74,8 @@ function rig({
     ...(isDoor ? { door: { tile: { x: 9, y: 5 }, definition, teleport: {} } } : {}),
     leave: () => say('leave'),
     answer: (answer) => {
-      if (answer.kind === 'arrival') say(`point at ${answer.mapId} ${answer.tile.x},${answer.tile.y}`)
+      if (answer.kind === 'arrival')
+        say(['point at', answer.mapId, `${answer.tile.x},${answer.tile.y}`, answer.facing].filter(Boolean).join(' '))
       return isStored
     },
     comeBack: (then) => {
@@ -116,14 +118,14 @@ export default async () => {
     await it('is answered at once by a map made for it, and nobody leaves their own', async () => {
       const { log, asked } = rig({ made: { x: 4, y: 6 }, old: 'hill' })
       expect(log).toStrictEqual([
-        'village: point at cave 4,6',
+        'village: point at cave 4,6 up',
         'village: take old off hill',
         'village: join hill old',
         'village: made cave true',
       ])
       expect(asked()).toBe('')
       expect(rig({ made: { x: 4, y: 6 }, old: 'hill', isStored: false }).log).toStrictEqual([
-        'village: point at cave 4,6',
+        'village: point at cave 4,6 up',
         'village: made cave false',
       ])
     })

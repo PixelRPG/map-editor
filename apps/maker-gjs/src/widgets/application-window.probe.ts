@@ -1295,7 +1295,8 @@ export function doorToNewRoom(isFirst: boolean): { rows: string[]; made: number;
     for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
   }
   if (window.visibleDialog) walk(window.visibleDialog)
-  rows.find(({ title }) => title === 'Make a room inside')?.emit('activated')
+  const room = rows.find(({ title }) => title === 'Make a room inside')
+  if (room instanceof Adw.ActionRow) room.activate()
   settle()
   window.destroy()
   return { rows: rows.map((row) => row.title), made, chosen }

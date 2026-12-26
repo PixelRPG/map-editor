@@ -814,7 +814,9 @@ export class ApplicationWindow
         roomMap(offer, { definition: door.definition, mapId, out }, { id, name, slot, layerName: _('Ground') }),
       )
       if (!made) return
-      void this._mapsRefresh.then(() => onChoose({ targetMapId: made, addDoorBack: false, arrival: room.arrival }))
+      void this._mapsRefresh.then(() =>
+        onChoose({ targetMapId: made, addDoorBack: false, arrival: { tile: room.arrival, facing: 'up' } }),
+      )
     }
     return { about: _(room.about), picture: paintable, isFirst: belongs, make }
   }
@@ -848,7 +850,8 @@ export class ApplicationWindow
       door,
       leave: () => {},
       answer: (answer) =>
-        answer.kind === 'arrival' && this._scene_editor_view.pointDoorAt(placementId, answer.mapId, answer.tile),
+        answer.kind === 'arrival' &&
+        this._scene_editor_view.pointDoorAt(placementId, answer.mapId, answer.tile, answer.facing),
       comeBack: (then) => {
         this._selectPlacement(placementId)
         this._scene_editor_view.reopenSheet()
