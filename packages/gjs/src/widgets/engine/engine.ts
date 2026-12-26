@@ -771,39 +771,31 @@ export class Engine extends Adw.Bin {
 
   /**
    * Capture the engine canvas as PNG bytes by reading the WebGL
-   * framebuffer DURING the next frame (`postdraw` — the only moment
-   * GTK's GLArea framebuffer is bound and holds the finished frame;
-   * an out-of-frame `gl.readPixels` returns blanks). No
-   * `Gtk.WidgetPaintable`, so it works while the window is occluded —
+   * framebuffer at the end of the next frame: GTK's framebuffer is
+   * bound only then, an out-of-frame `gl.readPixels` returns blanks.
+   * No `Gtk.WidgetPaintable`, so it works while the window is occluded —
    * GTK keeps ticking mapped-but-covered windows. Resolves `null`
    * when no engine is running or no frame arrives within `timeoutMs`
    * (e.g. minimised/unmapped: no frame clock — callers fall back to
    * the widget-snapshot path).
    */
   public captureCanvasPng(timeoutMs = 1000): Promise<Uint8Array | null> {
-    const area = this._widget
-    if (!area || !(area instanceof WebGLBridge)) return Promise.resolve(null)
+    const excalibur = this._excalibur?.excalibur
+    if (!excalibur) return Promise.resolve(null)
     return new Promise((resolve) => {
-      let done = false
-      let handlerId = 0
       const finish = (result: Uint8Array | null) => {
-        if (done) return
-        done = true
         clearTimeout(timer)
-        if (handlerId) area.disconnect(handlerId)
+        excalibur.off('postframe', read)
         resolve(result)
       }
-      const timer = setTimeout(() => finish(null), timeoutMs)
-      // connect_after('render'): runs after the frame was drawn into
-      // the GLArea framebuffer, which is only bound inside ::render —
-      // an out-of-frame readPixels reads blanks.
-      handlerId = area.connect_after('render', () => {
+      // Not by the widget's `render`: its own handler answers that signal, so no later one hears of it.
+      const read = () => {
         const gl = this._glContext()
         finish(gl ? readFramebufferPng(gl) : null)
-        return false
-      })
-      // Force a frame even when the clock is idle (nothing animating).
-      area.queue_render()
+      }
+      const timer = setTimeout(() => finish(null), timeoutMs)
+      excalibur.on('postframe', read)
+      this._rest?.wake()
     })
   }
 
