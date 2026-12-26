@@ -52,6 +52,15 @@ export default async () => {
       expect(probe.gamePageAfterMap()).toStrictEqual([1, 2])
     })
 
+    await it('builds the Game page when somebody asks for it, whatever way, and not before', async () => {
+      const seen = await probe.gamePageUnasked()
+      expect(seen.whenOpened).toBe(0)
+      expect(seen.before).toStrictEqual({ item: true, credit: true, task: true, routine: true })
+      expect(seen.afterFriend).toBe(0)
+      expect(seen.friends).toBe(true)
+      expect(seen.isFilledWhenShown).toBe(true)
+    })
+
     await it('goes on with a shared session when the close was refused', async () => {
       expect(probe.refusedClose()).toStrictEqual({ refused: 0, closed: 1 })
     })

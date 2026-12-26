@@ -182,14 +182,14 @@ export function visitRoutines() {
   window.present()
   const routine = (id: string) => ({ id, name: id, note: '', actions: [], usages: [] })
   const inner = view as unknown as {
-    _model: object
+    _shownModel: object
     _callbacks: object
     _routinePages: { routineId: string; close(): void }[]
   }
   const settle = () => {
     for (let i = 0; i < 200 && GLib.MainContext.default().iteration(false); i++);
   }
-  inner._model = { routines: ['a', 'b'].map(routine) }
+  inner._shownModel = { routines: ['a', 'b'].map(routine) }
   inner._callbacks = { refOptions: () => ({ routines: [] }) }
   const section = view.section
   const back: string[] = []

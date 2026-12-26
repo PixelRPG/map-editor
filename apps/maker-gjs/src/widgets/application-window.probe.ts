@@ -25,6 +25,7 @@ import { CollabIdentityService } from '../services/collab-identity.service.ts'
 import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
 // The barrel: it registers every type the window's template names.
+import type { GameView } from './game-view.ts'
 import { ApplicationWindow } from './index.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import { presentNewMapDialog, selectOnFirstTap } from './world/map-dialogs.ts'
@@ -900,6 +901,76 @@ export async function recentGames(): Promise<{ whileOpen: number; afterwards: nu
   await parts._projects.close()
   window.destroy()
   return { whileOpen, afterwards: filled, listed: paths.includes(game) }
+}
+
+/** Every word a person can read in `widget`, typed or not. */
+function textsUnder(widget: Gtk.Widget, found: string[] = []): string[] {
+  if (widget instanceof Gtk.Label || widget instanceof Gtk.Text) found.push(widget.get_text())
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) textsUnder(child, found)
+  return found
+}
+
+/**
+ * What the Game page builds while somebody is on the World page, and what each
+ * way to one of its forms finds there: an action by name, as a key, "Find" and
+ * D-Bus use it, right after the game opened and after a friend's edit.
+ */
+export async function gamePageUnasked() {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  const { _projects, _projectStore, _game_view, _router } = internals as unknown as {
+    _projects: { ctx: { adoptProject(p: unknown): void; setProject(p: unknown): void } }
+    _projectStore: { _events: { emit(event: 'items-changed' | 'tasks-changed' | 'routines-changed'): void } }
+    _game_view: GameView
+    _router: { setView(view: 'world' | 'game'): void }
+  }
+  let filled = 0
+  const { setData } = _game_view
+  _game_view.setData = (model) => {
+    filled++
+    setData.call(_game_view, model)
+  }
+  _router.setView('world')
+  const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+  const { data } = project.resource
+  data.items = [{ id: 'cup', name: 'Cup', kind: 'thing' }]
+  data.credits = [{ id: 'mia', name: 'Mia', role: 'music' }]
+  data.tasks = [{ id: 'swim', title: 'Swim', doneWhen: { flag: 'swim' } }] as unknown as typeof data.tasks
+  data.routines = [{ id: 'dance', name: 'Dance', actions: [] }]
+  filled = 0
+  _projects.ctx.adoptProject(project)
+  _projects.ctx.setProject(project)
+  settle()
+  const whenOpened = filled
+  /** What the form the action opens says about `words`; it closes again. */
+  const formSays = async (action: string, id: string, words: string) => {
+    internals._winActions.activate_action(action, GLib.Variant.new_string(id))
+    settle()
+    const dialog = window.get_visible_dialog()
+    const said = dialog ? textsUnder(dialog).some((text) => text.includes(words)) : false
+    dialog?.force_close()
+    settle()
+    return said
+  }
+  const before = {
+    item: await formSays('edit-item', 'cup', 'Cup'),
+    credit: await formSays('edit-credit', 'mia', 'Mia'),
+    task: await formSays('edit-task', 'swim', 'Swim'),
+    routine: await formSays('edit-routine', 'dance', 'Dance'),
+  }
+  _router.setView('world')
+  settle()
+  filled = 0
+  data.items = [{ id: 'bell', name: 'Bell', kind: 'thing' }]
+  _projectStore._events.emit('items-changed')
+  settle()
+  const afterFriend = filled
+  const friends = await formSays('edit-item', 'bell', 'Bell')
+  _router.setView('game')
+  const shown = filled
+  window.destroy()
+  return { whenOpened, before, afterFriend, friends, isFilledWhenShown: shown > 0 }
 }
 
 /** Go from the Game page to a map and back; how often the page was filled anew, before and after the way back. */

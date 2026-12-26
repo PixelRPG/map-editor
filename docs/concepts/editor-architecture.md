@@ -212,6 +212,13 @@ A run never rests. So **something new that moves in the editor needs nothing** w
 it; what starts by itself is seen after a quarter of a second at most, on a computer that takes 200 ms for a
 frame after one or two. Nothing may count frames to measure time.
 
+### A page nobody looks at
+
+The Game page reads every map and every list of actions for its checkup. So it takes note that the project changed
+and is built when somebody asks: when it is shown, and when anything reads its model or opens one of its forms
+(`GameView.fillWith`). While a dialog is open it follows at once, because a routine or an item may be open over
+another page. **Something new that looks into the page goes through `_model`**, which brings it up to date first.
+
 ### In GTK (the view) — what stays
 
 | Concern | Stays in GTK |
