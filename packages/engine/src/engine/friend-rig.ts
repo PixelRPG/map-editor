@@ -53,6 +53,8 @@ export interface Cast {
   crowd?: boolean
   /** Water right of column 2, in both maps. */
   water?: boolean
+  /** In the cave a crate at (3, 2) and a plate at (2, 3). */
+  thingsInCave?: boolean
 }
 
 /**
@@ -69,6 +71,7 @@ export async function play({
   behaviour = 'stationary',
   crowd = false,
   german = {},
+  thingsInCave = false,
 }: Cast = {}) {
   Logger.getInstance().clearAppenders()
   const game = await open((maps) => {
@@ -139,6 +142,8 @@ export async function play({
   maps.room.objectPlacements = [at('spawn', 1, 1), at('p-ann', 2, 1, 'ann'), at('p-ben', 4, 4, 'ben')]
   if (crowd) maps.room.objectPlacements.push(at('p-cleo', 3, 3, 'cleo'), at('p-dan', 2, 4, 'dan'))
   maps.cave.objectPlacements = [at('spawn', 1, 1)]
+  define('plate', [{ type: 'trigger', on: 'walk-onto' }])
+  if (thingsInCave) maps.cave.objectPlacements.push(at('p-crate', 3, 2, 'crate'), at('p-plate', 2, 3, 'plate'))
   engine.projectChanged()
   await engine.loadMap('room')
   // The rig stands in for the engine's constructor, which does this.

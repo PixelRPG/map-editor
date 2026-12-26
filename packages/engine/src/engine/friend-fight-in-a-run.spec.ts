@@ -83,7 +83,7 @@ export default async () => {
       game.secs(2)
       expect(game.hits.length).toBe(2)
       game.secs(4)
-      expect([game.hits.length, game.where('p-dragon'), game.where('p-ann')]).toStrictEqual([3, [], [[1, 2]]])
+      expect([game.hits.length, game.where('p-dragon'), game.where('p-ann')]).toStrictEqual([3, [], [[0, 2]]])
       game.steer('down', 2)
       game.rest()
       expect([game.heroAt(), game.where('p-ann')]).toStrictEqual([[1, 4], [[1, 3]]])
@@ -127,14 +127,14 @@ export default async () => {
       for (const [i, one] of cases.entries()) {
         const game = await fight(one)
         game.secs(3)
-        expect([i, game.where('p-ann'), game.hits]).toStrictEqual([i, [[1, 2]], []])
+        expect([i, game.where('p-ann'), game.hits]).toStrictEqual([i, [[0, 2]], []])
       }
     })
 
     await it('does nothing in a game without fighting', async () => {
       const game = await fight({ isOn: false })
       game.secs(3)
-      expect([game.follows(), game.where('p-ann'), game.hits]).toStrictEqual([['p-ann'], [[1, 2]], []])
+      expect([game.follows(), game.where('p-ann'), game.hits]).toStrictEqual([['p-ann'], [[0, 2]], []])
     })
 
     await it('neither pushes nor shields the enemy, and is neither hunted nor hurt', async () => {
@@ -195,7 +195,7 @@ export default async () => {
       game.said.length = 0
       game.engine.events.emit(EngineEvent.TRIGGER_FIRED, { entityId: game.ann().id, by: 'action-button' })
       game.secs(3)
-      expect([game.said, game.hits, game.where('p-ann')]).toStrictEqual([['hi'], [], [[1, 2]]])
+      expect([game.said, game.hits, game.where('p-ann')]).toStrictEqual([['hi'], [], [[0, 2]]])
       game.read()
       game.secs(2)
       expect([game.said, game.where('p-dragon')]).toStrictEqual([['hi', 'beaten'], []])
@@ -248,8 +248,8 @@ export default async () => {
       game.engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId, amount: 99 })
       game.rest()
       expect([...game.where('p-ann'), ...game.where('p-ben')]).toStrictEqual([
-        [1, 2],
-        [1, 2],
+        [0, 2],
+        [1, 1],
       ])
     })
 
@@ -265,7 +265,7 @@ export default async () => {
       ask()
       game.secs(2)
       expect([game.where('p-ann'), 'helps' in (game.friend() ?? {}), game.follows()]).toStrictEqual([
-        [[1, 2]],
+        [[0, 2]],
         false,
         ['p-ann'],
       ])

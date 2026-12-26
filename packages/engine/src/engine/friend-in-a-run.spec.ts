@@ -114,7 +114,7 @@ export default async () => {
       game.rest()
       expect(game.ann().z < game.hero().z).toBe(true)
       await game.go('cave')
-      expect(game.where('p-ann')).toStrictEqual([game.heroAt()])
+      expect([game.heroAt(), game.where('p-ann')]).toStrictEqual([[3, 3], [[2, 3]]])
       expect(game.ann().z < game.hero().z).toBe(true)
     })
 
@@ -351,7 +351,8 @@ export default async () => {
     await it('comes through it, steps out after the hero, and is not at home then', async () => {
       const game = await together()
       await game.go('cave')
-      expect([game.follows(), game.where('p-ann')]).toStrictEqual([['p-ann'], [[3, 3]]])
+      expect([game.follows(), game.where('p-ann')]).toStrictEqual([['p-ann'], [[2, 3]]])
+      // Back onto her tile: they change places.
       game.steer('left', 1)
       game.rest()
       expect([game.heroAt(), game.where('p-ann')]).toStrictEqual([[2, 3], [[3, 3]]])
@@ -360,7 +361,7 @@ export default async () => {
       expect(game.where('p-ann')).toStrictEqual([[2, 3]])
       await game.go('room', 2, 1)
       // One Ann, and her place does not push the hero away.
-      expect([game.heroAt(), game.where('p-ann')]).toStrictEqual([[2, 1], [[2, 1]]])
+      expect([game.heroAt(), game.where('p-ann')]).toStrictEqual([[2, 1], [[1, 1]]])
     })
 
     await it('stays where it is after a goodbye, and stands at home from the next door on', async () => {
@@ -471,7 +472,7 @@ export default async () => {
       game.loadedMaps.delete('room')
       await game.load(file)
       expect([game.engine.currentMapId, game.follows()]).toStrictEqual(['cave', ['p-ann']])
-      expect(game.where('p-ann')).toStrictEqual([game.heroAt()])
+      expect([game.heroAt(), game.where('p-ann')]).toStrictEqual([[3, 3], [[2, 3]]])
     })
 
     await it('leaves no trace in the save of a game without one', async () => {
@@ -518,7 +519,7 @@ export default async () => {
       expect(game.heroAt()).toStrictEqual([1, 5])
       await cutTo(6, 3)
       await game.load(file)
-      expect([game.heroAt(), game.where('p-ann'), game.follows()]).toStrictEqual([[1, 1], [[1, 1]], ['p-ann']])
+      expect([game.heroAt(), game.where('p-ann'), game.follows()]).toStrictEqual([[1, 1], [[1, 0]], ['p-ann']])
 
       // Her home at (2, 1) goes; the save keeps her name, and an undo brings her back.
       await cutTo(2, 3)
@@ -528,7 +529,7 @@ export default async () => {
       game.engine.setRuntimeMode(false)
       game.engine.undo()
       await game.load(file)
-      expect([game.where('p-ann'), game.follows()]).toStrictEqual([[[1, 1]], ['p-ann']])
+      expect([game.where('p-ann'), game.follows()]).toStrictEqual([[[1, 0]], ['p-ann']])
     })
 
     await it('stands at home while the switch is off, and the save keeps it', async () => {
