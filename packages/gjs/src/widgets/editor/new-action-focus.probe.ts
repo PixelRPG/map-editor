@@ -15,6 +15,7 @@ import { until } from '@pixelrpg/engine/until'
 
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
+import { TalkGroup } from './talk-group.ts'
 import { lookIntoCards, lookIntoMenus, openCardOf } from './open-cards.probe.ts'
 
 function find<T extends Gtk.Widget>(widget: Gtk.Widget, match: (w: Gtk.Widget) => boolean): T | null {
@@ -38,6 +39,26 @@ const titled =
   (title: string) =>
   (widget: Gtk.Widget): boolean =>
     widget instanceof Adw.PreferencesRow && widget.title === title
+
+const talksIn = (group: Gtk.Widget): Gtk.ListBox[] => {
+  const lists: Gtk.ListBox[] = []
+  const look = (widget: Gtk.Widget) => {
+    if (widget instanceof Gtk.ListBox && widget.get_visible()) {
+      if (rowsIn(widget).some((row) => row instanceof Adw.EntryRow)) lists.push(widget)
+      return
+    }
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) look(child)
+  }
+  look(group)
+  return lists
+}
+
+const rowsIn = (list: Gtk.ListBox): Adw.PreferencesRow[] => {
+  const rows: Adw.PreferencesRow[] = []
+  for (let at = 0, row = list.get_row_at_index(0); row; row = list.get_row_at_index(++at))
+    rows.push(row as Adw.PreferencesRow)
+  return rows
+}
 
 /** The choices of a card's menu that lead into another list. */
 function placesOf(card: Gtk.Widget | null) {
@@ -113,6 +134,53 @@ export function openThing(
     has: (title: string) => row(title) !== null,
     /** Whether a card of the thing says `words` below its name. */
     says: (words: string) => find(editor, (w) => w instanceof Adw.PreferencesGroup && w.description === words) !== null,
+    /** What stands at the top under "What it says": for each talk its "When …" (`null` for the first words) and its lines. */
+    talk(): [string | null, ...string[]][] {
+      const group = find(editor, (w) => w instanceof TalkGroup)
+      if (!group?.visible) return []
+      return talksIn(group).map((list) => {
+        const rows = rowsIn(list)
+        const lines = rows.filter((held) => held instanceof Adw.EntryRow).map((held) => (held as Adw.EntryRow).text)
+        const when = rows[0] instanceof Adw.EntryRow ? null : (rows[0] as Adw.ActionRow).title
+        return [when, ...lines]
+      })
+    },
+    /** Do something in talk `at`: write line `line` (without leaving it), or press the row `title`. */
+    async inTalk(at: number, what: { line: number; words: string } | { press: string }) {
+      const group = find(editor, (w) => w instanceof TalkGroup)
+      const rows = group ? rowsIn(talksIn(group)[at]) : []
+      if ('press' in what)
+        (rows.find((held) => held.title === what.press) as Adw.ActionRow | undefined)?.emit('activated')
+      else {
+        const entry = rows.filter((held) => held instanceof Adw.EntryRow)[what.line] as Adw.EntryRow
+        entry.grab_focus()
+        entry.set_text(what.words)
+      }
+      await settle()
+    },
+    /** Choose the item (`''`: none) in the open question, close it, and say which line has the keyboard then. */
+    async answerWhen(item: string) {
+      await until(() => window.get_visible_dialog() !== null)
+      const dialog = window.get_visible_dialog()
+      const pick = (title: string) => {
+        const open = window.get_visible_dialog()
+        if (open) find<Adw.ActionRow>(open, titled(title))?.emit('activated')
+      }
+      if (item) {
+        pick('Item')
+        await until(() => window.get_visible_dialog() !== dialog)
+        pick(item)
+        await until(() => window.get_visible_dialog() === dialog)
+      }
+      dialog?.force_close()
+      await settle()
+      return focused()
+    },
+    /** Whether the words of the ability "Dialogue" are on the page. */
+    hasDialogue: () => {
+      const line = row('Who speaks')
+      return line?.get_mapped() === true
+    },
     offers: (title: string) => row(title)?.get_mapped() === true,
     /** Press the small switch at the end of the text row `title`. */
     async switchLanguage(title: string) {

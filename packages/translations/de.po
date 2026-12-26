@@ -6285,6 +6285,9 @@ msgstr "Was gesagt wird"
 msgid "What it says is below, under “Actions”: it says different things there."
 msgstr "Was gesagt wird, steht unten bei „Aktionen“: Dort ist es mal so, mal so."
 
+msgid "What it says stands in here too."
+msgstr "Was es sagt, steht auch hier drin."
+
 msgid "What kind"
 msgstr "Art"
 

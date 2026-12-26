@@ -6284,6 +6284,9 @@ msgstr ""
 msgid "What it says is below, under “Actions”: it says different things there."
 msgstr ""
 
+msgid "What it says stands in here too."
+msgstr ""
+
 msgid "What kind"
 msgstr ""
 

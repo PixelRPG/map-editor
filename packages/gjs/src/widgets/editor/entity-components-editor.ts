@@ -61,6 +61,7 @@ import { questionOf } from './condition-model.ts'
 import { leadingTexts } from './event-action-model.ts'
 import { type Words, withOtherWords } from './other-words.model.ts'
 import { StateCard } from './state-card.ts'
+import { TalkGroup } from './talk-group.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { ShopStockEditor } from './shop-stock-editor.ts'
 
@@ -99,6 +100,9 @@ function sameSpecs(a: ComponentSpecRegistry, b: ComponentSpecRegistry): boolean 
 
 /** The key of the button below the words of a thing that has no actions yet. */
 const THEN_ROW = 'then-actions'
+
+/** The key of the words that stand in the list of actions, see {@link TalkGroup}. */
+const TALK_ROW = 'talk'
 
 /** The key of the button that locks a door. */
 const LOCK_ROW = 'lock'
@@ -344,6 +348,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._refOptions = options
     for (const editor of this._editors.values()) editor.setRefOptions(options)
     this._refreshLockRow()
+    this._talkGroup?.setRefOptions(options)
     for (const child of this._rendered) if (child instanceof StateCard) child.setRefOptions(options)
   }
 
@@ -421,6 +426,9 @@ export class EntityComponentsEditor extends Adw.Bin {
       const held = before.get(key)
       const row = held ?? this._drawRow(comp, i)
       if (!row) continue
+      if (comp.type === 'actions') {
+        this._keep(TALK_ROW, before.get(TALK_ROW) ?? { widget: this._buildTalkGroup(), place: { index: -1 } })
+      }
       row.place.index = i
       if (row.editor) {
         this._editors.set(i, row.editor)
@@ -585,7 +593,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   private _drop(widget: Gtk.Widget): void {
     const words = takeTyping(widget)
     if (words) sayGone(this, widget instanceof Adw.PreferencesGroup ? widget.title : '', words, false)
-    if (widget instanceof StateCard) widget.leave()
+    if (widget instanceof StateCard || widget instanceof TalkGroup) widget.leave()
     discard(this._box, widget)
   }
 
@@ -669,6 +677,7 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   private _refreshActionLists(): void {
     this._refreshLockRow()
+    this._refreshTalk()
     for (const editor of this._editors.values()) {
       if (editor instanceof EventActionListEditor) this._tellAboutOwner(editor)
       else if (editor instanceof ComponentInspector) {
@@ -677,6 +686,41 @@ export class EntityComponentsEditor extends Adw.Bin {
       }
     }
     this._tellWhatCameAlong()
+  }
+
+  private get _talkGroup(): TalkGroup | null {
+    const group = this._drawn.get(TALK_ROW)?.widget
+    return group instanceof TalkGroup ? group : null
+  }
+
+  private _buildTalkGroup(): TalkGroup {
+    const group = new TalkGroup(
+      () => this._id,
+      (actions) => this._setActions(actions),
+    )
+    group.setRefOptions(this._refOptions)
+    return group
+  }
+
+  /** On a map the emptied words stay behind as an ability of their own, which would say that it says nothing. */
+  private _refreshTalk(): void {
+    const group = this._talkGroup
+    const isTalk = group?.showTalk(this._talk()) ?? false
+    const words = this._editors.get(this._components.findIndex(({ type }) => type === 'dialogue'))
+    words?.set_visible(!isTalk)
+  }
+
+  /** The actions, where they are what this thing says when one talks to it. */
+  private _talk(): readonly ActionData[] {
+    const isSilent = runsWhenDefeated(this._components) || chasesHero(this._components)
+    // The words of a door are those of its lock.
+    if (isSilent || isDoor(this._lockable()) || !this._hasNoWords()) return []
+    return (this._components.find(({ type }) => type === 'actions')?.actions ?? []) as ActionData[]
+  }
+
+  private _hasNoWords(): boolean {
+    const words = this._components.find(({ type }) => type === 'dialogue') as Partial<Words> | undefined
+    return (words?.lines ?? []).every((line) => line === '')
   }
 
   /** What was added beside it stands far below, so it is said where one looks. */
@@ -736,8 +780,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     else this._components[held] = asking
     this._rebuild()
     this._emitChange()
-    for (const editor of this._editors.values())
-      if (editor instanceof EventActionListEditor) editor.showNew(asked[0].id)
+    this._talkGroup?.openNew(asked[0].id)
   }
 
   /**
@@ -749,7 +792,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     list.setOwnerWalks(definitionCanWalk({ components: this._components, states: this._states }))
     const words = this._components.find(({ type }) => type === 'dialogue') as Partial<Words> | undefined
     list.setOwnerSpeaker(words?.speaker, this._person())
-    list.set_description(this._whenItRuns())
+    list.set_description(this._talkGroup?.visible ? _('What it says stands in here too.') : this._whenItRuns())
   }
 
   /** Under which name the game lets this thing speak by itself; `null` for one that is nobody. */
@@ -766,12 +809,12 @@ export class EntityComponentsEditor extends Adw.Bin {
   /** On a map the words that moved leave an empty line behind, which looks as if they were lost. */
   private _whySilent(): string | null {
     if (chasesHero(this._components)) return _('It chases your hero and does not talk.')
-    const said = (type: string, key: string) =>
-      (this._components.find((component) => component.type === type)?.[key] ?? []) as unknown[]
-    const [first] = said('actions', 'actions') as ActionData[]
-    const isEmpty = said('dialogue', 'lines').every((line) => line === '')
+    const list = this._components.find(({ type }) => type === 'actions')?.actions as ActionData[] | undefined
+    const first = list?.[0]
     const talksBelow = first?.type === 'if' && leadingTexts(first.otherwise ?? []).length > 0
-    return isEmpty && talksBelow ? _('What it says is below, under “Actions”: it says different things there.') : null
+    return this._hasNoWords() && talksBelow
+      ? _('What it says is below, under “Actions”: it says different things there.')
+      : null
   }
 
   private _whenItRuns(): string | null {
