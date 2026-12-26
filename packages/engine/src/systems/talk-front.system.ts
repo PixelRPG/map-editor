@@ -16,14 +16,13 @@ import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { actorFoot } from '../services/actor-tile.ts'
 import { figuresCalled } from '../services/speaking-figures.ts'
+import { hidesFace } from '../services/speaker-in-front.ts'
 import { isInTalk } from '../services/talk-place.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 
 /** Between the hero and whoever is over them: less than between any two rows of pixels on a map. */
 const STEP = 1 / 1024
-/** More than so much of a picture behind the hero, and one does not see who it is. */
-const HIDDEN_SHARE = 0.4
 /** Updates without a box before all is as it was: from one text of a talk to the next there are a few. */
 const PATIENCE = 6
 
@@ -32,7 +31,7 @@ const PATIENCE = 6
  * them: the hero is two tiles high, most people and every counter are one.
  * Only the order of drawing changes, so nobody moves when the box opens.
  *
- * Whoever can be seen beside or above the hero stays where they are, and so does
+ * Whoever has their face beside or above the hero stays where they are, and so does
  * what the hero stands on.
  */
 export class TalkFrontSystem extends System {
@@ -84,18 +83,14 @@ export class TalkFrontSystem extends System {
   }
 }
 
-/** Whether the hero stands before `entity` and over most of its picture. */
+/** Whether the hero stands before `entity` and over its face, or the upper half of a counter. */
 function isHidden(entity: Entity, hero: Actor): boolean {
   const { graphics, z } = entity as Actor
   if (entity === hero || !graphics?.current || !graphics.isVisible || z > hero.z) return false
-  const picture = graphics.bounds
   // A mat, a switch, a door the hero stands in. People do not lie under one, however close they are.
-  const isUnderfoot = actorFoot(hero).y - actorFoot(entity as Actor).y < picture.width / 2
+  const isUnderfoot = actorFoot(hero).y - actorFoot(entity as Actor).y < graphics.bounds.width / 2
   if (isUnderfoot && !entity.has(MovementComponent)) return false
-  const cover = hero.graphics.bounds
-  const width = Math.min(picture.right, cover.right) - Math.max(picture.left, cover.left)
-  const height = Math.min(picture.bottom, cover.bottom) - Math.max(picture.top, cover.top)
-  return width > 0 && height > 0 && width * height > HIDDEN_SHARE * picture.width * picture.height
+  return hidesFace(hero, entity)
 }
 
 function lift(entity: Entity, hero: Actor): void {

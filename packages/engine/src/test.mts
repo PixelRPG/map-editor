@@ -348,6 +348,7 @@ import pixelScaleSuite from './utils/pixel-scale.spec.js'
 import jsonEditSuite from './utils/json-edit.spec.js'
 import playCameraSuite from './utils/play-camera.spec.js'
 import gamepadSuite from './utils/gamepad.spec.js'
+import pictureInkSuite from './services/picture-ink.spec.js'
 import mapInReachSuite from './services/map-in-reach.spec.js'
 import playerInputSuite from './utils/player-input.spec.js'
 import spriteSetUtilsSuite from './utils/sprite-set.utils.spec.js'
@@ -442,6 +443,7 @@ const PARTS = {
     playCameraSuite,
     gamepadSuite,
     mapInReachSuite,
+    pictureInkSuite,
     playerInputSuite,
     zoomSuite,
     routeOverlaySystemSuite,

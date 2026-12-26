@@ -328,6 +328,23 @@ export default async () => {
       }
     })
 
+    await it('stops below somebody where the heads of both are seen', async () => {
+      const ann = { id: 'ann', x: 8, y: 3, components: [solid, button, says('Hi.')] }
+      const lowerEdge = [8, 5 * TILE - 4]
+      // From below, from aside, and from a spot on that tile that is nearer to them.
+      for (const hero of [
+        [8, 9],
+        [5, 8],
+        [8, 4],
+      ] as [number, number][]) {
+        const game = await play({ hero, things: [ann] })
+        game.tap(8, 3)
+        game.wait(3000)
+        const { x, y } = actorFoot(game.hero)
+        expect([hero, Math.floor(x / TILE), Math.round(y), game.said]).toStrictEqual([hero, ...lowerEdge, ['Hi.']])
+      }
+    })
+
     await it('does nothing from afar where nobody gets to it', async () => {
       const walls: [number, number][] = Array.from({ length: SIZE }, (_, y) => [5, y])
       const sign = { id: 'sign', x: 8, y: 8, components: [solid, button, says('Hello')] }
