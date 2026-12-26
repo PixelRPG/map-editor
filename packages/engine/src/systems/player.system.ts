@@ -30,6 +30,7 @@ import {
 } from '../components/index.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { HomeTileComponent } from '../components/home-tile.component.ts'
+import { SightComponent } from '../components/sight.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { buildPlaceholderAnimations } from '../runtime/placeholder-character.ts'
@@ -132,6 +133,8 @@ export class PlayerSystem extends System {
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
     /** Whether the person wants no animation; an eased camera move is then a jump. */
     private readonly reducedMotion: () => boolean = () => false,
+    /** Where the doors of other maps lead to on this one, the first first. */
+    private readonly doorsHere: () => readonly TileCoord[] = () => [],
   ) {
     super()
   }
@@ -310,7 +313,10 @@ export class PlayerSystem extends System {
     }
   }
 
-  /** Spawn-tile resolution: override → spawn-point → the free tile nearest to the middle ({@link startTile}). */
+  /**
+   * Spawn-tile resolution: override → spawn-point → where the first door leads
+   * → the free tile nearest to the middle ({@link startTile}).
+   */
   private resolveSpawnTile(scene: Scene): { tileX: number; tileY: number; facing?: Facing } {
     const override = SessionState.get(scene, SpawnOverrideComponent)
     if (override && (!override.onlyIfOpen || this.isOpen(scene, override))) {
@@ -323,13 +329,20 @@ export class PlayerSystem extends System {
       return { tileX: t?.tileX ?? 0, tileY: t?.tileY ?? 0, facing: s?.facing }
     }
     if (!this.mapResource.mapData) this.logger.warn('[PlayerSystem] no spawn point and no map — defaulting to (0, 0)')
+    const door = this.doorsHere().find((arrival) => this.isOpen(scene, arrival))
+    if (door) return { tileX: door.tileX, tileY: door.tileY }
     // Where things were placed: somebody may have walked by the time a run begins again.
     const placed = scene.world.queryManager.createQuery([TileTransformComponent]).entities.map((entity) => {
       const at = entity.get(HomeTileComponent) ?? entity.get(TileTransformComponent)
-      return `${at?.tileX},${at?.tileY}`
+      return { tileX: at?.tileX ?? 0, tileY: at?.tileY ?? 0, sight: entity.get(SightComponent)?.tiles ?? 0 }
     })
-    const taken = new Set(placed)
-    return startTile(this.mapResource, ({ tileX, tileY }) => taken.has(`${tileX},${tileY}`))
+    const taken = new Set(placed.map(({ tileX, tileY }) => `${tileX},${tileY}`))
+    const enemies = placed.filter(({ sight }) => sight > 0)
+    return startTile(
+      this.mapResource,
+      ({ tileX, tileY }) => taken.has(`${tileX},${tileY}`),
+      ({ tileX, tileY }) => enemies.some((it) => Math.hypot(it.tileX - tileX, it.tileY - tileY) <= it.sight),
+    )
   }
 
   /** Neither a wall nor taken by a thing that blocks. Its tile turns solid with the first frame of a run only. */

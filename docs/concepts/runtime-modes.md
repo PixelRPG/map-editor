@@ -77,9 +77,12 @@ if (!inRuntime) { /* hide player, zero velocity, skip input */ }
 
 `PlayerSystem` owns spawn handling. The rule: if `SpawnOverrideComponent` is present on the session singleton, prefer it over the map's spawn-point placement; otherwise fall back to the placement (see `resolveSpawnTile` in `player.system.ts`).
 
-A map without a spawn point has a start all the same: the free tile nearest to its middle, no wall, no water, with nothing
-standing on it (`startTile` in `services/start-tile.ts`). It follows from the map alone, never from the view, so the maker,
-"Play from the start", a friend and the browser player all begin on the same tile. The starters ship with a spawn point,
+A map without a spawn point has a start all the same (`PlayerSystem.resolveSpawnTile`): the place where the first door of
+another map leads that is free there, in the order of the project; without one the free tile nearest to its middle, no
+wall, no water, with nothing standing on it and out of sight of every enemy if there is such a tile (`startTile` in
+`services/start-tile.ts`). It follows from the maps alone, never from the view, so the maker, "Start from the beginning", a
+friend and the browser player all begin on the same tile. The browser player fetches the other maps before such a run
+begins, and only then (`ProjectLoader.fetchDoorsTo`). The starters ship with a spawn point,
 which the editor draws as a flag.
 
 A map has **one** start, for every player: whoever joins begins there too. Placing or duplicating a second one
