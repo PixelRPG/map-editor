@@ -1008,6 +1008,12 @@ msgstr "Blickrichtung bei der Ankunft"
 msgid "Arrow arrows"
 msgstr "Pfeil Pfeile"
 
+msgid "As it is now"
+msgstr "So, wie es jetzt ist"
+
+msgid "As it was drawn"
+msgstr "So, wie es gezeichnet ist"
+
 msgid "As large as the hero"
 msgstr "So groß wie die Spielfigur"
 

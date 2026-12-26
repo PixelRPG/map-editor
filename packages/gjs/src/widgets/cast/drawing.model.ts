@@ -216,8 +216,37 @@ export function isSizedSheet(sheet: SpriteSetData): boolean {
   return isAnswered || sheet.columns * sheet.rows === 1 || isLargePicture(sheet.spriteWidth, sheet.spriteHeight)
 }
 
-/** The size on the list nearest to how tall the picture stands now. */
-export function nearestSize(worldHeight: number, heroHeight: number, width: number, height: number): DrawingSize {
-  const off = (size: DrawingSize) => Math.abs(Math.log(worldHeight / worldHeightAt(size, heroHeight, width, height)))
-  return [...DRAWING_SIZES].sort((a, b) => off(a) - off(b))[0]
+/** One entry of the list of sizes: so many heroes, as the picture was drawn, or as it stands now. */
+export interface SizeChoice {
+  readonly size: DrawingSize | 'drawn' | 'now'
+  /** In map pixels. */
+  readonly height: number
+}
+
+/**
+ * The sizes to choose from for a picture. As it was drawn and as it stands now
+ * come first where neither is one of the usual sizes: the nearest of those
+ * would show a picture of 16 px as large as a hero of 21.
+ */
+export function sizeChoices(picture: {
+  readonly heroHeight: number
+  readonly area: Pick<Box, 'width' | 'height'>
+  readonly now?: number
+  readonly drawn?: number
+}): SizeChoice[] {
+  const { heroHeight, area, now, drawn } = picture
+  const choices: SizeChoice[] = DRAWING_SIZES.map((size) => ({
+    size,
+    height: worldHeightAt(size, heroHeight, area.width, area.height),
+  }))
+  const more: SizeChoice[] = []
+  for (const [size, height] of [
+    ['drawn', drawn],
+    ['now', now],
+  ] as const) {
+    if (height !== undefined && ![...more, ...choices].some((other) => other.height === height)) {
+      more.push({ size, height })
+    }
+  }
+  return [...more, ...choices]
 }

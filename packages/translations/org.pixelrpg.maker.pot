@@ -1009,6 +1009,12 @@ msgstr ""
 msgid "Arrow arrows"
 msgstr ""
 
+msgid "As it is now"
+msgstr ""
+
+msgid "As it was drawn"
+msgstr ""
+
 msgid "As large as the hero"
 msgstr ""
 
