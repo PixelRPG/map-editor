@@ -45,6 +45,7 @@ import {
   CoachMarks,
   type ComponentRefOptions,
   type CollaboratorEntry,
+  type MissingFriend,
   EditorPages,
   type Engine,
   GdkSpriteSetResource,
@@ -92,15 +93,14 @@ import type { AskForLock } from './objects/lock-dialog.ts'
 import type { DoorInfo } from '../services/arrival-flow.ts'
 import { pieceName } from '../services/piece-words.ts'
 import { withChosenItemPicture } from '../services/item-picture.ts'
-import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
+import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import { RoundDrawing } from '../services/round-drawing.ts'
 import { FIRST_STEP_TASKS, isChest } from '../services/first-steps.model.ts'
 import type { OpenStep } from '../services/first-steps.ts'
 import { toLayerDescriptors } from '../services/layer-descriptors.ts'
 import { planeTarget } from '../services/layer-draft.ts'
-import { layerForThings, layerToOpen } from '../services/map-places-store.ts'
+import { layerForThings, layerToLayOn, layerToOpen } from '../services/map-places-store.ts'
 import { type SearchedSet, searchedPictures } from '../services/starter-names.ts'
-import { loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import { sheetsNotOnMap } from '../services/map-sheets.ts'
 import { shelfModel } from '../services/starter-packs.ts'
 import type { LoadedProject } from '../services/project-loader.ts'
@@ -180,6 +180,14 @@ export interface SceneEditorViewSignals extends ResponsiveEditorViewSignals {
   'door-target-requested': (placementId: string) => void
   'first-steps-help': () => void
   'first-steps-folded': (folded: boolean) => void
+}
+
+/** What was in the hand and is there no more. */
+export interface GoneFromHand {
+  kind: 'sheet' | 'terrain' | 'thing'
+  name: string
+  /** A sheet that is gone from the game, not only from this map. */
+  isDeleted?: true
 }
 
 /**
@@ -400,12 +408,38 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /**
-   * The sheet in the hand was deleted. The page goes on to another one, and the
-   * next tap would paint with a tile nobody picked. A piece brings its own tiles.
+   * Empty the hand when what is in it is gone from the game, or its sheet from
+   * the map: the next tap would paint with something nobody picked. A piece of
+   * the map brings its own tiles. Answers what it was, `null` when it stays.
    */
-  private _disarmPaintingTool(): void {
-    if (this._hand.pieceInHand !== null || (this._activeTool !== 'pencil' && this._activeTool !== 'fill')) return
-    this.activate_action('win.set-tool', GLib.Variant.new_string('select'))
+  dropWhatIsGone({ resource }: LoadedProject, sceneId: string): GoneFromHand | null {
+    const gone = this._activeTool === 'object' ? this._thingGone(resource) : this._brushGone(resource, sceneId)
+    if (gone) this.activate_action('win.set-tool', GLib.Variant.new_string('select'))
+    return gone
+  }
+
+  private _thingGone({ data }: GameProjectResource): GoneFromHand | null {
+    const isThere = (id: string) => data?.entityLibrary?.some((entity) => entity.id === id) === true
+    const armed = this._objectBrushes.find(({ id }) => id === this._armedObjectId)
+    if (!armed || isThere(armed.id)) return null
+    this._objectBrushes = this._objectBrushes.filter(({ id }) => isThere(id))
+    this._pages.brush.setObjectBrushes(this._objectBrushes)
+    this._armObjectBrush(null)
+    return { kind: 'thing', name: armed.name }
+  }
+
+  private _brushGone({ data, spriteSets, maps }: GameProjectResource, sceneId: string): GoneFromHand | null {
+    const sheetId = this._hand.sheetId
+    if (this._hand.pieceInHand !== null || (this._activeTool !== 'pencil' && this._activeTool !== 'fill') || !sheetId)
+      return null
+    const sheet = spriteSets.get(sheetId)?.data
+    if (!sheet) return { kind: 'sheet', name: sheetId, isDeleted: true }
+    const onMap = maps.get(sceneId)?.mapData?.spriteSets ?? data?.spriteSets ?? []
+    if (!onMap.some(({ id }) => id === sheetId)) return { kind: 'sheet', name: spriteSetLabel(sheetId, sheet) }
+    const terrain = this._activeTerrainId
+    const chip = terrain === null ? undefined : this._hand.terrains.get(terrain)
+    if (!chip || sheet.terrains?.some(({ id }) => id === terrain)) return null
+    return { kind: 'terrain', name: chip.name }
   }
 
   /**
@@ -599,10 +633,10 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /** After an undo or redo by hand: fix up the inspector and say what happened. `kept`: why nothing did. */
-  showHistoryStep(direction: 'undo' | 'redo', step: HistoryStep, kept?: string): void {
+  showHistoryStep(direction: 'undo' | 'redo', step: HistoryStep, kept?: string, who: string | null = null): void {
     this.refreshSelectedPlacement()
     if (kept) this.sayKept(kept)
-    else this._editor.showHistoryStep(direction, step)
+    else this._editor.showHistoryStep(direction, step, who)
   }
 
   /** Say why an undo or redo left something as it is. */
@@ -732,6 +766,10 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** Push the live participant roster (AI + peers) to the context pill's chip. */
   setCollaborators(participants: CollaboratorEntry[]): void {
     this._editor.rosterChip.setParticipants(participants)
+  }
+
+  setMissing(missing: MissingFriend | null): void {
+    this._editor.rosterChip.setMissing(missing)
   }
 
   /** Reflect the user pause state on the roster chip's AI control. */
@@ -1276,14 +1314,15 @@ export class SceneEditorView extends ResponsiveEditorView {
    * Stamp a placement carrying its own definition on `tile` of the
    * active map — the optional door back.
    *
-   * No layer is named, so it lands on the active one, exactly where a
-   * hand-placed Thing would. A locked active layer therefore refuses
-   * it, which the flow reports rather than works around. Returns the
-   * command that placed it, or `null`.
+   * It lands on the active layer, exactly where a hand-placed Thing
+   * would, or on the next one that takes it ({@link layerToLayOn}).
+   * Returns the command that placed it, or `null` when no layer does.
    */
   placeInlineObject(definition: EntityDefinition, tile: Tile): PlaceObjectCommand | null {
     const engine = this._engine?.excalibur
-    const step = engine?.placeInlineObjectAt(definition, null, tile.x, tile.y) ? engine.nextStep('undo') : null
+    const layerId = layerToLayOn(this._layers, this._activeLayerId)
+    if (layerId === null) return null
+    const step = engine?.placeInlineObjectAt(definition, layerId, tile.x, tile.y) ? engine.nextStep('undo') : null
     return step instanceof PlaceObjectCommand ? step : null
   }
 
@@ -1677,7 +1716,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   async refreshTilesets(project: LoadedProject, sceneId: string): Promise<void> {
     const mapData = project.resource.maps.get(sceneId)?.mapData
     if (!mapData) return
-    if (this._hand.sheetId && !project.resource.spriteSets.has(this._hand.sheetId)) this._disarmPaintingTool()
+    this.dropWhatIsGone(project, sceneId)
     const loaded = await this._populateTilesets(project, mapData)
     if (!loaded) return
     this._refreshStarterShelf(project, mapData)

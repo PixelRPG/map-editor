@@ -234,15 +234,20 @@ export class AtlasView extends ResponsiveEditorView {
     this._atlas.fit()
   }
 
-  /** Whether there are maps to bring back. */
-  setHasDeleted(hasDeleted: boolean): void {
-    this._map_sidebar.setHasDeleted(hasDeleted)
+  /** `pages`: where something can be brought back. */
+  showDeleted(pages: ReadonlySet<string>): void {
+    this._map_sidebar.showDeleted(pages)
   }
 
-  /** Show the map that is back where it lies, also where the list covers it. */
+  /** Show a map that is back, or new, where it lies, also where the list covers it. */
   showReturned(id: string): void {
     this.focusScene(id)
     if (this._split.get_collapsed()) this._split.set_show_sidebar(false)
+  }
+
+  /** Where the card of a new map goes: where one looks, or beside another map. `null` when nothing was drawn yet. */
+  placeFor(scene: SampleScene, beside: string | null): { x: number; y: number } | null {
+    return this._atlas.placeFor(scene, beside)
   }
 
   /**

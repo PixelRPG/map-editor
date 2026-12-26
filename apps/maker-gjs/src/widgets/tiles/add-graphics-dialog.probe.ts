@@ -43,6 +43,27 @@ function suffixOf(widget: Gtk.Widget): Gtk.Button | null {
   return null
 }
 
+/** Ask to take `id` off the map, which is `now` like that; what the dialog shows then. */
+export function removeInUse(id: string, before: MapSheet[], now: MapSheet[]) {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  const dialog = new AddGraphicsDialog()
+  dialog.offerForMap([], [], before)
+  dialog.connect('sheet-taken-off', () => dialog.keepOnMap(id, now))
+  dialog.present(window)
+  const rows = () => sheetRows(dialog._on_map_group)
+  rows()
+    .find(({ text }) => text.startsWith(`${id}:`))
+    ?.button?.emit('clicked')
+  const isOpen = dialog.get_root() !== null
+  const focus = window.get_focus()
+  const focused = focus instanceof Gtk.Button ? focus.label : null
+  const answer = { isOpen, focused, rows: rows().map(({ text, button }) => `${text} [${button?.label ?? ''}]`) }
+  dialog.force_close()
+  window.destroy()
+  return answer
+}
+
 /** Offer own `sheets` beside one pack that is on the map already, tap every card; what is asked for. */
 export function tapsForMap(sheets: string[], onMap: MapSheet[] = []) {
   const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 640 })
@@ -55,7 +76,9 @@ export function tapsForMap(sheets: string[], onMap: MapSheet[] = []) {
   const asked: string[] = []
   dialog.connect('sheet-selected', (_d: AddGraphicsDialog, id: string) => asked.push(`sheet ${id}`))
   dialog.connect('pack-selected', (_d: AddGraphicsDialog, id: string) => asked.push(`pack ${id}`))
-  dialog.connect('sheet-taken-off', (_d: AddGraphicsDialog, id: string) => asked.push(`off ${id}`))
+  dialog.connect('sheet-taken-off', (_d: AddGraphicsDialog, id: string) => {
+    asked.push(`off ${id}`)
+  })
   dialog.connect('tiles-shown', (_d: AddGraphicsDialog, id: string) => asked.push(`show ${id}`))
   const content = dialog.get_child()
   const cards = content ? buttons(content) : []

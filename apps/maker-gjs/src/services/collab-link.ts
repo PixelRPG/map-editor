@@ -86,6 +86,7 @@ export interface CollabLinkOwner {
   applied(link: CollabLink, op: Operation): void
   awarenessCame(link: CollabLink, data: unknown): void
   mapWrittenOver(mapId: string, command: Command): void
+  mapEdited(mapId: string, payload: unknown): void
   mapEditLost(lost: LostEdit): void
   /** The games are no longer the same. At most once for each line. */
   drifted(link: CollabLink): void
@@ -504,6 +505,7 @@ export class CollabLink {
       if (map) tileHistoryOf(map.mapData).settle(edits)
     }
     this.edited(op.mapId)
+    if (op.mapId) this.owner.mapEdited(op.mapId, op.payload)
     const command = op.over && op.mapId ? decodeOperation(op)?.command : undefined
     if (op.mapId && command) this.owner.mapWrittenOver(op.mapId, command)
     const lost = removedUnderOnMap(op, this.underway.unseenBy(op))

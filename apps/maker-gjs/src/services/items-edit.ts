@@ -20,6 +20,7 @@ import {
   withLocaleText,
 } from '@pixelrpg/engine'
 
+import type { DeletedParts } from './deleted-parts.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /** What a successful item edit hands back: the entry it replaced, i.e. the undo step. */
@@ -42,6 +43,7 @@ export interface ItemStore {
   items(): readonly ItemDefinition[]
   upsertItem(item: ItemDefinition, from?: ItemDefinition): ItemEditResult | null
   removeItem(itemId: string): ItemRemoveResult
+  readonly deleted: Pick<DeletedParts, 'keep' | 'drop'>
 }
 
 /** The window's side of removing an item: a toast with Undo, or a refusal. */
@@ -240,8 +242,11 @@ export function removeItemWithUndo(
   const result = store.removeItem(itemId)
   if (result.removed) {
     const previous = result.previous
+    store.deleted.keep({ kind: 'item', item: previous })
     host.reportItemRemoved(resolveText(previous.name, defaultLocale, defaultLocale), {
-      undo: () => void store.upsertItem(previous),
+      undo: () => {
+        if (store.upsertItem(previous)) store.deleted.drop('item', itemId)
+      },
       left: () => store.items().some((item) => item.id === itemId),
     })
   } else if ('reason' in result && result.reason === 'in-use') {

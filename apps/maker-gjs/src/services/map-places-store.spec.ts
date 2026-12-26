@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import {
   layerForThings,
+  layerToLayOn,
   layerToOpen,
   type MapPlace,
   mapsByLastUse,
@@ -64,6 +65,18 @@ export default async () => {
       expect(layerForThings([ground, plants, people, roof])).toBe('people')
       expect(layerForThings([ground, plants, { ...people, locked: true }, roof])).toBe('plants')
       expect(layerForThings([ground, { ...plants, visible: false }, roof])).toBe(null)
+    })
+
+    await it('finds a layer for a door back when the active one is locked', async () => {
+      const at = (id: string, plane: string, more: object = {}) => layer(id, { plane, ...more })
+      const [ground, path, people] = [at('ground', 'ground'), at('path', 'ground'), at('people', 'hero')]
+      const roof = at('roof', 'overlay')
+      const shut = (one: ReturnType<typeof at>) => ({ ...one, locked: true })
+      expect(layerToLayOn([ground, path, people, roof], 'ground')).toBe('ground')
+      expect(layerToLayOn([shut(ground), path, people, roof], 'ground')).toBe('people')
+      expect(layerToLayOn([shut(ground), path, { ...people, visible: false }, roof], 'ground')).toBe('path')
+      expect(layerToLayOn([shut(ground), roof], 'ground')).toBe('roof')
+      expect(layerToLayOn([shut(ground), shut(people)], 'ground')).toBe(null)
     })
   })
 

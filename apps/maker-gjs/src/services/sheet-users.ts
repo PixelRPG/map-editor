@@ -55,6 +55,11 @@ function addNamed(value: object, found: Set<string>): Set<string> {
   return found
 }
 
+/** Every sheet that `value` draws with. */
+export function sheetsNamedIn(value: object): ReadonlySet<string> {
+  return addNamed(value, new Set())
+}
+
 function names(value: unknown, id: string): boolean {
   if (typeof value !== 'object' || value === null) return false
   return Object.entries(value).some(([key, inner]) => (key === 'spriteSetId' ? inner === id : names(inner, id)))

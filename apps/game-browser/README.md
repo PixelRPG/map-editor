@@ -25,7 +25,7 @@ In the browser's console `pixelrpg` is the engine, and `pixelrpg.getRuntimeSnaps
 - `test:play` plays the example game on the built page in Chrome, in Firefox and, where `webkit` is asked for, in WebKitGTK, each at 800x450 with keys and at 360x640 with a finger: title, new game, a sign, a shop, the language, a door with the network cut, save, reload, continue; then a few steps in the blank starter with a hero whose sheet has a `worldHeight`; then a broken game that is mended, on a browser set to German: the words for it, "Try again", the page while it loads, the title page in German, the hero in the tab. It fails on any error in the console and on any file that is not there; the pictures are in `dist/played/`. `node scripts/play-in-browser.mjs firefox` runs one browser, `keys` or `finger` behind it one game; `CHROME`, `FIREFOX` and `WEBKIT_DRIVER` name the programs. `SLOWDOWN=8 node scripts/play-in-browser.mjs chrome` plays it on a processor eight times slower: run that after changing how the suite walks or talks. CI plays once with a finger at 4. All get a throwaway profile.
 - `test:browser` runs, in a headless Chrome, the specs that need real layout: the canvas keeps the window's shape when a phone is turned.
 
-CI runs all three, WebKit in a job of its own.
+CI runs all three, WebKit in a job of its own. `gh workflow run at-night.yml -f what=browsers` plays it twenty times in each: does anything depend on the clock?
 
 ### WebKit
 

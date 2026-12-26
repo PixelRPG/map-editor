@@ -6,7 +6,9 @@ import { twoAtRandom } from './two-at-random.test-data.ts'
 /**
  * The same seeds each time, so that nobody's change is red by chance. Others,
  * for whoever changes how two games stay the same: `PIXELRPG_SEEDS=100-106`.
- * About twenty at once fit into the time a suite has.
+ * About twenty at once fit into the time a suite has. `PIXELRPG_AT_RANDOM=edges`
+ * plays only that case, with each of them. `scripts/random-games.mjs` does so
+ * for hours, on CI every night.
  */
 const [FIRST, LAST] = (GLib.getenv('PIXELRPG_SEEDS') ?? '1-5').split('-').map(Number)
 
@@ -19,7 +21,22 @@ const COVERED = 24
 const EDGES = ['openMap', 'resizeOpen', 'resize', 'paintEdge', 'paintMore', 'place', 'movePlacement', 'undo', 'redo']
 const TILES = ['openMap', 'switchMap', 'closeMap', 'resizeOpen', 'paint', 'paintEdge', 'paintMore', 'undo', 'redo']
 
-async function same(run: Parameters<typeof twoAtRandom>[0]): Promise<void> {
+type Run = Parameters<typeof twoAtRandom>[0]
+
+/** By the name `PIXELRPG_AT_RANDOM` and the nightly run have for them; `scripts/random-games.mjs` reads the names here. */
+const CASES = {
+  two: (seed) => ({ seed }),
+  three: (seed) => ({ seed, friends: 2 }),
+  four: (seed) => ({ seed, friends: 3 }),
+  back: (seed) => ({ seed, friends: 3, comeBack: true }),
+  covered: (seed) => ({ seed, friends: 3, comeBack: true, only: [...TILES, 'copyLayer', 'moveLayer'] }),
+  edges: (seed) => ({ seed, only: EDGES, friends: 2 }),
+  slow: (seed) => ({ seed, rounds: 2, delay: 1_000, friends: 2 }),
+} satisfies Record<string, (seed: number) => Run>
+
+const isCase = (name: string): name is keyof typeof CASES => Object.hasOwn(CASES, name)
+
+async function same(run: Run): Promise<void> {
   const { differences, saidToDiffer, log } = await twoAtRandom(run)
   if (differences.length > 0 || saidToDiffer > 0) console.log(`${JSON.stringify(run)}:\n${log.join('\n')}`)
   expect(differences).toStrictEqual([])
@@ -29,34 +46,37 @@ async function same(run: Parameters<typeof twoAtRandom>[0]): Promise<void> {
 export default async () => {
   await on('Gjs', async () => {
     await describe('two people who do whatever comes to their mind, over a slow line', async () => {
+      const asked = GLib.getenv('PIXELRPG_AT_RANDOM')
+      if (asked) {
+        if (!isCase(asked)) throw new RangeError(`no case "${asked}", only ${Object.keys(CASES).join(', ')}`)
+        for (let seed = FIRST; seed <= (LAST ?? FIRST); seed++) {
+          await it(`${asked} (seed ${seed})`, () => same(CASES[asked](seed)), PATIENT)
+        }
+        return
+      }
       for (let seed = FIRST; seed <= (LAST ?? FIRST); seed++) {
-        await it(`have the same game in the end (seed ${seed})`, () => same({ seed }), PATIENT)
+        await it(`have the same game in the end (seed ${seed})`, () => same(CASES.two(seed)), PATIENT)
       }
-      for (const friends of [2, 3]) {
-        await it(
-          `also when ${friends} friends build along (seed ${FIRST})`,
-          () => same({ seed: FIRST, friends }),
-          PATIENT,
-        )
-      }
+      await it(`also when 2 friends build along (seed ${FIRST})`, () => same(CASES.three(FIRST)), PATIENT)
+      await it(`also when 3 friends build along (seed ${FIRST})`, () => same(CASES.four(FIRST)), PATIENT)
       await it(
         `also when friends go in the middle of it and come back (seed ${FIRST})`,
-        () => same({ seed: FIRST, friends: 3, comeBack: true }),
+        () => same(CASES.back(FIRST)),
         PATIENT,
       )
       await it(
         `also when friends come and go and all of them only paint, resize and undo (seed ${COVERED})`,
-        () => same({ seed: COVERED, friends: 3, comeBack: true, only: [...TILES, 'copyLayer', 'moveLayer'] }),
+        () => same(CASES.covered(COVERED)),
         PATIENT,
       )
       await it(
         `also when one moves the edges of a map where the other paints (seed ${FIRST})`,
-        () => same({ seed: FIRST, only: EDGES, friends: 2 }),
+        () => same(CASES.edges(FIRST)),
         PATIENT,
       )
       await it(
         `also when a message is more than a second on its way (seed ${FIRST})`,
-        () => same({ seed: FIRST, rounds: 2, delay: 1_000, friends: 2 }),
+        () => same(CASES.slow(FIRST)),
         PATIENT,
       )
     }, 240_000)

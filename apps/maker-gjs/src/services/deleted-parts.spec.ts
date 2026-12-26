@@ -1,10 +1,11 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { MapData, MapReference } from '@pixelrpg/engine'
+import type { FlagData, MapData, MapReference } from '@pixelrpg/engine'
 
-import { DAY_MS, DeletedMaps } from './deleted-maps.ts'
+import { DAY_MS, DeletedParts } from './deleted-parts.ts'
 import { doorsToNowhere, onFreeSlot, withoutWhatIsGone } from './map-comes-back.ts'
 
 const deleted = (id: string) => ({
+  kind: 'map' as const,
   reference: { id } as MapReference,
   mapData: { id, layers: [] } as unknown as MapData,
   followedBy: [],
@@ -12,11 +13,11 @@ const deleted = (id: string) => ({
 })
 
 export default async () => {
-  await describe('DeletedMaps', async () => {
+  await describe('DeletedParts', async () => {
     await it('has the last one first, and each for a month', async () => {
       const clock = { now: 100 * DAY_MS }
-      const maps = new DeletedMaps(null, () => clock.now)
-      const ids = () => maps.list().map(({ reference }) => reference.id)
+      const maps = new DeletedParts(null, () => clock.now)
+      const ids = () => maps.list('map').map(({ reference }) => reference.id)
       maps.keep(deleted('forest'))
       clock.now += DAY_MS
       maps.keep(deleted('cave'))
@@ -26,19 +27,30 @@ export default async () => {
     })
 
     await it('does not change with the map somebody still holds', async () => {
-      const maps = new DeletedMaps()
+      const maps = new DeletedParts()
       const map = deleted('forest')
       maps.keep(map)
       map.mapData.name = 'Something else'
-      expect(maps.find('forest')?.mapData.name).toBe(undefined)
+      expect(maps.find('map', 'forest')?.mapData.name).toBe(undefined)
     })
 
     await it('forgets the maps of the game before', async () => {
-      const maps = new DeletedMaps()
+      const maps = new DeletedParts()
       maps.open('/games/one/game-project.json')
       maps.keep(deleted('forest'))
       maps.open('/games/two/game-project.json')
-      expect(maps.list()).toStrictEqual([])
+      expect(maps.list('map')).toStrictEqual([])
+    })
+
+    await it('tells one kind from the other, also with the same id', async () => {
+      let changes = 0
+      const parts = new DeletedParts()
+      parts.onChanged = () => changes++
+      parts.keep(deleted('forest'))
+      parts.keep({ kind: 'flag', flag: { id: 'forest' } as FlagData })
+      parts.drop('map', 'forest')
+      parts.drop('map', 'forest')
+      expect([parts.list('map').length, parts.list('flag').length, changes]).toStrictEqual([0, 1, 3])
     })
   })
 

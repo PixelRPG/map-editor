@@ -24,7 +24,16 @@ export function together() {
   const dialog = new TogetherDialog()
   window.present()
   dialog.present(window)
-  const { _code_hint: hint, _people_group: people } = dialog as unknown as {
+  const {
+    _code_hint: hint,
+    _people_group: people,
+    _back_group: back,
+    _back_row: backRow,
+    _back_button: backButton,
+  } = dialog as unknown as {
+    _back_group: Adw.PreferencesGroup
+    _back_row: Adw.ActionRow
+    _back_button: Gtk.Button
     _code_hint: Gtk.Label
     _people_group: Gtk.Widget
   }
@@ -32,8 +41,39 @@ export function together() {
   return {
     show(names: readonly string[], placesLeft: number, places: Record<string, string> = {}) {
       const all = names.map((name) => person(name, places[name]))
-      const view = { mode: 'sharing', code: 'abc', shareUrl: null, projectName: 'P', people: all, placesLeft }
+      const view = {
+        mode: 'sharing',
+        code: 'abc',
+        shareUrl: null,
+        projectName: 'P',
+        people: all,
+        placesLeft,
+        wayBack: null,
+      }
       dialog.sync(view as TogetherPresentation, false)
+    },
+    /** The page of somebody who is out of `who`'s game, or was never in one. */
+    alone(wayBack: TogetherPresentation['wayBack']) {
+      const view = {
+        mode: 'solo',
+        code: null,
+        shareUrl: null,
+        projectName: 'P',
+        people: [person('Mia')],
+        placesLeft: 3,
+      }
+      dialog.sync({ ...view, wayBack } as TogetherPresentation, false)
+    },
+    /** What it says about the way back; `null` when it is not there. */
+    wayBack: () => (back.get_visible() ? backRow.get_title() : null),
+    /** Whether the row asks for the way back. */
+    goBack() {
+      let asked = false
+      dialog.connect('back-requested', () => {
+        asked = true
+      })
+      backButton.emit('clicked')
+      return asked
     },
     hint: () => hint.get_label(),
     /** Whom the buttons follow. */

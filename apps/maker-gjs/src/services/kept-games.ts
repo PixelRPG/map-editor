@@ -41,7 +41,7 @@ function namesIn(dir: string): string[] {
 }
 
 /**
- * One folder for each game with what the app keeps of it: its deleted maps and
+ * One folder for each game with what the app keeps of it: what was deleted from it and
  * how it used to be. With the app and not in the folder of the game, so that
  * who gives a game away gives what is in it, and not what was in it.
  *

@@ -31,7 +31,10 @@ export async function presentMoreTilesDialog(
   onMap: readonly MapSheet[],
   on: {
     sheet(spriteSetId: string): void
-    takeOff(spriteSetId: string): void
+    /** Answers whether it is off now: somebody else may have painted with it meanwhile. */
+    takeOff(spriteSetId: string): boolean
+    /** The sheets the map has by now. */
+    onMap(): readonly MapSheet[]
     showTiles(spriteSetId: string): void
     pack(packId: string): void
     import(): void
@@ -61,7 +64,10 @@ export async function presentMoreTilesDialog(
   )
   dialog.connect('sheet-selected', (_d: AddGraphicsDialog, id: string) => on.sheet(id))
   dialog.connect('pack-selected', (_d: AddGraphicsDialog, id: string) => on.pack(id))
-  dialog.connect('sheet-taken-off', (_d: AddGraphicsDialog, id: string) => on.takeOff(id))
+  dialog.connect('sheet-taken-off', (_d: AddGraphicsDialog, id: string) => {
+    if (on.takeOff(id)) dialog.close()
+    else dialog.keepOnMap(id, on.onMap())
+  })
   dialog.connect('tiles-shown', (_d: AddGraphicsDialog, id: string) => on.showTiles(id))
   dialog.connect('import-requested', () => on.import())
   dialog.present(parent)

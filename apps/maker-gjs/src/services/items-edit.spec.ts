@@ -14,6 +14,7 @@ import {
   removeItemWithUndo,
   saveItemForm,
 } from './items-edit.ts'
+import { DeletedParts } from './deleted-parts.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 const potion: ItemDefinition = { id: 'potion', name: 'Potion', kind: 'thing', note: 'heals', stack: 5 }
@@ -21,6 +22,7 @@ const potion: ItemDefinition = { id: 'potion', name: 'Potion', kind: 'thing', no
 /** A store over a plain list that refuses removal of the ids in `used`. */
 function fakeStore(items: ItemDefinition[], used: string[] = []): ItemStore & { items(): ItemDefinition[] } {
   return {
+    deleted: new DeletedParts(),
     idMark: () => undefined,
     items: () => items,
     upsertItem(item) {

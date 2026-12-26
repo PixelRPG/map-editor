@@ -624,7 +624,7 @@ export function probeEmptySelectedInSheet(): { page: number; room: number } {
 }
 
 /** Where the phone bar's second row has its "⌃" and its bin, at the floor, with the German words. */
-export function probeSelectionRow(): {
+export function probeSelectionRow(isDoor = false): {
   floorPx: number
   sheetAllocPx: number
   recentArrowX: number
@@ -632,6 +632,8 @@ export function probeSelectionRow(): {
   binX: number
   /** Which worded buttons read short, their verb ellipsised. */
   cut: boolean[]
+  /** What the buttons do, in their order. */
+  actions: string[]
 } {
   loadPackageStyles()
   const editor = new SceneEditor()
@@ -646,13 +648,15 @@ export function probeSelectionRow(): {
   const recentArrow = (editor.recentTiles as unknown as { _expand: Gtk.Button })._expand
   const recentArrowX = x(recentArrow)
 
-  editor.setPlacementSelected('A name far too long for the bar')
+  editor.setPlacementSelected('A name far too long for the bar', isDoor)
   const row = editor._selection_expand.get_parent() as Gtk.Widget
   const words: Record<string, string> = { Edit: 'Bearbeiten', Move: 'Verschieben' }
   const worded: Gtk.Button[] = []
+  const actions: string[] = []
   let bin: Gtk.Widget | null = null
   for (let child = row.get_first_child(); child; child = child.get_next_sibling()) {
-    if (!(child instanceof Gtk.Button)) continue
+    if (!(child instanceof Gtk.Button) || !child.get_visible()) continue
+    actions.push(child.get_action_name() ?? '')
     if (child.get_icon_name() === 'user-trash-symbolic') bin = child
     const german = words[child.get_label() ?? '']
     if (german) {
@@ -670,6 +674,7 @@ export function probeSelectionRow(): {
     arrowX: x(editor._selection_expand),
     binX: x(trash),
     cut: worded.map((b) => (b.get_child() as Gtk.Label).get_layout().is_ellipsized()),
+    actions,
   }
   window.destroy()
   return result

@@ -35,6 +35,7 @@ import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import { type ShownRow, withSolved } from '../services/solved-rows.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
 import type { AskOnMap } from '../services/action-asker.ts'
+import { DeletedRow } from './deleted-row.ts'
 import { coverKey } from './game/cover-key.ts'
 import { openRoutineRow, type RoutineRow } from '../services/game-routines.model.ts'
 import type { ItemRow } from '../services/game-items.model.ts'
@@ -91,6 +92,7 @@ GObject.type_ensure(ProjectMenuButton.$gtype)
 GObject.type_ensure(RosterChip.$gtype)
 GObject.type_ensure(ShellSidebarHeader.$gtype)
 GObject.type_ensure(LookSection.$gtype)
+GObject.type_ensure(DeletedRow.$gtype)
 GObject.type_ensure(TasksPage.$gtype)
 GObject.type_ensure(SoundsPage.$gtype)
 
@@ -272,6 +274,9 @@ export class GameView extends ResponsiveEditorView {
   declare _checkup_list: Gtk.ListBox
   declare _flags_list: Gtk.ListBox
   declare _flags_empty: Adw.StatusPage
+  declare _deleted_items_row: DeletedRow
+  declare _deleted_flags_row: DeletedRow
+  declare _deleted_routines_row: DeletedRow
   declare _tasks_page: TasksPage
   declare _sounds_page: SoundsPage
   declare _items_list: Gtk.ListBox
@@ -333,6 +338,9 @@ export class GameView extends ResponsiveEditorView {
           'checkup_list',
           'flags_list',
           'flags_empty',
+          'deleted_items_row',
+          'deleted_flags_row',
+          'deleted_routines_row',
           'tasks_page',
           'sounds_page',
           'items_list',
@@ -559,6 +567,12 @@ export class GameView extends ResponsiveEditorView {
       if (isOther) this._texts[key].reset(model?.[key] ?? '')
       else this._texts[key].show(model?.[key] ?? '')
     }
+  }
+
+  /** `pages`: where something can be brought back. */
+  showDeleted(pages: ReadonlySet<string>): void {
+    for (const row of [this._deleted_items_row, this._deleted_flags_row, this._deleted_routines_row]) row.showFor(pages)
+    this._tasks_page.showDeleted(pages)
   }
 
   bindCallbacks(callbacks: GameViewCallbacks): void {

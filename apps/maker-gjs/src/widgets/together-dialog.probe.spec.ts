@@ -27,6 +27,18 @@ export default async () => {
       page.close()
     })
 
+    await it('keeps the way back for somebody who is out of a friend’s game', async () => {
+      const page = probe.together()
+      page.alone(null)
+      expect(page.wayBack()).toBeNull()
+      page.alone({ who: 'Tom & <b>' })
+      expect(page.wayBack()).toBe('Not connected to Tom & <b>')
+      expect(page.goBack()).toBe(true)
+      page.show(['Mia', 'Tom'], 2)
+      expect(page.wayBack()).toBeNull()
+      page.close()
+    })
+
     await it('offers to follow each friend, and leaves the keyboard on that button while others come and move', async () => {
       const page = probe.together()
       page.show(['Mia', 'Tom', 'Eva'], 1)

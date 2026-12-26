@@ -32,6 +32,9 @@ export declare const InternalChildren: [
   "atlas_view",
   "library_view",
   "game_view",
+  "way_back_line",
+  "way_back_label",
+  "way_back_button",
   "view_switcher_bar",
   "scene_editor_view",
   "top_overlay",
@@ -50,6 +53,9 @@ export interface Children {
   _atlas_view: GObject.Object;
   _library_view: GObject.Object;
   _game_view: GObject.Object;
+  _way_back_line: Gtk.Revealer;
+  _way_back_label: Gtk.Label;
+  _way_back_button: Gtk.Button;
   _view_switcher_bar: Adw.ViewSwitcherBar;
   _scene_editor_view: GObject.Object;
   _top_overlay: Adw.ToastOverlay;

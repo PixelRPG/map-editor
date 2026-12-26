@@ -29,6 +29,8 @@ import {
   type SignallingTransport,
   type SkinPicturePayload,
   type SpriteSetAddPayload,
+  receivedTaken,
+  takeOver,
   tileHistoryOf,
   writtenOverOnMap,
 } from '@pixelrpg/engine'
@@ -43,6 +45,7 @@ import { pathInFolder, readFileInFolder } from './file-io.ts'
 import { gameIdOf } from './game-id.ts'
 import { asPng } from './png-file.ts'
 import { TypedEmitter } from './typed-emitter.ts'
+import { WhoChanged } from './who-changed.ts'
 
 /** Edits of a map that can hold something a person wrote. */
 const WITH_WORDS: ReadonlySet<string> = new Set([
@@ -300,6 +303,23 @@ export class CollabSession implements CollabLinkOwner {
     return others.length > 1 ? null : (this.nameOf(others[0]?.peerId) ?? this.endName)
   }
 
+  /** Whose edit is being dealt with this moment; `null` for one made here, or when nobody knows. */
+  get authorName(): string | null {
+    return this.nameOf(this.author)
+  }
+
+  private readonly changes = new WhoChanged()
+
+  /** An edit of a friend is in the map. */
+  mapEdited(mapId: string, payload: unknown): void {
+    this.changes.note(mapId, payload, this.authorName)
+  }
+
+  /** Which friend was the last to change what an edit with this payload is about, as far as it is known. */
+  whoChanged(mapId: string, payload: unknown): string | null {
+    return this.changes.find(mapId, payload)
+  }
+
   /** Who a session was with that is over: the host, or for the host the last guest. */
   get endName(): string | null {
     const [link] = this.links
@@ -426,7 +446,33 @@ export class CollabSession implements CollabLinkOwner {
   }
   set closedMaps(maps: ClosedMaps | null) {
     this.maps = maps
+    // Before the first edit reaches one of them.
+    if (maps) this.takeOverTaken(maps)
     this.eachLink((link) => link.setMaps(maps))
+  }
+
+  /** What came with the copy as taken off its maps, by map, until the maps are open. */
+  private readonly takenOffMaps = new Map<string, unknown>()
+
+  private rememberTaken({ project, maps }: ProjectSnapshot): void {
+    for (const { path, taken } of maps) {
+      const id = project.maps.find((map) => map.path === path)?.id
+      if (taken && id !== undefined) this.takenOffMaps.set(id, taken)
+    }
+  }
+
+  private takeOverTaken(maps: ClosedMaps): void {
+    for (const [mapId, taken] of this.takenOffMaps) {
+      const hand = () => {
+        const map = maps.find(mapId)
+        if (map && !(map instanceof Promise)) takeOver(map.mapData, receivedTaken(taken, map.mapData))
+      }
+      const map = maps.find(mapId)
+      // One that cannot be read says so where it is opened.
+      if (map instanceof Promise) void map.then(hand, () => {})
+      else hand()
+    }
+    this.takenOffMaps.clear()
   }
 
   /** See `ProjectSyncSession.recordStart`; known once the copy is here. */
@@ -484,6 +530,7 @@ export class CollabSession implements CollabLinkOwner {
   async requestSnapshot(timeoutMs?: number): Promise<ProjectSnapshot> {
     const [link] = this.links
     const snapshot = await link.requestSnapshot(this.opts.roomId ?? '', timeoutMs)
+    this.rememberTaken(snapshot)
     this.tellKeepsWork()
     return snapshot
   }

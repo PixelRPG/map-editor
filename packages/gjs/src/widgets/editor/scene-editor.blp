@@ -644,7 +644,8 @@ template $PixelRpgSceneEditor : Adw.Bin {
               }
 
               // A glyph: at 360 px there is no room for the word beside the "⌃".
-              Gtk.Button {
+              // A door has the next one in its place, and Copy in the menu of a long press.
+              Gtk.Button copy_button {
                 icon-name: "edit-copy-symbolic";
                 tooltip-text: _("Copy");
                 action-name: "win.copy-placement";
@@ -653,6 +654,19 @@ template $PixelRpgSceneEditor : Adw.Bin {
 
                 accessibility {
                   label: _("Copy");
+                }
+              }
+
+              Gtk.Button door_button {
+                icon-name: "go-jump-symbolic";
+                tooltip-text: _("Goes to…");
+                action-name: "win.door-target";
+                visible: false;
+                valign: center;
+                styles ["circular"]
+
+                accessibility {
+                  label: _("Goes to…");
                 }
               }
 

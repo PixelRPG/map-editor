@@ -70,6 +70,16 @@ template $CastView : Adw.Bin {
           description: _("Add a hero or a person to get started.");
           vexpand: false;
         }
+
+        Gtk.ListBox {
+          visible: bind deleted_row.visible;
+          selection-mode: none;
+          styles ["boxed-list"]
+
+          $PixelRpgDeletedRow deleted_row {
+            page: "characters";
+          }
+        }
       };
     }
   }

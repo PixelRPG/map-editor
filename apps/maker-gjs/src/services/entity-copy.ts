@@ -37,7 +37,7 @@ export function copyEntity(store: CopyStore, id: string, name: string): { id: st
 }
 
 /** A copy whose own steps and questions are about itself: "Comes along" on Ann's copy is not about Ann. */
-function ofItself(entity: EntityDefinition, id: string, copyId: string): EntityDefinition {
+export function ofItself(entity: EntityDefinition, id: string, copyId: string): EntityDefinition {
   const about = JSON.parse(JSON.stringify(entity), (key, value: unknown) =>
     key === 'entityId' && value === id ? copyId : value,
   ) as EntityDefinition
