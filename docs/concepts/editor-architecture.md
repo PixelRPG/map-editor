@@ -619,6 +619,8 @@ Rules behind the table: **what was missing is never written back as empty** (no 
 
 ### Deleting something that is in use
 
+**"Delete" is for what is gone from the game** (a map, a person, a thing, a scene, an item, a sound), **"Remove" for what is taken out of a list or a place** (a line, an answer, an action, a step, an ability, a choice). German: "löschen" and "entfernen".
+
 Nothing a person deletes leaves cells, people or lists behind that point at nothing without saying so. Where something is used is said by name, never as a number of places alone:
 
 | Deleted | While something uses it |

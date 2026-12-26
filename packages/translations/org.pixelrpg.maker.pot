@@ -1744,7 +1744,7 @@ msgstr ""
 msgid "Choose another set above."
 msgstr ""
 
-msgid "Choose another sound there first. Then you can remove this one."
+msgid "Choose another sound there first. Then you can delete this one."
 msgstr ""
 
 msgid "Choose drawings"
@@ -2080,10 +2080,19 @@ msgstr ""
 msgid "Delete it too"
 msgstr ""
 
+msgid "Delete item"
+msgstr ""
+
 msgid "Delete layer"
 msgstr ""
 
 msgid "Delete map?"
+msgstr ""
+
+msgid "Delete scene"
+msgstr ""
+
+msgid "Delete sound"
 msgstr ""
 
 msgid "Delete task"
@@ -2095,6 +2104,9 @@ msgstr ""
 #. Translators: things or people chosen in a list; %d is always more than one.
 #, javascript-format
 msgid "Delete these %d?"
+msgstr ""
+
+msgid "Delete thing"
 msgstr ""
 
 msgid "Delete this brush"
@@ -2130,13 +2142,25 @@ msgstr ""
 msgid "Deleted graphics"
 msgstr ""
 
+#, javascript-format
+msgid "Deleted item “%s”"
+msgstr ""
+
 msgid "Deleted items"
 msgstr ""
 
 msgid "Deleted maps"
 msgstr ""
 
+#, javascript-format
+msgid "Deleted scene “%s”"
+msgstr ""
+
 msgid "Deleted scenes"
+msgstr ""
+
+#, javascript-format
+msgid "Deleted sound “%s”"
 msgstr ""
 
 msgid "Deleted tasks"
@@ -5179,40 +5203,16 @@ msgstr ""
 msgid "Remove from this list"
 msgstr ""
 
-msgid "Remove item"
-msgstr ""
-
-msgid "Remove scene"
-msgstr ""
-
-msgid "Remove sound"
-msgstr ""
-
 msgid "Remove step"
 msgstr ""
 
 msgid "Remove stop"
 msgstr ""
 
-msgid "Remove thing"
-msgstr ""
-
 msgid "Remove this shape"
 msgstr ""
 
 msgid "Removed"
-msgstr ""
-
-#, javascript-format
-msgid "Removed item “%s”"
-msgstr ""
-
-#, javascript-format
-msgid "Removed scene “%s”"
-msgstr ""
-
-#, javascript-format
-msgid "Removed sound “%s”"
 msgstr ""
 
 msgid "Removed the other words"

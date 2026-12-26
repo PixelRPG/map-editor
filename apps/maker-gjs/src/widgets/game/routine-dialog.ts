@@ -158,7 +158,7 @@ export function presentRoutineDialog(
   }
   showUsages()
 
-  const remove = new Adw.ButtonRow({ title: _('Remove scene') })
+  const remove = new Adw.ButtonRow({ title: _('Delete scene') })
   remove.add_css_class('destructive-action')
   signalsOf(remove).connect(remove, 'activated', () => {
     if (current.usages.length > 0) presentStillUsed(dialog, current)

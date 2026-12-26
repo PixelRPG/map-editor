@@ -4642,7 +4642,7 @@ export class ApplicationWindow
   /** {@link SoundRemoveHost}: a sound was removed; Undo puts it back. */
   reportSoundRemoved(name: string, offer: UndoOffer): void {
     this._toasts.showDeleted(
-      _('Removed sound “%s”').replace('%s', () => name),
+      _('Deleted sound “%s”').replace('%s', () => name),
       offer,
     )
   }
@@ -4650,7 +4650,7 @@ export class ApplicationWindow
   /** {@link RoutineRemoveHost} — a routine was removed; Undo puts it back. */
   reportRoutineRemoved(name: string, offer: UndoOffer): void {
     this._toasts.showDeleted(
-      _('Removed scene “%s”').replace('%s', () => name),
+      _('Deleted scene “%s”').replace('%s', () => name),
       offer,
     )
   }
@@ -4675,7 +4675,7 @@ export class ApplicationWindow
   /** {@link ItemRemoveHost} — an item was removed; Undo puts it back. */
   reportItemRemoved(name: string, offer: UndoOffer): void {
     this._toasts.showDeleted(
-      _('Removed item “%s”').replace('%s', () => name),
+      _('Deleted item “%s”').replace('%s', () => name),
       offer,
     )
   }

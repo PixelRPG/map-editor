@@ -59,7 +59,7 @@ class OwnSoundRow implements KeptRow<SoundRow> {
       tooltipText: _('Listen'),
     })
     const rename = new Adw.ButtonRow({ title: _('Rename sound'), startIconName: 'document-edit-symbolic' })
-    const remove = new Adw.ButtonRow({ title: _('Remove sound') })
+    const remove = new Adw.ButtonRow({ title: _('Delete sound') })
     remove.add_css_class('destructive-action')
     const signals = signalsOf(this.widget)
     signals.connect(play, 'clicked', () => page.play(this._sound.id))

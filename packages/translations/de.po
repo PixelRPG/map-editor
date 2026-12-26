@@ -1298,7 +1298,6 @@ msgstr "Herbstlaub"
 msgid "Axe axes"
 msgstr "Axt Äxte Beil"
 
-#. One action, two keys that differ: Escape never leaves a map (`resolveBackStep`).
 msgid "Back"
 msgstr "Zurück"
 
@@ -1744,8 +1743,8 @@ msgstr "Alle"
 msgid "Choose another set above."
 msgstr "Wähle oben ein anderes Set."
 
-msgid "Choose another sound there first. Then you can remove this one."
-msgstr "Nimm dort zuerst einen anderen Klang. Dann kannst du diesen entfernen."
+msgid "Choose another sound there first. Then you can delete this one."
+msgstr "Nimm dort zuerst einen anderen Klang. Dann kannst du diesen löschen."
 
 msgid "Choose drawings"
 msgstr "Zeichnungen auswählen"
@@ -2080,11 +2079,20 @@ msgstr "Spiel löschen?"
 msgid "Delete it too"
 msgstr "Auch löschen"
 
+msgid "Delete item"
+msgstr "Gegenstand löschen"
+
 msgid "Delete layer"
 msgstr "Ebene löschen"
 
 msgid "Delete map?"
 msgstr "Karte löschen?"
+
+msgid "Delete scene"
+msgstr "Szene löschen"
+
+msgid "Delete sound"
+msgstr "Klang löschen"
 
 msgid "Delete task"
 msgstr "Aufgabe löschen"
@@ -2096,6 +2104,9 @@ msgstr "Das ausgewählte Ding löschen"
 #, javascript-format
 msgid "Delete these %d?"
 msgstr "Diese %d löschen?"
+
+msgid "Delete thing"
+msgstr "Ding löschen"
 
 msgid "Delete this brush"
 msgstr "Diesen Pinsel löschen"
@@ -2130,14 +2141,26 @@ msgstr "Gelöschte Spiele"
 msgid "Deleted graphics"
 msgstr "Gelöschte Grafiken"
 
+#, javascript-format
+msgid "Deleted item “%s”"
+msgstr "Gegenstand „%s“ gelöscht"
+
 msgid "Deleted items"
 msgstr "Gelöschte Gegenstände"
 
 msgid "Deleted maps"
 msgstr "Gelöschte Karten"
 
+#, javascript-format
+msgid "Deleted scene “%s”"
+msgstr "Szene „%s“ gelöscht"
+
 msgid "Deleted scenes"
 msgstr "Gelöschte Szenen"
+
+#, javascript-format
+msgid "Deleted sound “%s”"
+msgstr "Klang „%s“ gelöscht"
 
 msgid "Deleted tasks"
 msgstr "Gelöschte Aufgaben"
@@ -5181,41 +5204,17 @@ msgstr "Aus den Mitwirkenden entfernen"
 msgid "Remove from this list"
 msgstr "Aus dieser Liste nehmen"
 
-msgid "Remove item"
-msgstr "Gegenstand entfernen"
-
-msgid "Remove scene"
-msgstr "Szene entfernen"
-
-msgid "Remove sound"
-msgstr "Klang entfernen"
-
 msgid "Remove step"
 msgstr "Schritt entfernen"
 
 msgid "Remove stop"
 msgstr "Station entfernen"
 
-msgid "Remove thing"
-msgstr "Ding entfernen"
-
 msgid "Remove this shape"
 msgstr "Diese Form entfernen"
 
 msgid "Removed"
 msgstr "Entfernt"
-
-#, javascript-format
-msgid "Removed item “%s”"
-msgstr "Gegenstand „%s“ entfernt"
-
-#, javascript-format
-msgid "Removed scene “%s”"
-msgstr "Szene „%s“ entfernt"
-
-#, javascript-format
-msgid "Removed sound “%s”"
-msgstr "Klang „%s“ entfernt"
 
 msgid "Removed the other words"
 msgstr "Die anderen Worte sind entfernt"

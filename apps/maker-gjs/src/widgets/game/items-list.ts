@@ -58,7 +58,7 @@ export interface ItemWithIcon {
 /**
  * One item as an expandable row: icon, name, a badge for a key or gear,
  * the count in the subtitle. Inside: the places that name it, "Change"
- * and "Remove item". Remove stays insensitive while anything names the
+ * and "Delete item". Delete stays insensitive while anything names the
  * item (the store refuses it too); the list above says where.
  */
 export class ItemListRow implements KeptRow<ItemWithIcon> {
@@ -73,7 +73,7 @@ export class ItemListRow implements KeptRow<ItemWithIcon> {
     overflow: Gtk.Overflow.HIDDEN,
   })
   private readonly _badge = new Gtk.Label({ valign: Gtk.Align.CENTER, cssClasses: ['caption-heading', 'accent'] })
-  private readonly _remove = new Adw.ButtonRow({ title: _('Remove item') })
+  private readonly _remove = new Adw.ButtonRow({ title: _('Delete item') })
   private readonly _usages: KeptRows<ItemUsageRow>
   private _row: ItemRow
 

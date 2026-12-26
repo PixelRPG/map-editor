@@ -117,7 +117,7 @@ export default async () => {
         '“Bello bellt hinter dem Gartenzaun” is still in use',
         'Bello: Plays it, on Garten',
         'Hunde: When somebody is hit',
-        'Choose another sound there first. Then you can remove this one.',
+        'Choose another sound there first. Then you can delete this one.',
       ])
       expect(unused).toBeNull()
       expect(page.log).toStrictEqual(['remove song'])
