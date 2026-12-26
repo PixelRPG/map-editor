@@ -155,7 +155,7 @@ export default async () => {
           () => 'Bell',
         ),
       ).toBe('Play sound: Bell') // the bank's name, not the id
-      expect(actionSummary({ id: '6', type: 'wait', ms: 500 }, mapLabel)).toBe('Wait 500 ms')
+      expect(actionSummary({ id: '6', type: 'wait', ms: 500 }, mapLabel)).toBe('Wait 500 milliseconds')
     })
 
     await it('names an action of a newer version and gives it an icon', async () => {

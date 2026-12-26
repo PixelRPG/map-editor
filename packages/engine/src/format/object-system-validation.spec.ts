@@ -257,6 +257,16 @@ export default async () => {
     })
   })
 
+  await describe('SpriteSetFormat — pieces', async () => {
+    await it('takes blocks of whole cells, and nothing else', async () => {
+      const piece = { col: 0, row: 3, columns: 1, rows: 2 }
+      expect(SpriteSetFormat.validate({ ...makeSpriteSet(), pieces: [piece] })).toBe(true)
+      for (const wrong of [{ ...piece, rows: 0 }, { ...piece, col: -1 }, { ...piece, columns: 1.5 }, { col: 0 }, null])
+        expect(() => SpriteSetFormat.validate({ ...makeSpriteSet(), pieces: [wrong] as never })).toThrow()
+      expect(() => SpriteSetFormat.validate({ ...makeSpriteSet(), pieces: {} as never })).toThrow()
+    })
+  })
+
   await describe('SpriteSetFormat — tileProperties', async () => {
     await it('accepts a sprite-set without tile properties', async () => {
       expect(SpriteSetFormat.validate(makeSpriteSet())).toBe(true)

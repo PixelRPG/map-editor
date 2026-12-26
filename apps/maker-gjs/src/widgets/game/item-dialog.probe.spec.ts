@@ -38,10 +38,14 @@ export default async () => {
       })
     })
 
-    await it('writes on an item what a player reads first, and offers it where nothing else comes first', async () => {
+    await it('writes on an item what a player reads first, in every language, whatever else the item does', async () => {
       expect(probe.writingOnItem()).toStrictEqual({
-        saved: [{ type: 'show-text', text: 'Come at noon.' }],
-        offersWords: false,
+        written: [{ type: 'show-text', text: 'Come at noon.' }],
+        isOffered: true,
+        drunk: [
+          { type: 'show-text', text: { en: 'Drink me', de: 'Trink mich' } },
+          { type: 'heal', amount: 1 },
+        ],
       })
     })
   })

@@ -3,6 +3,8 @@
 
 import type { ComponentData, ComponentSpec } from '@pixelrpg/engine'
 
+import type { SheetSpan } from './tile-sheet.geometry.ts'
+
 /** The fields of a sprite set this reads; structurally a part of `SpriteSetData`. */
 export interface PictureSetData {
   readonly columns: number
@@ -13,6 +15,8 @@ export interface PictureSetData {
     readonly name?: string
     readonly tags?: readonly string[]
   }>
+  /** The pictures that are more than one cell large. */
+  readonly pieces?: ReadonlyArray<SheetSpan>
   readonly animations?: ReadonlyArray<PictureAnimation>
   readonly characterAnimations?: ReadonlyArray<PictureAnimation>
 }

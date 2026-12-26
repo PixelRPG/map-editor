@@ -21,8 +21,8 @@ export const scriptSpec: ComponentSpec = {
   fields: [
     // Full view only, like the component: a basic field inside a
     // non-basic component would be a row Simple view could never reach.
-    { key: 'scriptId', label: N_('Script id'), input: 'text', required: true },
-    { key: 'params', label: N_('Parameters (JSON)'), input: 'json' },
+    { key: 'scriptId', label: N_('Name of the script'), input: 'text', required: true },
+    { key: 'params', label: N_('Settings (JSON)'), input: 'json' },
   ],
   build: (data) => {
     const d = data as ScriptData

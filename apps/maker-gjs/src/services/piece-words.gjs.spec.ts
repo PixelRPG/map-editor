@@ -28,7 +28,8 @@ export default async () => {
 
     await it('says of a laid piece only what went another way', async () => {
       expect(laidWords({ moved: [], closed: false, sheetGone: false })).toBe(null)
-      expect(laidWords({ moved: ['hero'], closed: false, sheetGone: false })).toContain('nearest')
+      expect(laidWords({ moved: ['hero'], closed: false, sheetGone: false })).toBe(null)
+      expect(laidWords({ moved: ['hero', 'overlay'], closed: false, sheetGone: false })).toContain('above the hero')
       expect(laidWords({ moved: ['hero'], closed: true, sheetGone: false })).toContain('locked')
       expect(laidWords({ moved: [], closed: false, sheetGone: true })).toContain('tileset')
     })

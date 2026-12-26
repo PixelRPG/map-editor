@@ -135,6 +135,29 @@ export function pullOverTiles(by: 'mouse' | 'finger' | 'held finger'): DragRepor
   return { claimed, picked }
 }
 
+/** The blocks taken by one tap after the other on a tile, the lower half of a tree two tiles tall. */
+export function tapOnTree(taps: number, by: 'mouse' | 'held finger' = 'mouse'): string[] {
+  Adw.init()
+  const sheet = new TileSheet()
+  sheet.setSheet(solidPaintableRect(57 * 17 - 1, 31 * 17 - 1, BLUE), starterGrid())
+  sheet.setPieces([{ col: 0, row: 0, columns: 1, rows: 2 }])
+  const taken: string[] = []
+  sheet.connect('tile-selected', (_s: TileSheet, index: number) => void taken.push(`tile ${index}`))
+  sheet.connect('stamp-selected', (_s: TileSheet, { indices }: SheetStampPick) => {
+    taken[taken.length - 1] = indices.join('+')
+  })
+  const parts = sheet as unknown as SheetParts
+  const device = { get_source: () => (by === 'mouse' ? Gdk.InputSource.MOUSE : Gdk.InputSource.TOUCHSCREEN) }
+  const gesture = { get_current_event_device: () => device, set_state: () => true }
+  parts._drag = gesture
+  for (let i = 0; i < taps; i++) {
+    parts._onDragBegin(gesture, 10, 17 * sheet.scale + 10)
+    if (by === 'held finger') parts._onHold()
+    parts._onDragEnd(0, 0)
+  }
+  return taken
+}
+
 /** Pull the sheet's handle with a finger that ends `travel` px lower, and report where the sheet comes to rest. */
 export function pullHandle(from: SheetDetent, travel: number): SheetDetent {
   Adw.init()

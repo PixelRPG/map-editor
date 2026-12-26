@@ -3,8 +3,7 @@ import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
-/** Where the last picture came from: the next one lies beside it. */
-let lastFolder: Gio.File | null = null
+import { openWhereLast, rememberFolder } from '../../utils/last-folder.ts'
 
 /**
  * Ask for picture files. Answers their paths by name, "2" before "10", because
@@ -24,9 +23,9 @@ export async function choosePictures(
   filters.append(filter)
   dialog.set_filters(filters)
   dialog.set_default_filter(filter)
-  if (lastFolder) dialog.set_initial_folder(lastFolder)
+  openWhereLast(dialog, 'pictures')
   const files = await (isMany ? openMany(dialog, parent) : openOne(dialog, parent))
-  lastFolder = files[0]?.get_parent() ?? lastFolder
+  rememberFolder(files[0] ?? null, 'pictures')
   const key = (path: string) => GLib.utf8_collate_key_for_filename(GLib.path_get_basename(path), -1)
   return files
     .map((file) => file.get_path())

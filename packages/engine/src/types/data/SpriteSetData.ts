@@ -12,6 +12,14 @@ import type { AnimationData, EditorMetadata, Properties, SpriteDataSet, TerrainD
  */
 export type SpriteSetKind = 'tileset' | 'character'
 
+/** Cells of a sheet that are one picture together, such as a tall tree: the top left one, and how many each way. */
+export interface SheetPiece {
+  col: number
+  row: number
+  columns: number
+  rows: number
+}
+
 /**
  * Represents a sprite set that can be used in a map
  * Compatible with Excalibur.js graphics system
@@ -120,6 +128,12 @@ export interface SpriteSetData {
    * under a water brush hides the shores the sample exists to show.
    */
   floorSpriteId?: number
+
+  /**
+   * Which cells belong together. Only the editor reads it: a tap on one of them takes the whole picture as
+   * the brush. A map stores the tiles one by one, as ever.
+   */
+  pieces?: SheetPiece[]
 
   /**
    * Editor-specific metadata

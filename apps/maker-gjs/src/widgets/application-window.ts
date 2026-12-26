@@ -62,6 +62,7 @@ import {
   watchInput,
   finishTyping,
   wayOutOfDoor,
+  terrainLabel,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
@@ -129,7 +130,7 @@ import { countAllGames, loadAllGames } from '../services/all-games.ts'
 import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
-import { floorCandidates } from '../services/project-store-maps.ts'
+import { floorCandidates, floorName } from '../services/project-store-maps.ts'
 import { ProjectStore, type ProjectStoreNotice } from '../services/project-store.ts'
 import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
@@ -138,6 +139,7 @@ import { MapPlaces } from '../services/map-places.ts'
 import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
 import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
+import { RunReturn } from '../services/run-return.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
 import { captureWidgetPng } from '../services/screenshot.ts'
 import type { ConnectionIndicator } from '../services/connection-indicator.ts'
@@ -182,6 +184,7 @@ import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
 import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
+import { spriteSetLabel } from '../services/figures.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
 // references in the blueprint resolve at parse time.
@@ -548,6 +551,7 @@ export class ApplicationWindow
     playing: () => this._isTestRunOn(),
     mapIsUp: () => this._engineCtl.engine?.currentMapId != null,
     setView: (view) => this._router.setView(view),
+    currentMapId: () => this._scenes.currentSceneId,
     project: () => {
       const data = this._projectStore.data
       return data ? { startMapId: this._projectStore.startMapId(), hasHero: !!resolvePlayerCharacter(data) } : null
@@ -612,7 +616,7 @@ export class ApplicationWindow
     populateInspector: async (project, sceneId) => {
       const layerId = this._places.remembered(sceneId)?.layerId
       await this._scene_editor_view.populateFromProject(project, sceneId, layerId)
-      this._places.arrive(sceneId)
+      this._places.arrive(sceneId, !this._playFromStart.isOnTheWay)
       this._beginMap(sceneId)
       this._refreshMapList()
       this._refreshFirstSteps()
@@ -2267,7 +2271,11 @@ export class ApplicationWindow
     })
 
     const { play } = installPlaytestActions(group, {
-      saveEdits: () => this.saveEdits(),
+      saveEdits: () => {
+        this.saveEdits()
+        // The run may end on another map, and this one opens again where it is now.
+        this._places.save()
+      },
       setRuntimeMode: (playing) => {
         // The run shows what is being typed, too.
         if (playing) finishTyping(this)
@@ -2276,8 +2284,7 @@ export class ApplicationWindow
       togglePause: () => void this._togglePause(),
       setViewPlaying: (playing) => {
         this._scene_editor_view.setPlaying(playing)
-        if (playing) this._runBeganOn = this._engineCtl.engine?.currentMapId ?? null
-        else this._lookAroundAfterRun()
+        if (playing) this._runReturn.began(this._playFromStart.mapLeftBehind())
         // Sampled at once, so what the run left is not taken for a later pan.
         this._places.save()
         if (playing) {
@@ -2289,7 +2296,9 @@ export class ApplicationWindow
         } else {
           this._liveState.stop()
           this._runToasts.clear()
+          // First, so that the way back knows the page.
           this._playFromStart.runEnded()
+          this._runReturn.ended()
         }
         this._broadcastPlace()
       },
@@ -2490,11 +2499,12 @@ export class ApplicationWindow
       const paint = (id: number) => gdkSet.getSprite(id)?.createPaintable() ?? null
       const floors = floorCandidates(gdkSet.data).flatMap((spriteId) => {
         const paintable = paint(spriteId)
-        return paintable ? [{ spriteId, paintable }] : []
+        const name = floorName(gdkSet.data, spriteId)
+        return paintable ? [{ spriteId, name: name && terrainLabel(name), paintable }] : []
       })
       return {
         id: spriteSetId,
-        name: gdkSet.data.name || spriteSetId,
+        name: spriteSetLabel(spriteSetId, gdkSet.data),
         preview: floors[0]?.paintable ?? paint(gdkSet.data.sprites[0]?.id ?? 0),
         floors,
         ground: floorSpriteIdOf(gdkSet.data),
@@ -2522,7 +2532,7 @@ export class ApplicationWindow
         fullView: this._fullView,
         tilesets,
         selectedTilesetId,
-        starterOffers: loadTilesetPacks().map((e) => ({ id: e.pack.id, name: e.pack.name, preview: e.preview })),
+        starterOffers: loadTilesetPacks().map((e) => ({ id: e.pack.id, name: _(e.pack.name), preview: e.preview })),
         addStarterPack: async (packId) => {
           const entry = loadStarterPacks().find((e) => e.pack.id === packId)
           if (!entry) return null
@@ -3010,7 +3020,7 @@ export class ApplicationWindow
     }
     await this._scene_editor_view.showAddedTileset(project, mapId, spriteSetId)
     if (!offer) return
-    const name = project.resource.spriteSets.get(spriteSetId)?.data?.name || spriteSetId
+    const name = spriteSetLabel(spriteSetId, project.resource.spriteSets.get(spriteSetId)?.data)
     // Translators: %s is the name of a sheet of tiles that was just put on the open map.
     const words = _('“%s” is on this map now')
     this._showUndoToast(
@@ -3188,7 +3198,7 @@ export class ApplicationWindow
       case 'sound-copy-failed':
         return _('Could not copy the sound into the project')
       case 'sprite-set-save-failed':
-        return _('Could not save the sprite set')
+        return _('Could not save the pictures')
       case 'project-save-failed':
         return _('The game could not be saved. Is its folder still there?')
       case 'entity-save-failed':
@@ -3205,7 +3215,7 @@ export class ApplicationWindow
         // Translators: first the name of the other person, then of a picture that was deleted here.
         return this._ofFriend(_('%s is using “%s”, so it is back.'), notice.name)
       case 'sprite-set-imported':
-        return _('Imported sprite set “%s”').replace('%s', notice.name)
+        return _('Imported the pictures “%s”').replace('%s', notice.name)
     }
   }
 
@@ -3341,13 +3351,21 @@ export class ApplicationWindow
     })
   }
 
-  private _runBeganOn: string | null = null
-
-  /** The engine gives back the view of the map a run began on. On another one, look where the person did last. */
-  private _lookAroundAfterRun(): void {
-    const mapId = this._engineCtl.engine?.currentMapId
-    if (this._loadedProject && mapId && mapId !== this._runBeganOn) this._places.show(this._loadedProject, mapId)
-  }
+  /** The engine gives back the view of the map a run began on; from another one this leads back. */
+  private readonly _runReturn = new RunReturn({
+    view: () => this._router.currentView,
+    playing: () => this._isTestRunOn(),
+    shownMapId: () => this._engineCtl.engine?.currentMapId ?? null,
+    hasMap: (mapId) => !!this._scenes.getScene(mapId),
+    setCurrentMap: (mapId) => {
+      this._scenes.currentSceneId = mapId
+    },
+    openMap: (mapId, ready) => this._scenes.open(mapId, ready),
+    selection: () => this._engineCtl.engine?.getSelectedPlacements() ?? [],
+    select: (ids) => this._engineCtl.engine?.setSelectedPlacements(ids),
+    // Opened anew for the tool in the hand and the place it was left at.
+    stay: (mapId) => this._scenes.open(mapId),
+  })
 
   /** Close every toast on screen — `win.dismiss-toasts`. */
   private _dismissToasts(): void {
@@ -3702,7 +3720,7 @@ export class ApplicationWindow
 
   /** {@link NewThingHost} — the sheet for its picture came along with a new thing. */
   reportPictureBrought(name: string, offer: UndoOffer): void {
-    // Translators: %s is the name of a set of pictures, such as "Roguelike".
+    // Translators: %s is the name of a set of pictures, such as "Landscape".
     const text = _('Its picture came along: %s').replace('%s', () => _(name))
     this._showWrappingUndoToast(text, offer)
   }

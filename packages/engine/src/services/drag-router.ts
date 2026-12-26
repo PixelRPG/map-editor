@@ -81,7 +81,7 @@ export function resolveDragIntent(query: DragIntentQuery): DragIntent {
   if (query.framing) return 'frame'
   // A finger moves the view first of all; for things it has the menu and "Move".
   if (query.tool === 'select' && query.source === 'mouse' && query.onThing) return 'move'
-  if (query.tool === 'select' && query.onEdge) return 'edge'
+  if (query.onEdge) return 'edge'
   if (!query.zones) {
     // A finger moves the view first of all; it holds still to draw the frame.
     if (query.tool === 'eyedropper' && query.source === 'mouse') return 'frame'

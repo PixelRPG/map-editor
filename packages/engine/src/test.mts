@@ -37,6 +37,7 @@ import pieceGesturesSuite from './systems/piece-gestures.spec.js'
 import mapPieceSuite from './services/map-piece.spec.js'
 import paintTileCommandSuite from './commands/paint-tile.command.spec.js'
 import mapBoundsSuite from './services/map-bounds.spec.js'
+import mapContinueSuite from './services/map-continue.spec.js'
 import resizeMapCommandSuite from './commands/resize-map.command.spec.js'
 import zoneCommandSuite from './commands/zone.command.spec.js'
 import footprintSuite from './commands/footprint.spec.js'
@@ -202,6 +203,8 @@ import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
 import touchedInARunSuite from './engine/touched-in-a-run.spec.js'
 import cornersInARunSuite from './engine/corners-in-a-run.spec.js'
 import gamepadInARunSuite from './engine/gamepad-in-a-run.spec.js'
+import unseenPlaceSuite from './services/unseen-place.spec.js'
+import pointedInARunSuite from './engine/pointed-in-a-run.spec.js'
 import slowFramesInARunSuite from './engine/slow-frames-in-a-run.spec.js'
 import frameStepsSuite from './services/frame-steps.spec.js'
 import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
@@ -373,6 +376,7 @@ const PARTS = {
     mapMoodValidationSuite,
     boundsDerivationSuite,
     mapBoundsSuite,
+    mapContinueSuite,
     terrainSampleSuite,
     bridgeSuite,
     tileCollisionSuite,
@@ -572,6 +576,8 @@ const PARTS = {
     combatActionSuite,
     cornersInARunSuite,
     gamepadInARunSuite,
+    unseenPlaceSuite,
+    pointedInARunSuite,
     slowFramesInARunSuite,
     frameStepsSuite,
     edgeInARunSuite,

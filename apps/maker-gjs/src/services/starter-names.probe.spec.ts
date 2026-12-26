@@ -18,13 +18,11 @@ function olderGame(searchedPictures: typeof import('./starter-names.ts').searche
   const [path, picture] = [join(dir, 'roguelike.json'), join(dir, 'roguelike.png')]
   const data = JSON.parse(text(`${STARTER}.json`)) as SpriteSetData
   const sprites = data.sprites.map(({ tags: _tags, name: _name, ...sprite }) => sprite)
-  writeFileSync(path, JSON.stringify({ ...data, sprites }))
+  writeFileSync(path, JSON.stringify({ ...data, sprites, pieces: undefined }))
   cpSync(`${STARTER}.png`, picture)
-  const read = () => {
-    const set = { data: JSON.parse(text(path)) as SpriteSetData, path } as GdkSpriteSetResource
-    return searchedPictures(set).sprites.filter(({ tags }) => tags?.includes('tree')).length
-  }
-  return { path, picture, read }
+  const look = () => searchedPictures({ data: JSON.parse(text(path)) as SpriteSetData, path } as GdkSpriteSetResource)
+  const read = () => look().sprites.filter(({ tags }) => tags?.includes('tree')).length
+  return { path, picture, read, pieces: () => look().pieces?.length ?? 0 }
 }
 
 export default async () => {
@@ -41,7 +39,16 @@ export default async () => {
       const game = olderGame(searchedPictures)
       const before = text(game.path)
       expect(game.read()).toBeGreaterThan(0)
+      expect(game.pieces()).toBeGreaterThan(0)
       expect(text(game.path)).toBe(before)
+    })
+
+    await it('has tall pictures too when all its tiles have names already', async () => {
+      const game = olderGame(searchedPictures)
+      const data = JSON.parse(text(game.path)) as SpriteSetData
+      const sprites = data.sprites.map((sprite) => ({ ...sprite, tags: ['mine'] }))
+      writeFileSync(game.path, JSON.stringify({ ...data, sprites }))
+      expect(game.pieces()).toBeGreaterThan(0)
     })
 
     await it('is known as a copy by its picture, and one with another picture is none', async () => {
@@ -60,6 +67,7 @@ export default async () => {
       const game = olderGame(searchedPictures)
       writeFileSync(game.picture, new Uint8Array([...readFileSync(game.picture), 0]))
       expect(game.read()).toBe(0)
+      expect(game.pieces()).toBe(0)
     })
   })
 }

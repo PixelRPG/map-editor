@@ -63,7 +63,7 @@ function findStarter(data: SpriteSetData, path: string, earlier: ReadonlySet<str
 }
 
 function withStarterTags(data: SpriteSetData, path: string): SpriteSetData {
-  if (data.sprites.every(({ tags }) => tags)) return data
+  if (data.pieces && data.sprites.every(({ tags }) => tags)) return data
   const starter = findStarter(data, path, new Set())
   return starter ? withTagsOf(data, starter) : data
 }

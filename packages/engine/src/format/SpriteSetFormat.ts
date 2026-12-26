@@ -1,5 +1,11 @@
-import type { SpriteSetData } from '../types'
+import type { SheetPiece, SpriteSetData } from '../types'
 import { isTileProperties } from '../types/data/TileProperties'
+
+const isSheetPiece = (value: unknown): value is SheetPiece => {
+  const { col, row, columns, rows } = (value ?? {}) as Partial<SheetPiece>
+  const isFrom = (least: number) => (count?: number) => Number.isInteger(count) && Number(count) >= least
+  return [col, row].every(isFrom(0)) && [columns, rows].every(isFrom(1))
+}
 
 // biome-ignore lint/complexity/noStaticOnlyClass: Used as a namespace for cohesive serializer/validator functions; conversion would break barrelsby's `export *` re-export pattern.
 export class SpriteSetFormat {
@@ -30,6 +36,10 @@ export class SpriteSetFormat {
     const { worldHeight } = data
     if (worldHeight !== undefined && !(Number.isFinite(worldHeight) && worldHeight > 0)) {
       throw new Error('worldHeight must be a number above 0')
+    }
+
+    if (data.pieces !== undefined && !(Array.isArray(data.pieces) && data.pieces.every(isSheetPiece))) {
+      throw new Error('pieces must be a list of blocks of cells')
     }
 
     if (!Array.isArray(data.sprites)) {

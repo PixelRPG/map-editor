@@ -30,6 +30,8 @@ export interface PickerChoice {
 /** The dialog that lists the choices, whatever opens it. */
 export interface ChoiceListOptions {
   readonly title: string
+  /** What the dialog is called where its title alone does not say what for. Read every time it opens. */
+  heading?(): string
   /** Read every time the dialog opens. */
   choices(): readonly PickerChoice[]
   /** What the dialog says while there is nothing to list. */
@@ -150,7 +152,11 @@ export function presentChoices(
   selected: string,
   onChoose: (value: string) => void,
 ): OpenChoices {
-  const dialog = new Adw.Dialog({ title: options.title, contentWidth: DIALOG_WIDTH, contentHeight: DIALOG_HEIGHT })
+  const dialog = new Adw.Dialog({
+    title: options.heading?.() ?? options.title,
+    contentWidth: DIALOG_WIDTH,
+    contentHeight: DIALOG_HEIGHT,
+  })
   const page = new Adw.PreferencesPage()
   const choices = options.choices()
   const groups: (SearchableGroup & { rows: SearchableRow[] })[] = []

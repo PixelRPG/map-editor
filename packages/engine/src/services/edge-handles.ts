@@ -23,7 +23,6 @@ const SIDES: readonly MapSide[] = ['top', 'bottom', 'left', 'right']
 function handlesOf(scene: MapScene): Record<MapSide, { x: number; y: number }> | null {
   const map = scene.mapResource?.mapData
   if (!map || !SessionState.get(scene, EditorModeComponent)) return null
-  if ((SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select') !== 'select') return null
   const { left, top, width, height } = mapPixelRect(map)
   const gap = GAP / scene.camera.zoom
   return {
@@ -34,16 +33,26 @@ function handlesOf(scene: MapScene): Record<MapSide, { x: number; y: number }> |
   }
 }
 
-/** The side whose handle is at a point of the world. */
+/**
+ * The side whose handle is at a point of the world. A tool that draws keeps
+ * every tile of the map: a stroke may begin right at the edge.
+ */
 export function handleAt(scene: MapScene, point: { x: number; y: number }): MapSide | null {
   const handles = handlesOf(scene)
   if (!handles) return null
+  const draws = (SessionState.get(scene, ActiveToolComponent)?.tool ?? 'select') !== 'select'
+  if (draws && isOnMap(scene, point)) return null
   const reach = REACH / scene.camera.zoom
   const isNear = ({ x, y }: { x: number; y: number }) => Math.max(Math.abs(point.x - x), Math.abs(point.y - y)) <= reach
   return SIDES.find((side) => isNear(handles[side])) ?? null
 }
 
-/** Looks at the map each time it is drawn, so no change of size, tool or mode has to be told. */
+function isOnMap(scene: MapScene, { x, y }: { x: number; y: number }): boolean {
+  const { left, top, width, height } = mapPixelRect(scene.mapResource.mapData)
+  return x >= left && x < left + width && y >= top && y < top + height
+}
+
+/** Looks at the map each time it is drawn, so no change of size or mode has to be told. */
 class EdgeHandles extends Graphic {
   constructor(private readonly scene: MapScene) {
     super({ width: 1, height: 1 })

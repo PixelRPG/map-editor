@@ -6,6 +6,7 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
+import { carriedCellOf, type PictureFor, startSetOf } from './picture-for-name.model.ts'
 import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
@@ -27,12 +28,16 @@ import { type SheetGrid, sheetGridOf, spanOfIndex } from './tile-sheet.geometry.
 const DIALOG_WIDTH = 720
 const DIALOG_HEIGHT = 640
 
+/** The set the last picture was taken from, in whichever picker. */
+let lastSet: string | null = null
+
 export interface PicturePickerOptions {
   readonly sets: ReadonlyArray<{ value: string; label: string }>
   load(setId: string): Promise<GdkSpriteSetResource | null>
   /** The set with the names the search goes by, where they are not all on the set itself. */
   searched?(sheet: GdkSpriteSetResource): PictureSetData
   readonly current: { readonly setId: string; readonly data: ComponentData }
+  readonly isFor: PictureFor
   /** Bring a picture file of one's own; without it there is no button for that. */
   readonly importPicture?: ComponentRefOptions['importPicture']
   onPick(pick: Picture, sheet: GdkSpriteSetResource): void
@@ -108,6 +113,8 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
 
   /** The cell of the picture the thing has now, where the shown set is its own. */
   let chosen: number | null = null
+  /** The cell to begin with: that one, or where the things to carry are. */
+  let inView: number | null = null
 
   const show = () => {
     const loaded = active()
@@ -125,6 +132,8 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     sheet.update_property([Gtk.AccessibleProperty.LABEL], [options.sets[chooser.get_selected()]?.label ?? ''])
     const own = options.sets[chooser.get_selected()]?.value === options.current.setId
     chosen = own ? cellOfSprite(loaded.data, shownSpriteId(options.current.data, loaded.data)) : null
+    inView =
+      chosen ?? (options.isFor === 'thing' ? carriedCellOf(searched[chooser.get_selected()] ?? loaded.data) : null)
     if (chosen !== null) sheet.selectTile(chosen)
     scroller.get_hadjustment().set_value(0)
     scroller.get_vadjustment().set_value(0)
@@ -199,6 +208,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     const spriteId = loaded ? spriteIdAtCell(loaded.data, cell) : null
     const set = options.sets[chooser.get_selected()]
     if (!loaded || !set || spriteId === null) return
+    lastSet = set.value
     dialog.close()
     options.onPick({ spriteSetId: set.value, spriteId }, loaded)
   })
@@ -213,8 +223,13 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     sheet.announce(words, Gtk.AccessibleAnnouncementPriority.MEDIUM)
   })
 
-  const own = options.sets.findIndex((s) => s.value === options.current.setId)
-  chooser.set_selected(Math.max(0, own))
+  const start = { own: options.current.setId, isFor: options.isFor, last: lastSet }
+  chooser.set_selected(
+    startSetOf(
+      options.sets.map(({ value }, i) => ({ id: value, data: searched[i] ?? null })),
+      start,
+    ),
+  )
   show()
   home = chooser.get_selected()
   signalsOf(chooser).connect(chooser, 'notify::selected', () => {
@@ -224,11 +239,11 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
 
   // Scroll to the current picture in the first frame the sheet has its full size.
   scroller.add_tick_callback(() => {
-    if (chosen === null) return GLib.SOURCE_REMOVE
+    if (inView === null) return GLib.SOURCE_REMOVE
     const [width, height] = [sheet.get_width(), sheet.get_height()]
     const [h, v] = [scroller.get_hadjustment(), scroller.get_vadjustment()]
     if (width <= 0 || h.get_upper() < width || v.get_upper() < height) return GLib.SOURCE_CONTINUE
-    const rect = rectOf(chosen)
+    const rect = rectOf(inView)
     if (rect) {
       h.set_value(rect.x + (rect.width - h.get_page_size()) / 2)
       v.set_value(rect.y + (rect.height - v.get_page_size()) / 2)
@@ -258,6 +273,7 @@ function ownPictureButton(dialog: Adw.Dialog, options: PicturePickerOptions): Gt
   })
   signalsOf(button).connect(button, 'clicked', () => {
     options.importPicture?.(dialog, (pick, sheet) => {
+      lastSet = pick.spriteSetId
       dialog.close()
       options.onPick(pick, sheet)
     })

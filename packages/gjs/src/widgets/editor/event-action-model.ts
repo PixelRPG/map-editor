@@ -120,7 +120,7 @@ export const ENGLISH_SUMMARY: SummaryText = {
   setFlagValue: (flag, value) => `Set “${flag}” to ${value}`,
   changeCounter: (flag, amount) => `Change “${flag}” by ${amount > 0 ? '+' : ''}${amount}`,
   playSound: (sound) => `Play sound: ${sound}`,
-  wait: (ms) => `Wait ${ms} ms`,
+  wait: (ms) => `Wait ${ms} milliseconds`,
   ask: (prompt, answers) => `Ask: ${prompt} (${answers})`,
   heal: (amount) => (amount === 'full' ? 'Heal fully' : `Heal ${amount}`),
   openBag: () => 'Open the bag',

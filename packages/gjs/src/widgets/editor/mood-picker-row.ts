@@ -22,6 +22,8 @@ export interface MoodPickerOptions {
   map(): { readonly resource: GameProjectResource; readonly mapId: string } | null
   /** The row is about a zone of that map, which has the mood of the map unless it names one. */
   readonly ofZone: boolean
+  /** What the map or the zone is called. */
+  placeName(): string
   /** `null` = the place names no mood. */
   onPick(mood: MapMood | null): void
 }
@@ -54,6 +56,8 @@ export function moodPickerRow(options: MoodPickerOptions, stored?: string | null
 
   const picker = choicePickerRow({
     title: _('Mood'),
+    // Translators: the heading over a list of moods; %s is the name of a map or an area of it.
+    heading: () => _('Mood of “%s”').replace('%s', () => options.placeName()),
     current: moodChoice(stored, ofZone),
     describe,
     choices: () =>

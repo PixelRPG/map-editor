@@ -1100,7 +1100,10 @@ export default async () => {
       g.frame(PAUSE_BUTTON_REST_MS / FRAME)
       expect([isShown(), pauseButtonRect(g.scene) === place]).toStrictEqual([false, true])
 
+      // Whoever reads moves neither hero nor mouse.
       g.start()
+      g.frame(2 * (PAUSE_BUTTON_REST_MS / FRAME))
+      expect(isShown()).toBe(true)
       const { x, y } = { x: place.x + place.width / 2, y: place.y + place.height / 2 }
       g.send('move', x, y, PointerType.Mouse, 0)
       g.frame()

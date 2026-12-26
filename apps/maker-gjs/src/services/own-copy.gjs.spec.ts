@@ -7,7 +7,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
-import { GameProjectFormat, missingTextCount, projectTexts } from '@pixelrpg/engine'
+import { type CreditEntry, GameProjectFormat, missingTextCount, projectTexts, SHIPPED_CREDITS } from '@pixelrpg/engine'
 import { saveFolderName } from './file-save-store.ts'
 import { creditNames, nameNewGame } from './new-game-names.ts'
 import { makeOwnCopy } from './own-copy.ts'
@@ -239,12 +239,14 @@ export default async () => {
 
     await describe('the credits of a new game', async () => {
       await it('have a word in the language of the app for all that the starter says about its files', async () => {
-        const starter = JSON.parse(read(`${TEMPLATES_ROOT}/blank-starter/game-project.json`))
-        // A work with a title of its own: there is nothing to translate.
-        const titled = ['tinyworlds-forest-ambience']
-        const said = starter.credits.filter(({ id }: { id: string }) => !titled.includes(id))
-        const names = Object.fromEntries(said.map(({ id, name }: { id: string; name: string }) => [id, name]))
-        expect(creditNames()).toStrictEqual(names)
+        const ofGames = (file: string) => JSON.parse(read(`${TEMPLATES_ROOT}/${file}`))
+        const packs = ofGames('starter-packs.json').packs.flatMap(
+          ({ credit }: { credit?: CreditEntry }) => credit ?? [],
+        )
+        const shipped: CreditEntry[] = [...ofGames('blank-starter/game-project.json').credits, ...packs]
+        const names = Object.fromEntries(shipped.map(({ id, name }) => [id, name]))
+        expect(Object.fromEntries(Object.entries(SHIPPED_CREDITS).map(([id, { en }]) => [id, en]))).toStrictEqual(names)
+        expect(creditNames('en')).toStrictEqual(names)
       })
 
       await it('are written into it, a work with a title of its own as it is', async () => {

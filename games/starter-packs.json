@@ -2,12 +2,12 @@
   "packs": [
     {
       "id": "roguelike",
-      "name": "Roguelike",
+      "name": "Landscape",
       "spriteSet": "blank-starter/spritesets/roguelike.json",
       "license": "CC0",
       "pictures": {
         "chest": [608, 665],
-        "door": [32, 94],
+        "door": [152, 94],
         "lock": [203, 262],
         "key": [266],
         "sign": [19],

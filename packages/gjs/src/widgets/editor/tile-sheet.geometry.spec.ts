@@ -4,6 +4,8 @@ import {
   firstIndexOfSpan,
   indicesOfSpan,
   nextPickable,
+  picturesIn,
+  pieceAt,
   type SheetGrid,
   sheetGridOf,
   sheetScale,
@@ -296,6 +298,26 @@ export default async () => {
       await it('begins at the first drawn cell, if there is one', async () => {
         expect(nextPickable(tight(), null, [1, 0], (index) => index > 1)).toBe(2)
         expect(nextPickable(tight(), null, [1, 0], () => false)).toBe(null)
+      })
+    })
+
+    await describe('the pictures that are more than one tile large', async () => {
+      // Two tiles tall at column 1, and one that a smaller picture has cut off.
+      const pieces = [
+        { col: 1, row: 0, columns: 1, rows: 2 },
+        { col: 3, row: 2, columns: 1, rows: 2 },
+      ]
+
+      await it('are found from each of their tiles, where the sheet has all of them', async () => {
+        expect(pieceAt(tight(), pieces, 1)).toBe(pieces[0])
+        expect(pieceAt(tight(), pieces, 5)).toBe(pieces[0])
+        expect(pieceAt(tight(), pieces, 2)).toBe(null)
+        expect(pieceAt(tight(), pieces, 11)).toBe(null)
+        expect(pieceAt(tight(), pieces, 99)).toBe(null)
+      })
+
+      await it('count once', async () => {
+        expect([...picturesIn(tight(), pieces, new Set([5, 1, 2, 11]))]).toStrictEqual([1, 2, 11])
       })
     })
 

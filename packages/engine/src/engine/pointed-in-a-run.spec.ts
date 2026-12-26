@@ -1,0 +1,348 @@
+/**
+ * Where a finger points in a played project, the hero goes: round what stands
+ * there, on their own feet, until somebody wants something else.
+ */
+
+import { describe, expect, it } from '@gjsify/unit'
+import { type Actor, Logger } from 'excalibur'
+import {
+  InputSourceComponent,
+  PlacementIdComponent,
+  StatsRuntimeComponent,
+  TapWalkComponent,
+  TouchInputComponent,
+} from '../components/index.ts'
+import { actorFoot } from '../services/actor-tile.ts'
+import { startMoveRoute } from '../services/move-route.ts'
+import { applyEntityUpsert, applyGameSystemsSet } from '../sync/project-operations.ts'
+import type { EntityDefinition } from '../types/data/index.ts'
+import { EngineEvent } from '../types/index.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { DOM_AVAILABLE, open, place } from './played-project.ts'
+
+const TILE = 16
+const SIZE = 12
+/** 60, 20, 10 and 4 frames a second. */
+const FRAMES_MS = [17, 50, 100, 250]
+
+interface Setup {
+  hero?: [number, number]
+  walls?: [number, number][]
+  things?: { id: string; x: number; y: number; components: unknown[] }[]
+  fighting?: boolean
+}
+
+async function play({ hero: [heroX, heroY] = [1, 5], walls = [], things = [], fighting = false }: Setup = {}) {
+  Logger.getInstance().clearAppenders()
+  const isWall = (x: number, y: number) => walls.some(([wallX, wallY]) => wallX === x && wallY === y)
+  const game = await open((maps) => {
+    maps.room.columns = maps.room.rows = SIZE
+    maps.room.layers[0].sprites = Array.from({ length: SIZE * SIZE }, (_, i) => {
+      const [x, y] = [i % SIZE, Math.floor(i / SIZE)]
+      return { x, y, spriteSetId: 'tiles', spriteId: 0, ...(isWall(x, y) && { solid: true }) }
+    })
+  })
+  const { engine, data } = game
+  Object.assign(engine.excalibur.screen, { screenToWorldCoordinates: (at: { x: number; y: number }) => at })
+  const define = (id: string, components: unknown[]) =>
+    applyEntityUpsert(data, { id, name: id, components } as unknown as EntityDefinition)
+  define('spawn', [{ type: 'spawn-point', spawnId: 'player' }])
+  define('h1', [
+    { type: 'visual', spriteSetId: 'none', spriteId: 0 },
+    { type: 'movement', tilesPerSec: 6 },
+    { type: 'stats', maxHp: 99 },
+    { type: 'hurtbox' },
+    { type: 'weapon', damage: 1, reachTiles: 1, swingMs: 250 },
+  ])
+  applyGameSystemsSet(data, { 'combat-action': { enabled: fighting } })
+  game.maps.room.objectPlacements = [{ ...place('spawn', heroX), tileY: heroY }]
+  for (const { id, x, y, components } of things) {
+    define(id, components)
+    game.maps.room.objectPlacements.push({ ...place(id, x), tileY: y })
+  }
+  engine.projectChanged()
+  await engine.loadMap('room')
+  engine.setRuntimeMode(true)
+  game.frame(30)
+  const hero = game.heroes()[0] as Actor
+  const said: string[] = []
+  const fired: unknown[] = []
+  const nameOf = (id: number) =>
+    game
+      .entities()
+      .find((entity) => entity.id === id)
+      ?.get(PlacementIdComponent)?.id
+  engine.events.on(EngineEvent.SHOW_TEXT_REQUESTED, ({ text }) => void said.push(String(text)))
+  engine.events.on(EngineEvent.TRIGGER_FIRED, ({ entityId }) => void fired.push(nameOf(entityId)))
+  const tile = () => {
+    const { x, y } = actorFoot(hero)
+    return [Math.floor(x / TILE), Math.floor(y / TILE)]
+  }
+  return {
+    ...game,
+    hero,
+    said,
+    fired,
+    tile,
+    thing: (id: string) => game.entities().find((e) => e.get(PlacementIdComponent)?.id === id) as Actor,
+    tap: (x: number, y: number) =>
+      engine.events.emit(EngineEvent.POINTER_TAP, { screenPos: { x: (x + 0.5) * TILE, y: (y + 0.5) * TILE } }),
+    isWalking: () => SessionState.get(game.scene(), TapWalkComponent) !== null,
+    marks: () =>
+      game
+        .entities()
+        .filter(({ name }) => name === 'way-mark')
+        .map((mark) => [Math.floor((mark as Actor).pos.x / TILE), Math.floor((mark as Actor).pos.y / TILE)]),
+    wait(ms: number, frameMs = 17, each?: () => void) {
+      for (let left = ms; left > 0; left -= frameMs) {
+        game.frame(1, frameMs)
+        each?.()
+      }
+    },
+  }
+}
+
+const solid = { type: 'collision' }
+const button = { type: 'trigger', on: 'action-button' }
+const says = (text: string) => ({ type: 'dialogue', lines: [text] })
+/** A wall across the room with a gap at its upper end. */
+const wallWithGap: [number, number][] = Array.from({ length: SIZE - 1 }, (_, i) => [5, i + 1])
+
+export default async () => {
+  await describe('a tap on the ground', async () => {
+    if (!DOM_AVAILABLE) return
+
+    await it('leads the hero there, round a wall and never through it, at any frame rate', async () => {
+      for (const frameMs of FRAMES_MS) {
+        const game = await play({ walls: wallWithGap })
+        const inWall: number[][] = []
+        game.tap(9, 9)
+        expect(game.marks()).toStrictEqual([[9, 9]])
+        game.wait(7000, frameMs, () => {
+          const { x, y } = actorFoot(game.hero)
+          // The whole of the feet, not only their middle.
+          if (y + 3.9 > TILE && x + 5.9 > 5 * TILE && x - 5.9 < 6 * TILE) inWall.push([x, y])
+        })
+        expect([frameMs, game.tile(), inWall]).toStrictEqual([frameMs, [9, 9], []])
+        expect([game.isWalking(), game.marks()]).toStrictEqual([false, []])
+      }
+    })
+
+    await it('gets wherever it says it gets, from any spot between any walls', async () => {
+      let seed = 5
+      const random = (n: number) => {
+        seed = (seed * 16807) % 2147483647
+        return seed % n
+      }
+      for (let round = 0; round < 24; round++) {
+        const walls: [number, number][] = Array.from({ length: 36 }, () => [random(SIZE), random(SIZE)] as const)
+          .filter(([x, y]) => x !== 5 || y !== 5)
+          .map(([x, y]) => [x, y])
+        const isWall = (x: number, y: number) => walls.some(([wallX, wallY]) => wallX === x && wallY === y)
+        const game = await play({ hero: [5, 5], walls })
+        // As far from the middle of the tile as the stick leaves one there.
+        game.hero.pos.x += random(5) - 2
+        game.hero.pos.y += random(9) - 4
+        const [x, y] = [random(SIZE), random(SIZE)]
+        game.tap(x, y)
+        const way = SessionState.get(game.scene(), TapWalkComponent)
+        const isMeantToArrive = way?.arrives ?? false
+        expect([round, isMeantToArrive && isWall(x, y)]).toStrictEqual([round, false])
+        const inWall: number[][] = []
+        game.wait(9000, FRAMES_MS[round % FRAMES_MS.length], () => {
+          const feet = actorFoot(game.hero)
+          for (const [dx, dy] of [
+            [-5.9, -3.9],
+            [5.9, -3.9],
+            [-5.9, 3.9],
+            [5.9, 3.9],
+          ]) {
+            const at = [Math.floor((feet.x + dx) / TILE), Math.floor((feet.y + dy) / TILE)]
+            if (isWall(at[0], at[1])) inWall.push(at)
+          }
+        })
+        expect([round, game.isWalking(), inWall]).toStrictEqual([round, false, []])
+        if (isMeantToArrive) expect([round, game.tile()]).toStrictEqual([round, [x, y]])
+      }
+    })
+
+    await it('goes round somebody who stands in the way, and to the middle of the tile', async () => {
+      const game = await play({ things: [{ id: 'ann', x: 4, y: 5, components: [solid] }] })
+      game.tap(8, 5)
+      game.wait(3000)
+      const { x, y } = actorFoot(game.hero)
+      expect([Math.round(x), Math.round(y)]).toStrictEqual([8 * TILE + 8, 5 * TILE + 8])
+    })
+
+    await it('goes as near as it can, and says no where that is where the hero is', async () => {
+      const walls: [number, number][] = Array.from({ length: SIZE }, (_, y) => [5, y])
+      const game = await play({ walls })
+      game.tap(9, 7)
+      expect(game.marks()).toStrictEqual([[4, 7]])
+      game.wait(3000)
+      expect(game.tile()).toStrictEqual([4, 7])
+      game.tap(9, 7)
+      expect([game.isWalking(), game.marks()]).toStrictEqual([false, [[9, 7]]])
+      game.wait(1000)
+      expect(game.marks()).toStrictEqual([])
+    })
+
+    await it('walks to the new place on a second tap', async () => {
+      const game = await play()
+      game.tap(9, 5)
+      game.wait(400)
+      game.tap(3, 9)
+      expect(game.marks()).toStrictEqual([[3, 9]])
+      game.wait(2500)
+      expect(game.tile()).toStrictEqual([3, 9])
+    })
+
+    await it('ends with a push of the stick, a hit, a scene and a pause', async () => {
+      const ends: Record<string, (game: Awaited<ReturnType<typeof play>>) => void> = {
+        stick: (game) => {
+          Object.assign(SessionState.get(game.scene(), TouchInputComponent) ?? {}, { moveY: 1 })
+          game.frame()
+          Object.assign(SessionState.get(game.scene(), TouchInputComponent) ?? {}, { moveY: 0 })
+        },
+        hit: ({ engine, hero }) => engine.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: hero.id, amount: 0 }),
+        scene: ({ scene, hero }) => startMoveRoute(scene(), hero, [{ kind: 'pause', ms: 30 }], {}),
+        pause: ({ engine }) => {
+          engine.pauseRun()
+          engine.resumeRun()
+        },
+      }
+      for (const [what, end] of Object.entries(ends)) {
+        const game = await play()
+        game.tap(10, 5)
+        game.wait(300)
+        expect([what, game.isWalking()]).toStrictEqual([what, true])
+        end(game)
+        game.wait(100)
+        const at = game.hero.pos.x
+        game.wait(500)
+        expect([what, game.isWalking(), game.marks(), game.hero.pos.x === at]).toStrictEqual([what, false, [], true])
+      }
+    })
+
+    await it('steps on plates as with the stick, and leads past a door, not through it', async () => {
+      const plate = { id: 'plate', x: 3, y: 5, components: [{ type: 'trigger', on: 'walk-onto' }] }
+      const door = {
+        id: 'door',
+        x: 6,
+        y: 5,
+        components: [
+          { type: 'trigger', on: 'walk-onto' },
+          { type: 'teleport', targetMapId: 'cave', targetTileX: 0, targetTileY: 0 },
+        ],
+      }
+      const game = await play({ things: [plate, door] })
+      game.tap(9, 5)
+      game.wait(3000)
+      expect([game.tile(), game.fired]).toStrictEqual([[9, 5], ['plate']])
+      const asked: string[] = []
+      game.engine.events.on(EngineEvent.TELEPORT_REQUESTED, ({ targetMapId }) => void asked.push(targetMapId))
+      game.tap(6, 5)
+      game.wait(1500)
+      expect(asked).toStrictEqual(['cave'])
+    })
+
+    await it('is nothing while one edits, and nothing for a text that is open or just was', async () => {
+      const game = await play({ things: [{ id: 'sign', x: 2, y: 5, components: [solid, button, says('Hello')] }] })
+      game.engine.setRuntimeMode(false)
+      game.frame(2)
+      game.tap(9, 9)
+      expect(game.isWalking()).toBe(false)
+      game.engine.setRuntimeMode(true)
+      game.frame(30)
+      game.tap(2, 5)
+      game.wait(200)
+      expect(game.said).toStrictEqual(['Hello'])
+      // One tap to show all of it, one to close it, and one too many.
+      for (let i = 0; i < 3; i++) {
+        game.tap(9, 9)
+        game.wait(100)
+        expect(game.isWalking()).toBe(false)
+      }
+      game.wait(400)
+      game.tap(9, 9)
+      expect(game.isWalking()).toBe(true)
+    })
+  })
+
+  await describe('a tap on something', async () => {
+    if (!DOM_AVAILABLE) return
+
+    await it('goes there and does it, once', async () => {
+      for (const frameMs of FRAMES_MS) {
+        const sign = { id: 'sign', x: 8, y: 8, components: [solid, button, says('Hello')] }
+        const game = await play({ things: [sign] })
+        game.tap(8, 8)
+        game.wait(3000, frameMs)
+        expect([frameMs, game.said, game.fired]).toStrictEqual([frameMs, ['Hello'], ['sign']])
+        expect(SessionState.get(game.scene(), InputSourceComponent)?.actionHeld).toBe(false)
+      }
+    })
+
+    await it('does nothing from afar where nobody gets to it', async () => {
+      const walls: [number, number][] = Array.from({ length: SIZE }, (_, y) => [5, y])
+      const sign = { id: 'sign', x: 8, y: 8, components: [solid, button, says('Hello')] }
+      const game = await play({ walls, things: [sign] })
+      game.tap(8, 8)
+      game.wait(3000)
+      expect([game.tile(), game.said, game.isWalking()]).toStrictEqual([[4, 8], [], false])
+    })
+
+    await it('catches up with somebody who walks about', async () => {
+      const ann = {
+        id: 'ann',
+        x: 8,
+        y: 3,
+        components: [
+          { type: 'movement', tilesPerSec: 2 },
+          {
+            type: 'npc-route',
+            behavior: 'patrol',
+            waypoints: [
+              { tileX: 8, tileY: 3 },
+              { tileX: 8, tileY: 10 },
+            ],
+          },
+          solid,
+          button,
+          says('Hello'),
+        ],
+      }
+      const game = await play({ things: [ann] })
+      game.tap(8, 3)
+      game.wait(6000)
+      expect(game.said).toStrictEqual(['Hello'])
+    })
+
+    await it('walks up to an enemy and strikes once a tap', async () => {
+      const enemy = (behaviour: string, more: unknown[] = []) => ({
+        id: 'slime',
+        x: 8,
+        y: 6,
+        components: [
+          { type: 'movement', tilesPerSec: 2 },
+          { type: 'stats', maxHp: 3 },
+          { type: 'hostile', behaviour, aggroTiles: 9, contactDamage: 0 },
+          { type: 'hurtbox' },
+          ...more,
+        ],
+      })
+      for (const slime of [enemy('chase'), enemy('stationary', [solid])]) {
+        for (const frameMs of FRAMES_MS) {
+          const game = await play({ things: [slime], fighting: true })
+          const hp = () => game.thing('slime').get(StatsRuntimeComponent)?.hp
+          for (const left of [2, 1]) {
+            const { x, y } = game.thing('slime').pos
+            game.tap(x / TILE - 0.5, y / TILE - 0.5)
+            game.wait(3000, frameMs)
+            expect([frameMs, left, hp()]).toStrictEqual([frameMs, left, left])
+          }
+        }
+      }
+    })
+  })
+}

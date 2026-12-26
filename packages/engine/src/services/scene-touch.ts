@@ -76,12 +76,15 @@ const layouts = new WeakMap<Scene, LaidOut>()
 /**
  * The controls as they are now, the same object until something moves them;
  * `null` while no run is on or it is paused. For somebody who has not touched
- * the screen it is the pause button alone, and `null` while the mouse rests.
+ * the screen it is the pause button alone, and `null` while the mouse rests;
+ * not during a text or a scene, where whoever reads moves nothing and needs a
+ * way out most.
  */
 export function sceneTouchLayout(scene: Scene): TouchLayout | null {
   const laidOut = isRunPaused(scene) ? null : layOut(scene)
-  if (!laidOut || !(laidOut.touched || (awake.get(scene.engine) ?? 0) > 0)) return null
-  return SessionState.get(scene, ControlLockComponent) ? laidOut.locked : laidOut.free
+  if (!laidOut) return null
+  if (SessionState.get(scene, ControlLockComponent)) return laidOut.locked
+  return laidOut.touched || (awake.get(scene.engine) ?? 0) > 0 ? laidOut.free : null
 }
 
 /**
@@ -127,10 +130,15 @@ function layOut(scene: Scene): LaidOut | null {
   return last
 }
 
-/** Whether a press at (x, y), in CSS pixels of the canvas, belongs to the controls. */
-export function isOnTouchControl(scene: Scene, x: number, y: number): boolean {
+/**
+ * Whether a press at (x, y), in CSS pixels of the canvas, belongs to the
+ * controls. The stick is for fingers alone: where it would come up, a mouse
+ * finds the ground.
+ */
+export function isOnTouchControl(scene: Scene, x: number, y: number, pointer = PointerType.Touch): boolean {
   const layout = sceneTouchLayout(scene)
-  return layout !== null && touchControlAt(layout, x, y) !== null
+  const control = layout && touchControlAt(layout, x, y)
+  return control !== null && (control !== 'stick' || pointer === PointerType.Touch)
 }
 
 /** Whether a finger is down on a control, or was and has slid off it. */

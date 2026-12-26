@@ -93,7 +93,7 @@ export const hostileSpec: ComponentSpec = {
     },
     {
       key: 'attackEveryMs',
-      label: N_('Attack interval (ms)'),
+      label: N_('Time between attacks (milliseconds)'),
       input: 'int',
       default: DEFAULTS.attackEveryMs,
       min: 0,

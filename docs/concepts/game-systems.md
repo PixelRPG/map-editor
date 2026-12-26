@@ -177,7 +177,7 @@ Who can be picked: `definitionCanWalk`, `definitionCanTalk`. Spec: `engine/frien
 
 The hero's sprite is taller than a tile and only its 8 px foot box collides (`player.system.ts`), so the actor's centre sits a row above the ground it stands on. Terrain, and a solid thing (`SolidThingSystem` marks the thing's tile solid for the length of a run), meet that foot box, so every reader of "which tile is the hero on" must ask the same point. `services/actor-tile.ts` is the single source: `actorTile` maps a position plus the foot offset to a tile, `actorSpawnPosition` is its inverse. `playerTile` in the status snapshot, `PLAYER_TILE_CHANGED` (and through it walk-on triggers, pickups, teleporters, footsteps and the save record's position), the spawn and the teleport landing, and the distance and blocking checks of `NpcMovementSystem` all go through it. A teleport to tile (x, y) lands the feet on (x, y); saving at rest and reloading puts the hero on the same tile, never a row lower. Things that are not the hero keep centre = tile, because they have no foot offset. That holds for a hostile or a person with a picture taller than a tile too: a placement stands on the middle of its tile, whatever is drawn there.
 
-What differs for such a person is where the *picture* is held (`figureAnchorY`, set as the graphics anchor by `applyPlacementGraphic`): by the feet, so in play its lower edge is on the same line as the hero's and two who look level are on one row. Somebody is a figure when they carry `movement` or their sheet has walking pictures; a tall door or tree is held by its middle as before, and so is a figure no taller than a tile. Only the drawing knows: no position, tile or file changes, and the editor still fits every picture into its cell.
+What differs for such a person is where the *picture* is held (`figureAnchorY`, set as the graphics anchor by `applyPlacementGraphic`): by the feet, so in play its lower edge is on the same line as the hero's and two who look level are on one row. Somebody is a figure when they carry `movement` or their sheet has walking pictures; a tall door or tree is held by its middle as before, and so is a figure no taller than a tile. Only the drawing knows: no position, tile or file changes. The editor draws a picture larger than a tile at the same size and held at the same point (`buildPlacementGraphic`), with the frame around the tile it stands on: that tile is what is tapped, moved and copied, and the picture is not part of the bounds. Only a picture no larger than a tile is fitted into the frame.
 
 Combat measures between the same points (`actorFoot`): the swing starts at the hero's feet and ends `reachTiles` past their edge, and a hostile's aggro range, chase, waypoints and contact all go from feet to feet.
 
@@ -446,7 +446,9 @@ that waits behind another one gives up in the same way.
 
 **Beaten for good.** A hostile with `respawn: false` emits `THING_REMOVED` when it is defeated, like a
 pickup that was taken, so it is gone after a door and in a loaded save. One that comes back is written
-down nowhere, and does not come back while the hero stands on its tile. A drop lies on the last tile
+down nowhere. It comes back after five seconds at the earliest, and only where nobody has it before
+their nose (`isUnseenPlace`): off the screen, or, where the place never leaves the screen, five tiles
+from every hero. A drop lies on the last tile
 the enemy held.
 
 **Finding the attack.** While an enemy is within 4 tiles, `AttackHintSystem` writes the slot

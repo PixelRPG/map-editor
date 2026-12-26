@@ -24,6 +24,15 @@ export interface CoachStore {
   markUnseen(id: string): void
 }
 
+/** GTK's arrow between a popover and what it points at. */
+const ARROW_PX = 12
+
+/** What one sees of a bubble. A popover counts the room for its shadow too, which is as much again. */
+function seenHeight(popover: Gtk.Popover): number {
+  const bubble = popover.get_first_child() ?? popover
+  return bubble.measure(Gtk.Orientation.VERTICAL, -1)[1] + ARROW_PX
+}
+
 /**
  * First-run tips as non-modal popovers: `autohide` off and a capture-phase
  * click gesture on `root` that never claims the sequence, so a mark can
@@ -158,7 +167,7 @@ export class CoachMarks {
       if (popover !== this._popover) return GLib.SOURCE_REMOVE
       popover.popup()
       // A popover has no height before it is up.
-      this._giveBack = step.makeRoom?.(popover.measure(Gtk.Orientation.VERTICAL, -1)[1]) ?? null
+      this._giveBack = step.makeRoom?.(seenHeight(popover)) ?? null
       return GLib.SOURCE_REMOVE
     })
   }

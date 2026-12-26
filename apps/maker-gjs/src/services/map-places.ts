@@ -81,11 +81,11 @@ export class MapPlaces {
     else engine.frameMap()
   }
 
-  /** The map is fully up: from here its camera is the person's, and opening it was a visit. */
-  arrive(mapId: string): void {
+  /** The map is fully up: from here its camera is the person's. Opening it was a visit, unless it was for a game. */
+  arrive(mapId: string, isVisit = true): void {
     this._tracker.arrive(mapId)
     this._projectPath = this.ctx.projectPath()
-    this.save()
+    if (isVisit) this.save()
   }
 
   save(): void {

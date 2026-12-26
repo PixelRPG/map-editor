@@ -38,9 +38,9 @@ function missingNote(reason: MissingActionReason): string {
   switch (reason) {
     case MissingActionReason.TooDeep:
       // Translators: a dimmed row of the "Add action" dialog; %d is the most levels lists may nest.
-      return _('No blocks here: %d levels is the deepest').replace('%d', String(BLOCK_MAX_DEPTH))
+      return _('No more lists in here, this is as deep as they go (%d)').replace('%d', String(BLOCK_MAX_DEPTH))
     case MissingActionReason.NoQuestions:
       // Translators: a dimmed row of the "Add action" dialog inside an answer or an item's use.
-      return _('No questions here: one is already open')
+      return _('A question cannot go in here. Put it in the first list of a person or a thing.')
   }
 }

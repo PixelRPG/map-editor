@@ -7,7 +7,8 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 
-import type { ActionData } from '@pixelrpg/engine'
+import { type ActionData, textLanguages } from '@pixelrpg/engine'
+import type { ComponentRefOptions } from '@pixelrpg/gjs'
 
 import { EMPTY_ITEM_DRAFT, type ItemDraft } from '../../services/items-edit.ts'
 import { presentItemDialog } from './item-dialog.ts'
@@ -140,35 +141,47 @@ export async function pictureOfItem() {
   return { before, after, saved }
 }
 
-/** Write on an item that heals, and save; then what the form of one that begins with something else offers. */
+/** Write on a new item, and save; then on one that heals, in both languages of the game. */
 export function writingOnItem() {
   const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 720 })
   const host = new Adw.Bin()
   window.set_content(host)
   window.present()
-  const open = (useActions: ActionData[], onSave: (draft: ItemDraft) => boolean) => {
+  const open = (useActions: ActionData[], refOptions: ComponentRefOptions = {}) => {
+    let saved: ActionData[] = []
     const draft = { ...EMPTY_ITEM_DRAFT, name: 'Letter', useActions }
     const form = presentItemDialog(
       host,
-      { title: 'Change item', draft, saveLabel: 'Save', refOptions: {}, fullView: false },
-      onSave,
+      { title: 'Change item', draft, saveLabel: 'Save', refOptions, fullView: false },
+      ({ useActions: now }) => {
+        saved = now
+        return true
+      },
     )
     settle()
     const row = all(form.dialog).find((w): w is Adw.EntryRow => w instanceof Adw.EntryRow && w.title !== 'Name')
     if (!row) throw new Error('item form without its row for words')
-    return { form, row }
+    const save = () => {
+      ;(form.dialog.get_default_widget() as Gtk.Button).emit('clicked')
+      form.dialog.force_close()
+      settle()
+      return saved
+    }
+    return { form, row, save }
   }
-  let saved: ActionData[] = []
-  const letter = open([], (draft) => {
-    saved = draft.useActions
-    return true
-  })
+  const letter = open([])
   letter.row.set_text('Come at noon.')
-  ;(letter.form.dialog.get_default_widget() as Gtk.Button).emit('clicked')
-  letter.form.dialog.force_close()
-  const potion = open([{ id: 'heal', type: 'heal', amount: 1 }], () => true)
-  const offersWords = potion.row.get_mapped()
-  potion.form.dialog.force_close()
+  const written = letter.save()
+  const languages = textLanguages({ languages: { default: 'en', others: ['de'] } })
+  const potion = open([{ id: 'heal', type: 'heal', amount: 1 }], { languages })
+  const isOffered = potion.row.is_visible()
+  potion.row.set_text('Drink me')
+  const toggle = all(potion.row).find((w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'EN')
+  toggle?.emit('clicked')
+  potion.row.set_text('Trink mich')
+  const drunk = potion.save()
   window.destroy()
-  return { saved: saved.map(({ id: _id, ...action }) => action), offersWords }
+  // An id is a new one each time.
+  const withoutIds = (actions: ActionData[]) => actions.map(({ id: _id, ...action }) => action)
+  return { written: withoutIds(written), isOffered, drunk: withoutIds(drunk) }
 }

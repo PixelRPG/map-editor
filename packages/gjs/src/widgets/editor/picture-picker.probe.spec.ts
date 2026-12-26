@@ -48,6 +48,12 @@ export default async () => {
       expect(await probe.searchFor('person')).toStrictEqual([[0, 'sheet']])
     })
 
+    await it('opens with things to carry for a thing, and with figures for somebody', async () => {
+      expect(await probe.opensWith('thing')).toBe(2)
+      expect(await probe.opensWith('somebody')).toBe(0)
+      expect(await probe.opensWith('thing', 'meadow')).toBe(1)
+    })
+
     await it('goes from picture to picture with the arrow keys', async () => {
       const picker = await probe.openPicker()
       picker.right()

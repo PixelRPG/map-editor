@@ -1,4 +1,5 @@
 export * from './input-kind.ts'
+export * from './last-folder.ts'
 export * from './swipe-past-fields.ts'
 export * from './discard.ts'
 export * from './release-gestures.ts'
