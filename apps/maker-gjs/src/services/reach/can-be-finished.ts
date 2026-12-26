@@ -1,0 +1,257 @@
+import {
+  type ActionData,
+  BUILT_IN_COMPONENT_SPECS,
+  blockBodies,
+  type ConditionLeaf,
+  evaluateCondition,
+  findArrivals,
+  type GameProjectData,
+} from '@pixelrpg/engine'
+
+import type { LinkRow } from '../link-row.ts'
+import { itemsOf } from '../lists-in-game.ts'
+import type { UsagePlace } from '../usage-owner.model.ts'
+import { type ReachInput, type ReachThing, type ReachWorld, readWorld } from './reach-world.ts'
+import { type Asked, type WaitKey, walk, type Walked } from './walk.ts'
+
+/** Why nobody ever gets to the end of a game. */
+export type EndOutOfReach =
+  /** Something walls keep the hero from, although it is on a map they get to: the end itself, or the door towards it. */
+  | {
+      readonly why: 'wall'
+      readonly place: UsagePlace
+      /** Set for a door: the map the end is on. */
+      readonly endMapId?: string
+    }
+  /** Nothing leads to the map of the end. `lastMapId` is the last one the hero gets to. */
+  | { readonly why: 'no-way'; readonly endMapId: string; readonly lastMapId: string }
+  /** `asker` waits for something the hero cannot have by then. */
+  | {
+      readonly why: 'waits'
+      readonly leaf: ConditionLeaf
+      readonly asker: UsagePlace
+      readonly row: LinkRow | null
+      /**
+       * `nobody` in the game gives or does it; whoever does is `behind` what waits
+       * for it; or is `apart`, where the hero never comes.
+       */
+      readonly giver: 'nobody' | 'behind' | 'apart'
+      /** Who gives or does it, if somebody. */
+      readonly givenAt?: UsagePlace
+    }
+
+/** What may be handed to the hero to see whether it helps, the plainest first. */
+const HELP = [['item'], ['item', 'comes-along', 'talked-to'], ['item', 'comes-along', 'talked-to', 'flag']] as const
+
+/**
+ * Why the end of the game cannot be reached; `null` when it can be, when there
+ * is none, and whenever that is not certain.
+ *
+ * Once the walk is stuck it is told that the hero has what is asked for in
+ * vain. If that leads to the end, one of those things is the reason; if not,
+ * a wall is.
+ */
+export function* whyNoEnd(input: ReachInput): Generator<void, EndOutOfReach | null> {
+  if (
+    !hasAnEnd(
+      input.project,
+      input.maps.flatMap(({ mapData }) => mapData ?? []),
+    )
+  )
+    return null
+  const world = yield* readWorld(input)
+  if (!world) return null
+  const ends = endsOf(world)
+  if (ends.length === 0) return null
+  const plain = yield* walk(world)
+  if (plain.ended) return null
+  // A game system that is off and would make the difference has a row of its own.
+  const asIfOn = world.hasPartsOff ? yield* readWorld(input, BUILT_IN_COMPONENT_SPECS) : null
+  if (asIfOn && (yield* walk(asIfOn)).ended) return null
+
+  let granted = new Set<WaitKey>()
+  let walked = plain
+  for (const kinds of HELP) {
+    granted = new Set(keysToHelp(walked, kinds, granted))
+    for (let before = -1; !walked.ended && before < granted.size; ) {
+      before = granted.size
+      walked = yield* walk(world, { granted })
+      if (!walked.ended) granted = new Set([...granted, ...keysToHelp(walked, kinds, granted)])
+    }
+    if (walked.ended) return yield* whatIsMissing(world, plain, granted)
+  }
+  return whereTheWallIs(world, walked, ends)
+}
+
+const keysToHelp = ({ asked }: Walked, kinds: readonly string[], had: ReadonlySet<WaitKey>): WaitKey[] => [
+  ...had,
+  ...[...asked.keys()].filter((key) => kinds.includes(key.slice(0, key.indexOf(':')))),
+]
+
+/** With all of `granted` the game can be finished: which of it is the reason, and where is it? */
+function* whatIsMissing(
+  world: ReachWorld,
+  plain: Walked,
+  granted: ReadonlySet<WaitKey>,
+): Generator<void, EndOutOfReach | null> {
+  const needed = new Set(granted)
+  // What somebody the hero gets to would do, if only they had the rest, is not the reason but its result.
+  const results = [...granted].filter((key) => [...plain.met].some((thing) => givesKey(world, thing, key, plain)))
+  for (const key of [...results, ...[...granted].reverse()]) {
+    if (!needed.delete(key)) continue
+    const without = yield* walk(world, { granted: needed })
+    if (!without.ended) needed.add(key)
+  }
+  const first = [...granted].find((key) => needed.has(key) && plain.asked.has(key))
+  if (!first) return null
+  const all = yield* walk(world, { granted: needed, goesOn: true })
+  return whyWaited(world, plain, all, first)
+}
+
+/** Who has what `key` stands for; `all` is what the hero gets to with everything that is needed. */
+function whyWaited(
+  world: ReachWorld,
+  plain: Walked,
+  all: Walked,
+  key: WaitKey,
+  seen: readonly WaitKey[] = [],
+): EndOutOfReach {
+  const { leaf, place: asker, row } = plain.asked.get(key) as Asked
+  const givers = world.things.filter((thing) => gives(world, thing, leaf))
+  const waits = { why: 'waits', leaf, asker, row } as const
+  if (givers.length === 0) return { ...waits, giver: givenElsewhere(world, leaf) ? 'apart' : 'nobody' }
+  const met = givers.find((thing) => all.met.has(thing))
+  if (met) return { ...waits, giver: 'behind', givenAt: met.place }
+  // The one who has it may not be there yet, and wait for something else.
+  const next = [...plain.asked].find(
+    ([other, { place, row }]) =>
+      other !== key &&
+      !seen.includes(other) &&
+      row?.kind === 'presence' &&
+      givers.some((thing) => thing.place === place),
+  )
+  if (next) return whyWaited(world, plain, all, next[0], [...seen, key])
+  return { ...waits, giver: 'apart', givenAt: givers[0].place }
+}
+
+/** Nothing the hero could have helps: the wall is before the end, or before the door that leads towards it. */
+function whereTheWallIs(world: ReachWorld, { maps, met }: Walked, ends: readonly ReachThing[]): EndOutOfReach | null {
+  const isOnReachedMap = ({ place }: ReachThing) => place.mapId !== null && maps.has(place.mapId)
+  // An end on a tile they do get to never starts by itself; that is another row.
+  if (ends.some((thing) => met.has(thing))) return null
+  const end = ends.find(isOnReachedMap)
+  if (end) return { why: 'wall', place: end.place }
+  const endMapId = ends[0].place.mapId
+  if (endMapId === null) return null
+
+  const data = [...world.maps.values()].map((map) => map.data)
+  const arrivals = findArrivals(world.project, data)
+  const byPlacement = new Map(world.things.map((thing) => [`${thing.place.mapId}/${thing.place.placementId}`, thing]))
+  const wanted = [endMapId]
+  // Back from the end, door by door, to a map the hero is on.
+  for (const mapId of wanted) {
+    for (const { mapId: to, from } of arrivals) {
+      const door = to === mapId && from ? byPlacement.get(`${from.mapId}/${from.placementId}`) : undefined
+      if (!door || met.has(door)) continue
+      if (isOnReachedMap(door)) return { why: 'wall', place: door.place, endMapId }
+      if (door.place.mapId !== null && !wanted.includes(door.place.mapId)) wanted.push(door.place.mapId)
+    }
+  }
+  const lastMapId = [...maps.keys()].at(-1)
+  return lastMapId === undefined ? null : { why: 'no-way', endMapId, lastMapId }
+}
+
+/** Cheap: whether anything says "End the game" at all. Most games in the making have none. */
+function hasAnEnd(
+  project: Pick<GameProjectData, 'entityLibrary' | 'items' | 'routines'>,
+  maps: readonly unknown[],
+): boolean {
+  const holds = (value: unknown): boolean => {
+    if (typeof value !== 'object' || value === null) return false
+    if ((value as { type?: unknown }).type === 'end-game') return true
+    return Object.values(value).some(holds)
+  }
+  const { entityLibrary, items, routines } = project
+  return (
+    [entityLibrary, items, routines].some(holds) ||
+    maps.some((map) => holds((map as { objectPlacements?: unknown }).objectPlacements))
+  )
+}
+
+/** Who ends the game: things on a map, and whoever gives the item that does. */
+function endsOf(world: ReachWorld): ReachThing[] {
+  const isEnd = (action: ActionData) => action.type === 'end-game'
+  const enders = (world.project.items ?? []).filter(({ use }) => use && doesIn(world, use.actions, isEnd))
+  return world.things.filter(
+    (thing) =>
+      does(world, thing, isEnd) || enders.some(({ id }) => gives(world, thing, { type: 'has-item', itemId: id })),
+  )
+}
+
+/** Whether `thing` gives or does what `leaf` waits for, when all goes well. */
+function gives(world: ReachWorld, thing: ReachThing, leaf: ConditionLeaf): boolean {
+  if ('entityId' in leaf && leaf.type === 'talked-to') return thing.place.owner.id === leaf.entityId
+  if ('itemId' in leaf && componentsOf(thing).some((component) => itemsOf(component).includes(leaf.itemId))) return true
+  return does(world, thing, (action) => {
+    if (action.type === 'friend-join' && action.target === 'this') {
+      return 'entityId' in leaf && thing.place.owner.id === leaf.entityId
+    }
+    return brings(world, action, leaf)
+  })
+}
+
+const givesKey = (world: ReachWorld, thing: ReachThing, key: WaitKey, { asked }: Walked): boolean => {
+  const leaf = asked.get(key)?.leaf
+  return !!leaf && gives(world, thing, leaf)
+}
+
+/** Whether an item does it when it is used, or the hero does. */
+const givenElsewhere = (world: ReachWorld, leaf: ConditionLeaf): boolean =>
+  (world.project.items ?? []).some(
+    ({ use }) => use && doesIn(world, use.actions, (action) => brings(world, action, leaf)),
+  )
+
+function brings(world: ReachWorld, action: ActionData, leaf: ConditionLeaf): boolean {
+  if ('itemId' in leaf) return action.type === 'give-item' && action.itemId === leaf.itemId
+  if ('entityId' in leaf) {
+    if (action.type !== 'friend-join' || action.target !== 'placement') return false
+    const joins = world.things.find(({ place }) => place.placementId === action.targetPlacementId)
+    return joins?.place.owner.id === leaf.entityId
+  }
+  if (!('flag' in leaf)) return false
+  if (action.type === 'change-counter') return action.flag === leaf.flag
+  if (action.type !== 'set-flag' || action.flag !== leaf.flag) return false
+  return evaluateCondition(leaf, { flags: { [leaf.flag]: action.value }, bag: {}, gold: 0 })
+}
+
+const componentsOf = ({ base, states }: ReachThing) => [...base, ...states.flatMap(({ components }) => components)]
+
+const does = (world: ReachWorld, thing: ReachThing, isIt: (action: ActionData) => boolean): boolean =>
+  componentsOf(thing).some(
+    ({ type, actions }) => type === 'actions' && Array.isArray(actions) && doesIn(world, actions as ActionData[], isIt),
+  )
+
+function doesIn(
+  world: ReachWorld,
+  list: readonly ActionData[],
+  isIt: (action: ActionData) => boolean,
+  called = new Set<string>(),
+): boolean {
+  return list.some((action) => {
+    if (isIt(action)) return true
+    if (action.type !== 'call-routine') return blockBodies(action).some((body) => doesIn(world, body, isIt, called))
+    const { routineId } = action
+    const routine = world.project.routines?.find(({ id }) => id === routineId)
+    if (!routine || called.has(routineId)) return false
+    called.add(routineId)
+    return doesIn(world, routine.actions, isIt, called)
+  })
+}
+
+/** Runs one of the walks above to its end at once. */
+export function atOnce<T>(work: Generator<void, T>): T {
+  for (;;) {
+    const { done, value } = work.next()
+    if (done) return value
+  }
+}

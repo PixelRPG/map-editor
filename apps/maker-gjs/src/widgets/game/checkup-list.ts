@@ -78,6 +78,80 @@ function walledIn({ walled, mapName }: Extract<CheckupFact, { kind: 'walled-in' 
   }
 }
 
+/** Why nobody gets to the end, in two sentences: what is in the way, and what that means for the hero. */
+function noEnd(fact: Extract<CheckupFact, { kind: 'no-end' }>): string {
+  switch (fact.why) {
+    case 'wall':
+      // Translators: %1$s is somebody or something on a map, %2$s is that map.
+      return withNames(
+        _('It ends at “%1$s” on %2$s. The hero cannot get there: something is in the way.'),
+        fact.name,
+        fact.mapName,
+      )
+    case 'door':
+      // Translators: %1$s is a map, %2$s is a door on the map %3$s.
+      return withNames(
+        _('It ends on %1$s. The hero cannot get to “%2$s” on %3$s, which leads there.'),
+        fact.endMapName,
+        fact.name,
+        fact.mapName,
+      )
+    case 'no-way':
+      // Translators: %1$s and %2$s are maps.
+      return withNames(
+        _('It ends on %1$s, and nothing leads there. The hero gets as far as %2$s.'),
+        fact.endMapName,
+        fact.lastMapName,
+      )
+    case 'waits': {
+      const { ownerKind, ownerName } = fact.asker
+      const asker = ownerKind === 'thing' ? _('“%s”').replace('%s', () => ownerName) : usageTitle(fact.asker)
+      return `${withNames(waitsFor(fact), asker, fact.name)} ${whoGives(fact)}`
+    }
+  }
+}
+
+type Waiting = Extract<CheckupFact, { kind: 'no-end'; why: 'waits' }>
+
+function waitsFor({ waitsFor }: Waiting): string {
+  switch (waitsFor) {
+    case 'item':
+      // Translators: %1$s is a gate or a person, with quotes around it; %2$s is an item.
+      return _('%1$s asks for “%2$s”.')
+    case 'flag':
+      // Translators: %1$s is a gate or a person, with quotes around it; %2$s is something the game remembers, like “Bridge is up”.
+      return _('%1$s waits until the game remembers “%2$s”.')
+    case 'talked-to':
+      // Translators: %1$s is a gate or a person, with quotes around it; %2$s is a person.
+      return _('%1$s waits until the hero has talked to “%2$s”.')
+    case 'comes-along':
+      // Translators: %1$s is a gate or a person, with quotes around it; %2$s is a person.
+      return _('%1$s waits until “%2$s” comes along.')
+  }
+}
+
+function whoGives({ giver, waitsFor, giverName }: Waiting): string {
+  if (giver === 'behind') {
+    if (waitsFor === 'item' && giverName) {
+      // Translators: %s is a person or a thing that has an item.
+      return _('But “%s” has it, and the hero only gets there after that.').replace('%s', () => giverName)
+    }
+    return _('But the hero only gets to that afterwards.')
+  }
+  if (giver === 'apart') {
+    if (waitsFor === 'item' && giverName) {
+      // Translators: %s is a person or a thing that has an item.
+      return _('“%s” has it, and the hero cannot get there.').replace('%s', () => giverName)
+    }
+    return _('But the hero cannot get to where that happens.')
+  }
+  return waitsFor === 'item' ? _('Nobody in the game gives it.') : _('But that never happens in the game.')
+}
+
+/** `text` with the names in the places of `%1$s`, `%2$s` and so on. */
+const withNames = (text: string, ...names: readonly string[]): string =>
+  text.replace(/%(\d)\$s/g, (all, nth) => names[Number(nth) - 1] ?? all)
+
 /** The sentence pair one finding reads as. */
 export function checkupRowText(fact: CheckupFact): CheckupRowText {
   switch (fact.kind) {
@@ -397,6 +471,8 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: fact.others > 0 ? `${subtitle} ${more.replace('%d', String(fact.others))}` : subtitle,
       }
     }
+    case 'no-end':
+      return { title: _('Nobody can finish the game'), subtitle: noEnd(fact) }
     case 'map-unreachable':
       return {
         title: _('Nothing leads to %s').replace('%s', fact.mapName),

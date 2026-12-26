@@ -1,0 +1,264 @@
+import { describe, expect, it } from '@gjsify/unit'
+import type { ComponentData, Condition, EntityDefinition, GameProjectData, MapResource } from '@pixelrpg/engine'
+
+import { atOnce, type EndOutOfReach, whyNoEnd } from './can-be-finished.ts'
+
+const WALL = 1
+const LAKE = 2
+const sheet = {
+  data: {
+    sprites: [
+      { id: WALL, solid: true },
+      { id: LAKE, solid: true, tileProperties: { walkable: true, surface: 'water', swimmable: true } },
+    ],
+  },
+}
+
+type Step = Record<string, unknown>
+const on = (mode: string): ComponentData => ({ type: 'trigger', on: mode })
+const does = (...actions: Step[]) =>
+  ({ type: 'actions', actions: actions.map((action, i) => ({ id: `s${i}`, ...action })) }) as ComponentData
+const hand = on('action-button')
+const body: ComponentData = { type: 'collision' }
+const end: Step = { type: 'end-game' }
+const when = (condition: Condition, ...then: Step[]): Step => ({
+  type: 'if',
+  condition,
+  // biome-ignore lint/suspicious/noThenProperty: the action's own word for its first list
+  then: then.map((action, i) => ({ id: `t${i}`, ...action })),
+})
+const opens = (condition?: Condition) => [
+  { id: 'open', ...(condition && { when: condition }), components: [{ type: 'collision', blocking: false }] },
+]
+const leadsTo = (targetMapId: string): ComponentData => ({
+  type: 'teleport',
+  targetMapId,
+  targetTileX: 0,
+  targetTileY: 0,
+})
+const hasKey: Condition = { type: 'has-item', itemId: 'key' }
+
+/** What a letter on a map stands for. */
+type Kind = Pick<EntityDefinition, 'components' | 'states'>
+const THINGS: Record<string, Kind> = {
+  S: { components: [{ type: 'spawn-point' }] },
+  E: { components: [hand, does(end)] },
+  K: { components: [hand, does({ type: 'give-item', itemId: 'key' })] },
+  G: { components: [body, hand], states: opens(hasKey) },
+  D: { components: [on('walk-onto'), leadsTo('two')] },
+  B: { components: [body] },
+}
+
+/** Maps drawn with letters: `#` wall, `~` water, `.` free, any other letter the thing of that name. */
+function why(
+  drawn: Record<string, string[]>,
+  { things = {}, ...more }: { things?: Record<string, Kind> } & Partial<GameProjectData> = {},
+): EndOutOfReach | null {
+  const kinds = { ...THINGS, ...things }
+  const entityLibrary = Object.entries(kinds).map(([id, kind]) => ({ id, name: id, ...kind }))
+  const maps = Object.entries(drawn).map(([id, rows]) => {
+    const cells = rows.flatMap((row, y) => [...row].map((letter, x) => ({ letter, x, y })))
+    const sprites = cells.flatMap(({ letter, x, y }) => {
+      const spriteId = { '#': WALL, '~': LAKE }[letter]
+      return spriteId ? [{ x, y, spriteSetId: 's', spriteId }] : []
+    })
+    const objectPlacements = cells
+      .filter(({ letter }) => letter in kinds)
+      .map(({ letter, x, y }) => ({ id: `${id}:${letter}`, defId: letter, tileX: x, tileY: y }))
+    const layers = [{ id: 'l', visible: true, sprites }]
+    return {
+      mapData: { id, columns: rows[0].length, rows: rows.length, layers, objectPlacements },
+      tileMaps: () => [],
+      getTileMapForLayer: () => undefined,
+      getSpriteSetResource: () => sheet,
+    } as unknown as MapResource
+  })
+  const project = {
+    startup: { initialMapId: 'one' },
+    maps: maps.map(({ mapData }) => ({ id: mapData.id })),
+    entityLibrary,
+    items: [{ id: 'key', name: 'Key', kind: 'key' }],
+    ...more,
+  } as unknown as GameProjectData
+  return atOnce(whyNoEnd({ project, maps }))
+}
+
+/** The reason in a few words. */
+const short = (found: EndOutOfReach | null): string | null => {
+  if (!found) return null
+  if (found.why === 'wall') return `wall ${found.place.placementId}${found.endMapId ? ` to ${found.endMapId}` : ''}`
+  if (found.why === 'no-way') return `no way from ${found.lastMapId} to ${found.endMapId}`
+  const { asker, giver, givenAt } = found
+  return `${asker.placementId ?? asker.owner.id} waits, ${giver}${givenAt ? ` ${givenAt.placementId}` : ''}`
+}
+const flag = (id: string): Pick<GameProjectData, 'flags'> => ({
+  flags: [{ id, name: id, kind: 'yes-no', scope: 'game', initial: false }],
+})
+
+export default async () => {
+  await describe('the end of a game', async () => {
+    await it('is no question in a game without one, or with one that stands nowhere', async () => {
+      expect(why({ one: ['S.#.'] })).toBe(null)
+    })
+
+    await it('is out of reach behind a wall, and in reach around it', async () => {
+      expect(short(why({ one: ['S.#.E'] }))).toBe('wall one:E')
+      expect(why({ one: ['S.#.E', '.....'] })).toBe(null)
+      // Talking goes across a corner, but not through two walls.
+      expect(why({ one: ['S#', '#E'] })).toBe(null)
+    })
+
+    await it('is out of reach with somebody who stands still behind a wall, not with one who goes about', async () => {
+      const E = (behavior: string): Kind => ({ components: [{ type: 'npc-route', behavior }, hand, does(end)] })
+      expect(short(why({ one: ['S.#.E'] }, { things: { E: E('still') } }))).toBe('wall one:E')
+      expect(why({ one: ['S.#.E'] }, { things: { E: E('route') } })).toBe(null)
+    })
+
+    await it('has something in the way that never moves, unless a step takes it away', async () => {
+      expect(short(why({ one: ['SB.E'] }))).toBe('wall one:E')
+      const helper = (step: Step) => ({ things: { H: { components: [hand, does(step)] } } })
+      for (const type of ['go-away', 'move-route', 'friend-join']) {
+        const step = { type, target: 'placement', targetPlacementId: 'one:B', steps: [] }
+        expect(why({ one: ['HSB.E'] }, helper(step))).toBe(null)
+      }
+      const person = (behavior?: string) => ({
+        components: [body, { type: 'movement' }, { type: 'npc-route', behavior }],
+      })
+      expect(why({ one: ['SB.E'] }, { things: { B: person('wander') } })).toBe(null)
+      expect(short(why({ one: ['SB.E'] }, { things: { B: person() } }))).toBe('wall one:E')
+      const sometimes = { type: 'presence', when: { flag: 'day' } }
+      expect(why({ one: ['SB.E'] }, { things: { B: { components: [body, sometimes] } } })).toBe(null)
+    })
+
+    await it('is across water one can swim in, when the game has swimming', async () => {
+      expect(short(why({ one: ['S~~E'] }))).toBe('wall one:E')
+      expect(why({ one: ['S~~E'] }, { gameSystems: { swimming: { enabled: true } } })).toBe(null)
+    })
+
+    await it('is behind a gate whose key somebody has', async () => {
+      expect(why({ one: ['KSG.E'] })).toBe(null)
+      expect(why({ one: ['S.G.E', '.....'] })).toBe(null)
+      // With a tree painted on the gate as well: an open one is a way through.
+      expect(why({ one: ['KSG.E'] }, { things: { G: { ...THINGS.G, states: opens() } } })).toBe(null)
+    })
+
+    await it('waits for a key that lies behind its own gate', async () => {
+      expect(short(why({ one: ['S.GKE'] }))).toBe('one:G waits, behind one:K')
+      expect(short(why({ one: ['S.G.D'], two: ['...', 'K.E'] }))).toBe('one:G waits, behind two:K')
+    })
+
+    await it('waits for a key nobody gives, or somebody behind walls', async () => {
+      expect(short(why({ one: ['S.G.E'] }))).toBe('one:G waits, nobody')
+      expect(short(why({ one: ['S.G.E#.K'] }))).toBe('one:G waits, apart one:K')
+    })
+
+    await it('takes a key that is dropped, sold, on the ground or given by a routine', async () => {
+      const ways: Kind[] = [
+        { components: [{ type: 'item', itemId: 'key' }, on('walk-onto')] },
+        { components: [{ type: 'hostile', dropItemId: 'key' }] },
+        { components: [{ type: 'shop', stock: [{ itemId: 'key', price: 5 }] }, hand] },
+        { components: [hand, does({ type: 'call-routine', routineId: 'gift' })] },
+        {
+          components: [
+            on('auto'),
+            does({ type: 'ask', options: [{ id: 'a', actions: [{ id: 'g', type: 'give-item', itemId: 'key' }] }] }),
+          ],
+        },
+      ]
+      const routines = [{ id: 'gift', name: 'Gift', actions: [{ id: 'g', type: 'give-item', itemId: 'key' }] }]
+      for (const K of ways) expect(why({ one: ['KSG.E'] }, { things: { K }, routines } as never)).toBe(null)
+    })
+
+    await it('is through at once with routines that call each other again and again', async () => {
+      const call = (routineId: string) => ['a', 'b', 'c'].map((id) => ({ id, type: 'call-routine', routineId }))
+      const routines = Array.from({ length: 40 }, (_, i) => ({
+        id: `r${i}`,
+        name: 'R',
+        actions: call(`r${(i + 1) % 40}`),
+      }))
+      const R: Kind = { components: [hand, does(...call('r0'))] }
+      expect(short(why({ one: ['RS#.E'] }, { things: { R }, routines } as never))).toBe('wall one:E')
+    })
+
+    await it('names the first thing that is missing, not what comes of it', async () => {
+      const F: Kind = { components: [hand, does(when(hasKey, { type: 'set-flag', flag: 'open', value: true }))] }
+      const G: Kind = { components: [body, hand], states: opens({ flag: 'open' }) }
+      expect(why({ one: ['KFSG.E'] }, { things: { F, G }, ...flag('open') })).toBe(null)
+      expect(short(why({ one: ['.FSG.E'] }, { things: { F, G }, ...flag('open') }))).toBe('one:F waits, nobody')
+      expect(short(why({ one: ['..SG.E'] }, { things: { G }, ...flag('open') }))).toBe('one:G waits, nobody')
+      expect(short(why({ one: ['..SGFE'] }, { things: { F: K_FLAG, G }, ...flag('open') }))).toBe(
+        'one:G waits, behind one:F',
+      )
+    })
+
+    await it('waits for somebody who comes along, or who is there only after that', async () => {
+      const E: Kind = { components: [hand, does(when({ type: 'comes-along', entityId: 'F' }, end))] }
+      const F: Kind = { components: [hand, does({ type: 'friend-join', target: 'this' })] }
+      expect(why({ one: ['FSE'] }, { things: { E, F } })).toBe(null)
+      expect(short(why({ one: ['F##SE'] }, { things: { E, F } }))).toBe('one:E waits, apart one:F')
+      const late: Kind = { components: [{ type: 'presence', when: hasKey }, hand, does(end)] }
+      expect(why({ one: ['KSE'] }, { things: { E: late } })).toBe(null)
+      expect(short(why({ one: ['.SE'] }, { things: { E: late } }))).toBe('one:E waits, nobody')
+    })
+
+    await it('asks why somebody with the key is not there', async () => {
+      const K: Kind = { components: [{ type: 'presence', when: { flag: 'open' } }, ...THINGS.K.components] }
+      expect(short(why({ one: ['KSG.E'] }, { things: { K }, ...flag('open') }))).toBe('one:K waits, nobody')
+    })
+
+    await it('waits for a task as long as for what the task asks', async () => {
+      const E: Kind = { components: [hand, does(when({ type: 'task-done', taskId: 'find' }, end))] }
+      const tasks = [{ id: 'find', title: 'Find it', doneWhen: hasKey }]
+      const more = { things: { E }, tasks, gameSystems: { tasks: { enabled: true } } }
+      expect(why({ one: ['KSE'] }, more)).toBe(null)
+      expect(short(why({ one: ['.SE'] }, more))).toBe('find waits, nobody')
+    })
+
+    await it('is on another map: through its door, by a step, or not at all', async () => {
+      expect(why({ one: ['S.D'], two: ['.E'] })).toBe(null)
+      expect(short(why({ one: ['S.##D'], two: ['.E'] }))).toBe('wall one:D to two')
+      expect(short(why({ one: ['S..'], two: ['.E'] }))).toBe('no way from one to two')
+      const step: Step = { type: 'teleport', targetMapId: 'two', targetTileX: 0, targetTileY: 0 }
+      const T: Kind = { components: [hand, does({ type: 'repeat', times: 2, actions: [{ id: 'r', ...step }] })] }
+      expect(why({ one: ['ST.'], two: ['.E'] }, { things: { T } })).toBe(null)
+      // A door towards a door: the wall is before the first one.
+      const F: Kind = { components: [on('walk-onto'), leadsTo('three')] }
+      expect(short(why({ one: ['S.##D'], two: ['.F'], three: ['.E'] }, { things: { F } }))).toBe('wall one:D to three')
+    })
+
+    await it('says nothing where it is not certain', async () => {
+      const newer: Kind = { components: [hand, does({ type: 'dance' })] }
+      expect(why({ one: ['NS#.E'] }, { things: { N: newer } })).toBe(null)
+      expect(why({ one: ['S.#.E'] }, { maps: [{ id: 'one' }, { id: 'not open' }] } as never)).toBe(null)
+      expect(why({ one: ['S.#.E'] }, { startup: { initialMapId: 'gone' } } as never)).toBe(null)
+      // A walk through walls can end anywhere.
+      const ghost = does({ type: 'move-route', target: 'player', throughWalls: true, steps: [] })
+      expect(why({ one: ['HS#.#E'] }, { things: { H: { components: [hand, ghost] } } })).toBe(null)
+      // Nobody can say from where a flag of a newer kind comes.
+      const G: Kind = { components: [body], states: opens({ flag: 'unknown' }) }
+      expect(why({ one: ['S.G.E'] }, { things: { G } })).toBe(null)
+    })
+
+    await it('leaves a game system that is off to its own row', async () => {
+      const K: Kind = { components: [{ type: 'hostile', dropItemId: 'key' }] }
+      const E: Kind = { components: [hand, does(when(hasKey, end))] }
+      expect(why({ one: ['KSE'] }, { things: { K, E }, gameSystems: { 'combat-action': { enabled: false } } })).toBe(
+        null,
+      )
+    })
+
+    await it('is there for the hero who begins at a door, or anywhere', async () => {
+      expect(why({ one: ['..#.E'] })).toBe(null)
+      const back: Kind = { components: [on('walk-onto'), leadsTo('one')] }
+      expect(short(why({ one: ['..#.E'], two: ['R'] }, { things: { R: back } }))).toBe('wall one:E')
+    })
+
+    await it('comes by using an item, for whoever can get it', async () => {
+      const items = [{ id: 'key', name: 'Key', kind: 'key', use: { actions: [{ id: 'e', type: 'end-game' }] } }]
+      expect(why({ one: ['SK'] }, { items } as never)).toBe(null)
+      expect(short(why({ one: ['S.##K'] }, { items } as never))).toBe('wall one:K')
+    })
+  })
+}
+
+const K_FLAG: Kind = { components: [hand, does({ type: 'set-flag', flag: 'open', value: true })] }
