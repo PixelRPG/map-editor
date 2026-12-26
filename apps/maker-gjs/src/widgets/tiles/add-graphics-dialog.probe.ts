@@ -5,6 +5,7 @@
 
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
+import { until } from '@pixelrpg/engine/until'
 import type { StarterPackCard } from '@pixelrpg/gjs'
 
 import type { MapSheet } from '../../services/map-sheets.ts'
@@ -62,6 +63,34 @@ export function removeInUse(id: string, before: MapSheet[], now: MapSheet[]) {
   dialog.force_close()
   window.destroy()
   return answer
+}
+
+/** As {@link removeInUse}, in a window of `height`, too low for all of it: which part of the row is in sight a moment later, from 0 to 1. */
+export async function reasonInSight(id: string, before: MapSheet[], now: MapSheet[], height: number): Promise<number> {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: height })
+  window.present()
+  const dialog = new AddGraphicsDialog()
+  dialog.offerForMap([], [card('pack', 'added')], before)
+  dialog.present(window)
+  const rowOf = () => (dialog as unknown as { _rows: Map<string, Gtk.Widget> })._rows.get(id)
+  const viewport = dialog._scroller.child as Gtk.Viewport
+  const partOf = (widget: Gtk.Widget | null | undefined) => {
+    const [, at] = widget?.compute_bounds(viewport) ?? [false, null]
+    if (!at || at.get_height() === 0) return 0
+    const bottom = Math.min(at.get_y() + at.get_height(), viewport.get_height())
+    return Math.max(0, bottom - Math.max(at.get_y(), 0)) / at.get_height()
+  }
+  await until(() => (rowOf()?.get_height() ?? 0) > 0)
+  // The button that was pressed is as far up as it takes to see it.
+  const button = suffixOf(rowOf() as Gtk.Widget)
+  button?.grab_focus()
+  await until(() => partOf(button) === 1)
+  dialog.keepOnMap(id, now)
+  await until(() => (rowOf()?.get_height() ?? 0) > 0 && partOf(rowOf()) === 1)
+  const seen = partOf(rowOf())
+  dialog.force_close()
+  window.destroy()
+  return seen
 }
 
 /** Offer own `sheets` beside one pack that is on the map already, tap every card; what is asked for. */
