@@ -1,5 +1,6 @@
 /** The widget half of `new-thing-place.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
 
+import type Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { type ObjectPlacement, PlaceObjectCommand } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
@@ -44,10 +45,17 @@ interface MapParts {
     readonly _mapData: { objectPlacements?: ObjectPlacement[]; layers: { id: string }[] }
     readonly _pages: {
       selected: Gtk.Widget & { placement: { placementId: string } | null }
+      brush: Gtk.Widget & {
+        _object_name: Gtk.Label
+        _object_palette: Gtk.Widget
+        _object_search_place: Adw.Bin
+        setObjectBrushes(brushes: { id: string; name: string; color: string }[]): void
+      }
     }
     _engine: unknown
     pointDoorAt(placementId: string, mapId: string, tile: { x: number; y: number }): boolean
     placementMoved(placementId: string): void
+    offerThings(): void
   }
 }
 
@@ -122,6 +130,38 @@ export async function wordsOfNewThing() {
   const gate = said()
   close()
   return { enemy, undone, gate }
+}
+
+/** The thing marked in the grid of the Brush page and named above it: with it in the hand, with the pencil, back, and one that was searched. */
+export async function markedWithEachTool() {
+  const { act, close, make, view } = await openMap()
+  const { _object_name: name, _object_palette: palette } = view._pages.brush
+  const marked = () => {
+    const flow = palette.get_first_child() as Gtk.FlowBox
+    return [name.label, ...flow.get_selected_children().map((child) => child.get_tooltip_text())]
+  }
+  await make('Sign')
+  const seen = [marked()]
+  for (const tool of ['pencil', 'object']) {
+    act('set-tool', tool)
+    await until(() => view._activeTool === tool)
+    seen.push(marked())
+  }
+  // One that was looked for, taken with the pencil in the hand: the search stays.
+  const { brush } = view._pages
+  brush.setObjectBrushes(Array.from({ length: 30 }, (_, i) => ({ id: `t${i}`, name: `Bush ${i}`, color: 'green' })))
+  act('set-object-brush', 't1')
+  act('set-tool', 'pencil')
+  // It listens to its search while it is shown.
+  view.offerThings()
+  await until(() => brush.get_mapped())
+  const field = brush._object_search_place.get_child() as Gtk.SearchEntry
+  field.set_text('Bush 7')
+  field.emit('search-changed')
+  act('set-object-brush', 't7')
+  const found = [field.text, view._activeTool, ...marked()]
+  close()
+  return { seen, found }
 }
 
 /** The thing the page "Selected" is about after a door got its map and was moved, without and with it being chosen. */

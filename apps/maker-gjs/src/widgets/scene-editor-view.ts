@@ -911,6 +911,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._syncContextChip()
     // The panel shows what the tool takes from it. Zones have a page of their own, for any tool but this one.
     const brush = this._pages.brush
+    this._markArmedThing()
     if (tool === 'object') brush.mode = 'things'
     else if (brush.mode === 'things' && (tool === 'pencil' || tool === 'fill')) brush.mode = 'tiles'
   }
@@ -946,9 +947,14 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _armObjectBrush(defId: string | null): void {
     if (this._armedObjectId === defId) return
     this._armedObjectId = defId
-    this._pages.brush.selectObjectBrush(defId)
+    this._markArmedThing()
     if (this._activeTool === 'object') this._syncContextChip()
     else this._syncMapAsk()
+  }
+
+  /** Blue is what the next tap puts down. With another tool the thing waits unmarked, and one tap on it takes it. */
+  private _markArmedThing(): void {
+    this._pages.brush.selectObjectBrush(this._activeTool === 'object' ? this._armedObjectId : null)
   }
 
   /**
@@ -1970,7 +1976,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       // Or the next tap would put down a thing that is in no library.
       this._engine?.setObjectBrush(null)
     }
-    this._pages.brush.selectObjectBrush(this._armedObjectId)
+    this._markArmedThing()
     this._syncMapAsk()
     // A re-populate (a removed object, a reloaded map) must not leave
     // the Selected page describing the placement list it replaced.
