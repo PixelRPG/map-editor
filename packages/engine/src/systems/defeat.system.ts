@@ -21,12 +21,15 @@ import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { leaveRemovalToList } from '../services/defeat-list.ts'
+import { placementById } from '../services/map-lookup.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { GameSaveStateComponent, heldViewOf, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { isUnseenPlace } from '../services/unseen-place.ts'
 import { isHeroOf } from '../services/save-snapshot.ts'
-import { combatSession, findPlayerActor } from '../utils/combat.ts'
+import { combatSession } from '../utils/combat.ts'
+import { findPlayerActor } from '../utils/player-actor.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -117,7 +120,7 @@ export class DefeatSystem extends System {
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
     if (!scene) return
-    if (!SessionState.get(scene, RuntimeModeComponent)) return
+    if (!isRuntimeModeActive(scene)) return
 
     const session = combatSession(scene)
     if (session.respawns.length === 0) return
@@ -134,7 +137,7 @@ export class DefeatSystem extends System {
     if (!hostile) return
     const session = combatSession(scene)
 
-    const player = this.playerId(scene)
+    const player = findPlayerActor(scene)?.id ?? null
     if (player !== null && hostile.expReward > 0) {
       this.events.emit(EngineEvent.EXPERIENCE_GAINED, { entityId: player, amount: hostile.expReward })
     }
@@ -169,9 +172,8 @@ export class DefeatSystem extends System {
    * makes a `heart` entity with a `visual` gets a heart on the ground,
    * and its `item` / `trigger` components are only filled in when it
    * carries none. Without a match the drop is the bare pair, which in
-   * runtime mode renders nothing — an invisible pickup is the honest cost
-   * of `dropItemId` having no appearance anywhere until `item-def` ships
-   * (TODO.md), and inventing a placeholder icon here would hide it.
+   * runtime mode renders nothing; a placeholder icon here would hide that
+   * the author has made no such thing.
    */
   private spawnDrop(itemId: string, tile: TileTransformComponent, scene: Scene): void {
     const id = `drop:${itemId}:${tile.tileX},${tile.tileY}:${Math.floor(Math.random() * 1e9)}`
@@ -198,7 +200,7 @@ export class DefeatSystem extends System {
   /** Whether nobody has the place before their nose: one that is back on top of whoever beat it is no fight won. */
   private isFree(placementId: string, scene: Scene): boolean {
     const map = this.mapResource.mapData
-    const placement = map?.objectPlacements?.find((candidate) => candidate.id === placementId)
+    const placement = placementById(map, placementId)
     if (!map || !placement) return true
     const heroes = scene.entities.filter((entity) => entity.has(PlayerComponent)) as Actor[]
     return isUnseenPlace(scene, map, heroes, placement)
@@ -206,7 +208,7 @@ export class DefeatSystem extends System {
 
   /** Rebuild a placement that was defeated earlier. */
   private respawn(placementId: string, scene: Scene): void {
-    const placement = this.mapResource.mapData?.objectPlacements?.find((candidate) => candidate.id === placementId)
+    const placement = placementById(this.mapResource.mapData, placementId)
     if (!placement) return
     const definition = resolvePlacementDefinition(placement, this.entityLibrary)
     if (!definition) return
@@ -248,13 +250,5 @@ export class DefeatSystem extends System {
     const until = hero.get(InvulnerableUntilComponent)
     if (until) Object.assign(until, { untilMs, isShown })
     else hero.addComponent(new InvulnerableUntilComponent(untilMs, isShown))
-  }
-
-  /** The player's runtime entity id, or `null` before the hero spawned. */
-  private playerId(scene: Scene): number | null {
-    for (const entity of scene.entities) {
-      if (entity.get(PlayerComponent)) return entity.id
-    }
-    return null
   }
 }

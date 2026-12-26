@@ -118,13 +118,15 @@ export class CommandHistory {
   /**
    * Make `command`, which was done on `mapId` already, part of the newest step
    * here: one undo takes both back, one redo does both again. For a choice
-   * that changes two maps. It is no step of `mapId` any more.
+   * that changes two maps. It is no step of `mapId` any more. If it is the newest
+   * step here itself, it becomes part of the one before.
    */
   joinNewest(mapId: string, command: Command): void {
     const ctx = this.context()
     const newest = this.next('undo')
-    if (!ctx || !newest || newest === command) return
-    this.histories.join(newest, { mapId, command })
+    const step = newest === command ? ctx?.stack.commands[ctx.stack.cursor - 2] : newest
+    if (!ctx || !step) return
+    this.histories.join(step, { mapId, command })
     SessionState.notifyMutation(ctx.scene, ctx.stack)
   }
 

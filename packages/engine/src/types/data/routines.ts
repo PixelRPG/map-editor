@@ -25,7 +25,7 @@ export function routineError(value: unknown): string | null {
   return actionListErrors(v.actions)[0] ?? null
 }
 
-export function isRoutineDefinition(value: unknown): value is RoutineDefinition {
+function isRoutineDefinition(value: unknown): value is RoutineDefinition {
   return routineError(value) === null
 }
 

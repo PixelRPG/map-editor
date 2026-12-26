@@ -37,12 +37,12 @@ export const TOUCH_SIDE_MARGIN = 24
 export const TOUCH_BOTTOM_MARGIN = 32
 export const TOUCH_BUTTON_GAP = 12
 /** Between the pause button and the edges of its corner, or what the host has in it. */
-export const TOUCH_PAUSE_MARGIN = 8
+const TOUCH_PAUSE_MARGIN = 8
 /**
  * The part of the safe area, from its lower corner, where a thumb summons the
  * stick. A fraction, because the reach of a thumb grows with the device.
  */
-export const STICK_REGION = { width: 0.55, height: 0.45 } as const
+const STICK_REGION = { width: 0.55, height: 0.45 } as const
 
 export interface TouchLayoutRequest {
   /** The drawing surface in device pixels. */

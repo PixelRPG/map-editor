@@ -70,13 +70,6 @@ export function zoomForPixelScale(scale: number, pixelRatio: number): number {
   return scale / ratio
 }
 
-/** The whole `k` a camera zoom amounts to, or `null` when it is fractional. */
-export function pixelScaleOfZoom(zoom: number, pixelRatio: number): number | null {
-  const k = zoom * (pixelRatio > 0 && Number.isFinite(pixelRatio) ? pixelRatio : 1)
-  const whole = Math.round(k)
-  return whole >= 1 && Math.abs(k - whole) < 1e-6 ? whole : null
-}
-
 /**
  * The sizes in-game UI is laid out for, in UI pixels. A tall surface has
  * its own: fitted against the wide one, a phone held upright would get the

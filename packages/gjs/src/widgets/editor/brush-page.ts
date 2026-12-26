@@ -8,7 +8,7 @@ import { gettext as _ } from 'gettext'
 
 import { discardToggles } from '../../utils/discard.ts'
 import { forInput, onInputChanged } from '../../utils/input-kind.ts'
-import { scrollRectToStart } from '../../utils/scroll-into-view.ts'
+import { rememberScroll, scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 import { BrushFinder, type ExampleWord } from './brush-finder.ts'
@@ -206,6 +206,8 @@ export class BrushPage extends Adw.Bin {
   private _found: ReadonlySet<number> = new Set()
   /** The word and tileset the sheet was last scrolled for, so that nothing else moves it. */
   private _scrolledFor = ''
+  /** What leads back to where one was before the search; `null` while there is none. */
+  private _wayBack: (() => void) | null = null
   /** Whether a sheet is loaded at all; the chip row cannot outlive it. */
   private _hasSheet = false
   /** Whether the shelves have a card to show. */
@@ -406,6 +408,7 @@ export class BrushPage extends Adw.Bin {
   openFind(): void {
     this._mode_toggle.set_active_name('tiles')
     if (!this._canFind) return
+    if (!this.isFinding) this._wayBack = rememberScroll(this._sheet)
     this._finder.open()
     this.emit('find-opened')
   }
@@ -476,6 +479,9 @@ export class BrushPage extends Adw.Bin {
 
   /** The first hit right below the field: a phone's keyboard covers the lower half. */
   private _goToFound(what: string): void {
+    // The rows above the sheet are gone while one searches, so it moves even without a word.
+    if (!what && (this._scrolledFor || !this.isFinding)) this._wayBack?.()
+    if (!this.isFinding) this._wayBack = null
     if (what === this._scrolledFor) return
     this._scrolledFor = what
     if (this._found.size === 0) return

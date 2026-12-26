@@ -36,26 +36,3 @@ export interface SpriteDataBase {
    */
   colliders?: ColliderShape[]
 }
-
-/**
- * Type guard to check if an object implements SpriteDataBase interface.
- *
- * @param obj - The object to check
- * @returns True if the object implements SpriteDataBase
- *
- * @example
- * ```typescript
- * if (isSpriteDataBase(obj)) {
- *   console.log('Object has sprite properties:', obj.solid);
- * }
- * ```
- */
-export function isSpriteDataBase(obj: unknown): obj is SpriteDataBase {
-  return (
-    typeof obj === 'object' &&
-    obj !== null &&
-    (typeof (obj as SpriteDataBase).solid === 'boolean' || (obj as SpriteDataBase).solid === undefined) &&
-    ((obj as SpriteDataBase).properties === undefined || typeof (obj as SpriteDataBase).properties === 'object') &&
-    ((obj as SpriteDataBase).colliders === undefined || Array.isArray((obj as SpriteDataBase).colliders))
-  )
-}

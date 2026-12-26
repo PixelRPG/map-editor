@@ -4,13 +4,14 @@ import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
 import { InputSourceComponent } from '../components/input-source.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { WeaponComponent } from '../components/weapon.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { combatSession, findPlayerActor, isInSwing, isInvulnerable, type Swing, swingReach } from '../utils/combat.ts'
+import { combatSession, isInSwing, isInvulnerable, type Swing, swingReach } from '../utils/combat.ts'
+import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 
@@ -63,7 +64,7 @@ export class MeleeAttackSystem extends System {
     if (!scene || !this.hurtboxQuery) return
 
     const session = combatSession(scene)
-    if (!SessionState.get(scene, RuntimeModeComponent)) {
+    if (!isRuntimeModeActive(scene)) {
       // Outside runtime the clock stands still and the button is
       // released, so re-entering Play cannot inherit a half-pressed edge.
       session.attackWasHeld = false

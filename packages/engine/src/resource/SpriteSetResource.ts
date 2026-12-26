@@ -68,23 +68,6 @@ export class SpriteSetResource {
   }
 
   /**
-   * Directory the sprite-set's image paths are resolved against.
-   *
-   * Exposed for the snapshot layer (`captureProjectSnapshot`) so
-   * it can read the on-disk PNG bytes and embed them in the wire
-   * snapshot — a joiner without a local copy of the project needs
-   * the binary asset to render anything.
-   *
-   * `data.image.path` may be a `data:`/`http(s)://`/`file://` URL,
-   * in which case the absolute path doesn't exist on disk and
-   * callers should detect the URL form via `isAbsoluteOrUrl` and
-   * skip the read.
-   */
-  get imageBasePath(): string {
-    return this.basePath
-  }
-
-  /**
    * Loads the images for the sprite set
    */
   private async loadImages(data: SpriteSetData): Promise<Map<string, ImageSource>> {

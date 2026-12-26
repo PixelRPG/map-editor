@@ -22,6 +22,13 @@ export interface RecorderEvents {
 
 /** How long a microphone may take until its first sample. One that is not there never says so. */
 const FIRST_SAMPLE_MS = 3000
+/**
+ * Where there is none, the sound system often hands out samples that are all
+ * exactly zero. A microphone has some noise, unless a filter takes it away
+ * until somebody speaks: so it has this long, or this much when somebody ended it.
+ */
+const NOTHING_AT_ALL_S = 5
+const NOTHING_WHEN_STOPPED_S = 1
 
 /**
  * Holds the microphone open from {@link start} to the first of: {@link stop},
@@ -91,6 +98,7 @@ export class SoundRecorder {
         count = Math.min(most, count + chunk.length)
         const loud = peakOf(chunk)
         peak = Math.max(peak, loud)
+        if (peak === 0 && count >= NOTHING_AT_ALL_S * RECORDING_RATE) break
         this._events.onLevel(levelOf(loud), isHeard(peak), count / RECORDING_RATE)
       }
     } catch (error) {
@@ -101,6 +109,8 @@ export class SoundRecorder {
     }
     if (this._source !== source) return
     this._source = null
-    this._events.onDone(count > 0 ? joined(chunks) : this._isStopped ? 'nothing-heard' : 'no-microphone')
+    if (peak > 0) return this._events.onDone(joined(chunks))
+    const wasShort = this._isStopped && count < NOTHING_WHEN_STOPPED_S * RECORDING_RATE
+    this._events.onDone(wasShort ? 'nothing-heard' : 'no-microphone')
   }
 }

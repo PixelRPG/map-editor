@@ -29,19 +29,15 @@ import {
   TERRAIN_SE,
   TERRAIN_SW,
   TERRAIN_W,
-  findTerrain,
   floorSpriteIdOf,
   isNormalisedTerrainMask,
   normaliseTerrainMask,
   resolveTerrainTile,
-  spriteBelongsToTerrain,
   terrainFootprint,
   terrainFootprintCells,
-  terrainIconSpriteId,
   terrainIndexOf,
   terrainMaskAt,
   terrainMasks,
-  terrainPaintsPaths,
   terrainPreviewSpriteIds,
   terrainSpriteIds,
 } from './terrain.ts'
@@ -242,14 +238,12 @@ export default async () => {
     await it('is one cell when the table has a single tile', async () => {
       const path = terrain({ tiles: { '0': 1, '255': 2 } })
       expect(terrainFootprint(path)).toBe(1)
-      expect(terrainPaintsPaths(path)).toBe(true)
       expect(terrainFootprintCells(path, 3, 4)).toStrictEqual([{ x: 3, y: 4 }])
     })
 
     await it('is 2×2 when it has none, anchored top-left', async () => {
       const patch = terrain({ tiles: { '255': 2 } })
       expect(terrainFootprint(patch)).toBe(2)
-      expect(terrainPaintsPaths(patch)).toBe(false)
       expect(terrainFootprintCells(patch, 3, 4)).toStrictEqual([
         { x: 3, y: 4 },
         { x: 4, y: 4 },
@@ -264,9 +258,6 @@ export default async () => {
 
     await it('counts the variants and the members', async () => {
       expect([...terrainSpriteIds(water)].sort((a, b) => a - b)).toStrictEqual([2, 3, 60, 61])
-      expect(spriteBelongsToTerrain(water, 2)).toBe(true)
-      expect(spriteBelongsToTerrain(water, 60)).toBe(true)
-      expect(spriteBelongsToTerrain(water, 99)).toBe(false)
     })
 
     await it('indexes a whole sprite set by sprite id', async () => {
@@ -286,21 +277,6 @@ export default async () => {
 
     await it('copes with a set that has no terrains', async () => {
       expect(terrainIndexOf({}).size).toBe(0)
-      expect(findTerrain({ terrains: [water] }, 'water')?.name).toBe('T')
-      expect(findTerrain({}, 'water')).toBe(undefined)
-    })
-  })
-
-  await describe('terrainIconSpriteId', async () => {
-    await it('prefers the explicit icon', async () => {
-      expect(terrainIconSpriteId(terrain({ icon: 5, tiles: { '0': 1, '255': 2 } }))).toBe(5)
-    })
-
-    await it('falls back to the single tile, then the centre, then the lowest mask', async () => {
-      expect(terrainIconSpriteId(terrain({ tiles: { '0': 1, '255': 2 } }))).toBe(1)
-      expect(terrainIconSpriteId(terrain({ tiles: { '28': 3, '255': 2 } }))).toBe(2)
-      expect(terrainIconSpriteId(terrain({ tiles: { '28': 3, '31': 4 } }))).toBe(3)
-      expect(terrainIconSpriteId(terrain({}))).toBe(null)
     })
   })
 

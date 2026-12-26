@@ -35,11 +35,11 @@ export interface FlagData {
   scope: FlagScope
 }
 
-export function isFlagKind(value: unknown): value is FlagKind {
+function isFlagKind(value: unknown): value is FlagKind {
   return typeof value === 'string' && (FLAG_KINDS as readonly string[]).includes(value)
 }
 
-export function isFlagScope(value: unknown): value is FlagScope {
+function isFlagScope(value: unknown): value is FlagScope {
   return typeof value === 'string' && (FLAG_SCOPES as readonly string[]).includes(value)
 }
 
@@ -72,7 +72,7 @@ export function flagError(value: unknown): string | null {
   return null
 }
 
-export function isFlagData(value: unknown): value is FlagData {
+function isFlagData(value: unknown): value is FlagData {
   return flagError(value) === null
 }
 

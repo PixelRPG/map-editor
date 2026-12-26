@@ -2,10 +2,10 @@ import { type Entity, type EventEmitter, Logger, type Scene, System, SystemType,
 import { GameSaveStateComponent, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
 import { InventoryComponent } from '../components/inventory.component.ts'
 import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
-import { PlayerComponent } from '../components/player-actor.component.ts'
 import { gearSlot, type ItemDefinition, swingOf } from '../types/data/items.ts'
 import { ITEM_SLOTS, type SlotId } from '../types/data/slots.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { findPlayerActor } from '../utils/player-actor.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -68,10 +68,8 @@ export class EquipmentSystem extends System {
 
   private actingPlayer(playerId: string | undefined): string {
     if (playerId !== undefined) return playerId
-    for (const entity of this.scene?.entities ?? []) {
-      if (entity.has(PlayerComponent)) return entityPlayerId(entity) ?? this.localPlayerId
-    }
-    return this.localPlayerId
+    const hero = this.scene && findPlayerActor(this.scene)
+    return (hero && entityPlayerId(hero)) ?? this.localPlayerId
   }
 
   private refuse(why: string): void {

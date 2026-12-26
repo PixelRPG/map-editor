@@ -126,7 +126,7 @@ export function canConsume(item: Pick<ItemDefinition, 'kind'>): boolean {
   return item.kind !== 'key'
 }
 
-export function isItemKind(value: unknown): value is ItemKind {
+function isItemKind(value: unknown): value is ItemKind {
   return typeof value === 'string' && (ITEM_KINDS as readonly string[]).includes(value)
 }
 

@@ -6,7 +6,7 @@
  */
 export class RunToastQueue {
   private _pending: string[] = []
-  private _shown: { dismiss(): void }[] = []
+  private readonly _shown = new Map<string, { dismiss(): void }>()
 
   constructor(private readonly _show: (message: string) => { dismiss(): void }) {}
 
@@ -26,11 +26,13 @@ export class RunToastQueue {
   /** The run ended: held and shown toasts describe a game that is gone. */
   clear(): void {
     this._pending = []
-    for (const toast of this._shown) toast.dismiss()
-    this._shown = []
+    for (const toast of this._shown.values()) toast.dismiss()
+    this._shown.clear()
   }
 
+  /** Whoever steps on the same door again and again must not have to read it so many times. */
   private _say(message: string): void {
-    this._shown.push(this._show(message))
+    this._shown.get(message)?.dismiss()
+    this._shown.set(message, this._show(message))
   }
 }

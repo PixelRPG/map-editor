@@ -14,7 +14,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  * taps: the name tags of others (950), the border of a fixed picture (990), the
  * touch buttons, the HUD, the text box and the menus (995 and up).
  */
-export const MOOD_Z = zFor('overlay') + 90
+const MOOD_Z = zFor('overlay') + 90
 
 export interface MoodSystemOptions {
   /** The map of this scene as it is now: what somebody edits during a run is seen from the hero's next step on. */

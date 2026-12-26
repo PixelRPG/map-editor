@@ -1,13 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { SpriteSetData } from '../types'
-import {
-  buildSpriteIdMap,
-  isShrunk,
-  iterateSpriteGrid,
-  shownCellSize,
-  spriteSheetSpacingOf,
-} from './sprite-set.utils.ts'
+import { isShrunk, iterateSpriteGrid, shownCellSize, spriteSheetSpacingOf } from './sprite-set.utils.ts'
 
 const fakeSpriteSet = (overrides: Partial<SpriteSetData> = {}): SpriteSetData => ({
   version: '1.0.0',
@@ -29,30 +23,6 @@ const fakeSpriteSet = (overrides: Partial<SpriteSetData> = {}): SpriteSetData =>
 })
 
 export default async () => {
-  await describe('buildSpriteIdMap', async () => {
-    await it('maps each sprite id to its grid position with correct row-major index', async () => {
-      const map = buildSpriteIdMap(fakeSpriteSet())
-      expect(map.get(0)).toStrictEqual({ col: 0, row: 0, index: 0 })
-      expect(map.get(2)).toStrictEqual({ col: 2, row: 0, index: 2 })
-      expect(map.get(3)).toStrictEqual({ col: 0, row: 1, index: 3 })
-      expect(map.get(5)).toStrictEqual({ col: 2, row: 1, index: 5 })
-    })
-
-    await it('returns an empty map for a sprite set with no sprites', async () => {
-      const map = buildSpriteIdMap(fakeSpriteSet({ sprites: [] }))
-      expect(map.size).toBe(0)
-    })
-
-    await it('honors the data.columns value when computing index, not the sprite array length', async () => {
-      const data = fakeSpriteSet({
-        columns: 4,
-        rows: 1,
-        sprites: [{ id: 7, col: 3, row: 0 }],
-      })
-      expect(buildSpriteIdMap(data).get(7)).toStrictEqual({ col: 3, row: 0, index: 3 })
-    })
-  })
-
   await describe('iterateSpriteGrid', async () => {
     await it('yields columns × rows cells in row-major order', async () => {
       const cells = [...iterateSpriteGrid(fakeSpriteSet())]

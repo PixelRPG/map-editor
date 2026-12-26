@@ -12,6 +12,7 @@ import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
 import { putThing, rememberTaken } from '../services/friends-work.ts'
 import { snapshotLayerContent } from '../services/layer-content.service.ts'
+import { placementById } from '../services/map-lookup.ts'
 import { DuplicateLayerCommand, RemoveLayerCommand } from './layer-content.command.ts'
 import { AddLayerCommand, RenameLayerCommand } from './layer-lifecycle.command.ts'
 import { ReorderLayerCommand, SetLayerPlaneCommand } from './layer-order.command.ts'
@@ -55,7 +56,7 @@ function liftWhatIs(scene: MapScene, command: Command): Command | null {
   }
   if (command instanceof PlaceObjectCommand || command instanceof RemoveObjectCommand) {
     const { id } = command.payload.placement
-    const now = scene.mapResource.mapData.objectPlacements?.find((thing) => thing.id === id)
+    const now = placementById(scene.mapResource.mapData, id)
     return as(command, () => putThing(scene, id, now))
   }
   return null

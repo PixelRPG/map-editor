@@ -18,7 +18,7 @@ import { applyPlacementGraphic } from './placement-graphic.ts'
 export const OVERLAYABLE_COMPONENT_TYPES: ReadonlySet<string> = new Set(['actions', 'visual', 'collision'])
 
 /** The part of a state's components the runtime applies; the rest stays inert. */
-export function overlayComponents(state: EntityState): ComponentData[] {
+function overlayComponents(state: EntityState): ComponentData[] {
   return state.components.filter((c) => OVERLAYABLE_COMPONENT_TYPES.has(c.type))
 }
 

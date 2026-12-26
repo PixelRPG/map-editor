@@ -4,7 +4,7 @@ import { describe, expect, it, on } from '@gjsify/unit'
 
 import { characterRole, characterSubtitle } from './cast-detail.ts'
 
-const npc = { kind: 'npc' as const }
+const npc = { isPlayer: false }
 const figure = (...components: { type: string }[]) => ({ components, editorData: { template: 'character' } })
 
 export default async () => {
@@ -23,7 +23,14 @@ export default async () => {
         expect(characterRole(npc, walker)).toBe('Person')
         expect(characterSubtitle(npc, walker)).toBe('Person · Walks around')
         expect(characterSubtitle(npc, figure())).toBe('Person · stands where you put them')
-        expect(characterRole({ kind: 'hero' }, figure())).toBe('Hero')
+      })
+
+      await it('calls only the one that is played the hero, not a drawing that could be', async () => {
+        const drawn = { kind: 'hero' as const, isPlayer: false }
+        expect(characterRole(drawn, figure())).toBe('Person')
+        expect(characterSubtitle(drawn, figure())).toBe('Person · stands where you put them')
+        expect(characterRole({ ...drawn, isPlayer: true }, figure())).toBe('Hero')
+        expect(characterSubtitle({ ...drawn, isPlayer: true }, figure())).toBe('Hero · begins at the start of the map')
       })
     })
   })
