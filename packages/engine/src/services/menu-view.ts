@@ -9,6 +9,7 @@ import {
   menuLayout,
   menuRowRect,
   menuRowsShown,
+  roomyMenuLayout,
 } from './menu-layout.ts'
 import {
   MENU_ARROW_HEIGHT,
@@ -22,6 +23,7 @@ import {
 import { pixelAdvance as advance } from './pixel-font.ts'
 import type { DrawnSkin } from './scene-skin.ts'
 import { coveredUi, type SceneSurface } from './scene-ui.ts'
+import { TITLE_PAGE } from './title-menu.ts'
 import { onRect } from './touch-layout.ts'
 import type { UiRect } from './ui-anchor.ts'
 import type { UiInset } from './ui-inset.ts'
@@ -91,7 +93,8 @@ export function drawMenu(scene: Scene, drawnFor: MenuDrawnFor): DrawnMenu {
       reason: word(disabled),
     })),
   }
-  const layout = menuLayout({ ...surface, reserved: coveredUi(scene) }, words, advance)
+  const lay = page.id === TITLE_PAGE ? roomyMenuLayout : menuLayout
+  const layout = lay({ ...surface, reserved: coveredUi(scene) }, words, advance)
   const { k, list, window } = layout
   const arrow = { x: list.x + ((list.width / k - MENU_ARROW_WIDTH) >> 1) * k, width: MENU_ARROW_WIDTH * k }
   const height = MENU_ARROW_HEIGHT * k

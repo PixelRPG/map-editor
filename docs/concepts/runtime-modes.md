@@ -367,6 +367,8 @@ Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engi
 
 `Engine.openGame()` is how a real run of a game begins: the run is set up like a new game and held still behind a menu page. It is no scene of its own. `TitleStateComponent` on the session singleton says that it is there, `TitleSystem` draws the backdrop and says what begins, `services/title-menu.ts` has the page. Reading the saves and going on from one is `SaveOfferPage` (`services/save-offer.ts`), which the [end of a game](#the-end-of-a-game) shares.
 
+**Its words use the room there is** (`roomyMenuLayout`): where a letter would be small, as on a phone, the page is laid out in the scale of large letters, as long as every row still fits and nothing needs a second line for it.
+
 **Until it is there** the browser's `index.html` shows a page of its own in the colour of the title page, with three squares and the name of the game. It is in the HTML, because `main.js` is the longest wait; there is no bar, because nothing knows how far it is. A game that cannot begin (`gamefailed`: a project that is missing or broken, no map to begin on, `main.js` not there) says so in the same place, in English or German after the browser, with "Try again"; the reason is in the console. These few words are in `index.html` and not in `menu-words.ts`, since they have to be there without the engine. A browser without WebGL needs none: the game is then drawn on a 2D canvas.
 
 **The other maps come after it.** Only the start map is loaded before the title page. `fetchOtherMaps` in `apps/game-browser` gets the rest while nobody waits, so a door needs no network; one that did not come is asked for again at its door.
