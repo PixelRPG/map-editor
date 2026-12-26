@@ -35,6 +35,8 @@ export interface ChunkSlot {
 export class BakedChunksComponent extends Component {
   public readonly dirty: Set<number>[] = Array.from({ length: LOD_LEVELS }, () => new Set<number>())
   public readonly slots: (ChunkSlot | undefined)[][] = Array.from({ length: LOD_LEVELS }, () => [])
+  /** The chunks with live tiles that the last draw showed. */
+  public readonly liveInSight: ChunkSlot[] = []
   /** `performance.now()` of the last draw that showed each level; drives eviction. */
   public readonly lastUsed: number[] = Array.from({ length: LOD_LEVELS }, () => 0)
   /** Reused per-frame ranges, so drawing allocates nothing. */

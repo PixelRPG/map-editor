@@ -15,8 +15,8 @@ import { applyTileColliders } from './tile-collider.ts'
  * Turning parsed {@link MapData} into the Excalibur tile grid.
  *
  * Split out of `MapResource` because it is the load-time half of that
- * class: it runs once, allocates the expensive per-cell `Tile` objects
- * (six figures for the ported worlds), and never runs again. Everything
+ * class: it runs once, asks for a `Tile` per painted cell
+ * (tens of thousands on a large map), and never runs again. Everything
  * else `MapResource` does is a query or a live edit against the result.
  */
 
@@ -36,7 +36,7 @@ export type CollisionProbe = (sprite: SpriteDataMap, plane: LayerPlane) => TileC
  * and its z from {@link zFor}.
  *
  * All three planes are always built, even when the map only has layers
- * on one. The unused tilemaps cost a few KB of empty grid but let
+ * on one. The unused ones cost a few KB, since a tile is made on request, but let
  * `TileEditorSystem` look the plane-matching tilemap up on every click
  * without first checking whether that plane exists.
  *

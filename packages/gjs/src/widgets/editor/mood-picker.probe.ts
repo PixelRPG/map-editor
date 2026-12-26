@@ -134,21 +134,22 @@ export function bakesFor(previews: number): number {
     _source: object
     _mapWidth: number
     _mapHeight: number
-    _bakeTexture(): Gdk.Texture
-    _runBake(): void
+    _bakeTexture(): Generator<void, Gdk.Texture>
+    _runBake(): Generator<void, void>
     _baked: Gdk.Texture | null
   }
   let bakes = 0
   const all = Array.from({ length: previews }, () => {
     const preview = new MapPreview() as unknown as Internals
     Object.assign(preview, { _cacheKeyBase: 'map:/probe:m:1:', _source: {}, _mapWidth: 1, _mapHeight: 1 })
-    preview._bakeTexture = () => {
+    preview._bakeTexture = function* () {
       bakes++
+      yield
       return Gdk.MemoryTexture.new(1, 1, Gdk.MemoryFormat.R8G8B8A8, new GLib.Bytes(new Uint8Array(4)), 4)
     }
     return preview
   })
-  for (const preview of all) preview._runBake()
+  for (const preview of all) for (const _piece of preview._runBake());
   if (all.some((preview) => !preview._baked)) throw new Error('a preview stayed empty')
   return bakes
 }

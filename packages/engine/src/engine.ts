@@ -65,6 +65,7 @@ import type { ViewportInset } from './services/viewport-inset.ts'
 import { type TileContent, whatLiesAt } from './services/what-lies-there.ts'
 import { followUiSkin } from './services/scene-skin.ts'
 import { holdsTouchControl, isOnTouchControl, noteTouch, setTouchHand, watchTouch } from './services/scene-touch.ts'
+import { untilNextPicture } from './services/next-picture.ts'
 import { steadyClock } from './services/frame-steps.ts'
 import { watchKeyTimes } from './services/key-times.ts'
 import { watchGamepads } from './services/gamepads.ts'
@@ -1382,6 +1383,12 @@ export class Engine {
     const scene = this.activeMapScene()
     if (scene) this.seatLocalPlayer(scene, playerId)
     return scene ? writeEquipped(this.events, scene, scene.items, playerId, slot, itemId) : false
+  }
+
+  /** Milliseconds until the map in the editor looks different by itself, see {@link untilNextPicture}. */
+  untilNextPicture(): number {
+    const scene = this.activeMapScene()
+    return scene ? untilNextPicture(scene) : Number.POSITIVE_INFINITY
   }
 
   /** Current runtime-mode state on the active scene (`false` if no scene). */

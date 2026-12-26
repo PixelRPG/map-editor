@@ -6,7 +6,7 @@ import {
   mergeEditorViewFlags,
   readEditorViewFlags,
 } from '../services/editor-view-flags.ts'
-import { applyEditorViewMode } from '../services/editor-view.ts'
+import { applyEditorViewMode, applyThingsView } from '../services/editor-view.ts'
 import { refreshWallOverlayFor } from '../services/wall-overlay.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -54,7 +54,12 @@ export class ViewModeController {
     return readEditorViewFlags(SessionState.get(scene, EditorViewModeComponent))
   }
 
-  /** Merge `partial` over the current flags and re-apply every surface. */
+  /**
+   * Merge `partial` over the current flags and re-apply what they change. A
+   * scene is built the way it looks without any flag, so the first write of
+   * the defaults, which comes with every map, changes nothing: building every
+   * tile anew for it took a sixth of the time a map needs to open.
+   */
   update(partial: Partial<EditorViewFlags>): void {
     const scene = this.activeScene()
     if (!scene) return
@@ -66,7 +71,13 @@ export class ViewModeController {
       new EditorViewModeComponent(next.showGrid, next.dimInactiveLayers, next.objectsVisible, next.showWalls),
     )
     this.configureGridDebug(next.showGrid)
-    applyEditorViewMode(scene)
+    const before = readEditorViewFlags(current)
+    if (next.dimInactiveLayers !== before.dimInactiveLayers) {
+      applyEditorViewMode(scene)
+      return
+    }
+    if (next.objectsVisible !== before.objectsVisible) applyThingsView(scene)
+    if (next.showWalls !== before.showWalls) refreshWallOverlayFor(scene)
   }
 
   /**

@@ -46,9 +46,9 @@ function enableAlpha(widget: CanvasBridge): void {
 }
 
 /**
- * `gl.readPixels` + row flip + PNG encode. Only valid INSIDE a frame
- * (`postdraw`): GTK's GLArea framebuffer is bound only during ::render,
- * and an out-of-frame read returns blanks.
+ * `gl.readPixels` + row flip + PNG encode. Only valid INSIDE a frame, after
+ * the drawing: GTK's GLArea framebuffer is there only during ::render, and an
+ * out-of-frame read returns blanks.
  */
 export function readFramebufferPng(gl: WebGL2RenderingContext): Uint8Array | null {
   const width = gl.drawingBufferWidth
@@ -57,6 +57,8 @@ export function readFramebufferPng(gl: WebGL2RenderingContext): Uint8Array | nul
 
   const rowBytes = width * 4
   const pixels = new Uint8Array(rowBytes * height)
+  // Excalibur leaves the one it draws in bound; what the screen shows is the other.
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
   gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
 
   const pixbuf = GdkPixbuf.Pixbuf.new_from_bytes(

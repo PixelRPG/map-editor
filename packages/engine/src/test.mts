@@ -16,6 +16,7 @@ import { run } from '@gjsify/unit'
 import editHistoriesSuite from './utils/edit-histories.spec.js'
 import stepsOfAMapSuite from './engine/steps-of-a-map.spec.js'
 import thingsInARunSuite from './engine/things-in-a-run.spec.js'
+import viewModeControllerSuite from './engine/view-mode.controller.spec.js'
 import commandHistorySuite from './engine/command-history.spec.js'
 import objectPreviewSuite from './services/object-preview.spec.js'
 import startFlagSuite from './services/start-flag.spec.js'
@@ -69,6 +70,9 @@ import flagOperationsSuite from './sync/flag-operations.spec.js'
 import itemUsagesSuite from './format/item-usages.spec.js'
 import soundUsagesSuite from './format/sound-usages.spec.js'
 import migrateItemsSuite from './format/migrate-items.spec.js'
+import tileGraphicsSuite from './services/tile-graphics.manager.spec.js'
+import planeTileMapSuite from './resource/plane-tile-map.spec.js'
+import nextPictureSuite from './services/next-picture.spec.js'
 import remoteSelectionSuite from './sync/remote-selection.spec.js'
 import projectRecordSuite from './sync/project-record.spec.js'
 import itemOperationsSuite from './sync/item-operations.spec.js'
@@ -358,6 +362,7 @@ import zoomSuite from './utils/zoom.spec.js'
 const PARTS = {
   first: {
     thingsInARunSuite,
+    viewModeControllerSuite,
     editOperationsSuite,
     objectPreviewSuite,
     startFlagSuite,
@@ -481,6 +486,9 @@ const PARTS = {
     blockedTilesSuite,
     tileHolesSuite,
     wallHatchGraphicSuite,
+    nextPictureSuite,
+    planeTileMapSuite,
+    tileGraphicsSuite,
     editFlashSuite,
     assistantPresenceSuite,
     restartInARunSuite,

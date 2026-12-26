@@ -26,14 +26,33 @@ export function isUsed({ maps, things, items }: SheetUsers): boolean {
 }
 
 /** What the editor remembers about a map (`editorData`) shows nothing in the game. */
-function drawsWith({ layers, floor, objectPlacements }: MapData, id: string): boolean {
-  return names([layers, floor, objectPlacements], id)
+const drawnParts = ({ layers, floor, objectPlacements }: MapData) => [layers, floor, objectPlacements]
+
+function drawsWith(map: MapData, id: string): boolean {
+  return names(drawnParts(map), id)
 }
 
-/** How many maps draw with each sheet. */
+/** How many maps draw with each sheet that a map lists. Reads each map once, however many sheets there are. */
 export function countMapsBySheet(maps: readonly MapData[]): Map<string, number> {
-  const ids = new Set(maps.flatMap((map) => map.spriteSets?.map((ref) => ref.id) ?? []))
-  return new Map([...ids].map((id) => [id, maps.filter((map) => drawsWith(map, id)).length]))
+  const counts = new Map(maps.flatMap((map) => map.spriteSets?.map((ref): [string, number] => [ref.id, 0]) ?? []))
+  for (const map of maps) {
+    for (const id of addNamed(drawnParts(map), new Set())) {
+      const count = counts.get(id)
+      if (count !== undefined) counts.set(id, count + 1)
+    }
+  }
+  return counts
+}
+
+/** Add every sheet that is named anywhere in `value` to `found`. */
+function addNamed(value: object, found: Set<string>): Set<string> {
+  // Not `Object.entries`: a pair for each field of ten thousands of cells took most of the time.
+  for (const key of Object.keys(value)) {
+    const inner = (value as Record<string, unknown>)[key]
+    if (typeof inner === 'object' && inner !== null) addNamed(inner, found)
+    else if (key === 'spriteSetId' && typeof inner === 'string') found.add(inner)
+  }
+  return found
 }
 
 function names(value: unknown, id: string): boolean {

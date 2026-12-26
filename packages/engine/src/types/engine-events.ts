@@ -42,6 +42,7 @@ export enum EngineEvent {
   PLACEMENT_MOVE_REQUESTED = 'placement-move-requested',
   PLACEMENT_PUT_BACK_REQUESTED = 'placement-put-back-requested',
   PLACEMENT_GRIP_CHANGED = 'placement-grip-changed',
+  FRIEND_MOVED = 'friend-moved',
   MAP_CURSOR_KEY = 'map-cursor-key',
   ARRIVAL_PICK_REQUESTED = 'arrival-pick-requested',
   ROUND_STOP_REQUESTED = 'round-stop-requested',
@@ -287,6 +288,8 @@ export interface EngineEventMap {
   [EngineEvent.PLACEMENT_PUT_BACK_REQUESTED]: Record<string, never>
   /** What a press of the mouse would do to a thing, or does; the host shows it with the pointer. */
   [EngineEvent.PLACEMENT_GRIP_CHANGED]: { grip: PlacementGrip }
+  /** The pointer, name or selection of somebody else on this map changed, so the picture does. */
+  [EngineEvent.FRIEND_MOVED]: { peerId: string }
   /** A key for the tile cursor of the open map; see `Engine.mapCursor`. */
   [EngineEvent.MAP_CURSOR_KEY]: MapCursorKey
   /**
