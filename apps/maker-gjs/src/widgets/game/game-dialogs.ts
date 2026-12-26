@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { type GameProjectResource, localesToAdd } from '@pixelrpg/engine'
-import { discardWhenClosed, MapPreview, signalsOf } from '@pixelrpg/gjs'
+import { addSearch, discardWhenClosed, MapPreview, type SearchableRow, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { GameRuleRow } from '../../services/game-rules-model.ts'
@@ -59,7 +59,10 @@ export function presentStartMapDialog(
   presentMapDialog(parent, { ...options, title: _('Start map'), description }, onChoose)
 }
 
-/** The project's maps with their pictures; the keyboard is on the current one, so Enter takes it. */
+/**
+ * The project's maps with their pictures, the current one first. The keyboard is
+ * on that one, so Enter takes it, or in the search above a long list.
+ */
 export function presentMapDialog(
   parent: Gtk.Widget,
   options: {
@@ -77,17 +80,21 @@ export function presentMapDialog(
   // Built before the rows so their handlers can close it — the rows go
   // into the group after it is already inside the page, which libadwaita
   // is happy with.
-  const dialog = pickerDialog(title, group)
-  for (const map of options.maps) {
-    const row = pickerRow(map.name, map.id === options.currentMapId)
+  const { dialog, search } = pickerDialog(title, group)
+  const isCurrent = ({ id }: StartMapOption) => id === options.currentMapId
+  const rows: SearchableRow[] = []
+  for (const map of [...options.maps.filter(isCurrent), ...options.maps.filter((one) => !isCurrent(one))]) {
+    const row = pickerRow(map.name, isCurrent(map))
     row.add_prefix(mapThumbnail(map.id, options.projectResource))
     signalsOf(row).connect(row, 'activated', () => {
       dialog.close()
       onChoose(map.id)
     })
     group.add(row)
-    if (map.id === options.currentMapId) dialog.set_focus(row)
+    rows.push({ row, text: map.name })
+    if (isCurrent(map)) dialog.set_focus(row)
   }
+  search(rows, parent)
   dialog.present(parent)
 }
 
@@ -110,7 +117,8 @@ export function presentHeroDialog(
   } else {
     group.set_description(_('The character the player moves around.'))
   }
-  const dialog = pickerDialog(_('Hero'), group)
+  const { dialog, search } = pickerDialog(_('Hero'), group)
+  const rows: SearchableRow[] = []
   for (const character of options.characters) {
     const row = pickerRow(character.name, character.id === options.currentHeroId)
     row.add_prefix(new Gtk.Image({ iconName: 'avatar-default-symbolic', valign: Gtk.Align.CENTER }))
@@ -119,7 +127,9 @@ export function presentHeroDialog(
       onChoose(character.id)
     })
     group.add(row)
+    rows.push({ row, text: character.name })
   }
+  search(rows, parent)
   dialog.present(parent)
 }
 
@@ -135,7 +145,8 @@ export function presentLanguagePicker(
   onChoose: (code: string) => void,
 ): void {
   const group = new Adw.PreferencesGroup({ title: _('Add a language') })
-  const dialog = pickerDialog(_('Add a language'), group)
+  const { dialog, search } = pickerDialog(_('Add a language'), group)
+  const rows: SearchableRow[] = []
   for (const locale of localesToAdd(taken)) {
     const row = pickerRow(locale.endonym, false)
     signalsOf(row).connect(row, 'activated', () => {
@@ -143,7 +154,9 @@ export function presentLanguagePicker(
       onChoose(locale.code)
     })
     group.add(row)
+    rows.push({ row, text: locale.endonym })
   }
+  search(rows, parent)
   dialog.present(parent)
 }
 
@@ -202,15 +215,24 @@ function pickerRow(name: string, current: boolean): Adw.ActionRow {
   return row
 }
 
-/** The shared shell both pickers present: a header bar over one group. */
-function pickerDialog(title: string, group: Adw.PreferencesGroup): Adw.Dialog {
+interface PickerDialog {
+  readonly dialog: Adw.Dialog
+  /** A field above the rows once there are many; call it when they are all in the group. */
+  search(rows: readonly SearchableRow[], opener: Gtk.Widget): void
+}
+
+/** The shared shell all pickers present: a header bar over one group. */
+function pickerDialog(title: string, group: Adw.PreferencesGroup): PickerDialog {
   const page = new Adw.PreferencesPage()
   page.add(group)
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(new Adw.HeaderBar())
   const dialog = new Adw.Dialog({ title, contentWidth: DIALOG_WIDTH, contentHeight: DIALOG_HEIGHT })
   dialog.set_child(view)
-  return discardWhenClosed(dialog)
+  return {
+    dialog: discardWhenClosed(dialog),
+    search: (rows, opener) => void addSearch(dialog, view, page, [{ widget: group, rows }], opener),
+  }
 }
 
 /**
