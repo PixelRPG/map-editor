@@ -444,6 +444,8 @@ Each toast comes with an `UndoOffer`: `undo()`, and `left()`, which reads what t
 
 The Undo of a delete has no clock of its own: it stays while the page is open on which something was deleted. On another page it can be pressed for ten seconds more; after that it waits and is there again on the way back. Deleting a character or thing takes it off every map at once, and in the Library there is no Ctrl+Z, so one look elsewhere must not be the end of it. After the Undo the Library shows who came back; on another page a message says so.
 
+**After a delete nothing else is open.** The page of the next one looks the same and has the same menu in the same place, so a second tap would delete that one as well. On the phone the list is there again, where one sees who is left and picks; beside the list the page says to pick one. Whoever is back by an Undo is open again. The same goes for an entry a friend deletes: whoever was writing would go on in somebody else.
+
 **What was deleted can come back for 30 days**, also after the app was closed: maps, people and things of the Library, picture sheets, items, tasks, scenes, and what the game remembers. Each page has one row ("Deleted maps", "Deleted things", …; `DeletedRow`, `win.deleted`), only while there is something to bring back there, and it opens a list with picture, name, time and "Bring back". All kinds share one store (`DeletedParts`, `services/deleted-parts.ts`).
 
 - **It is the Undo of the toast, later:** the same project ops with the same id, so whatever still names the deleted one finds it again. No new map, thing or sheet gets the id of one that can come back, and no new thing the id of one that stands on a deleted map.

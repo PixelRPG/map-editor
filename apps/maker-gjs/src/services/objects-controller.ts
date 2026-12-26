@@ -160,8 +160,12 @@ export class ObjectsController {
       items: itemChoices({ items, languages, entityLibrary }),
       freeKey: freeKey(this.store.data, this.store.mapDatas()),
     })
-    this.view.setObjects(this._objects(), byPeer)
+    this.view.setObjects(this._objects(), byPeer, this._shown !== this.store.data)
+    this._shown = this.store.data
   }
+
+  /** The project whose things the view shows. */
+  private _shown: GameProjectData | null = null
 
   /** A `data-changed` JSON payload from the components editor → upsert. */
   private _onObjectChanged(json: string): void {

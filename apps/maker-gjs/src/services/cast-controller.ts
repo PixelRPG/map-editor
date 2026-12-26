@@ -5,6 +5,7 @@ import {
   type CharacterDefinition,
   characterToEntity,
   type EntityDefinition,
+  type GameProjectData,
   mergeCharacterIntoEntity,
   type SpriteSetData,
   withoutUnusedPictures,
@@ -188,9 +189,14 @@ export class CastController {
     // animation editor now, sharing the memoised cache).
     this.view.setSheets(sheets)
     // Read again: a name may have changed while the pictures were loading.
-    this.view.setCharacters(listCharacterViewModels(this.store.data), spriteSetsById, byPeer)
+    const { data } = this.store
+    this.view.setCharacters(listCharacterViewModels(data), spriteSetsById, byPeer, this._shown !== data)
+    this._shown = data
     this._events.emit('appearances-changed', { sheets, spriteSetsById })
   }
+
+  /** The project whose characters the view shows. */
+  private _shown: GameProjectData | null = null
 
   /** Wire once into `CastView.bindCallbacks`. */
   readonly callbacks = {
