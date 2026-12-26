@@ -2,7 +2,6 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
-import { signalsOf } from '@pixelrpg/gjs'
 
 import type { CheckupFact, CheckupLink, CheckupRow, CheckupSeverity } from '../../services/game-checkup.model.ts'
 import { nameList } from '../name-list.ts'
