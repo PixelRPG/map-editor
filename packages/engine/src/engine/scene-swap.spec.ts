@@ -216,6 +216,20 @@ export default async function () {
       expect('room' in director.scenes).toBe(false)
     })
 
+    await it('stops hearing fingers and keys for a map nobody is on', async () => {
+      const { host } = createHost({ [ROOT_SCENE_KEY]: fakeScene('root') }, ROOT_SCENE_KEY)
+      const heard: string[] = []
+      const input = {
+        pointers: { detach: () => heard.push('detached') },
+        setEnabled: (on: boolean) => heard.push(`${on}`),
+      }
+      host.scenes['tree-house'] = { input } as never
+
+      retireScene(host, 'tree-house')
+
+      expect(heard).toStrictEqual(['detached', 'false'])
+    })
+
     await it('still unregisters a scene that has no world', async () => {
       const { host, calls } = createHost(
         { [ROOT_SCENE_KEY]: fakeScene('root'), 'tree-house': fakeScene('tree-house') },

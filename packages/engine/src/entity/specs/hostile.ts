@@ -51,6 +51,7 @@ export function buildHostileComponent(data: HostileData): HostileComponent {
 export const hostileSpec: ComponentSpec = {
   type: 'hostile',
   system: 'combat-action',
+  moves: true,
   editor: { label: N_('Enemy'), icon: 'face-angry-symbolic', markerColor: '#dd4444', basic: true },
   // One that cannot be hit is never beaten.
   needs: [{ type: 'hurtbox' }],

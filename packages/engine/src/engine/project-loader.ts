@@ -59,6 +59,8 @@ interface LoaderEventMap {
 export interface MapLoadOptions {
   readonly spawnOverride?: { tileX: number; tileY: number; facing?: Facing }
   readonly keepRuntimeMode?: boolean
+  /** Leave the things of the map to the run that begins next, see `MapSceneOptions.leavesThings`. */
+  readonly leavesThings?: boolean
 }
 
 /** What a scene is built with besides the project. */
@@ -67,6 +69,7 @@ interface SceneStart {
   /** The run is on when the scene appears, and the hero is as the record says. */
   running: boolean
   spawnOverride?: SpawnOverrideComponent
+  leavesThings?: boolean
 }
 
 /** Where a run began. */
@@ -465,6 +468,7 @@ export class ProjectLoader {
     const scene = this.buildScene(mapResource, {
       record: carried ?? undefined,
       running: carryRuntime,
+      leavesThings: options?.leavesThings,
       spawnOverride: spawn && new SpawnOverrideComponent(spawn.tileX, spawn.tileY, spawn.facing),
     })
     if (carryRuntime && SessionState.get(current, PausedComponent)?.byPlayer) pauseRun(scene)
@@ -490,8 +494,8 @@ export class ProjectLoader {
   }
 
   /** A scene that is ready to be shown. A run on the current one hands its zoom on. */
-  private buildScene(mapResource: MapResource, { record, running, spawnOverride }: SceneStart): MapScene {
-    const scene = new MapScene(mapResource, this.host.events, this.sceneOptions(record))
+  private buildScene(mapResource: MapResource, { record, running, spawnOverride, leavesThings }: SceneStart): MapScene {
+    const scene = new MapScene(mapResource, this.host.events, { ...this.sceneOptions(record), leavesThings })
     // `initialize` comes when the hero stands on the new map and before its first frame.
     if (running && record) {
       const registry = effectiveComponentRegistry(this.taken)
@@ -691,7 +695,7 @@ export class ProjectLoader {
     const initialMapId = this.resource?.data.startup.initialMapId
     if (initialMapId) {
       try {
-        await this.loadMap(initialMapId)
+        await this.loadMap(initialMapId, { leavesThings: options?.playsAtOnce })
       } catch (error) {
         // The editor goes on to the map it wants; a game that is played has nothing to show.
         if (!options?.startMapMayFail) {

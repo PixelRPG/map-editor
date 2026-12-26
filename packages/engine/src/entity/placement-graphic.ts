@@ -171,6 +171,27 @@ function markerGraphics(shapes: readonly MarkerShape[], tileWidth: number, tileH
   })
 }
 
+const frames = new WeakMap<MapResource, Rectangle>()
+
+/**
+ * The editor's frame around a thing. All of a map share one: each is a canvas of
+ * its own, and drawing two thousand of them was a quarter of the time it took to
+ * open a large map.
+ */
+function cellFrame(mapResource: MapResource, width: number, height: number): Rectangle {
+  const known = frames.get(mapResource)
+  if (known?.width === width && known.height === height) return known
+  const frame = new Rectangle({
+    width,
+    height,
+    color: Color.Transparent,
+    strokeColor: Color.fromHex(EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR),
+    lineWidth: 1,
+  })
+  frames.set(mapResource, frame)
+  return frame
+}
+
 /** Options for {@link buildPlacementGraphic}. */
 export interface PlacementGraphicOptions {
   /**
@@ -207,16 +228,7 @@ export function buildPlacementGraphic(
   const members: GraphicsGrouping[] = []
   // Editor-only cell frame — omitted in runtime so the player sees no
   // outline around placed objects.
-  if (!options.runtime) {
-    const frame = new Rectangle({
-      width: tileWidth,
-      height: tileHeight,
-      color: Color.Transparent,
-      strokeColor: Color.fromHex(EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR),
-      lineWidth: 1,
-    })
-    members.push({ offset: vec(0, 0), graphic: frame })
-  }
+  if (!options.runtime) members.push({ offset: vec(0, 0), graphic: cellFrame(mapResource, tileWidth, tileHeight) })
 
   const sprite = pictureOf(def.components, mapResource)
   if (sprite && options.runtime) {

@@ -1,6 +1,6 @@
 # Excalibur 1.0 — measured plan
 
-**Status:** active (E0–E2 landed) · last meaningful change 2026-11-16
+**Status:** active (E0–E2 landed) · last meaningful change 2026-12-26
 
 Two questions, answered with numbers rather than impressions:
 
@@ -593,6 +593,47 @@ neighbour never has to follow. Large map with `--chasing` (20 solid hostiles run
 A rebuild takes 2.9 ms instead of 5.1 ms on average. That is about half a millisecond per frame, and it
 does not show in p50 or p95, which differ more from pair to pair than between the builds. The machine
 had other work (load 8 to 13).
+
+### 6.6 A slow phone in the browser
+
+`scripts/bench/play-bench.mjs`: the page of `apps/game-browser` in Chrome with a processor six times
+slower, 360×640 at ratio 2, 20 s of walking. The old and the new page in turns on a shared machine
+(load 7 to 13), four runs before and three after; median (lowest–highest), ms.
+
+| game | what | before | after |
+|---|---|---|---|
+| large | title page to be used | 10,236 (9,418–10,853) | 6,427 (6,157–6,593) |
+| large | "New game" to the first step | 4,500 (4,325–5,251) | 1,323 (1,272–1,336) |
+| large | walking, a frame | 631 (544–680) | 37 (36–39) |
+| large | walking, slowest 5 % | 838 (691–1,105) | 67 (57–93) |
+| large | a text writes itself, a frame | 618 (504–808) | 34 (34–35) |
+| example | title page to be used | 4,090 (3,953–4,459) | 2,696 (2,616–4,892) |
+| example | "New game" to the first step | 1,761 (1,556–2,676) | 526 (516–1,031) |
+| example | walking, work per frame | 13.6 (12.6–14.1) | 7.8 (7.1–13.1) |
+
+A new game from the blank starter, a fight with three enemies and a bag of forty rows held 16.7 ms
+before and after; what differs there is inside the scatter.
+
+**The three largest costs of a step were nobody's.** On the large map `CollisionSystem` took 23 % of the
+time, `MotionSystem` 14 % and `PointerSystem` 11 %, all for 2,000 things that stand still, collide with
+nothing and hear no pointer. A frame longer than 25 ms is cut into steps, so a phone that could not keep
+up had ever more of them to do. `takeOffUnused` (`entity/spawn-placement.ts`) takes those parts off a thing;
+only a thing with a component whose spec says `moves` (`movement`, `hostile`, `hurtbox`) keeps its motion. What is left is Excalibur's look at every
+entity in every step, and the drawing.
+
+**The start** built every thing four times: for an editor nobody saw, for the title page, for that editor
+again and for the run. The first and the third are gone. A picture's definition is looked up by its place
+in the sheet instead of searched for, once per tile. The things of a map in the editor share one frame.
+Laying out the tiles is now most of what is left on the large map.
+
+**Half an hour of doors** (`scripts/bench/play-memory.mjs`): every scene ever shown kept its pointer
+listeners on the canvas, five per door, and wrote each finger down for good. `retireScene` detaches them.
+Heap and page elements stay level after that; three listeners of a small keyboard per door remain
+(TODO.md, "Upstream").
+
+**The maker's test run** got faster with it (`frame-bench.py`, large map, 1280×800, three pairs in turns):
+the update of a `run` frame takes 3.8, 3.7 and 2.5 ms instead of 258, 29 and 51, and p50 is 16.7 ms instead of
+250, 33 and 52. Idle in the editor: update 2 to 3 ms instead of 13 to 16.
 
 ---
 
