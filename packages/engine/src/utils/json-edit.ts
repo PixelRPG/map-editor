@@ -15,10 +15,11 @@ export interface Overruled {
 
 export type OnOverruled = (overruled: Overruled) => void
 
-/** Where in the value we are, and whom to tell. */
+/** Where in the value we are, and whom to tell. `isCareful`: a value somebody changed since stays, see {@link takenBack}. */
 interface Way {
   readonly path: readonly string[]
   readonly tell?: OnOverruled
+  readonly isCareful?: boolean
 }
 
 /**
@@ -52,6 +53,14 @@ export function sameJsonValue(a: unknown, b: unknown): boolean {
  */
 export function editedLike<T>(now: T, from: T, to: T, tell?: OnOverruled): T {
   return edited(now, from, to, { path: [], tell }) as T
+}
+
+/**
+ * {@link editedLike} for an undo or a redo: only what is still as in `from`
+ * becomes as in `to`. What somebody changed since stays, and `kept` hears of it.
+ */
+export function takenBack<T>(now: T, from: T, to: T, kept?: OnOverruled): T {
+  return edited(now, from, to, { path: [], tell: kept, isCareful: true }) as T
 }
 
 /**
@@ -113,8 +122,7 @@ function edited(now: unknown, from: unknown, to: unknown, way: Way): unknown {
   // The first entry of a list makes the list, too.
   const was = from ?? []
   if (Array.isArray(now) && Array.isArray(was) && Array.isArray(to)) return editedArray(now, was, to, way)
-  overrule(now, from, to, way)
-  return to
+  return overrule(now, from, to, way) ? now : to
 }
 
 function editedArray(now: readonly unknown[], from: readonly unknown[], to: readonly unknown[], way: Way): unknown[] {
@@ -128,16 +136,18 @@ function editedArray(now: readonly unknown[], from: readonly unknown[], to: read
     return now.map((item, i) => edited(item, from[i], to[i], below(way, String(i))))
   }
   if (isShort) return joinedLists(now, from, to)
-  overrule(now, from, to, way)
-  return [...to]
+  return [...(overrule(now, from, to, way) ? now : to)]
 }
 
-function below({ path, tell }: Way, key: string): Way {
-  return { path: [...path, key], tell }
+function below(way: Way, key: string): Way {
+  return { ...way, path: [...way.path, key] }
 }
 
-function overrule(now: unknown, from: unknown, to: unknown, { path, tell }: Way): void {
-  if (tell && !sameJsonValue(now, from) && !sameJsonValue(now, to)) tell({ path, was: now, next: to })
+/** Answers whether `now` stays. */
+function overrule(now: unknown, from: unknown, to: unknown, { path, tell, isCareful = false }: Way): boolean {
+  if (sameJsonValue(now, from) || sameJsonValue(now, to)) return false
+  tell?.({ path, was: now, next: to })
+  return isCareful
 }
 
 function editedObject(now: Json, from: Json, to: Json, way: Way): Json {
@@ -145,10 +155,7 @@ function editedObject(now: Json, from: Json, to: Json, way: Way): Json {
   for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
     if (sameJsonValue(from[key], to[key])) continue
     if (to[key] !== undefined) result[key] = edited(now[key], from[key], to[key], below(way, key))
-    else {
-      overrule(now[key], from[key], undefined, below(way, key))
-      delete result[key]
-    }
+    else if (!overrule(now[key], from[key], undefined, below(way, key))) delete result[key]
   }
   return result
 }
@@ -160,9 +167,14 @@ function editedByType(now: readonly Json[], from: readonly Json[], to: readonly 
     const [before, item] = [of(from, after.type), of(now, after.type)]
     if (item) return [edited(item, before, after, below(way, String(after.type))) as Json]
     // Somebody took it away: only a change brings it back, with all it held.
-    return sameJsonValue(before, after) ? [] : [after]
+    if (sameJsonValue(before, after)) return []
+    return before && overrule(undefined, before, after, below(way, String(after.type))) ? [] : [after]
   })
-  return [...wanted, ...now.filter(({ type }) => !of(to, type) && !of(from, type))]
+  const stays = (item: Json) => {
+    const before = of(from, item.type)
+    return !before || (way.isCareful && overrule(item, before, undefined, below(way, String(item.type))))
+  }
+  return [...wanted, ...now.filter((item) => !of(to, item.type) && stays(item))]
 }
 
 /** A longer list counts as one value. */
@@ -182,13 +194,19 @@ function editedList(now: readonly Entry[], from: readonly Entry[], to: readonly 
   for (const item of now) {
     const [before, after] = [of(from, item.id), of(to, item.id)]
     if (before && after) items.set(item.id, edited(item, before, after, below(way, item.id)) as Entry)
-    else if (!before || !sameJsonValue(item, before)) items.set(item.id, item)
+    else if (!before) items.set(item.id, item)
+    else if (!sameJsonValue(item, before)) {
+      if (way.isCareful) overrule(item, before, undefined, below(way, item.id))
+      items.set(item.id, item)
+    }
   }
   const idsOfTo = to.map((item) => {
     const before = of(from, item.id)
     const isNew = !before
     const entry = isNew ? named(item, now, [...from, ...to]) : item
-    if (isNew || (!of(now, item.id) && !sameJsonValue(before, item))) items.set(entry.id, entry)
+    const isMissing = !isNew && !of(now, item.id) && !sameJsonValue(before, item)
+    const isLeftOut = isMissing && way.isCareful && overrule(undefined, before, item, below(way, item.id))
+    if (isNew || (isMissing && !isLeftOut)) items.set(entry.id, entry)
     return entry.id
   })
   const inBoth = (list: readonly Entry[]) => list.filter(({ id }) => of(from, id) && of(to, id)).map(({ id }) => id)

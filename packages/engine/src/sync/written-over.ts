@@ -1,10 +1,12 @@
 /** An edit that somebody made over words they had seen: what it wrote over, and the edit that puts it back. */
 
-import type { Command } from '../commands/types.ts'
+import type { Command, Operation } from '../commands/types.ts'
 import { RenameLayerCommand } from '../commands/layer-lifecycle.command.ts'
 import { PlaceObjectCommand } from '../commands/object-placement.command.ts'
 import { EditZoneCommand } from '../commands/zone.command.ts'
 import { differences, type Overruled } from '../utils/json-edit.ts'
+import { editedThing } from '../utils/placement-edit.ts'
+import { decodeOperation } from './apply-operation.ts'
 import { MAP_RENAME_KIND, type MapName, mapRenamePayload, PROJECT_META_UPDATE_KIND } from './project-operations.ts'
 import type { RecordOp } from './project-record.ts'
 import type { ValueOp } from './project-values.ts'
@@ -83,4 +85,28 @@ export function writtenOverOnMap(command: Command): WrittenOver<Command> | null 
     }
   }
   return null
+}
+
+/**
+ * What `op`, a friend's change of a thing on a map, wrote over of `own`: our
+ * edits that its sender had not seen and that came before it in the host's order.
+ */
+export function overruledOnMap(op: Operation, own: readonly Operation[]): Overruled[] {
+  const theirs = changeOf(op)
+  if (!theirs) return []
+  const mine = own.flatMap((edit) => (edit.mapId === op.mapId ? (changeOf(edit) ?? []) : []))
+  const ours = mine
+    .filter(({ placement }) => placement.id === theirs.placement.id)
+    .reduce((now, { replaced, placement }) => editedThing(now, replaced, placement), theirs.replaced)
+  const lost: Overruled[] = []
+  editedThing(ours, theirs.replaced, theirs.placement, (one) => lost.push(one))
+  return lost
+}
+
+function changeOf(op: Operation) {
+  if (op.kind !== PlaceObjectCommand.KIND) return null
+  const edit = decodeOperation(op)
+  if (!edit || edit.direction === 'revert' || !(edit.command instanceof PlaceObjectCommand)) return null
+  const { placement, replaced } = edit.command.payload
+  return replaced ? { placement, replaced } : null
 }

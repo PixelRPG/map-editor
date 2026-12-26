@@ -538,6 +538,7 @@ export class ProjectStore {
             isWritingOver: () => this.isWritingOver(),
             mapWrittenOver: (mapId, command) => this._mapWrittenOver(mapId, command),
             mapEditLost: (lost) => this._sayRemoved(lost),
+            mapOverruled: (all) => this._sayOverruled(all),
             lastGiver: (send) => this._files.lastGiver(send),
           }
         : null,
@@ -1651,12 +1652,14 @@ export class ProjectStore {
     const all: Overruled[] = []
     return {
       tell: (one: Overruled) => void all.push(one),
-      say: (): boolean => {
-        const notice = overruledNotice(all)
-        if (notice) this._events.emit('notice', notice)
-        return notice !== null
-      },
+      say: (): boolean => this._sayOverruled(all),
     }
+  }
+
+  private _sayOverruled(all: readonly Overruled[]): boolean {
+    const notice = overruledNotice(all)
+    if (notice) this._events.emit('notice', notice)
+    return notice !== null
   }
 
   private _emitRecordChange(data: GameProjectData, op: RecordOp): void {

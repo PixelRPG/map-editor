@@ -328,6 +328,11 @@ export function isStillAt(layers: readonly LayerData[], layerId: string, spot: L
   return (has(spot.below) && now.below === spot.below) || (has(spot.above) && now.above === spot.above)
 }
 
+/** An undo or redo found that the friend had changed the same on the thing. */
+export function tellThingKept(map: MapData, by: Command): void {
+  tell(map, by, 'thing-changed')
+}
+
 /** An undo found that the friend had moved the layer. */
 export function tellMoved(map: MapData, by: Command): void {
   tell(map, by, 'layer-moved')
