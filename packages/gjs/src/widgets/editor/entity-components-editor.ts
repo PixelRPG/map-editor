@@ -54,7 +54,7 @@ import {
 } from './door-lock.model.ts'
 import { sayGone } from './keep-focus.ts'
 import { firstQuestion } from './condition-model.ts'
-import { type Words, wordsByCondition } from './other-words.model.ts'
+import { type Words, withOtherWords } from './other-words.model.ts'
 import { StateCard } from './state-card.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { ShopStockEditor } from './shop-stock-editor.ts'
@@ -717,17 +717,18 @@ export class EntityComponentsEditor extends Adw.Bin {
     const words = this._components[at] as ComponentData & Words
     const list = this._components.find(({ type }) => type === 'actions') ?? defaultComponentData(spec)
     const actions = (list.actions ?? []) as ActionData[]
-    const block = wordsByCondition(words, actions, firstQuestion(this._refOptions))
+    const asked = withOtherWords(words, actions, firstQuestion(this._refOptions))
     // On a map the thing keeps what its library entry has, so there the words are only emptied.
     const left = this._nonRemovableTypes.includes('dialogue') ? [{ ...words, lines: [] }] : []
     this._components.splice(at, 1, ...left)
-    const asking = { ...list, actions: [block, ...actions] }
+    const asking = { ...list, actions: asked }
     const held = this._components.indexOf(list)
     if (held < 0) this._components.push(asking)
     else this._components[held] = asking
     this._rebuild()
     this._emitChange()
-    for (const editor of this._editors.values()) if (editor instanceof EventActionListEditor) editor.showNew(block.id)
+    for (const editor of this._editors.values())
+      if (editor instanceof EventActionListEditor) editor.showNew(asked[0].id)
   }
 
   /**

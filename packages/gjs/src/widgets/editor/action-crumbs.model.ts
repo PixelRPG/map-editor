@@ -73,7 +73,7 @@ const OUTER_LENGTH = 28
 /** The block around this page and the page's own name stay whole unless absurdly long. */
 const NEAR_LENGTH = 120
 
-function clip(text: string, length: number): string {
+export function clip(text: string, length: number): string {
   const chars = [...text.replace(/\s+/g, ' ').trim()]
   return chars.length <= length ? chars.join('') : `${chars.slice(0, length - 1).join('')}${ELLIPSIS}`
 }

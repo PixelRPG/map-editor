@@ -37,6 +37,22 @@ const titled =
   (widget: Gtk.Widget): boolean =>
     widget instanceof Adw.PreferencesRow && widget.title === title
 
+/** The choices of a card's menu that lead into another list. */
+function placesOf(card: Gtk.Widget | null) {
+  const button = card && find<Gtk.MenuButton>(card, (w) => w instanceof Gtk.MenuButton)
+  const menu = button?.menuModel
+  if (!button || !menu) return []
+  return Array.from({ length: menu.get_n_items() }, (_unused, i) => menu.get_item_link(i, 'section'))
+    .flatMap((section) =>
+      Array.from({ length: section?.get_n_items() ?? 0 }, (_unused, i) => ({
+        label: section?.get_item_attribute_value(i, 'label', null)?.unpack() as string,
+        action: section?.get_item_attribute_value(i, 'action', null)?.unpack() as string,
+      })),
+    )
+    .filter(({ action }) => action.startsWith('row.place-'))
+    .map(({ label, action }) => ({ label, run: () => button.activate_action(action, null) }))
+}
+
 /**
  * A thing in a window with a header, whose host sends everything again after
  * an edit, as the Selected page does. The Library keeps quiet: `isQuiet`.
@@ -81,6 +97,7 @@ export function openThing(
   window.present()
 
   const row = <T extends Gtk.Widget = Adw.PreferencesRow>(title: string) => find<T>(editor, titled(title))
+  const card = (title: string) => find<Adw.ExpanderRow>(window.get_visible_dialog() ?? editor, titled(title))
   return {
     types: () => thing.components.map(({ type }) => type),
     actions: () => (thing.components.find(({ type }) => type === 'actions')?.actions ?? []) as ActionData[],
@@ -139,6 +156,23 @@ export function openThing(
       await settle()
       return { words: before, row: row<Adw.ActionRow>(title)?.subtitle }
     },
+    /** What the "⋯" menu of the card `title` offers besides moving and removing, in the page on top where one is open. */
+    places: (title: string) => placesOf(card(title)).map(({ label }) => label),
+    /** Choose one of them. */
+    async put(title: string, label: string) {
+      placesOf(card(title))
+        .find((place) => place.label === label)
+        ?.run()
+      await settle()
+      await settle()
+    },
+    /** Open the page behind the row `title`, and leave it open. */
+    async open(title: string) {
+      row<Adw.ActionRow>(title)?.emit('activated')
+      await settle()
+      await settle()
+    },
+    isPageOpen: () => window.get_visible_dialog() !== null,
     /** Take `title` in the "Add action" chooser that is open. */
     async choose(title: string) {
       const dialog = window.get_visible_dialog()

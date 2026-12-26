@@ -4238,6 +4238,11 @@ msgstr "Lila"
 msgid "Purple leaves"
 msgstr "Violettes Laub"
 
+#. Translators: a heading in the menu of an action, above "Then" and "Otherwise"; %s is like 'If “Bell” is in the bag'.
+#, javascript-format
+msgid "Put into “%s”"
+msgstr "In „%s“ legen"
+
 msgid "Put it further away, so there is time to look around first."
 msgstr "Stell es weiter weg. Dann kann man sich erst einmal umsehen."
 
@@ -5025,6 +5030,9 @@ msgstr "Gegenstand nehmen"
 
 msgid "Take mine"
 msgstr "Meins nehmen"
+
+msgid "Take out of here"
+msgstr "Hier herausnehmen"
 
 msgid "Take the paper away"
 msgstr "Papier wegnehmen"
