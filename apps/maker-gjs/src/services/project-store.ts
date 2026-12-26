@@ -129,7 +129,6 @@ import {
   writtenOverOnMap,
   type Properties,
   type GameSystemSettings,
-  RecordOrder,
   type RecordOp,
   type ResizeMapCommand,
   gameNamed,
@@ -147,7 +146,7 @@ import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
 import { EVERY_TEMPLATE } from './entity-templates.ts'
 import { asPng } from './png-file.ts'
-import { isAboutWords, RecentWords, textsOf } from './recent-words.ts'
+import { isAboutWords } from './recent-words.ts'
 import type { ComponentRefOptions } from '@pixelrpg/gjs'
 import { soundsStillPlayed } from './sound-bank-edit.ts'
 import { SoundPreview } from './sound-preview.ts'
@@ -207,7 +206,6 @@ import {
   broadcastTitle,
   type ProjectOpSender,
   type ProjectSyncSession,
-  type SharedRecord,
 } from './project-store-broadcast.ts'
 import {
   buildRefOptions,
@@ -265,6 +263,7 @@ import {
   withImagePath,
 } from './project-store-sprite-sets.ts'
 import { SheetEdits } from './sheet-edits.ts'
+import { SessionLines } from './session-lines.ts'
 import { SharedFiles } from './shared-files.ts'
 import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
 import { namesFollowLanguage, speakersFollow } from './text-places.ts'
@@ -335,21 +334,18 @@ export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
  */
 export class ProjectStore {
   private _project: LoadedProject | null = null
-  /**
-   * Active collab session, when one is live. Set by the host window on
-   * session start/stop. While set, every local mutation also broadcasts
-   * the matching `__project/*` op so peers stay in sync; inbound ops
-   * arrive via the sinks registered in {@link setCollabSession}. Null in
-   * solo editing (the common case) — then mutations only persist locally.
-   */
-  private _session: ProjectSyncSession | null = null
   private readonly _events = new TypedEmitter<ProjectStoreEvents>()
 
   /** Every edit of a sheet that is there. Which sheets there are is decided here. */
   readonly sheets: SheetEdits
   private readonly _files: SharedFiles
+  private readonly _lines: SessionLines
 
   constructor(private readonly io: ProjectStoreIo = DEFAULT_PROJECT_STORE_IO) {
+    this._lines = new SessionLines({
+      data: () => this.data,
+      isWritingOver: () => this.isWritingOver(),
+    })
     this._files = new SharedFiles({
       io: () => this.io,
       resource: () => this.resource,
@@ -373,6 +369,16 @@ export class ProjectStore {
       },
       this._events,
     )
+  }
+
+  /** Active collab session, `null` in solo editing. Set by the host window, see {@link setCollabSession}. */
+  private get _session(): ProjectSyncSession | null {
+    return this._lines.session
+  }
+
+  /** The way out for every `__project/*` edit, `null` without a session: then mutations only persist locally. */
+  private get _out(): ProjectOpSender | null {
+    return this._lines.out
   }
 
   /** Subscribe to a store event. Returns an unsubscribe closure. */
@@ -411,7 +417,7 @@ export class ProjectStore {
    */
   setProject(project: LoadedProject | null): void {
     this._project = project
-    for (const order of this._orders.values()) order.open(this.data, this._session?.recordStart)
+    this._lines.open()
     this._files.open()
     this._unsaved = null
     this._deletedSheets.clear()
@@ -439,25 +445,9 @@ export class ProjectStore {
    */
   setCollabSession(session: ProjectSyncSession | null): void {
     if (session !== this._session) {
-      this._session = session
-      this._orders.clear()
-      // Now: it keeps the game as the host has it, without what is done here from now on.
-      if (session?.isGuest) this._order()
+      this._lines.attach(session)
     }
     this._refreshSessionSinks()
-  }
-
-  /** By line: a host counts with every guest on its own. */
-  private readonly _orders = new Map<string, RecordOrder>()
-
-  private _order(from = ''): RecordOrder {
-    const line = this._session?.isGuest ? '' : from
-    const known = this._orders.get(line)
-    if (known) return known
-    const order = new RecordOrder(this._session?.isGuest ?? false)
-    order.open(this.data, this._session?.recordStart)
-    this._orders.set(line, order)
-    return order
   }
 
   /**
@@ -470,34 +460,6 @@ export class ProjectStore {
 
   /** Whether what is being stored now was typed over words of the friend. The window knows, it has the fields. */
   isWritingOver: () => boolean = () => false
-  /** What was written here lately: only of these words it is news that they are gone. */
-  private readonly _written = new RecentWords()
-
-  /** The way out for every `__project/*` edit: past {@link _order}, which counts them. `null` without a session. */
-  private get _out(): ProjectOpSender | null {
-    const session = this._session
-    if (!session) return null
-    return {
-      sendProjectOp: (build) =>
-        session.sendProjectOp((stamp) => {
-          const op = this._order(stamp.to).sent(build(stamp))
-          if (isRecordOp(op) || isValueOp(op)) this._written.add(textsOf(writtenOver(op)?.changes, op.payload))
-          return this.isWritingOver() ? { ...op, over: true } : op
-        }),
-    }
-  }
-
-  /** Host only: what came by the line `from` is in our game now, and the other guests get it in this place of the order. */
-  private _passOn(op: ProjectOp, from: string | undefined): void {
-    if (from === undefined) return
-    this._session?.passOn?.(from, ({ peerId, seq, to = '', by }) => {
-      const knew = this._order(from).firstUnseen(op, to)
-      const { knew: _, ...edit } = op
-      const passed = { ...edit, peerId, seq, by: by ?? op.peerId, ...(knew === undefined ? {} : { knew }) } as ProjectOp
-      return this._order(to).sent(passed, { line: from, seq: op.seq })
-    })
-  }
-
   /**
    * Register (or clear) the inbound project-op sinks on the active
    * session. Sinks are registered ONLY once a project is present so the
@@ -518,7 +480,11 @@ export class ProjectStore {
             mapCreate: (payload) => this.applyRemoteMapCreate(payload),
             skinPicture: (payload) => this.applyRemoteSkinPicture(payload),
             closedMaps: this._closedMaps(this._project.resource),
-            projectRecord: this._sharedRecord(this._project.resource.data),
+            projectRecord: this._lines.sharedRecord(this._project.resource.data, {
+              valueNow: (ref) => this._valueNow(ref),
+              isLoading: () => this._sheetsLoading.size > 0 || this._mapsLoading.size > 0,
+              gone: (line) => this._files.gone(line),
+            }),
             isWritingOver: () => this.isWritingOver(),
             mapWrittenOver: (mapId, command) => this._mapWrittenOver(mapId, command),
             mapEditLost: (lost) => this._sayRemoved(lost),
@@ -526,23 +492,6 @@ export class ProjectStore {
         : null,
     )
     if (this._session.isGuest) this._files.want(this._files.named().keys())
-  }
-
-  private _sharedRecord(data: GameProjectData): SharedRecord {
-    const [sheets, maps] = [this._sheetsLoading, this._mapsLoading]
-    return {
-      digest: (line) => this._order(line).digest(data, (ref) => this._valueNow(ref)),
-      counts: (line) => this._order(line).counts,
-      get isLoading() {
-        return sheets.size > 0 || maps.size > 0
-      },
-      shared: (line) => this._order(line).shared(),
-      confirm: (seen, line) => this._order(line).confirm(seen),
-      gone: (line) => {
-        this._orders.delete(line)
-        this._files.gone(line)
-      },
-    }
   }
 
   private _closedMaps(resource: GameProjectResource) {
@@ -1525,17 +1474,17 @@ export class ProjectStore {
     } else if (isValueOp(op)) {
       this._applyRemoteValue(op, from)
     } else if (op.kind === SPRITESET_REMOVE_KIND) {
-      if (this._applyRemoteSpriteSetRemove(op.payload.spriteSetId)) this._passOn(op, from)
+      if (this._applyRemoteSpriteSetRemove(op.payload.spriteSetId)) this._lines.passOn(op, from)
     } else if (op.kind === MAP_EDITOR_DATA_KIND) {
       this._applyRemoteMapEditorData(op.payload)
-      this._passOn(op, from)
+      this._lines.passOn(op, from)
     } else if (op.kind === FILE_WANTED_KIND) {
       this._files.give(op, from)
     } else if (op.kind === FILE_PART_KIND) {
       this._files.take(op, from)
     } else if (op.kind === MAP_REMOVE_KIND) {
-      const renamed = this._order(from).renamedUnder(op)
-      const isRemoved = this._applyMapRemoval(op.payload.mapId, true, () => this._passOn(op, from))
+      const renamed = this._lines.order(from).renamedUnder(op)
+      const isRemoved = this._applyMapRemoval(op.payload.mapId, true, () => this._lines.passOn(op, from))
       if (isRemoved && renamed) this._sayRemoved(renamed)
     }
   }
@@ -1546,9 +1495,9 @@ export class ProjectStore {
     const soundsBefore = this.sounds()
     const taken = op.kind === SOUNDS_SET_KIND ? this._files.theirSoundsSet(op) : op
     const lost = this._lost()
-    const order = this._order(from)
+    const order = this._lines.order(from)
     const isChanged = order.receive(data, taken, lost.tell)
-    this._passOn(op, from)
+    this._lines.passOn(op, from)
     if (!isChanged) return
     this._persistProject()
     this._emitRecordChange(data, op)
@@ -1655,9 +1604,9 @@ export class ProjectStore {
     }
     const now = this._valueNow(ref)
     const lost = this._lost()
-    const order = this._order(from)
+    const order = this._lines.order(from)
     const edited = order.receiveValue(now, this._files.theirValue(op), lost.tell)
-    this._passOn(op, from)
+    this._lines.passOn(op, from)
     const next = ref.what === 'map-sheets' ? this._withoutDeleted(edited, now) : edited
     if (isSameValue(now, next)) return
     const oldPicture = op.kind === SPRITESET_UPDATE_KIND ? this.sheets.takeTheirPictures(op.payload, now, next) : null
@@ -1716,7 +1665,7 @@ export class ProjectStore {
         : over.back
     this._sayWrittenOver(
       over.changes,
-      (words) => this._written.has(words),
+      (words) => this._lines.hasWritten(words),
       () => this._takeBack(back),
     )
   }
