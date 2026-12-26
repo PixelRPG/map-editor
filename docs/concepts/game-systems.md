@@ -434,6 +434,10 @@ person who becomes an enemy can be beaten like a new one, in one step with one U
   comes to hurt the hero, and their words say so in the editor. One who stands or walks a round still talks.
 - **Nobody hits while the player reads**, answers, shops, looks at a menu or watches a scene, nor for 0.8 seconds after it; a chaser waits where it is
   ([`action-sequencer.md`](action-sequencer.md)).
+- **Words and actions bring what sets them off.** `dialogue`, `actions`, `shop` and `inn` need a `trigger` (the action button), `item` and `teleport` one that
+  waits for a step, and on an enemy it waits for the defeat. The page names what came along. The hero gets none: nobody presses the button at themselves.
+  For things made before, `missingTrigger` says what is missing. Their page and the Checkup offer to mend it (`services/silent-things.ts` in the maker). Only the
+  trigger of a thing starts its lists; routines, items and tasks are no things. "Never" was chosen, and a trigger in one of the states is enough.
 - **Older games** may have an enemy that lacks these parts. The Checkup names it and gives it what is missing
   (`services/half-enemies.ts` in the maker). One that is an enemy on its map only is named with the way to it.
 

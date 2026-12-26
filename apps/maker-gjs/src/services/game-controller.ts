@@ -48,6 +48,7 @@ import { mendOldBridges, oldBridges } from './old-bridges.ts'
 import { starterOf } from './starter-names.ts'
 import { seenAtTheStart } from './seen-at-the-start.ts'
 import { halfEnemies, mendEnemies } from './half-enemies.ts'
+import { mendSilent, silentThings } from './silent-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
@@ -146,6 +147,7 @@ export interface CreditRemoveHost {
   /** The enemies without a picture have one now; `undo` takes it back. */
   reportSeen(kind: UnseenKind, offer: UndoOffer): void
   reportMended(offer: UndoOffer): void
+  reportStarted(offer: UndoOffer): void
   /** One can walk over the bridges now. */
   reportBridgesOpen(offer: UndoOffer): void
   /** The sheet a picture is on could not be copied. */
@@ -199,6 +201,10 @@ export class GameController {
       mendEnemies: () => {
         const offer = mendEnemies(this.store)
         if (offer) host.reportMended(offer)
+      },
+      mendSilent: () => {
+        const offer = mendSilent(this.store, this.store.mapDatas())
+        if (offer) host.reportStarted(offer)
       },
       mendOldBridges: () => {
         const offer = mendOldBridges(this.store, starterOf)
@@ -556,6 +562,7 @@ export class GameController {
         heroCannotFight: heroCannotFight(data),
         oldBridges: oldBridges(resource.spriteSets, maps, starterOf).length > 0,
         halfEnemies: halfEnemies(data, maps),
+        silentThings: silentThings(data, maps),
         goldInVain: goldInVain(users),
         seenAtTheStart: seenAtTheStart(data, maps),
         systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),

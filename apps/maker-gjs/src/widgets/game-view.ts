@@ -177,6 +177,8 @@ export interface GameViewCallbacks {
   /** Give the hero what a fight needs; the window shows a toast with Undo. */
   giveHeroKit: () => void
   mendEnemies: () => void
+  /** Let the hero start those whose words and actions nothing starts; the window shows a toast with Undo. */
+  mendSilent: () => void
   /** Let the hero walk over the bridges of an older game; the window shows a toast with Undo. */
   mendOldBridges: () => void
   /** Give a picture to all who have none; the window shows a toast with Undo. */
@@ -709,6 +711,8 @@ export class GameView extends ResponsiveEditorView {
         return { title: _('Fix'), press: () => this._callbacks?.mendOldBridges() }
       case 'half-enemy':
         return { title: _('Fix'), press: () => this._callbacks?.mendEnemies() }
+      case 'silent':
+        return { title: _('Fix'), press: () => this._callbacks?.mendSilent() }
       case 'system-off':
         return {
           title: _('Turn on “%s”').replace('%s', () => _(fact.label)),

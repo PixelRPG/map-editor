@@ -2557,6 +2557,9 @@ msgstr ""
 msgid "In the World"
 msgstr ""
 
+msgid "In the game nothing would happen."
+msgstr ""
+
 msgid "Initial facing"
 msgstr ""
 
@@ -3579,6 +3582,20 @@ msgstr ""
 msgid "Nothing selected"
 msgstr ""
 
+#. Translators: a thing has words or actions, but nothing in the game ever starts them.
+msgid "Nothing sets this off yet"
+msgstr ""
+
+#, javascript-format
+msgid "Nothing sets “%s” and %d more off"
+msgid_plural "Nothing sets “%s” and %d more off"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "Nothing sets “%s” off"
+msgstr ""
+
 msgid "Nothing uses it yet"
 msgstr ""
 
@@ -3606,6 +3623,9 @@ msgid "Now hide “%s”"
 msgstr ""
 
 msgid "Now your hero can beat them."
+msgstr ""
+
+msgid "Now your hero can start it."
 msgstr ""
 
 msgid "Now your hero can walk over them."
@@ -4188,6 +4208,9 @@ msgid "Press Play to try your game"
 msgstr ""
 
 msgid "Press X to hit"
+msgstr ""
+
+msgid "Press “Fix” on its page."
 msgstr ""
 
 msgid "Pressed button"
@@ -5403,6 +5426,9 @@ msgstr ""
 msgid "There is nothing to point at yet."
 msgstr ""
 
+msgid "There is something to say or to do, but in the game it never happens."
+msgstr ""
+
 msgid "These are single tiles again"
 msgstr ""
 
@@ -5443,6 +5469,11 @@ msgid "Things are what your hero finds"
 msgstr ""
 
 msgid "This app does not know this action"
+msgstr ""
+
+#. Translators: said above an ability that was just added; %s are others it needs, like “When it happens”.
+#, javascript-format
+msgid "This came along: %s"
 msgstr ""
 
 msgid "This computer cannot store a recording. You can take a sound from a file."

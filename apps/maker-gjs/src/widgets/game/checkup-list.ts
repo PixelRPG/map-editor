@@ -153,6 +153,23 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: `${_('On the map “%s”.').replace('%s', () => fact.mapName)} ${how}`,
       }
     }
+    case 'silent':
+      return {
+        title:
+          fact.others === 0
+            ? _('Nothing sets “%s” off').replace('%s', () => fact.name)
+            : ngettext('Nothing sets “%s” and %d more off', 'Nothing sets “%s” and %d more off', fact.others)
+                .replace('%d', String(fact.others))
+                .replace('%s', () => fact.name),
+        subtitle: _('There is something to say or to do, but in the game it never happens.'),
+      }
+    case 'silent-here': {
+      const how = _('Press “Fix” on its page.')
+      return {
+        title: _('Nothing sets “%s” off').replace('%s', () => fact.name),
+        subtitle: `${_('On the map “%s”.').replace('%s', () => fact.mapName)} ${how}`,
+      }
+    }
     case 'seen-at-start': {
       const { name, mapName, others } = fact
       return {

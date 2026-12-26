@@ -198,6 +198,7 @@ export class CastDetailPane extends Adw.Bin {
     this._preview.setCharacter(character, spriteSet)
     this._detail_name.set_label(character.name)
     this._detail_player_badge.set_visible(character.isPlayer === true)
+    this._advancedEditor.setIsHero(character.isPlayer === true)
     this._detail_subtitle.set_label(characterSubtitle(character, content.entity))
     this._inspector.setCharacter(character)
     this._inspector.setSheets(sheets, character.spriteSetId)

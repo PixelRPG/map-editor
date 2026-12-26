@@ -18,6 +18,8 @@ import {
   withAbility,
   withoutAbility,
   isPerson,
+  missingNeeds,
+  missingTrigger,
   type Named,
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
@@ -83,6 +85,9 @@ const THEN_ROW = 'then-actions'
 
 /** The key of the button that locks a door. */
 const LOCK_ROW = 'lock'
+
+/** The key of the row that says that nothing sets this thing off, and mends it. */
+const START_ROW = 'start'
 
 /**
  * The bespoke editors, one factory per key `bespoke-editors.model.ts`
@@ -192,6 +197,10 @@ export class EntityComponentsEditor extends Adw.Bin {
    * project — the storybook, and any consumer outside this repo.
    */
   private _registry: ComponentSpecRegistry = BUILT_IN_COMPONENT_SPECS
+  /** The hero, whom nobody sets off: a trigger would let them talk to themselves. */
+  private _isHero = false
+  /** The ability that was added last, and what came along with it. */
+  private _cameAlong: { readonly type: string; readonly labels: readonly string[] } | null = null
   /** Suppresses `entity-changed` while the host populates. */
   private _silent = false
 
@@ -271,6 +280,13 @@ export class EntityComponentsEditor extends Adw.Bin {
     if (!same) this._rebuild()
   }
 
+  /** Whether the thing shown next is the hero; told before {@link setEntity}. */
+  setIsHero(isHero: boolean): void {
+    if (isHero === this._isHero) return
+    this._isHero = isHero
+    this._rebuild()
+  }
+
   /** Component types a host edits elsewhere; see `_excludedTypes`. */
   setExcludedTypes(types: readonly string[]): void {
     this._excludedTypes = [...types]
@@ -338,6 +354,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       for (const widget of this._rendered) discard(this._box, widget)
       this._drawn.clear()
       this._rendered = []
+      this._cameAlong = null
     }
     this._id = def.id
     this._name = def.name
@@ -398,6 +415,7 @@ export class EntityComponentsEditor extends Adw.Bin {
         this._keep(LOCK_ROW, before.get(LOCK_ROW) ?? { widget: this._buildLockRow(), place: { index: -1 } })
       }
     }
+    this._keepStartRow(before)
     // A hidden way does nothing but lead somewhere until it is locked.
     if (this._mayAddActions() && isDoor(this._lockable())) {
       this._keep(LOCK_ROW, before.get(LOCK_ROW) ?? { widget: this._buildLockRow(), place: { index: -1 } })
@@ -408,6 +426,40 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._refreshAddRow()
     this._refreshActionLists()
     this._silent = false
+  }
+
+  /** What would set this thing off, when nothing does. */
+  private _missingTrigger(): ComponentData | null {
+    if (this._isHero || !this._offeredRegistry().trigger) return null
+    return missingTrigger({ components: this._components, states: this._states }, this._registry)
+  }
+
+  private _keepStartRow(before: ReadonlyMap<string, DrawnRow>): void {
+    if (!this._missingTrigger()) return
+    this._keep(START_ROW, before.get(START_ROW) ?? { widget: this._buildStartRow(), place: { index: -1 } })
+  }
+
+  private _buildStartRow(): Gtk.Widget {
+    const row = new Adw.ActionRow({
+      // Translators: a thing has words or actions, but nothing in the game ever starts them.
+      title: _('Nothing sets this off yet'),
+      subtitle: _('In the game nothing would happen.'),
+      titleLines: 0,
+      subtitleLines: 0,
+    })
+    row.add_prefix(new Gtk.Image({ iconName: 'dialog-warning-symbolic', valign: Gtk.Align.CENTER }))
+    const fix = new Gtk.Button({ label: _('Fix'), valign: Gtk.Align.CENTER })
+    fix.connect('clicked', () => {
+      const trigger = this._missingTrigger()
+      if (!trigger) return
+      this._components = [...this._components, trigger]
+      this._rebuild()
+      this._emitChange()
+    })
+    row.add_suffix(fix)
+    const group = new Adw.PreferencesGroup()
+    group.add(row)
+    return group
   }
 
   private _mayAddActions(): boolean {
@@ -602,6 +654,20 @@ export class EntityComponentsEditor extends Adw.Bin {
         this._tellWhenSilent(editor)
       }
     }
+    this._tellWhatCameAlong()
+  }
+
+  /** What was added beside it stands far below, so it is said where one looks. */
+  private _tellWhatCameAlong(): void {
+    const added = this._cameAlong
+    // Words and actions have just said their own; nobody else says anything here.
+    for (const [index, editor] of this._editors) {
+      if (!['dialogue', 'actions'].includes(this._components[index]?.type)) editor.set_description(null)
+    }
+    if (!added?.labels.length) return
+    const editor = this._editors.get(this._components.findIndex(({ type }) => type === added.type))
+    // Translators: said above an ability that was just added; %s are others it needs, like “When it happens”.
+    editor?.set_description(_('This came along: %s').replace('%s', added.labels.join(', ')))
   }
 
   /** Whether a question put into the action list follows the words of this thing: the list of an enemy waits for its defeat. */
@@ -614,7 +680,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     const spec = this._registry.actions
     if (!spec) return
     if (!this._components.some(({ type }) => type === 'actions')) {
-      this._components.push(defaultComponentData(spec))
+      this._components = this._with(spec)
       this._rebuild()
     }
     // Its change is the one the host hears of, new list and all.
@@ -794,7 +860,11 @@ export class EntityComponentsEditor extends Adw.Bin {
   }
 
   private _removeComponent(index: number): void {
-    this._components = withoutAbility(this._components, index, this._registry, this._nonRemovableTypes)
+    this._cameAlong = null
+    // A state may still need what the thing itself no longer does.
+    const inStates = (this._states ?? []).flatMap(({ components }) => components)
+    const kept = [...this._nonRemovableTypes, ...missingNeeds(inStates, this._registry).map(({ type }) => type)]
+    this._components = withoutAbility(this._components, index, this._registry, kept)
     this._rebuild()
     this._emitChange()
   }
@@ -823,9 +893,17 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   /** One step for the host, whatever the ability brings along. */
   private _addComponent(spec: ComponentSpec): void {
-    this._components = withAbility(this._components, spec, this._registry)
+    const before = this._components.length
+    this._components = this._with(spec)
+    const came = this._components.slice(before + 1).filter(({ type }) => this._offeredRegistry()[type])
+    this._cameAlong = { type: spec.type, labels: came.map(({ type }) => _(this._registry[type].editor.label)) }
     this._rebuild()
     this._emitChange()
+  }
+
+  private _with(spec: ComponentSpec): ComponentData[] {
+    const { trigger, ...others } = this._registry
+    return withAbility(this._components, spec, this._isHero || !trigger ? others : this._registry)
   }
 
   private _emitChange(): void {
