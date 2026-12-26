@@ -122,6 +122,16 @@ export default async () => {
       }
     })
 
+    await it('lists both keys of back, each with what it does', async () => {
+      const keysFor = (title: string) =>
+        SHORTCUT_SECTIONS.flatMap(({ items }) => [...items]).flatMap((row) =>
+          row.title === title ? [keysOf(row)] : [],
+        )
+      const listed = [keysFor('Let go of a thing or a tool, or stop playing'), keysFor('Back')].flat()
+      const bound = WINDOW_SHORTCUTS.find(([action]) => action === 'win.back')?.[1]
+      expect(listed).toStrictEqual([...(bound ?? [])])
+    })
+
     await it('has no duplicate row across sections', async () => {
       const rows = SHORTCUT_SECTIONS.flatMap((section) => section.items.map((item) => item.title))
       expect(new Set(rows).size).toBe(rows.length)

@@ -1294,6 +1294,7 @@ msgstr "Herbstlaub"
 msgid "Axe axes"
 msgstr "Axt Äxte Beil"
 
+#. One action, two keys that differ: Escape never leaves a map (`resolveBackStep`).
 msgid "Back"
 msgstr "Zurück"
 
@@ -3358,6 +3359,9 @@ msgstr "Tür unverändert gelassen"
 
 msgid "Less than a minute"
 msgstr "Unter einer Minute"
+
+msgid "Let go of a thing or a tool, or stop playing"
+msgstr "Ding oder Werkzeug loslassen oder das Spielen beenden"
 
 #. Translators: a button below what a thing says; it adds a list of actions that run after the words.
 msgid "Let something happen after that"
