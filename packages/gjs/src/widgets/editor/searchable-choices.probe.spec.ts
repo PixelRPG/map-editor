@@ -1,6 +1,7 @@
 /** The search field of a long chooser, on the "Add action" one. Needs GTK and a display. */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { ACTION_TYPES } from '@pixelrpg/engine'
 
 /** GJS is the only target with GTK; the node target stubs `gi://` and must never evaluate the widget. */
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
@@ -17,7 +18,7 @@ export default async () => {
     await it('starts with what is used most and finds the rest by any word for it', async () => {
       const chooser = probe.openActionChooser(false)
       expect(chooser.headings()[0]).toBe('Often used')
-      expect(chooser.rows().length).toBe(24)
+      expect(chooser.rows().length).toBe(ACTION_TYPES.length)
       chooser.type('DOOR')
       expect(chooser.rows()).toStrictEqual(['Go to another place'])
       expect(chooser.headings()).toStrictEqual(['Often used'])
@@ -25,7 +26,7 @@ export default async () => {
       expect(chooser.rows()).toStrictEqual([])
       expect(chooser.headings()).toStrictEqual(['Nothing found'])
       chooser.type('')
-      expect(chooser.rows().length).toBe(24)
+      expect(chooser.rows().length).toBe(ACTION_TYPES.length)
       chooser.close()
     })
 
