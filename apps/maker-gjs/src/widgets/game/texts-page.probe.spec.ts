@@ -71,6 +71,34 @@ export default async () => {
       })
     })
 
+    await it('Tab walks from field to field, and Shift+Tab back', async () => {
+      await opened((texts) => {
+        texts.focus(0)
+        texts.type(0, 'Hallo')
+        expect([texts.tab(), texts.tab(), texts.tab()]).toStrictEqual([1, 2, 3])
+        expect(texts.lineOf('keeper', 0)).toStrictEqual({ en: 'Hello', de: 'Hallo' })
+        // The first row has an Undo by now, which is no stop either.
+        expect([texts.tab(1), texts.tab(1), texts.tab(1)]).toStrictEqual([2, 1, 0])
+      })
+    })
+
+    await it('leaves Ctrl+Tab to GTK, which stops at the headings too', async () => {
+      await opened((texts) => {
+        // Where GTK goes from there needs a drawn page.
+        expect([texts.takesTab(1), texts.takesTab(1, 1), texts.takesTab(1, 4)]).toStrictEqual([true, true, false])
+        expect(texts.takesTab(3)).toBe(false)
+        expect(texts.headings()).toStrictEqual([true, true, true])
+      })
+    })
+
+    await it('Tab reaches the rows that are not built yet', async () => {
+      await opened((texts) => {
+        texts.focus(0)
+        const walked = Array.from({ length: 40 }, () => texts.tab())
+        expect(walked).toStrictEqual(walked.map((_, at) => at + 1))
+      }, 60)
+    })
+
     await it('goes to the next one that is still missing, and to the first after the last', async () => {
       await opened((texts) => {
         texts.type(1, 'Lang')
@@ -103,6 +131,7 @@ export default async () => {
         texts.type(0, 'Hallo')
         texts.page.discard()
         texts.settle()
+        texts.goOffScreen()
         expect(texts.written).toStrictEqual([])
         expect(texts.isOpen()).toBe(false)
       })

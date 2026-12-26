@@ -1,6 +1,4 @@
-import { N_ } from '@pixelrpg/engine'
-
-import { PEER_COLOURS } from './collab-peer-colour.ts'
+import { N_, PEER_COLOURS } from '@pixelrpg/engine'
 
 /**
  * The identity a user hands to everyone else in a session: the name on
@@ -8,7 +6,8 @@ import { PEER_COLOURS } from './collab-peer-colour.ts'
  * group *Together*).
  *
  * Without a choice the colour is a hash of the name. Every colour travels on
- * the wire in `AwarenessPeerInfo.color`, so nobody else has to work it out.
+ * the wire in `AwarenessPeerInfo.color`; who would share one is told apart by
+ * `sessionColours`, which every side works out alike.
  *
  * gi-free so the coercions are unit-testable: these values come out of
  * GSettings and off the network, and a bogus one must degrade to

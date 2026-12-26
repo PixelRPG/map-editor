@@ -100,6 +100,15 @@ export function openTexts(count = 0) {
   const wordsIn = ({ buffer }: Gtk.TextView) => buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), false)
   const fields = () => all(Gtk.TextView)
   const type = (at: number, words: string) => fields()[at].buffer.set_text(words, -1)
+  const first = fields()[0]
+  const focused = () => fields().findIndex((field) => window.get_focus() === field)
+  const press = (at: number, key: number, modifiers: number) => {
+    const [keys] = controllers(fields()[at]).filter(
+      (one): one is Gtk.EventControllerKey =>
+        one instanceof Gtk.EventControllerKey && one.get_propagation_phase() === Gtk.PropagationPhase.CAPTURE,
+    )
+    return keys.emit('key-pressed', key, 0, modifiers) as unknown as boolean
+  }
   return {
     ...game,
     page,
@@ -112,12 +121,16 @@ export function openTexts(count = 0) {
     labels: () => all(Gtk.Label).map((label) => label.get_label()),
     leastWidth: () => root()?.measure(Gtk.Orientation.HORIZONTAL, -1)[0] ?? Number.NaN,
     /** Press Enter in a field, as the key controller hears it. */
-    enter(at: number, shift = false) {
-      const [keys] = controllers(fields()[at]).filter(
-        (one): one is Gtk.EventControllerKey =>
-          one instanceof Gtk.EventControllerKey && one.get_propagation_phase() === Gtk.PropagationPhase.CAPTURE,
-      )
-      return keys.emit('key-pressed', 0xff0d, 0, shift ? 1 : 0) as unknown as boolean
+    enter: (at: number, shift = false) => press(at, 0xff0d, shift ? 1 : 0),
+    /** Press Tab where the keyboard is: the field hears it first, else GTK moves on. */
+    tab(modifiers = 0) {
+      const at = focused()
+      if (at < 0 || !press(at, modifiers & 1 ? 0xfe20 : 0xff09, modifiers)) {
+        const { TAB_BACKWARD, TAB_FORWARD } = Gtk.DirectionType
+        window.get_focus()?.emit('move-focus', modifiers & 1 ? TAB_BACKWARD : TAB_FORWARD)
+      }
+      settle()
+      return focused()
     },
     leave(at: number) {
       const [focus] = controllers(fields()[at]).filter((one) => one instanceof Gtk.EventControllerFocus)
@@ -125,7 +138,15 @@ export function openTexts(count = 0) {
       // It stores once the focus is done moving.
       settle()
     },
-    focused: () => fields().findIndex((field) => window.get_focus() === field),
+    focused,
+    focus: (at: number) => fields()[at].grab_focus(),
+    /** Whether a field moves the keyboard itself on Tab. */
+    takesTab: (at: number, modifiers = 0) => press(at, modifiers & 1 ? 0xfe20 : 0xff09, modifiers),
+    /** Whether the keyboard can stop at each heading that leads somewhere. */
+    headings: () =>
+      all(Gtk.Button)
+        .filter((button) => button.has_css_class('text-owner'))
+        .map((button) => button.get_focusable()),
     canUndo: () => all(Gtk.Button).filter((b) => b.iconName === 'edit-undo-symbolic' && b.get_mapped()).length,
     undo(at: number) {
       all(Gtk.Button)
@@ -142,6 +163,8 @@ export function openTexts(count = 0) {
         ?.emit('clicked')
       settle()
     },
+    /** What the end of the closing animation does to the first field. */
+    goOffScreen: () => first?.emit('unmap'),
     isOpen: () => window.get_visible_dialog() !== null,
     settle,
     close() {

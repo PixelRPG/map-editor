@@ -56,8 +56,8 @@ export class CollabPresenceController {
   private _followedPeerId: string | null = null
   /** Subscriptions to the live session awareness — torn down on session change. */
   private _awarenessUnsubs: Array<() => void> = []
-  /** peerIds currently shown in the collaborators bar — to skip rebuilds on cursor-only ticks. */
-  private _renderedPeerIds = new Set<string>()
+  /** The colour each peer has in the collaborators bar — to skip rebuilds on cursor-only ticks. */
+  private _shownColours = new Map<string, string>()
   /** The place each peer was last seen in — to spot a MOVE in the same cursor-heavy stream. */
   private _placeByPeer = new Map<string, AwarenessPlace | undefined>()
 
@@ -145,7 +145,7 @@ export class CollabPresenceController {
   /** Rebuild the collaborators bar from the live roster. */
   refreshCollaborators(): void {
     const participants = this.getParticipants()
-    this._renderedPeerIds = new Set(participants.map((p) => p.peerId))
+    this._shownColours = new Map(participants.map((p) => [p.peerId, p.color]))
     this.host.setCollaboratorsOnView(participants, this._followedPeerId)
   }
 
@@ -208,7 +208,7 @@ export class CollabPresenceController {
       if (peer.peerId === this._followedPeerId) this._goTo(peer.info.place)
     }
     if (peer.peerId === this._followedPeerId && peer.peerId !== ASSISTANT_PEER_ID) this._panTo(peer)
-    if (moved || !this._renderedPeerIds.has(peer.peerId)) this.refreshCollaborators()
+    if (moved || this._shownColours.get(peer.peerId) !== peer.info.color) this.refreshCollaborators()
   }
 
   private _goTo(place: AwarenessPlace | undefined): void {

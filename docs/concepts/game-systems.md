@@ -416,8 +416,10 @@ says so. `BroughtSystems` in the maker remembers that: with the last thing that 
 off again, and an Undo that brings the action back brings the system back too. A switch somebody
 touched by hand is theirs from then on.
 
-The template enemy is made for a first fight: one heart of damage, two seconds between two hits
-(the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
+The template enemy is made for a first fight: one heart of damage, two and a half seconds between two hits
+(the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). Three hearts so last five seconds for a hero who
+does nothing. Enemies take turns: after a touch nobody hurts the hero for the interval of the one that did (`CombatSessionComponent.safeUntilMs`),
+so two beside the hero hurt no faster than one. The 0.8 seconds after a text are the same rule, and the longer of the two counts. `invulnerable` alone does not do that, its grace is over after 0.8 seconds. A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
 distance, but still in front of the hero, where it is seen and where a swing reaches it. One that stands is a wall and
 holds the hero further off than that, so there it is enough to be against its tile (`isHeroAgainstTile`).
 

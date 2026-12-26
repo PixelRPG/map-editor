@@ -22,8 +22,8 @@ const DEFAULTS = {
   behaviour: 'chase',
   aggroTiles: 4,
   contactDamage: 1,
-  // Time to find the button between two hits, for somebody's first fight.
-  attackEveryMs: 2000,
+  // Time to find the button between two hits, for somebody's first fight: three hearts last five seconds.
+  attackEveryMs: 2500,
   dropChance: 0.5,
   respawn: true,
   expReward: 1,

@@ -1,11 +1,14 @@
 import { type Camera, TileMap, Vector } from 'excalibur'
 import type { MapScene } from '../scenes/map.scene.ts'
-import { AwarenessManager, type AwarenessMessage, type AwarenessPeerInfo, parseAwarenessColour } from '../sync/index.ts'
+import {
+  ASSISTANT_PEER_ID,
+  AwarenessManager,
+  type AwarenessMessage,
+  type AwarenessPeerInfo,
+  parseAwarenessColour,
+} from '../sync/index.ts'
 import { flashTiles } from './edit-flash.ts'
 import { type Point2, tileToWorldCenter } from './tile-geometry.ts'
-
-/** Stable peer id for the in-process AI assistant collaborator. */
-export const ASSISTANT_PEER_ID = 'ai-assistant'
 
 /**
  * Default display identity of the AI assistant collaborator. Single

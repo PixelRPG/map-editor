@@ -2,9 +2,9 @@ import { Component } from 'excalibur'
 import { newGait } from '../utils/gait.ts'
 
 /**
- * One hostile's live AI state: where it is along its patrol, when it may
- * next land a contact hit, the movement speed resolved once at first
- * sight, where it stood a frame ago and whether it is getting anywhere.
+ * One hostile's live AI state: where it is along its patrol, the movement
+ * speed resolved once at first sight, where it stood a frame ago and
+ * whether it is getting anywhere.
  *
  * Attached by {@link HostileAiSystem} the first time it sees a hostile,
  * for the same reason {@link StatsRuntimeComponent} exists: the authored
@@ -20,8 +20,6 @@ export class HostileRuntimeComponent extends Component {
     public readonly speedPxPerSec: number,
     /** Index into `NpcRouteComponent.waypoints` while patrolling. */
     public waypointIndex = 0,
-    /** Session clock reading before which no further contact hit lands. */
-    public nextAttackAtMs = 0,
   ) {
     super()
   }

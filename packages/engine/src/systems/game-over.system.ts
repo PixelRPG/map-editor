@@ -1,6 +1,7 @@
 import { type EventEmitter, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameOverStateComponent } from '../components/game-over-state.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
+import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { GAME_OVER_PAGE, gameOverPage, TO_TITLE_ROW, TRY_AGAIN_ROW } from '../services/game-over-menu.ts'
 import { runHome } from '../services/run-home.ts'
 import { holdEndedRun, RUN_OVER_QUIET_MS } from '../services/run-over.ts'
@@ -50,6 +51,8 @@ export class GameOverSystem extends System {
           [NEW_GAME_ROW]: () => this.events.emit(EngineEvent.NEW_GAME_REQUESTED, {}),
           [TRY_AGAIN_ROW]: () => this.events.emit(EngineEvent.NEW_GAME_REQUESTED, { here: true }),
         },
+        // The newest save of the device may be from the end of another playthrough.
+        offered: () => SessionState.get(scene, SaveSessionComponent)?.saves.slots ?? new Set(),
       },
       this.languages,
     )

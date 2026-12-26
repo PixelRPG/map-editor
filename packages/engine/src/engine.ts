@@ -50,7 +50,8 @@ import type { GameProjectResource, MissingPicture } from './resource/GameProject
 import type { TerrainAddress } from './resource/terrain.ts'
 import type { TileStamp } from './resource/tile-stamp.ts'
 import { MapScene } from './scenes/map.scene.ts'
-import { ASSISTANT_PEER_ID, AssistantPresenceController } from './services/assistant-presence.ts'
+import { AssistantPresenceController } from './services/assistant-presence.ts'
+import { ASSISTANT_PEER_ID } from './sync/awareness.ts'
 import { applyEditorViewMode } from './services/editor-view.ts'
 import { resolveTitle } from './services/title-config.ts'
 import type { SaveFile } from './format/save-file.ts'
@@ -106,7 +107,7 @@ import {
 import { steadyClock } from './services/frame-steps.ts'
 import { watchKeyTimes } from './services/key-times.ts'
 import { watchGamepads } from './services/gamepads.ts'
-import { watchKeyboard } from './services/keyboard-seen.ts'
+import { watchHands } from './services/keyboard-seen.ts'
 import { RunHome, setRunHome } from './services/run-home.ts'
 import { topMenuPage } from './services/menu-state.ts'
 import { isRunPaused, pauseRun, resumeRun } from './services/run-pause.ts'
@@ -143,7 +144,7 @@ import { boundsOf, mapPixelRect, nearestInBounds } from './services/map-bounds.t
 // The AI-assistant presence subsystem (cursor/awareness/follow/flash) lives
 // in AssistantPresenceController; these constants are defined there and
 // re-exported so existing `@pixelrpg/engine` import sites keep working.
-export { ASSISTANT_PEER_ID, DEFAULT_ASSISTANT_INFO } from './services/assistant-presence.ts'
+export { DEFAULT_ASSISTANT_INFO } from './services/assistant-presence.ts'
 export type { MapLoadOptions } from './engine/project-loader.ts'
 export type { PointerTileEvent, PointerWorldEvent } from './engine/pointer-observers.ts'
 
@@ -316,7 +317,7 @@ export class Engine {
     const keys = watchKeyTimes(this.excalibur)
     steadyClock(this.excalibur, () => keys.forget())
     watchTouch(this.excalibur)
-    watchKeyboard(this.excalibur)
+    watchHands(this.excalibur)
     watchGamepads(this.excalibur)
 
     const activeScene = () => this.activeMapScene()

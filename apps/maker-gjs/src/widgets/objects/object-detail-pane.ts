@@ -207,14 +207,18 @@ export class ObjectDetailPane extends Adw.Bin {
     } finally {
       this._silentCast = false
     }
-    this._behaviour_choice.set_visible(behaviour !== null)
-    if (behaviour !== null) {
-      this._behaviour_choice.setChoices(behaviour.choices)
-      this._behaviour_choice.setNote(behaviour.note)
-      this._behaviour_choice.setBehaviour(behaviour.picked)
-    }
+    this.setBehaviour(behaviour)
     this._editor.setRefOptions(refOptions)
     this._editor.setEntity(object)
+  }
+
+  /** What the thing can do and does, without touching the rest of the page. */
+  setBehaviour(behaviour: OfferedChoices | null): void {
+    this._behaviour_choice.set_visible(behaviour !== null)
+    if (behaviour === null) return
+    this._behaviour_choice.setChoices(behaviour.choices)
+    this._behaviour_choice.setNote(behaviour.note)
+    this._behaviour_choice.setBehaviour(behaviour.picked)
   }
 
   /** Project-scoped picker options for the inspector's `*-ref` fields. */

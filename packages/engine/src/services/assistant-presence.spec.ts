@@ -3,7 +3,8 @@ import { type Camera, TileMap, Vector } from 'excalibur'
 
 import type { MapScene } from '../scenes/map.scene.ts'
 import type { AwarenessMessage } from '../sync/index.ts'
-import { ASSISTANT_PEER_ID, AssistantPresenceController } from './assistant-presence.ts'
+import { ASSISTANT_PEER_ID } from '../sync/awareness.ts'
+import { AssistantPresenceController } from './assistant-presence.ts'
 
 /** A real TileMap (anyTileMap uses `instanceof TileMap`) at the origin, 16px tiles. */
 function makeTileMap(): TileMap {

@@ -561,6 +561,22 @@ export default async () => {
       expect(r.hits()).toBe(1)
     })
 
+    await it('does not hit again sooner because of a short text after a hit', async () => {
+      const r = beside('stationary')
+      const everyMs = 3 * SAFE_AFTER_MS
+      Object.assign(r.enemy.get(HostileComponent) as HostileComponent, { attackEveryMs: everyMs })
+      r.hero.pos.x += 8
+      r.frames(3)
+      expect(r.hits()).toBe(1)
+      SessionState.set(r.scene, new DialogueStateComponent([['Hello']], null))
+      r.frames(10)
+      SessionState.unset(r.scene, DialogueStateComponent)
+      r.frames(Math.floor(everyMs / FRAME_MS) - 20)
+      expect(r.hits()).toBe(1)
+      r.frames(20)
+      expect(r.hits()).toBe(2)
+    })
+
     await it('comes no nearer, and comes on when the text is gone, however long it was', async () => {
       const r = beside()
       r.hero.pos.x = TILE / 2
