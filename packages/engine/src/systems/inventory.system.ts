@@ -3,7 +3,7 @@ import { GameSaveStateComponent, LOCAL_PLAYER_ID, emptyPlayerRecord } from '../c
 import { InventoryComponent } from '../components/inventory.component.ts'
 import { DEFAULT_ITEM_STACK, type ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { findPlayerActor } from '../utils/combat.ts'
+import { findPlayerActor } from '../utils/player-actor.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 

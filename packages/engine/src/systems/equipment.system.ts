@@ -5,7 +5,7 @@ import { EquippedHandComponent } from '../components/equipped-hand.component.ts'
 import { gearSlot, type ItemDefinition, swingOf } from '../types/data/items.ts'
 import { ITEM_SLOTS, type SlotId } from '../types/data/slots.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { findPlayerActor } from '../utils/combat.ts'
+import { findPlayerActor } from '../utils/player-actor.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 

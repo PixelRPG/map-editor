@@ -23,7 +23,7 @@ import type { SaveCardFailure } from '../services/save-menu.ts'
 import { captureSnapshot } from '../services/save-snapshot.ts'
 import type { SaveSlotId, SaveSlotInfo } from '../services/save-store.ts'
 import type { SlotId } from '../types/data/slots.ts'
-import { findPlayerActor } from '../utils/combat.ts'
+import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 
