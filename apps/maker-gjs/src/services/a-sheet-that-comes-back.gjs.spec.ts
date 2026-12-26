@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it, on } from '@gjsify/unit'
-import { CollisionPreset, PaintCellsCommand } from '@pixelrpg/engine'
+import { CollisionPreset, createSpriteSetUpdateOp, PaintCellsCommand, type SpriteSetData } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 
 import { editClosedMap } from './collab-map-ops.ts'
@@ -292,6 +292,23 @@ export default async () => {
         await two.quiet()
         expect(nameOf(eva, sheet)).toBe('New name')
         expect([...compare(two.host, two.guest), ...compare(two.host, eva)]).toStrictEqual([])
+        await two.rig.close()
+      })
+
+      await it('is as it was when the friend sends something no sheet can be', async () => {
+        const two = await Two.meet()
+        const sheet = await two.sheet()
+        await two.quiet()
+        const offer = two.host.store.deleteSpriteSet(sheet)
+        const { data } = two.guest.store.resource?.spriteSets.get(sheet) ?? {}
+        const broken = { ...data, id: sheet, sprites: 'none' } as unknown as SpriteSetData
+        const op = createSpriteSetUpdateOp({ peerId: 'peer-Tom', seq: 1_000, data: broken })
+        two.host.store.applyRemoteProjectOp(op)
+        expect(offer?.left()).toBe(true)
+        offer?.undo()
+        await two.quiet()
+        expect(has(two.host.store, sheet)).toBe(true)
+        expect(compare(two.host, two.guest)).toStrictEqual([])
         await two.rig.close()
       })
 

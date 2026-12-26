@@ -103,6 +103,7 @@ import {
   type SpriteSetAddPayload,
   type SpriteSetData,
   type SpriteSetReference,
+  SpriteSetFormat,
   SpriteSetResource,
   textLanguages,
   withGameSystemConfig,
@@ -281,6 +282,16 @@ const UNREAD_SHEET_SPAN = 4096
 
 /** The two ways to a sound that is not in the bank yet: a file, and the microphone. */
 export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
+
+/** Whether a file can hold it: what a friend sends may be anything. */
+function isSheet(value: unknown): value is SpriteSetData {
+  try {
+    SpriteSetFormat.serialize(value as SpriteSetData)
+    return true
+  } catch {
+    return false
+  }
+}
 
 interface DeletedSheet {
   readonly by: 'us' | 'friend'
@@ -1699,13 +1710,13 @@ export class ProjectStore {
 
   /** What a friend changed on a sheet before they heard that it is deleted: it has that when it comes back. */
   private _editDeleted(sheet: DeletedSheet, op: ValueOp, next: unknown): void {
-    if (op.kind !== SPRITESET_UPDATE_KIND) return
+    if (op.kind !== SPRITESET_UPDATE_KIND || !isSheet(next)) return
     const write = (bytes: Uint8Array) => {
       sheet.image = bytes
       return true
     }
     this.sheets.takeTheirPictures(op.payload, sheet.data, next, { read: () => sheet.image, write })
-    sheet.data = next as SpriteSetData
+    sheet.data = next
   }
 
   /**
