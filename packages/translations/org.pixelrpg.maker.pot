@@ -327,12 +327,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
-msgid "%d thing comes along."
-msgid_plural "%d things come along."
-msgstr[0] ""
-msgstr[1] ""
-
-#, javascript-format
 msgid "%d thing goes"
 msgid_plural "%d things go"
 msgstr[0] ""
@@ -1121,6 +1115,9 @@ msgstr ""
 msgid "Blue flower bed"
 msgstr ""
 
+msgid "Blue house"
+msgstr ""
+
 msgid "Boat boats ship"
 msgstr ""
 
@@ -1218,6 +1215,10 @@ msgid "Cart carts wagon"
 msgstr ""
 
 msgid "Cave"
+msgstr ""
+
+#. Translators: words somebody may type to find a ready-made cave, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "Cave caves cavern"
 msgstr ""
 
 msgid "Chair chairs stool armchair seat"
@@ -1568,6 +1569,13 @@ msgstr ""
 msgid "Comes along"
 msgstr ""
 
+#. Translators: %s is a list of names, each already in quotation marks.
+#, javascript-format
+msgid "Comes along: %s."
+msgid_plural "Come along: %s."
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Comes back"
 msgstr ""
 
@@ -1901,7 +1909,7 @@ msgstr ""
 msgid "Earlier"
 msgstr ""
 
-msgid "Earth dirt ground"
+msgid "Earth dirt ground cave"
 msgstr ""
 
 msgid "Edges"
@@ -2485,6 +2493,10 @@ msgstr ""
 msgid "House building wall roof window"
 msgstr ""
 
+#. Translators: words somebody may type to find a ready-made house, as many as you like, with spaces between them. The first word is shown as an example.
+msgid "House houses building home village"
+msgstr ""
+
 msgid "How does it swing?"
 msgstr ""
 
@@ -2873,6 +2885,9 @@ msgid "Leave"
 msgstr ""
 
 msgid "Leave and join again. Then you have the same game as everybody else."
+msgstr ""
+
+msgid "Leave out"
 msgstr ""
 
 msgid "Leaves"
@@ -4538,7 +4553,7 @@ msgstr ""
 msgid "Right half blocks"
 msgstr ""
 
-msgid "Rock rocks stone mountain"
+msgid "Rock rocks stone stones mountain cave"
 msgstr ""
 
 msgid "Rocks, signs, things you walk around"
@@ -4862,6 +4877,9 @@ msgstr ""
 msgid "Small"
 msgstr ""
 
+msgid "Small house"
+msgstr ""
+
 msgid "Smaller tiles"
 msgstr ""
 
@@ -5046,7 +5064,8 @@ msgstr ""
 msgid "Stone"
 msgstr ""
 
-msgid "Stone rock paving"
+#. Not "rock": it is a floor, and who looks for a rock wants to be stopped by it.
+msgid "Stone stones paving"
 msgstr ""
 
 msgid "Stop"
@@ -5075,6 +5094,9 @@ msgid "Story"
 msgstr ""
 
 msgid "Stretch"
+msgstr ""
+
+msgid "Striped: nobody gets through here."
 msgstr ""
 
 msgid "Strolls about on its own."
@@ -6440,6 +6462,9 @@ msgstr ""
 msgid "Whoever goes home stops here"
 msgstr ""
 
+msgid "Wide house"
+msgstr ""
+
 msgid "Width"
 msgstr ""
 
@@ -6456,9 +6481,6 @@ msgid "With a word you find it again when you paint. You can write more than one
 msgstr ""
 
 msgid "Without a text it says “The End”. Saved games stay as they are."
-msgstr ""
-
-msgid "Without things"
 msgstr ""
 
 msgid "Wood"
@@ -6580,6 +6602,12 @@ msgstr ""
 msgid "Your hero cannot fight yet"
 msgstr ""
 
+msgid "Your hero cannot get through a part of this."
+msgstr ""
+
+msgid "Your hero cannot get through this."
+msgstr ""
+
 msgid "Your hero cannot walk on them, nor through an open door."
 msgstr ""
 
@@ -6610,7 +6638,13 @@ msgstr ""
 msgid "Your hero walks away from it"
 msgstr ""
 
+msgid "Your hero walks below this."
+msgstr ""
+
 msgid "Your hero walks onto it"
+msgstr ""
+
+msgid "Your hero walks over this."
 msgstr ""
 
 msgid "Your name"
@@ -6813,6 +6847,11 @@ msgstr ""
 msgid "“%1$s” %2$s %3$s"
 msgstr ""
 
+#. Translators: first the name of a door, then of the map behind it.
+#, javascript-format
+msgid "“%1$s” comes along and leads to “%2$s”."
+msgstr ""
+
 #. Translators: a short condition; %1$s is what a task says, like “Bring the fish”.
 #, javascript-format
 msgid "“%1$s” is done"
@@ -6838,6 +6877,12 @@ msgstr ""
 msgid "“%1$s” is “%2$s”"
 msgstr ""
 
+#. Translators: first the name of a door, then of the map behind it.
+#, javascript-format
+msgid "“%1$s” leads to “%2$s”."
+msgstr ""
+
+#. Translators: a name in quotation marks.
 #, javascript-format
 msgid "“%s”"
 msgstr ""

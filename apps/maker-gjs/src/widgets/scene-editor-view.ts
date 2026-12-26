@@ -27,6 +27,7 @@ import {
   type SpriteDataSet,
   spriteSetCollisionRefs,
   type TerrainData,
+  type SpriteSetData,
   type TileStamp,
   TERRAIN_PREVIEW_CENTRE,
   terrainPreviewSpriteIds,
@@ -119,6 +120,7 @@ import Template from './scene-editor-view.blp'
 import { FIRST_STEPS_MARK, firstStepsHelp } from './scene-editor/first-steps-help.ts'
 import { paintableFor } from './scene-editor/object-descriptors.ts'
 import { type HeldPiece, HeldPieces } from './scene-editor/held-pieces.ts'
+import { type ListedSheet, ReadyMadeShelf } from './scene-editor/ready-made-shelf.ts'
 import { SheetBlocks } from './scene-editor/sheet-blocks.ts'
 import { mapAskOf } from './scene-editor/map-ask.model.ts'
 import { wireBrushPage, wireLayersPage, wireSelectedPage } from './scene-editor/inspector-wiring.ts'
@@ -155,6 +157,9 @@ const TOOL_LABELS: Record<EditorTool, string> = {
   eyedropper: _('Pick'),
   object: _('Thing'),
 }
+
+/** The tools that lay what is in the hand. */
+const LAYING_TOOLS: ReadonlySet<EditorTool> = new Set(['pencil', 'fill'])
 
 GObject.type_ensure(SceneEditor.$gtype)
 GObject.type_ensure(RightInspector.$gtype)
@@ -246,6 +251,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _recentBrushKeys: string[] = []
   /** The pieces of a map among them. */
   private readonly _pieces = new HeldPieces()
+  private readonly _readyMade = new ReadyMadeShelf()
   /** The blocks of the loaded tileset. */
   private _blocks: SheetBlocks | null = null
   /** Where the brushes of a tileset are kept between two visits. */
@@ -1901,11 +1907,13 @@ export class SceneEditorView extends ResponsiveEditorView {
     const run = ++this._tilesetRun
     const refs = mapData.spriteSets ?? project.resource.data?.spriteSets ?? []
     const chips: TilesetChipDescriptor[] = []
+    const sheets: ListedSheet[] = []
     for (const ref of refs) {
       const engineSet = await project.resource.getSpriteSet(ref.id).catch(() => null)
       if (!engineSet) continue
       const gdkSet = await GdkSpriteSetResource.fromEngineResource(engineSet).catch(() => null)
       if (!gdkSet) continue
+      sheets.push({ id: ref.id, set: gdkSet })
       chips.push({
         id: ref.id,
         name: spriteSetLabel(ref.id, engineSet.data),
@@ -1917,6 +1925,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     }
     if (run !== this._tilesetRun) return null
     this._pages.brush.setTilesets(chips, null)
+    this._pages.brush.setReadyMade(this._readyMade.fill(sheets, project.resource))
     return new Set(chips.map(({ id }) => id))
   }
 
@@ -2079,6 +2088,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   refreshTileCollision(spriteSetId: string, sprites: readonly SpriteDataSet[] | undefined): void {
     if (spriteSetId !== this._tilesetSpriteSetId) return
     this._pages.brush.setCollision(spriteSetCollisionRefs(sprites))
+    this._syncBrushLabel()
   }
 
   /** What the tiles of a sheet are called was changed; the search goes by it at once. */
@@ -2244,10 +2254,10 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /** Make a piece somebody drew a frame around the brush, as {@link selectTileByGlobalId} does with one tile. */
-  adoptPiece(stamp: TileStamp, instead?: TileStamp): void {
+  adoptPiece(stamp: TileStamp, { instead, name }: { instead?: TileStamp; name?: string } = {}): void {
     const old = this._pieces.keyOf(instead)
     if (old) this._recentBrushKeys = this._recentBrushKeys.filter((key) => key !== old)
-    const key = this._pieces.keyOf(stamp) ?? this._pieces.add(stamp)
+    const key = this._pieces.keyOf(stamp) ?? this._pieces.add(stamp, name)
     this._armPiece(key)
     this._pieces.keep(this._recentBrushKeys)
     const resource = this._refProject?.resource
@@ -2257,6 +2267,14 @@ export class SceneEditorView extends ResponsiveEditorView {
       this._refreshRecentTiles()
       this._syncContextChip()
     })
+  }
+
+  /** Take a ready-made house into the hand; `doorOf` says which thing is its door. Answers whether there is one called so. */
+  takeReadyMade(id: string, doorOf: (sheet: SpriteSetData) => string | null): boolean {
+    const taken = this._readyMade.take(id, doorOf)
+    if (!taken) return false
+    this.adoptPiece(taken.stamp, { name: _(taken.name) })
+    return true
   }
 
   private _armPiece(key: string): void {
@@ -2457,6 +2475,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** "Paint · Ground" — what, and where it lands. */
   private _syncBrushLabel(): void {
     this._editor.brushLabel = `${TOOL_LABELS[this._activeTool] ?? this._activeTool} · ${this._brushTarget}`
+    const lays = !this._activeZone && LAYING_TOOLS.has(this._activeTool)
+    this._pages.brush.setBrushStops(lays ? (this._engine?.excalibur?.getBrushStops() ?? null) : null)
   }
 
   /**
@@ -2621,6 +2641,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       armObjectBrush: (defId) => this.activate_action('win.set-object-brush', GLib.Variant.new_string(defId)),
       selectTileset: (id) => this.activate_action('win.select-tileset', GLib.Variant.new_string(id)),
       addStarterPack: (id) => this.activate_action('win.add-starter-pack', GLib.Variant.new_string(id)),
+      takeReadyMade: (id) => this.activate_action('win.take-ready-made', GLib.Variant.new_string(id)),
       setActiveTerrain: (terrainId) =>
         this.activate_action('win.set-terrain-brush', GLib.Variant.new_string(terrainId)),
       selectPlane: (plane) => this._selectPlane(plane),

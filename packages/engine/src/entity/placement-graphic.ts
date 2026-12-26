@@ -192,6 +192,12 @@ function cellFrame(mapResource: MapResource, width: number, height: number): Rec
   return frame
 }
 
+/** Whether nobody sees the thing in the game, whatever happens there: a hidden spot, a hidden door, the start. */
+export function isUnseenInPlay({ components, states = [] }: EntityDefinition): boolean {
+  const lists = [components, ...states.map((state) => state.components ?? [])]
+  return !lists.some((list) => list.some(({ type, spriteSetId }) => type === 'visual' && Boolean(spriteSetId)))
+}
+
 /** Options for {@link buildPlacementGraphic}. */
 export interface PlacementGraphicOptions {
   /**

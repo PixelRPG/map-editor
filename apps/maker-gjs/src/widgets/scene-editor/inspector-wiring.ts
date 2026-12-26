@@ -26,6 +26,8 @@ export interface BrushPageWiring {
   selectTileset(spriteSetId: string): void
   /** Add a starter pack to the project and this map, then paint with it. */
   addStarterPack(packId: string): void
+  /** Take a ready-made house or cave into the hand. */
+  takeReadyMade(id: string): void
   /**
    * Arm a terrain brush of the loaded tileset — the empty string clears
    * it. The tool switch a non-painting tool needs lives in the action
@@ -69,6 +71,10 @@ export function wireBrushPage(page: BrushPage, ctx: BrushPageWiring): void {
   })
   page.connect('tileset-selected', (_p: BrushPage, spriteSetId: string) => ctx.selectTileset(spriteSetId))
   page.connect('starter-pack-selected', (_p: BrushPage, packId: string) => ctx.addStarterPack(packId))
+  page.connect('ready-made-selected', (_p: BrushPage, id: string) => {
+    ctx.takeReadyMade(id)
+    ctx.collapseSheet()
+  })
   // Same two steps as a Thing: the brush is armed and the sheet gets out
   // of the way, because the next gesture belongs to the canvas (§6.1).
   // A tile pick does NOT collapse — picking tiles is a browsing gesture,

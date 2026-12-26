@@ -3,7 +3,7 @@ import type Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import { LAYER_PLANES, type LayerPlane, type TileCollisionRef } from '@pixelrpg/engine'
+import { type BrushStops, LAYER_PLANES, type LayerPlane, type TileCollisionRef } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import { discardToggles } from '../../utils/discard.ts'
@@ -11,11 +11,11 @@ import { forInput, onInputChanged } from '../../utils/input-kind.ts'
 import { rememberScroll, scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
-import { BrushFinder, type ExampleWord } from './brush-finder.ts'
+import { BrushFinder, type ExampleWord, type ReadyMadeCard } from './brush-finder.ts'
 import { DepthGlyph } from './depth-glyph.ts'
 import { GLYPH_SIZES } from './depth-glyph.geometry.ts'
 import { cellsFound, groundsCalled, hasWord, meantOf, type PictureSetData, type Typed } from './picture-picker.model.ts'
-import { MOST_EXAMPLES, picturesToLookFor, pictureWords, wordOfTile } from './picture-words.ts'
+import { MOST_EXAMPLES, picturesToLookFor, pictureWords, WALL_TAGS, wordOfTile } from './picture-words.ts'
 import { TARGET_PX } from './searchable-choices.ts'
 import { TerrainThumbnail } from './terrain-thumbnail.ts'
 import { StarterPackShelf, type StarterPackCard } from './starter-pack-shelf.ts'
@@ -128,6 +128,7 @@ export interface BrushPageSignals extends Adw.Bin.SignalSignatures {
   'zone-settings-requested': (zoneId: string) => void
   'starter-pack-selected': (packId: string) => void
   'find-opened': () => void
+  'ready-made-selected': (id: string) => void
 }
 
 /**
@@ -163,6 +164,7 @@ export class BrushPage extends Adw.Bin {
     onChanged: () => this._showFound(),
     onEnter: () => this._takeFirstFound(),
     onGoTo: (spriteSetId) => this.emit('tileset-selected', spriteSetId),
+    onReadyMade: (id) => this._takeReadyMade(id),
   })
 
   declare _layers_button: Gtk.Button
@@ -178,6 +180,8 @@ export class BrushPage extends Adw.Bin {
   declare _sheet_scroller: Gtk.ScrolledWindow
   declare _sheet_bar: Gtk.Scrollbar
   declare _sheet_hint: Gtk.Label
+  declare _walls_toggle: Gtk.ToggleButton
+  declare _walls_legend: Gtk.Label
   declare _sheet: TileSheet
   declare _empty_state: Adw.StatusPage
   declare _other_sheets: Gtk.Button
@@ -201,6 +205,10 @@ export class BrushPage extends Adw.Bin {
   private _tilesets: readonly TilesetChipDescriptor[] = []
   /** The brushes of the loaded tileset; a search leaves chips for some of them. */
   private _terrains: readonly TerrainChipDescriptor[] = []
+  private _readyMade: readonly ReadyMadeCard[] = []
+  private _shownReadyMade: readonly ReadyMadeCard[] = []
+  /** How many of the shown ones Enter took already. */
+  private _readyMadeTaken = 0
   private _shownTerrains: readonly TerrainChipDescriptor[] = []
   private _armedTerrain: string | null = null
   private _found: ReadonlySet<number> = new Set()
@@ -210,6 +218,7 @@ export class BrushPage extends Adw.Bin {
   private _wayBack: (() => void) | null = null
   /** Whether a sheet is loaded at all; the chip row cannot outlive it. */
   private _hasSheet = false
+  private _brushStops: BrushStops | null = null
   /** Whether the shelves have a card to show. */
   private _hasPacks = false
   private _signals = new SignalScope()
@@ -233,6 +242,8 @@ export class BrushPage extends Adw.Bin {
           'sheet_scroller',
           'sheet_bar',
           'sheet_hint',
+          'walls_toggle',
+          'walls_legend',
           'sheet',
           'empty_state',
           'other_sheets',
@@ -277,6 +288,8 @@ export class BrushPage extends Adw.Bin {
           'starter-pack-selected': { param_types: [GObject.TYPE_STRING] },
           // The search is on show — a phone gives it the whole sheet.
           'find-opened': { param_types: [] },
+          // A whole house was tapped: the host puts it into the hand.
+          'ready-made-selected': { param_types: [GObject.TYPE_STRING] },
         },
       },
       BrushPage,
@@ -443,10 +456,15 @@ export class BrushPage extends Adw.Bin {
     const terrains = word ? groundsCalled(this._terrains, word, pictureWords, open?.pictures) : this._terrains
     this._sheet.setFound(word ? this._found : null)
     const isHouse = word !== null && !!open?.pictures && isHouseInParts(open.pictures, word)
-    this._finder.steps.set(word ? this._sheet.picturesIn(this._found, isHouse) : null)
+    const first = isHouse ? 'whole' : word && meansWall(word) ? 'walls' : null
+    this._finder.steps.set(word ? this._sheet.picturesIn(this._found, first) : null)
     this._setTerrainChips(terrains)
-    this._finder.setTip(isHouse ? houseTip() : null)
-    const isMissing = word !== null && this._hasSheet && this._found.size === 0 && terrains.length === 0
+    const ready = word ? this._readyMadeCalled(word) : []
+    if (ready.map(({ id }) => id).join() !== this._shownReadyMade.map(({ id }) => id).join()) this._readyMadeTaken = 0
+    this._shownReadyMade = ready
+    this._finder.setReadyMade(ready)
+    this._finder.setTip(isHouse && ready.length === 0 ? houseTip() : null)
+    const isMissing = word !== null && this._hasSheet && this._found.size + terrains.length + ready.length === 0
     this._finder.say(isMissing ? this._elsewhere(word) : null)
     this._finder.setExamples(this.isFinding && !word ? this._exampleWords() : [])
     this._syncParts()
@@ -456,16 +474,20 @@ export class BrushPage extends Adw.Bin {
   /** What to look for: `word`, or what was meant by it where no sheet of the map has that; `null` without a word. */
   private _asked(word: string): Typed | null {
     if (!word) return null
-    if (this._tilesets.some((tileset) => hasCalled(tileset, word))) return word
+    if (this._tilesets.some((tileset) => hasCalled(tileset, word)) || this._readyMadeCalled(word).length > 0)
+      return word
     const sheets = this._tilesets.flatMap((tileset) => searchedSheet(tileset) ?? [])
-    const grounds = this._tilesets.flatMap((tileset) => tileset.grounds ?? [])
+    const grounds = [...this._tilesets.flatMap((tileset) => tileset.grounds ?? []), ...this._readyMade.map(asGround)]
     return meantOf(word, sheets, grounds, pictureWords) ?? word
   }
 
   /** Words that find a tile of this map, those of the open tileset first. */
   private _exampleWords(): ExampleWord[] {
     const open = this._openTileset
+    // First what is whole: it is the shortest way to something that looks like a place.
+    const whole = Map.groupBy(this._readyMade, ({ words }) => words.split(' ')[0])
     const found = new Map<string, ExampleWord>()
+    for (const [word, [{ paintable }]] of whole) found.set(word, { word, paintable })
     for (const tileset of open ? [open, ...this._tilesets.filter((other) => other !== open)] : this._tilesets) {
       for (const word of picturesToLookFor(tagsIn(tileset))) {
         if (found.size === EXAMPLE_WORDS) return [...found.values()]
@@ -475,6 +497,23 @@ export class BrushPage extends Adw.Bin {
       }
     }
     return [...found.values()]
+  }
+
+  /** What there is whole to lay with one tap. */
+  setReadyMade(cards: readonly ReadyMadeCard[]): void {
+    this._readyMade = cards
+    this._showFound()
+  }
+
+  /** The whole things called like `word`, by the rule of the ground brushes. */
+  private _readyMadeCalled(word: Typed): ReadyMadeCard[] {
+    const called = groundsCalled(this._readyMade.map(asGround), word, () => '', this._openTileset?.pictures)
+    return called.map(({ card }) => card)
+  }
+
+  private _takeReadyMade(id: string): void {
+    this._finder.releaseKeys()
+    this.emit('ready-made-selected', id)
   }
 
   /** Where else on this map `word` finds something, or which words would. */
@@ -514,12 +553,19 @@ export class BrushPage extends Adw.Bin {
   }
 
   /**
-   * Enter takes the ground brush before a tile: it lays the edges by itself. Else it takes one tile after
+   * Enter takes a whole house first, one after the other, then what it is made of.
+   * It takes the ground brush before a tile: that one lays the edges by itself. Else it takes one tile after
    * the other and leaves the keyboard in the field. With neither it goes where there is one.
    */
   private _takeFirstFound(): void {
     const word = this._asked(this._finder.word)
     if (!word) return
+    const ready = this._shownReadyMade[this._readyMadeTaken]
+    if (ready) {
+      this._readyMadeTaken++
+      this.emit('ready-made-selected', ready.id)
+      return
+    }
     const [terrain] = this._shownTerrains
     if (terrain) {
       this.selectTerrain(terrain.id)
@@ -562,6 +608,7 @@ export class BrushPage extends Adw.Bin {
     this._mode_toggle.set_visible(!finding)
     this._tileset_row.set_visible(has && !finding)
     this._sheet_hint.set_visible(has && !finding)
+    this._finder.setReach(has && mode === 'tiles' ? this._brushStops : null)
     const showsSheet = has && !this._finder.answer.get_visible()
     this._sheet_bar.set_visible(showsSheet)
     this._sheet_scroller.set_visible(showsSheet)
@@ -652,6 +699,12 @@ export class BrushPage extends Adw.Bin {
    */
   setCollision(collision: ReadonlyMap<number, TileCollisionRef> | null): void {
     this._sheet.setCollision(collision)
+  }
+
+  /** Whether what is in the hand stops the hero, `null` when it lays no tile. */
+  setBrushStops(stops: BrushStops | null): void {
+    this._brushStops = stops
+    this._syncParts()
   }
 
   /** Ring the active tile on the sheet without re-emitting. */
@@ -854,6 +907,12 @@ function isHouseInParts(pictures: PictureSetData, word: Typed): boolean {
   const tags = new Set(pictures.sprites.flatMap((sprite) => sprite.tags ?? []))
   return !tags.has('house') && ['wall', 'roof'].every((tag) => tags.has(tag) && hasWord(pictureWords(tag), word, true))
 }
+
+/** Whether `word` is one for something that stands in the way: then a floor of the same name comes after it. */
+const meansWall = (word: Typed): boolean => WALL_TAGS.some((tag) => hasWord(pictureWords(tag), word, true))
+
+/** A whole thing as the search of the ground brushes reads one. */
+const asGround = (card: ReadyMadeCard) => ({ id: '', name: card.words, card })
 
 const houseTip = () =>
   // Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.

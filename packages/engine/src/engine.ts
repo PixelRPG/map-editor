@@ -39,6 +39,7 @@ import type { TileStamp } from './resource/tile-stamp.ts'
 import { MapScene } from './scenes/map.scene.ts'
 import { AssistantPresenceController } from './services/assistant-presence.ts'
 import { ASSISTANT_PEER_ID } from './sync/awareness.ts'
+import { type BrushStops, brushStops } from './services/brush-stops.ts'
 import { applyEditorViewMode } from './services/editor-view.ts'
 import type { SaveFile } from './format/save-file.ts'
 import type { SaveLoadFailure } from './services/save-load.ts'
@@ -437,6 +438,12 @@ export class Engine {
 
   getActiveStamp(): TileStamp | null {
     return this.session.activeStamp
+  }
+
+  /** Whether what is in the hand stops the hero where it is laid; `null` with an empty hand. */
+  getBrushStops(): BrushStops | null {
+    const scene = this.activeMapScene()
+    return scene ? brushStops(scene) : null
   }
 
   /**

@@ -28,6 +28,8 @@ import {
   type MapMood,
   isPieceStamp,
   type MapResource,
+  type ObjectPlacement,
+  resolvePlacementDefinition,
   resolvePlayerCharacter,
   unreadEntriesOf,
   type RuntimeSnapshot,
@@ -59,6 +61,7 @@ import {
   projectFieldAt,
   isWritingOver,
   promptRename,
+  readDoorTeleport,
   returnTo,
   SignalScope,
   soundDisplayName,
@@ -127,7 +130,8 @@ import { isChipInTier, type LibraryChip, openingChip } from '../services/library
 import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
 import { LiveStateService } from '../services/live-state.service.ts'
 import { wireEngineEvents } from '../services/engine-event-bridge.ts'
-import { laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
+import { type KnownThing, laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
+import { doorForHouse } from '../services/ready-made.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
 import { itemMissingToastText, oldBridgeToastText, targetMissingToastText } from '../services/run-toast-texts.ts'
@@ -810,6 +814,12 @@ export class ApplicationWindow
     this._arrivals.start(asker)
   }
 
+  private _knownThing(placement: ObjectPlacement): KnownThing {
+    const definition = resolvePlacementDefinition(placement, this._projectStore.data?.entityLibrary ?? [])
+    const mapId = readDoorTeleport(definition?.components)?.targetMapId
+    return { name: definition?.name ?? _('Thing'), leadsTo: mapId ? this._mapNameOf(mapId) : null }
+  }
+
   private _selectPlacement(placementId: string): void {
     this._engineCtl.engine?.setSelectedPlacements([placementId])
     this._scene_editor_view.highlightPlacement(placementId)
@@ -1185,13 +1195,13 @@ export class ApplicationWindow
       },
       adoptPiece: (taken) => {
         const { stamp } = taken
-        const words = takenWords(taken)
+        const words = takenWords(taken, (placement) => this._knownThing(placement))
         const bare = stamp && withoutThings(stamp)
         const adopt = (piece: TileStamp, instead?: TileStamp) => {
-          this._scene_editor_view.adoptPiece(piece, instead)
+          this._scene_editor_view.adoptPiece(piece, { instead })
           this._paintWithPicked()
         }
-        if (words && bare) this._offer(words, _('Without things'), () => adopt(bare, stamp))
+        if (words && bare) this._offer(words, _('Leave out'), () => adopt(bare, stamp)).set_timeout(10)
         else if (words) this._showToast(words)
         if (stamp) adopt(stamp)
       },
@@ -2297,13 +2307,7 @@ export class ApplicationWindow
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
       setViewObjectBrush: (defId) => {
         this._putItThere?.dismiss()
-        if (!this._scene_editor_view.setArmedObjectBrush(defId) || this._saysWhereItIs) return
-        this._putItThere = this._showToast(
-          forInput(this, {
-            mouse: _('Click the map to put it there.'),
-            finger: _('Tap the map to put it there.'),
-          }),
-        )
+        if (this._scene_editor_view.setArmedObjectBrush(defId) && !this._saysWhereItIs) this._sayTapTheMap()
       },
       // The view owns the engine write here, unlike the object brush:
       // the terrain address needs the sprite set the sheet has open,
@@ -2314,6 +2318,7 @@ export class ApplicationWindow
       findTiles: () => {
         if (this._router.currentView === 'map') this._scene_editor_view.openFind()
       },
+      takeReadyMade: (id) => this._takeReadyMade(id),
       highlightPlacement: (id) => this._scene_editor_view.highlightPlacement(id),
       revealInspector: () => this._scene_editor_view.revealForSelection(),
       // The view decides where "Selected" lives — phone sheet or wide
@@ -3764,6 +3769,23 @@ export class ApplicationWindow
         reportNoMap: () => this._showToast(_('Make a map first')),
       },
       id,
+    )
+  }
+
+  private _takeReadyMade(id: string): void {
+    const doorOf = (sheet: SpriteSetData) => doorForHouse(this._projectStore, sheet, _)
+    if (!this._scene_editor_view.takeReadyMade(id, doorOf)) return
+    this._paintWithPicked()
+    this._putItThere?.dismiss()
+    this._sayTapTheMap()
+  }
+
+  private _sayTapTheMap(): void {
+    this._putItThere = this._showToast(
+      forInput(this, {
+        mouse: _('Click the map to put it there.'),
+        finger: _('Tap the map to put it there.'),
+      }),
     )
   }
 
