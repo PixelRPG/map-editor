@@ -197,7 +197,7 @@ Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORT
 - **The way back** is `FindReturn`: where they searched, for as long as nobody goes elsewhere. `leave-found` in [the back order](responsive-chrome.md#the-back-order) reads it; on wide a toast offers it too.
 - **On the page of a thing** "On maps" (`OnMapsGroup`) asks the same `placesOnMaps` and leads the same way.
 
-A map in a list has its picture (`mapPicture`): the bake of `MapPreview`, made once per map between two frames and kept.
+A map in a list has its picture (`mapPicture`): the bake of `MapPreview`, made once per map, in short pieces between frames, and kept.
 
 ### A stroke in progress
 

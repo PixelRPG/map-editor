@@ -6,11 +6,11 @@ import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { GameProjectResource, type MapData, type MoodColour, mapPixelRect } from '@pixelrpg/engine'
 import { BakeCache, buildCacheKey } from './bake-cache.ts'
-import { type BakePlacement, collectSheets, renderOps, wholeMap } from './map-preview.bake.ts'
+import { collectSheets, renderInPieces, wholeMap } from './map-preview.bake.ts'
 import { keepPicture, keptPicture } from './map-preview.disk.ts'
 import { areUnchanged, type FileStates, statesOf } from './map-preview.files.ts'
 import { pictureMap } from './map-preview.picture.ts'
-import { buildDrawOps, type DrawOp, type SheetRange } from './map-preview.ops.ts'
+import { buildDrawOps, type SheetRange } from './map-preview.ops.ts'
 import { fingerprintMapData, fitBakeScale, fitDestRect } from './map-preview.geometry.ts'
 
 /** A finished bake, kept so widget rebuilds don't re-render the map. */
@@ -62,9 +62,9 @@ const BAKE_CACHE_MAX = 48
  * - The widget itself never paints individual tiles. Until its bake
  *   is ready it is pale, or has the colour its host chose, with the map's
  *   own `backgroundColor`; then it paints the baked texture (O(1)).
- * - Bakes run through a module-wide queue, ONE per main-loop idle at
- *   idle priority — 19 atlas cards become 19 short steps between
- *   frames instead of one multi-second stall.
+ * - Bakes run through a module-wide queue, one after the other, at idle
+ *   priority and in pieces of a few hundredths of a second: the window
+ *   answers and draws between two pieces of a large map.
  * - Draw ops are built per bake from the retained map data and dropped
  *   right after — no six-figure op arrays held per card.
  * - Finished bakes land in a small LRU cache keyed by a content
@@ -78,6 +78,8 @@ export class MapPreview extends Gtk.Widget {
   // logic lives in the GTK-free `bake-cache.ts` so it is unit-tested.
   private static _cache = new BakeCache<BakedPreview>(BAKE_CACHE_MAX)
   private static _queue: MapPreview[] = []
+  /** The bake that is under way: one more `next()` is its next piece. */
+  private static _atWork: Generator<void, void> | null = null
   private static _pumpScheduled = false
 
   private _mapWidth = 0
@@ -132,13 +134,14 @@ export class MapPreview extends Gtk.Widget {
     MapPreview._pump()
   }
 
-  /** One bake per idle tick so the frame clock breathes between bakes. */
+  /** One piece per idle tick so the frame clock breathes between them. */
   private static _pump(): void {
-    if (MapPreview._pumpScheduled || !MapPreview._queue.length) return
+    if (MapPreview._pumpScheduled || (!MapPreview._atWork && !MapPreview._queue.length)) return
     MapPreview._pumpScheduled = true
     GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
       MapPreview._pumpScheduled = false
-      MapPreview._queue.shift()?._runBake()
+      MapPreview._atWork ??= MapPreview._queue.shift()?._runBake() ?? null
+      if (MapPreview._atWork?.next().done) MapPreview._atWork = null
       MapPreview._pump()
       return GLib.SOURCE_REMOVE
     })
@@ -319,9 +322,10 @@ export class MapPreview extends Gtk.Widget {
     this.queue_draw()
   }
 
-  /** Queue callback: rasterise once, publish to the cache, drop the ops. */
-  private _runBake(): void {
-    if (this._baked || !this._source) return
+  /** Rasterise once, publish to the cache, drop the ops. Yields between two pieces of the work. */
+  private *_runBake(): Generator<void, void> {
+    const source = this._source
+    if (this._baked || !source) return
     const cacheKey = this._cacheKey()
     // Another preview of the same map was ahead in the queue. Not for a whole
     // project: its key says nothing about the content, which was just read anew.
@@ -332,17 +336,18 @@ export class MapPreview extends Gtk.Widget {
     }
     let texture: Gdk.Texture | null = null
     try {
-      texture = this._bakeTexture()
+      texture = yield* this._bakeTexture()
     } catch (error) {
       // Disposed widget or renderer hiccup — leave unbaked; a later
       // snapshot re-queues us if the widget is still alive.
       console.warn('[MapPreview] Bake failed:', error)
       return
     }
-    if (!texture) return
+    // Edited between two pieces: the new content is in the queue already.
+    if (!texture || this._source !== source || this._baked) return
     this._baked = texture
     if (cacheKey) {
-      const { files } = this._source
+      const { files } = source
       const baked = { texture, mapWidth: this._mapWidth, mapHeight: this._mapHeight }
       MapPreview._cache.set(cacheKey, { ...baked, files })
       if (files && cacheKey.startsWith(PROJECT_KEY))
@@ -352,18 +357,18 @@ export class MapPreview extends Gtk.Widget {
   }
 
   /** Whole map, longest texture edge capped. */
-  private _bakeTexture(): Gdk.Texture | null {
+  private *_bakeTexture(): Generator<void, Gdk.Texture | null> {
     const renderer = this.get_native()?.get_renderer()
     if (!renderer || !this._source || !this._mapWidth || !this._mapHeight) return null
-    const scale = fitBakeScale(this._mapWidth, this._mapHeight, BAKE_MAX_EDGE)
-    const region = wholeMap(this._mapWidth, this._mapHeight, scale)
-    const ops = buildDrawOps(this._source.mapData, this._source.ranges)
+    const map = { width: this._mapWidth, height: this._mapHeight }
+    const scale = fitBakeScale(map.width, map.height, BAKE_MAX_EDGE)
+    const region = wholeMap(map.width, map.height, scale)
     const { left, top } = mapPixelRect(this._source.mapData)
-    return this._render(renderer, ops, { scale, offsetXMapPx: -left, offsetYMapPx: -top, region })
-  }
-
-  private _render(renderer: Gsk.Renderer, ops: DrawOp[], placement: BakePlacement): Gdk.Texture | null {
-    return renderOps(renderer, ops, placement, this._mapWidth, this._mapHeight, this._mapBackground)
+    const placement = { scale, offsetXMapPx: -left, offsetYMapPx: -top, region }
+    const background = this._mapBackground
+    const ops = buildDrawOps(this._source.mapData, this._source.ranges)
+    yield
+    return yield* renderInPieces(renderer, ops, placement, map, background)
   }
 }
 
