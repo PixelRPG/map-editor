@@ -113,7 +113,7 @@ const GAME_SECTIONS = [
  * (CI) it gives up after 20 s, so they are filled here then. A map that is not there is an
  * error, or its pages would be looked at empty and found in order.
  */
-async function mapIsOpen(parts: Parts): Promise<{ zones: { id: string }[] }> {
+export async function mapIsOpen(parts: Parts): Promise<{ zones: { id: string }[] }> {
   const view = parts._scene_editor_view
   for (let i = 0; i < 60 && !view._mapData; i++) await pause(50)
   if (!view._mapData && parts._loadedProject) await view.populateFromProject(parts._loadedProject, MAP)

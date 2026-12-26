@@ -1,4 +1,4 @@
-/** "New thing" from the map: where one is after closing it, and after making one. Needs GTK and a display. */
+/** "New thing" from the map: where one is after closing it, after making one, and what is said. Needs GTK and a display. */
 
 import { describe, expect, it } from '@gjsify/unit'
 
@@ -10,12 +10,21 @@ export default async () => {
       return
     }
 
-    await it('leaves one on the map when it is closed, and goes to the Library with a thing', async () => {
-      const { start, above, closed, made } = await probe.placesOfNewThing()
+    await it('stays on the map with the thing in the hand, and then with the thing chosen', async () => {
+      const { start, above, closed, made, down } = await probe.placesOfNewThing()
       expect(start).toBe('map')
       expect(above).toStrictEqual(['New thing', 'map'])
       expect(closed).toBe('map')
-      expect(made).toBe('library')
+      expect(made).toStrictEqual(['map', 'object'])
+      expect(down).toStrictEqual(['map', 'selected', true])
+    }, 60_000)
+
+    await it('says what it changed and what to do in one message, and Undo empties the hand', async () => {
+      const { enemy, undone, gate } = await probe.wordsOfNewThing()
+      const putItThere = /\n(Click|Tap) the map to put it there\.$/
+      expect(enemy.filter((words) => putItThere.test(words)).length).toBe(1)
+      expect(undone).toStrictEqual([true, null])
+      expect(gate.filter((words) => putItThere.test(words)).length).toBe(1)
     }, 60_000)
   })
 }

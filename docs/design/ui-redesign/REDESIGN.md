@@ -617,7 +617,7 @@ All are `Adw.StatusPage` (`compact` on phone) with one primary action and never 
 | Graphics, none | "No pictures yet" | Starter packs (§6.5, when one exists) · Import… |
 | Sheet › Brush › Tiles, project has no tileset | "No tiles yet" | Starter packs (when one exists) · Import a picture… |
 | Sheet › Selected, nothing selected | "Tap something on the map" | — (compact, no icon) |
-| Sheet › Brush › Things, none | "No things yet" | New thing (deep link, returns here) |
+| Sheet › Brush › Things, none | "No things yet" | New thing (its dialog above the map; the thing is in the hand then) |
 | Search, no hits | "Nothing called "…"" | Clear search |
 | Welcome, no recents | sections 1 and 3 are simply absent | — |
 | Map picker, single map | "This is your only map" | New map |
@@ -972,8 +972,10 @@ action (§4.9).
 
 See §4.9. "New thing" opens an `Adw.Dialog` whose first page is a template grid (picture +
 child name + one line: "Door — takes the hero to another map"), second page the name. Creating
-lands on the detail with "Place on map" focused. Templates offered come from the enabled game
-systems.
+in the Library lands on the detail with "Place on map" focused. Creating beside a map leaves the
+map open: the thing is in the hand, the sheet of a phone goes down, one tap puts it there, and
+then it is the chosen thing, whose rows lead to its Library page. Templates offered come from the
+enabled game systems.
 
 ### 6.7 Game view structure
 
@@ -1082,7 +1084,7 @@ of §4.1 and the Flathub screenshots. Nothing in Phases 0–2 waits for it.
 | 0.2 | Map name in the editing pill / phone back button, with the map popover | unnamed map |
 | 0.3 | Rename inspector tabs to Brush · Layers · Selected, switcher on top; "Object" tool → "Thing"; tileset display name in the palette header | vocabulary drift; "kokiri-forest" |
 | 0.4 | ~~Opening and run camera clamp to the map (§4.3, §4.6)~~ **Skipped: the camera is correct, the strip is map data (risk 10).** | 80 px backdrop strip (`*/07`); block behind Stop (`desktop/11`) |
-| 0.5 | Things stops listing characters; Things and Characters empty states; "+" on phone | brief: Things empty state | — done except the phone "+" (open, see TODO.md)
+| 0.5 | Things stops listing characters; Things and Characters empty states; "+" on phone | brief: Things empty state | — done (on a phone the "+" is the "New thing" row at the bottom of the Library, and "New thing" above the things beside the map)
 | 0.6 | Welcome: hide missing recents behind "Tidy up"; new title and tagline; drop the template filter; example first; template `kind` + `caption`; rename the example project to "Kokiri Forest" | `desktop/01` | — done
 | 0.7 | Remove dead furniture: empty cursor capsule, "Teleport" legend chip, "★" badge, "No selection" pane, minimap when the world fits, "Always on" group in Simple view | principle 6 |
 | 0.8 | Brush page empty state for a project without tiles ("Import a picture…"). No baseline shot exists of `blank-starter`: capture one first and confirm what a new project shows today | Blank is a dead end | — done (desktop Brush tab; phone Brush page still open)
