@@ -1663,6 +1663,9 @@ msgstr "Neue Karte erstellen"
 msgid "Credits"
 msgstr "Mitwirkende"
 
+msgid "Ctrl+Enter"
+msgstr "Strg+Enter"
+
 msgid "Cup cups mug glass goblet tea coffee"
 msgstr "Tasse Tassen Becher Kelch Glas Tee Kaffee"
 
@@ -4911,6 +4914,10 @@ msgstr "Werte"
 msgid "Statue statues"
 msgstr "Statue Statuen Denkmal"
 
+#. Translators: a button beside a name, for one that is the same word in the other language.
+msgid "Stays as it is"
+msgstr "Bleibt so"
+
 msgid "Stays on its spot and does not run after anybody."
 msgstr "Bleibt auf seinem Platz und läuft niemandem nach."
 
@@ -5156,6 +5163,9 @@ msgstr "Text am Schluss (optional)"
 
 msgid "Text box"
 msgstr "Textkasten"
+
+msgid "Texts of a language"
+msgstr "Texte einer Sprache"
 
 msgid "That animation has no pictures yet"
 msgstr "Diese Animation hat noch keine Bilder"
@@ -5449,6 +5459,9 @@ msgstr "Diese Bilder lassen sich nicht öffnen"
 msgid "These two doors no longer lead anywhere"
 msgstr "Diese beiden Türen führen nirgendwohin mehr"
 
+msgid "These words stay as they are, on to the next text"
+msgstr "Diese Worte bleiben so, weiter zum nächsten Text"
+
 msgid "They made"
 msgstr "Hat gemacht"
 
@@ -5704,6 +5717,9 @@ msgstr "Titel"
 
 msgid "Title page"
 msgstr "Titelseite"
+
+msgid "To the next text"
+msgstr "Zum nächsten Text"
 
 msgid "Together"
 msgstr "Gemeinsam"

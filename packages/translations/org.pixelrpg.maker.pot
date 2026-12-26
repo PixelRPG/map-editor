@@ -1664,6 +1664,9 @@ msgstr ""
 msgid "Credits"
 msgstr ""
 
+msgid "Ctrl+Enter"
+msgstr ""
+
 msgid "Cup cups mug glass goblet tea coffee"
 msgstr ""
 
@@ -4910,6 +4913,10 @@ msgstr ""
 msgid "Statue statues"
 msgstr ""
 
+#. Translators: a button beside a name, for one that is the same word in the other language.
+msgid "Stays as it is"
+msgstr ""
+
 msgid "Stays on its spot and does not run after anybody."
 msgstr ""
 
@@ -5154,6 +5161,9 @@ msgid "Text at the end (optional)"
 msgstr ""
 
 msgid "Text box"
+msgstr ""
+
+msgid "Texts of a language"
 msgstr ""
 
 msgid "That animation has no pictures yet"
@@ -5448,6 +5458,9 @@ msgstr ""
 msgid "These two doors no longer lead anywhere"
 msgstr ""
 
+msgid "These words stay as they are, on to the next text"
+msgstr ""
+
 msgid "They made"
 msgstr ""
 
@@ -5702,6 +5715,9 @@ msgid "Title"
 msgstr ""
 
 msgid "Title page"
+msgstr ""
+
+msgid "To the next text"
 msgstr ""
 
 msgid "Together"

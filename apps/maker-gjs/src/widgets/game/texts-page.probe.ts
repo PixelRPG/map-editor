@@ -4,6 +4,7 @@
  */
 
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { GameProjectData } from '@pixelrpg/engine'
@@ -59,7 +60,7 @@ function library(count: number) {
       library()[library().findIndex(({ id }) => id === entity.id)] = entity
     },
     items: () => data.items ?? [],
-    upsertItem: () => null,
+    upsertItem: (item) => (data.items = [item]),
     routines: () => [],
     upsertRoutine: () => null,
     tasks: () => [],
@@ -122,6 +123,13 @@ export function openTexts(count = 0) {
     leastWidth: () => root()?.measure(Gtk.Orientation.HORIZONTAL, -1)[0] ?? Number.NaN,
     /** Press Enter in a field, as the key controller hears it. */
     enter: (at: number, shift = false) => press(at, 0xff0d, shift ? 1 : 0),
+    /** Press Ctrl+Enter in a field: its words stay as they are. */
+    keep: (at: number) => press(at, 0xff0d, Gdk.ModifierType.CONTROL_MASK),
+    /** Whether it is the one in view is asked of its stack: before the page is drawn nothing is mapped. */
+    keepButtons: () =>
+      all(Gtk.Button).filter(
+        (b) => b.label === 'Stays as it is' && (b.get_parent() as Gtk.Stack).get_visible_child() === b,
+      ),
     /** Press Tab where the keyboard is: the field hears it first, else GTK moves on. */
     tab(modifiers = 0) {
       const at = focused()
