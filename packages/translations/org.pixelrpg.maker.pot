@@ -2066,6 +2066,9 @@ msgstr ""
 msgid "Delete game?"
 msgstr ""
 
+msgid "Delete it too"
+msgstr ""
+
 msgid "Delete layer"
 msgstr ""
 
@@ -2102,6 +2105,9 @@ msgstr ""
 #. Translators: things or people chosen in a list; %d is always more than one.
 #, javascript-format
 msgid "Deleted %d"
+msgstr ""
+
+msgid "Deleted both doors"
 msgstr ""
 
 msgid "Deleted characters"
@@ -6244,6 +6250,9 @@ msgstr ""
 msgid "The next time, “Otherwise” happens again."
 msgstr ""
 
+msgid "The other door still leads here."
+msgstr ""
+
 msgid "The part of the figure that others bump into. It is the same in every picture."
 msgstr ""
 
@@ -6307,6 +6316,11 @@ msgid "The thing whose list opened the bag"
 msgstr ""
 
 msgid "The way"
+msgstr ""
+
+#. Translators: said after a door was deleted; %s is the name of the map it led to.
+#, javascript-format
+msgid "The way out of “%s” still leads here."
 msgstr ""
 
 msgid "The whole game"

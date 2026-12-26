@@ -42,6 +42,7 @@ import {
   boundsAfter,
   type SideChange,
   type SoundKind,
+  RemoveObjectCommand,
 } from '@pixelrpg/engine'
 import {
   AddAnimationDialog,
@@ -127,7 +128,7 @@ import { type ArrivalAsker, ArrivalFlow, type DoorInfo, type MapChoice } from '.
 import { keepFocusOutOfToasts } from '../services/toast-focus.ts'
 import { mapsToShowOn, ownerOn } from '../services/walk-places.ts'
 import type { PlacedThing } from '../services/placed-things.ts'
-import { doorRoom, doorTo, standingRoom, wayBackOf } from '../services/door-sides.ts'
+import { doorLeftBehind, doorRoom, doorTo, standingRoom, wayBackOf } from '../services/door-sides.ts'
 import { freeArrival } from '../services/free-arrival.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -2238,7 +2239,8 @@ export class ApplicationWindow
 
     // One tap deletes, so the answer is the way back.
     this.signals.connect(this._scene_editor_view, 'thing-deleted', (_v: unknown, name: string) => {
-      this._offerStepBack(_('Deleted “%s”').replace('%s', () => name))
+      const message = _('Deleted “%s”').replace('%s', () => name)
+      if (!this._offerDoorLeftBehind(message)) this._offerStepBack(message)
     })
 
     this.signals.connect(this._scene_editor_view, 'zone-deleted', (_v: unknown, name: string) => {
@@ -4208,6 +4210,37 @@ export class ApplicationWindow
   /** {@link ManyChangedHost} */
   reportManyChanged(message: string, offer: UndoOffer): void {
     this._toasts.showDeleted(message, offer)
+  }
+
+  /**
+   * The way out of a house that was deleted leads onto the grass where it stood,
+   * around every gate. Said now: later nobody can tell it from a way out that is
+   * meant to lead there. `false` when the thing just deleted has left none.
+   */
+  private _offerDoorLeftBehind(message: string): boolean {
+    const engine = this._engineCtl.engine?.excalibur
+    const mapId = this._scenes.currentSceneId
+    const step = engine?.nextStep('undo') ?? null
+    if (!engine || !mapId || !(step instanceof RemoveObjectCommand)) return false
+    const gone = { mapId, placement: step.payload.placement }
+    const store = this._projectStore
+    const left = doorLeftBehind(gone, store.mapDatas(), store.data?.entityLibrary)
+    if (!left) return false
+    const isHere = left.mapId === mapId
+    const more = isHere
+      ? _('The other door still leads here.')
+      : // Translators: said after a door was deleted; %s is the name of the map it led to.
+        _('The way out of “%s” still leads here.').replace('%s', () => this._mapNameOf(left.mapId))
+    const undo = () => {
+      const taken = store.takeOffMap(left)
+      if (!taken) return
+      // One Undo brings both back.
+      engine.joinNewestStep(left.mapId, taken)
+      this._offerStepBack(_('Deleted both doors'))
+    }
+    const newest = () => engine.nextStep('undo')
+    this._toasts.showUndoToast(`${message}. ${more}`, { undo, left: newest }, UndoLife.Toast, 15, _('Delete it too'))
+    return true
   }
 
   /** {@link EntityDeleteHost} */

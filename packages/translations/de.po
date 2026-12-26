@@ -2065,6 +2065,9 @@ msgstr "Erscheinungsbild löschen?"
 msgid "Delete game?"
 msgstr "Spiel löschen?"
 
+msgid "Delete it too"
+msgstr "Auch löschen"
+
 msgid "Delete layer"
 msgstr "Ebene löschen"
 
@@ -2102,6 +2105,9 @@ msgstr "„%s“ löschen?"
 #, javascript-format
 msgid "Deleted %d"
 msgstr "%d gelöscht"
+
+msgid "Deleted both doors"
+msgstr "Beide Türen gelöscht"
 
 msgid "Deleted characters"
 msgstr "Gelöschte Figuren"
@@ -6245,6 +6251,9 @@ msgstr "Der neue Weg ist fertig"
 msgid "The next time, “Otherwise” happens again."
 msgstr "Beim nächsten Mal geschieht wieder, was unter „Sonst“ steht."
 
+msgid "The other door still leads here."
+msgstr "Die andere Tür führt noch hierher."
+
 msgid "The part of the figure that others bump into. It is the same in every picture."
 msgstr "Der Teil der Figur, an den andere stoßen. Er ist in jedem Bild gleich."
 
@@ -6309,6 +6318,11 @@ msgstr "Das Ding, dessen Liste den Beutel geöffnet hat"
 
 msgid "The way"
 msgstr "Der Weg"
+
+#. Translators: said after a door was deleted; %s is the name of the map it led to.
+#, javascript-format
+msgid "The way out of “%s” still leads here."
+msgstr "Der Ausgang von „%s“ führt noch hierher."
 
 msgid "The whole game"
 msgstr "Das ganze Spiel"

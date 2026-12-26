@@ -373,10 +373,16 @@ export class WindowToasts {
    * destructive flows in the redesign ask nothing first and answer
    * afterwards, so this toast IS the confirmation.
    */
-  showUndoToast(message: string, offer: UndoOffer, life = UndoLife.Toast, seconds = 5): Adw.Toast {
+  showUndoToast(
+    message: string,
+    offer: UndoOffer,
+    life = UndoLife.Toast,
+    seconds = 5,
+    buttonLabel = _('Undo'),
+  ): Adw.Toast {
     const show = (press: () => void) => {
-      const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false, timeout: seconds })
-      this._wrapOnPhone(toast, message, 14)
+      const toast = new Adw.Toast({ title: message, buttonLabel, useMarkup: false, timeout: seconds })
+      this._wrapOnPhone(toast, message, buttonLabel.length > LONG_BUTTON ? 9 : 14)
       toast.connect('button-clicked', press)
       this.addToast(toast)
       return toast
