@@ -24,8 +24,8 @@ const ALWAYS = ['chrome', 'firefox']
 const STEP_MS = 60_000
 /** For a way and for a talk: a slow machine needs several goes at one tile. */
 const WAY_MS = 60_000
-/** A new menu page takes no finger for 350 ms by the clock (`PAGE_SETTLE_MS`). */
-const SETTLE_MS = 450
+/** Longer than any page is deaf at first: 800 ms by the clock for one that comes by itself (`UNASKED_SETTLE_MS`). */
+const SETTLE_MS = 900
 /** So many frames without a step, and something is in the way. */
 const STUCK_FRAMES = 15
 /** How far from the middle of a tile will do, in tiles. */
@@ -95,6 +95,9 @@ async function settle(page) {
   await frames(page, 2)
   await wait(SETTLE_MS)
 }
+
+/** The pages that come by themselves, and so take no key at first either. */
+const UNASKED = new Set(['title', 'game-over', 'ending', 'ending-gains', 'arrived'])
 
 /** Wait until `is` holds for the run. */
 async function until(page, what, is, ms = STEP_MS) {
@@ -186,6 +189,7 @@ async function gamepad(page) {
 async function pickByCursor(page, row, { up, down, take }) {
   const { menu } = await until(page, `a menu with "${row}"`, ({ menu }) => menu?.rows.includes(row))
   await frames(page, 3)
+  if (UNASKED.has(menu.page)) await settle(page)
   const steps = menu.rows.indexOf(row) - menu.cursor
   for (let i = 0; i < Math.abs(steps); i++) await (steps > 0 ? down() : up())
   await until(page, `the cursor on "${row}"`, ({ menu }) => menu?.rows[menu.cursor] === row)

@@ -33,7 +33,7 @@ const DETAIL_CHARS = 90
 export function lastGainsPage(gains: readonly LocalizedText[], name: LocalizedText): MenuPage {
   const rows = gains.map((label, i): MenuRow => ({ id: `gain-${i}`, label, kind: 'text' }))
   rows.push({ id: NEXT_ROW, label: MENU_WORDS.next })
-  return { id: LAST_GAINS_PAGE, title: name, rows, cancel: NEXT_ROW, onward: NEXT_ROW, cursor: 0 }
+  return { id: LAST_GAINS_PAGE, title: name, rows, cancel: NEXT_ROW, onward: NEXT_ROW, cursor: 0, comesByItself: true }
 }
 
 /**
@@ -47,7 +47,15 @@ export function endingPage(text: string, name: LocalizedText, hasCredits: boolea
   const rows = words.map((label, i): MenuRow => ({ id: `text-${i}`, label, kind: 'text' }))
   rows.push({ id: LEAVE_ROW, label: leave })
   if (hasCredits) rows.push({ id: NEXT_ROW, label: MENU_WORDS.credits })
-  return { id: ENDING_PAGE, title: name, rows, cancel: LEAVE_ROW, onward: LEAVE_ROW, cursor: 0 }
+  return {
+    id: ENDING_PAGE,
+    title: name,
+    rows,
+    cancel: LEAVE_ROW,
+    onward: LEAVE_ROW,
+    cursor: 0,
+    comesByItself: true,
+  }
 }
 
 /**

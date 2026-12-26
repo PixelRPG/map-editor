@@ -9,6 +9,7 @@ import {
   DialogueStateComponent,
   EventActionsComponent,
   GameOverStateComponent,
+  MenuInputComponent,
   MenuStateComponent,
 } from '../components/index.ts'
 import { DOM_AVAILABLE, hero, open, place } from '../engine/played-project.ts'
@@ -313,6 +314,10 @@ export default async () => {
         await pass(700)
         game.frame(10)
         expect(game.page().id).toBe('ending')
+        const input = SessionState.get(game.scene(), MenuInputComponent)
+        if (input) input.hearsKeysFrom = 0
+        game.frame(2)
+        expect(game.heard).toStrictEqual([])
         game.keys.clear()
         game.frame(2)
         game.keys.add(Keys.Enter)

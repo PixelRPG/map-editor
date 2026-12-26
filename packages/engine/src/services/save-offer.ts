@@ -4,7 +4,7 @@ import { SaveCardsComponent } from '../components/save-cards.component.ts'
 import { effectiveLanguages, type ProjectLanguages } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { openMenu, pushMenuPage, replaceMenuPage } from './menu-state.ts'
+import { openMenu, popMenuPage, pushMenuPage, replaceMenuPage } from './menu-state.ts'
 import { chosenLocale, playerOptions } from './player-options.ts'
 import { cardPage, SAVE_DAMAGED_PAGE, saveChoiceOf } from './save-menu.ts'
 import { CONTINUE_GAME_ROW, LOOK_AGAIN_ROW, newestSave, repairableSlot } from './save-offer-menu.ts'
@@ -39,6 +39,8 @@ export interface SaveOfferPageSpec {
   readonly build: (offer: SaveOffer) => MenuPage
   /** The rows that begin without a save, and how. */
   readonly begin: Readonly<Record<string, () => void>>
+  /** What a row of `begin` asks before it does it, on a page with that row again. `null` = nothing to ask. */
+  readonly ask?: (offer: SaveOffer, row: string) => MenuPage | null
   /** The slots it may offer, asked with each reading. Absent = all of them. */
   readonly offered?: () => ReadonlySet<SaveSlotId>
 }
@@ -55,6 +57,8 @@ export interface SaveOfferPageSpec {
 export class SaveOfferPage {
   private readonly logger = Logger.getInstance()
   private offer: SaveOffer | null = null
+  /** The page with the question that is open. */
+  private asked: string | null = null
 
   constructor(
     private readonly scene: Scene,
@@ -71,6 +75,7 @@ export class SaveOfferPage {
       this.events.on(EngineEvent.MENU_ROW_PICKED, ({ page, row }) => {
         if (!this.offer) return
         if (page === this.spec.id) this.pick(this.offer, row)
+        else if (page === this.asked) this.answerAsked(this.offer, row)
         const choice = page === SAVE_DAMAGED_PAGE ? saveChoiceOf(row) : null
         if (choice?.kind === 'older') this.awaitOlder(this.offer, choice.slotId)
       }),
@@ -94,6 +99,7 @@ export class SaveOfferPage {
   /** Whatever is still on its way has nobody to tell any more. The menu closes with the run. */
   close(): void {
     this.offer = null
+    this.asked = null
   }
 
   private async read(offer: SaveOffer): Promise<void> {
@@ -171,9 +177,23 @@ export class SaveOfferPage {
       const page = cardPage(broken, locale ?? effectiveLanguages(this.languages).default, false)
       if (page) pushMenuPage(this.scene, page)
     } else if (Object.hasOwn(this.spec.begin, row)) {
-      offer.begun = 'other'
-      this.spec.begin[row]()
+      const question = this.spec.ask?.(offer, row)
+      if (question) {
+        this.asked = question.id
+        pushMenuPage(this.scene, question)
+      } else this.begin(offer, row)
     }
+  }
+
+  private answerAsked(offer: SaveOffer, row: string): void {
+    if (offer.begun) return
+    if (Object.hasOwn(this.spec.begin, row)) this.begin(offer, row)
+    else popMenuPage(this.scene)
+  }
+
+  private begin(offer: SaveOffer, row: string): void {
+    offer.begun = 'other'
+    this.spec.begin[row]()
   }
 
   private letPick(offer: SaveOffer): void {

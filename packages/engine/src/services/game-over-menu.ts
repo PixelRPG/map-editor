@@ -1,4 +1,5 @@
 import type { MenuPage, MenuRow } from '../types/MenuPage.ts'
+import { BACK_ROW } from './menu-build.ts'
 import { MENU_WORDS } from './menu-words.ts'
 import { RunHome } from './run-home.ts'
 import { CONTINUE_GAME_ROW, type OfferedSaves, offerRows } from './save-offer-menu.ts'
@@ -7,6 +8,7 @@ import { NEW_GAME_ROW } from './title-menu.ts'
 export const GAME_OVER_PAGE = 'game-over'
 export const TO_TITLE_ROW = 'to-title'
 export const TRY_AGAIN_ROW = 'try-again'
+export const BEGIN_ANEW_PAGE = 'begin-anew'
 
 const ANEW: MenuRow = { id: NEW_GAME_ROW, label: MENU_WORDS.fromTheStart }
 
@@ -31,7 +33,24 @@ export function gameOverPage(saves: OfferedSaves, home: RunHome): MenuPage {
     title: MENU_WORDS.gameOver,
     rows: [told, ...rows],
     cursor: 1,
+    comesByItself: true,
   }
+}
+
+/**
+ * The question before `row` begins anew, or `null` where no save is left behind.
+ * The three saves of the player stay; the game's own is written over at the next door.
+ */
+export function beginAnewPage({ slots }: OfferedSaves, row: string): MenuPage | null {
+  const saved = (slots ?? []).filter(({ kind }) => kind === 'ok')
+  if (saved.length === 0) return null
+  const told: MenuRow = { id: 'told', label: MENU_WORDS.anewLoses, kind: 'text' }
+  const rows: MenuRow[] = [
+    ...(saved.some(({ slotId }) => slotId === 'auto') ? [told] : []),
+    { id: row, label: MENU_WORDS.fromTheStart },
+    { id: BACK_ROW, label: MENU_WORDS.back },
+  ]
+  return { id: BEGIN_ANEW_PAGE, title: MENU_WORDS.anewQuestion, rows, cancel: BACK_ROW, cursor: rows.length - 1 }
 }
 
 /** Only what the player has to know before they pick it stays: that a newer version made the save, that it is loading. */

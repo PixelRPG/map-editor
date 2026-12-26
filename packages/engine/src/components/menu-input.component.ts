@@ -26,4 +26,6 @@ export class MenuInputComponent extends Component implements MenuPressMemory {
   public press: MenuPointerPress | null = null
   /** When the page on top starts to hear pointers, on the menu's own clock: a pause hands out no time. */
   public hearsFrom = 0
+  /** The same for keys and controller. */
+  public hearsKeysFrom = 0
 }
