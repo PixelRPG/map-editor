@@ -139,19 +139,19 @@ export type FriendTarget = 'this' | 'placement'
 /** Who a `friend-leave` sends home, other than everybody: whoever has the list, or a chosen person. */
 export type GoodbyeTarget = 'this' | 'person'
 
-export const GOODBYE_TARGETS: readonly GoodbyeTarget[] = ['this', 'person']
+const GOODBYE_TARGETS: readonly GoodbyeTarget[] = ['this', 'person']
 
-export const FRIEND_TARGETS: readonly FriendTarget[] = ['this', 'placement']
+const FRIEND_TARGETS: readonly FriendTarget[] = ['this', 'placement']
 
 /** Who a `move-route` walks: the thing whose list runs, the player who started it, or another thing. */
 export type MoveRouteTarget = 'this' | 'player' | 'placement'
 
-export const MOVE_ROUTE_TARGETS: readonly MoveRouteTarget[] = ['this', 'player', 'placement']
+const MOVE_ROUTE_TARGETS: readonly MoveRouteTarget[] = ['this', 'player', 'placement']
 
 /** What a `camera-look-at` points at: a thing on the map, a tile, or the hero again. */
 export type CameraLookTarget = 'placement' | 'tile' | 'player'
 
-export const CAMERA_LOOK_TARGETS: readonly CameraLookTarget[] = ['placement', 'tile', 'player']
+const CAMERA_LOOK_TARGETS: readonly CameraLookTarget[] = ['placement', 'tile', 'player']
 
 /** Travel time of a `camera-look-at` that names none, and the longest it may name. */
 export const CAMERA_EASE_DEFAULT_MS = 400

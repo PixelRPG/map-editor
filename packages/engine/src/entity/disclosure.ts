@@ -39,7 +39,7 @@ export function hasOtherLabel({ labelIf }: Pick<FieldDescriptor, 'labelIf'>, dat
 }
 
 /** The fields Simple view hides for a component that holds `data`. */
-export function hiddenFields(spec: Pick<ComponentSpec, 'fields'>, data: ComponentData): FieldDescriptor[] {
+function hiddenFields(spec: Pick<ComponentSpec, 'fields'>, data: ComponentData): FieldDescriptor[] {
   return spec.fields.filter(
     (field) => field.basic !== true || (field.labelIf?.elseHidden === true && !hasOtherLabel(field, data)),
   )

@@ -195,9 +195,8 @@ export class HoverOverlays {
    * every command. A scene with no engine (headless tests) counts as
    * live.
    *
-   * Kept even though {@link detach} now ends the subscriptions a
-   * switched-away scene used to keep: `swapInScene` retires the
-   * outgoing scene only after `goToScene` resolves, and `currentScene`
+   * {@link detach} ends the subscriptions of a switched-away scene, but
+   * `swapInScene` retires the outgoing scene only after `goToScene` resolves, and `currentScene`
    * flips inside that await — so there is a window where this scene is
    * subscribed and no longer the one being drawn.
    */

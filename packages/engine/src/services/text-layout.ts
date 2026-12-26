@@ -14,7 +14,7 @@ export interface TextPage {
   lines: string[]
 }
 
-export const DEFAULT_MAX_LINES = 3
+const DEFAULT_MAX_LINES = 3
 
 const SOFT_HYPHEN = '\u00AD'
 const ZERO_WIDTH_SPACE = '\u200B'

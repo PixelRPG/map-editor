@@ -25,7 +25,7 @@ export type DragIntent = 'pan' | 'stroke' | 'frame' | 'carry' | 'move' | 'edge' 
 
 /**
  * The CONTINUOUS tools: the ones a drag paints with rather than
- * panning, and the ones `TileEditorSystem.buildBrushCommand` can lay a
+ * panning, and the ones `TileTools.brush` can lay a
  * single application of.
  */
 export type BrushTool = 'pencil' | 'eraser'
@@ -39,7 +39,7 @@ export type BrushTool = 'pencil' | 'eraser'
  * drag keeps the pan it has always had — which is also the only way to
  * move the map while they are armed.
  */
-export const STROKE_TOOLS: readonly BrushTool[] = ['pencil', 'eraser']
+const STROKE_TOOLS: readonly BrushTool[] = ['pencil', 'eraser']
 
 /** Whether `tool` is one of the two {@link STROKE_TOOLS}. */
 export function isBrushTool(tool: EditorTool): tool is BrushTool {

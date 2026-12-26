@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { isMoveStep, MOVE_ROUTE_MAX_MS, MOVE_WALK_MAX_TILES, moveStepError, moveStepsError } from './move-route.ts'
+import { MOVE_ROUTE_MAX_MS, MOVE_WALK_MAX_TILES, moveStepError, moveStepsError } from './move-route.ts'
 
 export default async () => {
   await describe('MoveStep validation', async () => {
@@ -30,7 +30,7 @@ export default async () => {
         { kind: 'pause', ms: Number.NaN },
         { kind: 'pause', ms: MOVE_ROUTE_MAX_MS + 1 },
       ]
-      for (const step of bad) expect(isMoveStep(step)).toBe(false)
+      for (const step of bad) expect(moveStepError(step)).not.toBe(null)
     })
 
     await it('names the first bad step of a list', async () => {

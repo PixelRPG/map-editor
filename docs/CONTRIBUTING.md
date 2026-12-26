@@ -128,7 +128,7 @@ tests, so the number moving between two runs tells you very little on its own.
 
 For anything that genuinely needs a running GUI, the maker exposes a `Control` D-Bus
 interface (`org.pixelrpg.maker.Control`) that can drive and screenshot a live window. See
-the MCP orchestrator entry in `TODO.md`.
+[`apps/mcp-bridge/README.md`](../apps/mcp-bridge/README.md).
 
 ## Before you push
 

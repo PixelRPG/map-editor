@@ -68,7 +68,7 @@ export interface TerrainData {
   /**
    * Sprite id used as the chip's picture. Defaults to the entry for
    * mask 0 (the "single" tile), else the one for 255 (the filled
-   * centre) — see `terrainIconSpriteId`.
+   * centre).
    */
   icon?: number
 

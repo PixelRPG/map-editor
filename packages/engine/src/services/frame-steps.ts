@@ -11,9 +11,9 @@ import type { Clock } from 'excalibur'
 /** In one step a body at 20 tiles a second goes half a tile, less than what it could jump over. */
 export const LONGEST_STEP_MS = 25
 /** A frame that took longer counts as this: the game gets slower, but goes on. */
-export const LONGEST_FRAME_MS = 250
+const LONGEST_FRAME_MS = 250
 /** Nobody watched for that long (a hidden tab, a laptop asleep, a map loading), so it was no frame. */
-export const AWAY_MS = 1000
+const AWAY_MS = 1000
 /** What the first frame after that counts. */
 const FIRST_FRAME_MS = 1000 / 60
 

@@ -5,13 +5,14 @@ import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { Facing } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { combatSession, facingToward, facingVector, findPlayerActor } from '../utils/combat.ts'
+import { combatSession, facingToward, facingVector } from '../utils/combat.ts'
+import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** How far a hit takes the picture, in tiles: seen at a glance, and nobody seems to change their place. */
-export const LUNGE_TILES = 0.3
+const LUNGE_TILES = 0.3
 /** So long it stays out there, and so long until it is back: quicker than the quickest swing. */
 export const LUNGE_HOLD_MS = 60
 export const LUNGE_MS = 200

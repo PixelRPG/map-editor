@@ -11,7 +11,7 @@ import type { AudioSettings } from './audio-settings.ts'
  * The mixer channels. Music streams through two decks, `music` and `music-b`,
  * so a crossfade is two gain ramps on two channels; `sfx` holds the decoded effects.
  */
-export const AUDIO_CHANNELS = ['music', 'music-b', 'sfx'] as const
+const AUDIO_CHANNELS = ['music', 'music-b', 'sfx'] as const
 
 export type AudioChannel = (typeof AUDIO_CHANNELS)[number]
 

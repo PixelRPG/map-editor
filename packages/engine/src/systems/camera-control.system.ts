@@ -21,7 +21,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
  *
  * Pan rides on the high-level drag gestures from
  * {@link PointerGestureSystem} (`POINTER_DRAG_{START,MOVE,END}`) so a
- * left-click-and-release on a tile no longer drifts into a pan — the
+ * left-click-and-release on a tile does not drift into a pan: the
  * gesture system only emits `POINTER_DRAG_START` after the pointer
  * has crossed the drag threshold, by which point the press is
  * already disambiguated from a tap. `TileEditorSystem` listens to

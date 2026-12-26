@@ -4,6 +4,7 @@ import { DEFAULT_TILES_PER_SEC } from '../entity/specs/movement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { MoveStep } from '../types/data/move-route.ts'
 import type { TileCoord } from './actor-tile.ts'
+import { placementById } from './map-lookup.ts'
 import { traceWalk, type WalkPath, withWayTo } from './move-route-path.ts'
 import { previewedWalk, tilesOpenTo, walkerIdOf } from './route-overlay.ts'
 import { findPlacementActor } from './selection-highlight.ts'
@@ -20,7 +21,7 @@ export function drawnSteps({ preview }: WayDraft): readonly MoveStep[] {
 export function wayStart(scene: Scene, mapResource: MapResource, draft: WayDraft): TileCoord | null {
   if (draft.start) return draft.start
   const id = walkerIdOf(draft.preview)
-  const placed = id ? mapResource.mapData?.objectPlacements?.find((p) => p.id === id) : undefined
+  const placed = id ? placementById(mapResource.mapData, id) : undefined
   if (!placed) return null
   // The walks before this one in the list have moved them already.
   const before = previewedWalk(scene, mapResource, withSteps(draft, []).preview)

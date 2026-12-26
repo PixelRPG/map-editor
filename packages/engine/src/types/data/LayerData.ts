@@ -12,9 +12,7 @@ import type { Properties, SpriteDataMap } from './index'
  * - **overlay** — over the player ("Above the hero"). Treetops,
  *   roofs, anything that should obscure the player from above.
  *
- * Optional + defaults to `'ground'` when missing — legacy map files
- * that predate the plane model continue to render as a single
- * ground-plane tilemap, matching the pre-refactor behaviour.
+ * Optional, `'ground'` when missing.
  *
  * Layers that only host functional placements (collision /
  * trigger / camera markers, no visible sprites) typically leave
@@ -25,21 +23,14 @@ import type { Properties, SpriteDataMap } from './index'
  * The plane is the ONLY cross-layer depth key. Inside one plane the
  * order is the layer's position in `MapData.layers`: a later layer
  * draws over an earlier one, and `WalkOnTileSystem` asks the later
- * one first. There is no per-layer or per-sprite z anywhere else —
- * `LayerData.zIndex`, `SpriteDataMap.zIndex` and the untyped
- * `properties.z` convention all existed once, disagreed silently, and
- * were removed together.
+ * one first. There is no per-layer or per-sprite z anywhere else.
  */
 export type LayerPlane = 'ground' | 'hero' | 'overlay'
 
 /** All `LayerPlane` values in render order (low → high z). */
 export const LAYER_PLANES: readonly LayerPlane[] = ['ground', 'hero', 'overlay'] as const
 
-/**
- * Fallback plane when `LayerData.plane` is missing — matches the
- * pre-plane-model rendering (everything on the ground-plane tilemap)
- * so legacy project files continue to work.
- */
+/** The plane of a layer that names none. */
 export const DEFAULT_LAYER_PLANE: LayerPlane = 'ground'
 
 /** Whether `value` names one of the three planes. */
@@ -48,11 +39,9 @@ export function isLayerPlane(value: unknown): value is LayerPlane {
 }
 
 /**
- * One layer within a tile map. Every layer is a tile layer in the
- * object-system schema; the legacy `type: 'tile' | 'object'` split
- * is gone. Objects live in {@link MapData}.objectPlacements and
- * reference any layer's `id` via `layerId` for sort/visibility
- * grouping.
+ * One layer within a tile map. Every layer holds tiles; objects live in
+ * {@link MapData}.objectPlacements and reference any layer's `id` via
+ * `layerId` for sort/visibility grouping.
  *
  * See `docs/concepts/object-system.md`.
  */
