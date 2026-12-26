@@ -440,6 +440,37 @@ export function coveredInWorld(width: number, height: number): string[] {
   return covered
 }
 
+/** On a phone: what the World page keeps free above the bar of the picked map, and altogether without one. */
+export function freeAboveMapBar(): [number, number] {
+  const { window } = openWindow()
+  const { _atlas_view: world, _root_stack: root } = window as unknown as {
+    _root_stack: Gtk.Stack
+    _atlas_view: {
+      compact: boolean
+      mapBar: MapSelectionBar
+      _scenes: { id: string }[]
+      _atlas: { _bottomReserve: number; _deselect(): void }
+      focusScene(id: string): void
+    }
+  }
+  window.set_default_size(360, 640)
+  root.set_visible_child_name('shell')
+  window.present()
+  world.compact = true
+  world.focusScene(world._scenes[0].id)
+  const { mapBar, _atlas: atlas } = world
+  const until = Date.now() + 5000
+  while (!mapBar.get_height() && Date.now() < until) {
+    settle()
+    GLib.usleep(5000)
+  }
+  const above = atlas._bottomReserve - mapBar.get_height() - mapBar.get_margin_bottom()
+  atlas._deselect()
+  const without = atlas._bottomReserve
+  window.destroy()
+  return [above, without]
+}
+
 /** Open the sheet over the map while the tips run; report what they are told. */
 export function tipsUnderSheet(): boolean[] {
   const { window } = openWindow()

@@ -1,6 +1,6 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 
 import { mapCaption } from './map-caption.ts'
 import { buildMapContextMenu } from './map-menu.ts'
@@ -131,6 +131,11 @@ export class MapSelectionBar extends Adw.Bin {
 
   get revealed(): boolean {
     return (this._facts ?? null) !== null
+  }
+
+  /** Px from its lower to its upper edge, 0 without a map. Known before it is drawn; it grows with the font. */
+  get barHeight(): number {
+    return this.revealed ? this._bar_box.measure(Gtk.Orientation.VERTICAL, -1)[1] : 0
   }
 
   get floating(): boolean {

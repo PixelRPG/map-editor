@@ -123,6 +123,10 @@ export default async () => {
       expect(['Forest ambience', 'Waldgeräusche']).toContain(await probe.musicOnSecondOpening())
     })
 
+    await it('keeps the lowest map card free of the bar on a phone, however high that is', async () => {
+      expect(probe.freeAboveMapBar()).toStrictEqual([44, 0])
+    })
+
     await it('takes what it said about a map away when that is left', async () => {
       expect(probe.messagesOfLeftMap()).toStrictEqual([2, 0])
     })
