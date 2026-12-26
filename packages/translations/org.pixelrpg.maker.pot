@@ -719,11 +719,6 @@ msgstr ""
 msgid "A creature that chases the player and hurts on contact."
 msgstr ""
 
-#. Translators: %d is a number of days, always more than one.
-#, javascript-format
-msgid "A deleted map stays here for %d days."
-msgstr ""
-
 msgid "A door goes nowhere"
 msgstr ""
 
@@ -1266,7 +1261,7 @@ msgstr ""
 msgid "Bring one of your own."
 msgstr ""
 
-#. Translators: for a screen reader; %s is the name of a map.
+#. Translators: for a screen reader; %s is the name of what was deleted.
 #, javascript-format
 msgid "Bring “%s” back"
 msgstr ""
@@ -1912,7 +1907,22 @@ msgstr ""
 msgid "Delete “%s”?"
 msgstr ""
 
+msgid "Deleted characters"
+msgstr ""
+
+msgid "Deleted items"
+msgstr ""
+
 msgid "Deleted maps"
+msgstr ""
+
+msgid "Deleted scenes"
+msgstr ""
+
+msgid "Deleted tasks"
+msgstr ""
+
+msgid "Deleted things"
 msgstr ""
 
 #. A function, so that a `$` in the name stays a `$`.
@@ -2807,6 +2817,11 @@ msgstr ""
 msgid "Is this one picture?"
 msgstr ""
 
+#. Translators: %d is a number of days, always more than one.
+#, javascript-format
+msgid "It can be brought back for %d days."
+msgstr ""
+
 msgid "It chases your hero and does not talk."
 msgstr ""
 
@@ -2855,6 +2870,16 @@ msgstr ""
 msgid "It is no longer in the bag then. The next time, “Otherwise” happens."
 msgstr ""
 
+#. Translators: %s is the name of a map.
+#, javascript-format
+msgid "It is not back on “%s”, because its place there is taken or gone."
+msgstr ""
+
+#. Translators: %s is the name of a map that was deleted, too.
+#, javascript-format
+msgid "It is not back on “%s”, because that map is gone."
+msgstr ""
+
 msgid "It is now"
 msgstr ""
 
@@ -2871,6 +2896,9 @@ msgid "It looks the wrong way"
 msgstr ""
 
 msgid "It may be from a newer app. Nothing was deleted, it is still in the file."
+msgstr ""
+
+msgid "It needs something that is no longer in the game. Take a look at it."
 msgstr ""
 
 #. Translators: %s is an item of the game, like a letter or a key.
@@ -2933,6 +2961,9 @@ msgstr ""
 #. Translators: %s is the name of a set of pictures, such as "Landscape".
 #, javascript-format
 msgid "Its picture came along: %s"
+msgstr ""
+
+msgid "Its picture was deleted from the game."
 msgstr ""
 
 #, javascript-format
@@ -3619,6 +3650,9 @@ msgstr ""
 
 #. Translators: a button on the page of a locked door; from then on everybody can go through.
 msgid "No key needed"
+msgstr ""
+
+msgid "No longer remembered"
 msgstr ""
 
 msgid "No map yet"
@@ -6648,6 +6682,11 @@ msgid "What this tile is made of. The game goes by it."
 msgstr ""
 
 msgid "What to do next"
+msgstr ""
+
+#. Translators: %d is a number of days, always more than one.
+#, javascript-format
+msgid "What was deleted stays here for %d days."
 msgstr ""
 
 msgid "What you build with it is kept."

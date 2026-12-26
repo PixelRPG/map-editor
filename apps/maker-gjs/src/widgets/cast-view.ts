@@ -42,6 +42,7 @@ import type { CastDetailActions, CastDetailPane } from './cast/cast-detail-pane.
 import { wireRoleFilter, wireRosterSelection } from './cast/cast-view.wiring.ts'
 import { CastRosterRow } from './cast/roster-row.ts'
 import Template from './cast-view.blp'
+import { DeletedRow } from './deleted-row.ts'
 import { RowContextMenu } from './row-context-menu.ts'
 
 type AddAnimation = (sheetId: string, animation: CharacterAnimation, pictures: readonly NewPicture[]) => void
@@ -93,6 +94,7 @@ export class CastView extends Adw.Bin {
   // ── Roster ──────────────────────────────────────────────────────
   declare _roster_list: Gtk.ListBox
   declare _roster_empty: Adw.StatusPage
+  declare _deleted_row: DeletedRow
   declare _filter_bar: Gtk.Box
   declare _filter_all: Gtk.ToggleButton
   declare _filter_heroes: Gtk.ToggleButton
@@ -153,7 +155,15 @@ export class CastView extends Adw.Bin {
       {
         GTypeName: 'CastView',
         Template,
-        InternalChildren: ['roster_list', 'roster_empty', 'filter_bar', 'filter_all', 'filter_heroes', 'filter_npcs'],
+        InternalChildren: [
+          'roster_list',
+          'roster_empty',
+          'deleted_row',
+          'filter_bar',
+          'filter_all',
+          'filter_heroes',
+          'filter_npcs',
+        ],
         Properties: {
           // Pushed down from the Library host so the dialogs this view
           // presents inherit the window's tier.
@@ -234,6 +244,11 @@ export class CastView extends Adw.Bin {
       mirrorSide: (side) => this._mirrorSide(side),
       entityChanged: (json) => this.emit('character-entity-changed', json),
     }
+  }
+
+  /** `pages`: where something can be brought back. */
+  showDeleted(pages: ReadonlySet<string>): void {
+    this._deleted_row.showFor(pages)
   }
 
   vfunc_map(): void {
@@ -645,4 +660,5 @@ export class CastView extends Adw.Bin {
   }
 }
 
+GObject.type_ensure(DeletedRow.$gtype)
 GObject.type_ensure(CastView.$gtype)

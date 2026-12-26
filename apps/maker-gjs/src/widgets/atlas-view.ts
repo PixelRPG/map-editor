@@ -234,9 +234,9 @@ export class AtlasView extends ResponsiveEditorView {
     this._atlas.fit()
   }
 
-  /** Whether there are maps to bring back. */
-  setHasDeleted(hasDeleted: boolean): void {
-    this._map_sidebar.setHasDeleted(hasDeleted)
+  /** `pages`: where something can be brought back. */
+  showDeleted(pages: ReadonlySet<string>): void {
+    this._map_sidebar.showDeleted(pages)
   }
 
   /** Show the map that is back where it lies, also where the list covers it. */

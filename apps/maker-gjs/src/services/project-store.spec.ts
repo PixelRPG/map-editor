@@ -95,7 +95,7 @@ import {
   taskTitle,
 } from './tasks-edit.ts'
 import type { TileChange } from './tile-change.ts'
-import { type DeletedMap, DeletedMaps, type DeletedMapsDisk } from './deleted-maps.ts'
+import { type DeletedPart, DeletedParts, type DeletedPartsDisk, partId } from './deleted-parts.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /**
@@ -2435,16 +2435,16 @@ export default async () => {
       if (!hasGLibPaths) return
       /** The files the app keeps, as they lie there between two starts. */
       const makeDisk = () => {
-        const files = new Map<string, DeletedMap>()
-        const disk: DeletedMapsDisk = {
-          read: () => [...files.values()].map((map) => structuredClone(map)),
-          write: (_path, map) => void files.set(map.reference.id, map),
-          remove: (_path, id) => void files.delete(id),
+        const files = new Map<string, DeletedPart>()
+        const disk: DeletedPartsDisk = {
+          read: () => [...files.values()].map((part) => structuredClone(part)),
+          write: (_path, part) => void files.set(partId(part), part),
+          remove: (_path, _kind, id) => void files.delete(id),
         }
         return { files, disk }
       }
       /** Two maps with doors to each other, a thing of the Library and tiles of a sheet on the second. */
-      const makeWorld = (disk: DeletedMapsDisk) => {
+      const makeWorld = (disk: DeletedPartsDisk) => {
         const sheet = { id: 'tiles', path: './spritesets/tiles.json', type: 'spriteset', firstGid: 1 }
         const data = {
           ...twoMapProject(),
@@ -2464,7 +2464,7 @@ export default async () => {
           } as Partial<MapData>),
         ]
         const open = () => {
-          const store = new ProjectStore(makeIo(), new DeletedMaps(disk))
+          const store = new ProjectStore(makeIo(), new DeletedParts(disk))
           const there = maps.filter(({ id }) => data.maps?.some((map) => map.id === id))
           store.setProject(makeProject(data, there))
           return store

@@ -1,6 +1,7 @@
 import type { RoutineDefinition } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
+import { DeletedParts } from './deleted-parts.ts'
 import { type RoutineStore, removeRoutineWithUndo, saveRoutine } from './routines-edit.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
@@ -11,6 +12,7 @@ export default async () => {
     await it('reports the removal and Undo puts the routine back', async () => {
       let list = [rest]
       const store: RoutineStore = {
+        deleted: new DeletedParts(),
         routines: () => list,
         upsertRoutine: (routine) => {
           list = [...list, routine]
@@ -48,6 +50,7 @@ export default async () => {
     await it('stores an edit, and never brings a routine back', async () => {
       const written: string[] = []
       const store: RoutineStore = {
+        deleted: new DeletedParts(),
         routines: () => [rest],
         upsertRoutine: (routine) => {
           written.push(routine.name)

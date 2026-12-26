@@ -1,4 +1,4 @@
-/** The World page leads to the maps that were deleted. Needs GTK and a display. */
+/** Each page leads to what was deleted on it. Needs GTK and a display. */
 
 import { describe, expect, it } from '@gjsify/unit'
 
@@ -6,8 +6,8 @@ import { describe, expect, it } from '@gjsify/unit'
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
 export default async () => {
-  await describe('the row “Deleted maps”', async () => {
-    const probe = isGjs ? await import('./deleted-maps.probe.ts') : null
+  await describe('the row for what was deleted', async () => {
+    const probe = isGjs ? await import('./deleted-parts.probe.ts') : null
     if (!probe?.hasDisplay()) {
       await it.skip('needs GJS + a display: the row is there while a map can be brought back')
       return
@@ -18,5 +18,13 @@ export default async () => {
     }
     // Two games are read from disk, more slowly on a busy machine.
     await it('is there while a map can be brought back, also after the game was opened again', isThere, 20_000)
+
+    const isOnItsPage = async () => {
+      const pages = ['characters', 'things', 'items', 'tasks', 'flags', 'routines']
+      expect(await probe.rowsOfThePages()).toStrictEqual(
+        Object.fromEntries(pages.map((page) => [page, { rows: [page], left: 0 }])),
+      )
+    }
+    await it('is on the page where it was deleted, and nowhere else', isOnItsPage, 20_000)
   })
 }

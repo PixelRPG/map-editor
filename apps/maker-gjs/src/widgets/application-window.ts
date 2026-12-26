@@ -199,13 +199,12 @@ import { LibraryView } from './library-view.ts'
 import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
-import { type DeletedMap, DeletedMaps } from '../services/deleted-maps.ts'
-import { deletedMapsDisk } from '../services/deleted-maps.disk.ts'
+import { DeletedParts } from '../services/deleted-parts.ts'
+import { deletedPartsDisk } from '../services/deleted-parts.disk.ts'
 import { EarlierDays, keepingDays } from '../services/earlier-days.ts'
 import { DEFAULT_PROJECT_STORE_IO } from '../services/project-store-persistence.ts'
 import { dateOf, offerEarlierDays, presentEarlierDays } from './earlier-days-dialog.ts'
-import { presentDeletedMaps, tellWhatIsNotMended } from './world/deleted-maps-dialog.ts'
-import { isWhole } from '../services/map-comes-back.ts'
+import { DeletedPages } from './deleted-pages.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { NewThingInHand } from '../services/new-thing-in-hand.ts'
@@ -470,7 +469,7 @@ export class ApplicationWindow
   private readonly _earlierDays = new EarlierDays()
   /** Everything that is written into the open game goes through here. */
   private readonly _gameFiles = keepingDays(DEFAULT_PROJECT_STORE_IO, this._earlierDays)
-  private readonly _projectStore = new ProjectStore(this._gameFiles, new DeletedMaps(deletedMapsDisk()))
+  private readonly _projectStore = new ProjectStore(this._gameFiles, new DeletedParts(deletedPartsDisk()))
   private readonly _sounds: SoundMaker<Gtk.Widget> = new SoundMaker<Gtk.Widget>({
     // Only somebody who wants a sound needs GStreamer's encoders.
     tools: () => import('../services/sound-files.gst.ts'),
@@ -1601,7 +1600,8 @@ export class ApplicationWindow
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
     this._projectStore.on('project-changed', () => this._gateKey.forget())
-    this._projectStore.on('project-changed', () => this._refreshDeletedMaps())
+    this._projectStore.on('project-changed', () => this._deletedPages.refresh())
+    this._projectStore.deleted.onChanged = () => this._deletedPages.refresh()
     this._projectStore.on('project-changed', () => {
       this._toasts.clearUndo()
       this._brought.clear()
@@ -1725,7 +1725,7 @@ export class ApplicationWindow
     project.teleports = world.teleports
     this._scenes.setScenes(world.scenes)
     this._atlas_view.setWorld(world.scenes, world.teleports, project.resource, project.projectPath)
-    this._refreshDeletedMaps()
+    this._deletedPages.refresh()
     this._refreshMapList()
   }
 
@@ -2418,6 +2418,7 @@ export class ApplicationWindow
       },
       editItem: (itemId) => this._game_view.editItem(itemId),
       editTask: (taskId) => this._game_view.editTask(taskId),
+      presentDeleted: (page) => this._deletedPages.present(page),
     })
 
     installProjectActions(group, {
@@ -2674,7 +2675,6 @@ export class ApplicationWindow
       presentRenameMap: () => this._presentRenameMap(),
       presentDuplicateMap: () => this._presentDuplicateMap(),
       confirmDeleteMap: () => this._confirmDeleteMap(),
-      presentDeletedMaps: () => this._presentDeletedMaps(),
       startHere: () => this._startMapHere(),
       presentMapMusic: () => this._presentMapMusic(),
       presentMapSize: () => this._presentMapSize(),
@@ -2946,29 +2946,15 @@ export class ApplicationWindow
     })
   }
 
-  private _refreshDeletedMaps(): void {
-    this._atlas_view.setHasDeleted(this._projectStore.mapsToBringBack().length > 0)
-  }
-
-  /** `win.deleted-maps`. */
-  private _presentDeletedMaps(): void {
-    const project = this._loadedProject
-    const maps = this._projectStore.mapsToBringBack()
-    if (!project || maps.length === 0) return
-    presentDeletedMaps(this, { maps, project: project.resource, nameOf: (map) => this._deletedMapName(map) }, (map) => {
-      const name = this._deletedMapName(map)
-      const { id } = map.reference
-      const missing = this._projectStore.bringMapBack(id)
-      if (!missing) return
-      void this._mapsRefresh.then(() => this._atlas_view.showReturned(id))
-      if (isWhole(missing)) this._toasts.showToast(_('“%s” is back').replace('%s', () => name))
-      else tellWhatIsNotMended(this, name, missing)
-    })
-  }
-
-  private _deletedMapName({ mapData, reference }: DeletedMap): string {
-    return mapData.name?.trim() || reference.id
-  }
+  private readonly _deletedPages = new DeletedPages(this, this._projectStore, {
+    showDeleted: (pages) => {
+      const { castView, objectsView } = this._library_view
+      for (const view of [this._atlas_view, castView, objectsView, this._game_view]) view.showDeleted(pages)
+    },
+    say: (text) => this._toasts.showToast(text),
+    showMap: (id) => void this._mapsRefresh.then(() => this._atlas_view.showReturned(id)),
+    showEntity: (id) => this._openEntity(id),
+  })
 
   private _refreshLayers(): void {
     const sceneId = this._scenes.currentSceneId

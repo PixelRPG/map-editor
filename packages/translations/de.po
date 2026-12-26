@@ -718,11 +718,6 @@ msgstr "Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 msgid "A creature that chases the player and hurts on contact."
 msgstr "Ein Wesen, das die Spielfigur jagt und bei Berührung wehtut."
 
-#. Translators: %d is a number of days, always more than one.
-#, javascript-format
-msgid "A deleted map stays here for %d days."
-msgstr "Eine gelöschte Karte bleibt %d Tage lang hier."
-
 msgid "A door goes nowhere"
 msgstr "Eine Tür führt ins Leere"
 
@@ -1265,7 +1260,7 @@ msgstr "Zurückholen"
 msgid "Bring one of your own."
 msgstr "Nimm ein eigenes."
 
-#. Translators: for a screen reader; %s is the name of a map.
+#. Translators: for a screen reader; %s is the name of what was deleted.
 #, javascript-format
 msgid "Bring “%s” back"
 msgstr "„%s“ zurückholen"
@@ -1911,8 +1906,23 @@ msgstr "Zone löschen"
 msgid "Delete “%s”?"
 msgstr "„%s“ löschen?"
 
+msgid "Deleted characters"
+msgstr "Gelöschte Figuren"
+
+msgid "Deleted items"
+msgstr "Gelöschte Gegenstände"
+
 msgid "Deleted maps"
 msgstr "Gelöschte Karten"
+
+msgid "Deleted scenes"
+msgstr "Gelöschte Szenen"
+
+msgid "Deleted tasks"
+msgstr "Gelöschte Aufgaben"
+
+msgid "Deleted things"
+msgstr "Gelöschte Dinge"
 
 #. A function, so that a `$` in the name stays a `$`.
 #, javascript-format
@@ -2807,6 +2817,11 @@ msgstr "Ist erledigt"
 msgid "Is this one picture?"
 msgstr "Ist das ein Bild?"
 
+#. Translators: %d is a number of days, always more than one.
+#, javascript-format
+msgid "It can be brought back for %d days."
+msgstr "Du kannst das %d Tage lang zurückholen."
+
 msgid "It chases your hero and does not talk."
 msgstr "Es jagt deine Spielfigur und redet nicht."
 
@@ -2855,6 +2870,16 @@ msgstr "Wenn es besiegt ist"
 msgid "It is no longer in the bag then. The next time, “Otherwise” happens."
 msgstr "Dann ist es nicht mehr im Beutel. Beim nächsten Mal geschieht, was unter „Sonst“ steht."
 
+#. Translators: %s is the name of a map.
+#, javascript-format
+msgid "It is not back on “%s”, because its place there is taken or gone."
+msgstr "Auf „%s“ steht es nicht wieder, weil der Platz dort belegt oder weg ist."
+
+#. Translators: %s is the name of a map that was deleted, too.
+#, javascript-format
+msgid "It is not back on “%s”, because that map is gone."
+msgstr "Auf „%s“ steht es nicht wieder, weil es diese Karte nicht mehr gibt."
+
 msgid "It is now"
 msgstr "Ist jetzt"
 
@@ -2872,6 +2897,9 @@ msgstr "Sie schaut falsch herum"
 
 msgid "It may be from a newer app. Nothing was deleted, it is still in the file."
 msgstr "Vielleicht kommt das aus einer neueren App. Nichts wurde gelöscht, es steht noch in der Datei."
+
+msgid "It needs something that is no longer in the game. Take a look at it."
+msgstr "Es braucht etwas, das es im Spiel nicht mehr gibt. Schau es dir einmal an."
 
 #. Translators: %s is an item of the game, like a letter or a key.
 #, javascript-format
@@ -2934,6 +2962,9 @@ msgstr "Eigene Dauer"
 #, javascript-format
 msgid "Its picture came along: %s"
 msgstr "Das Bild dazu ist jetzt da: %s"
+
+msgid "Its picture was deleted from the game."
+msgstr "Das Bild dazu wurde aus dem Spiel gelöscht."
 
 #, javascript-format
 msgid "Its settings are kept, and work again once “%s” is on"
@@ -3620,6 +3651,9 @@ msgstr "Kein Gegenstand. Wähle einen."
 #. Translators: a button on the page of a locked door; from then on everybody can go through.
 msgid "No key needed"
 msgstr "Kein Schlüssel nötig"
+
+msgid "No longer remembered"
+msgstr "Nicht mehr gemerkt"
 
 msgid "No map yet"
 msgstr "Noch keine Karte"
@@ -6650,6 +6684,11 @@ msgstr "Woraus diese Kachel ist. Das Spiel richtet sich danach."
 
 msgid "What to do next"
 msgstr "Was als Nächstes zu tun ist"
+
+#. Translators: %d is a number of days, always more than one.
+#, javascript-format
+msgid "What was deleted stays here for %d days."
+msgstr "Was gelöscht wurde, bleibt %d Tage lang hier."
 
 msgid "What you build with it is kept."
 msgstr "Was du damit baust, bleibt erhalten."
