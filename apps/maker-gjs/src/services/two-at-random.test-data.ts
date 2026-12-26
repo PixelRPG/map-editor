@@ -82,13 +82,13 @@ function withLand(map: MapData): MapData {
   }
 }
 
-interface Person {
+export interface Person {
   readonly side: Side
   readonly store: ProjectStore
 }
 
 /** A game on disk, so that a map made meanwhile can be read. */
-async function gameOnDisk(): Promise<GameProjectResource> {
+export async function gameOnDisk(): Promise<GameProjectResource> {
   const { data, maps } = await playedProject()
   const folder = GLib.dir_make_tmp('pixelrpg-random-XXXXXX')
   for (const name of ['maps', 'spritesets']) GLib.mkdir_with_parents(`${folder}/${name}`, 0o755)
@@ -107,7 +107,7 @@ async function gameOnDisk(): Promise<GameProjectResource> {
 }
 
 /** A picture of its own for every call. */
-function picture(random: () => number, side: number): Uint8Array {
+export function picture(random: () => number, side: number): Uint8Array {
   const data = Uint8Array.from({ length: side * side * 4 }, (_, at) => (at % 4 === 3 ? 255 : random() * 256))
   return textureOf({ data, width: side, height: side }).save_to_png_bytes().get_data() as Uint8Array
 }
@@ -373,6 +373,17 @@ function tornCell({ side }: Person): string | null {
   return null
 }
 
+/** One of the players with a real store, for the game their side has open now. */
+export function personOf(side: Side): Person {
+  const store = new ProjectStore()
+  const project = { resource: side.resource, projectPath: side.resource?.path, editHistories: side.histories }
+  store.setProject(project as unknown as LoadedProject)
+  store.liveEngine = () => side.engine
+  // As the window does it.
+  store.on('maps-changed', ({ added }) => void (added && side.resource?.loadMap(added)))
+  return { side, store }
+}
+
 export interface RandomRun {
   /** Everything done, in order, for whoever looks for a fault. */
   readonly log: readonly string[]
@@ -401,15 +412,6 @@ export async function twoAtRandom({
   const random = randomFrom(seed)
   const rig = await twoGames({ friends })
   rig.host.resource = await gameOnDisk()
-  const personOf = (side: Side): Person => {
-    const store = new ProjectStore()
-    const project = { resource: side.resource, projectPath: side.resource?.path, editHistories: side.histories }
-    store.setProject(project as unknown as LoadedProject)
-    store.liveEngine = () => side.engine
-    // As the window does it.
-    store.on('maps-changed', ({ added }) => void (added && side.resource?.loadMap(added)))
-    return { side, store }
-  }
   const host = personOf(rig.host)
   rig.host.attach = (session) => host.store.setCollabSession(session)
   let guests: Person[] = []
@@ -491,7 +493,8 @@ function lacks(store: ProjectStore, path: string): boolean {
   return markOf(store, path).startsWith('no file')
 }
 
-function compare(host: Person, guest: Person): string[] {
+/** Where the games of two people are not the same. */
+export function compare(host: Person, guest: Person): string[] {
   for (const { side } of [host, guest]) side.collect()
   const [ours, theirs] = [host, guest].map(({ store }) => ({
     ...store.data,

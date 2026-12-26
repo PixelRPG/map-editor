@@ -48,6 +48,7 @@ import { type ClosedMaps, MapOpRouter } from './collab-map-ops.ts'
 import { OutboundOpStamper } from './collab-op-stamper.ts'
 import { UnconfirmedOps } from './collab-own-ops.ts'
 import { waitForPeerConnected } from './collab-peer-connect.ts'
+import { CrossedSheets } from './crossed-sheets.ts'
 import type { ProjectOpContext, SharedRecord } from './project-store-broadcast.ts'
 import { SinkBuffer, type Waiting } from './collab-sink-buffer.ts'
 
@@ -153,6 +154,7 @@ export class CollabLink {
   /** The same for the project record, which has edits and counts of its own. */
   private readonly projectCheck: MapCheck
   private readonly stamper: OutboundOpStamper
+  private readonly sheets = new CrossedSheets()
   /** Sends the edits made in the engine; there only while there is one. */
   private controller: SessionController | null = null
   /** Numbers our map edits. Counts on from one engine to the next. */
@@ -379,7 +381,8 @@ export class CollabLink {
 
   sendProjectOp(build: (ctx: ProjectOpContext) => ProjectOp): void {
     if (this.over) return
-    const op = build({ ...this.stamper.next(), to: this.id })
+    const built = build({ ...this.stamper.next(), to: this.id })
+    const op = built.kind === SPRITESET_REMOVE_KIND ? this.sheets.removing(built) : built
     // Asking for a file, or giving one, changes no game; edits of the record are confirmed.
     const isFile = op.kind === FILE_WANTED_KIND || op.kind === FILE_PART_KIND
     const isCounted = isRecordOp(op) || isValueOp(op)
@@ -395,6 +398,7 @@ export class CollabLink {
 
   /** In parts: the bytes of a picture are more than one message holds. */
   sendSpriteSetAdd(payload: SpriteSetAddPayload): void {
+    this.sheets.sending(payload.data.id)
     this.sendParts(chunkSpriteSetAdd({ transferId: this.stamper.nextTransferId('s'), payload }))
     this.uncountedEdit(true)
   }
@@ -440,7 +444,9 @@ export class CollabLink {
       case 'sprite-set-add': {
         const payload = this.spriteSetReassembler.accept(route.op)
         this.uncountedEdit(false)
-        if (payload) this.spriteSetAdds.deliver(payload)
+        if (!payload) return
+        this.sheets.arrived()
+        this.spriteSetAdds.deliver(payload)
         return
       }
       case 'map-create': {
@@ -455,6 +461,7 @@ export class CollabLink {
         return
       }
       case 'project':
+        if (route.op.kind === SPRITESET_REMOVE_KIND && this.sheets.isCrossed(route.op)) return
         this.projectOps.deliver(route.op)
         this.projectEdited(route.op, false)
         return

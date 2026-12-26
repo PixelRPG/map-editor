@@ -282,6 +282,14 @@ const UNREAD_SHEET_SPAN = 4096
 /** The two ways to a sound that is not in the bank yet: a file, and the microphone. */
 export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
 
+interface DeletedSheet {
+  readonly by: 'us' | 'friend'
+  /** The maps it was on, and those a friend put it on meanwhile. */
+  readonly onMaps: Set<string>
+  data: SpriteSetData | undefined
+  image: Uint8Array | null
+}
+
 /**
  * THE single write pipeline for project-level data — the one owner of:
  *
@@ -1666,13 +1674,18 @@ export class ProjectStore {
       void loading.then(() => this._applyRemoteValue(op, from))
       return
     }
-    const now = this._valueNow(ref)
+    const deleted = ref.what === 'sheet' && !this._isListed(ref.id) ? this._deletedSheets.get(ref.id) : undefined
+    const now = deleted ? deleted.data : this._valueNow(ref)
     const lost = this._lost()
     const order = this._lines.order(from)
     const edited = order.receiveValue(now, this._files.theirValue(op), lost.tell)
     this._lines.passOn(op, from)
     const next = ref.what === 'map-sheets' ? this._withoutDeleted(ref.id, edited, now) : edited
     if (isSameValue(now, next)) return
+    if (deleted) {
+      this._editDeleted(deleted, op, next)
+      return
+    }
     const oldPicture = op.kind === SPRITESET_UPDATE_KIND ? this.sheets.takeTheirPictures(op.payload, now, next) : null
     if (!this._putValue(ref, next)) {
       if (ref.what === 'start-map') this._tellStart()
@@ -1682,6 +1695,17 @@ export class ProjectStore {
     if (oldPicture) void this.sheets.reloadPictures(ref.id)
     if (ref.what === 'title') this._wantTitlePicture(from)
     if (!order.isOurLoss(op) || !lost.say()) this._writtenOver(op)
+  }
+
+  /** What a friend changed on a sheet before they heard that it is deleted: it has that when it comes back. */
+  private _editDeleted(sheet: DeletedSheet, op: ValueOp, next: unknown): void {
+    if (op.kind !== SPRITESET_UPDATE_KIND) return
+    const write = (bytes: Uint8Array) => {
+      sheet.image = bytes
+      return true
+    }
+    this.sheets.takeTheirPictures(op.payload, sheet.data, next, { read: () => sheet.image, write })
+    sheet.data = next as SpriteSetData
   }
 
   /**
@@ -2002,10 +2026,10 @@ export class ProjectStore {
    * still resolve), load it live, persist, and notify. Idempotent —
    * re-applying overwrites the same files + replaces the ref by id.
    */
-  applyRemoteSpriteSetAdd(payload: SpriteSetAddPayload, from?: string): boolean {
+  applyRemoteSpriteSetAdd(sent: SpriteSetAddPayload, from?: string): Partial<SpriteSetAddPayload> | boolean {
     const resource = this.resource
     if (!resource?.data) return false
-    const id = payload.data.id
+    const id = sent.data.id
     // SECURITY: `id` is peer-supplied and feeds filesystem paths. The
     // path builder is gated on `isPlainFilename` so a malicious peer
     // can't escape `spritesets/` (path traversal). We also DERIVE the
@@ -2018,6 +2042,11 @@ export class ProjectStore {
       console.warn('[ProjectStore] Rejected peer sprite-set with unsafe id:', id)
       return false
     }
+    // Ours has every edit that is in theirs, and maybe one that is still on its way to them.
+    const ours = sent.isBack ? this._sheetAsItWas(id) : null
+    const payload = { ...sent, ...ours }
+    // Both took it back, or it never went here.
+    if (ours && this._isListed(id)) return ours
     const picture = receivedFile(paths.imageFile, 'picture', payload.imageBase64)
     if (!picture) {
       console.warn('[ProjectStore] Left out the picture of a sprite set from a peer:', id)
@@ -2047,16 +2076,27 @@ export class ProjectStore {
     this._deletedSheets.delete(id)
     if (payload.isBack && deleted) this._putBackOnMaps(id, deleted.onMaps)
     void (async () => {
-      const loading = this._loadSpriteSetLive(paths.descriptor, id, 'Peer')
-      this._sheetsLoading.set(id, loading)
-      await loading
-      if (this._sheetsLoading.get(id) === loading) this._sheetsLoading.delete(id)
+      await this._readBack(paths.descriptor, id, 'Peer')
       this._events.emit('sprite-sets-changed', { spriteSetId: id })
       const licence = licenceFileOf(`spritesets/${id}.json`, payload.data)
       if (licence) this._files.want([licence], from)
       if (deleted?.by === 'us') this._events.emit('notice', { kind: 'sheet-back', name: payload.data.name || id })
     })()
-    return true
+    return ours ?? true
+  }
+
+  /** A sheet that is here or was, as an add carries it; `null` when that is not known any more. */
+  private _sheetAsItWas(id: string): Pick<SpriteSetAddPayload, 'data' | 'imageBase64'> | null {
+    const sheet = this._isListed(id) ? this._readSheet(id) : this._deletedSheets.get(id)
+    if (!sheet?.data || !sheet.image) return null
+    return { data: { ...sheet.data, id }, imageBase64: GLib.base64_encode(asPng(sheet.image)) }
+  }
+
+  /** The sheet and its picture. One that is still being read is taken from its file. */
+  private _readSheet(id: string): Pick<DeletedSheet, 'data' | 'image'> {
+    const paths = this._spriteSetPaths(id)
+    const data = this.resource?.spriteSets.get(id)?.data ?? (paths && this._readSpriteSetFile(paths.descriptor))
+    return { data: data ?? undefined, image: paths && this.io.readBinary(paths.image) }
   }
 
   // ────────────────────────────────────────────────────────────
@@ -2300,15 +2340,15 @@ export class ProjectStore {
   deleteSpriteSet(id: string): UndoOffer | null {
     if (!this._isListed(id) || isUsed(this.sheetUsers(id))) return null
     const resource = this.resource
-    const paths = this._spriteSetPaths(id)
-    const image = paths && this.io.readBinary(paths.image)
-    const data = resource?.spriteSets.get(id)?.data
     this._dropSpriteSet(id, 'us')
     broadcastSpriteSetRemove(this._out, id)
+    // As it is then: what the friend did to it in that moment may have come since.
+    const deleted = () => (this.resource === resource && !this._isListed(id) ? this._deletedSheets.get(id) : undefined)
     return {
       // Without its picture there is no way back.
-      left: () => data !== undefined && !!image && this.resource === resource && !this._isListed(id),
+      left: () => !!deleted()?.data && !!deleted()?.image,
       undo: () => {
+        const { data, image } = deleted() ?? {}
         if (data && image) void this._bringSheetBack({ ...data, id }, image)
       },
     }
@@ -2334,7 +2374,7 @@ export class ProjectStore {
     this._persistProject()
     broadcastSpriteSetAdd(this._session, data, GLib.base64_encode(asPng(image)), { isBack: true })
     this._putBackOnMaps(id, onMaps)
-    await this._loadSpriteSetLive(paths.descriptor, id, 'Imported')
+    await this._readBack(paths.descriptor, id, 'Imported')
     if (resource === this.resource && this._isListed(id)) this._events.emit('sprite-sets-changed', { spriteSetId: id })
   }
 
@@ -2343,11 +2383,12 @@ export class ProjectStore {
   }
 
   /**
-   * The sheets that were deleted, with the maps they belong on should they come
-   * back: those they were on, and those a friend put them on meanwhile. A
-   * friend who draws with one deleted here sends it back, and that has to be said.
+   * The sheets that were deleted, as they have to be should they come back. Both
+   * sides keep them, and edits that were on their way still go in: so both have
+   * the same again, whoever takes it back. A friend who draws with one deleted
+   * here sends it back, and that has to be said.
    */
-  private readonly _deletedSheets = new Map<string, { by: 'us' | 'friend'; onMaps: Set<string> }>()
+  private readonly _deletedSheets = new Map<string, DeletedSheet>()
 
   private _isListed(id: string): boolean {
     return this.data?.spriteSets?.some((ref) => ref.id === id) ?? false
@@ -2358,7 +2399,7 @@ export class ProjectStore {
     const resource = this.resource
     if (!resource) return
     const onMaps = new Set<string>()
-    this._deletedSheets.set(id, { by, onMaps })
+    this._deletedSheets.set(id, { by, onMaps, ...this._readSheet(id) })
     this._removeSpriteSetFiles(id)
     applySpriteSetRemove(resource.data, id)
     resource.spriteSets.delete(id)
@@ -2511,6 +2552,14 @@ export class ProjectStore {
    * failure leaves the files + the reference in place, only the live
    * preview is missing until the project is reopened.
    */
+  /** {@link _loadSpriteSetLive}, with edits of the sheet waiting until it is there. */
+  private async _readBack(descriptorPath: string, id: string, origin: 'Peer' | 'Imported'): Promise<void> {
+    const loading = this._loadSpriteSetLive(descriptorPath, id, origin)
+    this._sheetsLoading.set(id, loading)
+    await loading
+    if (this._sheetsLoading.get(id) === loading) this._sheetsLoading.delete(id)
+  }
+
   private async _loadSpriteSetLive(descriptorPath: string, id: string, origin: 'Peer' | 'Imported'): Promise<void> {
     const resource = this.resource
     if (!resource) return

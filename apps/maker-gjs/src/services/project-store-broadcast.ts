@@ -87,7 +87,10 @@ export interface ProjectOpContext {
   readonly by?: string
 }
 
-/** Takes in a whole sheet, map or picture. `false`: it was refused, and is not for the others either. */
+/**
+ * Takes in a whole sheet, map or picture. `false`: it was refused, and is not
+ * for the others either. An object: they get these fields in place of what came.
+ */
 export type FileSink<T> = (payload: T, from?: string) => unknown
 
 export interface ProjectSyncSession {
