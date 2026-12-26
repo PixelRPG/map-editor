@@ -5,14 +5,16 @@ import {
   type GameProjectData,
   type MapData,
   type ObjectPlacement,
+  PlaceObjectCommand,
 } from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
-import { deleteEntity } from './entity-deletion.ts'
+import { deleteEntity, stepWithDeletion } from './entity-deletion.ts'
 import { createThing } from './new-thing.ts'
 import { puttingBack, takenThingIds } from './placed-things.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo } from './project-store.ts'
+import { bringPartBack } from './part-comes-back.ts'
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
@@ -42,7 +44,7 @@ const mapOf = (...objectPlacements: ObjectPlacement[]) => ({ id: 'beach', name: 
 function storeOf(side: Side): ProjectStore {
   const store = new ProjectStore(IO)
   store.liveEngine = () => side.engine
-  store.setProject({ resource: side.resource } as unknown as LoadedProject)
+  store.setProject({ resource: side.resource, editHistories: side.histories } as unknown as LoadedProject)
   store.setCollabSession(side.session)
   return store
 }
@@ -85,6 +87,15 @@ async function roseOnMaps() {
 
 const roses = (side: Side) =>
   ['room', 'cave'].flatMap((id) => side.map(id).objectPlacements?.filter(({ defId }) => defId === 'npc') ?? [])
+/** The arrow of `side`, as the window does it. */
+function arrow(side: Side, store: ProjectStore, which: 'undo' | 'redo') {
+  const { engine } = side
+  if (!engine) throw new Error('no map is open')
+  stepWithDeletion(store, which, engine.nextStep(which), () => engine[which]())
+}
+const chair = (side: Side) => side.map('room').objectPlacements?.some(({ id }) => id === 'chair')
+const putChair = (side: Side) =>
+  side.engine?.executeCommand(new PlaceObjectCommand({ placement: place('chair', { defId: 'h1', tileX: 2 }) }))
 const isInLibrary = (side: Side) => side.resource?.data.entityLibrary?.some(({ id }) => id === 'npc')
 const same = ({ host, guest }: Rig) =>
   expect(['room', 'cave'].map((id) => guest.digest(id))).toStrictEqual(['room', 'cave'].map((id) => host.digest(id)))
@@ -224,6 +235,103 @@ export default async () => {
       const { rig, stores, asked, offers, remove } = await roseOnMaps()
       remove(stores.host, 'h1')
       expect([asked.length, offers.length]).toStrictEqual([0, 1])
+      await rig.close()
+    })
+  })
+  await describe('the arrow on a map a person was deleted from', async () => {
+    if (!DOM_AVAILABLE) return
+
+    /** A chair is put into the room, the room is left, and Rose is deleted in the Library. */
+    async function deletedInLibrary() {
+      const all = await roseOnMaps()
+      const { rig, stores, remove } = all
+      const before = JSON.stringify(roses(rig.host))
+      await rig.host.openMap('room')
+      putChair(rig.host)
+      rig.host.closeMap()
+      remove(stores.host)
+      return { ...all, before }
+    }
+
+    await it('brings the person back everywhere, and only then takes back what was done before', async () => {
+      const { rig, stores, before } = await deletedInLibrary()
+      await rig.host.openMap('room')
+      arrow(rig.host, stores.host, 'undo')
+      await wait(20)
+      for (const side of [rig.host, rig.guest]) {
+        expect(roses(side).length).toBe(3)
+        expect([isInLibrary(side), chair(side)]).toStrictEqual([true, true])
+      }
+      expect(JSON.stringify(roses(rig.host))).toBe(before)
+      expect(stores.host.deleted.list('entity').length).toBe(0)
+      arrow(rig.host, stores.host, 'undo')
+      await wait(20)
+      expect([roses(rig.host).length, chair(rig.host)]).toStrictEqual([3, false])
+      same(rig)
+      await rig.close()
+    })
+
+    await it('deletes again with redo, and brings back again', async () => {
+      const { rig, stores } = await deletedInLibrary()
+      await rig.host.openMap('room')
+      for (const which of ['undo', 'redo'] as const) arrow(rig.host, stores.host, which)
+      await wait(20)
+      for (const side of [rig.host, rig.guest])
+        expect([roses(side).length, isInLibrary(side)]).toStrictEqual([0, false])
+      const [kept] = stores.host.deleted.list('entity')
+      expect(kept.places.length).toBe(3)
+      // The other map of the delete can take it back as well.
+      await rig.host.openMap('cave')
+      arrow(rig.host, stores.host, 'undo')
+      await wait(20)
+      for (const side of [rig.host, rig.guest]) expect([roses(side).length, isInLibrary(side)]).toStrictEqual([3, true])
+      same(rig)
+      await rig.close()
+    })
+
+    await it('first takes back what was done there since', async () => {
+      const { rig, stores } = await deletedInLibrary()
+      await rig.host.openMap('room')
+      rig.host.engine?.executeCommand(new PlaceObjectCommand({ placement: place('late', { defId: 'h1', tileX: 0 }) }))
+      arrow(rig.host, stores.host, 'undo')
+      expect([isInLibrary(rig.host), chair(rig.host)]).toStrictEqual([false, true])
+      arrow(rig.host, stores.host, 'undo')
+      expect(isInLibrary(rig.host)).toBe(true)
+      await rig.close()
+    })
+
+    await it('has nothing of the delete any more once the message or the list brought the person back', async () => {
+      for (const way of ['message', 'list'] as const) {
+        const { rig, stores, offers } = await deletedInLibrary()
+        if (way === 'message') offers[0].undo()
+        else expect(bringPartBack(stores.host, 'entity', 'npc')?.id).toBe('npc')
+        const back = roses(rig.host).length
+        await rig.host.openMap('room')
+        arrow(rig.host, stores.host, 'undo')
+        expect([way, roses(rig.host).length, chair(rig.host)]).toStrictEqual([way, back, false])
+        await rig.close()
+      }
+    })
+
+    await it('keeps to the own steps when a friend deleted', async () => {
+      const { rig, stores, remove } = await roseOnMaps()
+      await rig.guest.openMap('room')
+      putChair(rig.guest)
+      remove(stores.host)
+      await wait(20)
+      arrow(rig.guest, stores.guest, 'undo')
+      await wait(20)
+      expect([roses(rig.guest).length, isInLibrary(rig.guest), chair(rig.guest)]).toStrictEqual([0, false, false])
+      same(rig)
+      await rig.close()
+    })
+
+    await it('knows the delete on the map that was open, too', async () => {
+      const { rig, stores, remove } = await roseOnMaps()
+      await rig.host.openMap('room')
+      remove(stores.host)
+      arrow(rig.host, stores.host, 'undo')
+      expect([roses(rig.host).length, isInLibrary(rig.host)]).toStrictEqual([3, true])
       await rig.close()
     })
   })

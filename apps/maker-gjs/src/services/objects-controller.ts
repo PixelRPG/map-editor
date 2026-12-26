@@ -39,6 +39,7 @@ import {
   switchToPlace,
   thingToHide,
 } from './new-thing.ts'
+import { offerRemovedPart, type PartRemovalHost } from './part-removal.ts'
 import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
 import { NEW_SWITCH, switchesIn, switchFlagOf, switchValue } from './openers.ts'
 import { pictureOptions } from './picture-options.ts'
@@ -96,7 +97,7 @@ export class ObjectsController {
   constructor(
     public readonly view: ObjectsView,
     private readonly store: ProjectStore,
-    private readonly host: EntityDeleteHost & TalkHost & NewThingHost & FightingHost & RenameHost,
+    private readonly host: EntityDeleteHost & TalkHost & NewThingHost & FightingHost & RenameHost & PartRemovalHost,
   ) {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
     view.connect('object-create-requested', (_v: ObjectsView, templateId: string, answers: NewThingAnswers | null) =>
@@ -168,8 +169,12 @@ export class ObjectsController {
       switches: switchesIn(this.store.entities(), this.store.flags()),
       freeKey: freeKey(this.store.data, this.store.mapDatas()),
     })
-    this.view.setObjects(this._objects(), byPeer)
+    this.view.setObjects(this._objects(), byPeer, this._shown !== this.store.data)
+    this._shown = this.store.data
   }
+
+  /** The project whose things the view shows. */
+  private _shown: GameProjectData | null = null
 
   /** A `data-changed` JSON payload from the components editor → upsert. */
   private _onObjectChanged(json: string): void {
@@ -188,6 +193,7 @@ export class ObjectsController {
     this.store.upsertEntity(stored, 'objects')
     const item = context && itemLikeThing(before, stored, this.store.entities(), context)
     if (item) this.store.upsertItem(item)
+    offerRemovedPart(this.store, this.host, 'objects', before, () => this.refresh())
     // The page still shows the picture it sent, and the list the one from before.
     if (stored !== entity || !hasSameLook(before, stored)) this.refresh()
   }

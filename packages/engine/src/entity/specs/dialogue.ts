@@ -24,8 +24,9 @@ export const dialogueSpec: ComponentSpec = {
   editor: { label: N_('Dialogue'), icon: 'chat-symbolic', markerColor: '#66cc66', basic: true },
   needs: [{ type: 'trigger', on: 'action-button' }],
   fields: [
-    { key: 'speaker', label: N_('Who speaks'), input: 'localized-text', basic: true, ownName: true },
+    // The words first: a child writes the sentence into the first field there is.
     { key: 'lines', label: N_('What it says'), input: 'localized-text-list', basic: true, default: [] },
+    { key: 'speaker', label: N_('Who speaks'), input: 'localized-text', basic: true, ownName: true },
   ],
   validate: (data) => {
     const d = data as Partial<DialogueData> & { dialogueId?: unknown }

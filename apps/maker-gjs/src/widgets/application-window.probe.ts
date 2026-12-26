@@ -12,14 +12,7 @@ import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import {
-  type ActionPlace,
-  AddAnimationDialog,
-  FloatingFab,
-  MapPreview,
-  type MapSelectionBar,
-  type SceneEditor,
-} from '@pixelrpg/gjs'
+import { type ActionPlace, AddAnimationDialog, MapPreview, type MapSelectionBar, type SceneEditor } from '@pixelrpg/gjs'
 
 import { loadProjectAsAtlas } from '../services/project-loader.ts'
 import applicationStyle from '../application.css'
@@ -36,6 +29,7 @@ import { EditorDefaultsService } from '../services/editor-defaults.service.ts'
 import { UiTierService } from '../services/ui-tier.service.ts'
 import type { GameView } from './game-view.ts'
 import type { LibraryView } from './library-view.ts'
+import type { RecentProjectsDialog } from './recent-projects-dialog.ts'
 // The barrel: it registers every type the window's template names.
 import { ApplicationWindow } from './index.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
@@ -317,7 +311,13 @@ export function toolAfterTilePick(tool: string, from: 'sheet' | 'strip'): string
 }
 
 /** A toast on a phone's World page: the height it takes, and the tabs it has to stay above. */
-export function toastOverTabs(): { toast: number; tabs: number; onDetail: boolean[]; onTheMap: boolean } {
+export function toastOverTabs(): {
+  toast: number
+  tabs: number
+  onDetail: boolean[]
+  onGame: boolean
+  onTheMap: boolean
+} {
   const { window, internals } = openWindow()
   const parts = window as unknown as {
     _view_switcher_bar: Adw.ViewSwitcherBar
@@ -351,11 +351,13 @@ export function toastOverTabs(): { toast: number; tabs: number; onDetail: boolea
     parts._library_view.navigation.set_show_content(isPushed)
     return parts._toast_overlay.has_css_class('at-page-end')
   })
+  parts._shell_stack.set_visible_child_name('game')
+  const onGame = parts._toast_overlay.has_css_class('at-page-end')
   parts._root_stack.set_visible_child_name('map')
   const onTheMap = parts._toast_overlay.has_css_class('above-tabs')
   for (const live of [...internals._toasts._liveToasts]) live.dismiss()
   window.destroy()
-  return { toast, tabs, onDetail, onTheMap }
+  return { toast, tabs, onDetail, onGame, onTheMap }
 }
 
 /** Whether the menu of the game is on the World page itself when a phone has the maps in a closed drawer. */
@@ -423,11 +425,16 @@ export function coveredInWorld(width: number, height: number): string[] {
     GLib.usleep(5000)
   }
   const shown = message()
-  const newMap = find(parts._toast_overlay, (widget) => widget instanceof FloatingFab && widget.get_mapped())
-  if (!shown || !newMap || shown.get_height() === 0) throw new Error('no message on screen')
+  const doing = (action: string) =>
+    find(
+      parts._toast_overlay,
+      (widget) => widget instanceof Gtk.Button && widget.get_mapped() && widget.get_action_name() === action,
+    )
+  const [newMap, play] = [doing('win.new-map'), doing('win.play-from-start')]
+  if (!shown || !newMap || !play || shown.get_height() === 0) throw new Error('no message on screen')
   const toast = box(shown)
   const { _preview_zoom: zoom, mapBar } = parts._atlas_view
-  const covered = Object.entries({ zoom, newMap, mapBar, tabs: parts._view_switcher_bar })
+  const covered = Object.entries({ zoom, newMap, play, mapBar, tabs: parts._view_switcher_bar })
     .filter(([, widget]) => {
       if (!widget.get_mapped() || widget.get_height() === 0) return false
       const other = box(widget)
@@ -908,6 +915,21 @@ export function placeFromAFullSheet(): { sheet: string; said: string[] } {
   }
   window.destroy()
   return shown
+}
+
+/** Press "New game" in the list of all games; report the actions run, and whether the list is still open. */
+export function newGameFromTheList(): { ran: string[]; isOpen: boolean } {
+  const { window, ran, record } = openWindow()
+  window.present()
+  settle()
+  record('create-project')
+  window.activateAction('win', 'open-recent-projects')
+  settle()
+  const list = window.get_visible_dialog() as RecentProjectsDialog
+  list._new_game_row.emit('activated')
+  const isOpen = window.get_visible_dialog() === list
+  window.destroy()
+  return { ran, isOpen }
 }
 
 /** "Place on map" for a character and for a thing; report the brushes armed. */

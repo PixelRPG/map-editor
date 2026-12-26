@@ -26,6 +26,12 @@ export default async () => {
       expect(probe.readRows('hurtbox', 336).words).toContain('Hits take hearts away.')
     })
 
+    await it('shows the rows in the order of the fields, also after a list of lines', async () => {
+      const { words } = probe.readRows('dialogue', 336)
+      const order = ['What it says', 'Add a line', 'Who speaks']
+      expect([...new Set(words)].filter((word) => order.includes(word))).toStrictEqual(order)
+    })
+
     await it('says who comes along by name, where the thing is known', async () => {
       expect(probe.friendTitles('Anna')).toStrictEqual(['Anna comes along'])
     })

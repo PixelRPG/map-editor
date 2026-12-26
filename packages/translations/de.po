@@ -1103,6 +1103,9 @@ msgstr "Ein anderes Ding"
 msgid "Answer %d"
 msgstr "Antwort %d"
 
+msgid "Answer removed"
+msgstr "Antwort entfernt"
+
 msgid "Answers"
 msgstr "Antworten"
 
@@ -1780,6 +1783,9 @@ msgstr "Ist schon dabei"
 msgid "Computer"
 msgstr "Computer"
 
+msgid "Condition removed"
+msgstr "Bedingung entfernt"
+
 msgid "Connecting…"
 msgstr "Verbindung wird hergestellt …"
 
@@ -1963,6 +1969,9 @@ msgstr "„%s“ löschen?"
 
 msgid "Deleted characters"
 msgstr "Gelöschte Figuren"
+
+msgid "Deleted games"
+msgstr "Gelöschte Spiele"
 
 msgid "Deleted graphics"
 msgstr "Gelöschte Grafiken"
@@ -3010,9 +3019,6 @@ msgstr "Gegenstände: %s."
 msgid "Its colours are too much like the window behind it."
 msgstr "Seine Farben sind dem Fenster dahinter zu ähnlich."
 
-msgid "Its earlier days are then gone for good."
-msgstr "Seine früheren Tage sind dann endgültig weg."
-
 #, javascript-format
 msgid "Its file is “%s”. What you build with it is kept."
 msgstr "Die Datei heißt „%s“. Was du damit baust, bleibt erhalten."
@@ -3212,6 +3218,9 @@ msgstr "Zeile %d"
 
 msgid "Line options"
 msgstr "Zeilenoptionen"
+
+msgid "Line removed"
+msgstr "Zeile entfernt"
 
 msgid "Listen"
 msgstr "Anhören"
@@ -4886,6 +4895,9 @@ msgstr "Ding entfernen"
 msgid "Remove this shape"
 msgstr "Diese Form entfernen"
 
+msgid "Removed"
+msgstr "Entfernt"
+
 #, javascript-format
 msgid "Removed item “%s”"
 msgstr "Gegenstand „%s“ entfernt"
@@ -4918,7 +4930,7 @@ msgid "Rename sound"
 msgstr "Klang umbenennen"
 
 msgid "Rename there too"
-msgstr "Dort auch umbenennen"
+msgstr "Auch ändern"
 
 msgid "Rename tileset"
 msgstr "Kachelsatz umbenennen"
@@ -5446,6 +5458,9 @@ msgstr "Schritt für Schritt"
 
 msgid "Step on it and your hero is somewhere else. Players do not see it."
 msgstr "Tritt darauf, und deine Spielfigur ist woanders. Spieler sehen es nicht."
+
+msgid "Step removed"
+msgstr "Schritt entfernt"
 
 msgid "Steps"
 msgstr "Schritte"
@@ -6068,6 +6083,9 @@ msgstr "Es gibt noch nichts, worauf man zeigen könnte."
 
 msgid "These are single tiles again"
 msgstr "Das sind wieder einzelne Kacheln"
+
+msgid "These games are in the bin of your computer until somebody empties it."
+msgstr "Diese Spiele liegen im Papierkorb deines Computers, bis ihn jemand leert."
 
 msgid "These look like ground brushes. Switch off the ones you do not want."
 msgstr "Das sieht nach Boden-Pinseln aus. Schalte die aus, die du nicht möchtest."
@@ -6780,6 +6798,7 @@ msgstr "Wie es aussieht"
 msgid "What it remembers"
 msgstr "Was es sich merkt"
 
+#. The words first: a child writes the sentence into the first field there is.
 msgid "What it says"
 msgstr "Was gesagt wird"
 
@@ -6884,7 +6903,7 @@ msgid "When nobody has asked “%1$s” yet"
 msgstr "Wenn noch niemand „%1$s“ gefragt hat"
 
 msgid "When one goes back"
-msgstr "Wenn man zurückgeht"
+msgstr "Bei „Zurück“"
 
 #. Translators: a state card's condition. %1$s is a list of short conditions separated by semicolons; one must hold.
 #, javascript-format
@@ -7616,6 +7635,10 @@ msgid "“%s” cannot be beaten"
 msgstr "„%s“ kann nicht besiegt werden"
 
 #, javascript-format
+msgid "“%s” could not be brought back"
+msgstr "„%s“ konnte nicht zurückgeholt werden"
+
+#, javascript-format
 msgid "“%s” could not be copied"
 msgstr "„%s“ konnte nicht kopiert werden"
 
@@ -7632,8 +7655,8 @@ msgid "“%s” goes nowhere"
 msgstr "„%s“ führt ins Leere"
 
 #, javascript-format
-msgid "“%s” goes to the bin. You can get it back from there."
-msgstr "„%s“ kommt in den Papierkorb. Von dort kannst du es zurückholen."
+msgid "“%s” goes to the bin. Until somebody empties it, you can bring the game back."
+msgstr "„%s“ kommt in den Papierkorb. Bis ihn jemand leert, kannst du das Spiel zurückholen."
 
 #. Translators: %s is a person or a thing that has an item.
 #, javascript-format

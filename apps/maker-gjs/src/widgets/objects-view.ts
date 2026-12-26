@@ -60,6 +60,7 @@ export interface ObjectsViewSignals extends Adw.Bin.SignalSignatures {
   'object-cast-toggle-requested': (defId: string, isCast: boolean) => void
   'detail-requested': () => void
   'detail-title': (title: string) => void
+  'detail-gone': () => void
 }
 
 /**
@@ -93,8 +94,8 @@ export class ObjectsView extends Adw.Bin {
   private _fights = true
   private _activeId: string | null = null
   private readonly _rows = new Map<string, Adw.ActionRow>()
-  /** The thing that was open went away under somebody; nothing is open until they pick. */
-  private _takenId: string | null = null
+  /** The thing that was open is gone; nothing is open until somebody picks, or it comes back. */
+  private _goneId: string | null = null
   private _refOptions: ComponentRefOptions = {}
   /** Set by the window: where a teleport in a thing's list goes. */
   askOnMap: AskOnMap | null = null
@@ -167,6 +168,8 @@ export class ObjectsView extends Adw.Bin {
           'detail-requested': {},
           // What the host's detail header should be called.
           'detail-title': { param_types: [GObject.TYPE_STRING] },
+          // What the detail showed was deleted here; there is nothing to look at but the list.
+          'detail-gone': {},
         },
       },
       ObjectsView,
@@ -317,13 +320,18 @@ export class ObjectsView extends Adw.Bin {
     this._freeKey = freeKey
   }
 
-  /** Replace the object list + rebuild the gallery, one group per category. `byPeer`: somebody else changed it. */
-  setObjects(objects: EntityDefinition[], byPeer = false): void {
+  /**
+   * Replace the object list + rebuild the gallery, one group per category. `byPeer`: somebody else changed it.
+   * `isOther`: they are of another project.
+   */
+  setObjects(objects: EntityDefinition[], byPeer = false, isOther = false): void {
     const open = this._objects.find((o) => o.id === this._activeId)
-    if (this._detail && open && !objects.some((o) => o.id === open.id))
-      this._takenId = sayIfGone(this._detail, open.name, byPeer) ? open.id : null
+    const isGone = open !== undefined && !objects.some((o) => o.id === open.id)
+    if (this._detail && isGone) sayIfGone(this._detail, open.name, byPeer)
+    if (isOther) this._goneId = null
+    else if (isGone) this._goneId = open.id
     // Maybe the next project's things: nothing of this one comes back.
-    else if (objects.length === 0) this._takenId = null
+    else if (objects.length === 0) this._goneId = null
     this._objects = objects
     // Characters live on their own page; Things lists what a map holds.
     const things = objects.filter((o) => !isCharacterEntity(o))
@@ -333,12 +341,13 @@ export class ObjectsView extends Adw.Bin {
     // flipping the open thing into a character takes it out of the
     // gallery but should keep its detail open, mid-edit.
     if (this._activeId && !objects.some((o) => o.id === this._activeId)) this._setActive(null)
-    // § 4.4: never a "No selection" pane — land on the first thing. Not where
-    // the open one was taken from somebody: they would go on writing in another.
-    // That one opens again when it comes back.
-    const shown = this._takenId ?? groups[0]?.things[0]?.id
+    // § 4.4: never a "No selection" pane — land on the first thing. Not where the
+    // open one is gone: who was writing would go on in another, and who deleted it
+    // would have the same button under the finger for the next. It opens again when it comes back.
+    const shown = this._goneId ?? groups[0]?.things[0]?.id
     if (!this._activeId && objects.some((o) => o.id === shown)) this._setActive(shown)
     this._refreshDetail()
+    if (isGone && !byPeer && !isOther) this.emit('detail-gone')
   }
 
   private _rebuildList(groups: readonly ThingGroup[]): void {
@@ -457,7 +466,7 @@ export class ObjectsView extends Adw.Bin {
     const had = this._activeId !== null
     const was = this._activeId
     this._activeId = id
-    if (id !== null) this._takenId = null
+    if (id !== null) this._goneId = null
     this._markActive()
     if (had !== (id !== null)) this.notify('has-active')
     if (was !== id) this.notify('active-item-id')

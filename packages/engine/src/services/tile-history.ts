@@ -1,18 +1,19 @@
 import type { TileSprite } from './map-editor-shadow.service.ts'
 import { parseShadowCoordKey, shadowCoordKey } from './map-editor-shadow.service.ts'
 import type { MapData } from '../types/data/index.ts'
+import { type Lay, layOf, type NewGround } from './new-ground.ts'
 
-type Sprites = readonly TileSprite[]
+export type Sprites = readonly TileSprite[]
 
 /** What one edit put on a cell. */
-interface Mark {
+export interface Mark {
   readonly edit: string
   readonly sprites: Sprites
   /** `false` while the edit is undone here. */
   isOn: boolean
 }
 
-interface Cell {
+export interface HistoryCell {
   /** What lay there before all marks. Absent while that is not known: what the cell or its layer comes back with. */
   ground?: Sprites
   /** Oldest first, in the order the host has them in. */
@@ -20,32 +21,28 @@ interface Cell {
 }
 
 /** New ground that a map got at once, on cells somebody painted and on others. */
-interface Cover {
+export interface Cover {
   readonly edit: string
+  readonly ground: NewGround
   /** The cells, by whether the ground counts there. */
   readonly cells: ReadonlyMap<string, boolean>
   readonly lay: Lay
-  /** See {@link GroundPlace}. */
-  readonly old?: number
 }
 
 /** Where new ground goes among the others when nothing is known of it yet; on top without a word. */
 export interface GroundPlace {
   /** Below these edits. */
   readonly below?: ReadonlySet<string>
-  /** It is older than the copy of the map that is here, and so lies below all that is known: its number at the host. */
-  readonly old?: number
 }
-
-/** What new ground puts on a cell. */
-type Lay = (address: CellAddress) => Sprites
 
 type Place = { readonly x: number; readonly y: number }
 
-interface Edit {
-  /** Counts up with every edit that is recorded. */
-  readonly at: number
-  readonly cells: readonly Cell[]
+/** All that a history knows, see `tile-history-copy.ts`. */
+export interface HistoryState {
+  readonly layers: ReadonlyMap<string, ReadonlyMap<string, HistoryCell>>
+  /** The edits somebody may still undo or do again. */
+  readonly open: ReadonlySet<string>
+  readonly covers: readonly Cover[]
 }
 
 /** How some new ground lay at a moment, see {@link TileHistory.putBack}. */
@@ -78,18 +75,31 @@ export interface EditedCell extends CellAddress {
  * others does: the host's order counts (`below`).
  */
 export class TileHistory {
-  private readonly layers = new Map<string, Map<string, Cell>>()
-  /** The edits somebody may still undo or do again. */
-  private readonly edits = new Map<string, Edit>()
+  private readonly layers = new Map<string, Map<string, HistoryCell>>()
+  /** The edits somebody may still undo or do again, each with its cells. */
+  private readonly edits = new Map<string, readonly HistoryCell[]>()
   /** Those of them that are new ground, see {@link cover}. In the order of the host, like marks. */
   private covers: Cover[] = []
   /** Edits made here that the host has not put in its order yet, see {@link awaitOrder}. */
   private unordered: ReadonlySet<string> = new Set()
   /** Those of them that are given up already. */
   private readonly givenUp = new Set<string>()
-  private count = 0
-  /** The copy of the map that each friend got holds all edits below this number. */
-  private readonly copies = new Map<string, number>()
+
+  /** For who joins; to be read at once. */
+  get state(): HistoryState {
+    return { layers: this.layers, open: new Set(this.edits.keys()), covers: this.covers }
+  }
+
+  /** Know what another history knows. For one that knows nothing yet: the map came as a copy. */
+  takeOver({ layers, open, covers }: HistoryState): void {
+    const cells = new Map<string, HistoryCell[]>([...open].map((edit) => [edit, []]))
+    for (const [layerId, known] of layers) {
+      this.layers.set(layerId, new Map(known))
+      for (const cell of known.values()) for (const { edit } of cell.marks) cells.get(edit)?.push(cell)
+    }
+    for (const [edit, its] of cells) this.edits.set(edit, its)
+    this.covers = [...covers]
+  }
 
   /** Put an edit on its cells, on top, or below the edits named in `below`. Doing it twice is the same as once. */
   record(edit: string, cells: readonly EditedCell[], below: ReadonlySet<string> = new Set()): void {
@@ -103,7 +113,7 @@ export class TileHistory {
       cell.marks.splice(at < 0 ? cell.marks.length : at, 0, { edit, sprites, isOn: true })
       return cell
     })
-    this.edits.set(edit, { at: this.count++, cells: written })
+    this.edits.set(edit, written)
   }
 
   /** Whether somebody may still undo this edit, or do it again. */
@@ -125,10 +135,9 @@ export class TileHistory {
    * painted yet it lies below whatever comes there later: every side has it in
    * the same place then, whenever that side heard of the cell.
    */
-  cover(edit: string, places: readonly Place[], lay: Lay, { below = new Set(), old }: GroundPlace = {}): void {
-    const known = this.edits.get(edit)
-    const { old: isOld } = this.switchGround(edit, places, lay, { isOn: true, below, old })
-    if (isOld !== undefined) return
+  cover(edit: string, places: readonly Place[], ground: NewGround, { below = new Set() }: GroundPlace = {}): void {
+    const known = this.edits.get(edit) ?? []
+    const { lay } = this.switchGround(edit, places, ground, { isOn: true, below })
     const cells = this.paintedAt(places).filter((address) => !this.markOf(edit, address))
     this.edits.delete(edit)
     this.record(
@@ -137,18 +146,12 @@ export class TileHistory {
       below,
     )
     const now = this.edits.get(edit)
-    if (known && now) this.edits.set(edit, { at: known.at, cells: [...known.cells, ...now.cells] })
+    this.edits.set(edit, [...known, ...(now ?? [])])
   }
 
   /** Undo new ground on these places. */
-  uncover(edit: string, places: readonly Place[], lay: Lay, { old = -1 }: GroundPlace = {}): void {
-    this.switchGround(edit, places, lay, { isOn: false, old })
-  }
-
-  /** The number of an edit, for a friend whose copy of the map is newer; else `undefined`. */
-  oldIn(copy: string, edit: string): number | undefined {
-    const at = this.edits.get(edit)?.at
-    return at !== undefined && !this.isShared(edit, copy) ? at : undefined
+  uncover(edit: string, places: readonly Place[], ground: NewGround): void {
+    this.switchGround(edit, places, ground, { isOn: false })
   }
 
   /** As if this new ground had never been laid. */
@@ -159,38 +162,20 @@ export class TileHistory {
   private switchGround(
     edit: string,
     places: readonly Place[],
-    lay: Lay,
-    { isOn, below = new Set(), old }: GroundPlace & { isOn: boolean },
+    ground: NewGround,
+    { isOn, below = new Set() }: GroundPlace & { isOn: boolean },
   ): Cover {
     const at = this.covers.findIndex((cover) => cover.edit === edit)
     const cells = new Map(this.covers[at]?.cells)
     for (const { x, y } of places) cells.set(shadowCoordKey(x, y), isOn)
-    const cover: Cover = { edit, cells, lay, old: at < 0 ? old : this.covers[at].old }
+    const cover: Cover = this.covers[at] ? { ...this.covers[at], cells } : { edit, cells, ground, lay: layOf(ground) }
     if (at >= 0) this.covers[at] = cover
     else {
-      const next = this.covers.findIndex((other) =>
-        old === undefined ? below.has(other.edit) : other.old === undefined || other.old > old,
-      )
+      const next = this.covers.findIndex((other) => below.has(other.edit))
       this.covers.splice(next < 0 ? this.covers.length : next, 0, cover)
     }
-    if (cover.old !== undefined) this.layOld(cover, places)
     this.switch(edit, this.paintedAt(places), isOn)
     return cover
-  }
-
-  /** Put ground that is older than the copy here on the cells known since, below all that is new there. */
-  private layOld({ edit, lay }: Cover, places: readonly Place[]): void {
-    if (!this.knows(edit)) this.edits.set(edit, { at: -1, cells: [] })
-    const at = this.covers.findIndex((cover) => cover.edit === edit)
-    const older = new Set(this.covers.slice(0, at).map((cover) => cover.edit))
-    for (const address of this.paintedAt(places)) {
-      const cell = this.find(address)
-      if (!cell || this.markOf(edit, address)) continue
-      const next = cell.marks.findIndex((mark) => !older.has(mark.edit))
-      this.mark(cell, { edit, sprites: lay(address), isOn: false }, next < 0 ? cell.marks.length : next)
-      // It was this that the copy had there.
-      cell.ground = undefined
-    }
   }
 
   /** How new ground lies now, for {@link putBack}. */
@@ -219,44 +204,11 @@ export class TileHistory {
     return cell && (cell.marks.findLast(({ isOn, edit }) => isOn && edit !== without)?.sprites ?? cell.ground)
   }
 
-  /** Change what lies below all edits. Nothing to do for a cell nobody painted: its ground is what it shows. */
-  setGround(address: CellAddress, sprites: Sprites): void {
-    const cell = this.find(address)
-    if (cell) cell.ground = sprites
-  }
-
   /** The cell or its layer came back with these sprites. What lies under new ground is not among them. */
   setMissingGround(address: CellAddress, sprites: Sprites): void {
     const cell = this.find(address)
     const isCovered = cell?.marks.some(({ edit, isOn }) => isOn && this.covers.some((cover) => cover.edit === edit))
     if (cell && !isCovered) cell.ground ??= sprites
-  }
-
-  /** A friend gets a copy of the map as it is now, called `copy`. It does not say who painted what. */
-  share(copy: string): void {
-    this.copies.set(copy, this.count)
-  }
-
-  /** The friend with this copy is gone, and undoes none of their `edits` any more. */
-  leave(copy: string, edits: ReadonlySet<string>): void {
-    this.copies.delete(copy)
-    this.settle([...this.edits.keys()].filter((name) => edits.has(name)))
-  }
-
-  /** Whether the friend with this copy heard of this edit by itself. */
-  isShared(edit: string, copy: string): boolean {
-    return (this.edits.get(edit)?.at ?? -1) >= (this.copies.get(copy) ?? 0)
-  }
-
-  /** What the edits that went into a friend's copy show there now: the ground of the friend's cell. */
-  shownInCopy(address: CellAddress, copy: string): Sprites | undefined {
-    const cell = this.find(address)
-    return cell && (cell.marks.findLast(({ isOn, edit }) => isOn && !this.isShared(edit, copy))?.sprites ?? cell.ground)
-  }
-
-  /** From now on the history follows this cell, also one that is cut off. */
-  follow(address: CellAddress): void {
-    this.cellAt(address, undefined)
   }
 
   /**
@@ -267,19 +219,18 @@ export class TileHistory {
    * waits with this too.
    */
   settle(edits: Iterable<string>): void {
-    const touched = new Set<Cell>()
+    const touched = new Set<HistoryCell>()
     const [waiting, ready] = [new Set<string>(), new Set<string>()]
     for (const name of edits) (this.unordered.has(name) ? waiting : ready).add(name)
     for (const name of waiting) this.givenUp.add(name)
     for (const name of [...ready].flatMap((edit) => [edit, undoNameOf(edit)])) {
-      for (const cell of this.edits.get(name)?.cells ?? []) touched.add(cell)
+      for (const cell of this.edits.get(name) ?? []) touched.add(cell)
       this.edits.delete(name)
     }
     // Ground that stays hides what is older, also on a cell somebody paints only later.
     const oldest = this.covers.findIndex(({ edit }) => this.knows(edit))
     this.covers = this.covers.filter(({ edit }, at) => this.knows(edit) || (oldest >= 0 && at > oldest))
     for (const cell of touched) {
-      // The ground is not replaced: the host may still change it, and it lies below.
       const floor = cell.marks.findLastIndex(({ isOn, edit }) => isOn && !this.knows(edit))
       cell.marks = cell.marks.filter(({ isOn, edit }, at) => this.knows(edit) || (isOn && at >= floor))
     }
@@ -313,7 +264,7 @@ export class TileHistory {
     return this.layerIds().flatMap((layerId) => this.cellsOf(layerId).filter(isWanted))
   }
 
-  private allCells(): Cell[] {
+  private allCells(): HistoryCell[] {
     return [...this.layers.values()].flatMap((cells) => [...cells.values()])
   }
 
@@ -321,30 +272,32 @@ export class TileHistory {
     return this.find(address)?.marks.find((mark) => mark.edit === edit)
   }
 
-  private mark(cell: Cell, mark: Mark, at: number): void {
-    cell.marks.splice(at, 0, mark)
+  private mark(cell: HistoryCell, mark: Mark): void {
+    cell.marks.push(mark)
     const known = this.edits.get(mark.edit)
-    if (known) this.edits.set(mark.edit, { ...known, cells: [...known.cells, cell] })
+    if (known) this.edits.set(mark.edit, [...known, cell])
   }
 
-  private find({ layerId, tileX, tileY }: CellAddress): Cell | undefined {
+  private find({ layerId, tileX, tileY }: CellAddress): HistoryCell | undefined {
     return this.layers.get(layerId)?.get(shadowCoordKey(tileX, tileY))
   }
 
-  private cellAt(address: CellAddress, ground: Sprites | undefined): Cell {
+  private cellAt(address: CellAddress, ground: Sprites | undefined): HistoryCell {
     const { layerId, tileX, tileY } = address
-    const cells = this.layers.get(layerId) ?? new Map<string, Cell>()
+    const cells = this.layers.get(layerId) ?? new Map<string, HistoryCell>()
     this.layers.set(layerId, cells)
     const key = shadowCoordKey(tileX, tileY)
     const known = cells.get(key)
     if (known) return known
     // What was there before new ground came only a cut can say that took it.
-    const cell: Cell = { ground: this.covers.some(({ cells }) => cells.has(key)) ? undefined : ground, marks: [] }
+    const cell: HistoryCell = {
+      ground: this.covers.some(({ cells }) => cells.has(key)) ? undefined : ground,
+      marks: [],
+    }
     cells.set(key, cell)
     for (const { edit, cells: covered, lay } of this.covers) {
       const isOn = covered.get(key)
-      if (isOn || (isOn === false && this.knows(edit)))
-        this.mark(cell, { edit, sprites: lay(address), isOn }, cell.marks.length)
+      if (isOn || (isOn === false && this.knows(edit))) this.mark(cell, { edit, sprites: lay(address), isOn })
     }
     return cell
   }

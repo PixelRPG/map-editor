@@ -7,6 +7,7 @@ import { BUILT_IN_COMPONENT_SPECS, type CharacterDefinition, type EntityDefiniti
 
 import { CastDetailPane } from './cast/cast-detail-pane.ts'
 import { CastView } from './cast-view.ts'
+import { LibraryView } from './library-view.ts'
 import { ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { ObjectsView } from './objects-view.ts'
 import type { ThingLines, ThingsSearch } from './objects/things-search.ts'
@@ -41,22 +42,28 @@ export function openLibrary() {
       const detail = new ObjectDetailPane()
       view.attachDetail(detail)
       const show = (id: string) => view.focusObject(id)
-      return { view, detail, show, library: (...ids: string[]) => view.setObjects(ids.map(person), true) }
+      const set = (ids: string[], byPeer = true, isOther = false) => view.setObjects(ids.map(person), byPeer, isOther)
+      return { view, detail, show, set }
     },
     characters() {
       const view = new CastView()
       const detail = new CastDetailPane()
       view.attachDetail(detail)
       const show = (id: string) => view.focusCharacter(id)
-      const library = (...ids: string[]) => view.setCharacters(ids.map(figure), new Map(), true)
-      return { view, detail, show, library }
+      const set = (ids: string[], byPeer = true, isOther = false) =>
+        view.setCharacters(ids.map(figure), new Map(), byPeer, isOther)
+      return { view, detail, show, set }
     },
   }
   return Object.entries(pages).map(([name, make]) => {
-    const { view, detail, show, library } = make()
+    const { view, detail, show, set } = make()
     return {
       name,
-      library,
+      library: (...ids: string[]) => set(ids),
+      /** The list after a delete of one's own. */
+      delete: (...left: string[]) => set(left, false),
+      /** The list of another project, which comes without an empty one before it. */
+      openProject: (...ids: string[]) => set(ids, false, true),
       close: shown(view, detail),
       isEmpty: () => detail._detail_stack.get_visible_child_name() === 'empty',
       open: () => view.activeItemId,
@@ -171,4 +178,24 @@ export function openPerson() {
     },
     pick: (behaviour: string) => detail._behaviour_choice.emit('behaviour-changed', behaviour),
   }
+}
+
+/** The page of the first person in the whole Library, on a phone or beside the list; what is on screen when they are deleted. */
+export function deleteTheOpenOne(isPhone: boolean) {
+  Adw.init()
+  const library = new LibraryView()
+  library.chip = 'things'
+  const view = library.objectsView
+  view.setObjects(['fairy', 'miller'].map(person))
+  const window = new Adw.Window({ content: library, defaultWidth: isPhone ? 360 : 1000, defaultHeight: 600 })
+  window.present()
+  settle()
+  library.navigation.set_collapsed(isPhone)
+  view.focusObject('fairy')
+  settle()
+  const before = library.navigation.get_show_content()
+  view.setObjects([person('miller')])
+  const after = { isPage: library.navigation.get_show_content(), open: view.activeItemId }
+  window.destroy()
+  return { before, ...after }
 }

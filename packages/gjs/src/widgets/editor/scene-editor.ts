@@ -854,8 +854,8 @@ export class SceneEditor extends Adw.Bin {
     this._undo_osd.say(sentence.replace('%s', _(msgid)))
   }
 
-  /** Say why an undo or redo left something as it is. */
-  sayKept(sentence: string): void {
+  /** Say in a sentence of its own what an undo or redo did, or why it did nothing. */
+  sayStep(sentence: string): void {
     this._undo_osd.say(sentence, UNDO_OSD_SENTENCE_MS)
   }
 

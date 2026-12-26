@@ -378,7 +378,8 @@ export interface SpriteSetUpdateOp {
  */
 export interface SpriteSetRemoveOp {
   kind: typeof SPRITESET_REMOVE_KIND
-  payload: { spriteSetId: string }
+  /** `sheetsSeen`: how many whole sheets of the receiver the sender had got. An older app does not say it. */
+  payload: { spriteSetId: string; sheetsSeen?: number }
   peerId: string
   seq: number
 }

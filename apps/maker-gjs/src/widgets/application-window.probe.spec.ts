@@ -224,13 +224,21 @@ export default async () => {
       expect(probe.newMapByEnter('  ')).toBeNull()
     })
 
+    await it('begins a new game from the list of all games', async () => {
+      const { ran, isOpen } = probe.newGameFromTheList()
+      expect(ran).toStrictEqual(['create-project'])
+      expect(isOpen).toBe(false)
+    })
+
     await it('keeps a toast above the bottom tabs of a phone, and only there', async () => {
-      const { toast, tabs, onDetail, onTheMap } = probe.toastOverTabs()
+      const { toast, tabs, onDetail, onGame, onTheMap } = probe.toastOverTabs()
       expect(tabs).toBeGreaterThan(40)
       // Its height takes the margin under it along: with Adwaita's own it is below the bar's.
       expect(toast).toBeGreaterThan(tabs + 20)
       // The page of one thing or sheet has no row of buttons there; the list has.
       expect(onDetail).toStrictEqual([true, false])
+      // Nor has any page of the game: there it would lie on "Add an item".
+      expect(onGame).toBe(true)
       expect(onTheMap).toBe(false)
     })
 

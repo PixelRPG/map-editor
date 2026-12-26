@@ -635,13 +635,13 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** After an undo or redo by hand: fix up the inspector and say what happened. `kept`: why nothing did. */
   showHistoryStep(direction: 'undo' | 'redo', step: HistoryStep, kept?: string, who: string | null = null): void {
     this.refreshSelectedPlacement()
-    if (kept) this.sayKept(kept)
+    if (kept) this.sayStep(kept)
     else this._editor.showHistoryStep(direction, step, who)
   }
 
-  /** Say why an undo or redo left something as it is. */
-  sayKept(sentence: string): void {
-    this._editor.sayKept(sentence)
+  /** Say in a sentence of its own what an undo or redo did, or why it did nothing. */
+  sayStep(sentence: string): void {
+    this._editor.sayStep(sentence)
   }
 
   /** The maps the name beside "‹" lists, in the order to show them. */
@@ -911,6 +911,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._syncContextChip()
     // The panel shows what the tool takes from it. Zones have a page of their own, for any tool but this one.
     const brush = this._pages.brush
+    this._markArmedThing()
     if (tool === 'object') brush.mode = 'things'
     else if (brush.mode === 'things' && (tool === 'pencil' || tool === 'fill')) brush.mode = 'tiles'
   }
@@ -946,9 +947,14 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _armObjectBrush(defId: string | null): void {
     if (this._armedObjectId === defId) return
     this._armedObjectId = defId
-    this._pages.brush.selectObjectBrush(defId)
+    this._markArmedThing()
     if (this._activeTool === 'object') this._syncContextChip()
     else this._syncMapAsk()
+  }
+
+  /** Blue is what the next tap puts down. With another tool the thing waits unmarked, and one tap on it takes it. */
+  private _markArmedThing(): void {
+    this._pages.brush.selectObjectBrush(this._activeTool === 'object' ? this._armedObjectId : null)
   }
 
   /**
@@ -1201,14 +1207,14 @@ export class SceneEditorView extends ResponsiveEditorView {
     // An edit typed into the page must not rebuild the page: the rows
     // that produced it would lose focus after every keystroke.
     // Unless it changed the picture too, which the page does not know yet.
-    if (fromPage && edited === sent) {
+    if (fromPage && edited === sent && this._selectedPlacementId() === placementId) {
       const desc = this._placementDescriptor(placementId)
       this._editor.setPlacementSelected(desc?.definition.name ?? null, desc?.doorTarget != null)
       this._pages.selected.setPaintable(desc?.paintable ?? null)
       this._pages.selected.setRound(desc?.round ?? null)
       this._rounds.thingsChanged()
     } else {
-      this._syncSelectedObjectProps(placementId)
+      this._refreshIfSelected(placementId)
     }
     const mapId = this._mapData?.id
     if (before && mapId && edited.name !== before.name) {
@@ -1388,7 +1394,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * an undo/redo of one). Refresh the page's position row.
    */
   placementMoved(placementId: string): void {
-    this._syncSelectedObjectProps(placementId)
+    this._refreshIfSelected(placementId)
   }
 
   /** The selection emptied without this view asking: empty the Selected page and the phone bar too. */
@@ -1411,7 +1417,13 @@ export class SceneEditorView extends ResponsiveEditorView {
 
   /** Somebody else moved or changed a thing: the Selected page follows. */
   followPeerEdit(placementId: string): void {
+    this._refreshIfSelected(placementId)
+  }
+
+  /** A thing changed that need not be the chosen one: a door that got its room while the brush lies in the hand. */
+  private _refreshIfSelected(placementId: string): void {
     if (this._selectedPlacementId() === placementId) this._syncSelectedObjectProps(placementId)
+    else this._rounds.thingsChanged()
   }
 
   /** Show the selected placement as an undo or redo left it. */
@@ -1964,7 +1976,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       // Or the next tap would put down a thing that is in no library.
       this._engine?.setObjectBrush(null)
     }
-    this._pages.brush.selectObjectBrush(this._armedObjectId)
+    this._markArmedThing()
     this._syncMapAsk()
     // A re-populate (a removed object, a reloaded map) must not leave
     // the Selected page describing the placement list it replaced.

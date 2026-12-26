@@ -69,6 +69,16 @@ export class EditHistories {
     if (stack) stack.cursor = Math.max(0, stack.cursor - 1)
   }
 
+  /** `step` is no step of its map any more: what it did was taken back another way. */
+  drop(step: Command): void {
+    for (const stack of this.stacks.values()) {
+      const at = stack.commands.indexOf(step)
+      if (at < 0) continue
+      stack.commands.splice(at, 1)
+      if (at < stack.cursor) stack.cursor -= 1
+    }
+  }
+
   /** The map is gone; another one may get its id. */
   forget(mapId: string): void {
     this.stacks.delete(mapId)
@@ -80,12 +90,7 @@ export class EditHistories {
 
   /** Make `part` belong to `step`, and no longer a step of its own map. */
   join(step: Command, part: JoinedCommand): void {
-    const stack = this.stacks.get(part.mapId)
-    const at = stack?.commands.indexOf(part.command) ?? -1
-    if (stack && at >= 0) {
-      stack.commands.splice(at, 1)
-      if (at < stack.cursor) stack.cursor -= 1
-    }
+    this.drop(part.command)
     this.joined.set(step, [...this.joinedTo(step), part])
   }
 

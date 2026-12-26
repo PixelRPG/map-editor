@@ -23,6 +23,18 @@ template $PixelRpgRecentProjectsDialog : Adw.Dialog {
         margin-bottom: 12;
         margin-start: 12;
         margin-end: 12;
+        spacing: 12;
+
+        Gtk.ListBox {
+          selection-mode: none;
+          styles ["boxed-list"]
+
+          Adw.ButtonRow new_game_row {
+            title: _("New game");
+            start-icon-name: "list-add-symbolic";
+            activated => $_onNewGame();
+          }
+        }
 
         Gtk.ListBox recents_list {
           selection-mode: none;

@@ -29,6 +29,7 @@ import conditionRowsProbeSuite from './widgets/editor/condition-rows.probe.spec.
 import brushBadgeProbeSuite from './widgets/editor/brush-badge.probe.spec.js'
 import choicesProbeSuite from './widgets/editor/searchable-choices.probe.spec.js'
 import depthGlyphProbeSuite from './widgets/editor/depth-glyph.probe.spec.js'
+import removalFocusProbeSuite from './widgets/editor/removal-focus.probe.spec.js'
 import eventActionFocusProbeSuite from './widgets/editor/event-action-focus.probe.spec.js'
 import firstStepsCardProbeSuite from './widgets/editor/first-steps-card.probe.spec.js'
 import followBannerProbeSuite from './widgets/editor/follow-banner.probe.spec.js'
@@ -65,6 +66,7 @@ import zoneDialogProbeSuite from './widgets/editor/zone-dialog.probe.spec.js'
 import brushFinderProbeSuite from './widgets/editor/brush-finder.probe.spec.js'
 import tileReachProbeSuite from './widgets/editor/tile-reach.probe.spec.js'
 import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
+import engineHandSuite from './widgets/engine/engine-hand.gjs.spec.js'
 import discardProbeSuite from './utils/discard.probe.spec.js'
 import rowsLetGoProbeSuite from './utils/rows-let-go.probe.spec.js'
 import releaseGesturesProbeSuite from './utils/release-gestures.probe.spec.js'
@@ -131,6 +133,7 @@ const PARTS = {
     sequenceStripProbeSuite,
     choicesProbeSuite,
     eventActionFocusProbeSuite,
+    removalFocusProbeSuite,
     followBannerProbeSuite,
     actionSearchSuite,
     moodPickerProbeSuite,
@@ -141,6 +144,7 @@ const PARTS = {
     teleportRowProbeSuite,
     triggerWhenProbeSuite,
     touchSeenSuite,
+    engineHandSuite,
     signalScopeSuite,
     inputKindSuite,
     lastFolderSuite,

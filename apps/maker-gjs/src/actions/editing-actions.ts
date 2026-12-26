@@ -98,8 +98,9 @@ export function installEditingActions(
   setObjectBrush.connect('activate', (_a, parameter) => {
     const defId = parameter?.get_string()[0] ?? ''
     ctx.setEngineObjectBrush(defId || null)
-    if (defId) tool.change_state(GLib.Variant.new_string('object'))
+    // Before the tool, which marks what is in the hand: that would still be the thing before.
     ctx.setViewObjectBrush(defId || null)
+    if (defId) tool.change_state(GLib.Variant.new_string('object'))
   })
   addAction(group, setObjectBrush)
 

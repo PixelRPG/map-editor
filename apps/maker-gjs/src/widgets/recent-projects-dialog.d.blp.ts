@@ -24,6 +24,7 @@ export declare const GTypeName: "PixelRpgRecentProjectsDialog";
 export declare const InternalChildren: [
   "view",
   "scroller",
+  "new_game_row",
   "recents_list",
   "empty_recents_row",
   "nothing_row",
@@ -33,6 +34,7 @@ export declare const InternalChildren: [
 export interface Children {
   _view: Adw.ToolbarView;
   _scroller: Gtk.ScrolledWindow;
+  _new_game_row: Adw.ButtonRow;
   _recents_list: Gtk.ListBox;
   _empty_recents_row: Adw.ActionRow;
   _nothing_row: Adw.ActionRow;

@@ -187,6 +187,19 @@ export function recordRecentProject(entry: Omit<RecentProject, 'openedAt'>): voi
   writeJsonFile(storePath(), updated)
 }
 
+/** `recents` with `entry` at `place` again; where the list is full, the last one makes room for it. */
+export function withRecentAt(recents: readonly RecentProject[], entry: RecentProject, place: number): RecentProject[] {
+  const { path, name, caption, sceneCount, openedAt } = entry
+  const list = recents.filter((recent) => recent.path !== path).slice(0, MAX_RECENTS - 1)
+  list.splice(place, 0, { path, name, caption, sceneCount, openedAt })
+  return list
+}
+
+/** A game that was deleted is back: into the list where it was. */
+export function restoreRecent(entry: RecentProject, place: number): void {
+  writeJsonFile(storePath(), withRecentAt(readStoredRecents(), entry, place))
+}
+
 /** Take one game off the list, whichever ways led to it; its files are not touched. */
 export function forgetRecent(path: string): void {
   const identity = (of: string) => fileIdentity(of) ?? of

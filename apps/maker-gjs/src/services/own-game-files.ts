@@ -20,20 +20,24 @@ export function documentsDir(): string {
   return GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) ?? GLib.get_home_dir()
 }
 
-function isRealFolder(path: string): boolean {
+export function isRealFolder(path: string): boolean {
   const type = Gio.File.new_for_path(path).query_file_type(Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null)
   return type === Gio.FileType.DIRECTORY
 }
 
 /** Whether the project file is that of a game in a folder the app made: a real one, right in the games folder. */
 export function isOwnGame(projectPath: string, documents = documentsDir()): boolean {
+  return isPlaceOfOwnGame(projectPath, documents) && isRealFolder(GLib.path_get_dirname(projectPath))
+}
+
+/** Whether the app would put a game of its own there; {@link isOwnGame} asks whether there is one. */
+export function isPlaceOfOwnGame(projectPath: string, documents: string): boolean {
   const dir = GLib.path_get_dirname(projectPath)
   return (
     GLib.path_get_basename(projectPath) === PROJECT_FILE &&
     // Compared as text: a path with `..` in it is not one the app wrote.
     dir === GLib.build_filenamev([documents, GAMES_FOLDER, GLib.path_get_basename(dir)]) &&
-    !GLib.path_get_basename(dir).startsWith('.') &&
-    isRealFolder(dir)
+    !GLib.path_get_basename(dir).startsWith('.')
   )
 }
 

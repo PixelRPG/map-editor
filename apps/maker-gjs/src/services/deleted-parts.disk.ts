@@ -76,6 +76,18 @@ function entriesOf(dir: string): Entry[] {
   return [...entries.values()]
 }
 
+function setTime(path: string, time: number): void {
+  try {
+    const file = Gio.File.new_for_path(path)
+    const [seconds, micros] = [Math.floor(time / 1000), Math.floor((time % 1000) * 1000)]
+    const none = Gio.FileQueryInfoFlags.NONE
+    file.set_attribute_uint64('time::modified', seconds, none, null)
+    file.set_attribute_uint32('time::modified-usec', micros, none, null)
+  } catch (error) {
+    console.warn('[DeletedParts] The time of a file cannot be set:', path, error)
+  }
+}
+
 /** The file first: without it nobody asks for the picture. */
 function deleteEntry(path: string): void {
   deleteFile(path)
@@ -145,6 +157,8 @@ export function deletedPartsDisk(
     const file = fileOf(dir, part.kind, partId(part))
     const isWritten =
       (!picture || writeBinaryFile(pictureBeside(file), picture)) && writeTextFile(file, JSON.stringify(part))
+    // They go by the time of the file, and an edit that came later is no new delete.
+    for (const path of picture ? [pictureBeside(file), file] : [file]) setTime(path, part.deletedAt)
     dropTooMany(inFolder(dir), file, maxBytes)
     return isWritten
   }

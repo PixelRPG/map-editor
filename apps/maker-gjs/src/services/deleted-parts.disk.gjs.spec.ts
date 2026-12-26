@@ -160,6 +160,17 @@ export default async () => {
         expect(filesIn(dir)).toStrictEqual([])
       })
 
+      await it('a part written again goes when its delete is old, not when it was written', async () => {
+        const game = newGame()
+        const now = Date.now()
+        DISK.write(game, sheet('trees', now - 20 * DAY_MS), PICTURE)
+        const dir = folderOf(game)
+        DISK.read(newGame(), now + 9 * DAY_MS)
+        expect(filesIn(dir).length).toBe(2)
+        DISK.read(newGame(), now + 11 * DAY_MS)
+        expect(filesIn(dir)).toStrictEqual([])
+      })
+
       await it('a sheet without its picture is not offered, nor a picture alone', async () => {
         const game = newGame()
         for (const id of ['trees', 'rocks']) DISK.write(game, sheet(id), PICTURE)

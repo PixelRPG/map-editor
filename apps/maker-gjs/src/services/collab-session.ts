@@ -32,6 +32,7 @@ import {
   receivedTaken,
   takeOver,
   tileHistoryOf,
+  unpackHistory,
   writtenOverOnMap,
 } from '@pixelrpg/engine'
 
@@ -447,32 +448,34 @@ export class CollabSession implements CollabLinkOwner {
   set closedMaps(maps: ClosedMaps | null) {
     this.maps = maps
     // Before the first edit reaches one of them.
-    if (maps) this.takeOverTaken(maps)
+    if (maps) this.takeOverPast(maps)
     this.eachLink((link) => link.setMaps(maps))
   }
 
-  /** What came with the copy as taken off its maps, by map, until the maps are open. */
-  private readonly takenOffMaps = new Map<string, unknown>()
+  /** What came with the copy beside its maps, by map, until the maps are open. */
+  private readonly pasts = new Map<string, Pick<ProjectSnapshot['maps'][number], 'taken' | 'history'>>()
 
-  private rememberTaken({ project, maps }: ProjectSnapshot): void {
-    for (const { path, taken } of maps) {
+  private rememberPast({ project, maps }: ProjectSnapshot): void {
+    for (const { path, taken, history } of maps) {
       const id = project.maps.find((map) => map.path === path)?.id
-      if (taken && id !== undefined) this.takenOffMaps.set(id, taken)
+      if ((taken || history) && id !== undefined) this.pasts.set(id, { taken, history })
     }
   }
 
-  private takeOverTaken(maps: ClosedMaps): void {
-    for (const [mapId, taken] of this.takenOffMaps) {
+  private takeOverPast(maps: ClosedMaps): void {
+    for (const [mapId, { taken, history }] of this.pasts) {
       const hand = () => {
         const map = maps.find(mapId)
-        if (map && !(map instanceof Promise)) takeOver(map.mapData, receivedTaken(taken, map.mapData))
+        if (!map || map instanceof Promise) return
+        takeOver(map.mapData, receivedTaken(taken, map.mapData))
+        if (history) tileHistoryOf(map.mapData).takeOver(unpackHistory(history))
       }
       const map = maps.find(mapId)
       // One that cannot be read says so where it is opened.
       if (map instanceof Promise) void map.then(hand, () => {})
       else hand()
     }
-    this.takenOffMaps.clear()
+    this.pasts.clear()
   }
 
   /** See `ProjectSyncSession.recordStart`; known once the copy is here. */
@@ -496,12 +499,12 @@ export class CollabSession implements CollabLinkOwner {
   ): ((payload: T) => void) | null {
     if (!sink) return null
     return (payload) => {
-      let isTaken = false
+      let taken: unknown = false
       this.during(from.authorOf(payload), () => {
-        isTaken = sink(payload, from.id) !== false
+        taken = sink(payload, from.id)
       })
-      const passed = { ...payload, by: from.remoteId ?? undefined }
-      if (isTaken) this.eachOther(from, (other) => send(other, passed))
+      const passed = { ...payload, ...(taken instanceof Object && taken), by: from.remoteId ?? undefined }
+      if (taken !== false) this.eachOther(from, (other) => send(other, passed))
     }
   }
 
@@ -530,7 +533,7 @@ export class CollabSession implements CollabLinkOwner {
   async requestSnapshot(timeoutMs?: number): Promise<ProjectSnapshot> {
     const [link] = this.links
     const snapshot = await link.requestSnapshot(this.opts.roomId ?? '', timeoutMs)
-    this.rememberTaken(snapshot)
+    this.rememberPast(snapshot)
     this.tellKeepsWork()
     return snapshot
   }
@@ -551,13 +554,9 @@ export class CollabSession implements CollabLinkOwner {
     const resource = this.over || !this.links.includes(link) ? null : this.project?.()
     if (!resource) return null
     // Nothing may wait from here to the capture, which begins with a copy of the
-    // maps: they, the count of our edits and the mark in each map's history
-    // speak of the same moment.
-    for (const { id } of resource.data.maps) {
-      this.engine?.releaseMap(id)
-      const map = resource.maps.get(id)
-      if (map) tileHistoryOf(map.mapData).share(link.id)
-    }
+    // maps and their histories: they and the count of our edits speak of the
+    // same moment.
+    for (const { id } of resource.data.maps) this.engine?.releaseMap(id)
     this.enter(link)
     const gameId = gameIdOf(folderOf(resource))
     const projectNextSeq = this.projectRecord?.shared(link.id) ?? 0
@@ -776,7 +775,7 @@ export class CollabSession implements CollabLinkOwner {
   private settleEditsOf(link: CollabLink): void {
     for (const { id } of this.project?.()?.data.maps ?? []) {
       const map = this.maps?.find(id)
-      if (map && !(map instanceof Promise)) tileHistoryOf(map.mapData).leave(link.id, link.edits)
+      if (map && !(map instanceof Promise)) tileHistoryOf(map.mapData).settle(link.edits)
     }
   }
 

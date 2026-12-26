@@ -176,10 +176,17 @@ export class BrushFinder {
     for (const tileset of missing.tilesets) this.answer.append(this._wayTo(tileset))
   }
 
-  /** Say whether the hero gets past what is in the hand; `null` for nothing. A wall has the picture of "Walls". */
-  setReach(stops: BrushStops | null): void {
-    this._reach.set_visible(stops !== null)
-    if (!stops) return
+  /**
+   * Say whether the hero gets past what is in the hand; `null` for nothing. A wall has the picture of "Walls".
+   * With `keepsPlace` the line leaves its room, so that the rows below do not jump under the pointer.
+   */
+  setReach(stops: BrushStops | null, keepsPlace: boolean): void {
+    this._reach.set_visible(stops !== null || keepsPlace)
+    this._reach.set_opacity(stops === null ? 0 : 1)
+    if (!stops) {
+      this._reachWords.set_label(' ')
+      return
+    }
     this._reachIcon.set_visible(stops === 'stops' || stops === 'some')
     this._reachWords.set_label(REACH[stops]())
   }

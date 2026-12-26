@@ -42,6 +42,7 @@ import castDetailSuite from './widgets/cast/cast-detail.gjs.spec.js'
 import longNameProbeSuite from './widgets/cast/long-name.probe.spec.js'
 import rosterTapProbeSuite from './widgets/cast/roster-tap.probe.spec.js'
 import largePictureProbeSuite from './widgets/large-picture.probe.spec.js'
+import partRemovalSuite from './services/part-removal.gjs.spec.js'
 import choicesFollowSuite from './services/choices-follow.gjs.spec.js'
 import coverKeySuite from './widgets/game/cover-key.gjs.spec.js'
 import gameViewProbeSuite from './widgets/game-view.probe.spec.js'
@@ -146,6 +147,7 @@ const PARTS = {
     animationChangesSuite,
     drawingsCrossSuite,
     arrivalFlowSuite,
+    partRemovalSuite,
     choicesFollowSuite,
     allGamesSuite,
     gameShelfSuite,

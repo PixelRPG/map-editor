@@ -91,6 +91,8 @@ import recentProjectsSuite from './services/recent-projects.spec.js'
 import recentTimeSuite from './services/recent-time.spec.js'
 import fileExchangeSuite from './services/file-exchange.spec.js'
 import fileIoSuite from './services/file-io.gjs.spec.js'
+import crossedSheetsSuite from './services/crossed-sheets.spec.js'
+import aSheetThatComesBackSuite from './services/a-sheet-that-comes-back.gjs.spec.js'
 import sheetComesBackSuite from './services/sheet-comes-back.gjs.spec.js'
 import staysInTheFolderSuite from './services/stays-in-the-folder.gjs.spec.js'
 import nothingBehindALinkGoesOutSuite from './services/nothing-behind-a-link-goes-out.gjs.spec.js'
@@ -221,6 +223,7 @@ import endFindingSuite from './services/reach/end-finding.spec.js'
 import endWatchSuite from './services/reach/end-watch.gjs.spec.js'
 import broughtSystemsSuite from './services/brought-systems.spec.js'
 import gateKeyReminderSuite from './services/gate-key-reminder.spec.js'
+import removedPartsSuite from './services/removed-parts.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
 import mattersSuite from './services/matters.spec.js'
 import viewModeMapSuite from './services/view-mode-map.spec.js'
@@ -236,6 +239,11 @@ const PARTS = {
     sessionUndoSuite,
     friendsWorkSuite,
     sessionTextsSuite,
+  },
+  // In every order that deeds and messages can have, which takes a while.
+  crossedSheets: {
+    aSheetThatComesBackSuite,
+    crossedSheetsSuite,
   },
   // How a shared session is found, started and ended.
   session: {
@@ -450,6 +458,7 @@ const PARTS = {
     endFindingSuite,
     endWatchSuite,
     broughtSystemsSuite,
+    removedPartsSuite,
     undoToastsSuite,
     mattersSuite,
     gateKeyReminderSuite,

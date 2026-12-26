@@ -98,6 +98,20 @@ export default async () => {
       expect(() => parseProjectSnapshot(JSON.stringify({ ...FAKE_SNAPSHOT, gameId: '../x' }))).toThrow()
     })
 
+    await it('refuses histories that are none, or too long together', async () => {
+      const sprites = Array.from({ length: 1000 }, () => ({ spriteSetId: 'terrain', spriteId: 1 }))
+      const layers = [{ layerId: 'ground', runs: [[0, 0, 4999, 0]] }]
+      const history = { stacks: [sprites], edits: [], open: 0, covers: [], layers }
+      const [map] = FAKE_SNAPSHOT.maps
+      const parsed = (...histories: object[]) => {
+        const maps = histories.map((one) => ({ ...map, history: one }))
+        return parseProjectSnapshot(JSON.stringify({ ...FAKE_SNAPSHOT, maps })).maps.map((entry) => entry.history)
+      }
+      expect(parsed(history)).toStrictEqual([history])
+      expect(() => parsed({ ...history, open: 1 })).toThrow()
+      expect(() => parsed(history, history)).toThrow()
+    })
+
     await it('treats a missing opWatermark as absent (older hosts)', async () => {
       const back = parseProjectSnapshot(serializeProjectSnapshot(FAKE_SNAPSHOT))
       expect(back.opWatermark).toBeUndefined()
