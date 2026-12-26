@@ -32,14 +32,18 @@ export function* goneTooEarly(world: ReachWorld): Generator<void, GoneTooEarly[]
   if (gifts.length === 0) return []
   const first = yield* walk(world, { asItBegins: true })
   const later = yield* walk(world, { goesOn: true })
-  return gifts.flatMap(({ giver, itemId }) => {
-    if (!later.met.has(giver)) return []
+  const gone: GoneTooEarly[] = []
+  for (const { giver, itemId } of gifts) {
+    if (!later.met.has(giver)) continue
     for (const sender of first.met) {
+      yield
       const step = new Leaving(world, giver, itemId).stepOf(sender)
-      if (step) return [{ giver: giver.place, itemId, sender: sender.place, ...step }]
+      if (!step) continue
+      gone.push({ giver: giver.place, itemId, sender: sender.place, ...step })
+      break
     }
-    return []
-  })
+  }
+  return gone
 }
 
 /** Items one step of one thing gives, and nothing else in the game, that somebody else needs. */
@@ -73,10 +77,14 @@ interface Ways {
   /** The list is over with them gone. */
   readonly lost: Step | null
 }
+/** So many steps of one thing are read. Routines that call each other several times would otherwise take for ever. */
+const MOST_STEPS = 2000
 const OVER: Ways = { here: false, gone: null, lost: null }
 
 /** Follows a list along every way the hero can choose, to one that ends without the gift and without who has it. */
 class Leaving {
+  private _stepsLeft = MOST_STEPS
+
   constructor(
     private readonly _world: ReachWorld,
     private readonly _giver: ReachThing,
@@ -84,6 +92,7 @@ class Leaving {
   ) {}
 
   stepOf(sender: ReachThing): Step | null {
+    this._stepsLeft = MOST_STEPS
     const { base, states, presence, place } = sender
     // Who may be another one by then may do something else, too.
     const mayChange = states.some(
@@ -95,7 +104,8 @@ class Leaving {
     for (const { type, actions } of base) {
       if (type === 'actions' && Array.isArray(actions)) ways = this._follow(actions, ways, sender, place, [], [])
     }
-    return ways.lost ?? ways.gone
+    // What was not read to its end may still give it.
+    return this._stepsLeft < 0 ? null : (ways.lost ?? ways.gone)
   }
 
   private _follow(
@@ -108,7 +118,8 @@ class Leaving {
   ): Ways {
     let ways = from
     for (const action of list) {
-      if (!ways.here && !ways.gone) break
+      if (this._stepsLeft < 0 || (!ways.here && !ways.gone)) break
+      this._stepsLeft--
       const into = (body: string, inner: readonly ActionData[]) =>
         this._follow(inner, ways, sender, place, [...path, { action: action.id, body }], called)
       switch (action.type) {

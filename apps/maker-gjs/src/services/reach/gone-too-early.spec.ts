@@ -148,5 +148,19 @@ export default async () => {
       expect(short(gone)).toBe(TOLD)
       expect(row?.link?.action).toBe('win.edit-routine')
     })
+
+    await it('is through at once with routines that call each other again and again', async () => {
+      const call = (routineId: string): Step => ({ type: 'call-routine', routineId })
+      const routines = Array.from({ length: 25 }, (_, i) => ({
+        id: `r${i}`,
+        name: `R${i}`,
+        actions: steps(i === 24 ? [{ type: 'show-text' }] : [call(`r${i + 1}`), call(`r${i + 1}`)]),
+      }))
+      const began = Date.now()
+      const { gone } = find('XS..G', { X: talks(when(has('cake'), [give]), call('r0'), leave) }, { routines } as never)
+      expect(Date.now() - began < 2000).toBe(true)
+      // What was not read to its end is not told.
+      expect(short(gone)).toBe('')
+    })
   })
 }
