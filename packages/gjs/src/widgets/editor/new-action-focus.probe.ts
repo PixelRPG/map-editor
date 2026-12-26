@@ -14,6 +14,7 @@ import {
 
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
+import { lookIntoCards, lookIntoMenus, openCardOf } from './open-cards.probe.ts'
 
 function find<T extends Gtk.Widget>(widget: Gtk.Widget, match: (w: Gtk.Widget) => boolean): T | null {
   if (match(widget)) return widget as T
@@ -39,7 +40,7 @@ const titled =
 
 /** The choices of a card's menu that lead into another list. */
 function placesOf(card: Gtk.Widget | null) {
-  const button = card && find<Gtk.MenuButton>(card, (w) => w instanceof Gtk.MenuButton)
+  const button = card && find<Gtk.MenuButton>(lookIntoMenus(card), (w) => w instanceof Gtk.MenuButton)
   const menu = button?.menuModel
   if (!button || !menu) return []
   return Array.from({ length: menu.get_n_items() }, (_unused, i) => menu.get_item_link(i, 'section'))
@@ -96,7 +97,8 @@ export function openThing(
   const window = new Adw.Window({ content: view, defaultWidth: 360, defaultHeight: 640 })
   window.present()
 
-  const row = <T extends Gtk.Widget = Adw.PreferencesRow>(title: string) => find<T>(editor, titled(title))
+  const row = <T extends Gtk.Widget = Adw.PreferencesRow>(title: string) =>
+    find<T>(lookIntoCards(editor), titled(title))
   const card = (title: string) => find<Adw.ExpanderRow>(window.get_visible_dialog() ?? editor, titled(title))
   return {
     types: () => thing.components.map(({ type }) => type),
@@ -194,7 +196,7 @@ export function openThing(
       await settle()
     },
     async makeFlag(name: string) {
-      const flag = row<Adw.ComboRow>('Flag')
+      const flag = openCardOf(row<Adw.ComboRow>('Flag'))
       const model = flag?.model as Gtk.StringList
       const words = Array.from({ length: model.get_n_items() }, (_unused, i) => model.get_string(i))
       flag?.grab_focus()

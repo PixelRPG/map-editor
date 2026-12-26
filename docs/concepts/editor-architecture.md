@@ -251,7 +251,7 @@ and is built when somebody asks: when it is shown, and when anything reads its m
 another page. **Something new that looks into the page goes through `_model`**, which brings it up to date first.
 
 The three pages of the Library wait the same way, each list and each detail for itself (`UntilShown`,
-`widgets/until-shown.ts`). **What a page knows does not wait**: which one is open, who else has it open and what a
+`packages/gjs/src/utils/until-shown.ts`). **What a page knows does not wait**: which one is open, who else has it open and what a
 friend took away are right at once, and only the widgets come later. Whoever reaches into those widgets by code (a
 row to scroll to, an action to show, a menu to open) calls `catchUp()` first. A page is filled when it is mapped, so
 the window picks the page the Library opens on when a game opens, or the one shown until then would be filled first.

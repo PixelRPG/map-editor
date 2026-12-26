@@ -5,6 +5,7 @@ import type Gtk from '@girs/gtk-4.0'
 
 import type { ActionMapAsk } from './component-inspector.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
+import { lookIntoCards } from './open-cards.probe.ts'
 
 function rowsIn(widget: Gtk.Widget, found: Adw.PreferencesRow[] = []): Adw.PreferencesRow[] {
   if (widget instanceof Adw.PreferencesRow) found.push(widget)
@@ -34,6 +35,7 @@ export function stepCard(step: object, asking: string, { fullView = false, canPi
   editor.setFullView(fullView)
   editor.setOwnerName('Tom', true)
   editor.setData({ type: 'actions', actions: [{ id: 'go', ...step }] })
+  lookIntoCards(editor)
   const card = () => rowsIn(editor).find((row) => row instanceof Adw.ExpanderRow) as Adw.ExpanderRow
   const goesTo = () => rowsIn(card()).find(({ title }) => title === asking) as Adw.ActionRow
   return {

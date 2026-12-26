@@ -14,6 +14,7 @@ import {
   sayChosen,
   sayIfGone,
   scrollIntoView,
+  UntilShown,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { AskOnMap } from '../services/action-asker.ts'
@@ -35,7 +36,6 @@ import { buildObjectRow } from './objects/object-gallery.ts'
 import { ThingsSearch } from './objects/things-search.ts'
 import Template from './objects-view.blp'
 import { RowContextMenu } from './row-context-menu.ts'
-import { UntilShown } from './until-shown.ts'
 
 /**
  * Typed view of the signals {@link ObjectsView} registers, layered on the parent's
