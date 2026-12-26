@@ -384,11 +384,15 @@ export function confirmMapDelete(parent: Gtk.Widget, map: MapToDelete, onConfirm
 /** Ask before a thing or person of the library is deleted that is used. */
 export function confirmUsedThingDelete(
   parent: Gtk.Widget,
-  name: string,
+  names: readonly string[],
   { maps, askers, needers }: EntityUses,
   onConfirmed: () => void,
 ): void {
-  const heading = _('Delete “%s”?').replace('%s', () => name)
+  const isOne = names.length === 1
+  const heading = isOne
+    ? _('Delete “%s”?').replace('%s', () => names[0])
+    : // Translators: things or people chosen in a list; %d is always more than one.
+      _('Delete these %d?').replace('%d', String(names.length))
   // Translators: %s is a list of maps.
   const gone = _('Gone from these maps too: %s.').replace('%s', () => nameList(maps))
   // Translators: %s is a list of tasks, things and routines with a condition about the person who is deleted.
@@ -400,7 +404,10 @@ export function confirmUsedThingDelete(
     ...(needers.length > 0 ? [needed] : []),
     ...(askers.length > 0 ? [asked] : []),
     // Translators: %d is a number of days, always more than one.
-    _('It can be brought back for %d days.').replace('%d', String(KEPT_DAYS)),
+    (isOne ? _('It can be brought back for %d days.') : _('Each of them can be brought back for %d days.')).replace(
+      '%d',
+      String(KEPT_DAYS),
+    ),
   ].join('\n')
   void confirmDestructive(parent, { heading, body }).then((confirmed) => {
     if (confirmed) onConfirmed()

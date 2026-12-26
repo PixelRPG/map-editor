@@ -139,12 +139,14 @@ import { EngineController } from '../services/engine-controller.ts'
 import {
   type AnimationChange,
   type AnimationChangeHost,
-  deletedEntityLabel,
   type EntityDeleteHost,
+  type EntityDeletion,
   type EntityUses,
   stepWithDeletion,
 } from '../services/entity-deletion.ts'
 import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
+import type { ManyChangedHost } from '../services/many-at-once.ts'
+import { backWords, deletedWords } from './deleted-words.ts'
 import { GateKeyReminder } from '../services/gate-key-reminder.ts'
 import type { GateKey, NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
@@ -432,7 +434,14 @@ function startOf(words: string): string {
  */
 export class ApplicationWindow
   extends Adw.ApplicationWindow
-  implements EntityDeleteHost, AnimationChangeHost, NewThingHost, FightingHost, RenameHost, PartRemovalHost
+  implements
+    EntityDeleteHost,
+    ManyChangedHost,
+    AnimationChangeHost,
+    NewThingHost,
+    FightingHost,
+    RenameHost,
+    PartRemovalHost
 {
   declare _welcome_view: WelcomeView
   declare _atlas_view: AtlasView
@@ -467,9 +476,11 @@ export class ApplicationWindow
     barsBelow: () => {
       const tabs = this._view_switcher_bar.reveal && this._root_stack.visibleChildName === 'shell'
       const mapBar = tabs && this._shell_stack.visibleChildName === 'world' && this._atlas_view.mapBar.revealed
-      const isDetail = this._shell_stack.visibleChildName === 'library' && this._library_view.hasPushedPage()
+      const isLibrary = this._shell_stack.visibleChildName === 'library'
+      const isDetail = isLibrary && this._library_view.hasPushedPage()
       const isGame = this._shell_stack.visibleChildName === 'game'
-      return { tabs, mapBar, pageEndsThere: tabs && (isDetail || isGame) }
+      const isChoosing = this._library_view.choosingBars.some(({ isOn }) => isOn)
+      return { tabs, mapBar, pageEndsThere: tabs && (isDetail || isGame), chosenBar: isLibrary && isChoosing }
     },
     isTextBoxOpen: () => this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true,
     peerName: () => this._session.connectedCollab()?.peerName ?? this._touchedBy,
@@ -2166,6 +2177,9 @@ export class ApplicationWindow
     ] as const) {
       this.signals.connect(widget, signal, () => this._toasts.liftToasts())
     }
+    for (const bar of this._library_view.choosingBars) {
+      this.signals.connect(bar, 'notify::visible', () => this._toasts.liftToasts())
+    }
     this._toasts.liftToasts()
     this.signals.connect(this._shell_stack, 'notify::visible-child-name', () => {
       this._sounds.stopListening()
@@ -3831,11 +3845,10 @@ export class ApplicationWindow
   }
 
   private _sayStep(direction: 'undo' | 'redo', step: HistoryStep): void {
-    const deletion = step.changed ? this._projectStore.deletionSteps.of(step.command) : null
-    if (deletion) {
-      const sentence = direction === 'undo' ? _('“%s” is back') : _('Deleted “%s”')
+    const gone = step.changed ? this._projectStore.deletionSteps.of(step.command) : null
+    if (gone) {
       this._scene_editor_view.refreshSelectedPlacement()
-      this._scene_editor_view.sayStep(sentence.replace('%s', () => deletedEntityLabel(deletion)))
+      this._scene_editor_view.sayStep(direction === 'undo' ? backWords(gone) : deletedWords(gone))
       return
     }
     const mapId = this._scenes.currentSceneId
@@ -4171,34 +4184,38 @@ export class ApplicationWindow
     this._toasts.showUndoToast(message, offer)
   }
 
+  /** {@link ManyChangedHost} */
+  reportManyChanged(message: string, offer: UndoOffer): void {
+    this._toasts.showDeleted(message, offer)
+  }
+
   /** {@link EntityDeleteHost} */
-  confirmEntityDelete(name: string, uses: EntityUses, onConfirmed: () => void): void {
-    confirmUsedThingDelete(this, name, uses, onConfirmed)
+  confirmEntityDelete(names: readonly string[], uses: EntityUses, onConfirmed: () => void): void {
+    confirmUsedThingDelete(this, names, uses, onConfirmed)
   }
 
   /**
-   * {@link EntityDeleteHost} — a character or thing left the library.
-   * Undo re-upserts the snapshot the controller captured.
+   * {@link EntityDeleteHost} — characters or things left the library.
+   * Undo re-upserts the snapshots the controller captured.
    */
-  reportEntityDeleted(name: string, offer: UndoOffer, id: string): void {
-    this._toasts.showDeleted(
-      _('Deleted “%s”').replace('%s', () => name),
-      {
-        undo: () => {
-          const isLibrary = this._router.currentView === 'library'
-          const step = isLibrary ? null : this._engineCtl.engine?.excalibur?.nextStep('undo')
-          if (step && this._projectStore.deletionSteps.of(step)?.entity.id === id) {
-            // What the arrow would take back next; done that way, it is no new step.
-            this.activateAction('win', 'undo')
-            return
-          }
-          offer.undo()
-          if (isLibrary) this._openEntity(id)
-          else this._toasts.showToast(_('“%s” is back').replace('%s', () => name))
-        },
-        left: () => offer.left(),
+  reportEntitiesDeleted(gone: readonly EntityDeletion[], offer: UndoOffer): void {
+    const [{ id }] = gone.map(({ entity }) => entity)
+    this._toasts.showDeleted(deletedWords(gone), {
+      undo: () => {
+        const isLibrary = this._router.currentView === 'library'
+        const step = isLibrary ? null : this._engineCtl.engine?.excalibur?.nextStep('undo')
+        if (step && this._projectStore.deletionSteps.of(step)?.some(({ entity }) => entity.id === id)) {
+          // What the arrow would take back next; done that way, it is no new step.
+          this.activateAction('win', 'undo')
+          return
+        }
+        offer.undo()
+        if (!isLibrary) this._toasts.showToast(backWords(gone))
+        // Of several none is the one somebody was at.
+        else if (gone.length === 1) this._openEntity(id)
       },
-    )
+      left: () => offer.left(),
+    })
   }
 
   private _useGameSystem(id: string): void {

@@ -1,10 +1,11 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 import type {
   CharacterAnimation,
   CharacterDefinition,
+  ComponentData,
   ComponentSpecRegistry,
   EntityDefinition,
   MirrorSide,
@@ -20,8 +21,10 @@ import {
   type SpriteSetChoice,
   finishTyping,
   FRIENDS,
+  presentReferencePicker,
   sayIfGone,
   scrollIntoView,
+  standingPicture,
   UntilShown,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
@@ -41,6 +44,7 @@ import type { NewFigureAnswers } from './cast/new-figure-dialog.ts'
 import type { CastDetailActions, CastDetailPane } from './cast/cast-detail-pane.ts'
 import { wireRoleFilter, wireRosterSelection } from './cast/cast-view.wiring.ts'
 import { CastRosterRow } from './cast/roster-row.ts'
+import { ChooseSeveral } from './choose-several.ts'
 import Template from './cast-view.blp'
 import { DeletedRow } from './deleted-row.ts'
 import { groupOfRows, LibrarySearch } from './library-search.ts'
@@ -225,7 +229,20 @@ export class CastView extends Adw.Bin {
     shown: ({ isTyped, isNothing }) => {
       this._nothing_found.set_visible(isNothing)
       this._role_filter.set_visible(!isTyped && shouldShowRoleFilter(this._characters.length))
+      this.several?.refresh()
     },
+  })
+
+  /** Several figures at once; the controller says what can be done with them. */
+  readonly several: ChooseSeveral = new ChooseSeveral(this, {
+    listed: () => this._search.listed,
+    open: () => this._activeCharacterId,
+    toggled: (isOn) => {
+      // The list marks one row by itself; now the chosen ones are marked.
+      this._roster_list.set_selection_mode(isOn ? Gtk.SelectionMode.NONE : Gtk.SelectionMode.SINGLE)
+      if (!isOn) this._markActive()
+    },
+    askPicture: (parent, shown, onChosen) => this._askAppearance(parent, shown, onChosen),
   })
 
   /** The search and the order of the roster; the window gives it its memory. */
@@ -234,6 +251,35 @@ export class CastView extends Adw.Bin {
   constructor() {
     super()
     this._search_place.set_child(this.head)
+    ;(this.get_child() as Gtk.Box).append(this.several)
+  }
+
+  private _pictureOfAppearance(id: string): Gtk.Image {
+    const image = new Gtk.Image({ iconName: 'avatar-default-symbolic', pixelSize: 40 })
+    void this._onLoadSpriteSetPreview?.(id).then((sheet) => {
+      const picture = standingPicture(sheet)
+      if (picture) image.set_from_paintable(picture)
+    })
+    return image
+  }
+
+  /** Whoever walks has the pictures for it on a sheet of its own, so a sheet is what one chooses here. */
+  private _askAppearance(
+    parent: Gtk.Widget,
+    shown: ComponentData | null,
+    onChosen: (look: (now: ComponentData) => ComponentData | null) => void,
+  ): void {
+    presentReferencePicker(
+      parent,
+      {
+        title: _('Appearance'),
+        options: this._sheets.map(({ id, name }) => ({ value: id, label: name })),
+        selected: String(shown?.spriteSetId ?? ''),
+        icon: 'avatar-default-symbolic',
+        pictureOf: (id) => this._pictureOfAppearance(id),
+      },
+      (spriteSetId) => onChosen((now) => ({ ...now, spriteSetId })),
+    )
   }
 
   declare connect: GObject.SignalMethods<this, CastViewSignals>['connect']
@@ -299,6 +345,7 @@ export class CastView extends Adw.Bin {
     // by hand, or this widget is finalized with children attached.
     this._rowContextMenu?.dispose()
     this._rowContextMenu = null
+    this.several.end()
     super.vfunc_unmap()
   }
 
@@ -424,6 +471,7 @@ export class CastView extends Adw.Bin {
     const open = this._currentCharacter()
     const isGone = open !== null && !characters.some((c) => c.id === open.id)
     if (this._detail && isGone) sayIfGone(this._detail, open.name, byPeer)
+    if (isOther) this.several.end()
     if (isOther) this.head.lookAgain()
     if (isOther) this._goneId = null
     else if (isGone) this._goneId = open.id
@@ -468,6 +516,7 @@ export class CastView extends Adw.Bin {
   private _rebuildRoster(): void {
     for (const row of this._rows.values()) discard(this._roster_list, row)
     this._rows.clear()
+    this.several.forgetRows()
 
     // A hidden switch must not keep filtering: a roster that shrinks
     // below the threshold while "Heroes" is active would otherwise hide
@@ -482,7 +531,14 @@ export class CastView extends Adw.Bin {
     for (const character of characters) {
       const sheet = this._spriteSetsById.get(character.spriteSetId) ?? null
       const row = new CastRosterRow(character, sheet, this._onGetCharacterEntity?.(character.id))
-      this._rowMenu().attach(row, character.id, () => this._selectCharacter(character.id))
+      this._rowMenu().attach(
+        row,
+        character.id,
+        // On a phone the page would cover the menu.
+        () => this._collapsed || this._selectCharacter(character.id),
+        () => this.several.isOn,
+      )
+      this.several.attach(row, character.id)
       this._roster_list.append(row)
       this._rows.set(character.id, row)
     }
@@ -490,9 +546,16 @@ export class CastView extends Adw.Bin {
     this._search.setGroups([groupOfRows(this._roster_list, this._roster_list, entries)])
     this._listThoseIn(this._filter)
     this._applyPeers()
-    // Keep the selection highlight in sync with the active character.
-    // Flagged, because `select_row` is indistinguishable from a click at
-    // the signal and a click reveals the detail.
+    this.several.rowsAreBack()
+    if (!this.several.isOn) this._markActive()
+  }
+
+  /**
+   * Keep the selection highlight in sync with the active character.
+   * Flagged, because `select_row` is indistinguishable from a click at
+   * the signal and a click reveals the detail.
+   */
+  private _markActive(): void {
     const activeRow = this._activeCharacterId ? this._rows.get(this._activeCharacterId) : null
     if (!activeRow) return
     this._syncingSelection = true
@@ -513,6 +576,7 @@ export class CastView extends Adw.Bin {
       this._rowContextMenu = new RowContextMenu(this, [
         { label: _('Copy'), action: 'win.copy-character' },
         { label: _('Delete'), action: 'win.delete-character' },
+        ChooseSeveral.menuItem(),
       ])
     }
     return this._rowContextMenu

@@ -57,10 +57,10 @@ function memoryDisk(): DeletedPartsDisk {
 /** Deletes as the pages do, and holds the Undo of each message. */
 function hostOf() {
   const offers: UndoOffer[] = []
-  const report = (_name: string, offer: UndoOffer) => void offers.push(offer)
+  const report = (_gone: unknown, offer: UndoOffer) => void offers.push(offer)
   const host = {
-    confirmEntityDelete: (_name: string, _uses: unknown, onConfirmed: () => void) => onConfirmed(),
-    reportEntityDeleted: report,
+    confirmEntityDelete: (_names: readonly string[], _uses: unknown, onConfirmed: () => void) => onConfirmed(),
+    reportEntitiesDeleted: report,
     reportItemRemoved: report,
     reportItemInUse() {},
     reportRoutineRemoved: report,

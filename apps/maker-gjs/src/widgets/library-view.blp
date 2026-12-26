@@ -47,6 +47,7 @@ template $PixelRpgLibraryView : $PixelRpgResponsiveEditorView {
         // is either a tileset or an appearance and the gallery is where
         // that choice is visible.
         [bottom]
+        // Gone while somebody chooses several rows: their bar stands there.
         Gtk.Stack new_stack {
           visible-child-name: bind pages.visible-child-name;
           hhomogeneous: false;

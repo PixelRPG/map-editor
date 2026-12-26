@@ -5,3 +5,9 @@
   padding-left: 3px;
   padding-right: 3px;
 }
+
+/* The bar of the chosen rows stands apart from the list that scrolls behind it. */
+.choose-several {
+  padding: 6px 12px 12px;
+  border-top: 1px solid var(--border-color);
+}

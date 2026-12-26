@@ -56,38 +56,63 @@ export function deleteEntity(
   id: string,
   changed: () => void,
 ): void {
+  deleteEntities(store, host, source, [id], changed)
+}
+
+/** {@link deleteEntity} for several at once: one question, one message, one Undo, and one step on each map. */
+export function deleteEntities(
+  store: ProjectStore,
+  host: EntityDeleteHost,
+  source: EntityLibraryChangeSource,
+  ids: readonly string[],
+  changed: () => void,
+): void {
   const data = store.data
   const remove = () => {
     // The question was open for a while.
-    const deletion = store.data === data && takeOutOfGame(store, source, id)
-    if (!deletion) return
+    const gone = store.data === data ? takeOutOfGame(store, source, ids) : []
+    if (gone.length === 0) return
     changed()
-    host.reportEntityDeleted(deletedEntityLabel(deletion), entityDeletionOffer(store, source, deletion, changed), id)
+    host.reportEntitiesDeleted(gone, deletionOffer(store, source, gone, changed))
   }
-  const asked = captureEntityDeletion(store.entities(), id, data?.playerActorId)
-  if (!asked) return
-  const uses = { maps: store.mapsWith(id), askers: store.askersFor(id), needers: store.needersOf(id) }
-  if (uses.maps.length + uses.askers.length > 0) host.confirmEntityDelete(deletedEntityLabel(asked), uses, remove)
+  const asked = captured(store, ids)
+  if (asked.length === 0) return
+  const union = (of: (id: string) => readonly string[]) => [...new Set(asked.flatMap(({ entity }) => of(entity.id)))]
+  const uses = {
+    maps: union((id) => store.mapsWith(id)),
+    askers: union((id) => store.askersFor(id)),
+    needers: union((id) => store.needersOf(id)),
+  }
+  if (uses.maps.length + uses.askers.length > 0) host.confirmEntityDelete(asked.map(deletedEntityLabel), uses, remove)
   else remove()
 }
+
+const captured = (store: ProjectStore, ids: readonly string[]): EntityDeletion[] =>
+  ids.flatMap((id) => captureEntityDeletion(store.entities(), id, store.data?.playerActorId) ?? [])
 
 /** `again`: the step of a map that is being done again, and does its own part itself. */
 function takeOutOfGame(
   store: ProjectStore,
   source: EntityLibraryChangeSource,
-  id: string,
+  ids: readonly string[],
   again?: { step: Command; go: () => void },
-): EntityDeletion | null {
-  const found = captureEntityDeletion(store.entities(), id, store.data?.playerActorId)
-  const places = placesOf(id, store.mapDatas())
+): EntityDeletion[] {
+  const found = captured(store, ids)
+  const places = placesOf(ids, store.mapDatas())
   again?.go()
-  if (!found) return null
-  const deletion = { ...found, places }
-  const steps = store.takeOffMaps(id)
-  store.deletionSteps.keep(deletion, again ? [again.step, ...steps] : steps)
-  store.removeEntity(id, source)
-  store.deleted.keep({ kind: 'entity', ...found, places: withMapNames(places, store.mapDatas()) })
-  return deletion
+  if (found.length === 0) return []
+  const gone = found.map((one) => ({
+    ...one,
+    places: places.filter(({ placement }) => placement.defId === one.entity.id),
+  }))
+  const known = gone.map(({ entity }) => entity.id)
+  const steps = store.takeOffMaps(known)
+  store.deletionSteps.keep(gone, again ? [again.step, ...steps] : steps)
+  store.removeEntities(known, source)
+  for (const one of gone) {
+    store.deleted.keep({ kind: 'entity', ...one, places: withMapNames(one.places, store.mapDatas()) })
+  }
+  return gone
 }
 
 /**
@@ -97,15 +122,16 @@ function takeOutOfGame(
  * does not have.
  */
 export function stepWithDeletion<T>(store: ProjectStore, which: 'undo' | 'redo', step: Command | null, go: () => T): T {
-  const deletion = step && store.deletionSteps.of(step)
-  if (!step || !deletion) return go()
-  const { id } = deletion.entity
+  const gone = step && store.deletionSteps.of(step)
+  if (!step || !gone) return go()
   let done: { readonly answer: T } | null = null
   const goOnce = () => {
     done ??= { answer: go() }
   }
-  if (which === 'redo') takeOutOfGame(store, 'game', id, { step, go: goOnce })
-  else if (!store.findEntity(id) && restoreEntityDeletion(store, 'game', deletion, goOnce)) store.entityIsBack(id, step)
+  if (which === 'redo') {
+    const ids = gone.map(({ entity }) => entity.id)
+    takeOutOfGame(store, 'game', ids, { step, go: goOnce })
+  } else bringBack(store, 'game', gone, { step, go: goOnce })
   goOnce()
   return (done as unknown as { readonly answer: T }).answer
 }
@@ -121,7 +147,7 @@ function withMapNames(places: readonly PlacedThing[], maps: readonly MapData[]):
  * nothing (then there is nothing to delete and nothing to restore).
  *
  * The entity is captured by reference: callers hand the snapshot straight
- * to {@link restoreEntityDeletion}, and the store's own writes replace
+ * to {@link restoreDeletions}, and the store's own writes replace
  * array entries rather than mutating them in place.
  */
 export function captureEntityDeletion(
@@ -140,38 +166,52 @@ export function deletedEntityLabel(deletion: EntityDeletion): string {
   return name.length > 0 ? name : deletion.entity.id
 }
 
-/** The way back from a delete, for as long as nothing else has the id. */
-export function entityDeletionOffer(
+/** The way back from a delete, for as long as one of `gone` is away. One that came back another way is left alone. */
+export function deletionOffer(
   store: ProjectStore,
   source: EntityLibraryChangeSource,
-  deletion: EntityDeletion,
+  gone: readonly EntityDeletion[],
   restored: () => void,
 ): UndoOffer {
   return {
     undo() {
-      if (restoreEntityDeletion(store, source, deletion)) store.entityIsBack(deletion.entity.id)
+      bringBack(store, source, gone)
       restored()
     },
-    left: () => store.findEntity(deletion.entity.id) === null,
+    left: () => gone.some(({ entity }) => store.findEntity(entity.id) === null),
   }
 }
 
+/** Those of `gone` that are still away. `by`: the step of a map that is being undone, and does its own part itself. */
+function bringBack(
+  store: ProjectStore,
+  source: EntityLibraryChangeSource,
+  gone: readonly EntityDeletion[],
+  by?: { step: Command; go: () => void },
+): void {
+  const away = gone.filter(({ entity }) => !store.findEntity(entity.id))
+  if (!restoreDeletions(store, source, away, by?.go)) return
+  for (const { entity } of away) store.entityIsBack(entity.id, by?.step)
+}
+
 /**
- * Put a captured deletion back: re-upsert the definition and, when it was
+ * Put captured deletions back: re-upsert the definitions and, when one was
  * the hero and no other hero was chosen since, restore `playerActorId` too. Both writes are the ordinary
  * project-op path, so peers converge on the same library. `inLibrary` is called
- * before it is put on the maps.
+ * before they are put on the maps.
  */
-export function restoreEntityDeletion(
-  store: Pick<ProjectStore, 'data' | 'upsertEntity' | 'putOnMaps' | 'setPlayerActor'>,
+export function restoreDeletions(
+  store: Pick<ProjectStore, 'data' | 'upsertEntities' | 'putOnMaps' | 'setPlayerActor'>,
   source: EntityLibraryChangeSource,
-  deletion: EntityDeletion,
+  gone: readonly EntityDeletion[],
   inLibrary?: () => void,
 ): boolean {
-  if (!store.upsertEntity(deletion.entity, source)) return false
+  const entities = gone.map(({ entity }) => entity)
+  if (!store.upsertEntities(entities, source)) return false
   inLibrary?.()
-  store.putOnMaps(deletion.places ?? [])
-  if (deletion.wasPlayer && !store.data?.playerActorId) store.setPlayerActor(deletion.entity.id, source)
+  store.putOnMaps(gone.flatMap(({ places = [] }) => places))
+  const hero = gone.find(({ wasPlayer }) => wasPlayer)
+  if (hero && !store.data?.playerActorId) store.setPlayerActor(hero.entity.id, source)
   return true
 }
 
@@ -182,9 +222,9 @@ export function restoreEntityDeletion(
  */
 export interface EntityDeleteHost {
   /** Ask before something is deleted that is used. */
-  confirmEntityDelete(name: string, uses: EntityUses, onConfirmed: () => void): void
-  /** `id` is who comes back with the Undo. */
-  reportEntityDeleted(name: string, offer: UndoOffer, id: string): void
+  confirmEntityDelete(names: readonly string[], uses: EntityUses, onConfirmed: () => void): void
+  /** `gone` are those who come back with the Undo. */
+  reportEntitiesDeleted(gone: readonly EntityDeletion[], offer: UndoOffer): void
 }
 
 /** What a toast says about an animation. */

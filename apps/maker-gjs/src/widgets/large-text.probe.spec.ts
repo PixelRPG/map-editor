@@ -25,7 +25,7 @@ export default async () => {
       await it(`leave every page whole and in reach (${language})`, async () => {
         const { unseen, newGame, places } = await probe.unseenWithLargeText(language, 'pages')
         expect(unseen).toStrictEqual({})
-        expect([newGame, places]).toStrictEqual([word, 30])
+        expect([newGame, places]).toStrictEqual([word, 32])
       }, 40_000)
 
       await it(`leave every dialog whole and in reach (${language})`, async () => {

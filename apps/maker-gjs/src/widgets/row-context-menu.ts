@@ -40,12 +40,15 @@ export class RowContextMenu {
   /**
    * Make `row` open the menu for `id`. `select` runs first: every item is
    * targeted at `id`, but the row the user pressed should also become the
-   * open one, so the detail and the menu never disagree.
+   * open one, so the detail and the menu never disagree. `isOff`: there is no
+   * menu now.
    */
-  attach(row: Gtk.Widget, id: string, select: () => void): void {
-    const open = (x: number, y: number): void => {
+  attach(row: Gtk.Widget, id: string, select: () => void, isOff: () => boolean = () => false): void {
+    const open = (x: number, y: number): boolean => {
+      if (isOff()) return false
       select()
       this._popup(row, id, x, y)
+      return true
     }
 
     const longPress = new Gtk.GestureLongPress()
@@ -56,8 +59,7 @@ export class RowContextMenu {
     signalsOf(row).connect(secondary, 'pressed', (_g: Gtk.GestureClick, _n: number, x: number, y: number) => open(x, y))
     row.add_controller(secondary)
     onMenuKey(row, () => {
-      open(row.get_width() / 2, row.get_height() / 2)
-      returnFocusTo(row, this._ensurePopover())
+      if (open(row.get_width() / 2, row.get_height() / 2)) returnFocusTo(row, this._ensurePopover())
     })
   }
 

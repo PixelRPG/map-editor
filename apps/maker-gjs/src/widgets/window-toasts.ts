@@ -45,9 +45,15 @@ export interface ToastHost {
   thing(): string
   /**
    * The bars at the bottom that a toast has to stay above.
-   * `pageEndsThere`: the open page has no row of buttons above the tabs.
+   * `pageEndsThere`: the open page has no row of buttons above the tabs. `chosenBar`: the bar of
+   * several chosen rows stands in its place, and is higher.
    */
-  barsBelow(): { readonly tabs: boolean; readonly mapBar: boolean; readonly pageEndsThere: boolean }
+  barsBelow(): {
+    readonly tabs: boolean
+    readonly mapBar: boolean
+    readonly pageEndsThere: boolean
+    readonly chosenBar: boolean
+  }
   /** Whether the text box in the game is open. */
   isTextBoxOpen(): boolean
   /** Who else is in the session; `null` for nobody. */
@@ -521,12 +527,13 @@ export class WindowToasts {
   /** On a phone the three destinations are tabs at the bottom, and World has the bar of the picked map above them. */
   liftToasts(): void {
     const { toast, kept } = this._host.overlays()
-    const { tabs, mapBar, pageEndsThere } = this._host.barsBelow()
+    const { tabs, mapBar, pageEndsThere, chosenBar } = this._host.barsBelow()
     const isOneKept = this._keptToasts.size > 0
     for (const [name, wanted, overlays] of [
       ['above-tabs', tabs, [toast, kept]],
       ['above-map-bar', mapBar, [toast, kept]],
       ['at-page-end', pageEndsThere, [toast, kept]],
+      ['above-chosen', chosenBar, [toast, kept]],
       ['above-kept', isOneKept, [toast]],
       ['keeps-one', isOneKept, [kept]],
     ] as const) {

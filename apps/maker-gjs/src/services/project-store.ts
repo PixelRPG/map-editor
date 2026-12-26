@@ -598,12 +598,12 @@ export class ProjectStore {
     return [...new Set(owners.map(({ ownerName }) => ownerName))]
   }
 
-  /** Take the thing `entityId` off every map. It is one step on each of them, and the answer is those steps. */
-  takeOffMaps(entityId: string): Command[] {
+  /** Take the things `entityIds` off every map. It is one step on each of them, and the answer is those steps. */
+  takeOffMaps(entityIds: readonly string[]): Command[] {
     const histories = this._project?.editHistories
     const steps = new Map<string, Command>()
     // An undo goes from the last one to the first, and like that they come back in their old order.
-    for (const place of placesOf(entityId, this.mapDatas()).toReversed()) {
+    for (const place of placesOf(entityIds, this.mapDatas()).toReversed()) {
       const command = this.takeOffMap(place)
       if (!command || !histories) continue
       const { mapId } = place
@@ -966,17 +966,40 @@ export class ProjectStore {
    * own part. The same holds for items, routines, tasks and flags below.
    */
   upsertEntity(edited: EntityDefinition, source: EntityLibraryChangeSource, from?: EntityDefinition): boolean {
-    const data = this.data
+    return this.upsertEntities([edited], source, from && [from])
+  }
+
+  /** {@link upsertEntity} for several at once: one operation for each, and one write of the project. */
+  upsertEntities(
+    edited: readonly EntityDefinition[],
+    source: EntityLibraryChangeSource,
+    from: readonly EntityDefinition[] = [],
+  ): boolean {
+    const { data } = this
     if (!data) return false
+    const stored = edited.flatMap((one, i) => {
+      const previous = this._storeEntity(data, one, from[i])
+      return previous === false ? [] : [previous]
+    })
+    if (stored.length === 0) return false
+    this._persistProject()
+    this._events.emit('entity-library-changed', { source })
+    for (const previous of stored) if (previous) speakersFollow(this, previous)
+    return true
+  }
+
+  /** Into the library and to the others; the answer is what was there before, `false` where it did not fit. */
+  private _storeEntity(
+    data: GameProjectData,
+    edited: EntityDefinition,
+    from?: EntityDefinition,
+  ): EntityDefinition | null | false {
     const previous = this.findEntity(edited.id)
     const entity = this._withTypedName(edited, previous)
     const stored = applyEntityUpsert(data, entity, from)
     if (!stored) return false
-    this._persistProject()
     broadcastEntityUpsert(this._out, stored, startOf(previous, entity))
-    this._events.emit('entity-library-changed', { source })
-    if (previous) speakersFollow(this, previous)
-    return true
+    return previous
   }
 
   /** Whoever edits a figure writes its name alone; which language that is counts once the first one changed. */
@@ -994,12 +1017,20 @@ export class ProjectStore {
    * id (nothing mutated, persisted or broadcast).
    */
   removeEntity(entityId: string, source: EntityLibraryChangeSource): boolean {
-    const data = this.data
-    if (!data || !findEntityById(data.entityLibrary ?? [], entityId)) return false
-    applyEntityRemove(data, entityId)
-    this._deletedThings.add(entityId)
+    return this.removeEntities([entityId], source)
+  }
+
+  /** {@link removeEntity} for several at once: one operation for each, and one write of the project. */
+  removeEntities(entityIds: readonly string[], source: EntityLibraryChangeSource): boolean {
+    const { data } = this
+    const known = data ? entityIds.filter((id) => findEntityById(data.entityLibrary ?? [], id)) : []
+    if (!data || known.length === 0) return false
+    for (const id of known) {
+      applyEntityRemove(data, id)
+      this._deletedThings.add(id)
+    }
     this._persistProject()
-    broadcastEntityRemove(this._out, entityId)
+    for (const id of known) broadcastEntityRemove(this._out, id)
     this._events.emit('entity-library-changed', { source })
     return true
   }

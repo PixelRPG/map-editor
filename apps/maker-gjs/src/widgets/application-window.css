@@ -59,6 +59,23 @@ toastoverlay.messages.above-kept.above-map-bar > toast {
   margin-bottom: 308px;
 }
 
+/* The bar of several chosen rows is some 46px higher than the button that stands there else. */
+toastoverlay.messages.above-chosen > toast {
+  margin-bottom: 126px;
+}
+
+toastoverlay.messages.above-chosen.above-tabs > toast {
+  margin-bottom: 178px;
+}
+
+toastoverlay.messages.above-chosen.above-kept > toast {
+  margin-bottom: 186px;
+}
+
+toastoverlay.messages.above-chosen.above-kept.above-tabs > toast {
+  margin-bottom: 272px;
+}
+
 toastoverlay.messages.at-top > toast {
   margin-bottom: 0;
 }

@@ -19,10 +19,13 @@ export interface PlacedThing {
   readonly placement: ObjectPlacement
 }
 
-/** Every place on `maps` where the thing `entityId` stands. */
-export function placesOf(entityId: string, maps: readonly MapData[]): PlacedThing[] {
+/** Every place on `maps` where the thing `entityId` stands, or one of several. */
+export function placesOf(entityId: string | readonly string[], maps: readonly MapData[]): PlacedThing[] {
+  const ids = new Set(typeof entityId === 'string' ? [entityId] : entityId)
   return maps.flatMap(({ id, objectPlacements = [] }) =>
-    objectPlacements.filter(({ defId }) => defId === entityId).map((placement) => ({ mapId: id, placement })),
+    objectPlacements
+      .filter(({ defId }) => defId !== undefined && ids.has(defId))
+      .map((placement) => ({ mapId: id, placement })),
   )
 }
 
