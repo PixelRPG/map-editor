@@ -23,11 +23,24 @@ const ICONS = {
   task: 'checkbox-checked-symbolic',
   item: 'package-x-generic-symbolic',
   words: 'chat-symbolic',
+  scene: 'view-list-ordered-symbolic',
+  flag: 'view-list-symbolic',
+  sound: 'audio-volume-high-symbolic',
 } as const
 
-/** "Harbour", or "Harbour · 3 times" for something that stands there more often. */
-export function placeText({ mapName, placementIds }: Pick<FoundEntry, 'mapName' | 'placementIds'>): string {
-  if (mapName === null) return ''
+/** Where a door leads, in words. */
+export const leadsToText = (mapName: string): string =>
+  // Translators: %s is the name of a map; for a door.
+  _('Goes to %s').replace('%s', () => mapName)
+
+/** "Harbour", for a door "Harbour → Island", and "Harbour · 3 times" for something that stands there more often. */
+export function placeText({
+  mapName: from,
+  leadsTo,
+  placementIds,
+}: Pick<FoundEntry, 'mapName' | 'placementIds' | 'leadsTo'>): string {
+  if (from === null) return ''
+  const mapName = leadsTo ? `${from} → ${leadsTo}` : from
   if (placementIds.length < 2) return mapName
   // Translators: %1$s is the name of a map, %2$s how often a thing stands on it, two or more.
   const text = _('%1$s · %2$s times')
@@ -50,7 +63,9 @@ function subtitleOf(entry: FoundEntry): string {
       return entry.mapName && entry.mapName !== who ? `${who} · ${entry.mapName}` : who
     }
     case 'thing':
-      if (entry.mapName === null) return entry.isHero ? _("That's you") : _('On no map')
+      if (entry.mapName === null && entry.isHero) return _("That's you")
+      if (entry.mapName === null)
+        return entry.leadsTo ? `${_('On no map')} · ${leadsToText(entry.leadsTo)}` : _('On no map')
       return placeText(entry)
   }
 }
@@ -61,6 +76,12 @@ export class FoundRow implements KeptRow<FoundEntry> {
   private _picture: Gtk.Widget | null = null
   private _drawn = ''
   private _entry: FoundEntry
+    case 'scene':
+      return _('Scene')
+    case 'flag':
+      return _('The game remembers it')
+    case 'sound':
+      return _('Sound')
 
   constructor(
     entry: FoundEntry,

@@ -15,7 +15,7 @@ import { gettext as _ } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { GameSoundsModel, SoundRow, SoundUsageRow } from '../../services/game-sounds.model.ts'
-import { linkNaming } from '../../services/link-row.ts'
+import { linkNaming, listedRowName } from '../../services/link-row.ts'
 import { itemUsageSummary } from './items-list.ts'
 import { type KeptRow, KeptRows } from './kept-rows.ts'
 import { presentSoundInUse } from './sound-in-use.ts'
@@ -49,6 +49,7 @@ class OwnSoundRow implements KeptRow<SoundRow> {
 
   constructor(sound: SoundRow, page: OwnSoundActions) {
     this._sound = sound
+    this.widget.set_name(listedRowName(sound.id))
     const play = new Gtk.Button({
       iconName: 'media-playback-start-symbolic',
       valign: Gtk.Align.CENTER,

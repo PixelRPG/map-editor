@@ -2588,6 +2588,11 @@ msgid "Going through a door"
 msgstr ""
 
 msgid "Gold"
+#. Translators: %s is the name of a map; for a door.
+#, javascript-format
+msgid "Goes to %s"
+msgstr ""
+
 msgstr ""
 
 msgid "Gold treasure"
@@ -5882,6 +5887,9 @@ msgid "The game skips this step. Pick another thing."
 msgstr ""
 
 msgid "The game starts on this map"
+msgid "The game remembers it"
+msgstr ""
+
 msgstr ""
 
 msgid "The game you have open is saved and closed first."

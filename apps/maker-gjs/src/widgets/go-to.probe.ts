@@ -71,6 +71,17 @@ export async function goToStepNaming(thingId: string, id: string) {
   return answer
 }
 
+/** Go to what the game remembers as `id`: the title of the row with the focus, and whether it is open. */
+export async function goToRemembered(id: string) {
+  const { window, goTo, close } = await openAtMap()
+  goTo({ action: 'win.game-section', target: 'flags', row: { kind: 'listed', id } })
+  const row = () => window.get_focus()?.get_ancestor(Adw.ExpanderRow.$gtype) as Adw.ExpanderRow | null | undefined
+  await until(() => row()?.expanded === true)
+  const answer = row()?.title
+  close()
+  return answer
+}
+
 /** The button below `root` that runs `action`, on no hidden page. */
 function buttonOf(root: Gtk.Widget, action: string): Gtk.Button | null {
   if (root instanceof Gtk.Button && root.get_action_name() === action) return root

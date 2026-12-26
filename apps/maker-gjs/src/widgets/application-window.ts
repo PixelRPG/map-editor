@@ -76,6 +76,7 @@ import {
   wayOutOfDoor,
   terrainLabel,
   chooseSoundFile,
+  openNamed,
   revealNamed,
   revealWords,
   START_BUTTON_NAME,
@@ -186,7 +187,7 @@ import { RoomsMade } from '../services/rooms-made.ts'
 import { RunReturn } from '../services/run-return.ts'
 import { FindController, type FindOrigin, placeOf } from '../services/find-controller.ts'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
-import { holderOf, stepOf } from '../services/link-row.ts'
+import { holderOf, listedRowName, stepOf } from '../services/link-row.ts'
 import type { GameSection } from '../services/game-section.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
 import { captureWidgetPng } from '../services/screenshot.ts'
@@ -3306,6 +3307,7 @@ export class ApplicationWindow
   }
 
   /** Show the step at `place` of what `link` has just opened. */
+      else if (row.kind === 'listed') openNamed(page, listedRowName(row.id), isStillHere)
   private _revealStep({ action, target }: CheckupLink, place: ActionPlace, then: () => void): void {
     const { castView, objectsView } = this._library_view
     switch (action) {

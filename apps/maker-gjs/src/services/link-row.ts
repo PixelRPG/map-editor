@@ -16,8 +16,13 @@ export type LinkRow =
   | { readonly kind: 'presence' }
   /** The first of its words, where there are none yet. */
   | { readonly kind: 'words' }
+  /** The row of `id` in a list of the Game page. */
+  | { readonly kind: 'listed'; readonly id: string }
   /** That nothing sets the thing off, with the button that mends it. */
   | { readonly kind: 'start' }
+
+/** The widget name of the row of `id` in a list of the Game page. */
+export const listedRowName = (id: string): string => `listed-${id}`
 
 /** Whether the step `index` of `list` is the one looked for. */
 type IsStep = (action: ActionData, list: readonly ActionData[], index: number) => boolean
@@ -38,6 +43,7 @@ export function stepOf(holder: unknown, row: LinkRow): ActionPlace | null {
     case 'presence':
     case 'start':
     case 'words':
+    case 'listed':
       return null
   }
 }
