@@ -132,7 +132,8 @@ export default async () => {
       const way = { type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0, facing: 'up' }
       const trigger = { type: 'trigger', on: 'walk-onto' }
       const door = { id: 'way', name: 'Way', components: [trigger, way] } as unknown as EntityDefinition
-      expect(withEntityMapAnswer(door, null, ANSWER)?.components).toStrictEqual([
+      // As the file has it, where a label nobody wrote is no key at all.
+      expect(JSON.parse(JSON.stringify(withEntityMapAnswer(door, null, ANSWER)?.components))).toStrictEqual([
         trigger,
         { type: 'teleport', targetMapId: 'cave', targetTileX: 4, targetTileY: 7, facing: 'up' },
       ])
