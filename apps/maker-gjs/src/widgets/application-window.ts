@@ -1101,6 +1101,12 @@ export class ApplicationWindow
       return !this._projectStore.unsaved && this._mapPersistCtl.unsaved === null
     },
     openSharedCopy: (path) => this._projects.loadSandbox(path),
+    getMapInView: () => (this._router.currentView === 'map' ? this._scenes.currentSceneId : null),
+    showMap: (mapId) => {
+      const isThere = this._scenes.getScene(mapId) != null
+      if (isThere) this._scenes.open(mapId)
+      return isThere
+    },
     setStoreCollabSession: (collab) => this._projectStore.setCollabSession(collab),
     setConnectionIndicator: (indicator, who) => this._applyConnectionIndicator(indicator, who),
     showWayBack: (back) => {

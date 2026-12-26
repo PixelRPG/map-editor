@@ -19,6 +19,7 @@ import {
 } from './session-service.ts'
 import { recordEarlierCopies } from './recent-projects.ts'
 import {
+  backSentence,
   builtTogetherSentence,
   endSentence,
   joinedSentence,
@@ -66,6 +67,10 @@ export interface SessionCoordinatorContext {
   storeEdits(): boolean
   /** Open the copy of the host's game. Answers whether it did. */
   openSharedCopy(projectPath: string): Promise<boolean>
+  /** The map the person is on, or `null`. */
+  getMapInView(): string | null
+  /** Go to a map. Answers whether the open game has it. */
+  showMap(mapId: string): boolean
   /** Project-op channel: the store broadcasts + applies inbound peer ops. */
   setStoreCollabSession(collab: CollabSession | null): void
   /** Show (or hide, on `none`) the connection chip — REDESIGN.md § 4.7. `who`: the one of several it is about. */
@@ -111,6 +116,8 @@ export class SessionCoordinator {
   /** The copy of a host's game that is being opened. */
   private _opening: Promise<void> | null = null
   private _copyPath: string | null = null
+  /** Where somebody was who is on the way back into the game, and with whom. */
+  private _goesBackTo: { mapId: string; who: string | null } | null = null
   private readonly _together: TogetherController
   private readonly _joining: JoinController
   private readonly _wayBack: WayBackController
@@ -446,9 +453,14 @@ export class SessionCoordinator {
   private _joinAgain(back: WayBack, service: DiscoveredService | null, alone?: () => void): Promise<boolean> {
     const button = alone && { label: _('Go on alone'), press: alone }
     const on = { ...this._toasts, problem: (words: string) => this.ctx.showNotice(words, button) }
-    return service
+    const mapId = this.ctx.getMapInView()
+    this._goesBackTo = mapId === null ? null : { mapId, who: back.who }
+    const joining = service
       ? this.joinLan(service, on, notSharedNow(back))
       : this.joinByRoomId(back.code, on, notSharedNow(back))
+    return joining.finally(() => {
+      this._goesBackTo = null
+    })
   }
 
   /** Asks about the open game first, so nobody connects to a host only to turn back. */
@@ -502,7 +514,9 @@ export class SessionCoordinator {
       if (!this._svc?.copyOpened(path)) return
       // Whoever went back from there wants to build, and to know what became of their own version.
       this._together.close()
-      this.ctx.showNotice(joinedSentence(own))
+      const to = this._goesBackTo
+      const isBack = to !== null && this.ctx.showMap(to.mapId)
+      this.ctx.showNotice(isBack && own === null ? backSentence(to.who) : joinedSentence(own))
     } else {
       await this._svc?.leaveSession()
     }

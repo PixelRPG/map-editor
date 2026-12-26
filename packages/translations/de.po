@@ -7251,6 +7251,11 @@ msgstr "Gestern"
 msgid "You are already building together. Leave that game first."
 msgstr "Ihr baut schon zusammen. Geh erst aus dem anderen Spiel raus."
 
+#. Translators: %s is a friend whose game it is. The connection to them had broken.
+#, javascript-format
+msgid "You are building with %s again."
+msgstr "Du baust wieder mit %s."
+
 msgid "You are here"
 msgstr "Hier bist du"
 

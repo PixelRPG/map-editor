@@ -64,6 +64,12 @@ export function joinedSentence(own: string | null): string {
   return _('You are in! Your own version stays: “%s”. You find it on the start page.').replace('%s', () => own)
 }
 
+/** What a guest reads who is in again after a break, on the map they were on. */
+export function backSentence(who: string | null): string {
+  // Translators: %s is a friend whose game it is. The connection to them had broken.
+  return _('You are building with %s again.').replace('%s', () => who ?? _('Somebody'))
+}
+
 /** Tells the versions a person made alone from the shared copy of the same name. */
 export function ownVersionName(name: string, version: number): string {
   const title = version === 1 ? _('%s (your version)') : _('%s (your version %d)').replace('%d', `${version}`)

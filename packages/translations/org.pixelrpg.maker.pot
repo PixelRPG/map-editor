@@ -7250,6 +7250,11 @@ msgstr ""
 msgid "You are already building together. Leave that game first."
 msgstr ""
 
+#. Translators: %s is a friend whose game it is. The connection to them had broken.
+#, javascript-format
+msgid "You are building with %s again."
+msgstr ""
+
 msgid "You are here"
 msgstr ""
 
