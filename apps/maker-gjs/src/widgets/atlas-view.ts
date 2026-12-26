@@ -1,5 +1,6 @@
 import type Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
+import type Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
 import {
   AtlasCanvas,
@@ -76,6 +77,8 @@ export class AtlasView extends ResponsiveEditorView {
   declare _atlas: AtlasCanvas
   declare _selection_bar: MapSelectionBar
   declare _preview_zoom: FloatingZoom
+  declare _new_map_pill: Gtk.Box
+  declare _new_map_button: Gtk.Button
   declare _atlas_overview: AtlasOverview
   declare _overview_frame: Adw.Bin
   declare _split: Adw.OverlaySplitView
@@ -105,6 +108,8 @@ export class AtlasView extends ResponsiveEditorView {
           'atlas',
           'selection_bar',
           'preview_zoom',
+          'new_map_pill',
+          'new_map_button',
           'atlas_overview',
           'overview_frame',
         ],
@@ -180,6 +185,11 @@ export class AtlasView extends ResponsiveEditorView {
     this._selection_bar.set_margin_bottom(compact ? PHONE_PILL_LIFT_PX : WIDE_PILL_LIFT_PX)
     // The sidebar's details group replaces the pill on wide.
     this._selection_bar.set_visible(compact)
+    // One round button like the zoom's across from it.
+    this._new_map_pill.set_css_classes(compact ? [] : ['toolbar', 'osd'])
+    this._new_map_button.set_css_classes(compact ? ['osd', 'circular'] : ['flat'])
+    const size = compact ? 44 : -1
+    this._new_map_button.set_size_request(size, size)
     this._reserveForBar()
   }
 

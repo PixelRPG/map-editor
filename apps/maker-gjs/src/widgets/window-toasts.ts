@@ -310,17 +310,23 @@ export class WindowToasts {
     toast.set_custom_title(this._wrappingTitle(text, 14))
   }
 
-  /** Strokes over the tiles of a sheet that can still be taken back, the newest last. */
+  /** Strokes over the tiles of a sheet, or what was removed from one thing, that can still be taken back; the newest last. */
   private _strokes: { readonly words: string; readonly offer: UndoOffer }[] = []
+  /** Whose they are; the tiles are nobody's. */
+  private _strokesOf = ''
   /** The message about the newest of them. */
   private _strokeToast: Adw.Toast | null = null
 
   /**
    * One stroke changed tiles of a sheet, and with them every map: its Undo stays
    * as long as that of a delete. One message at a time, or ten strokes would be
-   * ten messages to close. After its Undo comes that of the stroke before.
+   * ten messages to close. After its Undo comes that of the stroke before. The
+   * same for what is removed from one thing of the Library, `of` which it is:
+   * an Undo never goes on in another one, which nobody looks at.
    */
-  showStroke(words: string, offer: UndoOffer): void {
+  showStroke(words: string, offer: UndoOffer, of = ''): void {
+    if (of !== this._strokesOf) this._strokes = []
+    this._strokesOf = of
     this._strokes = [...this._strokes, { words, offer }].slice(-MAX_STROKES)
     this._offerNewestStroke()
   }
@@ -336,17 +342,37 @@ export class WindowToasts {
       newest.offer.undo()
       this._offerNewestStroke()
     }
-    this.showDeleted(newest.words, { left: () => newest.offer.left(), undo }, (toast) => {
-      this._strokeToast = toast
-    })
+    this.showDeleted(
+      newest.words,
+      { left: () => newest.offer.left(), undo },
+      (toast) => {
+        this._strokeToast = toast
+        toast.connect('dismissed', () => {
+          if (this._strokeToast === toast) this._strokeToast = null
+        })
+        // It goes with the dialog it is in, and the way back must not.
+        const dialog = this._window.get_visible_dialog()
+        if (!dialog || !this._dialogToasts()) return
+        const closed = dialog.connect('closed', () => {
+          dialog.disconnect(closed)
+          if (this._strokeToast === toast) this._offerNewestStroke()
+        })
+      },
+      UndoLife.Kept,
+      true,
+    )
   }
 
-  /** Something was deleted, and this is the way back, see {@link UndoToasts}. `shown` hears of its toast, also on the way back to the page. */
+  /**
+   * Something was deleted, and this is the way back, see {@link UndoToasts}. `shown` hears of its toast, also on the way back to the page.
+   * `inDialog`: over the open dialog, and `shown` sees to it when that closes.
+   */
   showDeleted(
     message: string,
     offer: UndoOffer,
     shown?: (toast: Adw.Toast) => void,
     life: UndoLife.Kept | UndoLife.Page = UndoLife.Kept,
+    inDialog = false,
   ): void {
     this._undoToasts.offer(
       offer,
@@ -366,7 +392,7 @@ export class WindowToasts {
           this._keptToasts.delete(toast)
           this.liftToasts()
         })
-        this.addToast(toast, this._host.overlays().kept)
+        this.addToast(toast, (inDialog && this._dialogToasts()) || this._host.overlays().kept)
         this.liftToasts()
         shown?.(toast)
         return toast
@@ -467,8 +493,13 @@ export class WindowToasts {
 
   /** Where a toast can be read and pressed: in the open dialog, if it has a place for one. */
   topToasts(): Adw.ToastOverlay {
+    return this._dialogToasts() ?? this._mapMessages.place ?? this._host.overlays().toast
+  }
+
+  /** The place for messages in the open dialog, if there is one: it covers those of the window. */
+  private _dialogToasts(): Adw.ToastOverlay | null {
     const child = this._window.get_visible_dialog()?.get_child()
-    return child instanceof Adw.ToastOverlay ? child : (this._mapMessages.place ?? this._host.overlays().toast)
+    return child instanceof Adw.ToastOverlay ? child : null
   }
 
   /**

@@ -27,7 +27,7 @@ toastoverlay.messages.above-tabs > toast {
   margin-bottom: 132px;
 }
 
-/* The page of one thing or sheet in the Library of a phone has no such row. */
+/* The page of one thing or sheet in the Library of a phone has no such row, nor have those of the game. */
 toastoverlay.messages.above-tabs.at-page-end > toast {
   margin-bottom: 64px;
 }

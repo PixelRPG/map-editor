@@ -155,8 +155,12 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
         _reachIcon: Gtk.Image
         _reachWords: Gtk.Label
       }
-      return _reach.get_visible() ? [_reachWords.get_label(), _reachIcon.get_visible()] : null
+      return _reach.get_visible() && _reach.get_opacity() === 1
+        ? [_reachWords.get_label(), _reachIcon.get_visible()]
+        : null
     },
+    /** The height of what stands above the rows of the page, on a phone of 360 px. */
+    headHeight: () => page.head.measure(Gtk.Orientation.VERTICAL, 336)[1],
     /** What the stripes over the walls mean, once "Walls" is on. */
     legend(on: boolean) {
       page._walls_toggle.set_active(on)

@@ -125,9 +125,9 @@ export default async () => {
       expect(w.trip.place()).toBe(null)
     })
 
-    await it('is the start on the Game page, and nowhere on a page without that button', async () => {
-      expect(window('game').trip.place()).toBe('from-start')
-      for (const view of ['welcome', 'world', 'library'] as const) expect(window(view).trip.place()).toBe(null)
+    await it('is the start on the World and the Game page, and nowhere on a page without that button', async () => {
+      for (const view of ['world', 'game'] as const) expect(window(view).trip.place()).toBe('from-start')
+      for (const view of ['welcome', 'library'] as const) expect(window(view).trip.place()).toBe(null)
     })
   })
 }

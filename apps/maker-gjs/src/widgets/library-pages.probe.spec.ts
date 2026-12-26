@@ -26,7 +26,33 @@ export default async () => {
       }
     })
 
+    await it('opens nobody else after somebody was deleted, and the same one again when they are back', async () => {
+      for (const page of probe.openLibrary()) {
+        page.library('fairy', 'miller')
+        page.delete('miller')
+        // The menu of the page has "Delete" in the same place for the next one.
+        expect([page.name, page.open(), page.isEmpty()]).toStrictEqual([page.name, '', true])
+        page.delete('fairy', 'miller')
+        expect([page.name, page.open()]).toStrictEqual([page.name, 'fairy'])
+        page.close()
+      }
+    })
+
+    await it('goes back to the list on a phone when the open one was deleted', async () => {
+      expect(probe.deleteTheOpenOne(true)).toStrictEqual({ before: true, isPage: false, open: '' })
+      expect(probe.deleteTheOpenOne(false).open).toBe('')
+    })
+
     await it('shows the first of another project, not an empty page', async () => {
+      for (const page of probe.openLibrary()) {
+        page.library('fairy', 'miller')
+        page.openProject('owl')
+        expect([page.name, page.open()]).toStrictEqual([page.name, 'owl'])
+        page.delete()
+        page.openProject('owl')
+        expect([page.name, page.open()]).toStrictEqual([page.name, 'owl'])
+        page.close()
+      }
       const [things, characters] = probe.openLibrary()
       for (const page of [things, characters]) {
         page.library('fairy', 'miller')

@@ -90,9 +90,9 @@ interface DrawnRow {
   readonly editor?: ComponentEditor
 }
 
-/** The rows of a group: its header holds only buttons, and nobody added the ability for those. */
+/** The first rows of a group: its header holds only buttons, and nobody added the ability for those. */
 function firstRows(widget: Gtk.Widget | null): Gtk.Widget | null {
-  if (!widget || widget instanceof Gtk.ListBox) return widget
+  if (!widget || (widget instanceof Gtk.ListBox && widget.get_first_child())) return widget
   for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
     const found = firstRows(child)
     if (found) return found
@@ -876,7 +876,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     const before = this._words()
     this._putWords(this._wordsWith(found.actions))
     if (this._talkGroup?.visible) this._talkGroup.rest()
-    else this._reveal('dialogue')
+    else this._reveal('dialogue', false)
     this._refOptions.offerUndo?.(takenOutWords(found.texts), {
       left: () => (this._id === thing ? wordsKey(this._words()) : null),
       undo: () => this._putWords(before),
@@ -1149,12 +1149,16 @@ export class EntityComponentsEditor extends Adw.Bin {
     return withAbility(this._components, spec, this._isHero || !trigger ? others : this._registry)
   }
 
-  /** Go to the ability `type`: words and actions are drawn first, wherever one pressed "Add". */
-  private _reveal(type: string): void {
+  /**
+   * Go to the ability `type`: words and actions are drawn first, wherever one pressed "Add".
+   * `toWrite`: into its first field; else to its menu, or the next letter would write over what is in there.
+   */
+  private _reveal(type: string, toWrite = true): void {
     const editor = () => this._editors.get(this._components.findIndex((component) => component.type === type)) ?? null
     whenShown(this, () => {
       // A field with the focus raises the keyboard of a phone over what one is to see.
-      if (!usesFinger(this)) firstRows(editor())?.child_focus(Gtk.DirectionType.TAB_FORWARD)
+      const target = toWrite ? firstRows(editor()) : editor()?.get_header_suffix()
+      if (!usesFinger(this)) target?.child_focus(Gtk.DirectionType.TAB_FORWARD)
       scrollRectToStart(() => {
         const widget = editor()
         return widget && { widget, rect: { x: 0, y: 0, width: 0, height: 0 } }

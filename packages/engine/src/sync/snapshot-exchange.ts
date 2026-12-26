@@ -96,9 +96,11 @@ export interface SnapshotExchangeOptions {
    */
   captureSnapshot: () => ProjectSnapshot | null | Promise<ProjectSnapshot | null>
   /**
-   * Default timeout for an outgoing request, ms. Defaults to
-   * 10 s. Tests pass a small value to cover the timeout path
-   * without waiting in real time.
+   * How long nothing of the answer may arrive before an outgoing
+   * request fails, ms. Defaults to 10 s. It begins anew with each
+   * chunk: a big game on a slow line takes longer than any fixed
+   * time. Tests pass a small value to cover the timeout path without
+   * waiting in real time.
    */
   defaultTimeoutMs?: number
   /**
@@ -114,6 +116,8 @@ interface PendingRequest {
   resolve: (snapshot: ProjectSnapshot) => void
   reject: (err: Error) => void
   timer: ReturnType<typeof setTimeout> | null
+  /** Allow the answer its whole time again. */
+  wait: () => void
 }
 
 /**
@@ -195,18 +199,20 @@ export class SnapshotExchange {
 
     return new Promise<ProjectSnapshot>((resolve, reject) => {
       const ms = timeoutMs ?? this.defaultTimeoutMs
-      const timer =
-        ms > 0
-          ? setTimeout(() => {
-              // Route through failPending so the partial-chunk buffer is
-              // cleared alongside the pending request — a bare null-out
-              // would strand received chunks for the next retry.
-              if (this.pending?.timer === timer) {
-                this.failPending(new Error(`SnapshotExchange: request timed out after ${ms} ms`))
-              }
-            }, ms)
-          : null
-      this.pending = { resolve, reject, timer }
+      const pending: PendingRequest = { resolve, reject, timer: null, wait: () => {} }
+      pending.wait = () => {
+        if (pending.timer) clearTimeout(pending.timer)
+        // Route through failPending so the partial-chunk buffer is
+        // cleared alongside the pending request — a bare null-out
+        // would strand received chunks for the next retry.
+        const fail = () => {
+          if (this.pending !== pending) return
+          this.failPending(new Error(`SnapshotExchange: request timed out, nothing came for ${ms} ms`))
+        }
+        pending.timer = ms > 0 ? setTimeout(fail, ms) : null
+      }
+      pending.wait()
+      this.pending = pending
       // Wire-send happens AFTER the pending registration so a
       // synchronous-handler test scenario (where the response
       // arrives before sendOp returns) can't race past the
@@ -294,7 +300,10 @@ export class SnapshotExchange {
       return
     }
     const result = this.chunks.accept({ transferId: SNAPSHOT_TRANSFER_ID, ...payload })
-    if (result.status === 'pending') return
+    if (result.status === 'pending') {
+      this.pending.wait()
+      return
+    }
     if (result.status === 'error') {
       // Protocol violation or parse failure — fail the pending request
       // (the strict contract the snapshot path always had; the shared

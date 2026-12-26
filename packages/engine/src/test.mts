@@ -133,6 +133,7 @@ import floodFillSuite from './services/flood-fill.spec.js'
 import layerFlagEventSuite from './services/layer-flag-event.spec.js'
 import layerOrderSuite from './services/layer-order.spec.js'
 import tileHistorySuite from './services/tile-history.spec.js'
+import tileHistoryCopySuite from './services/tile-history-copy.spec.js'
 import tileChunksSuite from './services/tile-chunks.spec.js'
 import layerVisibilitySuite from './services/layer-visibility.spec.js'
 import historyRevealSuite from './services/history-reveal.spec.js'
@@ -688,6 +689,7 @@ const PARTS = {
     soundBankSuite,
     soundRolesSuite,
     tileHistorySuite,
+    tileHistoryCopySuite,
     tileChunksSuite,
     inMemoryTransportSuite,
     opCategorySuite,

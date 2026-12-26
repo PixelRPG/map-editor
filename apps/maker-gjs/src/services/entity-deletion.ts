@@ -1,7 +1,7 @@
-import type { EntityDefinition, MapData } from '@pixelrpg/engine'
+import type { Command, EntityDefinition, MapData } from '@pixelrpg/engine'
 
 import type { KeptPlace } from './deleted-parts.ts'
-import type { PlacedThing } from './placed-things.ts'
+import { type PlacedThing, placesOf } from './placed-things.ts'
 import type { EntityLibraryChangeSource } from './project-store-events.ts'
 import type { ProjectStore } from './project-store.ts'
 import type { UndoOffer } from './undo-toasts.ts'
@@ -11,7 +11,8 @@ import type { UndoOffer } from './undo-toasts.ts'
  *
  * Library deletes are project-level data (`__project/entity.remove`), so
  * they ride no undo stack — REDESIGN.md § 4.4 still asks for a Delete that
- * is "undoable by toast". The snapshot taken here IS that undo: restoring
+ * is "undoable by toast". A map the thing stood on has the delete as a step all
+ * the same, and the arrow there takes all of it back ({@link stepWithDeletion}). The snapshot taken here IS that undo: restoring
  * it is a plain, idempotent `entity.upsert` (plus `player.set` when the
  * deleted entity happened to be the hero, and the places it had on maps), which broadcasts to peers like
  * any other library write. For 30 days the same is kept for "Deleted characters"
@@ -58,11 +59,8 @@ export function deleteEntity(
   const data = store.data
   const remove = () => {
     // The question was open for a while.
-    const found = store.data === data && captureEntityDeletion(store.entities(), id, data?.playerActorId)
-    if (!found) return
-    const deletion = { ...found, places: store.takeOffMaps(id) }
-    store.removeEntity(id, source)
-    store.deleted.keep({ kind: 'entity', ...found, places: withMapNames(deletion.places, store.mapDatas()) })
+    const deletion = store.data === data && takeOutOfGame(store, source, id)
+    if (!deletion) return
     changed()
     host.reportEntityDeleted(deletedEntityLabel(deletion), entityDeletionOffer(store, source, deletion, changed), id)
   }
@@ -71,6 +69,45 @@ export function deleteEntity(
   const uses = { maps: store.mapsWith(id), askers: store.askersFor(id), needers: store.needersOf(id) }
   if (uses.maps.length + uses.askers.length > 0) host.confirmEntityDelete(deletedEntityLabel(asked), uses, remove)
   else remove()
+}
+
+/** `again`: the step of a map that is being done again, and does its own part itself. */
+function takeOutOfGame(
+  store: ProjectStore,
+  source: EntityLibraryChangeSource,
+  id: string,
+  again?: { step: Command; go: () => void },
+): EntityDeletion | null {
+  const found = captureEntityDeletion(store.entities(), id, store.data?.playerActorId)
+  const places = placesOf(id, store.mapDatas())
+  again?.go()
+  if (!found) return null
+  const deletion = { ...found, places }
+  const steps = store.takeOffMaps(id)
+  store.deletionSteps.keep(deletion, again ? [again.step, ...steps] : steps)
+  store.removeEntity(id, source)
+  store.deleted.keep({ kind: 'entity', ...found, places: withMapNames(places, store.mapDatas()) })
+  return deletion
+}
+
+/**
+ * One step back or forward on the open map. Is `step` what a delete in the
+ * Library took off this map, the whole delete goes back or is done again with
+ * it: its part on this map alone would put something there that the Library
+ * does not have.
+ */
+export function stepWithDeletion<T>(store: ProjectStore, which: 'undo' | 'redo', step: Command | null, go: () => T): T {
+  const deletion = step && store.deletionSteps.of(step)
+  if (!step || !deletion) return go()
+  const { id } = deletion.entity
+  let done: { readonly answer: T } | null = null
+  const goOnce = () => {
+    done ??= { answer: go() }
+  }
+  if (which === 'redo') takeOutOfGame(store, 'game', id, { step, go: goOnce })
+  else if (!store.findEntity(id) && restoreEntityDeletion(store, 'game', deletion, goOnce)) store.entityIsBack(id, step)
+  goOnce()
+  return (done as unknown as { readonly answer: T }).answer
 }
 
 /** The maps can be gone when somebody has to be told where it does not stand any more. */
@@ -112,7 +149,7 @@ export function entityDeletionOffer(
 ): UndoOffer {
   return {
     undo() {
-      if (restoreEntityDeletion(store, source, deletion)) store.deleted.drop('entity', deletion.entity.id)
+      if (restoreEntityDeletion(store, source, deletion)) store.entityIsBack(deletion.entity.id)
       restored()
     },
     left: () => store.findEntity(deletion.entity.id) === null,
@@ -122,14 +159,17 @@ export function entityDeletionOffer(
 /**
  * Put a captured deletion back: re-upsert the definition and, when it was
  * the hero and no other hero was chosen since, restore `playerActorId` too. Both writes are the ordinary
- * project-op path, so peers converge on the same library.
+ * project-op path, so peers converge on the same library. `inLibrary` is called
+ * before it is put on the maps.
  */
 export function restoreEntityDeletion(
   store: Pick<ProjectStore, 'data' | 'upsertEntity' | 'putOnMaps' | 'setPlayerActor'>,
   source: EntityLibraryChangeSource,
   deletion: EntityDeletion,
+  inLibrary?: () => void,
 ): boolean {
   if (!store.upsertEntity(deletion.entity, source)) return false
+  inLibrary?.()
   store.putOnMaps(deletion.places ?? [])
   if (deletion.wasPlayer && !store.data?.playerActorId) store.setPlayerActor(deletion.entity.id, source)
   return true

@@ -35,12 +35,12 @@ export class PlayFromStart {
 
   /**
    * Where "Play" begins from here: on the open map, as the page's own "Play
-   * from the start", which only the Game page has, or `null` = nowhere.
+   * from the start", which the World and the Game page have, or `null` = nowhere.
    */
   place(): PlayPlace | null {
     const view = this.ctx.view()
     if (view === 'map') return this.ctx.mapIsUp() ? 'here' : null
-    return view === 'game' ? 'from-start' : null
+    return view === 'world' || view === 'game' ? 'from-start' : null
   }
 
   /** Whether the map that opens now is only opened for the game. */

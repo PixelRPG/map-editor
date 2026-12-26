@@ -29,7 +29,9 @@ export declare const InternalChildren: [
   "atlas",
   "overview_frame",
   "atlas_overview",
-  "new_map_fab",
+  "new_map_pill",
+  "new_map_button",
+  "new_map_content",
   "preview_zoom",
   "selection_bar",
   "content_header",
@@ -45,7 +47,9 @@ export interface Children {
   _atlas: GObject.Object;
   _overview_frame: Adw.Bin;
   _atlas_overview: GObject.Object;
-  _new_map_fab: GObject.Object;
+  _new_map_pill: Gtk.Box;
+  _new_map_button: Gtk.Button;
+  _new_map_content: Adw.ButtonContent;
   _preview_zoom: GObject.Object;
   _selection_bar: GObject.Object;
   _content_header: Adw.HeaderBar;

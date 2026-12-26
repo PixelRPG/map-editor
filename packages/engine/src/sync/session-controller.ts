@@ -1,8 +1,8 @@
 import { BUILT_IN_COMMANDS } from '../commands/registry.ts'
-import { groundAfter, TileCommand } from '../commands/paint-tile.command.ts'
+import { TileCommand } from '../commands/paint-tile.command.ts'
 import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import { MapScene } from '../scenes/map.scene.ts'
-import { editNameOf, tileHistoryOf } from '../services/tile-history.ts'
+import { editNameOf } from '../services/tile-history.ts'
 import { decodeOperation } from './apply-operation.ts'
 import type { Command, CommandDirection, CommandRegistry, Operation } from '../commands/types.ts'
 import type { Engine } from '../engine.ts'
@@ -33,8 +33,6 @@ interface SessionControllerOptions {
   onSessionProtocol?: (op: SessionProtocolOp) => void
   /** Numbers the ops sent. A session that outlives one engine gives each controller the same one. */
   count?: { next: number }
-  /** Names the copy of the maps the other side has, see `TileHistory.share`. */
-  copy?: string
   /**
    * `false`: the owner hands ops over through {@link SessionController.applyRemoteOperation}
    * instead of this controller listening itself. For an owner that also has
@@ -66,7 +64,6 @@ export class SessionController {
   private readonly onSessionProtocol: ((op: SessionProtocolOp) => void) | null
   private readonly stamp: (op: Operation, lift?: Command) => Operation
   private readonly count: { next: number }
-  private readonly copy: string
   private commandSub: { close(): void } | null = null
   private revertSub: { close(): void } | null = null
   private settledSub: { close(): void } | null = null
@@ -83,7 +80,6 @@ export class SessionController {
     this.onSessionProtocol = opts.onSessionProtocol ?? null
     this.stamp = opts.stamp ?? ((op) => op)
     this.count = opts.count ?? { next: 0 }
-    this.copy = opts.copy ?? ''
 
     this.settledSub = this.engine.events.on(EngineEvent.EDITS_SETTLED, ({ mapId, edits }) => {
       this.settled = { ...this.settled, [mapId]: [...(this.settled[mapId] ?? []), ...edits] }
@@ -181,7 +177,7 @@ export class SessionController {
     const settled = this.settled
     this.settled = {}
     const op = {
-      ...heardEdit(command, direction, this.openMap(), this.copy),
+      ...heardEdit(command, direction),
       peerId: this.peerId,
       seq: this.count.next++,
       ...(origin !== undefined ? { origin } : {}),
@@ -234,31 +230,12 @@ export class SessionController {
   }
 }
 
-/**
- * What a friend has to do with an edit, who has the `copy` of the map called
- * so. An undo of a tile edit names the edit; one that is older than the copy
- * says what the ground is now.
- */
+/** What a friend has to do with an edit. One that lies on others is named, so that its undo finds it. */
 export function heardEdit(
   command: Command,
   direction: CommandDirection,
-  map: MapResource | null,
-  copy: string,
-): Pick<Operation, 'kind' | 'payload' | 'direction' | 'edit' | 'old'> {
+): Pick<Operation, 'kind' | 'payload' | 'direction' | 'edit'> {
   const { kind, payload } = command
-  // A new size lies over old tiles by its name too. A friend who does not know it is told where it goes.
-  if (command instanceof ResizeMapCommand) {
-    const edit = editNameOf(command)
-    const old = direction === 'apply' || !map ? undefined : tileHistoryOf(map.mapData).oldIn(copy, edit)
-    return { kind, payload, direction, edit, ...(old === undefined ? {} : { old }) }
-  }
-  if (!(command instanceof TileCommand)) return { kind, payload, direction }
-  const edit = editNameOf(command)
-  if (direction === 'apply' || !map || tileHistoryOf(map.mapData).isShared(edit, copy)) {
-    return { kind, payload, direction, edit }
-  }
-  const ground = groundAfter(map, command, copy)
-  return ground
-    ? { kind: ground.kind, payload: ground.payload, direction: 'apply', edit: editNameOf(ground) }
-    : { kind, payload, direction, edit }
+  const hasPlace = command instanceof TileCommand || command instanceof ResizeMapCommand
+  return { kind, payload, direction, ...(hasPlace ? { edit: editNameOf(command) } : {}) }
 }

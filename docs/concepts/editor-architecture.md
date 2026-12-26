@@ -198,6 +198,7 @@ Everything else goes by keys as well, with the keys GNOME's own apps use. `SHORT
 | Up, Down, Enter | the grabber of the phone sheet | a detent up or down, or the next one |
 
 - **There is always a place for the keyboard** (`keepKeyboardPlace`). A page that changes, a panel that closes or a run that ends takes the focus with it. Then it goes back to where the last key was pressed, or to what the page names: the map, or the switcher of the pages. Not for a mouse or a finger, not in a run, not after words were typed.
+- **A choice in the menu of a row never ends in the words of another one** (`putKeyboard`). GTK gives the keyboard to the next field, with everything in it marked, and the next letter would write over it. After "Remove" it is on the menu of the row that is there now, after "Move up" on that of the moved one.
 - **One stop of Tab for one thing.** A list whose row opens something has `tab-behavior: item`, or Tab would choose every row on its way. A card in a `Gtk.FlowBox` goes in with `appendCard`, or its cell is a stop of its own that does nothing. A grid of a thousand tiles is one stop, and the arrows walk in it.
 - **Everything the keyboard reaches has a name.** `names.probe.spec.ts` opens every page and dialog and asks GTK (`GTK_A11Y=test`) for a label, a `labelled-by`, a tooltip or words on the button. What needs none stands in `unnamed-controls.probe.ts` with its reason. A new dialog needs a line in `names.probe.ts`.
 - **What only a colour shows is said too**: the chosen one of several with `sayChosen`.
@@ -427,6 +428,12 @@ It has two limits: 200 steps a map (`MAX_STEPS`), and a number of values all map
 
 **A step may find nothing to do**, because a friend painted over it since, or because the project has lost what it would bring back: a tile of a removed sheet or a thing that is no longer in the library (`engine/step-effect.ts`; `ProjectContent` says what the project has). Such a step is used up and the screen says "Nothing was undone". It never goes on to the step before, which would be a change nobody asked for. `CommandHistory.step` finds out by comparing the map before and after.
 
+**A delete in the Library is a step on every map it took the thing off** (`DeletionSteps`, `services/deletion-steps.ts`), whether the map was open or not. The map is where the thing is missed, and the arrow there takes back what was done last. The rule needs no clock and no list of its own: what was done on the map since goes back first, and on a map where the thing never stood the arrow keeps to what was done there.
+
+- **The arrow takes back the whole delete**, not the part of this map: the thing is in the Library again and on all its maps (`stepWithDeletion`), and the words name it. Redo deletes it again, as it is by then. From the other maps the step goes, for there is nothing left to undo.
+- **Did it come back another way**, by the message or the list of the last 30 days, no map has the step any more (`ProjectStore.entityIsBack`).
+- **A friend's delete is no step here.** It comes as their edit, like all they do.
+
 ### Undo in a toast
 
 A delete asks nothing first and answers with a toast that has an Undo button. One rule, in `apps/maker-gjs/src/services/undo-toasts.ts`: the button takes back what the toast names, or the toast is gone.
@@ -436,7 +443,11 @@ Each toast comes with an `UndoOffer`: `undo()`, and `left()`, which reads what t
 - **A layer or zone** goes back over the undo stack of the map, which only goes back from its end. `left()` is the newest step, so the toast is gone with the next step.
 - **Project data** (a character, an item, music, the look) has no stack. `left()` is the piece of the project that `undo()` would write over, so an edit elsewhere leaves the toast standing.
 
-The Undo of a delete has no clock of its own: it stays while the page is open on which something was deleted. On another page it can be pressed for ten seconds more; after that it waits and is there again on the way back. Deleting a character or thing takes it off every map at once, and there is no Ctrl+Z for that, so one look elsewhere must not be the end of it. After the Undo the Library shows who came back; on another page a message says so.
+The Undo of a delete has no clock of its own: it stays while the page is open on which something was deleted. On another page it can be pressed for ten seconds more; after that it waits and is there again on the way back. Deleting a character or thing takes it off every map at once, and in the Library there is no Ctrl+Z, so one look elsewhere must not be the end of it. After the Undo the Library shows who came back; on another page a message says so.
+
+**What is removed from a thing of the Library** has the same message: a line, an answer, an action, a condition, a step, an ability. On a map the arrow brings it back, in the Library there is none. The editors do not take part in it: both pages hand each edit to one place (`services/part-removal.ts`), which reads from the thing before and after what went out of a list (`removed-parts.ts`). So a new list with "Remove" has its Undo by itself. Something that went into another list was moved, and an empty line is no loss: neither says anything. The Undo puts in what is missing and leaves alone what was written since. One message at a time, like for strokes over tiles (`WindowToasts.showStroke`): after an Undo the one before is offered, as long as it is of the same thing. While a dialog with its own place for messages is open it stands there, and in the window once that is closed.
+
+**After a delete nothing else is open.** The page of the next one looks the same and has the same menu in the same place, so a second tap would delete that one as well. On the phone the list is there again, where one sees who is left and picks; beside the list the page says to pick one. Whoever is back by an Undo is open again. The same goes for an entry a friend deletes: whoever was writing would go on in somebody else.
 
 **What was deleted can come back for 30 days**, also after the app was closed: maps, people and things of the Library, picture sheets, items, tasks, scenes, and what the game remembers. Each page has one row ("Deleted maps", "Deleted things", …; `DeletedRow`, `win.deleted`), only while there is something to bring back there, and it opens a list with picture, name, time and "Bring back". All kinds share one store (`DeletedParts`, `services/deleted-parts.ts`).
 
@@ -463,7 +474,7 @@ A new toast with an Undo goes through `WindowToasts.showUndoToast`. `undo()` mus
 
 A message lies where somebody paints, so it must not cost a stroke (`apps/maker-gjs/src/services/map-messages.ts`). While the map is open, the toasts are out of the pointer's way (`can-target` off): a stroke goes on or begins under one, and the toast turns pale so one sees what is painted. GTK can take a widget out of the way only together with its buttons, so `MapMessages` hears the presses on Undo and the cross itself, on the way down to the map. After a stroke in the lower half the next message stands at the top, and one that waits there for an answer ("You were on …") goes there, too; that is kept for each map, because a door asks for a place on another one and its message is about the door. The keyboard gets into a message only by a key that walks there (`services/toast-focus.ts`): GTK hands it to the cross of a message when the widget that had it goes, a space would press that, and a message does not count its time while it has the keyboard, so the next one waited behind it until the canvas was up.
 
-On a phone a message lies above the tabs and the row of buttons that most pages have there (Play, "New map", "New thing"). The page of one thing or sheet has no such row, so there it lies on the tabs (`at-page-end`), and the card of a tile moves up for one that stays (`keeps-one`): it would lie on the pictograms it speaks of.
+On a phone a message lies above the tabs and the row of buttons that most pages have there (Play, "New map", "New thing"). The page of one thing or sheet has no such row, nor have the pages of the game, so there it lies on the tabs (`at-page-end`), and the card of a tile moves up for one that stays (`keeps-one`): it would lie on the pictograms it speaks of.
 
 **A game that still has the name it began with is asked about once** (`GameNameQuestion`, `services/game-name-question.ts`): after a test run in which the story ended, or when the game is shared. It is a message with a button, never a dialog in the way, and that it was asked is kept on the device, for each game.
 
@@ -514,7 +525,16 @@ Every way to another game asks the same question while the window stays: a file,
 - **Not kept:** while a save has failed, when the project file, a map or a tileset is missing or damaged, and when less than 100 MB would stay free on the disk. Whatever goes wrong here, the save that comes next goes on, and nobody is told.
 - **How much:** 300 MB for all games together. Above that the oldest days go first, but never the last one of a game. The 30 days count from when a state was put away, so after the holidays the day before them is still there.
 - **The way back:** "How it used to be" in the menu of a game on the first screen, only when there is such a day, and in a dialog when a game did not open. Of a broken copy of an example, whoever leaves that without opening a day is offered "Start fresh", as when there are no days. "Open as a copy" makes a game of its own with the day in its name. Nothing is ever written over the open game, so friends in a session see nothing of it.
-- **Going away:** a deleted game takes its days and what was deleted from it along for good, which the question says, also when the game is taken back from the bin. A game whose files are gone loses them with "Remove from this list", else after the 30 days.
+- **Going away:** nothing of a deleted game is forgotten with it: its days and what was deleted from it wait their 30 days, and are there again when the game comes back from the bin. Another game in the same folder does not get them. A game whose files are gone loses them with "Remove from this list", else after the 30 days.
+
+### A game that was deleted
+
+It goes to the bin of the computer (`GameShelf`, `services/game-bin.ts`), not to one of our own: whoever empties the bin wants the space, and whoever looks for the game there finds it. The message has an Undo, which also puts the game back in its place on the list, and as long as a game is in the bin the first screen has a row "Deleted games".
+
+- **The way back without a new permission.** GIO can put a folder into the bin and nothing more; its `trash:///` needs a daemon the Flatpak does not reach. The bin is two folders though (`files/`, `info/`), and with `--filesystem=home` the app may write there. In the sandbox it is the bin of the computer, not the one below the data folder of the app. Tried in a real sandbox, where the portal does the deleting and gives the folder another name: so it is found by the identity of its project file.
+- **Only games from the app's own games folder** are listed, also those somebody deleted in the file manager. A bin on another disk is looked at as well.
+- **Nothing is ever written over.** Is another game in the folder by now, the one that comes back gets a folder beside it with a number. Its name stays.
+- **Only the Undo of the message remembers the first steps** and the place on the list; from the list a game comes to the top.
 
 ### A sheet whose picture did not load
 

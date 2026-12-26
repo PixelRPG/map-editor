@@ -49,7 +49,7 @@ export default async () => {
       isOpen.add(live)
       const said = () =>
         [...live].map((toast) => (toast.get_custom_title() as { label?: string } | null)?.label ?? toast.get_title())
-      return { toasts, overlays, said, live, copied }
+      return { toasts, overlays, said, live, copied, window }
     }
 
     await it('lifts what is said over a delete that stays, until that is gone', async () => {
@@ -95,6 +95,43 @@ export default async () => {
       expect(said()).toStrictEqual(['one'])
       press()
       expect([said(), undone]).toStrictEqual([[], ['four', 'three', 'one']])
+    })
+
+    await it('does not go on in another thing after an Undo', async () => {
+      const { toasts, said, live } = setUp()
+      const offer = { left: () => true, undo: () => {} }
+      toasts.showStroke('of Mia', offer, 'mia')
+      toasts.showStroke('of Anna', offer, 'anna')
+      expect(said()).toStrictEqual(['of Anna'])
+      ;[...live][0].emit('button-clicked')
+      expect(said()).toStrictEqual([])
+    })
+
+    await it('is said over an open dialog, and in the window once that is closed', async () => {
+      const inDialog = new Adw.ToastOverlay()
+      inDialog.get_width = () => 400
+      let close = () => {}
+      const dialog = {
+        get_child: () => inDialog,
+        connect: (_name: string, then: () => void) => {
+          close = then
+          return 1
+        },
+        disconnect: () => {},
+      }
+      const { toasts, overlays, said, live, window } = setUp()
+      window.get_visible_dialog = () => dialog as never
+      const places: string[] = []
+      inDialog.add_toast = () => void places.push('dialog')
+      overlays.kept.add_toast = () => void places.push('window')
+      const undone: string[] = []
+      toasts.showStroke('Removed “Hi”', { left: () => undone.length === 0, undo: () => undone.push('Hi') }, 'mia')
+      window.get_visible_dialog = () => null as never
+      close()
+      expect(places).toStrictEqual(['dialog', 'window'])
+      expect(said().at(-1)).toBe('Removed “Hi”')
+      ;[...live].at(-1)?.emit('button-clicked')
+      expect(undone).toStrictEqual(['Hi'])
     })
 
     await it('forgets the strokes with the project', async () => {

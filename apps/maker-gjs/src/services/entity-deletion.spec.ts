@@ -48,6 +48,7 @@ export default async () => {
         findEntity: (id: string) => data.entityLibrary.find((e) => e.id === id) ?? null,
         upsertEntity: (e: EntityDefinition) => data.entityLibrary.push(e) > 0,
         putOnMaps() {},
+        entityIsBack: (id: string) => store.deleted.drop('entity', id),
         setPlayerActor: (id: string) => {
           data.playerActorId = id
         },

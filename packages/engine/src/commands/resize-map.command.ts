@@ -12,47 +12,28 @@ import {
   nearestInBounds,
   sameBounds,
 } from '../services/map-bounds.ts'
-import {
-  contentOutside,
-  fillOf,
-  type MapContent,
-  type MapFill,
-  type PackedTiles,
-  packStacks,
-  runsInside,
-  unpackTiles,
-} from '../services/map-cut.ts'
+import { contentOutside, fillOf, type MapContent, packStacks, runsInside, unpackTiles } from '../services/map-cut.ts'
 import {
   copyTileSprite,
   parseShadowCoordKey,
   shadowCoordKey,
   type TileSprite,
 } from '../services/map-editor-shadow.service.ts'
+import { layOf, type NewGround } from '../services/new-ground.ts'
 import { continuedGround } from '../services/map-continue.ts'
 import { rebuildMap } from '../services/map-rebuild.ts'
 import { forgetPlacement } from '../services/placement-store.service.ts'
 import { terrainCatalogForMap } from '../services/terrain-catalog.ts'
-import {
-  type CellAddress,
-  editNameOf,
-  type GroundPlace,
-  type TileHistory,
-  tileHistoryOf,
-  undoNameOf,
-} from '../services/tile-history.ts'
+import { editNameOf, type GroundPlace, type TileHistory, tileHistoryOf, undoNameOf } from '../services/tile-history.ts'
 import { addCells, sharedCells, unzonedCells } from '../services/zone-cells.ts'
 import type { LayerData, MapData, ObjectPlacement, SpriteDataMap } from '../types/data/index.ts'
 import { isMapSize, resizeError } from './resize-map.check.ts'
 import type { Command, CommandDirection } from './types.ts'
 
 /** Payload of {@link ResizeMapCommand}. */
-export interface ResizeMapPayload {
+export interface ResizeMapPayload extends NewGround {
   before: MapBounds
   after: MapBounds
-  /** What the new cells get. Absent = nothing, for a map whose ground has holes of its own. */
-  fill?: MapFill
-  /** New cells that go on with other ground than `fill`, on its layer. Laid out by whoever did the step: peers need no sheet for it. */
-  ground?: PackedTiles
   /** What was cut off, for the way back. Absent = nothing. */
   gone?: MapContent
 }
@@ -78,12 +59,25 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
   static readonly KIND = 'map.resize'
   readonly kind = ResizeMapCommand.KIND
 
-  constructor(readonly payload: ResizeMapPayload) {}
+  constructor(readonly payload: ResizeMapPayload) {
+    this.lay = layOf(payload ?? {})
+  }
 
   /** The `gone` that was found to be sound: it can be long, and is asked for often. */
   private checked: MapContent | null | undefined = null
-  /** {@link ResizeMapPayload.ground} by cell, once it is needed. */
-  private continued: CellStacks | null = null
+
+  /**
+   * The new ground lies on top of what the cells had before, from the time when
+   * the map was as big already, so that somebody's undo of an old stroke does
+   * not bring an old tile up. Laid out by whoever did the step: peers need no
+   * sheet for it.
+   */
+  private get newGround(): NewGround {
+    const { fill, ground } = this.payload
+    return { ...(fill ? { fill } : {}), ...(ground ? { ground } : {}) }
+  }
+  /** What this step lays on one new cell of a layer. */
+  private readonly lay: ReturnType<typeof layOf>
 
   /** The step that gives the map of `resource` these `bounds`. */
   static of(resource: MapResource, bounds: MapBounds): ResizeMapCommand {
@@ -113,17 +107,17 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
   /** The edits `below` which it goes stay visible on the new cells, as in `TileCommand.make`. */
   make(scene: Scene, place: GroundPlace = {}): void {
     this.move(scene, 'apply', (map, added) => {
-      tileHistoryOf(map).cover(editNameOf(this), added, this.lay, place)
+      tileHistoryOf(map).cover(editNameOf(this), added, this.newGround, place)
       return this.groundFor(added)
     })
   }
 
   /** `isLift`: as if it had not been made yet. It is made again in a moment. */
-  revert(scene: Scene, { isLift = false, ...place }: GroundPlace & { isLift?: boolean } = {}): void {
+  revert(scene: Scene, { isLift = false, below }: GroundPlace & { isLift?: boolean } = {}): void {
     this.move(scene, 'revert', (map, added, to) => {
       const history = tileHistoryOf(map)
       if (isLift) history.takeOff(editNameOf(this))
-      else history.uncover(editNameOf(this), cellsOutside(map, to), this.lay, place)
+      else history.uncover(editNameOf(this), cellsOutside(map, to), this.newGround)
       const { gone, before } = this.payload
       putThingsBack(map, gone)
       putZonesBack(map, gone, runsOf(added))
@@ -131,7 +125,7 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
       // Somebody may have made the map longer on another side since: there the cut has nothing for the way back.
       // And after a redo that found the edge moved already it has nothing at all.
       const fresh = added.filter(({ x, y }) => !gone || !isInBounds(before, x, y))
-      if (!isLift) history.cover(undoNameOf(editNameOf(this)), fresh, this.lay, { below: place.below })
+      if (!isLift) history.cover(undoNameOf(editNameOf(this)), fresh, this.newGround, { below })
       const tiles = this.groundFor(fresh)
       for (const packed of gone?.tiles ?? []) {
         if (!map.layers.some(({ id }) => id === packed.layerId)) continue
@@ -202,7 +196,7 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
     return map.layers.some((layer) => {
       return history.cellsOf(layer.id).some((cell) => {
         if (!isCut(cell.tileX, cell.tileY)) return false
-        const own = this.fillFor(layer.id, cell.tileX, cell.tileY)
+        const own = this.lay({ ...cell, layerId: layer.id })
         return JSON.stringify(history.shown(cell) ?? own) !== JSON.stringify(own)
       })
     })
@@ -230,24 +224,11 @@ export class ResizeMapCommand implements Command<ResizeMapPayload> {
   private groundFor(cells: readonly Cell[]): Map<string, CellStacks> {
     const { fill } = this.payload
     if (!fill) return new Map()
-    const stacks = cells.map(({ x, y }) => [shadowCoordKey(x, y), this.fillFor(fill.layerId, x, y)] as const)
+    const stacks = cells.map(
+      ({ x, y }) => [shadowCoordKey(x, y), this.lay({ layerId: fill.layerId, tileX: x, tileY: y })] as const,
+    )
     return new Map([[fill.layerId, new Map(stacks)]])
   }
-
-  /** What this step lays on one new cell of a layer. */
-  private fillFor(layerId: string, x: number, y: number): TileSprite[] {
-    const { fill, ground } = this.payload
-    if (fill?.layerId !== layerId) return []
-    this.continued ??= ground ? stacksOf(ground) : new Map()
-    return (this.continued.get(shadowCoordKey(x, y)) ?? [fill.sprite]).map(copyTileSprite)
-  }
-
-  /**
-   * The new ground lies on top of what the cells had before, from the time when
-   * the map was as big already, so that somebody's undo of an old stroke does
-   * not bring an old tile up.
-   */
-  private readonly lay = ({ layerId, tileX, tileY }: CellAddress) => this.fillFor(layerId, tileX, tileY)
 
   /** Move the edges. `bring` answers what lies on the cells that are new, by layer. */
   private move(

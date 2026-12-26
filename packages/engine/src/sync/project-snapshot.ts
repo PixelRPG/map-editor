@@ -39,6 +39,7 @@
  * 6: somebody can go away (`go-away`), and be there only at times (`presence`).
  * 7: an action can change music and mood. An older app would take the sound for unused.
  * 8: a condition can ask what was answered to a question (`answered`).
+ * 9: the copy of a map has the history of its tiles, and no edit after it says what lies below.
  */
 
 import { GameProjectFormat } from '../format/GameProjectFormat.ts'
@@ -47,13 +48,15 @@ import { SpriteSetFormat } from '../format/SpriteSetFormat.ts'
 import { receivedFile, receivedSheet } from '../services/received-file.ts'
 import { isSkinFilePath, receivedSkinFile } from '../services/skin-file.ts'
 import type { TakenOffMap } from '../services/friends-work.ts'
+import type { TileHistoryCopy } from '../services/tile-history-copy.ts'
 import { resolveUiSkin } from '../services/ui-skin.ts'
 import type { GameProjectData, MapData, SpriteSetData } from '../types/index.ts'
 import type { SnapshotOpWatermark } from './op-watermark.ts'
+import { historyCopyError, historyLength, MOST_HISTORY } from './received-history.ts'
 import { assertProjectPaths, assertSnapshotFiles } from './project-paths.ts'
 import { assertProjectFilename, assertStaysInside, snapshotDirname } from './snapshot-paths.ts'
 
-export const PROJECT_SNAPSHOT_VERSION = 8
+export const PROJECT_SNAPSHOT_VERSION = 9
 
 export interface ProjectSnapshot {
   /** Schema version. Receivers reject mismatched versions. */
@@ -72,9 +75,10 @@ export interface ProjectSnapshot {
    * `MapReference` inside `project.maps[]`. Caller writes each
    * `data` to `${targetDir}/${path}`. `taken`: what undos took off the map and
    * an edit can still bring back. It goes to no file, and an older app does
-   * without it. Read it with `receivedTaken`.
+   * without it. Read it with `receivedTaken`. `history`: who painted what,
+   * for the undos and redos to come.
    */
-  maps: Array<{ path: string; data: MapData; taken?: TakenOffMap }>
+  maps: Array<{ path: string; data: MapData; taken?: TakenOffMap; history?: TileHistoryCopy }>
   /**
    * Per-sprite-set entry: the JSON descriptor plus any binary
    * images the descriptor references (typically the single PNG
@@ -189,10 +193,15 @@ export function parseProjectSnapshot(raw: string): ProjectSnapshot {
   if (!Array.isArray(obj.maps)) {
     throw new Error('parseProjectSnapshot: maps must be an array')
   }
+  let room = MOST_HISTORY
   for (const m of obj.maps) {
     if (!m || typeof m !== 'object' || typeof m.path !== 'string' || !m.data) {
       throw new Error('parseProjectSnapshot: malformed maps entry')
     }
+    if (m.history === undefined) continue
+    const wrong = historyCopyError(m.history, room)
+    if (wrong) throw new Error(`parseProjectSnapshot: the history of "${m.path}" cannot be used: ${wrong}`)
+    room -= historyLength(m.history)
   }
   // `spriteSets` is required on the wire format from 2026-06-01
   // onward, but missing on older snapshots — treat as an empty
