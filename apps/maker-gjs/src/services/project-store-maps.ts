@@ -140,6 +140,12 @@ export function floorCandidates(data: Pick<SpriteSetData, 'floorSpriteId' | 'spr
   return ids.slice(0, FLOOR_CHOICES)
 }
 
+/** What the ground `spriteId` is called: like its brush, else by its own name; `null` where nobody gave it one. */
+export function floorName(data: Pick<SpriteSetData, 'sprites' | 'terrains'>, spriteId: number): string | null {
+  const brush = data.terrains?.find((terrain) => resolveTerrainTile(terrain, TERRAIN_MASK_FULL) === spriteId)
+  return brush?.name ?? data.sprites.find(({ id }) => id === spriteId)?.name ?? null
+}
+
 /** One sprite on every cell: the "Floor" row's answer, laid out row by row. */
 function floorSprites(columns: number, rows: number, spriteSetId: string, spriteId: number) {
   const sprites: { x: number; y: number; spriteId: number; spriteSetId: string }[] = []
