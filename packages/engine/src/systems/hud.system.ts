@@ -1,5 +1,16 @@
-import { type Entity, type Scene, ScreenElement, System, SystemPriority, SystemType, vec, type World } from 'excalibur'
+import {
+  type Entity,
+  type Query,
+  type Scene,
+  ScreenElement,
+  System,
+  SystemPriority,
+  SystemType,
+  vec,
+  type World,
+} from 'excalibur'
 import { type HudSlotValue, HudStateComponent } from '../components/hud-state.component.ts'
+import { PlayerComponent } from '../components/player-actor.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import type { HudSlotSpec } from '../game-systems/hud-slot-spec.ts'
 import { getCoveredAreas } from '../services/covered-areas.ts'
@@ -60,6 +71,8 @@ interface HudResource {
   places: ReadonlyMap<string, UiRect>
   /** What the slots that are `near` stand beside, in UI pixels. */
   beside: ReadonlyMap<string, UiRect>
+  /** Where the lines of news are that are being read, in UI pixels. */
+  readonly kept: Map<string, UiRect>
   /** By slot and value, for this screen. */
   readonly pictures: Map<string, DrawnValue>
 }
@@ -75,7 +88,7 @@ const resources = new WeakMap<Scene, HudResource>()
  *
  * A slot is drawn when its owner wrote a value not drawn lately, all of them when the
  * screen, its safe area, the skin, the font, what is covered or claimed or the project's `ui.hud` changed,
- * and otherwise a frame only compares. The map moves below the slots, so one that comes to lie on what it
+ * and otherwise a frame only compares. A line of news looks for its place when it comes up, and keeps it. The map moves below the slots, so one that comes to lie on what it
  * speaks of moves off it, and one that is `near` goes along with it. On screen during a run only; a `prompt` says what
  * the action key does now and a `line` what has just happened, so they are off the screen while the run is paused.
  */
@@ -85,6 +98,7 @@ export class HudSystem extends System {
   public readonly systemType = SystemType.Update
 
   private scene: Scene | null = null
+  private heroes: Query<typeof PlayerComponent> | null = null
 
   /** `choices` is the project's `ui.hud` as it is now, so an edit during a run shows in the next frame. */
   constructor(
@@ -97,6 +111,7 @@ export class HudSystem extends System {
   public onInitialize(world: World, scene: Scene): void {
     if (super.onInitialize) super.onInitialize(world, scene)
     this.scene = scene
+    this.heroes = world.queryManager.createQuery([PlayerComponent])
     void loadPixelFont()
   }
 
@@ -144,10 +159,13 @@ export class HudSystem extends System {
       buttons: hud.screen.buttons.map((button) => buttonColumn(button, area, k, ratio)),
       figures: new Map([...state.about.keys()].map((id) => [id, figuresOf(scene, state, id)])),
       beside: besideWhat(scene, state, hud.shown),
+      hero: rectsOf(scene, this.heroes?.entities.slice(0, 1)),
+      kept: hud.kept,
     }
 
     for (const slot of hud.shown) {
       if (settled && !state.dirty.has(slot.id)) continue
+      if (state.dirty.has(slot.id)) hud.kept.delete(slot.id)
       const value = state.values.get(slot.id)
       if (value === undefined) {
         show(scene, hud, slot.id, null)
@@ -162,6 +180,10 @@ export class HudSystem extends System {
     for (const [id, at] of places) {
       const element = hud.slots.get(id)?.element
       if (element) element.pos = vec((area.originX + at.x * k) / ratio, (area.originY + at.y * k) / ratio)
+    }
+    for (const slot of hud.shown) {
+      const at = slot.kind === 'line' && slot.news && places.get(slot.id)
+      if (at) hud.kept.set(slot.id, at)
     }
     hud.places = places
     hud.beside = ground.beside
@@ -183,6 +205,8 @@ export class HudSystem extends System {
       slots: before?.slots ?? new Map(),
       places: before?.places ?? new Map(),
       beside: before?.beside ?? new Map(),
+      // Another screen has other places.
+      kept: new Map(),
       pictures: new Map(),
     }
     for (const [id, { element }] of hud.slots) {

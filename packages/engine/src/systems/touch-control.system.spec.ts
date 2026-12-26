@@ -1,8 +1,8 @@
 /** Fingers on the on-screen controls become the player's input, and leave none behind. */
 import { describe, expect, it } from '@gjsify/unit'
-import { type Engine, EventEmitter, PointerType, Scene, ScreenElement } from 'excalibur'
+import { Actor, Color, type Engine, EventEmitter, PointerType, Scene, ScreenElement, type Vector, vec } from 'excalibur'
 
-import { ControlLockComponent, HudStateComponent, InputSourceComponent } from '../components/index.ts'
+import { ControlLockComponent, HudStateComponent, InputSourceComponent, TriggerComponent } from '../components/index.ts'
 import { combatActionGameSystem } from '../game-systems/specs/combat-action.ts'
 import { coreGameSystem } from '../game-systems/specs/core.ts'
 import { enterFrame, enterStep } from '../services/frame-steps.ts'
@@ -385,6 +385,40 @@ export default async () => {
       noteTouch(scene.engine)
       tick()
       expect(visible()).toStrictEqual(['touch-action', 'touch-attack', 'touch-pause'])
+    })
+  })
+
+  await describe('a button over somebody', async () => {
+    await it('fades without a jump, stays where it is and works, and comes back', async () => {
+      const { scene, send, middle, tick } = run()
+      Object.assign(scene.engine.screen, { worldToScreenCoordinates: (at: Vector) => at })
+      const granny = new Actor({ pos: vec(20, 20), width: 16, height: 16, color: Color.Red })
+      granny.addComponent(new TriggerComponent('action-button'))
+      const tree = new Actor({ pos: vec(20, 20), width: 16, height: 16, color: Color.Red })
+      for (const actor of [granny, tree]) scene.add(actor)
+      const button = (verb: TouchVerb) =>
+        scene.world.entityManager.entities.find((e) => e.name === `touch-${verb}`) as ScreenElement
+      const shown = () => (['action', 'attack'] as const).map((verb) => button(verb).graphics.opacity)
+      const frames = (times: number) => Array.from({ length: times }, () => (tick(), shown()[0]))
+      const place = middle('action')
+      tree.pos = vec(place.x, place.y)
+      frames(30)
+      expect(shown()).toStrictEqual([1, 1])
+      const before = button('action').pos.clone()
+
+      granny.pos = vec(place.x, place.y)
+      const fading = frames(30)
+      expect(fading.every((opacity, i) => i === 0 || Math.abs(opacity - fading[i - 1]) < 0.1)).toBe(true)
+      expect(shown()[0] > 0.3 && shown()[0] < 0.6).toBe(true)
+      expect(shown()[1]).toBe(1)
+      expect(button('action').pos.equals(before)).toBe(true)
+      send('down', 0, place)
+      expect(tick().actionHeld).toBe(true)
+      send('up', 0, place)
+
+      granny.pos = vec(20, 20)
+      frames(30)
+      expect(shown()).toStrictEqual([1, 1])
     })
   })
 

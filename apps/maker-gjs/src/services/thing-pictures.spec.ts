@@ -57,6 +57,7 @@ function editor({ copies = true, maps = [] as MapData[] } = {}) {
   } as unknown as GameProjectData
   const files = new Set<string>()
   const io = {
+    pathInFolder: (folder: string, path: string) => folder + path,
     writeText: (path: string) => !!files.add(path),
     copy: (_from: string, to: string) => copies && !!files.add(to),
     readBinary: () => new Uint8Array([1, 2, 3]),

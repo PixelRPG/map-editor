@@ -48,10 +48,11 @@ export function openThing(
   languages?: TextLanguages,
   /** What makes it a door: its states, and the gate that answers "Needs a key or a ticket". */
   door?: { readonly states: EntityState[]; readonly gate: ActionData[] },
+  who: Partial<EntityDefinition> = {},
 ) {
   Adw.init()
   const flags: { value: string; label: string; kind: 'yes-no' }[] = []
-  let thing: EntityDefinition = { id: 'sign', name: 'Sign', components, states: door?.states }
+  let thing: EntityDefinition = { id: 'sign', name: 'Sign', components, states: door?.states, ...who }
   const editor = new EntityComponentsEditor()
   const options = (): ComponentRefOptions => ({
     flags: [...flags],
@@ -112,6 +113,7 @@ export function openThing(
     },
     /** What the row called `title` shows. */
     shown: (title: string) => row<Adw.EntryRow>(title)?.get_text() ?? null,
+    speaker: () => thing.components.find(({ type }) => type === 'dialogue')?.speaker,
     lines: () => thing.components.find(({ type }) => type === 'dialogue')?.lines,
     /** A click as a list box answers it: the focus and the press come in one go. */
     async click(title: string) {

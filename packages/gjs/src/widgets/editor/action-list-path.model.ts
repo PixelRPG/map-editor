@@ -1,4 +1,12 @@
-import type { ActionData, ComponentData, LocalizedText, MoveStep } from '@pixelrpg/engine'
+import {
+  type ActionData,
+  type ComponentData,
+  type LocalizedText,
+  type MoveStep,
+  type Named,
+  nameText,
+  type TextLanguages,
+} from '@pixelrpg/engine'
 
 /**
  * GTK-free half of the nested action lists: where a sub-list sits inside
@@ -199,6 +207,8 @@ export class ActionListSession {
   thingName = ''
   /** Who says the thing's own words, where it has some. */
   thingSpeaker: LocalizedText | undefined
+  /** A person says the words that name nobody; `null` for a thing, a routine and an item. */
+  person: Named | null = null
   private readonly _root: ActionData[] = []
   private readonly _members = new Set<ActionListMember>()
 
@@ -234,6 +244,11 @@ export class ActionListSession {
   /** Who speaks in a new text at `path`. */
   speakerAt(path: ActionPath): LocalizedText | undefined {
     return speakerAt(this._root, path) ?? this.thingSpeaker
+  }
+
+  /** Whom the game names over a text without a speaker (`ownSpeaker` in the engine). */
+  ownSpeaker(languages: TextLanguages): LocalizedText | undefined {
+    return this.thingSpeaker ?? (this.person ? nameText(this.person, languages) : undefined)
   }
 
   /** Whether a page at `path` still has something to show. */

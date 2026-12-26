@@ -49,6 +49,8 @@ export interface TilesDetailActions {
   setCollision(preset: string): void
   /** One Wall-brush stroke: the same preset on every tile it crossed. */
   setCollisions(tileIds: number[], preset: string): void
+  /** One walks over these tiles, or no longer; `null` is the selected one. */
+  setBridges(tileIds: number[] | null, on: boolean): void
   setSurface(surface: string | null): void
   /** Take the tiles of one stroke into the collection that gets a word, or out of it. */
   collectTiles(tileIds: number[]): void
@@ -110,6 +112,7 @@ export class TilesDetailPane extends Adw.Bin {
   declare _edit_button: Gtk.Button
 
   private _actions: TilesDetailActions | null = null
+  private _bridges: ReadonlySet<number> = new Set()
   private _inspectorCollapsed = false
   private signals = new SignalScope()
 
@@ -173,6 +176,7 @@ export class TilesDetailPane extends Adw.Bin {
         selectTile: (tileId) => this._actions?.selectTile(tileId),
         clearTileSelection: () => this._actions?.clearTileSelection(),
         setCollision: (preset) => this._actions?.setCollision(preset),
+        setBridge: (on) => this._actions?.setBridges(null, on),
         setSurface: (surface) => this._actions?.setSurface(surface),
         setWords: (text, shown) => this._actions?.setWords(text, shown),
         nextCollection: () => this._actions?.nextCollection(),
@@ -191,6 +195,8 @@ export class TilesDetailPane extends Adw.Bin {
     this.signals.connect(this._palette, 'tiles-painted', (_p: TilePalette, tileIds: number[]) => {
       const preset = this._brushPreset()
       if (this._isCollecting) this._actions?.collectTiles(tileIds)
+      // Like the collecting: a stroke that starts on a bridge takes away.
+      else if (this._isBridging) this._actions?.setBridges(tileIds, !this._bridges.has(tileIds[0]))
       else if (preset) this._actions?.setCollisions(tileIds, preset)
     })
     // The group's state survives an unmap; re-apply it so the palette
@@ -345,6 +351,16 @@ export class TilesDetailPane extends Adw.Bin {
     return this._brush_group.get_active_name() === 'words'
   }
 
+  private get _isBridging(): boolean {
+    return this._brush_group.get_active_name() === 'bridge'
+  }
+
+  /** Which tiles of the shown sheet one walks over. They are marked while that brush is in hand. */
+  setBridges(tileIds: readonly number[]): void {
+    this._bridges = new Set(tileIds)
+    if (this._isBridging) this._palette.markTiles(tileIds)
+  }
+
   /** The preset the Wall brush writes, or `null` while it is a picker. */
   private _brushPreset(): string | null {
     const name = this._brush_group.get_active_name()
@@ -358,9 +374,10 @@ export class TilesDetailPane extends Adw.Bin {
    * about seeing them.
    */
   private _applyBrushMode(): void {
-    const painting = this._brushPreset() !== null
+    const painting = this._brushPreset() !== null || this._isBridging
     if (!this._isCollecting && this._palette.paintMode) this._palette.markTiles([])
     this._palette.paintMode = painting || this._isCollecting
+    if (this._isBridging) this._palette.markTiles([...this._bridges])
     this._actions?.setCollecting(this._isCollecting)
     if (painting && !this._walls_toggle.get_active()) this._walls_toggle.activate()
   }

@@ -40,6 +40,7 @@ import { ProjectStore, type ProjectStoreNotice, type ProjectSyncSession } from '
 import type { ProjectStoreIo } from './project-store-persistence.ts'
 
 const IO = {
+  pathInFolder: (folder: string, path: string) => folder + path,
   writeText: () => true,
   exists: () => false,
   readInFolder: () => null,

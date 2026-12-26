@@ -46,7 +46,11 @@ function newGame(spriteSetIds = ['roguelike']): GameProjectData {
 
 function makeStore(data: GameProjectData) {
   const sent: ProjectOp[] = []
-  const store = new ProjectStore({ writeText: () => true, exists: () => false } as unknown as ProjectStoreIo)
+  const store = new ProjectStore({
+    writeText: () => true,
+    pathInFolder: (folder: string, path: string) => folder + path,
+    exists: () => false,
+  } as unknown as ProjectStoreIo)
   store.setProject({
     resource: { path: '/tmp/new-thing-spec/game-project.json', data, spriteSets: new Map(), maps: new Map() },
   } as unknown as LoadedProject)

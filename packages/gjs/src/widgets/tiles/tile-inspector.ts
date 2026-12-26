@@ -23,6 +23,8 @@ import Template from './tile-inspector.blp'
  */
 export interface TileInspectorSignals extends Adw.Bin.SignalSignatures {
   'collision-changed': (preset: string) => void
+  /** One walks over the shown tile, whatever lies below, or no longer. */
+  'bridge-changed': (on: boolean) => void
   'surface-changed': (surface: string) => void
   /** Somebody wrote what the shown tiles are, words with commas, where `shown` stood before. */
   'words-changed': (text: string, shown: string) => void
@@ -70,6 +72,7 @@ export class TileInspector extends Adw.Bin {
   declare _collision_corners: Adw.ToggleGroup
   declare _custom_hint: Gtk.Label
   declare _shape_button: Gtk.Button
+  declare _bridge_row: Adw.SwitchRow
   declare _surface_row: Adw.ComboRow
 
   private _sprite: SpriteDataSet | null = null
@@ -104,10 +107,12 @@ export class TileInspector extends Adw.Bin {
           'collision_corners',
           'custom_hint',
           'shape_button',
+          'bridge_row',
           'surface_row',
         ],
         Signals: {
           'collision-changed': { param_types: [GObject.TYPE_STRING] },
+          'bridge-changed': { param_types: [GObject.TYPE_BOOLEAN] },
           'surface-changed': { param_types: [GObject.TYPE_STRING] },
           'words-changed': { param_types: [GObject.TYPE_STRING, GObject.TYPE_STRING] },
           'collected-named': {},
@@ -206,6 +211,9 @@ export class TileInspector extends Adw.Bin {
       if (this._isCollecting && this._words_row.get_text()) this.emit('collected-named')
     })
     this._signals.connect(this._done_button, 'clicked', () => this.emit('collecting-done'))
+    this._signals.connect(this._bridge_row, 'notify::active', () => {
+      if (!this._silentUpdate && this._sprite) this.emit('bridge-changed', this._bridge_row.get_active())
+    })
     this._signals.connect(this._surface_row, 'notify::selected', () => {
       if (this._silentUpdate || !this._sprite) return
       const key = SURFACE_KEYS[this._surface_row.get_selected()] ?? null
@@ -312,6 +320,8 @@ export class TileInspector extends Adw.Bin {
     this._tileSize = tileSize ?? FALLBACK_TILE_SIZE
     this._silentUpdate = true
     try {
+      this._bridge_row.set_active(sprite?.tileProperties?.carries === true)
+      this._bridge_row.set_sensitive(sprite !== null)
       if (sprite) {
         this._preview.set_paintable(paintable)
         const name = sprite.name ?? _('Tile %d').replace('%d', String(sprite.id))

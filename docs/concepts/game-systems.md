@@ -203,7 +203,7 @@ A moving actor has one writer at a time: the system that sets its velocity, its 
 
 - **People and routes** ask before they claim a tile.
 - **Enemies and pushed things** move by pixels (`PlacedStepper`, `services/placed-stepper.ts`). `MotionSystem` moves them first; the owner's update then takes back what went into a closed tile, each axis on its own, before anything is drawn. So a step, a late frame and any number of pushes obey one rule. What is checked is a box of ¾ of a tile around the point they stand on, whatever the size of the picture.
-- **A bridge opens what lies below it.** A picture with `TileProperties.carries` is walked on instead of whatever is painted under it, in its own layer, a lower one or a lower plane (`fromBridgeUp`, `resource/tile-collision.ts`). Everything else is a union: one solid picture closes the tile, and a flower on the water opens nothing. What is painted above the bridge still counts, and on the plane over the hero the mark says nothing, because one walks under that. In the starter's sheet the piers, stairs, ladders, open doors and open gates carry.
+- **A bridge opens what lies below it.** A picture with `TileProperties.carries` is walked on instead of whatever is painted under it, in its own layer, a lower one or a lower plane (`fromBridgeUp`, `resource/tile-collision.ts`). Everything else is a union: one solid picture closes the tile, and a flower on the water opens nothing. What is painted above the bridge still counts, and on the plane over the hero the mark says nothing, because one walks under that. In the starter's sheet the piers, stairs, ladders, open doors and open gates carry. Any tile becomes one in Library › Graphics: with the switch "This is a bridge" below "Can the hero walk here?", or several at once with the bridge brush (`ProjectStore.setTileBridges`). A whole wall becomes free by that, and a tile made a whole wall is no bridge any more. A game made before has a copy of the sheet with walls there. The Checkup says so and mends it on a press, if the picture is one the app came with, no tile of the sheet carries yet and such a wall is painted on a map; tiles somebody changed stay (`services/old-bridges.ts` in the maker).
 - **The tile a thing holds moves with it** (`NPC_TILE_CHANGED`), with one exception: an enemy takes no tile a hero has a foot on, or the hero would stand in a wall. Until the hero steps off, it holds none (`HostileRuntimeComponent.yields`): the tile it came from would stay closed behind it, and with a chest or the edge of the map on the other sides the hero could not get away from it.
 
 **A move route is the claim itself.** `startMoveRoute(scene, actor, steps, { throughWalls })` (`services/move-route.ts`) attaches `MoveRouteComponent`, and taking it off gives the actor back. The steps are `MoveStep` (`types/data/move-route.ts`): walk 1 to 20 tiles, face a direction, pause. The component has no `ComponentSpec`, so it is never saved and never sent. The authored way to start one is the [`move-route`](action-sequencer.md#move-route) action.
@@ -418,8 +418,8 @@ touched by hand is theirs from then on.
 
 The template enemy is made for a first fight: one heart of damage, two and a half seconds between two hits
 (the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). Three hearts so last five seconds for a hero who
-does nothing. Enemies take turns: each counts its interval from the last touch of any of them (`CombatSessionComponent.heroTouchedAtMs`),
-so two beside the hero hurt no faster than one. `invulnerable` alone does not do that, its grace is over after 0.8 seconds. A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
+does nothing. Enemies take turns: after a touch nobody hurts the hero for the interval of the one that did (`CombatSessionComponent.safeUntilMs`),
+so two beside the hero hurt no faster than one. The 0.8 seconds after a text are the same rule, and the longer of the two counts. `invulnerable` alone does not do that, its grace is over after 0.8 seconds. A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
 distance, but still in front of the hero, where it is seen and where a swing reaches it. One that stands is a wall and
 holds the hero further off than that, so there it is enough to be against its tile (`isHeroAgainstTile`).
 
@@ -432,6 +432,8 @@ person who becomes an enemy can be beaten like a new one, in one step with one U
 - **Who walks a round goes on walking it** (`patrol`) and hurts by touch. Everybody else begins to chase the hero.
 - **A chaser is not talked to.** `hostile` marks one with `WontTalkComponent` and `triggerAt` gives the action button nothing there, so there is no "Talk" on somebody who
   comes to hurt the hero, and their words say so in the editor. One who stands or walks a round still talks.
+- **Nobody hits while the player reads**, answers, shops, looks at a menu or watches a scene, nor for 0.8 seconds after it; a chaser waits where it is
+  ([`action-sequencer.md`](action-sequencer.md)).
 - **Older games** may have an enemy that lacks these parts. The Checkup names it and gives it what is missing
   (`services/half-enemies.ts` in the maker). One that is an enemy on its map only is named with the way to it.
 

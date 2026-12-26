@@ -16,6 +16,7 @@ import { TileTransformComponent } from '../components/tile-transform.component.t
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint } from '../services/actor-tile.ts'
 import { standFigure, walkFigure } from '../services/figure-picture.ts'
+import { isPlayerBusy } from '../services/player-busy.ts'
 import { rememberHome } from '../services/home-tile.ts'
 import { PlacedStepper } from '../services/placed-stepper.ts'
 import { keepsAshore } from '../services/tile-entry.ts'
@@ -44,6 +45,8 @@ const HOME_ARRIVE_TILES = 0.1
 const GIVE_UP_MS = 2000
 /** What counts as closer, in tiles. Every enemy that walks at all does this much in time. */
 const CLOSER_TILES = 0.25
+/** So long after a talk or a scene nobody hits: the hero can step away from who has come near meanwhile. */
+export const SAFE_AFTER_MS = 800
 /**
  * Speed along a wall per px that is left to go, in 1/s. It slows down over the
  * last few px, so that a late frame cannot make it swing around the spot.
@@ -73,6 +76,9 @@ const SLIDE_PER_SEC = 8
  * {@link GIVE_UP_MS}, a chaser goes home until the hero moves on, and a patrol
  * goes for its next waypoint.
  *
+ * While the player reads, answers or watches a scene they cannot step away: then
+ * nobody hurts the hero, and a chaser stays where it is ({@link SAFE_AFTER_MS}).
+ *
  * The position is checked where the frame begins, after `MotionSystem` has
  * moved everybody, so a knockback is held by the same walls.
  *
@@ -80,11 +86,11 @@ const SLIDE_PER_SEC = 8
  * be inert while the map is being edited, or placing one would start a
  * fight in the editor.
  *
- * **Enemies take turns.** Each waits its `attackEveryMs` from the last touch that
- * hurt the hero, whoever that was: two of them take no more hearts than one.
+ * **Enemies take turns.** After a touch nobody hurts the hero for the
+ * `attackEveryMs` of the one that did: two of them take no more hearts than one.
  *
  * Stateless — the patrol cursor and the last position live on each hostile's
- * {@link HostileRuntimeComponent}, the clock and the last touch on the session.
+ * {@link HostileRuntimeComponent}, the clock and how long the hero is safe on the session.
  */
 export class HostileAiSystem extends System {
   public readonly systemType = SystemType.Update
@@ -138,6 +144,8 @@ export class HostileAiSystem extends System {
     if (player) actorFoot(player, this.playerFeet)
     const session = combatSession(scene)
     const { nowMs } = session
+    const isBusy = isPlayerBusy(scene)
+    if (isBusy) keepSafe(session, SAFE_AFTER_MS)
     const tileWidth = this.stepper.measure().width
 
     for (const entity of this.hostileQuery.entities) {
@@ -151,7 +159,7 @@ export class HostileAiSystem extends System {
         const { x, y } = runtime.last
         this.stand(actor, hostile, runtime, player !== null)
         this.look(actor, runtime, runtime.last.x - x, runtime.last.y - y, elapsedMs)
-        this.steer(actor, hostile, runtime, player !== null, nowMs)
+        this.steer(actor, hostile, runtime, player !== null, isBusy, nowMs)
       }
       if (player) this.tryContactHit(actor, hostile, runtime, player, session, tileWidth)
     }
@@ -219,11 +227,17 @@ export class HostileAiSystem extends System {
     hostile: HostileComponent,
     runtime: HostileRuntimeComponent,
     hasPlayer: boolean,
+    isBusy: boolean,
     nowMs: number,
   ): void {
     actor.vel.x = 0
     actor.vel.y = 0
     if (hostile.behaviour === 'stationary') return
+    if (isBusy && hostile.behaviour === 'chase') {
+      // Standing still now does not count as not getting there.
+      if (!runtime.goesHome) runtime.closerAtMs = nowMs
+      return
+    }
     const goal =
       hostile.behaviour === 'patrol'
         ? this.nextWaypoint(actor, runtime, nowMs)
@@ -341,14 +355,19 @@ export class HostileAiSystem extends System {
     // presence-as-data rule a swing obeys, read from the other side.
     if (!player.get(HurtboxComponent)) return
     const { nowMs } = session
-    if (nowMs < session.heroTouchedAtMs + hostile.attackEveryMs) return
+    if (nowMs < session.safeUntilMs) return
     if (!this.touches(actor, runtime, tileWidth)) return
     if (isInvulnerable(player, nowMs)) return
 
-    session.heroTouchedAtMs = nowMs
+    keepSafe(session, hostile.attackEveryMs)
     const amount = hostile.contactDamage + (actor.get(StatsComponent)?.attack ?? 0)
     this.events.emit(EngineEvent.DAMAGE_DEALT, { targetId: player.id, amount, sourceId: actor.id })
   }
+}
+
+/** Nobody hurts the hero for `ms` from now. What is left of a longer time stays. */
+function keepSafe(session: CombatSessionComponent, ms: number): void {
+  session.safeUntilMs = Math.max(session.safeUntilMs, session.nowMs + ms)
 }
 
 /** Pixel distance between two foot points. */

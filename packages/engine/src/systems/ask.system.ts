@@ -67,7 +67,7 @@ export class AskSystem extends System {
     void loadPixelFont()
     this.subscriptions.add(
       whenRunIsOver(scene, () => this.teardown(scene)),
-      this.events.on(EngineEvent.ASK_REQUESTED, (p) => this.open(p.prompt, p.options, p.cancelId)),
+      this.events.on(EngineEvent.ASK_REQUESTED, (p) => this.open(p)),
       this.events.on(EngineEvent.ASK_LEAVE_REQUESTED, () => this.leave(scene)),
       this.events.on(EngineEvent.POINTER_TAP, ({ screenPos }) => {
         const res = resources.get(scene)
@@ -155,7 +155,7 @@ export class AskSystem extends System {
     this.events.emit(EngineEvent.ASK_ANSWERED, { optionId })
   }
 
-  private open(prompt: string, options: { id: string; label: string }[], cancelId: string | undefined): void {
+  private open({ prompt, options, cancelId, speaker }: EngineEventMap[EngineEvent.ASK_REQUESTED]): void {
     const scene = this.scene
     if (!scene) return
     this.teardown(scene)
@@ -181,7 +181,7 @@ export class AskSystem extends System {
       drawn: null,
       tap: null,
     })
-    this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: prompt, hold: true })
+    this.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: prompt, speaker, hold: true })
   }
 
   /** Lay the rows out for the current surface and rasterise each look once. */

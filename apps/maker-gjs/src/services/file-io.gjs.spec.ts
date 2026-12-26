@@ -8,6 +8,7 @@ import { pngSize } from '@pixelrpg/engine'
 
 import { addFileInFolder, pathInFolder, readFileInFolder } from './file-io.ts'
 import { asPng } from './png-file.ts'
+import { DEFAULT_PROJECT_STORE_IO, deleteMapFile, mapPaths, writeMapData } from './project-store-persistence.ts'
 
 const join = (...parts: string[]) => GLib.build_filenamev(parts)
 const bytes = (text: string) => new TextEncoder().encode(text)
@@ -63,6 +64,33 @@ export default async () => {
         for (const path of paths) expect(readFileInFolder(game, path, 100)).toBeNull()
         expect(readFileInFolder(game, 'sounds/own.ogg', 2)).toBeNull()
         expect(pathInFolder(game, 'away/new.ogg')).toBeNull()
+      })
+
+      await it('of a map is neither written nor deleted behind a link, or as no map', async () => {
+        const { root, game } = folders()
+        const project = join(game, 'game-project.json')
+        put(project, 'the game')
+        put(join(root, 'private.json'), 'private')
+        link(join(game, 'link.json'), join(root, 'private.json'))
+        const map = {
+          formatVersion: 1,
+          id: 'm',
+          name: 'M',
+          tileWidth: 16,
+          tileHeight: 16,
+          columns: 1,
+          rows: 1,
+          layers: [],
+        }
+        const named = ['away/private.json', 'link.json', '../private.json', 'game-project.json', 'sounds/own.ogg']
+        for (const path of named) {
+          const paths = mapPaths(project, 'm', path)
+          expect(writeMapData(DEFAULT_PROJECT_STORE_IO, project, paths.file, map as never)).toBe(false)
+          deleteMapFile(DEFAULT_PROJECT_STORE_IO, paths)
+        }
+        expect(readFileInFolder(root, 'private.json', 100)).toStrictEqual(bytes('private'))
+        expect(readFileInFolder(game, 'game-project.json', 100)).toStrictEqual(bytes('the game'))
+        expect(readFileInFolder(game, 'sounds/own.ogg', 100)).toStrictEqual(bytes('own'))
       })
 
       await it('is added, but not through a link and never over another one', async () => {
