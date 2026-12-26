@@ -23,7 +23,7 @@ import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerActorComponent } from '../components/player-actor.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
-import { isBlocking } from '../entity/opens-the-way.ts'
+import { isBlocking, opensTheWay } from '../entity/opens-the-way.ts'
 import { BUILT_IN_COMPONENT_SPECS } from '../entity/registry.ts'
 import { applyOverlay, effectiveComponents, matchState, type OverlayContext } from '../entity/state-overlay.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -42,7 +42,7 @@ import { SubscriptionScope } from '../utils/subscription-scope.ts'
 type StatesQuery = Query<typeof EntityStatesComponent>
 type HeroQuery = Query<typeof PlayerActorComponent>
 
-/** `seenRevision` of a thing that is looked at again in the next frame. */
+/** `seenRevision` of a thing nobody has looked at yet, or that is looked at again in the next frame. */
 const UNSEEN = -1
 
 /**
@@ -159,12 +159,24 @@ export class StateSystem extends System {
     const view = conditionStateFor(world, entity.get(PlacementIdComponent)?.id ?? null, this.held)
     const nextId = matchState(states.states, view)?.id ?? null
     this.resolutions++
+    const isNews = states.seenRevision !== UNSEEN
     states.seenRevision = revision
     if (nextId === states.activeStateId) return
 
     const isShutting = !isBlocking(partsOf(states, states.activeStateId)) && isBlocking(partsOf(states, nextId))
     if (isShutting && this.isSomebodyIn(entity)) states.seenRevision = UNSEEN
-    else this.turnInto(entity, states, nextId)
+    else {
+      if (isNews) this.tellOpened(entity, states, nextId)
+      this.turnInto(entity, states, nextId)
+    }
+  }
+
+  private tellOpened(entity: Entity, states: EntityStatesComponent, nextId: string | null): void {
+    const at = entity.get(TileTransformComponent)
+    if (!at || !opensTheWay(states.baseComponents, states.states)) return
+    if (!isBlocking(partsOf(states, states.activeStateId)) || isBlocking(partsOf(states, nextId))) return
+    const { width, height } = this.tileSize()
+    this.events?.emit(EngineEvent.WAY_OPENED, { x: (at.tileX + 0.5) * width, y: (at.tileY + 0.5) * height })
   }
 
   private turnInto(entity: Entity, states: EntityStatesComponent, nextId: string | null): void {

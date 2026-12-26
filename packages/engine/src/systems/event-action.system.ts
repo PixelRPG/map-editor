@@ -125,6 +125,9 @@ const NO_ACTIONS: readonly ActionData[] = []
  */
 export const MAX_STEPS_PER_TICK = 256
 
+/** So long another mood is on the screen before the game may end: it comes in half of that. */
+const MOOD_SEEN_MS = 1200
+
 /**
  * How much of the scene one skipped frame passes over: a frame at 60 fps,
  * so a skipped walk decides each tile when a played one would.
@@ -195,6 +198,8 @@ export class EventActionSystem extends System {
   private routes: Query<typeof MoveRouteComponent> | null = null
   /** Frames the current tick has skipped so far. */
   private skippedFrames = 0
+  /** How long ago a list gave the map another mood. */
+  private moodAgeMs = Number.POSITIVE_INFINITY
   /** A trigger fired; what it did to the world is only finished when the tick is. */
   private triggered = false
   private scene: Scene | null = null
@@ -307,6 +312,7 @@ export class EventActionSystem extends System {
   }
 
   public onUpdate(elapsed: number): void {
+    this.moodAgeMs += elapsed
     const runs = this.runs
     if (!runs || runs.entities.length === 0) return
     // A finishing run removes itself from the query mid-loop.
@@ -697,6 +703,7 @@ export class EventActionSystem extends System {
           return this.skip(run, `the mood "${action.mood as string}"`, 'this version does not know it')
         }
         this.events.emit(EngineEvent.MOOD_CHANGE_REQUESTED, { mood: action.mood })
+        this.moodAgeMs = 0
         return DONE
       case 'wait':
         if (action.ms <= 0) return DONE
@@ -752,6 +759,12 @@ export class EventActionSystem extends System {
         // routine it sits in.
         return END
       case 'end-game': {
+        const ms = MOOD_SEEN_MS - this.moodAgeMs
+        if (ms > 0) {
+          // The night before the end would never be seen under the black. Once: a skip passes the wait over.
+          this.moodAgeMs = Number.POSITIVE_INFINITY
+          return { kind: 'enter', actions: [{ id: `${action.id}-mood`, type: 'wait', ms }, action] }
+        }
         this.events.emit(EngineEvent.ENDING_REACHED, { text: this.inPlayedLanguage(action.text) })
         return END
       }

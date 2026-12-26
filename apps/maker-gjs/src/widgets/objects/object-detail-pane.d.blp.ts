@@ -33,6 +33,7 @@ export declare const InternalChildren: [
   "name_row",
   "cast_row",
   "behaviour_choice",
+  "level_choice",
   "editor",
 ];
 
@@ -48,5 +49,6 @@ export interface Children {
   _name_row: Adw.EntryRow;
   _cast_row: Adw.SwitchRow;
   _behaviour_choice: GObject.Object;
+  _level_choice: GObject.Object;
   _editor: GObject.Object;
 }

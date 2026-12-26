@@ -198,7 +198,7 @@ export function arrivedPage(place: Exclude<SavePlace, SavePlace.Saved>): MenuPag
     { id: 'told', label: ARRIVED_ELSEWHERE[place], kind: 'text' },
     { id: CONTINUE_ROW, label: MENU_WORDS.continue },
   ]
-  return { id: ARRIVED_PAGE, rows, cancel: CONTINUE_ROW, cursor: 1 }
+  return { id: ARRIVED_PAGE, rows, cancel: CONTINUE_ROW, cursor: 1, comesByItself: true }
 }
 
 function question(id: string, title: LocalizedText, choices: readonly MenuRow[], back: LocalizedText): MenuPage {

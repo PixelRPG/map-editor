@@ -57,6 +57,8 @@ export interface MenuPage {
    * on screen. Until then they show the next rows.
    */
   readonly onward?: string
+  /** Nobody asked for it, so the player's hands are still in the game: at first it hears nothing at all. */
+  readonly comesByItself?: true
   /** Index of the row a confirm picks; the one field that changes while the page is open. */
   cursor: number
 }

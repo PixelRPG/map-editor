@@ -291,6 +291,31 @@ export default async () => {
       })
     })
 
+    await it('asks before it begins anew over what is saved, and says yes to nobody in a hurry', async () => {
+      const game = await played({ opened: true, saved: ['auto'] })
+      await end(game, async () => {
+        await game.pick('new-game')
+        expect([game.over(), game.page().id, game.rows()]).toStrictEqual([
+          true,
+          'begin-anew',
+          ['told', 'new-game', 'back'],
+        ])
+        expect(game.page().rows[game.page().cursor].id).toBe('back')
+        await game.pick('back')
+        expect(game.rows()).toStrictEqual(['told', 'continue-game', 'new-game', 'to-title'])
+        await game.pick('new-game')
+        await game.pick('new-game')
+        game.frame(8)
+        expect([game.mapId(), game.hp(), game.over(), game.menu()]).toStrictEqual(['room', 3, false, null])
+      })
+      // Three saves of their own stay: nothing to warn of, and still a question.
+      const kept = await played({ opened: true, saved: ['1'] })
+      await end(kept, async () => {
+        await kept.pick('new-game')
+        expect(kept.rows()).toStrictEqual(['new-game', 'back'])
+      })
+    })
+
     await it('begins anew where the test run began, with the saves still there', async () => {
       const game = await played()
       await game.engine.loadMap('cave', { keepRuntimeMode: true })
@@ -298,6 +323,7 @@ export default async () => {
       await settled()
       await end(game, async () => {
         expect(game.rows()).toStrictEqual(['told', 'continue-game', 'try-again'])
+        await game.pick('try-again')
         await game.pick('try-again')
         game.frame(8)
         expect([game.mapId(), game.hp(), game.counted(), game.over(), game.menu()]).toStrictEqual([

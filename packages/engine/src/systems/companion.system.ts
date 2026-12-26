@@ -8,6 +8,7 @@ import {
   SystemType,
   type World,
 } from 'excalibur'
+import { CollisionComponent } from '../components/collision.component.ts'
 import { CompanionComponent } from '../components/companion.component.ts'
 import { GameSaveStateComponent, heldViewOf } from '../components/game-save-state.component.ts'
 import { GroundEffectComponent } from '../components/ground-effect.component.ts'
@@ -39,10 +40,13 @@ import {
   MAX_FRIENDS,
 } from '../services/friend-line.ts'
 import { rememberHome } from '../services/home-tile.ts'
+import { isTileOpen, isWaterToSwim } from '../services/tile-entry.ts'
+import { adjacentTile } from '../services/trigger-at.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { isHeroOf } from '../services/save-snapshot.ts'
 import {
   type EntityDefinition,
+  type Facing,
   type LocalizedText,
   nameText,
   type ProjectLanguages,
@@ -59,6 +63,14 @@ const STAND_AFTER_MS = 80
 /** With tiles to catch up on it walks up to twice as fast as the hero. */
 const HURRY_PER_TILE = 0.5
 const HURRY_TILES = 2
+
+/** The sides of a hero by where they look, without the one ahead. */
+const BESIDE: Readonly<Record<Facing, readonly Facing[]>> = {
+  down: ['up', 'left', 'right'],
+  up: ['down', 'left', 'right'],
+  left: ['right', 'up', 'down'],
+  right: ['left', 'up', 'down'],
+}
 
 /** What the system needs; the runtime context of a game system has it all. */
 export interface CompanionWorld {
@@ -86,8 +98,8 @@ type Goodbye = Pick<EngineEventMap[EngineEvent.FRIEND_LEAVE_REQUESTED], 'entityI
  *
  * **Whatever moves the hero**, a friend follows the tiles they were on: their
  * own steps, a scene, a push. Where nobody stepped (a run begins, a door, a
- * loaded save: `PLAYER_ARRIVED`) all are put on the hero's tile, behind them, and
- * come into view one after the other as the hero walks.
+ * loaded save: `PLAYER_ARRIVED`) they are put around the hero, one step off, and
+ * whoever finds no room there on the hero's tile, behind them.
  *
  * **It has one body, wherever it is.** On every map, its own included, it is
  * built here on arrival; `MapScene` leaves its place at home empty. So its
@@ -178,14 +190,33 @@ export class CompanionSystem extends System {
     )
     if (this.line().length > 0) return
     const facing = this.hero()?.get(PlayerActorComponent)?.facing
+    const beside = this.roomBeside(scene, tile, facing)
     known.slice(0, MAX_FRIENDS).forEach((one, place) => {
-      const friend = this.build(scene, one, tile)
+      const friend = this.build(scene, one, beside[place] ?? tile)
       const state = friend.get(CompanionComponent)
       if (state) state.place = place
       if (facing) turnFigure(friend, this.game.mapResource, facing)
       scene.add(friend)
       this.game.events.emit(EngineEvent.NPC_TILE_CHANGED, { entityId: friend.id })
     })
+  }
+
+  /**
+   * Where friends can stand around a hero who has just arrived: behind them
+   * first, then at their sides, and not in their way. One step off, so the way
+   * of the line begins on the tile of the hero as ever.
+   */
+  private roomBeside(scene: Scene, { tileX, tileY }: TileCoord, facing: Facing = 'down'): TileCoord[] {
+    const { mapResource } = this.game
+    const things = scene.world.entities.filter(
+      (entity) => entity.has(TriggerComponent) || entity.has(CollisionComponent),
+    )
+    const isTaken = (tile: TileCoord) =>
+      things.some((thing) => isSameTile(thing.get(TileTransformComponent) ?? undefined, tile))
+    return BESIDE[facing]
+      .map((side) => adjacentTile(tileX, tileY, side))
+      .filter((at) => isTileOpen(mapResource, at.tileX, at.tileY) && !isTaken(at))
+      .filter((at) => !isWaterToSwim(mapResource, at.tileX, at.tileY))
   }
 
   private build(scene: Scene, { home, placement, definition }: KnownFriend, { tileX, tileY }: TileCoord): Actor {

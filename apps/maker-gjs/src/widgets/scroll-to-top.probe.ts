@@ -23,6 +23,7 @@ export function atTop(): boolean[] {
       canBeCast: false,
       isCast: false,
       behaviour: null,
+      level: null,
       refOptions: {},
     } as unknown as Parameters<ObjectDetailPane['showObject']>[0])
   show('chest')

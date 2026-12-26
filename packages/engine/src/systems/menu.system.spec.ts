@@ -27,7 +27,7 @@ import { resolveUiSkin } from '../services/ui-skin.ts'
 import { EngineEvent, type EngineEventMap, type MenuPage } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { InputSystem } from './input.system.ts'
-import { MenuSystem, PAGE_SETTLE_MS } from './menu.system.ts'
+import { MenuSystem, PAGE_SETTLE_MS, UNASKED_SETTLE_MS } from './menu.system.ts'
 
 /** The pages need a canvas; the Node leg has none, so it skips. */
 const DOM_AVAILABLE = typeof document !== 'undefined'
@@ -111,6 +111,7 @@ async function game() {
     send,
     pointers,
     clock,
+    keys,
     cursor: () => topMenuPage(SessionState.get(scene, MenuStateComponent)!).cursor,
     /** The rows on screen. */
     visible: () =>
@@ -508,6 +509,31 @@ export default async () => {
       g.frame()
       tap()
       expect(picked().length).toBe(3)
+    })
+
+    await it('and no key either, where the page came by itself in the middle of a fight', async () => {
+      const g = await game()
+      g.clock.step = 0
+      openMenu(g.scene, page('a', 4, { comesByItself: true }))
+      g.frame()
+      const picked = () => g.heard.filter((line) => line.startsWith('picked'))
+      for (const key of [Keys.Down, Keys.Space, Keys.Enter]) g.tap(key)
+      g.keys.add(Keys.Down)
+      g.frame()
+      g.clock.now += UNASKED_SETTLE_MS
+      g.frame(3)
+      // Still down from before: it has to come up first.
+      expect([g.cursor(), picked()]).toStrictEqual([0, []])
+      g.keys.clear()
+      g.frame()
+      g.tap(Keys.Down)
+      g.tap(Keys.Space)
+      expect([g.cursor(), picked()]).toStrictEqual([1, ['picked a/r1']])
+      // A page the player opened from there is one they asked for.
+      pushMenuPage(g.scene, page('b', 4))
+      g.frame()
+      g.tap(Keys.Enter)
+      expect(picked()).toStrictEqual(['picked a/r1', 'picked b/r0'])
     })
 
     await it('reaches the whole width of a row', async () => {

@@ -1,4 +1,5 @@
 import { withAbility } from '../../entity/abilities.ts'
+import { withEnemyLevel } from '../../entity/enemy-level.ts'
 import { hostileSpec } from '../../entity/specs/hostile.ts'
 import { hurtboxSpec } from '../../entity/specs/hurtbox.ts'
 import { invulnerableSpec } from '../../entity/specs/invulnerable.ts'
@@ -63,16 +64,20 @@ export const combatActionGameSystem: GameSystemSpec = {
       label: N_('Enemy'),
       icon: 'face-angry-symbolic',
       description: N_('A creature that chases the hero and hurts on contact.'),
-      components: [
-        { type: 'visual', spriteSetId: '', spriteId: 0 },
-        { type: 'movement', tilesPerSec: 2 },
-        // What the ability "Enemy" makes of anybody.
-        ...withAbility([], hostileSpec, { hostile: hostileSpec, hurtbox: hurtboxSpec, stats: statsSpec }),
-        { type: 'collision' },
-        // Waiting to be filled: "When… › It is defeated".
-        { type: 'trigger', on: 'defeated' },
-        { type: 'actions', actions: [] },
-      ],
+      // It may be somebody's first fight.
+      components: withEnemyLevel(
+        [
+          { type: 'visual', spriteSetId: '', spriteId: 0 },
+          { type: 'movement' },
+          // What the ability "Enemy" makes of anybody.
+          ...withAbility([], hostileSpec, { hostile: hostileSpec, hurtbox: hurtboxSpec, stats: statsSpec }),
+          { type: 'collision' },
+          // Waiting to be filled: "When… › It is defeated".
+          { type: 'trigger', on: 'defeated' },
+          { type: 'actions', actions: [] },
+        ],
+        'easy',
+      ),
     },
     {
       id: 'weapon',

@@ -73,6 +73,7 @@ export enum EngineEvent {
   GOLD_CHANGE_REQUESTED = 'gold-change-requested',
   HEAL_REQUESTED = 'heal-requested',
   INVENTORY_CHANGED = 'inventory-changed',
+  WAY_OPENED = 'way-opened',
   GOLD_CHANGED = 'gold-changed',
   EQUIP_REQUESTED = 'equip-requested',
   UNEQUIP_REQUESTED = 'unequip-requested',
@@ -495,6 +496,8 @@ export interface EngineEventMap {
    * holds of the item.
    */
   [EngineEvent.INVENTORY_CHANGED]: { playerId: string; itemId: string; qty: number; total: number }
+  /** `StateSystem` opened a gate during a run. `x` and `y` are the middle of its tile, in world pixels. */
+  [EngineEvent.WAY_OPENED]: { x: number; y: number }
   /** `InventorySystem` changed a player's gold: the signed `amount` that moved and the new `total`. */
   [EngineEvent.GOLD_CHANGED]: { playerId: string; amount: number; total: number }
   /**

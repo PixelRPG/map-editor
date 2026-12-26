@@ -66,6 +66,11 @@ export const MENU_WORDS = {
   /** The two ways on when a game is lost: each says where one goes on. */
   fromLastSave: { en: 'Back to the last save', de: 'Zurück zum letzten Spielstand' },
   fromTheStart: { en: 'Start from the beginning', de: 'Ganz von vorn anfangen' },
+  anewQuestion: { en: 'Really start all over?', de: 'Wirklich ganz von vorn?' },
+  anewLoses: {
+    en: 'What the game has saved by itself is gone then.',
+    de: 'Was das Spiel von selbst gespeichert hat, ist dann weg.',
+  },
   toTitle: { en: 'To the title screen', de: 'Zum Startbildschirm' },
   saveNotOpened: { en: 'This save could not be opened', de: 'Dieser Spielstand ließ sich nicht öffnen' },
   theEnd: { en: 'The End', de: 'Ende' },
@@ -109,6 +114,9 @@ export const TASK_WORDS = {
 export function goldGained(amount: number): LocalizedText {
   return { en: `You got ${amount} gold`, de: `Du hast ${amount} Gold bekommen` }
 }
+
+/** A gate that opened outside the picture. */
+export const WAY_OPENED: LocalizedText = { en: 'Something opened somewhere', de: 'Irgendwo ist etwas aufgegangen' }
 
 export function itemGained(name: string, qty: number): LocalizedText {
   const count = qty > 1 ? `${qty} × ` : ''

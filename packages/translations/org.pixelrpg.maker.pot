@@ -2294,6 +2294,9 @@ msgstr ""
 msgid "Earth dirt ground cave"
 msgstr ""
 
+msgid "Easy"
+msgstr ""
+
 msgid "Edges"
 msgstr ""
 
@@ -2402,6 +2405,9 @@ msgid "Failed to load project"
 msgstr ""
 
 msgid "Fast"
+msgstr ""
+
+msgid "Fast, hits often and has many hearts."
 msgstr ""
 
 msgid "Fence fences"
@@ -2796,6 +2802,9 @@ msgstr ""
 msgid "Hand it over"
 msgstr ""
 
+msgid "Hard"
+msgstr ""
+
 msgid "Has an item"
 msgstr ""
 
@@ -2909,6 +2918,9 @@ msgid "How many pixels wide and high a tile of a new map is."
 msgstr ""
 
 msgid "How much of each corner stays as you painted it"
+msgstr ""
+
+msgid "How strong it is"
 msgstr ""
 
 msgid "How you appear to the people you build a game with"
@@ -5071,6 +5083,9 @@ msgstr ""
 msgid "Quick and close"
 msgstr ""
 
+msgid "Quicker, and has one heart more."
+msgstr ""
+
 msgid "Quit"
 msgstr ""
 
@@ -5558,6 +5573,9 @@ msgid "Slow"
 msgstr ""
 
 msgid "Slow but reaches further"
+msgstr ""
+
+msgid "Slow, and leaves your hero time between two hits. Good for a first fight."
 msgstr ""
 
 msgid "Small"
@@ -6512,6 +6530,9 @@ msgid "This door now leads to “%s”"
 msgstr ""
 
 msgid "This door points at a map the project does not have."
+msgstr ""
+
+msgid "This enemy has numbers of its own. Pick one to change them."
 msgstr ""
 
 msgid "This file does not work here"

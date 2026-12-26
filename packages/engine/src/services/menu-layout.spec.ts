@@ -18,6 +18,7 @@ import {
   menuStep,
   type MenuStep,
   type MenuWords,
+  roomyMenuLayout,
 } from './menu-layout.ts'
 import { pixelAdvance } from './pixel-font.ts'
 import { SKIN_ICON_SIZE } from './skin-sheet.ts'
@@ -54,6 +55,23 @@ const inside = (inner: UiRect, outer: UiRect) =>
 
 export default async () => {
   await describe('menu layout', async () => {
+    await it('makes the words of a page on its own large where the screen has room', async () => {
+      const title: MenuWords = {
+        title: 'Wo ist Pünktchen?',
+        rows: ['Neues Spiel', 'Einstellungen', 'Mitwirkende'].map((label) => ({ label })),
+      }
+      const roomy = (viewport: { width: number; height: number }, ratio: number, words = title) => {
+        const layout = roomyMenuLayout({ viewport, ratio }, words, pixelAdvance)
+        expect(inside(layout.window, { x: 0, y: 0, ...viewport })).toBe(true)
+        return layout.k
+      }
+      expect(SIZES.map((size) => roomy(size, 1))).toStrictEqual([2, 2, 2, 2])
+      expect(roomy({ width: 1080, height: 1920 }, 3)).toBe(5)
+      // Rows that would have to move, or a name that would need a second line.
+      expect(roomy({ width: 360, height: 640 }, 1, long())).toBe(1)
+      expect(roomy({ width: 360, height: 640 }, 1, { ...title, title: 'The long way home to the old mill' })).toBe(1)
+    })
+
     await it('keeps the place of the pictures free of words, on every screen', async () => {
       for (const viewport of SIZES) {
         const words = { ...long(3), rows: [{ label: 'A very long name for a thing in a bag, longer than a line' }] }

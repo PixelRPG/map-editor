@@ -9,6 +9,7 @@ import {
   DialogueStateComponent,
   EventActionsComponent,
   GameOverStateComponent,
+  MenuInputComponent,
   MenuStateComponent,
 } from '../components/index.ts'
 import { DOM_AVAILABLE, hero, open, place } from '../engine/played-project.ts'
@@ -297,6 +298,25 @@ export default async () => {
       expect([game.said()[1], isRunPaused(game.scene()), game.counted()]).toStrictEqual(['Over', true, 0])
     })
 
+    await it('lets a change of mood be seen before it is black', async () => {
+      const game = await played()
+      const shown = () => [game.over(), game.black()]
+      game.start([count, { type: 'change-mood', mood: 'night' }, END])
+      game.frame(40)
+      // 640 ms: the night has come, and nothing is over yet.
+      expect([shown(), game.counted()]).toStrictEqual([[false, 0], 1])
+      game.frame(40)
+      expect(shown()).toStrictEqual([true, 1])
+
+      // One from long before holds nothing up, and a skip waits for nobody.
+      const later = await played()
+      later.start([{ type: 'change-mood', mood: 'night' }])
+      later.frame(90)
+      later.start([END], 'chair')
+      later.frame(2)
+      expect(later.over()).toBe(true)
+    })
+
     await it('is not turned by the press that ended the last text', async () => {
       const game = await played()
       await withTimers(async (pass) => {
@@ -313,6 +333,10 @@ export default async () => {
         await pass(700)
         game.frame(10)
         expect(game.page().id).toBe('ending')
+        const input = SessionState.get(game.scene(), MenuInputComponent)
+        if (input) input.hearsKeysFrom = 0
+        game.frame(2)
+        expect(game.heard).toStrictEqual([])
         game.keys.clear()
         game.frame(2)
         game.keys.add(Keys.Enter)

@@ -113,7 +113,8 @@ export class EndingSystem extends System {
     const news = SessionState.get(scene, GainNewsComponent)
     if (!news) return []
     const isFirstRead = news.shownMs >= NEWS_READ_MS
-    return news.gains.slice(isFirstRead ? 1 : 0).map((gain) => gainWords(gain, this.items, this.languages))
+    const untold = news.gains.slice(isFirstRead ? 1 : 0).filter(({ ways }) => !ways)
+    return untold.map((gain) => gainWords(gain, this.items, this.languages))
   }
 
   private close(): void {
