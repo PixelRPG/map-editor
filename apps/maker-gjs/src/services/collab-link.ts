@@ -9,6 +9,7 @@ import {
   type Engine,
   FILE_PART_KIND,
   FILE_WANTED_KIND,
+  type FileWantedOp,
   heardEdit,
   isCoveredByWatermark,
   isRecordOp,
@@ -55,7 +56,7 @@ import { OutboundOpStamper } from './collab-op-stamper.ts'
 import { UnconfirmedOps } from './collab-own-ops.ts'
 import { waitForPeerConnected } from './collab-peer-connect.ts'
 import { CrossedSheets } from './crossed-sheets.ts'
-import type { ProjectOpContext, SharedRecord } from './project-store-broadcast.ts'
+import type { LastGiver, ProjectOpContext, SharedRecord } from './project-store-broadcast.ts'
 import { SinkBuffer, type Waiting } from './collab-sink-buffer.ts'
 
 const log = scopedLogger('collab-link')
@@ -69,7 +70,7 @@ const MAX_BACKLOG_BYTES = 8 * 1024 * 1024
 const MAX_WAITING_FILES = 200
 /** How long the line stays open for the goodbye. The other side hangs up at once when it has it. */
 const GOODBYE_MS = 500
-/** How long edits that came before the end may still take to go in. */
+/** How long edits and files that came before the end, or are still fetched, may take to go in. */
 const LAST_EDITS_MS = 3_000
 
 /** How a line came to its end: they said so, it broke, or they did not keep up and were let go. */
@@ -81,6 +82,7 @@ export interface CollabLinkOwner {
   readonly isGuest: boolean
   readonly closedMaps: ClosedMaps | null
   readonly projectRecord: SharedRecord | null
+  readonly lastGiver: LastGiver | null
   /** No map is being opened and no stroke drawn. */
   isIdle(): boolean
   digestOf(mapId: string): string | null
@@ -117,6 +119,11 @@ export interface CollabLinkOptions {
   readonly rtcFactory?: ConstructorParameters<typeof PeerSession>[0]['rtcFactory']
   /** How many edits, and how many changes of the project, may wait. */
   readonly maxWaiting: number
+}
+
+/** Asking for a file, or giving one, changes no game. */
+function isFile({ kind }: ProjectOp): boolean {
+  return kind === FILE_WANTED_KIND || kind === FILE_PART_KIND
 }
 
 /** One of the inbound handlers of the project; `from` is the {@link CollabLink.id} it came by. */
@@ -182,8 +189,10 @@ export class CollabLink {
   private controlSeq = 0
   /** The host has all our edits of the project record below this number. */
   private recordSeen = 0
-  /** New maps, sheets and sounds: nobody confirms them, as is done for the edits of a map or the record. */
-  private sentUnconfirmed = false
+  /** Whole maps, sheets and pictures, and removals of them: what went out, what the host said it has, what came in. */
+  private readonly wholes = { sent: 0, seen: 0, came: 0 }
+  /** While we are leaving: gives the other side the files it still asks for. */
+  private giveLast: ((op: FileWantedOp) => void) | null = null
   private hasDrifted = false
   /** Nothing goes in or out any more, though the line may be open for the goodbye. */
   private over = false
@@ -237,10 +246,10 @@ export class CollabLink {
       same: () => this.checked(),
     })
     this.projectCheck = new MapCheck({
-      isIdle: () => owner.projectRecord?.isLoading === false,
+      isIdle: () => owner.projectRecord?.isFetching(id) === false,
       digest: () => owner.projectRecord?.digest(id) ?? null,
       counts: () => owner.projectRecord?.counts(id) ?? { own: 0, peer: 0 },
-      ask: ({ mapId: _, ...check }) => this.sendControl(PROJECT_CHECK_KIND, check),
+      ask: ({ mapId: _, ...check }) => this.sendControl(PROJECT_CHECK_KIND, { ...check, wholes: this.wholes.came }),
       differs: () => this.drifted(true),
       same: () => this.checked(),
     })
@@ -411,17 +420,13 @@ export class CollabLink {
     if (this.over) return
     const built = build({ ...this.stamper.next(), to: this.id })
     const op = built.kind === SPRITESET_REMOVE_KIND ? this.sheets.removing(built) : built
-    // Asking for a file, or giving one, changes no game; edits of the record are confirmed.
-    const isFile = op.kind === FILE_WANTED_KIND || op.kind === FILE_PART_KIND
     const isCounted = isRecordOp(op) || isValueOp(op)
-    if (isFile || (isCounted && this.owner.projectRecord)) this.peer.sendOp(op)
-    else this.sendUnconfirmed(op)
+    if (isFile(op) || (isCounted && this.owner.projectRecord)) this.peer.sendOp(op)
+    else {
+      this.wholes.sent++
+      this.peer.sendOp(op)
+    }
     this.projectEdited(op, true)
-  }
-
-  private sendUnconfirmed(op: Parameters<PeerSession['sendOp']>[0]): void {
-    this.sentUnconfirmed = true
-    this.peer.sendOp(op)
   }
 
   /** In parts: the bytes of a picture are more than one message holds. */
@@ -439,11 +444,13 @@ export class CollabLink {
 
   sendSkinPicture(payload: SkinPicturePayload): void {
     this.sendParts(chunkSkinPicture({ transferId: this.stamper.nextTransferId('w'), payload }))
+    this.uncountedEdit(true)
   }
 
   private sendParts(parts: readonly object[]): void {
     if (this.over) return
-    for (const part of parts) this.sendUnconfirmed(this.stamper.stamp(part))
+    this.wholes.sent++
+    for (const part of parts) this.peer.sendOp(this.stamper.stamp(part))
   }
 
   private sendControl(kind: string, payload: object): void {
@@ -454,7 +461,10 @@ export class CollabLink {
   // ── In ──
 
   private handleInboundOp(op: unknown): void {
-    if (this.over) return
+    if (this.over) {
+      if ((op as { kind?: unknown } | null)?.kind === FILE_WANTED_KIND) this.giveLast?.(op as FileWantedOp)
+      return
+    }
     const { peerId } = (op ?? {}) as { peerId?: unknown }
     if (typeof peerId === 'string' && this.remoteId === null) {
       this.remoteId = peerId
@@ -473,6 +483,7 @@ export class CollabLink {
         const payload = this.spriteSetReassembler.accept(route.op)
         this.uncountedEdit(false)
         if (!payload) return
+        this.wholes.came++
         this.sheets.arrived()
         this.spriteSetAdds.deliver(payload)
         return
@@ -480,15 +491,21 @@ export class CollabLink {
       case 'map-create': {
         const payload = this.mapCreateReassembler.accept(route.op)
         this.uncountedEdit(false)
-        if (payload) this.mapCreates.deliver(payload)
+        if (!payload) return
+        this.wholes.came++
+        this.mapCreates.deliver(payload)
         return
       }
       case 'skin-picture': {
         const payload = this.skinPictureReassembler.accept(route.op)
-        if (payload) this.skinPictures.deliver(payload)
+        this.uncountedEdit(false)
+        if (!payload) return
+        this.wholes.came++
+        this.skinPictures.deliver(payload)
         return
       }
       case 'project':
+        if (!isFile(route.op) && !isRecordOp(route.op) && !isValueOp(route.op)) this.wholes.came++
         if (route.op.kind === SPRITESET_REMOVE_KIND && this.sheets.isCrossed(route.op)) return
         this.projectOps.deliver(route.op)
         this.projectEdited(route.op, false)
@@ -517,6 +534,7 @@ export class CollabLink {
       case PROJECT_CHECK_KIND:
         this.owner.projectRecord?.confirm(op.payload.seen, this.id)
         this.recordSeen = op.payload.seen
+        this.wholes.seen = op.payload.wholes ?? 0
         this.projectCheck.receive({ mapId: '', ...op.payload })
         return
       case MAP_DIFFERS_KIND:
@@ -623,7 +641,7 @@ export class CollabLink {
     // They read our edits before our goodbye.
     if (by === 'me' && !this.peer.isReconnecting()) return false
     const isRecordSeen = (this.owner.projectRecord?.counts(this.id).own ?? 0) <= this.recordSeen
-    return this.unconfirmed.any || this.sentUnconfirmed || !isRecordSeen
+    return this.unconfirmed.any || this.wholes.sent > this.wholes.seen || !isRecordSeen
   }
 
   // ── The end ──
@@ -639,9 +657,13 @@ export class CollabLink {
       this.close('ended')
       return
     }
+    // The other side hangs up once it has everything. It may only now be asking for a sound we brought in a moment ago.
+    const mayBeAsked = this.owner.isGuest && this.mayLackEdits('lost')
+    this.giveLast =
+      this.owner.lastGiver?.((build) => this.peer.sendOp(build({ ...this.stamper.next(), to: this.id }))) ?? null
     this.sendControl(SESSION_END_KIND, {})
     this.stop()
-    this.goodbye = setTimeout(() => this.close('ended'), GOODBYE_MS)
+    this.goodbye = setTimeout(() => this.close('ended'), GOODBYE_MS + (mayBeAsked ? LAST_EDITS_MS : 0))
   }
 
   /** The other side ended it, or the connection broke. What it sent before that still counts. */
@@ -649,7 +671,12 @@ export class CollabLink {
     if (this.over || this.ending) return
     this.ending = true
     this.resolveLeaving()
+    const until = Date.now() + LAST_EDITS_MS
     await Promise.race([this.router.drained(), new Promise((r) => setTimeout(r, LAST_EDITS_MS))])
+    // Who said goodbye still gives the files they named; from a broken line nothing comes any more.
+    while (by === 'peer' && !this.over && this.owner.projectRecord?.isFetching(this.id) && Date.now() < until) {
+      await new Promise((r) => setTimeout(r, 20))
+    }
     if (this.over) return
     this.close('ended')
     this.owner.ended(this, by)

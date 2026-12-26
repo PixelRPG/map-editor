@@ -528,11 +528,13 @@ export class ProjectStore {
             projectRecord: this._lines.sharedRecord(this._project.resource.data, {
               valueNow: (ref) => this._valueNow(ref),
               isLoading: () => this._sheetsLoading.size > 0,
+              isFetching: (line) => this._files.isFetching(line),
               gone: (line) => this._files.gone(line),
             }),
             isWritingOver: () => this.isWritingOver(),
             mapWrittenOver: (mapId, command) => this._mapWrittenOver(mapId, command),
             mapEditLost: (lost) => this._sayRemoved(lost),
+            lastGiver: (send) => this._files.lastGiver(send),
           }
         : null,
     )

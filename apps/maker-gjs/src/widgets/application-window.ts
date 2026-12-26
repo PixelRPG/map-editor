@@ -266,8 +266,8 @@ import { spriteSetLabel } from '../services/figures.ts'
 GObject.type_ensure(LibraryView.$gtype)
 GObject.type_ensure(GameView.$gtype)
 
-/** How long closing the app waits for the other person's app to hear of it. */
-const GOODBYE_LIMIT_MS = 1_000
+/** How long closing the app waits for the other person's app to hear of it, and to fetch what was just brought in. */
+const GOODBYE_LIMIT_MS = 4_000
 
 /**
  * Read-only snapshot of the editor's live state, surfaced to external

@@ -462,9 +462,6 @@ export async function twoAtRandom({
     const { side } = person
     const isOther = (one: Person) => one.side !== side
     ;[guests, everybody, people] = [guests.filter(isOther), everybody.filter(isOther), people.filter(isOther)]
-    // A file comes after the edit that names it, and who takes it along has it alone (TODO.md).
-    const until = Date.now() + LIMIT_MS
-    while (person.store.sounds().some(({ path }) => lacks(host.store, path)) && Date.now() < until) await wait(10)
     await side.service.leaveSession()
     side.closeMap()
     await letIn(side)

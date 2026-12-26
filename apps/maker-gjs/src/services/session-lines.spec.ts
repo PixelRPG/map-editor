@@ -4,7 +4,7 @@ import { broadcastFlagUpsert, type ProjectOpContext, type ProjectSyncSession } f
 import { SessionLines } from './session-lines.ts'
 
 const flag = (name: string) => ({ id: 'f', name, kind: 'yes-no', scope: 'game' }) as FlagData
-const NOTHING = { valueNow: () => undefined, isLoading: () => false, gone: () => {} }
+const NOTHING = { valueNow: () => undefined, isLoading: () => false, isFetching: () => false, gone: () => {} }
 
 /** A host with two guests. Each line has numbers of its own, and `sent` says what went out on which. */
 function hosting() {

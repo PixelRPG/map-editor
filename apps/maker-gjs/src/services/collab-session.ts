@@ -42,7 +42,7 @@ import { CollabLink, type CollabLinkOwner, type EndedBy, type LinkSink } from '.
 import { type ClosedMaps, MAX_WAITING_EDITS } from './collab-map-ops.ts'
 import { PEER_CONNECT_TIMEOUT_MS } from './collab-peer-connect.ts'
 import { colourForPeer } from './collab-peer-colour.ts'
-import type { FileSink, ProjectOpContext, SharedRecord } from './project-store-broadcast.ts'
+import type { FileSink, LastGiver, ProjectOpContext, SharedRecord } from './project-store-broadcast.ts'
 import { RecentWords, textsOf } from './recent-words.ts'
 import { pathInFolder, readFileInFolder } from './file-io.ts'
 import { gameIdOf } from './game-id.ts'
@@ -166,6 +166,7 @@ export class CollabSession implements CollabLinkOwner {
   isWritingOver: (() => boolean) | null = null
   onMapWrittenOver: ((mapId: string, command: Command) => void) | null = null
   onMapEditLost: ((lost: LostEdit) => void) | null = null
+  lastGiver: LastGiver | null = null
 
   private readonly events = new TypedEmitter<CollabSessionEvents>()
   private readonly links: CollabLink[] = []

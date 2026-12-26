@@ -22,6 +22,8 @@ export interface RecordSource {
   valueNow(ref: ValueRef): unknown
   /** A sheet or a map of the peer is being read, and edits of it wait for that. */
   isLoading(): boolean
+  /** A file the friend on this line named is on its way. */
+  isFetching(line?: string): boolean
   gone(line: string): void
 }
 
@@ -107,13 +109,14 @@ export class SessionLines {
   }
 
   /** What the session compares with the other side; it can say that a guest is gone, too. */
-  sharedRecord(data: GameProjectData, { valueNow, isLoading, gone }: RecordSource): SharedRecord {
+  sharedRecord(data: GameProjectData, { valueNow, isLoading, isFetching, gone }: RecordSource): SharedRecord {
     return {
       digest: (line) => this.order(line).digest(data, valueNow),
       counts: (line) => this.order(line).counts,
       get isLoading() {
         return isLoading()
       },
+      isFetching: (line) => isLoading() || isFetching(line),
       shared: (line) => this.order(line).shared(),
       confirm: (seen, line) => this.order(line).confirm(seen),
       gone: (line) => {

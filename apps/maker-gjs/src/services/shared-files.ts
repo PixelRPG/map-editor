@@ -17,7 +17,7 @@ import {
   type SpriteSetData,
   type SoundsSetOp,
 } from '@pixelrpg/engine'
-import { FileExchange } from './file-exchange.ts'
+import { FileExchange, type FileExchangeHost } from './file-exchange.ts'
 import type { ProjectSyncSession } from './project-store-broadcast.ts'
 import { contentMark, type ProjectStoreIo } from './project-store-persistence.ts'
 
@@ -97,6 +97,30 @@ export class SharedFiles {
 
   take(op: FilePartOp, from?: string): void {
     this._filesOf(from)?.take(op)
+  }
+
+  /** Whether files of the friend on this line are still on their way here. */
+  isFetching(line = ''): boolean {
+    return this._files.get(line)?.isBusy ?? false
+  }
+
+  /**
+   * Gives what this side has to give at this moment, also when the game is
+   * closed by then: for a friend who asks while this side is already leaving.
+   */
+  lastGiver(send: FileExchangeHost['send']): (op: FileWantedOp) => void {
+    const { io, resource } = this
+    if (!resource) return () => {}
+    const [named, mayGive, folder] = [this.named(), new Set(this._mayGive), folderOf(resource)]
+    const exchange = new FileExchange({
+      send,
+      named: () => named,
+      has: () => true,
+      read: (path, kind) => (mayGive.has(path) ? io.readInFolder(folder, path, MAX_FILE_BYTES[kind]) : null),
+      store: () => false,
+      done: () => {},
+    })
+    return (op) => exchange.give(op)
   }
 
   /** The files the project names right now. */

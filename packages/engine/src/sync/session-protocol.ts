@@ -136,7 +136,11 @@ export const PROJECT_CHECK_KIND = '__session/project-check'
 
 export interface ProjectCheckOp {
   kind: typeof PROJECT_CHECK_KIND
-  payload: Omit<MapCheckOp['payload'], 'mapId'>
+  /**
+   * `wholes`: so many whole maps, sheets and pictures, and removals of them, came
+   * from this guest and are here. No edit counts them. An older host does not say it.
+   */
+  payload: Omit<MapCheckOp['payload'], 'mapId'> & { wholes?: number }
   peerId: string
   seq: number
 }
