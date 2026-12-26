@@ -12,7 +12,8 @@ const SCOPES = new WeakMap<Gtk.Widget, SignalScope>()
  * GJS keeps a wrapper alive while GTK holds its object. So a handler on a child,
  * a controller or an action of the row that reaches the row (through `this`, or
  * through a variable any closure beside it uses) keeps both for ever. Handlers
- * on the row itself and callbacks named in a `.blp` do not.
+ * on the row itself and callbacks named in a `.blp` do not. But a row in a dialog,
+ * or in a card, is a child there: its own handlers count for that one.
  *
  * Moving such a handler into a function of its own is no way out: a bundler may write
  * a function that is used once back into the place that calls it.
@@ -45,18 +46,24 @@ export function discard<T extends Gtk.Widget>(container: Container<T>, widget: T
  * each time: the window lets go of it, but a handler on one of its parts keeps it for ever.
  */
 export function discardWhenClosed<T extends Adw.Dialog>(dialog: T): T {
-  dialog.connect('closed', () => {
-    if (!dialog.get_mapped()) return endSignals(dialog)
-    // It slides away first, and a field in it stores its words only when it leaves the screen.
-    signalsOf(dialog).connectUntil(dialog, 'unmap', () => {
-      GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-        endSignals(dialog)
-        return GLib.SOURCE_REMOVE
-      })
-      return true
-    })
-  })
+  dialog.connect('closed', () => discardOnceGone(dialog))
   return dialog
+}
+
+/** {@link discard} for what slides away and is taken out by GTK itself: a closed dialog, a page that was left. */
+export function discardOnceGone(widget: Gtk.Widget): void {
+  if (!widget.get_mapped()) {
+    endSignals(widget)
+    return
+  }
+  // A field in it stores its words only when it leaves the screen.
+  signalsOf(widget).connectUntil(widget, 'unmap', () => {
+    GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+      endSignals(widget)
+      return GLib.SOURCE_REMOVE
+    })
+    return true
+  })
 }
 
 /** {@link discard} every child of `container`. */

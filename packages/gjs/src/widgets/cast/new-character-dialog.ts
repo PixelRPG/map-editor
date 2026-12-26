@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 
+import { signalsOf } from '../../utils/discard.ts'
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 
 import Template from './new-character-dialog.blp'
@@ -139,17 +140,19 @@ export class NewCharacterDialog extends Adw.Dialog {
   }
 
   private _wire(): void {
-    this._cancel_button.connect('clicked', () => this.close())
-    this._create_button.connect('clicked', () => {
+    signalsOf(this._cancel_button).connect(this._cancel_button, 'clicked', () => this.close())
+    signalsOf(this._create_button).connect(this._create_button, 'clicked', () => {
       const draft = this._buildDraft()
       if (!draft) return
       this.emit('character-created', draft)
       this.close()
     })
-    this._import_button.connect('clicked', () => this.emit('import-spriteset-requested'))
-    this._name_row.connect('changed', () => this._refreshValidity())
-    this._kind_row.connect('notify::selected', () => this._refreshKindDependants())
-    this._spriteset_row.connect('notify::selected', () => {
+    signalsOf(this._import_button).connect(this._import_button, 'clicked', () =>
+      this.emit('import-spriteset-requested'),
+    )
+    signalsOf(this._name_row).connect(this._name_row, 'changed', () => this._refreshValidity())
+    signalsOf(this._kind_row).connect(this._kind_row, 'notify::selected', () => this._refreshKindDependants())
+    signalsOf(this._spriteset_row).connect(this._spriteset_row, 'notify::selected', () => {
       this._refreshValidity()
       this._emitActivated()
     })

@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { FLAG_KINDS, FLAG_SCOPES, type FlagKind, type FlagScope } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { signalsOf } from '../../utils/discard.ts'
 import { presentWithField } from '../common/present-with-field.ts'
 import { enterPressesBlue } from '../common/enter-presses.ts'
 import { comboRow } from '../common/preference-rows.ts'
@@ -58,7 +59,7 @@ function scopeGroupFor(
     else first = check
     const row = new Adw.ActionRow({ title: labels[candidate], activatableWidget: check })
     row.add_prefix(check)
-    check.connect('toggled', () => {
+    signalsOf(check).connect(check, 'toggled', () => {
       if (check.get_active()) onPick(candidate)
     })
     group.add(row)
@@ -119,7 +120,9 @@ export function promptNewFlag(parent: Gtk.Widget, fixedKind?: FlagKind): Promise
     dialog.set_response_enabled('create', false)
     dialog.set_default_response('create')
     dialog.set_close_response('cancel')
-    entry.connect('changed', () => dialog.set_response_enabled('create', entry.get_text().trim() !== ''))
+    signalsOf(entry).connect(entry, 'changed', () =>
+      dialog.set_response_enabled('create', entry.get_text().trim() !== ''),
+    )
     dialog.connect('response', (_d: Adw.AlertDialog, response: string) => {
       const name = entry.get_text().trim()
       resolve(response === 'create' && name ? { name, kind, scope } : null)

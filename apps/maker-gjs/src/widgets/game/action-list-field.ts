@@ -1,5 +1,5 @@
 import type { ActionData } from '@pixelrpg/engine'
-import { type ComponentRefOptions, EventActionListEditor } from '@pixelrpg/gjs'
+import { type ComponentRefOptions, EventActionListEditor, signalsOf } from '@pixelrpg/gjs'
 
 /**
  * An action list inside a dialog of the Game page (what using an item does,
@@ -34,7 +34,7 @@ export function actionListField(options: {
   if (options.routineId) editor.setRoutineId(options.routineId)
   editor.setRefOptions(options.refOptions)
   editor.setData({ type: 'actions', actions: options.actions } as never)
-  editor.connect('data-changed', (_e, json) => {
+  signalsOf(editor).connect(editor, 'data-changed', (_e, json) => {
     options.onChange((JSON.parse(json) as { actions: ActionData[] }).actions)
   })
   return editor

@@ -3,12 +3,14 @@ import GLib from '@girs/glib-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import { type Condition, resolveText, type TaskData, type TextLanguages, taskFlagId } from '@pixelrpg/engine'
 import {
-  type ComponentRefOptions,
   canStartOn,
+  type ComponentRefOptions,
   ConditionEditor,
+  discardWhenClosed,
   firstQuestion,
   localizedEntryRow,
   sayGone,
+  signalsOf,
   TextLanguageState,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
@@ -126,7 +128,7 @@ export function presentTaskDialog(
 
   const next = new Adw.PreferencesGroup({ title: _('What to do next') })
   const openThings = new Adw.ButtonRow({ title: _('Open things and people'), startIconName: 'go-next-symbolic' })
-  openThings.connect('activated', () => {
+  signalsOf(openThings).connect(openThings, 'activated', () => {
     dialog.close()
     callbacks.openThings()
   })
@@ -141,7 +143,7 @@ export function presentTaskDialog(
   const editor = (key: 'showWhen' | 'doneWhen', title: string) => {
     const widget = new ConditionEditor()
     widget.set_title(title)
-    widget.connect('condition-changed', (_w: ConditionEditor, json: string) => {
+    signalsOf(widget).connect(widget, 'condition-changed', (_w: ConditionEditor, json: string) => {
       shown[key] = json
       save({ [key]: JSON.parse(json) as Condition })
     })
@@ -155,11 +157,11 @@ export function presentTaskDialog(
   const up = new Adw.ButtonRow({ title: _('Move up'), startIconName: 'go-up-symbolic' })
   const down = new Adw.ButtonRow({ title: _('Move down'), startIconName: 'go-down-symbolic' })
   // At an end the pressed button turns off: hand the focus on, or a keyboard starts over at the top.
-  up.connect('activated', () => {
+  signalsOf(up).connect(up, 'activated', () => {
     callbacks.move(-1)
     if (!up.get_sensitive()) down.grab_focus()
   })
-  down.connect('activated', () => {
+  signalsOf(down).connect(down, 'activated', () => {
     callbacks.move(1)
     if (!down.get_sensitive()) up.grab_focus()
   })
@@ -168,7 +170,7 @@ export function presentTaskDialog(
 
   const remove = new Adw.ButtonRow({ title: _('Delete task') })
   remove.add_css_class('destructive-action')
-  remove.connect('activated', () => callbacks.remove())
+  signalsOf(remove).connect(remove, 'activated', () => callbacks.remove())
   const removeGroup = new Adw.PreferencesGroup()
   removeGroup.add(remove)
 
@@ -205,7 +207,7 @@ export function presentTaskDialog(
     up.set_sensitive(index > 0)
     down.set_sensitive(index < count - 1)
   }
-  fromStart.connect('notify::active', () => {
+  signalsOf(fromStart).connect(fromStart, 'notify::active', () => {
     const wanted = !fromStart.get_active()
     if (wanted === (current.task.showWhen !== undefined)) return
     save({ showWhen: wanted ? firstQuestion(askable()) : undefined })
@@ -233,7 +235,7 @@ export function presentTaskDialog(
   // before `present`, so the dialog uses it once it is on screen.
   canStartOn(view, pageName)
   dialog.set_focus(view)
-  dialog.present(parent)
+  discardWhenClosed(dialog).present(parent)
 
   return {
     taskId: initial.task.id,

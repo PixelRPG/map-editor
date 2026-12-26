@@ -3,6 +3,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
+import { signalsOf } from '../../utils/discard.ts'
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import type { PictureFor } from './picture-for-name.model.ts'
@@ -68,7 +69,7 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
     }
   }
 
-  row.connect('activated', () => {
+  signalsOf(row).connect(row, 'activated', () => {
     const refOptions = options.refOptions()
     void presentPicturePicker(row, {
       sets: refOptions.appearances ?? refOptions.spriteSets ?? [],

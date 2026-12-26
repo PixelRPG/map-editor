@@ -23,6 +23,7 @@ import {
   type MapBounds,
 } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { discard, signalsOf } from '../../utils/discard.ts'
 import {
   fieldLabel,
   offeredOptions,
@@ -322,11 +323,11 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const actions = new Gio.SimpleActionGroup()
 
     const reset = new Gio.SimpleAction({ name: 'reset' })
-    reset.connect('activate', () => this._resetToDefaults())
+    signalsOf(this).connect(reset, 'activate', () => this._resetToDefaults())
     actions.add_action(reset)
 
     const remove = new Gio.SimpleAction({ name: 'remove' })
-    remove.connect('activate', () => this.emit('remove-requested'))
+    signalsOf(this).connect(remove, 'activate', () => this.emit('remove-requested'))
     actions.add_action(remove)
 
     this.insert_action_group('component', actions)
@@ -467,7 +468,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
 
   private _clearRows(): void {
     this._textLanguage.reset()
-    for (const r of this._trackedRows) this.remove(r)
+    for (const r of this._trackedRows) discard(this, r)
     this._trackedRows = []
   }
 
@@ -558,7 +559,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       value: spinValueFor(field, undefined),
     })
     const row = calmNumberRow(new Adw.SpinRow({ title: label, adjustment, digits: geometry.digits }))
-    row.connect('notify::value', onEdit)
+    signalsOf(row).connect(row, 'notify::value', onEdit)
     this._appendRow(row)
     return {
       field,
@@ -575,7 +576,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
 
   private _buildSwitchRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
     const row = new Adw.SwitchRow({ title: label, active: switchValueFor(field, undefined) })
-    row.connect('notify::active', onEdit)
+    signalsOf(row).connect(row, 'notify::active', onEdit)
     this._appendRow(row)
     return { field, get: () => row.get_active(), set: (v) => row.set_active(switchValueFor(field, v)) }
   }
@@ -601,7 +602,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     if (fallback !== undefined) group.set_active_name(fallback)
     // Connected after the toggles are in: `add` moves `active` onto the
     // first one, which is setup rather than an edit.
-    group.connect('notify::active-name', onEdit)
+    signalsOf(group).connect(group, 'notify::active-name', onEdit)
 
     // Stack title, pictures and the active choice's name at full width.
     const box = new Gtk.Box({
@@ -616,7 +617,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     group.set_halign(Gtk.Align.FILL)
     const caption = new Gtk.Label({ xalign: 0, wrap: true, cssClasses: ['dim-label', 'caption'] })
     const sync = () => caption.set_label(options.find((o) => o.value === group.get_active_name())?.label ?? '')
-    group.connect('notify::active-name', sync)
+    signalsOf(group).connect(group, 'notify::active-name', sync)
     sync()
     box.append(title)
     box.append(group)
@@ -645,7 +646,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     // The choice stands under the title and wraps: beside it, a long one is cut.
     // `useSubtitle` before the model: the other way round the first choice is not shown.
     const row = new Adw.ComboRow({ title: label, useSubtitle: true, model })
-    row.connect('notify::selected', onEdit)
+    signalsOf(row).connect(row, 'notify::selected', onEdit)
     this._appendRow(row)
     return {
       field,
@@ -694,7 +695,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     }
     render()
 
-    row.connect('activated', () => {
+    signalsOf(row).connect(row, 'activated', () => {
       picker = presentReferencePicker(this, { title: label, options, selected: current, icon, pictureOf }, (value) => {
         if (value === current) return
         current = value
@@ -774,7 +775,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       else row.add_css_class('error')
       return { value, ok }
     }
-    row.connect('changed', check)
+    signalsOf(row).connect(row, 'changed', check)
     const input = new ProjectField(row, {
       write: () => {
         const { value, ok } = check()
@@ -842,10 +843,10 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const list = new Gtk.ListBox({ selectionMode: Gtk.SelectionMode.NONE, cssClasses: ['boxed-list'] })
     const addRow = new Adw.ButtonRow({ title: _('Add a line'), startIconName: 'list-add-symbolic' })
     const askRow = new Adw.ButtonRow({ title: _('Ask a question'), startIconName: 'dialog-question-symbolic' })
-    askRow.connect('activated', () => this.emit('question-requested'))
+    signalsOf(list).connect(askRow, 'activated', () => this.emit('question-requested'))
     // Translators: a button below what a person says; it asks when, and for the other words.
     const otherRow = new Adw.ButtonRow({ title: _('Say something else when…'), startIconName: ACTION_ICONS.if })
-    otherRow.connect('activated', () => this.emit('other-words-requested'))
+    signalsOf(list).connect(otherRow, 'activated', () => this.emit('other-words-requested'))
 
     const change = (next: LocalizedText[], focus?: number) => {
       lines = next
@@ -867,19 +868,19 @@ export class ComponentInspector extends Adw.PreferencesGroup {
 
       const handle = new Gtk.Image({ iconName: 'list-drag-handle-symbolic', valign: Gtk.Align.CENTER })
       const source = new Gtk.DragSource({ actions: Gdk.DragAction.MOVE })
-      source.connect('prepare', () => {
+      signalsOf(row).connect(source, 'prepare', () => {
         dragFrom = index
         const value = new GObject.Value()
         value.init(GObject.TYPE_STRING)
         value.set_string(String(index))
         return Gdk.ContentProvider.new_for_value(value)
       })
-      source.connect('drag-begin', () => source.set_icon(Gtk.WidgetPaintable.new(row), 0, 0))
+      signalsOf(row).connect(source, 'drag-begin', () => source.set_icon(Gtk.WidgetPaintable.new(row), 0, 0))
       handle.add_controller(source)
       row.add_prefix(handle)
 
       const target = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE)
-      target.connect('drop', () => {
+      signalsOf(row).connect(target, 'drop', () => {
         const from = dragFrom
         dragFrom = -1
         if (from < 0 || from === index) return false
@@ -891,7 +892,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       const actions = new Gio.SimpleActionGroup()
       const act = (name: string, enabled: boolean, run: () => void) => {
         const action = new Gio.SimpleAction({ name, enabled })
-        action.connect('activate', run)
+        signalsOf(row).connect(action, 'activate', run)
         actions.add_action(action)
       }
       act('up', index > 0, () => change(moveLine(lines, index, index - 1), index - 1))
@@ -917,12 +918,9 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const render = (focus?: number) => {
       for (const dispose of disposers) dispose()
       disposers = []
-      let child = list.get_first_child()
-      while (child) {
-        const next = child.get_next_sibling()
-        list.remove(child)
-        child = next
-      }
+      for (const row of built) discard(list, row)
+      // The buttons below the lines stay the same ones.
+      list.remove_all()
       built = lines.map((_line, i) => buildLine(i))
       for (const row of built) list.append(row)
       list.append(addRow)
@@ -931,7 +929,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       if (focus !== undefined) built[focus]?.grab_focus()
     }
 
-    addRow.connect('activated', () => change(addLine(lines), lines.length))
+    signalsOf(list).connect(addRow, 'activated', () => change(addLine(lines), lines.length))
     this._appendRow(heading)
     this._appendRow(list)
     render()

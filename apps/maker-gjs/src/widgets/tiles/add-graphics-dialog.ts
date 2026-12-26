@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import { type StarterPackCard, StarterPackShelf } from '@pixelrpg/gjs'
+import { discardWhenClosed, signalsOf, type StarterPackCard, StarterPackShelf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { MapSheet } from '../../services/map-sheets.ts'
@@ -63,18 +63,23 @@ export class AddGraphicsDialog extends Adw.Dialog {
   constructor() {
     super()
     this._shelf.lockAdded = true
-    this._shelf.connect('pack-selected', (_s: StarterPackShelf, packId: string) => {
+    signalsOf(this._shelf).connect(this._shelf, 'pack-selected', (_s: StarterPackShelf, packId: string) => {
       this.emit('pack-selected', packId)
       this.close()
     })
-    this._own_shelf.connect('pack-selected', (_s: StarterPackShelf, spriteSetId: string) => {
-      this.emit('sheet-selected', spriteSetId)
-      this.close()
-    })
-    this._import_row.connect('activated', () => {
+    signalsOf(this._own_shelf).connect(
+      this._own_shelf,
+      'pack-selected',
+      (_s: StarterPackShelf, spriteSetId: string) => {
+        this.emit('sheet-selected', spriteSetId)
+        this.close()
+      },
+    )
+    signalsOf(this._import_row).connect(this._import_row, 'activated', () => {
       this.emit('import-requested')
       this.close()
     })
+    discardWhenClosed(this)
   }
 
   /**
@@ -94,7 +99,7 @@ export class AddGraphicsDialog extends Adw.Dialog {
     const row = new Adw.ActionRow({ title: name, subtitle: useText(tiles, isFloor), useMarkup: false })
     if (tiles === 0 && isFloor) return row
     const button = new Gtk.Button({ label: tiles > 0 ? _('Show me') : _('Remove'), valign: Gtk.Align.CENTER })
-    button.connect('clicked', () => {
+    signalsOf(button).connect(button, 'clicked', () => {
       if (tiles > 0) this.emit('tiles-shown', id)
       else this.emit('sheet-taken-off', id)
       this.close()

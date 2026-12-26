@@ -3,7 +3,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import { canStartOn, sayGone, SignalScope } from '@pixelrpg/gjs'
+import { canStartOn, discard, discardWhenClosed, sayGone, SignalScope, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
@@ -99,6 +99,7 @@ export class TextsPage {
       contentHeight: DIALOG_HEIGHT,
       child: this.view,
     })
+    discardWhenClosed(this.dialog)
     this.dialog.insert_action_group('texts', this.actions())
     // A phone's keyboard takes half the page away: keep the field in what is left.
     this.signals.connect(this.scroller.vadjustment, 'notify::page-size', () => this.revealFocused())
@@ -207,7 +208,7 @@ export class TextsPage {
   private nothingToShow(): Adw.StatusPage {
     const play = new Gtk.Button({ label: this.playLabel(), actionName: 'texts.play' })
     play.set_css_classes(['pill', 'suggested-action'])
-    this.showAll.connect('clicked', () => this.filter.set_active_name('all'))
+    signalsOf(this.showAll).connect(this.showAll, 'clicked', () => this.filter.set_active_name('all'))
     const buttons = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12, halign: Gtk.Align.CENTER })
     buttons.append(play)
     buttons.append(this.showAll)
@@ -222,7 +223,7 @@ export class TextsPage {
     const group = new Gio.SimpleActionGroup()
     const add = (name: string, run: () => void) => {
       const action = new Gio.SimpleAction({ name })
-      action.connect('activate', () => {
+      signalsOf(this.dialog).connect(action, 'activate', () => {
         this.flush()
         run()
       })
@@ -264,7 +265,7 @@ export class TextsPage {
   /** Make the list anew. */
   private build(): void {
     this.stop()
-    for (let child = this.list.get_first_child(); child; child = this.list.get_first_child()) this.list.remove(child)
+    for (let child = this.list.get_first_child(); child; child = this.list.get_first_child()) discard(this.list, child)
     this.rows = []
     this.headings = []
     this.appendRows(FIRST_ROWS)
@@ -338,7 +339,7 @@ export class TextsPage {
     content.append(label)
     content.append(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
     const widget = new Gtk.Button({ child: content, halign: Gtk.Align.START, cssClasses: ['flat', 'text-owner'] })
-    widget.connect('clicked', () => {
+    signalsOf(widget).connect(widget, 'clicked', () => {
       // Read now: the thing may have moved since the row was built.
       const { link } = row.owner
       if (!link || row.isGone) return

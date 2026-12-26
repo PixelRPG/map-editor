@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { FieldOption } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 
 /**
  * The picker a generated reference row opens — REDESIGN § 4.4's "pushes a
@@ -76,7 +77,7 @@ export function presentReferencePicker(
     const tick = new Gtk.Image({ iconName: 'object-select-symbolic', valign: Gtk.Align.CENTER })
     row.add_suffix(tick)
     ticks.set(option.value, tick)
-    row.connect('activated', () => {
+    signalsOf(row).connect(row, 'activated', () => {
       dialog.close()
       onChoose(option.value)
     })
@@ -93,7 +94,7 @@ export function presentReferencePicker(
     for (const [entry, tick] of ticks) tick.set_visible(entry === value)
   }
   mark(options.selected)
-  dialog.present(parent)
+  discardWhenClosed(dialog).present(parent)
   return { mark }
 }
 

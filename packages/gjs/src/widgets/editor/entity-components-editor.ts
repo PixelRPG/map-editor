@@ -21,7 +21,7 @@ import {
   type Named,
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
-import { discard } from '../../utils/discard.ts'
+import { discard, signalsOf } from '../../utils/discard.ts'
 import { whenShown } from '../../utils/when-shown.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
@@ -420,7 +420,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     // Translators: a button below what a thing says; it adds a list of actions that run after the words.
     const row = new Adw.ButtonRow({ title: _('Let something happen after that') })
     row.set_start_icon_name('list-add-symbolic')
-    row.connect('activated', () => {
+    signalsOf(row).connect(row, 'activated', () => {
       const spec = this._registry.actions
       if (!spec || !this._mayAddActions()) return
       this._addComponent(spec)

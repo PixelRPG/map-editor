@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
-import { MapPreview } from '@pixelrpg/gjs'
+import { discardWhenClosed, MapPreview, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 /**
@@ -103,7 +103,7 @@ export function presentDoorTargetDialog(
     if (map.id === options.currentTargetMapId) {
       row.add_suffix(new Gtk.Image({ iconName: 'object-select-symbolic', valign: Gtk.Align.CENTER }))
     }
-    row.connect('activated', () => {
+    signalsOf(row).connect(row, 'activated', () => {
       // Close first: pick mode strips the editor down to its banner, and
       // a dialog still standing over it would hide the map to tap.
       dialog.close()
@@ -114,7 +114,7 @@ export function presentDoorTargetDialog(
   if (onNewMap) {
     // The first door of a game is made before the house it leads to.
     const newMap = new Adw.ButtonRow({ title: _('New map'), startIconName: 'list-add-symbolic' })
-    newMap.connect('activated', () => {
+    signalsOf(newMap).connect(newMap, 'activated', () => {
       dialog.close()
       onNewMap((targetMapId) => onChoose({ targetMapId, addDoorBack: doorBack.get_active() }))
     })
@@ -128,7 +128,7 @@ export function presentDoorTargetDialog(
   const view = new Adw.ToolbarView({ content: page })
   view.add_top_bar(new Adw.HeaderBar())
   dialog.set_child(view)
-  dialog.present(parent)
+  discardWhenClosed(dialog).present(parent)
 }
 
 /**

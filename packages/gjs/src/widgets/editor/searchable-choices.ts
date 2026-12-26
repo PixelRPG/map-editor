@@ -88,7 +88,7 @@ export function addSearch(
 
   const entry = searchField(() => dialog.close())
   const hits = () => rows.filter(({ row }) => row.get_visible())
-  entry.connect('search-changed', () => {
+  signalsOf(entry).connect(entry, 'search-changed', () => {
     const typed = entry.get_text().trim()
     for (const { row, text } of rows) row.set_visible(!typed || hasWord(text, typed))
     for (const { widget, rows: held, stays } of groups) {
@@ -96,7 +96,7 @@ export function addSearch(
     }
     nothing.set_visible(hits().length === 0)
   })
-  entry.connect('activate', () => {
+  signalsOf(entry).connect(entry, 'activate', () => {
     const first = hits().find(({ row }) => row.get_sensitive())
     if (first && entry.get_text().trim()) first.row.activate()
   })

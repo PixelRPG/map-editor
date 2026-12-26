@@ -1,4 +1,5 @@
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
@@ -7,6 +8,7 @@ import { REQUIRED_ROLES } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
+import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { cellAspectOf } from '../editor/tile-palette.geometry.ts'
 import { TilePalette } from '../editor/tile-palette.ts'
@@ -108,6 +110,7 @@ export class AddAnimationDialog extends Adw.Dialog {
   /** The picture the figure shows. */
   private _shown = 0
   private _timer = 0
+  private _revealing = 0
   private _isHandedOut = false
   /** The controls are being set from the draft, not by a person. */
   private _syncing = false
@@ -177,6 +180,7 @@ export class AddAnimationDialog extends Adw.Dialog {
     calmNumberRow(this._duration_row)
     this._duration_adjustment.configure(MIN_FRAME_MS, MIN_FRAME_MS, MAX_FRAME_MS, 10, 100, 0)
     this._addUndoKey()
+    discardWhenClosed(this)
   }
 
   get fullView(): boolean {
@@ -243,6 +247,8 @@ export class AddAnimationDialog extends Adw.Dialog {
   vfunc_unmap(): void {
     this._signals.disconnectAll()
     this._stopTimer()
+    // Closed before the next frame, it would wait for that one for ever.
+    this._stopRevealing()
     super.vfunc_unmap?.()
   }
 
@@ -318,17 +324,15 @@ export class AddAnimationDialog extends Adw.Dialog {
 
   /** Ctrl+Z belongs to this dialog while it is open, with or without a step left. */
   private _addUndoKey(): void {
-    const keys = new Gtk.ShortcutController()
-    keys.add_shortcut(
-      new Gtk.Shortcut({
-        trigger: Gtk.ShortcutTrigger.parse_string('<Primary>z'),
-        action: Gtk.CallbackAction.new(() => {
-          this._edit(() => this._draft.undo())
-          // Passed on, it would undo something on the map behind the dialog.
-          return true
-        }),
-      }),
-    )
+    // No `Gtk.Shortcut`: GJS never lets go of the function in it, nor of the dialog the function reaches.
+    const keys = new Gtk.EventControllerKey()
+    signalsOf(this).connect(keys, 'key-pressed', (_keys, key: number, _code, state: Gdk.ModifierType) => {
+      const others = Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.ALT_MASK
+      if (Gdk.keyval_to_lower(key) !== Gdk.KEY_z || !(state & Gdk.ModifierType.CONTROL_MASK) || state & others) return
+      this._edit(() => this._draft.undo())
+      // Passed on, it would undo something on the map behind the dialog.
+      return true
+    })
     this.add_controller(keys)
   }
 
@@ -425,12 +429,19 @@ export class AddAnimationDialog extends Adw.Dialog {
 
   /** Bring the selected picture into view once its new size is known. */
   private _showSelected(): void {
+    this._stopRevealing()
     let frames = 0
-    this._sequence_strip.add_tick_callback(() => {
+    this._revealing = this._sequence_strip.add_tick_callback(() => {
       if (++frames < 2) return GLib.SOURCE_CONTINUE
+      this._revealing = 0
       this._strip_viewport.scroll_to(this._sequence_strip.selectedWidget, null)
       return GLib.SOURCE_REMOVE
     })
+  }
+
+  private _stopRevealing(): void {
+    if (this._revealing !== 0) this._sequence_strip.remove_tick_callback(this._revealing)
+    this._revealing = 0
   }
 
   private _syncOnion(): void {

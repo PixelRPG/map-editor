@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import type { SpriteRef } from '@pixelrpg/engine'
-import { type ComponentRefOptions, itemPictureImage, MAP_PICTURE_PX } from '@pixelrpg/gjs'
+import { type ComponentRefOptions, itemPictureImage, MAP_PICTURE_PX, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { iconOf } from '../../services/entity-visuals.ts'
@@ -65,7 +65,7 @@ export class FoundRow implements KeptRow<FoundEntry> {
     onOpen: (entry: FoundEntry) => void,
   ) {
     this._entry = entry
-    this.widget.connect('activated', () => onOpen(this._entry))
+    signalsOf(this.widget).connect(this.widget, 'activated', () => onOpen(this._entry))
     this.show(entry)
   }
 

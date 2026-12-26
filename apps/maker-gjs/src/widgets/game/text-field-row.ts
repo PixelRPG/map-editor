@@ -1,7 +1,7 @@
 import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import { ProjectField } from '@pixelrpg/gjs'
+import { ProjectField, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import type { TextRow } from '../../services/texts-page.model.ts'
@@ -55,7 +55,7 @@ export class TextFieldRow {
     this.original.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
 
     const undo = new Gtk.Button({ iconName: 'edit-undo-symbolic', tooltipText: _('Undo'), cssClasses: ['flat'] })
-    undo.connect('clicked', () => {
+    signalsOf(undo).connect(undo, 'clicked', () => {
       this.commit()
       this.callbacks.undo()
       this.field.grab_focus()
@@ -122,26 +122,30 @@ export class TextFieldRow {
 
   private listen(): void {
     const { field } = this
-    field.buffer.connect('changed', () => {
+    signalsOf(field).connect(field.buffer, 'changed', () => {
       if (field.has_focus) this.callbacks.typed()
     })
-    field.connect('preedit-changed', (_field: Gtk.TextView, preedit: string) => {
+    signalsOf(field).connect(field, 'preedit-changed', (_field: Gtk.TextView, preedit: string) => {
       this.composing = preedit !== ''
     })
     // Ahead of the field, which would take Enter for a new line. Tab passes by what lies between two
     // fields, where whoever types on would lose the words; Ctrl+Tab stops there, as everywhere in GTK.
     const keys = new Gtk.EventControllerKey({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
-    keys.connect('key-pressed', (_keys: Gtk.EventControllerKey, key: number, _code: number, state: number) => {
-      if (TAB_KEYS.has(key) && !(state & OTHER_MODIFIERS) && !this.composing) {
-        const isBack = key === Gdk.KEY_ISO_Left_Tab || (state & Gdk.ModifierType.SHIFT_MASK) !== 0
-        return this.callbacks.step(isBack ? -1 : 1)
-      }
-      const wantsNewLine = (state & Gdk.ModifierType.SHIFT_MASK) !== 0
-      if (!ENTER_KEYS.has(key) || wantsNewLine || this.composing) return false
-      this.commit()
-      this.callbacks.next()
-      return true
-    })
+    signalsOf(field).connect(
+      keys,
+      'key-pressed',
+      (_keys: Gtk.EventControllerKey, key: number, _code: number, state: number) => {
+        if (TAB_KEYS.has(key) && !(state & OTHER_MODIFIERS) && !this.composing) {
+          const isBack = key === Gdk.KEY_ISO_Left_Tab || (state & Gdk.ModifierType.SHIFT_MASK) !== 0
+          return this.callbacks.step(isBack ? -1 : 1)
+        }
+        const wantsNewLine = (state & Gdk.ModifierType.SHIFT_MASK) !== 0
+        if (!ENTER_KEYS.has(key) || wantsNewLine || this.composing) return false
+        this.commit()
+        this.callbacks.next()
+        return true
+      },
+    )
     field.add_controller(keys)
   }
 }

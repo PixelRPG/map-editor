@@ -110,7 +110,7 @@ function showPictures(
     showTicks()
   })
   row.set_list_factory(factory)
-  row.connect('notify::selected', () => {
+  signals.connect(row, 'notify::selected', () => {
     showChosen()
     showTicks()
   })

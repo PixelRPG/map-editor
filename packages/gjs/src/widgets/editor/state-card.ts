@@ -3,6 +3,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { Condition } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { discardWhenClosed, signalsOf } from '../../utils/discard.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { ConditionEditor } from './condition-editor.ts'
 import { type ConditionFlag, whenSentence } from './condition-model.ts'
@@ -66,7 +67,7 @@ export class StateCard extends Adw.PreferencesGroup {
     if (condition !== undefined) {
       this._row.set_activatable(true)
       this._row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
-      this._row.connect('activated', () => this._presentEditor())
+      signalsOf(this).connect(this._row, 'activated', () => this._presentEditor())
     }
     this.add(this._row)
     this._refreshSentence()
@@ -119,7 +120,7 @@ export class StateCard extends Adw.PreferencesGroup {
     const editor = new ConditionEditor()
     editor.setRefOptions(this._refOptions)
     editor.setCondition(this._condition)
-    editor.connect('condition-changed', (_w: ConditionEditor, json: string) => {
+    signalsOf(editor).connect(editor, 'condition-changed', (_w: ConditionEditor, json: string) => {
       try {
         this._condition = JSON.parse(json) as Condition
       } catch {
@@ -142,6 +143,6 @@ export class StateCard extends Adw.PreferencesGroup {
     dialog.connect('closed', () => {
       this._open = null
     })
-    dialog.present(this)
+    discardWhenClosed(dialog).present(this)
   }
 }

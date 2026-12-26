@@ -12,6 +12,7 @@ import {
   type Picture,
   pictureRow,
   promptNewItem,
+  signalsOf,
   type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
@@ -121,7 +122,7 @@ function insidePage(
 ): Adw.NavigationPage {
   const group = new Adw.PreferencesGroup({ title: _('What is inside?') })
   const add = new Adw.ButtonRow({ title: _('New item…'), startIconName: 'list-add-symbolic' })
-  add.connect('activated', () => {
+  signalsOf(add).connect(add, 'activated', () => {
     void promptNewItem(add).then((name) => {
       if (name) onPick({ newItem: name, label: name })
     })
@@ -132,12 +133,12 @@ function insidePage(
     const row = new Adw.ActionRow({ title: label, useMarkup: false, activatable: true })
     if (isPictured) row.add_prefix(itemPictureImage(picture, pictureSheet))
     row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic' }))
-    row.connect('activated', () => onPick({ itemId: value, label }))
+    signalsOf(row).connect(row, 'activated', () => onPick({ itemId: value, label }))
     group.add(row)
   }
 
   const later = new Gtk.Button({ label: _('Decide later'), cssClasses: ['flat'] })
-  later.connect('clicked', () => onPick())
+  signalsOf(later).connect(later, 'clicked', () => onPick())
   const header = new Adw.HeaderBar()
   header.pack_end(later)
   const page = new Adw.PreferencesPage()
@@ -223,7 +224,7 @@ function templateCard(
     )
   }
   button.set_child(box)
-  button.connect('clicked', onClick)
+  signalsOf(button).connect(button, 'clicked', onClick)
   return button
 }
 
@@ -321,7 +322,7 @@ function namePage(
     look?.show({ type: 'visual', ...(own ?? template.picture) }, note)
   }
   if (look) group.add(look.row)
-  entry.connect('changed', showPicture)
+  signalsOf(entry).connect(entry, 'changed', showPicture)
 
   // Asked right here, so a new person or enemy never starts out unexplained.
   const offered = choicesFor(template)
@@ -348,8 +349,8 @@ function namePage(
       picture: look ? asThingPicture(chosenPicture()) : undefined,
     })
   showPicture()
-  create.connect('clicked', commit)
-  entry.connect('entry-activated', commit)
+  signalsOf(create).connect(create, 'clicked', commit)
+  signalsOf(entry).connect(entry, 'entry-activated', commit)
 
   const header = new Adw.HeaderBar()
   header.pack_end(create)
@@ -363,7 +364,7 @@ function namePage(
   view.add_top_bar(header)
 
   const navPage = new Adw.NavigationPage({ title: _(template.label), child: view })
-  navPage.connect('shown', () => {
+  signalsOf(navPage).connect(navPage, 'shown', () => {
     // The push animation is still running when `shown` fires, and a
     // grab during it lands nowhere.
     GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {

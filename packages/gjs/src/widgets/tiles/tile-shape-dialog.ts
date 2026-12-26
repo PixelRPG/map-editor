@@ -5,6 +5,7 @@ import { gettext as _, ngettext } from 'gettext'
 
 import { type ColliderShape, shapeBounds, type TilePixelSize } from '@pixelrpg/engine'
 
+import { discard, signalsOf } from '../../utils/discard.ts'
 import type { GdkSprite } from '../../sprite/index.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { enterPressesBlue } from '../common/enter-presses.ts'
@@ -140,7 +141,7 @@ export class TileShapeDialog extends Adw.Dialog {
   /** Rebuild the list from the canvas's draft — the single source. */
   private _refreshShapes(): void {
     const shapes = this._canvas.shapes
-    for (const row of this._rows) this._shape_list.remove(row)
+    for (const row of this._rows) discard(this._shape_list, row)
     this._rows = []
 
     shapes.forEach((shape, index) => {
@@ -151,7 +152,7 @@ export class TileShapeDialog extends Adw.Dialog {
         valign: Gtk.Align.CENTER,
         css_classes: ['flat'],
       })
-      remove.connect('clicked', () => this._canvas.removeShape(index))
+      signalsOf(remove).connect(remove, 'clicked', () => this._canvas.removeShape(index))
       row.add_suffix(remove)
       this._shape_list.append(row)
       this._rows.push(row)

@@ -4,6 +4,7 @@ import Gtk from '@girs/gtk-4.0'
 import { SOUND_ROLES, type SoundRole } from '@pixelrpg/engine'
 import {
   type ComponentRefOptions,
+  discard,
   promptRename,
   signalsOf,
   soundMakers,
@@ -195,7 +196,7 @@ export class SoundsPage extends Adw.Bin {
     roles: GameSoundsModel['roles'],
     callbacks: SoundsPageCallbacks,
   ): void {
-    for (const { row } of Object.values(this._roleRows)) this._roles.remove(row)
+    for (const { row } of Object.values(this._roleRows)) discard(this._roles, row)
     this._roleRows = {}
     for (const role of SOUND_ROLES) {
       const title = soundUsageWords({ via: role, mapName: null })
