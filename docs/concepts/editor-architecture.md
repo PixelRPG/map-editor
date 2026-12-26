@@ -445,7 +445,7 @@ The Undo of a delete has no clock of its own: it stays while the page is open on
 - **It fits into the game as it is now.** What could not come along is said in a dialog.
   - A map (`map-comes-back.ts`): tiles of a sheet that is gone and things whose entry in the Library is gone are left out; doors to maps that are gone are counted, and whether any door leads to the map. Does another map lie at its place in the atlas, it goes beside it.
   - A person or thing (`part-comes-back.ts`): it stands again where it stood, on maps that are still there, on tiles where nothing else stands now. The other places are named by their map. It is the hero again if nobody else is by now.
-  - A sheet (`ProjectStore.bringSheetBack`): it is on the maps again that had it in their list, as far as they are still there. Nothing drew with it, or it would not have been deleted.
+  - A sheet (`ProjectStore.bringSheetBack`): it is on the maps again that had it in their list, as far as they are still there. Nothing drew with it, or it would not have been deleted. An edit of a friend that crossed the delete is in it ([Collaboration](collaboration-and-multiplayer.md)).
   - A sheet comes along with what draws with it (`sheet-comes-back.ts`). A deleted map does not keep its sheets from being deleted, and without them it would lose its tiles for good.
   - Everything but maps: a sheet, item, flag or scene it needs and that is gone.
 - **Somebody else has its id by now** (a friend made one): both stay. The old one gets a new id, and what names itself (its places, the flag of a task) goes along. Two flags of one name could not be told apart, so the second gets a number, and so does the second of two sheets.

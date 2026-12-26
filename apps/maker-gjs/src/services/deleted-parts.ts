@@ -158,8 +158,18 @@ export class DeletedParts {
   }
 
   keep(part: PartToKeep, picture?: Uint8Array): void {
+    this.put({ ...part, deletedAt: this.now() }, picture)
+  }
+
+  /** An edit that was on its way when the part was deleted. It keeps its date; one that is not kept any more stays gone. */
+  amend(part: PartToKeep, picture?: Uint8Array): void {
+    const deletedAt = this.parts.get(keyOf(part.kind, partId(part)))?.deletedAt
+    if (deletedAt !== undefined) this.put({ ...part, deletedAt }, picture)
+  }
+
+  private put(part: DeletedPart, picture?: Uint8Array): void {
     // A copy: whoever still holds the old one may write in it.
-    const kept: DeletedPart = { ...(JSON.parse(JSON.stringify(part)) as typeof part), deletedAt: this.now() }
+    const kept = JSON.parse(JSON.stringify(part)) as DeletedPart
     const key = keyOf(part.kind, partId(part))
     this.parts.set(key, kept)
     if (picture) this.pictures.set(key, picture)
