@@ -3,6 +3,7 @@ import { createAdvanceFn } from './font-metrics.ts'
 import { FUSION_PIXEL_12_METRICS } from './fusion-pixel-12-metrics.ts'
 import { askLayout, hitRow } from './ask-layout.ts'
 import { type AskBoxData, type AskData, newAskData, optionsOpen, stepAsk, tapAsk } from './ask-state.ts'
+import { overlaps } from './ui-anchor.ts'
 import { dialogueGeometry, hasRoomForAnswers, TALK_PLACES } from './dialogue-layout.ts'
 
 const advance = createAdvanceFn(FUSION_PIXEL_12_METRICS)
@@ -168,6 +169,19 @@ export default async () => {
       const l = askLayout(g, ['A', 'B', 'C'], advance)
       for (let i = 1; i < l.rows.length; i++) expect(l.rows[i].y >= l.rows[i - 1].y + l.rows[i - 1].height).toBe(true)
       expect(l.rows[0].height).toBeGreaterThan(27 * g.k)
+    })
+
+    await it('stands clear of a toolbar that leaves no width beside it, above the box and below', async () => {
+      const surface = { x: 0, y: 0, width: 640, height: 360, k: 2 }
+      for (const place of TALK_PLACES.filter(({ answers }) => answers !== 'stack')) {
+        const g = dialogueGeometry(surface, {}, { ...place, lines: 1 })
+        const toolbar = { x: 0, y: place.edge === 'bottom' ? 0 : 330, width: 640, height: 30 }
+        for (const read of [null, 0]) {
+          const l = askLayout(g, labels, advance, [toolbar], 1, read)
+          expect(l.rows.filter((row) => overlaps(row, toolbar))).toStrictEqual([])
+          if (read === 0) expect(l.rows[1].lines.join(' ')).toBe(long)
+        }
+      }
     })
 
     await it('hit-tests a tap onto its row and nothing outside', async () => {

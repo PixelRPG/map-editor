@@ -95,11 +95,31 @@ export function askLayout(
     }
     const before = Math.floor((hit.x - originX) / k) - BESIDE_GAP
     const after = Math.ceil((hit.x + hit.width - originX) / k) + BESIDE_GAP
-    if (Math.max(before - left, right - after) < MIN_BESIDE_WIDTH) inTheWay = inTheWay.filter((rect) => rect !== hit)
-    else if (before - left >= right - after) right = before
+    if (Math.max(before - left, right - after) < MIN_BESIDE_WIDTH) {
+      // No room beside it. Clear of it in height, if that leaves a line for each; else over it.
+      const clear = clearOf(geometry, hit)
+      if (roomOf(clear) >= lowestStack(labels.length)) return askLayout(clear, labels, advance, inTheWay, chosen, read)
+      inTheWay = inTheWay.filter((rect) => rect !== hit)
+    } else if (before - left >= right - after) right = before
     else left = after
   }
 }
+
+/** `geometry` with its outer edge on this side of `rect`. */
+function clearOf(geometry: DialogueGeometry, { y, height }: UiRect): DialogueGeometry {
+  const gap = BESIDE_GAP * geometry.k
+  return geometry.rowsBelow ? { ...geometry, safeBottom: y - gap } : { ...geometry, safeTop: y + height + gap }
+}
+
+/** UI pixels between the box and the outer edge. */
+function roomOf(geometry: DialogueGeometry): number {
+  const { k, safeTop, safeBottom, originY, boxHeight, rowsBelow } = geometry
+  const free = rowsBelow ? safeBottom - originY - (DIALOGUE_TAB_HEIGHT + boxHeight) * k : originY - safeTop
+  return Math.floor(free / k) - ASK_STACK_GAP
+}
+
+/** So high are `count` rows of a line each. */
+const lowestStack = (count: number): number => count * PIXEL_LINE_HEIGHT + Math.max(0, count - 1) * TIGHT_GAP
 
 /** The rows in `span`: its left edge in device pixels, its width in UI pixels. */
 function stack(
@@ -128,10 +148,9 @@ function stack(
   const below = geometry.rowsBelow
   const safeHeight = Math.floor((geometry.safeBottom - geometry.safeTop) / k)
   const boxBottom = geometry.originY + (DIALOGUE_TAB_HEIGHT + geometry.boxHeight) * k
-  const free = below ? geometry.safeBottom - boxBottom : geometry.originY - geometry.safeTop
-  const room = Math.floor(free / k) - ASK_STACK_GAP
+  const room = roomOf(geometry)
   const roomy = sum(heights) + gaps * roomyGap <= room
-  const fits = roomy || labels.length * PIXEL_LINE_HEIGHT + gaps * TIGHT_GAP <= room
+  const fits = roomy || lowestStack(labels.length) <= room
   const covered = ASK_STACK_GAP + DIALOGUE_TAB_HEIGHT + geometry.boxHeight
   const gap = roomy ? roomyGap : TIGHT_GAP
   const lowest = (labels.length - 1 + (whole[chosen ?? -1]?.length ?? 1)) * PIXEL_LINE_HEIGHT
