@@ -67,6 +67,7 @@ import routineUsagesSuite from './format/routine-usages.spec.js'
 import migrateFlagsSuite from './format/migrate-flags.spec.js'
 import flagOperationsSuite from './sync/flag-operations.spec.js'
 import itemUsagesSuite from './format/item-usages.spec.js'
+import soundUsagesSuite from './format/sound-usages.spec.js'
 import migrateItemsSuite from './format/migrate-items.spec.js'
 import remoteSelectionSuite from './sync/remote-selection.spec.js'
 import projectRecordSuite from './sync/project-record.spec.js'
@@ -164,6 +165,7 @@ import titleMenuSuite from './services/title-menu.spec.js'
 import pausedRunSuite from './scenes/paused-run.spec.js'
 import virtualStickSuite from './services/virtual-stick.spec.js'
 import soundBankSuite from './services/sound-bank.spec.js'
+import soundRolesSuite from './services/sound-roles.spec.js'
 import spriteValidatorSuite from './services/sprite.validator.spec.js'
 import spriteInfoResolverSuite from './services/sprite-info.resolver.spec.js'
 import strokeSamplesSuite from './services/stroke-samples.spec.js'
@@ -222,7 +224,9 @@ import enemyHeartsSystemSuite from './systems/enemy-hearts.system.spec.js'
 import enemyHeartsSuite from './services/enemy-hearts.spec.js'
 import clearWaySuite from './services/clear-way.spec.js'
 import roundCornerSuite from './services/round-corner.spec.js'
+import againInARunSuite from './engine/again-in-a-run.spec.js'
 import friendsInARunSuite from './engine/friends-in-a-run.spec.js'
+import speakerInFrontSuite from './services/speaker-in-front.spec.js'
 import talkingInARunSuite from './engine/talking-in-a-run.spec.js'
 import abilitiesSuite from './entity/abilities.spec.js'
 import canTalkSuite from './entity/can-talk.spec.js'
@@ -613,6 +617,7 @@ const PARTS = {
     entityPlacementOverridesSuite,
     flagOperationsSuite,
     itemUsagesSuite,
+    soundUsagesSuite,
     characterAnimationsSuite,
     mapEditsSuite,
     terrainDetectSuite,
@@ -635,6 +640,7 @@ const PARTS = {
     titleMenuSuite,
     pausedRunSuite,
     soundBankSuite,
+    soundRolesSuite,
     tileHistorySuite,
     tileChunksSuite,
     inMemoryTransportSuite,
@@ -662,11 +668,13 @@ const PARTS = {
     touchedInARunSuite,
     friendInARunSuite,
     friendsInARunSuite,
+    againInARunSuite,
     clearWaySuite,
     roundCornerSuite,
     friendFightInARunSuite,
     personUsagesSuite,
     talkingInARunSuite,
+    speakerInFrontSuite,
     abilitiesSuite,
     canTalkSuite,
     hitEffectSuite,

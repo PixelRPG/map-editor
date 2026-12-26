@@ -27,6 +27,14 @@ export interface PickerChoice {
   readonly heading?: string
 }
 
+/** A way to something that is not in the list yet: make it and hand its id to `picked`. */
+export interface ChoiceMaker {
+  readonly title: string
+  /** Absent = a plus. */
+  readonly icon?: string
+  run(anchor: Gtk.Widget, picked: (value: string) => void): void
+}
+
 /** The dialog that lists the choices, whatever opens it. */
 export interface ChoiceListOptions {
   readonly title: string
@@ -36,8 +44,8 @@ export interface ChoiceListOptions {
   choices(): readonly PickerChoice[]
   /** What the dialog says while there is nothing to list. */
   readonly emptyText: string
-  /** The last row of the dialog: make a new one and hand its id to `picked`. */
-  readonly add?: { readonly title: string; run(anchor: Gtk.Widget, picked: (value: string) => void): void }
+  /** The last rows of the dialog. */
+  readonly add?: ChoiceMaker | readonly ChoiceMaker[]
   /** A picture in front of one entry of the list. */
   choicePicture?(value: string): Gtk.Widget
   /** A button for one entry of the list. */
@@ -196,10 +204,9 @@ export function presentChoices(
     group.rows.push({ row, text: `${choice.label}\n${choice.detail ?? ''}` })
   }
 
-  const add = options.add
-  if (add) {
+  for (const add of [options.add ?? []].flat()) {
     const row = new Adw.ActionRow({ title: add.title, activatable: true })
-    row.add_prefix(new Gtk.Image({ iconName: 'list-add-symbolic' }))
+    row.add_prefix(new Gtk.Image({ iconName: add.icon ?? 'list-add-symbolic' }))
     row.connect('activated', () => add.run(row, choose))
     groups[0].widget.add(row)
   }

@@ -1,10 +1,10 @@
 import Gio from '@girs/gio-2.0'
-import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { SoundKind } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import {
   type ChoiceListOptions,
+  type ChoiceMaker,
   choicePickerRow,
   type PickerRow,
   presentChoices,
@@ -12,7 +12,7 @@ import {
 } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { openWhereLast, rememberFolder } from '../../utils/last-folder.ts'
-import { isPlayableSoundFile, type SoundChoice, soundDisplayName } from './sound-picker.model.ts'
+import { SOUND_FILE_ENDINGS, type SoundChoice, soundDisplayName } from './sound-picker.model.ts'
 
 /** The row plus the call that moves it to another value without telling `onPick`. */
 export type SoundPickerRow = PickerRow
@@ -32,22 +32,40 @@ function soundsOf(refOptions: ComponentRefOptions, kind: SoundKind): SoundChoice
   return (refOptions.sounds ?? []).filter((s) => s.kind === kind)
 }
 
+/** The two ways to a sound of one's own: the microphone, and a file. */
+export function soundMakers(
+  refOptions: Pick<ComponentRefOptions, 'importSound' | 'recordSound'>,
+  kind: SoundKind,
+): ChoiceMaker[] {
+  const { importSound, recordSound } = refOptions
+  const makers: ChoiceMaker[] = []
+  const hand = (made: Promise<string | null>, picked: (id: string) => void) =>
+    void made.then((id) => {
+      if (id) picked(id)
+    })
+  if (recordSound) {
+    makers.push({
+      title: _('Record a sound…'),
+      icon: 'audio-input-microphone-symbolic',
+      run: (anchor, picked) => hand(recordSound(kind, anchor), picked),
+    })
+  }
+  if (importSound) {
+    makers.push({
+      title: _('Add a sound…'),
+      run: (anchor, picked) => chooseSoundFile(anchor, (path) => hand(importSound(kind, path), picked)),
+    })
+  }
+  return makers
+}
+
 /** The list of sounds to choose from, each with a preview, and the way to a new one. */
 function soundList(refOptions: ComponentRefOptions, kind: SoundKind, title: string): ChoiceListOptions {
   return {
     title,
     choices: () => soundsOf(refOptions, kind),
     emptyText: _('There are no sounds yet.'),
-    add: refOptions.importSound
-      ? {
-          title: _('Add a sound…'),
-          run: (anchor, picked) =>
-            chooseSoundFile(anchor, (path) => {
-              const id = refOptions.importSound?.(kind, path) ?? null
-              if (id) picked(id)
-            }),
-        }
-      : undefined,
+    add: soundMakers(refOptions, kind),
     choiceSuffix: (id) => {
       const preview = previewButton()
       preview.connect('clicked', () => refOptions.previewSound?.(id))
@@ -119,13 +137,12 @@ export function soundPickerRow(
   return picker
 }
 
-function chooseSoundFile(parent: Gtk.Widget, onChosen: (path: string) => void): void {
+/** Let the person pick a file with a sound in it. Whoever takes it says why one does not fit. */
+export function chooseSoundFile(parent: Gtk.Widget, onChosen: (path: string) => void): void {
   const dialog = new Gtk.FileDialog({ title: _('Add a sound…'), modal: true })
   const filter = new Gtk.FileFilter()
   filter.set_name(_('Sound files'))
-  for (const ext of ['ogg', 'wav', 'mp3', 'flac', 'opus']) {
-    filter.add_suffix(ext)
-  }
+  for (const ending of SOUND_FILE_ENDINGS) filter.add_suffix(ending)
   const filters = new Gio.ListStore({ item_type: Gtk.FileFilter.$gtype })
   filters.append(filter)
   dialog.set_filters(filters)
@@ -137,7 +154,7 @@ function chooseSoundFile(parent: Gtk.Widget, onChosen: (path: string) => void): 
       const file = dialog.open_finish(result)
       rememberFolder(file, 'sounds')
       const path = file?.get_path()
-      if (path && isPlayableSoundFile(GLib.path_get_basename(path))) onChosen(path)
+      if (path) onChosen(path)
     } catch (error) {
       if (error instanceof Error && !error.message.includes('Dismissed')) {
         console.warn('[sound-picker] file dialog:', error)

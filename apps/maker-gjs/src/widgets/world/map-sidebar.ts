@@ -41,7 +41,10 @@ import {
 const ROW_THUMB_PX = 48
 
 /** The sound bank and the preview calls the music row needs, read fresh on every use. */
-export type MapSoundOptions = () => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound'>
+export type MapSoundOptions = () => Pick<
+  ComponentRefOptions,
+  'sounds' | 'previewSound' | 'stopSound' | 'importSound' | 'recordSound'
+>
 
 export interface MapSidebarSignals extends Adw.Bin.SignalSignatures {
   'map-selected': (id: string) => void
@@ -347,7 +350,8 @@ export class MapSidebar extends Adw.Bin {
       },
       previewSound: (id) => options().previewSound?.(id),
       stopSound: () => options().stopSound?.(),
-      importSound: (kind, path) => options().importSound?.(kind, path) ?? null,
+      importSound: async (kind, path) => (await options().importSound?.(kind, path)) ?? null,
+      recordSound: async (kind, anchor) => (await options().recordSound?.(kind, anchor)) ?? null,
     }
     const picker = soundPickerRow(
       refOptions,

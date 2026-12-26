@@ -168,9 +168,8 @@ function deeds({ side, store }: Person, random: () => number, undoAfter: number)
     },
     // Few different files, so that both bring in the same one now and then.
     addSound: () => {
-      const file = GLib.build_filenamev([GLib.get_tmp_dir(), `pixelrpg-random-${below(4)}.ogg`])
-      GLib.file_set_contents(file, `OggS${file} `.repeat(400))
-      store.importSound('sfx', file)
+      const file = `random-${below(4)}.ogg`
+      store.addSound('sfx', file, new TextEncoder().encode(`OggS${file} `.repeat(400)))
     },
     removeSound: () => store.setSounds(shorter(store.sounds())),
     renameSheet: () => store.renameSpriteSet(sheet(), word()),

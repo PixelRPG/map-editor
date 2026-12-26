@@ -12,6 +12,7 @@ const IDLE_SECONDS = 3
 export interface MapPlacesContext {
   engine(): Engine | null
   projectPath(): string | null
+  /** `null` while the person has chosen none. */
   activeLayerId(): string | null
   following(): boolean
 }

@@ -9,6 +9,7 @@ alarm-symbolic
 applications-games-symbolic
 applications-graphics-symbolic
 applications-system-symbolic
+audio-input-microphone-symbolic
 audio-volume-high-symbolic
 avatar-default-symbolic
 changes-allow-symbolic

@@ -1,6 +1,13 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { layerToOpen, type MapPlace, mapsByLastUse, parseMapPlaces, withMapPlace } from './map-places-store.ts'
+import {
+  layerForThings,
+  layerToOpen,
+  type MapPlace,
+  mapsByLastUse,
+  parseMapPlaces,
+  withMapPlace,
+} from './map-places-store.ts'
 import { PlaceTracker } from './place-tracker.ts'
 
 const place = (mapId: string, x = 1): MapPlace => ({ mapId, x, y: 2, zoom: 2, layerId: 'ground' })
@@ -48,6 +55,15 @@ export default async () => {
       expect(layerToOpen([hidden, ground, roof], null)).toBe('ground')
       expect(layerToOpen([{ ...ground, locked: true }, roof], null)).toBe('roof')
       expect(layerToOpen([hidden], null)).toBe('hidden')
+    })
+
+    await it('has things on the topmost layer at the height of the hero that one can use', async () => {
+      const at = (id: string, plane: string, more: object = {}) => layer(id, { plane, ...more })
+      const [ground, plants, people] = [at('ground', 'ground'), at('plants', 'hero'), at('people', 'hero')]
+      const roof = at('roof', 'overlay')
+      expect(layerForThings([ground, plants, people, roof])).toBe('people')
+      expect(layerForThings([ground, plants, { ...people, locked: true }, roof])).toBe('plants')
+      expect(layerForThings([ground, { ...plants, visible: false }, roof])).toBe(null)
     })
   })
 

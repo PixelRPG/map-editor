@@ -12,23 +12,36 @@ export interface CellOfPiece {
   readonly y: number
 }
 
-/** By the list itself: whoever changes the pictures of a sheet makes a new one. */
-const cells = new WeakMap<readonly SheetPiece[], ReadonlyMap<string, CellOfPiece>>()
+/** Larger than any picture of tiles, and small enough to go over all of its cells. */
+export const MAX_SHEET_PIECE_SIDE = 64
 
-function cellsOf(pieces: readonly SheetPiece[]): ReadonlyMap<string, CellOfPiece> {
-  let found = cells.get(pieces)
-  if (!found) {
-    const all = new Map<string, CellOfPiece>()
-    for (const piece of pieces) {
-      for (let y = 0; y < piece.rows; y++) {
-        for (let x = 0; x < piece.columns; x++) {
-          const key = `${piece.col + x},${piece.row + y}`
-          if (!all.has(key)) all.set(key, { piece, x, y })
-        }
-      }
-    }
-    cells.set(pieces, all)
-    found = all
+/** Whether `value` is a block of cells that can be one picture. It may come out of any file, or from a friend. */
+export function isSheetPiece(value: unknown): value is SheetPiece {
+  const { col, row, columns, rows, above = 0 } = (value ?? {}) as Partial<SheetPiece>
+  const isFrom =
+    (least: number, most = Number.MAX_SAFE_INTEGER) =>
+    (count?: number) =>
+      Number.isInteger(count) && Number(count) >= least && Number(count) <= most
+  // Something has to stand on the ground.
+  return (
+    [col, row, above].every(isFrom(0)) && [columns, rows].every(isFrom(1, MAX_SHEET_PIECE_SIDE)) && above < Number(rows)
+  )
+}
+
+/** By the list itself: whoever changes the pictures of a sheet makes a new one. Only cells somebody asked for. */
+const cells = new WeakMap<readonly SheetPiece[], Map<string, CellOfPiece | null>>()
+
+function cellAt(pieces: readonly SheetPiece[], col: number, row: number): CellOfPiece | null {
+  const known = cells.get(pieces) ?? new Map<string, CellOfPiece | null>()
+  cells.set(pieces, known)
+  const key = `${col},${row}`
+  let found = known.get(key)
+  if (found === undefined) {
+    const piece = pieces.find(
+      (it) => col >= it.col && col < it.col + it.columns && row >= it.row && row < it.row + it.rows,
+    )
+    found = piece ? { piece, x: col - piece.col, y: row - piece.row } : null
+    known.set(key, found)
   }
   return found
 }
@@ -37,7 +50,7 @@ function cellsOf(pieces: readonly SheetPiece[]): ReadonlyMap<string, CellOfPiece
 export function pieceOfSprite(sheet: SheetOf | null | undefined, spriteId: number): CellOfPiece | null {
   if (!sheet?.pieces?.length || spriteId < 0) return null
   const [col, row] = [spriteId % sheet.columns, Math.floor(spriteId / sheet.columns)]
-  const found = cellsOf(sheet.pieces).get(`${col},${row}`) ?? null
+  const found = cellAt(sheet.pieces, col, row)
   // A sheet that got narrower since: a picture over its edge would begin again on the left.
   return found && found.piece.col + found.piece.columns <= sheet.columns ? found : null
 }

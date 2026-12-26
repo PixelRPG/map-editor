@@ -469,7 +469,8 @@ is defeated."), because the trigger stands far below it. The body goes at once; 
 hero, a friend and an enemy. `LungeSystem` puts the picture of whoever hits a third of a tile ahead and lets it come
 back in 200 ms: the hero with each swing, the others with each hit. Only the picture moves
 (`graphics.onPreDraw`), the feet stay, so no rule notices it. With reduced motion nobody steps, and a friend or an
-enemy who hits has the still streak of the hero's swing instead. The sound is `hurt` of the project's sound bank,
+enemy who hits has the still streak of the hero's swing instead. The sound is the one
+the game has chosen for a hit (`hurt` until somebody does, see [Sounds of one's own](#own-sounds)),
 once for a swing that meets several (`services/hit-sound.ts`); a bank without it has silent hits.
 
 **The hero falls.** The last hit stops the world in that very frame. So the step begins at its far end: the enemy
@@ -547,6 +548,30 @@ through a barrel. Generated `index.ts` barrels are skipped as files (they only `
 importer through them is what counts. A crossing needs a `combat-boundary-ok:` marker in the file AND
 an `EXPECTED_EXEMPTIONS` entry; the one left is `npc-movement.system.ts` (it skips hostiles by
 `HostileComponent`).
+
+
+<a id="own-sounds"></a>
+## Sounds of one's own
+
+**Where a sound is chosen.** Every place uses `soundPickerRow` / `presentMusicPicker` over the project's bank: a `play-sfx`
+action, a pickup, a weapon, the music of a map and of an area. What no thing says for itself is chosen once for the whole
+game, in the settings of `audio` (`gameSystems.audio.config`, `services/sound-roles.ts`): `hit`, `step`, `door` (every
+teleport) and `words` (a text window opens). An absent key is the shipped sound (`hurt`, `step`, none, none), `''` is
+silence. A floor's own `footstepSound` still wins over `step`, and its `surface` still bends the pitch.
+
+**Where the own ones are.** Game › Sounds lists what somebody put into the bank (every path that is no `builtin:`), with
+where each is played (`findSoundUsages`, the same walk that decides whether it may go). One in use stays and says where,
+like a sheet of pictures. A sound taken out keeps its file, for Undo and for a friend who has just chosen it.
+
+**Recording.** `SoundMaker` (one per window) opens `RecordSoundDialog`; `SoundRecorder` holds the microphone between two
+taps, and closing the dialog, another page, a run and the end of the app let go of it. The recording is cut and made louder
+in memory (`services/recording.ts`) and becomes a file only at "Take this": **MP3**, mono, 96 kbit/s, because every browser
+has played it for longest, while Safari learned Ogg late. Three seconds are about 37 kB. A recording gets no line in the
+credits; a file does.
+
+**What is taken as a file** (`services/sound-file-check.ts`): the five endings, at most 10 MB (also the most a friend is
+sent), beginning like what its ending says, with a sound in it, and 30 seconds at most as a noise, which is decoded whole
+when a run begins. Size and ending are asked before a byte is read.
 
 ## Reach — what the frame must not preclude
 

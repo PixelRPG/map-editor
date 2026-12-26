@@ -1,6 +1,7 @@
 import { renameFlag } from './flags-edit.ts'
 import {
   countGroundHoles,
+  DEFAULT_ROLE_SOUNDS,
   EDITOR_CONSTANTS,
   effectiveLanguages,
   hasTextIn,
@@ -63,7 +64,10 @@ import {
   TASKS,
   tasksOn,
 } from './tasks-edit.ts'
+import { spriteSetLabel } from './figures.ts'
 import { buildItemRows } from './game-items.model.ts'
+import { buildGameSounds } from './game-sounds.model.ts'
+import { removeSoundWithUndo, renameSound, type SoundRemoveHost } from './sound-bank-edit.ts'
 import { buildRoutineRows } from './game-routines.model.ts'
 import { type RoutineRemoveHost, removeRoutineWithUndo, saveRoutine } from './routines-edit.ts'
 import { followItemPicture } from './item-picture.ts'
@@ -152,6 +156,7 @@ export interface CreditRemoveHost {
 export type GameHost = CreditRemoveHost &
   ItemRemoveHost &
   RoutineRemoveHost &
+  SoundRemoveHost &
   TaskRemoveHost &
   FightingHost & {
     /** The game has another name: whoever was told the old one hears the new one. */
@@ -244,6 +249,13 @@ export class GameController {
         remove: (taskId) => void removeTaskWithUndo(this.store, host, taskId),
         turnOn: () => this.store.setGameSystemEnabled(TASKS, true),
         refOptions,
+      },
+      sounds: {
+        rename: (id, name) => renameSound(this.store, id, name, uiLanguage()),
+        remove: (id) => void removeSoundWithUndo(this.store, host, id, uiLanguage()),
+        setRole: (role, soundId) =>
+          this.store.setGameSystemConfig('audio', role, soundId === DEFAULT_ROLE_SOUNDS[role] ? undefined : soundId),
+        refOptions: () => this.store.refOptions(),
       },
       createRoutine: (name) => this.store.createRoutine(name),
       saveRoutine: (routine) => {
@@ -580,6 +592,12 @@ export class GameController {
       },
       flags: buildFlagRows(users),
       items: buildItemRows(users),
+      sounds: buildGameSounds({
+        ...users,
+        usages: this.store.soundUsages(),
+        sheetName: (id) => spriteSetLabel(id, resource.spriteSets.get(id)?.data),
+        locale: uiLanguage(),
+      }),
       routines: buildRoutineRows(users),
       tasks: {
         project: resource.path,

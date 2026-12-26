@@ -56,6 +56,7 @@ import type {
   EntityDefinition,
   FlagData,
   ItemDefinition,
+  ObjectPlacement,
   ProjectLanguages,
   RoutineDefinition,
   SoundEntry,
@@ -373,13 +374,15 @@ export class MapScene extends Scene {
   /**
    * Build every placed thing anew, for a run that has just begun or ended. The
    * editor gets the map as it was made, whatever was taken, opened, defeated
-   * or led away. A run gets it as its record has it.
+   * or led away. A run gets it as its record has it, and the place of whoever
+   * comes along with the hero stays empty.
    */
   rebuildThings(): void {
     this.removeThings()
     const taken = isRuntimeModeActive(this) ? SessionState.get(this, GameSaveStateComponent)?.world.removedThings : []
+    const away = this.awayIds()
     for (const placement of this.mapResource.mapData?.objectPlacements ?? []) {
-      if (!taken?.includes(placement.id)) this.spawnPlacement(placement)
+      if (!taken?.includes(placement.id) && !away.has(placement.id)) this.standThing(placement)
     }
     if (SessionState.get(this, EditorViewModeComponent)?.dimInactiveLayers) applyEditorViewMode(this)
   }
@@ -394,8 +397,9 @@ export class MapScene extends Scene {
    * `CompanionSystem` builds them where the hero arrives.
    */
   private awayIds(): ReadonlySet<string> {
+    if (!isRuntimeModeActive(this)) return new Set()
     const { gameSystems = [], localPlayerId = LOCAL_PLAYER_ID } = this.options
-    if (!isRuntimeModeActive(this) || !gameSystems.some(({ id }) => id === COMPANION)) return new Set()
+    if (!gameSystems.some(({ id }) => id === COMPANION)) return new Set()
     const map = this.mapResource.mapData
     const here = (mapId: string, placementId: string) =>
       mapId === map?.id ? map.objectPlacements?.find(({ id }) => id === placementId) : undefined
@@ -455,9 +459,14 @@ export class MapScene extends Scene {
    * Spawn a single placement live (used by `PlaceObjectCommand` / the undo
    * of a remove). Resolves the placement's definition through the entity
    * library + builds the entity via the component registry — same path as
-   * the bulk `ObjectSpawnSystem`. No-op if the definition can't resolve.
+   * the bulk `ObjectSpawnSystem`. No-op if the definition can't resolve, and
+   * for somebody who is with the hero.
    */
-  spawnPlacement(placement: import('../types/data/index.ts').ObjectPlacement): void {
+  spawnPlacement(placement: ObjectPlacement): void {
+    if (!this.awayIds().has(placement.id)) this.standThing(placement)
+  }
+
+  private standThing(placement: ObjectPlacement): void {
     const mapData = this.mapResource.mapData
     if (!mapData) return
     const def = resolvePlacementDefinition(placement, this.entityLibrary)

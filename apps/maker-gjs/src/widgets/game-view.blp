@@ -14,6 +14,8 @@ using Adw 1;
 //   • Look — the boxes with text: a preview that stays in view over the
 //     skins and colours to pick from (game/look-section.ts).
 //   • Tasks — what there is to do in the game (game/tasks-page.ts).
+//   • Sounds  — the sounds somebody recorded or added, and what the whole
+//     game sounds like (game/sounds-page.ts).
 //   • Items, Flags, Routines — what the game gives out, remembers and
 //     does in more than one place; rows built in game-view.ts.
 //   • Checkup — what stops the game from working, each row a deep link.
@@ -182,6 +184,27 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
 
                 Gtk.Label {
                   label: _("Items");
+                  xalign: 0;
+                  hexpand: true;
+                  ellipsize: end;
+                }
+              };
+            }
+
+            Gtk.ListBoxRow {
+              child: Gtk.Box {
+                spacing: 12;
+                margin-top: 8;
+                margin-bottom: 8;
+                margin-start: 6;
+                margin-end: 6;
+
+                Gtk.Image {
+                  icon-name: "audio-volume-high-symbolic";
+                }
+
+                Gtk.Label {
+                  label: _("Sounds");
                   xalign: 0;
                   hexpand: true;
                   ellipsize: end;
@@ -559,6 +582,12 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                 }
               }
             };
+          }
+
+          // Built in game/sounds-page.ts.
+          Gtk.StackPage {
+            name: "sounds";
+            child: $PixelRpgSoundsPage sounds_page {};
           }
 
           Gtk.StackPage {
