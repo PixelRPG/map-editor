@@ -1868,7 +1868,8 @@ export class ApplicationWindow
     const project = this._loadedProject
     const sceneId = this._scenes.currentSceneId
     if (!project || !sceneId) return
-    this._scene_editor_view.setMaps(this._places.ordered(this._scenes.scenes), sceneId, project.resource)
+    // In the order of the project, not by last use as elsewhere: every map stays where one found it.
+    this._scene_editor_view.setMaps(this._scenes.scenes, sceneId, project.resource)
     this._refreshMusicName()
     this._refreshMoodName()
   }

@@ -41,6 +41,12 @@ export default async () => {
       expect(there).toStrictEqual({ isInSight: true, isOpen: true })
     }, 30_000)
 
+    await it('keeps the maps behind the name in the order of the project, whichever is open', async () => {
+      const { project, seen } = await probe.mapsBehindTheName()
+      expect(project.length).toBeGreaterThan(1)
+      expect(seen).toStrictEqual(project.toReversed().map((open) => ({ open, maps: project })))
+    }, 30_000)
+
     await it('opens the row of what the game remembers', async () => {
       expect(await probe.goToRemembered('met-the-snail-coach-683cf2d9')).toBe('Met the snail coach')
     }, 30_000)
