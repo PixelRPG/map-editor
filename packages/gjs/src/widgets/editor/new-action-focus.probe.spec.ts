@@ -376,8 +376,8 @@ export default async () => {
       expect(thing.has(question)).toBe(false)
 
       await thing.open('Otherwise')
-      expect(thing.places(question)).toStrictEqual(['Take out of here'])
-      await thing.put(question, 'Take out of here')
+      expect(thing.places(question)).toStrictEqual(['Put below “If “Bell” is in the…”'])
+      await thing.put(question, 'Put below “If “Bell” is in the…”')
       expect(thing.actions().map(({ id }) => id)).toStrictEqual(['if', 'ask'])
       expect(thing.isPageOpen()).toBe(false)
       expect(await thing.focused(question)).toBe(question)

@@ -5,7 +5,7 @@ import { gettext as _ } from 'gettext'
 
 import { visualOf } from '../../services/entity-visuals.ts'
 import type { LoadedProject } from '../../services/project-loader.ts'
-import { doorPicture, READY_MADE, type ReadyMade, readyMadeStamp } from '../../services/ready-made.ts'
+import { doorPicture, type ReadyMade, readyMadeStamp, SHELF } from '../../services/ready-made.ts'
 import { type RoomOffer, roomFor } from '../../services/room-behind.ts'
 import { starterOf } from '../../services/starter-names.ts'
 import { holesIn, pictureOf } from './held-pieces.ts'
@@ -28,7 +28,7 @@ export interface PicturedRoom extends RoomOffer {
   readonly paintable: Gdk.Paintable | null
 }
 
-/** The ready-made houses of the open map, for the search of the Brush page. */
+/** The ready-made houses and rooms of the open map, for the search of the Brush page. */
 export class ReadyMadeShelf {
   private _sheet: SpriteSetData | null = null
   private _drawn: { readonly sheets: ObjectSheets; readonly holes: ReturnType<typeof holesIn> } | null = null
@@ -46,7 +46,7 @@ export class ReadyMadeShelf {
     const drawn = new Map([[sheet.id, starter.set.spriteSheet ?? null]])
     const holes = holesIn(resource)
     this._drawn = { sheets: drawn, holes }
-    return READY_MADE.flatMap((made) => {
+    return SHELF.flatMap((made) => {
       const stamp = readyMadeStamp(made, sheet)
       if (!stamp) return []
       const things = made.door && door ? [{ ...made.door, spriteSetId: sheet.id, spriteId: door.ids[0] }] : []
@@ -67,7 +67,7 @@ export class ReadyMadeShelf {
 
   /** The piece called `id` for the hand, with the door that `doorOf` finds for its sheet; `null` where it is not offered. */
   take(id: string, doorOf: (sheet: SpriteSetData) => string | null): { stamp: PieceStamp; name: string } | null {
-    const made = READY_MADE.find((one) => one.id === id)
+    const made = SHELF.find((one) => one.id === id)
     const stamp = made && this._sheet && this._stampOf(made, this._sheet, made.door ? doorOf(this._sheet) : null)
     return stamp ? { stamp, name: made.name } : null
   }

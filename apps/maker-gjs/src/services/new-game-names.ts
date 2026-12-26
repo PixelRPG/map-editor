@@ -27,7 +27,8 @@ export function nameNewGame(dir: string, credits = creditNames()): void {
   const file = (path: string) => GLib.build_filenamev([dir, path])
   const name = GLib.path_get_basename(dir)
   const entities: Record<string, string> = { scientist: _('Hero'), sign: _('Sign'), start: _('Start') }
-  const mapName = _('My first map')
+  // A player reads it beside a saved game, so it is a place and nothing about the making of it.
+  const mapName = _('Meadow')
   try {
     rewrite<GameProjectData>(file('game-project.json'), (project) => {
       project.id = newProjectId()

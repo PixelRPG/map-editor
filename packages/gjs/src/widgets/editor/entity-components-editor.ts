@@ -29,7 +29,7 @@ import { openRowsAround } from '../../utils/reveal-words.ts'
 import { usesFinger } from '../../utils/input-kind.ts'
 import { scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { whenShown } from '../../utils/when-shown.ts'
-import type { ActionPlace } from './action-list-path.model.ts'
+import type { AskingPlace } from './action-list-path.model.ts'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
 import { type BespokeEditorKey, bespokeEditorKeyFor } from './bespoke-editors.model.ts'
 import { renderedFieldsOf, unusedKeysOf } from './component-inspector.model.ts'
@@ -927,14 +927,17 @@ export class EntityComponentsEditor extends Adw.Bin {
     for (const [id, card] of this._stateCards) card.setActive(stateId !== undefined && stateId === id)
   }
 
-  /** Show the action at `place` open, once this editor is on screen; `done` runs after that. */
-  revealAction(place: ActionPlace, done: () => void = () => {}): void {
+  /** Show what asked at `place` open, once this editor is on screen; `done` runs after that. */
+  revealAction(place: AskingPlace, done: () => void = () => {}): void {
     this._otherView.catchUp()
     openRowsAround(this)
     whenShown(this, () => {
-      const list = [...this._editors.values()].find((editor) => editor instanceof EventActionListEditor)
-      if (list) list.reveal(place, done)
-      else done()
+      const editors = [...this._editors.values()]
+      const list = editors.find((editor) => editor instanceof EventActionListEditor)
+      if (place && list) return list.reveal(place, done)
+      const way = editors.find((editor) => editor instanceof ComponentInspector && editor.componentType === 'teleport')
+      if (!place && way instanceof ComponentInspector) way.focusGoal()
+      done()
     })
   }
 

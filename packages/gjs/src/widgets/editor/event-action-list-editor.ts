@@ -42,12 +42,15 @@ import {
   ActionListSession,
   type ActionPath,
   type ActionPlace,
+  resolveList,
   childPath,
   type ListPlace,
   STEPS_BODY,
 } from './action-list-path.model.ts'
 import { ActionPagesDialog } from './action-pages-dialog.ts'
 import { arrivalSummary } from './arrival-summary.ts'
+import { mapRow } from './map-row.ts'
+import { tilePlace } from './tile-place.ts'
 import type { ActionMapQuestion, ComponentRefOptions } from './component-inspector.ts'
 import { firstQuestion } from './condition-model.ts'
 import { ConditionRows } from './condition-rows.ts'
@@ -1071,8 +1074,19 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         choose: () => this._putInto(list, index, branch),
       })),
     }))
-    const out = { choices: [{ label: _('Take out of here'), choose: () => this._takeOut(list[index].id) }] }
-    return this._path.length > 0 ? [...into, out] : into
+    const around = this._blockAround()
+    if (!around) return into
+    // Translators: in the menu of an action that is inside another one, to put it below that; %s is like 'If “Bell” is in the bag'.
+    const label = _('Put below “%s”').replace('%s', () => clip(this._summary(around), PLACE_LENGTH))
+    return [...into, { choices: [{ label, choose: () => this._takeOut(list[index].id) }] }]
+  }
+
+  /** The card this list is inside of, `null` for the component's own list. */
+  private _blockAround(): ActionData | null {
+    const step = this._path.at(-1)
+    if (!step) return null
+    const list = resolveList(this._ctx.session.root, this._path.slice(0, -1))?.list
+    return list?.find(({ id }) => id === step.action) ?? null
   }
 
   private _putInto(list: ActionData[], index: number, branch: BranchBeside): void {
@@ -1294,9 +1308,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** A row whose answer is tapped on a map: one way in and out, whatever is asked. */
   private _mapRow(title: string, actionId: string, question: () => ActionMapQuestion | null): Adw.ActionRow {
-    const row = new Adw.ActionRow({ title, activatable: true, useMarkup: false, subtitleLines: 0 })
-    row.add_suffix(new Gtk.Image({ iconName: 'map-symbolic', cssClasses: ['dim-label'] }))
-    signalsOf(row).connect(row, 'activated', () => {
+    const row = mapRow(title, () => {
       const asked = question()
       if (!asked) return
       this._refOptions.askOnMap?.({
@@ -1482,7 +1494,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const canAsk = this._refOptions.askOnMap !== undefined
     if (canAsk) {
       const where = this._mapRow(_('Where on the map'), action.id, () => ({ kind: 'look' }))
-      where.set_subtitle(`(${tileX}, ${tileY})`)
+      where.set_subtitle(tilePlace(tileX, tileY, map))
       rows.push(where)
     }
     if (!canAsk || this._ctx.fullView()) {

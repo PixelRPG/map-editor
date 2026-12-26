@@ -29,9 +29,9 @@ function all<T extends Gtk.Widget>(widget: Gtk.Widget | null, match: (w: Gtk.Wid
 }
 
 /** The "Add action" chooser over a window. */
-export function openActionChooser(finger: boolean) {
+export function openActionChooser(finger: boolean, questions = true) {
   return openChooser(finger, (anchor, chosen) =>
-    presentAddActionDialog(anchor, { depth: 0, questions: true }, (type) => chosen.push(type)),
+    presentAddActionDialog(anchor, { depth: 0, questions }, (type) => chosen.push(type)),
   )
 }
 

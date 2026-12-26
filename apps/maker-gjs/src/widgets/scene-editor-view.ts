@@ -38,7 +38,7 @@ import {
 } from '@pixelrpg/engine'
 import {
   type ActionMapQuestion,
-  type ActionPlace,
+  type AskingPlace,
   type MapAnswer,
   type CoachStore,
   CoachMarks,
@@ -1235,7 +1235,7 @@ export class SceneEditorView extends ResponsiveEditorView {
    * Store what was shown on a map in the action at `place` of a thing's list:
    * the same overrides diff as a hand edit of that list, and one undo step.
    */
-  answerAction(placementId: string, place: ActionPlace, answer: MapAnswer): boolean {
+  answerAction(placementId: string, place: AskingPlace, answer: MapAnswer): boolean {
     const definition = this._definitionOf(placementId)
     const edited = definition && withEntityMapAnswer(definition, place, answer)
     return !!edited && this._applyPlacementEdit(placementId, JSON.stringify(edited))
@@ -1247,7 +1247,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /** Bring the *Selected* page up with the action at `place` of the thing it shows open. */
-  revealAction(place: ActionPlace, then: () => void): void {
+  revealAction(place: AskingPlace, then: () => void): void {
     this.showSheetPage('selected')
     this.reopenSheet()
     this._pages.selected.revealAction(place, then)

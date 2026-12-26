@@ -67,7 +67,7 @@ export default async () => {
     })
 
     await it('puts what each thing remembers on its own last', async () => {
-      const open = { id: 'open', name: 'Door is open', kind: 'yes-no', scope: 'thing' } as const
+      const open = { id: 'open', name: 'Door is open', kind: 'yes-no', initial: false, scope: 'thing' } as const
       const flags = [open, ...(project.flags ?? [])]
       const rows = buildFlagRows({ project: { ...project, flags }, maps, characterIds: ['hero'] })
       expect(rows.map((r) => r.id)).toStrictEqual(['key', 'idle', 'spare', 'ghost', 'open'])

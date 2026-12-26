@@ -53,7 +53,7 @@ export default async () => {
     await it('asks for a place to look at and for the way of a walk by the same road', async () => {
       const look = probe.stepCard({ type: 'camera-look-at', target: 'tile', tileX: 3, tileY: 4 }, 'Where on the map')
       expect(look.titles()).not.toContain('Tiles from the left')
-      expect(look.says()).toBe('(3, 4)')
+      expect(look.says()).toBe('3 from the left, 4 from the top')
       look.tap()
       expect(look.asks[0].question).toStrictEqual({ kind: 'look' })
 
@@ -66,6 +66,28 @@ export default async () => {
         JSON.stringify({ kind: 'way', walks: [{ id: 'go', ...route }], flags: {}, who: 'Tom' }),
       )
       expect(probe.stepCard(route, 'The way', { canPick: false }).titles()).not.toContain('Step by step')
+    })
+
+    await it('asks the same way for a thing that is a way itself', async () => {
+      const way = probe.wayCard('cave')
+      expect(way.titles()).toStrictEqual(['Goes to'])
+      expect(way.says()).toBe('Cave')
+      way.tap()
+      expect(way.asks[0].place).toBe(null)
+      expect(way.asks[0].question).toStrictEqual({ kind: 'arrival', targetMapId: 'cave' })
+      way.point('')
+      expect(way.says()).toBe('Nowhere yet')
+      way.tap()
+      expect(way.asks[1].question).toStrictEqual({ kind: 'arrival', targetMapId: null })
+      expect(way.changes).toStrictEqual([])
+      expect(probe.wayCard('burnt').says()).toBe('Missing map “burnt”')
+    })
+
+    await it('keeps the numbers of such a way for Full view and where there is no map to tap on', async () => {
+      for (const options of [{ fullView: true }, { canPick: false }]) {
+        const titles = probe.wayCard('cave', options).titles()
+        expect(titles.slice(0, 3)).toStrictEqual(['Goes to', 'Tiles from the left', 'Tiles from the top'])
+      }
     })
 
     await it('opens the card again for whoever comes back', async () => {

@@ -10,7 +10,7 @@ import type {
   MirrorSide,
 } from '@pixelrpg/engine'
 import {
-  type ActionPlace,
+  type AskingPlace,
   type ComponentRefOptions,
   type GdkSpriteSetResource,
   type PeerMarker,
@@ -573,7 +573,7 @@ export class CastView extends Adw.Bin {
   }
 
   /** Show the action at `place` of the open character; `then` runs once it is on screen. */
-  revealAction(place: ActionPlace, then: () => void): void {
+  revealAction(place: AskingPlace, then: () => void): void {
     this._page?.catchUp()
     this._detail?.revealAction(place, then)
   }

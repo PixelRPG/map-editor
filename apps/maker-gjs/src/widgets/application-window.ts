@@ -47,6 +47,7 @@ import {
   type ActionMapAsk,
   type ActionMapQuestion,
   type ActionPlace,
+  type AskingPlace,
   type CollaboratorEntry,
   Engine,
   GdkSpriteSetResource,
@@ -914,7 +915,7 @@ export class ApplicationWindow
         },
         reportFailed: () =>
           this._toasts.addToast(
-            this._toasts.plainToast(_('That did not work: the action is gone.')),
+            this._toasts.plainToast(_('That did not work: it is not there any more.')),
             this._toasts.topToasts(),
           ),
       }),
@@ -932,8 +933,8 @@ export class ApplicationWindow
     }
   }
 
-  /** Go to the page or dialog `home` names and open the action at `place` there. */
-  private _showAction(home: ActionHome, place: ActionPlace, then: () => void): void {
+  /** Go to the page or dialog `home` names and open what asked at `place` there. */
+  private _showAction(home: ActionHome, place: AskingPlace, then: () => void): void {
     switch (home.kind) {
       case 'placement':
         this._selectPlacement(home.placementId)
@@ -951,11 +952,11 @@ export class ApplicationWindow
       }
       case 'routine':
         this._router.setView('game')
-        this._game_view.showRoutineAction(home.id, place, then)
+        if (place) this._game_view.showRoutineAction(home.id, place, then)
         return
       case 'item':
         this._router.setView('game')
-        this._game_view.showItemAction(home, place, then)
+        if (place) this._game_view.showItemAction(home, place, then)
     }
   }
 

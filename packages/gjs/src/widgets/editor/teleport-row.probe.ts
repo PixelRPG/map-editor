@@ -4,6 +4,8 @@ import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 
 import type { ActionMapAsk } from './component-inspector.ts'
+import { BUILT_IN_COMPONENT_SPECS } from '@pixelrpg/engine'
+import { ComponentInspector } from './component-inspector.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { lookIntoCards } from './open-cards.probe.ts'
 
@@ -21,6 +23,33 @@ interface CardOptions {
 /** The card of one teleport step to `targetMapId`, in a project with the one map "Cave". */
 export function teleportCard(targetMapId: string, options?: CardOptions) {
   return stepCard({ type: 'teleport', targetMapId, targetTileX: 4, targetTileY: 7 }, 'Goes to', options)
+}
+
+/** The page part "Where it leads" of a thing that is a way itself, to `targetMapId`. */
+export function wayCard(targetMapId: string, { fullView = false, canPick = true }: CardOptions = {}) {
+  Adw.init()
+  const asks: ActionMapAsk[] = []
+  const changes: string[] = []
+  const inspector = new ComponentInspector()
+  inspector.fullView = fullView
+  inspector.setRefOptions({
+    maps: [{ value: 'cave', label: 'Cave' }],
+    ...(canPick ? { askOnMap: (ask: ActionMapAsk) => void asks.push(ask) } : {}),
+  })
+  inspector.setSpec(BUILT_IN_COMPONENT_SPECS.teleport)
+  inspector.connect('data-changed', (_w: ComponentInspector, json: string) => void changes.push(json))
+  const point = (mapId: string) =>
+    inspector.setData({ type: 'teleport', targetMapId: mapId, targetTileX: 4, targetTileY: 7 })
+  point(targetMapId)
+  const goesTo = () => rowsIn(inspector).find(({ title }) => title === 'Goes to') as Adw.ActionRow
+  return {
+    asks,
+    changes,
+    point,
+    titles: () => rowsIn(inspector).map(({ title }) => title),
+    says: () => goesTo().subtitle,
+    tap: () => goesTo().emit('activated'),
+  }
 }
 
 /** The card of one step whose answer is tapped on a map, in the row called `asking`. */

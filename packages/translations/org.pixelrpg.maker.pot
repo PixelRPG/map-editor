@@ -38,9 +38,9 @@ msgstr ""
 msgid "%1$s does not come along"
 msgstr ""
 
-#. Translators: where something stands on the map, counted in tiles; %3$s is a layer, like “Ground”.
+#. Translators: a place on the map, counted in tiles, like "5 from the left, 6 from the top".
 #, javascript-format
-msgid "%1$s from the left, %2$s from the top · %3$s"
+msgid "%1$s from the left, %2$s from the top"
 msgstr ""
 
 #. Translators: the title of a goodbye; %1$s is a name or "This thing".
@@ -1048,7 +1048,7 @@ msgstr ""
 msgid "Basics"
 msgstr ""
 
-msgid "Bed beds sleep"
+msgid "Bed beds sleep furniture"
 msgstr ""
 
 msgid "Beetle"
@@ -1075,7 +1075,7 @@ msgstr ""
 msgid "Below the hero"
 msgstr ""
 
-msgid "Bench benches"
+msgid "Bench benches furniture"
 msgstr ""
 
 msgid "Berries berry"
@@ -1208,7 +1208,7 @@ msgstr ""
 msgid "Cave caves cavern"
 msgstr ""
 
-msgid "Chair chairs stool armchair seat"
+msgid "Chair chairs stool armchair seat furniture"
 msgstr ""
 
 msgid "Change"
@@ -1676,7 +1676,7 @@ msgstr ""
 msgid "Cup cups mug glass goblet tea coffee"
 msgstr ""
 
-msgid "Cupboard cupboards wardrobe closet"
+msgid "Cupboard cupboards wardrobe closet furniture"
 msgstr ""
 
 msgid "Curtain curtains"
@@ -1864,7 +1864,7 @@ msgstr ""
 msgid "Draw with"
 msgstr ""
 
-msgid "Drawers drawer dresser"
+msgid "Drawers drawer dresser furniture"
 msgstr ""
 
 msgid "Drop chance"
@@ -2165,6 +2165,9 @@ msgid "From a newer version"
 msgstr ""
 
 msgid "From map to map"
+msgstr ""
+
+msgid "From the Library"
 msgstr ""
 
 msgid "From the start"
@@ -2804,9 +2807,6 @@ msgstr ""
 msgid "Keys, potions, treasure: add what players can find, carry and use."
 msgstr ""
 
-msgid "Kind"
-msgstr ""
-
 msgid "Kitchen cooking"
 msgstr ""
 
@@ -3070,6 +3070,10 @@ msgstr ""
 msgid "Marks your cursor and your name for everyone else"
 msgstr ""
 
+#. A player reads it beside a saved game, so it is a place and nothing about the making of it.
+msgid "Meadow"
+msgstr ""
+
 msgid "Measure frame times"
 msgstr ""
 
@@ -3232,9 +3236,6 @@ msgid "Music: none yet"
 msgstr ""
 
 msgid "Mute"
-msgstr ""
-
-msgid "My first map"
 msgstr ""
 
 #. Translators: what a recording is called until somebody writes a better name; %d is its number.
@@ -3433,6 +3434,9 @@ msgid "No picture has this name. Click to choose one."
 msgstr ""
 
 msgid "No picture has this name. Tap to choose one."
+msgstr ""
+
+msgid "No picture yet"
 msgstr ""
 
 msgid "No pictures yet"
@@ -4352,6 +4356,11 @@ msgstr ""
 msgid "Purple leaves"
 msgstr ""
 
+#. Translators: in the menu of an action that is inside another one, to put it below that; %s is like 'If “Bell” is in the bag'.
+#, javascript-format
+msgid "Put below “%s”"
+msgstr ""
+
 #. Translators: a heading in the menu of an action, above "Then" and "Otherwise"; %s is like 'If “Bell” is in the bag'.
 #, javascript-format
 msgid "Put into “%s”"
@@ -4552,6 +4561,14 @@ msgstr ""
 msgid "Roofs, treetops, bridges you walk under"
 msgstr ""
 
+#. Translators: words somebody may type to find the inside of a cave, as many as you like, with spaces between them.
+msgid "Room rooms cave caves cavern inside"
+msgstr ""
+
+#. Translators: words somebody may type to find a room with a bed, a table and a fireplace, as many as you like, with spaces between them.
+msgid "Room rooms furniture bed table indoors inside"
+msgstr ""
+
 msgid "Rope ropes"
 msgstr ""
 
@@ -4700,7 +4717,7 @@ msgstr ""
 msgid "Sharing did not start. Please try again."
 msgstr ""
 
-msgid "Shelf shelves bookcase"
+msgid "Shelf shelves bookcase furniture"
 msgstr ""
 
 msgid "Shop"
@@ -5107,7 +5124,7 @@ msgstr ""
 msgid "Tab leads out of the game."
 msgstr ""
 
-msgid "Table tables desk"
+msgid "Table tables desk furniture"
 msgstr ""
 
 msgid "Take a drawing…"
@@ -5120,9 +5137,6 @@ msgid "Take just one tile of a larger picture"
 msgstr ""
 
 msgid "Take mine"
-msgstr ""
-
-msgid "Take out of here"
 msgstr ""
 
 msgid "Take the paper away"
@@ -5255,7 +5269,7 @@ msgstr ""
 msgid "That animation has no pictures yet"
 msgstr ""
 
-msgid "That did not work: the action is gone."
+msgid "That did not work: it is not there any more."
 msgstr ""
 
 msgid "That folder already contains a project."
@@ -5798,7 +5812,7 @@ msgstr ""
 msgid "This tile has a custom shape."
 msgstr ""
 
-msgid "Throne thrones king queen"
+msgid "Throne thrones king queen furniture"
 msgstr ""
 
 #, javascript-format

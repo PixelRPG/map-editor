@@ -90,6 +90,7 @@ Three houses and a cave come as pieces of a map (`apps/maker-gjs/src/services/re
 
 - **Which room:** the tiles around the door say so (`outside`: words of the sheet, or cells where the sheet calls them something else). A door that stands alone gets the first room.
 - **No question and no trip:** the map has its name, its furniture and the door back from the start, so it reaches a friend as one new map. The first door is pointed at it by the same command as any other choice (`ArrivalFlow`, `MapChoice.arrival`), and the person stays on their map.
+- **Also found by a search:** "room" and "furniture" on the Brush page find them as pieces (`SHELF`), for a map somebody made before its door. Such a room has a door of the game in its doorway, which leads nowhere until somebody says so.
 - **One undo:** a map is no command, so `RoomsMade` remembers which step led a door to which room. When that step is undone the map is deleted, when it is redone the map comes back, both by `ProjectStore.removeMap` and its way back. It stays when it is not as it was made, whoever changed it, and when another door leads there.
 - **Eight tiles wide and high**, the most a phone held upright shows whole.
 - **One more:** add an entry to `READY_MADE` or `ROOMS`; the specs beside them say whether it is closed all around, can be walked and has every tile. Its name needs a German one.
