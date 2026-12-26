@@ -1,4 +1,5 @@
 import Gtk from '@girs/gtk-4.0'
+import Pango from '@girs/pango-1.0'
 import { signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -52,5 +53,7 @@ export function choiceCard({ label, description, image, note }: ChoiceCard, onCl
 }
 
 function line(label: string, cssClasses: string[]): Gtk.Label {
-  return new Gtk.Label({ label, halign: Gtk.Align.START, xalign: 0, wrap: true, cssClasses })
+  // One long word breaks where the letters are very large, or the card is wider than a phone.
+  const wrapMode = Pango.WrapMode.WORD_CHAR
+  return new Gtk.Label({ label, halign: Gtk.Align.START, xalign: 0, wrap: true, wrapMode, cssClasses })
 }
