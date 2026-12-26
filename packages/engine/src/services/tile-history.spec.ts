@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { MapData } from '../types/data/index.ts'
 import type { TileSprite } from './map-editor-shadow.service.ts'
-import { appOfEdit, editNameOf, TileHistory, tileHistoryOf } from './tile-history.ts'
+import { editNameOf, TileHistory, tileHistoryOf } from './tile-history.ts'
 
 const at = { layerId: 'ground', tileX: 1, tileY: 1 }
 const tile = (spriteId: number): TileSprite[] => [{ spriteSetId: 'terrain', spriteId }]
@@ -82,10 +82,22 @@ export default async () => {
       const history = new TileHistory()
       paint(history, 'tom-1', 1)
       paint(history, 'eva-1', 2)
-      history.leave('first', new Set([appOfEdit('tom-7')]))
+      history.leave('first', new Set(['tom-1']))
       expect(['tom-1', 'eva-1'].map((edit) => history.knows(edit))).toStrictEqual([false, true])
       history.switch('eva-1', [at], false)
       expect(history.shown(at)).toStrictEqual(tile(1))
+    })
+
+    await it('keeps the place of an edit that can still be done again, also below one that stays for good', async () => {
+      const [here, there] = [new TileHistory(), new TileHistory()]
+      for (const history of [here, there]) {
+        paint(history, 'tom-1', 1)
+        paint(history, 'ben-1', 2)
+        history.switch('tom-1', [at], false)
+      }
+      here.leave('first', new Set(['ben-1']))
+      for (const history of [here, there]) history.cover('tom-1', [{ ...at, sprites: tile(1), ground: tile(0) }])
+      expect([here, there].map(shown)).toStrictEqual([2, 2])
     })
 
     await it('belongs to the map, and an edit keeps its name', async () => {
