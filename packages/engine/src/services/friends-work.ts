@@ -48,11 +48,14 @@ export type TakenLayer = LayerContent & { readonly spot: LayerNeighbours }
 export interface TakenOffMap {
   readonly layers: readonly TakenLayer[]
   readonly things: readonly ObjectPlacement[]
+  /** Things somebody deleted, by their ids. No edit brings them back; an app from before does not name them. */
+  readonly deleted?: readonly string[]
 }
 
 class UndoneOnMap {
   layers = new Map<string, Taken<TakenLayer>>()
   things = new Map<string, Taken<ObjectPlacement>>()
+  deleted = new Set<string>()
   /** What a thing was like before the friend's first edit of it. */
   readonly thingsBefore = new Map<string, string>()
   readonly layersOfFriend = new Set<string>()
@@ -207,6 +210,11 @@ export function undoThing(
   undoneOn(map).things.set(id, { what: thing, by })
 }
 
+/** Somebody deleted this thing. A cut may still name it that was made before the word of that arrived. */
+export function noteDeleted(map: MapData, thingId: string): void {
+  undoneOn(map).deleted.add(thingId)
+}
+
 /** Somebody works on a layer that an undo took away: put it back. Answers whether it did. */
 export function bringLayerBack(scene: Scene, layerId: string, work: FriendsWork): boolean {
   if (!(scene instanceof MapScene)) return false
@@ -241,10 +249,11 @@ export function bringThingBack(scene: MapScene, id: string): string[] {
 
 /** For somebody who joins: a copy of what can come back, or `null`. The map itself no longer has it. */
 export function takenOff(map: MapData): TakenOffMap | null {
-  const { layers, things } = maps.get(map) ?? new UndoneOnMap()
-  if (layers.size + things.size === 0) return null
+  const { layers, things, deleted } = maps.get(map) ?? new UndoneOnMap()
+  if (layers.size + things.size + deleted.size === 0) return null
   const all = <T>(taken: ReadonlyMap<string, Taken<T>>) => [...taken.values()].map(({ what }) => what)
-  return structuredClone({ layers: all(layers), things: all(things) })
+  const ids = deleted.size > 0 ? { deleted: [...deleted] } : {}
+  return structuredClone({ layers: all(layers), things: all(things), ...ids })
 }
 
 /** The other side of {@link takenOff}: the map was copied, and this goes with it, in the place of what was known. */
@@ -252,6 +261,7 @@ export function takeOver(map: MapData, taken: TakenOffMap): void {
   const undone = undoneOn(map)
   undone.layers.clear()
   undone.things.clear()
+  undone.deleted = new Set(taken.deleted)
   for (const layer of taken.layers) undone.layers.set(layer.layer.id, { what: layer, by: null })
   for (const thing of taken.things) undone.things.set(thing.id, { what: thing, by: null })
 }
@@ -260,9 +270,11 @@ export function isLayerTaken(map: MapData, layerId: string): boolean {
   return maps.get(map)?.layers.has(layerId) ?? false
 }
 
-/** Whether an undo took this thing off the map just as it is here, and nobody has brought it back. */
+/** Whether somebody deleted this thing, or an undo took it off the map just as it is here, and nobody has brought it back. */
 export function isThingTaken(map: MapData, thing: ObjectPlacement): boolean {
-  const taken = maps.get(map)?.things.get(thing.id)
+  const undone = maps.get(map)
+  if (undone?.deleted.has(thing.id)) return true
+  const taken = undone?.things.get(thing.id)
   return taken !== undefined && likeness(taken.what) === likeness(thing)
 }
 
@@ -272,6 +284,7 @@ export function rememberTaken(scene: MapScene): () => void {
   const undone = undoneOn(map)
   const layers = new Map(undone.layers)
   const things = new Map(undone.things)
+  const deleted = new Set(undone.deleted)
   return () => {
     for (const layerId of layers.keys()) {
       const content = snapshotLayerContent(scene, layerId)
@@ -280,6 +293,7 @@ export function rememberTaken(scene: MapScene): () => void {
     for (const id of things.keys()) putThing(scene, id, undefined)
     undone.layers = new Map(layers)
     undone.things = new Map(things)
+    undone.deleted = new Set(deleted)
   }
 }
 
@@ -300,7 +314,9 @@ export function putThing(scene: MapScene, id: string, thing: ObjectPlacement | u
 export function forgetTaken(map: MapData, { layerId, thingId }: { layerId?: string; thingId?: string }): void {
   const undone = maps.get(map)
   if (layerId !== undefined) undone?.layers.delete(layerId)
-  if (thingId !== undefined) undone?.things.delete(thingId)
+  if (thingId === undefined) return
+  undone?.things.delete(thingId)
+  undone?.deleted.delete(thingId)
 }
 
 export function neighboursOf(layers: readonly LayerData[], layerId: string): LayerNeighbours {

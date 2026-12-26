@@ -1,5 +1,12 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { editNameOf, MapFormat, PaintCellsCommand, RenameLayerCommand, tileHistoryOf } from '@pixelrpg/engine'
+import {
+  editNameOf,
+  MapFormat,
+  PaintCellsCommand,
+  RemoveObjectCommand,
+  RenameLayerCommand,
+  tileHistoryOf,
+} from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
 
 import { type Rig, type Side, twoGames, wait } from './two-games.test-data.ts'
@@ -341,6 +348,43 @@ export default async () => {
         letGo()
         await settle()
         expect(things()).toStrictEqual(before)
+        await rig.close()
+      }
+    })
+
+    await it('brings no thing back with the undo of a cut that the friend had deleted', async () => {
+      for (const [isHost, isSoon] of [
+        [true, false],
+        [true, true],
+        [false, false],
+        [false, true],
+      ]) {
+        const rig = await together()
+        const [maker, cutter] = isHost ? [rig.host, rig.guest] : [rig.guest, rig.host]
+        const isThere = () =>
+          [rig.host, rig.guest].map((side) => side.map('room').objectPlacements?.some(({ id }) => id === thing?.id))
+        const before = maker.map('room').objectPlacements?.map(({ id }) => id)
+        maker.engine?.placeObjectAt('counter', 'ground', 0, 3)
+        await settle()
+        const thing = maker.map('room').objectPlacements?.find(({ id }) => !before?.includes(id))
+        expect(isThere()).toStrictEqual([true, true])
+        const letGo = rig.hold(isHost ? 'host' : 'guest')
+        if (thing) maker.engine?.executeCommand(new RemoveObjectCommand({ placement: thing }))
+        const { columns, rows } = cutter.map('room')
+        const cut = cutter.resize('room', { columns: columns - 1, rows, origin: { x: 1, y: 0 } })
+        await settle()
+        if (!isSoon) {
+          letGo()
+          await settle()
+        }
+        if (cut) cutter.undoResize('room', cut)
+        letGo()
+        await settle()
+        expect(isThere()).toStrictEqual([false, false])
+        // Whoever deleted it can still have it back.
+        maker.engine?.undo()
+        await settle()
+        expect(isThere()).toStrictEqual([true, true])
         await rig.close()
       }
     })

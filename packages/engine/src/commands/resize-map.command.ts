@@ -364,8 +364,8 @@ function settleLayer(
 
 /**
  * In the order they had; what is new since comes last. Not what was on a layer
- * that is gone by now, nor what an undo took off the map: whoever made the cut
- * may not have heard of that yet.
+ * that is gone by now, nor what somebody deleted or an undo took off the map:
+ * whoever made the cut may not have heard of that yet.
  */
 function putThingsBack(map: MapData, gone: MapContent | undefined): void {
   const things = map.objectPlacements ?? []
