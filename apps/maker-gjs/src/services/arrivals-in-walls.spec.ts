@@ -39,16 +39,22 @@ export default async () => {
       ])
     })
 
-    await it('is one problem in the Checkup, which leads to the first door', async () => {
+    await it('is one problem in the Checkup, which leads to every door', async () => {
       const found = ['a', 'b'].map((placementId) => ({ mapId: 'village', placementId, name: 'Door' }))
       const maps = [{ id: 'village', name: 'Village' }]
       const rows = buildGameCheckup({ playerActorId: 'h', startMapId: 'village', maps, arrivalsInWalls: found })
+      const way = (door: string) => ({ action: 'win.focus-placement' as const, target: ['village', door] as const })
+      const door = { ownerKind: 'thing', ownerName: 'Door', mapName: 'Village' }
       expect(rows).toStrictEqual([
         {
           id: 'arrives-in-wall',
           fact: { kind: 'arrives-in-wall', name: 'Door', mapName: 'Village', others: 1 },
           severity: 'problem',
-          link: { action: 'win.focus-placement', target: ['village', 'a'] },
+          link: way('a'),
+          places: [
+            { ...door, link: way('a') },
+            { ...door, link: way('b') },
+          ],
         },
       ])
     })
