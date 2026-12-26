@@ -18,6 +18,7 @@ import {
 
 import type { MapResource } from '../resource/MapResource.ts'
 import { MapScene } from '../scenes/map.scene.ts'
+import { isThingTaken, takenOff, takeOver } from '../services/friends-work.ts'
 import { refreshSelectionHighlights } from '../services/selection-highlight.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -77,6 +78,21 @@ export default async () => {
       expect(selected()).toStrictEqual([])
       command.revert(scene)
       expect(selected()).toStrictEqual([])
+    })
+
+    await it('is remembered as deleted until it is back, also in a copy of the map', async () => {
+      const thing = makePlacement('p1')
+      const { scene } = selecting([], [thing])
+      const map = scene.mapResource.mapData
+      const command = new RemoveObjectCommand({ placement: thing })
+      command.apply(scene)
+      const copy = structuredClone(map)
+      const taken = takenOff(map)
+      if (taken) takeOver(copy, taken)
+      expect([isThingTaken(map, thing), isThingTaken(copy, thing)]).toStrictEqual([true, true])
+      command.revert(scene)
+      expect(isThingTaken(map, thing)).toBe(false)
+      expect(takenOff(map)).toBeNull()
     })
 
     await it('is no longer selected after the placing of it is undone', async () => {

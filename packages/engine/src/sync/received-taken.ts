@@ -7,10 +7,12 @@ import type { MapData, ObjectPlacement, SpriteDataMap } from '../types/data/inde
  * could not be opened with: it goes onto the map later, past every other check.
  */
 export function receivedTaken(value: unknown, map: MapData): TakenOffMap {
-  const { layers, things } = (value ?? {}) as Partial<Record<keyof TakenOffMap, unknown>>
+  const { layers, things, deleted } = (value ?? {}) as Partial<Record<keyof TakenOffMap, unknown>>
+  const ids = listOf(deleted).filter((id): id is string => typeof id === 'string')
   return {
     layers: listOf(layers).filter((layer): layer is TakenLayer => isLayer(layer, map)),
     things: listOf(things).filter((thing): thing is ObjectPlacement => isThing(thing, map)),
+    ...(ids.length > 0 ? { deleted: ids } : {}),
   }
 }
 

@@ -1,6 +1,13 @@
 import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
-import { bringLayerBack, bringThingBack, forgetTaken, tellThingKept, undoThing } from '../services/friends-work.ts'
+import {
+  bringLayerBack,
+  bringThingBack,
+  forgetTaken,
+  noteDeleted,
+  tellThingKept,
+  undoThing,
+} from '../services/friends-work.ts'
 import { placementById } from '../services/map-lookup.ts'
 import { attachPlacement, detachPlacement } from '../services/placement-store.service.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
@@ -134,7 +141,10 @@ export class RemoveObjectCommand implements Command<ObjectPlacementPayload> {
   }
 
   apply(scene: Scene): void {
-    if (scene instanceof MapScene) detachPlacement(scene, this.payload.placement.id)
+    if (!(scene instanceof MapScene)) return
+    const { id } = this.payload.placement
+    detachPlacement(scene, id)
+    noteDeleted(scene.mapResource.mapData, id)
   }
 
   revert(scene: Scene): void {
