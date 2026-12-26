@@ -6746,6 +6746,7 @@ msgstr ""
 msgid "What it remembers"
 msgstr ""
 
+#. The words first: a child writes the sentence into the first field there is.
 msgid "What it says"
 msgstr ""
 

@@ -1,5 +1,6 @@
 // Which picture fits a new item by its name. GTK- and gettext-free so it can be specced.
 
+import { searchedText } from '../../utils/find-words.ts'
 import { hasWord, type Picture, type PictureSetData } from './picture-picker.model.ts'
 
 /**
@@ -20,8 +21,8 @@ type SpriteOf = PictureSetData['sprites'][number]
 
 /**
  * The picture for something called `name`, or `null` where no picture is called
- * so. Only whole words count. The whole name goes first ("Blue gem"), then its
- * words from the left ("Letter to Granny" is a letter). A tag nobody has
+ * so. The whole name goes first ("Blue gem"), then its words from the left
+ * ("Letter to Granny" is a letter), and last what such a word ends with. A tag nobody has
  * `wordsOf` for is one somebody made up, and fits whatever it is on.
  */
 export function pictureForName(
@@ -46,8 +47,15 @@ export function pictureForName(
     return best && { spriteSetId: best.spriteSetId, spriteId: best.spriteId }
   }
   const words = name.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2)
+  // "Goldschlüssel" is a key. The end says what it is; the shortest words end too many others.
+  const endOf = (word: string) => (tag: string) =>
+    searchedText(`${kindOf(tag)} ${wordsOf(kindOf(tag))}`).some((spellings) =>
+      spellings.some((end) => end.length >= 4 && word.endsWith(end)),
+    )
   const byWhole = first(whole, (sprite) => hasWord(sprite.name ?? '', name, true))
-  return byWhole ?? words.reduce<Picture | null>((found, word) => found ?? first(oneOf(word), () => false), null)
+  const byWord = (fits: (word: string) => (tag: string) => boolean) =>
+    words.reduce<Picture | null>((found, word) => found ?? first(fits(word), () => false), null)
+  return byWhole ?? byWord(oneOf) ?? byWord((word) => endOf(word.toLowerCase()))
 }
 
 /** Who the picture is for: something, or somebody who walks and looks around. */

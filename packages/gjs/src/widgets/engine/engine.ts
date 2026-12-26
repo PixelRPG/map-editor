@@ -36,6 +36,7 @@ import {
 } from '@pixelrpg/engine'
 import { Color, EventEmitter, type Subscription, Vector } from 'excalibur'
 import { gettext as _ } from 'gettext'
+import { lastPressWasFinger } from '../../utils/input-kind.ts'
 import { releaseGestures } from '../../utils/release-gestures.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { type CanvasBridge, createCanvasBridge, readFramebufferPng } from './canvas-bridge.ts'
@@ -166,7 +167,7 @@ export class Engine extends Adw.Bin {
   /** Whether a Live Run is in progress. */
   private _playing = false
   private _hasTouchscreen = false
-  /** What this window was pressed with last, `null` before that; the engine is created later than the first press. */
+  /** What this window was pressed with last, `null` before that. */
   private _playsByFinger: boolean | null = null
   /** Reports those presses; on the toplevel, see {@link _watchTouch}. */
   private _touchWatcher: Gtk.EventController | null = null
@@ -1170,6 +1171,8 @@ export class Engine extends Adw.Bin {
     const root = this.get_root() as unknown as Gtk.Widget | null
     if (!root) return
     this._hasTouchscreen = hasTouchscreen(root)
+    // The press that opened this map, or began the game on another page, was before this widget.
+    this._playsByFinger = lastPressWasFinger() ?? this._playsByFinger
     this._touchWatcher = watchHand(root, (finger) => {
       this._playsByFinger = finger
       this._tellHand()

@@ -292,9 +292,9 @@ export default async () => {
       expect(places.map((p) => [p.owner.kind, p.owner.id, p.placement?.placementId, p.text])).toStrictEqual([
         ['thing', 'lib', undefined, 'Else'],
         ['item', 'key', undefined, 'Key'],
-        ['thing', 'lib', 'p1', 'Keeper'],
         ['thing', 'lib', 'p1', 'One'],
         ['thing', 'lib', 'p1', 'Two'],
+        ['thing', 'lib', 'p1', 'Keeper'],
       ])
     })
   })

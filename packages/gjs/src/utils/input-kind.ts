@@ -33,6 +33,11 @@ export function watchInput(window: Gtk.Widget): void {
   window.add_controller(press)
 }
 
+/** Whether the last press in the window was a finger, `null` before the first one. */
+export function lastPressWasFinger(): boolean | null {
+  return lastWasFinger
+}
+
 /** Whether the person works with a finger: the last press says so, before the first one the device. */
 export function usesFinger(widget: Gtk.Widget): boolean {
   return lastWasFinger ?? hasTouchscreen(widget)

@@ -126,6 +126,21 @@ export default async () => {
       phone.close()
     })
 
+    await it('leaves the rows where they are when that line comes and goes', async () => {
+      const phone = probe.openPhone()
+      // Half open, a sheet has no room to keep free.
+      phone.page.setLow(false)
+      const heights = [phone.headHeight()]
+      for (const stops of ['stops', 'floor'] as const) {
+        phone.page.setBrushStops(stops)
+        heights.push(phone.headHeight())
+      }
+      phone.page.mode = 'things'
+      heights.push(phone.headHeight())
+      expect(new Set(heights).size).toBe(1)
+      phone.close()
+    })
+
     await it('says beside the tiles whether the hero gets past the brush, and what the stripes mean', async () => {
       const phone = probe.openPhone()
       expect(phone.reach()).toBeNull()

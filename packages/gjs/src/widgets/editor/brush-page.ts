@@ -165,7 +165,8 @@ export class BrushPage extends Adw.Bin {
    * layer.
    */
   readonly planeChips = new Adw.ToggleGroup({
-    homogeneous: true,
+    // Each as wide as its word: the search beside them leaves no third for the longest one.
+    homogeneous: false,
     can_shrink: false,
     tooltip_text: _('Where you paint: below the hero, at the same height or above'),
   })
@@ -677,7 +678,8 @@ export class BrushPage extends Adw.Bin {
     this._mode_toggle.set_visible(!finding)
     this._tileset_row.set_visible(has && !finding)
     this._sheet_hint.set_visible(has && !finding && !this._isLow)
-    this._finder.setReach(has && mode === 'tiles' ? this._brushStops : null)
+    // The room of the line is for the tiles where there is little.
+    this._finder.setReach(has && mode === 'tiles' ? this._brushStops : null, !finding && !this._isLow)
     const showsSheet = has && !this._finder.answer.get_visible()
     // A finger pans the tiles themselves.
     this._sheet_bar.set_visible(showsSheet && !this._isLow)

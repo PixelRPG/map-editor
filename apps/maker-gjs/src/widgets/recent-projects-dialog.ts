@@ -20,6 +20,7 @@ import Template from './recent-projects-dialog.blp'
  */
 export interface RecentProjectsDialogSignals extends Adw.Dialog.SignalSignatures {
   'recent-selected': (projectPath: string) => void
+  'new-game': () => void
 }
 
 /** This many are seen at a glance; a longer list gets a search field. */
@@ -32,13 +33,14 @@ const AT_A_GLANCE = 6
  * recents ({@link buildRecentProjectRow}), without a menu: nothing can be
  * copied or deleted from here.
  *
- * Emits `recent-selected` with the project path; the host loads it and
- * closes the dialog. `win.open-recent-projects` presents one.
+ * Emits `recent-selected` with the project path, or `new-game`; the host
+ * opens that game and closes the dialog. `win.open-recent-projects` presents one.
  */
 export class RecentProjectsDialog extends Adw.Dialog {
   declare _scroller: Gtk.ScrolledWindow
   declare _recents_list: Gtk.ListBox
   declare _empty_recents_row: Adw.ActionRow
+  declare _new_game_row: Adw.ButtonRow
 
   declare _view: Adw.ToolbarView
   declare _nothing_row: Adw.ActionRow
@@ -58,10 +60,11 @@ export class RecentProjectsDialog extends Adw.Dialog {
       {
         GTypeName: 'PixelRpgRecentProjectsDialog',
         Template,
-        InternalChildren: ['view', 'scroller', 'recents_list', 'empty_recents_row', 'nothing_row'],
+        InternalChildren: ['view', 'scroller', 'new_game_row', 'recents_list', 'empty_recents_row', 'nothing_row'],
         Signals: {
           // Absolute path of the chosen `game-project.json`.
           'recent-selected': { param_types: [GObject.TYPE_STRING] },
+          'new-game': { param_types: [] },
         },
       },
       RecentProjectsDialog,
@@ -89,6 +92,11 @@ export class RecentProjectsDialog extends Adw.Dialog {
   vfunc_closed(): void {
     super.vfunc_closed()
     this._clear()
+  }
+
+  /** The template's handler. */
+  _onNewGame(): void {
+    this.emit('new-game')
   }
 
   /** Replace the list; an empty array keeps the built-in placeholder row. */

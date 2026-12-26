@@ -28,5 +28,18 @@ export default async () => {
       expect(undone).toStrictEqual([true, null])
       expect(gate.filter((words) => putItThere.test(words)).length).toBe(1)
     }, 60_000)
+
+    await it('marks the thing blue only while a tap would put it down', async () => {
+      const { seen, found } = await probe.markedWithEachTool()
+      const [made, pencil, back] = seen
+      expect(made).toStrictEqual([made[0], made[0]])
+      expect(pencil).toStrictEqual(['Choose a thing'])
+      expect(back).toStrictEqual(made)
+      expect(found).toStrictEqual(['Bush 7', 'object', 'Bush 7', 'Bush 7'])
+    }, 60_000)
+
+    await it('speaks of a thing that was changed only when it is the chosen one', async () => {
+      expect(await probe.shownAfterEdits()).toStrictEqual({ pointed: true, unchosen: null, chosen: true })
+    }, 60_000)
   })
 }
