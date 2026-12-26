@@ -9,6 +9,7 @@ import { CastDetailPane } from './cast/cast-detail-pane.ts'
 import { CastView } from './cast-view.ts'
 import { ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { ObjectsView } from './objects-view.ts'
+import type { ThingLines, ThingsSearch } from './objects/things-search.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
@@ -58,6 +59,41 @@ export function openLibrary() {
       open: () => view.activeItemId,
     }
   })
+}
+
+/** The Things page with `count` things and the person Pia made last; what is listed, and which one is open. */
+export function openManyThings(count: number) {
+  Adw.init()
+  const view = new ObjectsView()
+  const detail = new ObjectDetailPane()
+  view.attachDetail(detail)
+  const thing = (id: string) => ({ id, name: id, components: [] })
+  const pia = { ...person('Pia'), editorData: { category: 'npc' } }
+  const things = [...Array.from({ length: count }, (_none, i) => thing(`Chest ${i + 1}`)), pia]
+  view.setObjects(things)
+  const close = shown(view, detail)
+  const { _search: search } = view as unknown as { _search: ThingsSearch }
+  const { entry } = search
+  const listed = () => {
+    const { _groups: groups } = search as unknown as { _groups: readonly ThingLines[] }
+    return groups.flatMap(({ lines }) => lines.filter(({ row }) => row.get_mapped()).map(({ name }) => name))
+  }
+  return {
+    listed,
+    close,
+    hasSearch: () => entry.get_mapped(),
+    saysNothing: () => view._nothing_found.get_mapped(),
+    look(word: string) {
+      entry.set_text(word)
+      entry.emit('search-changed')
+      settle()
+    },
+    enter: () => entry.emit('activate'),
+    /** A friend changes something. */
+    again: () => view.setObjects([...things], true),
+    show: (id: string) => view.focusObject(id),
+    open: () => view.activeItemId,
+  }
 }
 
 /** The page of a person called Pia, and what it stores. */

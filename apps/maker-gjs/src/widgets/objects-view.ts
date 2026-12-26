@@ -30,6 +30,7 @@ import {
 import { presentOwnPicture } from './tiles/tiles-dialogs.ts'
 import type { ObjectDetailActions, ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { buildObjectRow } from './objects/object-gallery.ts'
+import { ThingsSearch } from './objects/things-search.ts'
 import Template from './objects-view.blp'
 import { RowContextMenu } from './row-context-menu.ts'
 
@@ -74,6 +75,8 @@ export interface ObjectsViewSignals extends Adw.Bin.SignalSignatures {
 export class ObjectsView extends Adw.Bin {
   declare _list_stack: Gtk.Stack
   declare _objects_groups: Gtk.Box
+  declare _nothing_found: Gtk.Label
+  declare _search_place: Adw.Clamp
 
   /** The content half, joined by {@link attachDetail}. */
   private _detail: ObjectDetailPane | null = null
@@ -106,7 +109,7 @@ export class ObjectsView extends Adw.Bin {
       {
         GTypeName: 'ObjectsView',
         Template,
-        InternalChildren: ['list_stack', 'objects_groups'],
+        InternalChildren: ['list_stack', 'nothing_found', 'objects_groups', 'search_place'],
         Properties: {
           'full-view': GObject.ParamSpec.boolean(
             'full-view',
@@ -163,6 +166,16 @@ export class ObjectsView extends Adw.Bin {
   declare connect: GObject.SignalMethods<this, ObjectsViewSignals>['connect']
   declare connect_after: GObject.SignalMethods<this, ObjectsViewSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, ObjectsViewSignals>['emit']
+
+  private readonly _search = new ThingsSearch(
+    (id) => this.focusObject(id),
+    (isNothing) => this._nothing_found.set_visible(isNothing),
+  )
+
+  constructor() {
+    super()
+    this._search_place.set_child(this._search.entry)
+  }
 
   /**
    * Join the two halves of the gallery → detail pattern. Called ONCE
@@ -297,17 +310,20 @@ export class ObjectsView extends Adw.Bin {
     // Characters live on their own page; Things lists what a map holds.
     const things = objects.filter((o) => !isCharacterEntity(o))
     this._peerDots.clear()
-    for (const group of groupThingsByCategory(things)) {
+    const groups = groupThingsByCategory(things).map((group) => {
       // msgid stays literal in `thing-categories.ts`; translated here.
       const widget = new Adw.PreferencesGroup({ title: _(group.label) })
-      for (const obj of group.things) {
+      const lines = group.things.map((obj) => {
         const { row, peerDots } = buildObjectRow(obj, this._refOptions.pictureSheet, () => this.focusObject(obj.id))
         this._rowMenu().attach(row, obj.id, () => this.focusObject(obj.id))
         this._peerDots.set(obj.id, peerDots)
         widget.add(row)
-      }
+        return { id: obj.id, name: obj.name || obj.id, row }
+      })
       this._objects_groups.append(widget)
-    }
+      return { widget, lines }
+    })
+    this._search.setGroups(groups)
     this._applyPeers()
     this._list_stack.set_visible_child_name(things.length > 0 ? 'list' : 'empty')
     // The vanish check runs against ALL objects, not just the things:
@@ -317,7 +333,7 @@ export class ObjectsView extends Adw.Bin {
     // § 4.4: never a "No selection" pane — land on the first thing. Not where
     // the open one was taken from somebody: they would go on writing in another.
     // That one opens again when it comes back.
-    const shown = this._takenId ?? things[0]?.id
+    const shown = this._takenId ?? groups[0]?.lines[0].id
     if (!this._activeId && objects.some((o) => o.id === shown)) this._setActive(shown)
     this._refreshDetail()
   }
@@ -340,6 +356,7 @@ export class ObjectsView extends Adw.Bin {
   /** Select an object AND reveal its detail. No-op if unknown. */
   focusObject(id: string): void {
     if (!this._objects.some((o) => o.id === id)) return
+    this._search.reveal(id)
     this._setActive(id)
     this._populateDetail(id)
     this.emit('detail-requested')

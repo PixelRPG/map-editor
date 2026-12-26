@@ -38,6 +38,28 @@ export default async () => {
       }
     })
 
+    await it('has a search in a long list, with people first', async () => {
+      const few = probe.openManyThings(5)
+      expect([few.hasSearch(), few.listed()[0], few.open()]).toStrictEqual([false, 'Pia', 'Pia'])
+      few.close()
+
+      const many = probe.openManyThings(20)
+      expect([many.hasSearch(), many.listed().length]).toStrictEqual([true, 21])
+      many.look('chest 7')
+      expect(many.listed()).toStrictEqual(['Chest 7'])
+      // The word stays when a friend works meanwhile.
+      many.again()
+      expect(many.listed()).toStrictEqual(['Chest 7'])
+      many.enter()
+      expect(many.open()).toBe('Chest 7')
+      many.look('dragon')
+      expect([many.listed(), many.saysNothing()]).toStrictEqual([[], true])
+      // What is asked for from elsewhere is in the list again.
+      many.show('Chest 3')
+      expect([many.open(), many.listed().length, many.saysNothing()]).toStrictEqual(['Chest 3', 21, false])
+      many.close()
+    })
+
     await it('says at once what somebody does who was made into an enemy, and keeps it with the next pick', async () => {
       const page = probe.openPerson()
       expect(page.does()).toBe('still')
