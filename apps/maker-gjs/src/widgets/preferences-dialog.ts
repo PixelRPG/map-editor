@@ -17,12 +17,12 @@ import Template from './preferences-dialog.blp'
 
 /** Eight dots without a word are one and the same to somebody who hears them. */
 const COLOUR_NAMES: Readonly<Record<(typeof COLLAB_COLOURS)[number], string>> = {
-  '#3584e4': N_('Blue'),
+  '#3da1ff': N_('Blue'),
   '#33d17a': N_('Green'),
   '#f6d32d': N_('Yellow'),
   '#ff7800': N_('Orange'),
   '#e01b24': N_('Red'),
-  '#c061cb': N_('Purple'),
+  '#dc74a0': N_('Pink'),
   '#986a44': N_('Brown'),
   '#33c7de': N_('Turquoise'),
 }

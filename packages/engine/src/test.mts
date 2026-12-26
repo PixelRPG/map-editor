@@ -186,6 +186,7 @@ import wallHatchSuite from './services/wall-hatch.spec.js'
 import wallHatchGraphicSuite from './services/wall-hatch-graphic.spec.js'
 import wallOverlaySuite from './services/wall-overlay.spec.js'
 import awarenessSuite from './sync/awareness.spec.js'
+import sessionColoursSuite from './sync/session-colours.spec.js'
 import chunkingSuite from './sync/chunking.spec.js'
 import collabIntegrationSuite from './sync/collab-integration.spec.js'
 import cursorThrottleSuite from './sync/cursor-throttle.spec.js'
@@ -413,6 +414,7 @@ const PARTS = {
     optionsMenuSuite,
     layerOrderSuite,
     awarenessSuite,
+    sessionColoursSuite,
     cursorThrottleSuite,
     peerPulseSuite,
     applyOperationSuite,
