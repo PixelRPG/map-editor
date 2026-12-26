@@ -439,7 +439,7 @@ v1 ships the simplest collaboration shape: **ad-hoc pair-editing**, optimised fo
 
 ### Joiner joins
 
-One dialog, **Join a game** (`win.join-session`, `widgets/join-dialog.ts`, owned by `services/join-controller.ts`): the games nearby and a field that takes the bare code or the full `pixelrpg://join/<code>` link. It is reached from
+One dialog, **Join a game** (`win.join-session`, `widgets/join-dialog.ts`, owned by `services/join-controller.ts`): a field that takes the bare code or the full `pixelrpg://join/<code>` link, and below it the games nearby. Nothing in it moves by itself: a new game goes to the end of the list, and one that is gone stays in its place, greyed, until the dialog is closed. It is reached from
 
 1. the start page, which also lists the games nearby itself (tap → join; a row keeps their place while there is none, so that a game that is found moves no card under a finger),
 2. the primary menu of an open game,

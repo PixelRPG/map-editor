@@ -1,30 +1,24 @@
 using Gtk 4.0;
 using Adw 1;
 
-// Joining somebody's game: the games nearby and a field for a code. It stays
+// Joining somebody's game: a field for a code and the games nearby. It stays
 // open until the join worked, so that a mistyped code can be mended.
+// The list is last and the height is fixed, so that a game that comes or goes
+// moves nothing under a finger.
 template $JoinDialog: Adw.Dialog {
   title: _("Join a game");
   content-width: 420;
-  follows-content-size: true;
+  content-height: 560;
   presentation-mode: auto;
   focus-widget: code_row;
 
   child: Adw.ToolbarView {
-    // The dialog follows its content, and wrapped texts would let it shrink to a strip.
-    width-request: 340;
-
     [top]
     Adw.HeaderBar {
       show-start-title-buttons: false;
     }
 
     content: Adw.PreferencesPage {
-      Adw.PreferencesGroup nearby_group {
-        title: _("Games nearby");
-        visible: false;
-      }
-
       Adw.PreferencesGroup {
         description: _("Type the code or paste the link that a friend sent you.");
 
@@ -39,14 +33,15 @@ template $JoinDialog: Adw.Dialog {
           spacing: 12;
           margin-top: 12;
 
-          Gtk.Label problem_label {
-            visible: false;
+          Gtk.Label open_game_label {
+            label: _("The game you have open is saved and closed first.");
             wrap: true;
             wrap-mode: word_char;
             justify: center;
 
             styles [
-              "error",
+              "dim-label",
+              "caption",
             ]
           }
 
@@ -71,17 +66,30 @@ template $JoinDialog: Adw.Dialog {
             };
           }
 
-          Gtk.Label open_game_label {
-            label: _("The game you have open is saved and closed first.");
+          Gtk.Label problem_label {
+            // Room for two lines: a sentence that comes must not move the list either.
+            height-request: 40;
+            yalign: 0;
             wrap: true;
             wrap-mode: word_char;
             justify: center;
 
             styles [
-              "dim-label",
-              "caption",
+              "error",
             ]
           }
+        }
+      }
+
+      Adw.PreferencesGroup nearby_group {
+        title: _("Games nearby");
+
+        // Keeps the place of the first game that is found.
+        Adw.ActionRow nobody_row {
+          title: _("Nobody yet");
+          subtitle: _("When a friend near you shares a game, you see it here.");
+          activatable: false;
+          focusable: false;
         }
       }
     };

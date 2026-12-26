@@ -43,7 +43,7 @@ import { selfTeleports } from './self-teleports.ts'
 import { neverHappens } from './never-happens.ts'
 import { systemsOffButUsed } from './systems-off-but-used.ts'
 import { askForGoneAnswers } from './answers-asked-for.ts'
-import { askForGoneTasks, askForNobody } from './people-asked-for.ts'
+import { askForAbsent, askForGoneTasks, askForNobody } from './people-asked-for.ts'
 import { needGoneThings } from './things-steps-need.ts'
 import { unfinishedThings } from './unfinished-things.ts'
 import { goldInVain } from './gold-in-vain.ts'
@@ -641,6 +641,7 @@ export class GameController {
         itemsNobodyGives: itemsNobodyGives(users),
         tooFewKeys: tooFewKeys(users),
         askForNobody: askForNobody(users),
+        askForAbsent: askForAbsent(users),
         askForGoneTasks: askForGoneTasks(users),
         askForGoneAnswers: askForGoneAnswers(users),
         needGoneThings: needGoneThings(users),

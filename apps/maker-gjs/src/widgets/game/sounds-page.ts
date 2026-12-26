@@ -59,7 +59,7 @@ class OwnSoundRow implements KeptRow<SoundRow> {
       tooltipText: _('Listen'),
     })
     const rename = new Adw.ButtonRow({ title: _('Rename sound'), startIconName: 'document-edit-symbolic' })
-    const remove = new Adw.ButtonRow({ title: _('Remove sound') })
+    const remove = new Adw.ButtonRow({ title: _('Delete sound') })
     remove.add_css_class('destructive-action')
     const signals = signalsOf(this.widget)
     signals.connect(play, 'clicked', () => page.play(this._sound.id))
@@ -122,7 +122,8 @@ export class SoundsPage extends Adw.Bin {
     super()
     const own = new Adw.PreferencesGroup({ title: _('Your sounds') })
     const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12 })
-    for (const child of [this._empty, this._list, this._ways]) box.append(child)
+    // The ways first: a new sound must not push "Record a sound…" under the mouse that just added it.
+    for (const child of [this._ways, this._empty, this._list]) box.append(child)
     own.add(box)
     const page = new Gtk.Box({
       orientation: Gtk.Orientation.VERTICAL,

@@ -21,6 +21,13 @@ export default async () => {
       expect(soundChoices(bank, 'music', 'en').map((c) => c.value)).toStrictEqual(['forest'])
     })
 
+    await it('puts one’s own sounds first', async () => {
+      const own = ['bark', 'meow'].map((id) => ({ id, name: id, path: `sounds/${id}.ogg`, kind: 'sfx' as const }))
+      const step = { id: 'step', name: 'Step', path: 'builtin:step', kind: 'sfx' as const }
+      const values = soundChoices([bank[0], own[0], step, own[1]], 'sfx', 'en').map(({ value }) => value)
+      expect(values).toStrictEqual(['bark', 'meow', 'chest', 'step'])
+    })
+
     await it('reads a lost id as missing, never as the raw id', async () => {
       const choices = soundChoices(bank, 'sfx', 'en')
       expect(soundDisplayName(choices, 'chest', 'Missing sound')).toBe('Chest')

@@ -508,6 +508,14 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
       }
     }
+    case 'asks-for-absent': {
+      const what = _('Put them on a map, or pick somebody else there.')
+      const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
+      return {
+        title: _('%s: it waits for somebody who is on no map').replace('%s', () => usageTitle(fact.owner)),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
     case 'asks-for-gone-task': {
       const what = _('Pick another task there.')
       const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)

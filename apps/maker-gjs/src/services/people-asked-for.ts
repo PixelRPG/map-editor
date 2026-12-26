@@ -34,6 +34,26 @@ export function askForNobody(input: UsageOwnersInput): UsageOwnerRow[] {
   return ownersOf(input, ({ entityId, owner }) => entityId !== '' && owner.kind !== 'task' && !people.has(entityId))
 }
 
+/**
+ * Lists and states that wait for somebody who is in the Library and on no map:
+ * nobody can talk to them, and they never come along. "Delete" on a map takes
+ * only the one who stands there. A task that is done by it has a row of its own
+ * (`tasksNeverDone`).
+ */
+export function askForAbsent(
+  input: UsageOwnersInput & { readonly project: Pick<GameProjectData, 'maps' | 'playerActorId'> },
+): UsageOwnerRow[] {
+  const loaded = new Set(input.maps.map(({ id }) => id))
+  // A map that did not load still has its people.
+  if (input.project.maps.some(({ id }) => !loaded.has(id))) return []
+  const onMaps = new Set(input.maps.flatMap(({ objectPlacements = [] }) => objectPlacements.map(({ defId }) => defId)))
+  const absent = new Set((input.project.entityLibrary ?? []).map(({ id }) => id).filter((id) => !onMaps.has(id)))
+  absent.delete(input.project.playerActorId ?? '')
+  // Who is on no map either asks nothing yet.
+  const isAsker = ({ owner }: PersonUsage) => owner.kind === 'thing' && absent.has(owner.id)
+  return ownersOf(input, (usage) => usage.owner.kind !== 'task' && absent.has(usage.entityId) && !isAsker(usage))
+}
+
 /** Lists and states that ask about a task that is gone; that of a task is in `lostTaskRefs` as well. */
 export function askForGoneTasks(input: UsageOwnersInput): UsageOwnerRow[] {
   const tasks = new Set((input.project.tasks ?? []).map(({ id }) => id))

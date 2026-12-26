@@ -170,6 +170,8 @@ export type CheckupFact =
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
   /** A list or a state asks about somebody who is gone. `others` do that, too. */
   | { readonly kind: 'asks-for-nobody'; readonly owner: UsageOwnerRow; readonly others: number }
+  /** A list or a state waits for somebody who stands on no map. `others` do that, too. */
+  | { readonly kind: 'asks-for-absent'; readonly owner: UsageOwnerRow; readonly others: number }
   /** A list or a state asks about a task that is gone. `others` do that, too. */
   | { readonly kind: 'asks-for-gone-task'; readonly owner: UsageOwnerRow; readonly others: number }
   /** A list or a state asks about a question or an answer that is gone. `others` do that, too. */
@@ -330,6 +332,8 @@ export interface GameCheckupInput {
   readonly neverHappens?: readonly NeverHappens[]
   /** Lists and states that ask about somebody who is gone (`askForNobody`). */
   readonly askForNobody?: readonly UsageOwnerRow[]
+  /** Lists and states that wait for somebody who stands on no map (`askForAbsent`). */
+  readonly askForAbsent?: readonly UsageOwnerRow[]
   /** Lists and states that ask about a task that is gone (`askForGoneTasks`). */
   readonly askForGoneTasks?: readonly UsageOwnerRow[]
   /** Lists and states that ask about a question or an answer that is gone (`askForGoneAnswers`). */
@@ -760,6 +764,18 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       severity: 'hint',
       link: asker.link,
       ...ifSeveral(input.askForNobody ?? []),
+    })
+  }
+
+  const [waiter, ...otherWaiters] = input.askForAbsent ?? []
+  if (waiter) {
+    const fact = { kind: 'asks-for-absent', owner: waiter, others: otherWaiters.length } as const
+    hints.push({
+      id: 'asks-for-absent',
+      fact,
+      severity: 'hint',
+      link: waiter.link,
+      ...ifSeveral(input.askForAbsent ?? []),
     })
   }
 

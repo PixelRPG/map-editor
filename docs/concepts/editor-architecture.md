@@ -619,6 +619,8 @@ Rules behind the table: **what was missing is never written back as empty** (no 
 
 ### Deleting something that is in use
 
+**"Delete" is for what is gone from the game** (a map, a person, a thing, a scene, an item, a sound), **"Remove" for what is taken out of a list or a place** (a line, an answer, an action, a step, an ability, a choice). German: "löschen" and "entfernen".
+
 Nothing a person deletes leaves cells, people or lists behind that point at nothing without saying so. Where something is used is said by name, never as a number of places alone:
 
 | Deleted | While something uses it |
@@ -629,7 +631,7 @@ Nothing a person deletes leaves cells, people or lists behind that point at noth
 | A map | Asked first, naming the maps with doors to it. Those doors stay and are in the Checkup. |
 | A person or thing of the library | Asked first when it stands on maps or a condition asks for it, naming both. It is taken off all maps (`services/entity-deletion.ts`), and the toast's Undo brings back both, for 30 days also "Deleted characters" and "Deleted things". |
 | A zone, a thing on a map | A step of the map's undo stack; nothing refers to a zone. |
-| Somebody a condition asks for (`comes-along`, `talked-to`) | The condition stays and names somebody who is gone; the Checkup has it, a task under its own name, everything else together (`services/people-asked-for.ts`). |
+| Somebody a condition asks for (`comes-along`, `talked-to`) | The condition stays and names somebody who is gone; the Checkup has it, a task under its own name, everything else together (`services/people-asked-for.ts`). Taken off its only map, somebody is still in the Library: the Checkup says that nobody can talk to who stands on no map. |
 | A question or an answer a condition asks for (`answered`) | The condition stays and is no longer true; the Checkup has it (`services/answers-asked-for.ts`). |
 | A task a condition asks for (`task-done`) | The condition stays and is never true; the Checkup has it, like that of a person who is gone. |
 | A thing on a map that a step is about (who walks or comes along, what the camera looks at) | The step stays, a run skips it, and its row says so. The question before the delete names the scenes, and the Checkup has them (`services/things-steps-need.ts`). |

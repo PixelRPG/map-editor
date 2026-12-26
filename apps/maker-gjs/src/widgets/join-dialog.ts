@@ -1,12 +1,13 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
-import { discard, SignalScope } from '@pixelrpg/gjs'
+import { SignalScope } from '@pixelrpg/gjs'
+import { gettext as _ } from 'gettext'
 
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
 import { normaliseJoinCode } from '../services/welcome-model.ts'
 import Template from './join-dialog.blp'
-import { buildNearbyGameRow } from './nearby-game-row.ts'
+import { buildNearbyGameRow, describeNearbyGame } from './nearby-game-row.ts'
 
 /** Typed view of the signals {@link JoinDialog} registers, on top of the parent's own. */
 export interface JoinDialogSignals extends Adw.Dialog.SignalSignatures {
@@ -22,6 +23,7 @@ export interface JoinDialogSignals extends Adw.Dialog.SignalSignatures {
  */
 export class JoinDialog extends Adw.Dialog {
   declare _nearby_group: Adw.PreferencesGroup
+  declare _nobody_row: Adw.ActionRow
   declare _code_row: Adw.EntryRow
   declare _problem_label: Gtk.Label
   declare _join_button: Gtk.Button
@@ -33,7 +35,15 @@ export class JoinDialog extends Adw.Dialog {
       {
         GTypeName: 'JoinDialog',
         Template,
-        InternalChildren: ['nearby_group', 'code_row', 'problem_label', 'join_button', 'spinner', 'open_game_label'],
+        InternalChildren: [
+          'nearby_group',
+          'nobody_row',
+          'code_row',
+          'problem_label',
+          'join_button',
+          'spinner',
+          'open_game_label',
+        ],
         Signals: {
           'code-entered': { param_types: [GObject.TYPE_STRING] },
           'game-picked': { param_types: [GObject.TYPE_JSOBJECT] },
@@ -48,7 +58,7 @@ export class JoinDialog extends Adw.Dialog {
   declare emit: GObject.SignalMethods<this, JoinDialogSignals>['emit']
 
   private readonly _scope = new SignalScope()
-  private readonly _rows = new Map<string, Gtk.Widget>()
+  private readonly _games = new Map<string, { row: Adw.ActionRow; service: DiscoveredService }>()
   private _busy = false
 
   constructor({ hasOpenGame = false } = {}) {
@@ -95,13 +105,12 @@ export class JoinDialog extends Adw.Dialog {
   }
 
   get problem(): string | null {
-    return this._problem_label.get_visible() ? this._problem_label.get_label() : null
+    return this._problem_label.get_label() || null
   }
 
   /** Why the last try did not work. Gone with the next key. */
   set problem(sentence: string | null) {
     this._problem_label.set_label(sentence ?? '')
-    this._problem_label.set_visible(sentence !== null)
     // Not after a tap on a game in the list: a phone would open its keyboard.
     if (sentence === null || this.code === '') return
     this._code_row.grab_focus()
@@ -111,19 +120,24 @@ export class JoinDialog extends Adw.Dialog {
 
   /** Avahi reports a game once per network interface: one name is one row. */
   addGame(service: DiscoveredService): void {
-    this.removeGame(service.name)
-    const row = buildNearbyGameRow(service, () => this.emit('game-picked', service))
-    this._rows.set(service.name, row)
-    this._nearby_group.add(row)
-    this._nearby_group.set_visible(true)
+    const known = this._games.get(service.name)
+    if (known) {
+      known.service = service
+      describeNearbyGame(known.row, service)
+      known.row.set_sensitive(true)
+      return
+    }
+    const game = { service, row: buildNearbyGameRow(service, () => this.emit('game-picked', game.service)) }
+    this._games.set(service.name, game)
+    this._nobody_row.set_visible(false)
+    this._nearby_group.add(game.row)
   }
 
+  /** It keeps its place while the dialog is open, or a tap would land in the game below. */
   removeGame(name: string): void {
-    const row = this._rows.get(name)
-    if (!row) return
-    discard(this._nearby_group, row)
-    this._rows.delete(name)
-    this._nearby_group.set_visible(this._rows.size > 0)
+    const row = this._games.get(name)?.row
+    row?.set_subtitle(_('This game is not there any more.'))
+    row?.set_sensitive(false)
   }
 
   private _submit(): void {

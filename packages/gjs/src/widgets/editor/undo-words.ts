@@ -45,7 +45,7 @@ const WORDS: Record<string, (payload: unknown) => string> = {
     if (moved) return N_('Move thing')
     return roundWords(payload as PlaceObjectCommand['payload']) ?? N_('Change thing')
   },
-  'object.remove': () => N_('Remove thing'),
+  'object.remove': () => N_('Delete thing'),
   'layer.add': () => N_('New layer'),
   'layer.remove': () => N_('Delete layer'),
   'layer.duplicate': () => N_('Copy layer'),

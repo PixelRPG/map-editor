@@ -99,6 +99,7 @@ export interface ShortcutSection {
 /**
  * `keys` is for what no action has: the canvas answers those itself while it
  * has the focus, see `MapKeys` and `RunFocus` in `@pixelrpg/gjs`.
+ * And for Back, whose two keys differ: Escape never leaves a map (`resolveBackStep`).
  */
 export type ShortcutRow =
   | { readonly action: string; readonly title: string }
@@ -108,7 +109,8 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
   {
     title: N_('Navigation'),
     items: [
-      { action: 'win.back', title: N_('Back') },
+      { keys: '<Alt>Left', title: N_('Back') },
+      { keys: 'Escape', title: N_('Let go of a thing or a tool, or stop playing') },
       { action: 'win.find', title: N_('Find in the game') },
       { action: 'win.first-steps', title: N_('First steps') },
       { action: 'win.next-pane', title: N_('Move between map and side panel') },

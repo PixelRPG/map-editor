@@ -12,10 +12,14 @@ export function buildNearbyGameRow(service: DiscoveredService, onPick: () => voi
     use_markup: false,
     activatable: true,
   })
-  row.title = service.txt.project ?? service.name
-  row.subtitle = _('%s is making this game. Join in!').replace('%s', () => service.txt.host ?? service.host)
+  describeNearbyGame(row, service)
   row.add_prefix(new Gtk.Image({ icon_name: 'network-workgroup-symbolic', pixel_size: 22 }))
   row.add_suffix(new Gtk.Image({ icon_name: 'go-next-symbolic', pixel_size: 12 }))
   signalsOf(row).connect(row, 'activated', onPick)
   return row
+}
+
+export function describeNearbyGame(row: Adw.ActionRow, service: DiscoveredService): void {
+  row.title = service.txt.project ?? service.name
+  row.subtitle = _('%s is making this game. Join in!').replace('%s', () => service.txt.host ?? service.host)
 }

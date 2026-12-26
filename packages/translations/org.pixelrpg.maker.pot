@@ -837,6 +837,10 @@ msgid "%s: it asks for somebody who is gone"
 msgstr ""
 
 #, javascript-format
+msgid "%s: it waits for somebody who is on no map"
+msgstr ""
+
+#, javascript-format
 msgid "%s: something it needs is gone"
 msgstr ""
 
@@ -1740,7 +1744,7 @@ msgstr ""
 msgid "Choose another set above."
 msgstr ""
 
-msgid "Choose another sound there first. Then you can remove this one."
+msgid "Choose another sound there first. Then you can delete this one."
 msgstr ""
 
 msgid "Choose drawings"
@@ -2076,10 +2080,19 @@ msgstr ""
 msgid "Delete it too"
 msgstr ""
 
+msgid "Delete item"
+msgstr ""
+
 msgid "Delete layer"
 msgstr ""
 
 msgid "Delete map?"
+msgstr ""
+
+msgid "Delete scene"
+msgstr ""
+
+msgid "Delete sound"
 msgstr ""
 
 msgid "Delete task"
@@ -2091,6 +2104,9 @@ msgstr ""
 #. Translators: things or people chosen in a list; %d is always more than one.
 #, javascript-format
 msgid "Delete these %d?"
+msgstr ""
+
+msgid "Delete thing"
 msgstr ""
 
 msgid "Delete this brush"
@@ -2126,13 +2142,25 @@ msgstr ""
 msgid "Deleted graphics"
 msgstr ""
 
+#, javascript-format
+msgid "Deleted item “%s”"
+msgstr ""
+
 msgid "Deleted items"
 msgstr ""
 
 msgid "Deleted maps"
 msgstr ""
 
+#, javascript-format
+msgid "Deleted scene “%s”"
+msgstr ""
+
 msgid "Deleted scenes"
+msgstr ""
+
+#, javascript-format
+msgid "Deleted sound “%s”"
 msgstr ""
 
 msgid "Deleted tasks"
@@ -3357,6 +3385,9 @@ msgid "Left the door as it was"
 msgstr ""
 
 msgid "Less than a minute"
+msgstr ""
+
+msgid "Let go of a thing or a tool, or stop playing"
 msgstr ""
 
 #. Translators: a button below what a thing says; it adds a list of actions that run after the words.
@@ -5071,6 +5102,9 @@ msgstr ""
 msgid "Put something in the chest here"
 msgstr ""
 
+msgid "Put them on a map, or pick somebody else there."
+msgstr ""
+
 msgid "Quantity"
 msgstr ""
 
@@ -5169,40 +5203,16 @@ msgstr ""
 msgid "Remove from this list"
 msgstr ""
 
-msgid "Remove item"
-msgstr ""
-
-msgid "Remove scene"
-msgstr ""
-
-msgid "Remove sound"
-msgstr ""
-
 msgid "Remove step"
 msgstr ""
 
 msgid "Remove stop"
 msgstr ""
 
-msgid "Remove thing"
-msgstr ""
-
 msgid "Remove this shape"
 msgstr ""
 
 msgid "Removed"
-msgstr ""
-
-#, javascript-format
-msgid "Removed item “%s”"
-msgstr ""
-
-#, javascript-format
-msgid "Removed scene “%s”"
-msgstr ""
-
-#, javascript-format
-msgid "Removed sound “%s”"
 msgstr ""
 
 msgid "Removed the other words"
@@ -6539,6 +6549,9 @@ msgid "This file does not work here"
 msgstr ""
 
 msgid "This game is not shared any more."
+msgstr ""
+
+msgid "This game is not there any more."
 msgstr ""
 
 msgid "This happens after what it says."

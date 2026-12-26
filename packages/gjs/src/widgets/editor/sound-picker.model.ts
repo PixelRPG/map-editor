@@ -5,6 +5,7 @@
 
 import {
   type CreditEntry,
+  isBuiltinSoundPath,
   type LocalizedText,
   markedId,
   resolveText,
@@ -19,14 +20,16 @@ export interface SoundChoice {
   kind: SoundKind
 }
 
-/** The sounds of `kind` (every sound when absent), named in `locale`, in bank order. */
+/** The sounds of `kind` (every sound when absent), named in `locale`: one's own first, else in bank order. */
 export function soundChoices(
   sounds: readonly SoundEntry[],
   kind: SoundKind | undefined,
   locale: string,
 ): SoundChoice[] {
+  const isOwn = ({ path }: SoundEntry) => !isBuiltinSoundPath(path)
   return sounds
     .filter((s) => kind === undefined || s.kind === kind)
+    .toSorted((a, b) => Number(isOwn(b)) - Number(isOwn(a)))
     .map((s) => ({ value: s.id, label: resolveText(s.name as LocalizedText, locale, s.id), kind: s.kind }))
 }
 

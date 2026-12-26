@@ -19,7 +19,7 @@ export function presentSoundInUse(parent: Gtk.Widget, { name, usages }: SoundRow
       ...(more > 0
         ? [ngettext('And in %d more place.', 'And in %d more places.', more).replace('%d', String(more))]
         : []),
-      _('Choose another sound there first. Then you can remove this one.'),
+      _('Choose another sound there first. Then you can delete this one.'),
     ].join('\n'),
   })
   dialog.add_response('close', _('OK'))

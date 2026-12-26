@@ -2,6 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 
 import type { ComponentData } from '../types/data/EntityDefinition.ts'
 import { defaultComponentData, missingNeeds, withAbility, withoutAbility } from './abilities.ts'
+import { withEnemyLevel } from './enemy-level.ts'
 import { BUILT_IN_COMPONENT_SPECS as ALL } from './registry.ts'
 
 const types = (components: readonly ComponentData[]) => components.map(({ type }) => type)
@@ -78,6 +79,14 @@ export default async () => {
         'stats',
       ])
       expect(types(take(enemy, 'hostile', ['hurtbox']))).toStrictEqual(['visual', 'hurtbox', 'stats'])
+    })
+
+    await it('takes the hearts of an easy enemy too, unless somebody gave it others', async () => {
+      const easy = withEnemyLevel(give([LOOK], 'hostile'), 'easy')
+      expect(easy.at(-1)?.maxHp).toBe(2)
+      expect(take(easy, 'hostile')).toStrictEqual([LOOK])
+      const own = easy.map((c) => (c.type === 'stats' ? { ...c, maxHp: 4 } : c))
+      expect(types(take(own, 'hostile'))).toStrictEqual(['visual', 'stats'])
     })
 
     await it('takes the hearts of an enemy that was made with its own list', async () => {

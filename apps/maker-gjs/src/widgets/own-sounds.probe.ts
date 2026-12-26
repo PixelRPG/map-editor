@@ -219,9 +219,9 @@ export function openSounds() {
     words: () => words(page),
     play: () => button(page, 'Listen')?.emit('clicked'),
     record: () => rows(Adw.ButtonRow, 'Record a sound…')[0].activate(),
-    /** Press "Remove sound" of each row in turn and answer what a window says about it. */
+    /** Press "Delete sound" of each row in turn and answer what a window says about it. */
     remove(): (string | null)[] {
-      return rows(Adw.ButtonRow, 'Remove sound').map((row) => {
+      return rows(Adw.ButtonRow, 'Delete sound').map((row) => {
         ;(row as Adw.ButtonRow).emit('activated')
         settle()
         const dialog = window.get_visible_dialog()

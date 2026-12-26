@@ -216,6 +216,10 @@ export default async () => {
       expect(ran).toStrictEqual(['undo'])
     })
 
+    await it('shows in the panel what the app itself selected', async () => {
+      expect(probe.shownWithoutTap()).toBe('Chest')
+    })
+
     await it('shows who came back after the Undo, or says so on another page', async () => {
       expect(probe.backAgain('library')).toStrictEqual({ shown: ['person'], said: [] })
       expect(probe.backAgain('world')).toStrictEqual({ shown: [], said: ['“Mia” is back'] })
