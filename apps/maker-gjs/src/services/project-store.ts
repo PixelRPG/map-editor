@@ -34,7 +34,6 @@ import {
   applyStartupSet,
   applyTitleSet,
   storedTitle,
-  TITLE_SET_KIND,
   type TitleConfig,
   type ComponentSpecRegistry,
   newText,
@@ -69,16 +68,12 @@ import {
   isSkinFile,
   isSkinFilePath,
   licenceFileOf,
-  MAX_FILE_BYTES,
   MAX_SKIN_FILE_BYTES,
-  namedFiles,
   projectPathFrom,
   receivedFile,
   receivedSkinFile,
   resolveText,
-  sanitizeSounds,
   resolveUiSkin,
-  type ProjectFileKind,
   type SkinPicturePayload,
   type TextLanguages,
   UI_SET_KIND,
@@ -134,7 +129,6 @@ import {
   writtenOverOnMap,
   type Properties,
   type GameSystemSettings,
-  type SoundsSetOp,
   RecordOrder,
   type RecordOp,
   type ResizeMapCommand,
@@ -152,7 +146,6 @@ import { importedSound, soundChoices, soundFileExtension } from '@pixelrpg/gjs/s
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
 import { EVERY_TEMPLATE } from './entity-templates.ts'
-import { FileExchange } from './file-exchange.ts'
 import { asPng } from './png-file.ts'
 import { isAboutWords, RecentWords, textsOf } from './recent-words.ts'
 import type { ComponentRefOptions } from '@pixelrpg/gjs'
@@ -272,6 +265,7 @@ import {
   withImagePath,
 } from './project-store-sprite-sets.ts'
 import { SheetEdits } from './sheet-edits.ts'
+import { SharedFiles } from './shared-files.ts'
 import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
 import { namesFollowLanguage, speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
@@ -285,9 +279,6 @@ export type { EntityLibraryChangeSource, ProjectStoreEvents, ProjectStoreNotice 
 
 /** Numbers kept free behind a sheet whose file is missing: nobody knows how many tiles it has when it is back. */
 const UNREAD_SHEET_SPAN = 4096
-
-/** The project folder. Plain text work: the specs run on Node as well, without GLib. */
-const folderOf = ({ path }: GameProjectResource) => path.slice(0, path.lastIndexOf('/')) || '.'
 
 /** The two ways to a sound that is not in the bank yet: a file, and the microphone. */
 export type SoundWays = Pick<ComponentRefOptions, 'importSound' | 'recordSound'>
@@ -356,8 +347,22 @@ export class ProjectStore {
 
   /** Every edit of a sheet that is there. Which sheets there are is decided here. */
   readonly sheets: SheetEdits
+  private readonly _files: SharedFiles
 
   constructor(private readonly io: ProjectStoreIo = DEFAULT_PROJECT_STORE_IO) {
+    this._files = new SharedFiles({
+      io: () => this.io,
+      resource: () => this.resource,
+      session: () => this._session,
+      done: ({ arrived, leftOut }) => {
+        // It was built while they were missing.
+        if (arrived.length > 0) this._forgetPreview()
+        const picture = this.title()?.image?.path
+        if (picture && arrived.includes(picture)) this._events.emit('maps-changed', { startupChanged: true })
+        if (leftOut.length > 0)
+          this._events.emit('notice', { kind: 'files-left-out', names: leftOut.map(this._fileName) })
+      },
+    })
     this.sheets = new SheetEdits(
       {
         io: () => this.io,
@@ -407,7 +412,7 @@ export class ProjectStore {
   setProject(project: LoadedProject | null): void {
     this._project = project
     for (const order of this._orders.values()) order.open(this.data, this._session?.recordStart)
-    this._mayGive = new Set(this._namedFiles().keys())
+    this._files.open()
     this._unsaved = null
     this._deletedSheets.clear()
     this._deletedThings.clear()
@@ -502,7 +507,7 @@ export class ProjectStore {
    * session) the sinks are cleared, returning the session to buffering.
    */
   private _refreshSessionSinks(): void {
-    this._files.clear()
+    this._files.restart()
     if (!this._session) return
     bindProjectSinks(
       this._session,
@@ -520,7 +525,7 @@ export class ProjectStore {
           }
         : null,
     )
-    if (this._session.isGuest) this._filesOf()?.want(this._namedFiles().keys())
+    if (this._session.isGuest) this._files.want(this._files.named().keys())
   }
 
   private _sharedRecord(data: GameProjectData): SharedRecord {
@@ -535,8 +540,7 @@ export class ProjectStore {
       confirm: (seen, line) => this._order(line).confirm(seen),
       gone: (line) => {
         this._orders.delete(line)
-        this._files.get(line)?.close()
-        this._files.delete(line)
+        this._files.gone(line)
       },
     }
   }
@@ -644,100 +648,6 @@ export class ProjectStore {
   /** Whether `command` still is what an undo on this map would take back. */
   isNewestStep(mapId: string, command: ResizeMapCommand): boolean {
     return this._project?.editHistories.newest(mapId) === command
-  }
-
-  /** Gets and gives the sounds, licence texts and the title picture while a session is on. */
-  /** By line, like {@link _orders}: whoever told of a file has it. */
-  private readonly _files = new Map<string, FileExchange>()
-
-  private _filesOf(from = ''): FileExchange | null {
-    const line = this._session?.isGuest ? '' : from
-    const { _session: session, resource } = this
-    if (!session || !resource) return null
-    const files = this._files.get(line) ?? this._fileExchange(session, resource, line)
-    this._files.set(line, files)
-    return files
-  }
-
-  /**
-   * The files this side named itself or received. Somebody else can name any
-   * file in the folder with an edit, and must not get it for that.
-   */
-  private _mayGive = new Set<string>()
-
-  /**
-   * An edit of somebody else names a file that lies here and that this side
-   * never named. Such a name is not taken over: once saved, it would look like
-   * one of our own the next time the game is opened. Except when the mark in the
-   * name fits what lies here: then they have the same file already.
-   */
-  private _isNotTheirs(path: string | null | undefined): boolean {
-    const resource = this.resource
-    const inside = path && resource ? projectPathFrom('', path) : null
-    if (!resource || !inside || this._mayGive.has(inside)) return false
-    if (!this.io.exists(`${folderOf(resource)}/${inside}`)) return false
-    const mark = /^(?:sounds|title)\/.*-([0-9a-f]{16})\.\w+$/.exec(inside)?.[1]
-    const bytes = mark ? this.io.readInFolder(folderOf(resource), inside, MAX_FILE_BYTES.sound) : null
-    if (bytes && contentMark(bytes) === mark) {
-      this._mayGive.add(inside)
-      return false
-    }
-    console.warn(`[ProjectStore] Somebody else's edit names "${inside}", which lies here: not taken over`)
-    return true
-  }
-
-  private _theirSounds(sounds: readonly SoundEntry[]): SoundEntry[] {
-    return sanitizeSounds(sounds)
-      .filter(({ path }) => !this._isNotTheirs(path))
-      .map(({ licenseFile, ...sound }) =>
-        licenseFile === undefined || this._isNotTheirs(licenseFile) ? sound : { ...sound, licenseFile },
-      )
-  }
-
-  private _theirSheet(data: SpriteSetData): SpriteSetData {
-    if (!this._isNotTheirs(licenceFileOf(`spritesets/${data.id}.json`, data))) return data
-    const { licenseFile: _, ...properties } = data.properties ?? {}
-    return { ...data, properties }
-  }
-
-  private _fileExchange(session: ProjectSyncSession, resource: GameProjectResource, line: string): FileExchange {
-    const folder = folderOf(resource)
-    return new FileExchange({
-      send: (build) => session.sendProjectOp(build, line || undefined),
-      awaited: (path) => {
-        for (const other of this._files.values()) {
-          const here = other.awaited(path)
-          if (here) return here
-        }
-        return null
-      },
-      named: () => this._namedFiles(),
-      has: (path) => this.io.exists(`${folder}/${path}`),
-      read: (path, kind) => (this._mayGive.has(path) ? this.io.readInFolder(folder, path, MAX_FILE_BYTES[kind]) : null),
-      store: (path, bytes) => {
-        const isStored = this.io.addInFolder(folder, path, bytes)
-        if (isStored) this._mayGive.add(path)
-        return isStored
-      },
-      done: ({ arrived, leftOut }) => {
-        // It was built while they were missing.
-        if (arrived.length > 0) this._forgetPreview()
-        const picture = this.title()?.image?.path
-        if (picture && arrived.includes(picture)) this._events.emit('maps-changed', { startupChanged: true })
-        if (leftOut.length > 0)
-          this._events.emit('notice', { kind: 'files-left-out', names: leftOut.map(this._fileName) })
-      },
-    })
-  }
-
-  private _namedFiles(): Map<string, ProjectFileKind> {
-    const resource = this.resource
-    if (!resource?.data) return new Map()
-    const sets = (resource.data.spriteSets ?? []).flatMap(({ id, path }) => {
-      const data = resource.spriteSets.get(id)?.data
-      return data ? [{ path, data }] : []
-    })
-    return namedFiles(resource.data, sets)
   }
 
   /** What a person knows a file of the project by. */
@@ -1233,9 +1143,9 @@ export class ProjectStore {
   setSounds(sounds: readonly SoundEntry[]): void {
     const data = this.data
     if (!data) return
-    const [filesBefore, before] = [this._namedFiles(), data.sounds ?? []]
+    const [filesBefore, before] = [this._files.named(), data.sounds ?? []]
     const stored = applySoundsSet(data, sounds)
-    for (const path of this._namedFiles().keys()) if (!filesBefore.has(path)) this._mayGive.add(path)
+    for (const path of this._files.named().keys()) if (!filesBefore.has(path)) this._files.own(path)
     this._persistProject()
     broadcastSounds(this._out, stored, before)
     this._events.emit('sounds-changed', undefined)
@@ -1592,7 +1502,7 @@ export class ProjectStore {
       this._events.emit('notice', { kind: 'image-copy-failed' })
       return null
     }
-    this._mayGive.add(path)
+    this._files.own(path)
     return { id: name, type: 'image', path }
   }
 
@@ -1620,9 +1530,9 @@ export class ProjectStore {
       this._applyRemoteMapEditorData(op.payload)
       this._passOn(op, from)
     } else if (op.kind === FILE_WANTED_KIND) {
-      this._filesOf(from)?.give(op)
+      this._files.give(op, from)
     } else if (op.kind === FILE_PART_KIND) {
-      this._filesOf(from)?.take(op)
+      this._files.take(op, from)
     } else if (op.kind === MAP_REMOVE_KIND) {
       const renamed = this._order(from).renamedUnder(op)
       const isRemoved = this._applyMapRemoval(op.payload.mapId, true, () => this._passOn(op, from))
@@ -1632,9 +1542,9 @@ export class ProjectStore {
 
   /** An edit of the project record: things, items, routines, tasks, flags and the settings beside them. */
   private _applyRemoteRecord(data: GameProjectData, op: RecordOp, from?: string): void {
-    const filesBefore = op.kind === SOUNDS_SET_KIND ? this._namedFiles() : null
+    const filesBefore = op.kind === SOUNDS_SET_KIND ? this._files.named() : null
     const soundsBefore = this.sounds()
-    const taken = op.kind === SOUNDS_SET_KIND ? this._theirSoundsSet(op) : op
+    const taken = op.kind === SOUNDS_SET_KIND ? this._files.theirSoundsSet(op) : op
     const lost = this._lost()
     const order = this._order(from)
     const isChanged = order.receive(data, taken, lost.tell)
@@ -1645,13 +1555,11 @@ export class ProjectStore {
     if (!order.isOurLoss(op) || !lost.say()) this._writtenOver(op)
     for (const one of removedUnder(op, order.unseenBy(op))) this._sayRemoved(one)
     if (op.kind === SOUNDS_SET_KIND) this._keepPlayedSounds(soundsBefore)
-    if (filesBefore) this._filesOf(from)?.want([...this._namedFiles().keys()].filter((path) => !filesBefore.has(path)))
-  }
-
-  private _theirSoundsSet(op: SoundsSetOp): SoundsSetOp {
-    const { sounds, before } = op.payload
-    const payload = { sounds: this._theirSounds(sounds), ...(before ? { before: this._theirSounds(before) } : {}) }
-    return { ...op, payload }
+    if (filesBefore)
+      this._files.want(
+        [...this._files.named().keys()].filter((path) => !filesBefore.has(path)),
+        from,
+      )
   }
 
   /** A sound the peer deleted and something here plays goes back to both: they could not know. */
@@ -1748,7 +1656,7 @@ export class ProjectStore {
     const now = this._valueNow(ref)
     const lost = this._lost()
     const order = this._order(from)
-    const edited = order.receiveValue(now, this._theirValue(op), lost.tell)
+    const edited = order.receiveValue(now, this._files.theirValue(op), lost.tell)
     this._passOn(op, from)
     const next = ref.what === 'map-sheets' ? this._withoutDeleted(edited, now) : edited
     if (isSameValue(now, next)) return
@@ -1802,9 +1710,9 @@ export class ProjectStore {
     if (!over) return
     // What was there before comes from the friend's app too.
     const back = isValueOp(over.back)
-      ? this._theirValue(over.back)
+      ? this._files.theirValue(over.back)
       : over.back.kind === SOUNDS_SET_KIND
-        ? this._theirSoundsSet(over.back)
+        ? this._files.theirSoundsSet(over.back)
         : over.back
     this._sayWrittenOver(
       over.changes,
@@ -1840,7 +1748,7 @@ export class ProjectStore {
     if (!data) return false
     if (isValueOp(op)) {
       const now = this._valueNow(valueRefOf(op))
-      return isSameValue(now, editedValue(now, this._theirValue(op)))
+      return isSameValue(now, editedValue(now, this._files.theirValue(op)))
     }
     const theirs = copyRecord(data) as GameProjectData
     applyRecordOp(theirs, op)
@@ -1902,23 +1810,6 @@ export class ProjectStore {
     } finally {
       this.isWritingOver = before
     }
-  }
-
-  /** What the peer sends of a sheet names no file of ours that it was not given. */
-  private _theirValue(op: ValueOp): ValueOp {
-    if (op.kind === TITLE_SET_KIND) {
-      const { title, before } = op.payload
-      return { ...op, payload: { ...(before === undefined ? {} : { before }), title: this._theirTitle(title) } }
-    }
-    if (op.kind !== SPRITESET_UPDATE_KIND) return op
-    const { data, before } = op.payload
-    const payload = { data: this._theirSheet(data), ...(before ? { before: this._theirSheet(before) } : {}) }
-    return { ...op, payload }
-  }
-
-  private _theirTitle(title: TitleConfig | null): TitleConfig | null {
-    const stored = storedTitle(title)
-    return this._isNotTheirs(stored?.image?.path) ? storedTitle({ skip: stored?.skip }) : stored
   }
 
   private _valueNow({ what, id }: ValueRef): unknown {
@@ -2020,7 +1911,7 @@ export class ProjectStore {
   /** The friend's picture is a file of its own, which is not here yet. */
   private _wantTitlePicture(from?: string): void {
     const picture = this.title()?.image?.path
-    if (picture) this._filesOf(from)?.want([picture])
+    if (picture) this._files.want([picture], from)
   }
 
   /**
@@ -2148,7 +2039,11 @@ export class ProjectStore {
       console.warn('[ProjectStore] Failed to write peer sprite-set image:', paths.image)
       return false
     }
-    writeSpriteSetDescriptor(this.io, paths.descriptor, withImagePath(this._theirSheet(payload.data), paths.imageFile))
+    writeSpriteSetDescriptor(
+      this.io,
+      paths.descriptor,
+      withImagePath(this._files.theirSheet(payload.data), paths.imageFile),
+    )
     // gid space is per-peer; the sender's value may collide with ours, so we
     // assign our own. On re-apply REUSE the existing firstGid — recomputing
     // would shift it (once the set's sprites are loaded `_nextFirstGid` counts
@@ -2169,7 +2064,7 @@ export class ProjectStore {
       if (this._sheetsLoading.get(id) === loading) this._sheetsLoading.delete(id)
       this._events.emit('sprite-sets-changed', { spriteSetId: id })
       const licence = licenceFileOf(`spritesets/${id}.json`, payload.data)
-      if (licence) this._filesOf(from)?.want([licence])
+      if (licence) this._files.want([licence], from)
       if (this._deletedSheets.delete(id))
         this._events.emit('notice', { kind: 'sheet-back', name: payload.data.name || id })
     })()
@@ -2207,7 +2102,7 @@ export class ProjectStore {
     const paths = spriteSetPaths(resource.path, id)
     const finalData = buildImportedSpriteSetData(data, id, paths.imageFile)
     const licence = licenceFileOf(`spritesets/${id}.json`, finalData)
-    if (licence) this._mayGive.add(licence)
+    if (licence) this._files.own(licence)
 
     const isThere = image ? this.io.writeBinary(paths.image, image) : this.io.copy(sourcePath, paths.image)
     if (!isThere) {

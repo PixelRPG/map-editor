@@ -166,6 +166,7 @@ import mapSizeSuite from './services/map-size.spec.js'
 import projectStoreMapsSuite from './services/project-store-maps.spec.js'
 import projectStorePersistenceSuite from './services/project-store-persistence.spec.js'
 import projectStoreSpriteSetsSuite from './services/project-store-sprite-sets.spec.js'
+import sharedFilesSuite from './services/shared-files.spec.js'
 import sheetEditsSuite from './services/sheet-edits.spec.js'
 import sessionAdvertisementSuite from './services/session-advertisement.spec.js'
 import sessionDiscoveryIndexSuite from './services/session-discovery-index.spec.js'
@@ -249,6 +250,7 @@ const PARTS = {
     projectStoreMapsSuite,
     projectStorePersistenceSuite,
     projectStoreSpriteSetsSuite,
+    sharedFilesSuite,
     sheetEditsSuite,
     fileExchangeSuite,
     fileIoSuite,
