@@ -474,6 +474,7 @@ export function drawBakedChunks(
     (bounds.top + bounds.bottom) / 2 - map.pos.y,
   )
 
+  baked.liveInSight.length = 0
   for (let cy = view.y0; cy < view.y1; cy++) {
     for (let cx = view.x0; cx < view.x1; cx++) {
       const index = cy * grid.chunkColumns + cx
@@ -487,6 +488,7 @@ export function drawBakedChunks(
       const y = mapY + cy * chunkH
       if (!slot.canvas && slot.placeholder) ctx.drawRectangle(vec(x, y), worldW, worldH, slot.placeholder)
       if (slot.canvas) ctx.drawImage(slot.canvas, 0, 0, slot.width, slot.height, x, y, worldW, worldH)
+      if (slot.live.length > 0) baked.liveInSight.push(slot)
       for (let i = 0; i < slot.live.length; i++) drawTileLive(map, slot.live[i], ctx, elapsed, overlap)
     }
   }

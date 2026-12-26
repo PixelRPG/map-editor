@@ -144,6 +144,7 @@ export function bakesFor(previews: number): number {
     Object.assign(preview, { _cacheKeyBase: 'map:/probe:m:1:', _source: {}, _mapWidth: 1, _mapHeight: 1 })
     preview._bakeTexture = function* () {
       bakes++
+      yield
       return Gdk.MemoryTexture.new(1, 1, Gdk.MemoryFormat.R8G8B8A8, new GLib.Bytes(new Uint8Array(4)), 4)
     }
     return preview

@@ -12,13 +12,11 @@ function untilNext(graphic: Graphic | null | undefined): number {
   return Math.min(...graphic.members.map((member) => untilNext('graphic' in member ? member.graphic : member)))
 }
 
-/** Of the chunks drawn so far; one no longer in sight stands still, so its tiles may only ask for a look too many. */
-function untilNextTile({ slots }: BakedChunksComponent): number {
+/** Only of the chunks in sight: water elsewhere stands still, perhaps a moment before its next step, and would ask for one frame after the other. */
+function untilNextTile({ liveInSight }: BakedChunksComponent): number {
   let soonest = Number.POSITIVE_INFINITY
-  for (const level of slots)
-    for (const slot of level)
-      for (const tile of slot?.live ?? [])
-        for (const graphic of tile.getGraphics()) soonest = Math.min(soonest, untilNext(graphic))
+  for (const { live } of liveInSight)
+    for (const tile of live) for (const graphic of tile.getGraphics()) soonest = Math.min(soonest, untilNext(graphic))
   return soonest
 }
 
@@ -31,7 +29,10 @@ export function untilNextPicture(scene: Scene): number {
   let soonest = Number.POSITIVE_INFINITY
   for (const entity of scene.world.entities) {
     if (entity.hasTag('ex.offscreen')) continue
-    const current = entity.get(GraphicsComponent)?.current
+    const graphics = entity.get(GraphicsComponent)
+    // Nor does what is hidden go on.
+    if (graphics && !graphics.isVisible) continue
+    const current = graphics?.current
     if (current) soonest = Math.min(soonest, untilNext(current))
     const baked = entity.get(BakedChunksComponent)
     if (baked) soonest = Math.min(soonest, untilNextTile(baked))

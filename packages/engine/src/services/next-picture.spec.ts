@@ -40,10 +40,16 @@ function thing(graphic: Graphic): Entity {
 }
 
 function ground(...graphics: Graphic[]): Entity {
+  return new Entity([water(...graphics)])
+}
+
+function water(...graphics: Graphic[]): BakedChunksComponent {
   const baked = new BakedChunksComponent(makeChunkGrid({ columns: 4, rows: 4 }))
   const live = [{ getGraphics: () => graphics }] as unknown as Tile[]
-  baked.slots[0][0] = { canvas: null, live, width: 1, height: 1, placeholder: null }
-  return new Entity([baked])
+  const slot = { canvas: null, live, width: 1, height: 1, placeholder: null }
+  baked.slots[0][0] = slot
+  baked.liveInSight.push(slot)
+  return baked
 }
 
 const until = (...entities: Entity[]) => untilNextPicture({ world: { entities } } as unknown as Scene)
@@ -77,6 +83,11 @@ export default async () => {
       const far = thing(moving(200))
       far.addTag('ex.offscreen')
       expect(until(thing(paused), far)).toBe(Number.POSITIVE_INFINITY)
+      const hidden = thing(moving(200))
+      hidden.get(GraphicsComponent).isVisible = false
+      const left = water(moving(200))
+      left.liveInSight.length = 0
+      expect(until(hidden, new Entity([left]))).toBe(Number.POSITIVE_INFINITY)
     })
   })
 }
