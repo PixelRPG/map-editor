@@ -506,6 +506,7 @@ export class SceneEditor extends Adw.Bin {
       layers: this._layers_slot_sheet,
       selected: this._selected_slot_sheet,
       memory: this._memory_slot_sheet,
+      inSheet: true,
     }
   }
 

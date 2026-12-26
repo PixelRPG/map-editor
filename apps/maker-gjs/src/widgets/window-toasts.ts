@@ -70,7 +70,7 @@ export class WindowToasts {
   private get _mapMessages(): MapMessages {
     if (!this._messages) {
       const { kept, toast, top } = this._host.overlays()
-      this._messages = new MapMessages([kept, toast], top, this._host.map)
+      this._messages = new MapMessages([kept, toast], top, this._host.map, () => this._raiseQuestions())
     }
     return this._messages
   }
@@ -112,7 +112,27 @@ export class WindowToasts {
       onChosen()
     })
     this.addToast(toast)
+    // `addToast` puts it at the top already after a stroke at the bottom.
+    if (seconds === 0 && this._mapMessages.place === null) this._questions.add(toast)
     return toast
+  }
+
+  /** Those that stay until they are answered, at the usual place. */
+  private readonly _questions = new Set<Adw.Toast>()
+  /** On the way from one place to the other: it is taken away and is not over. */
+  private _moving: Adw.Toast | null = null
+
+  /** One that came before the first stroke would lie there for as long as somebody paints. */
+  private _raiseQuestions(): void {
+    for (const toast of [...this._questions]) {
+      this._questions.delete(toast)
+      this._waiting.delete(toast)
+      this._moving = toast
+      toast.dismiss()
+      this._moving = null
+      // Not from `dismissed`: libadwaita forgets the new place of the toast right after that.
+      this._host.overlays().top.add_toast(toast)
+    }
   }
 
   /**
@@ -258,7 +278,12 @@ export class WindowToasts {
   }
 
   /** Something was deleted, and this is the way back, see {@link UndoToasts}. `shown` hears of its toast, also on the way back to the page. */
-  showDeleted(message: string, offer: UndoOffer, shown?: (toast: Adw.Toast) => void): void {
+  showDeleted(
+    message: string,
+    offer: UndoOffer,
+    shown?: (toast: Adw.Toast) => void,
+    life: UndoLife.Kept | UndoLife.Page = UndoLife.Kept,
+  ): void {
     this._undoToasts.offer(
       offer,
       (press) => {
@@ -282,7 +307,7 @@ export class WindowToasts {
         shown?.(toast)
         return toast
       },
-      UndoLife.Kept,
+      life,
     )
   }
 
@@ -384,6 +409,8 @@ export class WindowToasts {
     if (doesOneStay) toast.set_priority(Adw.ToastPriority.HIGH)
     this._liveToasts.add(toast)
     toast.connect('dismissed', () => {
+      if (this._moving === toast) return
+      this._questions.delete(toast)
       this._liveToasts.delete(toast)
       this._undoToasts.closed(toast)
     })

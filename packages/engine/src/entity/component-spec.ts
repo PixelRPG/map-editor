@@ -42,6 +42,12 @@ export type FieldInput =
   | 'localized-text-list'
   | 'json'
 
+/**
+ * What a number field counts. The stored number stays in this unit; the editor
+ * shows `milliseconds` in seconds, for whoever reads or types them.
+ */
+export type FieldUnit = 'milliseconds' | 'tiles' | 'tiles-per-second' | 'share' | 'count'
+
 /** One choice for a `select` field. */
 export interface FieldOption {
   value: string
@@ -80,6 +86,8 @@ export interface FieldDescriptor {
   min?: number
   max?: number
   step?: number
+  /** Every number field (int/float) says what it counts; `entity/registry.spec.ts` holds it. */
+  unit?: FieldUnit
   /** Choices for a `select` field. */
   options?: readonly FieldOption[]
   /**

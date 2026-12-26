@@ -34,8 +34,10 @@ import {
   withChoiceSets,
   withPartner,
   rowKindFor,
+  isTime,
   spinGeometryFor,
   spinValueFor,
+  storedNumber,
   switchValueFor,
 } from './component-inspector.model.ts'
 import { quietTip } from '../../utils/quiet-tip.ts'
@@ -61,6 +63,7 @@ import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetRes
 import { DrawingSizeRow, type PictureSizes } from '../cast/drawing-size-row.ts'
 import { calmNumberRow, followNumber } from '../common/number-row.ts'
 import { ProjectField } from '../common/project-field.ts'
+import { millisecondsOf, secondsDigits } from '../common/seconds.ts'
 import { wholeChoices } from '../common/whole-choices.ts'
 import { rememberFocus } from './keep-focus.ts'
 import type { QuestionChoice } from './question-picker.model.ts'
@@ -87,6 +90,12 @@ export interface NewItemLook {
   readonly picture?: Picture
   /** It is held in the hand and makes every hit stronger. */
   readonly isWeapon?: boolean
+}
+
+/** The way back from a change; it stands while `left` reads as it did right after that. */
+export interface UndoWay {
+  undo(): void
+  left(): unknown
 }
 
 /** Project-scoped options injected by the host for the `*-ref` field pickers. */
@@ -135,6 +144,8 @@ export interface ComponentRefOptions {
    * offers to be locked.
    */
   askForLock?: (onChosen: (gate: readonly ActionData[]) => void, remembers: boolean) => void
+  /** Say that something was taken out, with the way back as long as the page of the thing is open. A function, like `createItem`. */
+  offerUndo?: (words: string, offer: UndoWay) => void
   /** The map the edited lists are on, where the host knows it. */
   currentMap?: MapBounds & { readonly id: string }
   /** The game does not use friends, so nobody comes along; absent = it does, or the host cannot know. */
@@ -627,16 +638,19 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       value: spinValueFor(field, undefined),
     })
     const row = calmNumberRow(new Adw.SpinRow({ title: label, adjustment, digits: geometry.digits }))
+    if (isTime(field)) row.set_subtitle(_('Seconds'))
     signalsOf(row).connect(row, 'notify::value', onEdit)
     this._appendRow(row)
     return {
       field,
-      get: () => (field.input === 'int' ? Math.round(row.get_value()) : row.get_value()),
+      get: () => storedNumber(field, row.get_value()),
       set: (v) =>
         followNumber(row, () => {
           const wasSilent = this._silent
           this._silent = true
-          row.set_value(spinValueFor(field, v))
+          const shown = spinValueFor(field, v)
+          if (isTime(field)) row.set_digits(secondsDigits(millisecondsOf(shown)))
+          row.set_value(shown)
           this._silent = wasSilent
         }),
     }

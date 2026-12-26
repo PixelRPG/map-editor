@@ -47,6 +47,21 @@ export default async () => {
       expect(saving.map((spec) => spec.type)).toStrictEqual(['stats'])
     })
 
+    await it('every number says what it counts, and a time is one in milliseconds', async () => {
+      // Without the unit a person is asked for 2500 where 2.5 seconds are meant.
+      const numbers = discoverComponentSpecs().flatMap(({ type, fields }) =>
+        fields
+          .filter(({ input }) => input === 'int' || input === 'float')
+          .map(({ key, label, unit }) => ({ at: `${type}.${key}`, key, label, unit })),
+      )
+      expect(numbers.length).toBeGreaterThan(MIN_COMPONENT_SPECS)
+      expect(numbers.filter(({ unit }) => !unit).map(({ at }) => at)).toStrictEqual([])
+      const looksLikeTime = ({ key, label }: { key: string; label: string }) =>
+        /Ms$|Millis|Seconds$/.test(key) || /\btime\b|milliseconds|\(seconds\)/i.test(label)
+      const isTime = ({ unit }: { unit?: string }) => unit === 'milliseconds'
+      expect(numbers.filter((field) => looksLikeTime(field) !== isTime(field)).map(({ at }) => at)).toStrictEqual([])
+    })
+
     await it('registry keys match each spec.type', async () => {
       for (const [key, spec] of Object.entries(BUILT_IN_COMPONENT_SPECS)) {
         expect(key).toBe(spec.type)

@@ -35,6 +35,7 @@ import {
   type AnimationChange,
   type AnimationChangeHost,
   type EntityDeleteHost,
+  type TalkHost,
 } from './entity-deletion.ts'
 import { type ProjectStore, uniqueIdFrom } from './project-store.ts'
 import { pictureOptions } from './picture-options.ts'
@@ -92,6 +93,7 @@ export class CastController {
     private readonly view: CastView,
     private readonly store: ProjectStore,
     private readonly host: EntityDeleteHost &
+      TalkHost &
       AnimationChangeHost &
       RenameHost &
       Pick<NewThingHost, 'reportPictureFailed'>,
@@ -207,6 +209,7 @@ export class CastController {
     getRefOptions: () => ({
       ...this.store.refOptions(),
       ...pictureOptions(this.store),
+      offerUndo: (words, offer) => this.host.reportTalkTakenOut(words, offer),
     }),
     // The project's EFFECTIVE registry — a component whose game system is
     // off is not offered in the disclosure's Add menu.

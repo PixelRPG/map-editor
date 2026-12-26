@@ -47,6 +47,17 @@ export default async () => {
       map.close()
     })
 
+    await it('tells of a stroke at the bottom, but not of a press on a button there', async () => {
+      const map = probe.openMap()
+      const message = map.say('You were on “Village”.')
+      map.stroke([20, 20])
+      map.stroke(message.button())
+      expect(map.painted.low).toBe(0)
+      map.stroke([20, map.height() - 20])
+      expect(map.painted.low).toBe(1)
+      map.close()
+    })
+
     await it('takes the pointer as ever on other pages', async () => {
       const map = probe.openMap()
       map.stroke([20, map.height() - 20])

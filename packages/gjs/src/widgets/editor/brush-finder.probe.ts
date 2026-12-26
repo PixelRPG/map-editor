@@ -38,6 +38,18 @@ const TILESETS: TilesetChipDescriptor[] = [
   { id: 'inside', name: 'Inside', pictures: { columns: SHEET.columns, sprites: [cell(7, 'chair')] } },
 ]
 
+/** With the letters `scale` times as large as usual. */
+export function withLetters(scale: number, run: () => void): void {
+  const settings = Gtk.Settings.get_default()
+  const usual = settings?.gtk_xft_dpi ?? 0
+  if (settings) settings.gtk_xft_dpi = Math.round((usual > 0 ? usual : 96 * 1024) * scale)
+  try {
+    run()
+  } finally {
+    if (settings) settings.gtk_xft_dpi = usual
+  }
+}
+
 /** A phone with the Brush page on show, and what the page says to the app. */
 export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
   loadPackageStyles()
@@ -71,6 +83,7 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
     load(id)
   })
   editor.sheetPage = 'brush'
+  page.setLow(true)
   window.present()
   pumpUntil(() => editor.get_width() > 0, 'editor window')
   editor.openSheet()
@@ -97,6 +110,14 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
     finder,
     heard,
     chips,
+    /** How much of the tiles is to be seen before anybody scrolls. */
+    tilesInSight() {
+      outer.get_vadjustment().set_value(0)
+      const [, bounds] = page._sheet_scroller.compute_bounds(outer)
+      return Math.round(outer.get_height() - bounds.get_y())
+    },
+    layerNamed: () => page._layers_button.get_mapped(),
+    saysHow: () => page._sheet_hint.get_mapped(),
     type(word: string) {
       finder.field.set_text(word)
       finder.field.emit('search-changed')

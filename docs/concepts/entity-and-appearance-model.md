@@ -130,7 +130,9 @@ DSL** — `FieldDescriptor[]`, one entry per editable key, each naming a
 `appearance-ref` / `map-ref` / `facing` / …). It is strictly less
 expressive than JSON Schema and deliberately so: every descriptor maps to
 exactly one inspector row, so the generated UI needs no schema
-interpreter. A `select` choice may name a component the thing must have
+interpreter. Every number says in `unit` what it counts (`registry.spec.ts` holds
+it): one in `milliseconds` is stored as it is and shown and typed in seconds, as
+every time in the editor (`common/seconds.ts`). A `select` choice may name a component the thing must have
 (`needs`); one that is set stays without it. With `keepsUnknown` a choice of a
 newer version is a warning and is kept, not an error. The one shape it cannot express — a heterogeneous list
 behind a `json` field, e.g. the `actions` component's

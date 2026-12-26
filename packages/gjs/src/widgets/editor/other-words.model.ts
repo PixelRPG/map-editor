@@ -1,7 +1,7 @@
 import type { ActionData, Condition, LocalizedText } from '@pixelrpg/engine'
 
 import { fitsInto } from './branch-moves.model.ts'
-import { collectActionIds, type IfAction, makeActionId } from './event-action-model.ts'
+import { collectActionIds, type IfAction, leadingTexts, makeActionId } from './event-action-model.ts'
 
 /** What a `dialogue` component holds. */
 export interface Words {
@@ -54,4 +54,25 @@ export function withOtherWords(
     otherwise: [...(said.length > 0 || end > 0 ? said : ['']).map(say), ...actions.slice(0, end)],
   }
   return [block, ...actions.slice(end)]
+}
+
+/** All a line of a `dialogue` can hold of a text in a list. */
+const LINE_KEYS = new Set(['id', 'type', 'text', 'speaker'])
+
+/**
+ * The way back from {@link withOtherWords}: the words `actions` begins with as
+ * plain words of the thing, and what happens after them. `null` where they say
+ * more than plain words can.
+ */
+export function asPlainWords(actions: readonly ActionData[]): { words: Words; actions: ActionData[] } | null {
+  const texts = leadingTexts(actions)
+  if (texts.length === 0) return null
+  const [{ speaker }] = texts
+  const isPlain = texts.every(
+    (text) =>
+      Object.keys(text).every((key) => LINE_KEYS.has(key)) && JSON.stringify(text.speaker) === JSON.stringify(speaker),
+  )
+  if (!isPlain) return null
+  const lines = texts.map(({ text }) => text)
+  return { words: { lines, ...(speaker !== undefined && { speaker }) }, actions: actions.slice(texts.length) }
 }

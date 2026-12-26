@@ -30,6 +30,7 @@ export const movementSpec: ComponentSpec = {
       key: 'tilesPerSec',
       label: N_('Speed (tiles/second)'),
       input: 'float',
+      unit: 'count',
       basic: true,
       default: DEFAULT_TILES_PER_SEC,
       min: 0.5,

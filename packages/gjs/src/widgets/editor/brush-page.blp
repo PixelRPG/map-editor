@@ -7,7 +7,7 @@ using Adw 1;
 // (`EditorPages.host`), so there is exactly one implementation of
 // "which plane, which layer, which tileset, which tile, which object".
 template $PixelRpgBrushPage : Adw.Bin {
-  Gtk.Box {
+  Gtk.Box rows_box {
     orientation: vertical;
     spacing: 12;
     margin-top: 12;
@@ -105,7 +105,7 @@ template $PixelRpgBrushPage : Adw.Bin {
               valign: center;
               styles ["flat"]
 
-              child: Gtk.Box {
+              child: Gtk.Box more_box {
                 orientation: vertical;
                 spacing: 3;
 
@@ -131,7 +131,7 @@ template $PixelRpgBrushPage : Adw.Bin {
               valign: center;
               styles ["flat"]
 
-              child: Gtk.Box {
+              child: Gtk.Box walls_box {
                 orientation: vertical;
                 spacing: 3;
 

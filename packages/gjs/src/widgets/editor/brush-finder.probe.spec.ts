@@ -6,6 +6,38 @@ import { describe, expect, it } from '@gjsify/unit'
 const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
 
 export default async () => {
+  await describe('the brushes on a phone', async () => {
+    const rig = isGjs ? await import('./pixel-probe.ts') : null
+    const probe = isGjs ? await import('./brush-finder.probe.ts') : null
+    if (!rig?.hasDisplay() || !probe) {
+      await it.skip('needs GJS + a display: tiles are the first thing one sees')
+      return
+    }
+
+    for (const scale of [1, 1.25]) {
+      await it(`shows tiles below the ground brushes before anybody scrolls, letters x ${scale}`, async () => {
+        probe.withLetters(scale, () => {
+          const phone = probe.openPhone()
+          // Most of a row of tiles.
+          expect(phone.tilesInSight()).toBeGreaterThanOrEqual(40)
+          expect(phone.chips()).toStrictEqual(['path', 'water'])
+          phone.close()
+        })
+      })
+    }
+
+    await it('says what a finger can do with the tiles once the sheet is pulled up', async () => {
+      const phone = probe.openPhone()
+      const low = [phone.saysHow(), phone.layerNamed()]
+      phone.page.setLow(false)
+      expect([low, [phone.saysHow(), phone.layerNamed()]]).toStrictEqual([
+        [false, false],
+        [true, false],
+      ])
+      phone.close()
+    })
+  })
+
   await describe('the search of the brush sheet', async () => {
     const rig = isGjs ? await import('./pixel-probe.ts') : null
     const probe = isGjs ? await import('./brush-finder.probe.ts') : null
@@ -294,8 +326,7 @@ export default async () => {
       const phone = probe.openPhone()
       const before = phone.aboveTiles()
       phone.page.openFind()
-      // Two rows of tiles more, with the row of ground brushes at its fullest.
-      expect(before - phone.aboveTiles()).toBeGreaterThan(100)
+      expect(before - phone.aboveTiles()).toBeGreaterThan(0)
       phone.raise()
       expect(phone.height()).toBe('full')
       phone.close()

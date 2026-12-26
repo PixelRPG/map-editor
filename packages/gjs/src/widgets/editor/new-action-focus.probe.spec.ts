@@ -343,6 +343,61 @@ export default async () => {
       thing.close()
     })
 
+    await it('takes the only other talk out again, and has the plain words of before', async () => {
+      for (const fixed of [[], ['dialogue', 'actions']]) {
+        const thing = probe.openThing(granny('Hello', 'Well'), false, fixed)
+        await thing.click(OTHER)
+        await thing.answerWhen('Bell')
+        await thing.inTalk(1, { line: 0, words: 'Oh, my bell!' })
+        // A press on the bin leaves the line, which stores it.
+        await thing.inTalk(0, { line: 0, words: 'Hello' })
+        const both = JSON.stringify([thing.lines() ?? [], thing.actions()])
+        expect(await thing.takeOut(1)).toBe(null)
+        expect([thing.talk(), thing.hasDialogue(), thing.actions()]).toStrictEqual([[], true, []])
+        expect([thing.lines(), thing.speaker()]).toStrictEqual([['Hello', 'Well'], 'Granny'])
+        expect(thing.types().includes('actions')).toBe(fixed.length > 0)
+        expect(thing.undos()).toStrictEqual([['Removed “Oh, my bell!”', true]])
+        await thing.undo()
+        expect(JSON.stringify([thing.lines() ?? [], thing.actions()])).toBe(both)
+        thing.close()
+      }
+    })
+
+    const gifted = () => {
+      const say = (id: string, text: string) => ({ id, type: 'show-text', text })
+      const gift = { id: 'gift', type: 'give-item', itemId: 'bell', qty: 1 }
+      const condition = { type: 'has-item', itemId: 'bell' }
+      // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block
+      const inner = { id: 'in', type: 'if', condition, then: [say('b', 'Again')], otherwise: [say('c', 'First')] }
+      // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block
+      const outer = { id: 'out', type: 'if', condition, then: [say('a', 'Thanks'), gift], otherwise: [inner] }
+      return [{ type: 'actions', actions: [outer as unknown as ActionData, setFlag] }]
+    }
+
+    await it('says before it goes what else happens with a talk', async () => {
+      const thing = probe.openThing(gifted())
+      expect(await thing.takeOut(1, 'cancel')).toContain('Your hero gets 1× Bell')
+      expect([thing.talk().length, thing.undos()]).toStrictEqual([3, []])
+      await thing.takeOut(1, 'confirm')
+      expect(thing.talk().map((talk) => talk.at(-1))).toStrictEqual(['First', 'Again'])
+      expect(thing.actions().map(({ id }) => id)).toStrictEqual(['in', 'a'])
+      expect(await thing.takeOut(1)).toBe(null)
+      // What happened after the talk still happens after the words.
+      expect([thing.lines(), thing.actions()]).toStrictEqual([['First'], [setFlag]])
+      thing.close()
+    })
+
+    await it('keeps the first words when the "If" is removed in the list, and an Undo only for its own thing', async () => {
+      const thing = probe.openThing(gifted())
+      await thing.remove('If “Bell” is in the bag')
+      expect(await thing.answerWarning('confirm')).toContain('Your hero gets 1× Bell')
+      expect(thing.talk().map((talk) => talk.at(-1))).toStrictEqual(['First', 'Again'])
+      expect(thing.undos()).toStrictEqual([['Removed “Thanks”', true]])
+      thing.show({ id: 'other', name: 'Other', components: gifted() })
+      expect(thing.undos()).toStrictEqual([['Removed “Thanks”', false]])
+      thing.close()
+    })
+
     const ASK = {
       id: 'ask',
       type: 'ask',
