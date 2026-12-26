@@ -188,11 +188,10 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 - **209 early returns in the logic specs leave tests out in silence** — `if (!DOM_AVAILABLE) return`,
   `hasGLibPaths` and the like, for the Node leg; the GJS leg runs them. Inside an `it` the test then
   even counts as passed. Say it with `it.skip`, as the display suites do.
-- **Nothing gates a `.blp` that compiles but cannot be instantiated** — `accessible-name:` on a
-  `Gtk.Button` passes the compiler, the build and every guard, then GTK rejects it and the whole
-  template is missing on screen (right is an `accessibility { label: …; }` block). Either
-  `scripts/smoke-open-map.mjs` fails on a `CRITICAL`, or a display test makes every template class
-  once. Until then: look for `CRITICAL` in the `app.log` of a screenshot run. *owner: tooling*
+- **A `.blp` that compiles but cannot be instantiated is only seen where the smoke check goes** —
+  `accessible-name:` on a `Gtk.Button` passes the compiler and GTK then drops the whole template.
+  `scripts/smoke-open-map.mjs` is red for it on the start page, the atlas and the editor. A dialog or
+  page it never opens needs a display test that makes every template class once. *owner: tooling*
 - **Nothing gates a signal that is emitted or connected but never declared** — TypeScript checks the
   typed map, not `registerClass({ Signals })`; the missing name throws inside a constructor that
   GtkBuilder calls, and the app ends before its first frame. A guard could hold `this.emit(…)` and

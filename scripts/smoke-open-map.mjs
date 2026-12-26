@@ -35,6 +35,9 @@
  * leaves, comes back and plays (`smoke/editing.mjs`), and closes the app: the
  * tiles are there when it is opened again.
  *
+ * A run whose log has a `CRITICAL` or an uncaught error is red as well, however
+ * well the rest went (`smoke/app-log.mjs`).
+ *
  * Usage:
  *   node scripts/smoke-open-map.mjs [--runs N] [--project ID] [--map ID]
  *                                   [--second-map ID] [--timeout MS]
@@ -52,6 +55,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { inflateSync } from 'node:zlib'
 import { privateEnv } from './private-home.mjs'
+import { complaintsIn, unusedKnown } from './smoke/app-log.mjs'
 import { control, openScene, sleep, waitFor } from './smoke/control.mjs'
 import { editingVerdict, lastStroke } from './smoke/editing.mjs'
 
@@ -336,14 +340,23 @@ for (let i = 1; i <= RUNS; i++) {
   // The app log is the only thing that says WHICH branch of the load
   // path ran, and in CI nobody can reproduce it by hand afterwards.
   const log = await readFile(logPath, 'utf8').catch(() => '')
-  if (why === null) {
+  const complaints = complaintsIn(log)
+  if (why === null && complaints.length === 0) {
     console.log(`run ${i}/${RUNS}: ok`)
     continue
   }
   failures += 1
+  if (complaints.length > 0) {
+    console.error(`run ${i}/${RUNS}: FAILED — the app complained in its log:\n${complaints.join('\n')}`)
+  }
+  if (why === null) continue
   console.error(`run ${i}/${RUNS}: FAILED — ${why}`)
   const tail = log.split('\n').slice(-40).join('\n')
   console.error(`--- last 40 lines of the app log ---\n${tail}\n---`)
+}
+for (const entry of failures === 0 ? unusedKnown() : []) {
+  failures += 1
+  console.error(`No run wrote "${entry}" any more: take it out of KNOWN in scripts/smoke/app-log.mjs`)
 }
 
 await rm(logDir, { recursive: true, force: true })
