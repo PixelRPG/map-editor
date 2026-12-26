@@ -70,7 +70,6 @@ Conventions:
 
 ## Engine / runtime
 
-- **In a new game the hero is drawn over everybody, also from behind** — its only layer lies "Below the hero", where nothing is sorted by the foot; only who speaks is lifted (`TalkFrontSystem`). People could sort wherever they are placed, which changes what a layer means. *owner: engine*
 - **The sample's pond sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
 - **The water between the sample's stepping stones is dry** — the shore tiles there (Kokiri Forest, columns 61–72, rows 35–38) are tagged `stone` but show mostly water, so the hero walks on it and the Pond zone leaves it out. *owner: games*
 - **Enemies find no way around anything** — a chaser walks straight at the hero, slides along walls and goes home after two seconds without getting closer (`hostile-ai.system.ts`). One tree in line with the hero is enough to stop it. `findWay` (`services/walk-way.ts`) knows a way, for the feet of a hero; decide after children have played. *owner: engine*
