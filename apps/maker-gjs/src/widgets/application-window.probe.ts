@@ -895,6 +895,38 @@ export async function musicOnSecondOpening(): Promise<string> {
   return rows.join()
 }
 
+/** Open a game of which a map cannot be read, a whole one, the first again, and none: how many messages are there after each. */
+export async function noticesOfGames(): Promise<number[]> {
+  const { window, internals } = openWindow()
+  const parts = internals as unknown as {
+    _projects: { ctx: { setProject(p: unknown): void } }
+    _toasts: { showNotice(message: string): Adw.Toast; takeAway(toast: Adw.Toast): void }
+  }
+  const there = new Set<Adw.Toast>()
+  const show = parts._toasts.showNotice.bind(parts._toasts)
+  parts._toasts.showNotice = (message) => {
+    const toast = show(message)
+    there.add(toast)
+    return toast
+  }
+  const takeAway = parts._toasts.takeAway.bind(parts._toasts)
+  parts._toasts.takeAway = (toast) => {
+    there.delete(toast)
+    takeAway(toast)
+  }
+  const open = async (isWhole: boolean) => {
+    const project = await loadProjectAsAtlas(`${TEMPLATES_ROOT}/blank-starter/game-project.json`)
+    if (!isWhole) project.resource.missingMaps = () => [{ mapId: 'cave', name: 'Cave', file: 'cave.json' }]
+    parts._projects.ctx.setProject(project)
+    return there.size
+  }
+  const seen = [await open(false), await open(true), await open(false)]
+  parts._projects.ctx.setProject(null)
+  seen.push(there.size)
+  window.destroy()
+  return seen
+}
+
 /**
  * Open a game from the welcome page and close it again; how often the page's
  * list was filled, before and after the way back, and whether the game is in it.
