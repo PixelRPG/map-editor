@@ -836,6 +836,10 @@ msgid "%s: it asks for somebody who is gone"
 msgstr "%s: fragt nach jemandem, den es nicht mehr gibt"
 
 #, javascript-format
+msgid "%s: it waits for somebody who is on no map"
+msgstr "%s: Hier wird auf jemanden gewartet, der auf keiner Karte steht"
+
+#, javascript-format
 msgid "%s: something it needs is gone"
 msgstr "%s: Etwas, das dort gebraucht wird, ist weg"
 
@@ -5075,6 +5079,9 @@ msgstr "Stell es weiter weg. Dann kann man sich erst einmal umsehen."
 
 msgid "Put something in the chest here"
 msgstr "Leg hier etwas in die Truhe"
+
+msgid "Put them on a map, or pick somebody else there."
+msgstr "Stell die Figur auf eine Karte oder wähle dort eine andere."
 
 msgid "Quantity"
 msgstr "Menge"

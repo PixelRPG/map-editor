@@ -2,7 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { GameProjectData, MapData } from '@pixelrpg/engine'
 
 import { buildGameCheckup } from './game-checkup.model.ts'
-import { askersFor, askForGoneTasks, askForNobody, idsAskedFor } from './people-asked-for.ts'
+import { askersFor, askForAbsent, askForGoneTasks, askForNobody, idsAskedFor } from './people-asked-for.ts'
 
 const talked = (entityId: string) => ({ type: 'talked-to', entityId })
 // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
@@ -51,6 +51,25 @@ export default async () => {
       expect([row?.severity, row?.link]).toStrictEqual(['hint', { action: 'win.open-object', target: 'gate' }])
       expect(row?.fact).toStrictEqual({ kind: 'asks-for-nobody', owner: gone[0], others: 1 })
       expect(buildGameCheckup({ askForNobody: [] }).some(({ id }) => id === 'asks-for-nobody')).toBe(false)
+    })
+
+    await it('are missed as well while they are in the Library and on no map', async () => {
+      const on = (map: object, more = {}) =>
+        askForAbsent({
+          ...input,
+          project: { ...project, maps: [{ id: 'town' }], ...more } as unknown as GameProjectData,
+          maps: [map] as unknown as MapData[],
+        })
+      const [granny, cat] = maps[0].objectPlacements ?? []
+      const gate = { id: 'p3', defId: 'gate' }
+      const without = { ...maps[0], objectPlacements: [cat, gate] }
+      const absent = on(without)
+      expect(absent.map(({ ownerName }) => ownerName)).toStrictEqual(['Gate', 'Cat'])
+      const row = buildGameCheckup({ askForAbsent: absent }).find(({ id }) => id === 'asks-for-absent')
+      expect([row?.severity, row?.link]).toStrictEqual(['hint', { action: 'win.open-object', target: 'gate' }])
+      expect(on({ ...maps[0], objectPlacements: [granny, cat, gate] })).toStrictEqual([])
+      expect(on(without, { playerActorId: 'granny' })).toStrictEqual([])
+      expect(on(without, { maps: [{ id: 'town' }, { id: 'unread' }] })).toStrictEqual([])
     })
 
     await it('and tasks that are gone are missed as well, by lists and states', async () => {
