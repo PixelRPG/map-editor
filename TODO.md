@@ -69,7 +69,6 @@ Conventions:
 - **Block body pages — follow-ups** — every block body (`if` then/otherwise, `repeat`, an `ask` answer) opens as a page in `ActionPagesDialog` ([`docs/concepts/action-sequencer.md`](docs/concepts/action-sequencer.md) § Blocks in the editor). Still open: cut / paste of actions between bodies. *owner: gjs*
 - **Routines in the Game memory panel** — the panel does not list a thing’s own flag when only a routine that thing calls names it.
 - **Choose another file for a picture that did not load**: the toast and the Checkup offer "Try again" only. Replacing the file needs a decision for a picture with another grid, and for the copies the other people in a session hold.
-- **A hidden way without an "open" state is not offered a lock**: it would ask for the key again at every visit (`canBeLocked`). *owner: gjs*
 - **The search for a picture does not know an umlaut typed as "ue" or "u"**: `hasWord` in `picture-picker.model.ts` could use `utils/find-words.ts`, as "Find" and the list of games do. *owner: gjs*
 - **A new item whose name no picture knows** keeps the picture of the pack, like the one before it. The dialog shows it and one tap changes it; it does not ask.
 

@@ -1381,7 +1381,7 @@ export class ApplicationWindow
       view.askOnMap = (home, ask) => this._askOnMap(home, ask)
     }
     for (const view of [this._scene_editor_view, objectsView]) {
-      view.askForLock = (doorId, onChosen) => this._objectsCtl?.askForLock(this, doorId, onChosen)
+      view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {

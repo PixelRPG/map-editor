@@ -1815,10 +1815,10 @@ export class SceneEditorView extends ResponsiveEditorView {
         const mapId = this._mapData?.id
         if (placementId && mapId) this.askOnMap?.({ kind: 'placement', mapId, placementId }, ask)
       },
-      askForLock: (onChosen) => {
+      askForLock: (onChosen, remembers) => {
         const placementId = this._selectedPlacementId()
         const doorId = this._mapData?.objectPlacements?.find(({ id }) => id === placementId)?.defId
-        if (doorId) this.askForLock?.(doorId, onChosen)
+        if (doorId) this.askForLock?.(doorId, onChosen, remembers)
       },
       ...(this.soundOptions?.() ?? {}),
     })

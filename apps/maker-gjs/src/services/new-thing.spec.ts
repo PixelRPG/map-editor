@@ -12,7 +12,7 @@ import {
 
 import { choicesFor } from './behaviour-choice.ts'
 import { offeredTemplates } from './entity-templates.ts'
-import { createThing, freeKey, gateActions, thingToHide } from './new-thing.ts'
+import { createThing, freeKey, gateActions, openFlag, thingToHide } from './new-thing.ts'
 import type { LoadedProject } from './project-loader.ts'
 import { ProjectStore, type ProjectStoreIo, type ProjectSyncSession } from './project-store.ts'
 import { parseStarterPacks } from './starter-packs.ts'
@@ -263,6 +263,13 @@ export default async () => {
       const list = gateActions(newGame() as never, 'ticket')
       expect(list.length).toBe(1)
       expect(JSON.stringify(list).split('"itemId":"ticket"').length - 1).toBe(2)
+      const { store } = makeStore(newGame())
+      const flags = [openFlag(store, plain), openFlag(store, plain)]
+      expect([flags, store.flags().map(({ id, scope }) => [id, scope])]).toStrictEqual([
+        ['door-open', 'door-open'],
+        [['door-open', 'thing']],
+      ])
+      expect(JSON.stringify(gateActions(newGame() as never, 'ticket', 'door-open'))).toContain('"flag":"door-open"')
     })
 
     await it('starts on a key that opens nothing yet, else on a new one', async () => {

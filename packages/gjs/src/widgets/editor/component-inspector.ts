@@ -114,9 +114,11 @@ export interface ComponentRefOptions {
   askOnMap?: (ask: ActionMapAsk) => void
   /**
    * Ask which item opens a door; `onChosen` gets the list of a gate that wants
-   * it. A function, like `createItem`. Without it no door offers to be locked.
+   * it. With `remembers` the door has no state for "open", so the lock needs
+   * the flag of that list. A function, like `createItem`. Without it no door
+   * offers to be locked.
    */
-  askForLock?: (onChosen: (gate: readonly ActionData[]) => void) => void
+  askForLock?: (onChosen: (gate: readonly ActionData[]) => void, remembers: boolean) => void
   /** The map the edited lists are on, where the host knows it. */
   currentMap?: MapBounds & { readonly id: string }
   /** The game does not use friends, so nobody comes along; absent = it does, or the host cannot know. */
