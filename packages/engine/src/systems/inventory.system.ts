@@ -1,9 +1,9 @@
-import { type Entity, type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
+import { type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
 import { GameSaveStateComponent, LOCAL_PLAYER_ID, emptyPlayerRecord } from '../components/game-save-state.component.ts'
 import { InventoryComponent } from '../components/inventory.component.ts'
-import { PlayerComponent } from '../components/player-actor.component.ts'
 import { DEFAULT_ITEM_STACK, type ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
+import { findPlayerActor } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
@@ -50,7 +50,7 @@ export class InventorySystem extends System {
       // The actor is spawned after the systems, so it is marked on the
       // first tile it reports rather than at initialisation.
       this.events.on(EngineEvent.PLAYER_TILE_CHANGED, () => {
-        const actor = playerActor(scene)
+        const actor = findPlayerActor(scene)
         if (actor && !actor.has(InventoryComponent)) actor.addComponent(new InventoryComponent(this.localPlayerId))
       }),
       this.events.on(EngineEvent.ITEM_PICKED_UP, ({ itemId, qty, playerId }) => this.change(itemId, qty, playerId)),
@@ -63,7 +63,7 @@ export class InventorySystem extends System {
   /** Whose bag a write without a player means: the one the local actor carries. */
   private actingPlayer(playerId: string | undefined): string {
     if (playerId !== undefined) return playerId
-    const actor = this.scene ? playerActor(this.scene) : null
+    const actor = this.scene ? findPlayerActor(this.scene) : null
     return actor?.get(InventoryComponent)?.playerId ?? this.localPlayerId
   }
 
@@ -132,14 +132,9 @@ export class InventorySystem extends System {
   public onUpdate(_elapsed: number): void {
     // One look until the hero exists, so the bag is named before the first tile change.
     if (this.marked || !this.scene) return
-    const actor = playerActor(this.scene)
+    const actor = findPlayerActor(this.scene)
     if (!actor) return
     this.marked = true
     if (!actor.has(InventoryComponent)) actor.addComponent(new InventoryComponent(this.localPlayerId))
   }
-}
-
-function playerActor(scene: Scene): Entity | null {
-  for (const entity of scene.entities) if (entity.has(PlayerComponent)) return entity
-  return null
 }

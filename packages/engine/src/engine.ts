@@ -14,7 +14,6 @@ import {
   InputSourceComponent,
   AskStateComponent,
   PlayerActorComponent,
-  PlayerComponent,
   EntityStatesComponent,
   PlacementIdComponent,
   SkipOfferComponent,
@@ -121,6 +120,7 @@ import type { WalkPreview } from './components/walk-preview.component.ts'
 import type { WayDraft } from './components/pending-way.component.ts'
 import { tapWay, undoWay, type WayTap, wayStart } from './services/way-drawing.ts'
 import { walkerIdOf } from './services/route-overlay.ts'
+import { findPlayerActor } from './utils/combat.ts'
 import { EDITOR_CONSTANTS } from './utils/constants.ts'
 import { wholeMapZoom } from './utils/play-camera.ts'
 import { PlayCameraComponent } from './components/play-camera.component.ts'
@@ -1658,7 +1658,7 @@ export class Engine {
     if (!scene) return null
     const record = captureSnapshot(scene, scene.componentRegistry, this._localPlayerId)
     const snap = saveSnapshot(record, this._localPlayerId)
-    const player = scene.world.entities.find((e): e is Actor => e.has(PlayerComponent))
+    const player = findPlayerActor(scene)
     const map = scene.mapResource?.mapData
     const tw = map?.tileWidth ?? 16
     const th = map?.tileHeight ?? 16

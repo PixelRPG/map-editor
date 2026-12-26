@@ -136,7 +136,7 @@ export class DefeatSystem extends System {
     if (!hostile) return
     const session = combatSession(scene)
 
-    const player = this.playerId(scene)
+    const player = findPlayerActor(scene)?.id ?? null
     if (player !== null && hostile.expReward > 0) {
       this.events.emit(EngineEvent.EXPERIENCE_GAINED, { entityId: player, amount: hostile.expReward })
     }
@@ -250,13 +250,5 @@ export class DefeatSystem extends System {
     const until = hero.get(InvulnerableUntilComponent)
     if (until) Object.assign(until, { untilMs, isShown })
     else hero.addComponent(new InvulnerableUntilComponent(untilMs, isShown))
-  }
-
-  /** The player's runtime entity id, or `null` before the hero spawned. */
-  private playerId(scene: Scene): number | null {
-    for (const entity of scene.entities) {
-      if (entity.get(PlayerComponent)) return entity.id
-    }
-    return null
   }
 }
