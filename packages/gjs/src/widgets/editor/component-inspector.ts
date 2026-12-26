@@ -48,7 +48,7 @@ import type { RoutineChoice } from './routine-picker.model.ts'
 import type { ThingChoice } from './thing-picker.model.ts'
 import { presentReferencePicker } from './reference-picker.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
-import type { MoveAction } from './move-route.model.ts'
+import type { WalkLineage } from './walk-preview.model.ts'
 import { speakerWritten, TextLanguageState } from './text-language.model.ts'
 import { ACTION_ICONS } from './event-action-model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
@@ -64,8 +64,8 @@ export type ActionMapQuestion =
   | { readonly kind: 'arrival'; readonly targetMapId: string | null }
   /** Where the camera looks. */
   | { readonly kind: 'look' }
-  /** The way of a walk: the last of `walks`, after the others in its list. `who` is `null` where nobody can say. */
-  | { readonly kind: 'way'; readonly walks: readonly MoveAction[]; readonly who: string | null }
+  /** The way of a walk: the last of `walks`, after what its list did before. `who` is `null` where nobody can say. */
+  | ({ readonly kind: 'way'; readonly who: string | null } & WalkLineage)
 
 /** An action that asks for a map and taps on it. */
 export interface ActionMapAsk {

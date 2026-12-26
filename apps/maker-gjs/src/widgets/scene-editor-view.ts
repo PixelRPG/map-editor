@@ -2623,7 +2623,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       requestDoorTarget: (placementId) => this.emit('door-target-requested', placementId),
       drawRound: (placementId) => this._drawRound(placementId),
       previewWalk: (ownerId, walksJson) =>
-        this._engine?.excalibur?.previewWalk(ownerId && walksJson ? { ownerId, walks: JSON.parse(walksJson) } : null),
+        this._engine?.excalibur?.previewWalk(ownerId && walksJson ? { ownerId, ...JSON.parse(walksJson) } : null),
     })
   }
 

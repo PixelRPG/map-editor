@@ -7,7 +7,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { type TileMap, Vector } from 'excalibur'
 import type { WayDraft } from '../components/index.ts'
 import { drawnSteps, type WayTap } from '../services/way-drawing.ts'
-import { applyEntityUpsert } from '../sync/project-operations.ts'
+import { applyEntityUpsert, applyFlagUpsert } from '../sync/project-operations.ts'
 import { TileEditorSystem } from '../systems/tile-editor.system.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import type { MoveStep } from '../types/data/move-route.ts'
@@ -24,6 +24,7 @@ async function draw(
   walks: Walk[] = [route()],
   walls: readonly (readonly [number, number])[] = [],
   origin?: { x: number; y: number },
+  flags?: Record<string, boolean>,
 ) {
   const ownerId = 'ann'
   const game = await open((maps) => {
@@ -36,7 +37,23 @@ async function draw(
     name: 'Ann',
     components: [{ type: 'movement', tilesPerSec: 1 }],
   } as unknown as EntityDefinition)
-  game.maps.room.objectPlacements = [{ ...place('ann', 2), tileY: 2 }]
+  for (const [id, scope] of [
+    ['gate-open', 'game'],
+    ['own', 'thing'],
+  ] as const) {
+    applyFlagUpsert(game.data, { id, name: id, kind: 'yes-no', initial: false, scope })
+    applyEntityUpsert(game.data, {
+      id: `gate-${scope}`,
+      name: 'Gate',
+      components: [{ type: 'collision' }],
+      states: [{ id: 'open', when: { flag: id }, components: [{ type: 'collision', blocking: false }] }],
+    } as unknown as EntityDefinition)
+  }
+  game.maps.room.objectPlacements = [
+    { ...place('ann', 2), tileY: 2 },
+    { ...place('g1', 20, 'gate-game'), tileY: 2 },
+    { ...place('g2', 22, 'gate-thing'), tileY: 2 },
+  ]
   await engine.loadMap('room')
   const { mapResource } = scene()
   const tiles = { data: { id: 'tiles', sprites: [{ id: 0, solid: true }] }, sprites: {}, animations: {} }
@@ -44,8 +61,8 @@ async function draw(
   mapResource.refreshTileSolidsForSpriteSet('tiles')
   // The card the drawing starts from is open.
   engine.setSelectedPlacements([ownerId])
-  engine.previewWalk({ ownerId, walks })
-  engine.armWay({ askId: 'q', preview: { ownerId, walks }, start: null, before: [] })
+  engine.previewWalk({ ownerId, walks, flags })
+  engine.armWay({ askId: 'q', preview: { ownerId, walks, flags }, start: null, before: [] })
   // What the host does.
   const did: (WayTap | null)[] = []
   engine.events.on(EngineEvent.WAY_TILE_REQUESTED, ({ coords }) => did.push(engine.tapWay(coords.x, coords.y)))
@@ -139,6 +156,17 @@ export default async () => {
       const { tap, steps } = await draw([route({ id: 'first', steps: [walk('down', 4)] }), route()])
       tap([5, 6])
       expect(steps()).toStrictEqual([walk('right', 3)])
+    })
+
+    await it('goes through a gate its list has opened, not through one that asks for something of its own', async () => {
+      const near = [route({ id: 'first', steps: [walk('right', 17)], throughWalls: true }), route()]
+      const shut = await draw(near)
+      shut.tap([20, 2])
+      expect(shut.did).toStrictEqual(['no-way'])
+      const open = await draw(near, [], undefined, { 'gate-open': true, own: true })
+      open.tap([20, 2], [22, 2])
+      expect(open.did).toStrictEqual(['added', 'no-way'])
+      expect(open.steps()).toStrictEqual([walk('right', 1)])
     })
 
     await it('takes the start from the first tap when nobody is known to walk', async () => {

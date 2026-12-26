@@ -1436,13 +1436,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   private _wayQuestion(actionId: string): ActionMapQuestion | null {
-    const walks = walkLineage(this._ctx.session.root, actionId)
-    const walk = walks?.at(-1)
-    if (!walks || !walk) return null
+    const lineage = walkLineage(this._ctx.session.root, actionId)
+    const walk = lineage?.walks.at(-1)
+    if (!lineage || !walk) return null
     const named =
       walk.target === 'this' ? this._ctx.session.thingName : this._placementLabel(walk.targetPlacementId ?? '')
     // Translators: goes into "Click where %s walks next."
-    return { kind: 'way', walks, who: (walk.target === 'player' ? _('the player') : named) || null }
+    return { kind: 'way', ...lineage, who: (walk.target === 'player' ? _('the player') : named) || null }
   }
 
   private _moveProblems(action: MoveAction): MoveProblem[] {

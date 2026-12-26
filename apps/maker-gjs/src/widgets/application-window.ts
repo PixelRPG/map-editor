@@ -680,7 +680,7 @@ export class ApplicationWindow
       this._engineCtl.engine?.excalibur?.armWay(
         way && {
           askId: way.askId,
-          preview: { ownerId: way.ownerId, walks: [...way.question.walks] },
+          preview: { ownerId: way.ownerId, walks: way.question.walks, flags: way.question.flags },
           start: null,
           before: [],
         },
