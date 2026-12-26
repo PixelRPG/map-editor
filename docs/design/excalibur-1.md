@@ -647,7 +647,7 @@ starting, opening a game and a map, painting, testing, the World page and the Li
 
 **What the numbers mean.** They compare two builds, run in turns. No old laptop was measured: its cores are
 slower in other ways, its graphics are weak but there. It should lie between the two series. All numbers are
-medians (lowest–highest); the machine was shared (load 10 to 30), and times that depend on a single frame swing
+medians (lowest–highest); the machine was shared (load 10 to 45), and times that depend on a single frame swing
 by a third. What the maker computed (`cpu`) swings least.
 
 **An open map nobody touches**, share of one core (the quota is 60 %):
@@ -660,7 +660,8 @@ by a third. What the maker computed (`cpu`) swings least.
 
 The example has a flower and eight waters that step at different times, so it still draws up to twenty times a
 second. In software a frame takes over 100 ms, and the engine leaves twice as much time to the rest of the editor:
-the water steps less often there than before.
+the water steps less often there than before. Only what is in sight counts: in a corner of the example without
+water the share is 8 to 13 %, and was 19 to 44 while water scrolled away still asked for its next step (two pairs).
 
 **Building a map** (example, 176×148 cells in three planes, in software, ms, the builds in turns). It is one
 piece of work, and the window stands still for it.
@@ -687,7 +688,26 @@ Excalibur makes a `Tile` for every cell of every plane, 78,000 here, and a fourt
 The picture of a map is drawn in pieces of a few hundredths of a second, each over the one before, and comes out the
 same. The Game page is built when somebody asks for it (`docs/concepts/editor-architecture.md`).
 
-SUMMARY
+**The walk before and after**, with graphics, in turns (example three rounds, large map two; load 32 to 43). "Longest"
+is the longest time the window answered nobody.
+
+| | example before | example after | large before | large after |
+|---|---|---|---|---|
+| opening a game, ready, ms | 1,020 (826–1,301) | 714 (590–793) | 926 (875–977) | 869 (856–882) |
+| opening a map, ready, ms | 3,720 (2,872–4,234) | 1,537 (1,421–1,712) | 10,481 (10,082–10,879) | 4,265 (4,009–4,521) |
+| opening a map, longest, ms | 3,221 (2,470–3,659) | 1,091 (1,001–1,209) | 9,981 (9,771–10,191) | 3,793 (3,571–4,016) |
+| the tenth map, longest, ms | 1,345 (1,231–1,500) | 208 (179–223) | – | – |
+| back to the World page, longest, ms | 267 (220–308) | 104 (68–121) | 1,102 (1,080–1,124) | 257 (252–261) |
+| the World page, nothing done, share of a core | 12 % (12–16) | 3 % (2–3) | 40 % (39–40) | 3 % (3) |
+| memory with the map open, MB | 474 | 360 | 1,046 | 698 |
+
+In software (example, two rounds before and three after): opening a map 4,592 (3,780–5,404) → 2,381 (2,192–2,592) ms,
+the longest stand-still in it 3,557 → 1,425, back to the World page 500 (433–568) → 181 (116–188).
+
+A stroke, the zoom and the Library did not change beyond their scatter, and the Game page takes 0.1 to 0.2 s longer
+the first time it is shown, because it is built then. The starter was quick before; only its rest differs. The
+program starts in 2 to 4 s either way. "Before" is the state this work began from, "after" has what others changed
+since then in it.
 
 **What is left.** In software the first pictures of a map after it opened take up to a second each. A list of 60
 actions takes about half a second, 8 ms a row, two fifths of it the "⋯" button; a list of ten is not felt. The three
