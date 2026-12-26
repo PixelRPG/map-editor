@@ -430,6 +430,8 @@ person who becomes an enemy can be beaten like a new one, in one step with one U
 - **Who walks a round goes on walking it** (`patrol`) and hurts by touch. Everybody else begins to chase the hero.
 - **A chaser is not talked to.** `hostile` marks one with `WontTalkComponent` and `triggerAt` gives the action button nothing there, so there is no "Talk" on somebody who
   comes to hurt the hero, and their words say so in the editor. One who stands or walks a round still talks.
+- **Nobody hits while the player reads**, answers, shops, looks at a menu or watches a scene, nor for 0.8 seconds after it; a chaser waits where it is
+  ([`action-sequencer.md`](action-sequencer.md)).
 - **Older games** may have an enemy that lacks these parts. The Checkup names it and gives it what is missing
   (`services/half-enemies.ts` in the maker). One that is an enemy on its map only is named with the way to it.
 

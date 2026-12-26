@@ -15,6 +15,8 @@ import {
   type FlagScope,
   isLocalizedText,
   type LocalizedText,
+  type Named,
+  nameText,
   type SoundKind,
   type TextLanguages,
   type MapBounds,
@@ -46,7 +48,7 @@ import type { ThingChoice } from './thing-picker.model.ts'
 import { presentReferencePicker } from './reference-picker.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import type { MoveAction } from './move-route.model.ts'
-import { TextLanguageState } from './text-language.model.ts'
+import { speakerWritten, TextLanguageState } from './text-language.model.ts'
 import { ACTION_ICONS } from './event-action-model.ts'
 import { addLine, moveLine, removeLine, replaceLine } from './text-list.model.ts'
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
@@ -219,6 +221,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   private _hiddenFields: readonly string[] = []
   /** The component types the thing has and the project uses; some choices need one of them. */
   private _present: readonly string[] = []
+  private _person: Named | null = null
   private _rows: FieldRow[] = []
   /** Redraws the "Picture" row, which shows several fields at once. */
   private _showPicture: (() => void) | null = null
@@ -377,6 +380,11 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     }
     if (this._rows.some(isNews)) this._rebuild()
     else this._applyData()
+  }
+
+  /** Whose name stands in an empty {@link FieldDescriptor.ownName} field; `null` for a thing. Before {@link setData}. */
+  setPerson(person: Named | null): void {
+    this._person = person
   }
 
   /** Which components the thing has that the project uses; see `FieldOption.needs`. */
@@ -778,15 +786,15 @@ export class ComponentInspector extends Adw.PreferencesGroup {
    */
   private _buildTextRow(field: FieldDescriptor, label: string, onEdit: () => void): FieldRow {
     let current: LocalizedText | undefined
+    const ownName = () =>
+      field.ownName && this._person ? nameText(this._person, this._textLanguage.languages) : undefined
     const { row } = localizedEntryRow({
       title: label,
       state: this._textLanguage,
-      get: () => current,
+      get: () => current ?? ownName(),
       set: (next) => {
-        const empty = next === ''
-        if (empty && current === undefined) return
         const before = current
-        current = empty ? undefined : next
+        current = speakerWritten(before, next, ownName())
         if (JSON.stringify(before) !== JSON.stringify(current)) onEdit()
       },
     })

@@ -94,6 +94,11 @@ export interface FieldDescriptor {
    */
   keepsUnknown?: boolean
   /**
+   * The name of somebody: without a value a person speaks under their own, so
+   * the field shows that one, and an empty text is kept as "no name".
+   */
+  ownName?: boolean
+  /**
    * Another label while the field `key` of the same component holds one of
    * `is`. `elseHidden`: without it the field shows in the full view only.
    */
