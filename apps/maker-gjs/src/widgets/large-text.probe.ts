@@ -1,0 +1,130 @@
+/** The widget half of `large-text.probe.spec.ts`, loaded lazily so no other bundle sees `gi://`. */
+
+import '../i18n.ts'
+
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
+import Gtk from '@girs/gtk-4.0'
+import Pango from '@girs/pango-1.0'
+import { bindtextdomain, gettext, LocaleCategory, setlocale } from 'gettext'
+
+import applicationStyle from '../application.css'
+import { APPLICATION_ID } from '../constants.ts'
+import { localeDir } from '../i18n.ts'
+import { TEMPLATES_ROOT } from '../services/templates.ts'
+import { cutOff, onOneAnother, tooWideFor } from './cut-off.probe.ts'
+import { threeWindowButtons } from './desktop.probe.ts'
+import { GAME, type Look, pause, seeDialogs, seePages, settle } from './every-page.probe.ts'
+
+export { hasDisplay } from './display.probe.ts'
+
+const PHONE = { width: 360, height: 640 }
+/** GNOME's switch for large text, and one step more, which its settings also offer. */
+const LARGE = 1.25
+const LARGER = 1.5
+
+/** Place → what is not all there. Only places that have any. */
+export type Unseen = Record<string, string[]>
+
+function textsIn(value: unknown): string[] {
+  if (typeof value === 'string') return [value]
+  return value && typeof value === 'object' ? Object.values(value).flatMap(textsIn) : []
+}
+
+/** Every text of the game that is open: names may be as long as whoever wrote them likes. */
+function textsOfGame(): string {
+  const root = join(TEMPLATES_ROOT, GAME)
+  const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.json'))
+  return files.flatMap((file) => textsIn(JSON.parse(readFileSync(join(root, file), 'utf8')))).join('\n')
+}
+
+/** Counts for what is built from here on. */
+function speak(language: string | null): void {
+  if (language === null) GLib.unsetenv('LANGUAGE')
+  else GLib.setenv('LANGUAGE', language, true)
+  // It remembers what it found until the domain is bound to another folder.
+  bindtextdomain(APPLICATION_ID, '/')
+  bindtextdomain(APPLICATION_ID, localeDir())
+  // In the plain C locale, as on a test machine, it translates nothing.
+  setlocale(LocaleCategory.MESSAGES, 'en_US.UTF-8')
+}
+
+function onNextFrame(widget: Gtk.Widget): Promise<void> {
+  return new Promise((resolve) => {
+    // A screen that draws no frame still lays out in `settle`.
+    const patience = setTimeout(resolve, 100)
+    widget.add_tick_callback(() => {
+      clearTimeout(patience)
+      resolve()
+      return GLib.SOURCE_REMOVE
+    })
+    widget.queue_draw()
+  })
+}
+
+/**
+ * Walk through the pages or the dialogs on a phone. With large letters every word of ours is there
+ * whole; with larger ones a word may end in "…", but nothing is out of reach.
+ */
+export async function unseenWithLargeText(
+  language: string,
+  what: 'pages' | 'dialogs',
+): Promise<{ unseen: Unseen; newGame: string; places: number }> {
+  const settings = Gtk.Settings.get_default()
+  const display = Gdk.Display.get_default()
+  if (!settings || !display) throw new Error('No screen')
+  const before = {
+    dpi: settings.gtk_xft_dpi,
+    moves: settings.gtk_enable_animations,
+    language: GLib.getenv('LANGUAGE'),
+  }
+  const letters = (scale: number): void => {
+    settings.gtk_xft_dpi = Math.round(96 * Pango.SCALE * scale)
+  }
+  const style = new Gtk.CssProvider()
+  style.load_from_string(applicationStyle)
+  Gtk.StyleContext.add_provider_for_display(display, style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+  settings.gtk_enable_animations = false
+  letters(LARGE)
+  const ownButtons = threeWindowButtons(settings)
+  speak(language)
+
+  const unseen: Unseen = {}
+  let places = 0
+  const names = textsOfGame()
+  // A door is called by two of them.
+  const isName = (text: string) => text.split(' → ').every((name) => names.includes(name))
+  const look: Look = async (place, root) => {
+    places++
+    if (!root) {
+      unseen[place] = ['did not open']
+      return
+    }
+    for (const scale of [LARGER, LARGE]) {
+      letters(scale)
+      settle()
+      await onNextFrame(root)
+      settle()
+      const { words, parts } = cutOff(root, isName)
+      const behind = root.get_root() as Gtk.Window | null
+      const page = behind !== root && behind?.get_child()
+      if (page) parts.push(...tooWideFor(page, PHONE.width))
+      const list = [...(scale === LARGE ? words : []), ...parts, ...onOneAnother(root)]
+      if (list.length > 0) unseen[`${place}, ${scale}`] = list
+    }
+  }
+  try {
+    const newGame = gettext('New game')
+    await (what === 'pages' ? seePages(look, PHONE) : seeDialogs(look, PHONE))
+    await pause(0)
+    return { unseen, newGame, places }
+  } finally {
+    settings.gtk_xft_dpi = before.dpi
+    settings.gtk_enable_animations = before.moves
+    ownButtons()
+    Gtk.StyleContext.remove_provider_for_display(display, style)
+    speak(before.language)
+  }
+}

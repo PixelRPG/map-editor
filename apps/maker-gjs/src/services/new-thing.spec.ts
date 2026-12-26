@@ -52,6 +52,7 @@ function makeStore(data: GameProjectData) {
     writeText: () => true,
     pathInFolder: (folder: string, path: string) => folder + path,
     exists: () => false,
+    readInFolder: () => null,
   } as unknown as ProjectStoreIo)
   store.setProject({
     resource: { path: '/tmp/new-thing-spec/game-project.json', data, spriteSets: new Map(), maps: new Map() },

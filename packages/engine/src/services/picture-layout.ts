@@ -1,4 +1,4 @@
-import { letterbox, pixelScale } from '../utils/pixel-scale.ts'
+import { LEAST_UI, letterbox, pixelScale } from '../utils/pixel-scale.ts'
 import type { Extent } from '../utils/play-camera.ts'
 import { overlaps, type UiRect } from './ui-anchor.ts'
 import type { UiInset } from './ui-inset.ts'
@@ -7,8 +7,6 @@ import type { UiInset } from './ui-inset.ts'
 const READABLE_UI_PIXEL = 2 / 3
 /** Between the picture and what the host draws over above it, in CSS pixels. */
 const GAP = 8
-/** The least room, in UI pixels, in which the text box still works. */
-const LEAST_UI = { width: 160, height: 90 }
 
 export interface PictureRequest {
   /** The drawing surface in device pixels. */

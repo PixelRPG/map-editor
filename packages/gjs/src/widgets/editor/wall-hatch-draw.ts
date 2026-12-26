@@ -3,7 +3,13 @@ import Graphene from '@girs/graphene-1.0'
 import Gsk from '@girs/gsk-4.0'
 import type Gtk from '@girs/gtk-4.0'
 
-import { type HatchSegment, WALL_HATCH_ALPHA, WALL_HATCH_COLOR, WALL_HATCH_LINE_WIDTH } from '@pixelrpg/engine'
+import {
+  type HatchSegment,
+  WALL_HATCH_ALPHA,
+  WALL_HATCH_COLOR,
+  WALL_HATCH_LINE_WIDTH,
+  WALL_HATCH_RIM,
+} from '@pixelrpg/engine'
 
 /**
  * Painting the "Show walls" hatch into a `Gtk.Snapshot`.
@@ -41,7 +47,7 @@ export function wallHatchColor(widget: Gtk.Widget): Gdk.RGBA {
 }
 
 /**
- * Stroke `segments` in `color`, in the snapshot's current coordinate
+ * Stroke `segments` in `color`, each with a white line beside it, in the snapshot's current coordinate
  * space.
  *
  * All segments go into ONE path and one stroke node: a 1024-tile sheet
@@ -76,7 +82,27 @@ export function appendWallHatch(
   const cover = new Graphene.Rect()
   cover.init(left - lineWidth, top - lineWidth, right - left + lineWidth * 2, bottom - top + lineWidth * 2)
 
-  snapshot.push_stroke(builder.to_path(), new Gsk.Stroke(lineWidth))
+  const rim = new Gdk.RGBA()
+  rim.parse(WALL_HATCH_RIM)
+  rim.alpha = color.alpha
+  const path = builder.to_path()
+  const beside = new Graphene.Point()
+  beside.init(lineWidth, 0)
+  snapshot.save()
+  snapshot.translate(beside)
+  strokeWith(snapshot, path, lineWidth, rim, cover)
+  snapshot.restore()
+  strokeWith(snapshot, path, lineWidth, color, cover)
+}
+
+function strokeWith(
+  snapshot: Gtk.Snapshot,
+  path: Gsk.Path,
+  width: number,
+  color: Gdk.RGBA,
+  cover: Graphene.Rect,
+): void {
+  snapshot.push_stroke(path, new Gsk.Stroke(width))
   snapshot.append_color(color, cover)
   snapshot.pop()
 }

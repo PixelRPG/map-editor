@@ -1,4 +1,4 @@
-import type Adw from '@girs/adw-1'
+import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { GameProjectResource } from '@pixelrpg/engine'
@@ -200,6 +200,9 @@ export class AtlasView extends ResponsiveEditorView {
   }
 
   protected override _onInspectorCollapsedChanged(collapsed: boolean): void {
+    // `sp` grows with the letters, and a drawer keeps its room free even while it is shut: with large
+    // ones the page would be wider than the phone, and Play would lie over the edge.
+    this._split.set_sidebar_width_unit(collapsed ? Adw.LengthUnit.PX : Adw.LengthUnit.SP)
     // `pin-sidebar` stops libadwaita flipping the sidebar itself, so the
     // overlay starts closed on phone and the column reopens on wide.
     this._split.set_show_sidebar(!collapsed)

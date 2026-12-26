@@ -6,3 +6,9 @@
 @import "./widgets/library-view.css";
 @import "./widgets/tiles-view.css";
 @import "./widgets/welcome-view.css";
+
+/* "Rückgängig" fits beside two words on a phone, also with large letters. */
+toast button.text-button {
+  padding-left: 10px;
+  padding-right: 10px;
+}

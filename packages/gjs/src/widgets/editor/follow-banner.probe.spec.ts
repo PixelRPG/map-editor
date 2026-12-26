@@ -21,6 +21,17 @@ export default async () => {
       expect(probe.stopOnSheet()).toStrictEqual([false, true, false, true, false])
     })
 
+    await it('says where the friend is when nobody can go along, and nothing in a run of one’s own', async () => {
+      expect(probe.followWords()).toStrictEqual([
+        'Following Rabbit',
+        'Rabbit is playing now',
+        'Rabbit is in “Library”',
+        'Following Rabbit',
+        null,
+        'Following Rabbit',
+      ])
+    })
+
     await it('keeps off the pages of the sheet', async () => {
       expect(probe.gapOnSheet()).toBe(12)
     })

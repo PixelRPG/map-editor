@@ -110,6 +110,7 @@ import soundMakerSuite from './services/sound-maker.spec.js'
 import soundRecorderSuite from './services/sound-recorder.spec.js'
 import relaySignallingSuite from './services/relay-signalling.spec.js'
 import sandboxPathSuite from './services/sandbox-path.spec.js'
+import aMapMendsSuite from './services/a-map-mends.spec.js'
 import sessionEndingSuite from './services/session-ending.spec.js'
 import sessionProjectCheckSuite from './services/session-project-check.spec.js'
 import sessionMapsSuite from './services/session-maps.spec.js'
@@ -239,6 +240,7 @@ const PARTS = {
   editingTogether: {
     peerPlacesSuite,
     sessionMapsSuite,
+    aMapMendsSuite,
     pieceTogetherSuite,
     sessionOfManySuite,
     sessionUndoSuite,

@@ -44,7 +44,8 @@ export function contentOutside(map: MapData, bounds: MapBounds): MapContent {
   }
 }
 
-function packTiles(layer: LayerData, isWanted: (x: number, y: number) => boolean): PackedTiles {
+/** The tiles of a layer, or those of them that lie where `isWanted` says. */
+export function packTiles(layer: LayerData, isWanted: (x: number, y: number) => boolean = () => true): PackedTiles {
   const cells = new Map<string, TileSprite[]>()
   for (const sprite of layer.sprites ?? []) {
     const { x, y } = sprite

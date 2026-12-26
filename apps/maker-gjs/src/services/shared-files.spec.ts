@@ -10,8 +10,11 @@ import {
   type GameProjectResource,
   type ProjectOp,
   type SoundEntry,
+  type SoundsSetOp,
+  type SpriteSetData,
+  type ValueOp,
 } from '@pixelrpg/engine'
-import { describe, expect, it } from '@gjsify/unit'
+import { describe, expect, it, on } from '@gjsify/unit'
 import type { ProjectSyncSession } from './project-store-broadcast.ts'
 import type { ProjectStoreIo } from './project-store-persistence.ts'
 import { SharedFiles } from './shared-files.ts'
@@ -22,8 +25,8 @@ const titleWith = (path: string) => ({ image: { id: 'p', type: 'image' as const,
 const from = { peerId: 'friend', seq: 0 }
 
 /** A host whose game names `named`, with `lying` in its folder. */
-function sharing(named: SoundEntry[], lying: string[]) {
-  const folder = new Map<string, Uint8Array>(lying.map((path) => [path, OGG]))
+function sharing(named: SoundEntry[], lying: string[], content = OGG) {
+  const folder = new Map<string, Uint8Array>(lying.map((path) => [path, content]))
   const data = { spriteSets: [], sounds: named } as unknown as GameProjectData
   const sent: { op: ProjectOp; to?: string }[] = []
   const done: { arrived: readonly string[]; leftOut: readonly string[] }[] = []
@@ -72,6 +75,53 @@ export default async () => {
       expect(taken.payload.sounds.map(({ path }) => path)).toStrictEqual(['sounds/new.ogg'])
       const title = files.theirValue(createTitleSetOp({ ...from, title: titleWith('title/secret.png'), before: null }))
       expect('title' in title.payload && title.payload.title?.image).toBeUndefined()
+    })
+
+    // The mark is made by GLib.
+    await on('Gjs', async () => {
+      await it('are taken over by an old name when the friend has the same file, and not when it is another', async () => {
+        const path = 'sounds/dog.ogg'
+        const dog = { ...sound(path), licenseFile: 'sounds/dog.txt' }
+        const paths = [path, 'sounds/dog.txt']
+        const ofFriend = sharing([dog], paths).files.marked(
+          createSoundsSetOp({ ...from, sounds: [dog] }),
+        ) as SoundsSetOp
+        expect(Object.keys(ofFriend.marks ?? {})).toStrictEqual(paths)
+
+        const same = sharing([], paths)
+        expect(same.files.theirSoundsSet(ofFriend).payload.sounds).toStrictEqual([dog])
+        same.data.sounds?.push(dog)
+        same.files.give(createFileWantedOp({ ...from, path, from: 0 }), 'tom')
+        expect(same.answers()[0].op.payload.size).toBe(OGG.length)
+
+        const other = sharing([], paths, Uint8Array.of(...OGG, 7))
+        expect(other.files.theirSoundsSet(ofFriend).payload.sounds).toStrictEqual([])
+        const { marks: _, ...ofOlderApp } = ofFriend
+        expect(sharing([], paths).files.theirSoundsSet(ofOlderApp).payload.sounds).toStrictEqual([])
+      })
+    })
+
+    await it('are not described when only a friend named them, nor when the name says it', async () => {
+      const marked = 'sounds/dog-0123456789abcdef.ogg'
+      const { files } = sharing([sound(marked)], ['sounds/secret.ogg', marked])
+      const op = createSoundsSetOp({ ...from, sounds: [sound('sounds/secret.ogg'), sound(marked)] })
+      expect(files.marked(op)).toStrictEqual(op)
+    })
+
+    // The mark is made by GLib.
+    await on('Gjs', async () => {
+      await it('are described with a title picture and the licence of a sheet, too', async () => {
+        const title = titleWith('title/hill.png')
+        const sheet = { id: 'land', name: 'Land', properties: { licenseFile: 'land.txt' } } as unknown as SpriteSetData
+        const ours = sharing([], ['title/hill.png', 'spritesets/land.txt'])
+        for (const path of ['title/hill.png', 'spritesets/land.txt']) ours.files.own(path)
+        const theirs = sharing([], ['title/hill.png', 'spritesets/land.txt'])
+        const titleOp = theirs.files.theirValue(ours.files.marked(createTitleSetOp({ ...from, title })) as ValueOp)
+        expect('title' in titleOp.payload && titleOp.payload.title?.image?.path).toBe('title/hill.png')
+        const { marks } = ours.files.marksOfSheet(sheet)
+        expect(theirs.files.theirSheet(sheet, marks).properties?.licenseFile).toBe('land.txt')
+        expect(sharing([], ['spritesets/land.txt']).files.theirSheet(sheet).properties?.licenseFile).toBeUndefined()
+      })
     })
 
     await it('come on the line of the friend who told of them, and can be given on', async () => {

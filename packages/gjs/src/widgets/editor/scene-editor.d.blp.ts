@@ -76,6 +76,7 @@ export declare const InternalChildren: [
   "badge_slot_bar",
   "bar_row_b",
   "recent_tiles",
+  "delete_button",
   "selection_label",
   "edit_button",
   "copy_button",
@@ -149,6 +150,7 @@ export interface Children {
   _badge_slot_bar: Adw.Bin;
   _bar_row_b: Gtk.Stack;
   _recent_tiles: GObject.Object;
+  _delete_button: Gtk.Button;
   _selection_label: Gtk.Inscription;
   _edit_button: Gtk.Button;
   _copy_button: Gtk.Button;

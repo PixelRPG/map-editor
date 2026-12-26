@@ -72,7 +72,7 @@ export class EditorCamera {
    * sight, and all of them are outlined for a moment. Returns the layer of the first, `null` when
    * none lies on the open map.
    */
-  showTilesOf(spriteSetId: string): string | null {
+  showTilesOf(spriteSetId: string, reducedMotion: boolean): string | null {
     const scene = this.activeScene()
     const tiles = scene?.mapResource.tilesOf(spriteSetId) ?? []
     const [first] = tiles
@@ -83,7 +83,8 @@ export class EditorCamera {
     const { camera } = scene
     const aim = uncoverTarget({ x, y }, { width: tileMap.tileWidth, height: tileMap.tileHeight }, this.view(scene))
     if (aim) camera.pos = new Vector(aim.x, aim.y)
-    flashTiles(scene, tileMap, tiles, Color.fromHex(EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR), 5000)
+    const colour = Color.fromHex(EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR)
+    flashTiles(scene, tileMap, tiles, colour, reducedMotion, 5000)
     return first.layerId
   }
 

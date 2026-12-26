@@ -306,6 +306,8 @@ export class TilesDetailPane extends Adw.Bin {
     if (this._inspectorCollapsed === value) return
     this._inspectorCollapsed = value
     this.notify('inspector-collapsed')
+    // In pixels as on the World page: a drawer keeps its width free also while it is shut.
+    this._tile_split.set_sidebar_width_unit(value ? Adw.LengthUnit.PX : Adw.LengthUnit.SP)
     // Re-home the tile inspector: right sidebar (desktop) ↔ bottom sheet
     // (phone).
     this._placeInspector()

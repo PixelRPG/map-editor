@@ -7,6 +7,7 @@ import { PlaceObjectCommand, RemoveObjectCommand } from '../commands/object-plac
 import { layersOfEdit, TileCommand } from '../commands/paint-tile.command.ts'
 import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import { runEdit } from '../commands/run-edit.ts'
+import { TakeOverMapCommand } from '../commands/take-over-map.command.ts'
 import type { Command, CommandDirection, CommandRegistry, Operation } from '../commands/types.ts'
 import { EventEmitter, type Scene } from 'excalibur'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -58,6 +59,10 @@ export interface OwnEdit extends DecodedOperation {
  * time on its own result would not do.
  */
 export function applyUnder(scene: Scene, edit: DecodedOperation, own: readonly OwnEdit[]): void {
+  if (edit.command instanceof TakeOverMapCommand) {
+    takeOverUnder(scene, edit.command, own)
+    return
+  }
   const isTiles = ({ command }: OwnEdit) => command instanceof TileCommand
   // Only a new edit has a place in the order; an undo of an older one says nothing about it.
   const laysTiles = ({ command, direction }: OwnEdit) =>
@@ -81,6 +86,15 @@ export function applyUnder(scene: Scene, edit: DecodedOperation, own: readonly O
     }
     const later = painted.slice(painted.findLastIndex((edit) => own.indexOf(edit) <= own.indexOf(mine)) + 1)
     runEdit(mine.command, mine.direction, scene, { below: new Set(later.map(({ command }) => editNameOf(command))) })
+  }
+}
+
+/** The copy has none of `own` in it, neither the tiles nor their past, so there is nothing to lift off. */
+function takeOverUnder(scene: Scene, copy: TakeOverMapCommand, own: readonly OwnEdit[]): void {
+  copy.apply(scene)
+  for (const mine of own) {
+    mine.lift = liftNow(scene, mine.command)
+    runEdit(mine.command, mine.direction, scene)
   }
 }
 

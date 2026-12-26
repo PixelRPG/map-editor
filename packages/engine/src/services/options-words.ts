@@ -6,6 +6,7 @@ export const OPTION_WORDS = {
   language: { en: 'Language', de: 'Sprache' },
   chosen: { en: 'Chosen', de: 'Gewählt' },
   ownLanguage: { en: 'Language of the game', de: 'Sprache des Spiels' },
+  letters: { en: 'Large letters', de: 'Große Schrift' },
   sound: { en: 'Sound', de: 'Ton' },
   volume: { en: 'Volume', de: 'Lautstärke' },
   music: { en: 'Music', de: 'Musik' },

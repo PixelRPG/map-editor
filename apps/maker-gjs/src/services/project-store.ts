@@ -375,6 +375,7 @@ export class ProjectStore {
     this._lines = new SessionLines({
       data: () => this.data,
       isWritingOver: () => this.isWritingOver(),
+      marked: (op) => this._files.marked(op),
     })
     this._files = new SharedFiles({
       io: () => this.io,
@@ -528,11 +529,13 @@ export class ProjectStore {
             projectRecord: this._lines.sharedRecord(this._project.resource.data, {
               valueNow: (ref) => this._valueNow(ref),
               isLoading: () => this._sheetsLoading.size > 0,
+              isFetching: (line) => this._files.isFetching(line),
               gone: (line) => this._files.gone(line),
             }),
             isWritingOver: () => this.isWritingOver(),
             mapWrittenOver: (mapId, command) => this._mapWrittenOver(mapId, command),
             mapEditLost: (lost) => this._sayRemoved(lost),
+            lastGiver: (send) => this._files.lastGiver(send),
           }
         : null,
     )
@@ -2052,7 +2055,11 @@ export class ProjectStore {
     const data = this.resource?.spriteSets.get(id)?.data
     // One that may not go out, or is gone, is left out as on joining: they have the sheet, and are told.
     const picture = bytes ? GLib.base64_encode(asPng(bytes)) : ''
-    if (data) broadcastSpriteSetAdd(this._session, { ...data, id }, picture, { isBack: true })
+    if (data)
+      broadcastSpriteSetAdd(this._session, { ...data, id }, picture, {
+        isBack: true,
+        ...this._files.marksOfSheet({ ...data, id }),
+      })
     // Their maps lost the sheet's name with it.
     for (const { id: mapId, spriteSets = [] } of this.mapDatas()) {
       const without = spriteSets.filter((ref) => ref.id !== id)
@@ -2101,7 +2108,7 @@ export class ProjectStore {
       this._events.emit('notice', { kind: 'sprite-set-save-failed' })
       return false
     }
-    const theirs = withImagePath(this._files.theirSheet(payload.data), paths.imageFile)
+    const theirs = withImagePath(this._files.theirSheet(payload.data, payload.marks), paths.imageFile)
     if (!writeSpriteSetDescriptor(this.io, paths.descriptor, theirs))
       this._events.emit('notice', { kind: 'sprite-set-save-failed' })
     // gid space is per-peer; the sender's value may collide with ours, so we
@@ -2203,7 +2210,13 @@ export class ProjectStore {
     // a read failure just means peers won't get this set live.
     if (this._session) {
       const bytes = this.io.readBinary(paths.image)
-      if (bytes) broadcastSpriteSetAdd(this._session, finalData, GLib.base64_encode(asPng(bytes)))
+      if (bytes)
+        broadcastSpriteSetAdd(
+          this._session,
+          finalData,
+          GLib.base64_encode(asPng(bytes)),
+          this._files.marksOfSheet(finalData),
+        )
     }
     this._events.emit('sprite-sets-changed', { spriteSetId: id })
     if (!isShown)
@@ -2486,7 +2499,10 @@ export class ProjectStore {
       firstGid: this._nextFirstGid(),
     })
     this._persistProject()
-    broadcastSpriteSetAdd(this._session, data, GLib.base64_encode(asPng(image)), { isBack: true })
+    broadcastSpriteSetAdd(this._session, data, GLib.base64_encode(asPng(image)), {
+      isBack: true,
+      ...this._files.marksOfSheet(data),
+    })
     this._putBackOnMaps(id, onMaps)
     await this._readBack(paths.descriptor, id, 'Imported')
     if (resource === this.resource && this._isListed(id)) this._events.emit('sprite-sets-changed', { spriteSetId: id })

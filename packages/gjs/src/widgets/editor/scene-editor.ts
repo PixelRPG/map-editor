@@ -48,6 +48,16 @@ GObject.type_ensure(FirstStepsCard.$gtype)
 GObject.type_ensure(FloatingPlay.$gtype)
 GObject.type_ensure(RecentTiles.$gtype)
 
+/** Where somebody is while nobody can go along: in a run of their own, or on a page without a map, by its title. */
+export type FollowedAway = 'playing' | { readonly page: string }
+
+function followLabel(name: string, away: FollowedAway | null): string {
+  if (away === null) return _('Following %s').replace('%s', () => name)
+  if (away === 'playing') return _('%s is playing now').replace('%s', () => name)
+  // Translators: somebody in the same game who left the maps; %1$s is a name, %2$s a page of the app, like “Library”.
+  return _('%1$s is in “%2$s”').replace(/%([12])\$s/g, (_all, at) => (at === '1' ? name : away.page))
+}
+
 /** The two chrome layouts. `phone` is what `inspector-collapsed` (<768sp) selects. */
 export type SceneEditorLayout = 'wide' | 'phone'
 
@@ -183,6 +193,7 @@ export class SceneEditor extends Adw.Bin {
   declare _selection_label: Gtk.Inscription
   declare _selection_expand: Gtk.Button
   declare _copy_button: Gtk.Button
+  declare _delete_button: Gtk.Button
   declare _door_button: Gtk.Button
   declare _edit_button: Gtk.Button
   declare _sheet_view: Gtk.Box
@@ -203,7 +214,7 @@ export class SceneEditor extends Adw.Bin {
   private _picking: PickKind | null = null
   /** How far the sheet was out when the question on the map began. */
   private _detentBeforePick: SheetDetent = 'half'
-  /** Whose camera this view is following, by display name — see {@link setFollowing}. */
+  /** What the follow banner says, while there is somebody to follow — see {@link setFollowing}. */
   private _following: string | null = null
   /** Last context-pill width measured while its roster slot was visible — see {@link _applyVisibility}. */
   private _contextPillPx = 0
@@ -333,6 +344,7 @@ export class SceneEditor extends Adw.Bin {
           'selection_label',
           'selection_expand',
           'copy_button',
+          'delete_button',
           'door_button',
           'edit_button',
           'sheet_view',
@@ -606,22 +618,30 @@ export class SceneEditor extends Adw.Bin {
     this._selectionName = name ?? ''
     this._bar_row_b.set_visible_child_name(name === null ? 'recent' : 'selection')
     // There is no room for a fifth button, and of a door one asks more often where it leads.
-    this._copy_button.set_visible(!isDoor)
     this._door_button.set_visible(isDoor)
-    this._fitSelectionName()
-    if (isDoor === this._selectionIsDoor) return
+    const wasDoor = this._selectionIsDoor
     this._selectionIsDoor = isDoor
+    this._fitSelection()
+    if (isDoor === wasDoor) return
     this._buildPlacementMenu()
   }
 
-  /** A name cut to a stroke or two says nothing, so it is all or not at all. */
-  private _fitSelectionName(): void {
+  /**
+   * A name cut to a stroke or two says nothing, so it is all or not at all. With large text
+   * Copy gives way to the words beside it: it is in the menu of a long press too.
+   */
+  private _fitSelection(): void {
     const row = this._selection_label.get_parent() as Gtk.Box
+    const needs = (child: Gtk.Widget): number => child.measure(Gtk.Orientation.HORIZONTAL, -1)[1] + row.get_spacing()
     let room = row.get_width()
     for (let child = row.get_first_child(); child; child = child.get_next_sibling()) {
-      if (child === this._selection_label) continue
-      room -= child.measure(Gtk.Orientation.HORIZONTAL, -1)[1] + row.get_spacing()
+      if (child !== this._selection_label && child !== this._copy_button) room -= needs(child)
     }
+    // Not tried by showing it: that asks for the next layout, and each layout comes here.
+    const copyNeeds = needs(this._delete_button)
+    const hasCopy = !this._selectionIsDoor && (row.get_width() === 0 || room >= copyNeeds)
+    if (hasCopy) room -= copyNeeds
+    if (this._copy_button.get_visible() !== hasCopy) this._copy_button.set_visible(hasCopy)
     const text = room >= SELECTION_NAME_MIN_PX ? this._selectionName : ''
     if (this._selection_label.get_text() !== text) this._selection_label.set_text(text)
   }
@@ -884,6 +904,7 @@ export class SceneEditor extends Adw.Bin {
       this._zoom_osd.dismiss()
     }
     this._applyVisibility()
+    this._applyFollowBanner()
     if (playing) {
       this._mapKeys.end()
       this._runFocus.begin(this._window())
@@ -990,11 +1011,15 @@ export class SceneEditor extends Adw.Bin {
    * why the map is moving by itself, and "Following 7f3a-91c2" says
    * nothing. The host resolves the name from the live roster and
    * re-sends it when that roster changes, so a rename follows.
+   *
+   * `away`: where they are when the camera cannot go along. Without a word
+   * the map would just stand still.
    */
-  setFollowing(name: string | null): void {
-    if (this._following === name) return
-    this._following = name
-    if (name) this._follow_label.set_label(_('Following %s').replace('%s', name))
+  setFollowing(name: string | null, away: FollowedAway | null = null): void {
+    const label = name && followLabel(name, away)
+    if (this._following === label) return
+    this._following = label
+    if (label) this._follow_label.set_label(label)
     this._applyFollowBanner()
   }
 
@@ -1006,7 +1031,7 @@ export class SceneEditor extends Adw.Bin {
    * tile. Following survives underneath and reappears on the tap.
    */
   private _applyFollowBanner(): void {
-    const shown = this._following !== null && !this._picking
+    const shown = this._following !== null && !this._picking && !this._playing
     this._follow_banner.set_visible(shown)
     // The card has the same row under the pills: it makes way.
     this._first_steps.set_margin_top(shown ? UNDER_FOLLOW_BANNER_PX : UNDER_PILLS_PX)
@@ -1233,7 +1258,7 @@ export class SceneEditor extends Adw.Bin {
   private _onLayout(): void {
     this._detents.followCanvas()
     this._updateCoveredAreas()
-    this._fitSelectionName()
+    this._fitSelection()
   }
 
   vfunc_unmap(): void {

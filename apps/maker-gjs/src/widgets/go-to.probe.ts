@@ -11,7 +11,7 @@ import { linkNaming } from '../services/link-row.ts'
 import type { LoadedProject } from '../services/project-loader.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import type { StatefulWindowActions } from '../actions/stateful-actions.ts'
-import { openGame } from './names.probe.ts'
+import { openGame } from './every-page.probe.ts'
 
 export { hasDisplay } from './display.probe.ts'
 

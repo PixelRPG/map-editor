@@ -140,10 +140,9 @@ export class ActionDirectionMatrix extends Adw.Bin {
     super()
     const root = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 12 })
 
-    const header = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 10 })
-    header.append(
-      new Gtk.Label({ label: _('Animations'), halign: Gtk.Align.START, hexpand: true, cssClasses: ['title-4'] }),
-    )
+    // With large letters a phone has no room for both side by side.
+    const header = new Adw.WrapBox({ childSpacing: 10, lineSpacing: 4, justify: Adw.JustifyMode.SPREAD })
+    header.append(new Gtk.Label({ label: _('Animations'), xalign: 0, cssClasses: ['title-4'] }))
     header.append(this._statusPill)
     root.append(header)
 
@@ -167,7 +166,7 @@ export class ActionDirectionMatrix extends Adw.Bin {
     root.append(this._customBox)
 
     const addButton = new Gtk.Button({
-      label: _('Add custom animation…'),
+      child: new Gtk.Label({ label: _('Add custom animation…'), wrap: true, xalign: 0 }),
       cssClasses: ['flat', 'anim-matrix-add'],
       halign: Gtk.Align.START,
     })

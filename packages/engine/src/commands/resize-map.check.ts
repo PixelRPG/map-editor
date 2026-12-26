@@ -34,10 +34,18 @@ export function resizeError(payload: ResizeMapPayload | null | undefined): strin
   }
   if (gone.order !== undefined && !(Array.isArray(gone.order) && gone.order.every(isId))) return 'the order has no ids'
   if (!gone.things.every(isObjectPlacement) || hasTwice(gone.things.map(({ id }) => id))) return 'a thing is wrong'
-  if (!gone.tiles.every(isPacked) || hasTwice(gone.tiles.map(({ layerId }) => layerId))) return 'the tiles are wrong'
-  if (gone.tiles.reduce((sum, packed) => sum + tilesIn(packed), 0) > MOST_TILES) return 'there are too many tiles'
+  const wrongTiles = packedTilesError(gone.tiles)
+  if (wrongTiles) return wrongTiles
   const zones = gone.zones.every((zone) => isId(zone?.zoneId) && zoneCellsError(zone.cells, ANY_MAP) === null)
   return zones ? null : 'a zone is wrong'
+}
+
+/** The same for the tiles of several layers, each named once. */
+export function packedTilesError(tiles: unknown): string | null {
+  if (!Array.isArray(tiles) || !tiles.every(isPacked) || hasTwice(tiles.map(({ layerId }) => layerId))) {
+    return 'the tiles are wrong'
+  }
+  return tiles.reduce((sum, packed) => sum + tilesIn(packed), 0) > MOST_TILES ? 'there are too many tiles' : null
 }
 
 export function newGroundError({ fill, ground }: NewGround): string | null {

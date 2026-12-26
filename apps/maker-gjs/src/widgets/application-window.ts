@@ -70,11 +70,13 @@ import {
   SignalScope,
   soundDisplayName,
   type Tile,
+  type FollowedAway,
   forInput,
   swipePastFields,
   watchInput,
   finishTyping,
   wayOutOfDoor,
+  withoutSizeButtons,
   terrainLabel,
   chooseSoundFile,
   openNamed,
@@ -268,8 +270,8 @@ import { spriteSetLabel } from '../services/figures.ts'
 GObject.type_ensure(LibraryView.$gtype)
 GObject.type_ensure(GameView.$gtype)
 
-/** How long closing the app waits for the other person's app to hear of it. */
-const GOODBYE_LIMIT_MS = 1_000
+/** How long closing the app waits for the other person's app to hear of it, and to fetch what was just brought in. */
+const GOODBYE_LIMIT_MS = 4_000
 
 /**
  * Read-only snapshot of the editor's live state, surfaced to external
@@ -439,6 +441,7 @@ export class ApplicationWindow
   declare _toast_overlay: Adw.ToastOverlay
   declare _kept_overlay: Adw.ToastOverlay
   declare _top_overlay: Adw.ToastOverlay
+  declare _narrow: Adw.Breakpoint
   declare _connection_chip: Gtk.Box
   declare _way_back_line: Gtk.Revealer
   declare _way_back_label: Gtk.Label
@@ -601,7 +604,10 @@ export class ApplicationWindow
       // The banner names a person, not a peer id, and the roster is
       // where names live — so it is resolved here, on the same pass,
       // and a rename reaches the banner without its own channel.
-      this._scene_editor_view.setFollowing(participants.find((p) => p.peerId === followedPeerId)?.name ?? null)
+      this._scene_editor_view.setFollowing(
+        participants.find((p) => p.peerId === followedPeerId)?.name ?? null,
+        this._followedAway(followedPeerId),
+      )
       // Same funnel, same inputs: the dots are the roster grouped by
       // where each person is, so whatever rebuilds one rebuilds both.
       this._pushPeerMarkers()
@@ -618,10 +624,13 @@ export class ApplicationWindow
     // takes away the view they were working in to show them a list.
     // Maps are where the camera means anything anyway.
     goToPlace: (place) => {
-      if (place.view !== 'map' || !place.id) return
+      if (place.view !== 'map' || !place.id) return true
+      // Nobody is taken out of their own run, and a new map can take longer than the word of who is on it.
+      if (this._isTestRunOn() || !this._scenes.getScene(place.id)) return false
       // The map that was open last is still the current one on every other page.
-      if (place.id === this._scenes.currentSceneId && this._router.currentView === 'map') return
+      if (place.id === this._scenes.currentSceneId && this._router.currentView === 'map') return true
       this._scenes.open(place.id)
+      return true
     },
   })
   private readonly _router = new ViewRouter({
@@ -1276,6 +1285,7 @@ export class ApplicationWindow
           'toast_overlay',
           'kept_overlay',
           'top_overlay',
+          'narrow',
           'connection_chip',
           'way_back_line',
           'way_back_label',
@@ -1760,6 +1770,8 @@ export class ApplicationWindow
     // Only now what stands on an added map is known.
     this._projectStore.thingsChanged()
     this._refreshMapActions()
+    // Whoever made it is on it already.
+    if (change.added) this._collabPresenceCtl.catchUp()
   }
 
   /** Nobody can stay on a map that is gone. */
@@ -2042,6 +2054,8 @@ export class ApplicationWindow
 
   vfunc_map(): void {
     super.vfunc_map()
+    this.signals.connect(this, 'notify::current-breakpoint', () => this._fitWindowButtons())
+    this._fitWindowButtons()
     this._places.start()
     this._toasts.followMap(this.signals)
     keepFocusOutOfToasts(this, () => this._top_overlay.get_parent(), this.signals)
@@ -2247,6 +2261,16 @@ export class ApplicationWindow
     app?.release()
   }
 
+  /** A narrow title bar has no room for three window buttons beside its own: there the one to close stays. */
+  private _fitWindowButtons(): void {
+    const settings = Gtk.Settings.get_default()
+    if (!settings) return
+    // What the desktop says, also when it changed in the meantime.
+    settings.reset_property('gtk-decoration-layout')
+    if (this.get_current_breakpoint() !== this._narrow) return
+    settings.gtk_decoration_layout = withoutSizeButtons(settings.gtk_decoration_layout ?? '')
+  }
+
   vfunc_unmap(): void {
     if (this._layerRecountId) GLib.source_remove(this._layerRecountId)
     this._layerRecountId = 0
@@ -2256,6 +2280,7 @@ export class ApplicationWindow
     this.saveEdits()
     this._places.stop()
     this.signals.disconnectAll()
+    Gtk.Settings.get_default()?.reset_property('gtk-decoration-layout')
     this._session.stop()
     this._session.release()
     super.vfunc_unmap()
@@ -2665,6 +2690,8 @@ export class ApplicationWindow
           this._playFromStart.runEnded()
           this._runReturn.ended()
           this._gameName.runEnded()
+          // After the way back to the page the run was started from.
+          queueMicrotask(() => this._collabPresenceCtl.catchUp())
         }
         this._broadcastPlace()
       },
@@ -3177,6 +3204,26 @@ export class ApplicationWindow
     return places
   }
 
+  private _placeLabels(): Record<string, string> {
+    return {
+      welcome: _('Projects'),
+      world: _('World'),
+      library: _('Library'),
+      game: _('Game'),
+      playing: _('%s · playing'),
+      map: _('A map'),
+    }
+  }
+
+  /** Where the followed friend is when the camera cannot go along, for the banner on the map. */
+  private _followedAway(peerId: string | null): FollowedAway | null {
+    const place = peerId === null ? undefined : this._remotePlaces().get(peerId)
+    if (!place) return null
+    if (place.view === 'map') return place.playing ? 'playing' : null
+    const page = this._placeLabels()[place.view]
+    return page ? { page } : null
+  }
+
   /**
    * Where everyone is, as a sentence (REDESIGN.md § 4.7's "Link's Tree
    * House" on each Together row).
@@ -3187,14 +3234,7 @@ export class ApplicationWindow
    * live window: we never send ourselves an awareness frame.
    */
   private _peerLocations(): ReadonlyMap<string, string> {
-    const labels: Record<string, string> = {
-      welcome: _('Projects'),
-      world: _('World'),
-      library: _('Library'),
-      game: _('Game'),
-      playing: _('%s · playing'),
-      map: _('A map'),
-    }
+    const labels = this._placeLabels()
     const locations = new Map<string, string>()
     const places = new Map(this._remotePlaces())
     const own = this._localPlace()

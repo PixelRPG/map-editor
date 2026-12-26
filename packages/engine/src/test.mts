@@ -194,6 +194,7 @@ import blockedTilesSuite from './services/blocked-tiles.spec.js'
 import tileHolesSuite from './services/tile-holes.spec.js'
 import viewportInsetSuite from './services/viewport-inset.spec.js'
 import wallHatchSuite from './services/wall-hatch.spec.js'
+import rimmedRectangleSuite from './services/rimmed-rectangle.spec.js'
 import wallHatchGraphicSuite from './services/wall-hatch-graphic.spec.js'
 import wallOverlaySuite from './services/wall-overlay.spec.js'
 import awarenessSuite from './sync/awareness.spec.js'
@@ -209,6 +210,7 @@ import peerSessionSuite from './sync/peer-session.spec.js'
 import pendingIceBufferSuite from './sync/pending-ice-buffer.spec.js'
 import opWatermarkSuite from './sync/op-watermark.spec.js'
 import applyOperationSuite from './sync/apply-operation.spec.js'
+import mapCopySuite from './sync/map-copy.spec.js'
 import mapDigestSuite from './sync/map-digest.spec.js'
 import engineSettledSuite from './engine/engine-settled.spec.js'
 import projectOperationsSuite from './sync/project-operations.spec.js'
@@ -445,6 +447,7 @@ const PARTS = {
     cursorThrottleSuite,
     peerPulseSuite,
     applyOperationSuite,
+    mapCopySuite,
     mapDigestSuite,
     sessionProtocolSuite,
     snapshotExchangeSuite,
@@ -518,6 +521,7 @@ const PARTS = {
     startTileSuite,
     blockedTilesSuite,
     tileHolesSuite,
+    rimmedRectangleSuite,
     wallHatchGraphicSuite,
     nextPictureSuite,
     planeTileMapSuite,

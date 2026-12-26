@@ -7,6 +7,7 @@ import { gettext as _ } from 'gettext'
 import { discard, signalsOf } from '../../utils/discard.ts'
 import { scrollIntoView } from '../../utils/scroll-into-view.ts'
 import { whenShown } from '../../utils/when-shown.ts'
+import { wholeTitle } from '../../utils/whole-title.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { questionOf } from './condition-model.ts'
@@ -73,6 +74,7 @@ export class TalkGroup extends Adw.PreferencesGroup {
   ) {
     super({ title: _('What it says') })
     const row = new Adw.ButtonRow({ title: _('Say something else when…'), startIconName: ACTION_ICONS.if })
+    wholeTitle(row)
     signalsOf(this).connect(row, 'activated', () => this._addCase())
     this._other.append(row)
     this._box.append(this._other)

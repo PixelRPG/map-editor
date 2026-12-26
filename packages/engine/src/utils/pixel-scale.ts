@@ -113,6 +113,18 @@ export function uiScale(viewport: UiViewport): number {
   return Math.max(1, Math.floor(fit + UI_SHORT_OF) || 1)
 }
 
+/** Large letters are at least so many times the usual size; whole pixels often make them more. */
+const LARGE_LETTERS = 1.5
+/** The least room, in UI pixels, in which a text box still works. */
+export const LEAST_UI = { width: 160, height: 90 } as const satisfies Extent
+
+/** {@link uiScale} for somebody who wants large letters: as much larger as the surface has room for, never smaller. */
+export function largeUiScale(viewport: UiViewport): number {
+  const usual = uiScale(viewport)
+  const room = pixelScale({ viewport, content: LEAST_UI })
+  return Math.max(usual, Math.min(Math.ceil(usual * LARGE_LETTERS), room))
+}
+
 /**
  * The border around a picture of `shown` device pixels, centred on whole
  * device pixels. An odd leftover puts the extra pixel on the right/bottom;

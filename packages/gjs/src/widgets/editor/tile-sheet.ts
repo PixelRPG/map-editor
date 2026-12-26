@@ -37,6 +37,8 @@ const ERROR_FALLBACK = '#e01b24'
 const RING_WIDTH = 2
 /** A frame is drawn heavier than the selection ring: it is the subject, not a cursor. */
 const FRAME_WIDTH = 3
+const RIM = new Gdk.RGBA({ red: 0.1, green: 0.1, blue: 0.1, alpha: 1 })
+const LINE = new Gdk.RGBA({ red: 1, green: 1, blue: 1, alpha: 1 })
 
 /** How much of the accent lies over a tile somebody marked: the picture stays to be known. */
 const MARK_ALPHA = 0.4
@@ -417,12 +419,15 @@ export class TileSheet extends Gtk.Widget {
     // selections.
     const span = this._marquee ?? this._selectedSpan
     const ring = spanRect(grid, this._scale, span)
-    if (ring) {
-      // The accent alone is lost on a meadow and on water.
-      this._drawRing(snapshot, around(ring, RING_WIDTH), this._namedColor('window_bg_color', '#ffffff'))
-      this._drawRing(snapshot, ring, accent)
-    }
+    if (ring) this._drawPicked(snapshot, ring, accent)
     this._snapshotCursor(snapshot, grid)
+  }
+
+  /** The accent between a dark and a white line: it gets lost on neither a blue tile nor a dark one. */
+  private _drawPicked(snapshot: Gtk.Snapshot, at: SheetRect, accent: Gdk.RGBA): void {
+    this._drawRing(snapshot, around(at, 1), RIM, 1)
+    this._drawRing(snapshot, at, accent)
+    this._drawRing(snapshot, around(at, -RING_WIDTH), LINE, 1)
   }
 
   private _snapshotMarks(snapshot: Gtk.Snapshot, grid: SheetGrid): void {

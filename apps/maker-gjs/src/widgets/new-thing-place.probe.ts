@@ -5,7 +5,7 @@ import Gtk from '@girs/gtk-4.0'
 import { type ObjectPlacement, PlaceObjectCommand } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 
-import { mapIsOpen, openGame } from './names.probe.ts'
+import { mapIsOpen, openGame } from './every-page.probe.ts'
 
 export { hasDisplay } from './display.probe.ts'
 
