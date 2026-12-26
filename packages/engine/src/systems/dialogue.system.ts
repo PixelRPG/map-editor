@@ -44,6 +44,7 @@ import { type DrawnSkin, sceneSkin, skinWindow } from '../services/scene-skin.ts
 import { pauseButtonRect } from '../services/scene-touch.ts'
 import { occupiedPixels, sameDialogueGeometry, sceneDialogueGeometry, scenePixelRatio } from '../services/scene-ui.ts'
 import { figuresCalled } from '../services/speaking-figures.ts'
+import { bringSpeakersInFront } from '../services/speaker-in-front.ts'
 import { chooseTalkPlace, figuresOnScreen, isInTalk } from '../services/talk-place.ts'
 import { scaleRect } from '../services/ui-anchor.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
@@ -105,6 +106,8 @@ export class DialogueSystem extends System {
   private runs: Query<typeof ActionRunComponent> | null = null
   private heroes: Query<typeof PlayerComponent> | null = null
   private things: Query<typeof PlacementIdComponent> | null = null
+  /** Takes whoever speaks back to their place among the others. */
+  private stepBack: (() => void) | null = null
 
   /**
    * @param reducedMotion when it answers `true` a page appears at once
@@ -225,6 +228,14 @@ export class DialogueSystem extends System {
     else SessionState.set(scene, new TalkPlaceComponent(at))
   }
 
+  /** Nobody stands before the face of whoever speaks. */
+  private showSpeaker(speaker: string | null): void {
+    const things = this.things?.entities ?? []
+    const called = figuresCalled(speaker, things, this.library)
+    const speaking = called.length > 0 ? called : (this.runs?.entities ?? []).filter(isInTalk)
+    this.stepBack = bringSpeakersInFront(speaking, new Set([...things, ...(this.heroes?.entities ?? [])]))
+  }
+
   private open(text: string, speaker: string | null, hold = false): void {
     const scene = this.scene
     if (!scene) return
@@ -250,6 +261,7 @@ export class DialogueSystem extends System {
     }
     const state = new DialogueStateComponent(pages, speaker, hold)
     SessionState.set(scene, state)
+    this.showSpeaker(speaker)
 
     const ratio = scenePixelRatio(scene)
     const frame: DialogueFrame = {
@@ -323,6 +335,8 @@ export class DialogueSystem extends System {
 
   private teardown(scene: Scene): void {
     this.request++
+    this.stepBack?.()
+    this.stepBack = null
     const box = resources.get(scene)
     if (box) {
       box.element.kill()

@@ -223,6 +223,7 @@ import clearWaySuite from './services/clear-way.spec.js'
 import roundCornerSuite from './services/round-corner.spec.js'
 import againInARunSuite from './engine/again-in-a-run.spec.js'
 import friendsInARunSuite from './engine/friends-in-a-run.spec.js'
+import speakerInFrontSuite from './services/speaker-in-front.spec.js'
 import talkingInARunSuite from './engine/talking-in-a-run.spec.js'
 import abilitiesSuite from './entity/abilities.spec.js'
 import canTalkSuite from './entity/can-talk.spec.js'
@@ -667,6 +668,7 @@ const PARTS = {
     friendFightInARunSuite,
     personUsagesSuite,
     talkingInARunSuite,
+    speakerInFrontSuite,
     abilitiesSuite,
     canTalkSuite,
     hitEffectSuite,
