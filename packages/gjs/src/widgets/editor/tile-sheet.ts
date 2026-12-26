@@ -298,8 +298,8 @@ export class TileSheet extends Gtk.Widget {
   }
 
   /** `cells` with every picture counted once, by its first tile. */
-  picturesIn(cells: ReadonlySet<number>): ReadonlySet<number> {
-    return this._grid ? picturesIn(this._grid, this._pieces, cells) : cells
+  picturesIn(cells: ReadonlySet<number>, piecesFirst = false): readonly number[] {
+    return this._grid ? picturesIn(this._grid, this._pieces, cells, piecesFirst) : []
   }
 
   /** Ring the tile at `index` without emitting. Off-grid clears the ring. */

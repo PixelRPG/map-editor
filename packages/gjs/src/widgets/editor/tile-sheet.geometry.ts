@@ -265,13 +265,25 @@ export function pieceAt(grid: SheetGrid, pieces: readonly SheetSpan[], index: nu
   return pieces.find((piece) => isIn(piece) && isWhole(piece)) ?? null
 }
 
-/** `cells` as pictures: the first tile of every piece one of them is in, and each tile that is in none. */
+/**
+ * `cells` as pictures, in the order of the sheet: the first tile of every piece one of
+ * them is in, and each tile that is in none. With `piecesFirst` those come after the
+ * pieces, for what is built of parts: a corner of a roof is no roof, a small tree is a tree.
+ */
 export function picturesIn(
   grid: SheetGrid,
   pieces: readonly SheetSpan[],
   cells: ReadonlySet<number>,
-): ReadonlySet<number> {
-  return new Set([...cells].map((cell) => firstIndexOfSpan(grid, pieceAt(grid, pieces, cell)) ?? cell))
+  piecesFirst = false,
+): readonly number[] {
+  const [whole, single] = [new Set<number>(), new Set<number>()]
+  for (const cell of cells) {
+    const first = firstIndexOfSpan(grid, pieceAt(grid, pieces, cell))
+    if (first === null) single.add(cell)
+    else whole.add(first)
+  }
+  const inOrder = (some: Iterable<number>) => [...some].sort((a, b) => a - b)
+  return piecesFirst ? [...inOrder(whole), ...inOrder(single)] : inOrder([...whole, ...single])
 }
 
 /** The tile `dx`, `dy` steps from `index`, stopping at the sheet's edges. */

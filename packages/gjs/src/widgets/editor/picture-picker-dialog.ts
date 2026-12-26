@@ -210,11 +210,11 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
       return
     }
     const found = foundIn(chooser.get_selected())
-    steps.set(found)
+    steps.set([...found].sort((a, b) => a - b))
     stack.set_visible_child_name(found.size > 0 ? 'sheet' : 'nothing')
     if (found.size === 0) return
     sheet.setFound(found)
-    goTo(Math.min(...found))
+    goTo(steps.first ?? 0)
   }
 
   const goTo = (cell: number) => {

@@ -6437,6 +6437,10 @@ msgstr ""
 msgid "You are not sharing any more."
 msgstr ""
 
+#. Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.
+msgid "You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall."
+msgstr ""
+
 msgid "You got 10 gold"
 msgstr ""
 

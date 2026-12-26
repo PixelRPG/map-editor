@@ -6438,6 +6438,10 @@ msgstr "Du bist dabei! Deine eigene Version bleibt: „%s“. Du findest sie auf
 msgid "You are not sharing any more."
 msgstr "Du teilst jetzt nicht mehr."
 
+#. Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.
+msgid "You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall."
+msgstr "Ein Haus baust du selbst: erst eine Wand, darüber ein Dach. Dann kommt eine „Tür“ aus „Dinge“ auf die Wand."
+
 msgid "You got 10 gold"
 msgstr "Du hast 10 Gold bekommen"
 

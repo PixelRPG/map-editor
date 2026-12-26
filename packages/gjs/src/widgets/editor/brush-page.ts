@@ -14,7 +14,7 @@ import { SheetThumbnail } from '../tiles/sheet-thumbnail.ts'
 import { BrushFinder, type ExampleWord } from './brush-finder.ts'
 import { DepthGlyph } from './depth-glyph.ts'
 import { GLYPH_SIZES } from './depth-glyph.geometry.ts'
-import { cellsFound, groundsCalled, meantOf, type PictureSetData, type Typed } from './picture-picker.model.ts'
+import { cellsFound, groundsCalled, hasWord, meantOf, type PictureSetData, type Typed } from './picture-picker.model.ts'
 import { MOST_EXAMPLES, picturesToLookFor, pictureWords, wordOfTile } from './picture-words.ts'
 import { TARGET_PX } from './searchable-choices.ts'
 import { TerrainThumbnail } from './terrain-thumbnail.ts'
@@ -440,8 +440,10 @@ export class BrushPage extends Adw.Bin {
     this._found = word && open ? cellsIn(open, word) : new Set()
     const terrains = word ? groundsCalled(this._terrains, word, pictureWords, open?.pictures) : this._terrains
     this._sheet.setFound(word ? this._found : null)
-    this._finder.steps.set(word ? this._sheet.picturesIn(this._found) : null)
+    const isHouse = word !== null && !!open?.pictures && isHouseInParts(open.pictures, word)
+    this._finder.steps.set(word ? this._sheet.picturesIn(this._found, isHouse) : null)
     this._setTerrainChips(terrains)
+    this._finder.setTip(isHouse ? houseTip() : null)
     const isMissing = word !== null && this._hasSheet && this._found.size === 0 && terrains.length === 0
     this._finder.say(isMissing ? this._elsewhere(word) : null)
     this._finder.setExamples(this.isFinding && !word ? this._exampleWords() : [])
@@ -490,7 +492,7 @@ export class BrushPage extends Adw.Bin {
     if (what === this._scrolledFor) return
     this._scrolledFor = what
     if (this._found.size === 0) return
-    this._scrollTo(() => (this._found.size > 0 ? Math.min(...this._found) : null))
+    this._scrollTo(() => this._finder.steps.first)
   }
 
   private _scrollTo(cell: () => number | null): void {
@@ -844,6 +846,16 @@ function cellsIn(tileset: TilesetChipDescriptor, word: Typed): ReadonlySet<numbe
   const sheet = searchedSheet(tileset)
   return sheet ? cellsFound(sheet, word, pictureWords) : new Set()
 }
+
+/** Whether `word` asks for a house, and the sheet has only what one is made of. */
+function isHouseInParts(pictures: PictureSetData, word: Typed): boolean {
+  const tags = new Set(pictures.sprites.flatMap((sprite) => sprite.tags ?? []))
+  return !tags.has('house') && ['wall', 'roof'].every((tag) => tags.has(tag) && hasWord(pictureWords(tag), word, true))
+}
+
+const houseTip = () =>
+  // Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.
+  _('You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall.')
 
 const searchedSheet = ({ id, name, pictures }: TilesetChipDescriptor) =>
   pictures ? { id, label: name, data: pictures } : null
