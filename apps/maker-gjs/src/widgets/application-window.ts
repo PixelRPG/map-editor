@@ -1158,7 +1158,7 @@ export class ApplicationWindow
       },
       layerFor: ({ mapId, plane }) => {
         const layers = this._loadedProject?.resource.maps.get(mapId)?.mapData?.layers
-        return layers ? this._layerDraft(layers, plane, () => _('Above the hero')) : null
+        return layers ? this._layerDraft(layers, plane, () => _('Above')) : null
       },
       pieceLaid: ({ mapId, ...laid }) => this._sayHowLaid(mapId, laidWords(laid), laid.sheetGone),
       thingNotErased: (placementId) => this._offerToDelete(placementId),

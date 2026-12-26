@@ -49,7 +49,7 @@ interface EraserGraphics {
   readonly tileHeight: number
   readonly erasing: RegionGraphic
   readonly nothingToErase: RegionGraphic
-  /** Around a whole tree, for where it lies as seen from the tile under the pointer. */
+  /** Around a whole tree. */
   whole: { readonly key: string; readonly graphic: RegionGraphic } | null
   readonly around: (cells: readonly { x: number; y: number }[]) => RegionGraphic
 }
@@ -84,11 +84,14 @@ export function refreshEraserPreview(actor: Actor, scene: Scene, hover: EraserPr
   const floor = floorOnLayer((scene as MapScene).mapResource, target.layerId)
   const erasing = sprites.length > 0 && !isBareFloor(sprites, floor)
   const tree = buildTallEraseCommand({ scene: scene as MapScene, layerId: target.layerId, tileX: x, tileY: y })
-  if (tree) actor.graphics.use(aroundTree(graphics, tree.footprint().tiles, hover.coords))
+  const tiles = tree?.footprint().tiles ?? [{ tileX: x, tileY: y }]
+  // The graphic begins at its own top left.
+  const from = { x: Math.min(...tiles.map((it) => it.tileX)), y: Math.min(...tiles.map((it) => it.tileY)) }
+  if (tree) actor.graphics.use(aroundTree(graphics, tiles, from))
   else actor.graphics.use(erasing ? graphics.erasing : graphics.nothingToErase)
   actor.pos = new Vector(
-    target.tileMap.pos.x + x * target.tileMap.tileWidth,
-    target.tileMap.pos.y + y * target.tileMap.tileHeight,
+    target.tileMap.pos.x + from.x * target.tileMap.tileWidth,
+    target.tileMap.pos.y + from.y * target.tileMap.tileHeight,
   )
   actor.graphics.isVisible = true
 }
