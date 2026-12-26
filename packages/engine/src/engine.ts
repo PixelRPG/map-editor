@@ -300,6 +300,8 @@ export class Engine {
       this.assistant.tickCameraFollow(evt.elapsed ?? evt.delta ?? 16),
     )
 
+    this.excalibur.on('preupdate', () => this.camera.keepMapInReach())
+
     // Receive-side edit attribution: a remote op that carries an
     // `origin` flashes in that actor's colour. Today only the AI sets
     // one, and only the engine knows its colour.
@@ -667,6 +669,11 @@ export class Engine {
   /** Show the whole map, see {@link EditorCamera.frameMap}. */
   frameMap(): boolean {
     return this.camera.frameMap()
+  }
+
+  /** Look at the open map in its own size, see {@link EditorCamera.resetZoom}. */
+  resetZoom(): void {
+    this.camera.resetZoom()
   }
 
   /** Which canvas edges the host's chrome covers, see {@link EditorCamera.setInset}. */

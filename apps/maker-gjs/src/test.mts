@@ -180,6 +180,7 @@ import startsTooManySuite from './services/starts-too-many.spec.js'
 import walkersWithoutStopsSuite from './services/walkers-without-stops.spec.js'
 import selfTeleportsSuite from './services/self-teleports.spec.js'
 import doorSidesSuite from './services/door-sides.spec.js'
+import freeArrivalSuite from './services/free-arrival.spec.js'
 import arrivalsInWallsSuite from './services/arrivals-in-walls.spec.js'
 import broughtSystemsSuite from './services/brought-systems.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
@@ -371,6 +372,7 @@ const PARTS = {
     walkersWithoutStopsSuite,
     selfTeleportsSuite,
     doorSidesSuite,
+    freeArrivalSuite,
     arrivalsInWallsSuite,
     broughtSystemsSuite,
     undoToastsSuite,

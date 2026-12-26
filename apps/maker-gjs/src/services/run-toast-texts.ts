@@ -4,3 +4,8 @@ import { gettext as _ } from 'gettext'
 export function itemMissingToastText(): string {
   return _('No item yet. Choose one.')
 }
+
+/** The same for a door, or a step of a list, that nobody has told where it goes. */
+export function targetMissingToastText(): string {
+  return _('It leads nowhere yet. Choose a map.')
+}

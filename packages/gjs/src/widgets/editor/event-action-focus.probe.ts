@@ -375,6 +375,28 @@ export function focusAfterAdding(): string | null {
   return added
 }
 
+/** Where the keyboard is after "Add an answer", by the title of its row. */
+export function focusAfterAddingAnswer(): string | null {
+  Adw.init()
+  const editor = new EventActionListEditor()
+  const options = ['yes', 'no'].map((id) => ({ id, label: { en: id }, actions: [] }))
+  editor.setData({ type: 'actions', actions: [{ id: 'q', type: 'ask', prompt: { en: 'Well?' }, options }] } as never)
+  const page = new Adw.PreferencesPage()
+  page.add(editor)
+  const window = new Gtk.Window({ child: page, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  settle()
+  ;(find(editor, (w) => w instanceof Adw.ExpanderRow) as Adw.ExpanderRow).set_expanded(true)
+  settle()
+  const add = find(editor, (w) => w instanceof Adw.ButtonRow && w.title === 'Add an answer') as Adw.ButtonRow
+  add.emit('activated')
+  settle()
+  const row = window.get_focus()?.get_ancestor(Adw.PreferencesRow.$gtype) as Adw.PreferencesRow | null
+  const title = row?.title ?? null
+  window.destroy()
+  return title
+}
+
 /** The switch on the card of a gift: what the title says and what is stored, as it comes, off, and on again. */
 export function giftOnlyTheFirstTime(): { title: string; once: unknown }[] {
   Adw.init()

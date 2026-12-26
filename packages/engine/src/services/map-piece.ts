@@ -213,7 +213,7 @@ function sheetsMissing(data: MapData, targets: readonly PieceTarget[]): string[]
 }
 
 /** The cells one copy of `stamp` covers, row by row. */
-function cellsUnder({ columns, rows }: PieceStamp, origin: TilePoint): TilePoint[] {
+export function cellsUnder({ columns, rows }: PieceStamp, origin: TilePoint): TilePoint[] {
   return Array.from({ length: columns * rows }, (_, index) => ({
     x: origin.x + (index % columns),
     y: origin.y + Math.floor(index / columns),
@@ -261,7 +261,7 @@ export function layPiece(request: LayPieceRequest, execute: Execute): Command | 
  * layer there. It gets one: lying below them a roof would be a floor. At the
  * other heights the layer beside it looks the same.
  */
-function needsRoof(map: MapData, { stamp, origin, region, bounds }: LayPieceRequest): boolean {
+export function needsRoof(map: MapData, { stamp, origin, region, bounds }: LayPieceRequest): boolean {
   if (layersOn(map, 'overlay').length > 0) return false
   const isOnMap = ({ x, y }: TilePoint) => !bounds || isInBounds(bounds, x, y)
   const roofs = stamp.piece.layers.filter(({ plane }) => plane === 'overlay')

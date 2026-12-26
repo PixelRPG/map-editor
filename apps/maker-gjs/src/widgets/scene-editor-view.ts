@@ -31,7 +31,7 @@ import {
   TERRAIN_PREVIEW_CENTRE,
   terrainPreviewSpriteIds,
   effectiveGameSystems,
-  type Command,
+  PlaceObjectCommand,
   type HistoryStep,
   type GameProjectResource,
   textLanguages,
@@ -1264,7 +1264,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (!definition) return null
     const teleport = readDoorTeleport(definition.components)
     if (!teleport) return null
-    return { tile: { x: placement.tileX, y: placement.tileY }, definition, teleport }
+    const tile = { x: placement.tileX, y: placement.tileY }
+    return { tile, definition, teleport, libraryId: placement.defId ?? null }
   }
 
   /**
@@ -1343,9 +1344,10 @@ export class SceneEditorView extends ResponsiveEditorView {
    * it, which the flow reports rather than works around. Returns the
    * command that placed it, or `null`.
    */
-  placeInlineObject(definition: EntityDefinition, tile: Tile): Command | null {
+  placeInlineObject(definition: EntityDefinition, tile: Tile): PlaceObjectCommand | null {
     const engine = this._engine?.excalibur
-    return engine?.placeInlineObjectAt(definition, null, tile.x, tile.y) ? engine.nextStep('undo') : null
+    const step = engine?.placeInlineObjectAt(definition, null, tile.x, tile.y) ? engine.nextStep('undo') : null
+    return step instanceof PlaceObjectCommand ? step : null
   }
 
   /**

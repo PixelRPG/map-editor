@@ -450,6 +450,12 @@ drawing ends it moves back, unless they have panned or zoomed. A door's
 question takes no inset: it has no thing to keep in view, and the editor
 camera pans past the map's edge.
 
+**The map stays in reach.** While a map is edited it always reaches into the
+middle third of what is left between the pills and the sheet, on both axes
+(`services/map-in-reach.ts`). The engine sees to it before each frame, so it
+holds for a swipe, the wheel, the keys, another window size, a map cut smaller
+and a remembered place alike. A run has its own camera and is left alone.
+
 **The first tips keep off Play.** On a phone the brush tip stands above
 the bar, where Play rests; `SceneEditor.liftPlay` moves Play up by the
 height of the bubble until the tip goes (`CoachStep.makeRoom`).

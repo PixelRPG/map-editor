@@ -2623,6 +2623,9 @@ msgstr ""
 msgid "It is still there, and nothing on it was changed. Your other maps are fine."
 msgstr ""
 
+msgid "It leads nowhere yet. Choose a map."
+msgstr ""
+
 msgid "It looks the wrong way"
 msgstr ""
 
@@ -3431,6 +3434,12 @@ msgid "Nobody can finish the task “%s”"
 msgstr ""
 
 msgid "Nobody can see them in the game."
+msgstr ""
+
+msgid "Nobody can stand there. It leads to the nearest free place."
+msgstr ""
+
+msgid "Nobody can stand there. The door leads to the nearest free place."
 msgstr ""
 
 msgid "Nobody else is here yet."
