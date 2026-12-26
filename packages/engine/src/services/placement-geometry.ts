@@ -1,5 +1,6 @@
 import type { MapData } from '../types/data/index.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
+import { placementById } from './map-lookup.ts'
 import { type Point2, tileToWorldCenter } from './tile-geometry.ts'
 
 /**
@@ -12,7 +13,7 @@ import { type Point2, tileToWorldCenter } from './tile-geometry.ts'
  * the map data itself.
  */
 export function placementTileCentre(mapData: MapData | null | undefined, placementId: string): Point2 | null {
-  const placement = mapData?.objectPlacements?.find((candidate) => candidate.id === placementId)
+  const placement = placementById(mapData, placementId)
   if (!placement) return null
   return tileToWorldCenter(
     { x: 0, y: 0 },

@@ -17,11 +17,11 @@ export const DIALOGUE_MARGIN = 6
 export const DIALOGUE_BOTTOM_MARGIN = 14
 export const DIALOGUE_TAB_HEIGHT = 14
 export const DIALOGUE_TAB_PADDING_X = 6
-export const DIALOGUE_MAX_WIDTH = 400
+const DIALOGUE_MAX_WIDTH = 400
 const MIN_WIDTH = 64
 /** Answers in a column at one side: at most so wide, and no less than the second number. UI pixels. */
-export const ASK_COLUMN_WIDTH = 200
-export const ASK_COLUMN_MIN_WIDTH = 120
+const ASK_COLUMN_WIDTH = 200
+const ASK_COLUMN_MIN_WIDTH = 120
 /** Of the width there is, so the middle stays free. */
 const ASK_COLUMN_SHARE = 0.4
 /** The columns stay this close together on a very wide screen. */

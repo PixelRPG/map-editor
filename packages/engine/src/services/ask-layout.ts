@@ -11,14 +11,14 @@ import { overlaps, type UiRect } from './ui-anchor.ts'
  */
 
 /** A row is this tall wherever there is room: a finger-sized target at every `k`. */
-export const ASK_ROW_MIN_HEIGHT = 44
+const ASK_ROW_MIN_HEIGHT = 44
 export const ASK_ROW_PADDING_X = 14
-export const ASK_ROW_PADDING_Y = 6
-export const ASK_ROW_GAP = 6
+const ASK_ROW_PADDING_Y = 6
+const ASK_ROW_GAP = 6
 /** Gap between the stack and the box. */
 export const ASK_STACK_GAP = 4
 /** A label longer than this many lines is cut, so four rows always fit a phone. Not the chosen one. */
-export const ASK_ROW_MAX_LINES = 3
+const ASK_ROW_MAX_LINES = 3
 /** Between the rows and what they stand beside. */
 const BESIDE_GAP = 4
 /** Narrower rows than this hold hardly a word; better to cover what is in the way. */

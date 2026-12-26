@@ -8,12 +8,12 @@ import type { UiInset } from './ui-inset.ts'
 
 /** UI pixels. */
 export const MENU_PADDING = 12
-export const MENU_TITLE_GAP = 8
-export const MENU_ROW_GAP = 4
+const MENU_TITLE_GAP = 8
+const MENU_ROW_GAP = 4
 /** Left and right of the words of a row; the mark of the selected one sits in it. */
-export const MENU_ROW_PADDING_X = 20
-export const MENU_ROW_PADDING_Y = 8
-export const MENU_ROW_MIN_WIDTH = 112
+const MENU_ROW_PADDING_X = 20
+const MENU_ROW_PADDING_Y = 8
+const MENU_ROW_MIN_WIDTH = 112
 /** The square a row's picture stands in, and where it starts: right of the mark of the selected row. */
 export const MENU_PICTURE_SIZE = 16
 export const MENU_PICTURE_X = 14
@@ -26,7 +26,7 @@ export const MENU_STEP_GAP = 8
 export const MENU_BLOCK_SIZE = 8
 export const MENU_BLOCK_GAP = 2
 /** A longer row would be hard to read across. */
-export const MENU_ROW_MAX_WIDTH = 320
+const MENU_ROW_MAX_WIDTH = 320
 
 /** A page in the player's language. */
 export interface MenuWords {

@@ -22,13 +22,13 @@ import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 /** How fast the hero swims, as a share of how fast it walks. */
-export const SWIM_SPEED_FACTOR = 0.5
+const SWIM_SPEED_FACTOR = 0.5
 
 /**
  * How deep water is, in tiles. Half a tile leaves head and shoulders of a
  * hero two tiles tall; three quarters already covered the eyes.
  */
-export const SWIM_DEPTH_TILES = 0.5
+const SWIM_DEPTH_TILES = 0.5
 
 const WATER = 'water'
 

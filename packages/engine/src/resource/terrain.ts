@@ -229,15 +229,6 @@ export function terrainFootprintCells(terrain: TerrainData, x: number, y: number
 }
 
 /**
- * What the definition dialog says about coverage — a sentence, not a
- * number (§3.1). The caller translates it; this only decides which of
- * the two it is.
- */
-export function terrainPaintsPaths(terrain: TerrainData): boolean {
-  return terrainFootprint(terrain) === 1
-}
-
-/**
  * Every sprite id that COUNTS as this terrain when a neighbour is
  * examined: its variants plus its `members`.
  */
@@ -249,11 +240,6 @@ export function terrainSpriteIds(terrain: TerrainData): Set<number> {
   }
   for (const id of terrain.members ?? []) ids.add(id)
   return ids
-}
-
-/** Whether `spriteId` counts as this terrain. */
-export function spriteBelongsToTerrain(terrain: TerrainData, spriteId: number): boolean {
-  return terrainSpriteIds(terrain).has(spriteId)
 }
 
 /**
@@ -292,11 +278,6 @@ export function terrainIndexOf(data: Pick<SpriteSetData, 'terrains'>): Map<numbe
   return index
 }
 
-/** The terrain with this id, or `undefined`. */
-export function findTerrain(data: Pick<SpriteSetData, 'terrains'>, terrainId: string): TerrainData | undefined {
-  return data.terrains?.find((terrain) => terrain.id === terrainId)
-}
-
 /**
  * The set's declared ground tile ({@link SpriteSetData.floorSpriteId}),
  * or `undefined` where it declares none — or names a sprite the set
@@ -310,21 +291,6 @@ export function floorSpriteIdOf(data: Pick<SpriteSetData, 'floorSpriteId' | 'spr
   const id = data.floorSpriteId
   if (id == null) return undefined
   return data.sprites.some((sprite) => sprite.id === id) ? id : undefined
-}
-
-/**
- * The sprite the chip shows: the explicit `icon`, else the "single"
- * tile (mask 0), else the filled centre (mask 255), else whatever the
- * table's lowest mask points at. `null` for an empty table.
- */
-export function terrainIconSpriteId(terrain: TerrainData): number | null {
-  if (terrain.icon !== undefined) return terrain.icon
-  const single = terrain.tiles['0']
-  if (single !== undefined) return single
-  const centre = terrain.tiles[String(TERRAIN_MASK_FULL)]
-  if (centre !== undefined) return centre
-  const first = terrainMasks(terrain)[0]
-  return first === undefined ? null : (terrain.tiles[String(first)] ?? null)
 }
 
 /** How many cells across the chip's sample patch is (§6.1: a 3×3). */

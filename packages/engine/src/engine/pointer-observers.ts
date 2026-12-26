@@ -28,12 +28,9 @@ export interface PointerObserverHost {
 /**
  * Opt-in coord trace — set `globalThis.__PIXELRPG_CURSOR_DEBUG = true`
  * in DevTools / a debugger session to dump screen→world conversions.
- * Used to investigate the 2026-06-01 "remote cursor is ~3 tiles off"
- * report: paint (POINTER_TAP) and cursor (this path) read `screenPos`
- * from the same source AND call `screenToWorldCoordinates` identically,
- * so if the logged world position matches the painted tile the offset is
- * on the receiver / actor render side; if it doesn't, the offset is a
- * `pointer.on('move')` vs `pointer.on('down/up')` screenPos divergence.
+ * For a friend's cursor that stands beside the tile they point at: when the
+ * position logged here is the painted tile, the fault is where it is drawn;
+ * when it is not, `move` and `down`/`up` disagree about `screenPos`.
  */
 function traceCursor(excalibur: ExcaliburEngine, screenPos: { x: number; y: number }, world: Vector): void {
   if ((globalThis as { __PIXELRPG_CURSOR_DEBUG?: boolean }).__PIXELRPG_CURSOR_DEBUG !== true) return

@@ -9,7 +9,7 @@ const RIM = 1
 const PAD_X = 3
 const MAX_TEXT_WIDTH = 96
 export const NAME_TAG_HEIGHT = PIXEL_LINE_HEIGHT + 2 * RIM
-export const PEER_DOT_SIZE = 12
+const PEER_DOT_SIZE = 12
 /** From the cursor's place to the near corner of the tag. */
 const AWAY = 5
 /** More letters than fit in any tag. A peer chooses its own name, so nothing longer is measured. */

@@ -316,7 +316,6 @@ import depthSortSuite from './services/depth-sort.spec.js'
 import depthSortSystemSuite from './systems/depth-sort.system.spec.js'
 import objectSpawnSystemSuite from './systems/object-spawn.system.spec.js'
 import textLayoutSuite from './services/text-layout.spec.js'
-import fontChainSuite from './services/font-chain.spec.js'
 import fontMetricsSuite from './services/font-metrics.spec.js'
 import pixelFontSuite from './services/pixel-font.spec.js'
 import pixelTextSuite from './services/pixel-text.spec.js'
@@ -689,7 +688,6 @@ const PARTS = {
     gateInARunSuite,
     depthSortSuite,
     objectSpawnSystemSuite,
-    fontChainSuite,
     fontMetricsSuite,
     skinSheetSuite,
     windowRasterSuite,

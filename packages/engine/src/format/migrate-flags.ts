@@ -34,10 +34,7 @@ function visitActions(actions: unknown, visit: (ref: FlagRef) => void): void {
 }
 
 /** Every flag reference in a component list (the `actions` component, every nested block body included). */
-export function visitComponentFlagRefs(
-  components: readonly ComponentData[] | undefined,
-  visit: (ref: FlagRef) => void,
-) {
+function visitComponentFlagRefs(components: readonly ComponentData[] | undefined, visit: (ref: FlagRef) => void) {
   for (const component of components ?? []) {
     if (component?.type === 'actions') visitActions((component as { actions?: unknown }).actions, visit)
   }
@@ -61,7 +58,7 @@ function visitConditionFlagRefs(when: unknown, visit: (ref: FlagRef) => void): v
 }
 
 /** Every flag reference in one definition: its own actions and each state's condition + overlay. */
-export function visitDefinitionFlagRefs(def: EntityDefinition | undefined, visit: (ref: FlagRef) => void): void {
+function visitDefinitionFlagRefs(def: EntityDefinition | undefined, visit: (ref: FlagRef) => void): void {
   if (!def) return
   visitComponentFlagRefs(def.components, visit)
   for (const state of def.states ?? []) {
@@ -71,7 +68,7 @@ export function visitDefinitionFlagRefs(def: EntityDefinition | undefined, visit
 }
 
 /** Every flag reference of a map's placements (inline definitions and per-instance overrides). */
-export function visitMapFlagRefs(map: Pick<MapData, 'objectPlacements'>, visit: (ref: FlagRef) => void): void {
+function visitMapFlagRefs(map: Pick<MapData, 'objectPlacements'>, visit: (ref: FlagRef) => void): void {
   for (const placement of map.objectPlacements ?? []) {
     visitDefinitionFlagRefs(placement.inline, visit)
     visitComponentFlagRefs(placement.overrides?.components, visit)

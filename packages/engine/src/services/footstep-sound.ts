@@ -45,7 +45,7 @@ export const FOOTSTEP_VOLUME = 0.4
 /** Loudness of somebody else's step right beside the hero, as a factor of the hero's own. */
 export const PEOPLE_STEP_GAIN = 0.4
 /** From how many tiles away no step is heard any more. */
-export const PEOPLE_STEP_TILES = 5
+const PEOPLE_STEP_TILES = 5
 /**
  * How long after one person's step no other is heard. A line of friends steps
  * at once, and three of them are not to be three times as loud.

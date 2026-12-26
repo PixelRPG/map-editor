@@ -10,7 +10,6 @@ import { KnockbackComponent } from '../components/knockback.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MovementComponent } from '../components/movement.component.ts'
 import { NpcRouteComponent } from '../components/npc-route.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { StatsComponent } from '../components/stats.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
@@ -19,11 +18,12 @@ import { standFigure, walkFigure } from '../services/figure-picture.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { rememberHome } from '../services/home-tile.ts'
 import { PlacedStepper } from '../services/placed-stepper.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { keepsAshore } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { combatSession, findPlayerActor, isInvulnerable } from '../utils/combat.ts'
+import { combatSession, isInvulnerable } from '../utils/combat.ts'
+import { findPlayerActor } from '../utils/player-actor.ts'
 import { haltGait, trackGait } from '../utils/gait.ts'
-import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
 type HostileQuery = Query<typeof HostileComponent>
@@ -138,7 +138,7 @@ export class HostileAiSystem extends System {
   public onUpdate(elapsedMs: number): void {
     const scene = this.scene
     if (!scene || !this.hostileQuery) return
-    if (!SessionState.get(scene, RuntimeModeComponent)) return
+    if (!isRuntimeModeActive(scene)) return
 
     const player = findPlayerActor(scene)
     if (player) actorFoot(player, this.playerFeet)

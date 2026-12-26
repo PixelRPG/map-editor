@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from '@gjsify/unit'
-import { type Actor } from 'excalibur'
+import type { Actor } from 'excalibur'
 import { ResizeMapCommand } from '../commands/resize-map.command.ts'
 import {
   conditionStateFor,
@@ -26,7 +26,7 @@ import { applyGameSystemsSet } from '../sync/project-operations.ts'
 import { evaluateCondition } from '../types/data/Condition.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { DOM_AVAILABLE, open, place } from './played-project.ts'
+import { DOM_AVAILABLE } from './played-project.ts'
 import { ANN, asks, at, type Cast, JOIN, LEAVE, play, say, together, walk } from './friend-rig.ts'
 
 export default async () => {

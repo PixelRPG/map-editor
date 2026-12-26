@@ -27,7 +27,7 @@ import type { ColliderShape } from '../types/data/index.ts'
  * rectangle, a polygon with fewer than three points) so bad data drops
  * out instead of throwing mid-load.
  */
-export function tileCollidersFor(shape: ColliderShape): Collider[] {
+function tileCollidersFor(shape: ColliderShape): Collider[] {
   switch (shape.type) {
     case 'rectangle': {
       if (shape.width <= 0 || shape.height <= 0) return []

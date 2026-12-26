@@ -1,5 +1,6 @@
 import type { MapResource } from '../resource/MapResource.ts'
 import type { LayerData } from '../types/data/index.ts'
+import { layerById } from './map-lookup.ts'
 
 /**
  * THE single answer to "is this layer currently rendered?".
@@ -10,18 +11,10 @@ import type { LayerData } from '../types/data/index.ts'
  * `rebuildAllTileGraphics`, the placement spawn in
  * `ObjectSpawnSystem.buildEntity`, the runtime toggle in
  * `SetLayerVisibilityCommand` (dispatched by `Engine.setLayerVisible`),
- * the layer picker (`MapResource.getAvailableLayerIds`), the agent
- * walkability projection (`services/agent-map-data.ts`) and the runtime
+ * the agent walkability projection (`services/agent-map-data.ts`) and the runtime
  * tile-property lookup (`systems/walk-on-tile.system.ts`).
  *
- * Before this lived in inlined loops with subtly-different semantics
- * (`layer.visible !== false` vs `layer.visible === true` vs a plain
- * truthiness test). The truthy readers were WRONG: a layer whose
- * descriptor carries no `visible` key rendered on screen and could be
- * toggled, but vanished from the picker, from the agent's walkability
- * map and from the runtime tile-property scan. One predicate, one
- * default: `undefined` counts as visible, only an explicit `false`
- * hides.
+ * `undefined` counts as visible, only an explicit `false` hides.
  *
  * The rule is enforced, not merely documented: `layer-visibility.guard.spec.ts`
  * scans `packages/engine/src` and fails on any direct `.visible` read
@@ -33,13 +26,8 @@ import type { LayerData } from '../types/data/index.ts'
  * module note: absent means visible, and defaulting to "show" keeps the
  * editor's UI surfaces consistent if a stale `layerId` leaks through.
  *
- * The parameter is `Partial<...>`, not `Pick<...>`. `LayerData.visible`
- * is declared REQUIRED, so a `Pick` would reject exactly the shape this
- * function exists to decide — a descriptor whose flag is optional or
- * absent — and force every such caller into a cast. `packages/gjs`'s
- * layer-list descriptor hit that and cast around it; a predicate that
- * cannot be called on its own motivating case is a broken signature,
- * not a caller problem.
+ * `Partial` and not `Pick`: `visible` is declared required, and a layer
+ * without the flag is just what this decides about.
  */
 export function isLayerDataVisible(layer: Partial<Pick<LayerData, 'visible'>> | null | undefined): boolean {
   // layer-visibility-ok: the one place that owns the absent-is-visible default.
@@ -54,7 +42,7 @@ export function isLayerDataVisible(layer: Partial<Pick<LayerData, 'visible'>> | 
  * `layerId` reference leaks through.
  */
 export function isLayerVisible(mapResource: MapResource, layerId: string): boolean {
-  return isLayerDataVisible(mapResource.mapData?.layers.find((l) => l.id === layerId))
+  return isLayerDataVisible(layerById(mapResource.mapData, layerId))
 }
 
 /**

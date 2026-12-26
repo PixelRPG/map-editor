@@ -56,7 +56,7 @@ function addName(found: Found[], path: TextPath, named: Named, languages: TextLa
  * Whether a player can read what `def` is called: the hero and whoever may
  * come along are on the team page. A sign or an enemy is nowhere called by its name.
  */
-export function isNameShown(def: Pick<EntityDefinition, 'id' | 'components'>, heroId?: string): boolean {
+function isNameShown(def: Pick<EntityDefinition, 'id' | 'components'>, heroId?: string): boolean {
   const has = (type: string) => def.components?.some((component) => component?.type === type)
   return def.id === heroId || (!!has('movement') && !has('hostile'))
 }

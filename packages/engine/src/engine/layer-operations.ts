@@ -13,6 +13,7 @@ import type { LayerMove } from '../commands/layer-order.command.ts'
 import { neighboursOf } from '../services/friends-work.ts'
 import { reidLayerContent, snapshotLayerContent } from '../services/layer-content.service.ts'
 import { isLayerDataVisible } from '../services/layer-visibility.ts'
+import { layerById } from '../services/map-lookup.ts'
 import { makePlacementId } from '../services/placement-id.ts'
 import type { LayerData, LayerPlane } from '../types/data/index.ts'
 import { DEFAULT_LAYER_PLANE } from '../types/data/LayerData.ts'
@@ -42,7 +43,7 @@ export class LayerOperations {
   find(layerId: string): LayerData | null {
     const scene = this.activeScene()
     if (!scene) return null
-    return scene.mapResource?.mapData?.layers.find((layer) => layer.id === layerId) ?? null
+    return layerById(scene.mapResource?.mapData, layerId) ?? null
   }
 
   /**

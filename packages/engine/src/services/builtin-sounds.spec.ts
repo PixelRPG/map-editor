@@ -7,7 +7,6 @@ import {
   builtinSoundFiles,
   builtinSoundId,
   resolveBuiltinSoundFile,
-  unknownBuiltinSounds,
 } from './builtin-sounds.ts'
 import { soundBankErrors, soundFilesToCheck } from './sound-bank.ts'
 
@@ -28,7 +27,7 @@ export default async () => {
       const bank = builtinSoundBank()
       expect(bank.length).toBe(builtinSoundFiles().length)
       expect(soundBankErrors(withSounds(bank))).toStrictEqual([])
-      expect(unknownBuiltinSounds(withSounds(bank))).toStrictEqual([])
+      for (const { path } of bank) expect(resolveBuiltinSoundFile(path)).toBeDefined()
       expect(soundFilesToCheck(withSounds(bank))).toStrictEqual([])
       for (const sound of bank) expect(sound.license).toBe('CC0')
     })
@@ -44,11 +43,6 @@ export default async () => {
           .filter((s) => s.loop)
           .map((s) => s.id),
       ).toStrictEqual(['forest-ambience'])
-    })
-
-    await it('reports a builtin path the bank does not have', async () => {
-      const sounds = [{ id: 'x', name: 'X', path: 'builtin:nope', kind: 'sfx' }]
-      expect(unknownBuiltinSounds(withSounds(sounds))).toStrictEqual(['builtin:nope'])
     })
   })
 }

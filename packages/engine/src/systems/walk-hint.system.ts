@@ -7,6 +7,7 @@ import { playingHand } from '../services/keyboard-seen.ts'
 import { MENU_WORDS } from '../services/menu-words.ts'
 import { isPlayerBusy } from '../services/player-busy.ts'
 import { playerOptions } from '../services/player-options.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { WALK_HINT_SLOT } from '../services/walk-hint.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
@@ -78,7 +79,7 @@ export class WalkHintSystem extends System {
   }
 
   private isWanted(scene: Scene): boolean {
-    if (!SessionState.get(scene, RuntimeModeComponent) || this.isKnown(scene) || isPlayerBusy(scene)) return false
+    if (!isRuntimeModeActive(scene) || this.isKnown(scene) || isPlayerBusy(scene)) return false
     return Boolean(this.walkers?.entities.length)
   }
 

@@ -70,7 +70,7 @@ export class ObjectSpawnSystem extends System {
       if (removed.has(placement.id) || away.has(placement.id)) continue
       const def = resolvePlacementDefinition(placement, this.entityLibrary)
       // Surface integrity gaps (dangling defId, incomplete required fields)
-      // instead of silently skipping — these used to vanish without a trace.
+      // instead of silently skipping.
       for (const warning of placementSpawnWarnings(placement, def, this.registry)) {
         this.logger.warn(`[ObjectSpawnSystem] ${warning}`)
       }

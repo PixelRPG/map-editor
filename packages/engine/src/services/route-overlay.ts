@@ -37,6 +37,7 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import { DIR_DX, DIR_DY, DIR_OF } from '../utils/npc-walk.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import type { TileCoord } from './actor-tile.ts'
+import { placementById } from './map-lookup.ts'
 import { isRouteTileOpen, missedStops, traceWalk, type WalkPath } from './move-route-path.ts'
 import { findPlacementActor } from './selection-highlight.ts'
 import { isTileOpen } from './tile-entry.ts'
@@ -58,7 +59,7 @@ function isOnRound(target: Entity): boolean {
 }
 
 /** The stops of somebody who walks a round, or `null` when there is nothing to draw. */
-export function routeToDraw(target: Actor): readonly NpcWaypoint[] | null {
+function routeToDraw(target: Actor): readonly NpcWaypoint[] | null {
   const route = target.get(NpcRouteComponent)
   if (!route || route.waypoints.length === 0 || !isOnRound(target)) return null
   return route.waypoints
@@ -180,7 +181,7 @@ export function createRouteOverlay(
  * cuts differ by shape, not by colour. While it `isDrawing`, the start shows
  * before there is a way.
  */
-export function createWalkOverlay(
+function createWalkOverlay(
   walkerId: string,
   path: WalkPath,
   tileWidth: number,
@@ -268,7 +269,7 @@ function standingThingTiles(
 /** The stops of `target`'s round, by index, that it does not get to from where it is placed. */
 export function missedStopsOf(scene: Scene, mapResource: MapResource, target: Actor, id: string): Set<number> {
   const stops = target.get(NpcRouteComponent)?.waypoints ?? []
-  const start = mapResource.mapData?.objectPlacements?.find((p) => p.id === id) ?? stops[0]
+  const start = placementById(mapResource.mapData, id) ?? stops[0]
   if (!start) return new Set()
   const blocked = standingThingTiles(scene, mapResource, id)
   return missedStops(start, stops, (x, y) => isTileOpen(mapResource, x, y, false, start) && !blocked.has(`${x},${y}`))
@@ -294,7 +295,7 @@ export function previewedWalk(
   const walkerId = walkerIdOf(preview)
   if (!walkerId) return null
   const walker = findPlacementActor(scene, walkerId)
-  const placement = mapResource.mapData?.objectPlacements?.find((p) => p.id === walkerId)
+  const placement = placementById(mapResource.mapData, walkerId)
   const speed = walker?.get(MovementComponent)?.tilesPerSec ?? 0
   if (!walker || !placement || !(speed > 0)) return null
 

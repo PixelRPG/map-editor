@@ -38,10 +38,6 @@ export function moveStepError(value: unknown): string | null {
   }
 }
 
-export function isMoveStep(value: unknown): value is MoveStep {
-  return moveStepError(value) === null
-}
-
 /** Why `value` is not a list of valid steps, naming the first bad one, or `null` when it is. */
 export function moveStepsError(value: unknown): string | null {
   if (!Array.isArray(value)) return 'steps must be a list'

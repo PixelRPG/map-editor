@@ -10,9 +10,9 @@ export const SKIP_MIN_TARGET = 48
 /** UI pixels. */
 export const SKIP_PADDING_X = 10
 export const SKIP_ICON_WIDTH = 10
-export const SKIP_ICON_GAP = 6
+const SKIP_ICON_GAP = 6
 /** Room between the control and the text box under it. */
-export const SKIP_GAP = 6
+const SKIP_GAP = 6
 
 export interface SkipLayout {
   readonly label: string

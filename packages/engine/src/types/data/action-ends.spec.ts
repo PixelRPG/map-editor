@@ -11,7 +11,6 @@ const either = (then: ActionData[], otherwise?: ActionData[]): ActionData => ({
   id: 'if',
   type: 'if',
   condition: { type: 'flag-is', flag: 'f', equals: true },
-  // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block, never a function.
   then,
   otherwise,
 })

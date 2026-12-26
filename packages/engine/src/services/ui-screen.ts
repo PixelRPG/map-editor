@@ -12,7 +12,7 @@ export const UI_RESOLUTIONS = {
 export type UiResolutionId = keyof typeof UI_RESOLUTIONS
 
 /** What a fixed picture measures when nobody chose, or chose something this build does not know. */
-export const DEFAULT_UI_RESOLUTION: UiResolutionId = '320x180'
+const DEFAULT_UI_RESOLUTION: UiResolutionId = '320x180'
 
 const ZOOMS: readonly unknown[] = ['dynamic', 'fixed'] satisfies UiScreen['zoom'][]
 

@@ -21,6 +21,7 @@ import { MapScene, type MapSceneOptions } from '../scenes/map.scene.ts'
 import type { AudioSettings } from '../services/audio-settings.ts'
 import { AudioService, type AudioPlayer, type PlaySoundOptions, soundUrlResolver } from '../services/audio-service.ts'
 import { clearColour } from '../services/clear-colour.ts'
+import { placementById } from '../services/map-lookup.ts'
 import { resolvePlayerCharacter } from '../services/player-character.ts'
 import { gameNamed, nameText, textLanguages } from '../types/data/index.ts'
 import { pauseRun } from '../services/run-pause.ts'
@@ -577,7 +578,7 @@ export class ProjectLoader {
       mapIds: projectData?.maps.map(({ id }) => id),
       findPlacement: (mapId, placementId) =>
         projectData?.maps.some(({ id }) => id === mapId)
-          ? this.resource?.maps.get(mapId)?.mapData?.objectPlacements?.find(({ id }) => id === placementId)
+          ? placementById(this.resource?.maps.get(mapId)?.mapData, placementId)
           : undefined,
       flags: projectData?.flags,
       items: projectData?.items,

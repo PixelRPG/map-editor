@@ -13,7 +13,7 @@ const TEXT = {
 } as const satisfies Record<string, LocalizedText>
 
 /** Answers of a page that lists entries and leads on: one answer is spent on "More…". */
-export const PAGED_ASK_PAGE_SIZE = ASK_MAX_OPTIONS - 1
+const PAGED_ASK_PAGE_SIZE = ASK_MAX_OPTIONS - 1
 
 export interface PagedAskSpec<E> {
   entries: readonly E[]

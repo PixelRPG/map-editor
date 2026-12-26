@@ -4,17 +4,9 @@
  * `placeObjectAt` / `removeObject`, the headless equivalents of a
  * pointer click, driven over D-Bus/MCP).
  *
- * All four used to repeat the same sequence inline —
- * assistant-paused → active scene → resolve layer → layer locked →
- * resolve tilemap → bounds — which meant a guard could silently drift
- * out of one path. Two did: the object placement bounds check was
- * added to `placeObjectAt` long after `paintTileAt` had it, and
- * `removeObject` never checked the layer lock at all, so a padlocked
- * layer protected its tiles but not its objects (and the deletion rode
- * the op-log to peers who had set that same padlock).
- *
- * The fix for the CLASS, not just the case: every gate a caller skips
- * is now a NAMED argument ({@link AssistantPauseGate}) rather than an
+ * The order is assistant-paused → active scene → resolve layer → layer
+ * locked → resolve tilemap → bounds. Every gate a caller skips
+ * is a NAMED argument ({@link AssistantPauseGate}) rather than an
  * omission — a gate you must opt out of by name cannot be forgotten by
  * accident, and `engine/edit-operations.spec.ts` enumerates
  * `EditOperations`' public methods so a fifth mutating entry point
@@ -146,11 +138,8 @@ export function resolveTileEditTarget<TTileMap extends TileGrid, TEditor>(
  * A scene's `TileMap`s are DERIVED from exactly those two fields
  * (`resource/tilemap-builder.ts` → `buildPlaneTileMaps` copies them
  * verbatim into every plane), so tilemap dimensions are a mirror, never
- * a second source of truth. Checking against the mirror is how the two
- * editor paths came to disagree: `TileEditorSystem.applyObjectStamp`
- * bounded against the tilemap while `EditOperations.placeObject`
- * bounded against `mapData`, and they only agreed by coincidence.
- * `bounds-derivation.spec.ts` fails if the derivation ever breaks.
+ * a second source of truth. `bounds-derivation.spec.ts` fails if the
+ * derivation ever breaks.
  *
  * A `null` bounds means "no parsed map data" and is treated as
  * unbounded — the pre-existing behaviour of the programmatic object
