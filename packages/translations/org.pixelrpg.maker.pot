@@ -144,9 +144,20 @@ msgid_plural "%d animations"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: things or people that were deleted; %d is always more than one.
+#, javascript-format
+msgid "%d are back"
+msgstr ""
+
 #, javascript-format
 msgid "%d brush"
 msgid_plural "%d brushes"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%d chosen"
+msgid_plural "%d chosen"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -323,6 +334,13 @@ msgstr[1] ""
 #, javascript-format
 msgid "%d of %d"
 msgstr ""
+
+#. Translators: %d of the chosen rows are not in the list because of a search.
+#, javascript-format
+msgid "%d of them not in this list"
+msgid_plural "%d of them not in this list"
+msgstr[0] ""
+msgstr[1] ""
 
 #. Translators: the number of stops that is out of reach comes after the number of all stops: "4 stops · 1 out of reach".
 #, javascript-format
@@ -1555,6 +1573,12 @@ msgstr ""
 msgid "Change “%1$s” by +%2$s"
 msgstr ""
 
+#, javascript-format
+msgid "Changed %d"
+msgid_plural "Changed %d"
+msgstr[0] ""
+msgstr[1] ""
+
 #. Translators: somebody else changed the text you just wrote; %s is what you wrote.
 #, javascript-format
 msgid "Changed meanwhile. You wrote: “%s”"
@@ -1696,6 +1720,10 @@ msgstr ""
 msgid "Choose a tile to move the chosen piece there."
 msgstr ""
 
+#. Translators: a button that chooses every row of the list.
+msgid "Choose all"
+msgstr ""
+
 msgid "Choose another set above."
 msgstr ""
 
@@ -1709,6 +1737,9 @@ msgid "Choose for each when it is done."
 msgstr ""
 
 msgid "Choose one from your computer."
+msgstr ""
+
+msgid "Choose several"
 msgstr ""
 
 msgid "Choose the pictures of an animation of your own"
@@ -2041,6 +2072,11 @@ msgstr ""
 msgid "Delete the selected thing"
 msgstr ""
 
+#. Translators: things or people chosen in a list; %d is always more than one.
+#, javascript-format
+msgid "Delete these %d?"
+msgstr ""
+
 msgid "Delete this brush"
 msgstr ""
 
@@ -2055,6 +2091,11 @@ msgstr ""
 
 #, javascript-format
 msgid "Delete “%s”?"
+msgstr ""
+
+#. Translators: things or people chosen in a list; %d is always more than one.
+#, javascript-format
+msgid "Deleted %d"
 msgstr ""
 
 msgid "Deleted characters"
@@ -2213,6 +2254,10 @@ msgstr ""
 
 #. The id of a project item, picked by name like `item.itemId`.
 msgid "Drops item"
+msgstr ""
+
+#, javascript-format
+msgid "Each of them can be brought back for %d days."
 msgstr ""
 
 msgid "Each on its own"
@@ -3967,6 +4012,17 @@ msgstr ""
 msgid "Nobody else is here yet."
 msgstr ""
 
+#. Translators: %s is a person on a map, with water or walls all around them.
+#, javascript-format
+msgid "Nobody gets to “%s”"
+msgstr ""
+
+#, javascript-format
+msgid "Nobody gets to “%s” and %d more"
+msgid_plural "Nobody gets to “%s” and %d more"
+msgstr[0] ""
+msgstr[1] ""
+
 #. Translators: about items of the game, like a letter or a key.
 #, javascript-format
 msgid "Nobody gives %d more item"
@@ -4232,6 +4288,11 @@ msgid "Now put “%s” somewhere"
 msgstr ""
 
 msgid "Now tap the map."
+msgstr ""
+
+#. Translators: %s is a list of numbers, how fast each of several people is.
+#, javascript-format
+msgid "Now they are different: %s"
 msgstr ""
 
 msgid "Now your hero can beat them."
@@ -5667,6 +5728,9 @@ msgstr ""
 msgid "Stop"
 msgstr ""
 
+msgid "Stop choosing"
+msgstr ""
+
 #, javascript-format
 msgid "Stop following %s"
 msgstr ""
@@ -6293,6 +6357,9 @@ msgstr ""
 msgid "There is already one called “%s”."
 msgstr ""
 
+msgid "There is no free tile beside them. Put them somewhere else, or paint a way there."
+msgstr ""
+
 msgid "There is no free tile next to this door for the hero to come out on."
 msgstr ""
 
@@ -6776,6 +6843,9 @@ msgid "Use another picture there first. Then you can delete this one."
 msgstr ""
 
 msgid "Use dark letters"
+msgstr ""
+
+msgid "Use for all"
 msgstr ""
 
 msgid "Use light letters"
@@ -7450,6 +7520,11 @@ msgstr ""
 msgid "You play this one."
 msgstr ""
 
+#. Translators: %s is the name of the figure one plays.
+#, javascript-format
+msgid "You play “%s”. Leave it out to delete the others."
+msgstr ""
+
 #, javascript-format
 msgid "You see gaps on %s."
 msgstr ""
@@ -7638,6 +7713,9 @@ msgstr ""
 msgid "again times loop"
 msgstr ""
 
+msgid "all the same"
+msgstr ""
+
 #. Translators: the top-left corner of a collider, in tile pixels.
 #, javascript-format
 msgid "at %d, %d"
@@ -7665,6 +7743,9 @@ msgid "credits win over finish"
 msgstr ""
 
 msgid "dark night light bright day fog cave evening weather"
+msgstr ""
+
+msgid "different"
 msgstr ""
 
 msgid "door travel teleport map room house cave"

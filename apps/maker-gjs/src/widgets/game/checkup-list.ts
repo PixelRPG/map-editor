@@ -289,6 +289,19 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: `${_('On the map “%s”.').replace('%s', () => fact.mapName)} ${how}`,
       }
     }
+    case 'out-of-reach': {
+      const { name, mapName, others } = fact
+      return {
+        title:
+          others === 0
+            ? // Translators: %s is a person on a map, with water or walls all around them.
+              _('Nobody gets to “%s”').replace('%s', () => name)
+            : ngettext('Nobody gets to “%s” and %d more', 'Nobody gets to “%s” and %d more', others)
+                .replace('%d', String(others))
+                .replace('%s', () => name),
+        subtitle: `${_('On the map “%s”.').replace('%s', () => mapName)} ${_('There is no free tile beside them. Put them somewhere else, or paint a way there.')}`,
+      }
+    }
     case 'seen-at-start': {
       const { name, mapName, others } = fact
       return {

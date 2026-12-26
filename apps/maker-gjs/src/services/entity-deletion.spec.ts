@@ -2,7 +2,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition } from '@pixelrpg/engine'
 
 import { DeletedParts } from './deleted-parts.ts'
-import { captureEntityDeletion, deletedEntityLabel, entityDeletionOffer } from './entity-deletion.ts'
+import { captureEntityDeletion, deletedEntityLabel, deletionOffer } from './entity-deletion.ts'
 import type { ProjectStore } from './project-store.ts'
 
 const entity = (id: string, name = id.toUpperCase()): EntityDefinition => ({
@@ -46,14 +46,14 @@ export default async () => {
         data,
         deleted: new DeletedParts(),
         findEntity: (id: string) => data.entityLibrary.find((e) => e.id === id) ?? null,
-        upsertEntity: (e: EntityDefinition) => data.entityLibrary.push(e) > 0,
+        upsertEntities: (all: EntityDefinition[]) => data.entityLibrary.push(...all) > 0,
         putOnMaps() {},
         entityIsBack: (id: string) => store.deleted.drop('entity', id),
         setPlayerActor: (id: string) => {
           data.playerActorId = id
         },
       } as unknown as ProjectStore
-      return { data, offer: entityDeletionOffer(store, 'cast', { entity: library[0], wasPlayer: true }, () => {}) }
+      return { data, offer: deletionOffer(store, 'cast', [{ entity: library[0], wasPlayer: true }], () => {}) }
     }
 
     await it('makes the character the hero again', async () => {

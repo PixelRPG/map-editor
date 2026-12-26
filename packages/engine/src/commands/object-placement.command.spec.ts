@@ -211,6 +211,68 @@ export default async () => {
       expect(fixture.placements()).toStrictEqual([named])
     })
 
+    await it('leaves what somebody changed since, forwards and backwards', async () => {
+      const at = (tileX: number, tileY: number) => makePlacement('p1', tileX, tileY)
+      const own = (placement: ObjectPlacement, more: object) => ({ ...placement, overrides: more }) as ObjectPlacement
+      const [say, wait] = [
+        { type: 'say', text: 'Hello' },
+        { type: 'wait', seconds: 1 },
+      ]
+      // Before, as one left it, as it is now, what the undo makes of it, and then the redo.
+      const cases: [string, ...ObjectPlacement[]][] = [
+        ['the place', at(0, 0), at(3, 3), at(5, 5), at(5, 5), at(5, 5)],
+        ['a place in the same row', at(0, 0), at(3, 0), at(3, 5), at(3, 5), at(3, 5)],
+        [
+          'the place, not the name',
+          own(at(0, 0), { name: 'A' }),
+          own(at(3, 3), { name: 'B' }),
+          own(at(5, 5), { name: 'B' }),
+          own(at(5, 5), { name: 'A' }),
+          own(at(5, 5), { name: 'B' }),
+        ],
+        [
+          'the first words of its own',
+          at(0, 0),
+          own(at(0, 0), { name: 'B' }),
+          own(at(0, 0), { name: 'B', components: [say] }),
+          own(at(0, 0), { components: [say] }),
+          own(at(0, 0), { name: 'B', components: [say] }),
+        ],
+        [
+          'the first part of its own',
+          at(0, 0),
+          own(at(0, 0), { components: [wait] }),
+          own(at(0, 0), { components: [wait, say] }),
+          own(at(0, 0), { components: [say] }),
+          own(at(0, 0), { components: [wait, say] }),
+        ],
+        [
+          'a part that somebody took away',
+          own(at(0, 0), { components: [say, wait] }),
+          own(at(0, 0), { components: [{ ...say, text: 'Bye' }, wait] }),
+          own(at(0, 0), { components: [wait] }),
+          own(at(0, 0), { components: [wait] }),
+          own(at(0, 0), { components: [wait] }),
+        ],
+      ]
+      for (const [what, replaced, placement, now, undone, redone] of cases) {
+        const fixture = makePlacementScene([structuredClone(now)])
+        const command = new PlaceObjectCommand({ placement, replaced })
+        command.revert(fixture.scene)
+        expect([what, 'undo', fixture.placements()]).toStrictEqual([what, 'undo', [undone]])
+        command.reapply(fixture.scene)
+        expect([what, 'redo', fixture.placements()]).toStrictEqual([what, 'redo', [redone]])
+      }
+    })
+
+    await it('takes a place as one, so that nothing ends where nobody put it', async () => {
+      const fixture = makePlacementScene([makePlacement('p1', 0, 5)])
+      new PlaceObjectCommand({ placement: makePlacement('p1', 3, 0), replaced: makePlacement('p1', 0, 0) }).apply(
+        fixture.scene,
+      )
+      expect(fixture.placements()).toStrictEqual([makePlacement('p1', 3, 0)])
+    })
+
     await it('has a step in one list only, which a friend changed while it went into an answer', async () => {
       const say = (text: string) => ({ id: 'say', type: 'show-text', text })
       const ask = (...actions: object[]) => ({
@@ -227,8 +289,9 @@ export default async () => {
       move.apply(fixture.scene)
       expect(fixture.placements()).toStrictEqual([moved])
       const there = makePlacementScene([holding(ask(say('Good day')))])
+      // Taken out of the answer it would be in both lists, as the friend changed it, so all stays.
       move.revert(there.scene)
-      expect(there.placements()).toStrictEqual([before])
+      expect(there.placements()).toStrictEqual([holding(ask(say('Good day')))])
     })
 
     await it('does not bring back a thing somebody deleted meanwhile', async () => {

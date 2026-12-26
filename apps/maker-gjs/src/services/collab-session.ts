@@ -14,6 +14,7 @@ import {
   type GameProjectResource,
   isAwarenessMessage,
   type LostEdit,
+  type Overruled,
   type MapCopy,
   type MapCreatePayload,
   mapDigest,
@@ -166,6 +167,7 @@ export class CollabSession implements CollabLinkOwner {
   isWritingOver: (() => boolean) | null = null
   onMapWrittenOver: ((mapId: string, command: Command) => void) | null = null
   onMapEditLost: ((lost: LostEdit) => void) | null = null
+  onMapOverruled: ((all: readonly Overruled[]) => void) | null = null
   lastGiver: LastGiver | null = null
 
   private readonly events = new TypedEmitter<CollabSessionEvents>()
@@ -647,6 +649,10 @@ export class CollabSession implements CollabLinkOwner {
 
   mapEditLost(lost: LostEdit): void {
     this.onMapEditLost?.(lost)
+  }
+
+  mapOverruled(all: readonly Overruled[]): void {
+    this.onMapOverruled?.(all)
   }
 
   /** What somebody says of themselves; the host passes it on, but nobody speaks for another person. */

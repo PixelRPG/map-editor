@@ -96,6 +96,7 @@ import { removeCreditWithUndo } from './credits-edit.ts'
 import { TextsPageModel } from './texts-page.model.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import type { RenameHost } from './same-name.ts'
+import { type UsagePlace, usageOwnerLookup } from './usage-owner.model.ts'
 import { walledIn } from './walled-in.ts'
 
 const REBUILD_AFTER_MS = 150
@@ -578,6 +579,12 @@ export class GameController {
     const users = { project: data, maps, characterIds: characters.map((c) => c.id) }
     const neverDone = tasksNeverDone(users)
     const walked = this._endWatch.look(resource.path, { project: data, maps: [...resource.maps.values()] })
+    const ownerOf = usageOwnerLookup(users)
+    const placedAt = (place: UsagePlace) => ({
+      mapId: place.mapId ?? '',
+      placementId: place.placementId ?? '',
+      name: ownerOf(place).ownerName,
+    })
     const flags = buildFlagRows(users)
     const items = buildItemRows(users)
     const routines = buildRoutineRows(users)
@@ -604,6 +611,7 @@ export class GameController {
         arrivalsInWalls: arrivalsInWalls(doors, resource.maps),
         noEnd: endFinding(walked.end, users),
         goneTooEarly: goneFinding(walked.gone, users),
+        outOfReach: walked.shutIn.map(placedAt),
         walledIn: walledIn(data, resource.maps.values()),
         characterIds: characters.map((c) => c.id),
         missingPictures: resource.missingPictures(),

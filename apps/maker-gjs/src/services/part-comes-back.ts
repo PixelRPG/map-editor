@@ -29,7 +29,7 @@ import {
   type PartOf,
 } from './deleted-parts.ts'
 import { ofItself } from './entity-copy.ts'
-import { restoreEntityDeletion } from './entity-deletion.ts'
+import { restoreDeletions } from './entity-deletion.ts'
 import type { PlacedThing } from './placed-things.ts'
 import { duplicateMapName } from './project-store-maps.ts'
 import { uniqueIdFrom } from './project-store-sprite-sets.ts'
@@ -73,6 +73,7 @@ type Store = Pick<
   | 'setPlayerActor'
   | 'takenThingIds'
   | 'tasks'
+  | 'upsertEntities'
   | 'upsertEntity'
   | 'upsertFlag'
   | 'upsertItem'
@@ -163,11 +164,11 @@ function putBack(store: Store, part: DeletedEntry, isFree: boolean): string | nu
 }
 
 function putEntityBack(store: Store, { entity, places, wasPlayer }: DeletedEntity, isFree: boolean): string | null {
-  if (isFree) return restoreEntityDeletion(store, 'game', { entity, wasPlayer, places }) ? entity.id : null
+  if (isFree) return restoreDeletions(store, 'game', [{ entity, wasPlayer, places }]) ? entity.id : null
   const id = uniqueIdFrom(entity.name, store.takenThingIds(), 'item', store.idMark())
   const moved = places.map(({ mapId, placement }): PlacedThing => ({ mapId, placement: { ...placement, defId: id } }))
   const own: EntityDefinition = { ...ofItself(entity, entity.id, id), id }
-  return restoreEntityDeletion(store, 'game', { entity: own, wasPlayer, places: moved }) ? id : null
+  return restoreDeletions(store, 'game', [{ entity: own, wasPlayer, places: moved }]) ? id : null
 }
 
 function putItemBack(store: Store, { item }: DeletedItem, isFree: boolean): string | null {

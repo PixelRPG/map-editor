@@ -49,7 +49,7 @@ export default async () => {
         map: { isOnMap: () => false, canvas: () => null, mapId: () => null, sheet: () => 'peek' },
         page: () => 'world',
         thing: () => 'world',
-        barsBelow: () => ({ tabs: false, mapBar: false, pageEndsThere: false }),
+        barsBelow: () => ({ tabs: false, mapBar: false, pageEndsThere: false, chosenBar: false }),
         isTextBoxOpen: () => false,
         peerName: () => 'Mia',
         thingsCalled: () => 0,
@@ -78,14 +78,16 @@ export default async () => {
     })
 
     await it('keeps both places above the bars of a phone', async () => {
-      const bars = { tabs: true, mapBar: false, pageEndsThere: false }
+      const bars = { tabs: true, mapBar: false, pageEndsThere: false, chosenBar: false }
       const { toasts, overlays } = setUp({ barsBelow: () => bars })
       const classes = () => [overlays.toast, overlays.kept].map((one) => one.has_css_class('above-tabs'))
       toasts.liftToasts()
       expect(classes()).toStrictEqual([true, true])
       bars.tabs = false
+      bars.chosenBar = true
       toasts.liftToasts()
       expect(classes()).toStrictEqual([false, false])
+      expect(overlays.kept.has_css_class('above-chosen')).toBe(true)
     })
 
     await it('goes off the tabs of a sheet that opens, and out of the way of the tap it asks for', async () => {

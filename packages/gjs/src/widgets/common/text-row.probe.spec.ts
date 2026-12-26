@@ -14,10 +14,11 @@ export default async () => {
     }
 
     await it('goes on in a second row, and only then takes room for it', async () => {
+      const isPencilInTheMiddle = true
       const line = 'Woof! Take my sword, the dragon waits.'
-      expect(probe.twoRows(line, 180)).toStrictEqual({ isInTwoRows: true, isHigher: true })
-      expect(probe.twoRows(line, 600)).toStrictEqual({ isInTwoRows: false, isHigher: false })
-      expect(probe.twoRows('Woof!', 180)).toStrictEqual({ isInTwoRows: false, isHigher: false })
+      expect(probe.twoRows(line, 180)).toStrictEqual({ isInTwoRows: true, isHigher: true, isPencilInTheMiddle })
+      expect(probe.twoRows(line, 600)).toStrictEqual({ isInTwoRows: false, isHigher: false, isPencilInTheMiddle })
+      expect(probe.twoRows('Woof!', 180)).toStrictEqual({ isInTwoRows: false, isHigher: false, isPencilInTheMiddle })
     })
   })
 }

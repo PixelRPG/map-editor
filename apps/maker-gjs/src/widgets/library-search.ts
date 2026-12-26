@@ -74,6 +74,7 @@ export class LibrarySearch {
   private _admits: (id: string) => boolean = () => true
   /** What is shown, the best first. */
   private _hits: readonly string[] = []
+  private _listed: readonly string[] = []
 
   constructor(private readonly _actions: LibrarySearchActions) {
     const signals = signalsOf(this.entry)
@@ -112,6 +113,11 @@ export class LibrarySearch {
     this._filter()
   }
 
+  /** What is shown, from top to bottom. */
+  get listed(): readonly string[] {
+    return this._listed
+  }
+
   private get _typed(): string {
     return this.entry.get_text().trim()
   }
@@ -137,10 +143,12 @@ export class LibrarySearch {
       group.show(ids)
       const isEmpty = group.entries.length === 0
       group.widget.set_visible(ids.length > 0 || (!typed && isEmpty && group.saysEmpty === true))
-      return { widget: group.widget, rank: ranks.get(ids[0]) ?? entries.length }
+      return { widget: group.widget, rank: ranks.get(ids[0]) ?? entries.length, ids }
     })
     // A heading goes with its best one, as in every other search.
-    this._putInOrder((typed ? shown.toSorted((a, b) => a.rank - b.rank) : shown).map(({ widget }) => widget))
+    const inOrder = typed ? shown.toSorted((a, b) => a.rank - b.rank) : shown
+    this._putInOrder(inOrder.map(({ widget }) => widget))
+    this._listed = inOrder.flatMap(({ ids }) => ids)
     this._actions.shown({ typed, isTyped: typed !== '', isNothing: entries.length > 0 && this._hits.length === 0 })
   }
 

@@ -49,6 +49,7 @@ import { offerRemovedPart, offerEditBack, type PartRemovalHost } from './part-re
 import { bringPack, type BroughtPack, packToBring, withoutBlankPictures } from './thing-pictures.ts'
 import { NEW_SWITCH, switchesIn, switchFlagOf, switchValue } from './openers.ts'
 import { pictureOptions } from './picture-options.ts'
+import { type ManyChangedHost, manyActions } from './many-at-once.ts'
 import type { ProjectStore } from './project-store.ts'
 import { itemChoices } from './project-store-entities.ts'
 import { searchedPictures } from './starter-names.ts'
@@ -103,7 +104,12 @@ export class ObjectsController {
   constructor(
     public readonly view: ObjectsView,
     private readonly store: ProjectStore,
-    private readonly host: EntityDeleteHost & NewThingHost & FightingHost & RenameHost & PartRemovalHost,
+    private readonly host: EntityDeleteHost &
+      ManyChangedHost &
+      NewThingHost &
+      FightingHost &
+      RenameHost &
+      PartRemovalHost,
   ) {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
     view.connect('object-create-requested', (_v: ObjectsView, templateId: string, answers: NewThingAnswers | null) =>
@@ -115,6 +121,7 @@ export class ObjectsController {
       this._setCastMember(id, isCast),
     )
     view.pictureForName = (name) => this._pictureForName(name)
+    view.several.actions = manyActions(store, host, 'objects', () => this.refresh())
     store.on('project-changed', () => this.refresh())
     store.on('languages-changed', () => this.refresh())
     store.on('items-changed', () => this.refresh())

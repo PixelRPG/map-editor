@@ -883,6 +883,32 @@ export default async () => {
       await rig.close()
     })
 
+    await it('tells the one whose move did not count, whoever moved the thing after them', async () => {
+      // Who is first in the host's order, and who comes after it: the host is 0.
+      for (const [first, later] of [
+        [0, 1],
+        [1, 2],
+        [2, 1],
+      ]) {
+        const rig = await atTheTable(2)
+        const all = everybody(rig)
+        const heard: string[] = []
+        for (const { name, session } of all) if (session) session.onMapOverruled = () => heard.push(name)
+        const holds = rig.guests.map((guest) => rig.hold('host', guest))
+        const move = (who: number, tileX: number) => all[who].change('room', 'counter', (now) => ({ ...now, tileX }))
+        move(first, 2)
+        await settle()
+        move(later, 3)
+        await settle()
+        for (const release of holds) release()
+        await settle()
+        expect([first, later, heard]).toStrictEqual([first, later, [all[first].name]])
+        const places = all.map((side) => side.map('room').objectPlacements?.find(({ id }) => id === 'counter')?.tileX)
+        expect(places).toStrictEqual(always(3, 3))
+        await rig.close()
+      }
+    })
+
     await it('puts maps made in the same moment beside each other, in one place for everybody', async () => {
       // Who makes one: the host is 0. The other order is the one in which they reach the host.
       for (const makers of [

@@ -156,6 +156,7 @@ import gameRoutinesModelSuite from './services/game-routines.model.spec.js'
 import languagesEditSuite from './services/languages-edit.spec.js'
 import entityCopySuite from './services/entity-copy.spec.js'
 import entityDeletionSuite from './services/entity-deletion.spec.js'
+import chosenSuite from './services/chosen.spec.js'
 import figuresSuite from './services/figures.spec.js'
 import entityTemplatesSuite from './services/entity-templates.spec.js'
 import behaviourChoiceSuite from './services/behaviour-choice.spec.js'
@@ -231,6 +232,7 @@ import walledInSuite from './services/walled-in.spec.js'
 import canBeFinishedSuite from './services/reach/can-be-finished.spec.js'
 import endFindingSuite from './services/reach/end-finding.spec.js'
 import goneTooEarlySuite from './services/reach/gone-too-early.spec.js'
+import outOfReachSuite from './services/reach/out-of-reach.spec.js'
 import endWatchSuite from './services/reach/end-watch.gjs.spec.js'
 import broughtSystemsSuite from './services/brought-systems.spec.js'
 import gateKeyReminderSuite from './services/gate-key-reminder.spec.js'
@@ -376,6 +378,7 @@ const PARTS = {
     engineStateSyncSuite,
     entityCopySuite,
     entityDeletionSuite,
+    chosenSuite,
     figuresSuite,
     entityTemplatesSuite,
     behaviourChoiceSuite,
@@ -478,6 +481,7 @@ const PARTS = {
     canBeFinishedSuite,
     endFindingSuite,
     goneTooEarlySuite,
+    outOfReachSuite,
     endWatchSuite,
     broughtSystemsSuite,
     removedPartsSuite,

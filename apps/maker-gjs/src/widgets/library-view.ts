@@ -13,6 +13,7 @@ import {
 import { markersIn, type PlaceMarkers } from '../services/peer-places.ts'
 import { CastDetailPane } from './cast/cast-detail-pane.ts'
 import { CastView } from './cast-view.ts'
+import type { ChooseSeveral } from './choose-several.ts'
 import { CoveringPageButtons } from './covering-page-buttons.ts'
 import Template from './library-view.blp'
 import type { OnMapsGroup } from './find/on-maps-group.ts'
@@ -88,6 +89,7 @@ export class LibraryView extends ResponsiveEditorView {
   declare _detail_end: Gtk.Stack
   declare _detail_page: Adw.NavigationPage
   declare _pages: Adw.ViewStack
+  declare _new_stack: Gtk.Stack
   declare _graphics_page: Adw.ViewStackPage
   declare _hidden_banner: Adw.Banner
   declare _cast_view: CastView
@@ -131,6 +133,7 @@ export class LibraryView extends ResponsiveEditorView {
           'detail_end',
           'detail_page',
           'pages',
+          'new_stack',
           'graphics_page',
           'hidden_banner',
           'cast_view',
@@ -194,6 +197,11 @@ export class LibraryView extends ResponsiveEditorView {
     this._tiles_view.connect('detail-requested', () => this._showDetail())
     this._tiles_view.connect('detail-gone', () => this._leaveDetail('graphics'))
     this._tiles_view.connect('detail-title', (_v: TilesView, title: string) => this._setTitle('graphics', title))
+
+    const { choosingBars: bars } = this
+    for (const bar of bars) {
+      bar.connect('notify::visible', () => this._new_stack.set_visible(!bars.some(({ isOn }) => isOn)))
+    }
 
     // Presence: any gallery's selection can move the Library's place,
     // even an invisible one — the chip can flip back to it without a
@@ -433,6 +441,11 @@ export class LibraryView extends ResponsiveEditorView {
     if (!this.hasPushedPage()) return false
     this._split.set_show_content(false)
     return true
+  }
+
+  /** The bars that stand below a list while somebody chooses several of its rows. */
+  get choosingBars(): readonly ChooseSeveral[] {
+    return [this._cast_view.several, this._objects_view.several]
   }
 
   /** What says that the detail was pushed or left, by `show-content` and `collapsed`. */

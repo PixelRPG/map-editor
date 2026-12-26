@@ -27,6 +27,7 @@ import type { ObjectsView } from './objects-view.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import { offerEarlierDays, presentEarlierDays } from './earlier-days-dialog.ts'
 import { notMendedWords, notReturnedWords, presentDeleted, tellWhatIsMissing } from './deleted-parts-dialog.ts'
+import { presentSpeedOfMany } from './speed-of-many.ts'
 import { PreferencesDialog } from './preferences-dialog.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 
@@ -181,6 +182,15 @@ async function seeLibrary(
       navigation.set_show_content(false)
     }
   }
+  for (const { chip, list, id } of [
+    { chip: 'characters', list: castView, id: 'npc-forest-child' },
+    { chip: 'things', list: objectsView, id: 'sign' },
+  ]) {
+    act('library-chip', chip)
+    list.activate_action('several.begin', GLib.Variant.new_string(id))
+    await see(`${chip}, some chosen`)
+    list.several.end()
+  }
   castView.setCharacters([], new Map(), false, true)
   objectsView.setObjects([], false, true)
   for (const chip of ['characters', 'things']) {
@@ -327,6 +337,7 @@ export async function seeDialogs(see: Look, size?: Size, twice = false): Promise
   await open('animation', () => act('new-animation', ''))
   await open('look of a person', () => act('new-spriteset'))
   act('library-chip', 'things')
+  await open('speed of several', () => presentSpeedOfMany(window, [2, 4], () => {}))
   await open('new thing', () => act('new-thing'))
   for (const template of offeredTemplates()) {
     await open(`new ${template.id}`, () => parts._library_view.objectsView.presentNewThing(template))

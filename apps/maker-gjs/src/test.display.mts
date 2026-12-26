@@ -44,6 +44,7 @@ import longNameProbeSuite from './widgets/cast/long-name.probe.spec.js'
 import rosterTapProbeSuite from './widgets/cast/roster-tap.probe.spec.js'
 import largePictureProbeSuite from './widgets/large-picture.probe.spec.js'
 import partRemovalSuite from './services/part-removal.gjs.spec.js'
+import manyAtOnceSuite from './services/many-at-once.gjs.spec.js'
 import choicesFollowSuite from './services/choices-follow.gjs.spec.js'
 import coverKeySuite from './widgets/game/cover-key.gjs.spec.js'
 import gameViewProbeSuite from './widgets/game-view.probe.spec.js'
@@ -89,6 +90,7 @@ import keyboardPlaceProbeSuite from './widgets/keyboard-place.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
 import libraryPagesProbeSuite from './widgets/library-pages.probe.spec.js'
 import listHeadProbeSuite from './widgets/list-head.probe.spec.js'
+import chooseSeveralProbeSuite from './widgets/choose-several.probe.spec.js'
 import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 
 // Each part is a process of its own on a screen of its own
@@ -111,6 +113,7 @@ const PARTS = {
     applicationWindowProbeSuite,
     libraryPagesProbeSuite,
     listHeadProbeSuite,
+    chooseSeveralProbeSuite,
     findDialogProbeSuite,
     scrollToTopProbeSuite,
     windowShortcutsProbeSuite,
@@ -155,6 +158,7 @@ const PARTS = {
     drawingsCrossSuite,
     arrivalFlowSuite,
     partRemovalSuite,
+    manyAtOnceSuite,
     choicesFollowSuite,
     allGamesSuite,
     gameShelfSuite,

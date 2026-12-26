@@ -219,6 +219,9 @@ export default async () => {
     await it('shows who came back after the Undo, or says so on another page', async () => {
       expect(probe.backAgain('library')).toStrictEqual({ shown: ['person'], said: [] })
       expect(probe.backAgain('world')).toStrictEqual({ shown: [], said: ['“Mia” is back'] })
+      // Of two none is the one somebody was at.
+      expect(probe.backAgain('library', 2)).toStrictEqual({ shown: [], said: [] })
+      expect(probe.backAgain('world', 2)).toStrictEqual({ shown: [], said: ['2 are back'] })
     })
 
     await it('goes to Paint when a tile is picked, from any tool that does not paint one', async () => {

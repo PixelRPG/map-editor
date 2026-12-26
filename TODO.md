@@ -9,6 +9,7 @@ Conventions:
 
 ## Editor / tooling
 
+- **Several at once cannot get the same way to behave** — "Choose several" has picture, speed and delete (`many-at-once.ts`); how people behave is many parts, not one value, and needs a picker of its own first. *owner: maker*
 - **A new picture for one thing on a map leaves its item as it was** — in the Library the item follows (`itemLikeThing`); on the map the picture is an override with its own Undo, and an item changed along with it would not go back. *owner: maker*
 - **A flag that was already left behind keeps its old name** — a task's flag follows the title only while it still carries the title before this change (`hasItsOwnName`, `tasks-edit.ts`). One that fell behind earlier looks the same as a name somebody typed, so it stays until it is renamed under Game › What it remembers. A name typed exactly as "<title>: done" counts as automatic. *owner: maker*
 - **Trees laid before "one walks behind a tree" stay flat** — a map keeps the tiles it has, and a game keeps its own copy of the starter's sheet, whose pictures say nothing about what is above the hero. *Library › Graphics* moves the line of each picture by hand; what is laid already has to be painted again. An offer to do both for a whole game ("Walk behind all trees", one Undo) would need to know which tiles somebody put there on purpose. *owner: human decides, then engine + maker*
@@ -65,6 +66,7 @@ Conventions:
 - **Choose another file for a picture that did not load**: the toast and the Checkup offer "Try again" only. Replacing the file needs a decision for a picture with another grid, and for the copies the other people in a session hold.
 - **Two people on one tile look like one** — the Thing tool and "Move" put a thing down wherever somebody taps (`placeThing` in `systems/tile-tools.ts`, `Engine.movePlacement`), also on somebody who stands there already; the second hides the first. A person on a rug or an item on a table is wanted, so it needs a rule for what may share a tile (both walk, both block?) and an answer to the tap: say it with an Undo, or take the tile beside. *owner: human decides, then engine + maker*
 - **A tap past somebody solid in a doorway or a corridor ends in front of them** — the hero looks for another way after a quarter of a second, finds none and stops, also where they would be out of the way a moment later; the next tap goes through. In the open they go round after one side step. Goes with the question who may block a way at all. *owner: human decides, then engine*
+- **Typing after a click beside a line sets off the keys of the tools**: on the map a letter then takes a tool, and one rubbed out a tile without a word. It needs a rule for when a letter is meant for a field. *found by the eleventh play test*
 
 ## Engine / runtime
 
