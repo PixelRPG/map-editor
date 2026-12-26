@@ -170,6 +170,7 @@ import { SessionCoordinator } from '../services/session-coordinator.ts'
 import { type SessionSnapshot, toSessionSnapshot } from '../services/session-snapshot.ts'
 import { APP_FILES } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
+import { GameNameQuestion } from '../services/game-name-question.ts'
 import { NameAsker } from '../services/name-asker.ts'
 import { TestRun } from '../services/test-run.ts'
 import { type PieceEdit, TilesController } from '../services/tiles-controller.ts'
@@ -192,6 +193,7 @@ import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
 import type { WelcomeView } from './welcome-view.ts'
+import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
 import { cutCheck } from '../services/map-size.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
@@ -814,6 +816,18 @@ export class ApplicationWindow
     this._arrivals.start(asker)
   }
 
+  /** Asks about a door as soon as it stands on the map, also about one that came with a piece. */
+  private readonly _newDoor = new NewDoorQuestion({
+    library: () => this._projectStore.data?.entityLibrary ?? [],
+    placementNow: (placementId) => this._scene_editor_view.placementNow(placementId),
+    show: (placementId) => {
+      const question = _('Where does this door lead?')
+      const toast = this._offer(question, _('Choose…'), () => this._askWhereDoorGoes(placementId))
+      toast.set_timeout(10)
+      return toast
+    },
+  })
+
   private _knownThing(placement: ObjectPlacement): KnownThing {
     const definition = resolvePlacementDefinition(placement, this._projectStore.data?.entityLibrary ?? [])
     const mapId = readDoorTeleport(definition?.components)?.targetMapId
@@ -939,6 +953,7 @@ export class ApplicationWindow
     // nowhere else.
     setAssistantPaused: (paused) => this._actions?.assistantPaused.change_state(GLib.Variant.new_boolean(paused)),
     askName: () => this._nameAsker.ask(this, this._collabIdentity),
+    gameShared: () => this._gameName.shared(),
     getIdentity: () => this._collabIdentity,
   })
   private readonly _missingPictures = new MissingPictures({
@@ -1139,7 +1154,7 @@ export class ApplicationWindow
     super({ application })
     quitOverDialogs(this, () => application.activate_action('quit', null))
     this._projectStore.setAudioSettings(this._playerOptions)
-    this._scene_editor_view.playLocale = () => this._playLocale()
+    this._scene_editor_view.memoryWriter.playLocale = () => this._playLocale()
     this._installActions()
     this._attachShellSwitchers()
     this._shareSidebarState()
@@ -1244,6 +1259,7 @@ export class ApplicationWindow
       arrivalPicked: (request) => this._arrivals.arrivalPicked(request),
       setLayerFlag: (layerId, flag, value) => this._scene_editor_view.setLayerFlag(layerId, flag, value),
       refreshLayers: () => this._refreshLayers(),
+      endingReached: () => this._gameName.endReached(),
       friendsWorkKept: (work) => this._scene_editor_view.sayKept(this._keptText(work)),
       activeZoneChanged: () => this._scene_editor_view.refreshZones(),
       mapEdited: (mapId) => {
@@ -1256,6 +1272,7 @@ export class ApplicationWindow
       commandDone: (mapId, command, origin) => {
         this._firstSteps.commandDone(mapId, command, origin)
         waterHint.commandDone(mapId, command, origin)
+        this._newDoor.commandDone(command, origin)
       },
       thingSetOff: (placementId) => this._firstSteps.thingSetOff(placementId),
       thingTouched: (placementId, byPeer) => this._scene_editor_view.thingTouched(placementId, byPeer),
@@ -1266,6 +1283,7 @@ export class ApplicationWindow
         this._refreshFirstSteps()
         this._projectStore.thingsChanged()
         this._remindOfKey()
+        this._newDoor.thingsChanged()
         this._somethingChanged()
       },
       // Only a run can switch maps behind the window's back; outside one
@@ -1366,19 +1384,20 @@ export class ApplicationWindow
   }
 
   private _wireStoreEvents(): void {
-    this._scene_editor_view.setLiveState(this._liveState)
+    this._scene_editor_view.memoryWriter.setLiveState(this._liveState)
     // A friend's rename; one made here comes in through `gameRenamed`.
     this._projectStore.on('project-meta-changed', () => this.gameRenamed())
-    this._scene_editor_view.flagWriter = (flag, value, thing) =>
+    this._scene_editor_view.memoryWriter.flagWriter = (flag, value, thing) =>
       void this._engineCtl.engine?.setFlag(flag, value, thing ?? undefined)
-    this._scene_editor_view.bagWriter = (playerId, itemId, qty) =>
+    this._scene_editor_view.memoryWriter.bagWriter = (playerId, itemId, qty) =>
       this._engineCtl.engine?.setBagItem(playerId, itemId, qty)
-    this._scene_editor_view.goldWriter = (playerId, amount) => this._engineCtl.engine?.setGold(playerId, amount)
-    this._scene_editor_view.equipWriter = (playerId, slot, itemId) =>
+    this._scene_editor_view.memoryWriter.goldWriter = (playerId, amount) =>
+      this._engineCtl.engine?.setGold(playerId, amount)
+    this._scene_editor_view.memoryWriter.equipWriter = (playerId, slot, itemId) =>
       this._engineCtl.engine?.setEquipped(playerId, slot, itemId)
-    this._scene_editor_view.saveWriter = (slotId) => this._engineCtl.engine?.requestSave(slotId)
-    this._scene_editor_view.saveLoader = (slotId) => void this._loadRun(slotId)
-    this._scene_editor_view.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
+    this._scene_editor_view.memoryWriter.saveWriter = (slotId) => this._engineCtl.engine?.requestSave(slotId)
+    this._scene_editor_view.memoryWriter.saveLoader = (slotId) => void this._loadRun(slotId)
+    this._scene_editor_view.memoryWriter.probeSwitch = (on) => this._engineCtl.engine?.setFrameProbe(on) ?? null
     this._scene_editor_view.flagCreator = (name, kind, scope) => this._projectStore.createFlag(name, kind, scope)
     this._projectStore.onFlagCreated = (flag) => this._showToast(_('Added flag “%s”').replace('%s', flag.name))
     this._projectStore.on('map-music-changed', ({ mapId }) => {
@@ -1693,8 +1712,16 @@ export class ApplicationWindow
 
   private _chooseMapMood(mapId: string, mood: MapMood | null): void {
     const made = chooseMapMood(this._projectStore, mapId, mood)
-    if (made?.turnedOn) this.reportSystemTurnedOn(_('Mood'), made.offer)
-    else if (made) this._showUndoToast(_('Mood changed'), made.offer)
+    if (!made) return
+    // The map one builds on stays bright, and nothing on it says why.
+    if (mood && mood !== 'clear') {
+      // Translators: %s is a mood of a map, such as "Cave".
+      const words = _('You see “%s” when you play. Here it stays bright.')
+      this._showUndoToast(
+        words.replace('%s', () => moodName(mood)),
+        made.offer,
+      )
+    } else this._showUndoToast(_('Mood changed'), made.offer)
   }
 
   /** `win.map-size`: the open map in the editor, the chosen one on World. */
@@ -2431,6 +2458,7 @@ export class ApplicationWindow
           // First, so that the way back knows the page.
           this._playFromStart.runEnded()
           this._runReturn.ended()
+          this._gameName.runEnded()
         }
         this._broadcastPlace()
       },
@@ -2501,7 +2529,10 @@ export class ApplicationWindow
       hasProject,
       showToast,
       showThings: () => this._showLibrary('things'),
-      presentNewThing: () => library.objectsView.presentNewThing(),
+      presentNewThing: () => {
+        this._prepareView('library')
+        library.objectsView.presentNewThing(undefined, () => this._showLibrary('things'))
+      },
       createFromTemplate: (templateId) => this._objectsCtl?.createFromTemplate(templateId),
       focusObject: (id) => library.objectsView.focusObject(id),
       toggleCastMember: (id) => this._objectsCtl?.toggleCastMember(id),
@@ -3651,6 +3682,20 @@ export class ApplicationWindow
   /** Held while the in-game text box is open, flushed on `dialogue-closed`, dropped when the run stops. */
   private readonly _runToasts = new RunToastQueue((message) => this._showToast(message))
   private readonly _nameAsker = new NameAsker()
+  private readonly _gameName = new GameNameQuestion({
+    // Read late: the constructor sets `_coachMarks` after this.
+    isSeen: (id) => this._coachMarks.isSeen(id),
+    markSeen: (id) => this._coachMarks.markSeen(id),
+    game: () => {
+      const data = this._projectStore.data
+      return data ? { id: data.id, name: data.name } : null
+    },
+    newName: () => _('New game'),
+    offer: () => {
+      const toast = this._offer(_('Your game has no name of its own yet.'), _('Name it…'), () => void this._nameGame())
+      toast.set_timeout(10)
+    },
+  })
   private readonly _testRun = new TestRun(() => this._engineCtl.engine)
 
   private _showRunToast(message: string, show?: (message: string) => Adw.Toast): void {
@@ -3703,6 +3748,18 @@ export class ApplicationWindow
     })
     this._addToast(toast)
     return toast
+  }
+
+  private async _nameGame(): Promise<void> {
+    const store = this._projectStore
+    const { data } = store
+    if (!data) return
+    const heading = _('What is your game called?')
+    const name = await promptRename(this, { heading, current: data.name, confirmLabel: _('Name it') })
+    if (name && store.data === data && store.renameProject(name)) {
+      this.gameRenamed()
+      this._gameCtl?.refresh()
+    }
   }
 
   /** {@link RenameHost} — for a player it is one thing, so its other names are offered the new one. */

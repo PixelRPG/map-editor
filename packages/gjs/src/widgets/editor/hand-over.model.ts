@@ -30,7 +30,7 @@ export function isHandedOver(block: IfAction, items: readonly ItemChoice[]): boo
 }
 
 /**
- * `block` with or without the step that takes the item: an ordinary "Take item"
+ * `block` with or without the step that takes the item: an ordinary "Your hero gives an item away"
  * in "Then", so no data is new. It comes first, since a list may end early.
  */
 export function withHandOver(block: IfAction, items: readonly ItemChoice[], on: boolean, newId: string): IfAction {

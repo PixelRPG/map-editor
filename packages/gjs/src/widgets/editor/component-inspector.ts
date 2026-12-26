@@ -58,6 +58,7 @@ import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetRes
 import { DrawingSizeRow, type PictureSizes } from '../cast/drawing-size-row.ts'
 import { calmNumberRow, followNumber } from '../common/number-row.ts'
 import { ProjectField } from '../common/project-field.ts'
+import { wholeChoices } from '../common/whole-choices.ts'
 import { rememberFocus } from './keep-focus.ts'
 
 /** What an action wants to be shown on a map. */
@@ -648,7 +649,7 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     const model = Gtk.StringList.new(options.map((o) => o.label))
     // The choice stands under the title and wraps: beside it, a long one is cut.
     // `useSubtitle` before the model: the other way round the first choice is not shown.
-    const row = new Adw.ComboRow({ title: label, useSubtitle: true, model })
+    const row = wholeChoices(new Adw.ComboRow({ title: label, useSubtitle: true, model }))
     signalsOf(row).connect(row, 'notify::selected', onEdit)
     this._appendRow(row)
     return {

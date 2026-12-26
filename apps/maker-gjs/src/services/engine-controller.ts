@@ -146,6 +146,8 @@ export interface EngineControllerEvents {
   'placements-changed': EngineEventMap[EngineEvent.PLACEMENTS_CHANGED]
   /** An undo that was over turned out to have left a friend's work as it is. */
   'friends-work-kept': EngineEventMap[EngineEvent.FRIENDS_WORK_KEPT]
+  /** The story of a test run came to its end. */
+  'ending-reached': EngineEventMap[EngineEvent.ENDING_REACHED]
   /**
    * A command changed the map: a stroke, a placed thing, a layer — done,
    * undone or redone here, or applied for a peer. Fired after the change
@@ -715,6 +717,9 @@ export class EngineController {
         }),
         engine.events.on(EngineEvent.FRIENDS_WORK_KEPT, (payload) => {
           this._events.emit('friends-work-kept', payload)
+        }),
+        engine.events.on(EngineEvent.ENDING_REACHED, (payload) => {
+          this._events.emit('ending-reached', payload)
         }),
       )
       return true

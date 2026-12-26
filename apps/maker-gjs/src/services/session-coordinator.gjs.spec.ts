@@ -31,6 +31,7 @@ function person({ named = true } = {}) {
     getEngine: () => null,
     isEngineComing: () => false,
     askName: async () => named,
+    gameShared: () => {},
     getIdentity: () => ({ setPeerId() {}, connect() {}, displayName: 'Tom', colour: '#3584e4' }),
     showToast: (message: string) => {
       seen.push(`+ ${message}`)

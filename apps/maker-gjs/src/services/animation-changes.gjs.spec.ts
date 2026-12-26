@@ -45,6 +45,7 @@ function open(...animations: CharacterAnimation[]) {
     confirmEntityDelete() {},
     reportEntityDeleted() {},
     reportRenamed() {},
+    reportPictureFailed() {},
     reportAnimationChange(change, id, undo) {
       named.push(`${change} ${id}`)
       offer = undo

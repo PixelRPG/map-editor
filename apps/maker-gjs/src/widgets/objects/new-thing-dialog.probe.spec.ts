@@ -40,6 +40,10 @@ export default async () => {
       ])
     })
 
+    await it('says which item it will be as soon as its name is one the game has', async () => {
+      expect(probe.itemRowSays(['Zorp', 'net ', 'Nets'])).toStrictEqual(['A new one', 'Net', 'A new one'])
+    })
+
     await it('makes a weapon with a name, a picture to come and a strength', async () => {
       expect(probe.newWeapon()).toStrictEqual({
         rows: ['Name', 'Picture', 'Stronger attacks'],
