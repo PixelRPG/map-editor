@@ -119,6 +119,17 @@ export default async () => {
       page.close()
     })
 
+    await it('finds a door by where it leads now, below what is called so', async () => {
+      const page = probe.openManyThings(12, 'Cave lamp')
+      page.lead('Chest 4', 'Village', 'Cave')
+      page.look('cave')
+      expect(page.listed()).toStrictEqual(['Cave lamp', 'Chest 4'])
+      page.lead('Chest 9', 'Cave')
+      page.look('cav')
+      expect(page.listed()).toStrictEqual(['Cave lamp', 'Chest 9'])
+      page.close()
+    })
+
     await it('has the same search over the people, whatever kind of them is listed', async () => {
       const few = probe.openManyPeople(6)
       expect([few.hasSearch(), few.hasFilter()]).toStrictEqual([false, false])

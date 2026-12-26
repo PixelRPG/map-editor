@@ -1,10 +1,18 @@
 import Gtk from '@girs/gtk-4.0'
 import { type CardGallery, findAmong, SEARCHABLE_FROM, searchField, signalsOf } from '@pixelrpg/gjs'
 
+/** What the search knows of one entry. */
+interface SearchedEntry {
+  readonly id: string
+  readonly name: string
+  /** What finds it below everything that is called so: where a door leads. Asked anew, as it changes on the maps. */
+  readonly also?: () => string
+}
+
 /** What is under one heading of a page of the Library, which goes when none of it is left. */
 export interface FoundGroup {
   readonly widget: Gtk.Widget
-  readonly entries: readonly { readonly id: string; readonly name: string }[]
+  readonly entries: readonly SearchedEntry[]
   /** Whether it says itself that there is nothing in it; else it goes. */
   readonly saysEmpty?: boolean
   /** Show these of them, in this order. */
@@ -14,9 +22,7 @@ export interface FoundGroup {
 }
 
 /** One entry of a list, by its row. */
-export interface NamedRow {
-  readonly id: string
-  readonly name: string
+export interface NamedRow extends SearchedEntry {
   readonly row: Gtk.ListBoxRow
 }
 
@@ -118,7 +124,7 @@ export class LibrarySearch {
     const typed = this._typed
     const { _entries: entries } = this
     const found = this._find(typed).map((i) => entries[i].id)
-    this._hits = typed ? found : found.filter(this._admits)
+    this._hits = typed ? [...new Set([...found, ...this._alsoFound(typed)])] : found.filter(this._admits)
     const ranks = new Map(this._hits.map((id, i) => [id, i]))
     const shown = this._groups.map((group) => {
       const own = new Set(group.entries.map(({ id }) => id))
@@ -131,6 +137,11 @@ export class LibrarySearch {
     // A heading goes with its best one, as in every other search.
     this._putInOrder((typed ? shown.toSorted((a, b) => a.rank - b.rank) : shown).map(({ widget }) => widget))
     this._actions.shown({ isTyped: typed !== '', isNothing: entries.length > 0 && this._hits.length === 0 })
+  }
+
+  private _alsoFound(typed: string): string[] {
+    const others = this._entries.flatMap(({ id, also }) => (also ? [{ id, text: also() }] : []))
+    return findAmong(others.map(({ text }) => text))(typed).map((i) => others[i].id)
   }
 
   private _putInOrder(widgets: readonly Gtk.Widget[]): void {

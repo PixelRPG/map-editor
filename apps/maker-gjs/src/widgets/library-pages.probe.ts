@@ -147,6 +147,11 @@ export function openManyThings(count: number, ...more: string[]) {
     /** A friend changes something. */
     again: () => view.setObjects([...things], true),
     show: (id: string) => view.focusObject(id),
+    /** The thing `id` is a door to `maps` now. */
+    lead(id: string, ...maps: string[]) {
+      view.marksOf = () => new Map([[id, { leadsTo: maps }]])
+      view.refreshMarks()
+    },
   }
 }
 

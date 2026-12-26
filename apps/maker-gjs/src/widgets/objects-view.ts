@@ -395,7 +395,7 @@ export class ObjectsView extends Adw.Bin {
         this._rowMenu().attach(row, obj.id, () => this._open(obj.id))
         this._peerDots.set(obj.id, peerDots)
         this._rows.set(obj.id, row)
-        return { id: obj.id, name: obj.name || obj.id, row }
+        return { id: obj.id, name: obj.name || obj.id, also: () => this._leads.get(obj.id) ?? '', row }
       })
       // Not above: what a row calls would hold the group, and the group its rows, for ever.
       for (const { row } of rows) widget.add(row)
@@ -413,9 +413,13 @@ export class ObjectsView extends Adw.Bin {
   /** What tells the things apart; set once by the window. */
   marksOf: ((things: readonly EntityDefinition[]) => ReadonlyMap<string, ThingMark>) | null = null
 
+  /** By id, the names of the maps a door leads to. */
+  private _leads: ReadonlyMap<string, string> = new Map()
+
   /** Something was put on a map, or leads somewhere else: only the second lines change. */
   refreshMarks(): void {
     const marks = this.marksOf?.(this._objects) ?? new Map<string, ThingMark>()
+    this._leads = new Map([...marks].map(([id, { leadsTo }]) => [id, leadsTo.join(' ')]))
     for (const [id, row] of this._rows) {
       const mark = marks.get(id)
       row.set_subtitle(mark ? markText(mark) : '')
