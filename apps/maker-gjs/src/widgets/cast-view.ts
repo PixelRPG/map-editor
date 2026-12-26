@@ -13,14 +13,13 @@ import {
   type ActionPlace,
   type ComponentRefOptions,
   type GdkSpriteSetResource,
-  type NewCharacterDraft,
   type PeerMarker,
   SignalScope,
   discard,
   type NewPicture,
   type SpriteSetChoice,
-  type SpriteSetImportResult,
   finishTyping,
+  FRIENDS,
   sayIfGone,
   scrollIntoView,
 } from '@pixelrpg/gjs'
@@ -36,11 +35,8 @@ import {
   type RoleFilter,
   shouldShowRoleFilter,
 } from '../services/cast-view-model.ts'
-import {
-  type NewCharacterActions,
-  presentAnimationDialog,
-  presentNewCharacterDialog as presentNewCharacter,
-} from './cast/cast-dialogs.ts'
+import { type NewFigureActions, presentAnimationDialog, presentNewFigure } from './cast/cast-dialogs.ts'
+import type { NewFigureAnswers } from './cast/new-figure-dialog.ts'
 import type { CastDetailActions, CastDetailPane } from './cast/cast-detail-pane.ts'
 import { wireRoleFilter, wireRosterSelection } from './cast/cast-view.wiring.ts'
 import { CastRosterRow } from './cast/roster-row.ts'
@@ -130,8 +126,8 @@ export class CastView extends Adw.Bin {
   private _onChangeSheetRequested: ((charId: string, sheetId: string) => void) | null = null
   private _onDeleteCharacterRequested: ((charId: string) => void) | null = null
   private _onListSpriteSets: (() => SpriteSetChoice[]) | null = null
-  private _onCreateCharacter: ((draft: NewCharacterDraft) => void) | null = null
-  private _onImportSpriteSet: ((result: SpriteSetImportResult) => Promise<SpriteSetChoice | null>) | null = null
+  private _onCreateFigure: ((answers: NewFigureAnswers) => void) | null = null
+  private _onListNames: (() => string[]) | null = null
   private _onLoadSpriteSetPreview: ((id: string) => Promise<GdkSpriteSetResource | null>) | null = null
   // Sheet-owned animation mutators — the matrix authors the character's
   // appearance animations directly in the Cast detail now (moved here
@@ -270,7 +266,7 @@ export class CastView extends Adw.Bin {
   }
 
   presentNewCharacterDialog(): void {
-    presentNewCharacter(this, this._newCharacterActions())
+    presentNewFigure(this, this._newFigureActions())
   }
 
   /** Select a character AND reveal its detail (creation landing + tooling drill-in), with its row in sight. */
@@ -322,8 +318,8 @@ export class CastView extends Adw.Bin {
     changeSheet: (charId: string, sheetId: string) => void
     deleteCharacter: (charId: string) => void
     listSpriteSets: () => SpriteSetChoice[]
-    createCharacter: (draft: NewCharacterDraft) => void
-    importSpriteSet: (result: SpriteSetImportResult) => Promise<SpriteSetChoice | null>
+    createFigure: (answers: NewFigureAnswers) => void
+    listNames: () => string[]
     loadSpriteSetPreview: (id: string) => Promise<GdkSpriteSetResource | null>
     addAnimation: AddAnimation
     editAnimation: EditAnimation
@@ -339,8 +335,8 @@ export class CastView extends Adw.Bin {
     this._onChangeSheetRequested = callbacks.changeSheet
     this._onDeleteCharacterRequested = callbacks.deleteCharacter
     this._onListSpriteSets = callbacks.listSpriteSets
-    this._onCreateCharacter = callbacks.createCharacter
-    this._onImportSpriteSet = callbacks.importSpriteSet
+    this._onCreateFigure = callbacks.createFigure
+    this._onListNames = callbacks.listNames
     this._onLoadSpriteSetPreview = callbacks.loadSpriteSetPreview
     this._onAddAnimation = callbacks.addAnimation
     this._onEditAnimation = callbacks.editAnimation
@@ -615,12 +611,17 @@ export class CastView extends Adw.Bin {
     )
   }
 
-  private _newCharacterActions(): NewCharacterActions {
+  private _newFigureActions(): NewFigureActions {
     return {
       listSpriteSets: () => this._onListSpriteSets?.() ?? [],
       loadPreview: (id) => this._onLoadSpriteSetPreview?.(id),
-      importSpriteSet: (result) => this._onImportSpriteSet?.(result),
-      createCharacter: (draft) => this._onCreateCharacter?.(draft),
+      hero: () => this._characters.find(({ isPlayer }) => isPlayer) ?? null,
+      names: () => this._onListNames?.() ?? [],
+      createFigure: (answers) => {
+        this._onCreateFigure?.(answers)
+        // The window says so, with the way back.
+        if (answers.kind === 'pet') this.activate_action('win.use-game-system', GLib.Variant.new_string(FRIENDS))
+      },
       pictureSizes: () => this._onGetRefOptions?.().pictureSizes,
     }
   }

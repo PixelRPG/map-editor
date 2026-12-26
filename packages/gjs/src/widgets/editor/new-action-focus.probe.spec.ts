@@ -265,9 +265,32 @@ export default async () => {
       expect(block.condition).toStrictEqual({ type: 'has-item', itemId: '' })
       expect(block.otherwise.map(({ text }) => text)).toStrictEqual(['Where is my bell?'])
       const then = await thing.page('Then', 'Oh, my bell!')
-      expect(then).toStrictEqual({ words: '', row: 'Granny: Oh, my bell!' })
+      expect(then).toStrictEqual({ words: '', row: '1 action' })
+      expect(thing.shown('Then it says')).toBe('Oh, my bell!')
       const otherwise = await thing.page('Otherwise')
-      expect(otherwise).toStrictEqual({ words: 'Where is my bell?', row: 'Granny: Where is my bell?' })
+      expect(otherwise).toStrictEqual({ words: 'Where is my bell?', row: '1 action' })
+      thing.close()
+    })
+
+    await it('shows both sentences beside the question, and lets one write them there', async () => {
+      const lines = ['Where is my bell?', 'Please!']
+      const thing = probe.openThing(
+        [
+          { type: 'dialogue', lines },
+          { type: 'trigger', on: 'action-button' },
+        ],
+        true,
+      )
+      await thing.click('Say something else when…')
+      expect([thing.offers('Then it says'), thing.shown('Then it says')]).toStrictEqual([true, ''])
+      expect([thing.offers('Otherwise it says'), thing.shown('Otherwise it says')]).toStrictEqual([true, lines[0]])
+      await thing.type('Otherwise it says', 'Have you seen my bell?')
+      await thing.type('Then it says', 'Oh, my bell!')
+      await thing.click('Then')
+      const texts = (list: object[]) => list.map((action) => (action as { text: string }).text)
+      const [block] = thing.actions() as unknown as { then: object[]; otherwise: object[] }[]
+      expect(texts(block.then)).toStrictEqual(['Oh, my bell!'])
+      expect(texts(block.otherwise)).toStrictEqual(['Have you seen my bell?', 'Please!'])
       thing.close()
     })
 
@@ -279,6 +302,9 @@ export default async () => {
       expect(thing.lines()).toStrictEqual([])
       expect(thing.actions().map(({ type }) => type)).toStrictEqual(['if', 'set-flag'])
       expect(thing.has('Say something else when…')).toBe(false)
+      // An empty line alone would look as if the words were gone.
+      expect(thing.says('What it says is below, under “Actions”: it says different things there.')).toBe(true)
+      expect(thing.shown('Otherwise it says')).toBe('Hello')
       thing.close()
     })
 

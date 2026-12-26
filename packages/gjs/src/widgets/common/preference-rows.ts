@@ -5,6 +5,7 @@ import { signalsOf } from '../../utils/discard.ts'
 import { calmNumberRow } from './number-row.ts'
 import { ProjectField } from './project-field.ts'
 import { TextRow } from './text-row.ts'
+import { wholeChoices } from './whole-choices.ts'
 
 /**
  * Factories for the three editable `Adw.PreferencesRow` shapes the
@@ -22,6 +23,9 @@ export interface RowOption {
   value: string
   label: string
 }
+
+/** Title and choice longer than this do not fit beside each other on a phone. */
+const BESIDE_CHARS = 32
 
 /** Free-text row; `onChange` fires when the words are finished, see {@link ProjectField}. */
 export function entryRow(title: string, value: string, onChange: (value: string) => void): Adw.EntryRow {
@@ -68,7 +72,11 @@ export function comboRow(
   onChange: (value: string) => void,
 ): Adw.ComboRow {
   const values = options.map((o) => o.value)
-  const row = new Adw.ComboRow({ title, model: Gtk.StringList.new(options.map((o) => o.label)) })
+  const labels = options.map((o) => o.label)
+  // A long choice stands under the title, where it wraps: beside it, it is cut.
+  const useSubtitle = labels.some((label) => title.length + label.length > BESIDE_CHARS)
+  // `useSubtitle` before the model: the other way round the first choice is not shown.
+  const row = wholeChoices(new Adw.ComboRow({ title, useSubtitle, model: Gtk.StringList.new(labels) }))
   const initial = values.indexOf(current)
   if (initial >= 0) row.set_selected(initial)
   signalsOf(row).connect(row, 'notify::selected', () => {

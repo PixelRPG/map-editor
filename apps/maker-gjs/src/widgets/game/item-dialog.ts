@@ -29,6 +29,7 @@ import {
   signalsOf,
   TextLanguageState,
   whenShown,
+  wholeChoices,
 } from '@pixelrpg/gjs'
 import { gettext as _, pgettext } from 'gettext'
 
@@ -198,6 +199,7 @@ export function presentItemDialog(
     title: _('How does it swing?'),
     model: Gtk.StringList.new(ITEM_SWINGS.map((id) => swings[id].title)),
   })
+  wholeChoices(swingRow)
   swingRow.set_selected(ITEM_SWINGS.indexOf(draft.swing))
   const swingGroup = new Adw.PreferencesGroup()
   const showSwingNote = (): void => {

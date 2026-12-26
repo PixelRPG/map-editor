@@ -57,6 +57,7 @@ import {
 } from './door-lock.model.ts'
 import { sayGone } from './keep-focus.ts'
 import { questionOf } from './condition-model.ts'
+import { leadingTexts } from './event-action-model.ts'
 import { type Words, withOtherWords } from './other-words.model.ts'
 import { StateCard } from './state-card.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
@@ -739,7 +740,7 @@ export class EntityComponentsEditor extends Adw.Bin {
   /**
    * An action list warns about a walk its own thing cannot take. That of an
    * enemy says when it runs: the trigger stands far below it, and nobody
-   * expects "Give item" to wait for a victory.
+   * expects "Your hero gets an item" to wait for a victory.
    */
   private _tellAboutOwner(list: EventActionListEditor): void {
     list.setOwnerWalks(definitionCanWalk({ components: this._components, states: this._states }))
@@ -756,7 +757,18 @@ export class EntityComponentsEditor extends Adw.Bin {
   /** Words nobody will ever hear say so. */
   private _tellWhenSilent(inspector: ComponentInspector): void {
     if (inspector.componentType !== 'dialogue') return
-    inspector.set_description(chasesHero(this._components) ? _('It chases your hero and does not talk.') : null)
+    inspector.set_description(this._whySilent())
+  }
+
+  /** On a map the words that moved leave an empty line behind, which looks as if they were lost. */
+  private _whySilent(): string | null {
+    if (chasesHero(this._components)) return _('It chases your hero and does not talk.')
+    const said = (type: string, key: string) =>
+      (this._components.find((component) => component.type === type)?.[key] ?? []) as unknown[]
+    const [first] = said('actions', 'actions') as ActionData[]
+    const isEmpty = said('dialogue', 'lines').every((line) => line === '')
+    const talksBelow = first?.type === 'if' && leadingTexts(first.otherwise ?? []).length > 0
+    return isEmpty && talksBelow ? _('What it says is below, under “Actions”: it says different things there.') : null
   }
 
   private _whenItRuns(): string | null {
