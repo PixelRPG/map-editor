@@ -151,6 +151,8 @@ export interface Operation<K extends string = string, P = unknown> {
   over?: true
   /** Name of a tile edit, the same when it is undone and done again. See `services/tile-history.ts`. */
   edit?: string
+  /** Undo or redo of a new size that is older than the receiver's copy of the map: its number among the host's edits. */
+  old?: number
   /** Edits of the sender, by map, that nobody can undo or do again any more. Travels along with the next op. */
   settled?: Readonly<Record<string, readonly string[]>>
 }

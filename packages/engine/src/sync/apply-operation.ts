@@ -21,13 +21,15 @@ export interface DecodedOperation {
   readonly direction: CommandDirection
   /** Who began the edit when it was not the sender, e.g. its AI. Attribution only. */
   readonly origin?: string
+  /** As in `Operation`. */
+  readonly old?: number
   /** It came from the other person. */
   readonly isFriends?: true
 }
 
 /** Rebuild the command of an inbound op, or `null` (said on the console) when its kind is unknown. */
 export function decodeOperation(
-  op: Pick<Operation, 'kind' | 'payload' | 'direction' | 'origin' | 'edit'>,
+  op: Pick<Operation, 'kind' | 'payload' | 'direction' | 'origin' | 'edit' | 'old'>,
   registry: CommandRegistry = BUILT_IN_COMMANDS,
 ): DecodedOperation | null {
   const factory = registry[op.kind]
@@ -42,6 +44,7 @@ export function decodeOperation(
     isFriends: true,
     direction: op.direction === 'revert' || op.direction === 'redo' ? op.direction : 'apply',
     ...(typeof op.origin === 'string' ? { origin: op.origin } : {}),
+    ...(typeof op.old === 'number' ? { old: op.old } : {}),
   }
 }
 
@@ -71,7 +74,8 @@ export function applyUnder(scene: Scene, edit: DecodedOperation, own: readonly O
     lift?.apply(scene)
   }
   if (edit.isFriends) note(scene, edit.command)
-  runEdit(edit.command, edit.direction, scene, { below: new Set(painted.map(({ command }) => editNameOf(command))) })
+  const below = new Set(painted.map(({ command }) => editNameOf(command)))
+  runEdit(edit.command, edit.direction, scene, { below, old: edit.old })
   for (const mine of others) {
     mine.lift = liftNow(scene, mine.command)
     if (mine.command instanceof TileCommand) {

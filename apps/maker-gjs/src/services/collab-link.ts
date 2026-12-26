@@ -144,7 +144,10 @@ export class CollabLink {
   private resolveClosed: () => void = () => {}
   private resolveLeaving: () => void = () => {}
   private readonly router: MapOpRouter
-  private readonly unconfirmed = new UnconfirmedOps()
+  private readonly unconfirmed = new UnconfirmedOps((mapId, edits) => {
+    const map = this.mapOf(mapId)
+    if (map) tileHistoryOf(map.mapData).awaitOrder(edits)
+  })
   private readonly underway = new EditsUnderway<Operation>()
   private readonly check: MapCheck
   /** The same for the project record, which has edits and counts of its own. */
