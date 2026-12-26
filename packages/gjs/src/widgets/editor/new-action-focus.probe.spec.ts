@@ -1,6 +1,6 @@
 /** Where the keyboard is after an action or a flag was made, and the way from words to actions. Needs GTK and a display. */
 
-import type { ActionData } from '@pixelrpg/engine'
+import type { ActionData, ComponentData } from '@pixelrpg/engine'
 import { describe, expect, it } from '@gjsify/unit'
 
 const WORDS_SPEAKER = 'Who speaks'
@@ -431,6 +431,21 @@ export default async () => {
       const outer = { id: 'out', type: 'if', condition, then: [say('a', 'Thanks'), gift], otherwise: [inner] }
       return [{ type: 'actions', actions: [outer as unknown as ActionData, setFlag] }]
     }
+
+    await it('says that a line of a talk is empty, and leads to it', async () => {
+      const [list] = JSON.parse(JSON.stringify(gifted()).replace('Again', '')) as ComponentData[]
+      const thing = probe.openThing([list])
+      const hint = 'One line is still empty. Write some words there.'
+      expect(thing.hints(hint)).toBe(true)
+      await thing.goTo('b')
+      expect(thing.talk().find((talk) => talk.at(-1) === '')?.length).toBe(2)
+      expect(thing.focusedWords()).toBe('')
+      await thing.inTalk(2, { line: 0, words: 'Again' })
+      // Words count once one leaves the line.
+      await thing.goTo('a')
+      expect(thing.hints(hint)).toBe(false)
+      thing.close()
+    })
 
     await it('says before it goes what else happens with a talk', async () => {
       const thing = probe.openThing(gifted())

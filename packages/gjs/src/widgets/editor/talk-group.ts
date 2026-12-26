@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
-import type { ActionData } from '@pixelrpg/engine'
+import { type ActionData, saysNothing } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import { discard, signalsOf } from '../../utils/discard.ts'
@@ -100,6 +100,15 @@ export class TalkGroup extends Adw.PreferencesGroup {
     this._other.child_focus(Gtk.DirectionType.TAB_FORWARD)
   }
 
+  /** Go to the line `id`; `false` when it is none of these. */
+  goToLine(id: string): boolean {
+    const row = () => [...this._sections.values()].flatMap(({ lines }) => lines.get(id)?.row ?? [])[0] ?? null
+    if (!this.visible || !row()) return false
+    row()?.grab_focus()
+    scrollIntoView(row)
+    return true
+  }
+
   private _write(id: string): void {
     const row = () => this._sections.get(id)?.lines.values().next().value?.row ?? null
     row()?.grab_focus()
@@ -139,6 +148,8 @@ export class TalkGroup extends Adw.PreferencesGroup {
     let last = this._place(FIRST, first, null, null)
     for (const talkCase of cases) last = this._place(talkCase.id, talkCase.texts, talkCase, last)
     this._other.set_visible(mayAskMore(this._actions))
+    const isUnfinished = [first, ...cases.map(({ texts }) => texts)].some((texts) => saysNothing(texts[0], texts))
+    this.set_description(isUnfinished ? _('One line is still empty. Write some words there.') : null)
   }
 
   /** The section `key`, behind `after`, with these words. */

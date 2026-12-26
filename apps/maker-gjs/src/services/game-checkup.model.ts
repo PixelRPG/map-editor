@@ -30,6 +30,7 @@ import type { GoldKeeper } from './gold-in-vain.ts'
 import type { EarlyEnemy } from './seen-at-the-start.ts'
 import type { HalfEnemies } from './half-enemies.ts'
 import type { Lacking } from './mend-library.ts'
+import type { EmptyLine } from './without-words.ts'
 import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
 import type { UnfinishedThing } from './unfinished-things.ts'
@@ -119,6 +120,8 @@ export type CheckupFact =
   | { readonly kind: 'silent-here'; readonly name: string; readonly mapName: string; readonly others: number }
   /** Somebody has a place for words and none in it. `others` do, too. */
   | { readonly kind: 'without-words'; readonly name: string; readonly mapName: string; readonly others: number }
+  /** A line of what somebody says is still empty. So is one of `others`. */
+  | { readonly kind: 'empty-line'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A shop or an inn wants gold in a game that has none. `others` do, too. */
   | { readonly kind: 'gold-in-vain'; readonly name: string; readonly mapName: string; readonly others: number }
   /** An enemy comes for the hero as the game begins. `others` do, too. */
@@ -270,6 +273,8 @@ export interface GameCheckupInput {
   readonly silentThings?: Lacking
   /** Who stands on a map with a place for words and none in it (`withoutWords`). */
   readonly withoutWords?: Lacking['placed']
+  /** Who has an empty line among what they say (`emptyLines`). */
+  readonly emptyLines?: readonly EmptyLine[]
   /** Who wants gold nobody can get (`goldInVain`). */
   readonly goldInVain?: readonly GoldKeeper[]
   /** Enemies that see the hero on the first tile of the game (`seenAtTheStart`). */
@@ -559,6 +564,19 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
       severity: 'hint',
       link: { action: 'win.focus-placement', target: [mapId, placementId], row: WORDS },
       ...ifSeveral((input.withoutWords ?? []).map((one) => leadingTo(onMap(one), WORDS))),
+    })
+  }
+
+  const [blank, ...otherBlanks] = input.emptyLines ?? []
+  if (blank) {
+    const { mapId, placementId, name, row } = blank
+    const fact = { kind: 'empty-line', name, mapName: mapNameOf(mapId), others: otherBlanks.length } as const
+    hints.push({
+      id: 'empty-line',
+      fact,
+      severity: 'hint',
+      link: { action: 'win.focus-placement', target: [mapId, placementId], row },
+      ...ifSeveral((input.emptyLines ?? []).map((one) => leadingTo(onMap(one), one.row))),
     })
   }
 

@@ -655,6 +655,9 @@ makes up none. Its hero goes beside them on a tap, as beside everybody (`deedOf`
 run says "No words yet" (`words-missing`), the page of the thing says so above the empty line, and the Checkup names those who
 stand on a map and leads there (`services/without-words.ts`). All three ask what `needsWords` (`entity/needs-words.ts`) or
 its live side `lacksWords` asks: a place for words and nothing else that answers. Who has no `dialogue` is silent on purpose.
+A single line can be missing, too: "Say something else when…" begins with an empty one. The first line of a list without any
+words (`saysNothing`, same file) is missed in the same three places, and the link leads into that line (`emptyLines`). An
+empty line beside others is passed over, as in a talk without conditions.
 
 **Gold nobody can get.** The Checkup names a shop or an inn on a map that wants gold in a game where no step gives any
 and no shop buys something the hero can have for nothing (`services/gold-in-vain.ts` in the maker). It is no solver:

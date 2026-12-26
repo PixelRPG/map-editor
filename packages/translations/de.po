@@ -4024,6 +4024,9 @@ msgstr "Noch hakt nichts im Spiel sie ab. Wähle, wann sie erledigt ist."
 
 msgid "Nothing is deleted — their settings stay, and start working again the moment you turn this back on."
 msgstr "Nichts wird gelöscht — die Einstellungen bleiben und wirken wieder, sobald du das erneut einschaltest."
+msgid "Nothing is said there. Write some words."
+msgstr "Dort sagt niemand etwas. Schreib ein paar Worte."
+
 
 #, javascript-format
 msgid "Nothing leads to %s"
@@ -4208,6 +4211,9 @@ msgstr "Eine Ebene ist gesperrt oder versteckt, darum fehlt ihr Teil."
 #, javascript-format
 msgid "One more friend can join with this code."
 msgid_plural "%d more friends can join with this code."
+msgid "One line is still empty. Write some words there."
+msgstr "Eine Zeile ist noch leer. Schreib dort ein paar Worte hinein."
+
 msgstr[0] "Noch eine Person kann mit diesem Code mitmachen."
 msgstr[1] "Noch %d Leute können mit diesem Code mitmachen."
 
@@ -7614,6 +7620,12 @@ msgid "“%s” and %d more say and do nothing in the game"
 msgid_plural "“%s” and %d more say and do nothing in the game"
 msgstr[0] "„%s“ und %d weitere sagen und tun im Spiel nichts"
 msgstr[1] "„%s“ und %d weitere sagen und tun im Spiel nichts"
+#, javascript-format
+msgid "“%s” and %d more have an empty line"
+msgid_plural "“%s” and %d more have an empty line"
+msgstr[0] "„%s“ und %d weitere Sache haben eine leere Zeile"
+msgstr[1] "„%s“ und %d weitere Sachen haben eine leere Zeile"
+
 
 #, javascript-format
 msgid "“%s” and %d more see your hero right at the start"
@@ -7681,6 +7693,10 @@ msgstr "„%s“ hat noch keine Runde"
 
 #, javascript-format
 msgid "“%s” has nothing to say"
+#, javascript-format
+msgid "“%s” has an empty line"
+msgstr "„%s“ hat eine leere Zeile"
+
 msgstr "„%s“ hat nichts zu sagen"
 
 #, javascript-format

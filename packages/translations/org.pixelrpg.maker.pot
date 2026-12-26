@@ -4024,6 +4024,9 @@ msgstr ""
 
 msgid "Nothing is deleted — their settings stay, and start working again the moment you turn this back on."
 msgstr ""
+msgid "Nothing is said there. Write some words."
+msgstr ""
+
 
 #, javascript-format
 msgid "Nothing leads to %s"
@@ -4207,6 +4210,9 @@ msgstr ""
 #, javascript-format
 msgid "One more friend can join with this code."
 msgid_plural "%d more friends can join with this code."
+msgid "One line is still empty. Write some words there."
+msgstr ""
+
 msgstr[0] ""
 msgstr[1] ""
 
@@ -7613,6 +7619,12 @@ msgid "“%s” and %d more say and do nothing in the game"
 msgid_plural "“%s” and %d more say and do nothing in the game"
 msgstr[0] ""
 msgstr[1] ""
+#, javascript-format
+msgid "“%s” and %d more have an empty line"
+msgid_plural "“%s” and %d more have an empty line"
+msgstr[0] ""
+msgstr[1] ""
+
 
 #, javascript-format
 msgid "“%s” and %d more see your hero right at the start"
@@ -7680,6 +7692,10 @@ msgstr ""
 
 #, javascript-format
 msgid "“%s” has nothing to say"
+#, javascript-format
+msgid "“%s” has an empty line"
+msgstr ""
+
 msgstr ""
 
 #, javascript-format

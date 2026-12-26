@@ -23,6 +23,7 @@ import { PlacementIdComponent } from '../components/placement-id.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
 import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-tile.ts'
 import { askerOf } from '../format/questions.ts'
+import { saysNothing } from '../entity/needs-words.ts'
 import { lacksWords } from '../services/action-word.ts'
 import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts'
 import type { FindPlacement } from '../services/friend-home.ts'
@@ -452,7 +453,11 @@ export class EventActionSystem extends System {
         return
       }
       run.steps++
-      const outcome = this.perform(run, frame.actions[frame.cursor++], thing)
+      const action = frame.actions[frame.cursor++]
+      if (run.by === 'action-button' && saysNothing(action, frame.actions)) {
+        this.events.emit(EngineEvent.WORDS_MISSING, {})
+      }
+      const outcome = this.perform(run, action, thing)
       entity = run.owner ?? entity
       switch (outcome.kind) {
         case 'done':

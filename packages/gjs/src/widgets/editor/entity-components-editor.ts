@@ -1156,6 +1156,8 @@ export class EntityComponentsEditor extends Adw.Bin {
     whenShown(this, () => {
       const editors = [...this._editors.values()]
       const list = editors.find((editor) => editor instanceof EventActionListEditor)
+      // What it says stands at the top of the page, and once more in its actions.
+      if (place && this._talkGroup?.goToLine(place.action)) return done()
       if (place && list) return list.reveal(place, done)
       const way = editors.find((editor) => editor instanceof ComponentInspector && editor.componentType === 'teleport')
       if (!place && way instanceof ComponentInspector) way.focusGoal()
