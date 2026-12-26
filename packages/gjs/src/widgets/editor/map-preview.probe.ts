@@ -7,6 +7,7 @@ import Gsk from '@girs/gsk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import { GameProjectResource, type MapData } from '@pixelrpg/engine'
 
+import { offTheCard } from '../../utils/off-the-card.ts'
 import { type BakePlacement, renderInPieces, wholeMap } from './map-preview.bake.ts'
 import { keepPicture, keptPicture } from './map-preview.disk.ts'
 import { fitBakeScale } from './map-preview.geometry.ts'
@@ -44,7 +45,7 @@ function drawAll(
 }
 
 /** Draw the `tiles` of a sheet with 3 columns and 2 rows side by side with `renderer`. */
-function draw(tiles: number[], renderer: Gsk.Renderer): Gdk.Texture | null {
+function draw(tiles: number[], renderer: Gsk.Renderer, isOver = false): Gdk.Texture | null {
   const texture = sheet(3, 2)
   const ops: DrawOp[] = tiles.map((tile, i) => ({
     texture,
@@ -53,7 +54,7 @@ function draw(tiles: number[], renderer: Gsk.Renderer): Gdk.Texture | null {
     ...{ sw: TILE, sh: TILE, tx: i * TILE, ty: 0, tw: TILE, th: TILE },
   }))
   const region = new Graphene.Rect().init(0, 0, tiles.length * TILE, TILE)
-  return drawAll(renderer, ops, { scale: 1, offsetXMapPx: 0, offsetYMapPx: 0, region }).picture
+  return drawAll(renderer, ops, { scale: 1, offsetXMapPx: 0, offsetYMapPx: 0, region }, isOver).picture
 }
 
 /** Draw with the renderer of a computer without a graphics card. */
@@ -143,6 +144,45 @@ export function drawnInPieces(): { pieces: number; different: number } {
   if (!atOnce.picture || !inPieces.picture) return { pieces: 0, different: -1 }
   const [a, b] = [atOnce.picture, inPieces.picture].map((picture) => readPixels(picture).pixels)
   return { pieces: inPieces.pieces, different: a.filter((byte, i) => byte !== b[i]).length }
+}
+
+/** What becomes of each picture a map is drawn over: whether it was let go, piece by piece, and whether the last one was. */
+export function letGo(): boolean[] {
+  const gone: boolean[] = []
+  withCairo((cairo) => {
+    const renderer = {
+      is_realized: () => true,
+      render_texture: (node: Gsk.RenderNode, region: Graphene.Rect) => {
+        const texture = cairo.render_texture(node, region)
+        const index = gone.push(false) - 1
+        const dispose = texture.run_dispose.bind(texture)
+        texture.run_dispose = () => {
+          gone[index] = true
+          dispose()
+        }
+        return texture
+      },
+    }
+    draw(
+      Array.from({ length: 200 }, () => 4),
+      renderer as unknown as Gsk.Renderer,
+      true,
+    )
+  })
+  return gone
+}
+
+/** A picture that was on the graphics card and the one that is kept: whether that is another one, looks the same, and the first is gone. */
+export function keptOffTheCard(): { isCopy: boolean; isSame: boolean; isGone: boolean } {
+  const drawn = sheet(3, 2)
+  const before = readPixels(drawn).pixels
+  let isGone = false
+  drawn.run_dispose = () => {
+    isGone = true
+  }
+  const kept = offTheCard(drawn, true)
+  const after = readPixels(kept).pixels
+  return { isCopy: kept !== drawn, isSame: before.every((byte, i) => byte === after[i]), isGone }
 }
 
 interface Baking {
