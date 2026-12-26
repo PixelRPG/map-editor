@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { GameProjectResource, SignallingMessage, SignallingTransport } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { advertisementOf } from './session-advertisement.ts'
 import {
@@ -202,7 +203,7 @@ export default async () => {
       service.on('guest-failed', () => failed++)
 
       for (const cb of backend.peerCallbacks) cb(new MockTransport())
-      await new Promise<void>((r) => setTimeout(r, 150))
+      await until(() => failed > 0)
 
       expect(failed).toBe(1)
       // The room stays open: the next one may have more luck.

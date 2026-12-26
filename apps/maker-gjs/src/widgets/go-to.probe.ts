@@ -3,6 +3,7 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
 import { type EntityDefinition, isCharacterEntity } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 
 import { GameIndex, linkOf } from '../services/find-in-game.model.ts'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
@@ -101,7 +102,9 @@ export async function goToRowOf(row: CheckupLink['row']) {
     return focus instanceof Adw.ActionRow ? focus : focus?.get_ancestor(Adw.ActionRow.$gtype)
   }
   const title = () => (around() as Adw.ActionRow | null | undefined)?.title ?? null
+  // A page that opens settles for a while, and may let go of the focus once more.
   await pause(800)
+  await until(() => title() !== null)
   const answer = title()
   close()
   return answer

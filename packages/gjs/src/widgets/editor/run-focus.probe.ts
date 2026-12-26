@@ -84,6 +84,13 @@ export class RunFocusRig {
     }
   }
 
+  /** The focus goes into a dialog once that is on the screen, which can take longer than any rest. */
+  settleUntil(isTrue: () => boolean): void {
+    const end = GLib.get_monotonic_time() + 20_000_000
+    while (!isTrue() && GLib.get_monotonic_time() < end) this.settle()
+    this.settle()
+  }
+
   private pressed(): void {
     for (const press of this.controllers(Gtk.GestureClick)) press.emit('pressed', 1, 0, 0)
   }
@@ -116,5 +123,6 @@ export function withRunFocusRig<T>(use: (rig: RunFocusRig) => T): T {
 export function openDialog(rig: RunFocusRig): Adw.Dialog {
   const dialog = new Adw.Dialog({ child: new Gtk.Button({ label: 'Close' }) })
   dialog.present(rig.window)
+  rig.settleUntil(() => rig.window.get_focus()?.is_ancestor(dialog) ?? false)
   return dialog
 }

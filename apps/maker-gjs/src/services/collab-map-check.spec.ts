@@ -1,8 +1,10 @@
 import { describe, expect, it } from '@gjsify/unit'
+import { until } from '@pixelrpg/engine/until'
 
 import { MapCheck } from './collab-map-check.ts'
 
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+/** Four times what {@link pair} lets the two be quiet: whoever wants to ask or answer has done it. */
+const quiet = () => new Promise<void>((resolve) => setTimeout(resolve, 20))
 
 /** A host and a guest that ask each other directly. */
 function pair() {
@@ -35,7 +37,7 @@ export default async () => {
     await it('is silent while both maps are the same', async () => {
       const { hostCheck, differences, close } = pair()
       hostCheck.touch('room')
-      await wait(20)
+      await quiet()
       expect(differences).toStrictEqual([])
       close()
     })
@@ -44,7 +46,7 @@ export default async () => {
       const { guest, hostCheck, differences, close } = pair()
       guest.map = 'other'
       hostCheck.touch('room')
-      await wait(20)
+      await until(() => differences.length > 0)
       expect(differences).toStrictEqual(['room'])
       close()
     })
@@ -54,11 +56,11 @@ export default async () => {
       guest.map = 'other'
       host.own = 1
       hostCheck.touch('room')
-      await wait(20)
+      await quiet()
       guest.peer = 1
       guest.own = 1
       hostCheck.touch('room')
-      await wait(20)
+      await quiet()
       expect(differences).toStrictEqual([])
       close()
     })
@@ -73,11 +75,11 @@ export default async () => {
         // One that was on its way as well, when the deed was ours.
         if (own) guestCheck.receive(question)
         guest.idle = true
-        await wait(20)
+        await quiet()
         expect(differences).toStrictEqual([])
         guest.map = 'other'
         hostCheck.touch('room')
-        await wait(20)
+        await until(() => differences.length > 0)
         expect(differences).toStrictEqual(['room'])
         close()
       }
@@ -89,13 +91,13 @@ export default async () => {
       host.idle = false
       guest.idle = false
       hostCheck.touch('room')
-      await wait(20)
+      await quiet()
       expect(differences).toStrictEqual([])
       host.idle = true
-      await wait(20)
+      await quiet()
       expect(differences).toStrictEqual([])
       guest.idle = true
-      await wait(20)
+      await until(() => differences.length > 0)
       expect(differences).toStrictEqual(['room'])
       close()
     })

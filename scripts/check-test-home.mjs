@@ -8,10 +8,9 @@
  *
  * This guard runs, in each package, an entry of one spec that knows nothing of
  * homes, as somebody writes it to try one thing. It has no XDG folders and a
- * `HOME` made for this check, and it writes into every folder a test could
- * reach. It fails (exit 1) when one of them lies in that `HOME`, when a
- * throwaway home is still there afterwards (every second run is red, which must
- * not matter), or when a lasting entry does not import `needs-test-home`.
+ * `HOME` and a temp folder made for this check, and it writes into every folder
+ * a test could reach. It fails (exit 1) when anything lies in one of the two
+ * afterwards (every second run is red, which must not matter), or when a lasting entry does not import `needs-test-home`.
  */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -36,6 +35,7 @@ const folders = {
   config: GLib.get_user_config_dir(),
   cache: GLib.get_user_cache_dir(),
   state: GLib.get_user_state_dir(),
+  temp: GLib.get_tmp_dir(),
   documents: GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) ?? GLib.get_home_dir(),
 }
 const homeSuite = async () => {
@@ -104,9 +104,8 @@ async function check(name, scratch, isRed) {
   const { settings } = JSON.parse(said)
   if (settings !== 'GMemorySettingsBackend') problems.push(`${name}: a test reaches the real settings (${settings})`)
   for (const file of filesIn(home)) problems.push(`${name}: a test wrote ~/${file}`)
-  const left = readdirSync(temp).filter((entry) => entry.startsWith('pixelrpg-home-'))
-  if (left.length > 0)
-    problems.push(`${name}: the throwaway home is still there after a ${isRed ? 'red' : 'green'} run`)
+  for (const entry of readdirSync(temp))
+    problems.push(`${name}: ${entry} is still in the temp folder after a ${isRed ? 'red' : 'green'} run`)
 }
 
 const scratch = mkdtempSync(join(tmpdir(), 'check-test-home-'))
@@ -119,7 +118,8 @@ try {
 if (problems.length > 0) {
   for (const problem of problems) console.error(`✗ ${problem}`)
   console.error(
-    "\nEach package needs `import '../../scripts/test-home.mjs'` in its gjsify.config.js; that file says why.",
+    "\nEach package needs `import '../../scripts/test-home.mjs'` in its gjsify.config.js; that file says why.\n" +
+      'It is there and still red? gjsify keeps an old copy of the config: `touch` the gjsify.config.js files.',
   )
   process.exit(1)
 }

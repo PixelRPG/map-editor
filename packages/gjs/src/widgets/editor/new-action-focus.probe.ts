@@ -11,6 +11,7 @@ import {
   type EntityState,
   type TextLanguages,
 } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
@@ -100,6 +101,12 @@ export function openThing(
   const row = <T extends Gtk.Widget = Adw.PreferencesRow>(title: string) =>
     find<T>(lookIntoCards(editor), titled(title))
   const card = (title: string) => find<Adw.ExpanderRow>(window.get_visible_dialog() ?? editor, titled(title))
+  const focused = (): string | null => {
+    let at = window.get_focus()
+    if (!at?.is_ancestor(editor)) return null
+    while (at && !(at instanceof Adw.PreferencesRow)) at = at.get_parent()
+    return (at as Adw.PreferencesRow | null)?.title ?? null
+  }
   return {
     types: () => thing.components.map(({ type }) => type),
     actions: () => (thing.components.find(({ type }) => type === 'actions')?.actions ?? []) as ActionData[],
@@ -114,12 +121,10 @@ export function openThing(
         find<Gtk.Button>(entry, (w) => w instanceof Gtk.Button && /^[A-Z]{2}$/.test(w.label ?? ''))?.emit('clicked')
       await settle()
     },
-    /** The title of the row the keyboard is on or in, or `null` when it is in none of this thing. */
-    focused(): string | null {
-      let at = window.get_focus()
-      if (!at?.is_ancestor(editor)) return null
-      while (at && !(at instanceof Adw.PreferencesRow)) at = at.get_parent()
-      return (at as Adw.PreferencesRow | null)?.title ?? null
+    /** The title of the row the keyboard is on or in, or `null` when it is in none of this thing. It has time to come to `title`. */
+    async focused(title: string | null): Promise<string | null> {
+      await until(() => focused() === title)
+      return focused()
     },
     async press(title: string) {
       row<Adw.ActionRow>(title)?.emit('activated')

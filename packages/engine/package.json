@@ -19,6 +19,7 @@
     "./needs-test-home": "./src/needs-test-home.mts",
     "./node-test-globals": "./src/node-test-globals.mts",
     "./played-project": "./src/engine/played-project.ts",
+    "./until": "./src/until.test-data.ts",
     "./package.json": "./package.json"
   },
   "author": "Pascal Garber <pascal@artandcode.studio>",

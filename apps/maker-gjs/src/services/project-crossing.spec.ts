@@ -24,6 +24,7 @@ import {
   type SpriteSetData,
   type TaskData,
 } from '@pixelrpg/engine'
+import { until } from '@pixelrpg/engine/until'
 
 import { CollabSession } from './collab-session.ts'
 import { creditFromDraft, draftOfCredit, replaceCredit } from './credits-edit.ts'
@@ -629,24 +630,23 @@ export default async () => {
           session.peer.events.emit('op-received', { op })
         return { session, store, differs: () => differs }
       }
-      const until = Date.now() + 5_000
       const loaded = async ({ store }: { store: ProjectStore }) => {
         const name = () => store.resource?.spriteSets.get('new')?.data?.name
-        while (name() !== 'Newer' && Date.now() < until) await new Promise((r) => setTimeout(r, 10))
+        await until(() => name() === 'Newer')
         expect(name()).toBe('Newer')
       }
       const first = burst()
       await loaded(first)
       const second = burst(first.session.projectRecord?.digest())
       await loaded(second)
-      await new Promise((r) => setTimeout(r, 700))
-      expect(second.differs()).toBe(false)
       // And it does ask again: another game is still noticed.
       const other = burst('another game')
       expect(other.differs()).toBe(false)
       await loaded(other)
-      await new Promise((r) => setTimeout(r, 700))
+      await until(other.differs)
       expect(other.differs()).toBe(true)
+      // Asked before that one, and so answered before it.
+      expect(second.differs()).toBe(false)
       for (const { session } of [first, second, other]) session.close()
     })
 
@@ -710,8 +710,9 @@ export default async () => {
         deleter.store.deleteSpriteSet('tiles')
         user.store.duplicateMap('map-1', 'Copy')
         user.receive()
-        await new Promise((resolve) => setTimeout(resolve, 30))
-        expect(user.store.mapDatas().map(({ spriteSets }) => spriteSets ?? [])).toStrictEqual([[], [], []])
+        const sheets = () => user.store.mapDatas().map(({ spriteSets }) => spriteSets ?? [])
+        await until(() => sheets().length === 3 && sheets().flat().length === 0)
+        expect(sheets()).toStrictEqual([[], [], []])
       })
 
       await itWithFiles('and has it again on both sides when that is taken back', async () => {
