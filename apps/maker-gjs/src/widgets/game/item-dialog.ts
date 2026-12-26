@@ -20,11 +20,14 @@ import {
   type ComponentRefOptions,
   discard,
   enterPressesBlue,
+  fewCarriedPictures,
   finishTyping,
   type LocalizedEntryRow,
   localizedEntryRow,
   makeActionId,
+  noPictureHasIt,
   type Picture,
+  pictureFinder,
   pictureRow,
   signalsOf,
   TextLanguageState,
@@ -46,6 +49,7 @@ import { itemKindLabels } from './items-list.ts'
 
 const DIALOG_WIDTH = 420
 const PRICE_MAX = 999999
+const NO_PICTURE: Picture = { spriteSetId: '', spriteId: 0 }
 
 /** The slot choices as the dialog says them: a plain name and one line under it. */
 function slotChoiceTexts(): Record<SlotChoice, { title: string; note: string }> {
@@ -95,6 +99,8 @@ export function presentItemDialog(
     readonly title: string
     readonly draft: ItemDraft
     readonly saveLabel: string
+    /** There is no such item yet, so its picture follows its name. */
+    readonly isNew?: boolean
     readonly refOptions: ComponentRefOptions
     readonly fullView: boolean
   },
@@ -126,6 +132,7 @@ export function presentItemDialog(
     field.row.set_activates_default(true)
     signalsOf(field.row).connect(field.row, 'changed', () => {
       useEditor.setOwnerName(typedName())
+      dressAsNamed()
       sync()
     })
     nameGroup.add(field.row)
@@ -221,18 +228,42 @@ export function presentItemDialog(
     setKey: 'spriteSetId',
     isCarried: true,
     fullView: options.fullView,
-    onPick: (pick) => showPicture(pick),
+    onPick: (pick) => takePicture(pick),
   })
   picture.row.add_suffix(noPicture)
-  const showPicture = ({ spriteSetId, spriteId }: Picture): void => {
+  const showPicture = ({ spriteSetId, spriteId }: Picture, note?: string): void => {
     draft.spriteSetId = spriteSetId
     draft.spriteId = spriteId
     noPicture.set_visible(spriteSetId !== '')
-    picture.show({ type: 'picture', spriteSetId, spriteId })
+    picture.show({ type: 'picture', spriteSetId, spriteId }, note)
   }
-  signalsOf(noPicture).connect(noPicture, 'clicked', () => showPicture({ spriteSetId: '', spriteId: 0 }))
+  // The picture somebody chose, or took away, stays whatever the name becomes.
+  let find: ((name: string) => Picture | null) | null = null
+  const takePicture = (pick: Picture): void => {
+    find = null
+    isChosen = true
+    showPicture(pick)
+  }
+  let isChosen = false
+  const dressAsNamed = (): void => {
+    if (!find) return
+    const name = typedName().trim()
+    const named = find(name)
+    showPicture(named ?? NO_PICTURE, name && !named ? noPictureHasIt(picture.row) : undefined)
+  }
+  signalsOf(noPicture).connect(noPicture, 'clicked', () => takePicture(NO_PICTURE))
   showPicture(draft)
   pictureGroup.add(picture.row)
+  if (options.isNew || !draft.spriteSetId) pictureGroup.add(fewCarriedPictures(refOptions, takePicture))
+  if (options.isNew) {
+    void pictureFinder(refOptions).then((finder) => {
+      // The form comes back from the map as it was: a picture that is not the name's was chosen.
+      const named = finder(draft.name) ?? NO_PICTURE
+      if (isChosen || !sameJsonValue(named, { spriteSetId: draft.spriteSetId, spriteId: draft.spriteId })) return
+      find = finder
+      dressAsNamed()
+    })
+  }
 
   const priceGroup = new Adw.PreferencesGroup()
   const priceRow = calmNumberRow(
@@ -397,7 +428,8 @@ export function presentItemDialog(
         words = buildWords()
         sync()
       }
-      showPicture(draft)
+      if (find) dressAsNamed()
+      else showPicture(draft)
       useEditor.setRefOptions(next)
     },
     draft: () => {

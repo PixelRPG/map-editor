@@ -3325,6 +3325,9 @@ msgstr "Name, z. B. „Roter Trank“"
 msgid "Name, like “Say hello”"
 msgstr "Name, z. B. „Hallo sagen“"
 
+msgid "Name, like “Sword”"
+msgstr "Name, z. B. „Schwert“"
+
 msgid "Navigation"
 msgstr "Navigation"
 
@@ -3400,6 +3403,9 @@ msgstr "Neues Ding"
 
 msgid "New tiles"
 msgstr "Neue Kacheln"
+
+msgid "New weapon"
+msgstr "Neue Waffe"
 
 msgid "New zone"
 msgstr "Neue Zone"
@@ -6516,6 +6522,9 @@ msgstr "Wer geht"
 
 msgid "Whoever goes home stops here"
 msgstr "Wer nach Hause geht, bleibt hier stehen"
+
+msgid "Whoever holds a weapon hits harder. Give it a name."
+msgstr "Wer eine Waffe in der Hand hat, trifft härter. Gib ihr einen Namen."
 
 msgid "Wide house"
 msgstr "Breites Haus"

@@ -63,7 +63,6 @@ Conventions:
 - **Block body pages — follow-ups** — every block body (`if` then/otherwise, `repeat`, an `ask` answer) opens as a page in `ActionPagesDialog` ([`docs/concepts/action-sequencer.md`](docs/concepts/action-sequencer.md) § Blocks in the editor). Still open: cut / paste of actions between bodies. *owner: gjs*
 - **Routines in the Game memory panel** — the panel does not list a thing’s own flag when only a routine that thing calls names it.
 - **Choose another file for a picture that did not load**: the toast and the Checkup offer "Try again" only. Replacing the file needs a decision for a picture with another grid, and for the copies the other people in a session hold.
-- **A new item made while filling a chest or a list** ("New item…", `promptNewItem`) is asked for its name only: it shows no picture, and does not say when no picture has that name. The few pictures "New thing" offers are missing there and in Game › Items, and "New…" on the page of an empty weapon makes a plain thing. *owner: gjs*
 
 ## Engine / runtime
 

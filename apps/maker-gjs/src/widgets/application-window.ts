@@ -1428,7 +1428,7 @@ export class ApplicationWindow
         this._scene_editor_view.syncZoneDialog()
       })
     }
-    this._scene_editor_view.itemCreator = (name) => this._projectStore.createItem(name)
+    this._scene_editor_view.itemCreator = (name, look) => this._projectStore.createItem(name, look)
     this._scene_editor_view.routineCreator = (name) => this._projectStore.createRoutine(name)
     const soundOptions = () => {
       const { sounds, previewSound, stopSound, importSound, recordSound } = this._projectStore.refOptions()

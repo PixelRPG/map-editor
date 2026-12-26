@@ -875,6 +875,23 @@ export default async () => {
       const id = mine.store.createItem('Seil')
       expect(mine.store.items().find((item) => item.id === id)?.name).toStrictEqual({ de: 'Seil' })
     })
+
+    await it('makes a new item as somebody saw it, and a weapon where one is asked for', async () => {
+      const { mine, theirs, cross } = two()
+      const picture = { spriteSetId: 'town', spriteId: 4 }
+      const id = mine.store.createItem('Axe', { picture, isWeapon: true })
+      cross()
+      const made = theirs.store.items().find((item) => item.id === id)
+      expect([made?.kind, made?.slot, made?.modifiers, made?.icon]).toStrictEqual([
+        'gear',
+        'hand',
+        { attack: 1 },
+        picture,
+      ])
+      const rope = mine.store.createItem('Rope', {})
+      const plain = mine.store.items().find((item) => item.id === rope)
+      expect([plain?.kind, plain?.icon]).toStrictEqual(['thing', undefined])
+    })
   })
 
   await describe('ProjectStore — a picture for the windows', async () => {
