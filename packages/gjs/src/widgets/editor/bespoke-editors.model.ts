@@ -8,8 +8,10 @@ import type { ComponentSpec } from '@pixelrpg/engine'
  * `json` field with no bespoke editor would be a field Simple view can
  * neither show nor honestly hide. `EntityComponentsEditor` maps each key
  * to its widget factory, typed against this list so the two cannot drift.
+ * `presence.when` is one row that every thing has, so the editor of a thing
+ * places it itself (`PresenceGroup`).
  */
-export const BESPOKE_EDITOR_KEYS = ['actions.actions', 'shop.stock'] as const
+export const BESPOKE_EDITOR_KEYS = ['actions.actions', 'shop.stock', 'presence.when'] as const
 
 export type BespokeEditorKey = (typeof BESPOKE_EDITOR_KEYS)[number]
 

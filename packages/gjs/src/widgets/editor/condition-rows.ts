@@ -42,10 +42,11 @@ import {
 import { conditionKindLabel } from './condition-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
-import { friendsOffRow } from './friends-off-row.ts'
+import { FRIENDS } from './friend.model.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 import { rememberFocus } from './keep-focus.ts'
 import { personPickerRow } from './person-picker-row.ts'
+import { systemOffRow } from './system-off-row.ts'
 import { taskPickerRow } from './task-picker-row.ts'
 
 const QTY_RANGE = { min: 1, max: 9999, step: 1 }
@@ -261,7 +262,7 @@ export class ConditionRows {
     const who = personPickerRow(this._refOptions, leaf.type, leaf.entityId, (entityId) => change({ entityId })).row
     const yes = switchRow(yesText(leaf.type), leaf.equals !== false, (equals) => change({ equals }))
     const needsFriends = leaf.type === 'comes-along' && this._refOptions.friendsOff
-    return needsFriends ? [who, yes, friendsOffRow()] : [who, yes]
+    return needsFriends ? [who, yes, systemOffRow(FRIENDS)] : [who, yes]
   }
 
   /** Which task, and whether it is asked for the yes or the no. */

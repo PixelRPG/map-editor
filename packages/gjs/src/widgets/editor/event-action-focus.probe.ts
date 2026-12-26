@@ -14,6 +14,7 @@ import { ComponentInspector } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { MoveStepList } from './move-step-list.ts'
+import { lookIntoCards } from './open-cards.probe.ts'
 
 function settle(): void {
   const context = GLib.MainContext.default()
@@ -94,12 +95,47 @@ export function openNewerAction(): { title: string; skipped: boolean; info: stri
   settle()
   const warning = find(row, (w) => w instanceof Gtk.Image && w.iconName === 'dialog-warning-symbolic')
   const info = find(row, (w) => w instanceof Adw.ActionRow && w.subtitle !== '') as Adw.ActionRow | null
-  const wait = find(editor, (w) => w instanceof Adw.SpinRow) as Adw.SpinRow | null
+  const wait = find(lookIntoCards(editor), (w) => w instanceof Adw.SpinRow) as Adw.SpinRow | null
   wait?.set_value(700)
   settle()
   const result = { title: row.title, skipped: warning !== null, info: info?.title ?? null, stored }
   window.destroy()
   return result
+}
+
+/** The cards of steps for music and mood: their title, whether a run passes them over, and the rows in them. */
+export function musicAndMoodCards(
+  actions: ActionData[],
+  off: { soundOff?: boolean; moodsOff?: boolean } = {},
+): { title: string; skipped: boolean; rows: string[] }[] {
+  Adw.init()
+  const editor = new EventActionListEditor()
+  editor.setRefOptions({ sounds: [{ value: 'sad', label: 'Sad song', kind: 'music' }], ...off })
+  editor.setData({ type: 'actions', actions } as never)
+  const page = new Adw.PreferencesPage()
+  page.add(editor)
+  const window = new Gtk.Window({ child: page, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  settle()
+  const cards: Adw.ExpanderRow[] = []
+  find(editor, (w) => {
+    if (w instanceof Adw.ExpanderRow) cards.push(w)
+    return false
+  })
+  const seen = cards.map((card) => {
+    // Before it is open: the row about a system that is off has the same picture.
+    const skipped = find(card, (w) => w instanceof Gtk.Image && w.iconName === 'dialog-warning-symbolic') !== null
+    card.set_expanded(true)
+    settle()
+    const rows: string[] = []
+    find(card, (w) => {
+      if (w !== card && w instanceof Adw.PreferencesRow && w.title && w.title !== card.title) rows.push(w.title)
+      return false
+    })
+    return { title: card.title, skipped, rows }
+  })
+  window.destroy()
+  return seen
 }
 
 /** A thing is renamed (by a peer, say) while the person types: the look's row follows, the cursor stays. */
@@ -228,7 +264,10 @@ export function cardAcrossNewThing(): { kept: boolean; offered: number } {
   editor.setRefOptions({ placements: [thing('a'), thing('b')] })
   settle()
   const kept = before !== null && card() === before
-  const picker = find(editor, (w) => w instanceof Adw.ActionRow && w.title === 'Thing') as Adw.ActionRow | null
+  const picker = find(
+    lookIntoCards(editor),
+    (w) => w instanceof Adw.ActionRow && w.title === 'Thing',
+  ) as Adw.ActionRow | null
   picker?.activate()
   settle()
   let offered = 0
@@ -332,7 +371,7 @@ export function endingCard(options: { stepBehind: boolean; mayLeave?: boolean; e
   const rows: Adw.PreferencesRow[] = []
   let skippedSteps = 0
   let behind = ''
-  find(editor, (w) => {
+  find(lookIntoCards(editor), (w) => {
     if (w instanceof Adw.ActionRow || w instanceof Adw.EntryRow) rows.push(w)
     if (w instanceof Adw.ExpanderRow && w.title.startsWith('Wait')) {
       behind = w.subtitle
@@ -407,7 +446,7 @@ export function giftOnlyTheFirstTime(): { title: string; once: unknown }[] {
   })
   editor.setRefOptions({ items: [{ value: 'sword', label: 'Sword' }] })
   editor.setData({ type: 'actions', actions: [{ id: 'g', type: 'give-item', itemId: 'sword', once: true }] } as never)
-  const row = find(editor, (w) => w instanceof Adw.ExpanderRow) as Adw.ExpanderRow
+  const row = find(lookIntoCards(editor), (w) => w instanceof Adw.ExpanderRow) as Adw.ExpanderRow
   const toggle = find(row, (w) => w instanceof Adw.SwitchRow) as Adw.SwitchRow
   const seen = [{ title: row.title, once: toggle.active as unknown }]
   for (const on of [false, true]) {
@@ -415,4 +454,76 @@ export function giftOnlyTheFirstTime(): { title: string; once: unknown }[] {
     seen.push({ title: row.title, once: stored[0]?.once })
   }
   return seen
+}
+
+/** What the cards of a list hold while they are closed, once they are open, and what of that the host hears. */
+export function cardsBeforeAndAfterOpening() {
+  Adw.init()
+  const editor = new EventActionListEditor()
+  let stored = 0
+  editor.connect('data-changed', () => void stored++)
+  editor.setData({
+    type: 'actions',
+    actions: [
+      { id: 'text', type: 'show-text', text: 'Hello' },
+      { id: 'gift', type: 'give-item', itemId: 'gone', once: true },
+      { id: 'look', type: 'camera-look-at', target: 'player' },
+    ],
+  } as never)
+  const window = new Adw.Window({ content: editor, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  settle()
+  const { _rows: cards } = editor as unknown as { _rows: Adw.ExpanderRow[] }
+  const fields = () =>
+    cards.map((card) => {
+      const titles: string[] = []
+      find(card, (w) => {
+        if (w instanceof Adw.PreferencesRow && w !== card && w.title && w.title !== card.title) titles.push(w.title)
+        return false
+      })
+      return titles
+    })
+  const menus = () => cards.map((card) => (find(card, (w) => w instanceof Gtk.MenuButton) as Gtk.MenuButton).menuModel)
+  const closed = { fields: fields(), menus: menus().map((menu) => menu !== null) }
+  for (const card of cards) card.set_expanded(true)
+  settle()
+  // What a press does, without the time a button takes to look pressed.
+  ;(
+    find(cards[0], (w) => w instanceof Gtk.ToggleButton && w.get_parent() instanceof Gtk.MenuButton) as Gtk.ToggleButton
+  ).set_active(true)
+  settle()
+  const opened = { fields: fields(), menus: menus().map((menu) => menu !== null) }
+  const result = { closed, opened, stored }
+  window.destroy()
+  return result
+}
+
+const FULL_VIEW_ONLY = Object.values(BUILT_IN_COMPONENT_SPECS).find(({ editor }) => !editor.basic)?.type ?? ''
+
+/** Full view is switched on while the page of a thing is hidden: the abilities drawn then, and once it is shown. */
+export function fullViewOnHiddenPage(): { hidden: number; shown: number } {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  editor.fullView = false
+  editor.setEntity({
+    id: 'sign',
+    name: 'Sign',
+    components: [{ type: 'dialogue', lines: ['Hello'] }, { type: FULL_VIEW_ONLY }],
+  })
+  const pages = new Gtk.Stack()
+  pages.add_named(new Gtk.Label(), 'other')
+  pages.add_named(editor, 'thing')
+  const window = new Adw.Window({ content: pages, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  settle()
+  const drawn = () => (editor as unknown as { _editors: Map<number, unknown> })._editors.size
+  editor.fullView = true
+  settle()
+  const hidden = drawn()
+  pages.set_visible_child_name('thing')
+  settle()
+  const result = { hidden, shown: drawn() }
+  window.destroy()
+  return result
 }

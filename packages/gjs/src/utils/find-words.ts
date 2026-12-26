@@ -65,6 +65,31 @@ export function matchOf(text: SearchedText, typed: TypedWords): WordMatch | null
   return typed.every((wanted, i) => (i === last ? begins : is)(text[i], wanted)) ? WordMatch.Begins : WordMatch.Part
 }
 
+/**
+ * Search a list of texts. What it returns answers with the places of those that
+ * fit a word, the ones that are called just so before the ones that only begin
+ * like it: "Tür" is a door before it is "Türkis". Where nothing fits, a slip of
+ * the finger is forgiven; without a word all of them fit, as they stand.
+ */
+export function findAmong(texts: readonly string[]): (typed: string) => number[] {
+  const held = texts.map(searchedText)
+  const fitting = (words: TypedWords): number[] => {
+    const matches = held.flatMap((text, i) => {
+      const match = matchOf(text, words)
+      return match === null ? [] : [{ i, isWhole: isWholeWord(match) }]
+    })
+    return [...matches.filter(({ isWhole }) => isWhole), ...matches.filter(({ isWhole }) => !isWhole)].map(({ i }) => i)
+  }
+  return (typed) => {
+    if (!typed) return held.map((_text, i) => i)
+    const words = typedWords(typed)
+    const found = fitting(words)
+    if (found.length > 0) return found
+    const meant = meantWords(words, held)
+    return meant ? fitting(meant) : []
+  }
+}
+
 /** From so many letters on a slip is told from another word: "Bot" and "Boot" are two. */
 const LETTERS_FOR_A_SLIP = 4
 

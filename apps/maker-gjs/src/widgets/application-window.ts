@@ -76,6 +76,7 @@ import {
   revealNamed,
   revealWords,
   START_BUTTON_NAME,
+  PRESENCE_ROW_NAME,
   stateRowName,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
@@ -159,6 +160,8 @@ import { MapPlaces } from '../services/map-places.ts'
 import { placeOnMap, type PlaceOnMapContext } from '../services/place-on-map.ts'
 import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
+import { roomMap } from '../services/room-behind.ts'
+import { RoomsMade } from '../services/rooms-made.ts'
 import { RunReturn } from '../services/run-return.ts'
 import { FindController, type FindOrigin, placeOf } from '../services/find-controller.ts'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
@@ -174,7 +177,7 @@ import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
 import { GameNameQuestion } from '../services/game-name-question.ts'
 import { NameAsker } from '../services/name-asker.ts'
 import { TestRun } from '../services/test-run.ts'
-import { type PieceEdit, TilesController } from '../services/tiles-controller.ts'
+import { type PieceEdit, TilesController, type WallKind } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import type { UnseenKind } from '../services/thing-pictures.ts'
 import { isWorthTaking, othersCalled, type Renamed, type RenameHost, takeAlong } from '../services/same-name.ts'
@@ -193,13 +196,21 @@ import { LibraryView } from './library-view.ts'
 import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
+import { type DeletedMap, DeletedMaps } from '../services/deleted-maps.ts'
+import { DELETED_MAPS_DISK } from '../services/deleted-maps.disk.ts'
+import { presentDeletedMaps, tellWhatIsNotMended } from './world/deleted-maps-dialog.ts'
+import { isWhole } from '../services/map-comes-back.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
 import { cutCheck } from '../services/map-size.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
-import { type DoorTargetMapOption, presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
+import {
+  type DoorRoomOption,
+  type DoorTargetMapOption,
+  presentDoorTargetDialog,
+} from './scene-editor/door-target-dialog.ts'
 import {
   confirmMapDelete,
   confirmUsedThingDelete,
@@ -448,7 +459,7 @@ export class ApplicationWindow
    * lenses over it; this window only handles the store events that need
    * window-owned resources (the live engine, map-file IO, dialogs).
    */
-  private readonly _projectStore = new ProjectStore()
+  private readonly _projectStore = new ProjectStore(undefined, new DeletedMaps(DELETED_MAPS_DISK))
   private readonly _sounds: SoundMaker<Gtk.Widget> = new SoundMaker<Gtk.Widget>({
     // Only somebody who wants a sound needs GStreamer's encoders.
     tools: () => import('../services/sound-files.gst.ts'),
@@ -522,8 +533,7 @@ export class ApplicationWindow
   private _mapPersistCtl = new MapPersistenceController({
     getMapResource: (mapId) => this._loadedProject?.resource.maps.get(mapId) ?? null,
     projectPath: () => this._loadedProject?.resource.path ?? '',
-    collectPaintedTiles: (mapId) =>
-      this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData(),
+    collectPaintedTiles: (mapId) => this._collectPaintedTiles(mapId),
     isStroking: () => this._engineCtl.engine?.excalibur?.isStroking() ?? false,
     showSaveFailed: (part, mapId) =>
       part === 'edits'
@@ -583,6 +593,7 @@ export class ApplicationWindow
       // banner and nothing would be listening for the tap.
       this._arrivals.abandon()
       this._groundHint?.dismiss()
+      this._newDoor.drop()
       this._playFromStart.leftMap()
       this._disposeEngine()
       if (this._atlasStale) this._rebuildAtlasWorld()
@@ -630,6 +641,7 @@ export class ApplicationWindow
     // walked through a door by the engine are the same relocation to a
     // peer, and the router only sees the first of the two.
     setScene: (scene) => {
+      this._newDoor.drop()
       this._scene_editor_view.setScene(scene)
       this._broadcastPlace()
     },
@@ -688,7 +700,8 @@ export class ApplicationWindow
           maps: this._doorTargetOptions(),
           projectResource: project.resource,
           currentTargetMapId: question.targetMapId,
-          doorBack: !door ? 'none' : mapId !== null && this._hasWayOut(mapId, door) ? 'offered' : 'no-room',
+          doorBack: !door ? 'none' : mapId !== null && this._wayOut(mapId, door) ? 'offered' : 'no-room',
+          room: door && mapId !== null ? this._roomOption(mapId, door, onChoose) : null,
         },
         onChoose,
         (choose) => void this._presentNewMapAsync(choose),
@@ -723,6 +736,16 @@ export class ApplicationWindow
     },
     placeInline: (definition, tile) => this._scene_editor_view.placeInlineObject(definition, tile),
     joinNewestStep: (mapId, command) => this._engineCtl.engine?.excalibur?.joinNewestStep(mapId, command),
+    reportMade: (mapId, isSet) => {
+      const step = isSet ? this._engineCtl.engine?.excalibur?.nextStep('undo') : null
+      if (!step) {
+        this._projectStore.removeMap(mapId)
+        this._toasts.showToast(_('Could not set where this door leads'))
+        return
+      }
+      this._roomsMade.made(step, mapId)
+      this._toasts.offer(_('There is a room behind this door now.'), _('Open the room'), () => this._scenes.open(mapId))
+    },
     reportDoorBackFailed: () => this._toasts.showToast(_('No room for a door back — place it by hand')),
   })
 
@@ -778,23 +801,84 @@ export class ApplicationWindow
     return map?.mapData ? look(map, resource?.data?.entityLibrary ?? []) : null
   }
 
-  private _hasWayOut(mapId: string, { tile, teleport }: DoorInfo): boolean {
+  private _wayOut(mapId: string, { tile, teleport }: DoorInfo): ReturnType<typeof wayOutOfDoor> {
     const room = this._roomOn(mapId, (map, library) => standingRoom(map, library, tile))
-    return room !== null && wayOutOfDoor(room, teleport.facing) !== null
+    return room && wayOutOfDoor(room, teleport.facing)
+  }
+
+  private _collectPaintedTiles(mapId: string): boolean | undefined {
+    return this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData()
+  }
+
+  private _roomFor(mapId: string, door: DoorInfo): ReturnType<SceneEditorView['roomFor']> {
+    // The walls around the door say which room it is, and they can be painted a moment ago.
+    this._collectPaintedTiles(mapId)
+    return this._scene_editor_view.roomFor(door)
+  }
+
+  /** "Make a room inside" for a door of the open map; `null` where the hero could not come back out. */
+  private _roomOption(mapId: string, door: DoorInfo, onChoose: (choice: MapChoice) => void): DoorRoomOption | null {
+    const out = this._wayOut(mapId, door)
+    const offer = out && this._roomFor(mapId, door)
+    if (!offer) return null
+    const { room, paintable, belongs } = offer
+    const make = (): void => {
+      const made = this._projectStore.addMap(_(room.name), (id, name, slot) =>
+        roomMap(offer, { definition: door.definition, mapId, out }, { id, name, slot, layerName: _('Ground') }),
+      )
+      if (!made) return
+      void this._mapsRefresh.then(() =>
+        onChoose({ targetMapId: made, addDoorBack: false, arrival: { tile: room.arrival, facing: 'up' } }),
+      )
+    }
+    return { about: _(room.about), picture: paintable, isFirst: belongs, make }
+  }
+
+  private readonly _roomsMade = new RoomsMade(this._projectStore, (name) =>
+    this._toasts.showToast(
+      // Translators: said after an undo; %s is the name of a map.
+      _('“%s” is still there, because something was changed in it.').replace('%s', () => name),
+    ),
+  )
+
+  /** One step back or forward, with the room that came with it. */
+  private _step<T>(which: 'undo' | 'redo', go: () => T): T {
+    const next = (way: typeof which) => this._engineCtl.engine?.excalibur?.nextStep(way) ?? null
+    const step = next(which)
+    if (which === 'redo') this._roomsMade.beforeRedo(step)
+    const done = go()
+    // A stroke that was still being drawn is a step of its own and goes first.
+    if (step && next('redo') === step) this._roomsMade.undone(step)
+    return done
   }
 
   /** Ask where a door on the open map leads; silent for anything that is no door. */
   private _askWhereDoorGoes(placementId: string): void {
+    const asker = this._doorAsker(placementId)
+    if (asker) this._arrivals.start(asker)
+  }
+
+  /** A room for this door alone, without the dialog: the message about it said already what there is to choose. */
+  private _makeOwnRoom(placementId: string): void {
+    const asker = this._doorAsker(placementId)
+    if (!asker) return
+    const option = this._roomOption(asker.mapId, asker.door, (choice) => this._arrivals.choose(asker, choice))
+    if (option) option.make()
+    else this._arrivals.start(asker)
+  }
+
+  private _doorAsker(placementId: string): (ArrivalAsker & { mapId: string; door: DoorInfo }) | null {
     const mapId = this._scenes.currentSceneId
     const door = this._scene_editor_view.doorAt(placementId)
-    if (!mapId || !door) return
-    const asker: ArrivalAsker = {
+    if (!mapId || !door) return null
+    return {
       mapId,
       question: { kind: 'arrival', targetMapId: door.teleport.targetMapId ?? null },
       door,
       leave: () => {},
       answer: (answer) =>
-        answer.kind === 'arrival' && this._scene_editor_view.pointDoorAt(placementId, answer.mapId, answer.tile),
+        answer.kind === 'arrival' &&
+        this._scene_editor_view.pointDoorAt(placementId, answer.mapId, answer.tile, answer.facing),
       comeBack: (then) => {
         this._selectPlacement(placementId)
         this._scene_editor_view.reopenSheet()
@@ -808,20 +892,55 @@ export class ApplicationWindow
       },
       reportFailed: () => this._toasts.showToast(_('Could not set where this door leads')),
     }
-    this._arrivals.start(asker)
   }
 
   /** Asks about a door as soon as it stands on the map, also about one that came with a piece. */
   private readonly _newDoor = new NewDoorQuestion({
     library: () => this._projectStore.data?.entityLibrary ?? [],
     placementNow: (placementId) => this._scene_editor_view.placementNow(placementId),
-    show: (placementId) => {
-      const question = _('Where does this door lead?')
-      const toast = this._toasts.offer(question, _('Choose…'), () => this._askWhereDoorGoes(placementId))
-      toast.set_timeout(10)
-      return toast
+    maps: () => [...(this._loadedProject?.resource.maps.values() ?? [])].flatMap(({ mapData }) => mapData ?? []),
+    hasRoomToOffer: (placementId) => {
+      const mapId = this._scenes.currentSceneId
+      const door = mapId && this._scene_editor_view.doorAt(placementId)
+      return !!door && this._wayOut(mapId, door) !== null && !!this._roomFor(mapId, door)?.belongs
     },
+    show: (placementId, question) =>
+      question === 'leads-nowhere'
+        ? this._toasts.offer(
+            _('Where does this door lead?'),
+            _('Choose…'),
+            () => this._askWhereDoorGoes(placementId),
+            0,
+          )
+        : this._toasts.offer(
+            // Translators: said after a copy of a house was put down; “the first” is the house it was copied from.
+            _('This door leads into the same room as the first.'),
+            _('Make its own room'),
+            () => this._makeOwnRoom(placementId),
+            0,
+          ),
+    // Not now: the stroke that put it down is still being drawn.
+    emptyTheHand: () =>
+      this._afterFrame(() => {
+        // It lies there now: too late to leave anything out of it.
+        this._comesAlong?.dismiss()
+        this._putToolAway()
+      }),
   })
+
+  /** What a taken piece brings along, said while it is in the hand. */
+  private _comesAlong: Adw.Toast | null = null
+
+  private _putToolAway(): void {
+    this._actions?.tool.change_state(GLib.Variant.new_string('select'))
+  }
+
+  private _afterFrame(then: () => void): void {
+    GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+      then()
+      return GLib.SOURCE_REMOVE
+    })
+  }
 
   private _knownThing(placement: ObjectPlacement): KnownThing {
     const definition = resolvePlacementDefinition(placement, this._projectStore.data?.entityLibrary ?? [])
@@ -1210,8 +1329,11 @@ export class ApplicationWindow
           this._scene_editor_view.adoptPiece(piece, { instead })
           this._paintWithPicked()
         }
-        if (words && bare) this._toasts.offer(words, _('Leave out'), () => adopt(bare, stamp)).set_timeout(10)
-        else if (words) this._toasts.showToast(words)
+        this._comesAlong?.dismiss()
+        this._comesAlong = null
+        if (words && bare) {
+          this._comesAlong = this._toasts.offer(words, _('Leave out'), () => adopt(bare, stamp), 10)
+        } else if (words) this._comesAlong = this._toasts.showToast(words)
         if (stamp) adopt(stamp)
       },
       bringSheets: (mapId, spriteSetIds) => {
@@ -1261,10 +1383,10 @@ export class ApplicationWindow
         this._somethingChanged()
         this._atlasStale = true
       },
-      commandDone: (mapId, command, origin) => {
+      commandDone: (mapId, command, origin, how) => {
         this._firstSteps.commandDone(mapId, command, origin)
         waterHint.commandDone(mapId, command, origin)
-        this._newDoor.commandDone(command, origin)
+        this._newDoor.commandDone(command, { origin, ...how })
       },
       thingSetOff: (placementId) => this._firstSteps.thingSetOff(placementId),
       thingTouched: (placementId, byPeer) => this._scene_editor_view.thingTouched(placementId, byPeer),
@@ -1296,12 +1418,7 @@ export class ApplicationWindow
       targetMissing: () => this._toasts.showRunToast(targetMissingToastText()),
       wayBlocked: (where) => this._bridgeNotice.blocked(where),
       dialogueClosed: () => this._toasts.textBoxClosed(),
-      afterFrame: (then) => {
-        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-          then()
-          return GLib.SOURCE_REMOVE
-        })
-      },
+      afterFrame: (then) => this._afterFrame(then),
       quitRequested: () => this._stopRun(),
       flagSet: (flag, value, placementId) => {
         this._firstSteps.flagSet(flag, value, placementId)
@@ -1374,7 +1491,7 @@ export class ApplicationWindow
         this._scene_editor_view.syncZoneDialog()
       })
     }
-    this._scene_editor_view.itemCreator = (name) => this._projectStore.createItem(name)
+    this._scene_editor_view.itemCreator = (name, look) => this._projectStore.createItem(name, look)
     this._scene_editor_view.routineCreator = (name) => this._projectStore.createRoutine(name)
     const soundOptions = () => {
       const { sounds, previewSound, stopSound, importSound, recordSound } = this._projectStore.refOptions()
@@ -1461,6 +1578,7 @@ export class ApplicationWindow
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
     this._projectStore.on('project-changed', () => this._gateKey.forget())
+    this._projectStore.on('project-changed', () => this._refreshDeletedMaps())
     this._projectStore.on('project-changed', () => {
       this._toasts.clearUndo()
       this._brought.clear()
@@ -1582,6 +1700,7 @@ export class ApplicationWindow
     project.teleports = world.teleports
     this._scenes.setScenes(world.scenes)
     this._atlas_view.setWorld(world.scenes, world.teleports, project.resource, project.projectPath)
+    this._refreshDeletedMaps()
     this._refreshMapList()
   }
 
@@ -2327,11 +2446,11 @@ export class ApplicationWindow
       drawRound: () => this._scene_editor_view.drawRoundForSelection(),
       undo: () => {
         if (this._arrivals.undoTap()) return
-        const step = this._engineCtl.engine?.undo()
+        const step = this._step('undo', () => this._engineCtl.engine?.undo())
         if (step) this._scene_editor_view.showHistoryStep('undo', step, this._keptText(step.kept))
       },
       redo: () => {
-        const step = this._engineCtl.engine?.redo()
+        const step = this._step('redo', () => this._engineCtl.engine?.redo())
         if (step) this._scene_editor_view.showHistoryStep('redo', step, this._keptText(step.kept))
       },
       createLayer: (plane) => this._createLayer(plane),
@@ -2379,7 +2498,7 @@ export class ApplicationWindow
       putThingBack: () => void this._engineCtl.engine?.excalibur?.putThingBack(),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
       clearSelection: () => void this._scene_editor_view.clearSelection(),
-      putToolAway: () => this._actions?.tool.change_state(GLib.Variant.new_string('select')),
+      putToolAway: () => this._putToolAway(),
       leaveFound: () => void this._find.goBack(),
       popPage: () => {
         if (this._router.currentView === 'game') this._game_view.popPage()
@@ -2396,6 +2515,7 @@ export class ApplicationWindow
         this._places.save()
       },
       setRuntimeMode: (playing) => {
+        if (playing) this._newDoor.drop()
         // The run shows what is being typed, too.
         if (playing) finishTyping(this)
         this._testRun.setPlaying(playing)
@@ -2520,6 +2640,7 @@ export class ApplicationWindow
       presentRenameMap: () => this._presentRenameMap(),
       presentDuplicateMap: () => this._presentDuplicateMap(),
       confirmDeleteMap: () => this._confirmDeleteMap(),
+      presentDeletedMaps: () => this._presentDeletedMaps(),
       startHere: () => this._startMapHere(),
       presentMapMusic: () => this._presentMapMusic(),
       presentMapSize: () => this._presentMapSize(),
@@ -2723,8 +2844,7 @@ export class ApplicationWindow
       mouse: _('This map is still empty. Choose a tile and click the map: that is its ground.'),
       finger: _('This map is still empty. Choose a tile and tap the map: that is its ground.'),
     })
-    const hint = this._toasts.showNotice(words)
-    hint.set_timeout(0)
+    const hint = this._toasts.showNotice(words, undefined, undefined, 0)
     hint.connect('dismissed', () => {
       if (this._groundHint === hint) this._groundHint = null
     })
@@ -2790,6 +2910,30 @@ export class ApplicationWindow
       const offer = this._projectStore.removeMap(selected.id)
       if (offer) this.reportDeleted(selected.name, offer)
     })
+  }
+
+  private _refreshDeletedMaps(): void {
+    this._atlas_view.setHasDeleted(this._projectStore.mapsToBringBack().length > 0)
+  }
+
+  /** `win.deleted-maps`. */
+  private _presentDeletedMaps(): void {
+    const project = this._loadedProject
+    const maps = this._projectStore.mapsToBringBack()
+    if (!project || maps.length === 0) return
+    presentDeletedMaps(this, { maps, project: project.resource, nameOf: (map) => this._deletedMapName(map) }, (map) => {
+      const name = this._deletedMapName(map)
+      const { id } = map.reference
+      const missing = this._projectStore.bringMapBack(id)
+      if (!missing) return
+      void this._mapsRefresh.then(() => this._atlas_view.showReturned(id))
+      if (isWhole(missing)) this._toasts.showToast(_('“%s” is back').replace('%s', () => name))
+      else tellWhatIsNotMended(this, name, missing)
+    })
+  }
+
+  private _deletedMapName({ mapData, reference }: DeletedMap): string {
+    return mapData.name?.trim() || reference.id
   }
 
   private _refreshLayers(): void {
@@ -3050,6 +3194,7 @@ export class ApplicationWindow
       if (currentView === 'map') this._scene_editor_view.showSheetPage('selected')
       const page = () => this._pageOf(currentView)
       if (row.kind === 'state') revealNamed(page, stateRowName(row.state), isStillHere)
+      else if (row.kind === 'presence') revealNamed(page, PRESENCE_ROW_NAME, isStillHere)
       else if (row.kind === 'start') revealNamed(page, START_BUTTON_NAME, isStillHere)
       else showWords()
     }
@@ -3358,7 +3503,7 @@ export class ApplicationWindow
         label: _('Paint with it'),
         press: () => this._goToMapWith(id, { arm: paint, armOnOpened: paint }),
       })
-    } else if (['files-left-out', 'sheet-deleted', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
+    } else if (['files-left-out', 'tiles-kept', 'sheet-deleted', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
       this._toasts.showNotice(text)
     } else if (notice.kind === 'overruled') {
       const { words, takeMine } = notice
@@ -3405,6 +3550,14 @@ export class ApplicationWindow
               '%d files did not come along. They are too large or broken.',
               notice.names.length,
             ).replace('%d', String(notice.names.length))
+      case 'tiles-kept':
+        return notice.isAll
+          ? _('This is different now. Nothing was undone.')
+          : ngettext(
+              '%d tile stays. Somebody changed it since.',
+              '%d tiles stay. Somebody changed them since.',
+              notice.count,
+            ).replace('%d', String(notice.count))
       case 'overruled':
         return this._overruledText(notice)
       case 'sound-copy-failed':
@@ -3494,7 +3647,18 @@ export class ApplicationWindow
     const message = on
       ? ngettext('%d tile is a bridge now', '%d tiles are bridges now', count)
       : ngettext('%d tile is no bridge any more', '%d tiles are no bridges any more', count)
-    this._toasts.showUndoToast(message.replace('%d', String(count)), offer)
+    this._toasts.showStroke(message.replace('%d', String(count)), offer)
+  }
+
+  /** {@link DeleteHost}: some tiles are walls now, or no longer. */
+  reportWalls(count: number, now: WallKind, offer: UndoOffer): void {
+    const message = {
+      wall: () => ngettext('%d tile is a wall now', '%d tiles are walls now', count),
+      // Translators: a part of each tile stops the hero, the rest is free.
+      part: () => ngettext('%d tile is partly a wall now', '%d tiles are partly walls now', count),
+      free: () => ngettext('%d tile is free to walk on now', '%d tiles are free to walk on now', count),
+    }[now]()
+    this._toasts.showStroke(message.replace('%d', String(count)), offer)
   }
 
   /** {@link DeleteHost}: tiles became one picture, or single ones again. */
@@ -3539,9 +3703,7 @@ export class ApplicationWindow
     offerBack: ({ id }) => {
       if (!id || this._library_view.inspectorCollapsed) return null
       const words = _('You were on “%s”.').replace('%s', () => this._mapNameOf(id))
-      const toast = this._toasts.offer(words, _('Back'), () => void this._find.goBack())
-      toast.set_timeout(0)
-      return toast
+      return this._toasts.offer(words, _('Back'), () => void this._find.goBack(), 0)
     },
   })
 
@@ -3577,12 +3739,8 @@ export class ApplicationWindow
     },
     newName: () => _('New game'),
     offer: () => {
-      const toast = this._toasts.offer(
-        _('Your game has no name of its own yet.'),
-        _('Name it…'),
-        () => void this._nameGame(),
-      )
-      toast.set_timeout(10)
+      const words = _('Your game has no name of its own yet.')
+      this._toasts.offer(words, _('Name it…'), () => void this._nameGame(), 10)
     },
   })
   private readonly _testRun = new TestRun(() => this._engineCtl.engine)
@@ -3591,12 +3749,10 @@ export class ApplicationWindow
     store: this._projectStore,
     starterOf,
     say: (isBridge) =>
-      this._toasts.showRunToast(oldBridgeToastText(isBridge), (words) => {
-        const toast = this._toasts.offer(words, _('Fix'), () => this._openOldBridges())
+      this._toasts.showRunToast(oldBridgeToastText(isBridge), (words) =>
         // It is said once in a run, to somebody who has both hands on the game.
-        toast.set_timeout(10)
-        return toast
-      }),
+        this._toasts.offer(words, _('Fix'), () => this._openOldBridges(), 10),
+      ),
   })
 
   /** The run that is on has the change at once: its walls follow the sheet. */
@@ -4272,7 +4428,7 @@ export class ApplicationWindow
   undoRedo(which: 'undo' | 'redo', origin?: string): boolean {
     const engine = this._engineCtl.engine?.excalibur
     if (!engine) return false
-    const done = which === 'undo' ? engine.undo(origin) : engine.redo(origin)
+    const done = this._step(which, () => (which === 'undo' ? engine.undo(origin) : engine.redo(origin)))
     if (done) this._scene_editor_view.refreshSelectedPlacement()
     return done
   }

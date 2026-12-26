@@ -11,6 +11,7 @@ import {
   iterateOccupiedCoords,
   parseShadowCoordKey,
   setInitialSprites,
+  shadowCoordKey,
 } from '../services/map-editor-shadow.service.ts'
 import { fillMissingFirstGids, getSpriteGidSpan } from '../services/sprite-info.resolver.ts'
 import type { LayerPlane, MapData, MapResourceOptions, SpriteSetReference } from '../types'
@@ -146,6 +147,23 @@ export class MapResource implements Loadable<TileMap> {
     return back.includes(true)
   }
 
+  /** Without knowing how many tiles a missing sheet has, a number given here could be one of its own. */
+  private fillFirstGids(): void {
+    const refs = this._mapData.spriteSets ?? []
+    if (refs.some(({ id }) => !this.spriteSetResources.has(id))) return
+    fillMissingFirstGids(refs, (id) => {
+      const set = this.spriteSetResources.get(id)
+      return set ? getSpriteGidSpan(set) : 0
+    })
+  }
+
+  /** Like {@link load} with the data in hand: at once, with the sheets the project has by now. */
+  useData(mapData: MapData): void {
+    this._mapData = mapData
+    this.takeSpriteSets()
+    this.fillFirstGids()
+  }
+
   /**
    * Parse the map JSON + resolve its sprite sets. The Excalibur
    * `TileMap`s (one `Tile` object per cell per plane — six figures for
@@ -165,14 +183,7 @@ export class MapResource implements Loadable<TileMap> {
       })
 
       await this.loadSpriteSets()
-      // Without knowing how many tiles a missing sheet has, a number given here could be one of its own.
-      if (this.missingSheets().length === 0) {
-        fillMissingFirstGids(this._mapData.spriteSets ?? [], (id) => {
-          const set = this.spriteSetResources.get(id)
-          return set ? getSpriteGidSpan(set) : 0
-        })
-      }
-
+      this.fillFirstGids()
       return this.data
     } catch (error) {
       this.logger.error(`Failed to load map: ${error}`)
@@ -448,6 +459,32 @@ export class MapResource implements Loadable<TileMap> {
     this.refreshTileSolidsWhere((r) => this.definitionOf(r.spriteSetId, r.spriteId)?.tileProperties?.swimmable === true)
   }
 
+  /** The cells where a gate stands during a run, and whether it is open. */
+  private readonly gates = new Map<string, boolean>()
+
+  /**
+   * Say that a gate stands at a cell for this run: shut, open, or `null` for
+   * none any more. Nothing painted on the cell of an open gate is in the way.
+   * Answers whether anything changed; the caller asks for the tiles anew.
+   */
+  setGate(tileX: number, tileY: number, isOpen: boolean | null): boolean {
+    const key = shadowCoordKey(tileX, tileY)
+    if ((this.gates.get(key) ?? null) === isOpen) return false
+    if (isOpen === null) this.gates.delete(key)
+    else this.gates.set(key, isOpen)
+    return true
+  }
+
+  /** Whether a gate stands at a cell during this run, open or shut. */
+  hasGate(tileX: number, tileY: number): boolean {
+    return this.gates.has(shadowCoordKey(tileX, tileY))
+  }
+
+  /** Whether any gate stands on this map during this run. */
+  get hasGates(): boolean {
+    return this.gates.size > 0
+  }
+
   /**
    * Bumped whenever a sprite-set definition change has been folded back
    * into the live tiles — the stamp a derived view of this map's
@@ -511,13 +548,14 @@ export class MapResource implements Loadable<TileMap> {
     if (groundTile) this.refreshTileSolidFromEditor(ground, groundTile)
   }
 
-  /** What one can touch at a cell of a plane, the lowest first: nothing that lies under a bridge. */
+  /** What one can touch at a cell of a plane, the lowest first: nothing that lies under a bridge or in an open gate. */
   private refsToTouch<T extends Pick<TileCollisionRef, 'carries'>>(
     editor: MapEditorComponent,
     tileX: number,
     tileY: number,
     toRef: (ref: TileSpriteRef) => T,
   ): readonly T[] {
+    if (this.hasGates && this.gates.get(shadowCoordKey(tileX, tileY))) return []
     const refs = getSpritesAt(editor, tileX, tileY)
     const hero = this.tileMapsByPlane.get('hero')?.get(MapEditorComponent)
     if (hero && editor === this.tileMapsByPlane.get('ground')?.get(MapEditorComponent)) {
@@ -586,6 +624,11 @@ export class MapResource implements Loadable<TileMap> {
     const definition = this.definitionOf(spriteSetId, spriteId)
     const ref = spriteCollisionRef(definition, placementSolid)
     return this.opensForSwimmer(definition, placementSolid) ? { ...ref, solid: false } : ref
+  }
+
+  /** Whether a sprite is in the way where it is painted, all of it or a part, whoever swims and whatever is open. */
+  blocksAsPainted(spriteSetId: string, spriteId: number, placementSolid?: boolean): boolean {
+    return spriteCollisionRef(this.definitionOf(spriteSetId, spriteId), placementSolid).solid === true
   }
 
   private opensForSwimmer(definition: SpriteDataSet | undefined, placementSolid?: boolean): boolean {

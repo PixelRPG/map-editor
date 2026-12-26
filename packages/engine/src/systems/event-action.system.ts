@@ -24,7 +24,7 @@ import { actorFootOffset, actorTile, type TileCoord } from '../services/actor-ti
 import { type BagProject, bagMenu, bagRowActions } from '../services/bag-menu.ts'
 import { isLineFullFor, LINE_IS_FULL } from '../services/friend-line.ts'
 import { hasBlockingRun } from '../services/blocking-run.ts'
-import { listOwnerId } from '../services/defeat-list.ts'
+import { listOwnerId, listWithoutBody } from '../services/defeat-list.ts'
 import { isDeclaredItem } from '../services/declared-item.ts'
 import { dialogueSteps } from '../services/dialogue-steps.ts'
 import { startMoveRoute } from '../services/move-route.ts'
@@ -34,6 +34,7 @@ import { hasTimeAhead } from '../services/skip-offer.ts'
 import { isPerceptualAction, type PerceptualAction, skipPolicyOf } from '../services/skip-policy.ts'
 import {
   type ActionData,
+  AS_THE_MAP,
   type AskOption,
   CAMERA_EASE_DEFAULT_MS,
   CAMERA_EASE_MAX_MS,
@@ -46,6 +47,7 @@ import { evaluateCondition } from '../types/data/Condition.ts'
 import type { EntityDefinition } from '../types/data/index.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import type { MapData } from '../types/data/MapData.ts'
+import { isMapMood } from '../types/data/MapMood.ts'
 import { type RoutineDefinition, routineMayAsk } from '../types/data/routines.ts'
 import {
   effectiveLanguages,
@@ -59,11 +61,14 @@ import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 import { whenRunIsOver } from '../services/run-over.ts'
 import { isInBounds } from '../services/map-bounds.ts'
+import { placementById } from '../services/map-lookup.ts'
 
 type RunQuery = Query<typeof ActionRunComponent>
 
 type CameraLookAction = Extract<ActionData, { type: 'camera-look-at' }>
 type MoveRouteAction = Extract<ActionData, { type: 'move-route' }>
+type ChangeMusicAction = Extract<ActionData, { type: 'change-music' }>
+type GoAwayAction = Extract<ActionData, { type: 'go-away' }>
 type FriendJoinAction = Extract<ActionData, { type: 'friend-join' }>
 type FriendLeaveAction = Extract<ActionData, { type: 'friend-leave' }>
 
@@ -392,7 +397,9 @@ export class EventActionSystem extends System {
   }
 
   /** Walk the run until it waits, ends, or spends this tick's step budget. */
-  private advance(entity: Entity, run: ActionRunComponent, elapsed: number): void {
+  private advance(starter: Entity, run: ActionRunComponent, elapsed: number): void {
+    // A step may take the body away; the run is on another entity then.
+    let entity = starter
     this.skippedFrames = 0
     run.elapsedMs += elapsed
     countDown(run, elapsed)
@@ -426,6 +433,7 @@ export class EventActionSystem extends System {
       }
       run.steps++
       const outcome = this.perform(run, frame.actions[frame.cursor++], thing)
+      entity = run.owner ?? entity
       switch (outcome.kind) {
         case 'done':
           break
@@ -627,6 +635,14 @@ export class EventActionSystem extends System {
       case 'play-sfx':
         this.events.emit(EngineEvent.PLAY_SFX_REQUESTED, { sound: action.sound })
         return DONE
+      case 'change-music':
+        return this.changeMusic(run, action)
+      case 'change-mood':
+        if (action.mood !== AS_THE_MAP && !isMapMood(action.mood)) {
+          return this.skip(run, `the mood "${action.mood as string}"`, 'this version does not know it')
+        }
+        this.events.emit(EngineEvent.MOOD_CHANGE_REQUESTED, { mood: action.mood })
+        return DONE
       case 'wait':
         if (action.ms <= 0) return DONE
         run.pending = { kind: 'timer', remainingMs: action.ms }
@@ -685,6 +701,8 @@ export class EventActionSystem extends System {
         return this.lookAt(run, action)
       case 'move-route':
         return this.walk(run, action)
+      case 'go-away':
+        return this.sendAway(run, action)
       case 'friend-join':
         return this.bringAlong(run, action)
       case 'friend-leave':
@@ -693,6 +711,13 @@ export class EventActionSystem extends System {
         // A type of a newer version, from a file or from somebody else in the session. It is kept.
         return this.skip(run, `"${(action satisfies never as ActionData).type}"`, 'this version does not know it')
     }
+  }
+
+  private changeMusic(run: ActionRunComponent, { to, soundId }: ChangeMusicAction): StepOutcome {
+    if (to === 'sound' && !soundId) return this.skip(run, 'other music', 'no sound is picked')
+    const music = to === 'sound' && soundId ? { soundId } : to === AS_THE_MAP ? AS_THE_MAP : null
+    this.events.emit(EngineEvent.MUSIC_CHANGE_REQUESTED, { music })
+    return DONE
   }
 
   private showText(run: ActionRunComponent, text: string, speaker?: string): StepOutcome {
@@ -721,6 +746,37 @@ export class EventActionSystem extends System {
     // The route's end never comes before the call above has returned.
     run.pending = { kind: 'ack', token: moveRouteAck(routeId) }
     return WAITING
+  }
+
+  /**
+   * Somebody is gone for good. They may have been away already (defeated, or
+   * "only there when" does not hold): then nothing changes now, and they never
+   * come again.
+   */
+  private sendAway(run: ActionRunComponent, { target, targetPlacementId }: GoAwayAction): StepOutcome {
+    const body = run.owner
+    if (target === 'this' && body?.has(PlayerComponent)) return this.skip(run, 'a leave', 'it is a hero')
+    const placementId = target === 'this' ? body && listOwnerId(body) : targetPlacementId
+    if (!placementId) return this.skip(run, 'a leave', 'nobody is picked')
+    const gone = this.placed(placementId)
+    if (typeof gone === 'string' && target === 'placement' && !placementById(this.map(), placementId)) {
+      return this.skip(run, 'a leave', gone)
+    }
+    if (body?.get(PlacementIdComponent)?.id === placementId) this.leaveBody(run, body)
+    this.events.emit(EngineEvent.THING_REMOVED, { placementId })
+    // With the end of the tick, like a pickup: whoever set off the list may still be walking through the things.
+    if (typeof gone !== 'string') this.scene?.world.entityManager.removeEntity(gone)
+    return DONE
+  }
+
+  /** The list of whoever goes away is told to its end: it moves to an entity of its own before the body leaves. */
+  private leaveBody(run: ActionRunComponent, body: Entity): void {
+    // Only the body knows who the talk was with.
+    this.tellOfTalk(body)
+    const list = listWithoutBody(body)
+    this.scene?.world.add(list)
+    body.removeComponent(ActionRunComponent, true)
+    list.addComponent(run)
   }
 
   private bringAlong(run: ActionRunComponent, action: FriendJoinAction): StepOutcome {

@@ -22,6 +22,7 @@ import {
   FRIENDS,
   sayIfGone,
   scrollIntoView,
+  UntilShown,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { AskOnMap } from '../services/action-asker.ts'
@@ -42,7 +43,6 @@ import { wireRoleFilter, wireRosterSelection } from './cast/cast-view.wiring.ts'
 import { CastRosterRow } from './cast/roster-row.ts'
 import Template from './cast-view.blp'
 import { RowContextMenu } from './row-context-menu.ts'
-import { UntilShown } from './until-shown.ts'
 
 type AddAnimation = (sheetId: string, animation: CharacterAnimation, pictures: readonly NewPicture[]) => void
 type EditAnimation = (

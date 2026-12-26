@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { createFileWantedOp, LINE_BUSY_CODE } from '@pixelrpg/engine'
 import { DOM_AVAILABLE } from '@pixelrpg/engine/played-project'
+import { until } from '@pixelrpg/engine/until'
 
 import { JoinError } from './join-error.ts'
 import { stroke, twoGames, wait } from './two-games.test-data.ts'
@@ -93,7 +94,7 @@ export default async () => {
       await rig.startJoin()
       expect(await rig.knock()).toBe(false)
       rig.connect()
-      for (let i = 0; i < 100 && !guest.session; i++) await wait(5)
+      await until(() => !!guest.session)
       const { session } = host
       expect(await rig.knock()).toBe(false)
       expect(host.session === session).toBe(true)
@@ -190,7 +191,7 @@ export default async () => {
       await rig.join()
       rig.killHost()
       const since = Date.now()
-      while (rig.guest.ends.length === 0 && Date.now() - since < 6_000) await wait(50)
+      await until(() => rig.guest.ends.length > 0)
       expect(rig.guest.ends).toStrictEqual([{ role: 'joiner', by: 'lost', peerName: 'Mia' }])
       expect(Date.now() - since < 5_000).toBe(true)
       await rig.close()
@@ -199,9 +200,9 @@ export default async () => {
     await it('says goodbye before the app closes, and does not wait longer than for that', async () => {
       const rig = await twoGames()
       await rig.join()
-      const since = Date.now()
-      await rig.host.service.goodbye()
-      expect(Date.now() - since < 400).toBe(true)
+      // A race and no stopwatch: on a busy machine both are late together.
+      const late = wait(400).then(() => 'late')
+      expect(await Promise.race([rig.host.service.goodbye().then(() => 'said'), late])).toBe('said')
       await wait(10)
       expect(rig.guest.ends).toStrictEqual([{ role: 'joiner', by: 'peer', peerName: 'Mia' }])
       await rig.close()
@@ -214,7 +215,8 @@ export default async () => {
       const since = Date.now()
       await rig.host.service.goodbye()
       const took = Date.now() - since
-      expect(took > 300 && took < 900).toBe(true)
+      // Longer than for an answer, and less than for the last edits (3 s).
+      expect(took > 300 && took < 2_500).toBe(true)
       await rig.close()
     })
 

@@ -53,6 +53,8 @@ import { mendSilent, silentThings } from './silent-things.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
 import { buildFlagRows } from './game-flags.model.ts'
+import { endFinding } from './reach/end-finding.ts'
+import { EndWatch } from './reach/end-watch.ts'
 import { itemsNobodyGives } from './items-nobody-gives.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
 import { startsTooMany } from './starts-too-many.ts'
@@ -87,6 +89,7 @@ import { removeCreditWithUndo } from './credits-edit.ts'
 import { TextsPageModel } from './texts-page.model.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 import type { RenameHost } from './same-name.ts'
+import { walledIn } from './walled-in.ts'
 
 const REBUILD_AFTER_MS = 150
 
@@ -351,6 +354,9 @@ export class GameController {
   }
 
   private _soon = 0
+  private readonly _endWatch = new EndWatch(() => {
+    if (this.store.project && this.view.get_mapped()) this._fill()
+  })
 
   /** Once for a run of edits: a friend dragging a thing sends many. */
   private _rebuildSoon(): void {
@@ -534,6 +540,7 @@ export class GameController {
   private _rebuild(): void {
     const resource = this.store.resource
     if (!resource?.data) {
+      this._endWatch.stop()
       this.view.setData(null)
       return
     }
@@ -570,6 +577,11 @@ export class GameController {
         maps: maps.map((map) => ({ ...mapOption(map), spriteSetIds: map.spriteSets?.map(({ id }) => id) })),
         doors,
         arrivalsInWalls: arrivalsInWalls(doors, resource.maps),
+        noEnd: endFinding(
+          this._endWatch.look(resource.path, { project: data, maps: [...resource.maps.values()] }),
+          users,
+        ),
+        walledIn: walledIn(data, resource.maps.values()),
         characterIds: characters.map((c) => c.id),
         missingPictures: resource.missingPictures(),
         missingMaps: resource.missingMaps(),

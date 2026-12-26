@@ -972,7 +972,7 @@ export async function gamePageUnasked() {
     routine: await formSays('edit-routine', 'dance', 'Dance'),
   }
   _router.setView('world')
-  settle()
+  await gone(_game_view)
   filled = 0
   data.items = [{ id: 'bell', name: 'Bell', kind: 'thing' }]
   _projectStore._events.emit('items-changed')
@@ -993,6 +993,14 @@ async function until(isThere: () => boolean): Promise<boolean> {
     settle()
   }
   return isThere()
+}
+
+/**
+ * Wait until none of `pages` is on screen. The page one leaves fades out, and
+ * until it has, it is rightly filled with what changes.
+ */
+async function gone(...pages: Gtk.Widget[]): Promise<void> {
+  await until(() => !pages.some((page) => page.get_mapped()))
 }
 
 /**
@@ -1032,9 +1040,9 @@ export async function libraryUnasked() {
   }
   const says = (part: Gtk.Widget, words: string) => textsUnder(part).includes(words)
   /** On the World page a friend changes the library; what that builds. */
-  const friend = (change: (library: EntityDefinition[]) => EntityDefinition[]) => {
+  const friend = async (change: (library: EntityDefinition[]) => EntityDefinition[]) => {
     _router.setView('world')
-    settle()
+    await gone(castView, objectsView)
     built.length = 0
     let heard = false
     const { setCharacters } = castView
@@ -1044,7 +1052,8 @@ export async function libraryUnasked() {
     }
     data.entityLibrary = change(data.entityLibrary ?? [])
     _projectStore._events.emit('entity-library-changed', { source: 'remote' })
-    return until(() => heard).then(() => [...built])
+    await until(() => heard)
+    return [...built]
   }
 
   _router.setView('world')
@@ -1413,4 +1422,36 @@ export function doorToNewMap(): { rows: string[]; answer: unknown } {
   settle()
   window.destroy()
   return { rows: rows.map((row) => row.title), answer }
+}
+
+/** The choice for a door with a room to make: what it offers in order, and what was asked for by a tap on the room. */
+export function doorToNewRoom(isFirst: boolean): { rows: string[]; made: number; chosen: number } {
+  const { window } = openWindow()
+  window.present()
+  settle()
+  let [made, chosen] = [0, 0]
+  presentDoorTargetDialog(
+    window,
+    {
+      maps: [{ id: 'forest', name: 'Forest', subtitle: '' }],
+      projectResource: null,
+      currentTargetMapId: null,
+      doorBack: 'offered',
+      room: { about: 'With a bed', picture: null, isFirst, make: () => void made++ },
+    },
+    () => void chosen++,
+    () => {},
+  )
+  settle()
+  const rows: Adw.PreferencesRow[] = []
+  const walk = (widget: Gtk.Widget): void => {
+    if (widget instanceof Adw.PreferencesRow) rows.push(widget)
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  if (window.visibleDialog) walk(window.visibleDialog)
+  const room = rows.find(({ title }) => title === 'Make a room inside')
+  if (room instanceof Adw.ActionRow) room.activate()
+  settle()
+  window.destroy()
+  return { rows: rows.map((row) => row.title), made, chosen }
 }

@@ -70,8 +70,74 @@ async function game({ spawn = 1, on = true, still = false } = {}) {
   }
 }
 
+/** A list on the map reaches a step for another mood. */
+const change = ({ engine }: Awaited<ReturnType<typeof game>>, mood: MapMood | 'map') =>
+  engine.events.emit(EngineEvent.MOOD_CHANGE_REQUESTED, { mood })
+
 export default async () => {
   if (!DOM_AVAILABLE) return
+
+  await describe('a mood that an action changes', async () => {
+    await it('comes over 600 ms while the hero stands still, and stays behind a door', async () => {
+      const g = await game()
+      g.play()
+      change(g, 'night')
+      g.frame()
+      expect(g.mood()).toBe('between')
+      g.frame(ALMOST + 1)
+      expect(g.mood()).toBe('night')
+      await g.door('cave', 1)
+      g.frame()
+      expect(g.mood()).toBe(null)
+      await g.door('room', 1)
+      g.frame()
+      expect(g.mood()).toBe('night')
+    })
+
+    await it('gives way to an area with its own', async () => {
+      const g = await game({ spawn: 4 })
+      g.play()
+      change(g, 'night')
+      g.frame(60)
+      expect(g.mood()).toBe('cave')
+      g.stand(1, 60)
+      expect(g.mood()).toBe('night')
+    })
+
+    await it('can be full light, and the own mood of the map again', async () => {
+      const g = await game()
+      g.play()
+      change(g, 'clear')
+      g.frame(60)
+      expect(g.mood()).toBe(null)
+      change(g, 'map')
+      g.frame(60)
+      expect(g.mood()).toBe('evening')
+    })
+
+    await it('is in the save, and gone with a new run', async () => {
+      const g = await game()
+      g.engine.setSaveStore(memorySaves())
+      g.play()
+      change(g, 'night')
+      g.engine.events.emit(EngineEvent.SAVE_REQUESTED, { slotId: '1' })
+      await settled()
+      await g.engine.newGame()
+      g.frame()
+      expect(g.mood()).toBe('evening')
+      expect(await g.engine.loadSlot('1')).toBe(null)
+      g.frame()
+      expect(g.mood()).toBe('night')
+    })
+
+    await it('does nothing while moods are off', async () => {
+      const g = await game({ on: false })
+      g.play()
+      change(g, 'night')
+      g.frame(60)
+      expect(g.mood()).toBe(null)
+    })
+  })
 
   await describe('the mood as the hero arrives', async () => {
     await it('is there in the first frame of a run, of the map or of the zone', async () => {

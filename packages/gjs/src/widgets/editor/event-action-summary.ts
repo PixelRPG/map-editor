@@ -1,6 +1,7 @@
 import { gettext as _, ngettext } from 'gettext'
 import { type ActionData, isSlotId, type SlotId } from '@pixelrpg/engine'
 import { conditionText } from './condition-summary.ts'
+import { moodWord } from './mood-picker-row.ts'
 import { ActionSection, type SummaryText } from './event-action-model.ts'
 
 /** Fill `%1$s`, `%2$s`, … so a translation may reorder what it shows. */
@@ -29,6 +30,13 @@ export function summaryText(): SummaryText {
     changeCounter: (flag, amount) =>
       fill(amount < 0 ? _('Change “%1$s” by %2$s') : _('Change “%1$s” by +%2$s'), flag, amount),
     playSound: (sound) => fill(_('Play sound: %1$s'), sound),
+    // Translators: the title of an action; %1$s is the name of a piece of music.
+    changeMusic: (sound) => fill(_('The music changes: %1$s'), sound),
+    stopMusic: () => _('The music stops'),
+    ownMusic: () => _('The music of the map plays again'),
+    // Translators: the title of an action; %1$s is a mood, such as "Night" or "Full light".
+    changeMood: (mood) => fill(_('The mood changes: %1$s'), moodWord(mood)),
+    ownMood: () => _('The mood of the map comes back'),
     wait: (ms) => fill(_('Wait %1$s milliseconds'), ms),
     ask: (prompt, answers) => fill(_('Ask: %1$s (%2$s)'), prompt, answers),
     heal: (amount) =>
@@ -58,6 +66,9 @@ export function summaryText(): SummaryText {
     thisThing: () => _('This thing'),
     thePlayer: () => _('The player'),
     walksMissingThing: () => _('A thing that was removed walks'),
+    // Translators: the title of an action after which somebody or something is not on the map any more; %1$s is a name or "This thing".
+    goesAway: (who) => fill(_('%1$s goes away'), who),
+    missingGoesAway: () => _('A thing that was removed goes away'),
     // Translators: the title of an action after which somebody follows the hero; %1$s is a name or "This thing".
     comesAlong: (who) => fill(_('%1$s comes along'), who),
     missingComesAlong: () => _('A thing that was removed comes along'),
@@ -117,6 +128,10 @@ export function actionSearchWords(type: ActionData['type']): string {
       return _('door travel teleport map room house cave')
     case 'play-sfx':
       return _('noise tone bark meow sing')
+    case 'change-music':
+      return _('song tune melody background quiet silence sad happy')
+    case 'change-mood':
+      return _('dark night light bright day fog cave evening weather')
     case 'change-counter':
       return _('number points count flag')
     case 'change-gold':
@@ -135,10 +150,12 @@ export function actionSearchWords(type: ActionData['type']): string {
       return _('camera show')
     case 'move-route':
       return _('go run move step path')
+    case 'go-away':
+      return _('gone leave send away disappear vanish fly hide remove open')
     case 'friend-join':
       return _('friend follow come with take along dog')
     case 'friend-leave':
-      return _('friend follow leave stay send away')
+      return _('friend follow stay behind back')
     case 'end-game':
       return _('credits win over finish')
     case 'if':
@@ -172,6 +189,10 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Change counter')
     case 'play-sfx':
       return _('Play sound')
+    case 'change-music':
+      return _('Change the music')
+    case 'change-mood':
+      return _('Change the mood')
     case 'wait':
       return _('Wait')
     case 'heal':
@@ -198,10 +219,13 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Look at something')
     case 'move-route':
       return _('Make someone walk')
+    case 'go-away':
+      // Translators: an action: a person or a thing is not on the map any more. Not the goodbye of a friend who came along.
+      return _('Somebody goes away')
     case 'friend-join':
       return _('Comes along')
     case 'friend-leave':
-      return _('Goes home')
+      return _('A friend goes home')
     case 'end-game':
       return _('The game ends')
   }

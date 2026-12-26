@@ -5,7 +5,7 @@ import type { SaveFailure } from '../services/save-refusal.ts'
 import type { SaveReplace, SaveSlotId } from '../services/save-store.ts'
 import type { Command, CommandDirection } from '../commands/types.ts'
 import type { TileStamp } from '../resource/tile-stamp.ts'
-import type { Facing, LayerData, LayerPlane, SlotId } from './data/index.ts'
+import type { Facing, LayerData, LayerPlane, MapMood, MapMusic, SlotId } from './data/index.ts'
 import type { ResolvedUiSkin } from '../services/ui-skin.ts'
 import type { EngineStatus } from './engine-status.ts'
 import type { ProjectLoadOptions } from './project-options.ts'
@@ -110,6 +110,8 @@ export enum EngineEvent {
   FLAG_SET = 'flag-set',
   COUNTER_CHANGED = 'counter-changed',
   PLAY_SFX_REQUESTED = 'play-sfx-requested',
+  MUSIC_CHANGE_REQUESTED = 'music-change-requested',
+  MOOD_CHANGE_REQUESTED = 'mood-change-requested',
   ATTACK_SWUNG = 'attack-swung',
   POINTER_TAP = 'pointer-tap',
   POINTER_RIGHT_TAP = 'pointer-right-tap',
@@ -460,9 +462,10 @@ export interface EngineEventMap {
    */
   [EngineEvent.ITEM_TAKEN]: { itemId: string; qty: number; playerId?: string }
   /**
-   * A placement was consumed (a pickup taken, an enemy beaten for good) and must stay gone.
-   * `ItemPickupSystem`, `DefeatSystem` and, for a list that had to wait, `TriggerSystem` emit it; `InventorySystem` is the one writer of
-   * `world.removedThings`, and `ObjectSpawnSystem` skips the id when a map loads.
+   * A placement is gone for the whole playthrough: a pickup taken, an enemy beaten for good, somebody who
+   * went away (`go-away`). `ItemPickupSystem`, `DefeatSystem`, `EventActionSystem` and, for a list that had to
+   * wait, `TriggerSystem` emit it and take the body away themselves. `PresenceSystem` is the one writer of
+   * `world.removedThings`, and nobody builds the id again in this playthrough (`services/presence.ts`).
    */
   [EngineEvent.THING_REMOVED]: { placementId: string }
   /** A `change-gold` action asked for `amount` (signed) to be added to a player's gold. */
@@ -660,6 +663,10 @@ export interface EngineEventMap {
   [EngineEvent.SAVE_LOAD_FAILED]: { reason: SaveLoadFailure; slotId?: SaveSlotId }
   /** Emitted by `EventActionSystem` for a `play-sfx` action. */
   [EngineEvent.PLAY_SFX_REQUESTED]: { sound: string }
+  /** A `change-music` action ran: `null` = no music, `'map'` = what the map itself has. `AudioSystem` remembers it. */
+  [EngineEvent.MUSIC_CHANGE_REQUESTED]: { music: MapMusic | null | 'map' }
+  /** A `change-mood` action ran; `'map'` = what the map itself has. `MoodSystem` remembers it. */
+  [EngineEvent.MOOD_CHANGE_REQUESTED]: { mood: MapMood | 'map' }
   /**
    * The hero swung a weapon, whether or not it hit. Emitted by
    * `MeleeAttackSystem` once per swing; `AudioSystem` plays `sound` (the

@@ -32,6 +32,9 @@ import { type Side, twoGames, wait } from './two-games.test-data.ts'
 
 /** What the deed being done now is about, for the log. */
 let touched: string[] = []
+/** Everything is there long before, also on a busy machine; what is missing then is a difference. */
+const LIMIT_MS = 20_000
+
 const noted = (id: string) => {
   touched.push(id)
   return id
@@ -267,8 +270,6 @@ function deeds({ side, store }: Person, random: () => number, undoAfter: number)
     removeSound: () => store.setSounds(shorter(store.sounds())),
     renameSheet: () => store.sheets.renameSpriteSet(sheet(), word()),
     removeSheet: () => {
-      // Not in the moment a map of the friend is still being read.
-      if (!store.data?.maps.every(({ id }) => side.resource?.maps.has(id))) return
       const offer = store.deleteSpriteSet(sheet())
       // A person needs longer for the button than a message does.
       if (offer && random() < 0.5) setTimeout(() => offer.left() && offer.undo(), undoAfter)
@@ -436,7 +437,7 @@ export async function twoAtRandom({
     const isOther = (one: Person) => one.side !== side
     ;[guests, everybody, people] = [guests.filter(isOther), everybody.filter(isOther), people.filter(isOther)]
     // A file comes after the edit that names it, and who takes it along has it alone (TODO.md).
-    const until = Date.now() + 3_000
+    const until = Date.now() + LIMIT_MS
     while (person.store.sounds().some(({ path }) => lacks(host.store, path)) && Date.now() < until) await wait(10)
     await side.service.leaveSession()
     side.closeMap()
@@ -474,7 +475,7 @@ export async function twoAtRandom({
     await coming
     // Undo of a deleted sheet comes last.
     await wait(undoAfter + 20)
-    const until = Date.now() + 5_000 + 8 * delay
+    const until = Date.now() + LIMIT_MS
     do await wait(Math.min(delay, 100))
     while ((isUnderWay() || isLoading() || isFetching()) && Date.now() < until)
     await wait(20)

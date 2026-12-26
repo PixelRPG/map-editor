@@ -35,6 +35,18 @@ template $PixelRpgMapSidebar : Adw.Bin {
           start-icon-name: "list-add-symbolic";
           action-name: "win.new-map";
         }
+
+        Adw.ActionRow deleted_row {
+          title: _("Deleted maps");
+          activatable: true;
+          visible: false;
+          action-name: "win.deleted-maps";
+
+          [suffix]
+          Image {
+            icon-name: "go-next-symbolic";
+          }
+        }
       }
 
       Gtk.Box details_box {

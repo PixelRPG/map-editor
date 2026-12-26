@@ -1,6 +1,7 @@
 import { MapEditorComponent } from '../components/map-editor.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { isAboveHero } from '../resource/sheet-piece.ts'
+import type { SpriteDataSet } from '../types/data/index.ts'
 import { spriteCollisionRef, type TileCollisionRef, tileCollisionOf } from '../resource/tile-collision.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { layersFromBelow } from './layer-order.ts'
@@ -33,15 +34,13 @@ export function blockedTiles(mapResource: MapResource, tiles: readonly TileCoord
       }
     }
   } else {
+    const definitionOf = definitionsOf(mapResource)
     for (const layer of layersFromBelow(mapResource.mapData?.layers ?? [])) {
       for (const { x, y, spriteSetId, spriteId, solid } of layer.sprites ?? []) {
         const refs: TileCollisionRef[] | undefined = found.get(tileKey(x, y))
         if (!refs || spriteSetId === undefined || spriteId === undefined) continue
         const sheet = mapResource.getSpriteSetResource(spriteSetId)?.data
-        const ref = spriteCollisionRef(
-          sheet?.sprites.find(({ id }) => id === spriteId),
-          solid,
-        )
+        const ref = spriteCollisionRef(definitionOf(spriteSetId, spriteId), solid)
         const isCrown = solid === undefined && isAboveHero(sheet, spriteId)
         refs.push(layer.plane === 'overlay' ? { ...ref, carries: false, solid: ref.solid && !isCrown } : ref)
       }
@@ -54,4 +53,20 @@ export function blockedTiles(mapResource: MapResource, tiles: readonly TileCoord
     if (solid) blocked.set(key, colliders?.length ? 'part' : 'whole')
   }
   return blocked
+}
+
+/** The definition of a picture; a whole map asks for the same few again and again, so each is looked up once. */
+function definitionsOf(mapResource: MapResource): (spriteSetId: string, spriteId: number) => SpriteDataSet | undefined {
+  const known = new Map<string, SpriteDataSet | undefined>()
+  return (spriteSetId, spriteId) => {
+    const key = `${spriteSetId}:${spriteId}`
+    if (!known.has(key)) {
+      const sheet = mapResource.getSpriteSetResource(spriteSetId)?.data
+      known.set(
+        key,
+        sheet?.sprites.find(({ id }) => id === spriteId),
+      )
+    }
+    return known.get(key)
+  }
 }

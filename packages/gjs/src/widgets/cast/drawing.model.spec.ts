@@ -4,10 +4,10 @@ import {
   DRAWING_SIZES,
   isOneDrawing,
   isSizedSheet,
-  nearestSize,
   paperOf,
   shrunkPicture,
   visibleBox,
+  sizeChoices,
   worldHeightAt,
 } from './drawing.model.ts'
 import type { SpriteSetData } from '@pixelrpg/engine'
@@ -84,9 +84,21 @@ export default async () => {
       expect(worldHeightAt(1, 24, 3000, 300)).toBe(5)
     })
 
-    await it('finds the choice again', async () => {
-      for (const size of DRAWING_SIZES) expect(nearestSize(worldHeightAt(size, 22, 90, 192), 22, 90, 192)).toBe(size)
-      expect(nearestSize(1440, 24, 1080, 1440)).toBe(3)
+    await it('has the height a picture stands at among the choices, once', async () => {
+      const area = { width: 16, height: 16 }
+      const usual = [
+        { size: 0.5, height: 11 },
+        { size: 1, height: 21 },
+        { size: 2, height: 42 },
+        { size: 3, height: 63 },
+      ]
+      const choices = (now?: number, drawn?: number) => sizeChoices({ heroHeight: 21, area, now, drawn })
+      expect(choices()).toStrictEqual(usual)
+      expect(choices(42)).toStrictEqual(usual)
+      // 16 px are neither small nor as large as this hero.
+      expect(choices(16, 16)).toStrictEqual([{ size: 'drawn', height: 16 }, ...usual])
+      expect(choices(21, 16)).toStrictEqual([{ size: 'drawn', height: 16 }, ...usual])
+      expect(choices(30, 16)).toStrictEqual([{ size: 'drawn', height: 16 }, { size: 'now', height: 30 }, ...usual])
     })
 
     await it('is asked for one picture and for large ones, not for somebody who walks', async () => {

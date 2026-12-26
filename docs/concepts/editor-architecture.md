@@ -84,7 +84,15 @@ Three houses and a cave come as pieces of a map (`apps/maker-gjs/src/services/re
 
 - **Drawn as text:** each is rows of `column,row` in the starter's sheet. They are offered where a sheet of the map is the starter's for certain (`starterOf`, so in older games too) and still has every tile of them.
 - **Heights:** only the ridge of the roof is above the hero, who walks behind it. All below it is on the ground and solid.
-- **The door is a thing of the game:** one of its doors that leads nowhere yet and needs no key, else a new "Door" in its library. That one is made when the house is taken into the hand, because a piece names its things by id, and stays in the library when the house is not laid. The rooms behind are not ready-made: whoever tells a story wants to say where the door leads.
+- **The door is a thing of the game:** one of its doors that leads nowhere yet and needs no key, else a new "Door" in its library. That one is made when the house is taken into the hand, because a piece names its things by id, and stays in the library when the house is not laid.
+
+**The rooms behind** (`ROOMS` in the same file, `room-behind.ts`) are drawn the same way, but each becomes a map. The choice of a door's target offers one as "Make a room inside", with a picture: first when the door is one of a house or a cave, before "New map" else, and not at all where the houses are not offered or the hero could not come back out.
+
+- **Which room:** the tiles around the door say so (`outside`: words of the sheet, or cells where the sheet calls them something else). A door that stands alone gets the first room.
+- **No question and no trip:** the map has its name, its furniture and the door back from the start, so it reaches a friend as one new map. The first door is pointed at it by the same command as any other choice (`ArrivalFlow`, `MapChoice.arrival`), and the person stays on their map.
+- **One undo:** a map is no command, so `RoomsMade` remembers which step led a door to which room. When that step is undone the map is deleted, when it is redone the map comes back, both by `ProjectStore.removeMap` and its way back. It stays when it is not as it was made, whoever changed it, and when another door leads there.
+- **Eight tiles wide and high**, the most a phone held upright shows whole.
+- **One more:** add an entry to `READY_MADE` or `ROOMS`; the specs beside them say whether it is closed all around, can be walked and has every tile. Its name needs a German one.
 
 ### What is above the hero
 
@@ -251,12 +259,40 @@ and is built when somebody asks: when it is shown, and when anything reads its m
 another page. **Something new that looks into the page goes through `_model`**, which brings it up to date first.
 
 The three pages of the Library wait the same way, each list and each detail for itself (`UntilShown`,
-`widgets/until-shown.ts`). **What a page knows does not wait**: which one is open, who else has it open and what a
+`packages/gjs/src/utils/until-shown.ts`). **What a page knows does not wait**: which one is open, who else has it open and what a
 friend took away are right at once, and only the widgets come later. Whoever reaches into those widgets by code (a
 row to scroll to, an action to show, a menu to open) calls `catchUp()` first. A page is filled when it is mapped, so
 the window picks the page the Library opens on when a game opens, or the one shown until then would be filled first.
+Full view waits the same way: a hidden editor is built again when somebody comes back to it.
+
+**A card of an action list holds its fields only once it is open** (`fillOnceOpen`), and its "⋯" menu once it is
+pressed. The card itself, its line of words and its place in the list are there from the start. Whoever looks for a
+field in a closed card by code calls `fillNow` first, as `revealWords` does for Find.
 
 A finding of the Checkup about several opens to name each, with its own way there (`CheckupRow.places`, `buildCheckupGroup`). A row that counts others has to carry them.
+
+### Can the game be finished?
+
+The Checkup says so when nobody can (`apps/maker-gjs/src/services/reach/`). `walk` goes over all maps from the start
+of the game without playing it, and **every doubt counts for "it can be done"**: a false alarm is worse than a missed
+one, because a child believes the app.
+
+- **What could happen has happened.** A gate is open as soon as one state that opens it can be on, a flag has every
+  value a step the hero gets to gives it, whoever goes away, walks or comes along is no longer in the way. Nothing is
+  used up, nothing shuts again, a fight is won, a shop is paid. Every branch of a question runs, an `if` when its
+  condition can be true. The walk goes round until nothing new comes; so what is out of reach here is so in the game.
+- **It says nothing where it does not know**: a map did not open, there is no start map, a list has a step this version
+  does not know (`ACTION_TYPES`), or the missing part belongs to a game system that is off, which has a row of its own.
+  A game without an `end-game` that somebody on a map (or an item somebody gives) can start gets no row.
+- **Why** (`whyNoEnd`): the walk is done again with what was asked for in vain handed to the hero, items first, then
+  people, then flags. If that leads to the end, the one of them it does not go without is the reason: nobody gives it,
+  it lies behind what asks for it, or the hero cannot get to who has it. If nothing helps, something is in the way: of
+  the end, or of the door on the last map the hero gets to.
+- **A new kind of step** does not compile until `walk.ts` says what it does (`_do`). **A new component that opens,
+  moves, gives or brings** has to be added there by hand, or it makes a false alarm.
+- **It never holds up the window**: `EndWatch` works in pieces of a few milliseconds. A game of the size a child makes has
+  its answer in the first one; a large one is gone through while nothing else is to be done, and the last answer holds
+  meanwhile. It only reads, so everybody in a session has the same row.
 
 ### In GTK (the view) — what stays
 
@@ -396,7 +432,17 @@ Each toast comes with an `UndoOffer`: `undo()`, and `left()`, which reads what t
 
 The Undo of a delete has no clock of its own: it stays while the page is open on which something was deleted. On another page it can be pressed for ten seconds more; after that it waits and is there again on the way back. Deleting a character or thing takes it off every map at once, and there is no Ctrl+Z for that, so one look elsewhere must not be the end of it. After the Undo the Library shows who came back; on another page a message says so.
 
+**A deleted map can come back for 30 days**, also after the app was closed. The World page has a row "Deleted maps" below "New map", only when there are any, with each map's picture, name and "Bring back" (`DeletedMaps`, `services/deleted-maps.ts`; `ProjectStore.bringMapBack`).
+
+- **It is the Undo of the toast, later:** the same `__project/map.create` with the same id, so the doors that still name the map lead there again. A new map does not get the id of one that can come back, or those doors would lead to the wrong place, and a new thing not the id of one that stands on it.
+- **It fits into the game as it is now** (`map-comes-back.ts`): tiles of a sheet that is gone and things whose entry in the Library is gone are left out. What could not be mended is said in a dialog, also doors to maps that are gone and that no door leads to the map any more. Does another map lie at its place in the atlas, it goes beside it.
+- **The maps are with the app, not in the game:** `pixelrpg/deleted-maps/` in the user data folder. Whoever gives a game away or copies it would else give away what they took out. The price: after its folder was moved or renamed, a game finds them no more. It is not the cache, where `putLeftOversAway` puts unused pictures: some programs empty caches, and a map is somebody's work.
+- **With a friend** each side keeps the maps it saw go, whoever deleted them, and whoever has one in the list may bring it back. It is an edit like any other. Somebody who joins later does not get the list of the host.
+- **A ready-made room that an undo took away** is not listed: redo brings it back. On the side of a friend it is.
+
 What was only changed can be changed back where it is, so its Undo lasts as long as any toast. That of a picture of a character (`UndoLife.Page`) also goes as soon as another page is open.
+
+**What somebody does to a wall changes every map with that tile**, by stroke, pictogram or drawn shape, and so does a bridge. Its Undo stays as long as that of a delete (`WindowToasts.showStroke`). One stroke is one step and there is one message at a time; after an Undo the stroke before is offered. `SheetEdits.changeTiles` remembers per tile what the change made different, so the Undo leaves everything else said of the tile alone. Here `left()` asks whether a newer change was made *on this side*: a tile a friend changed since stays as it is, and a message says how many did.
 
 A new toast with an Undo goes through `WindowToasts.showUndoToast`. `undo()` must write only what `left()` reads: a whole-list snapshot would destroy what was added to the list in between.
 

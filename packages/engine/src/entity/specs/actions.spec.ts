@@ -19,6 +19,10 @@ export default async () => {
       expect(isActionData({ id: '7', type: 'change-counter', flag: 'coins', amount: 1 })).toBe(true)
       expect(isActionData({ id: '8', type: 'change-counter', flag: 'coins', amount: -2 })).toBe(true)
       expect(isActionData({ id: '5', type: 'play-sfx', sound: 's' })).toBe(true)
+      expect(isActionData({ id: '5', type: 'change-music', to: 'sound', soundId: '' })).toBe(true)
+      expect(isActionData({ id: '5', type: 'change-music', to: 'louder' })).toBe(false)
+      expect(isActionData({ id: '5', type: 'change-mood', mood: 'a mood of a newer app' })).toBe(true)
+      expect(isActionData({ id: '5', type: 'change-mood' })).toBe(false)
       expect(isActionData({ id: '6', type: 'wait', ms: 100 })).toBe(true)
     })
 

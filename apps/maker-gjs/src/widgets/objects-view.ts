@@ -14,6 +14,7 @@ import {
   sayChosen,
   sayIfGone,
   scrollIntoView,
+  UntilShown,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { AskOnMap } from '../services/action-asker.ts'
@@ -35,7 +36,6 @@ import { buildObjectRow } from './objects/object-gallery.ts'
 import { ThingsSearch } from './objects/things-search.ts'
 import Template from './objects-view.blp'
 import { RowContextMenu } from './row-context-menu.ts'
-import { UntilShown } from './until-shown.ts'
 
 /**
  * Typed view of the signals {@link ObjectsView} registers, layered on the parent's
@@ -103,7 +103,6 @@ export class ObjectsView extends Adw.Bin {
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
   private _items: NewThingOptions['items'] = []
   private _freeKey: NewThingOptions['freeKey']
-  private _weapons: NewThingOptions['weapons']
   private _fullView = false
   /** The gallery's shared context menu, built on the first press. */
   private _rowContextMenu: RowContextMenu | null = null
@@ -304,10 +303,9 @@ export class ObjectsView extends Adw.Bin {
   }
 
   /** The project's items and the key no gate asks for yet, for the question a new gate or a new thing to pick up asks. */
-  setItems({ items, freeKey, weapons }: Pick<NewThingOptions, 'items' | 'freeKey' | 'weapons'>): void {
+  setItems({ items, freeKey }: Pick<NewThingOptions, 'items' | 'freeKey'>): void {
     this._items = items
     this._freeKey = freeKey
-    this._weapons = weapons
   }
 
   /** Replace the object list + rebuild the gallery, one group per category. `byPeer`: somebody else changed it. */
@@ -540,7 +538,6 @@ export class ObjectsView extends Adw.Bin {
         pictureForName: this.pictureForName,
         items: this._items,
         freeKey: this._freeKey,
-        weapons: this._weapons,
         pictureToCome: loadPictureToCome,
         figuresOf: loadFigures,
         askOwnPicture: (parent, onChosen) => presentOwnPicture(parent, onChosen, this._refOptions?.pictureSizes),

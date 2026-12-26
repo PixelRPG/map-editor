@@ -91,7 +91,9 @@ export default async () => {
     await it('names who is on a map before it is deleted', async () => {
       const map = { name: 'Cave', doorsOn: [] }
       expect(probe.mapDeleteBody({ ...map, visitors: ['Tom'] })).toContain('Tom')
-      expect(probe.mapDeleteBody({ ...map, visitors: [] })).toBe('“Cave” and everything on it will be deleted.')
+      expect(probe.mapDeleteBody({ ...map, visitors: [] })).toBe(
+        '“Cave” and everything on it will be deleted. You can bring the map back for 30 days.',
+      )
       expect(probe.mapDeleteBody({ ...map, doorsOn: ['Beach', 'Town'], visitors: [] })).toContain('“Beach”, “Town”')
     })
 
@@ -308,6 +310,21 @@ export default async () => {
       const { rows, answer } = probe.doorToNewMap()
       expect(rows).toStrictEqual(['New map'])
       expect(answer).toStrictEqual({ targetMapId: 'house', addDoorBack: true })
+    })
+
+    await it('offers a room to go inside, first for the door of a house', async () => {
+      const house = probe.doorToNewRoom(true)
+      expect(house).toStrictEqual({
+        rows: ['Make a room inside', 'Add a door back', 'Forest', 'New map'],
+        made: 1,
+        chosen: 0,
+      })
+      expect(probe.doorToNewRoom(false).rows).toStrictEqual([
+        'Add a door back',
+        'Forest',
+        'Make a room inside',
+        'New map',
+      ])
     })
   })
 }

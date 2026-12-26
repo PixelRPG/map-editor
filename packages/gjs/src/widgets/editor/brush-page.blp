@@ -284,6 +284,11 @@ template $PixelRpgBrushPage : Adw.Bin {
             }
           }
 
+          // The search, once there are many things.
+          Adw.Bin object_search_place {
+            visible: false;
+          }
+
           // Six columns as the natural width with ellipsizing captions:
           // `wrap` keeps the per-line minimum at one swatch, so the page
           // still fits a 360 px phone — and the sheet's minimum is never
@@ -296,6 +301,13 @@ template $PixelRpgBrushPage : Adw.Bin {
             wrap-cap: 6;
             aspect-mode: "contain";
             styles ["object-brush-palette"]
+          }
+
+          Gtk.Label objects_not_found {
+            label: _("Nothing found");
+            visible: false;
+            halign: start;
+            styles ["dim-label"]
           }
 
           // Shown only when the project has no placeable objects at all,

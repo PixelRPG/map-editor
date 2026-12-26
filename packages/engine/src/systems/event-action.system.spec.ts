@@ -49,6 +49,22 @@ export default async () => {
       expect(seen).toStrictEqual(['text:hi', 'item:potionx2', 'flag:opened=true', 'sfx:chime', 'tp:dungeon'])
     })
 
+    await it('says which music and mood the map has from now on, and passes over what it cannot', async () => {
+      const { events, entity, seen } = setup([
+        { id: '1', type: 'change-music', to: 'sound', soundId: 'sad' },
+        { id: '2', type: 'change-music', to: 'sound', soundId: '' },
+        { id: '3', type: 'change-music', to: 'silence', soundId: 'sad' },
+        { id: '4', type: 'change-music', to: 'map' },
+        { id: '5', type: 'change-mood', mood: 'night' },
+        { id: '6', type: 'change-mood', mood: 'a mood of a newer app' as never },
+        { id: '7', type: 'change-mood', mood: 'map' },
+      ])
+      events.on(EngineEvent.MUSIC_CHANGE_REQUESTED, ({ music }) => seen.push(JSON.stringify(music)))
+      events.on(EngineEvent.MOOD_CHANGE_REQUESTED, ({ mood }) => seen.push(mood))
+      events.emit(EngineEvent.TRIGGER_FIRED, { entityId: entity.id, by: 'action-button' })
+      expect(seen).toStrictEqual(['{"soundId":"sad"}', 'null', '"map"', 'night', 'map'])
+    })
+
     await it('gives no item it was not told about, says so and goes on', async () => {
       const { events, entity, seen } = setup([
         { id: '1', type: 'give-item', itemId: '' },

@@ -1,19 +1,11 @@
 import { Component } from 'excalibur'
 
-/** One hostile waiting to come back, and the placement to rebuild it from. */
-export interface PendingRespawn {
-  /** `ObjectPlacement.id` — the stable key, never an Excalibur entity id. */
-  placementId: string
-  /** Session clock reading at which the placement respawns. */
-  atMs: number
-}
-
 /**
  * `combat-action`'s per-scene session state, on the session singleton.
  *
  * Holds the things that are true of the *playthrough* rather than of any
  * one actor: the shared clock, the attack button's edge, the swing
- * cooldown, how long nobody hurts the hero and the respawn queue.
+ * cooldown and how long nobody hurts the hero.
  *
  * **The clock.** Excalibur hands each system an elapsed-ms delta, not a
  * timestamp, and combat needs a common now: a swing cooldown, an i-frame
@@ -35,6 +27,4 @@ export class CombatSessionComponent extends Component {
    * last, whoever comes next, and a moment longer than the player was busy. The later of the two counts.
    */
   public safeUntilMs = 0
-  /** Hostiles due to come back, in no particular order. */
-  public respawns: PendingRespawn[] = []
 }

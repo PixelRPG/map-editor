@@ -220,8 +220,13 @@ export class MapPreview extends Gtk.Widget {
    * paints immediately.
    */
   async setFromResource(resource: GameProjectResource, mapId?: string): Promise<void> {
+    const map = mapId ? resource.maps.get(mapId) : Array.from(resource.maps.values())[0]
+    await this.setFromMap(resource, map?.mapData)
+  }
+
+  /** The same for a map that is not in the project, drawn with the sheets of it. */
+  async setFromMap(resource: GameProjectResource, mapData: MapData | undefined): Promise<void> {
     try {
-      const mapData = mapId ? resource.maps.get(mapId)?.mapData : Array.from(resource.maps.values())[0]?.mapData
       if (!mapData) {
         this._loaded = true
         this.queue_draw()

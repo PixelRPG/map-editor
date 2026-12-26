@@ -27,6 +27,7 @@ import {
   type TerrainDraft,
   TileShapeDialog,
   tagsWritten,
+  UntilShown,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
@@ -71,7 +72,6 @@ import {
   tilesetSortKey,
 } from './tiles/tileset-entries.ts'
 import Template from './tiles-view.blp'
-import { UntilShown } from './until-shown.ts'
 
 // Force registration so blueprint `$PixelRpg…` refs resolve at parse time.
 GObject.type_ensure(CardGallery.$gtype)

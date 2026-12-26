@@ -25,6 +25,7 @@ import type { ComponentRefOptions } from '../widgets/editor/component-inspector.
 import { EntityComponentsEditor } from '../widgets/editor/entity-components-editor.ts'
 import { EventActionListEditor } from '../widgets/editor/event-action-list-editor.ts'
 import { newAction } from '../widgets/editor/event-action-model.ts'
+import { lookIntoCards, lookIntoMenus } from '../widgets/editor/open-cards.probe.ts'
 import { MoveStepList } from '../widgets/editor/move-step-list.ts'
 
 export { hasDisplay } from '../widgets/editor/pixel-probe.ts'
@@ -57,6 +58,17 @@ async function stay(names: readonly string[], makeAndDiscard: (name: string) => 
   return stillAlive(refs)
 }
 
+/** `list` on screen, with every card opened and every menu too: what is only made then must go as well. */
+function usedUp<T extends Gtk.Widget>(list: T): () => void {
+  const window = new Adw.Window({ content: list, defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  lookIntoMenus(lookIntoCards(list))
+  return () => {
+    window.set_content(null)
+    window.destroy()
+  }
+}
+
 const listOf = (...actions: unknown[]) => ({ type: 'actions', actions }) as ComponentData
 const actionOf = (type: string) => newAction(type as ActionData['type'], 'one', { hasThing: true, repeats: false })
 
@@ -67,8 +79,10 @@ export function actionCardsThatStay(): Promise<string[]> {
   editor.setRefOptions(OPTIONS)
   return stay(ACTION_TYPES, (type) => {
     editor.setData(listOf(actionOf(type), actionOf(type)))
+    const close = usedUp(editor)
     const [card] = rowsOf(editor)
     editor.setData(listOf())
+    close()
     return card
   })
 }
@@ -81,6 +95,7 @@ export function actionListsThatStay(): Promise<string[]> {
     const editor = new EventActionListEditor()
     editor.setRefOptions(OPTIONS)
     editor.setData(listOf(actionOf(type)))
+    usedUp(editor)()
     box.append(editor)
     discard(box, editor)
     return editor
@@ -115,6 +130,7 @@ export function replacedCardsAlive(): Promise<number> {
   next()
   return countAlive(ROUNDS, () => {
     const [card] = rowsOf(editor)
+    lookIntoCards(editor)
     next()
     return card
   })

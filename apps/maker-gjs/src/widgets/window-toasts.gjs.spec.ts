@@ -70,6 +70,39 @@ export default async () => {
       expect(classes()).toStrictEqual([false, false])
     })
 
+    await it('offers the Undo of the newest stroke, and after it that of the one before', async () => {
+      const { toasts, said, live } = setUp()
+      const gone = new Set<string>()
+      const undone: string[] = []
+      const stroke = (words: string) =>
+        toasts.showStroke(words, {
+          left: () => !gone.has(words) && !undone.includes(words),
+          undo: () => undone.push(words),
+        })
+      const press = () => [...live][0].emit('button-clicked')
+      for (const words of ['one', 'two', 'three', 'four']) stroke(words)
+      expect(said()).toStrictEqual(['four'])
+      expect([...live][0].get_timeout()).toBe(0)
+      press()
+      expect(said()).toStrictEqual(['three'])
+      // Another change took that one's place: there is nothing to take back in it.
+      gone.add('two')
+      press()
+      expect(said()).toStrictEqual(['one'])
+      press()
+      expect([said(), undone]).toStrictEqual([[], ['four', 'three', 'one']])
+    })
+
+    await it('forgets the strokes with the project', async () => {
+      const { toasts, said } = setUp()
+      const offer = { left: () => true, undo: () => {} }
+      toasts.showStroke('old', offer)
+      toasts.clearUndo()
+      expect(said()).toStrictEqual([])
+      toasts.showStroke('new', offer)
+      expect(said()).toStrictEqual(['new'])
+    })
+
     await it('says one lost thing once, with all the words', async () => {
       const { toasts, said, live, copied } = setUp()
       toasts.sayGone('Anna', 'Hello', true)
@@ -107,6 +140,26 @@ export default async () => {
       toasts.runEnded()
       toasts.textBoxClosed()
       expect(said()).toStrictEqual([])
+    })
+
+    await it('knows how long it stays before it is on screen: later is too late', async () => {
+      const { toasts, overlays } = setUp()
+      const times: number[] = []
+      overlays.toast.add_toast = (toast) => void times.push(toast.get_timeout())
+      toasts.offer('Where does this door lead?', 'Choose…', () => {}, 0)
+      toasts.sayGone('Anna', 'Hello', true)
+      toasts.showWrappingUndoToast('Now it happens in the game.', { undo: () => {}, left: () => null })
+      expect(times).toStrictEqual([0, 0, 10])
+    })
+
+    await it('says what is new before a question that stays', async () => {
+      const { toasts } = setUp()
+      expect(toasts.showToast('Saved').get_priority()).toBe(Adw.ToastPriority.NORMAL)
+      const question = toasts.offer('Where does this door lead?', 'Choose…', () => {}, 0)
+      expect(question.get_priority()).toBe(Adw.ToastPriority.NORMAL)
+      expect(toasts.showToast('Saved').get_priority()).toBe(Adw.ToastPriority.HIGH)
+      question.dismiss()
+      expect(toasts.showToast('Saved').get_priority()).toBe(Adw.ToastPriority.NORMAL)
     })
 
     await it('waits for a place with a width', async () => {

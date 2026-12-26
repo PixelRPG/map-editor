@@ -1,4 +1,4 @@
-import { isSizedSheet, loadPictureSheet, type PictureSizes, standingFigure } from '@pixelrpg/gjs'
+import { isLargePicture, isSizedSheet, loadPictureSheet, type PictureSizes, standingFigure } from '@pixelrpg/gjs'
 import { listCharacterViewModels } from './cast-controller-view-model.ts'
 import type { ProjectStore } from './project-store.ts'
 
@@ -20,6 +20,7 @@ export function pictureSizes(store: ProjectStore): PictureSizes {
         texture: sprite.sourceTexture,
         area: { x, y, width, height },
         worldHeight: data.worldHeight ?? height,
+        ...(isLargePicture(width, height) ? {} : { drawnHeight: height }),
         // Nobody is as large as they are themselves.
         hero: id === heroSheetId() ? null : await hero(),
       }

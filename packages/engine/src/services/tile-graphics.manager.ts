@@ -6,6 +6,7 @@ import { PlaneTileMap } from '../resource/plane-tile-map.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import { layerOrderIndex, sortRefsByLayerOrder } from './layer-order.ts'
 import { collectHiddenLayerIds } from './layer-visibility.ts'
+import { withoutTreesInGates } from './gate-picture.ts'
 import { getSpritesAt } from './map-editor-shadow.service.ts'
 
 /**
@@ -80,7 +81,11 @@ export function rebuildAllTileGraphics(
   // Filter out sprites whose layer is hidden — they stay in the
   // shadow state (so toggling visibility back on is a pure graphics
   // rebuild without re-loading from JSON) but we skip them at render.
-  const visibleSprites = allSprites.filter((s) => !hiddenLayerIds.has(s.layerId))
+  const visibleSprites = withoutTreesInGates(
+    allSprites.filter((s) => !hiddenLayerIds.has(s.layerId)),
+    mapResource,
+    tile,
+  )
   const sortedSprites = sortRefsByLayerOrder(visibleSprites, layerOrderIndex(mapResource.mapData?.layers ?? []))
 
   tile.clearGraphics()

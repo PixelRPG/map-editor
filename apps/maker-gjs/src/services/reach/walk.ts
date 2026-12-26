@@ -1,0 +1,437 @@
+import {
+  type ActionData,
+  type BlockAction,
+  type ComponentData,
+  type Condition,
+  type ConditionLeaf,
+  conditionLeaves,
+  type FlagValue,
+  findArrivals,
+  type MapData,
+} from '@pixelrpg/engine'
+import type { PathStep } from '@pixelrpg/gjs'
+
+import { conditionCan } from '../condition-can.ts'
+import { leafCan, type Possible } from '../leaf-can.ts'
+import type { LinkRow } from '../link-row.ts'
+import { itemsOf } from '../lists-in-game.ts'
+import type { UsagePlace } from '../usage-owner.model.ts'
+import { cellOf, type ReachMap, type ReachThing, type ReachWorld } from './reach-world.ts'
+
+/** What a condition waits for, whoever asks: `item:key`, `flag:open`, … */
+export type WaitKey = string
+
+/** A question the hero got to, that nothing they got to can answer. */
+export interface Asked {
+  readonly leaf: ConditionLeaf
+  readonly place: UsagePlace
+  readonly row: LinkRow | null
+}
+
+/** How far the hero gets. */
+export interface Walked {
+  /** Whether they get to an "End the game". */
+  readonly ended: boolean
+  /** The cells reached of each map, by `boundsIndex`, in the order in which the maps were entered. */
+  readonly maps: ReadonlyMap<string, Uint8Array>
+  /** Whom they get to. */
+  readonly met: ReadonlySet<ReachThing>
+  readonly possible: Possible
+  /** What is asked in vain, each key once, where it is asked first. */
+  readonly asked: ReadonlyMap<WaitKey, Asked>
+}
+
+export interface WalkOptions {
+  /** What counts as had, wherever it comes from. */
+  readonly granted?: ReadonlySet<WaitKey>
+  /** Goes on behind the end of the game, to see everything. */
+  readonly goesOn?: boolean
+}
+
+export function waitKeyOf(leaf: ConditionLeaf): WaitKey {
+  if ('itemId' in leaf) return `item:${leaf.itemId}`
+  if ('taskId' in leaf) return `task:${leaf.taskId}`
+  return 'entityId' in leaf ? `${leaf.type}:${leaf.entityId}` : `flag:${leaf.flag}`
+}
+
+/** Who has the list that runs. */
+interface Teller {
+  /** `null` = an item or the hero, whose list can run anywhere. */
+  readonly thing: ReachThing | null
+  readonly place: UsagePlace
+}
+
+const SIDES = [
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+] as const
+
+/** Set off by the hero's feet, on its own tile. */
+const BY_STEPPING: ReadonlySet<unknown> = new Set(['walk-onto', 'walk-off'])
+
+/**
+ * Walks through the whole game from its start without playing it. Everything
+ * that could open, move, be learnt or be brought counts as open as soon as the
+ * hero gets to whoever does it, whatever else it costs, and nothing is ever
+ * used up or shut again. So what is out of reach here is so in the game, too;
+ * what is in reach here need not be.
+ *
+ * `yield` hands over, so that somebody can go on typing meanwhile.
+ */
+export function* walk(world: ReachWorld, options: WalkOptions = {}): Generator<void, Walked> {
+  const walker = new Walker(world, options)
+  while (walker.isGoingOn) {
+    for (const map of world.maps.values()) if (walker.flood(map)) yield
+    let count = 0
+    walker.beginRound()
+    for (const things of walker.thingsByMap()) {
+      for (const thing of things) {
+        walker.visit(thing)
+        if (++count % 200 === 0) yield
+      }
+    }
+    walker.endRound()
+    yield
+  }
+  return walker.result()
+}
+
+class Walker {
+  isGoingOn = true
+  private _ended = false
+  /** Counts everything new: a round without anything new is the last one. */
+  private _news = 0
+  private _newsBefore = 0
+  private readonly _maps = new Map<string, Uint8Array>()
+  /** The cells one arrives on, by map. */
+  private readonly _entries = new Map<string, Set<number>>()
+  /** Maps with something new to walk to. */
+  private readonly _stale = new Set<string>()
+  private readonly _met = new Set<ReachThing>()
+  /** Whom a step takes away, or makes walk: no longer in the way, and to be met anywhere. */
+  private readonly _moved = new Set<ReachThing>()
+  private readonly _open = new Set<ReachThing>()
+  private readonly _asked = new Map<WaitKey, Asked>()
+  private readonly _values: Map<string, Set<FlagValue>>
+  private readonly _counted = new Set<string>()
+  private readonly _items = new Set<string>()
+  private readonly _friends = new Set<string>()
+  private readonly _talkedTo = new Set<string>()
+  private readonly _doneTasks = new Set<string>()
+  private readonly _possible: Possible
+  private readonly _things: Map<string | null, ReachThing[]>
+  private readonly _byPlacement: Map<string | null, ReachThing[]>
+  private readonly _routines: ReadonlyMap<string, ActionData[]>
+
+  constructor(
+    private readonly _world: ReachWorld,
+    private readonly _options: WalkOptions,
+  ) {
+    this._values = new Map(_world.flags.map(({ id, initial }) => [id, new Set([initial])]))
+    this._possible = {
+      values: this._values,
+      counted: this._counted,
+      items: this._items,
+      people: { 'comes-along': this._friends, 'talked-to': this._talkedTo },
+      doneTasks: this._doneTasks,
+    }
+    this._things = Map.groupBy(_world.things, ({ place }) => place.mapId)
+    this._byPlacement = Map.groupBy(_world.things, ({ place }) => place.placementId)
+    this._routines = new Map((_world.project.routines ?? []).map(({ id, actions }) => [id, actions]))
+    this._begin()
+  }
+
+  result(): Walked {
+    return { ended: this._ended, maps: this._maps, met: this._met, possible: this._possible, asked: this._asked }
+  }
+
+  /** The hero first, then who stands on the maps, in the order in which one gets there. */
+  *thingsByMap(): Iterable<readonly ReachThing[]> {
+    yield this._things.get(null) ?? []
+    for (const mapId of [...this._maps.keys()]) yield this._things.get(mapId) ?? []
+  }
+
+  beginRound(): void {
+    this._newsBefore = this._news
+    this._asked.clear()
+  }
+
+  endRound(): void {
+    for (const { id, use } of this._world.project.items ?? []) {
+      if (!use || !this._items.has(id)) continue
+      this._run(use.actions, { thing: null, place: { mapId: null, placementId: null, owner: { kind: 'item', id } } })
+    }
+    for (const { id, doneWhen } of this._world.project.tasks ?? []) {
+      const place: UsagePlace = { mapId: null, placementId: null, owner: { kind: 'task', id } }
+      if (!this._doneTasks.has(id) && this._can(doneWhen, place, null)) this._add(this._doneTasks, id)
+    }
+    for (const thing of this._world.things) this._letThrough(thing)
+    this.isGoingOn = this._news > this._newsBefore && (this._options.goesOn || !this._ended)
+  }
+
+  /** Walks over a map as far as it goes; `false` when there is nothing new on it. */
+  flood({ id, data, walls }: ReachMap): boolean {
+    if (!this._stale.delete(id)) return false
+    const blocked = Uint8Array.from(walls)
+    for (const thing of this._things.get(id) ?? []) {
+      const cell = cellOf(data, thing.tileX, thing.tileY)
+      if (cell < 0) continue
+      const isShut = (thing.isGate || thing.isInTheWay) && !this._open.has(thing)
+      // An open gate takes away the wall that is painted under it.
+      if (isShut) blocked[cell] = 2
+      else if (thing.isGate && blocked[cell] !== 2) blocked[cell] = 0
+    }
+    const reached = this._maps.get(id) as Uint8Array
+    const queue = [...(this._entries.get(id) ?? [])]
+    for (const cell of queue) reached[cell] = 1
+    // Again from the start: what was shut may be open now.
+    const seen = new Uint8Array(reached.length)
+    for (const cell of queue) seen[cell] = 1
+    for (let i = 0; i < queue.length; i++) {
+      const cell = queue[i]
+      const column = cell % data.columns
+      for (const [x, y] of SIDES) {
+        if (column + x < 0 || column + x >= data.columns) continue
+        const next = cell + x + y * data.columns
+        if (next < 0 || next >= reached.length || seen[next] || blocked[next]) continue
+        seen[next] = 1
+        reached[next] = 1
+        queue.push(next)
+      }
+    }
+    this._news++
+    return true
+  }
+
+  /** Does everything the hero can do with `thing`, if they get to it. */
+  visit(thing: ReachThing): void {
+    if (!this._isNear(thing, false)) return
+    const { base, states, presence, place } = thing
+    if (presence && !this._can(presence, place, { kind: 'presence' })) return
+    const active = states.filter(({ id, when }) => !when || this._can(when, place, { kind: 'state', state: id }))
+    const components = [...base, ...active.flatMap((state) => state.components)]
+    const modes = components.flatMap(({ type, on }) => (type === 'trigger' ? [on] : []))
+    if (modes.length > 0 && modes.every((mode) => mode === 'none')) return
+    if (!this._isNear(thing, isSteppedOn(components, modes))) return
+    this._add(this._met, thing)
+    this._add(this._talkedTo, place.owner.id)
+    for (const component of components) this._use(component, thing)
+  }
+
+  private _begin(): void {
+    const { startMapId, maps, things, project } = this._world
+    const data = maps.get(startMapId)?.data as MapData
+    const starts = things.filter(
+      ({ place, base }) => place.mapId === startMapId && base.some(({ type }) => type === 'spawn-point'),
+    )
+    // Without a start the game begins at a door into the map, else on some free tile.
+    const doors = findArrivals(
+      project,
+      [...maps.values()].map((map) => map.data),
+    ).filter(({ mapId }) => mapId === startMapId)
+    const cells = starts.length > 0 ? starts : doors
+    if (cells.length === 0) this._openUp(startMapId)
+    for (const { tileX, tileY } of cells) this._enter(data.id, tileX, tileY)
+    for (const thing of things) this._letThrough(thing)
+  }
+
+  private _enter(mapId: string, tileX: number, tileY: number): void {
+    const map = this._world.maps.get(mapId)
+    if (!map) return
+    const cell = cellOf(map.data, tileX, tileY)
+    if (cell < 0) this._openUp(mapId)
+    else this._addEntry(map, cell)
+  }
+
+  /** Lets the hero be everywhere on a map: nobody can say where they come out. */
+  private _openUp(mapId: string): void {
+    const map = this._world.maps.get(mapId)
+    if (map) for (let cell = 0; cell < map.walls.length; cell++) this._addEntry(map, cell)
+  }
+
+  private _addEntry({ id, walls }: ReachMap, cell: number): void {
+    if (!this._maps.has(id)) this._maps.set(id, new Uint8Array(walls.length))
+    const entries = this._entries.get(id) ?? new Set()
+    this._entries.set(id, entries)
+    if (entries.has(cell)) return
+    entries.add(cell)
+    this._stale.add(id)
+    this._news++
+  }
+
+  /** Whether the hero can be on its tile, or (unless `onTheTile`) right beside it. */
+  private _isNear(thing: ReachThing, onTheTile: boolean): boolean {
+    const { place, tileX, tileY } = thing
+    if (place.mapId === null) return true
+    const reached = this._maps.get(place.mapId)
+    const map = this._world.maps.get(place.mapId)
+    if (!reached || !map) return false
+    if (thing.roams || this._moved.has(thing) || thing.startsAlone) return true
+    const isReached = (x: number, y: number) => reached[cellOf(map.data, x, y)] === 1
+    if (onTheTile) return isReached(tileX, tileY)
+    for (let y = tileY - 1; y <= tileY + 1; y++) {
+      for (let x = tileX - 1; x <= tileX + 1; x++) if (isReached(x, y)) return true
+    }
+    return false
+  }
+
+  /** Opens what can be opened by now. */
+  private _letThrough(thing: ReachThing): void {
+    if (this._open.has(thing) || !(thing.isGate || thing.isInTheWay)) return
+    const opens = thing.states.some(
+      ({ when, components }) =>
+        components.some(({ type, blocking }) => type === 'collision' && blocking === false) &&
+        (!when || conditionCan(when, (leaf) => this._leafCan(leaf))),
+    )
+    if (!opens && !this._moved.has(thing)) return
+    this._add(this._open, thing)
+    if (thing.place.mapId !== null && this._maps.has(thing.place.mapId)) this._stale.add(thing.place.mapId)
+  }
+
+  private _use(component: ComponentData, thing: ReachThing): void {
+    for (const id of itemsOf(component)) this._add(this._items, id)
+    const { type, targetMapId, targetTileX, targetTileY, actions } = component
+    if (type === 'teleport' && typeof targetMapId === 'string') {
+      this._enter(targetMapId, Number(targetTileX), Number(targetTileY))
+    }
+    if (type === 'actions' && Array.isArray(actions)) this._run(actions, { thing, place: thing.place })
+  }
+
+  private _run(
+    list: readonly ActionData[],
+    teller: Teller,
+    path: readonly PathStep[] = [],
+    called = new Set<string>(),
+  ) {
+    for (const action of list) {
+      const into = (body: string, inner: readonly ActionData[]) =>
+        this._run(inner, teller, [...path, { action: action.id, body }], called)
+      switch (action.type) {
+        case 'if':
+          if (this._can(action.condition, teller.place, { kind: 'step', place: { path, action: action.id } })) {
+            into('then', action.then)
+          }
+          if (action.otherwise) into('otherwise', action.otherwise)
+          break
+        case 'repeat':
+          into('actions', action.actions)
+          break
+        case 'ask':
+          for (const option of action.options) into(option.id, option.actions)
+          break
+        case 'call-routine': {
+          const actions = this._routines.get(action.routineId)
+          // Once for each list is enough: what is new by then comes round again. Routines that call each other
+          // several times would otherwise take for ever.
+          if (!actions || called.has(action.routineId)) break
+          called.add(action.routineId)
+          const owner = { kind: 'routine', id: action.routineId } as const
+          const place = { mapId: null, placementId: null, owner }
+          this._run(actions, { ...teller, place }, [], called)
+          break
+        }
+        default:
+          this._do(action, teller.thing)
+      }
+    }
+  }
+
+  private _do(
+    action: Exclude<ActionData, { type: BlockAction['type'] | 'call-routine' }>,
+    teller: ReachThing | null,
+  ): void {
+    switch (action.type) {
+      case 'end-game':
+        if (!this._ended) this._news++
+        this._ended = true
+        break
+      case 'teleport':
+        this._enter(action.targetMapId, action.targetTileX, action.targetTileY)
+        break
+      case 'give-item':
+        this._add(this._items, action.itemId)
+        break
+      case 'set-flag': {
+        const values = this._values.get(action.flag)
+        if (values) this._add(values, action.value)
+        break
+      }
+      case 'change-counter':
+        this._add(this._counted, action.flag)
+        break
+      case 'go-away':
+      case 'friend-join':
+      case 'move-route':
+        if (action.type === 'move-route' && this._isTheHero(action.target, teller)) {
+          if (action.throughWalls) for (const id of this._mapsOf(teller)) this._openUp(id)
+          break
+        }
+        for (const thing of this._targets(action.target, action.targetPlacementId, teller)) {
+          this._add(this._moved, thing)
+          if (action.type === 'friend-join') this._add(this._friends, thing.place.owner.id)
+        }
+        break
+      // These open no way. A new kind of step does not compile until somebody has decided here what it does.
+      case 'show-text':
+      case 'take-item':
+      case 'change-gold':
+      case 'heal':
+      case 'equip':
+      case 'unequip':
+      case 'open-bag':
+      case 'save-game':
+      case 'play-sfx':
+      case 'change-music':
+      case 'change-mood':
+      case 'wait':
+      case 'camera-look-at':
+      case 'friend-leave':
+      case 'stop':
+        break
+      default:
+        action satisfies never
+    }
+  }
+
+  private _isTheHero(target: string, teller: ReachThing | null): boolean {
+    return target === 'player' || (target === 'this' && (!teller || teller.place.mapId === null))
+  }
+
+  /** Where a list can run: on the map of its thing, or anywhere. */
+  private _mapsOf(teller: ReachThing | null): string[] {
+    return teller?.place.mapId ? [teller.place.mapId] : [...this._maps.keys()]
+  }
+
+  private _targets(target: string, placementId: string | undefined, teller: ReachThing | null): ReachThing[] {
+    if (target === 'placement') return (placementId && this._byPlacement.get(placementId)) || []
+    return teller && teller.place.mapId !== null ? [teller] : []
+  }
+
+  private _add<T>(to: Set<T>, one: T): void {
+    if (to.has(one)) return
+    to.add(one)
+    this._news++
+  }
+
+  private _leafCan(leaf: ConditionLeaf): boolean {
+    return !!this._options.granted?.has(waitKeyOf(leaf)) || leafCan(leaf, this._world.known, this._possible)
+  }
+
+  /** Whether `condition` can be true by now; what it still waits for is written down. */
+  private _can(condition: Condition, place: UsagePlace, row: LinkRow | null): boolean {
+    if (conditionCan(condition, (leaf) => this._leafCan(leaf))) return true
+    for (const leaf of conditionLeaves(condition)) {
+      const key = waitKeyOf(leaf)
+      if (!this._leafCan(leaf) && !this._asked.has(key)) this._asked.set(key, { leaf, place, row })
+    }
+    return false
+  }
+}
+
+/** Whether something happens there only once the hero stands on it. Onto one that is in the way nobody steps. */
+function isSteppedOn(components: readonly ComponentData[], modes: readonly unknown[]): boolean {
+  if (modes.length === 0 || !modes.every((mode) => BY_STEPPING.has(mode))) return false
+  return !components.some(({ type, blocking }) => type === 'collision' && blocking !== false)
+}

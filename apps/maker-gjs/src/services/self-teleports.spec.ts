@@ -43,6 +43,20 @@ export default async () => {
       ])
     })
 
+    await it('stops with who is gone, though the hero still goes there', async () => {
+      const away = (target: object) => ({ id: 'a', type: 'go-away', ...target })
+      expect(found([away({ target: 'this' }), HOME])).toBe(null)
+      expect(found([away({ target: 'placement', targetPlacementId: 'p' }), HOME])).toBe(null)
+      expect(found([away({ target: 'placement', targetPlacementId: 'q' }), HOME])).toBe(true)
+      expect(found([when(SEEN, [away({ target: 'this' })]), HOME])).toBe(false)
+    })
+
+    await it('is only a hint of one that is not always there, and none once its list ends that', async () => {
+      const notSeen = { type: 'presence', when: { type: 'flag-is', flag: 'seen', equals: false } }
+      expect(found([HOME], { components: [notSeen] })).toBe(false)
+      expect(found([SET_SEEN, HOME], { components: [notSeen] })).toBe(null)
+    })
+
     await it('is certain when every way through the list gets there', async () => {
       expect(found([{ id: 'r', type: 'repeat', times: 3, actions: [HOME] }])).toBe(true)
       expect(found([when(SEEN, [HOME], [HOME])])).toBe(true)

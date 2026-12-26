@@ -12,7 +12,9 @@ import {
   flagKindOfValue,
   flagValueFitsKind,
   isBlockAction,
+  isMapMood,
   type LocalizedText,
+  type MapMood,
   markedId,
   newIdMark,
   REPEAT_MAX_TIMES,
@@ -58,6 +60,13 @@ export interface SummaryText {
   /** A number flag that goes up or down by an amount (`amount` is never 0 here). */
   changeCounter(flag: string, amount: number): string
   playSound(sound: string): string
+  /** Other music on this map, by the name of the sound. */
+  changeMusic(sound: string): string
+  stopMusic(): string
+  ownMusic(): string
+  /** Another mood on this map. */
+  changeMood(mood: MapMood): string
+  ownMood(): string
   wait(ms: number): string
   ask(prompt: string, answers: number): string
   /** Hit points handed back: a number of hearts, or all of them. */
@@ -96,6 +105,10 @@ export interface SummaryText {
   thePlayer(): string
   /** A walker the maps no longer have. */
   walksMissingThing(): string
+  /** Somebody is gone from the map; `who` is {@link thisThing} or a thing's name. */
+  goesAway(who: string): string
+  /** One who goes away and whom the maps no longer have. */
+  missingGoesAway(): string
   /** Somebody comes along with the hero; `who` is {@link thisThing} or a thing's name. */
   comesAlong(who: string): string
   /** A friend the maps no longer have. */
@@ -120,6 +133,11 @@ export const ENGLISH_SUMMARY: SummaryText = {
   setFlagValue: (flag, value) => `Set “${flag}” to ${value}`,
   changeCounter: (flag, amount) => `Change “${flag}” by ${amount > 0 ? '+' : ''}${amount}`,
   playSound: (sound) => `Play sound: ${sound}`,
+  changeMusic: (sound) => `The music changes: ${sound}`,
+  stopMusic: () => 'The music stops',
+  ownMusic: () => 'The music of the map plays again',
+  changeMood: (mood) => `The mood changes: ${mood}`,
+  ownMood: () => 'The mood of the map comes back',
   wait: (ms) => `Wait ${ms} milliseconds`,
   ask: (prompt, answers) => `Ask: ${prompt} (${answers})`,
   heal: (amount) => (amount === 'full' ? 'Heal fully' : `Heal ${amount}`),
@@ -142,6 +160,8 @@ export const ENGLISH_SUMMARY: SummaryText = {
   thisThing: () => 'This thing',
   thePlayer: () => 'The player',
   walksMissingThing: () => 'A thing that was removed walks',
+  goesAway: (who) => `${who} goes away`,
+  missingGoesAway: () => 'A thing that was removed goes away',
   comesAlong: (who) => `${who} comes along`,
   missingComesAlong: () => 'A thing that was removed comes along',
   goesHome: (who) => `${who} goes home`,
@@ -160,6 +180,8 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   'set-flag': 'object-select-symbolic',
   'change-counter': 'view-list-ordered-symbolic',
   'play-sfx': 'audio-volume-high-symbolic',
+  'change-music': 'audio-x-generic-symbolic',
+  'change-mood': 'weather-clear-night-symbolic',
   wait: 'alarm-symbolic',
   heal: 'emote-love-symbolic',
   'open-bag': 'package-x-generic-symbolic',
@@ -173,6 +195,7 @@ export const ACTION_ICONS: Record<ActionData['type'], string> = {
   'call-routine': 'media-playback-start-symbolic',
   'camera-look-at': 'find-location-symbolic',
   'move-route': 'route-symbolic',
+  'go-away': 'view-conceal-symbolic',
   'friend-join': 'system-users-symbolic',
   'friend-leave': 'go-home-symbolic',
   'end-game': 'video-x-generic-symbolic',
@@ -213,9 +236,12 @@ export const ACTION_SECTIONS: Record<ActionData['type'], ActionSection> = {
   'save-game': ActionSection.ChangeTheGame,
   teleport: ActionSection.Usual,
   'play-sfx': ActionSection.Usual,
+  'change-music': ActionSection.MakeItHappen,
+  'change-mood': ActionSection.MakeItHappen,
   wait: ActionSection.MakeItHappen,
   'camera-look-at': ActionSection.MakeItHappen,
   'move-route': ActionSection.MakeItHappen,
+  'go-away': ActionSection.MakeItHappen,
   'friend-join': ActionSection.MakeItHappen,
   'friend-leave': ActionSection.MakeItHappen,
   'end-game': ActionSection.MakeItHappen,
@@ -256,6 +282,10 @@ export function defaultAction(type: ActionData['type'], id: string, ownerWalks?:
       return { id, type, flag: '', amount: 1 }
     case 'play-sfx':
       return { id, type, sound: '' }
+    case 'change-music':
+      return { id, type, to: 'sound', soundId: '' }
+    case 'change-mood':
+      return { id, type, mood: 'night' }
     case 'wait':
       return { id, type, ms: 500 }
     case 'heal':
@@ -301,6 +331,9 @@ export function defaultAction(type: ActionData['type'], id: string, ownerWalks?:
       return ownerWalks
         ? { id, type, target: 'this', steps: [] }
         : { id, type, target: 'placement', targetPlacementId: '', steps: [] }
+    case 'go-away':
+      // Their own list is where somebody says goodbye. A routine's belongs to whoever runs it.
+      return { id, type, target: 'this' }
     case 'friend-join':
       // A new friend helps in a fight. A step from before there was this says nothing, and that friend does not.
       return ownerWalks
@@ -393,6 +426,12 @@ export function actionSummary(
       return text.changeCounter(a.flag ? flagLabel(a.flag) : '…', a.amount)
     case 'play-sfx':
       return text.playSound(a.sound ? soundLabel(a.sound) : '…')
+    case 'change-music':
+      if (a.to === 'silence') return text.stopMusic()
+      return a.to === 'map' ? text.ownMusic() : text.changeMusic(a.soundId ? soundLabel(a.soundId) : '…')
+    case 'change-mood':
+      if (a.mood === 'map') return text.ownMood()
+      return isMapMood(a.mood) ? text.changeMood(a.mood) : text.newerAction()
     case 'wait':
       return text.wait(a.ms)
     case 'heal':
@@ -434,6 +473,12 @@ export function actionSummary(
       if (!a.targetPlacementId) return text.walks('…')
       const name = placementLabel(a.targetPlacementId)
       return name === null ? text.walksMissingThing() : text.walks(name)
+    }
+    case 'go-away': {
+      if (a.target === 'this') return text.goesAway(text.thisThing())
+      if (!a.targetPlacementId) return text.goesAway('…')
+      const name = placementLabel(a.targetPlacementId)
+      return name === null ? text.missingGoesAway() : text.goesAway(name)
     }
     case 'friend-join': {
       if (a.target === 'this') return text.comesAlong(text.thisThing())
