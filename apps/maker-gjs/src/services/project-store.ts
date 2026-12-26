@@ -420,6 +420,7 @@ export class ProjectStore {
     this._unsaved = null
     this._deletedSheets.clear()
     this._deletedThings.clear()
+    this._saveMigratedSheets()
     // Old maps named flags by text: loading them added flags to the project, which
     // must reach the file before a map is saved with ids alone.
     if (project?.resource.flagsMigrated || project?.resource.itemsMigrated) {
@@ -433,6 +434,18 @@ export class ProjectStore {
     // the sinks must be (re)registered here once a project is present —
     // that drains any project ops the session buffered in the meantime.
     this._refreshSessionSinks()
+  }
+
+  /** The movements an old game kept with its cast are in its sheets now: write those before the project loses them. */
+  private _saveMigratedSheets(): void {
+    const resource = this.resource
+    for (const id of resource?.sheetsMigrated ?? []) {
+      const paths = this._spriteSetPaths(id)
+      const data = resource?.spriteSets.get(id)?.data
+      if (!paths || !data) continue
+      if (writeSpriteSetDescriptor(this.io, paths.descriptor, data)) resource?.sheetsMigrated.delete(id)
+      else this._events.emit('notice', { kind: 'sprite-set-save-failed' })
+    }
   }
 
   /**
