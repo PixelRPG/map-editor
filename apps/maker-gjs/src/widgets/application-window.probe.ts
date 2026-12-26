@@ -1269,3 +1269,34 @@ export function doorToNewMap(): { rows: string[]; answer: unknown } {
   window.destroy()
   return { rows: rows.map((row) => row.title), answer }
 }
+
+/** The choice for a door with a room to make: what it offers in order, and what was asked for by a tap on the room. */
+export function doorToNewRoom(isFirst: boolean): { rows: string[]; made: number; chosen: number } {
+  const { window } = openWindow()
+  window.present()
+  settle()
+  let [made, chosen] = [0, 0]
+  presentDoorTargetDialog(
+    window,
+    {
+      maps: [{ id: 'forest', name: 'Forest', subtitle: '' }],
+      projectResource: null,
+      currentTargetMapId: null,
+      doorBack: 'offered',
+      room: { about: 'With a bed', picture: null, isFirst, make: () => void made++ },
+    },
+    () => void chosen++,
+    () => {},
+  )
+  settle()
+  const rows: Adw.PreferencesRow[] = []
+  const walk = (widget: Gtk.Widget): void => {
+    if (widget instanceof Adw.PreferencesRow) rows.push(widget)
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  if (window.visibleDialog) walk(window.visibleDialog)
+  rows.find(({ title }) => title === 'Make a room inside')?.emit('activated')
+  settle()
+  window.destroy()
+  return { rows: rows.map((row) => row.title), made, chosen }
+}

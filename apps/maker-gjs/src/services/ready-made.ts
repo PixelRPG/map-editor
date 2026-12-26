@@ -1,5 +1,5 @@
 /**
- * Houses and a cave that somebody lays with one tap. The starter's sheet has
+ * Houses and a cave that somebody lays with one tap, and the rooms behind them. The starter's sheet has
  * the parts of a house and no whole one, and to a child the parts are a puzzle.
  * They are pieces of a map like those one copies: everything a piece does, they do.
  */
@@ -109,6 +109,87 @@ export const READY_MADE: readonly ReadyMade[] = [
   },
 ]
 
+/** A room somebody gets behind a door with one tap: a map of its own, as big as its drawings. */
+export interface ReadyMadeRoom extends Pick<ReadyMade, 'id' | 'name' | 'tiles'> {
+  /** What the choice says about it, under "Make a room inside". */
+  readonly about: string
+  /** Where the door back out stands: a cell with floor only. */
+  readonly door: { readonly x: number; readonly y: number }
+  /** Where the hero comes in, beside the door and with nothing solid. */
+  readonly arrival: { readonly x: number; readonly y: number }
+  /** What is around a door it belongs behind: tiles with one of `tags`, or drawn in `cells`. */
+  readonly outside: { readonly tags: readonly string[]; readonly cells?: string }
+}
+
+/**
+ * The hero walks into a room by its lowest wall and sees the back one. Eight
+ * tiles are what a phone held upright shows whole. The first room is the one
+ * for a door with nothing around it that tells.
+ */
+export const ROOMS: readonly ReadyMadeRoom[] = [
+  {
+    id: 'room-house',
+    name: N_('Inside the house'),
+    about: N_('With a bed, a fireplace and a door back out'),
+    tiles: [
+      `8,3 8,3 8,3 8,3 8,3 8,3 8,3 8,3
+       8,3 8,3 8,3 8,3 8,3 8,3 8,3 8,3
+       8,3 8,3 8,3 8,3 8,3 8,3 8,3 8,3
+       8,3 8,3 8,3 8,3 8,3 8,3 8,3 8,3
+       8,3 8,3 8,3 8,3 8,3 8,3 8,3 8,3
+       8,3 8,3 8,3 8,3 8,3 8,3 8,3 8,3
+       8,3 8,3 8,3 8,3 8,3 8,3 8,3 8,3
+       8,3 8,3 8,3 8,3 8,3 8,3 8,3 8,3`,
+      `16,12 14,12 14,12 14,12 14,12 14,12 14,12 17,12
+       15,13 17,16 18,16 18,16 18,16 18,16 19,16 15,13
+       15,13 .     .     .     .     .     .     15,13
+       15,13 .     .     .     .     .     .     15,13
+       15,13 .     .     .     .     .     .     15,13
+       15,13 .     .     .     .     .     .     15,13
+       15,13 .     .     .     .     .     .     15,13
+       16,13 14,12 14,12 14,12 .     14,12 14,12 17,13`,
+      `.     .     .     .     .     .     .     .
+       .     .     44,4  .     .     55,9  .     .
+       .     15,3  .     .     .     55,10 42,12 .
+       .     15,4  .     10,13 11,13 12,13 .     .
+       .     .     .     10,14 11,14 12,14 .     .
+       .     21,3  .     10,15 11,15 12,15 .     .
+       .     26,3  .     .     .     .     23,1  .
+       .     .     .     .     .     .     .     .`,
+    ],
+    door: { x: 4, y: 7 },
+    arrival: { x: 4, y: 6 },
+    outside: { tags: ['building'] },
+  },
+  {
+    id: 'room-cave',
+    name: N_('Inside the cave'),
+    about: N_('With rocks, a torch and a door back out'),
+    tiles: [
+      `6,0 6,0 6,0 6,0 6,0 6,0 6,0 6,0
+       6,0 6,0 6,0 6,0 6,0 6,0 6,0 6,0
+       6,0 6,0 6,0 6,0 6,0 6,0 6,0 6,0
+       6,0 6,0 6,0 6,0 6,0 6,0 6,0 6,0
+       6,0 6,0 6,0 6,0 6,0 6,0 6,0 6,0
+       6,0 6,0 6,0 6,0 6,0 6,0 6,0 6,0
+       6,0 6,0 6,0 6,0 6,0 6,0 6,0 6,0
+       6,0 6,0 6,0 6,0 6,0 6,0 6,0 6,0`,
+      `23,19 24,19 24,19 24,19 24,19 24,19 24,19 25,19
+       23,20 24,20 24,20 24,20 24,20 24,20 24,20 25,20
+       56,21 .     17,7  .     .     .     .     55,21
+       54,21 .     .     .     .     .     .     56,21
+       55,21 .     .     .     .     .     .     54,21
+       56,21 54,19 .     .     .     .     .     55,21
+       54,21 .     .     .     .     .     48,4  56,21
+       55,21 56,21 54,21 55,21 .     56,21 54,21 55,21`,
+    ],
+    door: { x: 4, y: 7 },
+    arrival: { x: 4, y: 6 },
+    // The sheet calls the grey wall of the cave a house.
+    outside: { tags: ['rock'], cells: '23,19 24,19 25,19 23,20 24,20 25,20' },
+  },
+]
+
 /** The starter's door, shut and open, in its sheet. */
 const DOOR = ['38,2', '37,1']
 
@@ -123,7 +204,11 @@ export const cellsOf = (drawing: string): string[][] =>
  * `made` with the tiles of `sheet`, a game's own copy of the starter's; `null`
  * where a tile was taken out of it. `doorId` = the thing that stands in its doorway.
  */
-export function readyMadeStamp(made: ReadyMade, sheet: SpriteSetData, doorId?: string | null): PieceStamp | null {
+export function readyMadeStamp(
+  made: Pick<ReadyMade, 'tiles' | 'above' | 'door'>,
+  sheet: SpriteSetData,
+  doorId?: string | null,
+): PieceStamp | null {
   const drawings = made.tiles.map(cellsOf)
   const [rows, columns] = [drawings[0].length, drawings[0][0].length]
   const spriteAt = spritesByCell(sheet)

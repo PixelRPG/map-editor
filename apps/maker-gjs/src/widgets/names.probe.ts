@@ -268,6 +268,7 @@ export async function lookAtDialogs(): Promise<Dialogs> {
         projectResource: null,
         currentTargetMapId: MAP,
         doorBack: 'offered',
+        room: { about: 'With a bed', picture: null, isFirst: true, make: () => {} },
       } as never,
       () => {},
       () => {},

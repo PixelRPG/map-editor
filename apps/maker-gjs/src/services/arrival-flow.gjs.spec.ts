@@ -24,6 +24,7 @@ function rig({
   free = ARRIVAL,
   old = null as string | null,
   isStored = true,
+  made = undefined as { x: number; y: number } | undefined,
 } = {}) {
   const log: string[] = []
   let open = 'village'
@@ -44,7 +45,7 @@ function rig({
       say(`take ${placement.id} off ${from}`)
       return removed
     },
-    askForMap: (_asker, onChoose) => onChoose({ targetMapId: target, addDoorBack }),
+    askForMap: (_asker, onChoose) => onChoose({ targetMapId: target, addDoorBack, arrival: made }),
     openMap: (id, onReady) => {
       open = id
       onReady()
@@ -63,6 +64,7 @@ function rig({
       return room ? command : null
     },
     joinNewestStep: (id, joined) => say(`join ${id} ${joined === removed ? 'old' : joined === command}`),
+    reportMade: (id, isSet) => say(`made ${id} ${isSet}`),
     reportDoorBackFailed: () => say('no door back'),
   })
   const asker: ArrivalAsker = {
@@ -109,6 +111,21 @@ export default async () => {
         'village: set',
       ])
       expect(back()?.targetMapId).toBe('village')
+    })
+
+    await it('is answered at once by a map made for it, and nobody leaves their own', async () => {
+      const { log, asked } = rig({ made: { x: 4, y: 6 }, old: 'hill' })
+      expect(log).toStrictEqual([
+        'village: point at cave 4,6',
+        'village: take old off hill',
+        'village: join hill old',
+        'village: made cave true',
+      ])
+      expect(asked()).toBe('')
+      expect(rig({ made: { x: 4, y: 6 }, old: 'hill', isStored: false }).log).toStrictEqual([
+        'village: point at cave 4,6',
+        'village: made cave false',
+      ])
     })
 
     await it('goes to the nearest free tile when nobody can stand on the one that was tapped, and says so', async () => {
@@ -263,6 +280,7 @@ export default async () => {
         setPicking: (kind) => say(`bar ${kind}`),
         placeInline: () => null,
         joinNewestStep: () => {},
+        reportMade: () => {},
         reportDoorBackFailed: () => {},
       })
       flow.start({

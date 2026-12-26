@@ -2083,6 +2083,17 @@ export default async () => {
       expect(added).toStrictEqual(['forest'])
     })
 
+    await it('addMap gives a second map of one name a number', async () => {
+      if (!hasGLibPaths) return
+      const { store, data } = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'Inside the house')])
+      const id = store.addMap('Inside the house', (id, name, slot) => ({
+        ...makeMapData(id, name),
+        editorData: { atlasX: slot.x, atlasY: slot.y },
+      }))
+      expect(id).toBe('inside-the-house-2')
+      expect(data.maps?.at(-1)?.name).toBe('Inside the house 2')
+    })
+
     await it('createMap registers nothing when the file cannot be written', async () => {
       if (!hasGLibPaths) return
       const { store, data, toasts } = makeStore(makeProjectData(), 'fail', [makeMapData('map-1', 'First')])

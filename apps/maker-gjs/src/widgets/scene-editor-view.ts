@@ -120,7 +120,7 @@ import Template from './scene-editor-view.blp'
 import { FIRST_STEPS_MARK, firstStepsHelp } from './scene-editor/first-steps-help.ts'
 import { paintableFor } from './scene-editor/object-descriptors.ts'
 import { type HeldPiece, HeldPieces } from './scene-editor/held-pieces.ts'
-import { type ListedSheet, ReadyMadeShelf } from './scene-editor/ready-made-shelf.ts'
+import { type ListedSheet, type PicturedRoom, ReadyMadeShelf } from './scene-editor/ready-made-shelf.ts'
 import { SheetBlocks } from './scene-editor/sheet-blocks.ts'
 import { mapAskOf } from './scene-editor/map-ask.model.ts'
 import { wireBrushPage, wireLayersPage, wireSelectedPage } from './scene-editor/inspector-wiring.ts'
@@ -1286,6 +1286,12 @@ export class SceneEditorView extends ResponsiveEditorView {
     if (!teleport) return null
     const tile = { x: placement.tileX, y: placement.tileY }
     return { tile, definition, teleport, libraryId: placement.defId ?? null }
+  }
+
+  /** The ready-made room for a door of the open map; `null` where the ready-made houses are not offered. */
+  roomFor({ tile, definition }: DoorInfo): PicturedRoom | null {
+    const map = this._mapData && this._refProject?.resource.maps.get(this._mapData.id)
+    return map ? this._readyMade.roomFor(map, tile, definition) : null
   }
 
   /**

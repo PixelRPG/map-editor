@@ -69,6 +69,8 @@ export interface ArrivalAsker {
 export interface MapChoice extends DoorTargetChoice {
   /** For a walk: the thing on that map whose list it is in, or `''` when nobody can say which. */
   readonly ownerId?: string
+  /** Where one arrives, for a map that was made for this question: nothing to show, nobody leaves their map. */
+  readonly arrival?: Tile
 }
 
 /**
@@ -109,6 +111,8 @@ export interface ArrivalFlowContext {
   placeInline(definition: EntityDefinition, tile: Tile): PlaceObjectCommand | null
   /** Make `command`, done on `mapId`, part of the newest undo step of the active map. */
   joinNewestStep(mapId: string, command: Command): void
+  /** A door leads to the map that was made for it (`true`), or could not. */
+  reportMade(mapId: string, isSet: boolean): void
   /** The door back could not be placed, but the door itself is set. */
   reportDoorBackFailed(): void
 }
@@ -157,7 +161,11 @@ export class ArrivalFlow {
 
   /** Ask where `asker` goes. Nothing about it changes before the tap. */
   start(asker: ArrivalAsker): void {
-    this.ctx.askForMap(asker, ({ targetMapId, addDoorBack, ownerId = '' }) => {
+    this.ctx.askForMap(asker, ({ targetMapId, addDoorBack, ownerId = '', arrival }) => {
+      if (arrival) {
+        this.ctx.reportMade(targetMapId, this._lead(asker, { kind: 'arrival', mapId: targetMapId, tile: arrival }))
+        return
+      }
       asker.leave()
       this._beginPick({
         askId: `ask-${++this._asked}`,
@@ -301,7 +309,7 @@ export class ArrivalFlow {
     const tapped: Tile = { x: request.coords.x, y: request.coords.y }
     this._disarm()
 
-    const old = asker.door && asker.mapId !== null ? this.ctx.wayBackOf(asker.mapId, asker.door) : null
+    const old = this._oldWayBack(asker)
     const going = old?.mapId === targetMapId ? old.placement.id : undefined
     const arrival = asker.question.kind === 'look' ? tapped : this.ctx.freeArrival(targetMapId, tapped, going)
     const moved = arrival.x !== tapped.x || arrival.y !== tapped.y
@@ -312,18 +320,33 @@ export class ArrivalFlow {
         : { kind: 'arrival', mapId: targetMapId, tile: arrival }
 
     this._goHome(pending, () => {
-      const isSet = asker.answer(answer)
-      if (isSet && doorBack) this.ctx.joinNewestStep(targetMapId, doorBack)
+      const isSet = this._lead(asker, answer, old, doorBack)
       if (!isSet && doorBack) this._takeBack(targetMapId, doorBack, targetMapId === asker.mapId)
-      // Only now: a door that still leads where it did keeps its way back.
-      const gone = isSet && old ? this.ctx.takeOff(old) : null
-      if (old && gone) this.ctx.joinNewestStep(old.mapId, gone)
       asker.comeBack(() => {
         if (!isSet) return asker.reportFailed()
         asker.reportSet(answer, moved)
         if (pending.addDoorBack && !doorBack) this.ctx.reportDoorBackFailed()
       })
     })
+  }
+
+  /** Store `answer` as one step with the door back, and without the way back of the choice before. */
+  private _lead(
+    asker: ArrivalAsker,
+    answer: MapAnswer,
+    old = this._oldWayBack(asker),
+    doorBack: PlaceObjectCommand | null = null,
+  ): boolean {
+    if (!asker.answer(answer)) return false
+    if (doorBack && answer.kind === 'arrival') this.ctx.joinNewestStep(answer.mapId, doorBack)
+    // Only now: a door that still leads where it did keeps its way back.
+    const gone = old && this.ctx.takeOff(old)
+    if (old && gone) this.ctx.joinNewestStep(old.mapId, gone)
+    return true
+  }
+
+  private _oldWayBack({ door, mapId }: ArrivalAsker): PlacedThing | null {
+    return door && mapId !== null ? this.ctx.wayBackOf(mapId, door) : null
   }
 
   /** The door back leads home from where nobody arrives. `isHere`: it is on the open map, where both are one step. */

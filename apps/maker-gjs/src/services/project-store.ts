@@ -1473,6 +1473,12 @@ export class ProjectStore {
     return this._commitNewMap(trimmed, (id, slot) => draftMapData(id, trimmed, size, slot, layerName, ground))
   }
 
+  /** Add a map that is ready to play, such as a room behind a door. `name` is given as it is, or with a number. */
+  addMap(name: string, build: (id: string, name: string, slot: { x: number; y: number }) => MapData): string | null {
+    const free = duplicateMapName(name, this._mapNames(), '%s')
+    return this._commitNewMap(free, (id, slot) => build(id, free, slot))
+  }
+
   /**
    * Duplicate a map under a fresh id + name, placed on the next free
    * atlas slot. Same write-then-commit contract as {@link createMap} —
