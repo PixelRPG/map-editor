@@ -80,6 +80,7 @@ export function liftOf(command: Command): Command | null {
     command instanceof SetLayerPlaneCommand ||
     command instanceof ResizeMapCommand
   if (!asks) return null
+  if (command instanceof ResizeMapCommand) return as(command, (scene) => command.revert(scene, { isLift: true }))
   if (!(command instanceof RenameLayerCommand)) return inverse(command)
   const { layerId, name, previousName } = command.payload
   return new RenameLayerCommand({ layerId, name: previousName, previousName: name })

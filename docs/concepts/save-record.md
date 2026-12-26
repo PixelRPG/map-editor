@@ -236,7 +236,7 @@ it makes a pure total function depend on something that can throw.
 
 `migrateSaveRecord` is a chain of pure steps, one per version (`MIGRATIONS` in `format/save-record.ts`).
 A record runs through the steps from its own version up to `SAVE_RECORD_VERSION`; a new version adds one
-step and touches no older one.
+step and touches no older one, and a save of the version before goes to the [old games](old-games.md).
 
 | Step | What it does |
 |---|---|

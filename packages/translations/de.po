@@ -1449,11 +1449,11 @@ msgid "Changes it, on %s"
 msgstr "Ändert sie, auf %s"
 
 msgid "Changes the music to it"
-msgstr "Macht ihn zur Musik"
+msgstr "Stellt die Musik darauf um"
 
 #, javascript-format
 msgid "Changes the music to it, on %s"
-msgstr "Macht ihn zur Musik, auf %s"
+msgstr "Stellt die Musik darauf um, auf %s"
 
 #. The host's detail header takes its title from here — also when the
 #. pane is not attached yet, so a roster that arrives during
@@ -2914,8 +2914,8 @@ msgid "Its file is “%s”. What you build with it is kept."
 msgstr "Die Datei heißt „%s“. Was du damit baust, bleibt erhalten."
 
 #, javascript-format
-msgid "Its file “%s” is broken or missing. The rest of your game is fine."
-msgstr "Ihre Datei „%s“ ist kaputt oder fehlt. Der Rest deines Spiels ist in Ordnung."
+msgid "Its file “%s” is missing, broken or from a newer app. The rest of your game is fine."
+msgstr "Ihre Datei „%s“ fehlt, ist kaputt oder kommt aus einer neueren App. Der Rest deines Spiels ist in Ordnung."
 
 msgid "Its layer is locked."
 msgstr "Die Ebene ist gesperrt."

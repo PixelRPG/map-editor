@@ -244,10 +244,14 @@ export function heardEdit(
   direction: CommandDirection,
   map: MapResource | null,
   copy: string,
-): Pick<Operation, 'kind' | 'payload' | 'direction' | 'edit'> {
+): Pick<Operation, 'kind' | 'payload' | 'direction' | 'edit' | 'old'> {
   const { kind, payload } = command
-  // A new size lies over old tiles by its name too, but does not need the friend to know it.
-  if (command instanceof ResizeMapCommand) return { kind, payload, direction, edit: editNameOf(command) }
+  // A new size lies over old tiles by its name too. A friend who does not know it is told where it goes.
+  if (command instanceof ResizeMapCommand) {
+    const edit = editNameOf(command)
+    const old = direction === 'apply' || !map ? undefined : tileHistoryOf(map.mapData).oldIn(copy, edit)
+    return { kind, payload, direction, edit, ...(old === undefined ? {} : { old }) }
+  }
   if (!(command instanceof TileCommand)) return { kind, payload, direction }
   const edit = editNameOf(command)
   if (direction === 'apply' || !map || tileHistoryOf(map.mapData).isShared(edit, copy)) {

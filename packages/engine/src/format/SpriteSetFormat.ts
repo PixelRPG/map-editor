@@ -1,5 +1,6 @@
 import { isSheetPiece } from '../resource/sheet-piece.ts'
 import type { SpriteSetData } from '../types'
+import { migrateSheetAnimations } from './migrate-animations.ts'
 import { isTileProperties } from '../types/data/TileProperties'
 
 // biome-ignore lint/complexity/noStaticOnlyClass: Used as a namespace for cohesive serializer/validator functions; conversion would break barrelsby's `export *` re-export pattern.
@@ -86,7 +87,7 @@ export class SpriteSetFormat {
    * Deserializes JSON string to sprite set data
    */
   static deserialize(json: string): SpriteSetData {
-    const data = JSON.parse(json) as SpriteSetData
+    const data = migrateSheetAnimations(JSON.parse(json) as SpriteSetData)
     SpriteSetFormat.validate(data)
     return data
   }

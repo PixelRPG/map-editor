@@ -63,6 +63,93 @@ export default async () => {
       expect(shown(history)).toBe(2)
     })
 
+    await it('forgets nothing of an edit whose place the host still has to say', async () => {
+      const history = new TileHistory()
+      paint(history, 'old', 1)
+      paint(history, 'size', 2)
+      history.awaitOrder(new Set(['size']))
+      history.switch('size', [at], false)
+      history.settle(['size', 'old'])
+      expect([shown(history), depth(history)]).toStrictEqual([1, 2])
+      history.switch('size', [at], true)
+      expect(shown(history)).toBe(2)
+      history.awaitOrder(new Set())
+      expect([shown(history), depth(history)]).toStrictEqual([2, 1])
+    })
+
+    await it('lets new ground lie as it did, and on top again where it came since', async () => {
+      const history = new TileHistory()
+      paint(history, 'old', 1)
+      const before = history.groundState('size')
+      history.cover('size', [{ x: 1, y: 1 }], () => tile(2))
+      const after = history.groundState('size')
+      history.putBack('size', before)
+      expect([shown(history), depth(history)]).toStrictEqual([1, 1])
+      history.cover('size', [{ x: 1, y: 1 }], () => tile(2))
+      history.uncover('size', [{ x: 1, y: 1 }], () => tile(2))
+      expect(shown(history)).toBe(1)
+      history.putBack('size', after)
+      expect(shown(history)).toBe(2)
+    })
+
+    await it('has new ground in one place, whenever a side heard of the cell', async () => {
+      const [early, late, copied] = [new TileHistory(), new TileHistory(), new TileHistory()]
+      const place = [{ x: 1, y: 1 }]
+      // One side had the stroke already when the ground came, which lies below it.
+      paint(early, 'tom', 1)
+      early.cover('size', place, () => tile(2), { below: new Set(['tom']) })
+      late.cover('size', place, () => tile(2))
+      paint(late, 'tom', 1)
+      // The copy was made in between.
+      paint(copied, 'tom', 1)
+      for (const history of [early, late, copied]) {
+        history.uncover('size', place, () => tile(2))
+        history.cover('size', place, () => tile(2))
+        expect(shown(history)).toBe(1)
+        history.switch('tom', [at], false)
+        expect(shown(history)).toBe(2)
+      }
+    })
+
+    await it('has ground that stays for good above older ground, also on a cell that is painted later', async () => {
+      const [early, late] = [new TileHistory(), new TileHistory()]
+      const place = [{ x: 1, y: 1 }]
+      const both = [early, late]
+      for (const history of both) history.cover('first', place, () => tile(1))
+      paint(early, 'tom', 3)
+      for (const history of both) {
+        history.cover('second', place, () => tile(2), { below: new Set(['tom']) })
+        history.settle(['second'])
+      }
+      paint(late, 'tom', 3)
+      for (const history of both) history.switch('tom', [at], false)
+      expect(both.map(shown)).toStrictEqual([2, 2])
+      for (const history of both) history.settle(['first', 'tom'])
+      expect([both.map(shown), both.map(depth)]).toStrictEqual([
+        [2, 2],
+        [1, 1],
+      ])
+    })
+
+    await it('puts ground that is older than the copy here in its place, whichever is done again first', async () => {
+      const place = [{ x: 1, y: 1 }]
+      for (const order of [
+        [5, 7],
+        [7, 5],
+      ]) {
+        const history = new TileHistory()
+        paint(history, 'eva', 1)
+        for (const old of order) history.cover(`old-${old}`, place, () => tile(old), { old })
+        history.cover('new', place, () => tile(9))
+        const seen = [shown(history)]
+        for (const edit of ['new', 'eva', 'old-7']) {
+          history.switch(edit, [at], false)
+          seen.push(shown(history))
+        }
+        expect(seen).toStrictEqual([9, 1, 7, 5])
+      }
+    })
+
     await it('says what a copy shows that knows only the edits made since', async () => {
       const history = new TileHistory()
       paint(history, 'mia-1', 1)
@@ -96,7 +183,7 @@ export default async () => {
         history.switch('tom-1', [at], false)
       }
       here.leave('first', new Set(['ben-1']))
-      for (const history of [here, there]) history.cover('tom-1', [{ ...at, sprites: tile(1), ground: tile(0) }])
+      for (const history of [here, there]) history.cover('tom-1', [{ x: at.tileX, y: at.tileY }], () => tile(1))
       expect([here, there].map(shown)).toStrictEqual([2, 2])
     })
 
