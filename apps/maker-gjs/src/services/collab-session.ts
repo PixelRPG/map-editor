@@ -729,7 +729,7 @@ export class CollabSession implements CollabLinkOwner {
   private settleEditsOf(link: CollabLink): void {
     for (const { id } of this.project?.()?.data.maps ?? []) {
       const map = this.maps?.find(id)
-      if (map && !(map instanceof Promise)) tileHistoryOf(map.mapData).leave(link.id, link.apps)
+      if (map && !(map instanceof Promise)) tileHistoryOf(map.mapData).leave(link.id, link.edits)
     }
   }
 

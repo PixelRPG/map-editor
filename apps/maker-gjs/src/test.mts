@@ -1,5 +1,6 @@
 // MUST stay the first import — read the module's comment.
 import '@pixelrpg/engine/node-test-globals'
+import '@pixelrpg/engine/needs-test-home'
 import { run } from '@gjsify/unit'
 // NOTE: this entry is HAND-MAINTAINED — only the suites imported here AND
 // listed in `PARTS` run (`check:specs` holds that).
@@ -9,6 +10,7 @@ import { run } from '@gjsify/unit'
 // takes minutes under GJS on a busy machine. They take about the same time
 // each; move suites when one gets much slower than the others.
 import mapAskSuite from './widgets/scene-editor/map-ask.model.spec.js'
+import panelMemorySuite from './widgets/scene-editor/panel-memory.spec.js'
 import appFilesSuite from './app-files.spec.js'
 import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
@@ -24,6 +26,9 @@ import assistantPausePolicySuite from './services/assistant-pause-policy.spec.js
 import atlasCameraStoreSuite from './services/atlas-camera-store.spec.js'
 import recentBrushesStoreSuite from './services/recent-brushes-store.spec.js'
 import firstStepsSuite from './services/first-steps.spec.js'
+import newDoorQuestionSuite from './services/new-door-question.spec.js'
+import newFigureSuite from './services/new-figure.spec.js'
+import gameNameQuestionSuite from './services/game-name-question.spec.js'
 import waterHintSuite from './services/water-hint.spec.js'
 import placeOnMapSuite from './services/place-on-map.spec.js'
 import mapPlacesStoreSuite from './services/map-places-store.spec.js'
@@ -170,6 +175,10 @@ import mapSizeSuite from './services/map-size.spec.js'
 import projectStoreMapsSuite from './services/project-store-maps.spec.js'
 import projectStorePersistenceSuite from './services/project-store-persistence.spec.js'
 import projectStoreSpriteSetsSuite from './services/project-store-sprite-sets.spec.js'
+import sharedFilesSuite from './services/shared-files.spec.js'
+import lostWordsSuite from './services/lost-words.spec.js'
+import sessionLinesSuite from './services/session-lines.spec.js'
+import sheetEditsSuite from './services/sheet-edits.spec.js'
 import sessionAdvertisementSuite from './services/session-advertisement.spec.js'
 import sessionDiscoveryIndexSuite from './services/session-discovery-index.spec.js'
 import sessionOpenFlowSuite from './services/session-open-flow.spec.js'
@@ -193,6 +202,7 @@ import doorSidesSuite from './services/door-sides.spec.js'
 import freeArrivalSuite from './services/free-arrival.spec.js'
 import arrivalsInWallsSuite from './services/arrivals-in-walls.spec.js'
 import broughtSystemsSuite from './services/brought-systems.spec.js'
+import gateKeyReminderSuite from './services/gate-key-reminder.spec.js'
 import undoToastsSuite from './services/undo-toasts.spec.js'
 import viewModeMapSuite from './services/view-mode-map.spec.js'
 import welcomeModelSuite from './services/welcome-model.spec.js'
@@ -252,6 +262,10 @@ const PARTS = {
     projectStoreMapsSuite,
     projectStorePersistenceSuite,
     projectStoreSpriteSetsSuite,
+    sharedFilesSuite,
+    lostWordsSuite,
+    sessionLinesSuite,
+    sheetEditsSuite,
     fileExchangeSuite,
     fileIoSuite,
     projectStoreSuite,
@@ -265,6 +279,7 @@ const PARTS = {
   editor: {
     accelsSuite,
     mapAskSuite,
+    panelMemorySuite,
     actionRegistrySuite,
     assistantPausePolicySuite,
     assistantStateServiceSuite,
@@ -272,6 +287,9 @@ const PARTS = {
     atlasCameraStoreSuite,
     recentBrushesStoreSuite,
     firstStepsSuite,
+    newDoorQuestionSuite,
+    newFigureSuite,
+    gameNameQuestionSuite,
     waterHintSuite,
     mapPlacesStoreSuite,
     placeOnMapSuite,
@@ -396,6 +414,7 @@ const PARTS = {
     arrivalsInWallsSuite,
     broughtSystemsSuite,
     undoToastsSuite,
+    gateKeyReminderSuite,
   },
 }
 

@@ -543,12 +543,12 @@ export default async () => {
 
     await itWithFiles('keeps every edit of one sheet', async () => {
       const one: Edit[] = [
-        (store) => store.renameSpriteSet('tiles', 'Meadow'),
-        (store) => void store.setTerrain('tiles', { id: 'path', name: 'Path', tiles: { '255': 0 } }),
+        (store) => store.sheets.renameSpriteSet('tiles', 'Meadow'),
+        (store) => void store.sheets.setTerrain('tiles', { id: 'path', name: 'Path', tiles: { '255': 0 } }),
       ]
       const two: Edit[] = [
-        (store) => store.setTileSurface('tiles', 1, 'water'),
-        (store) => void store.setTerrain('tiles', { id: 'sand', name: 'Sand', tiles: { '255': 1 } }),
+        (store) => store.sheets.setTileSurface('tiles', 1, 'water'),
+        (store) => void store.sheets.setTerrain('tiles', { id: 'sand', name: 'Sand', tiles: { '255': 1 } }),
       ]
       const seen = crossedFiles(one, two, theSheet) as SpriteSetData[]
       for (const { name, sprites, terrains } of seen) {
@@ -568,10 +568,11 @@ export default async () => {
         (n) => (store) => void store.setMapMusic('map-2', n % 3 ? { soundId: `s${n}`, volume: n / 10 } : null),
         (n) => (store) => void store.setMapMood('map-1', n % 3 ? (['night', 'fog', 'cave'] as const)[n % 3] : null),
         (n) => (store) => void store.setStartMap(`map-${1 + (n % 3)}`),
-        (n) => (store) => store.renameSpriteSet('tiles', `Tiles ${n}`),
-        (n) => (store) => store.setTileSurface('tiles', n % 2, `kind-${n}`),
-        (n) => (store) => void store.setTerrain('tiles', { id: `t${n % 4}`, name: `T${n}`, tiles: { '255': n % 2 } }),
-        (n) => (store) => void store.removeTerrain('tiles', `t${n % 4}`),
+        (n) => (store) => store.sheets.renameSpriteSet('tiles', `Tiles ${n}`),
+        (n) => (store) => store.sheets.setTileSurface('tiles', n % 2, `kind-${n}`),
+        (n) => (store) =>
+          void store.sheets.setTerrain('tiles', { id: `t${n % 4}`, name: `T${n}`, tiles: { '255': n % 2 } }),
+        (n) => (store) => void store.sheets.removeTerrain('tiles', `t${n % 4}`),
       ]
       for (let round = 0; round < 60; round++) {
         const { host, guest } = pair()

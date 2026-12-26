@@ -110,7 +110,7 @@ export function retimeAnimation(
  * the descriptor changed.
  *
  * Returning `false` for a rejected edit is the whole point — that is
- * what makes `ProjectStore.mutateSpriteSetData` skip BOTH the persist
+ * what makes `SheetEdits.mutateSpriteSetData` skip BOTH the persist
  * and the chunked full-sheet broadcast. A local no-op that still
  * broadcast would overwrite a peer's concurrent edit of the same sheet
  * with our stale copy, which works fine solo and only shows up with a

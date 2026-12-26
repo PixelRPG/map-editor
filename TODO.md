@@ -19,7 +19,7 @@ Conventions:
 - **What the keys do not reach yet** — `docs/concepts/editor-architecture.md`, "Without a mouse". Open: (a) the handles at the edge of the map take a pointer; "Size…" in the menu of the map does the same, (b) nobody who uses a screen reader every day has tried any of it. *owner: gjs + engine*
 - **The example game misses German names** — it lists `de`, so the page of a language and the checkup count the names of the game, its maps and its figures. A new game has one language and is not concerned. *owner: games*
 - **Ctrl+Q drops an item form that is still open** — the form of an item stores only with its button, and quitting over it asks nothing. Whether it should store, ask or keep a draft is a decision for the owner. *owner: maker*
-- **A sound without a mark in its name can be missing for one side** — when a friend's edit names a file that lies unused in the other folder, it is taken over only if the content mark in its name fits (`ProjectStore._isNotTheirs`); an older name (`sounds/dog.ogg`) or a licence text is left out with a log line. *owner: maker*
+- **A sound without a mark in its name can be missing for one side** — when a friend's edit names a file that lies unused in the other folder, it is taken over only if the content mark in its name fits (`SharedFiles._isNotTheirs`); an older name (`sounds/dog.ogg`) or a licence text is left out with a log line. *owner: maker*
 - **The Flatpak may read and write the whole home folder** — `--filesystem=home`. With `xdg-documents` alone, new games and games in Documents work, but opening one elsewhere fails: the file dialog hands over `game-project.json` and nothing beside it. Asking for the folder of the game instead (`Gtk.FileDialog.select_folder`) would let the permission go; games in the list of recent ones would then need their folder kept by the document portal. *owner: maker*
 - **A gamepad is not reachable in the Flatpak** — the engine reads one through Manette, and the sandbox gives no input devices. `--device=input` should do; not added, because no gamepad was there to try it. *owner: maker*
 - **What can still pull two shared games apart** — a tile painted from a sheet that has not finished loading on the other side. It is noticed (`MapCheck`) and said, not repaired; a repair would send the host's map again. The project record has a fingerprint too, without sounds, and with a sheet only once it was edited. *owner: engine + maker*
@@ -69,7 +69,6 @@ Conventions:
 
 ## Engine / runtime
 
-- **In a new game the hero is drawn over everybody, also from behind** — its only layer lies "Below the hero", where nothing is sorted by the foot; only who speaks is lifted (`TalkFrontSystem`). People could sort wherever they are placed, which changes what a layer means. *owner: engine*
 - **The sample's pond sounds like the forest, only quieter** — the recording it gets is still to be chosen. *owner: maintainer*
 - **The water between the sample's stepping stones is dry** — the shore tiles there (Kokiri Forest, columns 61–72, rows 35–38) are tagged `stone` but show mostly water, so the hero walks on it and the Pond zone leaves it out. *owner: games*
 - **Enemies find no way around anything** — a chaser walks straight at the hero, slides along walls and goes home after two seconds without getting closer (`hostile-ai.system.ts`). One tree in line with the hero is enough to stop it. `findWay` (`services/walk-way.ts`) knows a way, for the feet of a hero; decide after children have played. *owner: engine*
@@ -174,6 +173,7 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 
 ## Cleanup / debt
 
+- **Of one matter there is one message** — `application-window.ts` keeps five toasts by hand (`_groundHint`, `_pictureToast`, `_putItThere`, `_notErasedToast`, `_sameName`) and `WindowToasts` a sixth (`_sessionNotice`), all so that the newer one takes the place of the older and it goes when the matter is settled. `WindowToasts` could hold that rule, with the matter as a name. *owner: maker*
 - **209 early returns in the logic specs leave tests out in silence** — `if (!DOM_AVAILABLE) return`,
   `hasGLibPaths` and the like, for the Node leg; the GJS leg runs them. Inside an `it` the test then
   even counts as passed. Say it with `it.skip`, as the display suites do.

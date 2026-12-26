@@ -1,0 +1,131 @@
+/** Which message gives way to which, and when. */
+
+import Adw from '@girs/adw-1'
+import { afterEach, describe, expect, it } from '@gjsify/unit'
+import type { ToastHost, ToastWindow } from './window-toasts.ts'
+
+/** GJS is the only target with GTK; a node build stubs `gi://` and must never evaluate it. */
+const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefined'
+
+export default async () => {
+  await describe('what the window says in passing', async () => {
+    if (!isGjs) {
+      await it.skip('needs GJS: which message gives way to which')
+      return
+    }
+    const { WindowToasts } = await import('./window-toasts.ts')
+    Adw.init()
+
+    const isOpen = new Set<Set<Adw.Toast>>()
+    // One that is still open when its overlay is thrown away calls back while the memory is swept.
+    afterEach(() => {
+      for (const live of isOpen) for (const toast of [...live]) toast.dismiss()
+      isOpen.clear()
+    })
+
+    const setUp = (host: Partial<ToastHost> = {}, dialogChild: Adw.ToastOverlay | null = null) => {
+      const overlays = { toast: new Adw.ToastOverlay(), kept: new Adw.ToastOverlay(), top: new Adw.ToastOverlay() }
+      // They are on no screen, and a message waits for a place with a width.
+      for (const overlay of Object.values(overlays)) overlay.get_width = () => 1200
+      const copied: string[] = []
+      const window = {
+        get_width: () => 1200,
+        get_visible_dialog: () => dialogChild && { get_child: () => dialogChild },
+        get_clipboard: () => ({ set: (words: string) => copied.push(words) }),
+      } as unknown as ToastWindow
+      const toasts = new WindowToasts(window, {
+        overlays: () => overlays,
+        map: { isOnMap: () => false, canvas: () => null, mapId: () => null },
+        page: () => 'world',
+        thing: () => 'world',
+        barsBelow: () => ({ tabs: false, mapBar: false }),
+        isTextBoxOpen: () => false,
+        peerName: () => 'Mia',
+        ...host,
+      })
+      const live = (toasts as unknown as { _liveToasts: Set<Adw.Toast> })._liveToasts
+      isOpen.add(live)
+      const said = () =>
+        [...live].map((toast) => (toast.get_custom_title() as { label?: string } | null)?.label ?? toast.get_title())
+      return { toasts, overlays, said, live, copied }
+    }
+
+    await it('lifts what is said over a delete that stays, until that is gone', async () => {
+      const { toasts, overlays, live } = setUp()
+      const isLifted = () => overlays.toast.has_css_class('above-kept')
+      toasts.showDeleted('Deleted “Key”', { undo: () => {}, left: () => null })
+      expect([isLifted(), overlays.kept.has_css_class('above-kept')]).toStrictEqual([true, false])
+      for (const toast of [...live]) toast.dismiss()
+      expect(isLifted()).toBe(false)
+    })
+
+    await it('keeps both places above the bars of a phone', async () => {
+      const bars = { tabs: true, mapBar: false }
+      const { toasts, overlays } = setUp({ barsBelow: () => bars })
+      const classes = () => [overlays.toast, overlays.kept].map((one) => one.has_css_class('above-tabs'))
+      toasts.liftToasts()
+      expect(classes()).toStrictEqual([true, true])
+      bars.tabs = false
+      toasts.liftToasts()
+      expect(classes()).toStrictEqual([false, false])
+    })
+
+    await it('says one lost thing once, with all the words', async () => {
+      const { toasts, said, live, copied } = setUp()
+      toasts.sayGone('Anna', 'Hello', true)
+      toasts.sayGone('Anna', 'Good night', true)
+      expect(said()).toStrictEqual(['Mia removed “Anna”.'])
+      const [toast] = live
+      // Until it is answered: these words are nowhere else.
+      expect(toast.get_timeout()).toBe(0)
+      toast.emit('button-clicked')
+      expect(copied).toStrictEqual(['Hello\nGood night'])
+      toasts.sayGone('Anna', '', true)
+      toasts.sayGone('Bert', '', true)
+      expect(said()).toStrictEqual(['Mia removed “Anna”.', 'Mia removed “Bert”.'])
+    })
+
+    await it('says only the newest of a session', async () => {
+      const { toasts, said } = setUp()
+      toasts.showSessionNotice('The connection broke')
+      toasts.showSessionNotice('Mia is back')
+      expect(said()).toStrictEqual(['Mia is back'])
+      toasts.dismissSessionNotice()
+      expect(said()).toStrictEqual([])
+    })
+
+    await it('holds a message of the run while the text box is open', async () => {
+      const box = { isOpen: true }
+      const { toasts, said } = setUp({ isTextBoxOpen: () => box.isOpen })
+      toasts.showRunToast('Locked')
+      expect(said()).toStrictEqual([])
+      toasts.textBoxClosed()
+      expect(said()).toStrictEqual(['Locked'])
+      box.isOpen = false
+      toasts.showAfterTextBox('Well read')
+      expect(said()).toStrictEqual(['Locked'])
+      toasts.runEnded()
+      toasts.textBoxClosed()
+      expect(said()).toStrictEqual([])
+    })
+
+    await it('waits for a place with a width', async () => {
+      const { toasts, overlays } = setUp()
+      const added: string[] = []
+      overlays.toast.add_toast = (toast) => void added.push(toast.get_title() ?? '')
+      overlays.toast.get_width = () => 0
+      toasts.showToast('Too early')
+      expect(added).toStrictEqual([])
+      overlays.toast.get_width = () => 1200
+      toasts.showToast('Saved')
+      expect(added).toStrictEqual(['Saved'])
+    })
+
+    await it('speaks in the open dialog when that has a place for it', async () => {
+      const inDialog = new Adw.ToastOverlay()
+      expect(setUp({}, inDialog).toasts.topToasts()).toBe(inDialog)
+      const { toasts, overlays } = setUp()
+      expect(toasts.topToasts()).toBe(overlays.toast)
+    })
+  })
+}

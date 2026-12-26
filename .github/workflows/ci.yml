@@ -295,6 +295,13 @@ jobs:
         # entry drops the import or moves it off first position.
         run: node scripts/check-test-globals.mjs
 
+      - name: Verify no test writes into the app data of who runs it
+        # `gjsify test` started by hand filled the "recently opened" list of a
+        # real maker with our worktrees. `scripts/test-home.mjs` gives every
+        # run a throwaway home; this runs an entry of one spec per package,
+        # which knows nothing of that, and fails if it leaves a file behind.
+        run: node scripts/check-test-home.mjs
+
       - name: Verify every declared gjsify asset path exists
         # package.json#gjsify blocks (flatpak/ship/storybook) name source
         # assets by path. Nothing checked that they resolve, so the maker

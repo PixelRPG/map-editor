@@ -63,7 +63,7 @@ export class TilesController {
       void this.store.importSpriteSet(result)
     })
     view.connect('spriteset-rename-requested', (_v: TilesView, id: string, name: string) => {
-      this.store.renameSpriteSet(id, name)
+      this.store.sheets.renameSpriteSet(id, name)
     })
     view.connect('spriteset-reorder-requested', (_v: TilesView, orderedIds: string[]) => {
       this.store.reorderSpriteSets(orderedIds)
@@ -112,7 +112,7 @@ export class TilesController {
     // subscription. This controller only refreshes the inspector
     // afterwards so the panel reflects the new state.
     setCollision: (spriteSetId: string, spriteId: number, preset: string) => {
-      this.store.setTileCollision(spriteSetId, spriteId, preset)
+      this.store.sheets.setTileCollision(spriteSetId, spriteId, preset)
       this.view.refreshInspectorForSelection()
       // The palette's "Show walls" hatch reads the same descriptors, so
       // it has to be re-described too — the inspector only speaks for
@@ -123,32 +123,32 @@ export class TilesController {
     // costs one persist + one peer op rather than one per tile. No tile
     // is selected in paint mode, so only the hatch needs refreshing.
     setCollisions: (spriteSetId: string, spriteIds: number[], preset: string) => {
-      this.store.setTileCollisions(spriteSetId, spriteIds, preset)
+      this.store.sheets.setTileCollisions(spriteSetId, spriteIds, preset)
       this.view.refreshTileCollision()
     },
     setBridges: (spriteSetId: string, spriteIds: number[], on: boolean) => {
-      const offer = this.store.setTileBridges(spriteSetId, spriteIds, on)
+      const offer = this.store.sheets.setTileBridges(spriteSetId, spriteIds, on)
       this.view.refreshInspectorForSelection()
       if (offer) this.host.reportBridges(spriteIds.length, on, offer)
     },
     changePieces: (spriteSetId: string, { did, change, walls }: PieceEdit) => {
-      const offer = this.store.changePieces(spriteSetId, change, walls)
+      const offer = this.store.sheets.changePieces(spriteSetId, change, walls)
       if (offer) this.host.reportPiece(did, offer)
     },
     // The Full-view shape editor's save. Hand-drawn shapes change which
     // pictogram (if any) matches, so the inspector AND the hatch both
     // have to be re-read.
     setShapes: (spriteSetId: string, spriteId: number, shapes: ColliderShape[]) => {
-      this.store.setTileShapes(spriteSetId, spriteId, shapes)
+      this.store.sheets.setTileShapes(spriteSetId, spriteId, shapes)
       this.view.refreshInspectorForSelection()
       this.view.refreshTileCollision()
     },
     setSurface: (spriteSetId: string, spriteId: number, surface: string | null) => {
-      this.store.setTileSurface(spriteSetId, spriteId, surface)
+      this.store.sheets.setTileSurface(spriteSetId, spriteId, surface)
       this.view.refreshInspectorForSelection()
     },
     setTags: (spriteSetId: string, tags: ReadonlyMap<number, readonly string[]>) => {
-      const offer = this.store.setTileTags(spriteSetId, tags)
+      const offer = this.store.sheets.setTileTags(spriteSetId, tags)
       this.view.refreshInspectorForSelection()
       if (offer) this.host.reportNamed(tags.size, offer)
     },
@@ -163,13 +163,13 @@ export class TilesController {
       const { walkable, surface, spriteIds } = draft
       const collision = walkable === undefined ? undefined : walkable ? CollisionPreset.Free : CollisionPreset.Wall
       const tiles = collision === undefined && surface === undefined ? undefined : { spriteIds, collision, surface }
-      const written = this.store.setTerrain(spriteSetId, draft.terrain, tiles)
+      const written = this.store.sheets.setTerrain(spriteSetId, draft.terrain, tiles)
       if (!written) return
       this.view.refreshInspectorForSelection()
       this.view.refreshTileCollision()
     },
     removeTerrain: (spriteSetId: string, terrainId: string) => {
-      this.store.removeTerrain(spriteSetId, terrainId)
+      this.store.sheets.removeTerrain(spriteSetId, terrainId)
     },
     // Who draws with this sheet: it stays as long as somebody does.
     sheetUsers: (spriteSetId: string): SheetUsers => this.store.sheetUsers(spriteSetId),

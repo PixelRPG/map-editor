@@ -1,5 +1,6 @@
 import Adw from '@girs/adw-1'
 import Gtk from '@girs/gtk-4.0'
+import { wholeChoices } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import { HeartsEmpty } from '../../services/game-rules-model.ts'
@@ -27,6 +28,7 @@ export class HeartsEmptyRow {
       model: Gtk.StringList.new(CHOICES.map((choice) => words[choice])),
       selected: CHOICES.indexOf(this._current),
     })
+    wholeChoices(this.widget)
     this.widget.connect('notify::selected', () => {
       const choice = CHOICES[this.widget.get_selected()]
       if (choice === undefined || choice === this._current) return

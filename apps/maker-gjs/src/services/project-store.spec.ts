@@ -1577,7 +1577,7 @@ export default async () => {
 
     await it('mutateSpriteSetData reports false for an unknown set without writing', async () => {
       const { store, io } = makeStore()
-      expect(store.mutateSpriteSetData('ghost', () => {})).toBe(false)
+      expect(store.sheets.mutateSpriteSetData('ghost', () => {})).toBe(false)
       expect(io.writes).toHaveLength(0)
     })
   })
@@ -1634,21 +1634,24 @@ export default async () => {
 
   /** Every write path that persists `spritesets/<id>.json`. Keep in sync with `ProjectStore`. */
   const descriptorWritePaths: Array<[string, (store: ProjectStore) => void]> = [
-    ['renameSpriteSet', (store) => store.renameSpriteSet('tiles', 'Renamed')],
-    ['setTileCollision', (store) => store.setTileCollision('tiles', 1, 'half-top')],
-    ['setTileCollisions', (store) => store.setTileCollisions('tiles', [0, 1], 'wall')],
-    ['setTileBridges', (store) => void store.setTileBridges('tiles', [0, 1], true)],
-    ['changePieces', (store) => void store.changePieces('tiles', () => [{ col: 0, row: 0, columns: 2, rows: 1 }])],
-    ['setTileSurface', (store) => store.setTileSurface('tiles', 1, 'water')],
-    ['setTerrain', (store) => void store.setTerrain('tiles', { id: 'path', name: 'Path', tiles: { '255': 1 } })],
+    ['renameSpriteSet', (store) => store.sheets.renameSpriteSet('tiles', 'Renamed')],
+    ['setTileCollision', (store) => store.sheets.setTileCollision('tiles', 1, 'half-top')],
+    ['setTileCollisions', (store) => store.sheets.setTileCollisions('tiles', [0, 1], 'wall')],
+    ['setTileBridges', (store) => void store.sheets.setTileBridges('tiles', [0, 1], true)],
+    [
+      'changePieces',
+      (store) => void store.sheets.changePieces('tiles', () => [{ col: 0, row: 0, columns: 2, rows: 1 }]),
+    ],
+    ['setTileSurface', (store) => store.sheets.setTileSurface('tiles', 1, 'water')],
+    ['setTerrain', (store) => void store.sheets.setTerrain('tiles', { id: 'path', name: 'Path', tiles: { '255': 1 } })],
     [
       'mutateSpriteSetData',
       (store) =>
-        void store.mutateSpriteSetData('tiles', (draft) => {
+        void store.sheets.mutateSpriteSetData('tiles', (draft) => {
           draft.name = 'Mutated'
         }),
     ],
-    ['setWorldHeight', (store) => void store.setWorldHeight('tiles', 24)],
+    ['setWorldHeight', (store) => void store.sheets.setWorldHeight('tiles', 24)],
     ['a sheet edit of a peer', (store) => store.applyRemoteProjectOp(theirEdit({ name: 'Peer' }))],
   ]
 
@@ -1713,7 +1716,7 @@ export default async () => {
       // tile it crossed.
       const { store, io, session, engineSet, events } = makeStoreWithSpriteSet()
 
-      store.setTileCollisions('tiles', [0, 1], 'wall')
+      store.sheets.setTileCollisions('tiles', [0, 1], 'wall')
 
       expect(engineSet.data.sprites[0].solid).toBe(true)
       expect(engineSet.data.sprites[1].solid).toBe(true)
@@ -1726,7 +1729,7 @@ export default async () => {
       if (!hasGLibPaths) return
       const { store, io, session, engineSet, events } = makeStoreWithSpriteSet()
 
-      const offer = store.setTileTags(
+      const offer = store.sheets.setTileTags(
         'tiles',
         new Map([
           [0, ['tree', 'Castle']],
@@ -1740,7 +1743,7 @@ export default async () => {
       expect(session.sentSpriteSets).toHaveLength(1)
       expect(events).toStrictEqual(['tile-properties-changed'])
 
-      store.setTileSurface('tiles', 0, 'grass')
+      store.sheets.setTileSurface('tiles', 0, 'grass')
       offer?.undo()
       expect('tags' in engineSet.data.sprites[0]).toBe(false)
       expect(engineSet.data.sprites[0].tileProperties?.surface).toBe('grass')
@@ -1750,39 +1753,39 @@ export default async () => {
     await it('setTileTags offers no Undo over newer words, and none where nothing changed', async () => {
       if (!hasGLibPaths) return
       const { store, io } = makeStoreWithSpriteSet()
-      const offer = store.setTileTags('tiles', new Map([[0, ['Castle']]]))
+      const offer = store.sheets.setTileTags('tiles', new Map([[0, ['Castle']]]))
       const was = offer?.left()
-      store.setTileTags('tiles', new Map([[1, ['Boat']]]))
+      store.sheets.setTileTags('tiles', new Map([[1, ['Boat']]]))
       expect(offer?.left()).toBe(was)
-      store.setTileTags('tiles', new Map([[0, ['Tower']]]))
+      store.sheets.setTileTags('tiles', new Map([[0, ['Tower']]]))
       expect(offer?.left() === was).toBe(false)
-      expect(store.setTileTags('tiles', new Map([[0, ['Tower']]]))).toBe(null)
+      expect(store.sheets.setTileTags('tiles', new Map([[0, ['Tower']]]))).toBe(null)
       expect(io.writes).toHaveLength(3)
     })
 
     await it('setTileBridges opens several tiles at once, and its Undo makes them the walls they were', async () => {
       if (!hasGLibPaths) return
       const { store, io, session, engineSet, events } = makeStoreWithSpriteSet()
-      store.setTileCollisions('tiles', [0, 1], 'wall')
-      store.setTileSurface('tiles', 0, 'wood')
+      store.sheets.setTileCollisions('tiles', [0, 1], 'wall')
+      store.sheets.setTileSurface('tiles', 0, 'wood')
       const before = JSON.stringify(engineSet.data.sprites)
       const [writes, sent, heard] = [io.writes.length, session.sentSpriteSets.length, events.length]
 
-      const offer = store.setTileBridges('tiles', [0, 1], true)
+      const offer = store.sheets.setTileBridges('tiles', [0, 1], true)
 
       expect(engineSet.data.sprites[0].tileProperties).toStrictEqual({ surface: 'wood', carries: true })
       expect(engineSet.data.sprites[1].tileProperties).toStrictEqual({ carries: true })
       expect(engineSet.data.sprites.some(({ solid }) => solid)).toBe(false)
       expect([io.writes.length, session.sentSpriteSets.length]).toStrictEqual([writes + 1, sent + 1])
       expect(events.slice(heard)).toStrictEqual(['tile-properties-changed'])
-      expect(store.setTileBridges('tiles', [0, 1], true)).toBe(null)
+      expect(store.sheets.setTileBridges('tiles', [0, 1], true)).toBe(null)
 
       const was = offer?.left()
-      store.setTileTags('tiles', new Map([[0, ['Pier']]]))
+      store.sheets.setTileTags('tiles', new Map([[0, ['Pier']]]))
       expect(offer?.left()).toBe(was)
       offer?.undo()
       expect(engineSet.data.sprites[0].tags).toStrictEqual(['Pier'])
-      store.setTileTags('tiles', new Map([[0, []]]))
+      store.sheets.setTileTags('tiles', new Map([[0, []]]))
       const { tags: _tags, ...first } = engineSet.data.sprites[0]
       expect(JSON.stringify([first, ...engineSet.data.sprites.slice(1)])).toBe(before)
     })
@@ -1794,18 +1797,18 @@ export default async () => {
       const [writes, sent, heard] = [io.writes.length, session.sentSpriteSets.length, events.length]
       const tree = { col: 0, row: 0, columns: 1, rows: 2, above: 1 }
 
-      const offer = store.changePieces('tiles', (own) => [...(own ?? []), tree], [1])
+      const offer = store.sheets.changePieces('tiles', (own) => [...(own ?? []), tree], [1])
 
       expect(engineSet.data.pieces).toStrictEqual([tree])
       expect(engineSet.data.sprites.map(({ solid }) => solid === true).indexOf(true)).toBe(1)
       expect([io.writes.length, session.sentSpriteSets.length]).toStrictEqual([writes + 1, sent + 1])
       expect(events.slice(heard)).toStrictEqual(['tile-properties-changed'])
-      expect(store.changePieces('tiles', () => [tree])).toBe(null)
+      expect(store.sheets.changePieces('tiles', () => [tree])).toBe(null)
 
       const was = offer?.left()
-      store.setTileTags('tiles', new Map([[1, ['Trunk']]]))
+      store.sheets.setTileTags('tiles', new Map([[1, ['Trunk']]]))
       expect(offer?.left()).toBe(was)
-      store.setTileTags('tiles', new Map([[1, []]]))
+      store.sheets.setTileTags('tiles', new Map([[1, []]]))
       offer?.undo()
       for (const sprite of engineSet.data.sprites) delete sprite.tags
       // A sheet nobody was asked about is that again, and not one without pictures.
@@ -1816,7 +1819,7 @@ export default async () => {
       if (!hasGLibPaths) return
       const { store, io, session, engineSet, events } = makeStoreWithSpriteSet()
 
-      store.setTerrain(
+      store.sheets.setTerrain(
         'tiles',
         { id: 'water', name: 'Water', tiles: { '255': 1 }, members: [0] },
         { spriteIds: [0, 1], collision: 'free', surface: 'water' },
@@ -1835,9 +1838,13 @@ export default async () => {
     await it('setTerrain without a surface answer keeps what each tile says', async () => {
       if (!hasGLibPaths) return
       const { store, engineSet } = makeStoreWithSpriteSet()
-      store.setTileSurface('tiles', 0, 'grass')
+      store.sheets.setTileSurface('tiles', 0, 'grass')
 
-      store.setTerrain('tiles', { id: 'p', name: 'P', tiles: { '255': 1 } }, { spriteIds: [0, 1], collision: 'wall' })
+      store.sheets.setTerrain(
+        'tiles',
+        { id: 'p', name: 'P', tiles: { '255': 1 } },
+        { spriteIds: [0, 1], collision: 'wall' },
+      )
 
       expect(engineSet.data.sprites[0].tileProperties?.surface).toBe('grass')
       expect(engineSet.data.sprites[1].tileProperties).toBeUndefined()
@@ -1846,10 +1853,14 @@ export default async () => {
     await it('setTerrain without a walk answer keeps walls set tile by tile', async () => {
       if (!hasGLibPaths) return
       const { store, engineSet } = makeStoreWithSpriteSet()
-      store.setTileCollision('tiles', 0, 'half-bottom')
+      store.sheets.setTileCollision('tiles', 0, 'half-bottom')
       const before = JSON.stringify(engineSet.data.sprites[0].colliders)
 
-      store.setTerrain('tiles', { id: 'p', name: 'P', tiles: { '255': 0 } }, { spriteIds: [0, 1], surface: 'sand' })
+      store.sheets.setTerrain(
+        'tiles',
+        { id: 'p', name: 'P', tiles: { '255': 0 } },
+        { spriteIds: [0, 1], surface: 'sand' },
+      )
 
       expect(JSON.stringify(engineSet.data.sprites[0].colliders)).toBe(before)
       expect(engineSet.data.sprites[0].solid).toBe(true)
@@ -1859,9 +1870,9 @@ export default async () => {
     await it('setTerrain answering "None" clears the surface', async () => {
       if (!hasGLibPaths) return
       const { store, engineSet } = makeStoreWithSpriteSet()
-      store.setTileSurface('tiles', 0, 'grass')
+      store.sheets.setTileSurface('tiles', 0, 'grass')
 
-      store.setTerrain('tiles', { id: 'p', name: 'P', tiles: { '255': 0 } }, { spriteIds: [0], surface: null })
+      store.sheets.setTerrain('tiles', { id: 'p', name: 'P', tiles: { '255': 0 } }, { spriteIds: [0], surface: null })
 
       expect(engineSet.data.sprites[0].tileProperties).toBeUndefined()
     })
@@ -1872,7 +1883,7 @@ export default async () => {
       // fewer tiles than the stroke's ids is not an error.
       const { store, io, engineSet } = makeStoreWithSpriteSet()
 
-      store.setTileCollisions('tiles', [1, 99], 'wall')
+      store.sheets.setTileCollisions('tiles', [1, 99], 'wall')
 
       expect(engineSet.data.sprites[1].solid).toBe(true)
       expect(engineSet.data.sprites[0].solid).toBeUndefined()
@@ -1883,9 +1894,9 @@ export default async () => {
       if (!hasGLibPaths) return
       const { store, io, session, events } = makeStoreWithSpriteSet()
 
-      store.setTileCollisions('tiles', [], 'wall')
-      store.setTileCollisions('tiles', [0, 1], 'custom')
-      store.setTileCollisions('tiles', [99], 'wall')
+      store.sheets.setTileCollisions('tiles', [], 'wall')
+      store.sheets.setTileCollisions('tiles', [0, 1], 'custom')
+      store.sheets.setTileCollisions('tiles', [99], 'wall')
 
       expect(io.writes).toHaveLength(0)
       expect(session.sentSpriteSets).toHaveLength(0)
@@ -1900,7 +1911,7 @@ export default async () => {
       const { store, io, session, engineSet } = makeStoreWithSpriteSet()
       const before = JSON.stringify(engineSet.data)
 
-      const changed = store.mutateSpriteSetData('tiles', (draft) => {
+      const changed = store.sheets.mutateSpriteSetData('tiles', (draft) => {
         draft.name = 'Should be discarded'
         return false
       })
@@ -1915,7 +1926,7 @@ export default async () => {
       if (!hasGLibPaths) return
       const { store, io, session, engineSet } = makeStoreWithSpriteSet()
 
-      const changed = store.mutateSpriteSetData('tiles', (draft) => {
+      const changed = store.sheets.mutateSpriteSetData('tiles', (draft) => {
         draft.name = 'Mutated'
       })
 
@@ -1931,7 +1942,10 @@ export default async () => {
       const { store, io, session, engineSet } = makeStoreWithSpriteSet()
       const announced: Array<string | undefined> = []
       store.on('sprite-sets-changed', ({ spriteSetId }) => announced.push(spriteSetId))
-      expect([store.setWorldHeight('tiles', 24), store.setWorldHeight('tiles', 24)]).toStrictEqual([true, false])
+      expect([store.sheets.setWorldHeight('tiles', 24), store.sheets.setWorldHeight('tiles', 24)]).toStrictEqual([
+        true,
+        false,
+      ])
       expect(engineSet.data.worldHeight).toBe(24)
       expect(session.sentSpriteSets[0].worldHeight).toBe(24)
       expect([io.writes.length, session.sentSpriteSets.length]).toStrictEqual([1, 1])
@@ -1945,9 +1959,9 @@ export default async () => {
       // second "Path" chip would be indistinguishable from the first.
       const { store, engineSet, events } = makeStoreWithSpriteSet()
 
-      expect(store.setTerrain('tiles', { id: 'path', name: 'Path', tiles: { '255': 0 } })).toBe(true)
-      expect(store.setTerrain('tiles', { id: 'water', name: 'Water', tiles: { '255': 1 } })).toBe(true)
-      expect(store.setTerrain('tiles', { id: 'path', name: 'Dirt path', tiles: { '255': 1 } })).toBe(true)
+      expect(store.sheets.setTerrain('tiles', { id: 'path', name: 'Path', tiles: { '255': 0 } })).toBe(true)
+      expect(store.sheets.setTerrain('tiles', { id: 'water', name: 'Water', tiles: { '255': 1 } })).toBe(true)
+      expect(store.sheets.setTerrain('tiles', { id: 'path', name: 'Dirt path', tiles: { '255': 1 } })).toBe(true)
 
       const terrains = engineSet.data.terrains ?? []
       expect(terrains.map((t) => `${t.id}:${t.name}`).join(' ')).toBe('path:Dirt path water:Water')
@@ -1960,8 +1974,8 @@ export default async () => {
       // nothing, and trying it is the only way to find out.
       const { store, io, engineSet, events } = makeStoreWithSpriteSet()
 
-      expect(store.setTerrain('tiles', { id: '  ', name: 'Blank', tiles: { '255': 0 } })).toBe(false)
-      expect(store.setTerrain('tiles', { id: 'empty', name: 'Empty', tiles: {} })).toBe(false)
+      expect(store.sheets.setTerrain('tiles', { id: '  ', name: 'Blank', tiles: { '255': 0 } })).toBe(false)
+      expect(store.sheets.setTerrain('tiles', { id: 'empty', name: 'Empty', tiles: {} })).toBe(false)
 
       expect(engineSet.data.terrains).toBeUndefined()
       expect(io.writes).toHaveLength(0)
@@ -1973,17 +1987,17 @@ export default async () => {
       // A sheet whose last brush was removed must read back exactly
       // like one that never had any.
       const { store, io, engineSet } = makeStoreWithSpriteSet()
-      store.setTerrain('tiles', { id: 'path', name: 'Path', tiles: { '255': 0 } })
-      store.setTerrain('tiles', { id: 'water', name: 'Water', tiles: { '255': 1 } })
+      store.sheets.setTerrain('tiles', { id: 'path', name: 'Path', tiles: { '255': 0 } })
+      store.sheets.setTerrain('tiles', { id: 'water', name: 'Water', tiles: { '255': 1 } })
 
-      expect(store.removeTerrain('tiles', 'path')).toBe(true)
+      expect(store.sheets.removeTerrain('tiles', 'path')).toBe(true)
       expect((engineSet.data.terrains ?? []).map((t) => t.id).join(' ')).toBe('water')
 
-      expect(store.removeTerrain('tiles', 'water')).toBe(true)
+      expect(store.sheets.removeTerrain('tiles', 'water')).toBe(true)
       expect(engineSet.data.terrains).toBeUndefined()
 
       const writes = io.writes.length
-      expect(store.removeTerrain('tiles', 'water')).toBe(false)
+      expect(store.sheets.removeTerrain('tiles', 'water')).toBe(false)
       expect(io.writes).toHaveLength(writes)
     })
 
@@ -1994,7 +2008,7 @@ export default async () => {
       // store rejection, and the store then skips persist + broadcast.
       const { store, io, session } = makeStoreWithSpriteSet()
 
-      const changed = store.mutateSpriteSetData('tiles', (draft) =>
+      const changed = store.sheets.mutateSpriteSetData('tiles', (draft) =>
         applyAnimationEdit(draft, (anims) => removeAnimation(anims, 'no-such-animation')),
       )
 
@@ -2006,7 +2020,7 @@ export default async () => {
     await it('renameSpriteSet to the same name writes and broadcasts nothing', async () => {
       if (!hasGLibPaths) return
       const { store, io, session } = makeStoreWithSpriteSet()
-      store.renameSpriteSet('tiles', '  Tiles  ')
+      store.sheets.renameSpriteSet('tiles', '  Tiles  ')
       expect(io.writes).toHaveLength(0)
       expect(session.sentSpriteSets).toHaveLength(0)
     })

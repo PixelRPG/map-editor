@@ -3,16 +3,17 @@ import type { CharacterAnimation, CharacterDefinition } from '@pixelrpg/engine'
 import {
   AddAnimationDialog,
   type GdkSpriteSetResource,
-  NewCharacterDialog,
-  presentWithField,
+  firstSpriteId,
   type PictureSizes,
-  type NewCharacterDraft,
   type NewPicture,
   type SpriteSetChoice,
-  type SpriteSetImportResult,
 } from '@pixelrpg/gjs'
 
+import { figureKinds, heroLookLast, looksFor } from '../../services/new-figure.ts'
+import { loadFigures } from '../../services/starter-pack-catalog.ts'
+import type { FigureCard } from '../objects/figure-choice.ts'
 import { presentOwnPicture } from '../tiles/tiles-dialogs.ts'
+import { type NewFigureAnswers, presentNewFigureDialog } from './new-figure-dialog.ts'
 
 /**
  * Dialogs the Cast view presents. Each takes only the callbacks its dialog
@@ -21,36 +22,38 @@ import { presentOwnPicture } from '../tiles/tiles-dialogs.ts'
  */
 
 /** What the new-character dialog asks of the host while it is open. */
-export interface NewCharacterActions {
+export interface NewFigureActions {
   listSpriteSets(): SpriteSetChoice[]
   loadPreview(spriteSetId: string): Promise<GdkSpriteSetResource | null> | undefined
-  importSpriteSet(result: SpriteSetImportResult): Promise<SpriteSetChoice | null> | undefined
-  createCharacter(draft: NewCharacterDraft): void
+  /** The hero of the game and what they wear; `null` while there is none. */
+  hero(): CharacterDefinition | null
+  names(): string[]
+  createFigure(answers: NewFigureAnswers): void
   pictureSizes(): PictureSizes | undefined
 }
 
-/**
- * Present the new-character dialog. A sprite set imported from inside the
- * dialog is fed straight back into its picker.
- */
-export function presentNewCharacterDialog(parent: Gtk.Widget, actions: NewCharacterActions): void {
-  const dialog = new NewCharacterDialog()
-  dialog.connect('spriteset-activated', (_d: NewCharacterDialog, id: string) => {
-    void actions.loadPreview(id)?.then((resource) => dialog.setPreview(resource ?? null))
+/** Present "New character": who it is, then the name and the look. */
+export function presentNewFigure(parent: Gtk.Widget, actions: NewFigureActions): void {
+  const hero = actions.hero()
+  const sheets = heroLookLast(actions.listSpriteSets(), hero?.spriteSetId ?? null)
+  const inProject = (id: string, label: string): FigureCard => ({
+    id,
+    label,
+    picture: Promise.resolve(actions.loadPreview(id)).then(
+      (sheet) => sheet?.getSprite(firstSpriteId(sheet.data))?.createPaintable({ keepAspectRatio: true }) ?? null,
+    ),
   })
-  dialog.connect('import-spriteset-requested', () => {
-    const add = (result: SpriteSetImportResult) => {
-      void actions.importSpriteSet(result)?.then((choice) => {
-        if (choice) dialog.addSpriteSet(choice)
-      })
-    }
-    presentOwnPicture(parent, add, actions.pictureSizes())
-  })
-  dialog.connect('character-created', (_d: NewCharacterDialog, draft: NewCharacterDraft) => {
-    actions.createCharacter(draft)
-  })
-  dialog.setSpriteSets(actions.listSpriteSets())
-  presentWithField(dialog, dialog.nameField, parent)
+  const cards = sheets.map(({ id, name }) => inProject(id, name))
+  presentNewFigureDialog(
+    parent,
+    {
+      kinds: figureKinds(hero !== null),
+      existingNames: actions.names(),
+      looksOf: (kind) => looksFor(kind, cards, loadFigures(kind === 'pet' ? 'enemy' : 'npc')),
+      askOwnPicture: (from, onChosen) => presentOwnPicture(from, onChosen, actions.pictureSizes()),
+    },
+    (answers) => actions.createFigure(answers),
+  )
 }
 
 /** The character + sheet the frame editor opens against. */

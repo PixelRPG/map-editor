@@ -113,10 +113,10 @@ export const ENGLISH_SUMMARY: SummaryText = {
   showText: (text) => `Show text: ${text}`,
   teleport: (map, x, y) => `Go to ${map} (${x}, ${y})`,
   teleportNowhere: () => 'Go to another place: nowhere yet',
-  giveItem: (qty, item) => `Give ${qty}× ${item}`,
-  takeItem: (qty, item) => `Take ${qty}× ${item}`,
+  giveItem: (qty, item) => `Your hero gets ${qty}× ${item}`,
+  takeItem: (qty, item) => `Your hero gives away ${qty}× ${item}`,
   changeGold: (amount) => `Change gold by ${amount > 0 ? '+' : ''}${amount}`,
-  setFlagYesNo: (flag, on) => `${on ? 'From now on' : 'No longer'}: “${flag}”`,
+  setFlagYesNo: (flag, on) => `${on ? 'The game remembers' : 'The game forgets'}: “${flag}”`,
   setFlagValue: (flag, value) => `Set “${flag}” to ${value}`,
   changeCounter: (flag, amount) => `Change “${flag}” by ${amount > 0 ? '+' : ''}${amount}`,
   playSound: (sound) => `Play sound: ${sound}`,
@@ -533,6 +533,7 @@ export function missingActionReasons(place: ListPlace): MissingActionReason[] {
 }
 
 export type IfAction = Extract<ActionData, { type: 'if' }>
+export type ShowTextAction = Extract<ActionData, { type: 'show-text' }>
 export type RepeatAction = Extract<ActionData, { type: 'repeat' }>
 
 /** `action` asking something else; both branches stay as they are. */
@@ -562,6 +563,12 @@ export function blockBodyRows(action: IfAction | RepeatAction): BlockBodyRow[] {
   const rows: BlockBodyRow[] = [{ body: 'then', count: action.then.length }]
   if (action.otherwise !== undefined) rows.push({ body: 'otherwise', count: action.otherwise.length })
   return rows
+}
+
+/** The texts `actions` begins with: what is said before anything else happens. */
+export function leadingTexts(actions: readonly ActionData[]): ShowTextAction[] {
+  const end = actions.findIndex(({ type }) => type !== 'show-text')
+  return actions.slice(0, end < 0 ? undefined : end) as ShowTextAction[]
 }
 
 /**

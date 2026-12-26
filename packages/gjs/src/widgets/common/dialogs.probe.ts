@@ -3,11 +3,9 @@
 import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 
-import { NewCharacterDialog } from '../cast/new-character-dialog.ts'
 import { promptNewFlag } from '../editor/new-flag-dialog.ts'
 import { promptName } from '../editor/name-dialog.ts'
 import { promptRename } from './dialogs.ts'
-import { presentWithField } from './present-with-field.ts'
 
 /** Every small dialog that asks for a name, as a person finds it: what they would type into, and what is marked there. */
 export function nameDialogs() {
@@ -19,10 +17,6 @@ export function nameDialogs() {
     rename: () => promptRename(window, { heading: 'Rename map', current: 'Hall' }),
     name: () => promptName(window, words),
     flag: () => promptNewFlag(window),
-    character: async () => {
-      const dialog = new NewCharacterDialog()
-      presentWithField(dialog, dialog.nameField, window)
-    },
   }
   const found = Object.entries(asks).map(([name, ask]) => {
     void ask()

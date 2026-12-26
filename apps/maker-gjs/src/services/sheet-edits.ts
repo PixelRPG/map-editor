@@ -1,0 +1,508 @@
+import {
+  isPlainFilename,
+  type ColliderShape,
+  receivedFile,
+  CollisionPreset,
+  type GameProjectResource,
+  type NewSheetPicture,
+  type PictureTurn,
+  type SpriteSetData,
+  type SheetPiece,
+  type TerrainData,
+  writableCollisionPreset,
+  bytesToBase64,
+  freePictureIds,
+  grownSheet,
+  pngSize,
+} from '@pixelrpg/engine'
+import type { NewPicture } from '@pixelrpg/gjs'
+import { broadcastSpriteSetUpdate, type ProjectOpSender } from './project-store-broadcast.ts'
+import type { ProjectStoreEvents } from './project-store-events.ts'
+import { type ProjectStoreIo, type SpriteSetPaths, writeSpriteSetDescriptor } from './project-store-persistence.ts'
+import {
+  draftSpriteSetData,
+  type TerrainTileWrite,
+  writeTileBridge,
+  writeTileCollision,
+  writeTerrainTiles,
+  writeTileShapes,
+  writeTileSurface,
+} from './project-store-sprite-sets.ts'
+import type { TypedEmitter } from './typed-emitter.ts'
+import type { UndoOffer } from './undo-toasts.ts'
+
+/** What {@link SheetEdits} needs of the open project. */
+export interface SheetEditsHost {
+  io(): ProjectStoreIo
+  resource(): GameProjectResource | null
+  /** Where the files of a sheet lie, `null` for an id that is no plain name. */
+  paths(id: string): SpriteSetPaths | null
+  /** The way out to the friends, `null` without a session. */
+  out(): ProjectOpSender | null
+  /** Which numbers new pictures get here; `null` alone. */
+  pictureTurn(): PictureTurn | null
+}
+
+/**
+ * Every edit of a sheet that is there: its descriptor (`spritesets/<id>.json`:
+ * name, animations, tiles, ground brushes) and the picture that goes with it.
+ *
+ * It keeps the two in step on disk. The picture is written before the
+ * descriptor that names its cells, and put back when that one is refused; a
+ * descriptor is written first and only then the live one. So an edit that is
+ * rejected or cannot be written persists nothing, broadcasts nothing and
+ * emits nothing: a descriptor we could not save would put peers and disk
+ * permanently out of step, and this is reachable from an inbound peer chunk,
+ * not just from local UI.
+ *
+ * Every descriptor write path goes through {@link _commitSpriteSet}, and the
+ * table in `project-store.spec.ts` guards that family: extend it with the path.
+ * Which sheets the project has is the store's business.
+ */
+export class SheetEdits {
+  constructor(
+    private readonly host: SheetEditsHost,
+    private readonly _events: Pick<TypedEmitter<ProjectStoreEvents>, 'emit'>,
+  ) {}
+
+  private get io(): ProjectStoreIo {
+    return this.host.io()
+  }
+
+  private get resource(): GameProjectResource | null {
+    return this.host.resource()
+  }
+
+  private get _out(): ProjectOpSender | null {
+    return this.host.out()
+  }
+
+  /**
+   * Rename a sprite set's display name (the `name` in its
+   * `spritesets/<id>.json`). Works for both a character sheet and a
+   * world tileset — the single owner of the file write + collab
+   * broadcast. Persists, broadcasts a descriptor update so peers rename
+   * too, and notifies so every view re-hydrates. No-op on a blank name,
+   * an unchanged name, an unknown id, or a failed write.
+   */
+  renameSpriteSet(id: string, name: string): void {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    const renamed = this._editSpriteSet(id, (current) =>
+      current.name === trimmed ? null : { ...current, name: trimmed },
+    )
+    if (!renamed) return
+    this._events.emit('sprite-sets-changed', { spriteSetId: id })
+  }
+
+  /**
+   * Apply a closure to a DRAFT of a sprite set's descriptor data, then
+   * persist the descriptor JSON + broadcast
+   * `__project/spriteset.update` so peers pick the change up. The
+   * one write+broadcast path for descriptor content edits (animations).
+   * Deliberately does NOT emit `sprite-sets-changed` — the initiating
+   * lens refreshes itself; the set LIST didn't change.
+   *
+   * `mutator` receives a detached copy and returns `false` to REJECT the
+   * edit. A rejected edit persists nothing and broadcasts nothing — a
+   * local no-op must never ship a full-sheet upsert that clobbers a
+   * peer's concurrent edit with stale data. Returns whether the
+   * descriptor actually changed (`false` for an unknown id, a rejected
+   * mutation, or a failed write).
+   */
+  // biome-ignore lint/suspicious/noConfusingVoidType: the everyday mutator is a void-returning block (`(d) => { d.name = x }`), which `boolean | undefined` would reject; only an explicit `false` means "rejected"
+  mutateSpriteSetData(spriteSetId: string, mutator: (data: SpriteSetData) => boolean | void): boolean {
+    return this._editSpriteSet(spriteSetId, (current) => {
+      const draft = draftSpriteSetData(current)
+      return mutator(draft) === false ? null : draft
+    })
+  }
+
+  /** Say how tall the pictures of a sheet stand in the game, in map pixels. */
+  setWorldHeight(spriteSetId: string, worldHeight: number): boolean {
+    const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
+      if (data.worldHeight === worldHeight) return false
+      data.worldHeight = worldHeight
+    })
+    if (changed) this._events.emit('sprite-sets-changed', { spriteSetId })
+    return changed
+  }
+
+  /**
+   * Define a terrain brush on a sprite set, or replace the one that
+   * already carries `terrain.id` (TERRAIN.md §5) — persist, broadcast
+   * and `terrains-changed`.
+   *
+   * Replace-by-id rather than add-or-fail, because the definition
+   * dialog reopens on an existing brush to fix a frame: the second save
+   * is the same brush, not a second one.
+   *
+   * Rejected (`false`, nothing written) when the id is unusable or the
+   * table is empty. An empty table is the case worth naming: it would
+   * put a chip on the Ground row that paints nothing at all, and the
+   * only way to find out would be to try it.
+   *
+   * `tiles` is what saving the brush says about its tiles (walkable, and
+   * "What is it?"). It goes into the same write, so one Save costs one
+   * persist and peers get one update with the brush and its tiles.
+   */
+  setTerrain(spriteSetId: string, terrain: TerrainData, tiles?: TerrainTileWrite): boolean {
+    const id = terrain.id?.trim()
+    if (!id || Object.keys(terrain.tiles ?? {}).length === 0) return false
+    const written: TerrainData = { ...terrain, id }
+    const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
+      const terrains = data.terrains ?? []
+      const at = terrains.findIndex((existing) => existing.id === id)
+      data.terrains = at < 0 ? [...terrains, written] : terrains.map((existing, i) => (i === at ? written : existing))
+      if (tiles) writeTerrainTiles(data, tiles)
+    })
+    if (!changed) return false
+    this._events.emit('terrains-changed', { spriteSetId })
+    if (tiles) this._events.emit('tile-properties-changed', { spriteSetId })
+    return true
+  }
+
+  /**
+   * Drop a terrain brush from a sprite set — `false` when the set has no
+   * such brush, so a double-confirm writes the descriptor once.
+   *
+   * The maps keep their pictures: a cell "is Path" because of the sprite
+   * sitting in it (§3.2), so removing the brush removes the way to paint
+   * more of it, never the painted tiles. The last brush takes `terrains`
+   * with it rather than leaving `[]`, which keeps a sheet that has none
+   * indistinguishable from one that never had any.
+   */
+  removeTerrain(spriteSetId: string, terrainId: string): boolean {
+    const changed = this.mutateSpriteSetData(spriteSetId, (data) => {
+      const terrains = data.terrains ?? []
+      const kept = terrains.filter((existing) => existing.id !== terrainId)
+      if (kept.length === terrains.length) return false
+      if (kept.length === 0) data.terrains = undefined
+      else data.terrains = kept
+    })
+    if (!changed) return false
+    this._events.emit('terrains-changed', { spriteSetId })
+    return true
+  }
+
+  /**
+   * Set a tile's collision from a pictogram preset — the sprite-set
+   * `solid` flag plus the preset's shapes (persist + broadcast + notify
+   * collision).
+   *
+   * An unknown preset name and `custom` are both ignored: a hand-made
+   * shape is edited in the shape editor, and no picture may silently
+   * replace it. The shapes are sized from the sheet's own grid, so a
+   * half-tile box is 8 px on a 16 px sheet and 16 px on a 32 px one.
+   */
+  setTileCollision(spriteSetId: string, spriteId: number, preset: string): void {
+    this.setTileCollisions(spriteSetId, [spriteId], preset)
+  }
+
+  /**
+   * Set the same preset on MANY tiles at once — the Wall brush's write
+   * (REDESIGN.md § 6.4), where a single drag can cross a hundred tiles
+   * of a 1024-tile set.
+   *
+   * One descriptor write, one broadcast and one `tile-properties-changed`
+   * for the whole stroke: per-tile calls would re-serialise the sprite
+   * set once per tile and hand peers a hundred chunks for one gesture.
+   * Like the pictograms it leaves no undo entry — see TODO.md.
+   */
+  setTileCollisions(spriteSetId: string, spriteIds: readonly number[], preset: string): void {
+    const chosen = writableCollisionPreset(preset)
+    if (!chosen || spriteIds.length === 0) return
+    this._mutateSpriteTiles(spriteSetId, spriteIds, (def, data) => {
+      writeTileCollision(def, chosen, data.spriteWidth, data.spriteHeight)
+    })
+  }
+
+  /**
+   * Replace a tile's hand-drawn collision shapes — what the Full-view
+   * shape editor saves (REDESIGN.md § 6.4).
+   *
+   * Unlike {@link setTileCollisions} there is no preset to validate
+   * against: the shapes come from the editor's own draft, already
+   * snapped to the tile grid. Like the pictograms it leaves no undo
+   * entry — see TODO.md.
+   */
+  setTileShapes(spriteSetId: string, spriteId: number, shapes: readonly ColliderShape[]): void {
+    this._mutateSpriteTiles(spriteSetId, [spriteId], (def) => writeTileShapes(def, shapes))
+  }
+
+  /** Set / clear a tile's surface kind (`tileProperties.surface`) on a sprite-set descriptor. */
+  setTileSurface(spriteSetId: string, spriteId: number, surface: string | null): void {
+    this._mutateSpriteTiles(spriteSetId, [spriteId], (def) => writeTileSurface(def, surface))
+  }
+
+  /**
+   * Say what tiles are: the `tags` the search finds each of them by. `null`
+   * when nothing changed. The Undo takes back these tags and nothing else.
+   */
+  setTileTags(spriteSetId: string, tags: ReadonlyMap<number, readonly string[]>): UndoOffer | null {
+    const resource = this.resource
+    const read = () => {
+      const sprites = resource?.spriteSets.get(spriteSetId)?.data?.sprites ?? []
+      return new Map(sprites.filter(({ id }) => tags.has(id)).map((sprite) => [sprite.id, sprite.tags]))
+    }
+    const before = read()
+    const write = (next: ReadonlyMap<number, readonly string[] | undefined>) =>
+      this._mutateSpriteTiles(spriteSetId, [...next.keys()], (def) => {
+        const given = next.get(def.id)
+        if (given) def.tags = [...given]
+        else delete def.tags
+      })
+    if ([...before].every(([id, own]) => JSON.stringify(own ?? []) === JSON.stringify(tags.get(id)))) return null
+    write(tags)
+    return {
+      left: () => this.resource === resource && JSON.stringify([...read()]),
+      undo: () => write(before),
+    }
+  }
+
+  /** Make tiles bridges, or no bridges any more. `null` when nothing changed. */
+  setTileBridges(spriteSetId: string, spriteIds: readonly number[], on: boolean): UndoOffer | null {
+    return this.changeTiles(spriteSetId, spriteIds, (def) => writeTileBridge(def, on))
+  }
+
+  /** Change what tiles block or carry; the Undo takes back just that. `null` when nothing changed. */
+  changeTiles(
+    spriteSetId: string,
+    spriteIds: readonly number[],
+    change: (def: SpriteSetData['sprites'][number]) => void,
+  ): UndoOffer | null {
+    const resource = this.resource
+    const wanted = new Set(spriteIds)
+    const read = () =>
+      new Map(
+        (resource?.spriteSets.get(spriteSetId)?.data?.sprites ?? [])
+          .filter(({ id }) => wanted.has(id))
+          .map(({ id, solid, colliders, tileProperties }) => [id, { solid, colliders, tileProperties }]),
+      )
+    const before = read()
+    const state = () => JSON.stringify([...read()])
+    const was = state()
+    this._mutateSpriteTiles(spriteSetId, spriteIds, change)
+    if (state() === was) return null
+    return {
+      left: () => this.resource === resource && state(),
+      undo: () => this._mutateSpriteTiles(spriteSetId, spriteIds, (def) => Object.assign(def, before.get(def.id))),
+    }
+  }
+
+  /**
+   * Say which tiles of a sheet are one picture. `walls` are tiles that stop the
+   * hero from now on, like the trunk of a tree: one step with one Undo, which
+   * takes back just that. `change` gets `undefined` from a sheet nobody was asked
+   * about yet. `null` when nothing changed.
+   */
+  changePieces(
+    spriteSetId: string,
+    change: (pieces: readonly SheetPiece[] | undefined) => readonly SheetPiece[],
+    walls: readonly number[] = [],
+  ): UndoOffer | null {
+    const resource = this.resource
+    const sheet = () => resource?.spriteSets.get(spriteSetId)?.data
+    const isWall = new Set(walls)
+    const read = () => {
+      const { pieces, sprites = [] } = sheet() ?? {}
+      const blocking = sprites.filter(({ id }) => isWall.has(id))
+      return { pieces, tiles: blocking.map(({ id, solid, colliders }) => ({ id, solid, colliders })) }
+    }
+    const before = read()
+    const state = () => JSON.stringify(read())
+    const was = state()
+    const write = (edit: (draft: SpriteSetData) => void) => {
+      if (this.mutateSpriteSetData(spriteSetId, edit)) this._events.emit('tile-properties-changed', { spriteSetId })
+    }
+    const next = change(before.pieces)
+    if (walls.length === 0 && JSON.stringify(next) === JSON.stringify(before.pieces)) return null
+    write((draft) => {
+      draft.pieces = [...next]
+      for (const def of draft.sprites) {
+        if (isWall.has(def.id)) writeTileCollision(def, CollisionPreset.Wall, draft.spriteWidth, draft.spriteHeight)
+      }
+    })
+    if (state() === was) return null
+    return {
+      left: () => this.resource === resource && state(),
+      undo: () =>
+        write((draft) => {
+          draft.pieces = before.pieces && [...before.pieces]
+          for (const { id, ...own } of before.tiles)
+            Object.assign(draft.sprites.find((def) => def.id === id) ?? {}, own)
+        }),
+    }
+  }
+
+  /**
+   * Apply a closure to each named sprite definition in a sprite set, then
+   * persist the descriptor JSON, broadcast the descriptor update, and
+   * emit `tile-properties-changed` so live engine collision refreshes
+   * (when a scene is open). One write+broadcast path for every
+   * tile-property editor. Unknown sprite ids are skipped; the whole call
+   * is a no-op for an unknown set, an empty id list or a failed write.
+   */
+  private _mutateSpriteTiles(
+    spriteSetId: string,
+    spriteIds: readonly number[],
+    mutator: (def: SpriteSetData['sprites'][number], data: SpriteSetData) => void,
+  ): void {
+    const changed = this._editSpriteSet(spriteSetId, (current) => {
+      const draft = draftSpriteSetData(current)
+      const wanted = new Set(spriteIds)
+      const targets = draft.sprites.filter((s) => wanted.has(s.id))
+      if (targets.length === 0) return null
+      for (const def of targets) mutator(def, draft)
+      return draft
+    })
+    if (!changed) return
+    this._events.emit('tile-properties-changed', { spriteSetId })
+  }
+
+  /**
+   * Put more pictures on a sheet, with the edit that shows them: one step for
+   * who does it, and one op for the friend. `edit` gets the numbers they have
+   * now by those they came with. Answers these numbers, `null` when nothing
+   * was stored.
+   */
+  async addPictures(
+    spriteSetId: string,
+    pictures: readonly NewPicture[],
+    edit: (draft: SpriteSetData, ids: ReadonlyMap<number, number>) => boolean | void,
+  ): Promise<readonly number[] | null> {
+    const before = this.resource?.spriteSets.get(spriteSetId)?.data
+    if (!before) return null
+    const ids = freePictureIds(before, pictures.length, this.host.pictureTurn())
+    const width = Math.max(...pictures.map(({ png }) => pngSize(png)?.width ?? 0))
+    const next = draftSpriteSetData(grownSheet(before, ids, width))
+    if (edit(next, new Map(pictures.map(({ id }, i) => [id, ids[i]]))) === false) return null
+    const added = pictures.map(({ png }, i) => ({ id: ids[i], png }))
+    const oldPicture = this._regrow(spriteSetId, before, next, added)
+    if (!oldPicture) {
+      this._events.emit('notice', { kind: 'image-copy-failed' })
+      return null
+    }
+    if (!this._commitSpriteSet(spriteSetId, () => next)) {
+      this.putPictureBack(spriteSetId, oldPicture)
+      return null
+    }
+    const sent = added.map(({ id, png }) => ({ id, imageBase64: bytesToBase64(png) }))
+    broadcastSpriteSetUpdate(this._out, spriteSetId, { data: next, before, pictures: sent })
+    await this.reloadPictures(spriteSetId)
+    return ids
+  }
+
+  /**
+   * Put the pictures a peer added into our picture of the sheet, before the
+   * descriptor names them. Answers what the picture was when it is another one now.
+   */
+  takeTheirPictures(
+    { pictures = [] }: { pictures?: readonly NewSheetPicture[] },
+    now: unknown,
+    next: unknown,
+  ): Uint8Array | null {
+    const [from, to] = [now, next] as [SpriteSetData | undefined, SpriteSetData]
+    if (!from) return null
+    const isSameGrid = from.rows === to.rows && from.spriteWidth === to.spriteWidth
+    if (pictures.length === 0 && isSameGrid) return null
+    const places = new Set(to.sprites.map(({ id }) => id))
+    const added = pictures.flatMap(({ id, imageBase64 }) => {
+      const png = places.has(id) ? receivedFile('picture.png', 'picture', imageBase64) : null
+      return png ? [{ id, png }] : []
+    })
+    const old = this._regrow(from.id, from, to, added)
+    if (!old || added.length < pictures.length) {
+      this._events.emit('notice', { kind: 'files-left-out', names: [from.name || from.id] })
+    }
+    // One that cannot be read must not shift the others: the cells may be wider now.
+    return old ?? this._regrow(from.id, from, to, [])
+  }
+
+  /** Write the picture of a sheet anew, for the cells of `to` and with `pictures` in it. Answers what it was, `null` when nothing was written. */
+  private _regrow(
+    id: string,
+    from: SpriteSetData,
+    to: SpriteSetData,
+    pictures: readonly NewPicture[],
+  ): Uint8Array | null {
+    const paths = this.host.paths(id)
+    const image = paths && this.io.readBinary(paths.image)
+    const grown = image && this.io.regrownSheet(image, from, to, pictures)
+    return grown && this.io.writeBinary(paths.image, grown) ? image : null
+  }
+
+  /** The descriptor was not stored: the picture has to fit the one that stays. */
+  putPictureBack(id: string, image: Uint8Array): void {
+    const paths = this.host.paths(id)
+    if (paths) this.io.writeBinary(paths.image, image)
+  }
+
+  /** The file of a sheet has more pictures: read it again, and tell everybody who draws from it. */
+  async reloadPictures(id: string): Promise<void> {
+    const sheet = this.resource?.spriteSets.get(id)
+    if (!sheet?.data) return
+    try {
+      await sheet.takePictures(sheet.data)
+    } catch (error) {
+      console.warn('[ProjectStore] The picture of a sheet cannot be read again:', error)
+    }
+    this._events.emit('sprite-sets-changed', { spriteSetId: id })
+  }
+
+  /**
+   * Store the descriptor a peer's edit makes and tell everybody who draws from
+   * the sheet. Rides {@link _commitSpriteSet}, so one this project cannot
+   * serialise or write leaves ours untouched.
+   */
+  putTheirSheet(id: string, data: SpriteSetData): boolean {
+    if (!isPlainFilename(id) || !this._commitSpriteSet(id, () => data)) return false
+    this._events.emit('tile-properties-changed', { spriteSetId: id })
+    this._events.emit('terrains-changed', { spriteSetId: id })
+    this._events.emit('sprite-sets-changed', { spriteSetId: id })
+    return true
+  }
+
+  /**
+   * An edit of ours on a sheet: store it as {@link _commitSpriteSet} does, then
+   * broadcast it with what the sheet was before.
+   */
+  private _editSpriteSet(spriteSetId: string, next: (current: SpriteSetData) => SpriteSetData | null): boolean {
+    const engineSet = this.resource?.spriteSets.get(spriteSetId)
+    const before = engineSet?.data
+    if (!before || !this._commitSpriteSet(spriteSetId, next)) return false
+    broadcastSpriteSetUpdate(this._out, spriteSetId, { data: engineSet.data ?? before, before })
+    return true
+  }
+
+  /**
+   * The ONE write+commit step for a sprite-set descriptor
+   * (`spritesets/<id>.json`) — every content edit goes through here.
+   *
+   * `next` receives the live descriptor and returns the DETACHED next
+   * one, or `null` to reject the edit (unknown target, no-op, protected
+   * role). The returned descriptor is serialised + written FIRST and
+   * only then replaces `engineSet.data`, so neither a rejected edit nor
+   * a `SpriteSetFormat.serialize` throw can leave the in-memory
+   * descriptor ahead of the disk — the shape a per-call-site persist
+   * kept getting wrong (and the throw escaped straight out of the
+   * inbound-peer sink).
+   *
+   * Returns whether the descriptor changed. `false` means: persisted
+   * nothing — so the caller must not broadcast and must not emit.
+   */
+  private _commitSpriteSet(spriteSetId: string, next: (current: SpriteSetData) => SpriteSetData | null): boolean {
+    const engineSet = this.resource?.spriteSets.get(spriteSetId)
+    if (!engineSet?.data) return false
+    const paths = this.host.paths(spriteSetId)
+    if (!paths) return false
+    const committed = next(engineSet.data)
+    if (!committed) return false
+    if (!writeSpriteSetDescriptor(this.io, paths.descriptor, committed)) {
+      this._events.emit('notice', { kind: 'sprite-set-save-failed' })
+      return false
+    }
+    engineSet.data = committed
+    return true
+  }
+}

@@ -9,7 +9,7 @@ export interface ObjectActionsContext {
   showToast(message: string): void
   /** Show the Library on its Things chip. */
   showThings(): void
-  /** Open the two-page "New thing" dialog. */
+  /** Open the two-page "New thing" dialog above whatever is open; the Library comes with the thing that was made. */
   presentNewThing(): void
   createFromTemplate(templateId: string): void
   focusObject(id: string): void
@@ -27,7 +27,7 @@ export interface ObjectActionsContext {
  * Entity-library navigation. The in-view paths are the "New thing"
  * dialog, the detail's "Place on map" pill and its "Character" switch;
  * these are their driveable forms. Each one lands on the Library's
- * Things chip first.
+ * Things chip first, except the dialog: whoever closes it is where they were.
  */
 export function installObjectActions(group: Gio.SimpleActionGroup, ctx: ObjectActionsContext): void {
   // The "New thing" row's action: opens the template chooser. The
@@ -39,7 +39,6 @@ export function installObjectActions(group: Gio.SimpleActionGroup, ctx: ObjectAc
       ctx.showToast(_('Open a project first'))
       return
     }
-    ctx.showThings()
     ctx.presentNewThing()
   })
   addAction(group, newThing)

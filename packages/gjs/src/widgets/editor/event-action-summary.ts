@@ -14,17 +14,17 @@ function fill(template: string, ...args: Array<string | number>): string {
  */
 export function summaryText(): SummaryText {
   return {
-    // Translators: %1$s is the title of an action ("Give 1× Sword"), which happens once and never again.
+    // Translators: %1$s is the title of an action ("Your hero gets 1× Sword"), which happens once and never again.
     onlyOnce: (action) => fill(_('%1$s, only the first time'), action),
     showText: (text) => fill(_('Show text: %1$s'), text),
     teleport: (map, x, y) => fill(_('Go to %1$s (%2$s, %3$s)'), map, x, y),
     teleportNowhere: () => _('Go to another place: nowhere yet'),
-    giveItem: (qty, item) => fill(_('Give %1$s× %2$s'), qty, item),
-    takeItem: (qty, item) => fill(_('Take %1$s× %2$s'), qty, item),
+    giveItem: (qty, item) => fill(_('Your hero gets %1$s× %2$s'), qty, item),
+    takeItem: (qty, item) => fill(_('Your hero gives away %1$s× %2$s'), qty, item),
     changeGold: (amount) => fill(amount < 0 ? _('Change gold by %1$s') : _('Change gold by +%1$s'), amount),
     setFlagYesNo: (flag, on) =>
       // Translators: %1$s is the name of something the game remembers, such as "Door is open".
-      fill(on ? _('From now on: “%1$s”') : _('No longer: “%1$s”'), flag),
+      fill(on ? _('The game remembers: “%1$s”') : _('The game forgets: “%1$s”'), flag),
     setFlagValue: (flag, value) => fill(_('Set “%1$s” to %2$s'), flag, value),
     changeCounter: (flag, amount) =>
       fill(amount < 0 ? _('Change “%1$s” by %2$s') : _('Change “%1$s” by +%2$s'), flag, amount),
@@ -161,9 +161,9 @@ export function actionLabel(type: ActionData['type']): string {
     case 'teleport':
       return _('Go to another place')
     case 'give-item':
-      return _('Give item')
+      return _('Your hero gets an item')
     case 'take-item':
-      return _('Take item')
+      return _('Your hero gives an item away')
     case 'change-gold':
       return _('Change gold')
     case 'set-flag':

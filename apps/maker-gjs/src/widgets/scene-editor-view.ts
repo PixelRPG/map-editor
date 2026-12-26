@@ -10,16 +10,12 @@ import {
   type EditorTool,
   effectiveComponentRegistry,
   type EntityDefinition,
-  type FlagValue,
-  findFlagUsages,
   type FlagKind,
   type FlagScope,
   type LayerPlane,
-  LOCAL_PLAYER_ID,
   isPieceStamp,
-  type SaveSlotId,
-  type SlotId,
   type MapData,
+  type ObjectPlacement,
   type WayTap,
   placementOverridesFrom,
   namedOnMap,
@@ -49,9 +45,6 @@ import {
   type ComponentRefOptions,
   type CollaboratorEntry,
   EditorPages,
-  memoryPlayers,
-  memorySaveSlots,
-  memorySections,
   type Engine,
   GdkSpriteSetResource,
   type GdkSpriteSheet,
@@ -105,7 +98,6 @@ import { pieceName } from '../services/piece-words.ts'
 import { withChosenItemPicture } from '../services/item-picture.ts'
 import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
 import { RoundDrawing } from '../services/round-drawing.ts'
-import type { LiveStateService } from '../services/live-state.service.ts'
 import { FIRST_STEP_TASKS, isChest } from '../services/first-steps.model.ts'
 import type { OpenStep } from '../services/first-steps.ts'
 import { toLayerDescriptors } from '../services/layer-descriptors.ts'
@@ -125,6 +117,8 @@ import { type ListedSheet, type PicturedRoom, ReadyMadeShelf } from './scene-edi
 import { SheetBlocks } from './scene-editor/sheet-blocks.ts'
 import { mapAskOf } from './scene-editor/map-ask.model.ts'
 import { wireBrushPage, wireLayersPage, wireSelectedPage } from './scene-editor/inspector-wiring.ts'
+import { MemoryWriter } from './scene-editor/memory-writer.ts'
+import { PanelMemory } from './scene-editor/panel-memory.ts'
 import {
   buildBrushOptions,
   doorSummaryFor,
@@ -219,11 +213,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** The three pages, hosted by the inspector or the sheet — never both. */
   private _pages = new EditorPages()
   private _sceneName = ''
-  /** Whether the inspector was out when the run started, so Stop can restore it. */
-  private _inspectorBeforeRun = false
-  /** The drawer and its focus as the person left them, kept while the phone layout has no drawer. */
-  private _inspectorBeforePhone = false
-  private _focusBeforePhone: Gtk.Widget | null = null
+  private readonly _panelMemory = new PanelMemory<Gtk.Widget>()
   private _engine: Engine | null = null
   private _layers: LayerDescriptor[] = []
   /** The project's player sprite, drawn in every depth glyph (`null` = silhouette). */
@@ -235,8 +225,6 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _armedObjectId: string | null = null
   /** The active editor tool — decides what the badge shows (tile vs object). */
   private _activeTool: EditorTool = 'select'
-  /** The page of the panel that a chosen thing took the place of. */
-  private _pageBeforeThing: string | null = null
   /** The active layer's name, for the sentence beside the badge. */
   private _activeLayerName = ''
   /**
@@ -289,21 +277,13 @@ export class SceneEditorView extends ResponsiveEditorView {
   soundOptions:
     | (() => Pick<ComponentRefOptions, 'sounds' | 'previewSound' | 'stopSound' | 'importSound' | 'recordSound'>)
     | null = null
-  /** Writes one flag into the running game; the window points it at the engine. */
-  flagWriter: ((flag: string, value: FlagValue, thing: string | null) => void) | null = null
-  /** The language runs speak (`undefined` = the project default); item names follow it. The window points it at the player's options. */
-  playLocale: (() => string | undefined) | null = null
-  /** Writes a bag quantity, a purse or a slot into the running game; the window points them at the engine. */
-  bagWriter: ((playerId: string, itemId: string, qty: number) => void) | null = null
-  goldWriter: ((playerId: string, amount: number) => void) | null = null
-  equipWriter: ((playerId: string, slot: SlotId, itemId: string | null) => void) | null = null
-  /** Saves the running game into a slot, or goes on from one; the window points them at the engine. */
-  saveWriter: ((slotId: SaveSlotId) => void) | null = null
-  saveLoader: ((slotId: SaveSlotId) => void) | null = null
-  /** Turns the frame-time measurement on or off; returns the file it writes to. */
-  probeSwitch: ((on: boolean) => string | null) | null = null
-  private _liveState: LiveStateService | null = null
-  private _liveOff: (() => void) | null = null
+  /** The Game memory page; the window gives it its writers and the live state. */
+  readonly memoryWriter = new MemoryWriter(this._pages.memory, {
+    resource: () => this._refProject?.resource ?? null,
+    map: () => this._mapData,
+    library: () => this._entityLibrary,
+    statesChanged: (states) => this._pages.selected.setRuntimeStates(states),
+  })
   private _playing = false
   /** What an action or a door asks to be shown on the map right now. */
   private _question: ActionMapQuestion['kind'] | null = null
@@ -736,83 +716,15 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.memoryMode = playing
     if (playing) {
       this._sheetBeforeRun = this._takenSheet
-      this._inspectorBeforeRun = this.inspectorCollapsed ? this._inspectorBeforePhone : this.showInspector
-      this._inspectorBeforePhone = false
+      this._panelMemory.runBegins(this.inspectorCollapsed, this.showInspector)
       this.showInspector = false
       return
     }
     this._takenSheet = this._sheetBeforeRun
     this._pages.memory.clear()
-    if (this.inspectorCollapsed) {
-      this._inspectorBeforePhone = this._inspectorBeforeRun
-      this.collapseSheet()
-    } else {
-      this.showInspector = this._inspectorBeforeRun
-    }
-    this._inspectorBeforeRun = false
-  }
-
-  /**
-   * Hand the view the shared live-state service. The Game memory page is
-   * redrawn from its snapshot every time it changes — the service fires
-   * on flag events only, so there is no timer here and nothing is
-   * subscribed outside a run.
-   */
-  setLiveState(service: LiveStateService): void {
-    this._liveOff?.()
-    this._liveState = service
-    this._pages.memory.onWrite = (flag, value, thing) => this.flagWriter?.(flag, value, thing)
-    this._pages.memory.onBag = (p, item, qty) => this.bagWriter?.(p, item, qty)
-    this._pages.memory.onGold = (p, amount) => this.goldWriter?.(p, amount)
-    this._pages.memory.onEquip = (p, slot, item) => this.equipWriter?.(p, slot, item)
-    this._pages.memory.onSave = (slotId) => this.saveWriter?.(slotId)
-    this._pages.memory.onLoad = (slotId) => this.saveLoader?.(slotId)
-    this._pages.memory.onProbe = (on) => {
-      this._pages.memory.setProbe(on, this.probeSwitch?.(on) ?? null)
-    }
-    this._liveOff = service.onChanged((live) => {
-      this._pages.selected.setRuntimeStates(live?.placementStates ?? null)
-      this._renderMemory()
-    })
-  }
-
-  /** Everybody's name, by definition id, from all maps: whom the hero talked to may be on another one. */
-  private _peopleNames(): Map<string, string> {
-    const maps = [...(this._refProject?.resource.maps.values() ?? [])]
-    const inline = maps.flatMap(({ mapData }) => mapData?.objectPlacements ?? []).flatMap(({ inline }) => inline ?? [])
-    return new Map([...inline, ...this._entityLibrary].map(({ id, name }) => [id, name]))
-  }
-
-  private _renderMemory(): void {
-    const live = this._liveState?.snapshot
-    if (!live) return
-    const project = this._refProject?.resource.data
-    const mapData = this._mapData
-    const placements = (mapData?.objectPlacements ?? []).map((p) => ({
-      id: p.id,
-      defId: p.defId,
-      name: resolvePlacementDefinition(p, this._entityLibrary)?.name ?? _('Thing'),
-      tileX: p.tileX,
-      tileY: p.tileY,
-    }))
-    const usages = project && mapData ? findFlagUsages(project, [mapData]) : new Map()
-    this._pages.memory.setSections(memorySections(project?.flags ?? [], placements, usages, live))
-    this._pages.memory.setSaves(live.saves ? memorySaveSlots(live.saves) : null)
-    const language = project?.languages?.default ?? 'en'
-    this._pages.memory.setPlayers(
-      memoryPlayers(
-        project?.items ?? [],
-        {
-          players: live.players ?? {},
-          bags: live.bags ?? {},
-          gold: live.gold ?? {},
-          localPlayerId: live.localPlayerId ?? LOCAL_PLAYER_ID,
-        },
-        this.playLocale?.() ?? language,
-        language,
-        this._peopleNames(),
-      ),
-    )
+    const isOpen = this._panelMemory.runEnds(this.inspectorCollapsed)
+    if (isOpen === null) this.collapseSheet()
+    else this.showInspector = isOpen
   }
 
   /**
@@ -854,8 +766,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // Read before the pages move: re-parenting a focused widget drops the focus.
     if (collapsed) {
       const focus = this.get_root()?.get_focus() ?? null
-      this._focusBeforePhone = focus?.is_ancestor(this._inspector) ? focus : null
-      this._inspectorBeforePhone = this.showInspector
+      this._panelMemory.becamePhone(this.showInspector, focus?.is_ancestor(this._inspector) ? focus : null)
     }
     this._editor.setLayout(collapsed ? 'phone' : 'wide')
     // Re-parent, don't rebuild: `EditorPages` is the single set of page
@@ -869,9 +780,8 @@ export class SceneEditorView extends ResponsiveEditorView {
       this.showInspector = false
       return
     }
-    this.showInspector = this._inspectorBeforePhone
-    const focus = this._focusBeforePhone
-    this._focusBeforePhone = null
+    const { isOpen, focus } = this._panelMemory.becameWide()
+    this.showInspector = isOpen
     if (!focus) return
     // The drawer's children are not mapped yet, and an unmapped widget refuses the focus.
     const mapped = focus.connect('map', () => {
@@ -922,18 +832,14 @@ export class SceneEditorView extends ResponsiveEditorView {
    * page is the thing's, so no drawer shows the brush beside it.
    */
   revealForSelection(): void {
-    if (this._shownPage !== 'selected') {
-      this._pageBeforeThing = this._shownPage
-      this._setPage('selected')
-    }
+    if (this._panelMemory.thingShown(this._shownPage)) this._setPage('selected')
     if (!this.inspectorCollapsed) this.showInspector = true
   }
 
   /** The person goes on to paint: back to the page the chosen thing took the place of. */
   private _leaveThingPage(): void {
-    const before = this._pageBeforeThing
-    this._pageBeforeThing = null
-    if (before && this._shownPage === 'selected') this._setPage(before)
+    const before = this._panelMemory.thingLeft(this._shownPage)
+    if (before) this._setPage(before)
   }
 
   private get _shownPage(): string {
@@ -1148,6 +1054,11 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** What a thing on the open map is called; `null` when it is gone. */
   placementName(placementId: string): string | null {
     return this._definitionOf(placementId)?.name ?? null
+  }
+
+  /** A thing on the open map as it is now; `null` when it is gone. */
+  placementNow(placementId: string): ObjectPlacement | null {
+    return this._mapData?.objectPlacements?.find(({ id }) => id === placementId) ?? null
   }
 
   /** Delete one thing of the open map, with the way back. */

@@ -13,12 +13,12 @@
  *   is there, because parts side by side would take the focus from each other.
  *   Without a display its tests skip.
  *
- * Each package is built once, and each part has settings and games of its own. Output goes to `dist/test-logs/display-<part>.log`;
- * the failures are printed at the end.
+ * Each package is built once, and each part has settings and games of its own
+ * (`test-home.mjs`). Output goes to `dist/test-logs/display-<part>.log`; the
+ * failures are printed at the end.
  */
 import { spawn } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
@@ -84,12 +84,8 @@ async function runPart({ dir, part }) {
   // command that makes the screen, which may turn them off.
   const names = ['env', 'GTK_A11Y=test']
   const test = [...names, 'gjsify', 'test', '--no-build', '--runtime', 'gjs', '--entry', ENTRY, '--outdir', OUT]
-  // Games and settings of its own: not those of the part beside it, nor of who runs this.
-  const home = mkdtempSync(join(tmpdir(), 'display-tests-'))
-  const homes = ['DATA', 'CONFIG', 'CACHE', 'STATE'].map((kind) => [`XDG_${kind}_HOME`, join(home, kind.toLowerCase())])
-  const env = { ...Object.fromEntries(homes), ...RUN_LIMIT, PIXELRPG_TEST_PART: part }
+  const env = { ...RUN_LIMIT, PIXELRPG_TEST_PART: part }
   const { status, lines } = await runLogged([...SCREEN, ...test], dir, log, env)
-  rmSync(home, { recursive: true, force: true })
   const result = {
     name: `${basename(dir)}: ${part}`,
     log,
