@@ -25,7 +25,11 @@ const param = () => ({
 
 /** A service over a graph that only takes notes: what was streamed and which gains were made. */
 async function withFakeAudio(
-  run: (rig: { service: AudioService; streams: string[]; levels: () => ReturnType<typeof param>[] }) => void,
+  run: (rig: {
+    service: AudioService
+    streams: string[]
+    levels: () => ReturnType<typeof param>[]
+  }) => void | Promise<void>,
 ) {
   const gains: ReturnType<typeof param>[] = []
   const streams: string[] = []
@@ -63,7 +67,7 @@ async function withFakeAudio(
     await service.load()
     const made = gains.length
     // Every start of a deck makes its level first, then the person's trim.
-    run({ service, streams, levels: () => gains.slice(made).filter((_, i) => i % 2 === 0) })
+    await run({ service, streams, levels: () => gains.slice(made).filter((_, i) => i % 2 === 0) })
   } finally {
     service.dispose()
     host.Audio = before
@@ -72,6 +76,27 @@ async function withFakeAudio(
 }
 
 export default async () => {
+  await describe('AudioService effects', async () => {
+    await it('play although one of them cannot be read', async () => {
+      await withFakeAudio(async () => {
+        const [bad, good] = ['bad.ogg', 'good.wav'].map((id) => ({ ...entry(id), id }))
+        const service = new AudioService([bad, good], (e) => e.path)
+        const { manager } = service as unknown as {
+          manager: { getSounds(): { name: string; load(): Promise<unknown> }[]; start(id: string): unknown }
+        }
+        const started: string[] = []
+        manager.start = (id) => started.push(id)
+        for (const sound of manager.getSounds())
+          sound.load = async () => (sound.name === 'bad.ogg' ? Promise.reject() : {})
+        await service.load()
+        service.play(bad)
+        service.play(good)
+        service.dispose()
+        expect(started).toStrictEqual(['good.wav'])
+      })
+    })
+  })
+
   await describe('AudioService music', async () => {
     const forest = { id: 'forest' } as SoundEntry
     const birds = { id: 'birds' } as SoundEntry
