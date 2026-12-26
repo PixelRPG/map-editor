@@ -16,6 +16,7 @@ import { until } from '@pixelrpg/engine/until'
 import { keepOutOfFields } from '../../utils/calm-focus.ts'
 import type { ComponentRefOptions, EditToUndo } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
+import { EventActionListEditor } from './event-action-list-editor.ts'
 import { asPlainWords } from './other-words.model.ts'
 import { TalkGroup } from './talk-group.ts'
 import { talkOf, withoutCase } from './talk.model.ts'
@@ -152,6 +153,11 @@ export function openThing(
     types: () => thing.components.map(({ type }) => type),
     actions: () => (thing.components.find(({ type }) => type === 'actions')?.actions ?? []) as ActionData[],
     has: (title: string) => row(title) !== null,
+    lastRowOfActions: () => {
+      const list = find<Gtk.Widget>(editor, (w) => w instanceof EventActionListEditor)
+      const rows = list && find<Gtk.ListBox>(list, (w) => w instanceof Gtk.ListBox)
+      return rows ? rowsIn(rows).at(-1)?.title : null
+    },
     /** Whether a card of the thing says `words` below its name. */
     says: (words: string) => find(editor, (w) => w instanceof Adw.PreferencesGroup && w.description === words) !== null,
     /** What stands at the top under "What it says": for each talk its "When …" (`null` for the first words) and its lines. */

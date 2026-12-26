@@ -28,6 +28,17 @@ export default async () => {
       thing.close()
     })
 
+    await it('keeps "Add action" below the last step', async () => {
+      const actions = [setFlag, { ...setFlag, id: 'b' }] as ActionData[]
+      const thing = probe.openThing([{ type: 'actions', actions }])
+      expect(thing.lastRowOfActions()).toBe('Add action')
+      await thing.press('Add action')
+      await thing.choose('Show text')
+      expect(thing.actions().map(({ type }) => type)).toStrictEqual(['set-flag', 'set-flag', 'show-text'])
+      expect(thing.lastRowOfActions()).toBe('Add action')
+      thing.close()
+    })
+
     await it('lets a new text be said by whoever says the words', async () => {
       const thing = probe.openThing([
         { type: 'dialogue', lines: ['Hello'], speaker: 'Granny' },
