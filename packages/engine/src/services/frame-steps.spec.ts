@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { type Clock, Keys } from 'excalibur'
+import { type Clock, EventEmitter, type Keyboard, Keys } from 'excalibur'
 import { eventTime, frameLength, frameStep, type FrameStep, stepAt, steadyClock, stepsIn } from './frame-steps.ts'
 import { KeyTimes } from './key-times.ts'
 
@@ -84,6 +84,8 @@ export default async () => {
       pressed.note(Keys.Up, true, 50)
       expect(heldIn(pressed, true)).toStrictEqual([false, false, true, true])
       const released = new KeyTimes()
+      released.note(Keys.Up, true, 0)
+      released.forget()
       released.note(Keys.Up, false, 50)
       expect(heldIn(released, false)).toStrictEqual([true, true, false, false])
       const tapped = new KeyTimes()
@@ -100,6 +102,38 @@ export default async () => {
       expect(heldIn(tapped, false, 1)).toStrictEqual([true])
       tapped.forget()
       expect(heldIn(tapped, false)).toStrictEqual([false, false, false, false])
+    })
+
+    await it('take no key for pressed that only came up here', async () => {
+      const times = new KeyTimes()
+      times.note(Keys.Up, false, 50)
+      expect(heldIn(times, false)).toStrictEqual([false, false, false, false])
+      times.note(Keys.Up, true, 55)
+      times.note(Keys.Up, false, 80)
+      expect(heldIn(times, false)).toStrictEqual([false, false, true, false])
+    })
+
+    await it('let go of what was held when the window lost the keyboard', async () => {
+      const down = new Set<Keys>()
+      const keyboard = Object.assign(new EventEmitter(), { isHeld: (key: Keys) => down.has(key) })
+      const times = new KeyTimes()
+      times.watch(keyboard as unknown as Keyboard)
+      const letGo = () => keyboard.emit('release', { key: Keys.Up, originalEvent: { timeStamp: 50 } } as never)
+      const press = () => {
+        keyboard.emit('press', { key: Keys.Up } as never)
+        down.add(Keys.Up)
+        times.forget()
+      }
+      press()
+      letGo()
+      expect(heldIn(times, false)).toStrictEqual([true, true, false, false])
+      times.forget()
+      press()
+      // Another window has it now: Excalibur forgets the key and says nothing.
+      down.clear()
+      times.forget()
+      letGo()
+      expect(heldIn(times, false)).toStrictEqual([false, false, false, false])
     })
 
     await it('leave the other keys alone', async () => {
