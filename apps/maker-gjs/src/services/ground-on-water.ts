@@ -1,4 +1,13 @@
-import { type Command, isSpriteRefSolid, type MapResource, picturesAt, terrainSpriteIds } from '@pixelrpg/engine'
+import {
+  type Command,
+  isSpriteRefSolid,
+  type MapResource,
+  type PictureAt,
+  picturesAt,
+  type SpriteSetData,
+  terrainIndexOf,
+  terrainSpriteIds,
+} from '@pixelrpg/engine'
 
 import { isPaint } from './first-steps.model.ts'
 
@@ -33,31 +42,62 @@ export class GroundOnWaterHint {
     if (!map) return
     const asked = this._asked.get(map) ?? new Set()
     this._asked.set(map, asked)
+    // A fill asks about the same few tiles once per cell.
+    const sheetOf = sheetsOf(map)
     for (const { tileX, tileY } of command.footprint?.()?.tiles ?? []) {
-      const found = groundOnWaterAt(map, tileX, tileY)
-      if (!found || asked.has(found.key)) continue
-      asked.add(found.key)
-      this._ctx.say(found.ground)
+      const ground = groundOnWaterAt(map, sheetOf, tileX, tileY)
+      if (!ground) continue
+      const { spriteSetId, spriteId } = ground
+      const { data, terrains } = sheetOf(spriteSetId)
+      const terrain = terrains.get(spriteId)
+      const key = JSON.stringify([spriteSetId, terrain?.id])
+      if (!data || !terrain || asked.has(key)) continue
+      asked.add(key)
+      const ids = terrainSpriteIds(terrain)
+      const isMeant = (sprite: Sprite) => ids.has(sprite.id) && !isSpriteRefSolid(sprite)
+      this._ctx.say({ spriteSetId, tileIds: data.sprites.filter(isMeant).map(({ id }) => id) })
       return
     }
   }
 }
 
+type Sprite = SpriteSetData['sprites'][number]
+
+interface Sheet {
+  readonly data: SpriteSetData | null
+  readonly sprites: ReadonlyMap<number, Sprite>
+  readonly terrains: ReturnType<typeof terrainIndexOf>
+}
+
+/** The sheets of `map`, each looked through once. */
+function sheetsOf(map: MapResource): (spriteSetId: string) => Sheet {
+  const known = new Map<string, Sheet>()
+  return (spriteSetId) => {
+    let sheet = known.get(spriteSetId)
+    if (!sheet) {
+      const data = map.getSpriteSetResource(spriteSetId)?.data ?? null
+      sheet = {
+        data,
+        sprites: new Map(data?.sprites.map((sprite) => [sprite.id, sprite])),
+        terrains: data ? terrainIndexOf(data) : new Map(),
+      }
+      known.set(spriteSetId, sheet)
+    }
+    return sheet
+  }
+}
+
 /** The ground that shows at a cell although water below it stops the hero. `null`: none, or something on top is a wall. */
-function groundOnWaterAt(map: MapResource, x: number, y: number): { key: string; ground: GroundOnWater } | null {
-  let found: ReturnType<typeof groundOnWaterAt> = null
-  for (const { spriteSetId, spriteId, solid, plane } of picturesAt(map, x, y)) {
-    if (plane === 'overlay') continue
-    const data = map.getSpriteSetResource(spriteSetId)?.data
-    const def = data?.sprites.find(({ id }) => id === spriteId)
+function groundOnWaterAt(map: MapResource, sheetOf: ReturnType<typeof sheetsOf>, x: number, y: number) {
+  let ground: PictureAt | null = null
+  for (const picture of picturesAt(map, x, y)) {
+    if (picture.plane === 'overlay') continue
+    const { sprites, terrains } = sheetOf(picture.spriteSetId)
+    const def = sprites.get(picture.spriteId)
     if (def?.tileProperties?.carries) return null
-    if (isSpriteRefSolid(def, solid)) return def?.tileProperties?.swimmable ? found : null
+    if (isSpriteRefSolid(def, picture.solid)) return def?.tileProperties?.swimmable ? ground : null
     // Only a ground: nobody expects to stand on a flower that swims there.
-    const terrain = data?.terrains?.find((one) => terrainSpriteIds(one).has(spriteId))
-    if (!data || !terrain || found) continue
-    const ids = terrainSpriteIds(terrain)
-    const tileIds = data.sprites.filter((sprite) => ids.has(sprite.id) && !isSpriteRefSolid(sprite)).map(({ id }) => id)
-    found = { key: JSON.stringify([spriteSetId, terrain.id]), ground: { spriteSetId, tileIds } }
+    if (terrains.has(picture.spriteId)) ground ??= picture
   }
   return null
 }

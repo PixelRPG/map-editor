@@ -37,22 +37,23 @@ export function tilePropertiesAt(mapResource: MapResource, tileX: number, tileY:
   return { walkable: true }
 }
 
-/** What is painted at a cell on the layers one can see, the topmost first, as the map has it this moment. */
-export function picturesAt(
-  mapResource: MapResource,
-  tileX: number,
-  tileY: number,
-): (Pick<TileSprite, 'spriteSetId' | 'spriteId' | 'solid'> & { readonly plane: LayerPlane })[] {
-  return orderLayersForWalkOn(mapResource.mapData?.layers ?? [])
-    .filter(isLayerDataVisible)
-    .flatMap((layer) => {
-      const editor = mapResource.getTileMapForLayer(layer.id)?.get(MapEditorComponent)
-      const refs: readonly Pick<TileSprite, 'spriteSetId' | 'spriteId' | 'solid'>[] = editor
-        ? getSpritesAt(editor, tileX, tileY, layer.id)
-        : (layer.sprites?.filter(({ x, y }) => x === tileX && y === tileY) ?? [])
-      const plane = layer.plane ?? DEFAULT_LAYER_PLANE
-      return refs.toReversed().map(({ spriteSetId, spriteId, solid }) => ({ spriteSetId, spriteId, solid, plane }))
-    })
+/** A picture painted at a cell, with the plane of its layer. */
+export type PictureAt = Pick<TileSprite, 'spriteSetId' | 'spriteId' | 'solid'> & { readonly plane: LayerPlane }
+
+/**
+ * What is painted at a cell on the layers one can see, the topmost first, as the
+ * map has it this moment. One by one: most who ask need the first only.
+ */
+export function* picturesAt(mapResource: MapResource, tileX: number, tileY: number): Generator<PictureAt> {
+  for (const layer of orderLayersForWalkOn(mapResource.mapData?.layers ?? [])) {
+    if (!isLayerDataVisible(layer)) continue
+    const editor = mapResource.getTileMapForLayer(layer.id)?.get(MapEditorComponent)
+    const refs: readonly Omit<PictureAt, 'plane'>[] = editor
+      ? getSpritesAt(editor, tileX, tileY, layer.id)
+      : (layer.sprites?.filter(({ x, y }) => x === tileX && y === tileY) ?? [])
+    const plane = layer.plane ?? DEFAULT_LAYER_PLANE
+    for (const { spriteSetId, spriteId, solid } of refs.toReversed()) yield { spriteSetId, spriteId, solid, plane }
+  }
 }
 
 /**
