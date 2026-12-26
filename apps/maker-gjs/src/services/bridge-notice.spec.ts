@@ -35,9 +35,11 @@ function run(...painted: Painted[]) {
   const store = {
     resource: { spriteSets: new Map([['s', set]]) },
     mapDatas: () => maps,
-    changeTiles(_id: string, ids: readonly number[], change: (def: SpriteSetData['sprites'][number]) => void) {
-      for (const sprite of set.data.sprites) if (ids.includes(sprite.id)) change(sprite)
-      return { left: () => '', undo() {} }
+    sheets: {
+      changeTiles(_id: string, ids: readonly number[], change: (def: SpriteSetData['sprites'][number]) => void) {
+        for (const sprite of set.data.sprites) if (ids.includes(sprite.id)) change(sprite)
+        return { left: () => '', undo() {} }
+      },
     },
   } as unknown as BridgeNoticeHost['store'] & Parameters<typeof mendOldBridges>[0]
   const starterOf = () => STARTER
