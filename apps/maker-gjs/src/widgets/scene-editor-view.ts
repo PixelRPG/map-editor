@@ -34,6 +34,7 @@ import {
   type Command,
   type HistoryStep,
   type GameProjectResource,
+  nameText,
   textLanguages,
   walksRound,
   zoneAt,
@@ -86,6 +87,7 @@ import {
   zoneRows,
 } from '@pixelrpg/gjs'
 import { type BrushMemory, storedBrushMemory } from '../services/recent-brushes-store.ts'
+import type { Renamed } from '../services/same-name.ts'
 import {
   blockBrushKey,
   isPieceKey,
@@ -268,6 +270,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   routineCreator: ((name: string) => string | null) | null = null
   /** Set by the window: where a teleport in a thing's list goes. */
   askOnMap: AskOnMap | null = null
+  /** Set by the window: a thing on the open map got another name. */
+  onRenamed: ((renamed: Renamed) => void) | null = null
   /** Set by the window: asks which item opens a door of the library. */
   askForLock: AskForLock | null = null
   /** What a new layer's id has to carry, so that it is not a friend's (`ProjectStore.idMark`). */
@@ -1230,6 +1234,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     const edited = before && project ? withChosenItemPicture(before, sent, { project, packs }) : sent
     const names = before && { before, base, own: placement.overrides }
     const overrides = placementOverridesFrom(base, names ? namedOnMap(edited, names, textLanguages(project)) : edited)
+    const own = placement.inline ?? placement.overrides
+    const ownName = own?.name ? nameText(own, textLanguages(project)) : null
     if (!this._engine?.excalibur?.setPlacementOverrides(placementId, overrides)) return false
     // The page shows the name and the kind; a committed rename has to
     // reach them, and the engine has already mutated the live map data.
@@ -1244,6 +1250,10 @@ export class SceneEditorView extends ResponsiveEditorView {
       this._rounds.thingsChanged()
     } else {
       this._syncSelectedObjectProps(placementId)
+    }
+    const mapId = this._mapData?.id
+    if (before && mapId && edited.name !== before.name) {
+      this.onRenamed?.({ holder: { kind: 'placement', mapId, id: placementId }, own: ownName, before: before.name })
     }
     return true
   }

@@ -11,6 +11,7 @@ import {
   textLanguages,
   type UiSkin,
   missingTextCount,
+  resolveText,
   unreadEntriesOf,
   unreadNameOf,
   resolveTitle,
@@ -83,6 +84,7 @@ import { titlePicture } from './title-picture.ts'
 import { removeCreditWithUndo } from './credits-edit.ts'
 import { TextsPageModel } from './texts-page.model.ts'
 import type { UndoOffer } from './undo-toasts.ts'
+import type { RenameHost } from './same-name.ts'
 
 const REBUILD_AFTER_MS = 150
 
@@ -158,7 +160,8 @@ export type GameHost = CreditRemoveHost &
   RoutineRemoveHost &
   SoundRemoveHost &
   TaskRemoveHost &
-  FightingHost & {
+  FightingHost &
+  RenameHost & {
     /** The game has another name: whoever was told the old one hears the new one. */
     gameRenamed(): void
     /** A part of the game was switched on along the way: say so, with Undo. */
@@ -238,7 +241,7 @@ export class GameController {
       renameFlag: (flagId, name) => {
         if (renameFlag(this.store, flagId, name) === 'taken') host.reportFlagNameTaken(name)
       },
-      saveItem: (form) => this._saveItem(form),
+      saveItem: (form) => this._saveItem(form, host),
       refOptions,
       removeItem: (itemId) => this._removeItem(itemId, host),
       tasks: {
@@ -444,13 +447,18 @@ export class GameController {
     return effectiveLanguages(this.store.data?.languages).default
   }
 
-  private _saveItem(form: ItemForm): boolean {
+  private _saveItem(form: ItemForm, host: RenameHost): boolean {
     const saved = saveItemForm(this.store, form, this.store.languages())
     const project = this.store.data
     if (!saved?.previous || !project) return saved !== null
     const packs = loadStarterPacks().map(({ pack }) => pack)
     for (const thing of followItemPicture(this.store.entities(), saved.previous, saved.item, { project, packs })) {
       this.store.upsertEntity(thing, 'game')
+    }
+    const locale = this._defaultLocale()
+    const before = resolveText(saved.previous.name, locale, locale)
+    if (before !== resolveText(saved.item.name, locale, locale)) {
+      host.reportRenamed({ holder: { kind: 'item', id: saved.item.id }, own: saved.previous.name, before })
     }
     return true
   }

@@ -158,7 +158,9 @@ import { TestRun } from '../services/test-run.ts'
 import { type PieceEdit, TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import type { UnseenKind } from '../services/thing-pictures.ts'
+import { othersCalled, type Renamed, type RenameHost, takeAlong } from '../services/same-name.ts'
 import { type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
+import { stillCalled } from './same-name-words.ts'
 import { BroughtSystems } from '../services/brought-systems.ts'
 import { MapMessages } from '../services/map-messages.ts'
 import { ViewRouter } from '../services/view-router.ts'
@@ -363,7 +365,7 @@ function startOf(words: string): string {
  */
 export class ApplicationWindow
   extends Adw.ApplicationWindow
-  implements EntityDeleteHost, AnimationChangeHost, NewThingHost, FightingHost
+  implements EntityDeleteHost, AnimationChangeHost, NewThingHost, FightingHost, RenameHost
 {
   declare _welcome_view: WelcomeView
   declare _atlas_view: AtlasView
@@ -1395,6 +1397,7 @@ export class ApplicationWindow
     for (const view of [this._scene_editor_view, objectsView]) {
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
+    this._scene_editor_view.onRenamed = (renamed) => this.reportRenamed(renamed)
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
       this._projectStore.on(event, () => this._scene_editor_view.refreshRounds())
@@ -3551,6 +3554,22 @@ export class ApplicationWindow
     this._addToast(toast)
     return toast
   }
+
+  /** {@link RenameHost} — for a player it is one thing, so its other names are offered the new one. */
+  reportRenamed(renamed: Renamed): void {
+    this._sameNameToast?.dismiss()
+    this._sameNameToast = null
+    const store = this._projectStore
+    const others = othersCalled(store, renamed)
+    if (others.length === 0) return
+    this._sameNameToast = this._offer(stillCalled(others, renamed.before), _('Rename there too'), () => {
+      // A friend may have renamed one of them meanwhile.
+      const offer = takeAlong(store, renamed, othersCalled(store, renamed))
+      if (offer) this._showUndoToast(_('It has the new name everywhere'), offer)
+    })
+  }
+
+  private _sameNameToast: Adw.Toast | null = null
 
   /** The name of the map and what to do there are said together, not one after the other. */
   private _saysWhereItIs = false

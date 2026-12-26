@@ -49,6 +49,7 @@ import { searchedPictures } from './starter-names.ts'
 import { loadStarterPacks, type StarterPackEntry } from './starter-pack-catalog.ts'
 import type { StarterPack } from './starter-packs.ts'
 import type { UndoOffer } from './undo-toasts.ts'
+import { renamedFrom, type RenameHost } from './same-name.ts'
 
 /** What opens a new gate. */
 export interface GateKey {
@@ -92,7 +93,7 @@ export class ObjectsController {
   constructor(
     public readonly view: ObjectsView,
     private readonly store: ProjectStore,
-    private readonly host: EntityDeleteHost & NewThingHost & FightingHost,
+    private readonly host: EntityDeleteHost & NewThingHost & FightingHost & RenameHost,
   ) {
     view.connect('object-changed', (_v: ObjectsView, json: string) => this._onObjectChanged(json))
     view.connect('object-create-requested', (_v: ObjectsView, templateId: string, answers: NewThingAnswers | null) =>
@@ -357,6 +358,7 @@ export class ObjectsController {
     if (!existing) return
     this.store.upsertEntity(renamedThing(existing, name), 'objects')
     this.refresh()
+    this.host.reportRenamed(renamedFrom(this.store, existing))
   }
 
   /**
