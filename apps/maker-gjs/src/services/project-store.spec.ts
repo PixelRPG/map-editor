@@ -74,7 +74,7 @@ import { LOOK_TINTS, lookChoices, withPicture, withSkin, withTint } from './look
 import { applyAnimationEdit, removeAnimation } from './cast-controller-animations.ts'
 import { removeSoundWithUndo } from './sound-bank-edit.ts'
 import type { SpriteSetImportResult } from '@pixelrpg/gjs'
-import type { LoadedProject } from './project-loader.ts'
+import { buildAtlasScenes, type LoadedProject } from './project-loader.ts'
 import { chooseMapMood, turnMoodsOn } from './mood-edit.ts'
 import type { ProjectStoreNotice } from './project-store-events.ts'
 import { MAP_SIZE_PRESETS } from './project-store-maps.ts'
@@ -2231,6 +2231,28 @@ export default async () => {
       expect(data.maps?.map((m) => m.id)).toStrictEqual(['map-1', 'forest'])
       expect(data.maps?.[1].path).toBe('./maps/forest.json')
       expect(added).toStrictEqual(['forest'])
+    })
+
+    await it('a new map and a copy lie where the World page says, also with room on the left', async () => {
+      if (!hasGLibPaths) return
+      const wide = makeMapData('map-1', 'First', { origin: { x: -8, y: 0 } })
+      const { store } = makeStore(makeProjectData(), 'ok', [wide])
+      const asked: string[] = []
+      store.placeForNewMap = ({ name }) => {
+        asked.push(name)
+        return { x: 300, y: 200 }
+      }
+      store.createMap('Forest', MAP_SIZE_PRESETS.small)
+      store.duplicateMap('map-1', 'Copy')
+      expect(asked).toStrictEqual(['Forest', 'Copy'])
+      const cards = buildAtlasScenes(store.mapDatas().slice(1)).map(({ x, y }) => ({ x, y }))
+      expect(cards).toStrictEqual([
+        { x: 300, y: 200 },
+        { x: 300, y: 200 },
+      ])
+      store.placeForNewMap = () => null
+      store.createMap('Cave', MAP_SIZE_PRESETS.small)
+      expect(buildAtlasScenes(store.mapDatas()).at(-1)?.x).toBe(380)
     })
 
     await it('addMap gives a second map of one name a number', async () => {

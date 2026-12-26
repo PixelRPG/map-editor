@@ -633,6 +633,10 @@ zoom, and the visible region (from both scroll adjustments *and* the
 layout pass, since scrolling moves the viewport with no layout
 running).
 
+A **new map** comes up where one looks (`AtlasCanvas.placeFor`): as near as
+can be to the middle of the view, or to the map whose door it is for, and
+on top of no other card. Making a copy shows it there.
+
 Two consequences for the tiers:
 
 - **Hover is a pointer affordance only.** A line names its far end

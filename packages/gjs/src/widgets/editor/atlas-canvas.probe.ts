@@ -2,6 +2,7 @@
 
 import Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
+import type { SceneRect } from './atlas-canvas.geometry.ts'
 import { AtlasCanvas } from './atlas-canvas.ts'
 import { loadPackageStyles } from './phone-chrome.probe.ts'
 import { pumpUntil } from './pixel-probe.ts'
@@ -52,6 +53,59 @@ export function cameraAfterFocus(zoomFirst: boolean): { focused: number; fitted:
   const focused = h.value
   window.destroy()
   return { focused, fitted }
+}
+
+/**
+ * Where the card of a new map comes to lie in a world of 40 maps, `step` apart:
+ * whether it is in the view as it is, whether it is after it is shown, whether it
+ * is clear of the others, and how many card sizes from the map it is for.
+ */
+export function newMapInAWorld(step: { x: number; y: number }, zoom: number) {
+  loadPackageStyles()
+  const canvas = new AtlasCanvas()
+  const map = (id: string, x: number, y: number) => ({
+    ...{ id, name: `Map ${id}`, rows: [], cols: 60, previewRows: 40, tilePx: 2, events: 0, placed: true },
+    ...{ x, y },
+  })
+  const maps = Array.from({ length: 40 }, (_, i) => map(`${i}`, (i % 7) * step.x, Math.floor(i / 7) * step.y))
+  canvas.setWorld(maps, [])
+  const window = new Adw.Window({ content: canvas, defaultWidth: 800, defaultHeight: 500 })
+  window.present()
+  const { h, v } = canvas.adjustments
+  pumpUntil(() => h.page_size > 1 && v.page_size > 1, 'the view')
+  canvas.setZoom(zoom)
+  const drawn = canvas as unknown as { _drawnCards: Map<string, SceneRect> }
+  const middle = ({ x, y, w, h }: SceneRect) => ({ x: x + w / 2, y: y + h / 2 })
+  const name = 'A map with quite a long name'
+  const lay = (beside: string | null) => {
+    const place = canvas.placeFor({ ...map('new', 0, 0), name }, beside)
+    if (!place) throw new Error('no place')
+    canvas.setWorld([...maps, { ...map('new', place.x, place.y), name }], [])
+    const card = drawn._drawnCards.get('new')
+    if (!card) throw new Error('no card')
+    return card
+  }
+  const next = lay('3')
+  const [a, b] = [middle(next), middle(drawn._drawnCards.get('3') ?? next)]
+  canvas.setWorld(maps, [])
+  const card = lay(null)
+  const others = [...drawn._drawnCards].filter(([id]) => id !== 'new').map(([, rect]) => rect)
+  const isOn = (o: SceneRect) =>
+    card.x < o.x + o.w && o.x < card.x + card.w && card.y < o.y + o.h && o.y < card.y + card.h
+  const at = middle(card)
+  const isInView = () => {
+    const view = canvas.viewportRect()
+    return at.x > view.x && at.x < view.x + view.w && at.y > view.y && at.y < view.y + view.h
+  }
+  const atOnce = isInView()
+  canvas.focusScene('new')
+  pumpUntil(isInView, 'the new map in the view')
+  window.destroy()
+  return {
+    atOnce,
+    isClear: !others.some(isOn),
+    beside: Math.round(Math.hypot(a.x - b.x, a.y - b.y) / Math.hypot(next.w, next.h)),
+  }
 }
 
 /** Which cards are still the same ones after the maps were read again, with one renamed and one removed. */

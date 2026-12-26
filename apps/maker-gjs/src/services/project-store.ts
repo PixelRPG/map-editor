@@ -136,7 +136,7 @@ import {
   withNameText,
   withTypedName,
 } from '@pixelrpg/engine'
-import type { SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
+import type { SampleScene, SpriteSetChoice, SpriteSetImportResult } from '@pixelrpg/gjs'
 import { importedSound, soundChoices, soundFileExtension } from '@pixelrpg/gjs/sound-picker'
 import { uiLanguage } from '@pixelrpg/gjs/ui-locale'
 import { closedMapsOf } from './closed-maps.ts'
@@ -162,7 +162,7 @@ import type { RoutineEditResult, RoutineRemoveResult } from './routines-edit.ts'
 import { type FlagEditResult, type FlagRemoveResult, newFlag } from './flags-edit.ts'
 import type { ItemEditResult, ItemRemoveResult } from './items-edit.ts'
 import { type MapSheet, sheetsOfMap } from './map-sheets.ts'
-import { buildAtlasScenes, type LoadedProject } from './project-loader.ts'
+import { buildAtlasScenes, type LoadedProject, savedAtlasPlace } from './project-loader.ts'
 import {
   attachSpriteSetReference,
   mapReferenceForSpriteSet,
@@ -856,6 +856,9 @@ export class ProjectStore {
     })
     return made?.routine.id ?? null
   }
+
+  /** Where the card of a new map goes on the World page; `null` when the page cannot tell. */
+  placeForNewMap: ((map: SampleScene) => { x: number; y: number } | null) | null = null
 
   /** Told after {@link createFlag} made a flag (the window shows a toast). */
   onFlagCreated: ((flag: FlagData) => void) | null = null
@@ -2421,7 +2424,7 @@ export class ProjectStore {
 
   /**
    * The ONE create path behind {@link createMap} and
-   * {@link duplicateMap}: allocate an id + a free atlas slot, let
+   * {@link duplicateMap}: allocate an id + a place on the atlas, let
    * `build` shape the map, then write-then-commit — file first, and
    * only once that succeeded the reference, the persist, the broadcast
    * and the event. Returns the new id, or `null` when the file could
@@ -2437,7 +2440,7 @@ export class ProjectStore {
     const id = uniqueMapId(name, taken, this.idMark())
     const paths = this._mapPaths(id)
     if (!paths) return null
-    const mapData = build(id, freeAtlasSlot(buildAtlasScenes(this.mapDatas())))
+    const mapData = this._placed(build(id, freeAtlasSlot(buildAtlasScenes(this.mapDatas()))))
     if (!writeMapData(this.io, paths.project, paths.file, mapData)) {
       this._events.emit('notice', { kind: 'map-save-failed' })
       return null
@@ -2449,6 +2452,14 @@ export class ProjectStore {
     this._takeNewMap(mapData)
     this._events.emit('maps-changed', { added: id })
     return id
+  }
+
+  /** A new map where somebody looks, if the World page knows where that is. */
+  private _placed(map: MapData): MapData {
+    const corner = this.placeForNewMap?.(buildAtlasScenes([map])[0])
+    if (!corner) return map
+    const { x, y } = savedAtlasPlace(map, corner)
+    return { ...map, editorData: { ...map.editorData, atlasX: x, atlasY: y } }
   }
 
   /**

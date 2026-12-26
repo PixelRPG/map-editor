@@ -29,6 +29,15 @@ export default async () => {
       expect(focused < fitted).toBe(true)
     })
 
+    await it('puts a new map where one looks, or beside the map it is for, on no other card', async () => {
+      const good = { atOnce: true, isClear: true, beside: 1 }
+      expect(probe.newMapInAWorld({ x: 400, y: 300 }, 1)).toStrictEqual(good)
+      // Here the cards are drawn bigger than they are.
+      expect(probe.newMapInAWorld({ x: 900, y: 500 }, 0.4)).toStrictEqual(good)
+      // No room between the maps: it lies at the edge of them all.
+      expect(probe.newMapInAWorld({ x: 160, y: 110 }, 1).isClear).toBe(true)
+    })
+
     await it('keeps the card somebody may be dragging when a friend changes a map', async () => {
       expect(probe.cardsAfterAFriendWorked()).toStrictEqual({ kept: [true, true], names: ['Den', 'a'] })
     })
