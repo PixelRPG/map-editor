@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@gjsify/unit'
 import { type ActionData, isActionData } from '@pixelrpg/engine'
 
-import { withOtherWords } from './other-words.model.ts'
+import { asPlainWords, withOtherWords } from './other-words.model.ts'
 
 const HAS_BELL = { type: 'has-item', itemId: 'bell' } as const
 const textsOf = (list: readonly ActionData[] = []) => list.map((a) => (a as { text?: unknown }).text)
@@ -57,6 +57,20 @@ export default async () => {
       const [block, ...rest] = withOtherWords({ lines: ['Hello'] }, [deep, after], HAS_BELL)
       expect(block.otherwise?.length).toBe(1)
       expect(rest).toStrictEqual([deep, after])
+    })
+
+    await it('finds the way back to plain words, with what happens after them', async () => {
+      const words = { lines: ['Hello', { en: 'Please!', de: 'Bitte!' }], speaker: 'Granny' }
+      const bye = { id: 'bye', type: 'set-flag', flag: 'met', value: true } as ActionData
+      const [block, ...rest] = withOtherWords(words, [bye], HAS_BELL)
+      expect(asPlainWords([...(block.otherwise ?? []), ...rest])).toStrictEqual({ words, actions: [bye] })
+    })
+
+    await it('keeps the list where plain words cannot say the same', async () => {
+      const line = (id: string, more: object = {}) => ({ id, type: 'show-text', text: id, ...more }) as ActionData
+      expect(asPlainWords([])).toBe(null)
+      expect(asPlainWords([line('a', { speaker: 'Ann' }), line('b', { speaker: 'Bob' })])).toBe(null)
+      expect(asPlainWords([line('a', { once: true })])).toBe(null)
     })
   })
 }

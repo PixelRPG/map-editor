@@ -20,6 +20,7 @@ import {
   SPIN_UPPER_DEFAULT,
   spinGeometryFor,
   spinValueFor,
+  storedNumber,
   switchValueFor,
   TOGGLE_GROUP_MAX_OPTIONS,
 } from './component-inspector.model.ts'
@@ -163,6 +164,21 @@ export default async () => {
         step: 0.5,
         digits: 2,
       })
+    })
+  })
+
+  await describe('a time', async () => {
+    const time = field('int', { unit: 'milliseconds', default: 800, min: 0, max: 5000, step: 50 })
+
+    await it('is shown and stepped in seconds', async () => {
+      expect(spinGeometryFor(time)).toStrictEqual({ lower: 0, upper: 5, step: 0.05, digits: 2 })
+      expect([undefined, 250, 9000].map((ms) => spinValueFor(time, ms))).toStrictEqual([0.8, 0.25, 5])
+    })
+
+    await it('goes back into the data as whole milliseconds', async () => {
+      expect([0.29, 1.005, 5].map((seconds) => storedNumber(time, seconds))).toStrictEqual([290, 1005, 5000])
+      expect(storedNumber(field('int'), 2.6)).toBe(3)
+      expect(storedNumber(field('float'), 2.6)).toBe(2.6)
     })
   })
 

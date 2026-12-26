@@ -9,9 +9,7 @@ Conventions:
 
 ## Editor / tooling
 
-- **A weapon and an enemy still count in milliseconds** — "Swing time", "Time between attacks" and "Untouchable after a hit" are number fields of their specs and show the stored number; only "Wait" is asked in seconds. A field needs a unit of its own (`FieldSpec`) for the inspector to do the same everywhere. *owner: engine + gjs*
 - **A question inside an answer** — the file format allows it, the editor does not offer it (`missingReason` in `event-action-model.ts`). What stands against it: an answer's list is said to run while the question box is still up, and nobody has tested what a second one does then; a scene that asks is refused as a whole inside an answer, so an inn could take the gold and never offer the room; each question uses up one of the eight levels lists may nest and one more page on a phone. *owner: engine first, then gjs*
-- **One of several talks cannot be taken out at the top** — "What it says" (`talk-group.ts`) adds a talk with its "When …", but only undo takes it back; removing the "If" from the list below takes the first words along. It wants a button that puts `otherwise` in the place of the `if`, and says what else its "Then" did.
 - **Who was given an item asks for it again** — "Hand it over" empties the bag, so the question behind it says "Otherwise" the next time; the switch says so. Ending it takes a flag or a task by hand. *owner: maker*
 - **A new picture for one thing on a map leaves its item as it was** — in the Library the item follows (`itemLikeThing`); on the map the picture is an override with its own Undo, and an item changed along with it would not go back. *owner: maker*
 - **A flag that was already left behind keeps its old name** — a task's flag follows the title only while it still carries the title before this change (`hasItsOwnName`, `tasks-edit.ts`). One that fell behind earlier looks the same as a name somebody typed, so it stays until it is renamed under Game › What it remembers. A name typed exactly as "<title>: done" counts as automatic. *owner: maker*
@@ -173,6 +171,12 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 - **The file behind a blob URL stays** — each opened map leaves up to nine small `gjsify-blob…` files in the
   temporary directory and their names in memory; who should revoke them (Excalibur or gjsify) is not
   looked into. *owner: gjsify*
+- **Every sound that was played stays in memory** — `@gjsify/webaudio` 0.65.0 and 0.66.0: `GstPlayer` calls
+  `bus.add_watch()` and `_cleanup()` never takes the watch off, so the bus, the `appsrc` and its samples stay. In a test
+  run of the maker 1500 sounds of half a second made 190 MB of it; a game in the browser does not use it. One line before
+  the pipeline is given up, `pipeline.get_bus().remove_watch()`, mended it in a trial (81 MB before, 84 after). The same
+  function stops the pipeline in an idle of `PRIORITY_LOW`, which never comes while the main loop is always busy.
+  Not worked around here. *owner: gjsify*
 
 ## Cleanup / debt
 

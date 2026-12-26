@@ -282,7 +282,7 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
   })
 
   // Scroll to the current picture in the first frame the sheet has its full size.
-  scroller.add_tick_callback(() => {
+  const scrolling = scroller.add_tick_callback(() => {
     if (inView === null) return GLib.SOURCE_REMOVE
     const [width, height] = [sheet.get_width(), sheet.get_height()]
     const [h, v] = [scroller.get_hadjustment(), scroller.get_vadjustment()]
@@ -294,6 +294,8 @@ export async function presentPicturePicker(parent: Gtk.Widget, options: PictureP
     }
     return GLib.SOURCE_REMOVE
   })
+  // Closed before that frame, it would wait for ever and hold every set of pictures.
+  signalsOf(scroller).onEnd(() => scroller.remove_tick_callback(scrolling))
 
   dialog.set_focus(sheet)
   dialog.present(parent)

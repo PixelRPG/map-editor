@@ -135,3 +135,28 @@ export function withCase(
   }
   return { actions: [block, ...rest], id: block.id }
 }
+
+/** A talk without one of its cases, and what goes with that. */
+export interface WithoutCase {
+  readonly actions: ActionData[]
+  readonly texts: readonly ShowTextAction[]
+  /** What else happened then: a gift, a flag, the item that is handed over. */
+  readonly others: readonly ActionData[]
+}
+
+/** `actions` without the case `id`: what is said otherwise takes the place of its question. `null` where there is no such case. */
+export function withoutCase(actions: readonly ActionData[], id: string): WithoutCase | null {
+  const texts = talkOf(actions)?.cases.find((held) => held.id === id)?.texts
+  const [block, ...rest] = actions
+  if (!texts || block?.type !== 'if') return null
+  const otherwise = block.otherwise ?? []
+  if (block.id === id) {
+    return {
+      actions: [...otherwise, ...rest],
+      texts,
+      others: block.then.filter((action) => !texts.some((text) => text.id === action.id)),
+    }
+  }
+  const inner = withoutCase(otherwise, id)
+  return inner && { ...inner, actions: [{ ...block, otherwise: inner.actions }, ...rest] }
+}

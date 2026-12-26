@@ -7,6 +7,7 @@ import {
   N_,
   simpleViewFields,
 } from '@pixelrpg/engine'
+import { millisecondsOf, secondsDigits, secondsOf } from '../common/seconds.ts'
 
 /**
  * Which Adwaita row renders a field — the REDESIGN § 4.4 mapping, named
@@ -87,9 +88,20 @@ export interface SpinGeometry {
   digits: number
 }
 
-/** Bounds, step and decimal places for a numeric field. */
+/** Whether the row shows seconds where the data has milliseconds. */
+export const isTime = (field: FieldDescriptor): boolean => field.unit === 'milliseconds'
+
+/** Bounds, step and decimal places for a numeric field, as its row shows them. */
 export function spinGeometryFor(field: FieldDescriptor): SpinGeometry {
   const isInt = field.input === 'int'
+  if (isTime(field)) {
+    return {
+      lower: secondsOf(field.min ?? 0),
+      upper: secondsOf(field.max ?? SPIN_UPPER_DEFAULT),
+      step: secondsOf(field.step ?? 100),
+      digits: secondsDigits(0),
+    }
+  }
   return {
     lower: field.min ?? 0,
     upper: field.max ?? SPIN_UPPER_DEFAULT,
@@ -108,11 +120,18 @@ export function spinGeometryFor(field: FieldDescriptor): SpinGeometry {
  * move" rather than "this field is untouched".
  */
 export function spinValueFor(field: FieldDescriptor, value: unknown): number {
-  const { lower, upper } = spinGeometryFor(field)
+  const lower = field.min ?? 0
   const fallback = typeof field.default === 'number' ? field.default : lower
   const raw = typeof value === 'number' && Number.isFinite(value) ? value : fallback
-  const clamped = Math.min(Math.max(raw, lower), upper)
-  return field.input === 'int' ? Math.round(clamped) : clamped
+  const clamped = Math.min(Math.max(raw, lower), field.max ?? SPIN_UPPER_DEFAULT)
+  const stored = field.input === 'int' ? Math.round(clamped) : clamped
+  return isTime(field) ? secondsOf(stored) : stored
+}
+
+/** What the data gets for the number `shown` in the row. */
+export function storedNumber(field: FieldDescriptor, shown: number): number {
+  if (isTime(field)) return millisecondsOf(shown)
+  return field.input === 'int' ? Math.round(shown) : shown
 }
 
 /** What a switch should show for `value`; like {@link spinValueFor}, an absent one is the field's `default`. */
