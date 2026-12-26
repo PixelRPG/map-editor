@@ -97,7 +97,8 @@ export default async () => {
 
     await it('begins where the things to carry are close together', async () => {
       const at = (id: number, tag: string) => ({ id, col: id % 20, row: Math.floor(id / 20), tags: [tag] })
-      const sprites = [at(0, 'key'), at(1, 'wall'), at(170, 'coin'), at(171, 'gem-red'), at(172, 'egg')]
+      const banners = [0, 1, 2, 3].map((id) => at(id, `banner-${id}`))
+      const sprites = [...banners, at(4, 'wall'), at(170, 'coin'), at(171, 'gem-red'), at(172, 'egg')]
       expect(carriedCellOf({ columns: 20, sprites })).toBe(170)
       expect(carriedCellOf({ columns: 20, sprites: [at(1, 'wall')] })).toBe(null)
     })

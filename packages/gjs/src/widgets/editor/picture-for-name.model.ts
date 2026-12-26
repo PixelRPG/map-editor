@@ -87,12 +87,14 @@ export function startSetOf(
 /** How far around a picture the others count as beside it. */
 const BESIDE = 4
 
-/** The cell of `set` with the most things to carry around it, `null` where it has none. */
+/** The cell of `set` with the most kinds of things to carry around it, `null` where it has none: thirty banners are one kind. */
 export function carriedCellOf(set: PictureSetData): number | null {
   const things = set.sprites.filter(isCarried)
-  const beside = ({ col, row }: SpriteOf) =>
-    things.filter((other) => Math.abs(other.col - col) <= BESIDE && Math.abs(other.row - row) <= BESIDE).length
-  const counts = things.map(beside)
+  const kindsBeside = ({ col, row }: SpriteOf) => {
+    const near = things.filter((it) => Math.abs(it.col - col) <= BESIDE && Math.abs(it.row - row) <= BESIDE)
+    return new Set(near.flatMap(({ tags = [] }) => tags.map(kindOf).filter((kind) => CARRIED.has(kind)))).size
+  }
+  const counts = things.map(kindsBeside)
   const best = things[counts.indexOf(Math.max(...counts))]
   return best ? best.row * set.columns + best.col : null
 }
