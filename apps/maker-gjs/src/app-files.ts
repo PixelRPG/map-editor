@@ -4,7 +4,7 @@ export interface AppFiles {
   games: string
   /** Holds the engine's `assets/sounds`. */
   engine: string
-  /** Holds the GResource with the icons and the compiled settings schema. */
+  /** Holds the GResource with the icons. */
   data: string
 }
 
