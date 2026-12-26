@@ -24,6 +24,8 @@ import {
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 import { discard } from '../../utils/discard.ts'
+import { usesFinger } from '../../utils/input-kind.ts'
+import { scrollRectToStart } from '../../utils/scroll-into-view.ts'
 import { whenShown } from '../../utils/when-shown.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
@@ -71,6 +73,16 @@ interface DrawnRow {
   readonly editor?: ComponentEditor
 }
 
+/** The rows of a group: its header holds only buttons, and nobody added the ability for those. */
+function firstRows(widget: Gtk.Widget | null): Gtk.Widget | null {
+  if (!widget || widget instanceof Gtk.ListBox) return widget
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+    const found = firstRows(child)
+    if (found) return found
+  }
+  return null
+}
+
 const isComponentEditor = (widget: Gtk.Widget): widget is ComponentEditor =>
   widget instanceof ComponentInspector || widget instanceof EventActionListEditor || widget instanceof ShopStockEditor
 
@@ -88,6 +100,9 @@ const LOCK_ROW = 'lock'
 
 /** The key of the row that says that nothing sets this thing off, and mends it. */
 const START_ROW = 'start'
+
+/** What one sees above an ability that was just added, in px. */
+const ADDED_MARGIN = 12
 
 /**
  * The bespoke editors, one factory per key `bespoke-editors.model.ts`
@@ -455,6 +470,7 @@ export class EntityComponentsEditor extends Adw.Bin {
       this._components = [...this._components, trigger]
       this._rebuild()
       this._emitChange()
+      this._reveal(trigger.type)
     })
     row.add_suffix(fix)
     const group = new Adw.PreferencesGroup()
@@ -899,11 +915,25 @@ export class EntityComponentsEditor extends Adw.Bin {
     this._cameAlong = { type: spec.type, labels: came.map(({ type }) => _(this._registry[type].editor.label)) }
     this._rebuild()
     this._emitChange()
+    this._reveal(spec.type)
   }
 
   private _with(spec: ComponentSpec): ComponentData[] {
     const { trigger, ...others } = this._registry
     return withAbility(this._components, spec, this._isHero || !trigger ? others : this._registry)
+  }
+
+  /** Go to the ability `type`: words and actions are drawn first, wherever one pressed "Add". */
+  private _reveal(type: string): void {
+    const editor = () => this._editors.get(this._components.findIndex((component) => component.type === type)) ?? null
+    whenShown(this, () => {
+      // A field with the focus raises the keyboard of a phone over what one is to see.
+      if (!usesFinger(this)) firstRows(editor())?.child_focus(Gtk.DirectionType.TAB_FORWARD)
+      scrollRectToStart(() => {
+        const widget = editor()
+        return widget && { widget, rect: { x: 0, y: 0, width: 0, height: 0 } }
+      }, ADDED_MARGIN)
+    })
   }
 
   private _emitChange(): void {

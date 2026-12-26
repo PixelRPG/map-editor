@@ -117,6 +117,15 @@ export default async () => {
       thing.close()
     })
 
+    await it('is in an ability that was just added, wherever its place is', async () => {
+      const thing = probe.openThing([{ type: 'collision' }, { type: 'trigger', on: 'action-button' }])
+      await thing.press('Add an ability')
+      await thing.choose('Dialogue')
+      expect(thing.types()).toContain('dialogue')
+      expect(thing.focused()).toBe('Who speaks')
+      thing.close()
+    })
+
     await it('leads from the words of a sign to its actions, and keeps the words', async () => {
       const thing = probe.openThing([
         { type: 'dialogue', lines: ['Hello'] },
