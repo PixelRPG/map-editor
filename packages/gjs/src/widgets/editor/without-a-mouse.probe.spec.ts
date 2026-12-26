@@ -36,6 +36,10 @@ export default async () => {
       expect(probe.stopsOnCards(3)).toBe(3)
     })
 
+    await it('stops at the handle of the sheet on a phone', async () => {
+      expect(probe.stopsInPhoneSheet()).toStrictEqual(['handle', 'button'])
+    })
+
     await it('moves a card and keeps the keyboard on it', async () => {
       expect(probe.moveCard('a', ['Right', 'Right'])).toStrictEqual({ order: 'bca', focus: 'a' })
       expect(probe.moveCard('c', ['Up'])).toStrictEqual({ order: 'acb', focus: 'c' })

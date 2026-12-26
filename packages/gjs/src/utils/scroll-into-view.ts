@@ -105,6 +105,9 @@ function startAt(widget: Gtk.Widget, rect: InnerRect, margin: number): void {
   }
 }
 
+/** Room for the ring around what the keyboard is on, in px. */
+const RING = 4
+
 /**
  * Scroll everything around a widget just so far that a rectangle inside it is seen,
  * for a cursor that goes on tile by tile. At once: the widget is on screen.
@@ -115,8 +118,8 @@ export function scrollRectAlong(widget: Gtk.Widget, rect: InnerRect): void {
     const [ok, bounds] = content ? widget.compute_bounds(content) : [false, null]
     if (!(around instanceof Gtk.Viewport) || !ok || !bounds) continue
     const [x, y] = [bounds.get_x() + rect.x, bounds.get_y() + rect.y]
-    around.hadjustment?.clamp_page(x, x + rect.width)
-    around.vadjustment?.clamp_page(y, y + rect.height)
+    around.hadjustment?.clamp_page(x - RING, x + rect.width + RING)
+    around.vadjustment?.clamp_page(y - RING, y + rect.height + RING)
   }
 }
 

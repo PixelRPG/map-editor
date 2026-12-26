@@ -9,6 +9,7 @@ import { SequenceStrip } from '../cast/sequence-strip.ts'
 import { CardGallery } from '../common/card-gallery.ts'
 import { type LayerDescriptor, LayersPage } from './layers-page.ts'
 import { solidPaintableRect } from './pixel-probe.ts'
+import { SheetGrabber } from './sheet-grabber.ts'
 import { type SheetStampPick, sheetGridOf } from './tile-sheet.geometry.ts'
 import { TilePalette } from './tile-palette.ts'
 import { TileSheet } from './tile-sheet.ts'
@@ -163,5 +164,21 @@ export function movePicture(from: number, key: Key): string[] {
     chip?.grab_focus()
     press(window, key, 'Alt')
     return asked
+  })
+}
+
+/** Where Tab goes in a sheet with its handle on top, one stop after the other. */
+export function stopsInPhoneSheet(): string[] {
+  const grabber = new SheetGrabber()
+  grabber.append(new Adw.Bin())
+  const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL })
+  box.append(grabber)
+  box.append(new Gtk.Button({ label: 'Brush' }))
+  return onScreen(box, (window) => {
+    window.set_focus(null)
+    return [0, 1].map(() => {
+      box.child_focus(Gtk.DirectionType.TAB_FORWARD)
+      return window.get_focus() === grabber ? 'handle' : 'button'
+    })
   })
 }

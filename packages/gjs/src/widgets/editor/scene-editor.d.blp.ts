@@ -148,7 +148,7 @@ export interface Children {
   _edit_button: Gtk.Button;
   _selection_expand: Gtk.Button;
   _sheet_view: Gtk.Box;
-  _sheet_grabber: Gtk.Box;
+  _sheet_grabber: GObject.Object;
   _sheet_switcher: Adw.InlineViewSwitcher;
   _brush_head_sheet: Adw.Bin;
   _sheet_scroller: Gtk.ScrolledWindow;

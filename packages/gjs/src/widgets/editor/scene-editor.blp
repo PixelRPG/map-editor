@@ -695,11 +695,9 @@ template $PixelRpgSceneEditor : Adw.Bin {
         // with `can-target: false`, parented outside this template, so
         // `show-drag-handle` is off and this strip carries the drag and
         // the tap instead.
-        Gtk.Box sheet_grabber {
+        $PixelRpgSheetGrabber sheet_grabber {
           styles ["sheet-grabber"]
 
-          focusable: true;
-          accessible-role: button;
           tooltip-text: _("Drag to resize, tap to cycle");
 
           accessibility {
