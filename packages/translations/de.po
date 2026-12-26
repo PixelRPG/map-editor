@@ -3328,6 +3328,9 @@ msgstr "Tiefer geht es nicht: höchstens %d Listen ineinander"
 msgid "No music"
 msgstr "Keine Musik"
 
+msgid "No picture has this name. Click to choose one."
+msgstr "Kein Bild heißt so. Klicke, um eins auszusuchen."
+
 msgid "No picture has this name. Tap to choose one."
 msgstr "Kein Bild heißt so. Tippe, um eins auszusuchen."
 

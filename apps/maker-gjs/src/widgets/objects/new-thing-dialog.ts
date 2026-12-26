@@ -5,6 +5,7 @@ import {
   comboRow,
   type ComponentRefOptions,
   enterPressesBlue,
+  forInput,
   type ItemChoice,
   itemPictureImage,
   type Picture,
@@ -243,6 +244,14 @@ function templateImage(template: OfferedTemplate, pictureSheet: NewThingOptions[
 const asThingPicture = (picture: Picture | null): NewThingChoices['picture'] =>
   picture ? { spriteSetId: picture.spriteSetId, ids: [picture.spriteId] } : undefined
 
+/** Said of a name somebody typed that no picture has. */
+function noPictureHasIt(entry: Gtk.Widget): string {
+  return forInput(entry, {
+    mouse: _('No picture has this name. Click to choose one.'),
+    finger: _('No picture has this name. Tap to choose one.'),
+  })
+}
+
 /** The last page: the name, opening on the suggestion for that template. */
 function namePage(
   template: OfferedTemplate,
@@ -309,7 +318,7 @@ function namePage(
     const own = chosenPicture() ?? known()?.picture
     // Said only of a name somebody typed: the one it opens with asks for nothing yet.
     const isUnknown = !own && !known() && ![suggestion, ''].includes(entry.get_text().trim())
-    const note = isUnknown ? _('No picture has this name. Tap to choose one.') : undefined
+    const note = isUnknown ? noPictureHasIt(entry) : undefined
     look?.show({ type: 'visual', ...(own ?? template.picture) }, note)
   }
   if (look) group.add(look.row)

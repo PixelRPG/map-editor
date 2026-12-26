@@ -6,7 +6,7 @@
 import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
-import type { SpriteSetImportResult } from '@pixelrpg/gjs'
+import { noteInput, type SpriteSetImportResult } from '@pixelrpg/gjs'
 
 import { ENTITY_TEMPLATES, offeredTemplates } from '../../services/entity-templates.ts'
 import { BehaviourChoiceGroup } from './behaviour-choice.ts'
@@ -98,8 +98,9 @@ export function newItemCalled(name: string) {
   return picture ? `${picture.spriteSetId} ${picture.ids}` : null
 }
 
-/** What the row of the picture says while `names` are typed one after the other in the same game. */
-export function pictureNotes(names: readonly string[]): string[] {
+/** What the row of the picture says while `names` are typed one after the other in the same game, after a press with a `finger` or a mouse. */
+export function pictureNotes(names: readonly string[], finger: boolean): string[] {
+  noteInput(finger)
   const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
   window.present()
   const [item] = ENTITY_TEMPLATES.filter(({ id }) => id === 'item')

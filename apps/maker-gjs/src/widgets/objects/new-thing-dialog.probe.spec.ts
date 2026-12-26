@@ -32,7 +32,12 @@ export default async () => {
 
     await it('says that no picture has the name somebody typed', async () => {
       const said = 'No picture has this name. Tap to choose one.'
-      expect(probe.pictureNotes(['Zorp', 'Fish', 'Net', ''])).toStrictEqual(['A set', said, 'A set', 'A set', 'A set'])
+      const names = ['Zorp', 'Fish', 'Net', '']
+      expect(probe.pictureNotes(names, true)).toStrictEqual(['A set', said, 'A set', 'A set', 'A set'])
+      expect(probe.pictureNotes(['Zorp'], false)).toStrictEqual([
+        'A set',
+        'No picture has this name. Click to choose one.',
+      ])
     })
 
     await it('asks what is in a new chest, or leaves it for later', async () => {
