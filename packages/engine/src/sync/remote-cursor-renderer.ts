@@ -34,6 +34,8 @@ import { type AwarenessManager, type AwarenessPeerState, DEFAULT_PEER_COLOR } fr
  *   - On `peer-changed` whose `cursor.sceneId` differs from the
  *     engine's active map — actor is removed; the peer is editing
  *     somewhere else and we don't want a stale dot left behind.
+ *   - On a peer who plays — dot and rings are removed until they build
+ *     again: a run is their own, so nothing they do in it is on this map.
  *   - On `peer-left` — actor is removed.
  *
  * Re-binds across `MAP_LOADED` so the renderer keeps working
@@ -104,7 +106,7 @@ export class RemoteCursorRenderer {
     // No cursor yet OR peer is editing a different scene — make
     // sure we don't have a stale cursor actor lying around.
     const activeMapId = (scene as { mapResource?: { mapData?: { id?: string } } }).mapResource?.mapData?.id
-    if (!peer.cursor || peer.cursor.sceneId !== activeMapId) {
+    if (!peer.cursor || peer.info.place?.playing || peer.cursor.sceneId !== activeMapId) {
       this.removeActor(peer.peerId)
       return
     }
@@ -148,7 +150,7 @@ export class RemoteCursorRenderer {
    * are silently skipped.
    */
   private applyPeerSelection(scene: Scene, peer: AwarenessPeerState): void {
-    const want = peer.selection?.placementIds ?? []
+    const want = peer.info.place?.playing ? [] : (peer.selection?.placementIds ?? [])
     let pool = this.selectionPools.get(peer.peerId)
     if (!pool) {
       pool = new Map()

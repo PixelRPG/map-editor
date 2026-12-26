@@ -47,6 +47,28 @@ export function avatarStackWidth(count: number): number {
   return AVATAR_PX + AVATAR_PITCH * (shown - 1)
 }
 
+/** Where the mark of somebody who plays sits, and the triangle in it. */
+export interface PlayMark {
+  readonly x: number
+  readonly y: number
+  readonly size: number
+  readonly triangle: readonly { readonly x: number; readonly y: number }[]
+}
+
+/** At the lower left of the disc: the next disc covers the right side. */
+export function playMark(slot: AvatarSlot): PlayMark {
+  const size = Math.round(slot.size / 2)
+  const [x, y] = [slot.x, slot.y + slot.size - size]
+  const [cx, cy, r] = [x + size / 2, y + size / 2, size * 0.3]
+  // Its three corners are as far from the middle, so it does not look pushed to the left.
+  const triangle = [
+    { x: cx + r, y: cy },
+    { x: cx - r / 2, y: cy - r * 0.87 },
+    { x: cx - r / 2, y: cy + r * 0.87 },
+  ]
+  return { x, y, size, triangle }
+}
+
 /**
  * The pause glyph over the AI disc while the assistant is paused —
  * two bars, centred on the first disc.

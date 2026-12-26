@@ -133,7 +133,7 @@ export class PlayerSystem extends System {
     private readonly localPlayerId: string = LOCAL_PLAYER_ID,
     /** Whether the person wants no animation; an eased camera move is then a jump. */
     private readonly reducedMotion: () => boolean = () => false,
-    /** Where the doors of other maps lead to on this one, the first first. */
+    /** Where one comes in through a door, the likeliest first (`waysInto`). */
     private readonly doorsHere: () => readonly TileCoord[] = () => [],
   ) {
     super()
@@ -315,8 +315,8 @@ export class PlayerSystem extends System {
   }
 
   /**
-   * Spawn-tile resolution: override → spawn-point → where the first door leads
-   * → the free tile nearest to the middle ({@link startTile}).
+   * Spawn-tile resolution: override → spawn-point → where one comes in
+   * through a door → the free tile nearest to the middle ({@link startTile}).
    */
   private resolveSpawnTile(scene: Scene): { tileX: number; tileY: number; facing?: Facing } {
     const override = SessionState.get(scene, SpawnOverrideComponent)

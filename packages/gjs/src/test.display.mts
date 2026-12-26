@@ -37,6 +37,7 @@ import actionSearchSuite from './widgets/editor/event-action-summary.gjs.spec.js
 import mapPreviewProbeSuite from './widgets/editor/map-preview.probe.spec.js'
 import mapSwitcherProbeSuite from './widgets/editor/map-switcher.probe.spec.js'
 import mapSelectionBarProbeSuite from './widgets/editor/map-selection-bar.probe.spec.js'
+import rosterChipProbeSuite from './widgets/editor/roster-chip.probe.spec.js'
 import moodPickerProbeSuite from './widgets/editor/mood-picker.probe.spec.js'
 import phoneChromeProbeSuite from './widgets/editor/phone-chrome.probe.spec.js'
 import runFocusProbeSuite from './widgets/editor/run-focus.probe.spec.js'
@@ -86,6 +87,7 @@ const PARTS = {
     mapPreviewFilesSuite,
     mapPreviewProbeSuite,
     mapSelectionBarProbeSuite,
+    rosterChipProbeSuite,
     mapSwitcherProbeSuite,
     phoneChromeProbeSuite,
     brushFinderProbeSuite,

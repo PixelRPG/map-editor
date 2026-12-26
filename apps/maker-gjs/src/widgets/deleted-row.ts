@@ -15,6 +15,7 @@ export const DELETED_TITLES: Record<DeletedPage, () => string> = {
   tasks: () => _('Deleted tasks'),
   flags: () => _('No longer remembered'),
   routines: () => _('Deleted scenes'),
+  graphics: () => _('Deleted graphics'),
 }
 
 /**

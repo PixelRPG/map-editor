@@ -2461,6 +2461,7 @@ export default async () => {
         const disk: DeletedPartsDisk = {
           read: () => [...files.values()].map((part) => structuredClone(part)),
           write: (_path, part) => void files.set(partId(part), part),
+          readPicture: () => null,
           remove: (_path, _kind, id) => void files.delete(id),
         }
         return { files, disk }

@@ -255,3 +255,23 @@ export function keptOfMany(games: number): { left: number; last: number[] | null
     last: last ? [last.texture.get_width(), last.texture.get_height(), last.mapWidth, last.files.size] : null,
   }
 }
+
+/** Whether a map that was drawn while one of its sheets was deleted is drawn anew once the sheet is back. */
+export async function drawnAnewWithItsSheet(): Promise<boolean> {
+  const spriteSets = new Map<string, object>()
+  const resource = {
+    path: '/sheet-comes-back.json',
+    spriteSets,
+    missingPictures: () => [],
+    getSpriteSet: async () => null,
+  } as unknown as GameProjectResource
+  const map = { id: 'm', columns: 1, rows: 1, tileWidth: 1, tileHeight: 1, layers: [], spriteSets: [{ id: 'trees' }] }
+  const keys: (string | null)[] = []
+  for (const isThere of [false, true]) {
+    if (isThere) spriteSets.set('trees', {})
+    const preview = new MapPreview()
+    await preview.setFromMap(resource, map as unknown as MapData)
+    keys.push((preview as unknown as { _cacheKeyBase: string | null })._cacheKeyBase)
+  }
+  return keys[0] !== null && keys[0] !== keys[1]
+}

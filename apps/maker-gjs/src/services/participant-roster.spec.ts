@@ -40,6 +40,13 @@ export default async () => {
       ])
     })
 
+    await it('says who is playing', async () => {
+      const mia = peer('p1', 'Mia', '#fff')
+      const plays = { ...mia, info: { ...mia.info, place: { view: 'map', id: 'forest', playing: true as const } } }
+      const roster = buildParticipantRoster(null, [plays, peer('p2', 'Tom', '#000')], AI)
+      expect(roster.map(({ isPlaying }) => isPlaying)).toStrictEqual([true, undefined])
+    })
+
     await it('dedups a relayed-AI peer when the local assistant is present', async () => {
       const roster = buildParticipantRoster(
         { name: 'AI Assistant', color: '#9141ac' },

@@ -5,6 +5,7 @@ import type {
   MapData,
   MapReference,
   RoutineDefinition,
+  SpriteSetData,
   TaskData,
 } from '@pixelrpg/engine'
 
@@ -67,8 +68,23 @@ export interface DeletedFlag extends Deleted {
   readonly flag: FlagData
 }
 
+/** A tileset or an appearance. Its picture is kept beside it, see {@link DeletedParts.pictureOf}. */
+export interface DeletedSheet extends Deleted {
+  readonly kind: 'sheet'
+  readonly sheet: SpriteSetData
+  /** The maps that had it, without a tile of it. */
+  readonly onMaps: readonly string[]
+}
+
 /** A part of a game that somebody deleted. */
-export type DeletedPart = DeletedMap | DeletedEntity | DeletedItem | DeletedRoutine | DeletedTask | DeletedFlag
+export type DeletedPart =
+  | DeletedMap
+  | DeletedEntity
+  | DeletedItem
+  | DeletedRoutine
+  | DeletedTask
+  | DeletedFlag
+  | DeletedSheet
 
 export type PartKind = DeletedPart['kind']
 
@@ -93,6 +109,8 @@ export function partId(part: PartToKeep): string {
       return part.task.id
     case 'flag':
       return part.flag.id
+    case 'sheet':
+      return part.sheet.id
   }
 }
 
@@ -100,7 +118,9 @@ export function partId(part: PartToKeep): string {
 export interface DeletedPartsDisk {
   /** Those of the game at `projectPath`; what is older than {@link KEPT_DAYS} is dropped, of every game. */
   read(projectPath: string, now: number): DeletedPart[]
-  write(projectPath: string, part: DeletedPart): void
+  /** `picture`: the file of a sheet; the two come and go together. */
+  write(projectPath: string, part: DeletedPart, picture?: Uint8Array): void
+  readPicture(projectPath: string, kind: PartKind, id: string): Uint8Array | null
   remove(projectPath: string, kind: PartKind, id: string): void
 }
 
@@ -114,6 +134,8 @@ const keyOf = (kind: PartKind, id: string) => `${kind}/${id}`
  */
 export class DeletedParts {
   private readonly parts = new Map<string, DeletedPart>()
+  /** Of what was deleted since the game was opened; the others stay on the disk until they are asked for. */
+  private readonly pictures = new Map<string, Uint8Array>()
   private projectPath: string | null = null
 
   /** Told when there is one more or one less. */
@@ -128,25 +150,46 @@ export class DeletedParts {
   open(projectPath: string | null): void {
     this.projectPath = projectPath
     this.parts.clear()
+    this.pictures.clear()
     if (!projectPath) return
     for (const part of this.disk?.read(projectPath, this.now()) ?? []) {
       this.parts.set(keyOf(part.kind, partId(part)), part)
     }
   }
 
-  keep(part: PartToKeep): void {
+  keep(part: PartToKeep, picture?: Uint8Array): void {
+    this.put({ ...part, deletedAt: this.now() }, picture)
+  }
+
+  /** An edit that was on its way when the part was deleted. It keeps its date; one that is not kept any more stays gone. */
+  amend(part: PartToKeep, picture?: Uint8Array): void {
+    const deletedAt = this.parts.get(keyOf(part.kind, partId(part)))?.deletedAt
+    if (deletedAt !== undefined) this.put({ ...part, deletedAt }, picture)
+  }
+
+  private put(part: DeletedPart, picture?: Uint8Array): void {
     // A copy: whoever still holds the old one may write in it.
-    const kept: DeletedPart = { ...(JSON.parse(JSON.stringify(part)) as typeof part), deletedAt: this.now() }
-    this.parts.set(keyOf(part.kind, partId(part)), kept)
-    if (this.projectPath) this.disk?.write(this.projectPath, kept)
+    const kept = JSON.parse(JSON.stringify(part)) as DeletedPart
+    const key = keyOf(part.kind, partId(part))
+    this.parts.set(key, kept)
+    if (picture) this.pictures.set(key, picture)
+    if (this.projectPath) this.disk?.write(this.projectPath, kept, picture)
     this.onChanged()
   }
 
   /** It is back. */
   drop(kind: PartKind, id: string): void {
     if (!this.parts.delete(keyOf(kind, id))) return
+    this.pictures.delete(keyOf(kind, id))
     if (this.projectPath) this.disk?.remove(this.projectPath, kind, id)
     this.onChanged()
+  }
+
+  /** The file that was kept with it. */
+  pictureOf(kind: PartKind, id: string): Uint8Array | null {
+    const picture = this.pictures.get(keyOf(kind, id))
+    if (picture || !this.projectPath) return picture ?? null
+    return this.disk?.readPicture(this.projectPath, kind, id) ?? null
   }
 
   /** Those of one kind. The one that was deleted last comes first. */

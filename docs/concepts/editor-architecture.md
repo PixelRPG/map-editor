@@ -280,18 +280,23 @@ one, because a child believes the app.
 
 - **What could happen has happened.** A gate is open as soon as one state that opens it can be on, a flag has every
   value a step the hero gets to gives it, every answer to a question the hero gets to is given (`who-asks.ts`), whoever goes away, walks or comes along is no longer in the way. Nothing is
-  used up, nothing shuts again, a fight is won, a shop is paid. Every branch of a question runs, an `if` when its
+  used up, nothing shuts again, a fight is won, a shop is paid. What each thing remembers for itself (`scope: 'thing'`)
+  is kept for each placement, as in a run: one opened gate opens no other of its kind. Every branch of a question runs, an `if` when its
   condition can be true. The walk goes round until nothing new comes; so what is out of reach here is so in the game.
 - **It says nothing where it does not know**: a map did not open, there is no start map, a list has a step this version
   does not know (`ACTION_TYPES`), or the missing part belongs to a game system that is off, which has a row of its own.
-  A game without an `end-game` that somebody on a map (or an item somebody gives) can start gets no row.
+- **A game without an end** (no `end-game` that somebody on a map, or an item somebody gives, can start) is no fault. It
+  gets a `note`, which stands below the rest and leaves "Ready to play" as it is. The walk is done all the same, and a gate
+  the hero gets to that never opens has a row (`whatStaysShut`), worked out like the reason below.
 - **Why** (`whyNoEnd`): the walk is done again with what was asked for in vain handed to the hero, items first, then
   people and their answers, then flags. If that leads to the end, the one of them it does not go without is the reason: nobody gives it,
   it lies behind what asks for it, or the hero cannot get to who has it. If nothing helps, something is in the way: of
   the end, or of the door on the last map the hero gets to.
+- **Rooms that only lead to each other** have one row for the whole group (`mapsApart`), not one for each: they lack one
+  door. A map without any way in keeps its own row, and nothing is said of what lies only behind it.
 - **A new kind of step** does not compile until `walk.ts` says what it does (`_do`). **A new component that opens,
   moves, gives or brings** has to be added there by hand, or it makes a false alarm.
-- **It never holds up the window**: `EndWatch` works in pieces of a few milliseconds. A game of the size a child makes has
+- **It never holds up the window**: `EndWatch` works in pieces of a few milliseconds. A large map is read a few rows at a time. A game of the size a child makes has
   its answer in the first one; a large one is gone through while nothing else is to be done, and the last answer holds
   meanwhile. It only reads, so everybody in a session has the same row.
 
@@ -433,16 +438,18 @@ Each toast comes with an `UndoOffer`: `undo()`, and `left()`, which reads what t
 
 The Undo of a delete has no clock of its own: it stays while the page is open on which something was deleted. On another page it can be pressed for ten seconds more; after that it waits and is there again on the way back. Deleting a character or thing takes it off every map at once, and there is no Ctrl+Z for that, so one look elsewhere must not be the end of it. After the Undo the Library shows who came back; on another page a message says so.
 
-**What was deleted can come back for 30 days**, also after the app was closed: maps, people and things of the Library, items, tasks, scenes, and what the game remembers. Picture sheets cannot yet. Each page has one row ("Deleted maps", "Deleted things", …; `DeletedRow`, `win.deleted`), only while there is something to bring back there, and it opens a list with picture, name, time and "Bring back". All kinds share one store (`DeletedParts`, `services/deleted-parts.ts`).
+**What was deleted can come back for 30 days**, also after the app was closed: maps, people and things of the Library, picture sheets, items, tasks, scenes, and what the game remembers. Each page has one row ("Deleted maps", "Deleted things", …; `DeletedRow`, `win.deleted`), only while there is something to bring back there, and it opens a list with picture, name, time and "Bring back". All kinds share one store (`DeletedParts`, `services/deleted-parts.ts`).
 
-- **It is the Undo of the toast, later:** the same project ops with the same id, so whatever still names the deleted one finds it again. No new map or thing gets the id of one that can come back, and no new thing the id of one that stands on a deleted map.
+- **It is the Undo of the toast, later:** the same project ops with the same id, so whatever still names the deleted one finds it again. No new map, thing or sheet gets the id of one that can come back, and no new thing the id of one that stands on a deleted map.
 - **Only what somebody deleted on purpose is kept.** The deeds behind the pages keep it (`entity-deletion.ts`, `items-edit.ts`, …), not the `remove…` of the store, which taking back "New" uses as well. The Undo of the toast drops the entry.
 - **It fits into the game as it is now.** What could not come along is said in a dialog.
   - A map (`map-comes-back.ts`): tiles of a sheet that is gone and things whose entry in the Library is gone are left out; doors to maps that are gone are counted, and whether any door leads to the map. Does another map lie at its place in the atlas, it goes beside it.
   - A person or thing (`part-comes-back.ts`): it stands again where it stood, on maps that are still there, on tiles where nothing else stands now. The other places are named by their map. It is the hero again if nobody else is by now.
+  - A sheet (`ProjectStore.bringSheetBack`): it is on the maps again that had it in their list, as far as they are still there. Nothing drew with it, or it would not have been deleted. An edit of a friend that crossed the delete is in it ([Collaboration](collaboration-and-multiplayer.md)).
+  - A sheet comes along with what draws with it (`sheet-comes-back.ts`). A deleted map does not keep its sheets from being deleted, and without them it would lose its tiles for good.
   - Everything but maps: a sheet, item, flag or scene it needs and that is gone.
-- **Somebody else has its id by now** (a friend made one): both stay. The old one gets a new id, and what names itself (its places, the flag of a task) goes along. Two flags of one name could not be told apart, so the second gets a number.
-- **It is with the app, not in the game:** `deleted-maps/` in the folder the app keeps for this game ([What the app keeps of a game](#what-the-app-keeps-of-a-game)), named when it held only maps. Whoever gives a game away or copies it would else give away what they took out. One game may have 50 MB there; above that the oldest go, never the last one.
+- **Somebody else has its id by now** (a friend made one): both stay. The old one gets a new id, and what names itself (its places, the flag of a task) goes along. Two flags of one name could not be told apart, so the second gets a number, and so does the second of two sheets.
+- **It is with the app, not in the game:** `deleted-maps/` in the folder the app keeps for this game ([What the app keeps of a game](#what-the-app-keeps-of-a-game)), named when it held only maps. Whoever gives a game away or copies it would else give away what they took out. The picture of a sheet lies beside its description (`.picture`), and the two come and go together. One game may have 50 MB there, pictures included; above that the oldest go, never the last one.
 - **With a friend:** a map is kept on each side that saw it go, whoever deleted it. Everything else only by the one who deleted it. Bringing back is an edit like any other and goes to everybody. Somebody who joins later does not get the list of the host.
 - **A ready-made room that an undo took away** is not listed: redo brings it back. On the side of a friend it is.
 

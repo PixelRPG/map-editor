@@ -44,6 +44,12 @@ export interface SheetEditsHost {
   pictureTurn(): PictureTurn | null
 }
 
+/** Where the picture of a sheet is kept. */
+export interface PictureFile {
+  read(): Uint8Array | null
+  write(bytes: Uint8Array): boolean
+}
+
 /**
  * Every edit of a sheet that is there: its descriptor (`spritesets/<id>.json`:
  * name, animations, tiles, ground brushes) and the picture that goes with it.
@@ -445,11 +451,13 @@ export class SheetEdits {
   /**
    * Put the pictures a peer added into our picture of the sheet, before the
    * descriptor names them. Answers what the picture was when it is another one now.
+   * `file`: where that picture is, if the sheet is deleted and only remembered.
    */
   takeTheirPictures(
     { pictures = [] }: { pictures?: readonly NewSheetPicture[] },
     now: unknown,
     next: unknown,
+    file?: PictureFile,
   ): Uint8Array | null {
     const [from, to] = [now, next] as [SpriteSetData | undefined, SpriteSetData]
     if (!from) return null
@@ -460,12 +468,12 @@ export class SheetEdits {
       const png = places.has(id) ? receivedFile('picture.png', 'picture', imageBase64) : null
       return png ? [{ id, png }] : []
     })
-    const old = this._regrow(from.id, from, to, added)
+    const old = this._regrow(from.id, from, to, added, file)
     if (!old || added.length < pictures.length) {
       this._events.emit('notice', { kind: 'files-left-out', names: [from.name || from.id] })
     }
     // One that cannot be read must not shift the others: the cells may be wider now.
-    return old ?? this._regrow(from.id, from, to, [])
+    return old ?? this._regrow(from.id, from, to, [], file)
   }
 
   /** Write the picture of a sheet anew, for the cells of `to` and with `pictures` in it. Answers what it was, `null` when nothing was written. */
@@ -474,11 +482,21 @@ export class SheetEdits {
     from: SpriteSetData,
     to: SpriteSetData,
     pictures: readonly NewPicture[],
+    file = this._pictureFile(id),
   ): Uint8Array | null {
-    const paths = this.host.paths(id)
-    const image = paths && this.io.readBinary(paths.image)
+    const image = file?.read()
     const grown = image && this.io.regrownSheet(image, from, to, pictures)
-    return grown && this.io.writeBinary(paths.image, grown) ? image : null
+    return grown && file?.write(grown) ? image : null
+  }
+
+  private _pictureFile(id: string): PictureFile | null {
+    const paths = this.host.paths(id)
+    return (
+      paths && {
+        read: () => this.io.readBinary(paths.image),
+        write: (bytes) => this.io.writeBinary(paths.image, bytes),
+      }
+    )
   }
 
   /** The descriptor was not stored: the picture has to fit the one that stays. */

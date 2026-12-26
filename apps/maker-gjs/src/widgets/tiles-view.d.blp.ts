@@ -27,6 +27,7 @@ export declare const InternalChildren: [
   "tilesets_gallery",
   "starter_shelf",
   "appearances_gallery",
+  "deleted_row",
 ];
 
 /** The `_`-prefixed members GJS installs for them. Merge it into the class interface. */
@@ -36,4 +37,5 @@ export interface Children {
   _tilesets_gallery: GObject.Object;
   _starter_shelf: GObject.Object;
   _appearances_gallery: GObject.Object;
+  _deleted_row: GObject.Object;
 }

@@ -13,6 +13,7 @@ import {
   type AvatarSlot,
   overflowCount,
   pauseBars,
+  playMark,
 } from './roster-chip.geometry.ts'
 
 /** One participant chip's data — fed in from the live awareness roster. */
@@ -25,6 +26,8 @@ export interface CollaboratorEntry {
   readonly isAI: boolean
   /** The peer's tier, from awareness presence — shown as the row subtitle. */
   readonly fullView?: boolean
+  /** They try the game out right now. */
+  readonly isPlaying?: boolean
 }
 
 /** No participant has it: they all have a colour. */
@@ -94,6 +97,8 @@ export class AvatarStack extends Gtk.Widget {
       if (participant) this._drawDisc(snapshot, slot, participant)
       else if (this._missing) this._drawDisc(snapshot, slot, { name: this._missing.name, color: AWAY })
     }
+    // After all discs: each lies over the one before.
+    for (const slot of slots) if (this._participants[slot.index]?.isPlaying) drawPlayMark(snapshot, slot)
     const aiSlot = slots.find((slot) => this._participants[slot.index]?.isAI)
     if (this._paused && aiSlot) this._drawPause(snapshot, aiSlot)
   }
@@ -278,9 +283,23 @@ export class RosterChip extends Gtk.Button {
 }
 
 function whoIsHere(participants: readonly CollaboratorEntry[]): string {
+  const [first] = participants
+  // Translators: %s is a friend who tries the game out while we build together.
+  const sentence = first.isPlaying ? _('%s is playing right now') : _('%s is in this session')
   return participants.length === 1
-    ? _('%s is in this session').replace('%s', participants[0].name)
+    ? sentence.replace('%s', () => first.name)
     : _('%d people in this session').replace('%d', String(participants.length))
+}
+
+function drawPlayMark(snapshot: Gtk.Snapshot, slot: AvatarSlot): void {
+  const { x, y, size, triangle } = playMark(slot)
+  fillCircle(snapshot, x, y, size, new Gdk.RGBA({ red: 0, green: 0, blue: 0, alpha: 0.8 }))
+  const path = new Gsk.PathBuilder()
+  path.move_to(triangle[0].x, triangle[0].y)
+  for (const corner of triangle.slice(1)) path.line_to(corner.x, corner.y)
+  path.close()
+  const white = new Gdk.RGBA({ red: 1, green: 1, blue: 1, alpha: 1 })
+  snapshot.append_fill(path.to_path(), Gsk.FillRule.WINDING, white)
 }
 
 function fillCircle(snapshot: Gtk.Snapshot, x: number, y: number, size: number, color: Gdk.RGBA): void {

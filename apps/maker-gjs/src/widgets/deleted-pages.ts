@@ -1,7 +1,9 @@
 import Adw from '@girs/adw-1'
+import Gdk from '@girs/gdk-4.0'
+import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { isCharacterEntity, itemPicture, type SpriteRef } from '@pixelrpg/engine'
-import { itemPictureImage, loadPictureSheet, MapPreview } from '@pixelrpg/gjs'
+import { GdkSpriteSetResource, itemPictureImage, loadPictureSheet, MapPreview, SheetThumbnail } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
 import {
@@ -11,10 +13,11 @@ import {
   deletedPartName,
   isDeletedPage,
 } from '../services/deleted-pages.ts'
-import { type DeletedMap, type DeletedPart, partId } from '../services/deleted-parts.ts'
+import { type DeletedMap, type DeletedPart, type DeletedSheet, partId } from '../services/deleted-parts.ts'
 import { isWhole } from '../services/map-comes-back.ts'
 import { bringPartBack, isAllBack } from '../services/part-comes-back.ts'
 import type { ProjectStore } from '../services/project-store.ts'
+import { bringItsSheetsBack } from '../services/sheet-comes-back.ts'
 import { notMendedWords, notReturnedWords, presentDeleted, tellWhatIsMissing } from './deleted-parts-dialog.ts'
 import { DELETED_TITLES } from './deleted-row.ts'
 import { pictureOf } from './objects/object-gallery.ts'
@@ -29,6 +32,7 @@ export interface DeletedPagesHost {
   say(text: string): void
   showMap(id: string): void
   showEntity(id: string): void
+  showSheet(id: string): void
 }
 
 /** What was deleted from the open game: the row on each page, its dialog and the way back. */
@@ -50,9 +54,25 @@ export class DeletedPages {
       name: deletedPartName(part, this.store),
       deletedAt: part.deletedAt,
       picture: this._pictureOf(part),
-      bringBack: () => (part.kind === 'map' ? this._bringMapBack(part) : this._bringBack(part)),
+      bringBack: () => void this._bringBack(part),
     }))
     if (entries.length > 0) presentDeleted(this.window, DELETED_TITLES[page](), entries)
+  }
+
+  private async _bringBack(part: DeletedPart): Promise<void> {
+    if (part.kind === 'sheet') return this._bringSheetBack(part)
+    // First, or the tiles and pictures of it could not come along.
+    if (!(await bringItsSheetsBack(this.store, part))) return
+    if (part.kind === 'map') this._bringMapBack(part)
+    else this._bringEntryBack(part)
+  }
+
+  private async _bringSheetBack(part: DeletedSheet): Promise<void> {
+    const { resource } = this.store
+    const id = await this.store.bringSheetBack(part.sheet.id)
+    if (id === null || this.store.resource !== resource) return
+    this.host.showSheet(id)
+    this._tell(deletedPartName(part, this.store), [])
   }
 
   private _bringMapBack(map: DeletedMap): void {
@@ -63,7 +83,7 @@ export class DeletedPages {
     this._tell(deletedPartName(map, this.store), isWhole(missing) ? [] : notMendedWords(missing))
   }
 
-  private _bringBack(part: Exclude<DeletedPart, DeletedMap>): void {
+  private _bringEntryBack(part: Exclude<DeletedPart, DeletedMap | DeletedSheet>): void {
     const name = deletedPartName(part, this.store)
     const back = bringPartBack(this.store, part.kind, partId(part))
     if (!back) return
@@ -78,6 +98,7 @@ export class DeletedPages {
 
   private _pictureOf(part: DeletedPart): Gtk.Widget | null {
     if (part.kind === 'map') return this._mapPicture(part)
+    if (part.kind === 'sheet') return this._sheetPicture(part)
     if (part.kind === 'item') {
       const picture = itemPicture(part.item, this.store.entities())
       return picture ? this._spritePicture(picture) : null
@@ -93,12 +114,40 @@ export class DeletedPages {
     })
   }
 
-  private _spritePicture(picture: SpriteRef): Gtk.Image {
-    const image = itemPictureImage(picture, (id) => loadPictureSheet(this.store.resource?.spriteSets.get(id)))
+  private _spritePicture(
+    picture: SpriteRef,
+    sheet = (id: string) => loadPictureSheet(this.store.resource?.spriteSets.get(id)),
+  ): Gtk.Image {
+    const image = itemPictureImage(picture, sheet)
     image.set_pixel_size(PICTURE_PX)
     image.set_margin_top(6)
     image.set_margin_bottom(6)
     return image
+  }
+
+  /** A figure stands as in the Library; the strip with all its steps would be a thin line here. */
+  private _sheetPicture({ sheet }: DeletedSheet): Gtk.Widget | null {
+    const picture = this.store.pictureToBringBack(sheet.id)
+    if (!picture) return null
+    try {
+      const texture = Gdk.Texture.new_from_bytes(new GLib.Bytes(picture))
+      if (sheet.kind === 'character') {
+        const animations = sheet.characterAnimations
+        const standing = animations?.find(({ id }) => id === 'idle-down') ?? animations?.[0]
+        const figure = { spriteSetId: sheet.id, spriteId: standing?.frames[0]?.spriteId ?? 0 }
+        const image = this._spritePicture(figure, async () => GdkSpriteSetResource.fromTexture(sheet, texture))
+        image.set_size_request(MAP_PX, -1)
+        return image
+      }
+      const thumbnail = new SheetThumbnail({ width: MAP_PX, height: PICTURE_PX })
+      thumbnail.set_margin_top(6)
+      thumbnail.set_margin_bottom(6)
+      thumbnail.setSheet(texture)
+      return thumbnail
+    } catch (error) {
+      console.warn('[DeletedPages] Could not show a deleted sheet:', error)
+      return null
+    }
   }
 
   private _mapPicture({ mapData }: DeletedMap): Gtk.Widget | null {

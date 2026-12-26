@@ -108,6 +108,53 @@ export function newMapInAWorld(step: { x: number; y: number }, zoom: number) {
   }
 }
 
+/**
+ * A bar comes over the lower part of a world that fits, and goes again: how far
+ * the view moves with it, what is free below the lowest card once it is lifted,
+ * and how far one can scroll before, and after having scrolled up again.
+ */
+export function lowestCardAndABar(reserve: number) {
+  Adw.init()
+  const canvas = new AtlasCanvas()
+  const map = (id: string, y: number) => ({
+    ...{ id, name: id, rows: [], cols: 40, previewRows: 40, tilePx: 2, events: 0 },
+    ...{ x: 0, y },
+  })
+  canvas.setWorld([map('up', 0), map('down', 300)], [])
+  const window = new Adw.Window({ content: canvas, defaultWidth: 360, defaultHeight: 600 })
+  window.present()
+  canvas.fit()
+  const { v } = canvas.adjustments
+  const isLaidOut = () => Math.round(v.upper) === Math.round(canvas.contentSize.height)
+  pumpUntil(() => canvas.isFitted && v.value > 0 && isLaidOut(), 'the fit')
+  const cards = (canvas as unknown as { _drawnCards: Map<string, SceneRect> })._drawnCards
+  const free = () => {
+    const { y, h } = cards.get('down') ?? { y: 0, h: 0 }
+    return Math.round(v.value + v.page_size - y - h)
+  }
+  const range = () => Math.round(v.upper - v.page_size)
+  const before = { at: v.value, range: range() }
+  canvas.selectedId = 'down'
+  canvas.bottomReserve = reserve
+  const moved = (from: number) => Math.abs(Math.round(v.value - from))
+  const comes = moved(before.at)
+  canvas.revealAboveBottom('down')
+  pumpUntil(() => free() >= reserve, 'the card above the bar')
+  const lifted = { at: v.value, free: free() }
+  canvas.focusScene('down')
+  pumpUntil(() => free() >= reserve, 'the same after it is picked in the list')
+  const picked = free()
+  canvas.bottomReserve = 0
+  let frames = 0
+  canvas.add_tick_callback(() => ++frames < 3)
+  pumpUntil(() => frames >= 3, 'the view without the bar')
+  const goes = moved(lifted.at)
+  v.value = 0
+  pumpUntil(() => range() === before.range, 'the room to go again')
+  window.destroy()
+  return { comes, goes, free: lifted.free, picked }
+}
+
 /** Which of three lines stand out: before one is pressed, while its menu is open, and after. */
 export function linesThatStandOut(): boolean[][] {
   Adw.init()

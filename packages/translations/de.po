@@ -47,6 +47,10 @@ msgstr "%1$s kommt nicht mit"
 msgid "%1$s from the left, %2$s from the top"
 msgstr "%1$s von links, %2$s von oben"
 
+#, javascript-format
+msgid "%1$s gates and doors each use it up, and your game has only %2$s. Put one more on a map, or take “%3$s” out of a gate."
+msgstr "%1$s Tore und Türen brauchen es auf, und in deinem Spiel gibt es nur %2$s. Leg noch eins auf eine Karte, oder nimm „%3$s“ aus einem Tor heraus."
+
 #. Translators: the title of an action after which somebody or something is not on the map any more; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s goes away"
@@ -578,6 +582,11 @@ msgstr "%s teilt dieses Spiel gerade nicht. Seid ihr im selben WLAN?"
 #, javascript-format
 msgid "%s is on this map right now."
 msgstr "%s ist gerade auf dieser Karte."
+
+#. Translators: %s is a friend who tries the game out while we build together.
+#, javascript-format
+msgid "%s is playing right now"
+msgstr "%s spielt gerade"
 
 #. Translators: a friend, and the name of the game both built.
 #, javascript-format
@@ -1946,6 +1955,9 @@ msgstr "„%s“ löschen?"
 
 msgid "Deleted characters"
 msgstr "Gelöschte Figuren"
+
+msgid "Deleted graphics"
+msgstr "Gelöschte Grafiken"
 
 msgid "Deleted items"
 msgstr "Gelöschte Gegenstände"
@@ -3984,6 +3996,12 @@ msgstr "Nichts wird gelöscht — die Einstellungen bleiben und wirken wieder, s
 msgid "Nothing leads to %s"
 msgstr "Nichts führt zu %s"
 
+#, javascript-format
+msgid "Nothing leads to %s and %d more map from the start"
+msgid_plural "Nothing leads to %s and %d more maps from the start"
+msgstr[0] "Vom Start führt nichts zu %s und %d weiteren Karte"
+msgstr[1] "Vom Start führt nichts zu %s und %d weiteren Karten"
+
 msgid "Nothing missing"
 msgstr "Nichts fehlt"
 
@@ -5941,6 +5959,9 @@ msgstr "Der Weg"
 msgid "The whole game"
 msgstr "Das ganze Spiel"
 
+msgid "Their doors only lead to each other. Put a door to one of them on a map your hero gets to."
+msgstr "Ihre Türen führen nur zueinander. Setz auf eine Karte, die deine Spielfigur erreicht, eine Tür zu einer davon."
+
 msgid "Then"
 msgstr "Dann"
 
@@ -5962,6 +5983,11 @@ msgstr "Es gibt noch keine Klänge."
 
 msgid "There are no things on the maps yet."
 msgstr "Auf den Karten gibt es noch keine Dinge."
+
+#. Translators: %s is an item of the game, like a key.
+#, javascript-format
+msgid "There are not enough of “%s”"
+msgstr "Es gibt zu wenig von „%s“"
 
 msgid "There are words or actions, but nothing starts them."
 msgstr "Da sind Worte oder Aktionen, aber nichts startet sie."
@@ -7050,6 +7076,10 @@ msgstr "Du hast dieses Spiel zusammen mit %s gebaut."
 msgid "You can bring the map back for %d days."
 msgstr "Du kannst die Karte %d Tage lang zurückholen."
 
+#, javascript-format
+msgid "You can play it all the same. Once somebody does “%s”, this page checks the way there, too."
+msgstr "Du kannst es trotzdem spielen. Sobald bei jemandem „%s“ vorkommt, prüft diese Seite auch den Weg dorthin."
+
 msgid "You got 10 gold"
 msgstr "Du hast 10 Gold bekommen"
 
@@ -7113,6 +7143,9 @@ msgstr "Dein Spiel hat eine eigene Farbe."
 
 msgid "Your game has its own picture for the boxes. If you pick another one, it takes its place."
 msgstr "Dein Spiel hat ein eigenes Bild für die Kästen. Such dir ein anderes aus, um es zu ersetzen."
+
+msgid "Your game has no end yet"
+msgstr "Dein Spiel hat noch kein Ende"
 
 msgid "Your game has no name of its own yet."
 msgstr "Dein Spiel hat noch keinen eigenen Namen."
@@ -7612,6 +7645,11 @@ msgstr "„%s“ ist zu groß. Ein Klang darf höchstens %d MB haben."
 #, javascript-format
 msgid "“%s” may send the hero round and round"
 msgstr "„%s“ schickt die Spielfigur vielleicht immer im Kreis"
+
+#. Translators: %s is a gate or a door.
+#, javascript-format
+msgid "“%s” never opens"
+msgstr "„%s“ geht nie auf"
 
 #, javascript-format
 msgid "“%s” puts the hero into a wall"

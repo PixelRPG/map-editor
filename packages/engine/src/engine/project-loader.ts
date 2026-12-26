@@ -12,7 +12,7 @@ import {
   GameOverStateComponent,
   PausedComponent,
 } from '../components/index.ts'
-import { findArrivals } from '../format/arrivals.ts'
+import { findArrivals, waysInto } from '../format/arrivals.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { friendsOf } from '../format/save-record.ts'
 import { effectiveComponentRegistry, effectiveGameSystems } from '../game-systems/registry.ts'
@@ -593,9 +593,10 @@ export class ProjectLoader {
           ? placementById(this.resource?.maps.get(mapId)?.mapData, placementId)
           : undefined,
       doorsInto: (mapId) =>
-        findArrivals({ entityLibrary: projectData?.entityLibrary }, this.knownMaps()).filter(
-          (arrival) => arrival.mapId === mapId && arrival.from?.mapId !== mapId,
-        ),
+        waysInto(findArrivals({ entityLibrary: projectData?.entityLibrary }, this.knownMaps()), mapId, {
+          startMapId: projectData?.startup?.initialMapId,
+          mapIds: projectData?.maps.map(({ id }) => id) ?? [],
+        }),
       flags: projectData?.flags,
       items: projectData?.items,
       routines: projectData?.routines,

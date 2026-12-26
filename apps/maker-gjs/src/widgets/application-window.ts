@@ -218,6 +218,7 @@ import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { NewThingInHand } from '../services/new-thing-in-hand.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
 import { cutCheck } from '../services/map-size.ts'
+import { Matter } from '../services/matters.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
 import {
@@ -617,7 +618,8 @@ export class ApplicationWindow
       // without this, the next map opened would come up wearing the pick
       // banner and nothing would be listening for the tap.
       this._arrivals.abandon()
-      this._groundHint?.dismiss()
+      // Each of these is about the map that was left.
+      this._toasts.settle(Matter.EmptyMap, Matter.ThingInHand, Matter.PieceInHand, Matter.NotErased)
       this._newDoor.drop()
       this._playFromStart.leftMap()
       this._disposeEngine()
@@ -953,13 +955,10 @@ export class ApplicationWindow
     emptyTheHand: () =>
       this._afterFrame(() => {
         // It lies there now: too late to leave anything out of it.
-        this._comesAlong?.dismiss()
+        this._toasts.settle(Matter.PieceInHand)
         this._putToolAway()
       }),
   })
-
-  /** What a taken piece brings along, said while it is in the hand. */
-  private _comesAlong: Adw.Toast | null = null
 
   private _putToolAway(): void {
     this._actions?.tool.change_state(GLib.Variant.new_string('select'))
@@ -1117,7 +1116,7 @@ export class ApplicationWindow
               '%d',
               String(missing.length),
             )
-      this._pictureToast = new Adw.Toast({
+      const toast = new Adw.Toast({
         // A plain title is cut off on a phone, and the name is the point of it.
         customTitle: new Gtk.Label({
           label,
@@ -1132,12 +1131,12 @@ export class ApplicationWindow
         actionName: 'win.retry-pictures',
         timeout: 10,
       })
-      this._toasts.addToast(this._pictureToast)
+      this._toasts.about(Matter.MissingPictures, () => {
+        this._toasts.addToast(toast)
+        return toast
+      })
     },
-    withdraw: () => {
-      this._pictureToast?.dismiss()
-      this._pictureToast = null
-    },
+    withdraw: () => this._toasts.settle(Matter.MissingPictures),
     picturesBack: (count) => {
       this._toasts.showToast(ngettext('The picture is back', 'The pictures are back', count))
       this._gameCtl?.refresh()
@@ -1148,7 +1147,6 @@ export class ApplicationWindow
       }
     },
   })
-  private _pictureToast: Adw.Toast | null = null
   private readonly _projects = new ProjectLifecycle({
     saveOrTell: () => this.saveOrTell(),
     askToLeave: (lost, way) =>
@@ -1377,11 +1375,13 @@ export class ApplicationWindow
           this._scene_editor_view.adoptPiece(piece, { instead })
           this._paintWithPicked()
         }
-        this._comesAlong?.dismiss()
-        this._comesAlong = null
-        if (words && bare) {
-          this._comesAlong = this._toasts.offer(words, _('Leave out'), () => adopt(bare, stamp), 10)
-        } else if (words) this._comesAlong = this._toasts.showToast(words)
+        this._toasts.settle(Matter.PieceInHand)
+        if (words)
+          this._toasts.about(Matter.PieceInHand, () =>
+            bare
+              ? this._toasts.offer(words, _('Leave out'), () => adopt(bare, stamp), 10)
+              : this._toasts.showToast(words),
+          )
         if (stamp) adopt(stamp)
       },
       bringSheets: (mapId, spriteSetIds) => {
@@ -1426,7 +1426,7 @@ export class ApplicationWindow
       activeZoneChanged: () => this._scene_editor_view.refreshZones(),
       mapEdited: (mapId) => {
         this._scene_editor_view.refreshZones()
-        this._groundHint?.dismiss()
+        this._toasts.settle(Matter.EmptyMap)
         this._mapPersistCtl.markEdited(mapId)
         this._somethingChanged()
         this._atlasStale = true
@@ -1441,7 +1441,7 @@ export class ApplicationWindow
       thingTouched: (placementId, byPeer) => this._scene_editor_view.thingTouched(placementId, byPeer),
       placementsChanged: (placementId, byPeer) => {
         if (byPeer) this._scene_editor_view.followPeerEdit(placementId)
-        else this._putItThere?.dismiss()
+        else this._toasts.settle(Matter.ThingInHand)
         // The sign may be gone, or back.
         this._refreshFirstSteps()
         this._projectStore.thingsChanged()
@@ -1633,15 +1633,18 @@ export class ApplicationWindow
     const refreshHiddenContent = () =>
       this._library_view.setHiddenContent(this._projectStore.hasSimpleViewHiddenContent())
     this._projectStore.on('project-changed', refreshHiddenContent)
+    // Before anything is said of the new one.
+    this._projectStore.on('project-changed', () => {
+      this._toasts.gameChanged()
+      this._brought.clear()
+    })
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
     this._projectStore.on('project-changed', () => this._gateKey.forget())
     this._projectStore.on('project-changed', () => this._deletedPages.refresh())
+    // A friend may have sent a deleted sheet back.
+    this._projectStore.on('sprite-sets-changed', () => this._deletedPages.refresh())
     this._projectStore.deleted.onChanged = () => this._deletedPages.refresh()
-    this._projectStore.on('project-changed', () => {
-      this._toasts.clearUndo()
-      this._brought.clear()
-    })
     this._projectStore.on('entity-library-changed', refreshHiddenContent)
     // Tile-property edits (Solid / Surface), local or inbound from a peer,
     // may change live collision; with a scene open, refresh the engine so
@@ -1687,18 +1690,13 @@ export class ApplicationWindow
     })
   }
 
-  private _notOpenedNotice: Adw.Toast | null = null
-
   private _sayWhatDidNotOpen(): void {
-    // It says "this game", and that is another one now.
-    if (this._notOpenedNotice) this._toasts.takeAway(this._notOpenedNotice)
-    this._notOpenedNotice = null
     const resource = this._projectStore.resource
     if (!resource) return
     const isWhole = [...resource.maps.values()].every(({ mapData }) => unreadMapEntriesOf(mapData).length === 0)
     if (isWhole && resource.missingMaps().length === 0 && unreadEntriesOf(resource.data).length === 0) return
-    this._notOpenedNotice = this._toasts.showNotice(
-      _('Something in this game did not open. “Checkup” on the Game page says what it is.'),
+    this._toasts.about(Matter.NotOpened, () =>
+      this._toasts.showNotice(_('Something in this game did not open. “Checkup” on the Game page says what it is.')),
     )
   }
 
@@ -1737,7 +1735,7 @@ export class ApplicationWindow
     if (!wasHere) return
     this._leaveMap()
     if (!byPeer) return
-    this._toasts.showSessionNotice(this._ofFriend(_('%s deleted the map “%s”.'), name))
+    this._toasts.showFriendsDeed(this._ofFriend(_('%s deleted the map “%s”.'), name))
   }
 
   /** A sentence about the friend and something they did it to. */
@@ -2494,7 +2492,7 @@ export class ApplicationWindow
       setEngineObjectBrush: (defId) => this._engineCtl.engine?.setObjectBrush(defId),
       setViewObjectBrush: (defId) => {
         this._newThing.handChanged(defId)
-        this._putItThere?.dismiss()
+        this._toasts.settle(Matter.ThingInHand)
         if (this._scene_editor_view.setArmedObjectBrush(defId) && !this._isPutItThereSaid) this._sayTapTheMap()
       },
       // The view owns the engine write here, unlike the object brush:
@@ -2901,13 +2899,13 @@ export class ApplicationWindow
 
   /** The map that was just made and is opening for the first time. */
   private _newMapId: string | null = null
-  private _groundHint: Adw.Toast | null = null
 
   /** A map is up: a new one begins with an empty hand, and an empty one says what it wants. */
   private _beginMap(mapId: string): void {
     const isNew = this._newMapId === mapId
     this._newMapId = null
-    this._groundHint?.dismiss()
+    // The thing the eraser left is on the map before.
+    this._toasts.settle(Matter.EmptyMap, Matter.NotErased)
     const map = this._loadedProject?.resource.maps.get(mapId)?.mapData
     if (!map || this._isTestRunOn() || this._scene_editor_view.isPicking) return
     const isBlank = isBlankMap(map)
@@ -2923,11 +2921,7 @@ export class ApplicationWindow
       mouse: _('This map is still empty. Choose a tile and click the map: that is its ground.'),
       finger: _('This map is still empty. Choose a tile and tap the map: that is its ground.'),
     })
-    const hint = this._toasts.showNotice(words, undefined, undefined, 0)
-    hint.connect('dismissed', () => {
-      if (this._groundHint === hint) this._groundHint = null
-    })
-    this._groundHint = hint
+    this._toasts.about(Matter.EmptyMap, () => this._toasts.showNotice(words, undefined, undefined, 0))
   }
 
   /** `win.rename-map` — a dialog, see TODO.md for why not inline. */
@@ -2997,12 +2991,13 @@ export class ApplicationWindow
 
   private readonly _deletedPages = new DeletedPages(this, this._projectStore, {
     showDeleted: (pages) => {
-      const { castView, objectsView } = this._library_view
-      for (const view of [this._atlas_view, castView, objectsView, this._game_view]) view.showDeleted(pages)
+      const { castView, objectsView, tilesView } = this._library_view
+      for (const view of [this._atlas_view, castView, objectsView, tilesView, this._game_view]) view.showDeleted(pages)
     },
     say: (text) => this._toasts.showToast(text),
     showMap: (id) => void this._mapsRefresh.then(() => this._atlas_view.showReturned(id)),
     showEntity: (id) => this._openEntity(id),
+    showSheet: (id) => this._library_view.tilesView.showReturned(id),
   })
 
   private _refreshLayers(): void {
@@ -3578,7 +3573,7 @@ export class ApplicationWindow
     if (!gone || gone.isDeleted || !who || this._router.currentView !== 'map') return
     // Translators: first a friend, then what somebody was painting with here.
     const sentence = gone.kind === 'sheet' ? _('%s took the tiles “%s” off this map.') : _('%s removed “%s”.')
-    this._toasts.showSessionNotice(this._ofFriend(sentence, gone.name))
+    this._toasts.showFriendsDeed(this._ofFriend(sentence, gone.name))
   }
 
   /** Only who has a sheet in the hand misses it when the friend deletes it. */
@@ -3606,7 +3601,7 @@ export class ApplicationWindow
         press: () => this._goToMapWith(id, { arm: paint, armOnOpened: paint }),
       })
     } else if (notice.kind === 'sheet-deleted') {
-      this._toasts.showSessionNotice(text)
+      this._toasts.showFriendsDeed(text)
     } else if (['files-left-out', 'tiles-kept', 'sheet-kept', 'sheet-back'].includes(notice.kind)) {
       this._toasts.showNotice(text)
     } else if (notice.kind === 'overruled') {
@@ -3872,17 +3867,15 @@ export class ApplicationWindow
     if (offer) this.reportBridgesOpen(offer)
   }
 
-  private _notErasedToast: Adw.Toast | null = null
-
   /** The eraser takes tiles only. Whoever rubs over a thing gets it deleted with one more tap. */
   private _offerToDelete(placementId: string): void {
     const name = this._scene_editor_view.placementName(placementId)
     if (name === null) return
-    // One stroke after the other must not queue up.
-    this._notErasedToast?.dismiss()
     const words = _('The eraser leaves “%s” there.').replace('%s', () => name)
-    this._notErasedToast = this._toasts.offer(words, _('Delete'), () =>
-      this._scene_editor_view.deletePlacement(placementId),
+    this._toasts.about(
+      Matter.NotErased,
+      () => this._toasts.offer(words, _('Delete'), () => this._scene_editor_view.deletePlacement(placementId)),
+      { isOver: () => this._scene_editor_view.placementName(placementId) === null },
     )
   }
 
@@ -3900,32 +3893,25 @@ export class ApplicationWindow
 
   /** {@link RenameHost} — for a player it is one thing, so its other names are offered the new one. */
   reportRenamed(renamed: Renamed): void {
-    this._dropSameName()
+    this._toasts.settle(Matter.SameName)
     const store = this._projectStore
     const others = othersCalled(store, renamed)
     if (others.length === 0) return
-    const toast = this._toasts.offer(stillCalled(others, renamed.before), _('Rename there too'), () => {
+    const rename = () => {
       // A friend may have renamed one of them meanwhile.
       const offer = takeAlong(store, renamed, othersCalled(store, renamed))
       if (offer) this._toasts.showUndoToast(_('It has the new name everywhere'), offer)
-    })
-    this._sameName = { toast, renamed }
-    toast.connect('dismissed', () => {
-      if (this._sameName?.toast === toast) this._sameName = null
-    })
-  }
-
-  private _sameName: { readonly toast: Adw.Toast; readonly renamed: Renamed } | null = null
-
-  private _dropSameName(): void {
-    this._sameName?.toast.dismiss()
-    this._sameName = null
+    }
+    this._toasts.about(
+      Matter.SameName,
+      () => this._toasts.offer(stillCalled(others, renamed.before), _('Rename there too'), rename),
+      // Whoever was renamed may be gone, or have the old name again.
+      { isOver: () => !isWorthTaking(store, renamed) },
+    )
   }
 
   /** What to do with the thing in the hand is said together with something else, not one after the other. */
   private _isPutItThereSaid = false
-  /** What to do with the thing in the hand; over once it is done. */
-  private _putItThere: Adw.Toast | null = null
 
   private _placeOnMap(defId: string): void {
     this._goToMapWith(defId, {
@@ -3937,7 +3923,8 @@ export class ApplicationWindow
           mouse: _('This is “%s”. Click where it should go.'),
           finger: _('This is “%s”. Tap where it should go.'),
         })
-        this._putItThere = this._toasts.showToast(words.replace('%s', () => this._mapNameOf(mapId)))
+        const sentence = words.replace('%s', () => this._mapNameOf(mapId))
+        this._toasts.about(Matter.ThingInHand, () => this._toasts.showToast(sentence))
       },
       chooseMap: (mapIds, onChosen) => {
         const maps = mapIds.map((id) => ({ id, name: this._mapNameOf(id) }))
@@ -3969,7 +3956,6 @@ export class ApplicationWindow
     const doorOf = (sheet: SpriteSetData) => doorForHouse(this._projectStore, sheet, _)
     if (!this._scene_editor_view.takeReadyMade(id, doorOf)) return
     this._paintWithPicked()
-    this._putItThere?.dismiss()
     this._sayTapTheMap()
   }
 
@@ -3988,7 +3974,7 @@ export class ApplicationWindow
 
   private _sayTapTheMap(): void {
     // It goes with the tap; somebody who looks for the place first can still read it.
-    this._putItThere = this._toasts.showNotice(this._tapTheMap(), undefined, undefined, 10)
+    this._toasts.about(Matter.ThingInHand, () => this._toasts.showNotice(this._tapTheMap()))
   }
 
   private _paintWithPicked(): void {
@@ -4066,10 +4052,8 @@ export class ApplicationWindow
 
   /** An Undo may not fit any more, and a part of the game may have lost what needed it. */
   private _somethingChanged(): void {
-    this._toasts.refreshUndo()
+    this._toasts.somethingChanged()
     this._brought.refresh()
-    // Whoever was renamed may be gone, or have the old name again.
-    if (this._sameName && !isWorthTaking(this._projectStore, this._sameName.renamed)) this._dropSameName()
   }
 
   /** What an action switched on goes again with it. */

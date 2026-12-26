@@ -60,6 +60,9 @@ export function sheetsNamedIn(value: object): ReadonlySet<string> {
   return addNamed(value, new Set())
 }
 
+/** Every sheet that `map` shows a picture of. */
+export const sheetsDrawnOn = (map: MapData): ReadonlySet<string> => sheetsNamedIn(drawnParts(map))
+
 function names(value: unknown, id: string): boolean {
   if (typeof value !== 'object' || value === null) return false
   return Object.entries(value).some(([key, inner]) => (key === 'spriteSetId' ? inner === id : names(inner, id)))

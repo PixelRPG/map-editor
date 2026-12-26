@@ -4,6 +4,7 @@ import {
   DEFAULT_ROLE_SOUNDS,
   EDITOR_CONSTANTS,
   effectiveLanguages,
+  findArrivals,
   hasTextIn,
   localeLabel,
   type GameProjectData,
@@ -57,6 +58,7 @@ import { buildFlagRows } from './game-flags.model.ts'
 import { endFinding } from './reach/end-finding.ts'
 import { EndWatch } from './reach/end-watch.ts'
 import { itemsNobodyGives } from './items-nobody-gives.ts'
+import { tooFewKeys } from './too-few-keys.ts'
 import { lostTaskRefs } from './lost-task-refs.ts'
 import { startsTooMany } from './starts-too-many.ts'
 import { tasksNeverDone } from './tasks-never-done.ts'
@@ -581,6 +583,7 @@ export class GameController {
         startMapId,
         maps: maps.map((map) => ({ ...mapOption(map), spriteSetIds: map.spriteSets?.map(({ id }) => id) })),
         doors,
+        ways: findArrivals(data, maps).map(({ mapId, from }) => ({ from: from?.mapId ?? null, to: mapId })),
         arrivalsInWalls: arrivalsInWalls(doors, resource.maps),
         noEnd: endFinding(
           this._endWatch.look(resource.path, { project: data, maps: [...resource.maps.values()] }),
@@ -611,6 +614,7 @@ export class GameController {
         selfTeleports: selfTeleports(data, maps),
         neverHappens: neverHappens(users),
         itemsNobodyGives: itemsNobodyGives(users),
+        tooFewKeys: tooFewKeys(users),
         askForNobody: askForNobody(users),
         askForGoneTasks: askForGoneTasks(users),
         askForGoneAnswers: askForGoneAnswers(users),

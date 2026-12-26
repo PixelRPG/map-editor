@@ -20,9 +20,9 @@ export interface Known {
 /** What flags, bags and people can come to. */
 export interface Possible {
   /** Every value a flag of the project can have. */
-  readonly values: ReadonlyMap<string, ReadonlySet<FlagValue>>
+  readonly values: { get(id: string): ReadonlySet<FlagValue> | undefined }
   /** Number flags something counts up or down: they may get anywhere. */
-  readonly counted: ReadonlySet<string>
+  readonly counted: { has(id: string): boolean }
   readonly items: ReadonlySet<string>
   /** Whom each condition about people can be true for; `null` = it may be anybody. */
   readonly people: Readonly<Record<PersonCondition['type'], ReadonlySet<string> | null>>

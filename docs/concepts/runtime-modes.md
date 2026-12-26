@@ -77,8 +77,10 @@ if (!inRuntime) { /* hide player, zero velocity, skip input */ }
 
 `PlayerSystem` owns spawn handling. The rule: if `SpawnOverrideComponent` is present on the session singleton, prefer it over the map's spawn-point placement; otherwise fall back to the placement (see `resolveSpawnTile` in `player.system.ts`).
 
-A map without a spawn point has a start all the same (`PlayerSystem.resolveSpawnTile`): the place where the first door of
-another map leads that is free there, in the order of the project; without one the free tile nearest to its middle, no
+A map without a spawn point has a start all the same (`PlayerSystem.resolveSpawnTile`): the place where one
+comes in by a door from another map, if it is free there (`waysInto` in `format/arrivals.ts`: a door from a map the hero
+gets to without this one goes first, then the order of the project; a door back from a later map, one only gets to from
+here, is no way in, because it may lie behind all there is to do); without one the free tile nearest to its middle, no
 wall, no water, with nothing standing on it and out of sight of every enemy if there is such a tile (`startTile` in
 `services/start-tile.ts`). It follows from the maps alone, never from the view, so the maker, "Start from the beginning", a
 friend and the browser player all begin on the same tile. The browser player fetches the other maps before such a run

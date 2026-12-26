@@ -10,6 +10,7 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 
+import { KEPT_DAYS } from '../../services/deleted-parts.ts'
 import type { SheetUsers } from '../../services/sheet-users.ts'
 import { nameList } from '../name-list.ts'
 
@@ -66,7 +67,10 @@ export function promptTilesetRename(parent: Gtk.Widget, current: string): Promis
 
 /** Confirm deleting a tileset or an appearance nothing is drawn with. */
 export function confirmSheetDelete(parent: Gtk.Widget, heading: string, name: string): Promise<boolean> {
-  const body = _('“%s” and its image will be removed from the project.').replace('%s', () => name)
+  const gone = _('“%s” and its image will be removed from the project.').replace('%s', () => name)
+  // Translators: %d is a number of days, always more than one.
+  const wayBack = _('It can be brought back for %d days.').replace('%d', String(KEPT_DAYS))
+  const body = `${gone}\n${wayBack}`
   return confirmDestructive(parent, { heading, body })
 }
 
