@@ -112,6 +112,7 @@ import { CastController } from '../services/cast-controller.ts'
 import { CollabPresenceController } from '../services/collab-presence-controller.ts'
 import { type ActionHome, actionAsker } from '../services/action-asker.ts'
 import { type ArrivalAsker, ArrivalFlow, type DoorInfo, type MapChoice } from '../services/arrival-flow.ts'
+import { keepFocusOutOfToasts } from '../services/toast-focus.ts'
 import { mapsToShowOn, ownerOn } from '../services/walk-places.ts'
 import { doorRoom, standingRoom, wayBackOf } from '../services/door-sides.ts'
 import { freeArrival } from '../services/free-arrival.ts'
@@ -1034,7 +1035,7 @@ export class ApplicationWindow
     getProject: () => this._projectStore.resource,
     showToast: (message) => {
       const toast = this._toasts.showToast(message)
-      return () => toast.dismiss()
+      return () => this._toasts.takeAway(toast)
     },
     showNotice: (message, button) => this._toasts.showSessionNotice(message, button),
     getProjectName: () => (this._loadedProject ? gameName(this._loadedProject) : null),
@@ -1122,12 +1123,12 @@ export class ApplicationWindow
     getWindow: () => this,
     showToast: (message) => {
       const toast = this._toasts.showToast(message)
-      return () => toast.dismiss()
+      return () => this._toasts.takeAway(toast)
     },
     showNotice: (message) => void this._toasts.showNotice(message),
     offerStartFresh: (message, startFresh) => {
       const toast = this._toasts.showStartFreshToast(message, startFresh)
-      return () => toast.dismiss()
+      return () => this._toasts.takeAway(toast)
     },
     setProject: (project) => {
       this._mapPersistCtl.forget()
@@ -1934,6 +1935,7 @@ export class ApplicationWindow
     super.vfunc_map()
     this._places.start()
     this._toasts.followMap(this.signals)
+    keepFocusOutOfToasts(this, () => this._top_overlay.get_parent(), this.signals)
 
     this.signals.connect(this, 'notify::visible-dialog', () => {
       this._scene_editor_view.setUnderDialog(this.get_visible_dialog() !== null)

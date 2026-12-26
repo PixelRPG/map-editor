@@ -154,6 +154,23 @@ export default async () => {
       expect(times).toStrictEqual([0, 0, 10])
     })
 
+    await it('never shows what was over before the window had a size', async () => {
+      const { toasts, overlays, said } = setUp()
+      const shown: string[] = []
+      const frames: (() => boolean)[] = []
+      let width = 0
+      overlays.toast.get_width = () => width
+      overlays.toast.add_tick_callback = (frame) => frames.push(() => frame(overlays.toast, null as never))
+      overlays.toast.add_toast = (toast) => void shown.push(toast.get_title())
+      const loading = toasts.showToast('Loading project…')
+      toasts.showToast('Saved')
+      toasts.takeAway(loading)
+      expect(said()).toStrictEqual(['Saved'])
+      width = 1200
+      expect(frames.map((frame) => frame())).toStrictEqual([false, false])
+      expect(shown).toStrictEqual(['Saved'])
+    })
+
     await it('says what is new before a question that stays', async () => {
       const { toasts } = setUp()
       expect(toasts.showToast('Saved').get_priority()).toBe(Adw.ToastPriority.NORMAL)

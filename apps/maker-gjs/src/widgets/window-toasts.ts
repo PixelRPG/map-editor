@@ -62,6 +62,9 @@ export class WindowToasts {
   /** Held while the in-game text box is open, flushed on `dialogue-closed`, dropped when the run stops. */
   private readonly _runToasts = new RunToastQueue((message) => this.showToast(message))
 
+  /** Those that no overlay has yet, see {@link addToast}. */
+  private readonly _waiting = new Set<Adw.Toast>()
+
   /** Built with the first look at it: the overlays are there only after the template. */
   private _messages: MapMessages | null = null
   private get _mapMessages(): MapMessages {
@@ -335,7 +338,13 @@ export class WindowToasts {
 
   /** Close every toast on screen — `win.dismiss-toasts`. */
   dismissToasts(): void {
-    for (const toast of [...this._liveToasts]) toast.dismiss()
+    for (const toast of [...this._liveToasts]) this.takeAway(toast)
+  }
+
+  /** What `toast` says is over. libadwaita dismisses only a toast that an overlay has, and one can still wait for it. */
+  takeAway(toast: Adw.Toast): void {
+    if (this._waiting.delete(toast)) this._liveToasts.delete(toast)
+    else toast.dismiss()
   }
 
   /** On a phone the three destinations are tabs at the bottom, and World has the bar of the picked map above them. */
@@ -382,8 +391,11 @@ export class WindowToasts {
       overlay.add_toast(toast)
       return
     }
+    this._waiting.add(toast)
     overlay.add_tick_callback(() => {
+      if (!this._waiting.has(toast)) return GLib.SOURCE_REMOVE
       if (overlay.get_width() <= 0) return GLib.SOURCE_CONTINUE
+      this._waiting.delete(toast)
       overlay.add_toast(toast)
       return GLib.SOURCE_REMOVE
     })
