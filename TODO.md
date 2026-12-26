@@ -184,7 +184,8 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
   run of the maker 1500 sounds of half a second made 190 MB of it; a game in the browser does not use it. One line before
   the pipeline is given up, `pipeline.get_bus().remove_watch()`, mended it in a trial (81 MB before, 84 after). The same
   function stops the pipeline in an idle of `PRIORITY_LOW`, which never comes while the main loop is always busy.
-  Not worked around here. *owner: gjsify*
+  Each sound also keeps two files open for ever, so an app with the usual limit of 1024 stands still for good after some
+  480 sounds. gjsify #2920 mends both; what is left here is the bump to the release that has it. *owner: gjsify*
 
 ## Cleanup / debt
 
