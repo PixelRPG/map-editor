@@ -67,6 +67,9 @@ import { StateCard } from './state-card.ts'
 import { EventActionListEditor } from './event-action-list-editor.ts'
 import { ShopStockEditor } from './shop-stock-editor.ts'
 
+/** The template of a thing that gives a weapon. */
+const WEAPON_TEMPLATE = 'weapon'
+
 /** A per-component editor widget in the stack — the generic inspector or a bespoke one. */
 type ComponentEditor = ComponentInspector | EventActionListEditor | ShopStockEditor
 
@@ -835,6 +838,7 @@ export class EntityComponentsEditor extends Adw.Bin {
     inspector.fullView = this._fullView
     inspector.setHiddenFields(this._hiddenKeysOf(spec.type))
     inspector.setPresentTypes(this._presentTypes())
+    inspector.setIsWeapon(this._entity.editorData?.template === WEAPON_TEMPLATE)
     inspector.setSpec(spec)
     signalsOf(inspector).connect(inspector, 'question-requested', () => this._addStep('ask'))
     signalsOf(inspector).connect(inspector, 'other-words-requested', () => this._sayOtherWords())

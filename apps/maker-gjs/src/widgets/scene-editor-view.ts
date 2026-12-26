@@ -260,7 +260,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** Makes a flag for the action pickers' "New…"; the window points it at the ProjectStore. */
   flagCreator: ((name: string, kind?: FlagKind, scope?: FlagScope) => string | null) | null = null
   /** The store's "New item…" for the item pickers; set by the window. */
-  itemCreator: ((name: string) => string | null) | null = null
+  itemCreator: ComponentRefOptions['createItem'] | null = null
   /** The routine picker's "New routine…", wired by the window like `itemCreator`. */
   routineCreator: ((name: string) => string | null) | null = null
   /** Set by the window: where a teleport in a thing's list goes. */
@@ -1756,7 +1756,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       peopleNames: () => peopleNames(this._refProject?.resource.data),
       ...(this.pictureOptions ?? {}),
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
-      createItem: (name) => this.itemCreator?.(name) ?? null,
+      createItem: (name, look) => this.itemCreator?.(name, look) ?? null,
       createRoutine: (name) => this.routineCreator?.(name) ?? null,
       askOnMap: (ask) => {
         const placementId = this._selectedPlacementId()

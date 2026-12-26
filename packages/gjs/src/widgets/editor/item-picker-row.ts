@@ -3,12 +3,13 @@ import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 
 import { signalsOf } from '../../utils/discard.ts'
+import type { PictureSource } from './carried-pictures.ts'
 import { type ChoiceMaker, choicePickerRow, type PickerRow } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
-import { cleanNewItemName, existingItemId, type ItemChoice, itemDisplayName } from './item-picker.model.ts'
+import { cleanNewItemName, existingItemId, itemDisplayName, itemsLike } from './item-picker.model.ts'
 import { drawItemPicture, ITEM_PICTURE_PX, itemPictureImage } from './item-picture.ts'
 import { returnTo } from './keep-focus.ts'
-import { promptNewItem } from './new-item-dialog.ts'
+import { type NewItemOptions, promptNewItem } from './new-item-dialog.ts'
 
 const pickers = new WeakMap<Adw.ActionRow, PickerRow>()
 
@@ -16,8 +17,9 @@ const pickers = new WeakMap<Adw.ActionRow, PickerRow>()
  * The item picker row the action list, the condition editor and the
  * component inspector use: the chosen item with its picture, and on a tap
  * the project's items with a search, "New…" first. Picking "New…" asks for a
- * name, creates the item through the host and picks it; the value handed to
- * `onPick` is always the item's id.
+ * name and shows the picture that fits it, creates the item through the host
+ * (a weapon with `isWeapon`) and picks it; the value handed to `onPick` is
+ * always the item's id.
  *
  * `onPick(id, created)` runs for a pick from the list (`created` false)
  * and for an item made through "New…" (`created` true) — the latter is
@@ -26,7 +28,7 @@ const pickers = new WeakMap<Adw.ActionRow, PickerRow>()
  * With `none` that is the first entry of the list, in place of a way to clear the row.
  */
 export function itemPickerRow(
-  refOptions: Pick<ComponentRefOptions, 'items' | 'pictureSheet' | 'createItem'>,
+  refOptions: PictureSource & Pick<ComponentRefOptions, 'items' | 'createItem'> & { isWeapon?: boolean },
   current: string,
   title: string,
   onPick: (itemId: string, created: boolean) => void,
@@ -55,7 +57,7 @@ export function itemPickerRow(
       createItem &&
       newItemMaker(
         () => picker.row,
-        items,
+        refOptions,
         createItem,
         (id) => (made = id),
       ),
@@ -87,20 +89,23 @@ export function selectItemPickerValue(row: Adw.ActionRow, value: string): void {
 /** "New…": `onMade` hears of an item before it is picked. */
 function newItemMaker(
   row: () => Adw.ActionRow,
-  items: readonly ItemChoice[],
-  create: (name: string) => string | null,
+  options: NewItemOptions,
+  create: NonNullable<ComponentRefOptions['createItem']>,
   onMade: (itemId: string) => void,
 ): ChoiceMaker {
+  const { isWeapon = false } = options
+  const items = itemsLike(options.items ?? [], isWeapon)
   return {
     title: _('New…'),
     run(anchor, picked) {
-      void promptNewItem(anchor).then((name) => {
-        if (!name) return
+      void promptNewItem(anchor, options).then((made) => {
+        if (!made) return
+        const { name, picture } = made
         // Making one draws the rows anew before it is picked.
         const back = returnTo(row())
         // A name that is already an item picks that item: two items of one name would read as one.
         const known = existingItemId(name, items)
-        const id = known ?? (cleanNewItemName(name, items) ? create(name) : null)
+        const id = known ?? (cleanNewItemName(name, items) ? create(name, { picture, isWeapon }) : null)
         if (!id) return
         onMade(id)
         picked(id)

@@ -219,3 +219,40 @@ export function namingItem() {
   window.destroy()
   return { isRefused, maySave, shown, saved }
 }
+
+/**
+ * The form of an item, new or not, that starts as `draft`: the picture it holds
+ * after each of `names`, then, after the last of the few pictures is clicked and "Zorp"
+ * typed. "Fish" is picture 1 of the game, "Coin" 2.
+ */
+export async function pictureOfForm(isNew: boolean, start: Partial<ItemDraft>, names: readonly string[]) {
+  const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 720 })
+  const host = new Adw.Bin()
+  window.set_content(host)
+  window.present()
+  const sprites = [['fish'], ['coin']].map((tags, i) => ({ id: i + 1, col: i, row: 0, tags }))
+  const refOptions = {
+    spriteSets: [{ value: 'town', label: 'Town' }],
+    pictureSheet: async () => ({ data: { id: 'town', columns: 2, sprites }, getSprite: () => null }) as never,
+  }
+  const draft = { ...EMPTY_ITEM_DRAFT, ...start }
+  const form = presentItemDialog(
+    host,
+    { title: 'Item', draft, saveLabel: 'Add', isNew, refOptions, fullView: false },
+    () => true,
+  )
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  const row = all(form.dialog).find((w): w is Adw.EntryRow => w instanceof Adw.EntryRow && w.title === 'Name')
+  const after = (name: string) => {
+    row?.set_text(name)
+    return form.draft().spriteId
+  }
+  const shown = names.map(after)
+  const few = all(form.dialog).find((w): w is Gtk.FlowBox => w instanceof Gtk.FlowBox)
+  const button = few?.get_child_at_index(1)?.get_child()
+  if (button instanceof Gtk.Button) button.emit('clicked')
+  const picked = button ? after('Zorp') : null
+  form.dialog.force_close()
+  window.destroy()
+  return { shown, picked }
+}
