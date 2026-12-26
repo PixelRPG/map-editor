@@ -13,6 +13,7 @@ import {
   deletedPartName,
   isDeletedPage,
 } from '../services/deleted-pages.ts'
+import { thingIcon } from '../services/entity-visuals.ts'
 import { type DeletedMap, type DeletedPart, type DeletedSheet, partId } from '../services/deleted-parts.ts'
 import { isWhole } from '../services/map-comes-back.ts'
 import { bringPartBack, isAllBack } from '../services/part-comes-back.ts'
@@ -106,9 +107,9 @@ export class DeletedPages {
     if (part.kind !== 'entity') return null
     const picture = pictureOf(part.entity)
     if (picture) return this._spritePicture(picture)
-    const icon = isCharacterEntity(part.entity) ? 'avatar-default-symbolic' : part.entity.editorData?.icon
+    const icon = isCharacterEntity(part.entity) ? 'avatar-default-symbolic' : thingIcon(part.entity)
     return new Gtk.Image({
-      iconName: icon ?? 'view-grid-symbolic',
+      iconName: icon,
       pixelSize: PICTURE_PX / 2,
       widthRequest: PICTURE_PX,
     })

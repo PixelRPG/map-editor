@@ -225,13 +225,20 @@ function templateCard(
 function templateImage(template: OfferedTemplate, pictureSheet: NewThingOptions['pictureSheet']): Gtk.Image {
   const image = new Gtk.Image({ iconName: template.icon, pixelSize: 32, halign: Gtk.Align.START })
   const picture = template.picture
-  if (picture) {
-    void pictureSheet?.(picture.spriteSetId).then((sheet) => {
-      const sprite = sheet?.getSprite(picture.spriteId)
-      if (sprite) image.set_from_paintable(sprite.createPaintable({ keepAspectRatio: true }))
-    })
-  }
+  if (picture) void drawn(picture, pictureSheet).then((found) => found && image.set_from_paintable(found))
   return image
+}
+
+async function drawn(picture: Picture, sheetOf: NewThingOptions['pictureSheet']): Promise<Gdk.Paintable | null> {
+  const sprite = (await sheetOf?.(picture.spriteSetId))?.getSprite(picture.spriteId)
+  return sprite?.createPaintable({ keepAspectRatio: true }) ?? null
+}
+
+/** What a thing gets of which there is only one look, such as a door: seen before it is made. */
+function onlyLook(template: OfferedTemplate, options: NewThingOptions): FigureCard[] {
+  const { picture, id, label } = template
+  const comes = picture ? drawn(picture, options.pictureSheet) : options.pictureToCome?.(id)
+  return comes ? [{ id, label: _(label), picture: comes }] : []
 }
 
 const asThingPicture = (picture?: Picture | null): NewThingChoices['picture'] =>
@@ -354,8 +361,11 @@ function namePage(
   const figures = figuresOf?.(template.id) ?? []
   const isSeen = template.components.some(({ type }) => type === 'visual')
   const askOwn = isSeen ? askOwnPicture : undefined
-  const figure = figures.length > 0 || askOwn ? new FigureChoiceGroup({}, figures, askOwn) : null
+  // Whatever has a row for its picture shows it there.
+  const looks = figures.length > 0 || !isSeen || look ? figures : onlyLook(template, options)
+  const figure = looks.length > 0 || askOwn ? new FigureChoiceGroup({}, looks, askOwn) : null
   if (offered) figure?.suggest(figureFor(offered.picked))
+  if (figures.length === 0) figure?.suggest(looks[0]?.id)
 
   const create = new Gtk.Button({ label: _('Create'), cssClasses: ['suggested-action'] })
   const commit = () =>
@@ -366,7 +376,7 @@ function namePage(
       ...(strength && { strength: Math.round(strength.get_value()) }),
       newItem: inside?.newItem,
       newItemPicture: inside?.newItemPicture,
-      figure: figure?.getFigure(),
+      figure: figures.length > 0 ? figure?.getFigure() : undefined,
       ownPicture: figure?.getOwnPicture(),
       picture: look ? asThingPicture(chosenPicture()) : undefined,
     })

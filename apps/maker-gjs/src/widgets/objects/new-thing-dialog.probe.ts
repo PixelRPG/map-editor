@@ -290,6 +290,29 @@ export function newPersonWithFigure(id: string) {
   return { asked, offered, suggested, created }
 }
 
+/** What the page of a new `templateId` shows as its look, before anything is picked, and what comes out as its figure. */
+export function lookOfNew(templateId: string) {
+  const window = new Adw.Window({ content: new Gtk.Box() })
+  window.present()
+  let figure: string | undefined | null = null
+  const [only] = offeredTemplates().filter(({ id }) => id === templateId)
+  const pictureToCome = () => Gdk.Paintable.new_empty(16, 16)
+  presentNewThingDialog(
+    window,
+    { templates: [], existingNames: [], items: [], pictureToCome },
+    (_id, given) => {
+      figure = given.figure
+    },
+    only,
+  )
+  const group = find(window, (widget) => widget instanceof FigureChoiceGroup) as FigureChoiceGroup | null
+  const picked = group?.getFigure()
+  const create = find(window, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'Create')
+  create?.emit('clicked')
+  window.destroy()
+  return { picked, figure }
+}
+
 /** Bring a picture of one's own for a new `templateId`, then Create; `null` where nobody is asked for one. */
 export function newThingWithOwnPicture(templateId: string, figures: readonly string[], back = false) {
   const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })

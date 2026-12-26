@@ -273,7 +273,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
   {
     id: 'spawn-point',
     label: N_('Start'),
-    icon: 'go-home-symbolic',
+    icon: 'start-flag-symbolic',
     description: N_('Where your hero starts on a map.'),
     components: [{ type: 'spawn-point', spawnId: 'player' }],
   },

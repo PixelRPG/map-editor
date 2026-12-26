@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@gjsify/unit'
 
 import type { EntityDefinition } from '@pixelrpg/engine'
-import { canBeCastMember, iconOf, visualOf } from './entity-visuals.ts'
+import { ENTITY_TEMPLATES } from './entity-templates.ts'
+import { canBeCastMember, iconOf, thingIcon, visualOf } from './entity-visuals.ts'
 
 const def = (components: EntityDefinition['components']): EntityDefinition => ({
   id: 'e1',
@@ -38,6 +39,18 @@ export default async () => {
       const teleportOnly = iconOf(def([{ type: 'teleport' }]))
       expect(teleportFirst).toBe(teleportOnly)
       expect(teleportFirst).not.toBe(iconOf(def([{ type: 'trigger' }])))
+    })
+
+    await it('is the flag of the map for every start, also for one from when it was a house', async () => {
+      const start = {
+        ...def([{ type: 'spawn-point' }]),
+        editorData: { template: 'spawn-point', icon: 'go-home-symbolic' },
+      }
+      const template = ENTITY_TEMPLATES.find(({ id }) => id === 'spawn-point')
+      expect([thingIcon(start), template?.icon]).toStrictEqual(['start-flag-symbolic', 'start-flag-symbolic'])
+      expect(thingIcon({ ...def([]), editorData: { template: 'inn', icon: 'go-home-symbolic' } })).toBe(
+        'go-home-symbolic',
+      )
     })
 
     await it('is undefined without a definition or a known component', async () => {

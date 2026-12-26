@@ -4,7 +4,7 @@ import type { SpriteRef } from '@pixelrpg/engine'
 import { type ComponentRefOptions, itemPictureImage, MAP_PICTURE_PX, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
-import { iconOf } from '../../services/entity-visuals.ts'
+import { thingIcon } from '../../services/entity-visuals.ts'
 import type { FoundEntry } from '../../services/find-in-game.model.ts'
 import type { ThingMark } from '../../services/tell-apart.ts'
 import type { KeptRow } from '../game/kept-rows.ts'
@@ -133,10 +133,7 @@ export class FoundRow implements KeptRow<FoundEntry> {
   private _make(entry: FoundEntry, sprite: SpriteRef | undefined): Gtk.Widget {
     if (entry.kind === 'map' && entry.mapId) return this._pictures.mapPicture(entry.mapId)
     if (sprite) return itemPictureImage(sprite, this._pictures.pictureSheet)
-    const icon =
-      entry.kind === 'thing'
-        ? (entry.definition?.editorData?.icon ?? iconOf(entry.definition ?? null) ?? 'view-grid-symbolic')
-        : ICONS[entry.kind]
+    const icon = entry.kind === 'thing' ? thingIcon(entry.definition ?? null) : ICONS[entry.kind]
     return new Gtk.Image({ iconName: icon, pixelSize: 24, valign: Gtk.Align.CENTER })
   }
 }

@@ -4,6 +4,7 @@ import { type ComponentData, type EntityDefinition, isCharacterEntity } from '@p
 import { type ComponentRefOptions, itemPictureImage, type Picture, PeerDots, signalsOf } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { EntityTemplate } from '../../services/entity-templates.ts'
+import { thingIcon } from '../../services/entity-visuals.ts'
 
 const THING_PICTURE_PX = 48
 /** An icon is no picture of the thing, and does not shout. */
@@ -44,7 +45,7 @@ export function buildObjectRow(
     useMarkup: false,
     subtitleLines: 1,
   })
-  const icon = isCharacter ? 'avatar-default-symbolic' : (object.editorData?.icon ?? 'view-grid-symbolic')
+  const icon = isCharacter ? 'avatar-default-symbolic' : thingIcon(object)
   const picture = pictureOf(object)
   const image = picture ? itemPictureImage(picture, pictureSheet) : new Gtk.Image({ iconName: icon })
   // As large as the people on their page: a picture is found faster than a word.

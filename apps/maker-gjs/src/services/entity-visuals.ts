@@ -16,6 +16,8 @@ export function visualOf(def: EntityDefinition | null): { spriteSetId: string; s
  */
 const OBJECT_ICON_PRIORITY = ['teleport', 'item', 'spawn-point', 'npc-route', 'dialogue', 'trigger']
 
+const UNKNOWN_ICON = 'view-grid-symbolic'
+
 /** The row icon for `def`, or `undefined` so the tab uses its fallback. */
 export function iconOf(def: EntityDefinition | null): string | undefined {
   if (!def) return undefined
@@ -24,6 +26,12 @@ export function iconOf(def: EntityDefinition | null): string | undefined {
     if (types.has(t)) return BUILT_IN_COMPONENT_SPECS[t]?.editor.icon
   }
   return undefined
+}
+
+/** The icon of a thing without a picture. A start has the flag of the map, also one from when it was a house. */
+export function thingIcon(def: EntityDefinition | null): string {
+  if (def?.components.some(({ type }) => type === 'spawn-point')) return iconOf(def) ?? UNKNOWN_ICON
+  return def?.editorData?.icon ?? iconOf(def) ?? UNKNOWN_ICON
 }
 
 /**
