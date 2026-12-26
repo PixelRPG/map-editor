@@ -5,7 +5,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import { SpriteSetFormat } from '../format/SpriteSetFormat.ts'
 import { applySpriteSetUpdate, createSpriteSetUpdateOp } from '../sync/project-operations.ts'
 import type { SheetPiece, SpriteSetData } from '../types/data/SpriteSetData.ts'
-import { isAboveHero, pieceOfSprite, withoutPiece, withPiece } from './sheet-piece.ts'
+import { isAboveHero, pieceOfSprite, usualAbove, withoutPiece, withPiece } from './sheet-piece.ts'
 
 const COLUMNS = 6
 const block = (col: number, row: number, columns = 1, rows = 2, above = 1): SheetPiece => ({
@@ -111,6 +111,10 @@ export default async () => {
         before: sheet([TREE]),
       } as never)
       expect(back.pieces).toBe(undefined)
+    })
+
+    await it('begins with the upper half above the hero, and leaves a picture of one row on the ground', async () => {
+      expect([1, 2, 3, 4].map(usualAbove)).toStrictEqual([0, 1, 1, 2])
     })
   })
 }
