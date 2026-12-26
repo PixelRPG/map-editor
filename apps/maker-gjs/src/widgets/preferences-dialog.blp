@@ -180,6 +180,7 @@ template $PreferencesDialog: Adw.PreferencesDialog {
         Gtk.MenuButton collab_colour_button {
           valign: center;
           tooltip-text: _("Pick your colour");
+          has-tooltip: bind collab_colour_button.active inverted;
 
           styles [
             "flat",

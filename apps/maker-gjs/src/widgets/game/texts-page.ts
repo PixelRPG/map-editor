@@ -3,7 +3,7 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import { canStartOn, sayGone, SignalScope } from '@pixelrpg/gjs'
+import { canStartOn, quietTip, sayGone, SignalScope } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
@@ -183,7 +183,9 @@ export class TextsPage {
     }
     const header = new Adw.HeaderBar({ titleWidget: this.title })
     header.pack_end(
-      new Gtk.MenuButton({ iconName: 'view-more-symbolic', menuModel: menu, tooltipText: _('Language options') }),
+      quietTip(
+        new Gtk.MenuButton({ iconName: 'view-more-symbolic', menuModel: menu, tooltipText: _('Language options') }),
+      ),
     )
     return header
   }

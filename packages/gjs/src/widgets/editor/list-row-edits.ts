@@ -4,6 +4,7 @@ import Gio from '@girs/gio-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
+import { quietTip } from '../../utils/quiet-tip.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
 
 /**
@@ -56,6 +57,7 @@ export function rowMenu(options: RowMenuOptions): Gtk.MenuButton {
     heightRequest: TARGET_PX,
     menuModel: menu,
   })
+  quietTip(button)
   button.insert_action_group('row', group)
   return button
 }

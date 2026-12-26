@@ -50,6 +50,7 @@ template $PixelRpgMapSelectionBar : Adw.Bin {
     Gtk.MenuButton menu_button {
       icon-name: "view-more-symbolic";
       tooltip-text: _("Map options");
+      has-tooltip: bind menu_button.active inverted;
       styles ["flat"]
 
       accessibility {

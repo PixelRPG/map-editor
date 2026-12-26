@@ -37,6 +37,7 @@ import {
   spinValueFor,
   switchValueFor,
 } from './component-inspector.model.ts'
+import { quietTip } from '../../utils/quiet-tip.ts'
 import { localizedEntryRow } from './language-text-row.ts'
 import type { ItemChoice } from './item-picker.model.ts'
 import { itemPickerRow, selectItemPickerValue } from './item-picker-row.ts'
@@ -335,13 +336,15 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     menu.append(_('Reset to defaults'), 'component.reset')
     menu.append(_('Remove'), 'component.remove')
 
-    return new Gtk.MenuButton({
-      iconName: 'view-more-symbolic',
-      menuModel: menu,
-      tooltipText: _('More'),
-      cssClasses: ['flat'],
-      valign: Gtk.Align.CENTER,
-    })
+    return quietTip(
+      new Gtk.MenuButton({
+        iconName: 'view-more-symbolic',
+        menuModel: menu,
+        tooltipText: _('More'),
+        cssClasses: ['flat'],
+        valign: Gtk.Align.CENTER,
+      }),
+    )
   }
 
   /**
@@ -903,13 +906,15 @@ export class ComponentInspector extends Adw.PreferencesGroup {
       menu.append(_('Move down'), 'line.down')
       menu.append(_('Remove'), 'line.remove')
       row.add_suffix(
-        new Gtk.MenuButton({
-          iconName: 'view-more-symbolic',
-          menuModel: menu,
-          tooltipText: _('Line options'),
-          cssClasses: ['flat'],
-          valign: Gtk.Align.CENTER,
-        }),
+        quietTip(
+          new Gtk.MenuButton({
+            iconName: 'view-more-symbolic',
+            menuModel: menu,
+            tooltipText: _('Line options'),
+            cssClasses: ['flat'],
+            valign: Gtk.Align.CENTER,
+          }),
+        ),
       )
       return row
     }
