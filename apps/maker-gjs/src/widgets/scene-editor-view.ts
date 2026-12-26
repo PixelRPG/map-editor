@@ -1,3 +1,4 @@
+import type Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import { gettext as _ } from 'gettext'
@@ -44,6 +45,7 @@ import {
   CoachMarks,
   type ComponentRefOptions,
   type CollaboratorEntry,
+  type MissingFriend,
   EditorPages,
   type Engine,
   GdkSpriteSetResource,
@@ -91,15 +93,14 @@ import type { AskForLock } from './objects/lock-dialog.ts'
 import type { DoorInfo } from '../services/arrival-flow.ts'
 import { pieceName } from '../services/piece-words.ts'
 import { withChosenItemPicture } from '../services/item-picture.ts'
-import { loadStarterPacks } from '../services/starter-pack-catalog.ts'
+import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import { RoundDrawing } from '../services/round-drawing.ts'
 import { FIRST_STEP_TASKS, isChest } from '../services/first-steps.model.ts'
 import type { OpenStep } from '../services/first-steps.ts'
 import { toLayerDescriptors } from '../services/layer-descriptors.ts'
 import { planeTarget } from '../services/layer-draft.ts'
-import { layerForThings, layerToOpen } from '../services/map-places-store.ts'
+import { layerForThings, layerToLayOn, layerToOpen } from '../services/map-places-store.ts'
 import { type SearchedSet, searchedPictures } from '../services/starter-names.ts'
-import { loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import { sheetsNotOnMap } from '../services/map-sheets.ts'
 import { shelfModel } from '../services/starter-packs.ts'
 import type { LoadedProject } from '../services/project-loader.ts'
@@ -134,6 +135,9 @@ import {
 import { uniqueIdFrom } from '../services/project-store.ts'
 import { spriteSetLabel } from '../services/figures.ts'
 import { askedOptions } from '../services/question-choices.ts'
+
+/** Of the drawer with the pages, as `scene-editor-view.blp` has it. */
+const DRAWER_WIDTH = 320
 
 /**
  * The tool's verb, for the sentence beside the badge ("Paint · Ground").
@@ -178,6 +182,14 @@ export interface SceneEditorViewSignals extends ResponsiveEditorViewSignals {
   'first-steps-folded': (folded: boolean) => void
 }
 
+/** What was in the hand and is there no more. */
+export interface GoneFromHand {
+  kind: 'sheet' | 'terrain' | 'thing'
+  name: string
+  /** A sheet that is gone from the game, not only from this map. */
+  isDeleted?: true
+}
+
 /**
  * Maker-app **Scene Editor** view.
  *
@@ -204,6 +216,7 @@ export interface SceneEditorViewSignals extends ResponsiveEditorViewSignals {
  * two.
  */
 export class SceneEditorView extends ResponsiveEditorView {
+  declare _inner_split: Adw.OverlaySplitView
   declare _editor: SceneEditor
   declare _inspector: RightInspector
 
@@ -253,6 +266,10 @@ export class SceneEditorView extends ResponsiveEditorView {
   askOnMap: AskOnMap | null = null
   /** Set by the window: a thing on the open map got another name. */
   onRenamed: ((renamed: Renamed) => void) | null = null
+  /** See `ComponentRefOptions.offerUndo`. */
+  offerUndo: ComponentRefOptions['offerUndo'] | null = null
+  /** Another thing of the map is shown, or none. */
+  onThingShown: (() => void) | null = null
   /** Set by the window: asks which item opens a door of the library. */
   askForLock: AskForLock | null = null
   /** What a new layer's id has to carry, so that it is not a friend's (`ProjectStore.idMark`). */
@@ -314,7 +331,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       {
         GTypeName: 'SceneEditorView',
         Template,
-        InternalChildren: ['editor', 'inspector'],
+        InternalChildren: ['inner_split', 'editor', 'inspector'],
         Properties: {
           'scene-name': GObject.ParamSpec.string(
             'scene-name',
@@ -373,10 +390,16 @@ export class SceneEditorView extends ResponsiveEditorView {
     // layout has to be hosted by hand — otherwise the pages stay
     // unparented until the first breakpoint crossing.
     this._pages.host(this.inspectorCollapsed ? this._editor.pageSlots : this._inspector.pageSlots)
+    this._pages.brush.setLow(this._isSheetLow)
     // The same goes for the tier: the pages start in Full view.
     this._onFullViewChanged(this.fullView)
     this._wireInspectorSignals()
     this._wireEditorSignals()
+  }
+
+  /** The pages are in the sheet of a phone, and that is not open to the full. */
+  private get _isSheetLow(): boolean {
+    return this.inspectorCollapsed && this._editor.detent !== 'full'
   }
 
   /** The sheet the Brush page paints with, or `null` when there is none. */
@@ -385,12 +408,38 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /**
-   * The sheet in the hand was deleted. The page goes on to another one, and the
-   * next tap would paint with a tile nobody picked. A piece brings its own tiles.
+   * Empty the hand when what is in it is gone from the game, or its sheet from
+   * the map: the next tap would paint with something nobody picked. A piece of
+   * the map brings its own tiles. Answers what it was, `null` when it stays.
    */
-  private _disarmPaintingTool(): void {
-    if (this._hand.pieceInHand !== null || (this._activeTool !== 'pencil' && this._activeTool !== 'fill')) return
-    this.activate_action('win.set-tool', GLib.Variant.new_string('select'))
+  dropWhatIsGone({ resource }: LoadedProject, sceneId: string): GoneFromHand | null {
+    const gone = this._activeTool === 'object' ? this._thingGone(resource) : this._brushGone(resource, sceneId)
+    if (gone) this.activate_action('win.set-tool', GLib.Variant.new_string('select'))
+    return gone
+  }
+
+  private _thingGone({ data }: GameProjectResource): GoneFromHand | null {
+    const isThere = (id: string) => data?.entityLibrary?.some((entity) => entity.id === id) === true
+    const armed = this._objectBrushes.find(({ id }) => id === this._armedObjectId)
+    if (!armed || isThere(armed.id)) return null
+    this._objectBrushes = this._objectBrushes.filter(({ id }) => isThere(id))
+    this._pages.brush.setObjectBrushes(this._objectBrushes)
+    this._armObjectBrush(null)
+    return { kind: 'thing', name: armed.name }
+  }
+
+  private _brushGone({ data, spriteSets, maps }: GameProjectResource, sceneId: string): GoneFromHand | null {
+    const sheetId = this._hand.sheetId
+    if (this._hand.pieceInHand !== null || (this._activeTool !== 'pencil' && this._activeTool !== 'fill') || !sheetId)
+      return null
+    const sheet = spriteSets.get(sheetId)?.data
+    if (!sheet) return { kind: 'sheet', name: sheetId, isDeleted: true }
+    const onMap = maps.get(sceneId)?.mapData?.spriteSets ?? data?.spriteSets ?? []
+    if (!onMap.some(({ id }) => id === sheetId)) return { kind: 'sheet', name: spriteSetLabel(sheetId, sheet) }
+    const terrain = this._activeTerrainId
+    const chip = terrain === null ? undefined : this._hand.terrains.get(terrain)
+    if (!chip || sheet.terrains?.some(({ id }) => id === terrain)) return null
+    return { kind: 'terrain', name: chip.name }
   }
 
   /**
@@ -426,6 +475,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // The inset is host state, not an op — it must never reach a peer's
     // camera, whose sheet is at its own detent.
     this._editor.connect('detent-changed', () => {
+      this._pages.brush.setLow(this._isSheetLow)
       this._pushViewportInset()
       const isOpen = this._editor.sheetOpen
       if (isOpen && !this._wasSheetOpen) this._pages.brush.showFirstFound()
@@ -583,10 +633,10 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /** After an undo or redo by hand: fix up the inspector and say what happened. `kept`: why nothing did. */
-  showHistoryStep(direction: 'undo' | 'redo', step: HistoryStep, kept?: string): void {
+  showHistoryStep(direction: 'undo' | 'redo', step: HistoryStep, kept?: string, who: string | null = null): void {
     this.refreshSelectedPlacement()
     if (kept) this.sayKept(kept)
-    else this._editor.showHistoryStep(direction, step)
+    else this._editor.showHistoryStep(direction, step, who)
   }
 
   /** Say why an undo or redo left something as it is. */
@@ -718,6 +768,10 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.rosterChip.setParticipants(participants)
   }
 
+  setMissing(missing: MissingFriend | null): void {
+    this._editor.rosterChip.setMissing(missing)
+  }
+
   /** Reflect the user pause state on the roster chip's AI control. */
   setAssistantPaused(paused: boolean): void {
     this._editor.rosterChip.paused = paused
@@ -740,10 +794,13 @@ export class SceneEditorView extends ResponsiveEditorView {
       this._panelMemory.becamePhone(this.showInspector, focus?.is_ancestor(this._inspector) ? focus : null)
     }
     this._editor.setLayout(collapsed ? 'phone' : 'wide')
+    // It grows with the letters. A drawer nobody opens on a phone would make the window wider than its screen.
+    this._inner_split.set_min_sidebar_width(collapsed ? 0 : DRAWER_WIDTH)
     // Re-parent, don't rebuild: `EditorPages` is the single set of page
     // widgets, so the layer list, the palette and the selection survive
     // the crossing with their state intact.
     this._pages.host(collapsed ? this._editor.pageSlots : this._inspector.pageSlots)
+    this._pages.brush.setLow(this._isSheetLow)
     // Shrinking a window with the drawer open leaves the property true
     // on a width that has no drawer, and the next reveal would then be a
     // no-op set. Shut it on the way in, not at the reveal.
@@ -1012,6 +1069,11 @@ export class SceneEditorView extends ResponsiveEditorView {
     return selected.length === 1 ? selected[0] : null
   }
 
+  /** The thing whose page is open on the map, for the window. */
+  get selectedPlacementId(): string | null {
+    return this._selectedPlacementId()
+  }
+
   /** What lies on a place of the map, as a screen reader says it: tile and thing, and the zone while zones are drawn. */
   private _wordsAt({ x, y }: { x: number; y: number }): string {
     const { tile, thing } = this._engine?.excalibur?.whatLiesAt(x, y) ?? {}
@@ -1054,6 +1116,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // same test the Selected page's row uses — a teleport component.
     this._editor.setPlacementSelected(desc?.definition.name ?? null, desc?.doorTarget != null)
     this._rounds.selectionShown(desc ? placementId : null)
+    this.onThingShown?.()
   }
 
   /** What a placement of the open map is, its own overrides included. */
@@ -1251,14 +1314,15 @@ export class SceneEditorView extends ResponsiveEditorView {
    * Stamp a placement carrying its own definition on `tile` of the
    * active map — the optional door back.
    *
-   * No layer is named, so it lands on the active one, exactly where a
-   * hand-placed Thing would. A locked active layer therefore refuses
-   * it, which the flow reports rather than works around. Returns the
-   * command that placed it, or `null`.
+   * It lands on the active layer, exactly where a hand-placed Thing
+   * would, or on the next one that takes it ({@link layerToLayOn}).
+   * Returns the command that placed it, or `null` when no layer does.
    */
   placeInlineObject(definition: EntityDefinition, tile: Tile): PlaceObjectCommand | null {
     const engine = this._engine?.excalibur
-    const step = engine?.placeInlineObjectAt(definition, null, tile.x, tile.y) ? engine.nextStep('undo') : null
+    const layerId = layerToLayOn(this._layers, this._activeLayerId)
+    if (layerId === null) return null
+    const step = engine?.placeInlineObjectAt(definition, layerId, tile.x, tile.y) ? engine.nextStep('undo') : null
     return step instanceof PlaceObjectCommand ? step : null
   }
 
@@ -1652,7 +1716,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   async refreshTilesets(project: LoadedProject, sceneId: string): Promise<void> {
     const mapData = project.resource.maps.get(sceneId)?.mapData
     if (!mapData) return
-    if (this._hand.sheetId && !project.resource.spriteSets.has(this._hand.sheetId)) this._disarmPaintingTool()
+    this.dropWhatIsGone(project, sceneId)
     const loaded = await this._populateTilesets(project, mapData)
     if (!loaded) return
     this._refreshStarterShelf(project, mapData)
@@ -1732,6 +1796,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       createFlag: (name, kind, scope) => this.flagCreator?.(name, kind, scope) ?? null,
       createItem: (name, look) => this.itemCreator?.(name, look) ?? null,
       createRoutine: (name) => this.routineCreator?.(name) ?? null,
+      offerUndo: (words, offer) => this.offerUndo?.(words, offer),
       askOnMap: (ask) => {
         const placementId = this._selectedPlacementId()
         const mapId = this._mapData?.id

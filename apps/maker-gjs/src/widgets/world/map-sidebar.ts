@@ -30,6 +30,7 @@ import {
 import { gettext as _ } from 'gettext'
 
 import { type KeptRow, KeptRows } from '../game/kept-rows.ts'
+import { DeletedRow } from '../deleted-row.ts'
 import Template from './map-sidebar.blp'
 import {
   type MapDoorModel,
@@ -111,7 +112,7 @@ export class MapSidebar extends Adw.Bin {
   private _soundOptions: MapSoundOptions | null = null
   declare _doors_group: Adw.PreferencesGroup
   declare _open_row: Adw.ButtonRow
-  declare _deleted_row: Adw.ActionRow
+  declare _deleted_row: DeletedRow
 
   private signals = new SignalScope()
   private _scenes: readonly SampleScene[] = []
@@ -205,9 +206,9 @@ export class MapSidebar extends Adw.Bin {
     this._rebuild()
   }
 
-  /** Whether there are maps to bring back; else nothing speaks of them. */
-  setHasDeleted(hasDeleted: boolean): void {
-    this._deleted_row.set_visible(hasDeleted)
+  /** Where something can be brought back; else nothing speaks of it. */
+  showDeleted(pages: ReadonlySet<string>): void {
+    this._deleted_row.showFor(pages)
   }
 
   /** Things are a Full-view fact, so the row captions change with the tier. */
@@ -450,4 +451,5 @@ export class MapSidebar extends Adw.Bin {
   }
 }
 
+GObject.type_ensure(DeletedRow.$gtype)
 GObject.type_ensure(MapSidebar.$gtype)

@@ -31,6 +31,7 @@ import { SequenceStrip } from './sequence-strip.ts'
 
 import Template from './add-animation-dialog.blp'
 import { calmNumberRow } from '../common/number-row.ts'
+import { millisecondsOf, secondsDigits, secondsOf } from '../common/seconds.ts'
 
 GObject.type_ensure(TilePalette.$gtype)
 GObject.type_ensure(OnionSkinPreview.$gtype)
@@ -178,7 +179,14 @@ export class AddAnimationDialog extends Adw.Dialog {
   constructor() {
     super()
     calmNumberRow(this._duration_row)
-    this._duration_adjustment.configure(MIN_FRAME_MS, MIN_FRAME_MS, MAX_FRAME_MS, 10, 100, 0)
+    this._duration_adjustment.configure(
+      secondsOf(MIN_FRAME_MS),
+      secondsOf(MIN_FRAME_MS),
+      secondsOf(MAX_FRAME_MS),
+      0.01,
+      0.1,
+      0,
+    )
     this._addUndoKey()
     discardWhenClosed(this)
   }
@@ -301,7 +309,7 @@ export class AddAnimationDialog extends Adw.Dialog {
       if (speed) this._edit(() => this._draft.setSpeed(speed))
     })
     this._signals.connect(this._duration_adjustment, 'value-changed', () => {
-      this._edit(() => this._draft.setDuration(this._draft.selected, Math.round(this._duration_adjustment.value)))
+      this._edit(() => this._draft.setDuration(this._draft.selected, millisecondsOf(this._duration_adjustment.value)))
     })
     this._signals.connect(this._same_time_row, 'activated', () => {
       const time = this._draft.selectedFrame?.duration
@@ -419,7 +427,9 @@ export class AddAnimationDialog extends Adw.Dialog {
     this._play_button.set_sensitive(frames.length > 1)
     this._speed_group.set_active_name(this._draft.speed)
     this._duration_row.set_sensitive(selectedFrame !== null)
-    this._duration_adjustment.set_value(selectedFrame?.duration ?? MIN_FRAME_MS)
+    const time = selectedFrame?.duration ?? MIN_FRAME_MS
+    this._duration_row.set_digits(secondsDigits(time))
+    this._duration_adjustment.set_value(secondsOf(time))
     this._same_time_row.set_sensitive(new Set(durations).size > 1)
     this._syncing = false
     this._showSelected()

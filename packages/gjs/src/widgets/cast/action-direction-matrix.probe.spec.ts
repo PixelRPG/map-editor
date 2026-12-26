@@ -20,15 +20,19 @@ export default async () => {
     await it('counts pictures, and says in the full view how long they take', async () => {
       const words = (fullView: boolean) => probe.matrixWords(fullView).filter((word) => /\d/.test(word))
       expect([...new Set(words(false))]).toStrictEqual(['7 pictures are missing', '2 pictures'])
-      expect([...new Set(words(true).map((word) => word.replace('\n', ' · ')))]).toStrictEqual([
+      expect([...new Set(words(true).map((word) => word.replace('\n', ' · ').replace(',', '.')))]).toStrictEqual([
         '7 pictures are missing',
-        '2 pictures · 400 milliseconds',
+        '2 pictures · 0.4 seconds',
       ])
     })
 
     // It went to the first row, and the page jumped there.
     await it('keeps the focus where it was when the pictures change', async () => {
       expect(probe.focusOverAnEdit()).toStrictEqual([true, true])
+    })
+
+    await it('takes the layout that fits, and then lets the screen rest', async () => {
+      expect(probe.layoutsByWidth()).toStrictEqual(['grid', 'list', 'grid'])
     })
 
     await it('offers one tap for the side nobody drew', async () => {

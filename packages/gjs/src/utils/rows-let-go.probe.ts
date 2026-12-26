@@ -175,3 +175,58 @@ export function abilitiesThatStay(): Promise<string[]> {
     return drawn
   })
 }
+
+const ability = (type: string, data: object = {}) => ({
+  ...defaultComponentData(BUILT_IN_COMPONENT_SPECS[type]),
+  ...data,
+})
+
+const words = (id: string, text: string) => ({ id, type: 'show-text', text })
+
+const MET = { type: 'flag-is', flag: 'met', equals: true }
+
+/** Things with groups of rows that are no editor of one ability. */
+const THINGS: Record<string, object> = {
+  'has states': {
+    components: [ability('visual')],
+    states: [
+      { id: 'open', when: MET, components: [] },
+      { id: 'broken', components: [] },
+    ],
+  },
+  'is there when': { components: [ability('presence', { when: MET })] },
+  talks: {
+    components: [
+      ability('trigger'),
+      ability('actions', {
+        actions: [
+          // biome-ignore lint/suspicious/noThenProperty: the authored JSON key of an `if` block.
+          { id: 'if', type: 'if', condition: MET, then: [words('one', 'Hello')], otherwise: [words('two', 'Hi')] },
+        ],
+      }),
+    ],
+  },
+  'is a door': { components: [ability('teleport'), ability('trigger')] },
+}
+
+/** The groups of a thing that stay after another thing was shown. */
+export async function groupsThatStay(): Promise<string[]> {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry(BUILT_IN_COMPONENT_SPECS)
+  editor.setRefOptions({ ...OPTIONS, askForLock: () => {} })
+  const refs = new Map<string, WeakRef<object>>()
+  for (const [name, thing] of Object.entries(THINGS)) {
+    for (const isFirst of [true, false]) {
+      editor.setEntity({ id: name, name, ...thing } as Parameters<typeof editor.setEntity>[0])
+      const drawn = (editor as unknown as { _rendered: Gtk.Widget[] })._rendered
+      if (isFirst)
+        for (const group of drawn)
+          refs.set(`${name}: ${group.constructor.name} ${drawn.indexOf(group)}`, new WeakRef(group))
+      // It has none of these groups.
+      editor.setEntity({ id: 'start', name: 'Start', components: [ability('spawn-point')] })
+      await turn(1)
+    }
+  }
+  return stillAlive(refs)
+}

@@ -1,5 +1,6 @@
 import type { RoutineDefinition, RoutineUsage } from '@pixelrpg/engine'
 
+import type { DeletedParts } from './deleted-parts.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /** What a successful routine edit hands back: the entry it replaced, i.e. the undo step. */
@@ -21,6 +22,7 @@ export interface RoutineStore {
   routines(): readonly RoutineDefinition[]
   upsertRoutine(routine: RoutineDefinition): RoutineEditResult | null
   removeRoutine(routineId: string): RoutineRemoveResult
+  readonly deleted: Pick<DeletedParts, 'keep' | 'drop'>
 }
 
 /** The window's side of removing a routine: a toast with Undo, or a refusal. */
@@ -51,8 +53,11 @@ export function removeRoutineWithUndo(
   const result = store.removeRoutine(routineId)
   if (result.removed) {
     const previous = result.previous
+    store.deleted.keep({ kind: 'routine', routine: previous })
     host.reportRoutineRemoved(previous.name, {
-      undo: () => void store.upsertRoutine(previous),
+      undo: () => {
+        if (store.upsertRoutine(previous)) store.deleted.drop('routine', routineId)
+      },
       left: () => store.routines().some((routine) => routine.id === routineId),
     })
   } else if ('reason' in result && result.reason === 'in-use') {

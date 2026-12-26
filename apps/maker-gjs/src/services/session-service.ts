@@ -105,6 +105,8 @@ export interface SessionEvents {
   'state-changed': SessionState
   'service-discovered': DiscoveredService
   'service-gone': string
+  /** A game nearby came, changed or went, also one that only its code finds. */
+  'nearby-changed': undefined
   /**
    * Guest only: the host's game is on disk and has to be opened. Answer with
    * {@link SessionService.copyOpened} once it is, or leave when it does not open.
@@ -255,6 +257,12 @@ export class SessionService {
       }
       for (const look of [...this.lookingFor]) look()
     }
+    this.emit('nearby-changed', undefined)
+  }
+
+  /** Whether a game nearby answers to this code, as far as is known without asking. */
+  isNearby(code: string): boolean {
+    return findRoom(this.discoveredByRoom, code) !== null
   }
 
   /** A game that is over: out of the list, and its code leads nowhere. */
@@ -294,7 +302,7 @@ export class SessionService {
   // ────────────────────────────────────────────────────────────
 
   /**
-   * Generate a fresh room id, publish via Avahi, start the LAN
+   * Publish the room `code`, or a fresh one, via Avahi and start the LAN
    * signalling server. Resolves once the server is bound; the joiner
    * may arrive at any later point — handled by the
    * `onPeerConnected` callback.
@@ -306,11 +314,12 @@ export class SessionService {
     gameName: () => string
     hostDisplayName: string
     publishLocally?: boolean
+    code?: string
   }): Promise<string> {
     if (blocksHosting(this.state.kind)) {
       throw new Error(`SessionService: cannot start hosting from state "${this.state.kind}"`)
     }
-    const roomId = generateRoomId()
+    const roomId = opts.code ?? generateRoomId()
     const handle = await this.backend.startHosting({
       roomId,
       gameName: opts.gameName,

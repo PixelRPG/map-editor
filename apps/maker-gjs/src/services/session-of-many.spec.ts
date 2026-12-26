@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from '@gjsify/unit'
 import {
+  AddLayerCommand,
   ASSISTANT_PEER_ID,
   CHANNEL_AWARENESS,
   CHANNEL_OP,
@@ -10,6 +11,7 @@ import {
   type ObjectPlacement,
   type Operation,
   PaintCellsCommand,
+  PlaceObjectCommand,
   RemoveObjectCommand,
   RenameLayerCommand,
   ResizeMapCommand,
@@ -726,6 +728,63 @@ export default async () => {
         ['Eva', 'Tom'],
       ])
       expect(eva.session?.peerName).toBe(null)
+      await rig.close()
+    })
+
+    /** Mia makes something with `make`, Tom works on it with `work` and takes that back, Mia takes hers back; then Eva joins. */
+    async function takenBeforeEvaJoins(make: (mia: Side) => void, work: (tom: Side) => void): Promise<Rig> {
+      const rig = await twoGames({ friends: 2 })
+      const [tom, eva] = rig.guests
+      await rig.host.openMap('room')
+      await rig.join(tom)
+      await tom.openMap('room')
+      make(rig.host)
+      await settle()
+      work(tom)
+      await settle()
+      tom.engine?.undo()
+      await settle()
+      rig.host.engine?.undo()
+      await settle()
+      await rig.join(eva)
+      return rig
+    }
+
+    for (const isOpen of [true, false]) {
+      const where = isOpen ? 'the map in front of them' : 'another page open'
+
+      await it(`gives somebody new with ${where} the thing that comes back`, async () => {
+        const chest: ObjectPlacement = { id: 'chest', defId: 'sign', layerId: 'ground', tileX: 1, tileY: 1 }
+        const rig = await takenBeforeEvaJoins(
+          (mia) => mia.engine?.executeCommand(new PlaceObjectCommand({ placement: chest })),
+          (tom) => tom.change('room', 'chest', (now) => ({ ...now, tileX: 3 })),
+        )
+        const [tom, eva] = rig.guests
+        if (isOpen) await eva.openMap('room')
+        tom.engine?.redo()
+        await settle()
+        const placed = (side: Side) => side.map('room').objectPlacements?.find(({ id }) => id === 'chest')?.tileX
+        expect(everybody(rig).map(placed)).toStrictEqual(always(3, 3))
+        await rig.close()
+      })
+    }
+
+    await it('gives somebody new the layer that comes back with a thing on it', async () => {
+      const layer = { id: 'roof', name: 'Roof', visible: true }
+      const chest: ObjectPlacement = { id: 'chest', defId: 'sign', layerId: 'roof', tileX: 1, tileY: 1 }
+      const rig = await takenBeforeEvaJoins(
+        (mia) => mia.engine?.executeCommand(new AddLayerCommand({ layer, index: 0 })),
+        (tom) => tom.engine?.executeCommand(new PlaceObjectCommand({ placement: chest })),
+      )
+      const [tom, eva] = rig.guests
+      await eva.openMap('room')
+      const layers = (side: Side) => side.map('room').layers.map(({ id }) => id)
+      expect(everybody(rig).map(layers)).toStrictEqual(always(['ground'], 3))
+      tom.engine?.redo()
+      await settle()
+      expect(everybody(rig).map(layers)).toStrictEqual(always(['roof', 'ground'], 3))
+      const placed = (side: Side) => side.map('room').objectPlacements?.some(({ id }) => id === 'chest')
+      expect(everybody(rig).map(placed)).toStrictEqual(always(true, 3))
       await rig.close()
     })
 

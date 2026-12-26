@@ -1,6 +1,7 @@
 import { gettext as _ } from 'gettext'
 
 import type { SessionEnd } from './session-service.ts'
+import type { WayBack } from './way-back.ts'
 
 /** What a person reads when a shared session is over, whoever ended it. */
 export function endSentence({ role, by, peerName }: SessionEnd): string {
@@ -32,6 +33,22 @@ export function leftSentence({ by, peerName }: Pick<SessionEnd, 'by' | 'peerName
     slow: _('%s could not keep up and is out. The same code lets them in again.'),
   }
   return sentences[by].replace('%s', () => peerName ?? _('Somebody'))
+}
+
+/** What a guest reads who is out of the game, once the friend is there again. */
+export function sharedAgainSentence({ who, game }: Pick<WayBack, 'who' | 'game'>): string {
+  const parts = [who ?? _('Somebody'), game]
+  // Translators: a friend, and the name of the game both built.
+  return _('%s is sharing “%s” again.').replace(/%s/g, () => parts.shift() ?? '')
+}
+
+/** What a guest reads who found nobody on the way back. */
+export function notSharedNow({ who }: Pick<WayBack, 'who'>): string {
+  // Translators: %s is a friend whose game somebody wants to get back into.
+  return _('%s is not sharing this game right now. Are you in the same Wi-Fi?').replace(
+    '%s',
+    () => who ?? _('Somebody'),
+  )
 }
 
 /** What a guest reads once the copy is open. `own`: the name of the version they made alone before. */

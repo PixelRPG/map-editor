@@ -91,12 +91,12 @@ template $PixelRpgCastInspector : Adw.Bin {
 
       Adw.SpinRow duration_row {
         title: _("Time for each picture");
-        subtitle: _("Milliseconds");
+        subtitle: _("Seconds");
         adjustment: Gtk.Adjustment {
-          lower: 30;
-          upper: 2000;
-          step-increment: 10;
-          value: 200;
+          lower: 0.03;
+          upper: 2;
+          step-increment: 0.01;
+          value: 0.2;
         };
       }
     }

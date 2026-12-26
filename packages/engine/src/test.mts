@@ -211,6 +211,7 @@ import applyOperationSuite from './sync/apply-operation.spec.js'
 import mapDigestSuite from './sync/map-digest.spec.js'
 import engineSettledSuite from './engine/engine-settled.spec.js'
 import projectOperationsSuite from './sync/project-operations.spec.js'
+import receivedTakenSuite from './sync/received-taken.spec.js'
 import projectSnapshotSuite from './sync/project-snapshot.spec.js'
 import sessionControllerSuite from './sync/session-controller.spec.js'
 import sessionProtocolSuite from './sync/session-protocol.spec.js'
@@ -606,6 +607,7 @@ const PARTS = {
     chunkingSuite,
     peerSessionSuite,
     projectSnapshotSuite,
+    receivedTakenSuite,
     sessionControllerSuite,
     askStateSuite,
     speakingFiguresSuite,

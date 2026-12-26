@@ -66,7 +66,7 @@ function rig({
     },
     joinNewestStep: (id, joined) => say(`join ${id} ${joined === removed ? 'old' : joined === command}`),
     reportMade: (id, isSet) => say(`made ${id} ${isSet}`),
-    reportDoorBackFailed: () => say('no door back'),
+    reportDoorBackFailed: (hasRoom) => say(hasRoom ? 'no layer for a door back' : 'no door back'),
   })
   const asker: ArrivalAsker = {
     mapId,
@@ -191,11 +191,11 @@ export default async () => {
     await it('joins nothing without a door back, wanted or not', async () => {
       const none = rig({ addDoorBack: false })
       none.tap()
-      expect(none.log.some((line) => /join|place|no door/.test(line))).toBe(false)
+      expect(none.log.some((line) => /join|place|no door|no layer/.test(line))).toBe(false)
       const full = rig({ room: false })
       full.tap()
       expect(full.log.some((line) => line.includes('join'))).toBe(false)
-      expect(full.log.at(-1)).toBe('village: no door back')
+      expect(full.log.at(-1)).toBe('village: no layer for a door back')
     })
 
     await it('places no door back where one map has no room for it, and says so', async () => {

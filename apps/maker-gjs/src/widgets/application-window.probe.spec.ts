@@ -123,6 +123,10 @@ export default async () => {
       expect(['Forest ambience', 'Waldgeräusche']).toContain(await probe.musicOnSecondOpening())
     })
 
+    await it('takes the message that something did not open away with its game', async () => {
+      expect(await probe.noticesOfGames()).toStrictEqual([1, 0, 1, 0])
+    })
+
     await it('hides or shows the side panel of the page one is on with F9', async () => {
       const [map, mapAfter, world, worldAfter] = probe.sidePanelKey()
       expect([mapAfter[0] !== map[0], mapAfter[1] === map[1]]).toStrictEqual([true, true])
@@ -267,6 +271,24 @@ export default async () => {
       expect(await probe.sheetDeletedByFriend('fill', 'plum')).toStrictEqual({ tool: 'select', said })
       expect(await probe.sheetDeletedByFriend('eraser', 'plum')).toStrictEqual({ tool: 'eraser', said })
       expect(await probe.sheetDeletedByFriend('pencil', 'corn')).toStrictEqual({ tool: 'pencil', said: [] })
+    })
+
+    await it('shows on the map too that the friend whose game it is is not there', async () => {
+      const words = 'Not connected to Mia'
+      expect(probe.friendMissing()).toStrictEqual({
+        out: { line: words, chipOnMap: words, discs: 1 },
+        back: { line: null, chipOnMap: 'Invite someone to this project', discs: 0 },
+      })
+    })
+
+    await it('empties the hand when its sheet leaves the map or its ground the sheet, and says which friend did it', async () => {
+      const both = { before: 'pencil', after: 'select' }
+      expect(await probe.takenFromHand('sheet', 'Mia')).toStrictEqual({
+        ...both,
+        said: ['Mia took the tiles “Landscape” off this map.'],
+      })
+      expect(await probe.takenFromHand('terrain', 'Mia')).toStrictEqual({ ...both, said: ['Mia removed “Path”.'] })
+      expect(await probe.takenFromHand('sheet', null)).toStrictEqual({ ...both, said: [] })
     })
 
     await it('keeps a piece of the map in hand on another map, and in the strip after that', async () => {

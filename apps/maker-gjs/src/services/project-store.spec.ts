@@ -74,7 +74,7 @@ import { LOOK_TINTS, lookChoices, withPicture, withSkin, withTint } from './look
 import { applyAnimationEdit, removeAnimation } from './cast-controller-animations.ts'
 import { removeSoundWithUndo } from './sound-bank-edit.ts'
 import type { SpriteSetImportResult } from '@pixelrpg/gjs'
-import type { LoadedProject } from './project-loader.ts'
+import { buildAtlasScenes, type LoadedProject } from './project-loader.ts'
 import { chooseMapMood, turnMoodsOn } from './mood-edit.ts'
 import type { ProjectStoreNotice } from './project-store-events.ts'
 import { MAP_SIZE_PRESETS } from './project-store-maps.ts'
@@ -95,7 +95,7 @@ import {
   taskTitle,
 } from './tasks-edit.ts'
 import type { TileChange } from './tile-change.ts'
-import { type DeletedMap, DeletedMaps, type DeletedMapsDisk } from './deleted-maps.ts'
+import { type DeletedPart, DeletedParts, type DeletedPartsDisk, partId } from './deleted-parts.ts'
 import type { UndoOffer } from './undo-toasts.ts'
 
 /**
@@ -2233,6 +2233,28 @@ export default async () => {
       expect(added).toStrictEqual(['forest'])
     })
 
+    await it('a new map and a copy lie where the World page says, also with room on the left', async () => {
+      if (!hasGLibPaths) return
+      const wide = makeMapData('map-1', 'First', { origin: { x: -8, y: 0 } })
+      const { store } = makeStore(makeProjectData(), 'ok', [wide])
+      const asked: string[] = []
+      store.placeForNewMap = ({ name }) => {
+        asked.push(name)
+        return { x: 300, y: 200 }
+      }
+      store.createMap('Forest', MAP_SIZE_PRESETS.small)
+      store.duplicateMap('map-1', 'Copy')
+      expect(asked).toStrictEqual(['Forest', 'Copy'])
+      const cards = buildAtlasScenes(store.mapDatas().slice(1)).map(({ x, y }) => ({ x, y }))
+      expect(cards).toStrictEqual([
+        { x: 300, y: 200 },
+        { x: 300, y: 200 },
+      ])
+      store.placeForNewMap = () => null
+      store.createMap('Cave', MAP_SIZE_PRESETS.small)
+      expect(buildAtlasScenes(store.mapDatas()).at(-1)?.x).toBe(380)
+    })
+
     await it('addMap gives a second map of one name a number', async () => {
       if (!hasGLibPaths) return
       const { store, data } = makeStore(makeProjectData(), 'ok', [makeMapData('map-1', 'Inside the house')])
@@ -2435,16 +2457,16 @@ export default async () => {
       if (!hasGLibPaths) return
       /** The files the app keeps, as they lie there between two starts. */
       const makeDisk = () => {
-        const files = new Map<string, DeletedMap>()
-        const disk: DeletedMapsDisk = {
-          read: () => [...files.values()].map((map) => structuredClone(map)),
-          write: (_path, map) => void files.set(map.reference.id, map),
-          remove: (_path, id) => void files.delete(id),
+        const files = new Map<string, DeletedPart>()
+        const disk: DeletedPartsDisk = {
+          read: () => [...files.values()].map((part) => structuredClone(part)),
+          write: (_path, part) => void files.set(partId(part), part),
+          remove: (_path, _kind, id) => void files.delete(id),
         }
         return { files, disk }
       }
       /** Two maps with doors to each other, a thing of the Library and tiles of a sheet on the second. */
-      const makeWorld = (disk: DeletedMapsDisk) => {
+      const makeWorld = (disk: DeletedPartsDisk) => {
         const sheet = { id: 'tiles', path: './spritesets/tiles.json', type: 'spriteset', firstGid: 1 }
         const data = {
           ...twoMapProject(),
@@ -2464,7 +2486,7 @@ export default async () => {
           } as Partial<MapData>),
         ]
         const open = () => {
-          const store = new ProjectStore(makeIo(), new DeletedMaps(disk))
+          const store = new ProjectStore(makeIo(), new DeletedParts(disk))
           const there = maps.filter(({ id }) => data.maps?.some((map) => map.id === id))
           store.setProject(makeProject(data, there))
           return store

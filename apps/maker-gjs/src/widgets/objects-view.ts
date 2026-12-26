@@ -31,6 +31,7 @@ import {
   presentNewThingDialog,
 } from './objects/new-thing-dialog.ts'
 import { presentOwnPicture } from './tiles/tiles-dialogs.ts'
+import { DeletedRow } from './deleted-row.ts'
 import type { ObjectDetailActions, ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { buildObjectRow } from './objects/object-gallery.ts'
 import { ThingsSearch } from './objects/things-search.ts'
@@ -78,6 +79,7 @@ export interface ObjectsViewSignals extends Adw.Bin.SignalSignatures {
 export class ObjectsView extends Adw.Bin {
   declare _list_stack: Gtk.Stack
   declare _objects_groups: Gtk.Box
+  declare _deleted_row: DeletedRow
   declare _nothing_found: Gtk.Label
   declare _search_place: Adw.Clamp
 
@@ -116,7 +118,7 @@ export class ObjectsView extends Adw.Bin {
       {
         GTypeName: 'ObjectsView',
         Template,
-        InternalChildren: ['list_stack', 'nothing_found', 'objects_groups', 'search_place'],
+        InternalChildren: ['list_stack', 'deleted_row', 'nothing_found', 'objects_groups', 'search_place'],
         Properties: {
           'full-view': GObject.ParamSpec.boolean(
             'full-view',
@@ -196,6 +198,11 @@ export class ObjectsView extends Adw.Bin {
     this._page = new UntilShown(detail)
     detail.bindActions(this._detailActions())
     this._refreshDetail()
+  }
+
+  /** `pages`: where something can be brought back. */
+  showDeleted(pages: ReadonlySet<string>): void {
+    this._deleted_row.showFor(pages)
   }
 
   /** What the detail pane may ask for on behalf of the open thing. */
@@ -550,3 +557,5 @@ export class ObjectsView extends Adw.Bin {
     )
   }
 }
+
+GObject.type_ensure(DeletedRow.$gtype)

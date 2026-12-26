@@ -170,11 +170,10 @@ export function installEditingActions(
   deletePlacement.connect('activate', () => ctx.deletePlacement())
   addAction(group, deletePlacement)
 
-  // "Goes to…" — the fifth placement verb, and the only one that is not
-  // in the phone selection bar: the bar's five slots are full at 360 px
-  // and the Selected page carries the same thing as a row ("Goes to"),
-  // which is where § 6.2 puts it in the first place. Stateless like the
-  // other four. The context menu offers it only on a door, but the
+  // "Goes to…" — the fifth placement verb. The Selected page carries the
+  // same thing as a row ("Goes to"), which is where § 6.2 puts it in the
+  // first place. Stateless like the other four. The context menu and the
+  // phone selection bar offer it only on a door, but the
   // action stays registered either way — an action that comes and goes
   // cannot be reached by a keyboard shortcut or by the Control plane.
   const doorTarget = new Gio.SimpleAction({ name: 'door-target' })

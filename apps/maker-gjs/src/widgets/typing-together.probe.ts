@@ -25,7 +25,7 @@ import type {
   ObjectPlacement,
 } from '@pixelrpg/engine'
 import { open as playedProject } from '@pixelrpg/engine/played-project'
-import { Engine, LayerRow, MapPreview } from '@pixelrpg/gjs'
+import { Engine, LayerRow, MapPreview, UndoOsd } from '@pixelrpg/gjs'
 
 import { CoachMarksService } from '../services/coach-marks.service.ts'
 import { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -155,6 +155,7 @@ interface Internals {
   _engineCtl: { createEngine(): Engine; engine: object; phase: string }
   _toasts: { _liveToasts: Set<Adw.Toast>; sayGone(name: string, words: string, byPeer: boolean): void }
   _router: { setView(view: string): void; currentView: string }
+  _winActions: Gio.SimpleActionGroup
   _collabPresenceCtl: { onParticipantActivated(peerId: string): boolean }
   _scenes: { open(mapId: string, ready: () => void): void }
   _game_view: { _routineRows: { widget(id: string): Gtk.ListBoxRow | null } }
@@ -304,6 +305,13 @@ export async function together() {
     friendsId: () => host.session?.awareness.getPeers()[0]?.peerId ?? '',
     follow: (peerId: string) => internals._collabPresenceCtl.onParticipantActivated(peerId),
     view: () => internals._router.currentView,
+    /** What stands at the bottom after an undo or redo. */
+    undoSays: () => {
+      const osd = [...within(window)].find((one) => one instanceof UndoOsd)
+      return (osd && ([...within(osd)].find((one) => one instanceof Gtk.Label) as Gtk.Label | undefined))?.label
+    },
+    /** The tool in the hand. */
+    tool: () => internals._winActions.lookup_action('set-tool')?.get_state()?.get_string()[0],
     myEngine: () => host.engine as CoreEngine,
     friendsEngine: () => guest.engine as CoreEngine,
     /** The rows with this title or this second line, on the page on top. */

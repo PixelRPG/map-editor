@@ -26,7 +26,7 @@ export class WhenRow extends Adw.ActionRow {
     private readonly _about: string,
     condition: Condition | undefined,
     refOptions: ComponentRefOptions,
-    private readonly _onChange: (condition: Condition) => void,
+    private _onChange: (condition: Condition) => void,
   ) {
     super({ titleLines: 0, useMarkup: false })
     this._condition = condition
@@ -36,6 +36,10 @@ export class WhenRow extends Adw.ActionRow {
       this.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))
       signalsOf(this).connect(this, 'activated', () => this.ask())
     }
+    // It reaches the card this row is in, which would then stay for ever, see `signalsOf`.
+    signalsOf(this).onEnd(() => {
+      this._onChange = () => {}
+    })
     this._refreshSentence()
   }
 

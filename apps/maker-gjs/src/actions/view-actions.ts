@@ -59,6 +59,8 @@ export interface ViewActionsContext {
   /** Open an item's form on Game › Items. */
   editItem(itemId: string): void
   editTask(taskId: string): void
+  /** Show what was deleted on `page`, to bring it back. */
+  presentDeleted(page: string): void
 }
 
 /**
@@ -188,6 +190,10 @@ export function installViewActions(
   const editTask = Gio.SimpleAction.new('edit-task', GLib.VariantType.new('s'))
   editTask.connect('activate', (_a, parameter) => ctx.editTask(parameter?.get_string()[0] ?? ''))
   addAction(group, editTask)
+
+  const deleted = Gio.SimpleAction.new('deleted', GLib.VariantType.new('s'))
+  deleted.connect('activate', (_a, parameter) => ctx.presentDeleted(parameter?.get_string()[0] ?? ''))
+  addAction(group, deleted)
 
   const dismissToasts = new Gio.SimpleAction({ name: 'dismiss-toasts' })
   dismissToasts.connect('activate', () => ctx.dismissToasts())

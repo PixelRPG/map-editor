@@ -31,64 +31,79 @@ template $ObjectsView : Adw.Bin {
         margin-start: 12;
         margin-end: 12;
 
-        child: Gtk.Stack list_stack {
-          hhomogeneous: false;
+        child: Gtk.Box {
+          orientation: vertical;
+          spacing: 18;
 
-          Gtk.StackPage {
-            name: "empty";
+          Gtk.Stack list_stack {
+            hhomogeneous: false;
 
-            // A slim hint only. The rich onboarding (status page,
-            // Graphics → Characters → Things diagram, template tiles)
-            // lives in `$PixelRpgObjectDetailPane`'s "none" page: this
-            // widget is the SIDEBAR of the Library's
-            // `Adw.NavigationSplitView`, which honours a sidebar child's
-            // minimum width over `max-sidebar-width` — a status page here
-            // pushed the 300 px sidebar out to 472 px.
-            // The button drills the collapsed split into that page, so
-            // the tiles stay reachable on a phone where the gallery is
-            // the only visible half.
-            child: Gtk.Box {
-              orientation: vertical;
-              spacing: 12;
-              valign: center;
+            Gtk.StackPage {
+              name: "empty";
 
-              Gtk.Label {
-                label: _("No things yet.");
-                wrap: true;
-                justify: center;
-                styles ["dim-label"]
-              }
+              // A slim hint only. The rich onboarding (status page,
+              // Graphics → Characters → Things diagram, template tiles)
+              // lives in `$PixelRpgObjectDetailPane`'s "none" page: this
+              // widget is the SIDEBAR of the Library's
+              // `Adw.NavigationSplitView`, which honours a sidebar child's
+              // minimum width over `max-sidebar-width` — a status page here
+              // pushed the 300 px sidebar out to 472 px.
+              // The button drills the collapsed split into that page, so
+              // the tiles stay reachable on a phone where the gallery is
+              // the only visible half.
+              child: Gtk.Box {
+                orientation: vertical;
+                spacing: 12;
+                valign: center;
 
-              Gtk.Button {
-                label: _("Start from a template");
-                halign: center;
-                clicked => $_onEmptyStartClicked();
-                styles ["pill", "suggested-action"]
-              }
-            };
+                Gtk.Label {
+                  label: _("No things yet.");
+                  wrap: true;
+                  justify: center;
+                  styles ["dim-label"]
+                }
+
+                Gtk.Button {
+                  label: _("Start from a template");
+                  halign: center;
+                  clicked => $_onEmptyStartClicked();
+                  styles ["pill", "suggested-action"]
+                }
+              };
+            }
+
+            Gtk.StackPage {
+              name: "list";
+
+              // One Adw.PreferencesGroup per category, built in
+              // objects-view.ts from `groupThingsByCategory`.
+              child: Gtk.Box {
+                orientation: vertical;
+                valign: start;
+
+                Gtk.Label nothing_found {
+                  label: _("Nothing found");
+                  visible: false;
+                  margin-top: 12;
+                  styles ["dim-label"]
+                }
+
+                Gtk.Box objects_groups {
+                  orientation: vertical;
+                  spacing: 18;
+                }
+              };
+            }
           }
 
-          Gtk.StackPage {
-            name: "list";
+          Gtk.ListBox {
+            visible: bind deleted_row.visible;
+            selection-mode: none;
+            styles ["boxed-list"]
 
-            // One Adw.PreferencesGroup per category, built in
-            // objects-view.ts from `groupThingsByCategory`.
-            child: Gtk.Box {
-              orientation: vertical;
-              valign: start;
-
-              Gtk.Label nothing_found {
-                label: _("Nothing found");
-                visible: false;
-                margin-top: 12;
-                styles ["dim-label"]
-              }
-
-              Gtk.Box objects_groups {
-                orientation: vertical;
-                spacing: 18;
-              }
-            };
+            $PixelRpgDeletedRow deleted_row {
+              page: "things";
+            }
           }
         };
       };

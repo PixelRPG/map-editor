@@ -13,7 +13,7 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { nameList } from '../name-list.ts'
-import { KEPT_DAYS } from '../../services/deleted-maps.ts'
+import { KEPT_DAYS } from '../../services/deleted-parts.ts'
 import type { EntityUses } from '../../services/entity-deletion.ts'
 import {
   MAP_SIZE_PRESETS,
@@ -397,6 +397,8 @@ export function confirmUsedThingDelete(
     ...(maps.length > 0 ? [gone] : []),
     ...(needers.length > 0 ? [needed] : []),
     ...(askers.length > 0 ? [asked] : []),
+    // Translators: %d is a number of days, always more than one.
+    _('It can be brought back for %d days.').replace('%d', String(KEPT_DAYS)),
   ].join('\n')
   void confirmDestructive(parent, { heading, body }).then((confirmed) => {
     if (confirmed) onConfirmed()

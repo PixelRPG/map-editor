@@ -1,0 +1,163 @@
+import type {
+  EntityDefinition,
+  FlagData,
+  ItemDefinition,
+  MapData,
+  MapReference,
+  RoutineDefinition,
+  TaskData,
+} from '@pixelrpg/engine'
+
+import type { PlacedThing } from './placed-things.ts'
+
+/** How long something deleted can be brought back. */
+export const KEPT_DAYS = 30
+
+export const DAY_MS = 24 * 60 * 60 * 1000
+
+interface Deleted {
+  readonly deletedAt: number
+}
+
+/** A deleted map with all that is needed to bring it back. */
+export interface DeletedMap extends Deleted {
+  readonly kind: 'map'
+  readonly reference: MapReference
+  readonly mapData: MapData
+  /** The maps that came after it in the list. */
+  readonly followedBy: readonly string[]
+  /** Whether something on another map led to it. */
+  readonly wasLedTo: boolean
+}
+
+/** Where a thing stood, and what that map was called: the map can be gone by the time it matters. */
+export interface KeptPlace extends PlacedThing {
+  readonly mapName: string
+}
+
+/** A person or a thing of the Library, with its places on maps. */
+export interface DeletedEntity extends Deleted {
+  readonly kind: 'entity'
+  readonly entity: EntityDefinition
+  readonly wasPlayer: boolean
+  readonly places: readonly KeptPlace[]
+}
+
+export interface DeletedItem extends Deleted {
+  readonly kind: 'item'
+  readonly item: ItemDefinition
+}
+
+export interface DeletedRoutine extends Deleted {
+  readonly kind: 'routine'
+  readonly routine: RoutineDefinition
+}
+
+export interface DeletedTask extends Deleted {
+  readonly kind: 'task'
+  readonly task: TaskData
+  /** Its own flag, when that went with it. */
+  readonly flag?: FlagData
+  /** The tasks that came before it in the list. */
+  readonly after: readonly string[]
+}
+
+export interface DeletedFlag extends Deleted {
+  readonly kind: 'flag'
+  readonly flag: FlagData
+}
+
+/** A part of a game that somebody deleted. */
+export type DeletedPart = DeletedMap | DeletedEntity | DeletedItem | DeletedRoutine | DeletedTask | DeletedFlag
+
+export type PartKind = DeletedPart['kind']
+
+/** The deleted part of one kind. */
+export type PartOf<K extends PartKind> = Extract<DeletedPart, { kind: K }>
+
+/** What {@link DeletedParts.keep} is given; it knows the time itself. */
+export type PartToKeep = { [K in PartKind]: Omit<PartOf<K>, 'deletedAt'> }[PartKind]
+
+/** The id it had in the game, unique among the parts of its kind. */
+export function partId(part: PartToKeep): string {
+  switch (part.kind) {
+    case 'map':
+      return part.reference.id
+    case 'entity':
+      return part.entity.id
+    case 'item':
+      return part.item.id
+    case 'routine':
+      return part.routine.id
+    case 'task':
+      return part.task.id
+    case 'flag':
+      return part.flag.id
+  }
+}
+
+/** Where they are when the app is closed. */
+export interface DeletedPartsDisk {
+  /** Those of the game at `projectPath`; what is older than {@link KEPT_DAYS} is dropped, of every game. */
+  read(projectPath: string, now: number): DeletedPart[]
+  write(projectPath: string, part: DeletedPart): void
+  remove(projectPath: string, kind: PartKind, id: string): void
+}
+
+const keyOf = (kind: PartKind, id: string) => `${kind}/${id}`
+
+/**
+ * What was deleted from the open game, for {@link KEPT_DAYS} days.
+ *
+ * It is with the app and not in the folder of the game: whoever gives a game
+ * away gives what is in it, and not what they took out (`kept-games.ts`).
+ */
+export class DeletedParts {
+  private readonly parts = new Map<string, DeletedPart>()
+  private projectPath: string | null = null
+
+  /** Told when there is one more or one less. */
+  onChanged: () => void = () => {}
+
+  /** Without `disk` they last as long as the game is open. */
+  constructor(
+    private readonly disk: DeletedPartsDisk | null = null,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  open(projectPath: string | null): void {
+    this.projectPath = projectPath
+    this.parts.clear()
+    if (!projectPath) return
+    for (const part of this.disk?.read(projectPath, this.now()) ?? []) {
+      this.parts.set(keyOf(part.kind, partId(part)), part)
+    }
+  }
+
+  keep(part: PartToKeep): void {
+    // A copy: whoever still holds the old one may write in it.
+    const kept: DeletedPart = { ...(JSON.parse(JSON.stringify(part)) as typeof part), deletedAt: this.now() }
+    this.parts.set(keyOf(part.kind, partId(part)), kept)
+    if (this.projectPath) this.disk?.write(this.projectPath, kept)
+    this.onChanged()
+  }
+
+  /** It is back. */
+  drop(kind: PartKind, id: string): void {
+    if (!this.parts.delete(keyOf(kind, id))) return
+    if (this.projectPath) this.disk?.remove(this.projectPath, kind, id)
+    this.onChanged()
+  }
+
+  /** Those of one kind. The one that was deleted last comes first. */
+  list<K extends PartKind>(kind: K): PartOf<K>[] {
+    const oldest = this.now() - KEPT_DAYS * DAY_MS
+    return [...this.parts.values()]
+      .filter((part): part is PartOf<K> => part.kind === kind && part.deletedAt >= oldest)
+      .sort((one, other) => other.deletedAt - one.deletedAt)
+  }
+
+  find<K extends PartKind>(kind: K, id: string): PartOf<K> | null {
+    return this.list(kind).find((part) => partId(part) === id) ?? null
+  }
+}

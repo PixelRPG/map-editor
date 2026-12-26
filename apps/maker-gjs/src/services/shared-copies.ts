@@ -7,6 +7,7 @@ import type { ProjectSnapshot } from '@pixelrpg/engine'
 import { fileExists, readBinaryFile, writeJsonFile } from './file-io.ts'
 import { readGameFacts } from './own-game-files.ts'
 import { foldersIn } from './project-scaffold.ts'
+import type { WayBack } from './way-back.ts'
 import { deleteRecursive, sandboxRoot, sanitiseRoomId, writeSnapshotTo } from './sandbox-path.ts'
 
 /** A guest's copy of somebody's game, as the list beside the copies remembers it. */
@@ -21,6 +22,10 @@ interface CopyEntry {
   name: string
   /** What was in the files when both had the same game last. */
   digest: string
+  /** Whose game it is: the name of the host. */
+  host?: string
+  /** The person said that they want to go on without the host. */
+  alone?: true
   /** The person went on alone in it: their first, second … version of this game. */
   own?: number
 }
@@ -68,10 +73,33 @@ export class SharedCopies {
 
   /** What is in the copy at `path` now is what the host has too. */
   sameAsHost(path: string): void {
+    this.change(path, (entry) => ({ ...entry, digest: digestOf(this.at(entry.dir)) ?? '' }))
+  }
+
+  /** The copy at `path` is open and in step with the game of `host`. */
+  joined(path: string, host: string | null): void {
+    this.change(path, ({ host: before, alone: _alone, ...entry }) => {
+      const name = host ?? before
+      return name ? { ...entry, host: name } : entry
+    })
+  }
+
+  /** The person goes on in the copy at `path` without the host, and is not asked about it every time. */
+  goAlone(path: string): void {
+    this.change(path, (entry) => ({ ...entry, alone: true }))
+  }
+
+  /** How the copy at `path` leads back to the host's game; `null` for a version of the person's own. */
+  wayBack(path: string): WayBack | null {
     const entry = this.find(path)
-    if (!entry) return
-    const digest = digestOf(this.at(entry.dir)) ?? ''
-    this.write(this.read().map((e) => (e.dir === entry.dir ? { ...e, digest } : e)))
+    if (!entry || entry.own) return null
+    const game = readGameFacts(path)?.name ?? entry.name
+    return { code: entry.roomId, who: entry.host ?? null, game, alone: entry.alone === true }
+  }
+
+  /** Whose game the copy at `path` is, as far as it is known. */
+  builtWith(path: string): string | null {
+    return this.find(path)?.host ?? null
   }
 
   /** The copy at `path` is open: sort out the earlier ones of the same game. */
@@ -109,11 +137,17 @@ export class SharedCopies {
    * folder: every join is written into it, and anything else that lies there
    * nobody has ever opened.
    */
-  all(): { path: string; ownVersion?: number }[] {
-    return this.read().map((entry) => {
-      const path = this.fileOf(entry)
-      return entry.own ? { path, ownVersion: entry.own } : { path }
-    })
+  all(): { path: string; ownVersion?: number; builtWith?: string }[] {
+    return this.read().map((entry) => ({
+      path: this.fileOf(entry),
+      ...(entry.own ? { ownVersion: entry.own } : {}),
+      ...(entry.host ? { builtWith: entry.host } : {}),
+    }))
+  }
+
+  private change(path: string, how: (entry: CopyEntry) => CopyEntry): void {
+    const entry = this.find(path)
+    if (entry) this.write(this.read().map((e) => (e.dir === entry.dir ? how(e) : e)))
   }
 
   private dropUnchanged(entry: CopyEntry): boolean {

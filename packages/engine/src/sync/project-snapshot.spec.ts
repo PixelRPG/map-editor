@@ -408,6 +408,7 @@ export default async () => {
     })
     const host = (project: GameProjectData, source: string) =>
       ({
+        path: '/game/game-project.json',
         data: project,
         spriteSets: new Map(),
         maps: new Map(),
@@ -467,6 +468,7 @@ export default async () => {
       }
       const map = { ...structuredClone(FAKE_MAP_DATA), id: entry.id, name: 'Meadow' }
       const resource = {
+        path: '/game/game-project.json',
         data: project,
         maps: new Map([[entry.id, { mapData: map }]]),
         spriteSets: new Map([
@@ -503,6 +505,7 @@ export default async () => {
     const capture = (image: string, files: Files, path = 'spritesets/tiles.json') =>
       captureProjectSnapshot(
         {
+          path: '/game/game-project.json',
           data: { ...FAKE_PROJECT, spriteSets: [{ id: 'tiles', type: 'spriteset', path, firstGid: 1 }] },
           maps: new Map(),
           loadMap: async () => ({ mapData: FAKE_MAP_DATA }),
@@ -564,10 +567,11 @@ export default async () => {
       })
     })
 
-    await it('of a sheet that is elsewhere, or behind a link, are not shared, nor is the game', async () => {
+    await it('of a sheet that is elsewhere are not shared, nor is the game, which may be behind a link itself', async () => {
       for (const [files, path] of [
         [reader(), '../../other/tiles.json'],
-        [reader({ holds: () => false }), 'spritesets/tiles.json'],
+        [reader({ holds: (file) => file !== 'spritesets/tiles.json' }), 'spritesets/tiles.json'],
+        [reader({ holds: (file) => file !== 'game-project.json' }), 'spritesets/tiles.json'],
       ] as const) {
         const refused = await capture('tiles.png', files, path).then(
           () => false,
@@ -592,6 +596,7 @@ export default async () => {
       })
       const project = { ...FAKE_PROJECT, spriteSets: [sheet('one'), sheet('two'), sheet('coming')] }
       const resource = {
+        path: '/game/game-project.json',
         data: project,
         maps: new Map(),
         loadMap: async () => ({ mapData: FAKE_MAP_DATA }),
@@ -614,6 +619,7 @@ export default async () => {
       const copyOf = (url: string) =>
         captureProjectSnapshot(
           {
+            path: '/game/game-project.json',
             data: {
               ...FAKE_PROJECT,
               spriteSets: [{ id: 'new', type: 'spriteset', path: 'spritesets/new.json', firstGid: 1 }],

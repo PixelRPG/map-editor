@@ -180,6 +180,9 @@ export class TeleportOverlay extends Gtk.Widget {
   /** Index into {@link _layout} of the line under the pointer. */
   private _hovered: number | null = null
   private _hoverPoint: OverlayPoint | null = null
+  /** Index into {@link _layout} of the line whose menu is open. */
+  private _pressed: number | null = null
+  private _pressedPoint: OverlayPoint | null = null
   /** The visible region in surface coords, or `null` while unknown. */
   private _viewport: SceneRect | null = null
   private _zoom = 1
@@ -251,6 +254,13 @@ export class TeleportOverlay extends Gtk.Widget {
     const hovered = point ? this._hitIndex(point) : null
     if (hovered === this._hovered) return
     this._hovered = hovered
+    this.queue_draw()
+  }
+
+  /** Show the line at `point` with its name for as long as its menu is open; `null` ends that. */
+  setPressedPoint(point: OverlayPoint | null): void {
+    this._pressedPoint = point
+    this._pressed = point ? this._hitIndex(point) : null
     this.queue_draw()
   }
 
@@ -478,6 +488,7 @@ export class TeleportOverlay extends Gtk.Widget {
     // The lines moved under a pointer that has not — re-resolve the hover
     // against the new geometry instead of highlighting a stale index.
     this._hovered = this._hoverPoint ? this._hitIndex(this._hoverPoint) : null
+    this._pressed = this._pressedPoint ? this._hitIndex(this._pressedPoint) : null
     this._chips = []
     this._rebuildHandles()
   }
@@ -497,8 +508,7 @@ export class TeleportOverlay extends Gtk.Widget {
     const { connection, a, control, b } = drawn
     const isBroken = connection.kind === 'broken'
     const colour = isBroken ? paint.broken : paint.accent
-    const selected = this._selectedId !== null && connectionTouches(connection, this._selectedId)
-    const focused = selected || this._hovered === index
+    const focused = this._isFocused(connection, index)
 
     snapshot.push_opacity(this._opacityFor(focused))
 
@@ -528,9 +538,15 @@ export class TeleportOverlay extends Gtk.Widget {
     snapshot.pop()
   }
 
+  /** Whether a line stands out and has its name. One whose menu is open does so alone. */
+  private _isFocused(connection: MapConnection, index: number): boolean {
+    if (this._pressed !== null) return this._pressed === index
+    return this._hovered === index || (this._selectedId !== null && connectionTouches(connection, this._selectedId))
+  }
+
   private _opacityFor(focused: boolean): number {
     if (focused) return OPACITY_FOCUSED
-    const anyFocus = this._selectedId !== null || this._hovered !== null
+    const anyFocus = this._selectedId !== null || this._hovered !== null || this._pressed !== null
     return anyFocus ? OPACITY_DIMMED : OPACITY_NORMAL
   }
 

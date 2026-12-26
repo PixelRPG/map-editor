@@ -1,5 +1,6 @@
 import { gettext as _, ngettext } from 'gettext'
 import { type ActionData, isSlotId, type SlotId } from '@pixelrpg/engine'
+import { secondsNumber } from '../common/seconds.ts'
 import { conditionText } from './condition-summary.ts'
 import { moodWord } from './mood-picker-row.ts'
 import { ActionSection, type SummaryText } from './event-action-model.ts'
@@ -8,8 +9,6 @@ import { ActionSection, type SummaryText } from './event-action-model.ts'
 function fill(template: string, ...args: Array<string | number>): string {
   return template.replace(/%(\d+)\$s/g, (_m, n: string) => String(args[Number(n) - 1] ?? ''))
 }
-
-const secondsText = (ms: number) => (ms / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })
 
 /**
  * The sentences of an action's row title, translated. Each msgid is a
@@ -40,7 +39,7 @@ export function summaryText(): SummaryText {
     changeMood: (mood) => fill(_('The mood changes: %1$s'), moodWord(mood)),
     ownMood: () => _('The mood of the map comes back'),
     // Translators: %1$s is a number like 0.5.
-    wait: (ms) => (ms === 1000 ? _('Wait 1 second') : fill(_('Wait %1$s seconds'), secondsText(ms))),
+    wait: (ms) => (ms === 1000 ? _('Wait 1 second') : fill(_('Wait %1$s seconds'), secondsNumber(ms))),
     ask: (prompt) => fill(_('Ask: %1$s'), prompt),
     heal: (amount) =>
       amount === 'full'

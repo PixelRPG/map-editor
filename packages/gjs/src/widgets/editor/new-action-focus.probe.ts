@@ -13,7 +13,7 @@ import {
 } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 
-import type { ComponentRefOptions } from './component-inspector.ts'
+import type { ComponentRefOptions, UndoWay } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
 import { TalkGroup } from './talk-group.ts'
 import { lookIntoCards, lookIntoMenus, openCardOf } from './open-cards.probe.ts'
@@ -90,6 +90,7 @@ export function openThing(
   who: Partial<EntityDefinition> = {},
 ) {
   Adw.init()
+  const offers: { words: string; offer: UndoWay; was: unknown }[] = []
   const flags: { value: string; label: string; kind: 'yes-no' }[] = []
   let thing: EntityDefinition = { id: 'sign', name: 'Sign', components, states: door?.states, ...who }
   const editor = new EntityComponentsEditor()
@@ -97,6 +98,7 @@ export function openThing(
     flags: [...flags],
     items: [{ value: 'bell', label: 'Bell' }],
     languages,
+    offerUndo: (words, offer) => offers.push({ words, offer, was: offer.left() }),
     ...(door ? { askForLock: (onChosen) => onChosen(door.gate) } : {}),
     createFlag: (name) => {
       flags.push({ value: name.toLowerCase(), label: name, kind: 'yes-no' })
@@ -158,6 +160,39 @@ export function openThing(
       }
       await settle()
     },
+    /** Press the bin of talk `at`; what a question then says goes away with it, and its answer. */
+    async takeOut(at: number, answer?: 'confirm' | 'cancel') {
+      const group = find(editor, (w) => w instanceof TalkGroup)
+      const when = group && rowsIn(talksIn(group)[at])[0]
+      if (when) find<Gtk.Button>(when, (w) => w instanceof Gtk.Button)?.emit('clicked')
+      return this.answerWarning(answer)
+    },
+    /** What the open warning says, and answer it. */
+    async answerWarning(answer?: 'confirm' | 'cancel') {
+      await settle()
+      const dialog = window.get_visible_dialog()
+      if (!(dialog instanceof Adw.AlertDialog)) return null
+      const { body } = dialog
+      // `response` alone would leave the dialog open.
+      dialog.emit('response', answer ?? 'cancel')
+      dialog.force_close()
+      await settle()
+      return body
+    },
+    /** Choose "Remove" in the menu of the card `title`. */
+    async remove(title: string) {
+      const menus = card(title)
+      const button = menus && find<Gtk.MenuButton>(lookIntoMenus(menus), (w) => w instanceof Gtk.MenuButton)
+      button?.activate_action('row.remove', null)
+      await settle()
+    },
+    /** The offers of an Undo so far: their words, and whether each still stands. */
+    undos: () => offers.map(({ words, offer, was }) => [words, offer.left() === was]),
+    async undo() {
+      offers.at(-1)?.offer.undo()
+      await settle()
+    },
+    show: (other: EntityDefinition) => editor.setEntity(other),
     /** Choose the item (`''`: none) in the open question and close it. */
     async answerWhen(item: string) {
       await until(() => window.get_visible_dialog() !== null)

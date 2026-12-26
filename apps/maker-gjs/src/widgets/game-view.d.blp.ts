@@ -49,12 +49,15 @@ export declare const InternalChildren: [
   "items_empty",
   "add_item_list",
   "add_item_row",
+  "deleted_items_row",
   "sounds_page",
   "flags_list",
   "flags_empty",
+  "deleted_flags_row",
   "routines_list",
   "routines_empty",
   "add_routine_row",
+  "deleted_routines_row",
   "checkup_list",
   "checkup_clear",
   "about_name_row",
@@ -97,12 +100,15 @@ export interface Children {
   _items_empty: Adw.StatusPage;
   _add_item_list: Gtk.ListBox;
   _add_item_row: Adw.ButtonRow;
+  _deleted_items_row: GObject.Object;
   _sounds_page: GObject.Object;
   _flags_list: Gtk.ListBox;
   _flags_empty: Adw.StatusPage;
+  _deleted_flags_row: GObject.Object;
   _routines_list: Gtk.ListBox;
   _routines_empty: Adw.StatusPage;
   _add_routine_row: Adw.ButtonRow;
+  _deleted_routines_row: GObject.Object;
   _checkup_list: Gtk.ListBox;
   _checkup_clear: Adw.StatusPage;
   _about_name_row: Adw.ActionRow;

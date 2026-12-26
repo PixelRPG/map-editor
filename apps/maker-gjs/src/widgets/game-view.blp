@@ -624,6 +624,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                       title: _("Add an item");
                       start-icon-name: "list-add-symbolic";
                     }
+
+                    $PixelRpgDeletedRow deleted_items_row {
+                      page: "items";
+                    }
                   }
                 }
               }
@@ -668,6 +672,16 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                     title: _("Nothing to remember yet");
                     description: _("Your game can remember things, like “The king is awake”. They stand here once you use one.");
                     visible: false;
+                  }
+
+                  Gtk.ListBox {
+                    visible: bind deleted_flags_row.visible;
+                    selection-mode: none;
+                    styles ["boxed-list"]
+
+                    $PixelRpgDeletedRow deleted_flags_row {
+                      page: "flags";
+                    }
                   }
                 }
               }
@@ -718,6 +732,10 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                     Adw.ButtonRow add_routine_row {
                       title: _("New scene…");
                       start-icon-name: "list-add-symbolic";
+                    }
+
+                    $PixelRpgDeletedRow deleted_routines_row {
+                      page: "routines";
                     }
                   }
                 }

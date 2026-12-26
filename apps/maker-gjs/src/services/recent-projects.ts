@@ -45,6 +45,8 @@ export interface RecentProjectEntry extends RecentProject {
   earlier?: boolean
   /** Of a shared copy: the person went on alone in it, the first, second … time. */
   ownVersion?: number
+  /** Of a shared copy: the friend whose game it is. */
+  builtWith?: string
   /** Another game in the same list is called the same, so this one says exactly when it was changed. */
   namesake?: boolean
 }
@@ -163,9 +165,11 @@ export function loadRecentProjects(): RecentProjectEntry[] {
   const recents = withCurrentFacts(eachFileOnce(readStoredRecents(), fileIdentity), readGameFacts)
   return markMissingRecents(recents, pathExists, isSharedCopy, (path) => isOwnGame(path)).map((recent) => {
     const ownVersion = recent.shared ? copies.ownVersion(recent.path) : null
+    const builtWith = recent.shared ? copies.builtWith(recent.path) : null
     return {
       ...recent,
       ...(ownVersion ? { ownVersion } : {}),
+      ...(builtWith ? { builtWith } : {}),
       ...(days.hasAny(recent.path) ? { earlier: true } : {}),
     }
   })

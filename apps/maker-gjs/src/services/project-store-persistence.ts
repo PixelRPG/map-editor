@@ -69,19 +69,24 @@ function isInGame(io: Pick<ProjectStoreIo, 'pathInFolder'>, projectPath: string,
   return file.startsWith(folder) && io.pathInFolder(folder, file.slice(folder.length)) !== null
 }
 
-/** `io` that writes and deletes in the folder of the open game only. What is refused answers `false`, as a full disk does. */
+/**
+ * `io` that reads, writes and deletes in the folder of the open game only: what
+ * it reads goes to friends as well. What is refused answers as a missing file
+ * or a full disk does.
+ */
 export function insideGame(io: ProjectStoreIo, projectPath: () => string | undefined): ProjectStoreIo {
-  const inside = (file: string, change: () => boolean): boolean => {
-    if (isInGame(io, projectPath() ?? '', file)) return change()
+  const inside = <T>(file: string, touch: () => T, refused: T): T => {
+    if (isInGame(io, projectPath() ?? '', file)) return touch()
     console.warn('[project-store-persistence] This is outside the folder of the game, not touched:', file)
-    return false
+    return refused
   }
   return {
     ...io,
-    writeText: (path, text) => inside(path, () => io.writeText(path, text)),
-    writeBinary: (path, bytes) => inside(path, () => io.writeBinary(path, bytes)),
-    copy: (from, to) => inside(to, () => io.copy(from, to)),
-    remove: (path) => inside(path, () => io.remove(path)),
+    writeText: (path, text) => inside(path, () => io.writeText(path, text), false),
+    writeBinary: (path, bytes) => inside(path, () => io.writeBinary(path, bytes), false),
+    readBinary: (path) => inside(path, () => io.readBinary(path), null),
+    copy: (from, to) => inside(to, () => io.copy(from, to), false),
+    remove: (path) => inside(path, () => io.remove(path), false),
   }
 }
 

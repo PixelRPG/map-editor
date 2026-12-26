@@ -93,6 +93,21 @@ export function layerForThings(layers: readonly OpenableLayer[]): string | null 
   return layers.findLast(({ visible, locked, plane }) => visible && !locked && plane === 'hero')?.id ?? null
 }
 
+/**
+ * Where the app lays a thing nobody chose a layer for: the active one, else the
+ * next that is shown and not locked. One at the hero's height comes first, the
+ * roofs last, because they would cover it. `null` = all are locked or hidden.
+ */
+export function layerToLayOn(layers: readonly OpenableLayer[], active: string | null): string | null {
+  const open = layers.filter(({ visible, locked }) => visible && !locked)
+  const layer =
+    open.find(({ id }) => id === active) ??
+    open.find(({ id }) => id === layerForThings(open)) ??
+    open.findLast(({ plane }) => plane !== 'overlay') ??
+    open[0]
+  return layer?.id ?? null
+}
+
 function readStore(): MapPlaceStore {
   try {
     const file = Gio.File.new_for_path(storePath())
