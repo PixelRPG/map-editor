@@ -720,10 +720,25 @@ since then in it.
 
 The work of a page has moved to the first time it is shown, and a page nobody opens costs nothing.
 
-**What is left.** In software the first pictures of a map after it opened take up to a second each. A list of 60
-actions takes about half a second, 8 ms a row, two fifths of it the "⋯" button; a list of ten is not felt. Turning Full
-view on builds the open thing again, also when its page is hidden. The very first map after an installation waits
-about a second longer, because GStreamer makes a list of its plug-ins; the runs here start with that list made.
+**A card is filled once it opens, and the "⋯" menu once it is pressed** (example with a thing of 60 actions, in
+software, three rounds in turns, load about 42, ms):
+
+| | before | after |
+|---|---|---|
+| the thing with 60 actions, ready | 452 (368–465) | 159 (150–182) |
+| the same, longest | 442 | 151 |
+| Full view, turned on from the World page | 529 (516–545) | 69 (59–70) |
+| back to Simple view | 542 | 76 (50–178) |
+
+A card alone went from 7.2 to 2.5 ms, in a list of all kinds of actions from 12.6 to 3.4. A thing with a handful of
+actions takes 165 ms, so a list of 60 is no longer felt and is still built in one go: every card is there from the
+start for Find, the keys, a drag and a screen reader's count. Full view waits with a hidden page as the rest does.
+
+**What is left.** In software the first pictures of a map after it opened take up to a second each. The very first map
+after an installation waits about a second longer, because GStreamer makes a list of its plug-ins; the runs here start
+with that list made. What else is built and seen by nobody is small (measured without the slowed setup): entering a
+map, the rows of the Layers page, twice, 15 ms; opening a game, the starter shelf of the Library's Graphics page and
+the row of friends on the map page, 5 ms each. Everything else is about 3 ms or less.
 
 ---
 

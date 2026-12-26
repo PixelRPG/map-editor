@@ -255,6 +255,11 @@ The three pages of the Library wait the same way, each list and each detail for 
 friend took away are right at once, and only the widgets come later. Whoever reaches into those widgets by code (a
 row to scroll to, an action to show, a menu to open) calls `catchUp()` first. A page is filled when it is mapped, so
 the window picks the page the Library opens on when a game opens, or the one shown until then would be filled first.
+Full view waits the same way: a hidden editor is built again when somebody comes back to it.
+
+**A card of an action list holds its fields only once it is open** (`fillOnceOpen`), and its "⋯" menu once it is
+pressed. The card itself, its line of words and its place in the list are there from the start. Whoever looks for a
+field in a closed card by code calls `fillNow` first, as `revealWords` does for Find.
 
 A finding of the Checkup about several opens to name each, with its own way there (`CheckupRow.places`, `buildCheckupGroup`). A row that counts others has to carry them.
 
