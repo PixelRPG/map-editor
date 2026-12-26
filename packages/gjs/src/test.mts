@@ -10,6 +10,7 @@
 // the GJS runtime runs.
 // MUST stay the first import — read the module's comment.
 import '@pixelrpg/engine/node-test-globals'
+import '@pixelrpg/engine/needs-test-home'
 import { run } from '@gjsify/unit'
 
 import findWordsSuite from './utils/find-words.spec.js'

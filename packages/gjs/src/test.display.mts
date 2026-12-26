@@ -7,6 +7,7 @@
 // Node fails at load for code it would never run. The package's `test`
 // script runs this entry with `--runtime gjs` after the GTK-free one, and
 // the root `check:specs` guard accepts a spec registered in either.
+import '@pixelrpg/engine/needs-test-home'
 import GLib from '@girs/glib-2.0'
 import { run } from '@gjsify/unit'
 

@@ -11,6 +11,7 @@ export function privateEnv(env) {
   const root = mkdtempSync(join(tmpdir(), 'pixelrpg-home-'))
   process.on('exit', () => rmSync(root, { recursive: true, force: true }))
   // A signal's default action would skip the exit handler.
+  process.once('SIGHUP', () => process.exit(129))
   process.once('SIGINT', () => process.exit(130))
   process.once('SIGTERM', () => process.exit(143))
   const dirs = {}

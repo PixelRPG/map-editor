@@ -3,6 +3,7 @@
 // module's body first, so it landed after excalibur's, which is the body that
 // needs `window`.
 import '@pixelrpg/engine/node-test-globals'
+import '@pixelrpg/engine/needs-test-home'
 import { run } from '@gjsify/unit'
 
 // NOTE: this entry is HAND-MAINTAINED — only the suites imported here AND
