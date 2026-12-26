@@ -31,9 +31,12 @@ template $TilesView : Adw.Bin {
         margin-end: 12;
 
         // Search + sort over the sheet cards.
-        Gtk.Box {
-          orientation: horizontal;
-          spacing: 8;
+        // On a phone they do not fit beside each other.
+        Adw.WrapBox {
+          child-spacing: 8;
+          line-spacing: 8;
+          justify: fill;
+          justify-last-line: true;
 
           Gtk.SearchEntry search_entry {
             placeholder-text: _("Search graphics…");

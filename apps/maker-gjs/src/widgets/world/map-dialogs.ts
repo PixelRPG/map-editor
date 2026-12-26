@@ -65,6 +65,9 @@ export interface StarterOffer {
 /** Side of a Tiles / Floor picture, px — big enough for a fingertip. */
 const PICK_SIZE = 56
 
+/** Of a longer name under a picture the rest is in its tooltip. */
+const CAPTION_CHARS = 14
+
 /** A flat toggle holding a picture (and optionally a caption). */
 function pickButton(paintable: Gdk.Paintable | null, caption: string | null, tooltip: string): Gtk.ToggleButton {
   const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 4, halign: Gtk.Align.CENTER })
@@ -72,13 +75,12 @@ function pickButton(paintable: Gdk.Paintable | null, caption: string | null, too
   image.set_pixel_size(PICK_SIZE)
   box.append(image)
   if (caption) {
+    // One line: a row that scrolls sideways takes its height from one, and cuts off a second.
     const label = new Gtk.Label({
       label: caption,
       ellipsize: 3,
-      maxWidthChars: 10,
-      wrap: true,
-      lines: 2,
-      justify: Gtk.Justification.CENTER,
+      widthChars: Math.min(caption.length, CAPTION_CHARS),
+      maxWidthChars: CAPTION_CHARS,
     })
     label.add_css_class('caption')
     box.append(label)
@@ -162,7 +164,7 @@ export function presentNewMapDialog(
   const nameGroup = new Adw.PreferencesGroup()
   nameGroup.add(nameRow)
 
-  const toggles = new Adw.ToggleGroup({ homogeneous: true })
+  const toggles = new Adw.ToggleGroup({ canShrink: true })
   for (const preset of PRESETS) toggles.add(new Adw.Toggle({ name: preset.key, label: preset.label() }))
   if (options.fullView) toggles.add(new Adw.Toggle({ name: CUSTOM, label: _('Custom') }))
   toggles.set_active_name('small')

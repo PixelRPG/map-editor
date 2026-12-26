@@ -13,7 +13,7 @@ template $PixelRpgTileShapeDialog : Adw.Dialog {
     top-bar-style: flat;
 
     [top]
-    Adw.HeaderBar {
+    Adw.HeaderBar header {
       show-start-title-buttons: false;
       show-end-title-buttons: false;
 
@@ -86,7 +86,6 @@ template $PixelRpgTileShapeDialog : Adw.Dialog {
           // that reads as "polygon", and a guessed icon name silently
           // renders as a missing-image square.
           Adw.ToggleGroup tool_group {
-            homogeneous: true;
             can-shrink: true;
 
             Adw.Toggle {

@@ -77,6 +77,9 @@ the pair and the scene editor's `library_toggle` button went with it.
 
 The right inspector is the **context surface**: it shows
 information + settings about whatever the user just selected.
+On a phone its drawer is 300 px wide and not 300 sp: with large text it would
+grow past the screen and take the page behind it along.
+
 When a selection lands and inspector content becomes available,
 the inspector **auto-opens** if it was closed.
 

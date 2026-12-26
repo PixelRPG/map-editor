@@ -7,7 +7,7 @@ import { until } from '@pixelrpg/engine/until'
 import type { PartToKeep } from '../services/deleted-parts.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import { isUsed } from '../services/sheet-users.ts'
-import { openGame } from './names.probe.ts'
+import { openGame } from './every-page.probe.ts'
 
 export { hasDisplay } from './display.probe.ts'
 

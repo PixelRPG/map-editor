@@ -9,6 +9,7 @@ import { discard, signalsOf } from '../../utils/discard.ts'
 import type { GdkSprite } from '../../sprite/index.ts'
 import { SignalScope } from '../../utils/signal-scope.ts'
 import { enterPressesBlue } from '../common/enter-presses.ts'
+import { titleGivesWay } from '../common/title-gives-way.ts'
 import { type ShapeTool, TileShapeCanvas } from './tile-shape-canvas.ts'
 
 import Template from './tile-shape-dialog.blp'
@@ -48,6 +49,7 @@ const TOOL_HINTS: Record<ShapeTool, () => string> = {
  * as a draft.
  */
 export class TileShapeDialog extends Adw.Dialog {
+  declare _header: Adw.HeaderBar
   declare _cancel_button: Gtk.Button
   declare _save_button: Gtk.Button
   declare _canvas: TileShapeCanvas
@@ -68,6 +70,7 @@ export class TileShapeDialog extends Adw.Dialog {
         GTypeName: 'PixelRpgTileShapeDialog',
         Template,
         InternalChildren: [
+          'header',
           'cancel_button',
           'save_button',
           'canvas',
@@ -92,6 +95,7 @@ export class TileShapeDialog extends Adw.Dialog {
   constructor() {
     super()
     enterPressesBlue(this)
+    titleGivesWay(this, this._header)
     this._tool_group.active_name = 'rectangle'
   }
 

@@ -1936,7 +1936,7 @@ msgid "Decide"
 msgstr "Entscheiden"
 
 msgid "Decide later"
-msgstr "Später entscheiden"
+msgstr "Später"
 
 msgid "Default"
 msgstr "Standard"
