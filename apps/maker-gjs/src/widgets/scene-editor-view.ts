@@ -149,9 +149,6 @@ import { spriteSetLabel } from '../services/figures.ts'
  * labels; this table is the maker's copy for the one place the label is
  * assembled with the layer name.
  */
-/** The tools that lay what is in the hand. */
-const LAYING_TOOLS: ReadonlySet<EditorTool> = new Set(['pencil', 'fill'])
-
 const TOOL_LABELS: Record<EditorTool, string> = {
   select: _('Select'),
   pencil: _('Paint'),
@@ -160,6 +157,9 @@ const TOOL_LABELS: Record<EditorTool, string> = {
   eyedropper: _('Pick'),
   object: _('Thing'),
 }
+
+/** The tools that lay what is in the hand. */
+const LAYING_TOOLS: ReadonlySet<EditorTool> = new Set(['pencil', 'fill'])
 
 GObject.type_ensure(SceneEditor.$gtype)
 GObject.type_ensure(RightInspector.$gtype)
