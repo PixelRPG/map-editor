@@ -1,4 +1,13 @@
-import { type Entity, type EventEmitter, Logger, type Scene, System, SystemType, type World } from 'excalibur'
+import {
+  type Actor,
+  type Entity,
+  type EventEmitter,
+  Logger,
+  type Scene,
+  System,
+  SystemType,
+  type World,
+} from 'excalibur'
 import { CombatSessionComponent } from '../components/combat-session.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { InvulnerableUntilComponent } from '../components/invulnerable-until.component.ts'
@@ -11,18 +20,17 @@ import type { ComponentSpecRegistry } from '../entity/component-spec.ts'
 import { resolvePlacementDefinition } from '../entity/data-access.ts'
 import { buildPlacementEntity } from '../entity/spawn-placement.ts'
 import type { MapResource } from '../resource/MapResource.ts'
-import { actorFoot } from '../services/actor-tile.ts'
 import { leaveRemovalToList } from '../services/defeat-list.ts'
-import { isHeroOnTile } from '../services/placed-stepper.ts'
 import type { EntityDefinition, ObjectPlacement } from '../types/data/index.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
 import { GameSaveStateComponent, heldViewOf, LOCAL_PLAYER_ID } from '../components/game-save-state.component.ts'
+import { isUnseenPlace } from '../services/unseen-place.ts'
 import { isHeroOf } from '../services/save-snapshot.ts'
 import { combatSession, findPlayerActor } from '../utils/combat.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { SubscriptionScope } from '../utils/subscription-scope.ts'
 
-/** How long a defeated hostile stays away before coming back. */
+/** How long a defeated hostile stays away at least, before it comes back where nobody looks. */
 const RESPAWN_MS = 5000
 /** Breathing room for a hero who gets up again or goes on from a save, where an enemy may stand beside them. */
 const GRACE_MS = 2000
@@ -114,9 +122,7 @@ export class DefeatSystem extends System {
     const session = combatSession(scene)
     if (session.respawns.length === 0) return
 
-    const due = session.respawns.filter(
-      (entry) => entry.atMs <= session.nowMs && !this.isTaken(entry.placementId, scene),
-    )
+    const due = session.respawns.filter((entry) => entry.atMs <= session.nowMs && this.isFree(entry.placementId, scene))
     if (due.length === 0) return
     session.respawns = session.respawns.filter((entry) => !due.includes(entry))
     for (const entry of due) this.respawn(entry.placementId, scene)
@@ -189,14 +195,13 @@ export class DefeatSystem extends System {
     scene.add(this.build(placement, definition))
   }
 
-  /** Whether the hero stands where the placement comes back. It may block its tile, and they would be inside. */
-  private isTaken(placementId: string, scene: Scene): boolean {
-    const player = findPlayerActor(scene)
+  /** Whether nobody has the place before their nose: one that is back on top of whoever beat it is no fight won. */
+  private isFree(placementId: string, scene: Scene): boolean {
     const map = this.mapResource.mapData
     const placement = map?.objectPlacements?.find((candidate) => candidate.id === placementId)
-    if (!player || !map || !placement) return false
-    const size = { width: map.tileWidth, height: map.tileHeight }
-    return isHeroOnTile(actorFoot(player), placement.tileX, placement.tileY, size)
+    if (!map || !placement) return true
+    const heroes = scene.entities.filter((entity) => entity.has(PlayerComponent)) as Actor[]
+    return isUnseenPlace(scene, map, heroes, placement)
   }
 
   /** Rebuild a placement that was defeated earlier. */

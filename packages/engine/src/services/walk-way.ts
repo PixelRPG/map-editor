@@ -1,0 +1,212 @@
+import type { MapResource } from '../resource/MapResource.ts'
+import { LAYER_PLANES } from '../types/data/LayerData.ts'
+import type { TileCoord } from './actor-tile.ts'
+import { isRoomFor } from './foot-room.ts'
+import type { FootBox } from './round-corner.ts'
+import { isOnMap } from './tile-entry.ts'
+
+/**
+ * So far from where the hero stands a way may lead, in tiles to each side.
+ * More than any screen shows, and few enough that a tap costs no frame: it is
+ * the same work on the largest map.
+ */
+export const WAY_REACH = 30
+const SIDE = 2 * WAY_REACH + 1
+
+const STRAIGHT = 10
+const SLANTED = 14
+/** The four straight ones first. */
+const DX = [0, 1, 0, -1, 1, 1, -1, -1]
+const DY = [-1, 0, 1, 0, -1, 1, 1, -1]
+/** One step makes the guess of a whole way longer by at most this, so so many buckets hold all there are. */
+const BUCKETS = 2 * SLANTED + 1
+
+const UNSEEN = 0
+const FREE = 1
+const SHUT = 2
+/** Something with a shape of its own stands there, which leaves room or not. */
+const SHAPED = 3
+
+/** Kept, so that a tap makes no garbage. One search runs at a time. */
+const ground = new Uint8Array(SIDE * SIDE)
+const cost = new Int32Array(SIDE * SIDE)
+const cameBy = new Int8Array(SIDE * SIDE)
+const settled = new Uint8Array(SIDE * SIDE)
+
+export interface WayRequest {
+  readonly map: MapResource
+  /** What the hero stands on now, not always the middle of a tile. */
+  readonly feet: FootBox
+  readonly goal: Readonly<TileCoord>
+  /** The goal is a thing: beside it is there. */
+  readonly beside?: boolean
+  /** Nobody is led over these on the way elsewhere, a door for one. */
+  readonly isAvoided?: (tileX: number, tileY: number) => boolean
+}
+
+export interface Way {
+  /** Points in world pixels to go to one after another, each on a straight line. Empty: the hero is there. */
+  readonly corners: readonly { readonly x: number; readonly y: number }[]
+  /** The last tile of it. */
+  readonly end: TileCoord
+  /** Whether it leads to the goal; else it ends where one comes nearest to it. */
+  readonly arrives: boolean
+}
+
+/**
+ * The shortest way of a hero to `goal`, in the eight directions they have on
+ * a stick, or to the place nearest to it that they get to. They have their
+ * width all along it, so it touches nothing that blocks.
+ */
+export function findWay({ map, feet, goal, beside = false, isAvoided }: WayRequest): Way {
+  const { tileWidth, tileHeight } = map.mapData
+  const start = { tileX: Math.floor(feet.x / tileWidth), tileY: Math.floor(feet.y / tileHeight) }
+  const [left, top] = [start.tileX - WAY_REACH, start.tileY - WAY_REACH]
+  const [goalX, goalY] = [goal.tileX - left, goal.tileY - top]
+  const first = WAY_REACH * SIDE + WAY_REACH
+  ground.fill(UNSEEN)
+  cost.fill(-1)
+  settled.fill(0)
+
+  const middle = (x: number, y: number): FootBox => ({
+    ...feet,
+    x: (left + x + 0.5) * tileWidth,
+    y: (top + y + 0.5) * tileHeight,
+  })
+  const groundAt = (x: number, y: number): number => {
+    const at = y * SIDE + x
+    if (ground[at] === UNSEEN) ground[at] = look(map, left + x, top + y)
+    return ground[at]
+  }
+  const isDoor = (x: number, y: number) => !(x === goalX && y === goalY) && (isAvoided?.(left + x, top + y) ?? false)
+  /** Whether nothing is in the way from the middle of one tile to that of the next. */
+  const isFree = (x: number, y: number, dir: number): boolean => {
+    const [toX, toY] = [x + DX[dir], y + DY[dir]]
+    const slanted = dir > 3
+    const there = groundAt(toX, toY)
+    if (there === SHUT || isDoor(toX, toY)) return false
+    const [aside, below] = slanted ? [groundAt(toX, y), groundAt(x, toY)] : [FREE, FREE]
+    if (aside === SHUT || below === SHUT) return false
+    // Over the corner of a door is through it.
+    if (slanted && (isDoor(toX, y) || isDoor(x, toY))) return false
+    if (there === FREE && aside === FREE && below === FREE && groundAt(x, y) === FREE) return true
+    return isRoomFor(map, around(middle(x, y), middle(toX, toY)))
+  }
+
+  // The first step is from where the hero really is, or from the middle of the tile, if they get there.
+  const here = middle(WAY_REACH, WAY_REACH)
+  const isCentred = Math.abs(here.x - feet.x) < 0.01 && Math.abs(here.y - feet.y) < 0.01
+  const centres = isCentred || isRoomFor(map, around(feet, here))
+  const goesDirect = (dir: number): boolean => {
+    const [toX, toY] = [WAY_REACH + DX[dir], WAY_REACH + DY[dir]]
+    if (isDoor(toX, toY) || (dir > 3 && (isDoor(toX, WAY_REACH) || isDoor(WAY_REACH, toY)))) return false
+    return isRoomFor(map, around(feet, middle(toX, toY)))
+  }
+
+  const guess = (x: number, y: number): number => {
+    const [dx, dy] = [Math.abs(x - goalX), Math.abs(y - goalY)]
+    const whole = STRAIGHT * Math.max(dx, dy) + (SLANTED - STRAIGHT) * Math.min(dx, dy)
+    return beside ? Math.max(0, whole - STRAIGHT) : whole
+  }
+  const isGoal = (x: number, y: number): boolean => Math.abs(x - goalX) + Math.abs(y - goalY) <= (beside ? 1 : 0)
+
+  const buckets: number[][] = Array.from({ length: BUCKETS }, () => [])
+  cost[first] = 0
+  let guessed = guess(WAY_REACH, WAY_REACH)
+  buckets[guessed % BUCKETS].push(first)
+  let waiting = 1
+  let end = first
+  let nearest = Number.POSITIVE_INFINITY
+  let arrives = false
+  // Beside something nobody can stand on is as near as one gets.
+  const isShut =
+    !beside &&
+    Math.max(Math.abs(goalX - WAY_REACH), Math.abs(goalY - WAY_REACH)) < WAY_REACH &&
+    groundAt(goalX, goalY) === SHUT
+  while (waiting > 0) {
+    const bucket = buckets[guessed % BUCKETS]
+    const at = bucket.pop()
+    if (at === undefined) {
+      guessed++
+      continue
+    }
+    waiting--
+    if (settled[at]) continue
+    settled[at] = 1
+    const [x, y] = [at % SIDE, Math.floor(at / SIDE)]
+    const farness = (x - goalX) ** 2 + (y - goalY) ** 2
+    if (farness < nearest || (farness === nearest && cost[at] < cost[end])) {
+      nearest = farness
+      end = at
+    }
+    if (isGoal(x, y)) {
+      end = at
+      arrives = true
+      break
+    }
+    if (isShut && nearest === 1) break
+    for (let dir = 0; dir < 8; dir++) {
+      const [toX, toY] = [x + DX[dir], y + DY[dir]]
+      if (toX < 0 || toY < 0 || toX >= SIDE || toY >= SIDE) continue
+      const to = toY * SIDE + toX
+      if (settled[to]) continue
+      const walked = cost[at] + (dir > 3 ? SLANTED : STRAIGHT)
+      if (cost[to] >= 0 && cost[to] <= walked) continue
+      if (at === first ? !(centres && isFree(x, y, dir)) && !goesDirect(dir) : !isFree(x, y, dir)) continue
+      cost[to] = walked
+      cameBy[to] = dir
+      buckets[(walked + guess(toX, toY)) % BUCKETS].push(to)
+      waiting++
+    }
+  }
+
+  const steps: number[] = []
+  for (let at = end; at !== first; ) {
+    const [x, y] = [at % SIDE, Math.floor(at / SIDE)]
+    let dir = cameBy[at]
+    // Straight on where that is as short, so the hero does not zigzag.
+    const last = steps[steps.length - 1]
+    if (last !== undefined && last !== dir) {
+      const before = (y - DY[last]) * SIDE + x - DX[last]
+      const step = last > 3 ? SLANTED : STRAIGHT
+      const known = x - DX[last] >= 0 && x - DX[last] < SIDE && before !== first && settled[before]
+      if (known && cost[before] + step === cost[at] && isFree(x - DX[last], y - DY[last], last)) dir = last
+    }
+    steps.push(dir)
+    at -= DY[dir] * SIDE + DX[dir]
+  }
+  steps.reverse()
+
+  const corners: { x: number; y: number }[] = []
+  const add = ({ x, y }: FootBox) => corners.push({ x, y })
+  if (!isCentred && centres && (steps.length === 0 ? !beside : !goesDirect(steps[0]))) add(here)
+  let [x, y] = [WAY_REACH, WAY_REACH]
+  steps.forEach((dir, i) => {
+    x += DX[dir]
+    y += DY[dir]
+    if (steps[i + 1] !== dir || (i === 0 && !isCentred)) add(middle(x, y))
+  })
+  return { corners, end: { tileX: left + x, tileY: top + y }, arrives }
+}
+
+function look(map: MapResource, tileX: number, tileY: number): number {
+  if (!isOnMap(map, tileX, tileY)) return SHUT
+  let found = FREE
+  for (const plane of LAYER_PLANES) {
+    const tile = map.getTileMapForPlane(plane)?.getTile(tileX, tileY)
+    if (!tile?.isSolid) continue
+    if (tile.getColliders().length === 0) return SHUT
+    found = SHAPED
+  }
+  return found
+}
+
+/** The box around two of the same size: all that feet touch on the straight line between them, and some more. */
+function around(a: FootBox, b: FootBox): FootBox {
+  return {
+    x: (a.x + b.x) / 2,
+    y: (a.y + b.y) / 2,
+    halfX: a.halfX + Math.abs(a.x - b.x) / 2,
+    halfY: a.halfY + Math.abs(a.y - b.y) / 2,
+  }
+}

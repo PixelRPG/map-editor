@@ -205,6 +205,8 @@ import enemiesInARunSuite from './engine/enemies-in-a-run.spec.js'
 import touchedInARunSuite from './engine/touched-in-a-run.spec.js'
 import cornersInARunSuite from './engine/corners-in-a-run.spec.js'
 import gamepadInARunSuite from './engine/gamepad-in-a-run.spec.js'
+import unseenPlaceSuite from './services/unseen-place.spec.js'
+import pointedInARunSuite from './engine/pointed-in-a-run.spec.js'
 import slowFramesInARunSuite from './engine/slow-frames-in-a-run.spec.js'
 import frameStepsSuite from './services/frame-steps.spec.js'
 import edgeInARunSuite from './engine/edge-in-a-run.spec.js'
@@ -578,6 +580,8 @@ const PARTS = {
     combatActionSuite,
     cornersInARunSuite,
     gamepadInARunSuite,
+    unseenPlaceSuite,
+    pointedInARunSuite,
     slowFramesInARunSuite,
     frameStepsSuite,
     edgeInARunSuite,
