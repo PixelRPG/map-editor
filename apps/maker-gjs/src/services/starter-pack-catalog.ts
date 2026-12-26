@@ -7,7 +7,7 @@ import { gettext as _ } from 'gettext'
 
 import { FIGURES } from './figures.ts'
 import { creditNames } from './new-game-names.ts'
-import { parseStarterPacks, type StarterPack } from './starter-packs.ts'
+import { cellOfPicture, parseStarterPacks, type StarterPack } from './starter-packs.ts'
 import { TEMPLATES_ROOT } from './templates.ts'
 
 /** A pack plus where its files are and the picture its card shows. */
@@ -59,11 +59,11 @@ export function loadStarterPacks(): readonly StarterPackEntry[] {
 /** The picture a pack has for a new `templateId`; `null` for one that cannot be read. */
 function packPicture({ pack, descriptorPath, preview }: StarterPackEntry, templateId: string): Gdk.Paintable | null {
   const sheet = readJson(descriptorPath) as SpriteSetData | null
-  const sprite = sheet?.sprites.find((cell) => cell.id === pack.pictures[templateId]?.[0])
-  if (!preview || !sheet || !sprite) return null
-  const { spriteWidth: width, spriteHeight: height } = sheet
-  const cell = GdkSprite.fromSubTexture(preview, sprite.col * width, sprite.row * height, width, height)
-  return cell.createPaintable({ keepAspectRatio: true })
+  const cell = sheet && cellOfPicture(sheet, pack.pictures[templateId]?.[0])
+  if (!preview || !cell) return null
+  return GdkSprite.fromSubTexture(preview, cell.x, cell.y, cell.width, cell.height).createPaintable({
+    keepAspectRatio: true,
+  })
 }
 
 /** The figures a new `templateId` can wear, each as it looks at you. One that cannot be read is left out. */

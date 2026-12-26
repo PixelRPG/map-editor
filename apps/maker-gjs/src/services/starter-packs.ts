@@ -1,4 +1,12 @@
-import { CREDIT_ROLES, type CreditEntry, isHttpUrl, type SpriteSetReference } from '@pixelrpg/engine'
+import {
+  CREDIT_ROLES,
+  type CreditEntry,
+  isHttpUrl,
+  iterateSpriteGrid,
+  type SpriteGridCell,
+  type SpriteSetData,
+  type SpriteSetReference,
+} from '@pixelrpg/engine'
 
 /**
  * Starter packs — ready-made tilesets a child can add with one tap
@@ -159,4 +167,10 @@ export function attachSpriteSetReference(
   ref: SpriteSetReference,
 ): readonly SpriteSetReference[] {
   return refs.some((r) => r.id === ref.id) ? refs : [...refs, ref]
+}
+
+/** Where the picture `id` lies in the image of its sheet, which may have gaps between its tiles. */
+export function cellOfPicture(sheet: SpriteSetData, id: number | undefined): SpriteGridCell | undefined {
+  const sprite = sheet.sprites.find((one) => one.id === id)
+  return sprite && iterateSpriteGrid(sheet).find(({ col, row }) => col === sprite.col && row === sprite.row)
 }
