@@ -72,6 +72,7 @@ import {
   setTouchHand,
   watchTouch,
 } from './services/scene-touch.ts'
+import { setLargeLetters } from './services/large-letters.ts'
 import { untilNextPicture } from './services/next-picture.ts'
 import { steadyClock } from './services/frame-steps.ts'
 import { watchKeyTimes } from './services/key-times.ts'
@@ -1191,7 +1192,9 @@ export class Engine {
   }
 
   private applyPlayerOptions(): void {
-    setTouchHand(this.excalibur, playerOptions(this.excalibur).handed)
+    const { handed, largeLetters } = playerOptions(this.excalibur)
+    setTouchHand(this.excalibur, handed)
+    setLargeLetters(this.excalibur, largeLetters)
     this.activeMapScene()?.setLocale(this.playLocale)
     this.events.emit(EngineEvent.PLAYER_OPTIONS_CHANGED, {})
   }

@@ -235,7 +235,7 @@ No step gets any time. `paused-run.spec.ts` names the table's systems and fails 
 | Tasks | `tasks` is switched on, also without a task: the page then says that there is nothing to do | opens `tasksPage`: the open ones in the author's order, the done ones below with a tick and the word |
 | Save | the host has a store (`Engine.saveStore`). Disabled with the reason of its `SaveRefusal`, for a guest too | opens `savePage` |
 | Load | the host has a store, not for a guest | opens `loadPage`, the same cards with the autosave. Picking one asks first (`loadOverPage`), and says when the game was last saved: what came after is lost. A test run in the maker (`SaveStore.isForTestRun`) has nothing to lose and loads at once |
-| Options | something can be set here: another language, a sound of the project, or the side of the buttons | opens [`optionsPage`](#options) |
+| Options | always, since the size of the letters can be set in every game | opens [`optionsPage`](#options) |
 | Quit | the game was opened on its title page, or the host said it can end a run (`Engine.setCanQuit`) | opens the question `quitMenu` |
 
 **Quitting asks once.** The question begins on "Keep playing", which goes on with the run, and so do cancel and the start button. It is the lowest row, where "Quit" was on the page below, so a second tap in the same place ends nothing. What "Quit" does follows from how the run was begun (`leaveRun`, `services/run-home.ts`): a game that was opened on its title page goes back there with `TITLE_REQUESTED`, any other emits `QUIT_REQUESTED`. The host then ends the run the way it ends every run, and the engine leaves nothing behind that a stop would not. In the maker that is `win.play` going to false, like Stop and back, once GTK has drawn the frame: the engine steps inside the canvas's `render`, and a widget that becomes visible there would be drawn before it was laid out. A run is this participant's own, so a guest who quits stops nobody else's. A page in a browser has nowhere to go to and never says it can, so there only the title page is a way out.
@@ -315,7 +315,7 @@ Specs: `services/menu-build.spec.ts`, `services/menu-layout.spec.ts`, `services/
 
 ## Options
 
-What a player sets for themselves, on this device: the language, the sound, the side of the touch buttons. **Never project data, never in a save, never sent to a peer.** A save can be read on a device that is set another way, and two people in one session each hear and read their own.
+What a player sets for themselves, on this device: the language, the size of the letters, the sound, the side of the touch buttons. **Never project data, never in a save, never sent to a peer.** A save can be read on a device that is set another way, and two people in one session each hear and read their own.
 
 **One object, given by the host.** `PlayerOptions` (`services/player-options.ts`) has the values, `set` and `onChanged`; the host brings it with `Engine.setPlayerOptions`, as it brings the save store. Who changes a value does not matter: the page in the game, the maker's Preferences or `gsettings` all go through the same object, and the engine applies what it hears and emits `PLAYER_OPTIONS_CHANGED`.
 
@@ -329,6 +329,7 @@ What a player sets for themselves, on this device: the language, the sound, the 
 |---|---|
 | `gameLanguage` | a language code, empty until the player chooses. One value for all games, like the volume: it says what this person reads. Without a choice, or in a game that does not have it, the first language of the device that the game has counts (`deviceLanguages`; `de-AT` finds `de`), then the game's default (`chosenLocale`). The choice stays for the next game. Both hosts name the languages of the device, `navigator.languages` and `GLib.get_language_names()`, so a test run begins in the language the finished game would. An author who writes in another language than their desktop's chooses it once under "Test in" |
 | `master`, `music`, `effects`, `muted`, `cueVisible` | the gains, and the word shown for a noise |
+| `largeLetters` | whether the words of the game are drawn larger, see [Large letters](#large-letters) |
 | `handed` | the hand with the buttons, see [On-screen controls](#on-screen-controls) |
 
 "Test in" of the maker's Languages page is the same value as the language in the game, so there are not two answers to which language a run is in.
@@ -338,6 +339,7 @@ What a player sets for themselves, on this device: the language, the sound, the 
 | Row | There when |
 |---|---|
 | Language | the project has more than one. Leads to a list of them by their own names; the chosen one and the game's own are marked |
+| Large letters, on or off | always |
 | Sound on or off | the project has sound |
 | Volume, music, noises, in five steps | the sound is on, and the project has that kind |
 | Show noises as words | the project has noises |
@@ -348,6 +350,12 @@ The maker's Game › About tells the author these rows for their game (`player-o
 Picking a language stays on the list and draws every open page in it at once. The day and time on the cards for saving, and in the questions above them, are written anew with it (`SaveMenuSystem.setLocale`). A new game and one that goes on from a save keep every option. A text box that is already open keeps its words until its next text. The music stands still in a pause, so its volume is heard when the run goes on.
 
 There is no row for a smooth zoom, since a run rests on [whole zoom steps](#the-zoom-of-a-run) and moves smoothly between them already, and none for reduced motion, which follows the system.
+
+### Large letters
+
+The words of a game are pixels on its canvas. Neither the font size of the desktop nor the zoom of a browser reaches them: the UI scale goes by the pixels of the device. So it is a setting of the player, in every game, and no author has to do anything for it.
+
+It makes every box, menu, counter, hint and button of the game half as large again (`LARGE_LETTERS` in `utils/pixel-scale.ts`), in whole steps of the UI scale, or as large as leaves room for the narrowest layout (`largeUiScale`). A long menu scrolls and a talk takes more pages, as on a small screen; the map keeps its size. Everything that lays out words asks `readableSurface` (`services/large-letters.ts`), so nothing has to know of the setting.
 
 Specs: `services/player-options.spec.ts`, `services/options-menu.spec.ts`, `engine/options-in-a-run.spec.ts`.
 

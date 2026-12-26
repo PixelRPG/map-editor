@@ -459,6 +459,9 @@ async function play(page, hands, picture, served) {
   await hands.pick('language-de')
   await picture('language')
   await hands.pick('back')
+  await hands.pick('letters')
+  await picture('large-letters')
+  await hands.pick('letters')
   await hands.pick('back')
   await hands.pick('continue')
 

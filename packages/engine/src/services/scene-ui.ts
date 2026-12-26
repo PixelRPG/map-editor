@@ -1,11 +1,11 @@
 import type { Scene } from 'excalibur'
 import { TalkPlaceComponent } from '../components/talk-place.component.ts'
-import type { Extent } from '../utils/play-camera.ts'
 import { deviceViewport, type UiViewport, uiScale } from '../utils/pixel-scale.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { getCoveredAreas } from './covered-areas.ts'
 import { DEFAULT_TALK_PLACE, type DialogueGeometry, dialogueGeometry, type TalkPlace } from './dialogue-layout.ts'
 import { enginePicture, enginePixelRatio, type GamePicture } from './game-picture.ts'
+import { readableSurface } from './large-letters.ts'
 import { toUiRect, type UiRect, uiSafeArea } from './ui-anchor.ts'
 import { EMPTY_UI_INSET, getHostInset, type UiInset } from './ui-inset.ts'
 
@@ -20,8 +20,8 @@ export function scenePicture(scene: Scene): GamePicture | null {
 }
 
 /** Something to lay out on, and what to keep off at its edges, both in device pixels. */
-export interface SceneSurface<V extends Extent = UiViewport> {
-  readonly viewport: V
+export interface SceneSurface {
+  readonly viewport: UiViewport
   readonly inset: UiInset
   /** Device pixels per CSS pixel. */
   readonly ratio: number
@@ -35,11 +35,13 @@ export interface SceneSurface<V extends Extent = UiViewport> {
 export function sceneSurface(scene: Scene): SceneSurface | null {
   const device = deviceSurface(scene)
   const picture = device && scenePicture(scene)
-  return picture ? { viewport: picture.ui, inset: EMPTY_UI_INSET, ratio: device.ratio } : device
+  return picture
+    ? { viewport: readableSurface(scene.engine, picture.ui), inset: EMPTY_UI_INSET, ratio: device.ratio }
+    : device
 }
 
 /** The whole drawing surface, border included: for what belongs to the device and not to the game's picture. */
-export function deviceSurface(scene: Scene): SceneSurface<Extent> | null {
+export function deviceSurface(scene: Scene): SceneSurface | null {
   const screen = scene.engine?.screen
   if (!screen) return null
   const ratio = scenePixelRatio(scene)
@@ -47,7 +49,7 @@ export function deviceSurface(scene: Scene): SceneSurface<Extent> | null {
   if (!(viewport.width > 0) || !(viewport.height > 0)) return null
   const { top, right, bottom, left } = getHostInset(scene.engine)
   const inset = { top: top * ratio, right: right * ratio, bottom: bottom * ratio, left: left * ratio }
-  return { viewport, inset, ratio }
+  return { viewport: readableSurface(scene.engine, viewport), inset, ratio }
 }
 
 /** Where the text box goes on the surface as it is now, at `place` or where the talk is; `null` before there is one. */

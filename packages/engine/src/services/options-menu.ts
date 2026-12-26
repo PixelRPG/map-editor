@@ -46,19 +46,20 @@ export function audibleSoundKinds(
   return new Set(pages.includes('sound') ? sounds.map(({ kind }) => kind) : [])
 }
 
-/** The rows of the options page. A row is there only where it does something; none at all = no page. */
+/** The rows of the options page. A row is there only where it does something. */
 export function optionRows({ options, languages, sounds = new Set(), touch }: OptionsInput): MenuRow[] {
   const rows: MenuRow[] = []
+  const { on, off } = OPTION_WORDS
   if (listedLocales(languages).length > 1) {
     const text = localeLabel(currentLocale(options, languages))
     rows.push({ id: LANGUAGE_ROW, label: OPTION_WORDS.language, details: [{ text }] })
   }
+  rows.push({ id: 'letters', label: OPTION_WORDS.letters, value: { text: options.largeLetters ? on : off } })
   const volume = (id: VolumeRow): MenuRow => ({
     id,
     label: OPTION_WORDS[id],
     value: { level: volumeLevel(options[VOLUMES[id]]), of: VOLUME_STEPS },
   })
-  const { on, off } = OPTION_WORDS
   if (sounds.size > 0) rows.push({ id: 'sound', label: OPTION_WORDS.sound, value: { text: options.muted ? off : on } })
   if (sounds.size > 0 && !options.muted) {
     rows.push(volume('volume'))
@@ -90,6 +91,7 @@ export function steppedOption(
     const next = Math.min(VOLUME_STEPS, Math.max(0, level + by))
     return next === level ? null : { [VOLUMES[row]]: next / VOLUME_STEPS }
   }
+  if (row === 'letters') return { largeLetters: !options.largeLetters }
   if (row === 'sound') return { muted: !options.muted }
   if (row === 'captions') return { cueVisible: !options.cueVisible }
   if (row === 'buttons') return { handed: options.handed === 'left' ? 'right' : 'left' }

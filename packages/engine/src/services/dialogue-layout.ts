@@ -94,8 +94,8 @@ export function dialogueGeometry(
   const { safe, originX, originY } = uiSafeArea(viewport, k, inset)
   const boxWidth = Math.max(MIN_WIDTH, Math.min(DIALOGUE_MAX_WIDTH, safe.width - 2 * DIALOGUE_MARGIN))
   const boxHeight = (place.lines ?? DIALOGUE_LINES) * PIXEL_LINE_HEIGHT + 2 * DIALOGUE_PADDING_Y
-  // A fixed picture is low, and answers need the room above the box.
-  const bottomMargin = viewport.k === undefined ? DIALOGUE_BOTTOM_MARGIN : DIALOGUE_MARGIN
+  // A fixed picture (it says where it is) is low, and answers need the room above the box.
+  const bottomMargin = viewport.x === undefined ? DIALOGUE_BOTTOM_MARGIN : DIALOGUE_MARGIN
   const picture = { width: boxWidth, height: boxHeight + DIALOGUE_TAB_HEIGHT }
   const at =
     place.edge === 'bottom'
