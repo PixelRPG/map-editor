@@ -2214,7 +2214,8 @@ export class ApplicationWindow
       fitAtlas: () => this._atlas_view.fitAtlas(),
       stepEngineZoom: (delta) => this._stepZoom(delta),
       resetEngineZoom: () => {
-        if (!this._engineCtl.engine?.stepPlayZoom(0)) this._applyZoom(1)
+        this._engineCtl.engine?.resetZoom()
+        this._scene_editor_view.setZoom(this._engineCtl.getCameraZoom() ?? 1)
       },
     })
 

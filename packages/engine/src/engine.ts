@@ -140,6 +140,7 @@ import {
   type ProjectLoadOptions,
 } from './types/index.ts'
 import { boundsOf, mapPixelRect, nearestInBounds } from './services/map-bounds.ts'
+import { keepMapInReach } from './services/map-in-reach.ts'
 
 // The AI-assistant presence subsystem (cursor/awareness/follow/flash) lives
 // in AssistantPresenceController; these constants are defined there and
@@ -378,6 +379,12 @@ export class Engine {
     this.excalibur.on('postupdate', (evt: { elapsed?: number; delta?: number }) =>
       this.assistant.tickCameraFollow(evt.elapsed ?? evt.delta ?? 16),
     )
+
+    this.excalibur.on('preupdate', () => {
+      const scene = this.activeMapScene()
+      const map = scene?.mapResource?.mapData
+      if (scene && map) keepMapInReach(scene, map, this._viewportInset)
+    })
 
     // Receive-side edit attribution: a remote op that carries an
     // `origin` flashes in that actor's colour. Today only the AI sets
@@ -907,6 +914,15 @@ export class Engine {
     )
     scene.camera.pos = new Vector(target.x, target.y)
     return true
+  }
+
+  /** Look at the open map in its own size, from about here, with no more beside it than there has to be. */
+  resetZoom(): void {
+    const camera = this.activeMapScene()?.camera
+    if (!camera) return
+    camera.zoom = 1
+    const { x, y } = this._aimAt(camera.pos)
+    camera.pos = new Vector(x, y)
   }
 
   /**
