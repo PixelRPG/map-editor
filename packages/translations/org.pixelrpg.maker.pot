@@ -871,6 +871,9 @@ msgstr ""
 msgid "A door on “%s” leads there. Let it lead somewhere else first."
 msgstr ""
 
+msgid "A door there leads back already."
+msgstr ""
+
 msgid "A friend goes home"
 msgstr ""
 
@@ -896,6 +899,9 @@ msgid "A middle way: one step of reach and an even pace"
 msgstr ""
 
 msgid "A moment"
+msgstr ""
+
+msgid "A new door there leads back."
 msgstr ""
 
 msgid "A new key"
@@ -4837,7 +4843,7 @@ msgstr ""
 msgid "Place a chest with something in it"
 msgstr ""
 
-msgid "Place a door on the other map that leads back here."
+msgid "Place a door on the other map that leads back here, unless there is one."
 msgstr ""
 
 msgid "Place a person, a chest, a door"
@@ -6351,6 +6357,14 @@ msgid "There are words or actions, but nothing starts them."
 msgstr ""
 
 msgid "There is a room behind this door now."
+msgstr ""
+
+msgid "There is a way back already."
+msgstr ""
+
+#. Translators: below the name of a map; %s is the name of a door on it.
+#, javascript-format
+msgid "There is a way back already: %s"
 msgstr ""
 
 #, javascript-format

@@ -9,7 +9,7 @@ import {
   sameJsonValue,
   tileKey,
 } from '@pixelrpg/engine'
-import type { DoorSide, DoorTeleport, Tile } from '@pixelrpg/gjs'
+import { type DoorSide, type DoorTeleport, readDoorTeleport, type Tile } from '@pixelrpg/gjs'
 
 import type { PlacedThing } from './placed-things.ts'
 
@@ -113,6 +113,29 @@ export function wayBackOf(
     return isBeside({ x: tileX, y: tileY }, { x, y }) && isBeside({ x: toX, y: toY }, door.tile)
   })
   return found.length === 1 ? { mapId: map.mapData.id, placement: found[0] } : null
+}
+
+/**
+ * A door on `map` that leads to `mapId`, whoever put it there and wherever on
+ * that map it leads. A second one beside it would be a way nobody asked for:
+ * past the locked gate, or in the middle of a room. `without` is about to go.
+ */
+export function doorTo(
+  mapId: string,
+  map: MapResource | null | undefined,
+  library: Library,
+  without?: string,
+): (PlacedThing & { readonly name: string }) | null {
+  // Between two floors of one map every door leads "back here".
+  if (!map?.mapData || map.mapData.id === mapId) return null
+  for (const placement of map.mapData.objectPlacements ?? []) {
+    if (placement.id === without) continue
+    const thing = resolvePlacementDefinition(placement, library ?? [])
+    const { targetMapId, targetTileX, targetTileY } = readDoorTeleport(thing?.components) ?? {}
+    if (targetMapId !== mapId || targetTileX === undefined || targetTileY === undefined) continue
+    return { mapId: map.mapData.id, placement, name: thing?.name ?? '' }
+  }
+  return null
 }
 
 /** Whether both are the same door, wherever they lead. */

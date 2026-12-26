@@ -126,7 +126,8 @@ import { type ActionHome, actionAsker } from '../services/action-asker.ts'
 import { type ArrivalAsker, ArrivalFlow, type DoorInfo, type MapChoice } from '../services/arrival-flow.ts'
 import { keepFocusOutOfToasts } from '../services/toast-focus.ts'
 import { mapsToShowOn, ownerOn } from '../services/walk-places.ts'
-import { doorRoom, standingRoom, wayBackOf } from '../services/door-sides.ts'
+import type { PlacedThing } from '../services/placed-things.ts'
+import { doorRoom, doorTo, standingRoom, wayBackOf } from '../services/door-sides.ts'
 import { freeArrival } from '../services/free-arrival.ts'
 import type { PlayerOptionsService } from '../services/player-options.service.ts'
 import type { CollabIdentityService } from '../services/collab-identity.service.ts'
@@ -762,8 +763,8 @@ export class ApplicationWindow
       this._roomOn(mapId, (map, library) => doorRoom(map, library, tile, definition, without)),
     freeArrival: (mapId, tile, without) =>
       this._roomOn(mapId, (map, library) => freeArrival(map, library, tile, without)) ?? tile,
-    wayBackOf: (mapId, door) =>
-      wayBackOf({ mapId, ...door }, this._loadedProject?.resource.maps.get(door.teleport.targetMapId ?? '')),
+    wayBackOf: (mapId, door) => this._loadedDoorBack(mapId, door),
+    doorTo: (targetMapId, mapId, without) => this._doorTo(targetMapId, mapId, without),
     takeOff: (thing) => this._projectStore.takeOffMap(thing),
     askForMap: ({ mapId, question, door, home }, onChoose) => {
       const project = this._loadedProject
@@ -772,7 +773,12 @@ export class ApplicationWindow
       presentDoorTargetDialog(
         this,
         {
-          maps: this._doorTargetOptions(),
+          maps: this._doorTargetOptions().map((map) => {
+            if (!door || mapId === null || map.id === mapId) return map
+            const old = this._loadedDoorBack(mapId, door)
+            const there = this._doorTo(mapId, map.id, old?.mapId === map.id ? old.placement.id : undefined)
+            return { ...map, wayBack: there?.name ?? null }
+          }),
           projectResource: project.resource,
           currentTargetMapId: question.targetMapId,
           doorBack: !door ? 'none' : mapId !== null && this._wayOut(mapId, door) ? 'offered' : 'no-room',
@@ -881,6 +887,14 @@ export class ApplicationWindow
     return map?.mapData ? look(map, resource?.data?.entityLibrary ?? []) : null
   }
 
+  private _loadedDoorBack(mapId: string, door: DoorInfo): PlacedThing | null {
+    return wayBackOf({ mapId, ...door }, this._loadedProject?.resource.maps.get(door.teleport.targetMapId ?? ''))
+  }
+
+  private _doorTo(targetMapId: string, mapId: string, without?: string): ReturnType<typeof doorTo> {
+    return this._roomOn(mapId, (map, library) => doorTo(targetMapId, map, library, without))
+  }
+
   private _wayOut(mapId: string, { tile, teleport }: DoorInfo): ReturnType<typeof wayOutOfDoor> {
     const room = this._roomOn(mapId, (map, library) => standingRoom(map, library, tile))
     return room && wayOutOfDoor(room, teleport.facing)
@@ -966,10 +980,16 @@ export class ApplicationWindow
         then()
       },
       reportCancelled: () => this._toasts.showToast(_('Left the door as it was')),
-      reportSet: (answer, moved) => {
+      reportSet: (answer, moved, back) => {
         if (answer.kind !== 'arrival') return
-        if (moved) this._toasts.showToast(_('Nobody can stand there. The door leads to the nearest free place.'))
-        else this._toasts.showToast(_('This door now leads to “%s”').replace('%s', () => this._mapNameOf(answer.mapId)))
+        const text = moved
+          ? _('Nobody can stand there. The door leads to the nearest free place.')
+          : _('This door now leads to “%s”').replace('%s', () => this._mapNameOf(answer.mapId))
+        if (!back) return this._toasts.showToast(text)
+        const more = back.isNew ? _('A new door there leads back.') : _('A door there leads back already.')
+        this._toasts.offer(`${text.replace(/\.$/, '')}. ${more}`, _('Show me'), () =>
+          this._focusPlacement(back.mapId, back.placementId),
+        )
       },
       reportFailed: () => this._toasts.showToast(_('Could not set where this door leads')),
     }

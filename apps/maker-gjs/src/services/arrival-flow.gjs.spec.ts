@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from '@gjsify/unit'
 import type { Command, EntityDefinition, MoveStep, PlaceObjectCommand } from '@pixelrpg/engine'
-import { type ArrivalAsker, ArrivalFlow } from './arrival-flow.ts'
+import { type ArrivalAsker, ArrivalFlow, type WayBack } from './arrival-flow.ts'
 import type { PlacedThing } from './placed-things.ts'
 
 const definition = {
@@ -24,12 +24,14 @@ function rig({
   free = ARRIVAL,
   old = null as string | null,
   isStored = true,
+  there = null as string | null,
   made = undefined as { x: number; y: number } | undefined,
 } = {}) {
   const log: string[] = []
   let open = 'village'
   let armed = ''
   let placed: EntityDefinition | null = null
+  let leadsBack: WayBack | null = null
   const command = { kind: 'object.place', payload: { placement: { id: 'new' } } } as PlaceObjectCommand
   const removed = { kind: 'object.remove' } as Command
   const say = (what: string) => void log.push(`${open}: ${what}`)
@@ -41,6 +43,10 @@ function rig({
       return free
     },
     wayBackOf: () => (old === null ? null : ({ mapId: old, placement: { id: 'old' } } as PlacedThing)),
+    doorTo: (to, on, without) =>
+      there === null || there === without
+        ? null
+        : ({ mapId: on, placement: { id: `${there} to ${to}` } } as PlacedThing),
     takeOff: ({ mapId: from, placement }) => {
       say(`take ${placement.id} off ${from}`)
       return removed
@@ -83,7 +89,10 @@ function rig({
       then()
     },
     reportCancelled: () => say('cancelled'),
-    reportSet: (_answer, moved) => say(moved ? 'set beside it' : 'set'),
+    reportSet: (_answer, moved, back) => {
+      say(moved ? 'set beside it' : 'set')
+      leadsBack = back
+    },
     reportFailed: () => say('failed'),
     abandoned: () => say('abandoned'),
   }
@@ -95,6 +104,7 @@ function rig({
     asker,
     tap,
     asked: () => armed,
+    leadsBack: () => leadsBack,
     back: () => placed?.components.find(({ type }) => type === 'teleport'),
   }
 }
@@ -212,6 +222,23 @@ export default async () => {
       }
     })
 
+    await it('says which door leads back: the new one, or one that was there and is not about to go', async () => {
+      const answer = (options: Parameters<typeof rig>[0]) => {
+        const { tap, leadsBack } = rig(options)
+        tap()
+        return leadsBack()
+      }
+      expect(answer({})).toStrictEqual({ mapId: 'cave', placementId: 'new', isNew: true })
+      expect(answer({ addDoorBack: false, there: 'gate' })).toStrictEqual({
+        ...{ mapId: 'cave', placementId: 'gate to village' },
+        isNew: false,
+      })
+      expect(answer({ addDoorBack: false, there: 'old', old: 'cave' })).toBe(null)
+      expect(answer({ addDoorBack: false })).toBe(null)
+      // A step is no door, and nobody asks how one gets back from it.
+      expect(answer({ isDoor: false, there: 'gate' })).toBe(null)
+    })
+
     await it('leaves no door back for a step, whatever the answer says', async () => {
       const { log, tap } = rig({ isDoor: false })
       tap()
@@ -268,6 +295,7 @@ export default async () => {
         doorRoom: () => null,
         freeArrival: (_id, tile) => tile,
         wayBackOf: () => null,
+        doorTo: () => null,
         takeOff: () => null,
         askForMap: (_asker, onChoose) => onChoose({ targetMapId: 'cave', addDoorBack: false, ownerId: 'ann' }),
         openMap: (id, onReady) => {

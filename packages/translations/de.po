@@ -870,6 +870,9 @@ msgstr "Eine Tür führt ins Leere"
 msgid "A door on “%s” leads there. Let it lead somewhere else first."
 msgstr "Eine Tür auf „%s“ führt dorthin. Lass sie erst woanders hinführen."
 
+msgid "A door there leads back already."
+msgstr "Dort führt schon eine Tür zurück."
+
 msgid "A friend goes home"
 msgstr "Ein Freund geht nach Hause"
 
@@ -896,6 +899,9 @@ msgstr "Ein Mittelweg: einen Schritt weit und in gleichmäßigem Tempo"
 
 msgid "A moment"
 msgstr "Einen Moment"
+
+msgid "A new door there leads back."
+msgstr "Dort führt jetzt auch eine Tür zurück."
 
 msgid "A new key"
 msgstr "Ein neuer Schlüssel"
@@ -4838,8 +4844,8 @@ msgstr "Platz"
 msgid "Place a chest with something in it"
 msgstr "Stell eine gefüllte Truhe auf"
 
-msgid "Place a door on the other map that leads back here."
-msgstr "Platziere auf der anderen Karte eine Tür, die hierher zurückführt."
+msgid "Place a door on the other map that leads back here, unless there is one."
+msgstr "Platziere auf der anderen Karte eine Tür, die hierher zurückführt, wenn dort noch keine ist."
 
 msgid "Place a person, a chest, a door"
 msgstr "Platziere eine Person, eine Truhe, eine Tür"
@@ -6353,6 +6359,14 @@ msgstr "Da sind Worte oder Aktionen, aber nichts startet sie."
 
 msgid "There is a room behind this door now."
 msgstr "Hinter dieser Tür ist jetzt ein Raum."
+
+msgid "There is a way back already."
+msgstr "Es gibt schon einen Weg zurück."
+
+#. Translators: below the name of a map; %s is the name of a door on it.
+#, javascript-format
+msgid "There is a way back already: %s"
+msgstr "Es gibt schon einen Weg zurück: %s"
 
 #, javascript-format
 msgid "There is already one called “%s”."

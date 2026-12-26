@@ -1764,6 +1764,41 @@ export function doorToNewMap(): { rows: string[]; answer: unknown } {
   return { rows: rows.map((row) => row.title), answer }
 }
 
+/** Ask where a door goes with one map that has a way back and one that has none: what the rows say, and what a tap on each asks for. */
+export function doorToMapsWithAWayBack(): { says: string[]; doorsBack: boolean[] } {
+  const says: string[] = []
+  const doorsBack: boolean[] = []
+  for (const index of [0, 1]) {
+    const { window } = openWindow()
+    window.present()
+    settle()
+    presentDoorTargetDialog(
+      window,
+      {
+        maps: [
+          { id: 'forest', name: 'Forest', subtitle: '20 × 14', wayBack: 'Gate' },
+          { id: 'hill', name: 'Hill', subtitle: '8 × 8', wayBack: null },
+        ],
+        ...{ projectResource: null, currentTargetMapId: null, doorBack: 'offered' },
+      },
+      ({ addDoorBack }) => void doorsBack.push(addDoorBack),
+      null,
+    )
+    settle()
+    const rows: Adw.ActionRow[] = []
+    const walk = (widget: Gtk.Widget): void => {
+      if (widget instanceof Adw.ActionRow && ['Forest', 'Hill'].includes(widget.title)) rows.push(widget)
+      for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+    }
+    if (window.visibleDialog) walk(window.visibleDialog)
+    says.push(rows[index].subtitle ?? '')
+    rows[index].activate()
+    settle()
+    window.destroy()
+  }
+  return { says, doorsBack }
+}
+
 /** The two lists of 30 maps: which one stands first, and what is left after "map 2" is typed. */
 export function longListsOfMaps(): { first: string; hits: number }[] {
   const maps = Array.from({ length: 30 }, (_, i) => ({ id: `m${i}`, name: `Map ${i}`, subtitle: '' }))

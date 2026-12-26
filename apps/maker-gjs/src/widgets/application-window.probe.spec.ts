@@ -382,6 +382,13 @@ export default async () => {
       expect(answer).toStrictEqual({ targetMapId: 'house', addDoorBack: true })
     })
 
+    await it('puts no second way back on a map that has one, and names the one there', async () => {
+      expect(probe.doorToMapsWithAWayBack()).toStrictEqual({
+        says: ['There is a way back already: Gate', '8 × 8'],
+        doorsBack: [false, true],
+      })
+    })
+
     await it('has the current one of thirty maps at the top, and finds the others by name', async () => {
       const list = { first: 'Map 17', hits: 11 }
       expect(probe.longListsOfMaps()).toStrictEqual([list, list])

@@ -58,12 +58,22 @@ export interface ArrivalAsker {
   comeBack(then: () => void): void
   /** The person tapped Cancel in the pick banner. */
   reportCancelled(): void
-  /** `moved`: nobody could stand on the tile that was tapped, so it is the nearest free one. */
-  reportSet(answer: MapAnswer, moved: boolean): void
+  /**
+   * `moved`: nobody could stand on the tile that was tapped, so it is the nearest free one.
+   * `back`: the door that leads back from there, one that was made now or one that was there.
+   */
+  reportSet(answer: MapAnswer, moved: boolean, back: WayBack | null): void
   /** The answer could not be stored. */
   reportFailed(): void
   /** The person went somewhere else instead of answering. */
   abandoned?(): void
+}
+
+/** A door that leads back from where a door leads. */
+export interface WayBack {
+  readonly mapId: string
+  readonly placementId: string
+  readonly isNew: boolean
 }
 
 /** The map to answer on. */
@@ -90,6 +100,8 @@ export interface ArrivalFlowContext {
   freeArrival(mapId: string, tile: Tile, without?: string): Tile
   /** The way back that was laid when the door on `mapId` was last told where it leads. */
   wayBackOf(mapId: string, door: DoorInfo): PlacedThing | null
+  /** A door on `mapId` that leads to `targetMapId`, once the thing `without` is gone. */
+  doorTo(targetMapId: string, mapId: string, without?: string): PlacedThing | null
   /** Take a thing off a map, open or not; the command that did it, or `null`. */
   takeOff(thing: PlacedThing): Command | null
   /** Find the map to answer on, with the map picker if there is a choice; the callback fires only if there is one. */
@@ -250,7 +262,7 @@ export class ArrivalFlow {
   private _store({ asker }: PendingPick, answer: MapAnswer | null): void {
     const isSet = answer !== null && asker.answer(answer)
     asker.comeBack(() => {
-      if (isSet) asker.reportSet(answer, false)
+      if (isSet) asker.reportSet(answer, false, null)
       else if (answer) asker.reportFailed()
     })
   }
@@ -319,6 +331,7 @@ export class ArrivalFlow {
     const moved = arrival.x !== tapped.x || arrival.y !== tapped.y
     const laid = pending.addDoorBack ? this._placeDoorBack(asker, targetMapId, arrival, going) : null
     const doorBack = laid?.command ?? null
+    const back = this._wayBack(asker, targetMapId, doorBack, going)
     const answer: MapAnswer =
       asker.question.kind === 'look'
         ? { kind: 'look', tile: arrival }
@@ -329,10 +342,23 @@ export class ArrivalFlow {
       if (!isSet && doorBack) this._takeBack(targetMapId, doorBack, targetMapId === asker.mapId)
       asker.comeBack(() => {
         if (!isSet) return asker.reportFailed()
-        asker.reportSet(answer, moved)
+        asker.reportSet(answer, moved, back)
         if (laid && !doorBack) this.ctx.reportDoorBackFailed(laid.hasRoom)
       })
     })
+  }
+
+  /** Looked up while the map it is on is still open: nobody can say later which door came just now. */
+  private _wayBack(
+    { door, mapId }: ArrivalAsker,
+    targetMapId: string,
+    doorBack: PlaceObjectCommand | null,
+    going?: string,
+  ): WayBack | null {
+    if (!door || mapId === null) return null
+    if (doorBack) return { mapId: targetMapId, placementId: doorBack.payload.placement.id, isNew: true }
+    const there = this.ctx.doorTo(mapId, targetMapId, going)
+    return there && { mapId: targetMapId, placementId: there.placement.id, isNew: false }
   }
 
   /** Store `answer` as one step with the door back, and without the way back of the choice before. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 import type { EntityDefinition, MapResource } from '@pixelrpg/engine'
-import { doorRoom, standingRoom, wayBackOf } from './door-sides.ts'
+import { doorRoom, doorTo, standingRoom, wayBackOf } from './door-sides.ts'
 
 const kind = (id: string, ...components: object[]) => ({ id, name: id, components }) as unknown as EntityDefinition
 const CHEST = kind('chest', { type: 'collision' })
@@ -44,6 +44,29 @@ export default async () => {
       expect(doorRoom(map, LIBRARY, at, TRAP).fits({ x: 5, y: 6 })).toBe(true)
       // Two things on one tile hide each other, solid or not.
       expect(doorRoom(map, LIBRARY, at, DOOR).fits({ x: 6, y: 5 })).toBe(false)
+    })
+
+    await describe('a door that leads to a map', async () => {
+      const door = (id: string, targetMapId?: string, targetTileX?: number) => ({
+        ...{ id, layerId: 'l', tileX: 1, tileY: 1, defId: 'way' },
+        overrides: { components: [{ type: 'teleport', targetMapId, targetTileX, targetTileY: 2 }] },
+      })
+      const library = [kind('way', { type: 'teleport' }), CHEST]
+      const on = (id: string, ...objectPlacements: object[]) => ({ mapData: { id, objectPlacements } }) as MapResource
+      const found = (map: MapResource, without?: string) => doorTo('village', map, library, without)
+
+      await it('is any, whoever put it there and wherever it leads', async () => {
+        const chest = { ...door('c', 'village', 3), defId: 'chest', overrides: undefined }
+        const map = on('cave', chest, door('a', 'hill', 3), door('b', 'village', 17))
+        expect(found(map)?.placement.id).toBe('b')
+        expect(found(map)?.name).toBe('way')
+      })
+
+      await it('is none that goes nowhere yet or is about to go, and none on the map itself', async () => {
+        expect(found(on('cave', door('a', 'village'), door('b')))).toBe(null)
+        expect(found(on('cave', door('a', 'village', 3)), 'a')).toBe(null)
+        expect(found(on('village', door('a', 'village', 3)))).toBe(null)
+      })
     })
 
     await describe('the way back of a door', async () => {
