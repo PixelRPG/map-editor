@@ -115,6 +115,9 @@ export function goldGained(amount: number): LocalizedText {
   return { en: `You got ${amount} gold`, de: `Du hast ${amount} Gold bekommen` }
 }
 
+/** A gate that opened outside the picture. */
+export const WAY_OPENED: LocalizedText = { en: 'Something opened somewhere', de: 'Irgendwo ist etwas aufgegangen' }
+
 export function itemGained(name: string, qty: number): LocalizedText {
   const count = qty > 1 ? `${qty} × ` : ''
   return { en: `You got ${count}“${name}”`, de: `Du hast ${count}„${name}“ bekommen` }

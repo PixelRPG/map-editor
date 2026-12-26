@@ -1,14 +1,16 @@
 /** The line that says what the player got, in a played project: one for each thing, after the talking, and through a door. */
 
 import { describe, expect, it } from '@gjsify/unit'
+import { vec } from 'excalibur'
 
 import { HudStateComponent } from '../components/index.ts'
 import { applyItemUpsert } from '../sync/project-operations.ts'
 import { GAIN_SLOT } from '../systems/gain-news.system.ts'
+import type { EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { EngineEvent } from '../types/index.ts'
 import { SessionState } from '../utils/session-state.ts'
-import { DOM_AVAILABLE, open } from './played-project.ts'
+import { DOM_AVAILABLE, open, place } from './played-project.ts'
 
 const LINE_FRAMES = 220
 const ITEMS: ItemDefinition[] = [
@@ -22,10 +24,29 @@ const ITEMS: ItemDefinition[] = [
   { id: 'potion', name: 'Potion', kind: 'thing', stack: 3 },
 ]
 
-async function play() {
+/** Gates in a room of 40 tiles, of which six are seen: open while `count` is that number. */
+const gateFor = (id: string, count: number): EntityDefinition => ({
+  id,
+  name: id,
+  components: [{ type: 'collision' }],
+  states: [
+    { id: 'open', when: { flag: 'count', equals: count }, components: [{ type: 'collision', blocking: false }] },
+  ],
+})
+/** Without a hero the camera rests over the middle of the room. */
+const MIDDLE = 20
+const FAR = 30
+
+async function play(gates: Readonly<Record<string, number>> = {}) {
   const game = await open((maps) => {
     for (const map of Object.values(maps)) map.objectPlacements = []
+    maps.room.columns = 40
+    maps.room.objectPlacements = Object.entries(gates).map(([id, tileX]) => place(id, tileX))
   })
+  game.data.entityLibrary = [
+    ...(game.data.entityLibrary ?? []),
+    ...Object.keys(gates).map((id, i) => gateFor(id, i + 1)),
+  ]
   for (const item of ITEMS) applyItemUpsert(game.data, item)
   game.data.languages = { default: 'en', others: ['de'] }
   await game.engine.loadMap('room')
@@ -36,6 +57,10 @@ async function play() {
     ...game,
     item: (itemId: string, qty = 1, playerId?: string) =>
       events.emit(EngineEvent.ITEM_PICKED_UP, { itemId, qty, playerId }),
+    count: (value: number) => events.emit(EngineEvent.FLAG_SET, { flag: 'count', value }),
+    look: (tileX: number) => {
+      game.scene().camera.pos = vec(tileX * 16, 8)
+    },
     gold: (amount: number) => events.emit(EngineEvent.GOLD_CHANGE_REQUESTED, { amount }),
     /** Each line there was, one after the other, with the icon before it. */
     lines(frames = LINE_FRAMES) {
@@ -97,6 +122,32 @@ export default async () => {
       game.item('sword')
       game.gold(3)
       expect(game.lines(2 * LINE_FRAMES)).toStrictEqual(['Du nutzt jetzt „Schwert“', '[coin] Du hast 3 Gold bekommen'])
+    })
+
+    await it('says it once when a gate opens where nobody sees it', async () => {
+      const game = await play({ far: FAR, farther: FAR + 5, near: MIDDLE })
+      game.count(1)
+      expect(game.lines()).toStrictEqual(['Something opened somewhere'])
+      // Shut again, which is no news, and another one open.
+      game.count(2)
+      expect(game.lines()).toStrictEqual(['Something opened somewhere'])
+      game.count(3)
+      expect(game.lines()).toStrictEqual([])
+    })
+
+    await it('says nothing of a gate a scene has shown, nor of one that was open before', async () => {
+      const game = await play({ far: FAR })
+      game.engine.events.emit(EngineEvent.SHOW_TEXT_REQUESTED, { text: 'Click!' } as never)
+      game.count(1)
+      game.frame(5)
+      game.look(FAR)
+      game.frame(5)
+      game.look(MIDDLE)
+      game.engine.events.emit(EngineEvent.DIALOGUE_CLOSED, {})
+      expect(game.lines()).toStrictEqual([])
+      await game.engine.loadMap('cave', { keepRuntimeMode: true })
+      await game.engine.loadMap('room', { keepRuntimeMode: true })
+      expect(game.lines()).toStrictEqual([])
     })
 
     await it('is gone with the run', async () => {

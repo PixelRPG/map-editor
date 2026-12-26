@@ -340,7 +340,9 @@ declares `tasks`.
 - **`inventory` writes `gains`**, one line at the top about what came into the local player's bag or
   purse (`GainNewsSystem`): what really fitted, so a full bag says nothing. More of the same adds up,
   several things come one after the other (`GainNewsComponent`), and like the line about tasks it waits
-  while a text or a menu is up and goes through a door. The maker shows no message of its own for it.
+  while a text or a menu is up and goes through a door. A gate of this map that opens outside the picture
+  is told in the same line (`WAY_OPENED` from `StateSystem`): "Something opened somewhere", unless the
+  hero or a scene has seen it by the time the line can begin. The maker shows no message of its own for it.
 - **`economy` writes `gold`**, the local player's purse, whenever the save record changes. That covers
   a new game and a door as well as a purchase. Without `economy` there is no counter, even if actions
   give gold.

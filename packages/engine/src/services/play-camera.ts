@@ -87,6 +87,13 @@ export function readPlayView(scene: Scene, engine: Pick<Engine, 'drawWidth' | 'd
   return view
 }
 
+/** Whether a run shows this place of the world now. */
+export function isInPlayView(scene: Scene, { x, y }: { readonly x: number; readonly y: number }): boolean {
+  const view = readPlayView(scene, scene.engine, { width: 0, height: 0, offsetX: 0, offsetY: 0 })
+  const { pos } = scene.camera
+  return Math.abs(x - pos.x + view.offsetX) <= view.width / 2 && Math.abs(y - pos.y + view.offsetY) <= view.height / 2
+}
+
 /**
  * The place in the world under a point of the canvas (CSS pixels), or `null`
  * on the border around a run's fixed picture: there is no world there.

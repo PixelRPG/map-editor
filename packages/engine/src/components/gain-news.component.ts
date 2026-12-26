@@ -1,12 +1,14 @@
 import { Component } from 'excalibur'
 
-/** Something the player got, to be told in one line. */
+/** Something the player got, or a way that is open now, to be told in one line. */
 export interface Gain {
-  /** `null` = gold. */
+  /** `null` = gold, or a way. */
   readonly itemId: string | null
   qty: number
   /** It went straight into use, which is the news then. */
   isInUse: boolean
+  /** Gates that opened, in world pixels: told only while the player has seen none of them. */
+  readonly ways?: { readonly x: number; readonly y: number }[]
 }
 
 /**
