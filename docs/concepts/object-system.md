@@ -152,7 +152,7 @@ Component rule: data only. No methods that mutate state, no references to system
 |---|---|
 | `ObjectSpawnSystem` | On scene activate: walk `map.objectPlacements`, resolve each via library lookup + override merge, construct entities with the right component composition. Runs once per scene visit. |
 | `TriggerSystem` | Match the hero's tile changes and action presses against entities with `TriggerComponent`, and start `auto` ones when a run shows the map. Emits `engine.events.emit('trigger-fired', { entityId, by: 'walk-onto' \| 'walk-off' \| 'action-button' \| 'auto' \| 'defeated' })`; a `defeated` one starts on `ENTITY_DEFEATED`, see [lists on a defeat](action-sequencer.md#lists-on-a-defeat). |
-| `TeleportSystem` | Listens for `trigger-fired`. If the firing entity has a `TeleportComponent`, emits `teleport-requested` with the target; the engine loads the map and places the player (`ProjectLoader.teleport`). A thing whose own action list is still running is asked for its teleport when that list is over, so a door can open, or say something, before the hero leaves. An empty `targetMapId` is a door nobody has pointed anywhere yet: it does nothing. |
+| `TeleportSystem` | Listens for `trigger-fired`. If the firing entity has a `TeleportComponent`, emits `teleport-requested` with the target; the engine loads the map and places the player (`ProjectLoader.teleport`). A thing whose own action list is still running is asked for its teleport when that list is over, so a door can open, or say something, before the hero leaves. An empty `targetMapId` is a door nobody has pointed anywhere yet: it does nothing but emit `target-missing`. |
 | `ItemPickupSystem` | Listens for `trigger-fired`. If the entity has an `ItemComponent`: emit `item-picked-up` (`item-missing` when the id is empty or not the project's), play pickup sound, remove the entity. `TriggerComponent.once` already guarantees re-pickup is impossible in the same scene visit (the trigger never re-fires) so there is no separate "once per scene" check here. |
 | `SolidThingSystem` | While a run is on, marks the ground-plane tile of every entity carrying `CollisionComponent` solid, so the hero stops in front of it, and restores the tile when the run stops. Nothing in edit mode. A one-tile wall can be skipped on a very long frame, as a one-tile tile wall can. |
 | `WalkOnTileSystem` | On player tile-step: look up the tile cell in `TileMap`, resolve the `SpriteData.properties` via the sprite-set, emit `engine.events.emit('walked-onto-tile', { tileX, tileY, properties })`. Other systems (audio, encounter, blocker) listen on this. |
@@ -209,6 +209,7 @@ Canonical events (names match the `EngineEvent` enum in `packages/engine/src/typ
 | `teleport-requested` | `{ targetMapId, targetTileX, targetTileY, facing? }` | `TeleportSystem` | the engine (`ProjectLoader.teleport`: loads the map + repositions the player) |
 | `item-picked-up` | `{ itemId, qty, pickupSound? }` | `ItemPickupSystem`, `give-item` | `InventorySystem`, `AudioSystem` |
 | `item-missing` | `{ itemId }` | `ItemPickupSystem`, `give-item` | the maker's toast in a test run |
+| `target-missing` | `{}` | `TeleportSystem`, `teleport` action with no map chosen yet | the maker's toast in a test run |
 
 ## How the editor surfaces this
 

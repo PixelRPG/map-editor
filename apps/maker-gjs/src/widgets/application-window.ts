@@ -121,7 +121,7 @@ import { wireEngineEvents } from '../services/engine-event-bridge.ts'
 import { laidWords, takenWords, withoutThings } from '../services/piece-words.ts'
 import { RunToastQueue } from '../services/run-toast-queue.ts'
 import { keptSentence } from '../services/kept-sentence.ts'
-import { itemMissingToastText } from '../services/run-toast-texts.ts'
+import { itemMissingToastText, targetMissingToastText } from '../services/run-toast-texts.ts'
 import { syncEngineState } from '../services/engine-state-sync.ts'
 import { buildVariant } from '../services/gvariant.ts'
 import type { DiscoveredService } from '../services/lan-discovery-parse.ts'
@@ -1246,6 +1246,7 @@ export class ApplicationWindow
         this._places.touch()
       },
       itemMissing: () => this._showRunToast(itemMissingToastText()),
+      targetMissing: () => this._showRunToast(targetMissingToastText()),
       dialogueClosed: () => this._runToasts.flush(),
       afterFrame: (then) => {
         GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {

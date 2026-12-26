@@ -176,6 +176,7 @@ export interface EngineControllerEvents {
   /** The local player set off a thing of the map in a run. */
   'thing-triggered': { placementId: string }
   'item-missing': EngineEventMap[EngineEvent.ITEM_MISSING]
+  'target-missing': EngineEventMap[EngineEvent.TARGET_MISSING]
   /** What a player holds or wears changed; `auto` = a pickup equipped itself. */
   'equipment-changed': EquipmentChangedPayload
   'flag-set': FlagSetPayload
@@ -770,6 +771,7 @@ export class EngineController {
           if (placementId) this._events.emit('thing-triggered', { placementId })
         }),
         engine.events.on(EngineEvent.ITEM_MISSING, (payload) => this._events.emit('item-missing', payload)),
+        engine.events.on(EngineEvent.TARGET_MISSING, (payload) => this._events.emit('target-missing', payload)),
         engine.events.on(EngineEvent.EQUIPMENT_CHANGED, (payload) => this._events.emit('equipment-changed', payload)),
         engine.events.on(EngineEvent.FLAG_SET, (payload) => this._events.emit('flag-set', payload)),
         engine.events.on(EngineEvent.INVENTORY_CHANGED, (payload) => this._events.emit('inventory-changed', payload)),

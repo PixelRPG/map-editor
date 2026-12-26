@@ -2611,6 +2611,9 @@ msgstr ""
 msgid "It is still there, and nothing on it was changed. Your other maps are fine."
 msgstr ""
 
+msgid "It leads nowhere yet. Choose a map."
+msgstr ""
+
 msgid "It looks the wrong way"
 msgstr ""
 
