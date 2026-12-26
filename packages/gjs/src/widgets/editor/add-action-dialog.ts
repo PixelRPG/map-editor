@@ -2,10 +2,12 @@ import type Adw from '@girs/adw-1'
 import type Gtk from '@girs/gtk-4.0'
 import { ACTION_TYPES, type ActionData, BLOCK_MAX_DEPTH } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
+import { GAME_PAGE_TITLES } from '../../utils/game-pages.ts'
 import type { ListPlace } from './action-list-path.model.ts'
 import { presentChoiceDialog } from './choice-dialog.ts'
 import { ACTION_ICONS, actionMenuSections, isTooDeep } from './event-action-model.ts'
 import { actionLabel, actionSearchWords, sectionLabel } from './event-action-summary.ts'
+import type { Elsewhere } from './searchable-choices.ts'
 
 /**
  * The "Add action" chooser of a list at `place`: one heading per section
@@ -30,6 +32,7 @@ export function presentAddActionDialog(
         choose: () => onChoose(type),
       })),
     })),
+    elsewhere: pagesOfTheGame(),
     notes: isTooDeep('ask', place)
       ? [
           {
@@ -40,6 +43,16 @@ export function presentAddActionDialog(
           },
         ]
       : [],
+  })
+}
+
+/** Somebody looks for "Tasks" among the actions, and that is a page. */
+function pagesOfTheGame(): Elsewhere[] {
+  const { start: _start, about: _about, ...pages } = GAME_PAGE_TITLES
+  return Object.values(pages).map((title) => {
+    const name = title()
+    // Translators: both %s are the name of a page of the game, such as "Tasks". Somebody looked for it among the actions.
+    return { name, way: _('This is not an action. You find “%s” under Game › %s.').replaceAll('%s', () => name) }
   })
 }
 

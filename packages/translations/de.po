@@ -6410,6 +6410,11 @@ msgstr "Das gibt es in einem anderen Kachelsatz der Karte:"
 msgid "This is list %1$s. They go down to number %2$s."
 msgstr "Das ist Liste %1$s. Es geht bis Nummer %2$s."
 
+#. Translators: both %s are the name of a page of the game, such as "Tasks". Somebody looked for it among the actions.
+#, javascript-format
+msgid "This is not an action. You find “%s” under Game › %s."
+msgstr "Das ist keine Aktion. „%s“ findest du unter Spiel › %s."
+
 msgid "This is not true"
 msgstr "Das stimmt nicht"
 

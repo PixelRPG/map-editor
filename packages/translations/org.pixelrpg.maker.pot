@@ -6409,6 +6409,11 @@ msgstr ""
 msgid "This is list %1$s. They go down to number %2$s."
 msgstr ""
 
+#. Translators: both %s are the name of a page of the game, such as "Tasks". Somebody looked for it among the actions.
+#, javascript-format
+msgid "This is not an action. You find “%s” under Game › %s."
+msgstr ""
+
 msgid "This is not true"
 msgstr ""
 

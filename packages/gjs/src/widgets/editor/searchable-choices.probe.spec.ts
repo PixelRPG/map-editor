@@ -32,6 +32,20 @@ export default async () => {
       chooser.close()
     })
 
+    await it('says where a page of the game is to whoever looks for it among the actions', async () => {
+      const chooser = probe.openActionChooser(false)
+      const said = ['Task', 'rules', 'xyz'].map((word) => {
+        chooser.type(word)
+        return [...chooser.rows(), ...chooser.headings()]
+      })
+      expect(said).toStrictEqual([
+        ['This is not an action. You find “Tasks” under Game › Tasks.'],
+        ['This is not an action. You find “Rules” under Game › Rules.'],
+        ['Nothing found'],
+      ])
+      chooser.close()
+    })
+
     await it('says why there is no question so deep only to whoever looks for one', async () => {
       const chooser = probe.openActionChooser(false, BLOCK_MAX_DEPTH)
       const note = 'Lists go no deeper than this (8). For more, add “Play a scene”.'

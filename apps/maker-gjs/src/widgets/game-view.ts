@@ -26,6 +26,7 @@ import {
   calmNumberRow,
   ProjectField,
   followNumber,
+  GAME_PAGE_TITLES,
   promptRename,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
@@ -104,20 +105,8 @@ GObject.type_ensure(DeletedRow.$gtype)
 GObject.type_ensure(TasksPage.$gtype)
 GObject.type_ensure(SoundsPage.$gtype)
 
-/** Sidebar label per section; the msgids are the ones the blueprint rows use. */
-const SECTION_TITLES: Record<GameSection, () => string> = {
-  start: () => _('Start'),
-  rules: () => _('Rules'),
-  languages: () => _('Languages'),
-  look: () => _('Look'),
-  tasks: () => _('Tasks'),
-  items: () => _('Items'),
-  sounds: () => _('Sounds'),
-  flags: () => _('What it remembers'),
-  routines: () => _('Scenes'),
-  checkup: () => _('Checkup'),
-  about: () => _('About'),
-}
+/** Sidebar label per section. */
+const SECTION_TITLES: Record<GameSection, () => string> = GAME_PAGE_TITLES
 
 /** Which project-metadata field an edited row writes. */
 export type GameProjectField = 'name' | 'author' | 'version' | 'description' | 'tileSize'
