@@ -39,5 +39,11 @@ export default async () => {
       expect(note).toBe('It chases your hero and does not talk.')
       expect(after || null).toBe(null)
     })
+
+    await it('says one number for what an enemy does to the hero', async () => {
+      const { before, after } = probe.rowsOfAnEnemy()
+      expect([before.includes('Attack'), before.includes('Touch damage')]).toStrictEqual([true, false])
+      expect([after.includes('Attack'), after.includes('Touch damage')]).toStrictEqual([false, true])
+    })
   })
 }

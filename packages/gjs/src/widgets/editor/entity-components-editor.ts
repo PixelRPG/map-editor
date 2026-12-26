@@ -26,7 +26,7 @@ import { whenShown } from '../../utils/when-shown.ts'
 import type { ActionPlace } from './action-list-path.model.ts'
 import { presentAddComponentDialog } from './add-component-dialog.ts'
 import { type BespokeEditorKey, bespokeEditorKeyFor } from './bespoke-editors.model.ts'
-import { renderedFieldsOf } from './component-inspector.model.ts'
+import { renderedFieldsOf, unusedKeysOf } from './component-inspector.model.ts'
 import { ComponentInspector, type ComponentRefOptions } from './component-inspector.ts'
 import {
   type AddableComponentGroup,
@@ -285,7 +285,8 @@ export class EntityComponentsEditor extends Adw.Bin {
 
   private _hiddenKeysOf(type: string): string[] {
     const prefix = `${type}.`
-    return this._hiddenFields.filter((f) => f.startsWith(prefix)).map((f) => f.slice(prefix.length))
+    const elsewhere = this._hiddenFields.filter((f) => f.startsWith(prefix)).map((f) => f.slice(prefix.length))
+    return [...elsewhere, ...unusedKeysOf(this._registry[type], this._presentTypes())]
   }
 
   /** Component types whose group hides its remove button; see `_nonRemovableTypes`. */

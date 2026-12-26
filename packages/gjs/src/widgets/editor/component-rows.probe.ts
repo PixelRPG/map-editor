@@ -94,3 +94,27 @@ export function enemyAndBack(): { steps: string[][]; note: string | null; after:
   editor['_removeComponent'](steps[0].indexOf('hostile'))
   return { steps, note, after: said() }
 }
+
+/** The titles of the rows of a person with hearts, before and after they became an enemy. */
+export function rowsOfAnEnemy(): { before: string[]; after: string[] } {
+  Adw.init()
+  const editor = new EntityComponentsEditor()
+  editor.setRegistry({ ...BUILT_IN_COMPONENT_SPECS })
+  editor.setEntity({
+    id: 'p',
+    name: 'Anna',
+    components: [{ type: 'stats', maxHp: 3, hp: 3, attack: 1 } as ComponentData],
+  })
+  const titles = () => {
+    const found: string[] = []
+    const walk = (widget: Gtk.Widget) => {
+      if (widget instanceof Adw.PreferencesRow) found.push(widget.title)
+      for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+    }
+    walk(editor)
+    return found
+  }
+  const before = titles()
+  editor['_addComponent'](BUILT_IN_COMPONENT_SPECS.hostile)
+  return { before, after: titles() }
+}

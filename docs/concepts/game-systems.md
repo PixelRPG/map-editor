@@ -416,6 +416,10 @@ says so. `BroughtSystems` in the maker remembers that: with the last thing that 
 off again, and an Undo that brings the action back brings the system back too. A switch somebody
 touched by hand is theirs from then on.
 
+**A touch takes what the page of the enemy says**: `hostile.contactDamage` less the defence of the hero. The `attack` in its
+`stats` is not added, that one is for the swing of the hero; the field says so with `unusedBeside`, and an enemy shows no
+"Attack" row. Games made before keep the number in their file. An enemy with one hits less hard there than it did, never harder.
+
 The template enemy is made for a first fight: one heart of damage, two and a half seconds between two hits
 (the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). Three hearts so last five seconds for a hero who
 does nothing. Enemies take turns: after a touch nobody hurts the hero for the interval of the one that did (`CombatSessionComponent.safeUntilMs`),
