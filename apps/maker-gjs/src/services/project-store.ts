@@ -1695,8 +1695,9 @@ export class ProjectStore {
     applyMapCreate(data, { ...payload.reference, id, path: paths.referencePath }, followedBy)
     this._persistProject()
     this._takeNewMap(mapData)
+    const isBack = this.deleted.list('map').some(({ reference }) => reference.id === id)
     this.deleted.drop('map', id)
-    this._events.emit('maps-changed', { added: id })
+    this._events.emit('maps-changed', { added: id, byPeer: true, isBack })
     return true
   }
 

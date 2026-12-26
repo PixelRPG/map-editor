@@ -111,6 +111,7 @@ import {
   saveSkinTemplate,
   type WayOut,
 } from '../services/project-dialogs.ts'
+import { speakInDialogs } from './dialog-messages.ts'
 import { quitOverDialogs } from './quit-key.ts'
 import type { SkinFileProblem } from '../services/skin-import.ts'
 import { CastController } from '../services/cast-controller.ts'
@@ -171,7 +172,7 @@ import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
 import { floorCandidates, floorName } from '../services/project-store-maps.ts'
-import { ProjectStore, type ProjectStoreNotice } from '../services/project-store.ts'
+import { ProjectStore, type ProjectStoreEvents, type ProjectStoreNotice } from '../services/project-store.ts'
 import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
 import { loadRecentProjects } from '../services/recent-projects.ts'
@@ -230,6 +231,8 @@ import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { NewThingInHand } from '../services/new-thing-in-hand.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
 import { cutCheck } from '../services/map-size.ts'
+import { FriendsMaps, type MapDeed } from '../services/friends-maps.ts'
+import { thingsCalled } from '../services/things-called.ts'
 import { Matter } from '../services/matters.ts'
 import { keepKeyboardPlace } from './keyboard-place.ts'
 import { installWindowShortcuts } from './window-shortcuts.ts'
@@ -461,6 +464,7 @@ export class ApplicationWindow
     },
     isTextBoxOpen: () => this._engineCtl.engine?.getRuntimeSnapshot()?.dialogueOpen === true,
     peerName: () => this._session.connectedCollab()?.peerName,
+    thingsCalled: (name) => thingsCalled(name, this._projectStore.data, this._projectStore.mapDatas()),
   })
   /**
    * The `win` action group, kept for the Control D-Bus interface to
@@ -1011,20 +1015,15 @@ export class ApplicationWindow
         setItemActions: (actions) => this._game_view.setItemActions(actions),
         show: (at, place, then) => this._showAction(at, place, then),
         keepItemForm: (form, place) => this._game_view.keepItemForm(form, place),
-        reportCancelled: () =>
-          this._toasts.addToast(this._toasts.plainToast(_('Left it as it was')), this._toasts.topToasts()),
+        reportCancelled: () => void this._toasts.showToast(_('Left it as it was')),
         reportSet: (answer, offer, moved) => {
           const message = moved
             ? _('Nobody can stand there. It leads to the nearest free place.')
             : this._wordsForAnswer(answer)
-          if (offer) this._toasts.showUndoToast(message, offer, this._toasts.topToasts())
-          else this._offerStepBack(message, this._toasts.topToasts())
+          if (offer) this._toasts.showUndoToast(message, offer)
+          else this._offerStepBack(message)
         },
-        reportFailed: () =>
-          this._toasts.addToast(
-            this._toasts.plainToast(_('That did not work: it is not there any more.')),
-            this._toasts.topToasts(),
-          ),
+        reportFailed: () => void this._toasts.showToast(_('That did not work: it is not there any more.')),
       }),
     )
   }
@@ -1078,6 +1077,7 @@ export class ApplicationWindow
       return () => this._toasts.takeAway(toast)
     },
     showNotice: (message, button) => this._toasts.showSessionNotice(message, button),
+    showGameNotice: (message, button) => void this._toasts.showFriendsDeed(message, button),
     getProjectName: () => (this._loadedProject ? gameName(this._loadedProject) : null),
     getProjectPath: () => this._loadedProject?.projectPath ?? null,
     getParentWindow: () => this,
@@ -1086,6 +1086,10 @@ export class ApplicationWindow
     removeDiscoveredService: (name) => this._welcome_view.removeDiscoveredService(name),
     leaveGame: (join) => this._projects.leave('other-game', join),
     saveOpenGame: () => this.saveOrTell() === null,
+    storeEdits: () => {
+      this._mapPersistCtl.flush()
+      return !this._projectStore.unsaved && this._mapPersistCtl.unsaved === null
+    },
     openSharedCopy: (path) => this._projects.loadSandbox(path),
     setStoreCollabSession: (collab) => this._projectStore.setCollabSession(collab),
     setConnectionIndicator: (indicator, who) => this._applyConnectionIndicator(indicator, who),
@@ -1328,6 +1332,7 @@ export class ApplicationWindow
   ) {
     super({ application })
     quitOverDialogs(this, () => application.activate_action('quit', null))
+    speakInDialogs(this, () => this._toasts.dialogChanged())
     this._projectStore.setAudioSettings(this._playerOptions)
     this._scene_editor_view.memoryWriter.playLocale = () => this._playLocale()
     this._installActions()
@@ -1727,9 +1732,10 @@ export class ApplicationWindow
    * Kept as the awaitable {@link _mapsRefresh} so `_createMap` can open
    * the map it asked for only once the navigator knows about it.
    */
-  private async _applyMapsChanged(change: { added?: string; removed?: string; byPeer?: boolean }): Promise<void> {
+  private async _applyMapsChanged(change: ProjectStoreEvents['maps-changed']): Promise<void> {
     const project = this._loadedProject
     if (!project) return
+    const who = change.byPeer ? this._friendNow() : null
     if (change.added) {
       try {
         await project.resource.loadMap(change.added)
@@ -1739,27 +1745,41 @@ export class ApplicationWindow
       }
     }
     if (change.removed) project.editHistories.forget(change.removed)
-    if (change.removed) this._mapRemoved(change.removed, change.byPeer === true)
+    if (change.removed) this._mapRemoved(change.removed, who)
     this._rebuildAtlasWorld()
+    if (change.added)
+      this._tellOfMap(who, change.isBack ? 'back' : 'added', change.added, this._mapNameOf(change.added))
     // Only now what stands on an added map is known.
     this._projectStore.thingsChanged()
     this._refreshMapActions()
   }
 
   /** Nobody can stay on a map that is gone. */
-  private _mapRemoved(mapId: string, byPeer: boolean): void {
+  private _mapRemoved(mapId: string, friend: string | null): void {
     const wasHere = this._router.currentView === 'map' && this._scenes.currentSceneId === mapId
     const name = this._mapNameOf(mapId)
     this._scenes.forget(mapId)
-    if (!wasHere) return
-    this._leaveMap()
-    if (!byPeer) return
-    this._toasts.showFriendsDeed(this._ofFriend(_('%s deleted the map “%s”.'), name))
+    if (wasHere) this._leaveMap()
+    this._tellOfMap(friend, 'deleted', mapId, name)
+  }
+
+  private _mapDeed: Adw.Toast | null = null
+  private readonly _friendsMaps = new FriendsMaps(() => this._toasts.isUp(this._mapDeed))
+
+  /** On the World page a card comes or goes by itself; elsewhere nobody sees it. */
+  private _tellOfMap(friend: string | null, deed: MapDeed, mapId: string, name: string): void {
+    if (friend === null || this._router.currentView !== 'world') return
+    this._mapDeed = this._toasts.showFriendsDeed(this._friendsMaps.tell(friend, deed, mapId, name))
+  }
+
+  /** Who does what just happens here, as well as it is known. */
+  private _friendNow(): string {
+    return this._session.connectedCollab()?.peerName ?? _('Somebody')
   }
 
   /** A sentence about the friend and something they did it to. */
   private _ofFriend(sentence: string, what: string): string {
-    const names = [this._session.connectedCollab()?.peerName ?? _('Somebody'), what]
+    const names = [this._friendNow(), what]
     return sentence.replace(/%s/g, () => names.shift() ?? '')
   }
 
@@ -4056,7 +4076,7 @@ export class ApplicationWindow
    * An Undo toast for the newest step of the open map. The undo stack only
    * goes back from its end, so the toast is gone with the next step.
    */
-  private _offerStepBack(message: string, overlay?: Adw.ToastOverlay): void {
+  private _offerStepBack(message: string): void {
     const newest = () => this._engineCtl.engine?.excalibur?.nextStep('undo') ?? null
     const step = newest()
     if (!step) return
@@ -4068,7 +4088,7 @@ export class ApplicationWindow
       },
       left: newest,
     }
-    this._toasts.showUndoToast(message, offer, overlay)
+    this._toasts.showUndoToast(message, offer)
   }
 
   /** {@link EntityDeleteHost} */
@@ -4222,7 +4242,7 @@ export class ApplicationWindow
   }
 
   private _undoInLines(words: string, offer: UndoOffer): Adw.Toast {
-    const toast = this._toasts.showUndoToast(words, offer, undefined, UndoLife.Toast, 10)
+    const toast = this._toasts.showUndoToast(words, offer, UndoLife.Toast, 10)
     toast.set_custom_title(new Gtk.Label({ label: words, wrap: true, xalign: 0, maxWidthChars: 14 }))
     return toast
   }
@@ -4499,7 +4519,7 @@ export class ApplicationWindow
     const message = words[change].replace('%s', () => animationTitle(animationId))
     if (change === 'cleared') this._toasts.showDeleted(message, offer)
     // What was changed is on the page and can be changed back there: this Undo needs no longer than others.
-    else this._toasts.showUndoToast(message, offer, undefined, UndoLife.Page)
+    else this._toasts.showUndoToast(message, offer, UndoLife.Page)
   }
 
   /** Bump the engine camera zoom and mirror the new value into the OSD. */

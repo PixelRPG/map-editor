@@ -55,6 +55,21 @@ export default async () => {
         expect(start().codeFor(game('meadow'), false)).not.toBe(hidden)
       })
 
+      await it('remembers who was in the game until somebody stops sharing, and says it once', async () => {
+        const { game, start } = computer()
+        const code = start().codeFor(game('meadow'), true)
+        start().codeFor(game('cave'), true)
+        start().withFriends(game('meadow'), ['Ben', 'Ida'])
+        expect(start().codeFor(game('cave'), true).length).toBe(8)
+        expect(start().takeFriends(game('cave'))).toStrictEqual([])
+        expect(start().takeFriends(game('meadow'))).toStrictEqual(['Ben', 'Ida'])
+        expect(start().takeFriends(game('meadow'))).toStrictEqual([])
+        expect(start().codeFor(game('meadow'), true)).toBe(code)
+        start().withFriends(game('meadow'), ['Ben'])
+        start().forget(game('meadow'))
+        expect(start().takeFriends(game('meadow'))).toStrictEqual([])
+      })
+
       await it('is a new one where the list is damaged', async () => {
         const { file, game, start } = computer()
         for (const text of ['{', '{}', '[["x"]]', '[["x", "../../etc"]]']) {

@@ -151,7 +151,17 @@ export class TogetherController {
   sessionEnded(close: boolean): void {
     this._differs?.force_close()
     this._differs = null
-    if (close && this._dialog?.get_root()) this._dialog.close()
+    if (close) this.close()
+  }
+
+  /** It says itself that somebody is on the way in, and has the button to stop that. */
+  get isOpen(): boolean {
+    return this._dialog?.get_mapped() === true
+  }
+
+  /** What is to be seen now is behind Together. */
+  close(): void {
+    if (this._dialog?.get_root()) this._dialog.close()
   }
 
   /**
@@ -195,7 +205,7 @@ export class TogetherController {
 
     const dialog = new TogetherDialog()
     dialog.connect('start-requested', () => {
-      void this._startShare()
+      void this.share()
     })
     dialog.connect('back-requested', () => this.host.goBack())
     dialog.connect('stop-requested', () => {
@@ -234,20 +244,24 @@ export class TogetherController {
     return dialog
   }
 
-  private async _startShare(): Promise<void> {
-    if (!(await this.host.askName())) return
+  /** Let friends in. Answers whether they can come now. */
+  async share(): Promise<boolean> {
+    if (!(await this.host.askName())) return false
     if (!this.host.getSessionService() || this.host.getProjectName() == null) {
       this.host.showToast(_('Open a project before sharing it.'))
-      return
+      return false
     }
+    let isShared = false
     try {
       await this.host.startSharing()
+      isShared = true
       this.host.gameShared()
     } catch (err) {
       console.warn('[TogetherController] sharing did not start:', err)
       this.host.showToast(_('Sharing did not start. Please try again.'))
     }
     this.refresh()
+    return isShared
   }
 
   /** The window says that it is over, in the same words as when the other person ends it. */

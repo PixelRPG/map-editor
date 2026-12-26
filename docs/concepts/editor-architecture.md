@@ -470,6 +470,10 @@ What was only changed can be changed back where it is, so its Undo lasts as long
 
 A new toast with an Undo goes through `WindowToasts.showUndoToast`. `undo()` must write only what `left()` reads: a whole-list snapshot would destroy what was added to the list in between.
 
+### Messages in a dialog
+
+A dialog covers the messages of the window, on a phone all of them. So every dialog has a place for messages of its own, which `speakInDialogs` (`apps/maker-gjs/src/widgets/dialog-messages.ts`) puts in just before it is shown; `names.probe.spec.ts` fails for one without. `WindowToasts` says everything in the dialog that is in front, whoever says it, and takes what is still up along when that dialog closes or another one covers it. A question (`Adw.AlertDialog`) has no room for a message: what there is to say comes once it is answered. Only the Undo of a delete stays with the page behind: it has no clock and is there after the dialog.
+
 ### Messages over the map
 
 A message lies where somebody paints, so it must not cost a stroke (`apps/maker-gjs/src/services/map-messages.ts`). While the map is open, the toasts are out of the pointer's way (`can-target` off): a stroke goes on or begins under one, and the toast turns pale so one sees what is painted. GTK can take a widget out of the way only together with its buttons, so `MapMessages` hears the presses on Undo and the cross itself, on the way down to the map. After a stroke in the lower half the next message stands at the top, and one that waits there for an answer ("You were on …") goes there, too; that is kept for each map, because a door asks for a place on another one and its message is about the door. The keyboard gets into a message only by a key that walks there (`services/toast-focus.ts`): GTK hands it to the cross of a message when the widget that had it goes, a space would press that, and a message does not count its time while it has the keyboard, so the next one waited behind it until the canvas was up.

@@ -3,7 +3,7 @@
 import { cpSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type Adw from '@girs/adw-1'
+import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { stillAlive } from '@pixelrpg/gjs/live-count'
@@ -25,6 +25,7 @@ import type { ObjectsView } from './objects-view.ts'
 import type { ProjectStore } from '../services/project-store.ts'
 import { offerEarlierDays, presentEarlierDays } from './earlier-days-dialog.ts'
 import { notMendedWords, notReturnedWords, presentDeleted, tellWhatIsMissing } from './deleted-parts-dialog.ts'
+import { messagesOf } from './dialog-messages.ts'
 import { PreferencesDialog } from './preferences-dialog.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
 import { loudMenuButtons, unnamedControls } from './unnamed-controls.probe.ts'
@@ -172,12 +173,15 @@ export interface Dialogs {
   readonly unnamed: Unnamed
   /** The dialogs that stay in memory once they are closed. */
   readonly kept: string[]
+  /** The dialogs that cover the messages of the window and have no place of their own for them. */
+  readonly mute: string[]
 }
 
 /** Every dialog the window opens over a page. */
 export async function lookAtDialogs(): Promise<Dialogs> {
   const { window, parts, act, look, found, close } = await openGame()
   const closed = new Map<string, WeakRef<object>>()
+  const mute: string[] = []
   const openOnce = async (present: () => void): Promise<Adw.Dialog | null> => {
     present()
     let dialog: Adw.Dialog | null = window.get_visible_dialog()
@@ -199,6 +203,7 @@ export async function lookAtDialogs(): Promise<Dialogs> {
       return
     }
     look(name, first)
+    if (!(first instanceof Adw.AlertDialog) && !messagesOf(first)) mute.push(name)
     closed.set(name, new WeakRef(first))
     closeIt(first)
     // Once more: somebody may hold the last one, and that is fine.
@@ -325,5 +330,5 @@ export async function lookAtDialogs(): Promise<Dialogs> {
   closed.delete('together')
   const kept = await stillAlive(closed)
   close()
-  return { unnamed: found, kept }
+  return { unnamed: found, kept, mute }
 }

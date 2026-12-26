@@ -485,6 +485,17 @@ msgstr "%s (deine Version %d)"
 msgid "%s (your version)"
 msgstr "%s (deine Version)"
 
+#, javascript-format
+msgid "%s added %d map."
+msgid_plural "%s added %d maps."
+msgstr[0] "%s hat %d Karte angelegt."
+msgstr[1] "%s hat %d Karten angelegt."
+
+#. Translators: first a friend, then a new map.
+#, javascript-format
+msgid "%s added the map “%s”."
+msgstr "%s hat die Karte „%s“ angelegt."
+
 #. Translators: %s is a list of names in quotation marks; %d counts the ones that are not named.
 #, javascript-format
 msgid "%s and %d more"
@@ -496,6 +507,17 @@ msgstr[1] "%s und noch %d"
 #, javascript-format
 msgid "%s asks for “%s”. Let somebody give it, or put it on a map."
 msgstr "%s verlangt „%s“. Lass es jemanden hergeben oder leg es auf eine Karte."
+
+#, javascript-format
+msgid "%s brought back %d map."
+msgid_plural "%s brought back %d maps."
+msgstr[0] "%s hat %d Karte zurückgeholt."
+msgstr[1] "%s hat %d Karten zurückgeholt."
+
+#. Translators: first a friend, then a map that was deleted and is here again.
+#, javascript-format
+msgid "%s brought back the map “%s”."
+msgstr "%s hat die Karte „%s“ zurückgeholt."
 
 #. Translators: two people changed one thing at once; %s is the other person, whose choice stays.
 #, javascript-format
@@ -525,6 +547,13 @@ msgstr "%s kam nicht mehr hinterher und ist raus. Mit demselben Code geht es wie
 msgid "%s could not keep up and is out. You are still sharing, with the same code."
 msgstr "%s kam nicht mehr hinterher und ist raus. Du teilst weiter, mit demselben Code."
 
+#, javascript-format
+msgid "%s deleted %d map."
+msgid_plural "%s deleted %d maps."
+msgstr[0] "%s hat %d Karte gelöscht."
+msgstr[1] "%s hat %d Karten gelöscht."
+
+#. Translators: first a friend, then a map.
 #, javascript-format
 msgid "%s deleted the map “%s”."
 msgstr "%s hat die Karte „%s“ gelöscht."
@@ -561,10 +590,6 @@ msgstr "%s hat mehr als einen Start"
 #, javascript-format
 msgid "%s has to leave and join again, with the same code."
 msgstr "%s muss einmal gehen und mit demselben Code wieder mitmachen."
-
-#, javascript-format
-msgid "%s is gone, the connection broke. A copy of the game stays with you, on the start page."
-msgstr "%s ist weg, die Verbindung ist abgebrochen. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
 
 #, javascript-format
 msgid "%s is in this session"
@@ -5125,6 +5150,9 @@ msgstr "Station setzen"
 msgid "Settings (JSON)"
 msgstr "Einstellungen (JSON)"
 
+msgid "Share again"
+msgstr "Wieder teilen"
+
 msgid "Share this project and a friend can edit it with you."
 msgstr "Teile dieses Projekt, und ein Freund oder eine Freundin kann mit dir daran arbeiten."
 
@@ -5763,10 +5791,15 @@ msgstr "Die Verbindung zu %s ist abgebrochen. Mit demselben Code geht es wieder 
 msgid "The connection to %s broke. You are still sharing, with the same code."
 msgstr "Die Verbindung zu %s ist abgebrochen. Du teilst weiter, mit demselben Code."
 
-#. Translators: %s is the friend whose game it is.
+#. Translators: %s is the friend whose game it is. Short: with its button it lies over the map of a phone.
 #, javascript-format
-msgid "The connection to %s was too slow. A copy of the game stays with you, on the start page."
-msgstr "Die Verbindung zu %s war zu langsam. Eine Kopie des Spiels bleibt bei dir, auf der Startseite."
+msgid "The connection to %s broke. You keep a copy."
+msgstr "Keine Verbindung zu %s. Du hast eine Kopie."
+
+#. Translators: %s is the friend whose game it is. Short: with its button it lies over the map of a phone.
+#, javascript-format
+msgid "The connection to %s was too slow. You keep a copy."
+msgstr "Die Verbindung zu %s war zu langsam. Du hast eine Kopie."
 
 #, javascript-format
 msgid "The copy is called “%s”"
@@ -7141,6 +7174,9 @@ msgstr "Du bist dabei! Deine eigene Version bleibt: „%s“. Du findest sie auf
 msgid "You are not sharing any more."
 msgstr "Du teilst jetzt nicht mehr."
 
+msgid "You are sharing again."
+msgstr "Du teilst wieder."
+
 #. Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.
 msgid "You build a house: lay a wall, then a roof above it. Put a “Door” from “Things” on the wall."
 msgstr "Ein Haus baust du selbst: erst eine Wand, darüber ein Dach. Dann kommt eine „Tür“ aus „Dinge“ auf die Wand."
@@ -7190,6 +7226,11 @@ msgstr "„%s“ siehst du beim Spielen. Hier beim Bauen bleibt es hell."
 
 msgid "You went on alone here"
 msgstr "Hier hast du allein weitergebaut"
+
+#. Translators: %s is a friend or several, "Ben" or "Ben, Ida". They built in this game together the last time.
+#, javascript-format
+msgid "You were building here with %s."
+msgstr "Du hast hier mit %s gebaut."
 
 #, javascript-format
 msgid "You were on “%s”."
