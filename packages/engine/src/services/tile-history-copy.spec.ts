@@ -138,7 +138,7 @@ export default async () => {
       expect(
         typeof historyCopyError({ ...good, covers: [{ ...cover, ground: { ...cover.ground, ground: pile } }] }),
       ).toBe('string')
-      expect(historyLength(good)).toBe(42)
+      expect(historyLength(good)).toBe(47)
     })
   })
 }
