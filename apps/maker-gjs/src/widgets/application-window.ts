@@ -3281,6 +3281,14 @@ export class ApplicationWindow
     )
   }
 
+  /** {@link DeleteHost}: one walks over some tiles now, or no longer. */
+  reportBridges(count: number, on: boolean, offer: UndoOffer): void {
+    const message = on
+      ? ngettext('%d tile is a bridge now', '%d tiles are bridges now', count)
+      : ngettext('%d tile is no bridge any more', '%d tiles are no bridges any more', count)
+    this._showUndoToast(message.replace('%d', String(count)), offer)
+  }
+
   /**
    * Hand a toast to the overlay only once it has an allocation. A toast
    * queued before the first layout (the AI-assistant cue fires during
@@ -3683,6 +3691,11 @@ export class ApplicationWindow
   /** {@link GameHost} — the Checkup gave the enemies what a hit needs. */
   reportMended(offer: UndoOffer): void {
     this._showWrappingUndoToast(_('Now your hero can beat them.'), offer)
+  }
+
+  /** {@link GameHost} — the Checkup opened the bridges of an older game. */
+  reportBridgesOpen(offer: UndoOffer): void {
+    this._showWrappingUndoToast(_('Now your hero can walk over them.'), offer)
   }
 
   /** {@link GameHost} — the Checkup gave the enemies a picture. */

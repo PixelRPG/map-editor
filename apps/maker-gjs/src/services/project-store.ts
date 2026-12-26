@@ -275,6 +275,7 @@ import {
   type TerrainTileWrite,
   uniqueIdFrom,
   withImagePath,
+  writeTileBridge,
   writeTileCollision,
   writeTerrainTiles,
   writeTileShapes,
@@ -2654,6 +2655,36 @@ export class ProjectStore {
     return {
       left: () => this.resource === resource && JSON.stringify([...read()]),
       undo: () => write(before),
+    }
+  }
+
+  /** Make tiles bridges, or no bridges any more. `null` when nothing changed. */
+  setTileBridges(spriteSetId: string, spriteIds: readonly number[], on: boolean): UndoOffer | null {
+    return this.changeTiles(spriteSetId, spriteIds, (def) => writeTileBridge(def, on))
+  }
+
+  /** Change what tiles block or carry; the Undo takes back just that. `null` when nothing changed. */
+  changeTiles(
+    spriteSetId: string,
+    spriteIds: readonly number[],
+    change: (def: SpriteSetData['sprites'][number]) => void,
+  ): UndoOffer | null {
+    const resource = this.resource
+    const wanted = new Set(spriteIds)
+    const read = () =>
+      new Map(
+        (resource?.spriteSets.get(spriteSetId)?.data?.sprites ?? [])
+          .filter(({ id }) => wanted.has(id))
+          .map(({ id, solid, colliders, tileProperties }) => [id, { solid, colliders, tileProperties }]),
+      )
+    const before = read()
+    const state = () => JSON.stringify([...read()])
+    const was = state()
+    this._mutateSpriteTiles(spriteSetId, spriteIds, change)
+    if (state() === was) return null
+    return {
+      left: () => this.resource === resource && state(),
+      undo: () => this._mutateSpriteTiles(spriteSetId, spriteIds, (def) => Object.assign(def, before.get(def.id))),
     }
   }
 

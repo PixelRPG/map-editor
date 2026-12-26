@@ -1583,6 +1583,7 @@ export default async () => {
     ['renameSpriteSet', (store) => store.renameSpriteSet('tiles', 'Renamed')],
     ['setTileCollision', (store) => store.setTileCollision('tiles', 1, 'half-top')],
     ['setTileCollisions', (store) => store.setTileCollisions('tiles', [0, 1], 'wall')],
+    ['setTileBridges', (store) => void store.setTileBridges('tiles', [0, 1], true)],
     ['setTileSurface', (store) => store.setTileSurface('tiles', 1, 'water')],
     ['setTerrain', (store) => void store.setTerrain('tiles', { id: 'path', name: 'Path', tiles: { '255': 1 } })],
     [
@@ -1702,6 +1703,33 @@ export default async () => {
       expect(offer?.left() === was).toBe(false)
       expect(store.setTileTags('tiles', new Map([[0, ['Tower']]]))).toBe(null)
       expect(io.writes).toHaveLength(3)
+    })
+
+    await it('setTileBridges opens several tiles at once, and its Undo makes them the walls they were', async () => {
+      if (!hasGLibPaths) return
+      const { store, io, session, engineSet, events } = makeStoreWithSpriteSet()
+      store.setTileCollisions('tiles', [0, 1], 'wall')
+      store.setTileSurface('tiles', 0, 'wood')
+      const before = JSON.stringify(engineSet.data.sprites)
+      const [writes, sent, heard] = [io.writes.length, session.sentSpriteSets.length, events.length]
+
+      const offer = store.setTileBridges('tiles', [0, 1], true)
+
+      expect(engineSet.data.sprites[0].tileProperties).toStrictEqual({ surface: 'wood', carries: true })
+      expect(engineSet.data.sprites[1].tileProperties).toStrictEqual({ carries: true })
+      expect(engineSet.data.sprites.some(({ solid }) => solid)).toBe(false)
+      expect([io.writes.length, session.sentSpriteSets.length]).toStrictEqual([writes + 1, sent + 1])
+      expect(events.slice(heard)).toStrictEqual(['tile-properties-changed'])
+      expect(store.setTileBridges('tiles', [0, 1], true)).toBe(null)
+
+      const was = offer?.left()
+      store.setTileTags('tiles', new Map([[0, ['Pier']]]))
+      expect(offer?.left()).toBe(was)
+      offer?.undo()
+      expect(engineSet.data.sprites[0].tags).toStrictEqual(['Pier'])
+      store.setTileTags('tiles', new Map([[0, []]]))
+      const { tags: _tags, ...first } = engineSet.data.sprites[0]
+      expect(JSON.stringify([first, ...engineSet.data.sprites.slice(1)])).toBe(before)
     })
 
     await it('setTerrain writes the brush and every one of its tiles in ONE persist and ONE broadcast', async () => {

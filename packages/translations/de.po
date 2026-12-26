@@ -341,6 +341,18 @@ msgstr[0] "%d Kachel"
 msgstr[1] "%d Kacheln"
 
 #, javascript-format
+msgid "%d tile is a bridge now"
+msgid_plural "%d tiles are bridges now"
+msgstr[0] "%d Kachel ist jetzt eine Brücke"
+msgstr[1] "%d Kacheln sind jetzt Brücken"
+
+#, javascript-format
+msgid "%d tile is no bridge any more"
+msgid_plural "%d tiles are no bridges any more"
+msgstr[0] "%d Kachel ist keine Brücke mehr"
+msgstr[1] "%d Kacheln sind keine Brücken mehr"
+
+#, javascript-format
 msgid "%d up"
 msgstr "%d nach oben"
 
@@ -1762,6 +1774,9 @@ msgstr "Zieh über die Karte, um ein Stück davon zu kopieren"
 #. Translators: "Pick" is the tool that takes tiles from the map.
 msgid "Drag over tiles to take more. On the map with “Pick”."
 msgstr "Zieh über Kacheln, um mehr zu nehmen. Auf der Karte mit „Aufnehmen“."
+
+msgid "Drag to mark tiles as bridges"
+msgstr "Ziehen, um Kacheln als Brücken zu markieren"
 
 msgid "Drag to mark tiles as walkable"
 msgstr "Ziehen, um Kacheln als begehbar zu markieren"
@@ -3447,6 +3462,9 @@ msgstr "Versteck jetzt „%s“"
 msgid "Now your hero can beat them."
 msgstr "Jetzt kann deine Spielfigur sie besiegen."
 
+msgid "Now your hero can walk over them."
+msgstr "Jetzt kann deine Spielfigur darüberlaufen."
+
 msgid "Nowhere"
 msgstr "Nirgends"
 
@@ -5033,6 +5051,9 @@ msgstr "Dort startet die Spielfigur. Verschiebe erst den Start."
 msgid "The hero swims in water"
 msgstr "Die Spielfigur schwimmt im Wasser"
 
+msgid "The hero walks over what lies below, even over water or a wall."
+msgstr "Die Spielfigur läuft über alles, was darunter liegt, auch über Wasser oder eine Wand."
+
 msgid "The languages your game's words are written in."
 msgstr "Die Sprachen, in denen die Wörter deines Spiels geschrieben sind."
 
@@ -5253,6 +5274,9 @@ msgstr "Das passiert beim Betreten der Karte, nur beim ersten Mal."
 
 msgid "This happens when it is defeated."
 msgstr "Das passiert, wenn es besiegt ist."
+
+msgid "This is a bridge"
+msgstr "Das ist eine Brücke"
 
 msgid "This is different now. Nothing was redone."
 msgstr "Das ist jetzt anders. Nichts wurde wiederhergestellt."
@@ -6078,6 +6102,9 @@ msgstr "Lücken siehst du auf %s."
 msgid "You went on alone here"
 msgstr "Hier hast du allein weitergebaut"
 
+msgid "Your bridges and stairs are walls"
+msgstr "Deine Brücken und Treppen sind Wände"
+
 msgid "Your colour"
 msgstr "Deine Farbe"
 
@@ -6116,6 +6143,9 @@ msgstr "Deine Spielfigur kann im Wasser schwimmen. Ändern kannst du das unter S
 
 msgid "Your hero cannot fight yet"
 msgstr "Deine Spielfigur kann noch nicht kämpfen"
+
+msgid "Your hero cannot walk on them, nor through an open door."
+msgstr "Deine Spielfigur kommt nicht darüber und auch nicht durch eine offene Tür."
 
 msgid "Your hero goes through it to another place."
 msgstr "Deine Spielfigur geht hindurch an einen anderen Ort."

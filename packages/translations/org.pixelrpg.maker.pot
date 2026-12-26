@@ -342,6 +342,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d tile is a bridge now"
+msgid_plural "%d tiles are bridges now"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
+msgid "%d tile is no bridge any more"
+msgid_plural "%d tiles are no bridges any more"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d up"
 msgstr ""
 
@@ -1762,6 +1774,9 @@ msgstr ""
 
 #. Translators: "Pick" is the tool that takes tiles from the map.
 msgid "Drag over tiles to take more. On the map with “Pick”."
+msgstr ""
+
+msgid "Drag to mark tiles as bridges"
 msgstr ""
 
 msgid "Drag to mark tiles as walkable"
@@ -3447,6 +3462,9 @@ msgstr ""
 msgid "Now your hero can beat them."
 msgstr ""
 
+msgid "Now your hero can walk over them."
+msgstr ""
+
 msgid "Nowhere"
 msgstr ""
 
@@ -5032,6 +5050,9 @@ msgstr ""
 msgid "The hero swims in water"
 msgstr ""
 
+msgid "The hero walks over what lies below, even over water or a wall."
+msgstr ""
+
 msgid "The languages your game's words are written in."
 msgstr ""
 
@@ -5251,6 +5272,9 @@ msgid "This happens on entering the map, only the first time."
 msgstr ""
 
 msgid "This happens when it is defeated."
+msgstr ""
+
+msgid "This is a bridge"
 msgstr ""
 
 msgid "This is different now. Nothing was redone."
@@ -6077,6 +6101,9 @@ msgstr ""
 msgid "You went on alone here"
 msgstr ""
 
+msgid "Your bridges and stairs are walls"
+msgstr ""
+
 msgid "Your colour"
 msgstr ""
 
@@ -6114,6 +6141,9 @@ msgid "Your hero can swim in water. You can change that in Game › Rules."
 msgstr ""
 
 msgid "Your hero cannot fight yet"
+msgstr ""
+
+msgid "Your hero cannot walk on them, nor through an open door."
 msgstr ""
 
 msgid "Your hero goes through it to another place."

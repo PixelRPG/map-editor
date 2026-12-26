@@ -138,6 +138,7 @@ import unfinishedThingsSuite from './services/unfinished-things.spec.js'
 import goldInVainSuite from './services/gold-in-vain.spec.js'
 import endSignalsSuite from './services/end-signals.spec.js'
 import halfEnemiesSuite from './services/half-enemies.spec.js'
+import oldBridgesSuite from './services/old-bridges.spec.js'
 import heroKitSuite from './services/hero-kit.spec.js'
 import newThingDraftSuite from './services/new-thing-draft.spec.js'
 import newThingSuite from './services/new-thing.spec.js'
@@ -300,6 +301,7 @@ const PARTS = {
     firstEnemySuite,
     endSignalsSuite,
     halfEnemiesSuite,
+    oldBridgesSuite,
     goldInVainSuite,
     heroKitSuite,
     thingPicturesSuite,

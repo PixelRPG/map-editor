@@ -43,6 +43,8 @@ import { askForNobody } from './people-asked-for.ts'
 import { needGoneThings } from './things-steps-need.ts'
 import { unfinishedThings } from './unfinished-things.ts'
 import { goldInVain } from './gold-in-vain.ts'
+import { mendOldBridges, oldBridges } from './old-bridges.ts'
+import { starterOf } from './starter-names.ts'
 import { halfEnemies, mendEnemies } from './half-enemies.ts'
 import { walkersWithoutStops } from './walkers-without-stops.ts'
 import { type FightingHost, FIGHTING, giveHeroKit, heroCannotFight, turnFightingOn } from './hero-kit.ts'
@@ -139,6 +141,8 @@ export interface CreditRemoveHost {
   /** The enemies without a picture have one now; `undo` takes it back. */
   reportSeen(kind: UnseenKind, offer: UndoOffer): void
   reportMended(offer: UndoOffer): void
+  /** One can walk over the bridges now. */
+  reportBridgesOpen(offer: UndoOffer): void
   /** The sheet a picture is on could not be copied. */
   reportPictureFailed(): void
 }
@@ -189,6 +193,10 @@ export class GameController {
       mendEnemies: () => {
         const offer = mendEnemies(this.store)
         if (offer) host.reportMended(offer)
+      },
+      mendOldBridges: () => {
+        const offer = mendOldBridges(this.store, starterOf)
+        if (offer) host.reportBridgesOpen(offer)
       },
       givePictures: (kind) => void this._givePictures(host, kind),
       setStartMap: (mapId) => {
@@ -274,6 +282,10 @@ export class GameController {
     })
     // The language list, and with it every missing-text count.
     store.on('languages-changed', () => {
+      if (this.store.project) this._rebuild()
+    })
+    // The checkup says whether bridges are walls.
+    store.on('tile-properties-changed', () => {
       if (this.store.project) this._rebuild()
     })
     // A local edit or a peer's `__project/credits.set`.
@@ -529,6 +541,7 @@ export class GameController {
         unreadEntries: unreadEntriesOf(data).map(unreadNameOf),
         hardToRead: this.skinCheck.hardToRead(resource),
         heroCannotFight: heroCannotFight(data),
+        oldBridges: oldBridges(resource.spriteSets, maps, starterOf).length > 0,
         halfEnemies: halfEnemies(data, maps),
         goldInVain: goldInVain(users),
         systemsOff: systemsOffButUsed({ ...users, spriteSets: resource.spriteSets }),

@@ -35,6 +35,7 @@ export declare const InternalChildren: [
   "collision_corners",
   "custom_hint",
   "shape_button",
+  "bridge_row",
   "properties_group",
   "surface_row",
 ];
@@ -54,6 +55,7 @@ export interface Children {
   _collision_corners: Adw.ToggleGroup;
   _custom_hint: Gtk.Label;
   _shape_button: Gtk.Button;
+  _bridge_row: Adw.SwitchRow;
   _properties_group: Adw.PreferencesGroup;
   _surface_row: Adw.ComboRow;
 }

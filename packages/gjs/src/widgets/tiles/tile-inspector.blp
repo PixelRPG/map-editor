@@ -189,6 +189,19 @@ template $PixelRpgTileInspector : Adw.Bin {
         margin-top: 6;
         styles ["flat"]
       }
+
+      // Below the pictures: a row of its own would go above them.
+      Gtk.ListBox {
+        selection-mode: none;
+        margin-top: 12;
+        styles ["boxed-list"]
+
+        Adw.SwitchRow bridge_row {
+          title: _("This is a bridge");
+          subtitle: _("The hero walks over what lies below, even over water or a wall.");
+          sensitive: false;
+        }
+      }
     }
 
     Adw.PreferencesGroup properties_group {

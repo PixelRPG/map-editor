@@ -129,6 +129,11 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         title: _('Your hero cannot fight yet'),
         subtitle: _('Fighting is on, but your hero has nothing to hit with.'),
       }
+    case 'old-bridges':
+      return {
+        title: _('Your bridges and stairs are walls'),
+        subtitle: _('Your hero cannot walk on them, nor through an open door.'),
+      }
     case 'half-enemy':
       return {
         title:
