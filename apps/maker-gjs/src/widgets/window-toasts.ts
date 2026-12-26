@@ -47,6 +47,40 @@ export interface ToastHost {
 }
 
 /**
+ * A message that waits behind another one gets a new widget when it is back,
+ * and its title has to move there. The old widget is gone from the screen, but
+ * lives until JS collects it, and as long as it keeps the title the new one
+ * comes up without words.
+ */
+function keepWords(toast: Adw.Toast): void {
+  followTitle(toast)
+  toast.connect('notify::custom-title', followTitle)
+}
+
+const followed = new WeakSet<Gtk.Widget>()
+
+/** The handler on the title does not know the toast: the toast has the title, and the two would keep each other for ever. */
+function followTitle(toast: Adw.Toast): void {
+  const title = toast.get_custom_title()
+  if (!title || followed.has(title)) return
+  followed.add(title)
+  title.connect('notify::root', leaveOldWidget)
+}
+
+function leaveOldWidget(title: Gtk.Widget): void {
+  // GTK is in the middle of taking the old widget apart.
+  GLib.idle_add(GLib.PRIORITY_HIGH, () => {
+    if (!title.get_root()) takeOut(title)
+    return GLib.SOURCE_REMOVE
+  })
+}
+
+function takeOut(title: Gtk.Widget | null): void {
+  const holder = title?.get_parent()
+  if (holder instanceof Adw.Bin) holder.set_child(null)
+}
+
+/**
  * What the window says in passing. Knows where a message can be read (at the
  * bottom, above the deletes, over the map or in the open dialog), that it has
  * to wait for a place with a width, how it wraps on a phone, and which one
@@ -135,6 +169,8 @@ export class WindowToasts {
       this._moving = toast
       toast.dismiss()
       this._moving = null
+      // The old widget is still fading, and the new one takes the words at once.
+      takeOut(toast.get_custom_title())
       // Not from `dismissed`: libadwaita forgets the new place of the toast right after that.
       this._host.overlays().top.add_toast(toast)
     }
@@ -446,6 +482,7 @@ export class WindowToasts {
     const doesOneStay = [...this._liveToasts].some((one) => one.get_timeout() === 0 && !this._keptToasts.has(one))
     if (doesOneStay) toast.set_priority(Adw.ToastPriority.HIGH)
     this._liveToasts.add(toast)
+    keepWords(toast)
     toast.connect('dismissed', () => {
       if (this._moving === toast) return
       this._forget(toast)

@@ -1518,6 +1518,73 @@ export function toastsWrap(width: number): boolean[] {
   return wraps
 }
 
+/** Two things deleted on a phone and the second one undone: the words of the message about the first, as they are on screen. */
+export function wordsOfReturnedMessage(): string | null {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  // No frame is drawn everywhere, so the window is told its width.
+  Object.defineProperty(window, 'get_width', { value: () => 360 })
+  const { _toasts: toasts } = internals as unknown as {
+    _toasts: { showDeleted(message: string, offer: object, shown: (toast: Adw.Toast) => void): void }
+  }
+  const shown: Adw.Toast[] = []
+  const until = (isSo: () => boolean) => {
+    const end = Date.now() + 3000
+    while (!isSo() && Date.now() < end) {
+      settle()
+      GLib.usleep(5000)
+    }
+  }
+  const isUp = (index: number) => shown[index]?.get_custom_title()?.get_mapped() === true
+  const remove = (words: string) => {
+    toasts.showDeleted(words, { undo: () => {}, left: () => null }, (toast) => void shown.push(toast))
+    until(() => isUp(shown.length - 1))
+  }
+  remove('Deleted “Key”')
+  // What JS has seen of the first widget keeps it alive, as it is in the app until memory is swept.
+  const seen: Gtk.Widget[] = []
+  for (let at = shown[0].get_custom_title()?.get_parent(); at && !(at instanceof Adw.ToastOverlay); ) {
+    seen.push(at)
+    at = at.get_parent()
+  }
+  remove('Deleted “Apple”')
+  until(() => !isUp(0))
+  shown[1].emit('button-clicked')
+  until(() => isUp(0))
+  const title = shown[0].get_custom_title() as Gtk.Label
+  const words = isUp(0) && !seen.includes(title.get_parent() as Gtk.Widget) ? title.get_label() : null
+  window.destroy()
+  return words
+}
+
+/** A question that waits on a phone and is taken to the top: its words, as they are on screen up there. */
+export function wordsOfRaisedQuestion(): string | null {
+  const { window, internals } = openWindow()
+  window.present()
+  settle()
+  Object.defineProperty(window, 'get_width', { value: () => 360 })
+  const { _toasts: toasts, _top_overlay: top } = internals as unknown as {
+    _toasts: { offer(words: string, button: string, press: () => void, s: number): Adw.Toast; _raiseQuestions(): void }
+    _top_overlay: Adw.ToastOverlay
+  }
+  const title = toasts.offer('Where does this door lead?', 'Choose…', () => {}, 0).get_custom_title() as Gtk.Label
+  const isAtTop = () => title.get_mapped() && title.get_ancestor(Adw.ToastOverlay.$gtype) === top
+  const until = (isSo: () => boolean) => {
+    const end = Date.now() + 1500
+    while (!isSo() && Date.now() < end) {
+      settle()
+      GLib.usleep(5000)
+    }
+  }
+  until(() => title.get_mapped())
+  toasts._raiseQuestions()
+  until(isAtTop)
+  const words = isAtTop() ? title.get_label() : null
+  window.destroy()
+  return words
+}
+
 /** Messages of one, two and three lines on a phone, without and with a button: the lines of each, and the room above and below them together. */
 export function roomInToasts(): { lines: number; room: number }[] {
   const { window, internals } = openWindow()

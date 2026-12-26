@@ -127,6 +127,14 @@ export default async () => {
       expect(probe.freeAboveMapBar()).toStrictEqual([44, 0])
     })
 
+    await it('still has its words when a message comes back from behind another', async () => {
+      expect(probe.wordsOfReturnedMessage()).toBe('Deleted “Key”')
+    })
+
+    await it('takes a question to the top with its words', async () => {
+      expect(probe.wordsOfRaisedQuestion()).toBe('Where does this door lead?')
+    })
+
     await it('takes what it said about a map away when that is left', async () => {
       expect(probe.messagesOfLeftMap()).toStrictEqual([2, 0])
     })
