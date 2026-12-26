@@ -497,6 +497,11 @@ msgstr ""
 msgid "%s emptied this at the same moment."
 msgstr ""
 
+#. Translators: the name of a copy. First the name of a game, then a day: “My game from 25 December”.
+#, javascript-format
+msgid "%s from %s"
+msgstr ""
+
 #, javascript-format
 msgid "%s has more than one start"
 msgstr ""
@@ -1259,6 +1264,9 @@ msgid "Bumping into it"
 msgstr ""
 
 msgid "Bush bushes hedge plant"
+msgstr ""
+
+msgid "But you can still open it as it was on an earlier day."
 msgstr ""
 
 msgid "Button"
@@ -2602,6 +2610,9 @@ msgstr ""
 msgid "How it looks in the game"
 msgstr ""
 
+msgid "How it used to be"
+msgstr ""
+
 msgid "How large in the game"
 msgstr ""
 
@@ -2847,6 +2858,9 @@ msgid "Items: %s."
 msgstr ""
 
 msgid "Its colours are too much like the window behind it."
+msgstr ""
+
+msgid "Its earlier days are then gone for good."
 msgstr ""
 
 #, javascript-format
@@ -3719,6 +3733,9 @@ msgstr ""
 msgid "Not everything is saved"
 msgstr ""
 
+msgid "Not now"
+msgstr ""
+
 msgid "Not painted yet"
 msgstr ""
 
@@ -4050,6 +4067,14 @@ msgstr ""
 msgid "Open a project to share it."
 msgstr ""
 
+msgid "Open as a copy"
+msgstr ""
+
+#. Translators: for a screen reader; %s is a day like “Yesterday”, “Saturday” or “25 December”.
+#, javascript-format
+msgid "Open as a copy: %s"
+msgstr ""
+
 msgid "Open it"
 msgstr ""
 
@@ -4075,6 +4100,9 @@ msgid "Open this map in the editor"
 msgstr ""
 
 msgid "Open web page"
+msgstr ""
+
+msgid "Open your game as it was at the end of a day. You get a copy, and today’s game stays as it is."
 msgstr ""
 
 msgid "Open “The way” and add a step, or nobody moves."
@@ -5448,6 +5476,9 @@ msgstr ""
 msgid "That animation has no pictures yet"
 msgstr ""
 
+msgid "That day could not be opened. Try another one."
+msgstr ""
+
 msgid "That did not work: the action is gone."
 msgstr ""
 
@@ -6746,6 +6777,9 @@ msgid "Yes or no"
 msgstr ""
 
 msgid "Yes, come on!"
+msgstr ""
+
+msgid "Yesterday"
 msgstr ""
 
 msgid "You are already building together. Leave that game first."

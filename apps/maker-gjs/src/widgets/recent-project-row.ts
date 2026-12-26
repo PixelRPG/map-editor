@@ -47,7 +47,8 @@ export function whenChanged({ changedAt, openedAt, namesake }: RecentProjectEntr
  * row is insensitive (it cannot be opened into a guaranteed load
  * failure) and — the part that actually cost something — gets no
  * {@link MapPreview}, which is what used to log a full `FetchError`
- * stack trace per entry, on every visit to the welcome view.
+ * stack trace per entry, on every visit to the welcome view. One with
+ * earlier days can be tapped: they are what is offered then.
  *
  * `menu` puts the game's own menu at the end; the dialog has none, because
  * the game it is opened over may be one of the list.
@@ -64,6 +65,7 @@ export function buildRecentProjectRow(
   // Meta line: "<caption> · <N maps> · <when>" — parts drop out when
   // unknown (caption may be empty; sceneCount is absent on entries
   // recorded before the field existed).
+  const isLost = recent.missing && !recent.earlier
   const parts: string[] = []
   if (recent.missing) parts.push(_('Missing — file not found'))
   const builtBy = whoBuiltIt(recent)
@@ -79,12 +81,12 @@ export function buildRecentProjectRow(
     use_markup: false,
     subtitle_lines: 2,
     tooltip_text: recent.shared ? null : recent.path,
-    activatable: !recent.missing,
-    sensitive: !recent.missing,
+    activatable: !isLost,
+    sensitive: !isLost,
   })
   row.title = recentTitle(recent)
   row.subtitle = parts.join(' · ') || recent.path
-  if (recent.missing) {
+  if (isLost) {
     row.add_prefix(new Gtk.Image({ icon_name: 'dialog-warning-symbolic', pixel_size: 16 }))
     row.add_suffix(new Gtk.Image({ icon_name: 'action-unavailable-symbolic', pixel_size: 12 }))
     return row
@@ -94,7 +96,7 @@ export function buildRecentProjectRow(
   preview.set_size_request(48, 32)
   preview.add_css_class('engine-canvas')
   preview.valign = Gtk.Align.CENTER
-  loadPicture(() => void preview.loadProject(recent.path).catch(() => {}))
+  if (!recent.missing) loadPicture(() => void preview.loadProject(recent.path).catch(() => {}))
   row.add_prefix(preview)
   if (menu) {
     const button = buildGameMenuButton(recent, menu)

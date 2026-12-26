@@ -14,11 +14,12 @@ const EXAMPLE = 'blank-starter'
 const GAME = `${TEMPLATES_ROOT}/${EXAMPLE}/game-project.json`
 
 /** An open game that lost `losses` in turn, one per save; the last one stays. */
-function openGame(losses: (string | null)[], answer: boolean) {
+function openGame(losses: (string | null)[], answer: boolean, hasDays = false) {
   const documents = GLib.dir_make_tmp('pixelrpg-leave-XXXXXX')
   const asked: string[] = []
   const done: string[] = []
   const notices: string[] = []
+  const offers: string[] = []
   let saves = 0
   const noted = (name: string) => () => void done.push(name)
   const ctx: ProjectLifecycleContext = {
@@ -33,6 +34,11 @@ function openGame(losses: (string | null)[], answer: boolean) {
     showToast: () => () => {},
     showNotice: (message) => void notices.push(message),
     offerStartFresh: () => () => {},
+    offerEarlier: (message, path) => {
+      if (!hasDays) return false
+      offers.push(`${message} ${path}`)
+      return true
+    },
     setProject: noted('setProject'),
     adoptProject: noted('adoptProject'),
     resetViews: noted('resetViews'),
@@ -53,7 +59,7 @@ function openGame(losses: (string | null)[], answer: boolean) {
     () => {},
   )
   const written = () => GLib.file_test(`${documents}/PixelRPG`, GLib.FileTest.EXISTS)
-  return { lifecycle, asked, done, written, notices }
+  return { lifecycle, asked, done, written, notices, offers }
 }
 
 const WAYS: Record<string, (lifecycle: ProjectLifecycle) => Promise<unknown>> = {
@@ -97,6 +103,16 @@ export default async () => {
         const { lifecycle, notices } = openGame([null], false)
         expect(await lifecycle.load(`${dir}/game-project.json`)).toBe('failed')
         expect(notices).toStrictEqual(['The game did not open: “game-project.json” is broken or missing'])
+      })
+
+      await it('leads from a game that does not read to how it used to be, instead of only saying so', async () => {
+        const dir = GLib.dir_make_tmp('pixelrpg-broken-XXXXXX')
+        const path = `${dir}/game-project.json`
+        GLib.file_set_contents(path, '{ "version": ')
+        const { lifecycle, notices, offers } = openGame([null], false, true)
+        expect(await lifecycle.load(path)).toBe('failed')
+        expect(offers).toStrictEqual([`The game did not open: “game-project.json” is broken or missing ${path}`])
+        expect(notices).toStrictEqual([])
       })
 
       await it('asks for what could not be saved while the new game loaded', async () => {

@@ -45,6 +45,7 @@ export interface WelcomeViewSignals extends Adw.Bin.SignalSignatures {
   'game-copy': (projectPath: string) => void
   'game-delete': (projectPath: string) => void
   'game-forget': (projectPath: string) => void
+  'game-earlier': (projectPath: string) => void
   'session-selected': (service: DiscoveredService) => void
 }
 
@@ -81,6 +82,7 @@ export class WelcomeView extends Adw.Bin {
     onCopy: (path) => this.emit('game-copy', path),
     onDelete: (path) => this.emit('game-delete', path),
     onForget: (path) => this.emit('game-forget', path),
+    onEarlier: (path) => this.emit('game-earlier', path),
   }
 
   private signals = new SignalScope()
@@ -114,6 +116,7 @@ export class WelcomeView extends Adw.Bin {
           'game-copy': { param_types: [GObject.TYPE_STRING] },
           'game-delete': { param_types: [GObject.TYPE_STRING] },
           'game-forget': { param_types: [GObject.TYPE_STRING] },
+          'game-earlier': { param_types: [GObject.TYPE_STRING] },
           // Emitted when the user picks a discovered LAN session.
           // Param: the same `DiscoveredService` shape the session
           // bus delivered — `SessionService.joinLan(service)` reads

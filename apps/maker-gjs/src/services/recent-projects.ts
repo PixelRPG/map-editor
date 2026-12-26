@@ -1,6 +1,7 @@
 import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { writeJsonFile } from './file-io.ts'
+import { EarlierDays } from './earlier-days.ts'
 import { fileIdentity, type GameFacts, isOwnGame, readGameFacts } from './own-game-files.ts'
 import { isSharedCopy } from './sandbox-path.ts'
 import { type EarlierCopies, SharedCopies } from './shared-copies.ts'
@@ -40,6 +41,8 @@ export interface RecentProjectEntry extends RecentProject {
   shared: boolean
   /** In a folder the app made itself, so it may be copied and deleted from the list. */
   own: boolean
+  /** There are days on which it was different. */
+  earlier?: boolean
   /** Of a shared copy: the person went on alone in it, the first, second … time. */
   ownVersion?: number
   /** Another game in the same list is called the same, so this one says exactly when it was changed. */
@@ -156,10 +159,15 @@ function readStoredRecents(): RecentProject[] {
  */
 export function loadRecentProjects(): RecentProjectEntry[] {
   const copies = new SharedCopies()
+  const days = new EarlierDays()
   const recents = withCurrentFacts(eachFileOnce(readStoredRecents(), fileIdentity), readGameFacts)
   return markMissingRecents(recents, pathExists, isSharedCopy, (path) => isOwnGame(path)).map((recent) => {
     const ownVersion = recent.shared ? copies.ownVersion(recent.path) : null
-    return ownVersion ? { ...recent, ownVersion } : recent
+    return {
+      ...recent,
+      ...(ownVersion ? { ownVersion } : {}),
+      ...(days.hasAny(recent.path) ? { earlier: true } : {}),
+    }
   })
 }
 

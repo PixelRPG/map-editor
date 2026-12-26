@@ -496,6 +496,11 @@ msgstr "%s hat das geleert."
 msgid "%s emptied this at the same moment."
 msgstr "%s hat das im selben Moment geleert."
 
+#. Translators: the name of a copy. First the name of a game, then a day: “My game from 25 December”.
+#, javascript-format
+msgid "%s from %s"
+msgstr "%s vom %s"
+
 #, javascript-format
 msgid "%s has more than one start"
 msgstr "%s hat mehr als einen Start"
@@ -1259,6 +1264,9 @@ msgstr "Anstoßen"
 
 msgid "Bush bushes hedge plant"
 msgstr "Busch Büsche Strauch Hecke Pflanze"
+
+msgid "But you can still open it as it was on an earlier day."
+msgstr "Du kannst es aber noch so öffnen, wie es an einem früheren Tag war."
 
 msgid "Button"
 msgstr "Knopf"
@@ -2602,6 +2610,9 @@ msgstr "Tempo der Kamera"
 msgid "How it looks in the game"
 msgstr "So sieht es im Spiel aus"
 
+msgid "How it used to be"
+msgstr "Wie es früher war"
+
 msgid "How large in the game"
 msgstr "So groß im Spiel"
 
@@ -2848,6 +2859,9 @@ msgstr "Gegenstände: %s."
 
 msgid "Its colours are too much like the window behind it."
 msgstr "Seine Farben sind dem Fenster dahinter zu ähnlich."
+
+msgid "Its earlier days are then gone for good."
+msgstr "Seine früheren Tage sind dann endgültig weg."
 
 #, javascript-format
 msgid "Its file is “%s”. What you build with it is kept."
@@ -3719,6 +3733,9 @@ msgstr "Nicht jedes Bild hat einen Namen. Danach kannst du suchen: %s"
 msgid "Not everything is saved"
 msgstr "Nicht alles ist gespeichert"
 
+msgid "Not now"
+msgstr "Jetzt nicht"
+
 msgid "Not painted yet"
 msgstr "Noch nicht gemalt"
 
@@ -4051,6 +4068,14 @@ msgstr "Öffne zuerst ein Projekt"
 msgid "Open a project to share it."
 msgstr "Öffne ein Projekt, um es zu teilen."
 
+msgid "Open as a copy"
+msgstr "Als Kopie öffnen"
+
+#. Translators: for a screen reader; %s is a day like “Yesterday”, “Saturday” or “25 December”.
+#, javascript-format
+msgid "Open as a copy: %s"
+msgstr "Als Kopie öffnen: %s"
+
 msgid "Open it"
 msgstr "Öffnen"
 
@@ -4077,6 +4102,9 @@ msgstr "Diese Karte im Editor öffnen"
 
 msgid "Open web page"
 msgstr "Webseite öffnen"
+
+msgid "Open your game as it was at the end of a day. You get a copy, and today’s game stays as it is."
+msgstr "Öffne dein Spiel so, wie es am Ende eines Tages war. Du bekommst eine Kopie, und das Spiel von heute bleibt, wie es ist."
 
 msgid "Open “The way” and add a step, or nobody moves."
 msgstr "Öffne „Der Weg“ und füge einen Schritt hinzu, sonst bewegt sich niemand."
@@ -5449,6 +5477,9 @@ msgstr "Texte einer Sprache"
 msgid "That animation has no pictures yet"
 msgstr "Diese Animation hat noch keine Bilder"
 
+msgid "That day could not be opened. Try another one."
+msgstr "Dieser Tag ließ sich nicht öffnen. Probier einen anderen."
+
 msgid "That did not work: the action is gone."
 msgstr "Das ging nicht: Die Aktion ist weg."
 
@@ -6748,6 +6779,9 @@ msgstr "Ja oder nein"
 
 msgid "Yes, come on!"
 msgstr "Ja, komm!"
+
+msgid "Yesterday"
+msgstr "Gestern"
 
 msgid "You are already building together. Leave that game first."
 msgstr "Ihr baut schon zusammen. Geh erst aus dem anderen Spiel raus."
