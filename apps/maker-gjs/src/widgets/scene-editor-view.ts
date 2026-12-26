@@ -122,6 +122,7 @@ import { type HeldPiece, HeldPieces } from './scene-editor/held-pieces.ts'
 import { SheetBlocks } from './scene-editor/sheet-blocks.ts'
 import { mapAskOf } from './scene-editor/map-ask.model.ts'
 import { wireBrushPage, wireLayersPage, wireSelectedPage } from './scene-editor/inspector-wiring.ts'
+import { PanelMemory } from './scene-editor/panel-memory.ts'
 import {
   buildBrushOptions,
   doorSummaryFor,
@@ -213,11 +214,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** The three pages, hosted by the inspector or the sheet — never both. */
   private _pages = new EditorPages()
   private _sceneName = ''
-  /** Whether the inspector was out when the run started, so Stop can restore it. */
-  private _inspectorBeforeRun = false
-  /** The drawer and its focus as the person left them, kept while the phone layout has no drawer. */
-  private _inspectorBeforePhone = false
-  private _focusBeforePhone: Gtk.Widget | null = null
+  private readonly _panelMemory = new PanelMemory<Gtk.Widget>()
   private _engine: Engine | null = null
   private _layers: LayerDescriptor[] = []
   /** The project's player sprite, drawn in every depth glyph (`null` = silhouette). */
@@ -229,8 +226,6 @@ export class SceneEditorView extends ResponsiveEditorView {
   private _armedObjectId: string | null = null
   /** The active editor tool — decides what the badge shows (tile vs object). */
   private _activeTool: EditorTool = 'select'
-  /** The page of the panel that a chosen thing took the place of. */
-  private _pageBeforeThing: string | null = null
   /** The active layer's name, for the sentence beside the badge. */
   private _activeLayerName = ''
   /**
@@ -726,20 +721,15 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._editor.memoryMode = playing
     if (playing) {
       this._sheetBeforeRun = this._takenSheet
-      this._inspectorBeforeRun = this.inspectorCollapsed ? this._inspectorBeforePhone : this.showInspector
-      this._inspectorBeforePhone = false
+      this._panelMemory.runBegins(this.inspectorCollapsed, this.showInspector)
       this.showInspector = false
       return
     }
     this._takenSheet = this._sheetBeforeRun
     this._pages.memory.clear()
-    if (this.inspectorCollapsed) {
-      this._inspectorBeforePhone = this._inspectorBeforeRun
-      this.collapseSheet()
-    } else {
-      this.showInspector = this._inspectorBeforeRun
-    }
-    this._inspectorBeforeRun = false
+    const isOpen = this._panelMemory.runEnds(this.inspectorCollapsed)
+    if (isOpen === null) this.collapseSheet()
+    else this.showInspector = isOpen
   }
 
   /**
@@ -844,8 +834,7 @@ export class SceneEditorView extends ResponsiveEditorView {
     // Read before the pages move: re-parenting a focused widget drops the focus.
     if (collapsed) {
       const focus = this.get_root()?.get_focus() ?? null
-      this._focusBeforePhone = focus?.is_ancestor(this._inspector) ? focus : null
-      this._inspectorBeforePhone = this.showInspector
+      this._panelMemory.becamePhone(this.showInspector, focus?.is_ancestor(this._inspector) ? focus : null)
     }
     this._editor.setLayout(collapsed ? 'phone' : 'wide')
     // Re-parent, don't rebuild: `EditorPages` is the single set of page
@@ -859,9 +848,8 @@ export class SceneEditorView extends ResponsiveEditorView {
       this.showInspector = false
       return
     }
-    this.showInspector = this._inspectorBeforePhone
-    const focus = this._focusBeforePhone
-    this._focusBeforePhone = null
+    const { isOpen, focus } = this._panelMemory.becameWide()
+    this.showInspector = isOpen
     if (!focus) return
     // The drawer's children are not mapped yet, and an unmapped widget refuses the focus.
     const mapped = focus.connect('map', () => {
@@ -912,18 +900,14 @@ export class SceneEditorView extends ResponsiveEditorView {
    * page is the thing's, so no drawer shows the brush beside it.
    */
   revealForSelection(): void {
-    if (this._shownPage !== 'selected') {
-      this._pageBeforeThing = this._shownPage
-      this._setPage('selected')
-    }
+    if (this._panelMemory.thingShown(this._shownPage)) this._setPage('selected')
     if (!this.inspectorCollapsed) this.showInspector = true
   }
 
   /** The person goes on to paint: back to the page the chosen thing took the place of. */
   private _leaveThingPage(): void {
-    const before = this._pageBeforeThing
-    this._pageBeforeThing = null
-    if (before && this._shownPage === 'selected') this._setPage(before)
+    const before = this._panelMemory.thingLeft(this._shownPage)
+    if (before) this._setPage(before)
   }
 
   private get _shownPage(): string {
