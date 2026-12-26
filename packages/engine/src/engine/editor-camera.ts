@@ -1,0 +1,225 @@
+import { Color, type EventEmitter, type Engine as ExcaliburEngine, Vector } from 'excalibur'
+import type { Command } from '../commands/index.ts'
+import { MapCursorComponent } from '../components/index.ts'
+import type { MapScene } from '../scenes/map.scene.ts'
+import { flashTiles } from '../services/edit-flash.ts'
+import { revealEdit } from '../services/history-reveal.ts'
+import { boundsOf, mapPixelRect, nearestInBounds } from '../services/map-bounds.ts'
+import { placementTileCentre } from '../services/placement-geometry.ts'
+import { tileToWorldCenter } from '../services/tile-geometry.ts'
+import { findTileMapForLayer } from '../services/tile-paint.service.ts'
+import {
+  EMPTY_VIEWPORT_INSET,
+  insetCameraTarget,
+  normalizeViewportInset,
+  openingTarget,
+  scrollAlong,
+  uncoveredView,
+  uncoverTarget,
+  type ViewportInset,
+} from '../services/viewport-inset.ts'
+import { EngineEvent, type EngineEventMap, type MapCursorAsk } from '../types/index.ts'
+import { EDITOR_CONSTANTS } from '../utils/constants.ts'
+import { wholeMapZoom } from '../utils/play-camera.ts'
+import { SessionState } from '../utils/session-state.ts'
+import { clampZoom } from '../utils/zoom.ts'
+
+/** Empty border per side, as a fraction of the view, that {@link EditorCamera.frameMap} leaves around the map. */
+const FRAME_MARGIN = 0.1
+
+/**
+ * Where the camera of the editor looks. Everything here aims at the part of
+ * the canvas the host's chrome leaves free. The zoom and pan of the hand are
+ * `CameraControlSystem`'s, the camera of a run is `PlayCamera`'s.
+ */
+export class EditorCamera {
+  /** Canvas edges the host's chrome covers, see {@link setInset}. */
+  private inset: ViewportInset = EMPTY_VIEWPORT_INSET
+
+  constructor(
+    private readonly excalibur: Pick<ExcaliburEngine, 'screen'>,
+    private readonly activeScene: () => MapScene | null,
+    private readonly events: EventEmitter<EngineEventMap>,
+  ) {}
+
+  /**
+   * Smoothly pan the camera so a placement becomes the viewport centre.
+   * The 400ms default reads as a clear "the editor moved me" cue without
+   * dragging when stepping through a list of objects.
+   *
+   * `false` when there is no active map, the id matches nothing, or
+   * Excalibur's `move()` rejects (e.g. the camera is following an actor).
+   */
+  async focusOn(placementId: string, durationMs = 400): Promise<boolean> {
+    const scene = this.activeScene()
+    if (!scene) return false
+    const centre = placementTileCentre(scene.mapResource?.mapData, placementId)
+    if (!centre) return false
+    const target = insetCameraTarget(centre, this.inset, scene.camera.zoom)
+    if (durationMs <= 0) {
+      scene.camera.pos = new Vector(target.x, target.y)
+      return true
+    }
+    try {
+      await scene.camera.move(new Vector(target.x, target.y), durationMs)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /**
+   * Point at the tiles of a sheet: the camera goes to the first if it is out of
+   * sight, and all of them are outlined for a moment. Returns the layer of the first, `null` when
+   * none lies on the open map.
+   */
+  showTilesOf(spriteSetId: string): string | null {
+    const scene = this.activeScene()
+    const tiles = scene?.mapResource.tilesOf(spriteSetId) ?? []
+    const [first] = tiles
+    const target = scene && first && findTileMapForLayer(scene, first.layerId)
+    if (!target) return null
+    const { tileMap } = target
+    const { x, y } = tileToWorldCenter(tileMap.pos, tileMap.tileWidth, tileMap.tileHeight, first.tileX, first.tileY)
+    const { camera } = scene
+    const aim = uncoverTarget(
+      { x, y },
+      { width: tileMap.tileWidth, height: tileMap.tileHeight },
+      { pos: camera.pos, zoom: camera.zoom, resolution: this.excalibur.screen.resolution, inset: this.inset },
+    )
+    if (aim) camera.pos = new Vector(aim.x, aim.y)
+    flashTiles(scene, tileMap, tiles, Color.fromHex(EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR), 5000)
+    return first.layerId
+  }
+
+  /**
+   * Look at a placement of the map that just opened, at once: with a map that
+   * fits whole, and no row of it behind the chrome. `false` when there is no
+   * such thing.
+   */
+  openAt(placementId: string): boolean {
+    const scene = this.activeScene()
+    const mapData = scene?.mapResource.mapData
+    const centre = scene && placementTileCentre(mapData, placementId)
+    if (!scene || !mapData || !centre) return false
+    const { x, y } = this.aimAt(centre)
+    scene.camera.pos = new Vector(x, y)
+    return true
+  }
+
+  /** Where the camera looks at a point of the map from, with as little beside the map or behind the chrome as can be. */
+  aimAt(point: { x: number; y: number }): { x: number; y: number } {
+    const scene = this.activeScene()
+    const mapData = scene?.mapResource.mapData
+    if (!scene || !mapData) return point
+    return openingTarget(point, mapPixelRect(mapData), {
+      zoom: scene.camera.zoom,
+      resolution: this.excalibur.screen.resolution,
+      inset: this.inset,
+    })
+  }
+
+  /**
+   * Move the camera so a placement is not behind the chrome {@link setInset}
+   * declared; at once, and only if it is. Returns what puts the camera back, which
+   * it does unless the person has moved or zoomed the map since. `null` when
+   * nothing moved.
+   */
+  uncover(placementId: string): (() => void) | null {
+    const scene = this.activeScene()
+    const mapData = scene?.mapResource.mapData
+    const centre = scene && placementTileCentre(mapData, placementId)
+    if (!scene || !mapData || !centre) return null
+    const { camera } = scene
+    const target = uncoverTarget(
+      centre,
+      { width: mapData.tileWidth, height: mapData.tileHeight },
+      { pos: camera.pos, zoom: camera.zoom, resolution: this.excalibur.screen.resolution, inset: this.inset },
+    )
+    if (!target) return null
+    const { x, y } = camera.pos
+    const { zoom } = camera
+    camera.pos = new Vector(target.x, target.y)
+    return () => {
+      const untouched = camera.zoom === zoom && camera.pos.x === target.x && camera.pos.y === target.y
+      if (untouched) camera.pos = new Vector(x, y)
+    }
+  }
+
+  /**
+   * A key for the tile cursor of the open map: `step` moves it, `press` is a tap
+   * with the tool in the hand, a `held` step is a drag of the mouse until
+   * `let-go`. The view goes along. The answer is the tile it is on, `null` while
+   * it is hidden or nothing is edited.
+   */
+  moveCursor(key: MapCursorAsk): { x: number; y: number } | null {
+    const scene = this.activeScene()
+    const mapData = scene?.mapResource.mapData
+    if (!scene || !mapData) return null
+    const { camera } = scene
+    const view = uncoveredView({
+      pos: camera.pos,
+      zoom: camera.zoom,
+      resolution: this.excalibur.screen.resolution,
+      inset: this.inset,
+    })
+    const isPlain = key.kind === 'let-go' || key.kind === 'hide'
+    this.events.emit(EngineEvent.MAP_CURSOR_KEY, isPlain ? key : { ...key, view })
+    const cursor = SessionState.get(scene, MapCursorComponent)
+    if (!cursor?.shown) return null
+    const { x, y } = cursor
+    if (!isPlain) {
+      // One sees the tiles beside it as well, but nothing beside the map for them.
+      const from = nearestInBounds(mapData, x - 1, y - 1)
+      const to = nearestInBounds(mapData, x + 1, y + 1)
+      const around = { columns: to.x - from.x + 1, rows: to.y - from.y + 1, origin: from }
+      const { tileWidth, tileHeight } = mapData
+      const by = scrollAlong(mapPixelRect({ ...around, tileWidth, tileHeight }), view)
+      if (by.x || by.y) camera.pos = new Vector(camera.pos.x + by.x, camera.pos.y + by.y)
+    }
+    return { x, y }
+  }
+
+  /** Point at what `command` changed on the active map, see {@link revealEdit}. */
+  showStep(command: Command, reducedMotion: boolean): void {
+    const scene = this.activeScene()
+    if (scene)
+      revealEdit(scene, command, { resolution: this.excalibur.screen.resolution, inset: this.inset, reducedMotion })
+  }
+
+  /**
+   * Frame the active map: centre the camera on it and zoom so the whole
+   * map fits with a margin. A map opened for the first time (a new game)
+   * would otherwise sit at 1x in a corner. Honours the viewport inset.
+   *
+   * @returns `false` when no map is active.
+   */
+  frameMap(): boolean {
+    const scene = this.activeScene()
+    const mapData = scene?.mapResource.mapData
+    if (!scene || !mapData) return false
+    const tw = mapData.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
+    const th = mapData.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
+    const map = mapPixelRect({ ...boundsOf(mapData), tileWidth: tw, tileHeight: th })
+    const res = this.excalibur.screen.resolution
+    const availH = Math.max(1, res.height - this.inset.bottom - this.inset.top)
+    const fit = wholeMapZoom({ width: res.width, height: availH }, map, FRAME_MARGIN)
+    const zoom = clampZoom(fit, { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
+    scene.camera.zoom = zoom
+    const target = insetCameraTarget({ x: map.left + map.width / 2, y: map.top + map.height / 2 }, this.inset, zoom)
+    scene.camera.pos = new Vector(target.x, target.y)
+    return true
+  }
+
+  /**
+   * Declare which canvas edges host chrome currently covers, so the
+   * camera aims at the centre of what is still visible — the phone
+   * sheet at its Half detent sits over the lower third of the map.
+   *
+   * Host state, not map state: it is per-participant and must never
+   * ride the op-log.
+   */
+  setInset(inset: Partial<ViewportInset> | null | undefined): void {
+    this.inset = normalizeViewportInset(inset)
+  }
+}

@@ -1,9 +1,8 @@
-import { Color, DisplayMode, EventEmitter, Engine as ExcaliburEngine, Logger, Vector } from 'excalibur'
+import { Color, DisplayMode, EventEmitter, Engine as ExcaliburEngine, Logger } from 'excalibur'
 import type { Command } from './commands/index.ts'
 import {
   type ActiveZone,
   DragIntentComponent,
-  MapCursorComponent,
   type EditorTool,
   type EditorViewFlags,
   GameSaveStateComponent,
@@ -15,6 +14,7 @@ import {
 import type { HistoryStep } from './commands/types.ts'
 import { CommandHistory } from './engine/command-history.ts'
 import { EditOperations } from './engine/edit-operations.ts'
+import { EditorCamera } from './engine/editor-camera.ts'
 import { EditorSession } from './engine/editor-session.ts'
 import type { PlacementOverrides } from './entity/placement-overrides.ts'
 import { LayerOperations } from './engine/layer-operations.ts'
@@ -45,11 +45,7 @@ import { resolveTitle } from './services/title-config.ts'
 import type { SaveFile } from './format/save-file.ts'
 import { SaveLoadFailure } from './services/save-load.ts'
 import type { OpenSaveStore, SaveSlotId, SaveStore } from './services/save-store.ts'
-import { flashTiles } from './services/edit-flash.ts'
-import { tileToWorldCenter } from './services/tile-geometry.ts'
-import { findTileMapForLayer } from './services/tile-paint.service.ts'
 import { attachPeerEditFlash } from './services/peer-edit-flash.ts'
-import { placementTileCentre } from './services/placement-geometry.ts'
 import { missedStopsOf } from './services/route-overlay.ts'
 import { findPlacementActor } from './services/selection-highlight.ts'
 import { setPictureSize } from './services/game-picture.ts'
@@ -67,17 +63,7 @@ import { clearColour } from './services/clear-colour.ts'
 import { applyRuntimeMode, isRuntimeModeActive } from './services/runtime-mode.ts'
 import { refreshAllTileGraphics } from './services/tile-graphics.manager.ts'
 import { refreshWallOverlayFor } from './services/wall-overlay.ts'
-import {
-  EMPTY_VIEWPORT_INSET,
-  insetCameraTarget,
-  normalizeViewportInset,
-  openingTarget,
-  type ViewportInset,
-  scrollAlong,
-  uncoveredView,
-  uncoverTarget,
-} from './services/viewport-inset.ts'
-import { revealEdit } from './services/history-reveal.ts'
+import type { ViewportInset } from './services/viewport-inset.ts'
 import { type TileContent, whatLiesAt } from './services/what-lies-there.ts'
 import { followUiSkin } from './services/scene-skin.ts'
 import {
@@ -104,12 +90,9 @@ import type { WalkPreview } from './components/walk-preview.component.ts'
 import type { WayDraft } from './components/pending-way.component.ts'
 import { tapWay, undoWay, type WayTap, wayStart } from './services/way-drawing.ts'
 import { walkerIdOf } from './services/route-overlay.ts'
-import { EDITOR_CONSTANTS } from './utils/constants.ts'
-import { wholeMapZoom } from './utils/play-camera.ts'
 import { PlayCameraComponent } from './components/play-camera.component.ts'
 import type { EditHistories } from './utils/edit-histories.ts'
 import { SessionState } from './utils/session-state.ts'
-import { clampZoom } from './utils/zoom.ts'
 import { type AwarenessMessage, type DecodedOperation, type OwnEdit, RemoteCursorRenderer } from './sync/index.ts'
 import type { FlagValue } from './types/data/EntityDefinition.ts'
 import type { SlotId } from './types/data/slots.ts'
@@ -122,7 +105,6 @@ import {
   EngineStatus,
   type ProjectLoadOptions,
 } from './types/index.ts'
-import { boundsOf, mapPixelRect, nearestInBounds } from './services/map-bounds.ts'
 
 // The AI-assistant presence subsystem (cursor/awareness/follow/flash) lives
 // in AssistantPresenceController; these constants are defined there and
@@ -131,9 +113,6 @@ export { DEFAULT_ASSISTANT_INFO } from './services/assistant-presence.ts'
 export type { MapLoadOptions } from './engine/project-loader.ts'
 export type { RuntimeSnapshot } from './engine/runtime-snapshot.ts'
 export type { PointerTileEvent, PointerWorldEvent } from './engine/pointer-observers.ts'
-
-/** Empty border per side, as a fraction of the view, that {@link Engine.frameMap} leaves around the map. */
-const FRAME_MARGIN = 0.1
 
 /**
  * The editor's façade over Excalibur.
@@ -148,6 +127,8 @@ const FRAME_MARGIN = 0.1
  * - {@link CommandHistory} — the op-log: execute, undo, redo, remote apply
  * - {@link LayerOperations} — layer list + its persisted flags
  * - {@link EditOperations} — programmatic (D-Bus/MCP) map edits
+ * - {@link EditorCamera} — where the editor looks: at a thing, at the tiles
+ *   of a sheet, at the whole map, always beside the host's chrome
  * - {@link AssistantPresenceController} — the in-process AI collaborator's
  *   cursor, presence and camera follow
  *
@@ -171,11 +152,9 @@ export class Engine {
   private readonly layers: LayerOperations
   private readonly zones: ZoneOperations
   private readonly edits: EditOperations
+  private readonly camera: EditorCamera
   /** Unsubscribe for the receive-side edit flash; `null` once stopped. */
   private detachPeerEditFlash: (() => void) | null = null
-
-  /** Canvas edges the host's chrome covers — see {@link setViewportInset}. */
-  private _viewportInset: ViewportInset = EMPTY_VIEWPORT_INSET
 
   /** Currently loaded project resource (null until loadProject completes). */
   public get gameProjectResource(): GameProjectResource | null {
@@ -264,13 +243,15 @@ export class Engine {
     // `this` to reach the engine.
     const self = this
 
+    this.camera = new EditorCamera(this.excalibur, activeScene, this.events)
+
     // The assistant-presence subsystem reads the active scene + camera from
     // the engine and builds its cursor renderer bound to this engine.
     this.assistant = new AssistantPresenceController({
       host: {
         getActiveScene: activeScene,
         getCamera: () => this.excalibur.currentScene?.camera ?? null,
-        aimAt: (point) => this._aimAt(point),
+        aimAt: (point) => this.camera.aimAt(point),
       },
       createRenderer: (awareness) => new RemoteCursorRenderer(this, awareness),
     })
@@ -652,142 +633,29 @@ export class Engine {
     this.session.walkPreview = preview
   }
 
-  /**
-   * Smoothly pan the camera so a placement becomes the viewport centre.
-   * The 400ms default reads as a clear "the editor moved me" cue without
-   * dragging when stepping through a list of objects.
-   *
-   * `false` when there is no active map, the id matches nothing, or
-   * Excalibur's `move()` rejects (e.g. the camera is following an actor).
-   */
-  async focusOnPlacement(placementId: string, durationMs = 400): Promise<boolean> {
-    const scene = this.activeMapScene()
-    if (!scene) return false
-    const centre = placementTileCentre(scene.mapResource?.mapData, placementId)
-    if (!centre) return false
-    const target = insetCameraTarget(centre, this._viewportInset, scene.camera.zoom)
-    if (durationMs <= 0) {
-      scene.camera.pos = new Vector(target.x, target.y)
-      return true
-    }
-    try {
-      await scene.camera.move(new Vector(target.x, target.y), durationMs)
-      return true
-    } catch {
-      return false
-    }
+  /** See {@link EditorCamera.focusOn}. */
+  focusOnPlacement(placementId: string, durationMs = 400): Promise<boolean> {
+    return this.camera.focusOn(placementId, durationMs)
   }
 
-  /**
-   * Point at the tiles of a sheet: the camera goes to the first if it is out of
-   * sight, and all of them are outlined for a moment. Returns the layer of the first, `null` when
-   * none lies on the open map.
-   */
+  /** Point at the tiles of a sheet, see {@link EditorCamera.showTilesOf}. */
   showTilesOf(spriteSetId: string): string | null {
-    const scene = this.activeMapScene()
-    const tiles = scene?.mapResource.tilesOf(spriteSetId) ?? []
-    const [first] = tiles
-    const target = scene && first && findTileMapForLayer(scene, first.layerId)
-    if (!target) return null
-    const { tileMap } = target
-    const { x, y } = tileToWorldCenter(tileMap.pos, tileMap.tileWidth, tileMap.tileHeight, first.tileX, first.tileY)
-    const { camera } = scene
-    const aim = uncoverTarget(
-      { x, y },
-      { width: tileMap.tileWidth, height: tileMap.tileHeight },
-      { pos: camera.pos, zoom: camera.zoom, resolution: this.excalibur.screen.resolution, inset: this._viewportInset },
-    )
-    if (aim) camera.pos = new Vector(aim.x, aim.y)
-    flashTiles(scene, tileMap, tiles, Color.fromHex(EDITOR_CONSTANTS.HOVER_OBJECT_BORDER_COLOR), 5000)
-    return first.layerId
+    return this.camera.showTilesOf(spriteSetId)
   }
 
-  /**
-   * Look at a placement of the map that just opened, at once: with a map that
-   * fits whole, and no row of it behind the chrome. `false` when there is no
-   * such thing.
-   */
+  /** Look at a placement of the map that just opened, see {@link EditorCamera.openAt}. */
   openAtPlacement(placementId: string): boolean {
-    const scene = this.activeMapScene()
-    const mapData = scene?.mapResource.mapData
-    const centre = scene && placementTileCentre(mapData, placementId)
-    if (!scene || !mapData || !centre) return false
-    const { x, y } = this._aimAt(centre)
-    scene.camera.pos = new Vector(x, y)
-    return true
+    return this.camera.openAt(placementId)
   }
 
-  /** Where the camera looks at a point of the map from, with as little beside the map or behind the chrome as can be. */
-  private _aimAt(point: { x: number; y: number }): { x: number; y: number } {
-    const scene = this.activeMapScene()
-    const mapData = scene?.mapResource.mapData
-    if (!scene || !mapData) return point
-    return openingTarget(point, mapPixelRect(mapData), {
-      zoom: scene.camera.zoom,
-      resolution: this.excalibur.screen.resolution,
-      inset: this._viewportInset,
-    })
-  }
-
-  /**
-   * Move the camera so a placement is not behind the chrome {@link setViewportInset}
-   * declared; at once, and only if it is. Returns what puts the camera back, which
-   * it does unless the person has moved or zoomed the map since. `null` when
-   * nothing moved.
-   */
+  /** Bring a placement out from behind the chrome, see {@link EditorCamera.uncover}. */
   uncoverPlacement(placementId: string): (() => void) | null {
-    const scene = this.activeMapScene()
-    const mapData = scene?.mapResource.mapData
-    const centre = scene && placementTileCentre(mapData, placementId)
-    if (!scene || !mapData || !centre) return null
-    const { camera } = scene
-    const target = uncoverTarget(
-      centre,
-      { width: mapData.tileWidth, height: mapData.tileHeight },
-      { pos: camera.pos, zoom: camera.zoom, resolution: this.excalibur.screen.resolution, inset: this._viewportInset },
-    )
-    if (!target) return null
-    const { x, y } = camera.pos
-    const { zoom } = camera
-    camera.pos = new Vector(target.x, target.y)
-    return () => {
-      const untouched = camera.zoom === zoom && camera.pos.x === target.x && camera.pos.y === target.y
-      if (untouched) camera.pos = new Vector(x, y)
-    }
+    return this.camera.uncover(placementId)
   }
 
-  /**
-   * A key for the tile cursor of the open map: `step` moves it, `press` is a tap
-   * with the tool in the hand, a `held` step is a drag of the mouse until
-   * `let-go`. The view goes along. The answer is the tile it is on, `null` while
-   * it is hidden or nothing is edited.
-   */
+  /** A key for the tile cursor of the open map, see {@link EditorCamera.moveCursor}. */
   mapCursor(key: MapCursorAsk): { x: number; y: number } | null {
-    const scene = this.activeMapScene()
-    const mapData = scene?.mapResource.mapData
-    if (!scene || !mapData) return null
-    const { camera } = scene
-    const view = uncoveredView({
-      pos: camera.pos,
-      zoom: camera.zoom,
-      resolution: this.excalibur.screen.resolution,
-      inset: this._viewportInset,
-    })
-    const isPlain = key.kind === 'let-go' || key.kind === 'hide'
-    this.events.emit(EngineEvent.MAP_CURSOR_KEY, isPlain ? key : { ...key, view })
-    const cursor = SessionState.get(scene, MapCursorComponent)
-    if (!cursor?.shown) return null
-    const { x, y } = cursor
-    if (!isPlain) {
-      // One sees the tiles beside it as well, but nothing beside the map for them.
-      const from = nearestInBounds(mapData, x - 1, y - 1)
-      const to = nearestInBounds(mapData, x + 1, y + 1)
-      const around = { columns: to.x - from.x + 1, rows: to.y - from.y + 1, origin: from }
-      const { tileWidth, tileHeight } = mapData
-      const by = scrollAlong(mapPixelRect({ ...around, tileWidth, tileHeight }), view)
-      if (by.x || by.y) camera.pos = new Vector(camera.pos.x + by.x, camera.pos.y + by.y)
-    }
-    return { x, y }
+    return this.camera.moveCursor(key)
   }
 
   /** The topmost picture and thing on a tile of the open map, `null` without a map. */
@@ -796,44 +664,14 @@ export class Engine {
     return scene ? whatLiesAt(scene, { x, y }) : null
   }
 
-  /**
-   * Frame the active map: centre the camera on it and zoom so the whole
-   * map fits with a margin. A map opened for the first time (a new game)
-   * would otherwise sit at 1x in a corner. Honours the viewport inset.
-   *
-   * @returns `false` when no map is active.
-   */
+  /** Show the whole map, see {@link EditorCamera.frameMap}. */
   frameMap(): boolean {
-    const scene = this.activeMapScene()
-    const mapData = scene?.mapResource.mapData
-    if (!scene || !mapData) return false
-    const tw = mapData.tileWidth ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const th = mapData.tileHeight ?? EDITOR_CONSTANTS.DEFAULT_TILE_SIZE
-    const map = mapPixelRect({ ...boundsOf(mapData), tileWidth: tw, tileHeight: th })
-    const res = this.excalibur.screen.resolution
-    const availH = Math.max(1, res.height - this._viewportInset.bottom - this._viewportInset.top)
-    const fit = wholeMapZoom({ width: res.width, height: availH }, map, FRAME_MARGIN)
-    const zoom = clampZoom(fit, { min: EDITOR_CONSTANTS.MIN_ZOOM, max: EDITOR_CONSTANTS.MAX_ZOOM })
-    scene.camera.zoom = zoom
-    const target = insetCameraTarget(
-      { x: map.left + map.width / 2, y: map.top + map.height / 2 },
-      this._viewportInset,
-      zoom,
-    )
-    scene.camera.pos = new Vector(target.x, target.y)
-    return true
+    return this.camera.frameMap()
   }
 
-  /**
-   * Declare which canvas edges host chrome currently covers, so the
-   * camera aims at the centre of what is still visible — the phone
-   * sheet at its Half detent sits over the lower third of the map.
-   *
-   * Host state, not map state: it is per-participant and must never
-   * ride the op-log.
-   */
+  /** Which canvas edges the host's chrome covers, see {@link EditorCamera.setInset}. */
   setViewportInset(inset: Partial<ViewportInset> | null | undefined): void {
-    this._viewportInset = normalizeViewportInset(inset)
+    this.camera.setInset(inset)
   }
 
   /**
@@ -904,10 +742,7 @@ export class Engine {
    */
   stepByHand(direction: 'undo' | 'redo'): HistoryStep | null {
     const step = this.history.step(direction === 'undo' ? 'revert' : 'redo')
-    const scene = this.activeMapScene()
-    if (!step?.changed || !scene) return step
-    const { resolution } = this.excalibur.screen
-    revealEdit(scene, step.command, { resolution, inset: this._viewportInset, reducedMotion: this._reducedMotion })
+    if (step?.changed) this.camera.showStep(step.command, this._reducedMotion)
     return step
   }
 
