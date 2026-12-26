@@ -1,6 +1,13 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { layerForThings, layerToOpen, type MapPlace, mapsByLastUse, parseMapPlaces, withMapPlace } from './map-places-store.ts'
+import {
+  layerForThings,
+  layerToOpen,
+  type MapPlace,
+  mapsByLastUse,
+  parseMapPlaces,
+  withMapPlace,
+} from './map-places-store.ts'
 import { PlaceTracker } from './place-tracker.ts'
 
 const place = (mapId: string, x = 1): MapPlace => ({ mapId, x, y: 2, zoom: 2, layerId: 'ground' })

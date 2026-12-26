@@ -1694,7 +1694,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     this._layers = layers
     this._pages.layers.setLayers(layers)
     const open = layerToOpen(layers, layerId)
-    this._isLayerChosen = open !== null && open === layerId
+    // The layer it would open on anyway is no choice: older versions remembered it for every map.
+    this._isLayerChosen = open !== null && open === layerId && open !== layerToOpen(layers, null)
     if (open) this._setActiveLayer(open)
     this._followTool()
 

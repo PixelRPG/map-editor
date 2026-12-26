@@ -17,6 +17,13 @@ export default async () => {
       expect(probe.pagesInFullView()).toStrictEqual({ fresh: [false, false], switched: [true, true] })
     })
 
+    await it('takes things to the layer of the hero until a layer is chosen, and the ground is no choice', async () => {
+      const ownWay = ['floor', 'people', 'floor', null, 'floor', 'floor']
+      expect(await probe.layerOfTools(null)).toStrictEqual(ownWay)
+      expect(await probe.layerOfTools('floor')).toStrictEqual(ownWay)
+      expect((await probe.layerOfTools('roof')).slice(0, 4)).toStrictEqual(['roof', 'roof', 'roof', 'roof'])
+    })
+
     await it('shows the things with the Thing tool, and knows when none is chosen', async () => {
       expect(probe.thingTool()).toStrictEqual([
         { page: 'things', lacks: true },
