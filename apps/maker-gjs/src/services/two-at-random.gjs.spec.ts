@@ -26,7 +26,11 @@ export default async () => {
       for (let seed = FIRST; seed <= (LAST ?? FIRST); seed++) {
         await it(`have the same game in the end (seed ${seed})`, () => same({ seed }), PATIENT)
       }
-      await it('also when a message is more than a second on its way', () => same({ seed: FIRST, rounds: 1, delay: 1_500 }), PATIENT)
+      await it(
+        'also when a message is more than a second on its way',
+        () => same({ seed: FIRST, rounds: 1, delay: 1_500 }),
+        PATIENT,
+      )
     }, 100_000)
   })
 }

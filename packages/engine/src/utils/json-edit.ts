@@ -119,13 +119,15 @@ function edited(now: unknown, from: unknown, to: unknown, way: Way): unknown {
 
 function editedArray(now: readonly unknown[], from: readonly unknown[], to: readonly unknown[], way: Way): unknown[] {
   const all = [now, from, to]
+  // A friend's edit says how long they are, and each entry is compared with each.
+  const isShort = all.every((list) => list.length <= MAX_ENTRIES)
   // Ids first: steps have a type as well, and may be the only one of it.
-  if (all.every(hasOwnIds)) return editedList(now as Entry[], from as Entry[], to as Entry[], way)
-  if (all.every(hasTypes)) return editedByType(now as Json[], from as Json[], to as Json[], way)
+  if (isShort && all.every(hasOwnIds)) return editedList(now as Entry[], from as Entry[], to as Entry[], way)
+  if (isShort && all.every(hasTypes)) return editedByType(now as Json[], from as Json[], to as Json[], way)
   if (now.length === from.length && to.length === from.length) {
     return now.map((item, i) => edited(item, from[i], to[i], below(way, String(i))))
   }
-  if (Math.max(now.length, to.length) * from.length <= MAX_COMPARED) return joinedLists(now, from, to)
+  if (isShort) return joinedLists(now, from, to)
   overrule(now, from, to, way)
   return [...to]
 }
@@ -163,8 +165,8 @@ function editedByType(now: readonly Json[], from: readonly Json[], to: readonly 
   return [...wanted, ...now.filter(({ type }) => !of(to, type) && !of(from, type))]
 }
 
-/** Every entry of one list is compared with every one of the other. A longer list counts as one value. */
-const MAX_COMPARED = 250_000
+/** A longer list counts as one value. */
+const MAX_ENTRIES = 500
 
 type Entry = Json & { id: string }
 

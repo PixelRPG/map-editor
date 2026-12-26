@@ -46,6 +46,13 @@ export default async () => {
       expect(editedLike<{ l?: string[] }>({ l: ['x'] }, {}, { l: ['y'] })).toStrictEqual({ l: ['x', 'y'] })
     })
 
+    await it('takes a list nobody writes by hand as one value, with or without ids', async () => {
+      const long = Array.from({ length: 501 }, (_, i) => ({ id: `step-${i}` }))
+      expect(editedLike([{ id: 'mine' }], [], long)).toStrictEqual(long)
+      const lines = long.map(({ id }) => id)
+      expect(editedLike(['mine'], [], lines)).toStrictEqual(lines)
+    })
+
     await it('keeps the steps both of them added, also two of one id', async () => {
       const step = (id: string, text = id) => ({ id, type: 'show-text', text })
       const [say, ask] = [step('say'), step('ask')]
