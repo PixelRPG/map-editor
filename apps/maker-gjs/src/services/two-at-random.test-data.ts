@@ -9,8 +9,10 @@ import {
   type ActionData,
   GameProjectFormat,
   GameProjectResource,
+  getSpritesAt,
   mapBottom,
   type MapData,
+  MapEditorComponent,
   MapFormat,
   mapLeft,
   mapRight,
@@ -18,6 +20,7 @@ import {
   PaintCellsCommand,
   type SpriteSetData,
   TERRAIN_MASKS,
+  tileHistoryOf,
 } from '@pixelrpg/engine'
 import { textureOf } from '@pixelrpg/gjs/drawing-picture'
 import { open as playedProject } from '@pixelrpg/engine/played-project'
@@ -328,6 +331,48 @@ function mapAsSaved(map: MapData): object {
   )
 }
 
+/**
+ * The tiles of a layer by cell, as they are on screen. Read and not collected:
+ * in the app painted tiles reach the data only now and then, and a fault that
+ * needs some which have not must still show here.
+ */
+function tilesOf(side: Side, mapId: string, layer: MapData['layers'][number]): (x: number, y: number) => string {
+  const tileMaps = [...(side.engine?.gameProjectResource?.getMapResource(mapId)?.tileMaps() ?? [])]
+  const editors = tileMaps.flatMap((tileMap) => tileMap.get(MapEditorComponent) ?? [])
+  if (editors.length > 0) {
+    return (x, y) => textOf(editors.flatMap((editor) => getSpritesAt(editor, x, y, layer.id)))
+  }
+  const tiles = Map.groupBy(layer.sprites ?? [], ({ x, y }) => `${x},${y}`)
+  return (x, y) => textOf(tiles.get(`${x},${y}`) ?? [])
+}
+
+const textOf = (tiles: readonly { spriteId: number }[]) => tiles.map(({ spriteId }) => spriteId).join('+')
+
+/**
+ * The first cell on which the tiles of a map are not what its history says, or
+ * `null`. The two go together with every edit, so this names the moment of a
+ * fault that a difference between two people shows only much later.
+ */
+function tornCell({ side }: Person): string | null {
+  // Halfway through a map change nobody can say.
+  if (side.engine?.whenSettled()) return null
+  for (const id of ['room', 'cave']) {
+    const map = side.map(id)
+    const history = tileHistoryOf(map)
+    for (const layer of map.layers) {
+      const shownAt = tilesOf(side, id, layer)
+      for (const cell of history.cellsOf(layer.id)) {
+        const isOutside = cell.tileX < mapLeft(map) || cell.tileX >= mapRight(map)
+        if (isOutside || cell.tileY < mapTop(map) || cell.tileY >= mapBottom(map)) continue
+        const [shown, known] = [shownAt(cell.tileX, cell.tileY), textOf(history.shown(cell) ?? [])]
+        const at = `${id}/${layer.name}/${cell.tileX},${cell.tileY}`
+        if (shown !== known) return `${side.name}: ${at} shows ${shown}, its history says ${known}`
+      }
+    }
+  }
+  return null
+}
+
 export interface RandomRun {
   /** Everything done, in order, for whoever looks for a fault. */
   readonly log: readonly string[]
@@ -419,6 +464,12 @@ export async function twoAtRandom({
       touched = []
       await act()
       log[log.length - 1] += ` ${touched.join(' ')}`
+      const torn = everybody.map(tornCell).find((cell) => cell !== null)
+      if (torn) {
+        await coming
+        await rig.close()
+        return { log, differences: [`after ${log.at(-1)}, ${torn}`], saidToDiffer: 0 }
+      }
       if (random() < 0.5) await wait(random() * 6)
     }
     await coming

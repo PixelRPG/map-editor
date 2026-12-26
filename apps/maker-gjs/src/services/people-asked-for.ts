@@ -1,4 +1,6 @@
 import {
+  type AnswerUsage,
+  findAnswerUsages,
   findPersonUsages,
   findTaskUsages,
   type GameProjectData,
@@ -10,14 +12,17 @@ import {
 import { type UsageOwnerRow, type UsageOwnersInput, usageOwnerLookup } from './usage-owner.model.ts'
 
 /**
- * Everything whose conditions ask about the person `entityId`, each once. What
+ * Everything whose conditions ask about `entityId` or what was answered there, each once. What
  * they ask about themself goes with them, so it is left out.
  */
 export function askersFor(input: UsageOwnersInput, entityId: string): UsageOwnerRow[] {
-  return ownersOf(
-    input,
-    (usage) => usage.entityId === entityId && !(usage.owner.kind === 'thing' && usage.owner.id === entityId),
-  )
+  const isAnother = ({ owner }: Pick<PersonUsage, 'owner'>) => !(owner.kind === 'thing' && owner.id === entityId)
+  return rowsOf(input, [
+    ...findPersonUsages(input.project, input.maps).filter((usage) => usage.entityId === entityId && isAnother(usage)),
+    ...findAnswerUsages(input.project, input.maps).filter(
+      (usage) => usage.leaf.askedBy.kind === 'thing' && usage.leaf.askedBy.id === entityId && isAnother(usage),
+    ),
+  ])
 }
 
 /**
@@ -40,7 +45,10 @@ export function askForGoneTasks(input: UsageOwnersInput): UsageOwnerRow[] {
 
 /** The ids conditions ask about, there or not. */
 export function idsAskedFor(project: GameProjectData, maps: UsageOwnersInput['maps']): string[] {
-  return findPersonUsages(project, maps).flatMap(({ entityId }) => entityId || [])
+  const askers = findAnswerUsages(project, maps).map(({ leaf }) =>
+    leaf.askedBy.kind === 'thing' ? leaf.askedBy.id : '',
+  )
+  return [...findPersonUsages(project, maps).map(({ entityId }) => entityId), ...askers].filter((id) => id !== '')
 }
 
 function ownersOf(input: UsageOwnersInput, isMeant: (usage: PersonUsage) => boolean): UsageOwnerRow[] {
@@ -48,7 +56,10 @@ function ownersOf(input: UsageOwnersInput, isMeant: (usage: PersonUsage) => bool
 }
 
 /** Each place once, however often it asks. */
-function rowsOf(input: UsageOwnersInput, usages: readonly (PersonUsage | TaskUsage)[]): UsageOwnerRow[] {
+export function rowsOf(
+  input: UsageOwnersInput,
+  usages: readonly (PersonUsage | TaskUsage | AnswerUsage)[],
+): UsageOwnerRow[] {
   const places = new Map(
     usages.map((usage) => [JSON.stringify([usage.owner, usage.mapId, usage.placementId]), usage] as const),
   )

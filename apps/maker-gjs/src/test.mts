@@ -16,6 +16,7 @@ import accelsSuite from './actions/accels.spec.js'
 import actionRegistrySuite from './actions/action-registry.spec.js'
 import playtestActionsSuite from './actions/playtest-actions.gjs.spec.js'
 import peopleAskedForSuite from './services/people-asked-for.spec.js'
+import answersAskedForSuite from './services/answers-asked-for.spec.js'
 import thingsStepsNeedSuite from './services/things-steps-need.spec.js'
 import findInGameSuite from './services/find-in-game.model.spec.js'
 import findReturnSuite from './services/find-return.spec.js'
@@ -398,6 +399,7 @@ const PARTS = {
     welcomeModelSuite,
     playtestActionsSuite,
     peopleAskedForSuite,
+    answersAskedForSuite,
     thingsStepsNeedSuite,
     playFromStartSuite,
     findInGameSuite,

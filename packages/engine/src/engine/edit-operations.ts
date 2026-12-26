@@ -27,6 +27,7 @@ import type { MapScene } from '../scenes/map.scene.ts'
 import type { EditorSession } from './editor-session.ts'
 import type { LayerOperations } from './layer-operations.ts'
 import type { ActiveSceneAccessor } from './scene-binding.ts'
+import { withAskers } from '../format/questions.ts'
 
 /**
  * What edit operations need from the AI-assistant presence subsystem:
@@ -395,8 +396,12 @@ export class EditOperations {
     // sharing them between two placements would make an edit to one
     // silently rewrite the other. The schema is JSON-serialisable by
     // contract (see AGENTS.md, transport-friendly schema).
-    const placement: ObjectPlacement = JSON.parse(JSON.stringify(source))
-    placement.id = makePlacementId(spot.x, spot.y)
+    // What it asks about its own answers, the copy asks about those it gets.
+    const id = makePlacementId(spot.x, spot.y)
+    const placement: ObjectPlacement = withAskers(source, (by) =>
+      by.kind === 'placement' && by.id === source.id ? { ...by, id } : null,
+    )
+    placement.id = id
     placement.tileX = spot.x
     placement.tileY = spot.y
     // An inline definition's id is conventionally the placement's, so

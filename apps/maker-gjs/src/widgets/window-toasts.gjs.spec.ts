@@ -9,8 +9,9 @@ const isGjs = typeof (globalThis as { imports?: unknown }).imports !== 'undefine
 
 export default async () => {
   await describe('what the window says in passing', async () => {
-    if (!isGjs) {
-      await it.skip('needs GJS: which message gives way to which')
+    const display = isGjs ? await import('./display.probe.ts') : null
+    if (!display?.hasDisplay()) {
+      await it.skip('needs GJS + a display: which message gives way to which')
       return
     }
     const { WindowToasts } = await import('./window-toasts.ts')

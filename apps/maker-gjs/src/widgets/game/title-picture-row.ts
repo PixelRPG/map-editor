@@ -42,7 +42,7 @@ export class TitlePictureRow {
             picked(FILE + path),
           ),
       },
-      describe: () => this._model?.picture?.name ?? _('None yet'),
+      describe: () => this._model?.picture?.name ?? _('No picture yet'),
       onPick: (value) => {
         if (value === '') onChosen(null)
         else onChosen(value.startsWith(FILE) ? { file: value.slice(FILE.length) } : { drawing: value })

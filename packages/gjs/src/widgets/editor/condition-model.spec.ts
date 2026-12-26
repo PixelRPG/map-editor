@@ -46,6 +46,12 @@ export default async () => {
       expect(conditionKindOf('nope')).toBe(null)
     })
 
+    await it('never asks first about what each thing remembers on its own', async () => {
+      const visits: ConditionFlag = { value: 'visits', label: 'Visits', kind: 'number' }
+      expect(conditionKindOf(firstQuestion({ flags: [visits] }))).toBe('counter')
+      expect(conditionKindOf(firstQuestion({ flags: [{ ...visits, own: true }] }))).toBe('flag-is')
+    })
+
     await it('picks the leaf shape by the flag kind', async () => {
       expect(leafKindForFlag('number')).toBe('counter')
       expect(leafKindForFlag('yes-no')).toBe('flag-is')
@@ -89,6 +95,7 @@ export default async () => {
         'has-item',
         'talked-to',
         'task-done',
+        'answered',
         'comes-along',
         'flag-is',
         'counter',
@@ -110,6 +117,7 @@ export default async () => {
         'task-done',
         'has-item',
         'talked-to',
+        'answered',
         'comes-along',
         'flag-is',
         'counter',
@@ -117,6 +125,26 @@ export default async () => {
         'any',
         'not',
       ])
+    })
+
+    await it('says what was answered, in a sentence and inside a group', async () => {
+      const yes = { type: 'answered', askedBy: { kind: 'thing', id: 'ann' }, askId: 'q', optionId: 'yes' } as const
+      const words = (condition: Condition) => [
+        conditionSummary(condition, [], undefined, undefined, undefined, undefined, ({ optionId }) => ({
+          question: 'May I?',
+          answer: optionId && 'Yes',
+        })),
+        whenSentence(condition, [], undefined, undefined, undefined, undefined, ({ optionId }) => ({
+          question: 'May I?',
+          answer: optionId && 'Yes',
+        })),
+      ]
+      expect(words(yes)).toStrictEqual(['the answer to “May I?” was “Yes”', 'When the answer to “May I?” was “Yes”'])
+      expect(words({ ...yes, optionId: null })).toStrictEqual([
+        'nobody has asked “May I?” yet',
+        'When nobody has asked “May I?” yet',
+      ])
+      expect(words({ type: 'not', of: yes })[1]).toBe('When not: the answer to “May I?” was “Yes”')
     })
 
     await it('lets somebody ask only about the talk with themselves', async () => {

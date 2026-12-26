@@ -3,6 +3,7 @@
 export * from './application-window'
 export * from './atlas-view'
 export * from './cast-view'
+export * from './earlier-days-dialog'
 export * from './game-menu-button'
 export * from './game-view'
 export * from './join-dialog'

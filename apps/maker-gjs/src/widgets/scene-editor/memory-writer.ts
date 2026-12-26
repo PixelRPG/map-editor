@@ -9,9 +9,10 @@ import {
   type SaveSlotId,
   type SlotId,
 } from '@pixelrpg/engine'
-import { type GameMemoryPage, memoryPlayers, memorySaveSlots, memorySections } from '@pixelrpg/gjs'
+import { type GameMemoryPage, memoryPlayers, memorySaveSlots, memorySections, type QuestionChoice } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { LiveState, LiveStateService } from '../../services/live-state.service.ts'
+import { questionChoices } from '../../services/question-choices.ts'
 
 /** The part of the Game memory page this fills and listens to. */
 export type MemoryPage = Pick<
@@ -97,6 +98,15 @@ export class MemoryWriter {
     return new Map([...inline, ...this._game.library()].map(({ id, name }) => [id, name]))
   }
 
+  /** What can be asked, on all maps: the hero answers on one and goes on to another. */
+  private _questions(): QuestionChoice[] {
+    const { data, maps } = this._game.resource() ?? {}
+    return questionChoices(
+      data ?? undefined,
+      [...(maps?.values() ?? [])].flatMap(({ mapData }) => mapData ?? []),
+    )
+  }
+
   private _renderMemory(): void {
     const live = this._liveState?.snapshot
     if (!live) return
@@ -125,6 +135,7 @@ export class MemoryWriter {
         this.playLocale?.() ?? language,
         language,
         this._peopleNames(),
+        this._questions(),
       ),
     )
   }

@@ -91,16 +91,25 @@ export function fileIdentity(path: string): string | null {
   return fileState(path)?.id ?? null
 }
 
-/** What a project file says, and the files it lists. Kept until the file changes: the list may hold a hundred. */
+/** The id in the project file, or `null` when the file is gone or damaged. */
+export function readGameId(projectPath: string): string | null {
+  return readProject(projectPath)?.id ?? null
+}
+
+/** What a project file says, and the files it lists. Kept until the file changes, once it is not new any more: the list may hold a hundred. */
 interface ReadProject {
   state: FileState
   facts: Omit<GameFacts, 'changedAt'> | null
+  /** `GameProjectData.id`. */
+  id: string | null
   listed: readonly string[]
   /** Of a file that is damaged: the name that can still be read in it. */
   tornName?: string
 }
 
 const alreadyRead = new Map<string, ReadProject>()
+/** A file written just now may be written again without its time telling: some disks count in steps of two seconds. */
+const SETTLED_MS = 2500
 
 function readProject(projectPath: string): ReadProject | null {
   const state = fileState(projectPath)
@@ -117,21 +126,24 @@ function readProject(projectPath: string): ReadProject | null {
     return null
   }
   const read = { state, ...parseFacts(text, projectPath) }
-  alreadyRead.set(projectPath, read)
+  if (Date.now() - state.writtenAt > SETTLED_MS) alreadyRead.set(projectPath, read)
+  else alreadyRead.delete(projectPath)
   return read
 }
 
 function parseFacts(text: string, projectPath: string): Omit<ReadProject, 'state'> {
   try {
     const project = JSON.parse(text) as {
+      id?: unknown
       name?: unknown
       maps?: { path?: unknown }[]
       spriteSets?: { path?: unknown }[]
       properties?: Record<string, unknown>
     } | null
-    if (!project) return { facts: null, listed: [] }
+    if (!project) return { facts: null, id: null, listed: [] }
     const dir = GLib.path_get_dirname(projectPath)
     return {
+      id: typeof project.id === 'string' && project.id ? project.id : null,
       listed: [...(project.maps ?? []), ...(project.spriteSets ?? [])].flatMap(({ path }) =>
         typeof path === 'string' ? [GLib.canonicalize_filename(path, dir)] : [],
       ),
@@ -142,7 +154,7 @@ function parseFacts(text: string, projectPath: string): Omit<ReadProject, 'state
       },
     }
   } catch {
-    return { facts: null, listed: [], tornName: nameInTornFile(text) }
+    return { facts: null, id: null, listed: [], tornName: nameInTornFile(text) }
   }
 }
 
@@ -192,8 +204,14 @@ export function gameCopyName(name: string, taken: readonly string[], template: s
  * id of its own, so it begins without the saves of the original. Gathered
  * under a hidden name first, so a copy that is cut off is never taken for a
  * game. Answers its project file, `null` when it failed and nothing is left.
+ * `gather` fills the new folder, for a game as it was on another day.
  */
-export function copyGame(projectPath: string, documents: string, name: string): string | null {
+export function copyGame(
+  projectPath: string,
+  documents: string,
+  name: string,
+  gather = (to: string) => scaffoldProjectFrom(GLib.path_get_dirname(projectPath), to),
+): string | null {
   const exists = (path: string) => GLib.file_test(path, GLib.FileTest.EXISTS)
   const target = nextFreeGameDir(documents, name, exists)
   const partial = GLib.build_filenamev([
@@ -202,7 +220,7 @@ export function copyGame(projectPath: string, documents: string, name: string): 
     `.${folderNameFor(name)}.partial-${GLib.uuid_string_random()}`,
   ])
   try {
-    if (!scaffoldProjectFrom(GLib.path_get_dirname(projectPath), partial)) throw new Error('not every file was copied')
+    if (!gather(partial)) throw new Error('not every file was copied')
     const file = GLib.build_filenamev([partial, PROJECT_FILE])
     const project = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(file)[1])) as GameProjectData
     project.id = newProjectId()

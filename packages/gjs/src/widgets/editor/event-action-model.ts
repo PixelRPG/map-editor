@@ -26,6 +26,7 @@ import {
   defaultLeaf,
   ENGLISH_CONDITION_TEXT,
   leavesOf,
+  type AnsweredWords,
 } from './condition-model.ts'
 import type { ListPlace } from './action-list-path.model.ts'
 import { LOOK_SPEEDS } from './camera-look.model.ts'
@@ -397,9 +398,19 @@ export function actionSummary(
   words: WordsOf = PLAIN_WORDS,
   personLabel: (id: string) => string = (id) => id,
   taskLabel: (id: string) => string = (id) => id,
+  answeredWords?: AnsweredWords,
 ): string {
   if (a.once) {
-    const things = [itemLabel, soundLabel, routineLabel, placementLabel, words, personLabel, taskLabel] as const
+    const things = [
+      itemLabel,
+      soundLabel,
+      routineLabel,
+      placementLabel,
+      words,
+      personLabel,
+      taskLabel,
+      answeredWords,
+    ] as const
     return text.onlyOnce(actionSummary({ ...a, once: false }, mapLabel, flagLabel, text, ...things))
   }
   switch (a.type) {
@@ -447,7 +458,9 @@ export function actionSummary(
     case 'ask':
       return text.ask(words(a.prompt) || '…', a.options.length)
     case 'if':
-      return text.ifBlock(ifCondition(a.condition, flagLabel, text.conditionText, itemLabel, personLabel, taskLabel))
+      return text.ifBlock(
+        ifCondition(a.condition, flagLabel, text.conditionText, itemLabel, personLabel, taskLabel, answeredWords),
+      )
     case 'repeat':
       return text.repeatBlock(a.times)
     case 'stop':
@@ -504,11 +517,12 @@ function ifCondition(
   itemLabel: (id: string) => string,
   personLabel: (id: string) => string,
   taskLabel: (id: string) => string,
+  answeredWords?: AnsweredWords,
 ): string {
   const flags = leavesOf(condition).flatMap((leaf) =>
     'flag' in leaf && leaf.flag ? [{ value: leaf.flag, label: flagLabel(leaf.flag) }] : [],
   )
-  return conditionSummary(condition, flags, text, itemLabel, personLabel, taskLabel)
+  return conditionSummary(condition, flags, text, itemLabel, personLabel, taskLabel, answeredWords)
 }
 
 /**

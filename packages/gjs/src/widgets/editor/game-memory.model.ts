@@ -17,6 +17,7 @@ import {
   type SaveSlotInfo,
   type SlotId,
 } from '@pixelrpg/engine'
+import type { QuestionChoice } from './question-picker.model.ts'
 
 /**
  * What the Game memory panel shows during a test run, as plain data.
@@ -241,6 +242,14 @@ export interface MemoryPlayer {
   wearing: MemoryWearRow[]
   bag: MemoryBagRow[]
   people: MemoryPerson[]
+  /** What the player last answered to each question. */
+  answers: MemoryAnswer[]
+}
+
+/** An answer of the player; the words are `null` for what the game does not have any more. */
+export interface MemoryAnswer {
+  question: string | null
+  answer: string | null
 }
 
 /** What a run holds, as `RuntimeSnapshot` carries it. */
@@ -255,7 +264,8 @@ export interface MemoryHeld {
  * The panel's Wearing and Bag rows, one {@link MemoryPlayer} per player
  * (the local one first). Names come from the project's items in `locale`;
  * the wearing rows are `equippedRows` itself, so the panel and the in-game
- * question read one answer. `people` is what everybody is called, by definition id.
+ * question read one answer. `people` is what everybody is called, by definition
+ * id, `questions` what they ask.
  */
 export function memoryPlayers(
   items: readonly ItemDefinition[],
@@ -263,6 +273,7 @@ export function memoryPlayers(
   locale: string,
   fallback: string,
   people: ReadonlyMap<string, string> = new Map(),
+  questions: readonly QuestionChoice[] = [],
 ): MemoryPlayer[] {
   const text = (name: ItemDefinition['name']) => resolveText(name, locale, fallback)
   const ids = [held.localPlayerId, ...Object.keys(held.players).filter((id) => id !== held.localPlayerId)]
@@ -287,6 +298,11 @@ export function memoryPlayers(
         stack: i.stack ?? DEFAULT_ITEM_STACK,
       })),
       people: knownPeople(held.players[playerId], people),
+      answers: Object.entries(held.players[playerId]?.answers ?? {}).map(([key, optionId]) => {
+        const question = questions.find(({ value }) => value === key)
+        const answer = question?.answers.find(({ value }) => value === optionId)
+        return { question: question?.label ?? null, answer: answer?.label ?? null }
+      }),
     }
   })
 }

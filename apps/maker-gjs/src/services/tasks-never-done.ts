@@ -12,6 +12,7 @@ import {
   resolveText,
 } from '@pixelrpg/engine'
 
+import { answersOf } from './answers-asked-for.ts'
 import { conditionCan } from './condition-can.ts'
 import { leafCan as leafCanBe, type Possible } from './leaf-can.ts'
 import { type InGameInput, itemsGiven, type ListsInGame, listsInGame } from './lists-in-game.ts'
@@ -51,7 +52,8 @@ export function tasksNeverDone(input: TasksNeverDoneInput): TaskNeverDone[] {
   const items = new Map((project.items ?? []).map((item) => [item.id, item]))
   const people = peopleOf(project, input.maps)
   const tasks = new Set(project.tasks.map(({ id }) => id))
-  const leafCan = (leaf: ConditionLeaf): boolean => leafCanBe(leaf, { items, people, tasks }, reach)
+  const answers = answersOf(project, input.maps)
+  const leafCan = (leaf: ConditionLeaf): boolean => leafCanBe(leaf, { items, people, tasks, answers }, reach)
   const { default: locale } = effectiveLanguages(project.languages)
   // From none at all, as in the game: two that wait for each other never begin.
   for (let known = -1; known < reach.doneTasks.size; ) {
@@ -109,6 +111,8 @@ function reachOf(input: TasksNeverDoneInput): Reach {
     items: itemsGiven(inGame),
     people: { 'comes-along': friendsIn(input, inGame), 'talked-to': talkersIn(input) },
     doneTasks: new Set(),
+    // Whoever asks may be asked.
+    answers: null,
   }
   const visit = (action: ActionData): void => {
     if (action.type === 'set-flag') reach.values.get(action.flag)?.add(action.value)

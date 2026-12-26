@@ -1,5 +1,12 @@
 import { describe, expect, it } from '@gjsify/unit'
-import type { ComponentData, Condition, EntityDefinition, GameProjectData, MapResource } from '@pixelrpg/engine'
+import type {
+  AskedBy,
+  ComponentData,
+  Condition,
+  EntityDefinition,
+  GameProjectData,
+  MapResource,
+} from '@pixelrpg/engine'
 
 import { atOnce, type EndOutOfReach, whyNoEnd } from './can-be-finished.ts'
 
@@ -204,6 +211,44 @@ export default async () => {
     await it('asks why somebody with the key is not there', async () => {
       const K: Kind = { components: [{ type: 'presence', when: { flag: 'open' } }, ...THINGS.K.components] }
       expect(short(why({ one: ['KSG.E'] }, { things: { K }, ...flag('open') }))).toBe('one:K waits, nobody')
+    })
+
+    await it('waits for an answer only somebody the hero gets to asks for', async () => {
+      const ask = (then: Step[] = []): Step => ({
+        id: 'q',
+        type: 'ask',
+        prompt: 'May I?',
+        options: [
+          { id: 'yes', label: 'Yes', actions: then },
+          { id: 'no', label: 'No', actions: [] },
+        ],
+      })
+      const heard = (askedBy: AskedBy, optionId: string | null): Kind => ({
+        components: [hand, does(when({ type: 'answered', askedBy, askId: 'q', optionId }, end))],
+      })
+      const Q: Kind = { components: [hand, does(ask())] }
+      const E = heard({ kind: 'thing', id: 'Q' }, 'yes')
+      expect(why({ one: ['QSE'] }, { things: { E, Q } })).toBe(null)
+      expect(short(why({ one: ['.SE'] }, { things: { E, Q } }))).toBe('one:E waits, nobody')
+      expect(short(why({ one: ['Q##SE'] }, { things: { E, Q } }))).toBe('one:E waits, apart one:Q')
+      // Nobody has asked yet: so it begins.
+      expect(why({ one: ['.SE'] }, { things: { E: heard({ kind: 'thing', id: 'Q' }, null), Q } })).toBe(null)
+      // A gate opened by the answer, and the one who asks behind it.
+      const G: Kind = {
+        components: [body, hand],
+        states: opens({ type: 'answered', askedBy: { kind: 'thing', id: 'Q' }, askId: 'q', optionId: 'no' }),
+      }
+      expect(short(why({ one: ['S.GQE'] }, { things: { G, Q } }))).toBe('one:G waits, behind one:Q')
+      // An answer that is gone has a row of its own.
+      expect(why({ one: ['.SE'] }, { things: { E: heard({ kind: 'thing', id: 'Q' }, 'maybe'), Q } })).toBe(null)
+      // In a scene, whoever starts it.
+      const routines = [{ id: 'r', name: 'R', actions: [ask()] }]
+      const inScene = { E: heard({ kind: 'routine', id: 'r' }, 'yes') }
+      const C: Kind = { components: [hand, does({ type: 'call-routine', routineId: 'r' })] }
+      expect(why({ one: ['CSE'] }, { things: { ...inScene, C }, routines } as never)).toBe(null)
+      expect(short(why({ one: ['C##SE'] }, { things: { ...inScene, C }, routines } as never))).toBe(
+        'one:E waits, apart one:C',
+      )
     })
 
     await it('waits for a task as long as for what the task asks', async () => {

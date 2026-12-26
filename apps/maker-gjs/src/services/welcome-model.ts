@@ -30,15 +30,18 @@ const JOIN_CODE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
  * working on" and becomes the Continue card.
  *
  * Missing entries never get a row (a bookmark to an unmounted drive
- * cannot be opened); they are only counted, for the Tidy-up row.
+ * cannot be opened); they are only counted, for the Tidy-up row. Unless the app
+ * still has the game as it was on an earlier day.
  */
 export function buildWelcomeRecents(
   recents: readonly RecentProjectEntry[],
   maxRows: number,
   games = 0,
 ): WelcomeRecents {
-  const present = markNamesakes(recents.filter((recent) => !recent.missing))
-  const [continueProject, ...rest] = present
+  const present = markNamesakes(recents.filter(({ missing, earlier }) => !missing || earlier))
+  // The big card opens a game. One whose files are gone has only its earlier days.
+  const continueProject = present.find(({ missing }) => !missing)
+  const rest = present.filter((recent) => recent !== continueProject)
   const rows = rest.slice(0, Math.max(0, maxRows))
   return {
     continueProject: continueProject ?? null,

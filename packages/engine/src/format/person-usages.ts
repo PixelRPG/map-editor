@@ -1,5 +1,6 @@
 import { type ActionData, rawBlockBodies, rawBlockCondition } from '../types/data/ActionData.ts'
 import {
+  type AnsweredCondition,
   type Condition,
   type ConditionLeaf,
   conditionLeaves,
@@ -21,6 +22,11 @@ export interface PersonUsage extends AskingPlace {
 export interface TaskUsage extends AskingPlace {
   /** `''` while none is picked. */
   readonly taskId: string
+}
+
+/** One place whose condition asks what was answered to a question. */
+export interface AnswerUsage extends AskingPlace {
+  readonly leaf: AnsweredCondition
 }
 
 interface AskingPlace {
@@ -79,6 +85,16 @@ export function findTaskUsages(...[data, maps]: Parameters<typeof findPersonUsag
   walkProject(data, maps, (place) => ({
     person: () => {},
     leaf: (leaf) => 'taskId' in leaf && out.push({ taskId: leaf.taskId, ...place }),
+  }))
+  return out
+}
+
+/** Every place in the project whose condition asks what was answered to a question. */
+export function findAnswerUsages(...[data, maps]: Parameters<typeof findPersonUsages>): AnswerUsage[] {
+  const out: AnswerUsage[] = []
+  walkProject(data, maps, (place) => ({
+    person: () => {},
+    leaf: (leaf) => 'askId' in leaf && out.push({ leaf, ...place }),
   }))
   return out
 }

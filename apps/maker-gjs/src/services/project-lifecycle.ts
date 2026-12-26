@@ -31,6 +31,11 @@ export interface ProjectLifecycleContext {
   showNotice(message: string): void
   /** A toast with a "Start fresh" button; returns how to take it down again. */
   offerStartFresh(message: string, startFresh: () => void): () => void
+  /**
+   * Say `message` of a game that did not open, with the way to its earlier days; `false` when it has none.
+   * `onLeft` runs when somebody goes away without opening one.
+   */
+  offerEarlier(message: string, projectPath: string, onLeft?: () => void): boolean
   /** Hand the project (or `null`) to the store — the single owner of it. */
   setProject(project: LoadedProject | null): void
   /** Adopt the project into the views: names, atlas world, scene index. */
@@ -181,10 +186,16 @@ export class ProjectLifecycle {
     const failure = broken
       ? _('Your copy did not open: “%s” is broken or missing').replace('%s', () => broken ?? '')
       : _('Your copy did not open')
-    this.withdrawOffer = this.ctx.offerStartFresh(
-      outcome === 'opened' ? _('This is your copy') : failure,
-      () => void this.leave('other-game', () => this.openFreshCopy(template)),
-    )
+    const offerFresh = () => {
+      this.withdrawOffer = this.ctx.offerStartFresh(
+        outcome === 'opened' ? _('This is your copy') : failure,
+        () => void this.leave('other-game', () => this.openFreshCopy(template)),
+      )
+    }
+    // One offer at a time. An earlier day keeps what was built, so it comes first.
+    const projectPath = GLib.build_filenamev([copy, 'game-project.json'])
+    if (outcome === 'failed' && this.ctx.offerEarlier(failure, projectPath, offerFresh)) return
+    offerFresh()
   }
 
   private async openFreshCopy(template: ProjectTemplate): Promise<void> {
@@ -243,19 +254,21 @@ export class ProjectLifecycle {
     } catch (error) {
       console.error('[ProjectLifecycle] Failed to load project:', error)
       if (error instanceof ProjectFileError) options.onBrokenFile?.(error.file)
-      if (!options.quietFailure) this.sayFailure(error)
+      if (!options.quietFailure) this.sayFailure(error, projectPath)
       return 'failed'
     } finally {
       loaded()
     }
   }
 
-  private sayFailure(error: unknown): void {
-    if (!(error instanceof ProjectFileError)) {
-      this.ctx.showToast(_('Failed to load project'))
-      return
-    }
-    this.ctx.showNotice(_('The game did not open: “%s” is broken or missing').replace('%s', () => error.file))
+  private sayFailure(error: unknown, projectPath: string): void {
+    const file = error instanceof ProjectFileError ? error.file : null
+    const words = file
+      ? _('The game did not open: “%s” is broken or missing').replace('%s', () => file)
+      : _('Failed to load project')
+    if (this.ctx.offerEarlier(words, projectPath)) return
+    if (file) this.ctx.showNotice(words)
+    else this.ctx.showToast(words)
   }
 
   /** Open the copy of a host's game that was just written. Answers whether it did. */

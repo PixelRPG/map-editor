@@ -178,7 +178,7 @@ interface EntityState {
 
 A door (closed/open), a day/night NPC, a quest-stage marker. State evaluation is `StateSystem` (`packages/engine/src/systems/state.system.ts`) reading the save record `FlagSystem` folds `FLAG_SET` into (`GameSaveStateComponent` on the session singleton). A `scope: 'thing'` flag resolves per placement, so two chests sharing one flag remember separately — see [`save-record.md`](save-record.md).
 
-The condition vocabulary is a small typed union (`flag-is`, `counter`, `has-item`, `comes-along`, `talked-to`, `task-done`, one level of `all` / `any` / `not`), with `{ flag, equals? }` kept as shorthand for `flag-is` — see [`game-systems.md`](game-systems.md). An expression DSL nobody validates is still refused. Any other `when` is a validation warning and never matches, so a project from a newer editor still opens.
+The condition vocabulary is a small typed union (`flag-is`, `counter`, `has-item`, `comes-along`, `talked-to`, `task-done`, `answered`, one level of `all` / `any` / `not`), with `{ flag, equals? }` kept as shorthand for `flag-is` — see [`game-systems.md`](game-systems.md). An expression DSL nobody validates is still refused. Any other `when` is a validation warning and never matches, so a project from a newer editor still opens.
 
 **What a state can change.** Its `actions`, its `visual` and its `collision`, on the same Actor. Any other component type in a state is a validation warning and inert at run time, one decision per type: [`state-overlays.md`](state-overlays.md).
 
@@ -270,7 +270,7 @@ Unchanged in principle, restated for the new shapes: entity definitions, appeara
 
 ## Open questions
 
-1. ~~**Condition vocabulary for states**~~ — **decided**: a small typed union (flag-is, counter, has-item, comes-along, talked-to, task-done, all/any/not on one level) with `{ flag, equals? }` as shorthand. Not an expression DSL — a second language nobody validates. A time-of-day condition arrives with the system that has a clock to read.
+1. ~~**Condition vocabulary for states**~~ — **decided**: a small typed union (flag-is, counter, has-item, comes-along, talked-to, task-done, answered, all/any/not on one level) with `{ flag, equals? }` as shorthand. Not an expression DSL — a second language nobody validates. A time-of-day condition arrives with the system that has a clock to read.
 2. **Multiple appearances per entity** (paperdoll/equipment) — `Visual` stays single; the union leaves room for a `layers` variant later.
 3. **Script sandboxing** — TS in-process vs sandboxed; decide at Phase E (object-system.md carries the same question).
 4. **Definition variants** (`extends`, Unity-prefab-variant style: "guard" extends "villager") — deliberately **not** in v1; single-level prototype→instance (definition→placement) must prove insufficient first.

@@ -59,14 +59,26 @@ export default async () => {
       }
       await it(`also when 2 friends build along (seed ${FIRST})`, () => same(CASES.three(FIRST)), PATIENT)
       await it(`also when 3 friends build along (seed ${FIRST})`, () => same(CASES.four(FIRST)), PATIENT)
-      await it('also when friends go in the middle of it and come back', () => same(CASES.back(FIRST)), PATIENT)
       await it(
-        'also when friends come and go and all of them only paint, resize and undo',
+        `also when friends go in the middle of it and come back (seed ${FIRST})`,
+        () => same(CASES.back(FIRST)),
+        PATIENT,
+      )
+      await it(
+        `also when friends come and go and all of them only paint, resize and undo (seed ${COVERED})`,
         () => same(CASES.covered(COVERED)),
         PATIENT,
       )
-      await it('also when one moves the edges of a map where the other paints', () => same(CASES.edges(FIRST)), PATIENT)
-      await it('also when a message is more than a second on its way', () => same(CASES.slow(FIRST)), PATIENT)
+      await it(
+        `also when one moves the edges of a map where the other paints (seed ${FIRST})`,
+        () => same(CASES.edges(FIRST)),
+        PATIENT,
+      )
+      await it(
+        `also when a message is more than a second on its way (seed ${FIRST})`,
+        () => same(CASES.slow(FIRST)),
+        PATIENT,
+      )
     }, 240_000)
   })
 }

@@ -1,6 +1,5 @@
 import type { GameProjectResource } from '../resource/GameProjectResource.ts'
 import { SpriteSetFormat } from '../format/SpriteSetFormat.ts'
-import { copyRecord } from './project-record.ts'
 import { isSkinFile, isSkinFilePath } from '../services/skin-file.ts'
 import { resolveUiSkin } from '../services/ui-skin.ts'
 import { projectPathFrom } from '../services/received-file.ts'
@@ -36,27 +35,26 @@ const fetched = (resource: GameProjectResource): ProjectFiles => ({
  * engine, so a host can be joined from any page. With one, the caller first
  * brings its painted tiles into the data (`Engine.releaseMap`).
  *
- * Read-only. Maps and the record are copies of the moment it is called, the
+ * Read-only. The project and its maps are copies of the moment it is called, the
  * sheets are references to the live data; copy before mutating.
  */
 export async function captureProjectSnapshot(
   resource: GameProjectResource,
   files: ProjectFiles = fetched(resource),
 ): Promise<ProjectSnapshot> {
-  const project = resource.data
-  // As it is now: what is edited while the files are read is sent as an edit of its own.
-  const record = copyRecord(project)
-  const lists = { maps: [...project.maps], spriteSets: [...project.spriteSets] }
+  // As it is now: what is edited while the files are read is sent as an edit of its own. All of it, because a map has
+  // its name here and in its file: new in one of them only, the edit looks done to the guest and the other stays old.
+  const project = structuredClone(resource.data)
   const copies = new Map([...resource.maps].map(([id, { mapData }]) => [id, copyOfMap(mapData)]))
-  const sheets = lists.spriteSets.map(({ id, path }) => ({ id, path, loaded: resource.spriteSets.get(id)?.data }))
+  const sheets = project.spriteSets.map(({ id, path }) => ({ id, path, loaded: resource.spriteSets.get(id)?.data }))
   // Loaded already, but what lies elsewhere on this disk is not the project's to give away.
-  for (const { path } of [...lists.maps, ...lists.spriteSets]) {
+  for (const { path } of [...project.maps, ...project.spriteSets]) {
     const inside = projectPathFrom('', path)
     if (!inside || !files.holds(inside)) throw new Error(`"${path}" is not in the project folder and stays here`)
   }
   // What cannot be read here stays here: the other side then misses the same map or sheet, not the game.
   const maps = await Promise.all(
-    lists.maps.map(async ({ id, path }) => {
+    project.maps.map(async ({ id, path }) => {
       const copy =
         copies.get(id) ??
         (await resource.loadMap(id).then(
@@ -76,7 +74,7 @@ export async function captureProjectSnapshot(
   return {
     version: PROJECT_SNAPSHOT_VERSION,
     projectFilename: 'game-project.json',
-    project: { ...project, ...lists, ...record },
+    project,
     maps: maps.flat(),
     spriteSets,
     ...(skinPicture ? { skinPicture } : {}),

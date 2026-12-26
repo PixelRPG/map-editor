@@ -867,7 +867,8 @@ answers it with the map picker, and only then arms the pick.
 The page says where a door leads once: its *Where it leads* card leaves out the map
 and, in Simple view, the two numbers (`fieldsOfGoesTo`).
 
-A `teleport` action asks through the same flow, from its "Goes to" row in
+A `teleport` action, and the *Where it leads* card of a Library thing, ask
+through the same flow, from its "Goes to" row in
 any action list. That list may be in a dialog or on another view, so the
 asker brings its own way back: `ArrivalFlow` calls `comeBack`, and the
 action is shown open again where it was, on the way through the pages of

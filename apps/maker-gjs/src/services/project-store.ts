@@ -208,7 +208,6 @@ import {
   systemsOption,
   peopleNames,
   placementChoices,
-  taskChoices,
   type PlacementOption,
   type RoutineOption,
   itemChoices,
@@ -269,6 +268,7 @@ import type { UndoOffer } from './undo-toasts.ts'
 import { type DeletedMap, DeletedMaps } from './deleted-maps.ts'
 import { doorsToNowhere, type NotMended, onFreeSlot, withoutWhatIsGone } from './map-comes-back.ts'
 import { spriteSetLabel } from './figures.ts'
+import { askedOptions } from './question-choices.ts'
 
 export { uniqueIdFrom } from './project-store-sprite-sets.ts'
 export type { ProjectStoreIo } from './project-store-persistence.ts'
@@ -752,7 +752,7 @@ export class ProjectStore {
       ),
       ...systemsOption(resource?.data),
       languages: this.languages(),
-      tasks: taskChoices(this.tasks(), this.languages().default),
+      ...askedOptions(this.data ?? undefined, [...this.mapDatas()]),
       peopleNames: () => peopleNames(this.data),
       createFlag: (name, kind, scope) => this.createFlag(name, kind, scope),
       createItem: (name, look) => this.createItem(name, look),
@@ -840,7 +840,7 @@ export class ProjectStore {
     return made?.item.id ?? null
   }
 
-  /** "New routine…": make an empty routine called `name` and return its id, or `null` for an empty name. */
+  /** "New scene…": make an empty routine called `name` and return its id, or `null` for an empty name. */
   createRoutine(name: string): string | null {
     const label = name.trim()
     if (!label) return null

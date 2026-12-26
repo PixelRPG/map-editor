@@ -34,6 +34,9 @@ interface PlayerGroups {
   people: Adw.PreferencesGroup
   peopleShape: string
   peopleRows: Adw.ActionRow[]
+  answers: Adw.PreferencesGroup
+  answersShape: string
+  answerRows: Adw.ActionRow[]
   /** Quantity spinners by item id, plus `''` for the purse. */
   spinners: Map<string, Adw.SpinRow>
   combos: Map<SlotId, { row: Adw.ComboRow; ids: (string | null)[] }>
@@ -213,10 +216,14 @@ export class GameMemoryPage extends Adw.Bin {
         people: new Adw.PreferencesGroup({ title: _('People'), ...extra }),
         peopleShape: '',
         peopleRows: [],
+        answers: new Adw.PreferencesGroup({ title: _('Answers'), ...extra }),
+        answersShape: '',
+        answerRows: [],
         spinners: new Map(),
         combos: new Map(),
       }
       this._players_box.append(g.people)
+      this._players_box.append(g.answers)
       this._players_box.append(g.wearing)
       this._players_box.append(g.bag)
       this._players.set(p.playerId, g)
@@ -225,6 +232,11 @@ export class GameMemoryPage extends Adw.Bin {
     if (peopleShape !== g.peopleShape) {
       g.peopleShape = peopleShape
       this._buildPeople(g, p)
+    }
+    const answersShape = JSON.stringify(p.answers)
+    if (answersShape !== g.answersShape) {
+      g.answersShape = answersShape
+      this._buildAnswers(g, p)
     }
     const wearingShape = memoryWearingShape(p)
     if (wearingShape !== g.wearingShape) {
@@ -258,6 +270,21 @@ export class GameMemoryPage extends Adw.Bin {
     })
     for (const row of g.peopleRows) g.people.add(row)
     g.people.set_visible(p.people.length > 0)
+  }
+
+  /** To look at only, like the people: whoever is asked again answers anew. */
+  private _buildAnswers(g: PlayerGroups, p: MemoryPlayer): void {
+    for (const row of g.answerRows) discard(g.answers, row)
+    g.answerRows = p.answers.map(
+      ({ question, answer }) =>
+        new Adw.ActionRow({
+          title: question === null ? _('This question is gone') : question || _('Without words'),
+          subtitle: answer === null ? _('This answer is gone') : answer || _('Without words'),
+          useMarkup: false,
+        }),
+    )
+    for (const row of g.answerRows) g.answers.add(row)
+    g.answers.set_visible(p.answers.length > 0)
   }
 
   private _buildWearing(g: PlayerGroups, p: MemoryPlayer): void {
@@ -307,8 +334,8 @@ export class GameMemoryPage extends Adw.Bin {
     this._players.clear()
   }
 
-  private _removePlayer({ people, wearing, bag }: PlayerGroups): void {
-    for (const group of [people, wearing, bag]) discard(this._players_box, group)
+  private _removePlayer({ people, answers, wearing, bag }: PlayerGroups): void {
+    for (const group of [people, answers, wearing, bag]) discard(this._players_box, group)
   }
 
   /** Reflect the frame-time switch; `path` is the file it writes to while on. */

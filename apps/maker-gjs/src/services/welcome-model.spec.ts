@@ -41,6 +41,15 @@ export default async () => {
       expect(built.missingCount).toBe(2)
     })
 
+    await it('has a row, and never the big card, for a game that is gone but was kept as it used to be', async () => {
+      const gone = entry({ name: 'gone', missing: true, earlier: true })
+      const built = buildWelcomeRecents([gone, entry({ name: 'alpha' })], 4)
+      expect(built.continueProject?.name).toBe('alpha')
+      expect(built.rows.map(({ name }) => name)).toStrictEqual(['gone'])
+      expect(built.missingCount).toBe(0)
+      expect(buildWelcomeRecents([gone], 4).continueProject).toBeNull()
+    })
+
     await it('caps the rows below the card at maxRows', async () => {
       const names = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
       const built = buildWelcomeRecents(

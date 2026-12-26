@@ -46,12 +46,15 @@ import {
   ActionListSession,
   type ActionPath,
   type ActionPlace,
+  resolveList,
   childPath,
   type ListPlace,
   STEPS_BODY,
 } from './action-list-path.model.ts'
 import { ActionPagesDialog } from './action-pages-dialog.ts'
 import { arrivalSummary } from './arrival-summary.ts'
+import { mapRow } from './map-row.ts'
+import { tilePlace } from './tile-place.ts'
 import type { ActionMapQuestion, ComponentRefOptions } from './component-inspector.ts'
 import { firstQuestion } from './condition-model.ts'
 import { ConditionRows } from './condition-rows.ts'
@@ -59,6 +62,7 @@ import { flagDisplayName } from './flag-picker.model.ts'
 import { actionCountLabel, slotLabels, summaryText } from './event-action-summary.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { personLabel, personPickerRow } from './person-picker-row.ts'
+import { answeredLabel } from './question-picker-rows.ts'
 import { taskLabel } from './task-picker-row.ts'
 import {
   type FriendJoinAction,
@@ -135,7 +139,8 @@ import {
 /** A tile of a map: one that was given room on the left or above has some below 0. */
 const TILE_RANGE = { min: -100000, max: 100000, step: 1 }
 const QUANTITY_RANGE = { min: 1, max: 100000, step: 1 }
-const WAIT_RANGE = { min: 0, max: 100000, step: 50 }
+/** In seconds. */
+const WAIT_RANGE = { min: 0, max: 100, step: 0.1 }
 const FLAG_NUMBER_RANGE = { min: -100000, max: 100000, step: 1 }
 /** As much of a name as the menu of a card has room for on a phone. */
 const PLACE_LENGTH = 20
@@ -964,6 +969,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       language.words,
       (id) => personLabel(this._refOptions, id),
       (id) => taskLabel(this._refOptions, id),
+      (leaf) => answeredLabel(this._refOptions, leaf),
     )
   }
 
@@ -1084,8 +1090,19 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         choose: () => this._putInto(list, index, branch),
       })),
     }))
-    const out = { choices: [{ label: _('Take out of here'), choose: () => this._takeOut(list[index].id) }] }
-    return this._path.length > 0 ? [...into, out] : into
+    const around = this._blockAround()
+    if (!around) return into
+    // Translators: in the menu of an action that is inside another one, to put it below that; %s is like 'If “Bell” is in the bag'.
+    const label = _('Put below “%s”').replace('%s', () => clip(this._summary(around), PLACE_LENGTH))
+    return [...into, { choices: [{ label, choose: () => this._takeOut(list[index].id) }] }]
+  }
+
+  /** The card this list is inside of, `null` for the component's own list. */
+  private _blockAround(): ActionData | null {
+    const step = this._path.at(-1)
+    if (!step) return null
+    const list = resolveList(this._ctx.session.root, this._path.slice(0, -1))?.list
+    return list?.find(({ id }) => id === step.action) ?? null
   }
 
   private _putInto(list: ActionData[], index: number, branch: BranchBeside): void {
@@ -1153,7 +1170,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
             (v) => patch({ text: v }),
           ),
           this._textRow(
-            _('Speaker (optional)'),
+            _('Who speaks'),
             () => (list[index] as typeof action).speaker ?? ownSpeaker(),
             (v) => {
               const before = (list[index] as typeof action).speaker
@@ -1213,7 +1230,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       case 'change-mood':
         return [...this._buildMoodRows(action), ...this._systemOffRows(action)]
       case 'wait':
-        return [spinRow(_('Milliseconds'), action.ms, WAIT_RANGE, (v) => patch({ ms: v }))]
+        return [spinRow(_('Seconds'), action.ms / 1000, WAIT_RANGE, (v) => patch({ ms: Math.round(v * 1000) }), 2)]
       case 'heal':
         return this._buildHealRows(action.amount, patch)
       case 'open-bag':
@@ -1287,8 +1304,11 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         patch({ [key]: value })
         showTarget()
       })
-    const tileRows = () => [tileRow(_('Tile X'), 'targetTileX'), tileRow(_('Tile Y'), 'targetTileY')]
-    const facing = comboRow(_('Facing'), FACING_OPTIONS(), action.facing ?? '', (v) =>
+    const tileRows = () => [
+      tileRow(_('Tiles from the left'), 'targetTileX'),
+      tileRow(_('Tiles from the top'), 'targetTileY'),
+    ]
+    const facing = comboRow(_('Arrive facing'), FACING_OPTIONS(), action.facing ?? '', (v) =>
       patch({ facing: v || undefined }),
     )
     if (!this._refOptions.askOnMap) {
@@ -1310,9 +1330,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** A row whose answer is tapped on a map: one way in and out, whatever is asked. */
   private _mapRow(title: string, actionId: string, question: () => ActionMapQuestion | null): Adw.ActionRow {
-    const row = new Adw.ActionRow({ title, activatable: true, useMarkup: false, subtitleLines: 0 })
-    row.add_suffix(new Gtk.Image({ iconName: 'map-symbolic', cssClasses: ['dim-label'] }))
-    signalsOf(row).connect(row, 'activated', () => {
+    const row = mapRow(title, () => {
       const asked = question()
       if (!asked) return
       this._refOptions.askOnMap?.({
@@ -1337,7 +1355,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   ): Adw.PreferencesRow[] {
     const rows: Adw.PreferencesRow[] = [
       this._textRow(
-        _('Text at the end (optional)'),
+        _('Text at the end'),
         () => (list[index] as Extract<ActionData, { type: 'end-game' }>).text,
         (v) => patch({ text: v === '' ? undefined : v }),
       ),
@@ -1498,7 +1516,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
     const canAsk = this._refOptions.askOnMap !== undefined
     if (canAsk) {
       const where = this._mapRow(_('Where on the map'), action.id, () => ({ kind: 'look' }))
-      where.set_subtitle(`(${tileX}, ${tileY})`)
+      where.set_subtitle(tilePlace(tileX, tileY, map))
       rows.push(where)
     }
     if (!canAsk || this._ctx.fullView()) {
@@ -1528,7 +1546,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
       this._replaceLater(action.id, (held) => setMoveTarget(held as MoveAction, value as MoveRouteTarget)),
     )
     if (action.target === 'this') {
-      if (this._ctx.hostRoutine() !== null) who.set_subtitle(_('The thing that runs this routine'))
+      if (this._ctx.hostRoutine() !== null) who.set_subtitle(_('The thing that starts this scene'))
       else if (!this._ctx.session.questions) who.set_subtitle(_('The thing whose list opened the bag'))
     }
     const rows: Adw.PreferencesRow[] = [who]
@@ -1678,7 +1696,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
 
   /** A list that belongs to no thing of its own: which thing "this" is. */
   private _sayWhoIsMeant(row: Adw.ComboRow): void {
-    if (this._ctx.hostRoutine() !== null) row.set_subtitle(_('The thing that runs this routine'))
+    if (this._ctx.hostRoutine() !== null) row.set_subtitle(_('The thing that starts this scene'))
     else if (!this._ctx.session.questions) row.set_subtitle(_('The thing whose list opened the bag'))
   }
 
@@ -2055,7 +2073,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
         label: this._textLanguage.words(o.label) || this._answerName(i),
       })),
     ]
-    const cancel = comboRow(_('Cancel answer'), choices(), ask().cancelOptionId ?? '', (v) => {
+    const cancel = comboRow(_('When one goes back'), choices(), ask().cancelOptionId ?? '', (v) => {
       if (refreshing) return
       set(setCancelOption(ask(), v || undefined))
       afterEdit()
@@ -2119,11 +2137,13 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   ): Adw.PreferencesRow {
     switch (valueEditorKind(this._flagKind(flagId), value)) {
       case 'yes-no':
-        return switchRow(_('Set to yes'), value === true, (on) => patch({ value: on }))
+        return switchRow(_('True from now on'), value === true, (on) => patch({ value: on }))
       case 'number':
-        return spinRow(_('Value'), typeof value === 'number' ? value : 0, FLAG_NUMBER_RANGE, (n) => patch({ value: n }))
+        return spinRow(_('It is now'), typeof value === 'number' ? value : 0, FLAG_NUMBER_RANGE, (n) =>
+          patch({ value: n }),
+        )
       case 'text':
-        return entryRow(_('Value'), String(value), (text) => patch({ value: text }))
+        return entryRow(_('It is now'), String(value), (text) => patch({ value: text }))
     }
   }
 
@@ -2151,7 +2171,7 @@ export class EventActionListEditor extends Adw.PreferencesGroup implements Actio
   }
 
   private _flagLabel(id: string): string {
-    return flagDisplayName(this._refOptions.flags ?? [], id, _('Missing flag'))
+    return flagDisplayName(this._refOptions.flags ?? [], id, _('Not there any more'))
   }
 
   private _mapOptions(): RowOption[] {
