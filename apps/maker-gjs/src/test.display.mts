@@ -27,6 +27,7 @@ import starterNamesSuite from './services/starter-names.probe.spec.js'
 import ownCopySuite from './services/own-copy.gjs.spec.js'
 import pieceWordsSuite from './services/piece-words.gjs.spec.js'
 import leftOverFilesSuite from './services/left-over-files.gjs.spec.js'
+import deletedMapsDiskSuite from './services/deleted-maps.disk.gjs.spec.js'
 import projectLifecycleSuite from './services/project-lifecycle.gjs.spec.js'
 import sessionCoordinatorSuite from './services/session-coordinator.gjs.spec.js'
 import sessionSentencesSuite from './services/session-sentences.gjs.spec.js'
@@ -71,6 +72,7 @@ import pieceMarkingProbeSuite from './widgets/tiles/piece-marking.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
 import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
+import deletedMapsProbeSuite from './widgets/deleted-maps.probe.spec.js'
 import newFigureDialogProbeSuite from './widgets/cast/new-figure-dialog.probe.spec.js'
 import newThingPlaceProbeSuite from './widgets/new-thing-place.probe.spec.js'
 import keyboardPlaceProbeSuite from './widgets/keyboard-place.probe.spec.js'
@@ -92,7 +94,7 @@ const PARTS = {
     windowShortcutsProbeSuite,
     keyboardPlaceProbeSuite,
   },
-  names: { namesProbeSuite, goToProbeSuite, newFigureDialogProbeSuite, newThingPlaceProbeSuite },
+  names: { namesProbeSuite, deletedMapsProbeSuite, goToProbeSuite, newFigureDialogProbeSuite, newThingPlaceProbeSuite },
   atRandom: { twoAtRandomSuite },
   together: {
     joinControllerSuite,
@@ -139,6 +141,7 @@ const PARTS = {
     ownCopySuite,
     pieceWordsSuite,
     leftOverFilesSuite,
+    deletedMapsDiskSuite,
     projectLifecycleSuite,
     mapSizeDialogSuite,
     addGraphicsDialogProbeSuite,

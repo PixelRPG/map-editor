@@ -443,6 +443,7 @@ What plays belongs to the tile the hero stands on: the music of the zone there (
 | steps on a tile with other music | follows after 600 ms, or not at all when the hero is back by then. Walking along a border therefore changes nothing. The wait is as long as a crossfade: there are two music decks, and a third sound inside of one fade would cut the first off |
 | steps on a tile with the same sound at another volume | plays on; the volume glides over after the same wait (at once with reduced motion) |
 
+- **An action can change it** ([`change-music`](action-sequencer.md#other-music-and-another-mood)): the map then has that music, or none, instead of its own (`withHeldMusic`), at once and until another such step. A zone's own still wins.
 - **An edit during a run** of a zone, its music or the map's music is heard from the hero's next step on, whoever made it. The wait looks again when it is over, so a zone that was deleted meanwhile does not begin to play.
 - **Reduced motion** makes the crossfade a cut. The wait stays, since it is there against flicker and moves nothing.
 - **Sound off** in the options is the gain 0. The music goes on changing unheard, and "on" is heard in the right place.
@@ -464,6 +465,7 @@ A map or a zone can have a mood: `evening`, `night`, `cave`, `fog`, or `clear` f
 - **It costs nothing where there is none.** The element exists only while there is a colour, and it is a tinted pixel in the batch of the world's pictures.
 - **A pause holds a change**, reduced motion makes it at once, and the end of a run takes the colour away. It lies in the world, exactly as large as the map, so the zoom and another window size need no thought, in a pause neither, and what is around a map smaller than the window stays as it is without a mood, dark blue or the map's `backgroundColor`.
 - **What one can use stays readable.** One flat colour shrinks every difference between two colours by its strength, so the strength is the limit: door, chest and sign keep at least 70 % of their contrast to the meadow of the starter game (CIELAB distance, pinned in `mood-plan.spec.ts`).
+- **An action can change it** ([`change-mood`](action-sequencer.md#other-music-and-another-mood)), over the same 600 ms: the map then has that mood instead of its own (`withHeldMood`). A zone's own still wins.
 - **An edit during a run** counts from the hero's next step on.
 - **A mood this build does not know** counts as absent, so a zone falls back to its map. `MapFormat.validate` reports it and it stays in the file.
 - The editor and the title page are in full light. Only the pictures in the list of moods show one, see [the Zones page](editor-architecture.md#the-zones-page).

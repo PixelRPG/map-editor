@@ -11,6 +11,9 @@ import type {
 } from '@pixelrpg/engine'
 import type { EngineController } from './engine-controller.ts'
 
+/** Whether a command is a part of a longer step, or was done before. */
+export type CommandPart = Pick<EngineEventMap[EngineEvent.COMMAND_EXECUTED], 'partOf' | 'redo'>
+
 /** Where each engine event lands in the window's UI. */
 export interface EngineEventBridgeContext {
   showToast(message: string): void
@@ -83,7 +86,7 @@ export interface EngineEventBridgeContext {
   /** The map was edited, on any path: it has to reach its file. */
   mapEdited(mapId: string): void
   /** A command was done here; `origin` names who did it if not the person. */
-  commandDone(mapId: string, command: Command, origin?: string): void
+  commandDone(mapId: string, command: Command, origin: string | undefined, how: CommandPart): void
   /** The hero of the running game set off a thing of the map. */
   thingSetOff(placementId: string): void
   /** Things were placed, changed or removed: read their names again. */
@@ -179,7 +182,9 @@ export function wireEngineEvents(engine: EngineController, ctx: EngineEventBridg
   engine.on('layer-flag-changed', ({ layerId, flag, value }) => ctx.setLayerFlag(layerId, flag, value))
   engine.on('layer-list-changed', () => ctx.refreshLayers())
   engine.on('map-edited', ({ mapId }) => ctx.mapEdited(mapId))
-  engine.on('command-executed', ({ mapId, command, origin }) => ctx.commandDone(mapId, command, origin))
+  engine.on('command-executed', ({ mapId, command, origin, partOf, redo }) =>
+    ctx.commandDone(mapId, command, origin, { partOf, redo }),
+  )
   engine.on('active-zone-changed', () => ctx.activeZoneChanged())
   engine.on('placements-changed', ({ placementId, byPeer }) => {
     ctx.thingTouched(placementId, byPeer)

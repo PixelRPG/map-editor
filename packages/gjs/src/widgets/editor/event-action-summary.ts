@@ -1,6 +1,7 @@
 import { gettext as _, ngettext } from 'gettext'
 import { type ActionData, isSlotId, type SlotId } from '@pixelrpg/engine'
 import { conditionText } from './condition-summary.ts'
+import { moodWord } from './mood-picker-row.ts'
 import { ActionSection, type SummaryText } from './event-action-model.ts'
 
 /** Fill `%1$s`, `%2$s`, … so a translation may reorder what it shows. */
@@ -29,6 +30,13 @@ export function summaryText(): SummaryText {
     changeCounter: (flag, amount) =>
       fill(amount < 0 ? _('Change “%1$s” by %2$s') : _('Change “%1$s” by +%2$s'), flag, amount),
     playSound: (sound) => fill(_('Play sound: %1$s'), sound),
+    // Translators: the title of an action; %1$s is the name of a piece of music.
+    changeMusic: (sound) => fill(_('The music changes: %1$s'), sound),
+    stopMusic: () => _('The music stops'),
+    ownMusic: () => _('The music of the map plays again'),
+    // Translators: the title of an action; %1$s is a mood, such as "Night" or "Full light".
+    changeMood: (mood) => fill(_('The mood changes: %1$s'), moodWord(mood)),
+    ownMood: () => _('The mood of the map comes back'),
     wait: (ms) => fill(_('Wait %1$s milliseconds'), ms),
     ask: (prompt, answers) => fill(_('Ask: %1$s (%2$s)'), prompt, answers),
     heal: (amount) =>
@@ -120,6 +128,10 @@ export function actionSearchWords(type: ActionData['type']): string {
       return _('door travel teleport map room house cave')
     case 'play-sfx':
       return _('noise tone bark meow sing')
+    case 'change-music':
+      return _('song tune melody background quiet silence sad happy')
+    case 'change-mood':
+      return _('dark night light bright day fog cave evening weather')
     case 'change-counter':
       return _('number points count flag')
     case 'change-gold':
@@ -177,6 +189,10 @@ export function actionLabel(type: ActionData['type']): string {
       return _('Change counter')
     case 'play-sfx':
       return _('Play sound')
+    case 'change-music':
+      return _('Change the music')
+    case 'change-mood':
+      return _('Change the mood')
     case 'wait':
       return _('Wait')
     case 'heal':

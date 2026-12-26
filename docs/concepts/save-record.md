@@ -39,6 +39,8 @@ interface WorldRecord {
   removedThings: string[]
   defeatedOnce?: string[]   // enemies whose list on a defeat is done for good; absent = none
   doneOnce?: string[]       // actions marked "only the first time" that ran: '<placement id>/<action id>', and '<placement id>' for a whole list on entering the map; absent = none
+  mapMusic?: Record<string, MapMusic | null> // map id → the music an action gave it; null = none is to play; absent = its own
+  mapMood?: Record<string, MapMood>          // map id → the mood an action gave it; absent = its own
   /** Placement id → component type → data, for components declared `saved: 'world'`. */
   components: Record<string, Record<string, unknown>>
 }
@@ -155,6 +157,8 @@ a start.
 | `world.removedThings` | `PresenceSystem` | `THING_REMOVED` (emitted by `ItemPickupSystem` for the placement it consumed, by `EventActionSystem` for whoever [goes away](action-sequencer.md#somebody-goes-away), and by `DefeatSystem` for an enemy that does not come back; `TriggerSystem` emits it for one with a [list on its defeat](action-sequencer.md#lists-on-a-defeat), when that list begins) |
 | `world.defeatedOnce` | `TriggerSystem` | a list on a defeat with `once` begins |
 | `world.doneOnce` | `EventActionSystem`, `TriggerSystem` | an `auto` list with `once` begins (`<placement id>`), or an action with `once` runs for a thing on the map (`<placement id>/<action id>`, with the routine's id between them inside a routine) |
+| `world.mapMusic` | `AudioSystem` | a `change-music` step runs; `'map'` takes the entry out |
+| `world.mapMood` | `MoodSystem` | a `change-mood` step runs; `'map'` takes the entry out |
 | `players[id].mapId/tileX/tileY/facing` | `PlayerSystem` | when the hero arrives on a map, enters a tile or turns |
 | `players[id].bag` | `InventorySystem` | `ITEM_PICKED_UP` (pickup, `give-item`, the panel's `setBagItem`), `ITEM_TAKEN` (`take-item`, `setBagItem`) |
 | `players[id].gold` | `InventorySystem` | `GOLD_CHANGE_REQUESTED` (`change-gold`, the panel's `setGold`; `economy`'s shop and inn emit the same event, they never write the record) |
@@ -167,7 +171,7 @@ a start.
 | `world.components` | `captureSnapshot` | read from the placed things; no component declares `'world'` yet |
 
 **The host owns `world`.** In a session with peers, the host is the only peer that writes
-`world.flags`, `world.things`, `world.removedThings`, `world.defeatedOnce`, `world.doneOnce` and `world.components`; other peers receive the result. That is the host-authoritative
+`world.flags`, `world.things`, `world.removedThings`, `world.defeatedOnce`, `world.doneOnce`, `world.mapMusic`, `world.mapMood` and `world.components`; other peers receive the result. That is the host-authoritative
 rule the game op vocabulary already states for `object.removed` and `item.granted`, and the split
 is what makes it expressible: before it, a peer writing its own position and a peer writing a world
 flag were the same write to the same bag. A player's own record is written by the peer that plays

@@ -196,6 +196,10 @@ import { LibraryView } from './library-view.ts'
 import { RecentProjectsDialog } from './recent-projects-dialog.ts'
 import type { ResponsiveEditorView } from './responsive-editor-view.ts'
 import type { SceneEditorView } from './scene-editor-view.ts'
+import { type DeletedMap, DeletedMaps } from '../services/deleted-maps.ts'
+import { DELETED_MAPS_DISK } from '../services/deleted-maps.disk.ts'
+import { presentDeletedMaps, tellWhatIsNotMended } from './world/deleted-maps-dialog.ts'
+import { isWhole } from '../services/map-comes-back.ts'
 import type { WelcomeView } from './welcome-view.ts'
 import { NewDoorQuestion } from '../services/new-door-question.ts'
 import { isBlankMap, toolForNewMap } from '../services/new-map-hand.ts'
@@ -455,7 +459,7 @@ export class ApplicationWindow
    * lenses over it; this window only handles the store events that need
    * window-owned resources (the live engine, map-file IO, dialogs).
    */
-  private readonly _projectStore = new ProjectStore()
+  private readonly _projectStore = new ProjectStore(undefined, new DeletedMaps(DELETED_MAPS_DISK))
   private readonly _sounds: SoundMaker<Gtk.Widget> = new SoundMaker<Gtk.Widget>({
     // Only somebody who wants a sound needs GStreamer's encoders.
     tools: () => import('../services/sound-files.gst.ts'),
@@ -529,8 +533,7 @@ export class ApplicationWindow
   private _mapPersistCtl = new MapPersistenceController({
     getMapResource: (mapId) => this._loadedProject?.resource.maps.get(mapId) ?? null,
     projectPath: () => this._loadedProject?.resource.path ?? '',
-    collectPaintedTiles: (mapId) =>
-      this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData(),
+    collectPaintedTiles: (mapId) => this._collectPaintedTiles(mapId),
     isStroking: () => this._engineCtl.engine?.excalibur?.isStroking() ?? false,
     showSaveFailed: (part, mapId) =>
       part === 'edits'
@@ -590,6 +593,7 @@ export class ApplicationWindow
       // banner and nothing would be listening for the tap.
       this._arrivals.abandon()
       this._groundHint?.dismiss()
+      this._newDoor.drop()
       this._playFromStart.leftMap()
       this._disposeEngine()
       if (this._atlasStale) this._rebuildAtlasWorld()
@@ -637,6 +641,7 @@ export class ApplicationWindow
     // walked through a door by the engine are the same relocation to a
     // peer, and the router only sees the first of the two.
     setScene: (scene) => {
+      this._newDoor.drop()
       this._scene_editor_view.setScene(scene)
       this._broadcastPlace()
     },
@@ -801,10 +806,20 @@ export class ApplicationWindow
     return room && wayOutOfDoor(room, teleport.facing)
   }
 
+  private _collectPaintedTiles(mapId: string): boolean | undefined {
+    return this._engineCtl.engine?.excalibur?.gameProjectResource?.getMapResource(mapId)?.syncShadowToMapData()
+  }
+
+  private _roomFor(mapId: string, door: DoorInfo): ReturnType<SceneEditorView['roomFor']> {
+    // The walls around the door say which room it is, and they can be painted a moment ago.
+    this._collectPaintedTiles(mapId)
+    return this._scene_editor_view.roomFor(door)
+  }
+
   /** "Make a room inside" for a door of the open map; `null` where the hero could not come back out. */
   private _roomOption(mapId: string, door: DoorInfo, onChoose: (choice: MapChoice) => void): DoorRoomOption | null {
     const out = this._wayOut(mapId, door)
-    const offer = out && this._scene_editor_view.roomFor(door)
+    const offer = out && this._roomFor(mapId, door)
     if (!offer) return null
     const { room, paintable, belongs } = offer
     const make = (): void => {
@@ -839,10 +854,24 @@ export class ApplicationWindow
 
   /** Ask where a door on the open map leads; silent for anything that is no door. */
   private _askWhereDoorGoes(placementId: string): void {
+    const asker = this._doorAsker(placementId)
+    if (asker) this._arrivals.start(asker)
+  }
+
+  /** A room for this door alone, without the dialog: the message about it said already what there is to choose. */
+  private _makeOwnRoom(placementId: string): void {
+    const asker = this._doorAsker(placementId)
+    if (!asker) return
+    const option = this._roomOption(asker.mapId, asker.door, (choice) => this._arrivals.choose(asker, choice))
+    if (option) option.make()
+    else this._arrivals.start(asker)
+  }
+
+  private _doorAsker(placementId: string): (ArrivalAsker & { mapId: string; door: DoorInfo }) | null {
     const mapId = this._scenes.currentSceneId
     const door = this._scene_editor_view.doorAt(placementId)
-    if (!mapId || !door) return
-    const asker: ArrivalAsker = {
+    if (!mapId || !door) return null
+    return {
       mapId,
       question: { kind: 'arrival', targetMapId: door.teleport.targetMapId ?? null },
       door,
@@ -863,20 +892,55 @@ export class ApplicationWindow
       },
       reportFailed: () => this._toasts.showToast(_('Could not set where this door leads')),
     }
-    this._arrivals.start(asker)
   }
 
   /** Asks about a door as soon as it stands on the map, also about one that came with a piece. */
   private readonly _newDoor = new NewDoorQuestion({
     library: () => this._projectStore.data?.entityLibrary ?? [],
     placementNow: (placementId) => this._scene_editor_view.placementNow(placementId),
-    show: (placementId) => {
-      const question = _('Where does this door lead?')
-      const toast = this._toasts.offer(question, _('Choose…'), () => this._askWhereDoorGoes(placementId))
-      toast.set_timeout(10)
-      return toast
+    maps: () => [...(this._loadedProject?.resource.maps.values() ?? [])].flatMap(({ mapData }) => mapData ?? []),
+    hasRoomToOffer: (placementId) => {
+      const mapId = this._scenes.currentSceneId
+      const door = mapId && this._scene_editor_view.doorAt(placementId)
+      return !!door && this._wayOut(mapId, door) !== null && !!this._roomFor(mapId, door)?.belongs
     },
+    show: (placementId, question) =>
+      question === 'leads-nowhere'
+        ? this._toasts.offer(
+            _('Where does this door lead?'),
+            _('Choose…'),
+            () => this._askWhereDoorGoes(placementId),
+            0,
+          )
+        : this._toasts.offer(
+            // Translators: said after a copy of a house was put down; “the first” is the house it was copied from.
+            _('This door leads into the same room as the first.'),
+            _('Make its own room'),
+            () => this._makeOwnRoom(placementId),
+            0,
+          ),
+    // Not now: the stroke that put it down is still being drawn.
+    emptyTheHand: () =>
+      this._afterFrame(() => {
+        // It lies there now: too late to leave anything out of it.
+        this._comesAlong?.dismiss()
+        this._putToolAway()
+      }),
   })
+
+  /** What a taken piece brings along, said while it is in the hand. */
+  private _comesAlong: Adw.Toast | null = null
+
+  private _putToolAway(): void {
+    this._actions?.tool.change_state(GLib.Variant.new_string('select'))
+  }
+
+  private _afterFrame(then: () => void): void {
+    GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+      then()
+      return GLib.SOURCE_REMOVE
+    })
+  }
 
   private _knownThing(placement: ObjectPlacement): KnownThing {
     const definition = resolvePlacementDefinition(placement, this._projectStore.data?.entityLibrary ?? [])
@@ -1265,8 +1329,11 @@ export class ApplicationWindow
           this._scene_editor_view.adoptPiece(piece, { instead })
           this._paintWithPicked()
         }
-        if (words && bare) this._toasts.offer(words, _('Leave out'), () => adopt(bare, stamp)).set_timeout(10)
-        else if (words) this._toasts.showToast(words)
+        this._comesAlong?.dismiss()
+        this._comesAlong = null
+        if (words && bare) {
+          this._comesAlong = this._toasts.offer(words, _('Leave out'), () => adopt(bare, stamp), 10)
+        } else if (words) this._comesAlong = this._toasts.showToast(words)
         if (stamp) adopt(stamp)
       },
       bringSheets: (mapId, spriteSetIds) => {
@@ -1316,10 +1383,10 @@ export class ApplicationWindow
         this._somethingChanged()
         this._atlasStale = true
       },
-      commandDone: (mapId, command, origin) => {
+      commandDone: (mapId, command, origin, how) => {
         this._firstSteps.commandDone(mapId, command, origin)
         waterHint.commandDone(mapId, command, origin)
-        this._newDoor.commandDone(command, origin)
+        this._newDoor.commandDone(command, { origin, ...how })
       },
       thingSetOff: (placementId) => this._firstSteps.thingSetOff(placementId),
       thingTouched: (placementId, byPeer) => this._scene_editor_view.thingTouched(placementId, byPeer),
@@ -1351,12 +1418,7 @@ export class ApplicationWindow
       targetMissing: () => this._toasts.showRunToast(targetMissingToastText()),
       wayBlocked: (where) => this._bridgeNotice.blocked(where),
       dialogueClosed: () => this._toasts.textBoxClosed(),
-      afterFrame: (then) => {
-        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-          then()
-          return GLib.SOURCE_REMOVE
-        })
-      },
+      afterFrame: (then) => this._afterFrame(then),
       quitRequested: () => this._stopRun(),
       flagSet: (flag, value, placementId) => {
         this._firstSteps.flagSet(flag, value, placementId)
@@ -1516,6 +1578,7 @@ export class ApplicationWindow
     this._projectStore.on('project-changed', () => this._missingPictures.projectOpened())
     this._projectStore.on('project-changed', () => this._sayWhatDidNotOpen())
     this._projectStore.on('project-changed', () => this._gateKey.forget())
+    this._projectStore.on('project-changed', () => this._refreshDeletedMaps())
     this._projectStore.on('project-changed', () => {
       this._toasts.clearUndo()
       this._brought.clear()
@@ -1637,6 +1700,7 @@ export class ApplicationWindow
     project.teleports = world.teleports
     this._scenes.setScenes(world.scenes)
     this._atlas_view.setWorld(world.scenes, world.teleports, project.resource, project.projectPath)
+    this._refreshDeletedMaps()
     this._refreshMapList()
   }
 
@@ -2434,7 +2498,7 @@ export class ApplicationWindow
       putThingBack: () => void this._engineCtl.engine?.excalibur?.putThingBack(),
       collapseSheet: () => void this._scene_editor_view.collapseSheet(),
       clearSelection: () => void this._scene_editor_view.clearSelection(),
-      putToolAway: () => this._actions?.tool.change_state(GLib.Variant.new_string('select')),
+      putToolAway: () => this._putToolAway(),
       leaveFound: () => void this._find.goBack(),
       popPage: () => {
         if (this._router.currentView === 'game') this._game_view.popPage()
@@ -2451,6 +2515,7 @@ export class ApplicationWindow
         this._places.save()
       },
       setRuntimeMode: (playing) => {
+        if (playing) this._newDoor.drop()
         // The run shows what is being typed, too.
         if (playing) finishTyping(this)
         this._testRun.setPlaying(playing)
@@ -2575,6 +2640,7 @@ export class ApplicationWindow
       presentRenameMap: () => this._presentRenameMap(),
       presentDuplicateMap: () => this._presentDuplicateMap(),
       confirmDeleteMap: () => this._confirmDeleteMap(),
+      presentDeletedMaps: () => this._presentDeletedMaps(),
       startHere: () => this._startMapHere(),
       presentMapMusic: () => this._presentMapMusic(),
       presentMapSize: () => this._presentMapSize(),
@@ -2778,8 +2844,7 @@ export class ApplicationWindow
       mouse: _('This map is still empty. Choose a tile and click the map: that is its ground.'),
       finger: _('This map is still empty. Choose a tile and tap the map: that is its ground.'),
     })
-    const hint = this._toasts.showNotice(words)
-    hint.set_timeout(0)
+    const hint = this._toasts.showNotice(words, undefined, undefined, 0)
     hint.connect('dismissed', () => {
       if (this._groundHint === hint) this._groundHint = null
     })
@@ -2845,6 +2910,30 @@ export class ApplicationWindow
       const offer = this._projectStore.removeMap(selected.id)
       if (offer) this.reportDeleted(selected.name, offer)
     })
+  }
+
+  private _refreshDeletedMaps(): void {
+    this._atlas_view.setHasDeleted(this._projectStore.mapsToBringBack().length > 0)
+  }
+
+  /** `win.deleted-maps`. */
+  private _presentDeletedMaps(): void {
+    const project = this._loadedProject
+    const maps = this._projectStore.mapsToBringBack()
+    if (!project || maps.length === 0) return
+    presentDeletedMaps(this, { maps, project: project.resource, nameOf: (map) => this._deletedMapName(map) }, (map) => {
+      const name = this._deletedMapName(map)
+      const { id } = map.reference
+      const missing = this._projectStore.bringMapBack(id)
+      if (!missing) return
+      void this._mapsRefresh.then(() => this._atlas_view.showReturned(id))
+      if (isWhole(missing)) this._toasts.showToast(_('“%s” is back').replace('%s', () => name))
+      else tellWhatIsNotMended(this, name, missing)
+    })
+  }
+
+  private _deletedMapName({ mapData, reference }: DeletedMap): string {
+    return mapData.name?.trim() || reference.id
   }
 
   private _refreshLayers(): void {
@@ -3614,9 +3703,7 @@ export class ApplicationWindow
     offerBack: ({ id }) => {
       if (!id || this._library_view.inspectorCollapsed) return null
       const words = _('You were on “%s”.').replace('%s', () => this._mapNameOf(id))
-      const toast = this._toasts.offer(words, _('Back'), () => void this._find.goBack())
-      toast.set_timeout(0)
-      return toast
+      return this._toasts.offer(words, _('Back'), () => void this._find.goBack(), 0)
     },
   })
 
@@ -3652,12 +3739,8 @@ export class ApplicationWindow
     },
     newName: () => _('New game'),
     offer: () => {
-      const toast = this._toasts.offer(
-        _('Your game has no name of its own yet.'),
-        _('Name it…'),
-        () => void this._nameGame(),
-      )
-      toast.set_timeout(10)
+      const words = _('Your game has no name of its own yet.')
+      this._toasts.offer(words, _('Name it…'), () => void this._nameGame(), 10)
     },
   })
   private readonly _testRun = new TestRun(() => this._engineCtl.engine)
@@ -3666,12 +3749,10 @@ export class ApplicationWindow
     store: this._projectStore,
     starterOf,
     say: (isBridge) =>
-      this._toasts.showRunToast(oldBridgeToastText(isBridge), (words) => {
-        const toast = this._toasts.offer(words, _('Fix'), () => this._openOldBridges())
+      this._toasts.showRunToast(oldBridgeToastText(isBridge), (words) =>
         // It is said once in a run, to somebody who has both hands on the game.
-        toast.set_timeout(10)
-        return toast
-      }),
+        this._toasts.offer(words, _('Fix'), () => this._openOldBridges(), 10),
+      ),
   })
 
   /** The run that is on has the change at once: its walls follow the sheet. */

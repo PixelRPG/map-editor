@@ -428,7 +428,17 @@ export default async () => {
         [ActionSection.Decide, ['if', 'repeat', 'stop', 'call-routine']],
         [
           ActionSection.MakeItHappen,
-          ['wait', 'camera-look-at', 'move-route', 'go-away', 'friend-join', 'friend-leave', 'end-game'],
+          [
+            'change-music',
+            'change-mood',
+            'wait',
+            'camera-look-at',
+            'move-route',
+            'go-away',
+            'friend-join',
+            'friend-leave',
+            'end-game',
+          ],
         ],
         [
           ActionSection.ChangeTheGame,
