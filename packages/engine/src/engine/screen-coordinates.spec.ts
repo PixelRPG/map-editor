@@ -3,8 +3,8 @@
  *
  * Three call sites turn a pointer position into map coordinates —
  * `pointer-observers.ts` twice (`observePointerWorld`,
- * `observePointerTile`) and `tile-editor.system.ts`
- * (`findTileUnderPointer`) — and all three go through
+ * `observePointerTile`) and `services/tile-hit.ts`
+ * (`tileUnder`) — and all three go through
  * `screen.screenToWorldCoordinates`. Excalibur 1.0 re-roots screen space
  * at `Screen.contentArea` and introduces `contentAreaOffset`, so the
  * arithmetic behind every paint, hover and remote cursor changes owner
@@ -183,7 +183,7 @@ function expectVecClose(actual: Vector, expected: Vector, epsilon = 1e-6): void 
 }
 
 /**
- * The composition `tile-editor.system.ts#toTileCoords` performs: world
+ * The composition `tileAtWorld` performs: world
  * position relative to the tilemap's origin, floored by tile size.
  */
 function worldToTileCoords(world: Vector, origin: Vector): { x: number; y: number } {
@@ -348,10 +348,10 @@ export default async () => {
         fixture.dispose()
       })
 
-      await it('subtracts the tilemap origin, as toTileCoords does', async () => {
+      await it('subtracts the tilemap origin, as tileAtWorld does', async () => {
         const fixture = makeScreen()
         // A tilemap that does not start at the world origin: the plane
-        // tilemaps carry a `pos`, and `findTileUnderPointer` subtracts
+        // tilemaps carry a `pos`, and `tileUnder` subtracts
         // it before flooring.
         const origin = vec(64, 32)
         aim(fixture, vec(64, 32))

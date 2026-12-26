@@ -5,6 +5,7 @@ import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 import { cameraView } from './fill-preview.ts'
 import { getSpritesAt } from './map-editor-shadow.service.ts'
+import { layerById } from './map-lookup.ts'
 import { floorOnLayer, isBareFloor } from './tile-holes.ts'
 import { RegionGraphic } from './region-graphic.ts'
 import { buildTallEraseCommand } from './tall-piece.ts'
@@ -124,7 +125,7 @@ function resolveEraserTarget(scene: Scene): EraserTarget | null {
 
   const layerId = SessionState.get(scene, ActiveLayerComponent)?.layerId ?? mapResource.getFirstLayerId?.()
   if (!layerId) return null
-  const layer = mapResource.mapData?.layers.find((l) => l.id === layerId)
+  const layer = layerById(mapResource.mapData, layerId)
   if (layer?.locked) return null
 
   // Resolved from the active layer, not the hover's tilemap — the

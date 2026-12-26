@@ -33,6 +33,7 @@ import { isPlayerBusy } from '../services/player-busy.ts'
 import type { FootBox } from '../services/round-corner.ts'
 import { isRunPaused } from '../services/run-pause.ts'
 import { actionWord } from '../services/action-word.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { deedOf, tappedThing, tileOf } from '../services/tapped-thing.ts'
 import { triggerAt } from '../services/trigger-at.ts'
 import { findWay } from '../services/walk-way.ts'
@@ -169,7 +170,7 @@ export class TapWalkSystem extends System {
   // ── a tap ─────────────────────────────────────────────────────────
 
   private tap(scene: Scene, screenPos: { x: number; y: number }): void {
-    if (!SessionState.get(scene, RuntimeModeComponent) || isRunPaused(scene) || isPlayerBusy(scene)) return
+    if (!isRuntimeModeActive(scene) || isRunPaused(scene) || isPlayerBusy(scene)) return
     const hero = this.hero()
     const point = worldUnder(scene, vec(screenPos.x, screenPos.y))
     if (this.calmMs < AFTER_BUSY_MS || !hero || !point || hero.has(MoveRouteComponent) || !this.speed(hero)) return

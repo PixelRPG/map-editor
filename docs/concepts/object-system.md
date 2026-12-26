@@ -222,8 +222,6 @@ The shipped surface (entity-composition C2–C6 + the tile-like-object UX, PRs #
 - **Tile properties** — edited in Library › Graphics' tile-property inspector (collision preset pictograms, surface); persists to the sprite-set JSON as `solid` + `colliders[]` + `tileProperties.surface`. The same page's **Wall brush** (`select` · `wall` · `free`) paints `wall`/`free` across a drag in one batched `ProjectStore.setTileCollisions` write, and **"Show walls"** (`win.toggle-walls`) hatches every blocking shape over the sheet, the palette and the map from the pure geometry in `packages/engine/src/services/wall-hatch.ts`.
 - **Atlas teleport curves** — built by aggregating placements carrying a `teleport` component across all maps via `resolvePlacementDefinition` — inline AND `defId` placements both surface (`project-loader.ts`; replaced the legacy projectwide `teleports[]`).
 
-Remaining follow-ups (per-placement override editing, palette layout) are tracked in `TODO.md` § "Object-system editor UI follow-ups".
-
 ## Migration
 
 The one-time migrations ran and their legacy fields are gone: `scripts/migrate-objects-and-teleports.mjs` moved projectwide `teleports[]` + object layers into `objectPlacements[]`, and `scripts/migrate-to-entity-components.mjs` converted `objectLibrary` definitions to `entityLibrary` `components[]`. The legacy `LayerData.type`, `LayerData.objects`, and `GameProjectData.teleports` fields are deleted from the engine types — no deprecation period (pre-release, breaking changes allowed per `AGENTS.md`).
@@ -240,7 +238,7 @@ Tracked here so anyone picking up the work knows the dependency order. PR number
 | 4 | `ObjectSpawnSystem` + player spawn handling in `PlayerSystem` | **landed** |
 | 5 | `TriggerSystem` + event-bus contract | **landed** |
 | 6 | `TeleportSystem`, `ItemPickupSystem`, `WalkOnTileSystem` | **landed** |
-| 7 | Editor UI — Objects authoring view, object tool + brush palette, Props selected-object group, Objects visibility row, atlas-from-placements | **landed** (#170–#174 + #179–#184; remaining polish in `TODO.md`) |
+| 7 | Editor UI — Objects authoring view, object tool + brush palette, Props selected-object group, Objects visibility row, atlas-from-placements | **landed** (#170–#174 + #179–#184) |
 | 8 | Depth — one ordering rule (plane + array order), the three-section Layers page with the depth glyph, reorder / change-of-plane commands, `elevation` + `elevation-step` pinned as types | **landed** |
 | 9 | Elevation runtime — per-storey tilemap triples via `zFor(plane, elevation)`, `ElevationComponent` + `ElevationStepComponent` + their system arriving together, the walk-on storey filter, stamps and the floor switcher | **planned** (see § Elevation; `TODO.md` § Engine / runtime) |
 

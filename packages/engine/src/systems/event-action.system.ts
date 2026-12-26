@@ -84,17 +84,17 @@ export type StepOutcome =
   | { kind: 'end' }
 
 /** The `ack` token of a step that waits for the text box to close. */
-export const DIALOGUE_ACK = 'dialogue'
+const DIALOGUE_ACK = 'dialogue'
 
 /** The `ack` token of an `ask` step that waits for an answer. */
-export const ASK_ACK = 'ask'
+const ASK_ACK = 'ask'
 
 /**
  * The `ack` token of a step that waits for one move route. It names the
  * route and not the actor: a route that was replaced ends as well, and so
  * does one on the map that is being left.
  */
-export function moveRouteAck(routeId: number): string {
+function moveRouteAck(routeId: number): string {
   return `move-route:${routeId}`
 }
 
@@ -116,13 +116,13 @@ export const MAX_STEPS_PER_TICK = 256
  * How much of the scene one skipped frame passes over: a frame at 60 fps,
  * so a skipped walk decides each tile when a played one would.
  */
-export const SKIPPED_FRAME_MS = 1000 / 60
+const SKIPPED_FRAME_MS = 1000 / 60
 
 /**
  * Frames one tick may skip: enough for the longest single route
  * (`MOVE_ROUTE_MAX_MS`). A skip with more to pass over goes on next tick.
  */
-export const MAX_SKIPPED_FRAMES_PER_TICK = 2000
+const MAX_SKIPPED_FRAMES_PER_TICK = 2000
 
 /** Take `elapsed` off the time the run waits for; the wait is over when it is used up. */
 function countDown(run: ActionRunComponent, elapsed: number): void {

@@ -1,6 +1,7 @@
 import type { Scene } from 'excalibur'
 import { MapScene } from '../scenes/map.scene.ts'
 import { bringLayerBack, bringThingBack, forgetTaken, undoThing } from '../services/friends-work.ts'
+import { placementById } from '../services/map-lookup.ts'
 import { attachPlacement, detachPlacement } from '../services/placement-store.service.ts'
 import type { ObjectPlacement } from '../types/data/index.ts'
 import { editedLike, sameJsonValue } from '../utils/json-edit.ts'
@@ -105,7 +106,7 @@ function put(scene: MapScene, placement: ObjectPlacement): void {
 }
 
 function placementOn(scene: MapScene, id: string): ObjectPlacement | undefined {
-  return scene.mapResource.mapData?.objectPlacements?.find((p) => p.id === id)
+  return placementById(scene.mapResource.mapData, id)
 }
 
 /**

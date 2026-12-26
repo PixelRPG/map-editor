@@ -39,6 +39,7 @@ import {
   MAX_FRIENDS,
 } from '../services/friend-line.ts'
 import { rememberHome } from '../services/home-tile.ts'
+import { placementById } from '../services/map-lookup.ts'
 import { isHeroOf } from '../services/save-snapshot.ts'
 import {
   type EntityDefinition,
@@ -331,7 +332,7 @@ export class CompanionSystem extends System {
 
   private find(mapId: string, placementId: string) {
     const map = this.game.mapResource.mapData
-    if (map?.id === mapId) return map.objectPlacements?.find(({ id }) => id === placementId)
+    if (map?.id === mapId) return placementById(map, placementId)
     return this.game.findPlacement?.(mapId, placementId)
   }
 

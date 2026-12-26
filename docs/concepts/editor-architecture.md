@@ -107,7 +107,7 @@ Systems query the singleton instead of accepting state via callbacks:
 
 | System | How it consumes session state |
 |---|---|
-| `TileEditorSystem` | queries `ActiveTool / ActiveTile / ActiveLayer / ActiveObject` components; hands over to `ZoneEditing` while `ActiveZone` is there |
+| `TileEditorSystem` | queries `ActiveTool / ActiveTile / ActiveLayer / ActiveObject` components; hands over to `ZoneEditing` while `ActiveZone` is there. It turns pointer and keys into a `TileHit` (`services/tile-hit.ts`); what a tool does with it is `TileTools` (`systems/tile-tools.ts`), a stroke `BrushStroke` (`systems/brush-stroke.ts`), a question the next tap answers `systems/tap-questions.ts` |
 | `CameraControlSystem` | direct pointer events — camera state isn't editor state |
 | `ObjectSpawnSystem` | walks placements at activate; no session state |
 | `PlayerSystem` | gates runtime behaviour on `RuntimeModeComponent`; spawn resolution prefers `SpawnOverrideComponent` per runtime-modes.md |

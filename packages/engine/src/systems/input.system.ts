@@ -5,8 +5,8 @@ import { MoveRouteComponent } from '../components/move-route.component.ts'
 import { MutedInputComponent } from '../components/muted-input.component.ts'
 import { PausedComponent } from '../components/paused.component.ts'
 import { PlayerComponent } from '../components/player-actor.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TouchInputComponent } from '../components/touch-input.component.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import {
   type InputIntent,
   isActionPressed,
@@ -93,7 +93,7 @@ export class InputSystem extends System {
     const input = SessionState.get(scene, InputSourceComponent)
     if (!input) return
 
-    const inRuntime = SessionState.get(scene, RuntimeModeComponent) !== null
+    const inRuntime = isRuntimeModeActive(scene)
     if (!inRuntime) {
       this.release(input)
       return

@@ -5,16 +5,17 @@ import { FriendFightComponent } from '../components/friend-fight.component.ts'
 import { HostileComponent } from '../components/hostile.component.ts'
 import { HurtboxComponent } from '../components/hurtbox.component.ts'
 import { MoveRouteComponent } from '../components/move-route.component.ts'
-import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import { actorFoot, type FootPoint, type TileCoord } from '../services/actor-tile.ts'
 import { isWayClear } from '../services/clear-way.ts'
 import { turnFigure } from '../services/figure-picture.ts'
 import { friendLine, isSameTile } from '../services/friend-line.ts'
+import { isRuntimeModeActive } from '../services/runtime-mode.ts'
 import { isTileOpen } from '../services/tile-entry.ts'
 import { EngineEvent, type EngineEventMap } from '../types/index.ts'
-import { combatSession, facingToward, findPlayerActor, isInvulnerable } from '../utils/combat.ts'
+import { combatSession, facingToward, isInvulnerable } from '../utils/combat.ts'
+import { findPlayerActor } from '../utils/player-actor.ts'
 import { EDITOR_CONSTANTS } from '../utils/constants.ts'
 import { SessionState } from '../utils/session-state.ts'
 
@@ -27,10 +28,10 @@ const HIT_TILES = 1.6
  * takes that with each swing and swings four times a second, so it is a help and
  * the fight stays the hero's. It is enough for a hero without a sword.
  */
-export const FRIEND_DAMAGE = 1
+const FRIEND_DAMAGE = 1
 export const FRIEND_HIT_EVERY_MS = 2000
 /** Three friends hit one after the other: at once, a small enemy would be gone at the first touch. */
-export const FRIENDS_TAKE_TURNS_MS = 600
+const FRIENDS_TAKE_TURNS_MS = 600
 
 /**
  * A friend who helps (`FriendRecord.helps`) goes for an enemy near the hero,
@@ -80,7 +81,7 @@ export class FriendFightSystem extends System {
 
   public onUpdate(_elapsedMs: number): void {
     const scene = this.scene
-    if (!scene || !this.friends?.entities.length || !SessionState.get(scene, RuntimeModeComponent)) return
+    if (!scene || !this.friends?.entities.length || !isRuntimeModeActive(scene)) return
     const line = friendLine(this.friends.entities)
     const hero = findPlayerActor(scene)
     const mayFight = hero !== null && !SessionState.get(scene, ControlLockComponent)

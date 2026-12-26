@@ -102,8 +102,7 @@ export interface MapData {
    * either a project-level `EntityDefinition` (via `defId`) or
    * carries the full definition inline.
    *
-   * See `docs/concepts/object-system.md`. Replaces the legacy
-   * `LayerData.objects[]` array in PR 2 of the rollout.
+   * See `docs/concepts/object-system.md`.
    */
   objectPlacements?: ObjectPlacement[]
 

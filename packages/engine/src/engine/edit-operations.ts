@@ -2,6 +2,7 @@ import type { EventEmitter, TileMap } from 'excalibur'
 import { type Command, PlaceObjectCommand, RemoveObjectCommand } from '../commands/index.ts'
 import type { MapEditorComponent } from '../components/index.ts'
 import { isPattern, isPieceStamp } from '../resource/tile-stamp.ts'
+import { placementById } from '../services/map-lookup.ts'
 import { fillWithPattern, layPiece } from '../services/map-piece.ts'
 import { asPlaced } from '../services/start-flag.ts'
 import { makePlacementId } from '../services/placement-id.ts'
@@ -332,13 +333,12 @@ export class EditOperations {
    *    `placement.layerId` — the layer that actually owns the object.
    *
    * The lock itself is NOT skipped: a padlocked layer protects its
-   * objects exactly as it protects its tiles. It used to not, and the
-   * deletion rode the op-log to peers who had set that same padlock.
+   * objects exactly as it protects its tiles.
    */
   removeObject(placementId: string, origin?: string): boolean {
     const scene = this.activeScene()
     if (!scene) return false
-    const placement = scene.mapResource?.mapData?.objectPlacements?.find((p) => p.id === placementId)
+    const placement = placementById(scene.mapResource?.mapData, placementId)
     if (!placement) return false
     const layer = resolveEditLayer({
       assistantPause: { mode: 'skip' },
@@ -374,7 +374,7 @@ export class EditOperations {
   duplicatePlacement(placementId: string, origin?: string): string | null {
     const scene = this.activeScene()
     const mapData = scene?.mapResource?.mapData
-    const source = mapData?.objectPlacements?.find((candidate) => candidate.id === placementId)
+    const source = placementById(mapData, placementId)
     if (!source) return null
     const layer = resolveEditLayer({
       assistantPause: { mode: 'enforce', paused: this.assistant.isPaused() },
@@ -431,7 +431,7 @@ export class EditOperations {
   movePlacement(placementId: string, tileX: number, tileY: number, origin?: string): boolean {
     const scene = this.activeScene()
     const mapData = scene?.mapResource?.mapData
-    const source = mapData?.objectPlacements?.find((candidate) => candidate.id === placementId)
+    const source = placementById(mapData, placementId)
     if (!source) return false
     const layer = resolveEditLayer({
       assistantPause: { mode: 'skip' },
@@ -459,7 +459,7 @@ export class EditOperations {
    */
   setPlacementOverrides(placementId: string, overrides: PlacementOverrides | undefined, origin?: string): boolean {
     const scene = this.activeScene()
-    const source = scene?.mapResource?.mapData?.objectPlacements?.find((p) => p.id === placementId)
+    const source = placementById(scene?.mapResource?.mapData, placementId)
     if (!source) return false
     const layer = resolveEditLayer({
       assistantPause: { mode: 'skip' },
@@ -492,7 +492,7 @@ export class EditOperations {
   tapRoundStop(placementId: string, tileX: number, tileY: number, origin?: string): boolean {
     const scene = this.activeScene()
     const mapData = scene?.mapResource?.mapData
-    const placement = mapData?.objectPlacements?.find((p) => p.id === placementId)
+    const placement = placementById(mapData, placementId)
     if (!scene || !placement || isTileOutsideMap(mapData, tileX, tileY)) return false
     const base = basePlacementDefinition(placement, scene.entityLibrary)
     const now = resolvePlacementDefinition(placement, scene.entityLibrary)

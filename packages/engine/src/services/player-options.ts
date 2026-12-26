@@ -91,7 +91,7 @@ export const OPTION_STORAGE_KEYS: Readonly<Record<keyof PlayerOptionValues, stri
 }
 
 /** Forgets everything with the page or the app. */
-export function memoryStorage(): OptionStorage {
+function memoryStorage(): OptionStorage {
   const data = new Map<string, string>()
   return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) }
 }

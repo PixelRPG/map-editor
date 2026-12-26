@@ -17,7 +17,7 @@ export interface DialogueData {
 export type ConfirmResult = 'completed' | 'advanced' | 'closed'
 
 /** Characters per second of the typewriter. Slow enough to follow, fast enough not to nag. */
-export const REVEAL_CHARS_PER_SECOND = 40
+const REVEAL_CHARS_PER_SECOND = 40
 
 /** Characters (code points) of one page; line breaks are not shown, so they do not count. */
 export function pageChars(lines: readonly string[]): number {

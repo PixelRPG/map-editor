@@ -22,7 +22,7 @@ import { SubscriptionRegistry } from './subscription-registry.ts'
  */
 
 /** Stable name used for the singleton entity in `scene.world`. */
-export const SESSION_ENTITY_NAME = 'session-state'
+const SESSION_ENTITY_NAME = 'session-state'
 
 type Listener<C extends Component> = (component: C | null) => void
 type Unsubscribe = () => void

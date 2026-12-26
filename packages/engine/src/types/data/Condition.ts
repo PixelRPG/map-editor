@@ -127,7 +127,7 @@ function isFlagId(value: unknown): value is string {
 }
 
 /** The original `{ flag, equals }` shorthand. */
-export function isStateCondition(value: unknown): value is StateCondition {
+function isStateCondition(value: unknown): value is StateCondition {
   if (!isRecord(value)) return false
   if (!isFlagId(value.flag)) return false
   if (value.equals !== undefined && !isFlagValue(value.equals)) return false
@@ -136,7 +136,7 @@ export function isStateCondition(value: unknown): value is StateCondition {
   return hasOnlyKeys(value, ['flag', 'equals'])
 }
 
-export function isConditionLeaf(value: unknown): value is ConditionLeaf {
+function isConditionLeaf(value: unknown): value is ConditionLeaf {
   if (!isRecord(value)) return false
   switch (value.type) {
     case undefined:

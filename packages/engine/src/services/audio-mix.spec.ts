@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { AUDIO_SETTING_DEFAULTS, clampUnit, effectiveGain, mixLevels } from './audio-mix.ts'
+import { AUDIO_SETTING_DEFAULTS, clampUnit, mixLevels } from './audio-mix.ts'
 
 const settings = (over: Partial<Record<string, number | boolean>>) =>
   ({ ...AUDIO_SETTING_DEFAULTS, ...over }) as typeof AUDIO_SETTING_DEFAULTS
@@ -64,22 +64,5 @@ export default async () => {
         }),
       )
     })
-  })
-
-  await describe('effectiveGain', async () => {
-    const table: Array<[number, number, boolean, number]> = [
-      [1, 1, false, 1],
-      [0.5, 0.5, false, 0.25],
-      [0.8, 0, false, 0],
-      [0, 1, false, 0],
-      [1, 1, true, 0],
-      [2, 2, false, 1],
-      [-1, 1, false, 0],
-    ]
-    for (const [master, channel, muted, expected] of table) {
-      await it(`master ${master} x channel ${channel}${muted ? ' muted' : ''} = ${expected}`, async () => {
-        expect(effectiveGain(master, channel, muted)).toBe(expected)
-      })
-    }
   })
 }

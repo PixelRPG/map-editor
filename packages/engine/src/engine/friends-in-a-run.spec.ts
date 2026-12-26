@@ -12,7 +12,7 @@ import type { FriendRecord } from '../format/save-record.ts'
 import { EngineEvent } from '../types/index.ts'
 import { isActionData } from '../types/data/ActionData.ts'
 import type { Facing } from '../types/data/index.ts'
-import { ANN, at, type Cast, JOIN, LEAVE, play, say, together, walk } from './friend-rig.ts'
+import { ANN, at, type Cast, JOIN, LEAVE, type play, say, together, walk } from './friend-rig.ts'
 import { DOM_AVAILABLE } from './played-project.ts'
 
 const BEN: FriendRecord = { mapId: 'room', placementId: 'p-ben', entityId: 'ben' }

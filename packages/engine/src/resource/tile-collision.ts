@@ -15,8 +15,7 @@ import { isSpriteRefSolid } from './sprite-solidity.ts'
  *   - {@link CollisionPreset.Free} — `solid: false`, no colliders.
  *   - {@link CollisionPreset.Wall} — `solid: true`, *no* colliders.
  *     Excalibur falls back to the tile bounds for a solid tile without
- *     colliders, so every tile that was `solid: true` before this
- *     module existed is a Wall and stays one.
+ *     colliders.
  *   - the halves and corners — `solid: true` plus one rectangle.
  *   - {@link CollisionPreset.Custom} — anything else (several shapes, a
  *     polygon, a circle, a rectangle off the preset grid). It is a
