@@ -1,6 +1,12 @@
-import { describe, expect, it, on } from '@gjsify/unit'
+import { describe, expect, it } from '@gjsify/unit'
 
-import type { GameProjectResource, SignallingMessage, SignallingTransport } from '@pixelrpg/engine'
+import {
+  FakeRTCPeerConnection,
+  type GameProjectResource,
+  rtcFactoryFor,
+  type SignallingMessage,
+  type SignallingTransport,
+} from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 import type { LanDiscoveryEvent } from './lan-discovery-parse.ts'
 import { advertisementOf } from './session-advertisement.ts'
@@ -218,22 +224,21 @@ export default async () => {
       await service.leaveSession()
     })
 
-    // Node has no WebRTC, so there it fails before anybody can hang up.
-    await on('Gjs', async () => {
-      await it('says nothing of a guest who gave up first', async () => {
-        const backend = new MockBackend()
-        const service = new SessionService(openProject, backend, 'peer-test', 50, 50)
-        await service.startHosting({ gameName: () => 'A', hostDisplayName: 'A' })
-        let failed = 0
-        service.on('guest-failed', () => failed++)
-        const line = new MockTransport()
-        for (const cb of backend.peerCallbacks) cb(line)
-        line.hangUp()
-        // Longer than the limits above, so a failure would have been told.
-        await new Promise((resolve) => setTimeout(resolve, 200))
-        expect(failed).toBe(0)
-        await service.leaveSession()
-      })
+    await it('says nothing of a guest who gave up first', async () => {
+      const backend = new MockBackend()
+      // Without a real connection: where there is no WebRTC it would fail before anybody can hang up.
+      const connect = rtcFactoryFor(new FakeRTCPeerConnection())
+      const service = new SessionService(openProject, backend, 'peer-test', 50, 50, connect)
+      await service.startHosting({ gameName: () => 'A', hostDisplayName: 'A' })
+      let failed = 0
+      service.on('guest-failed', () => failed++)
+      const line = new MockTransport()
+      for (const cb of backend.peerCallbacks) cb(line)
+      line.hangUp()
+      // Longer than the limits above, so a failure would have been told.
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      expect(failed).toBe(0)
+      await service.leaveSession()
     })
 
     await it('turns a guest away when no project is open', async () => {
