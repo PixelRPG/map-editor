@@ -22,6 +22,7 @@ import { presentTaskDialog } from './game/task-dialog.ts'
 import { JoinDialog } from './join-dialog.ts'
 import type { ObjectsView } from './objects-view.ts'
 import type { ProjectStore } from '../services/project-store.ts'
+import { offerEarlierDays, presentEarlierDays } from './earlier-days-dialog.ts'
 import { tellWhatIsNotMended } from './world/deleted-maps-dialog.ts'
 import { PreferencesDialog } from './preferences-dialog.ts'
 import { presentDoorTargetDialog } from './scene-editor/door-target-dialog.ts'
@@ -219,6 +220,14 @@ export async function lookAtDialogs(): Promise<Dialogs> {
   await open('deleted maps', () => act('deleted-maps'))
   await open('what is not mended', () =>
     tellWhatIsNotMended(window, 'Forest', { tiles: 2, things: 1, doorsNowhere: 1, isCutOff: true }),
+  )
+  await open('a game that did not open', () => offerEarlierDays(window, 'It did not open', () => {}))
+  await open('earlier days', () =>
+    presentEarlierDays(window, {
+      days: [{ changedAt: 1, keptAt: 2, mapCount: 1, mapId: null, files: [] }],
+      writeTo: () => false,
+      onOpen: () => {},
+    }),
   )
   await open('recent games', () => act('open-recent-projects'))
   await open('together', () => act('share-session'))

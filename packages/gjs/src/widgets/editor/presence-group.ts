@@ -14,7 +14,7 @@ export const PRESENCE_ROW_NAME = 'presence-row'
 export class PresenceGroup extends Adw.PreferencesGroup {
   private readonly _row = new Adw.ActionRow({
     name: PRESENCE_ROW_NAME,
-    // Translators: a row on the page of a person or a thing; below it stands "Always there", or when it is there, like "When “Dragon asleep” is yes".
+    // Translators: a row on the page of a person or a thing; below it stands "Always there", or when it is there, like "When “Dragon asleep” is true".
     title: _('Only there when …'),
     activatable: true,
     titleLines: 0,

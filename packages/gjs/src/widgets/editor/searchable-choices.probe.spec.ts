@@ -30,6 +30,20 @@ export default async () => {
       chooser.close()
     })
 
+    await it('says why there is no question only to whoever looks for one', async () => {
+      const chooser = probe.openActionChooser(false, false)
+      const note = 'A question cannot go in here. Put it in the first list of a person or a thing.'
+      expect(chooser.rows().at(-1)).toBe(note)
+      chooser.type('xyz')
+      expect(chooser.rows()).toStrictEqual([])
+      expect(chooser.headings()).toStrictEqual(['Nothing found'])
+      chooser.type('question')
+      expect(chooser.rows()).toStrictEqual([note])
+      chooser.enter()
+      expect(chooser.chosen).toStrictEqual([])
+      chooser.close()
+    })
+
     await it('takes the first hit on Enter, and nothing before a word is typed', async () => {
       const chooser = probe.openActionChooser(false)
       chooser.enter()

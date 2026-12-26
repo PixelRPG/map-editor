@@ -39,7 +39,7 @@ import {
   replaceLeaf,
   takesManyLeaves,
 } from './condition-model.ts'
-import { conditionKindLabel } from './condition-summary.ts'
+import { conditionKindLabel, counterWord } from './condition-summary.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
 import { flagPickerRow } from './flag-picker-row.ts'
 import { FRIENDS } from './friend.model.ts'
@@ -116,7 +116,7 @@ export class ConditionRows {
 
   /** The own flag in front. */
   private get _flags(): ConditionFlag[] {
-    const flags = (this._refOptions.flags ?? []).map((f) => ({ value: f.value, label: f.label, kind: f.kind }))
+    const flags = (this._refOptions.flags ?? []).map(({ value, label, kind, own }) => ({ value, label, kind, own }))
     return [...flags.filter((f) => f.value === this._ownFlag), ...flags.filter((f) => f.value !== this._ownFlag)]
   }
 
@@ -170,7 +170,7 @@ export class ConditionRows {
 
   private _kindRow(kind: ConditionKind): Adw.ComboRow {
     const options: RowOption[] = this._kinds(CONDITION_KINDS).map((k) => ({ value: k, label: conditionKindLabel(k) }))
-    return comboRow(_('Kind'), options, kind, (value) => {
+    return comboRow(_('What it is about'), options, kind, (value) => {
       if (value === kind) return
       this._set(changeConditionKind(this._condition, value as ConditionKind, this._game), true)
     })
@@ -190,7 +190,7 @@ export class ConditionRows {
     }
     if (grouped) {
       const options: RowOption[] = this._kinds(LEAF_KINDS).map((k) => ({ value: k, label: conditionKindLabel(k) }))
-      const row = comboRow(_('Condition'), options, kind, (value) => {
+      const row = comboRow(_('What it is about'), options, kind, (value) => {
         if (value === kind) return
         const made = freshLeaf(value as LeafKind, this._game)
         edit(() => made, true)
@@ -198,7 +198,7 @@ export class ConditionRows {
       if (removable && leavesOf(this._condition).length > 1) {
         const remove = new Gtk.Button({
           iconName: 'user-trash-symbolic',
-          tooltipText: _('Remove condition'),
+          tooltipText: _('Remove'),
           cssClasses: ['flat'],
           valign: Gtk.Align.CENTER,
         })
@@ -229,9 +229,9 @@ export class ConditionRows {
     )
     if ('type' in leaf && leaf.type === 'counter') {
       const counter = leaf
-      const ops: RowOption[] = COUNTER_OPERATORS.map((op) => ({ value: op, label: op }))
+      const ops: RowOption[] = COUNTER_OPERATORS.map((op) => ({ value: op, label: counterWord(op) }))
       rows.push(
-        comboRow(_('Compare'), ops, counter.op, (v) =>
+        comboRow(_('It is'), ops, counter.op, (v) =>
           edit<CounterCondition>((held) => ({ ...held, op: v as CounterOperator })),
         ),
         spinRow(_('Number'), counter.value, COUNTER_RANGE, (n) =>
@@ -246,7 +246,7 @@ export class ConditionRows {
     if (this._flagKind(flagId) === 'text' || typeof equals === 'string') {
       rows.push(entryRow(_('Is'), String(equals === true ? '' : equals), setEquals))
     } else {
-      rows.push(switchRow(_('Is yes'), equals !== false, setEquals))
+      rows.push(switchRow(_('That is true'), equals !== false, setEquals))
     }
     return rows
   }
@@ -278,7 +278,7 @@ export class ConditionRows {
   }
 
   private _addLeafRow(): Adw.ButtonRow {
-    const row = new Adw.ButtonRow({ title: _('Add condition'), startIconName: 'list-add-symbolic' })
+    const row = new Adw.ButtonRow({ title: _('One thing more'), startIconName: 'list-add-symbolic' })
     signalsOf(row).connect(row, 'activated', () => {
       this._set(addLeaf(this._condition, firstQuestion(this._game)), true)
     })

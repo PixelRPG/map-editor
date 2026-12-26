@@ -58,7 +58,7 @@ export function followBannerCovers(layout: SceneEditorLayout, width: number, hei
   const window = new Adw.Window({ defaultWidth: width, defaultHeight: height, content: editor })
   editor.setEngine(new Gtk.Box({ hexpand: true, vexpand: true }))
   editor.setLayout(layout)
-  editor.mapName = 'My first map'
+  editor.mapName = 'Meadow'
   editor.setFirstStepsTask(LONG_TASK)
   editor.setFollowing('Rabbit')
   window.present()

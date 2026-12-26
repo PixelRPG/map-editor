@@ -23,6 +23,8 @@ export interface FlagRow {
   readonly kind: FlagKind
   /** The project knows it; `false` for an id that is used and has no flag, so no name to change. */
   readonly isListed: boolean
+  /** Each thing has its own of it, like "Door is open". Those come last. */
+  readonly isOwn: boolean
   readonly usages: readonly FlagUsageRow[]
 }
 
@@ -39,13 +41,14 @@ export function buildFlagRows(input: FlagsModelInput): FlagRow[] {
   const usages = findFlagUsages(project, maps)
   const ownerOf = usageOwnerLookup(input)
 
-  const rowFor = (flag: Pick<FlagData, 'id' | 'name' | 'kind'>, isListed: boolean): FlagRow => {
+  const rowFor = (flag: Pick<FlagData, 'id' | 'name' | 'kind'> & Partial<FlagData>, isListed: boolean): FlagRow => {
     const list = usages.get(flag.id) ?? []
     return {
       id: flag.id,
       name: flag.name,
       kind: flag.kind,
       isListed,
+      isOwn: flag.scope === 'thing',
       usages: list.map((u, i) => ({
         key: `${u.mapId ?? ''}/${u.placementId ?? `${u.owner.kind}:${u.owner.id}`}/${u.stateIndex ?? ''}/${u.actionIndex ?? ''}/${u.access}/${i}`,
         access: u.access,
@@ -57,5 +60,5 @@ export function buildFlagRows(input: FlagsModelInput): FlagRow[] {
   const rows = (project.flags ?? []).map((flag) => rowFor(flag, true))
   const known = new Set(rows.map((r) => r.id))
   for (const id of usages.keys()) if (!known.has(id)) rows.push(rowFor({ id, name: id, kind: 'yes-no' }, false))
-  return rows
+  return [...rows.filter(({ isOwn }) => !isOwn), ...rows.filter(({ isOwn }) => isOwn)]
 }

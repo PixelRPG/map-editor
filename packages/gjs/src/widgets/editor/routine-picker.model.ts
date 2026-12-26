@@ -37,7 +37,7 @@ export function routineProblem(choice: RoutineChoice, place: ListPlace, host: st
   return null
 }
 
-/** The id of the routine already named `typed` (case-blind), so "New routine…" reuses it instead of duplicating. */
+/** The id of the routine already named `typed` (case-blind), so "New scene…" reuses it instead of duplicating. */
 export function existingRoutineId(typed: string, routines: readonly RoutineChoice[]): string | null {
   const lower = typed.trim().toLowerCase()
   if (!lower) return null

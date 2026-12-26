@@ -49,7 +49,10 @@ import { soundPickerRow } from './sound-picker-row.ts'
 import type { RoutineChoice } from './routine-picker.model.ts'
 import type { ThingChoice } from './thing-picker.model.ts'
 import { presentReferencePicker } from './reference-picker.ts'
-import type { ActionPlace } from './action-list-path.model.ts'
+import type { AskingPlace } from './action-list-path.model.ts'
+import { arrivalSummary } from './arrival-summary.ts'
+import { type DoorTeleport, doorTargetState } from './door-target.model.ts'
+import { mapRow } from './map-row.ts'
 import type { WalkLineage } from './walk-preview.model.ts'
 import { speakerWritten, TextLanguageState } from './text-language.model.ts'
 import { ACTION_ICONS } from './event-action-model.ts'
@@ -70,9 +73,9 @@ export type ActionMapQuestion =
   /** The way of a walk: the last of `walks`, after what its list did before. `who` is `null` where nobody can say. */
   | ({ readonly kind: 'way'; readonly who: string | null } & WalkLineage)
 
-/** An action that asks for a map and taps on it. */
+/** An action, or the thing it is about, that asks for a map and taps on it. */
 export interface ActionMapAsk {
-  readonly place: ActionPlace
+  readonly place: AskingPlace
   readonly question: ActionMapQuestion
   /** Close the pages that are open above the list: the map to tap on comes next. */
   leave(): void
@@ -105,7 +108,7 @@ export interface ComponentRefOptions {
   /** What the people of the project are called, in every language. A function, like `createItem`. */
   peopleNames?: () => readonly LocalizedText[]
   /** The project's flags by name; the flag pickers of actions list these. */
-  flags?: ReadonlyArray<{ value: string; label: string; kind?: FlagKind }>
+  flags?: ReadonlyArray<{ value: string; label: string; kind?: FlagKind; own?: boolean }>
   /** The project's items by name and picture; the item pickers list these. */
   items?: ReadonlyArray<ItemChoice>
   /** The project's tasks by what they say; a condition can ask about one. */
@@ -117,8 +120,8 @@ export interface ComponentRefOptions {
   /** The things placed on the maps, by name; an action that looks at one picks from these. */
   placements?: ReadonlyArray<ThingChoice>
   /**
-   * Ask for a map and taps on it, for the action `ask` names; the host stores
-   * the answer and shows that action again. A function, like `createItem`.
+   * Ask for a map and taps on it, for what `ask` names; the host stores the
+   * answer and shows who asked again. A function, like `createItem`.
    * Without it places are set in numbers and a way with arrows.
    */
   askOnMap?: (ask: ActionMapAsk) => void
@@ -245,6 +248,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
   private _present: readonly string[] = []
   private _person: Named | null = null
   private _rows: FieldRow[] = []
+  /** "Goes to", where it is asked on the map. */
+  private _goalRow: Adw.ActionRow | null = null
   /** Redraws the "Picture" row, which shows several fields at once. */
   private _showPicture: (() => void) | null = null
   private _trackedRows: Gtk.Widget[] = []
@@ -462,10 +467,12 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     this._clearRows()
     this._rows = []
     this._showPicture = null
+    this._goalRow = null
     if (!this._spec) return
     const pictureKey = pictureFieldOf(this._spec)
     for (const field of this._renderedFields(this._spec)) {
       if (field.key === pictureKey) this._buildPictureRow(pictureKey)
+      else if (this._isShownOnMap(field.key)) this._buildGoalRow(field)
       // The picture row writes the number together with the set.
       else if (!pictureKey || field.key !== 'spriteId') this._rows.push(this._buildRow(field))
     }
@@ -479,7 +486,8 @@ export class ComponentInspector extends Adw.PreferencesGroup {
 
   /** The descriptors this tier renders (see the engine's disclosure rules). */
   private _renderedFields(spec: ComponentSpec): readonly FieldDescriptor[] {
-    return renderedFieldsOf(spec, this._fullView, this._hiddenFields)
+    const hidden = this._isShownOnMap('targetMapId') && !this._fullView ? ['targetTileX', 'targetTileY'] : []
+    return renderedFieldsOf(spec, this._fullView, [...this._hiddenFields, ...hidden])
   }
 
   /** Field keys the host edits elsewhere; see `EntityComponentsEditor.setHiddenFields`. */
@@ -492,6 +500,39 @@ export class ComponentInspector extends Adw.PreferencesGroup {
     this._textLanguage.reset()
     for (const r of this._trackedRows) discard(this, r)
     this._trackedRows = []
+  }
+
+  /** Where a thing leads is tapped on the map; Full view keeps the numbers. */
+  private _isShownOnMap(key: string): boolean {
+    return this._spec?.type === 'teleport' && key === 'targetMapId' && this._refOptions.askOnMap !== undefined
+  }
+
+  /** "Goes to" of the thing itself. The host stores the answer, so this row never reports one. */
+  private _buildGoalRow(field: FieldDescriptor): void {
+    const mapNow = () => (typeof this._data?.targetMapId === 'string' && this._data.targetMapId) || null
+    const row = mapRow(_(field.label), () =>
+      this._refOptions.askOnMap?.({
+        place: null,
+        question: { kind: 'arrival', targetMapId: mapNow() },
+        leave: () => {},
+      }),
+    )
+    const warning = new Gtk.Image({ iconName: 'dialog-warning-symbolic', cssClasses: ['warning'], visible: false })
+    row.add_suffix(warning)
+    const show = () => {
+      const maps = new Map(this._refOptions.maps?.map(({ value, label }) => [value, label]))
+      const { summary, broken } = arrivalSummary(doorTargetState(this._data as DoorTeleport | null, maps))
+      row.set_subtitle(summary)
+      warning.set_visible(broken)
+    }
+    this._goalRow = row
+    this._appendRow(row)
+    this._rows.push({ field, get: () => mapNow() ?? undefined, set: show })
+  }
+
+  /** Put the keyboard back on "Goes to", after its question was answered on a map. */
+  focusGoal(): void {
+    this._goalRow?.grab_focus()
   }
 
   private _buildPictureRow(setKey: string): void {

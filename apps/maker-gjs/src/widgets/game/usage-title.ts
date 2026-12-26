@@ -12,7 +12,7 @@ export function usageTitle(owner: Pick<UsageOwnerRow, 'ownerKind' | 'ownerName'>
       return _('Using “%s”').replace('%s', () => owner.ownerName)
     case 'routine':
       // Translators: a routine is a named list of actions; %s is its name.
-      return _('Routine “%s”').replace('%s', () => owner.ownerName)
+      return _('Scene “%s”').replace('%s', () => owner.ownerName)
     case 'task':
       // Translators: a task is something there is to do in the game; %s is its title.
       return _('Task “%s”').replace('%s', () => owner.ownerName)

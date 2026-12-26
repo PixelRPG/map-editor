@@ -6,7 +6,7 @@ import {
   ActionDirectionMatrix,
   CastInspector,
   CharacterPreview,
-  type ActionPlace,
+  type AskingPlace,
   type ComponentRefOptions,
   EntityComponentsEditor,
   type GdkSpriteSetResource,
@@ -244,7 +244,7 @@ export class CastDetailPane extends Adw.Bin {
   }
 
   /** Show the action at `place` open; `then` runs once it is on screen. */
-  revealAction(place: ActionPlace, then: () => void): void {
+  revealAction(place: AskingPlace, then: () => void): void {
     this._advancedEditor.revealAction(place, then)
   }
 

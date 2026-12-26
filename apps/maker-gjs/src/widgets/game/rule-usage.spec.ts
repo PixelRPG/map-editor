@@ -13,7 +13,7 @@ export default async () => {
 
     await it('counts what is no thing by its own name', async () => {
       const usage = { ...none, others: [{ kind: 'routine', count: 1 } as const, { kind: 'area', count: 2 } as const] }
-      expect(describeUsage(usage)).toBe('1 routine · 2 zones')
+      expect(describeUsage(usage)).toBe('1 scene · 2 zones')
     })
 
     await it('says so when nothing uses it', async () => {

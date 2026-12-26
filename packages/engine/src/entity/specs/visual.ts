@@ -34,7 +34,7 @@ export const visualSpec: ComponentSpec = {
       basic: true,
       default: 'sorted',
       options: [
-        { value: 'sorted', label: N_('By position'), icon: 'depth-sorted-symbolic' },
+        { value: 'sorted', label: N_('Whoever stands further down is in front'), icon: 'depth-sorted-symbolic' },
         { value: 'behind', label: N_('Behind'), icon: 'depth-behind-symbolic' },
         { value: 'in-front', label: N_('In front'), icon: 'depth-in-front-symbolic' },
       ],

@@ -29,7 +29,7 @@ const settle = () =>
 
 const titled = (title: string) => (widget: Gtk.Widget) => widget instanceof Adw.PreferencesRow && widget.title === title
 
-/** One "Run a routine" in a window that writes down which routines are visited. */
+/** One "Play a scene" in a window that writes down which routines are visited. */
 export function openCall(routineId: string, hostRoutine: string | null = null) {
   Adw.init()
   const routines = [
@@ -72,10 +72,10 @@ export function openCall(routineId: string, hostRoutine: string | null = null) {
       await settle()
     },
     async makeNew(name: string) {
-      openCardOf(find<Adw.ActionRow>(lookIntoCards(editor), titled('Routine')))?.emit('activated')
+      openCardOf(find<Adw.ActionRow>(lookIntoCards(editor), titled('Scene')))?.emit('activated')
       await settle()
       const chooser = window.get_visible_dialog()
-      if (chooser) find<Adw.ActionRow>(chooser, titled('New routine…'))?.emit('activated')
+      if (chooser) find<Adw.ActionRow>(chooser, titled('New scene…'))?.emit('activated')
       await settle()
       const dialog = window.get_visible_dialog() as Adw.AlertDialog
       find<Gtk.Entry>(dialog.extraChild as Gtk.Widget, (w) => w instanceof Gtk.Entry)?.set_text(name)

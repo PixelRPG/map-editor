@@ -8,8 +8,10 @@ import Gio from '@girs/gio-2.0'
 import GLib from '@girs/glib-2.0'
 import { describe, expect, it, on } from '@gjsify/unit'
 import { emptySaveRecord, type SaveFile, SaveWrite } from '@pixelrpg/engine'
+import { EarlierDays } from './earlier-days.ts'
 import { FileSaveStore } from './file-save-store.ts'
 import { GameShelf } from './game-shelf.ts'
+import { KeptGames } from './kept-games.ts'
 import { binGame, captionOf, gameCopyName, isOwnGame, readGameFacts } from './own-game-files.ts'
 import type { RecentProject } from './recent-projects.ts'
 
@@ -29,6 +31,9 @@ function makeGame(dir: string, name: string): string {
 
 function shelfWith(answers: { sure?: boolean; bin?: (path: string) => boolean } = {}) {
   const documents = GLib.dir_make_tmp('pixelrpg-shelf-XXXXXX')
+  const kept = new KeptGames(() => `${documents}/kept`)
+  const clock = { now: Date.now() }
+  const days = new EarlierDays(kept, { now: () => clock.now, isOwn: () => true, later: (work) => work() })
   const path = makeGame(`${documents}/PixelRPG/Forest`, 'Forest')
   let games: RecentProject[] = [{ path, name: 'Forest', caption: 'mine', sceneCount: 1, openedAt: 1 }]
   const notices: string[] = []
@@ -47,6 +52,7 @@ function shelfWith(answers: { sure?: boolean; bin?: (path: string) => boolean } 
       record: (game) => {
         games = [{ ...game, openedAt: 2 }, ...games]
       },
+      days,
       forget: (gone) => {
         games = games.filter((game) => game.path !== gone)
       },
@@ -66,6 +72,14 @@ function shelfWith(answers: { sure?: boolean; bin?: (path: string) => boolean } 
     shelf,
     documents,
     path,
+    kept,
+    days,
+    /** Tomorrow somebody goes on building. */
+    keepToday() {
+      clock.now += 24 * 60 * 60 * 1000
+      days.open(path)
+      days.beforeSave()
+    },
     notices,
     asked,
     binned,
@@ -215,6 +229,67 @@ export default async () => {
           return true
         })
         expect(seen).toStrictEqual(['/documents/PixelRPG/Forest'])
+      })
+    })
+
+    await describe('a game as it used to be, from the first screen', async () => {
+      await it('becomes a game of its own that carries the day in its name', async () => {
+        const { shelf, documents, path, days, keepToday, listed, notices } = shelfWith()
+        keepToday()
+        GLib.file_set_contents(`${GLib.path_get_dirname(path)}/maps/one.json`, '{"id":"one","new":1}')
+        const before = read(path)
+        const copy = shelf.copyDay(path, days.list(path)[0], '25 December') ?? ''
+        expect(copy).toBe(`${documents}/PixelRPG/Forest from 25 December/game-project.json`)
+        expect(read(`${GLib.path_get_dirname(copy)}/maps/one.json`)).toBe('{"id":"one"}')
+        const project = JSON.parse(read(copy))
+        expect([project.name, project.id === 'forest']).toStrictEqual(['Forest from 25 December', false])
+        expect(read(path)).toBe(before)
+        expect(read(`${GLib.path_get_dirname(path)}/maps/one.json`)).toBe('{"id":"one","new":1}')
+        expect(listed()).toStrictEqual([copy, path])
+        expect(notices).toStrictEqual([])
+        const next = shelf.copyDay(path, days.list(path)[0], '25 December') ?? ''
+        expect(JSON.parse(read(next)).name).toBe('Forest from 25 December 2')
+        // The copy is another game: nobody gets the days of the first with it.
+        expect(days.list(copy)).toStrictEqual([])
+      })
+
+      await it('leaves nothing behind when a file of the day is damaged, and says so', async () => {
+        const { shelf, documents, path, days, kept, keepToday, listed, notices } = shelfWith()
+        keepToday()
+        const [day] = days.list(path)
+        for (const { mark } of day.files) GLib.unlink(`${kept.find(path)}/files/${mark}.gz`)
+        expect(shelf.copyDay(path, day, '25 December')).toBeNull()
+        expect(notices).toStrictEqual(['That day could not be opened. Try another one.'])
+        expect(listed()).toStrictEqual([path])
+        expect(exists(`${documents}/PixelRPG/Forest from 25 December`)).toBe(false)
+      })
+
+      await it('goes with the game to delete, which the question says', async () => {
+        const { shelf, path, kept, asked, keepToday } = shelfWith()
+        keepToday()
+        expect(kept.all()).toHaveLength(1)
+        await shelf.delete(path)
+        expect(asked).toStrictEqual([
+          '“Forest” goes to the bin. You can get it back from there. Its earlier days are then gone for good.',
+        ])
+        expect(kept.all()).toStrictEqual([])
+      })
+
+      await it('stays when the bin does not work', async () => {
+        const { shelf, path, kept, keepToday } = shelfWith({ bin: () => false })
+        keepToday()
+        await shelf.delete(path)
+        expect(kept.all()).toHaveLength(1)
+      })
+
+      await it('goes from the list with a game that is gone, and stays with one that is there', async () => {
+        const { shelf, path, kept, keepToday } = shelfWith()
+        keepToday()
+        shelf.forget(path)
+        expect(kept.all()).toHaveLength(1)
+        GLib.unlink(path)
+        shelf.forget(path)
+        expect(kept.all()).toStrictEqual([])
       })
     })
 

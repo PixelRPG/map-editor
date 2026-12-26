@@ -3,7 +3,7 @@ import GObject from '@girs/gobject-2.0'
 import type Gtk from '@girs/gtk-4.0'
 import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import {
-  type ActionPlace,
+  type AskingPlace,
   type ComponentRefOptions,
   EntityComponentsEditor,
   SignalScope,
@@ -237,7 +237,7 @@ export class ObjectDetailPane extends Adw.Bin {
   }
 
   /** Show the action at `place` open; `then` runs once it is on screen. */
-  revealAction(place: ActionPlace, then: () => void): void {
+  revealAction(place: AskingPlace, then: () => void): void {
     this._editor.revealAction(place, then)
   }
 

@@ -96,7 +96,7 @@ export function openNewerAction(): { title: string; skipped: boolean; info: stri
   const warning = find(row, (w) => w instanceof Gtk.Image && w.iconName === 'dialog-warning-symbolic')
   const info = find(row, (w) => w instanceof Adw.ActionRow && w.subtitle !== '') as Adw.ActionRow | null
   const wait = find(lookIntoCards(editor), (w) => w instanceof Adw.SpinRow) as Adw.SpinRow | null
-  wait?.set_value(700)
+  wait?.set_value(0.7)
   settle()
   const result = { title: row.title, skipped: warning !== null, info: info?.title ?? null, stored }
   window.destroy()

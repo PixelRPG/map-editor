@@ -43,6 +43,11 @@ export default async () => {
         ])
       })
 
+      await it('can be tapped when the game is gone but was kept as it used to be', async () => {
+        const isAlive = (earlier: boolean) => buildRecentProjectRow(entry({ earlier }), () => {}).get_activatable()
+        expect([isAlive(false), isAlive(true)]).toStrictEqual([false, true])
+      })
+
       await it('says who built it: both, or the person alone', async () => {
         const line = (more: Partial<RecentProjectEntry>) =>
           buildRecentProjectRow(

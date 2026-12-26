@@ -244,7 +244,7 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
 
             Gtk.ListBoxRow {
               accessibility {
-                label: _("Flags");
+                label: _("What it remembers");
               }
 
               child: Gtk.Box {
@@ -259,7 +259,7 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                 }
 
                 Gtk.Label {
-                  label: _("Flags");
+                  label: _("What it remembers");
                   xalign: 0;
                   hexpand: true;
                   ellipsize: end;
@@ -269,7 +269,7 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
 
             Gtk.ListBoxRow {
               accessibility {
-                label: _("Routines");
+                label: _("Scenes");
               }
 
               child: Gtk.Box {
@@ -284,7 +284,7 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                 }
 
                 Gtk.Label {
-                  label: _("Routines");
+                  label: _("Scenes");
                   xalign: 0;
                   hexpand: true;
                   ellipsize: end;
@@ -665,8 +665,8 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                   // Shown instead of the list while the game has no flags.
                   Adw.StatusPage flags_empty {
                     icon-name: "view-list-symbolic";
-                    title: _("No flags yet");
-                    description: _("A flag is something your game remembers. It shows up here once you use one.");
+                    title: _("Nothing to remember yet");
+                    description: _("Your game can remember things, like “The king is awake”. They stand here once you use one.");
                     visible: false;
                   }
                 }
@@ -703,8 +703,8 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                   // Shown instead of the list while the game has no routines.
                   Adw.StatusPage routines_empty {
                     icon-name: "view-list-ordered-symbolic";
-                    title: _("No routines yet");
-                    description: _("Write a list of actions once and run it from many places.");
+                    title: _("No scenes yet");
+                    description: _("Build a scene once and play it in many places, like a night at the inn.");
                     visible: false;
                   }
 
@@ -716,7 +716,7 @@ template $PixelRpgGameView : $PixelRpgResponsiveEditorView {
                     ]
 
                     Adw.ButtonRow add_routine_row {
-                      title: _("New routine…");
+                      title: _("New scene…");
                       start-icon-name: "list-add-symbolic";
                     }
                   }
