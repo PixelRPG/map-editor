@@ -37,6 +37,11 @@ msgstr "%1$s kommt mit"
 msgid "%1$s does not come along"
 msgstr "%1$s kommt nicht mit"
 
+#. Translators: the title of an action after which somebody or something is not on the map any more; %1$s is a name or "This thing".
+#, javascript-format
+msgid "%1$s goes away"
+msgstr "%1$s verschwindet"
+
 #. Translators: the title of a goodbye; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s goes home"
@@ -633,6 +638,9 @@ msgstr "Eine Flagge ist etwas, das sich das Spiel merkt. Gib ihr einen Namen und
 msgid "A flag is something your game remembers. It shows up here once you use one."
 msgstr "Eine Flagge ist etwas, das sich dein Spiel merkt. Sie erscheint hier, sobald du eine benutzt."
 
+msgid "A friend goes home"
+msgstr "Ein Freund geht nach Hause"
+
 msgid "A ground brush paints a whole area. You draw where it goes, and the edges and corners pick themselves."
 msgstr "Ein Boden-Pinsel malt eine ganze Fläche. Du zeichnest, wohin er soll, und Kanten und Ecken ergeben sich von selbst."
 
@@ -711,6 +719,9 @@ msgstr "Ein Ding"
 
 msgid "A thing that was removed comes along"
 msgstr "Ein entferntes Ding kommt mit"
+
+msgid "A thing that was removed goes away"
+msgstr "Ein entferntes Ding verschwindet"
 
 msgid "A thing that was removed walks"
 msgstr "Ein entferntes Ding geht"
@@ -916,6 +927,10 @@ msgstr "Auch zum Drehen und Warten"
 
 msgid "Also turns on"
 msgstr "Schaltet außerdem ein"
+
+#. Translators: a person or a thing that stands on the map all the time.
+msgid "Always there"
+msgstr "Immer da"
 
 msgid "An example game — look around and change it"
 msgstr "Ein Beispielspiel — schau dich um und ändere es"
@@ -2319,9 +2334,6 @@ msgstr "Greift Gegner in der Nähe an. Einem Freund kann nichts passieren."
 msgid "Goes from stop to stop. You draw them on the map."
 msgstr "Geht von Station zu Station. Du zeichnest sie auf die Karte."
 
-msgid "Goes home"
-msgstr "Geht nach Hause"
-
 msgid "Goes nowhere"
 msgstr "Führt ins Leere"
 
@@ -2346,6 +2358,9 @@ msgstr "Gold Schatz"
 #, javascript-format
 msgid "Gone from these maps too: %s."
 msgstr "Verschwindet dann auch von %s."
+
+msgid "Gone until somebody starts a new game"
+msgstr "Weg, bis jemand ein neues Spiel beginnt"
 
 msgid "Good first game"
 msgstr "Gut für dein erstes Spiel"
@@ -3886,6 +3901,10 @@ msgstr "Nur ein Ende konnte entfernt werden"
 msgid "Only the first time"
 msgstr "Nur beim ersten Mal"
 
+#. Translators: a row on the page of a person or a thing; below it stands "Always there", or when it is there, like "When “Dragon asleep” is yes".
+msgid "Only there when …"
+msgstr "Nur da, wenn …"
+
 #. Translators: a heading in the list of things, above grass, stones and the like, which do nothing.
 msgid "Only to look at"
 msgstr "Nur zum Anschauen"
@@ -4924,6 +4943,10 @@ msgstr "Jemand anderes"
 
 msgid "Somebody else you can play."
 msgstr "Noch jemand, den du spielen kannst."
+
+#. Translators: an action: a person or a thing is not on the map any more. Not the goodbye of a friend who came along.
+msgid "Somebody goes away"
+msgstr "Jemand verschwindet"
 
 msgid "Somebody has built there since, so it stays."
 msgstr "Dort hat inzwischen jemand gebaut, darum bleibt es so."
@@ -6240,6 +6263,9 @@ msgstr "Was gehört zusammen?"
 msgid "What does it look like?"
 msgstr "Wie sieht es aus?"
 
+msgid "What follows in this list still happens"
+msgstr "Was danach in der Liste steht, passiert trotzdem"
+
 msgid "What happens when you use it"
 msgstr "Was passiert, wenn du es benutzt"
 
@@ -6473,6 +6499,9 @@ msgstr "Wer"
 
 msgid "Who comes along"
 msgstr "Wer mitkommt"
+
+msgid "Who goes away"
+msgstr "Wer verschwindet"
 
 msgid "Who goes home"
 msgstr "Wer nach Hause geht"
@@ -6777,14 +6806,17 @@ msgstr "tür reise teleport karte gehen Raum Haus Höhle"
 msgid "friend follow come with take along dog"
 msgstr "Freund folgen mitgehen mitkommen mitnehmen begleiten Hund"
 
-msgid "friend follow leave stay send away"
-msgstr "Freund folgen wegschicken dableiben bleiben zurück"
+msgid "friend follow stay behind back"
+msgstr "Freund folgen dableiben bleiben zurück verabschieden"
 
 msgid "get present gift reward treasure chest"
 msgstr "bekommen schenken Geschenk Belohnung Schatz Truhe"
 
 msgid "go run move step path"
 msgstr "laufen gehen bewegen Schritt Weg"
+
+msgid "gone leave send away disappear vanish fly hide remove open"
+msgstr "weg weggehen geh weg wegschicken verschwinden fliegt fliegen fort verlassen abhauen verstecken entfernen öffnen"
 
 msgid "green"
 msgstr "grün grüne grüner"

@@ -38,6 +38,11 @@ msgstr ""
 msgid "%1$s does not come along"
 msgstr ""
 
+#. Translators: the title of an action after which somebody or something is not on the map any more; %1$s is a name or "This thing".
+#, javascript-format
+msgid "%1$s goes away"
+msgstr ""
+
 #. Translators: the title of a goodbye; %1$s is a name or "This thing".
 #, javascript-format
 msgid "%1$s goes home"
@@ -634,6 +639,9 @@ msgstr ""
 msgid "A flag is something your game remembers. It shows up here once you use one."
 msgstr ""
 
+msgid "A friend goes home"
+msgstr ""
+
 msgid "A ground brush paints a whole area. You draw where it goes, and the edges and corners pick themselves."
 msgstr ""
 
@@ -711,6 +719,9 @@ msgid "A thing"
 msgstr ""
 
 msgid "A thing that was removed comes along"
+msgstr ""
+
+msgid "A thing that was removed goes away"
 msgstr ""
 
 msgid "A thing that was removed walks"
@@ -916,6 +927,10 @@ msgid "Also to turn and to wait"
 msgstr ""
 
 msgid "Also turns on"
+msgstr ""
+
+#. Translators: a person or a thing that stands on the map all the time.
+msgid "Always there"
 msgstr ""
 
 msgid "An example game — look around and change it"
@@ -2319,9 +2334,6 @@ msgstr ""
 msgid "Goes from stop to stop. You draw them on the map."
 msgstr ""
 
-msgid "Goes home"
-msgstr ""
-
 msgid "Goes nowhere"
 msgstr ""
 
@@ -2345,6 +2357,9 @@ msgstr ""
 #. Translators: %s is a list of maps.
 #, javascript-format
 msgid "Gone from these maps too: %s."
+msgstr ""
+
+msgid "Gone until somebody starts a new game"
 msgstr ""
 
 msgid "Good first game"
@@ -3885,6 +3900,10 @@ msgstr ""
 msgid "Only the first time"
 msgstr ""
 
+#. Translators: a row on the page of a person or a thing; below it stands "Always there", or when it is there, like "When “Dragon asleep” is yes".
+msgid "Only there when …"
+msgstr ""
+
 #. Translators: a heading in the list of things, above grass, stones and the like, which do nothing.
 msgid "Only to look at"
 msgstr ""
@@ -4922,6 +4941,10 @@ msgid "Somebody else"
 msgstr ""
 
 msgid "Somebody else you can play."
+msgstr ""
+
+#. Translators: an action: a person or a thing is not on the map any more. Not the goodbye of a friend who came along.
+msgid "Somebody goes away"
 msgstr ""
 
 msgid "Somebody has built there since, so it stays."
@@ -6239,6 +6262,9 @@ msgstr ""
 msgid "What does it look like?"
 msgstr ""
 
+msgid "What follows in this list still happens"
+msgstr ""
+
 msgid "What happens when you use it"
 msgstr ""
 
@@ -6471,6 +6497,9 @@ msgid "Who"
 msgstr ""
 
 msgid "Who comes along"
+msgstr ""
+
+msgid "Who goes away"
 msgstr ""
 
 msgid "Who goes home"
@@ -6776,13 +6805,16 @@ msgstr ""
 msgid "friend follow come with take along dog"
 msgstr ""
 
-msgid "friend follow leave stay send away"
+msgid "friend follow stay behind back"
 msgstr ""
 
 msgid "get present gift reward treasure chest"
 msgstr ""
 
 msgid "go run move step path"
+msgstr ""
+
+msgid "gone leave send away disappear vanish fly hide remove open"
 msgstr ""
 
 msgid "green"

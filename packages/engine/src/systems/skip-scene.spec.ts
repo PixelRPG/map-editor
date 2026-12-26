@@ -67,6 +67,11 @@ import { MAX_STEPS_PER_TICK } from './event-action.system.ts'
 const DOM_AVAILABLE = typeof document !== 'undefined'
 
 type ActionType = ActionData['type']
+const goAway = (who: string): ActionData =>
+  who === 'this'
+    ? { id: 'away', type: 'go-away', target: 'this' }
+    : { id: 'away', type: 'go-away', target: 'placement', targetPlacementId: who }
+
 type Route = Extract<ActionData, { type: 'move-route' }>
 type Look = Extract<ActionData, { type: 'camera-look-at' }>
 
@@ -512,6 +517,8 @@ const SCENES: Record<string, ActionData[]> = {
     route('player', [walk('down', 3), walk('right', 6), walk('down', 1)], { wait: false, throughWalls: true }),
     route('ben', [walk('down', 1), pause(2000), walk('right', 6)]),
   ],
+  'somebody walks where another has just gone away': [text(), goAway('ana'), route('ben', [walk('up', 6)]), count(1)],
+  'a list that goes on when its own thing has gone away': [text(), goAway('this'), text(), wait(300), count(1)],
   'through walls, to the edge of the map': [route('ana', [walk('up', 9), walk('left', 1)], { throughWalls: true })],
   'a walk past the time limit': [route('ben', [pause(29_000), walk('right', 5)]), count(1)],
   'a question in the middle': [
@@ -551,6 +558,7 @@ const GENERATORS: Record<ActionType, (random: Random, depth: number) => ActionDa
   equip: () => ({ id: 'equip', type: 'equip', itemId: 'sword' }),
   unequip: () => ({ id: 'unequip', type: 'unequip', slot: 'hand' }),
   'open-bag': () => ({ id: 'bag', type: 'open-bag' }),
+  'go-away': (random) => goAway(['this', 'ana', 'ben'][random(3)]),
   'friend-join': () => ({ id: 'join', type: 'friend-join', target: 'placement', targetPlacementId: 'ana' }),
   'friend-leave': () => ({ id: 'leave', type: 'friend-leave' }),
   'save-game': () => ({ id: 'save', type: 'save-game' }),

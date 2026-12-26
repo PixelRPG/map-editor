@@ -4,6 +4,7 @@ import { customDataSpec } from '../../entity/specs/custom-data.ts'
 import { dialogueSpec } from '../../entity/specs/dialogue.ts'
 import { movementSpec } from '../../entity/specs/movement.ts'
 import { npcRouteSpec } from '../../entity/specs/npc-route.ts'
+import { presenceSpec } from '../../entity/specs/presence.ts'
 import { scriptSpec } from '../../entity/specs/script.ts'
 import { spawnPointSpec } from '../../entity/specs/spawn-point.ts'
 import { teleportSpec } from '../../entity/specs/teleport.ts'
@@ -21,6 +22,7 @@ import { InputSystem } from '../../systems/input.system.ts'
 import { MoveRouteSystem } from '../../systems/move-route.system.ts'
 import { NpcMovementSystem } from '../../systems/npc-movement.system.ts'
 import { PlayerSystem } from '../../systems/player.system.ts'
+import { PresenceSystem } from '../../systems/presence.system.ts'
 import { RunPauseSystem } from '../../systems/run-pause.system.ts'
 import { SkipControlSystem } from '../../systems/skip-control.system.ts'
 import { SolidThingSystem } from '../../systems/solid-thing.system.ts'
@@ -61,6 +63,7 @@ export const coreGameSystem: GameSystemSpec = {
   },
   components: [
     visualSpec,
+    presenceSpec,
     movementSpec,
     collisionSpec,
     triggerSpec,
@@ -82,6 +85,7 @@ export const coreGameSystem: GameSystemSpec = {
       'wait',
       'camera-look-at',
       'move-route',
+      'go-away',
       'if',
       'repeat',
       'stop',
@@ -97,6 +101,8 @@ export const coreGameSystem: GameSystemSpec = {
     // Resolves states and rebuilds what they overlay BEFORE the collision
     // systems of the same frame read it (equal priority: insertion order).
     new StateSystem(ctx.mapResource, ctx.componentRegistry, ctx.events),
+    // Right after it, for the same reason: who is gone holds no tile in this frame.
+    new PresenceSystem(ctx),
     // Solid-tile colliders only around active bodies (design § P4).
     new CollisionRegionSystem(),
     // Placed things carrying `collision` mark their tile solid for the run.
