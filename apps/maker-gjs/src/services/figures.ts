@@ -29,6 +29,11 @@ export function figureFor(behaviour: string): string | undefined {
   return FIGURES.find(({ suits }) => suits.includes(behaviour))?.id
 }
 
+/** Sheets of others that come with the app under a name that tells a child nothing, and what they are called on screen. */
+const PLAIN_NAMES: readonly { id: string; name: string; author: string; label: string }[] = [
+  { id: 'roguelike', name: 'Roguelike', author: 'Kenney', label: N_('Landscape') },
+]
+
 /** The part of a sprite set that says what to call it. */
 export type SpriteSetNaming = Partial<Pick<SpriteSetData, 'name' | 'properties'>>
 
@@ -40,12 +45,13 @@ export function translateFigureNames(translator: (msgid: string) => string): voi
 }
 
 /**
- * What to call a sprite set on screen. Only our own figures are translated: a
+ * What to call a sprite set on screen. Only what comes with the app is translated: a
  * set somebody named "Corn" themselves gets the same id, but not our author.
  */
 export function spriteSetLabel(id: string, data?: SpriteSetNaming | null): string {
   const { name = id, properties } = data ?? {}
-  const isOurs =
-    properties?.author === 'PixelRPG' && FIGURES.some((figure) => figure.id === id && figure.label === name)
-  return isOurs ? translate(name) : name
+  const author = String(properties?.author ?? '')
+  const isOurs = author === 'PixelRPG' && FIGURES.some((figure) => figure.id === id && figure.label === name)
+  const plain = PLAIN_NAMES.find((sheet) => sheet.id === id && sheet.name === name && author.startsWith(sheet.author))
+  return isOurs ? translate(name) : plain ? translate(plain.label) : name || id
 }

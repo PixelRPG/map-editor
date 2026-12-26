@@ -68,7 +68,7 @@ export function presentZoneDialog(parent: Gtk.Widget, options: ZoneDialogOptions
   music.row.set_sensitive(options.soundOn)
 
   const mood = moodPickerRow(
-    { map: options.moodMap, ofZone: true, onPick: (picked) => options.onMood(picked) },
+    { map: options.moodMap, ofZone: true, placeName: () => shownName, onPick: (picked) => options.onMood(picked) },
     options.mood,
   )
   const moodGroup = new Adw.PreferencesGroup()

@@ -47,6 +47,7 @@ export async function openPicker() {
     sets: [{ value: 'set', label: 'Set' }],
     load: async () => sheetOf(4, [0, 3]),
     current: { setId: 'set', data: { type: 'visual', spriteId: 0 } },
+    isFor: 'thing',
     onPick: ({ spriteId }) => picked.push(spriteId),
   })
   const dialog = window.get_visible_dialog() as Adw.Dialog
@@ -75,6 +76,7 @@ export async function bringOwnPicture(sets: number) {
     sets: Array.from({ length: sets }, (_set, i) => ({ value: `set-${i}`, label: 'Set' })),
     load: async () => sheetOf(4, [0, 3]),
     current: { setId: '', data: { type: 'visual', spriteId: 0 } },
+    isFor: 'thing',
     importPicture: (_parent, onImported) => onImported({ spriteSetId: 'dragon', spriteId: 0 }, sheetOf(1, [0])),
     onPick: ({ spriteSetId }) => picked.push(spriteSetId),
   })
@@ -109,6 +111,7 @@ export async function searchFor(...typed: string[]) {
       return sheet
     },
     current: { setId: 'people', data: { type: 'visual', spriteId: 0 } },
+    isFor: 'thing',
     onPick: () => {},
   })
   const dialog = window.get_visible_dialog() as Adw.Dialog
@@ -125,6 +128,29 @@ export async function searchFor(...typed: string[]) {
   return seen
 }
 
+/** Which of a hero, a meadow and a bag of keys the pictures open with, for something that has none yet. */
+export async function opensWith(isFor: 'thing' | 'somebody', setId = '') {
+  Adw.init()
+  const window = new Adw.Window({ content: new Adw.Bin(), defaultWidth: 360, defaultHeight: 640 })
+  window.present()
+  await presentPicturePicker(window, {
+    sets: ['hero', 'meadow', 'bag'].map((value) => ({ value, label: value })),
+    load: async (id) => {
+      const sheet = sheetOf(4, [0, 3])
+      if (id === 'hero') Object.assign(sheet.data, { characterAnimations: [{ id: 'idle-down', frames: [] }] })
+      if (id === 'bag') Object.assign(sheet.data.sprites[3], { tags: ['key-gold'] })
+      return sheet
+    },
+    current: { setId, data: { type: 'visual', spriteId: 0 } },
+    isFor,
+    onPick: () => {},
+  })
+  const sets = findA(window.get_visible_dialog() as Adw.Dialog, Gtk.DropDown)
+  const open = sets?.get_selected()
+  window.destroy()
+  return open
+}
+
 /** Two trees among the pictures: what the field says and which picture has the mark, after each Enter. */
 export async function stepThroughTrees(enters: number) {
   Adw.init()
@@ -139,6 +165,7 @@ export async function stepThroughTrees(enters: number) {
       return sheet
     },
     current: { setId: 'nature', data: { type: 'visual', spriteId: 0 } },
+    isFor: 'thing',
     onPick: ({ spriteId }) => picked.push(spriteId),
   })
   const dialog = window.get_visible_dialog() as Adw.Dialog

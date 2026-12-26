@@ -478,7 +478,7 @@ export class LayersPage extends Adw.Bin {
       if (other === plane) continue
       planes.append(this._sectionFor(other).title, `layer.set-plane('${other}')`)
     }
-    move.append_submenu(_('Move to plane'), planes)
+    move.append_submenu(_('Move to'), planes)
     menu.append_section(null, move)
 
     const danger = new Gio.Menu()

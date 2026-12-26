@@ -25,7 +25,7 @@ export const visualSpec: ComponentSpec = {
   editor: { label: N_('Appearance'), icon: 'image-x-generic-symbolic', basic: true },
   fields: [
     { key: 'spriteSetId', label: N_('Appearance'), input: 'appearance-ref', required: true, basic: true },
-    { key: 'spriteId', label: N_('Sprite index'), input: 'int', basic: true, default: 0, min: 0 },
+    { key: 'spriteId', label: N_('Picture number'), input: 'int', basic: true, default: 0, min: 0 },
     { key: 'animationId', label: N_('Animation'), input: 'text' },
     {
       key: 'depth',

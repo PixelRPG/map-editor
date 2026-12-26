@@ -35,13 +35,16 @@ function place(mood?: MapMood, on = true) {
 /** What the row says for a stored mood. */
 export function rowSays(options: { ofZone: boolean; stored?: string; map?: MapMood; on?: boolean }): string {
   const { place: at } = place(options.map, options.on)
-  return moodPickerRow({ map: () => at, ofZone: options.ofZone, onPick: () => {} }, options.stored).row.subtitle ?? ''
+  return (
+    moodPickerRow({ map: () => at, ofZone: options.ofZone, placeName: () => 'Wood', onPick: () => {} }, options.stored)
+      .row.subtitle ?? ''
+  )
 }
 
 /** The row of a zone without a mood, before and after a peer gave its map one. */
 export function followsTheMap(): string[] {
   const { place: at, mapData } = place()
-  const picker = moodPickerRow({ map: () => at, ofZone: true, onPick: () => {} })
+  const picker = moodPickerRow({ map: () => at, ofZone: true, placeName: () => 'Wood', onPick: () => {} })
   const before = picker.row.subtitle ?? ''
   mapData.mood = 'fog'
   picker.select('')
@@ -56,12 +59,22 @@ function german(): Map<string, string> {
 }
 
 /** The open list with German words: its entries, the width it asks for, and what a tap on `pick` stores. */
-export function openInGerman(pick: number): { entries: string[]; width: number; picked: (MapMood | null)[] } {
+export function openInGerman(pick: number): {
+  entries: string[]
+  width: number
+  picked: (MapMood | null)[]
+  title: string
+} {
   const words = german()
   const { place: at } = place('night')
   const window = new Adw.Window({ defaultWidth: 360, defaultHeight: 640 })
   const picked: (MapMood | null)[] = []
-  const picker = moodPickerRow({ map: () => at, ofZone: true, onPick: (mood) => picked.push(mood) })
+  const picker = moodPickerRow({
+    map: () => at,
+    ofZone: true,
+    placeName: () => 'Wood',
+    onPick: (mood) => picked.push(mood),
+  })
   const list = new Gtk.ListBox()
   list.append(picker.row)
   window.set_content(list)
@@ -83,9 +96,10 @@ export function openInGerman(pick: number): { entries: string[]; width: number; 
   const width = Math.max(...rows.map((row) => row.measure(Gtk.Orientation.HORIZONTAL, -1)[0]))
   const entries = rows.map((row) => [row.title, row.subtitle].filter(Boolean).join(': '))
   rows[pick].emit('activated')
+  const { title } = dialog
   dialog.force_close()
   window.destroy()
-  return { entries, width, picked }
+  return { entries, width, picked, title }
 }
 
 /** The colours drawn over a baked map of 20 × 20 in a preview of the same size. */

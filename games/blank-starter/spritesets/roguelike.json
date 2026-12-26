@@ -17797,6 +17797,596 @@
       }
     }
   ],
+  "pieces": [
+    {
+      "col": 13,
+      "row": 10,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 14,
+      "row": 10,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 15,
+      "row": 10,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 16,
+      "row": 10,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 17,
+      "row": 10,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 18,
+      "row": 10,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 23,
+      "row": 10,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 27,
+      "row": 9,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 19,
+      "row": 10,
+      "columns": 3,
+      "rows": 1
+    },
+    {
+      "col": 19,
+      "row": 11,
+      "columns": 3,
+      "rows": 1
+    },
+    {
+      "col": 28,
+      "row": 5,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 30,
+      "row": 5,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 32,
+      "row": 5,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 34,
+      "row": 5,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 36,
+      "row": 5,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 38,
+      "row": 5,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 28,
+      "row": 6,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 30,
+      "row": 6,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 32,
+      "row": 6,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 34,
+      "row": 6,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 36,
+      "row": 6,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 38,
+      "row": 6,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 28,
+      "row": 7,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 30,
+      "row": 7,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 32,
+      "row": 7,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 34,
+      "row": 7,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 36,
+      "row": 7,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 38,
+      "row": 7,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 28,
+      "row": 8,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 30,
+      "row": 8,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 32,
+      "row": 8,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 34,
+      "row": 8,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 28,
+      "row": 3,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 29,
+      "row": 3,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 30,
+      "row": 3,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 26,
+      "row": 5,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 25,
+      "row": 7,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 17,
+      "row": 0,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 15,
+      "row": 6,
+      "columns": 3,
+      "rows": 1
+    },
+    {
+      "col": 44,
+      "row": 2,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 45,
+      "row": 2,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 46,
+      "row": 2,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 47,
+      "row": 2,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 54,
+      "row": 0,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 55,
+      "row": 0,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 56,
+      "row": 0,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 49,
+      "row": 0,
+      "columns": 1,
+      "rows": 3
+    },
+    {
+      "col": 50,
+      "row": 0,
+      "columns": 1,
+      "rows": 3
+    },
+    {
+      "col": 49,
+      "row": 3,
+      "columns": 1,
+      "rows": 3
+    },
+    {
+      "col": 50,
+      "row": 3,
+      "columns": 1,
+      "rows": 3
+    },
+    {
+      "col": 49,
+      "row": 6,
+      "columns": 1,
+      "rows": 3
+    },
+    {
+      "col": 50,
+      "row": 6,
+      "columns": 1,
+      "rows": 3
+    },
+    {
+      "col": 51,
+      "row": 2,
+      "columns": 3,
+      "rows": 1
+    },
+    {
+      "col": 51,
+      "row": 5,
+      "columns": 3,
+      "rows": 1
+    },
+    {
+      "col": 51,
+      "row": 8,
+      "columns": 3,
+      "rows": 1
+    },
+    {
+      "col": 38,
+      "row": 9,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 39,
+      "row": 10,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 39,
+      "row": 11,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 46,
+      "row": 10,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 48,
+      "row": 10,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 50,
+      "row": 10,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 54,
+      "row": 9,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 55,
+      "row": 9,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 46,
+      "row": 12,
+      "columns": 4,
+      "rows": 1
+    },
+    {
+      "col": 46,
+      "row": 13,
+      "columns": 4,
+      "rows": 1
+    },
+    {
+      "col": 46,
+      "row": 14,
+      "columns": 4,
+      "rows": 1
+    },
+    {
+      "col": 51,
+      "row": 12,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 51,
+      "row": 13,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 51,
+      "row": 14,
+      "columns": 2,
+      "rows": 1
+    },
+    {
+      "col": 41,
+      "row": 18,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 16,
+      "row": 12,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 17,
+      "row": 14,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 17,
+      "row": 16,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 16,
+      "row": 19,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 14,
+      "row": 19,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 13,
+      "row": 21,
+      "columns": 2,
+      "rows": 3
+    },
+    {
+      "col": 17,
+      "row": 21,
+      "columns": 3,
+      "rows": 3
+    },
+    {
+      "col": 23,
+      "row": 12,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 24,
+      "row": 14,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 24,
+      "row": 16,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 23,
+      "row": 19,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 21,
+      "row": 19,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 20,
+      "row": 21,
+      "columns": 2,
+      "rows": 3
+    },
+    {
+      "col": 24,
+      "row": 21,
+      "columns": 3,
+      "rows": 3
+    },
+    {
+      "col": 30,
+      "row": 12,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 31,
+      "row": 14,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 31,
+      "row": 16,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 30,
+      "row": 19,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 28,
+      "row": 19,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 27,
+      "row": 21,
+      "columns": 2,
+      "rows": 3
+    },
+    {
+      "col": 31,
+      "row": 21,
+      "columns": 3,
+      "rows": 3
+    },
+    {
+      "col": 37,
+      "row": 12,
+      "columns": 2,
+      "rows": 2
+    },
+    {
+      "col": 38,
+      "row": 14,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 38,
+      "row": 16,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 37,
+      "row": 19,
+      "columns": 3,
+      "rows": 2
+    },
+    {
+      "col": 35,
+      "row": 19,
+      "columns": 1,
+      "rows": 2
+    },
+    {
+      "col": 34,
+      "row": 21,
+      "columns": 2,
+      "rows": 3
+    },
+    {
+      "col": 38,
+      "row": 21,
+      "columns": 3,
+      "rows": 3
+    }
+  ],
   "floorSpriteId": 5,
   "properties": {
     "author": "Kenney Vleugels for Kenney (www.kenney.nl)",

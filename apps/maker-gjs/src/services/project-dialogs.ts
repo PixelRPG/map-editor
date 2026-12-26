@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import Gio from '@girs/gio-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { SKIN_SHEET_SIZE } from '@pixelrpg/engine'
+import { openWhereLast, rememberFolder } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { readBinaryFile, writeBinaryFile } from './file-io.ts'
 import type { SkinFileProblem } from './skin-import.ts'
@@ -31,10 +32,13 @@ export function chooseProjectFile(parent: Gtk.Window, onChosen: (path: string) =
   filters.append(filter)
   dialog.set_filters(filters)
   dialog.set_default_filter(filter)
+  openWhereLast(dialog, 'games')
 
   dialog.open(parent, null, (_d, result) => {
     try {
-      const path = dialog.open_finish(result)?.get_path()
+      const file = dialog.open_finish(result)
+      rememberFolder(file, 'games')
+      const path = file?.get_path()
       if (path) onChosen(path)
     } catch (error) {
       warnUnlessDismissed('Open dialog failed', error)
@@ -61,9 +65,12 @@ export function choosePictureFile(
   const filters = new Gio.ListStore({ item_type: Gtk.FileFilter.$gtype })
   filters.append(filter)
   dialog.set_filters(filters)
+  openWhereLast(dialog, 'pictures')
   dialog.open(parent, null, (_d, result) => {
     try {
-      const path = dialog.open_finish(result)?.get_path()
+      const file = dialog.open_finish(result)
+      rememberFolder(file, 'pictures')
+      const path = file?.get_path()
       if (path) onChosen(path)
     } catch (error) {
       warnUnlessDismissed('Choosing a picture failed', error)
@@ -74,9 +81,12 @@ export function choosePictureFile(
 /** Save the picture to paint on. `onSaved` tells whether it was written. */
 export function saveSkinTemplate(parent: Gtk.Window, bytes: Uint8Array, onSaved: (ok: boolean) => void): void {
   const dialog = new Gtk.FileDialog({ title: _('Save the template'), modal: true, initialName: `${_('windows')}.png` })
+  openWhereLast(dialog, 'pictures')
   dialog.save(parent, null, (_d, result) => {
     try {
-      const path = dialog.save_finish(result)?.get_path()
+      const file = dialog.save_finish(result)
+      rememberFolder(file, 'pictures')
+      const path = file?.get_path()
       if (path) onSaved(writeBinaryFile(path, bytes))
     } catch (error) {
       warnUnlessDismissed('Saving the template failed', error)

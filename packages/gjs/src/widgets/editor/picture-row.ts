@@ -5,6 +5,7 @@ import { gettext as _ } from 'gettext'
 
 import type { GdkSpriteSetResource } from '../../sprite/resource/GdkSpriteSetResource.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
+import type { PictureFor } from './picture-for-name.model.ts'
 import { type Picture, shownSpriteId } from './picture-picker.model.ts'
 import { presentPicturePicker } from './picture-picker-dialog.ts'
 
@@ -14,6 +15,8 @@ export interface PictureRowOptions {
   /** Read on every draw and on every tap: the host re-sends them. */
   refOptions(): ComponentRefOptions
   readonly setKey: string
+  /** What the pictures open with where none is chosen; for something, where it is left out. */
+  isFor?(): PictureFor
   /** Full view also names the sprite's number. */
   readonly fullView: boolean
   onPick(pick: Picture, sheet: GdkSpriteSetResource): void
@@ -67,6 +70,7 @@ export function pictureRow(options: PictureRowOptions): PictureRow {
       load: (id) => refOptions.pictureSheet?.(id) ?? Promise.resolve(null),
       searched: refOptions.searchedPictures,
       current: { setId: setId(), data },
+      isFor: options.isFor?.() ?? 'thing',
       importPicture: refOptions.importPicture,
       onPick: options.onPick,
     })

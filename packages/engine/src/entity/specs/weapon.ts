@@ -45,7 +45,7 @@ export const weaponSpec: ComponentSpec = {
     },
     {
       key: 'swingMs',
-      label: N_('Swing time (ms)'),
+      label: N_('Swing time (milliseconds)'),
       input: 'int',
       default: DEFAULTS.swingMs,
       min: 0,

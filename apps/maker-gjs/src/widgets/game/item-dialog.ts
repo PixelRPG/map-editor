@@ -7,19 +7,23 @@ import {
   ITEM_SWINGS,
   type ItemKind,
   MODIFIER_LIMIT,
+  sameJsonValue,
   type SwingId,
-  textLanguages,
 } from '@pixelrpg/engine'
 import {
   type ActionPlace,
   calmNumberRow,
   type ComponentRefOptions,
+  collectActionIds,
+  discard,
   enterPressesBlue,
   finishTyping,
-  collectActionIds,
+  type LocalizedEntryRow,
+  localizedEntryRow,
   makeActionId,
   type Picture,
   pictureRow,
+  TextLanguageState,
   whenShown,
 } from '@pixelrpg/gjs'
 import { gettext as _, pgettext } from 'gettext'
@@ -213,25 +217,23 @@ export function presentItemDialog(
     title: _('What is written on it'),
     description: _('Players can read it in their bag.'),
   })
-  const wordsRow = new Adw.EntryRow({ title: _('Text'), activatesDefault: true })
-  wordsGroup.add(wordsRow)
-  const languages = () => refOptions.languages ?? textLanguages({})
-  const showWords = (): void => {
-    const words = wordsOn(draft.useActions, languages())
-    wordsGroup.set_visible(words !== null)
-    if (wordsRow.get_text() !== (words ?? '')) wordsRow.set_text(words ?? '')
+  const language = new TextLanguageState()
+  const buildWords = (): LocalizedEntryRow => {
+    language.setLanguages(refOptions.languages)
+    const field = localizedEntryRow({
+      title: _('Text'),
+      state: language,
+      get: () => wordsOn(draft.useActions),
+      set: (text) => {
+        const id = makeActionId('show-text', collectActionIds(draft.useActions))
+        showUse(withWordsOn(draft.useActions, text, id))
+      },
+    })
+    field.row.set_activates_default(true)
+    wordsGroup.add(field.row)
+    return field
   }
-  /** Only once the typing is over: a field emptied on the way to new words must not take the other languages with it. */
-  const storeWords = (): void => {
-    const words = wordsRow.get_text()
-    const before = wordsOn(draft.useActions, languages())
-    if (before === null || before === words) return
-    const id = makeActionId('show-text', collectActionIds(draft.useActions))
-    showUse(withWordsOn(draft.useActions, words, languages(), id))
-  }
-  const leaving = new Gtk.EventControllerFocus()
-  leaving.connect('leave', storeWords)
-  wordsRow.add_controller(leaving)
+  let words = buildWords()
 
   const useGroup = new Adw.PreferencesGroup({ title: _('What happens when you use it') })
   const consumedRow = new Adw.SwitchRow({
@@ -250,15 +252,13 @@ export function presentItemDialog(
     actions: draft.useActions,
     onChange: (actions) => {
       draft.useActions = actions
-      showWords()
+      language.refreshAll()
     },
   })
   const showUse = (actions: readonly ActionData[]): void => {
     draft.useActions = [...actions]
     useEditor.setData({ type: 'actions', actions } as never)
-    showWords()
   }
-  showWords()
   nameRow.connect('changed', () => useEditor.setOwnerName(nameRow.get_text()))
   useGroup.add(consumedRow)
 
@@ -337,7 +337,7 @@ export function presentItemDialog(
   swingRow.connect('notify::selected', sync)
   save.connect('clicked', () => {
     finishTyping(dialog)
-    storeWords()
+    words.commit()
     sync()
     if (!save.get_sensitive()) return
     if (onSave({ ...draft })) dialog.close()
@@ -353,18 +353,28 @@ export function presentItemDialog(
   return {
     dialog,
     setRefOptions: (next) => {
+      const isOtherLanguages = !sameJsonValue(refOptions.languages, next.languages)
       refOptions = next
+      if (isOtherLanguages) {
+        words.commit()
+        words.dispose()
+        discard(wordsGroup, words.row)
+        words = buildWords()
+      }
       showPicture(draft)
       useEditor.setRefOptions(next)
     },
     draft: () => {
       finishTyping(dialog)
-      storeWords()
+      words.commit()
       sync()
       return { ...draft }
     },
     setGone,
-    setUseActions: showUse,
+    setUseActions: (actions) => {
+      showUse(actions)
+      language.refreshAll()
+    },
     revealAction: (place, then) =>
       whenShown(useEditor, () => {
         useEditor.reveal(place)

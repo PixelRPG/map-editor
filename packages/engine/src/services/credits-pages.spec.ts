@@ -3,6 +3,7 @@ import { describe, expect, it } from '@gjsify/unit'
 import type { MenuPage } from '../types/MenuPage.ts'
 import { CREDIT_ROLES, type CreditEntry } from '../types/data/CreditEntry.ts'
 import { type LocalizedText, resolveText } from '../types/data/LocalizedText.ts'
+import { SHIPPED_CREDITS } from './credit-words.ts'
 import { creditsPages, endingPage, FONT_CREDIT } from './credits-pages.ts'
 import { menuLayout, menuLineWidth, menuRowLines, menuRowsShown } from './menu-layout.ts'
 import { CREDIT_HEADINGS, MENU_WORDS } from './menu-words.ts'
@@ -64,6 +65,16 @@ export default async () => {
 
     await it('are not there where nobody is named', async () => {
       expect(pagesFor()).toStrictEqual([])
+    })
+
+    await it('say in the language of the player what comes with the app, and leave the words of the author', async () => {
+      const label = (id: string, name: string) => pagesFor(credit(id, { name }))[0].rows[0].label
+      const { en, de } = SHIPPED_CREDITS['plum-figure']
+      for (const name of [en, de]) {
+        expect([said(label('plum-figure', name), 'en'), said(label('plum-figure', name), 'de')]).toStrictEqual([en, de])
+      }
+      expect(label('plum-figure', 'Plum, my own')).toBe('Plum, my own')
+      expect(label('toString', 'A song')).toBe('A song')
     })
 
     await it('name everybody of a hundred once, in their order', async () => {

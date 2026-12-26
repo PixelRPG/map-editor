@@ -1,9 +1,16 @@
 import { describe, expect, it } from '@gjsify/unit'
-import { Animation, GraphicsGroup, Polygon, Rectangle, type Sprite } from 'excalibur'
+import { Actor, Animation, GraphicsGroup, type GraphicsGrouping, Polygon, Rectangle, type Sprite } from 'excalibur'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { SpriteSetResource } from '../resource/SpriteSetResource.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/index.ts'
-import { buildPlacementGraphic, fitContainScale, frameInset, markerColorFor } from './placement-graphic.ts'
+import { figureAnchorY } from '../services/actor-tile.ts'
+import {
+  applyPlacementGraphic,
+  buildPlacementGraphic,
+  fitContainScale,
+  frameInset,
+  markerColorFor,
+} from './placement-graphic.ts'
 import { buildVisualGraphic } from './visual-graphic.ts'
 
 const fakeMapResource = {
@@ -43,6 +50,12 @@ const characterMapResource = {
   mapData: { tileWidth: 16, tileHeight: 16, layers: [] },
   getSpriteSetResource: (id: string) => (id === 'scientist' ? fakeCharacterSheet : undefined),
 } as unknown as MapResource
+
+/** A map whose every sheet has one real picture of this size. */
+const mapWithPicture = (width: number, height: number, data: object = {}) => {
+  const sheet = { sprites: { 0: new Rectangle({ width, height }) }, animations: {}, data }
+  return { ...characterMapResource, getSpriteSetResource: () => sheet } as unknown as MapResource
+}
 
 /** Unwrap a GraphicsGrouping | Graphic member to its Graphic. */
 const memberGraphic = (group: GraphicsGroup, index: number) => {
@@ -175,8 +188,36 @@ export default async () => {
       const content = memberGraphic(group, 1)
       expect(content instanceof Animation).toBe(true)
       expect(content instanceof Polygon).toBe(false)
-      // Contain-fitted into the 14×14 framed area: 16×32 cell → bound by height.
-      expect((content as Animation).scale.y).toBe(14 / 32)
+    })
+
+    await it('shows somebody taller than a tile as large as in the game, on the tile where they stand', async () => {
+      if (!domAvailable) return
+      const drawn = (data: object) => {
+        const visual = { type: 'visual', spriteSetId: 'king', spriteId: 0 }
+        const def: EntityDefinition = { id: 'king', name: 'King', components: [visual] }
+        const actor = new Actor()
+        applyPlacementGraphic(actor, def, mapWithPicture(16, 32, data))
+        const group = actor.graphics.current as GraphicsGroup
+        const { offset, graphic } = group.members[1] as GraphicsGrouping
+        // Everything that asks for the tile gets the tile.
+        expect([group.width, group.height, actor.graphics.anchor.y]).toStrictEqual([16, 16, 0.5])
+        return { top: offset.y, height: graphic.height * graphic.scale.y }
+      }
+      // A run holds the picture so far above the middle of the tile.
+      const { characterAnimations } = fakeCharacterSheet.data
+      expect(drawn({ characterAnimations })).toStrictEqual({ top: 8 - 32 * figureAnchorY(32, 16), height: 32 })
+      // A tall door is held in its middle.
+      expect(drawn({})).toStrictEqual({ top: -8, height: 32 })
+    })
+
+    await it('fits a picture no larger than a tile into the frame', async () => {
+      if (!domAvailable) return
+      const def: EntityDefinition = {
+        id: 'k',
+        name: 'K',
+        components: [{ type: 'visual', spriteSetId: 'a', spriteId: 0 }],
+      }
+      expect(memberGraphic(buildPlacementGraphic(def, mapWithPicture(16, 16), 16, 16), 1)?.scale.y).toBe(14 / 16)
     })
 
     await it('runtime mode: sprite-less placement renders nothing (no frame, no marker)', async () => {

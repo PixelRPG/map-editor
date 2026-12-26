@@ -62,6 +62,8 @@ template $PixelRpgMapSidebar : Adw.Bin {
 
           Adw.ActionRow tile_size_row {
             title: _("Tile size");
+            // Only for whoever draws tiles; see `setFullView`.
+            visible: false;
             styles ["property"]
           }
 

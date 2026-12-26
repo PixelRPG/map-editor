@@ -286,6 +286,7 @@ import { isUsed, type SheetUsers, sheetUsers } from './sheet-users.ts'
 import { speakersFollow } from './text-places.ts'
 import { TypedEmitter } from './typed-emitter.ts'
 import type { UndoOffer } from './undo-toasts.ts'
+import { spriteSetLabel } from './figures.ts'
 
 export { uniqueIdFrom } from './project-store-sprite-sets.ts'
 export type { ProjectStoreIo } from './project-store-persistence.ts'
@@ -1988,7 +1989,7 @@ export class ProjectStore {
   }
 
   private _sheetName(id: string): string {
-    return this.resource?.spriteSets.get(id)?.data?.name || id
+    return spriteSetLabel(id, this.resource?.spriteSets.get(id)?.data)
   }
 
   /**

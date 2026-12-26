@@ -21,7 +21,8 @@ import { buildVisualGraphic } from './visual-graphic.ts'
  * Tile-like placement visuals — the single source for how an object
  * placement looks on the map: a tile-sized frame (the object accent
  * colour, same hue as the object hover border) holding either the
- * definition's appearance sprite scaled to fit the cell, or — for a
+ * definition's appearance sprite, fitted into the cell where it is no larger
+ * than one and else as large as it is in the game, or — for a
  * sprite-less definition — a flag where the hero begins, else a diamond marker in the dominant marker
  * component's colour ("a sign for the object type").
  *
@@ -184,7 +185,7 @@ export interface PlacementGraphicOptions {
 /**
  * Build the tile-like graphic for one resolved placement definition:
  * a `GraphicsGroup` of [cell frame, content]. Content is the `visual`
- * component's sprite/animation contain-fitted into the framed cell, or
+ * component's sprite/animation, fitted into the framed cell or larger than it, or
  * the type-coloured diamond marker when no sprite resolves.
  *
  * In `runtime` mode the editor cell frame is dropped and a marker-only
@@ -224,6 +225,13 @@ export function buildPlacementGraphic(
     // 14/32 and make its pixels finer than the map's. The group is the
     // sprite's own size; `applyPlacementGraphic` says where it is held.
     members.push({ offset: vec(0, 0), graphic: sprite })
+  } else if (sprite && (sprite.width > tileWidth || sprite.height > tileHeight)) {
+    // As large as in the game, and held at the same point. Not part of the bounds: the tile
+    // below it stays what the group is placed by.
+    const stands = isFigure(def.components, mapResource)
+    const heldAt = stands ? figureAnchorY(sprite.height, tileHeight) : 0.5
+    const offset = vec((tileWidth - sprite.width) / 2, tileHeight / 2 - sprite.height * heldAt)
+    members.push({ offset, graphic: sprite, useBounds: false })
   } else if (sprite) {
     const inset = frameInset(tileWidth, tileHeight)
     const scale = fitContainScale(sprite.width, sprite.height, tileWidth - 2 * inset, tileHeight - 2 * inset)

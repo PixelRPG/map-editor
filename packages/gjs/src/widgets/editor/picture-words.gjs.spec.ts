@@ -136,6 +136,18 @@ export default async () => {
       expect(firstWord()).toBe(null)
     })
 
+    await it('that are more than one tile large lie on the sheet, and share no tile', async () => {
+      const taken = (sheet.pieces ?? []).flatMap(({ col, row, columns, rows }) =>
+        Array.from({ length: columns * rows }, (_cell, i) =>
+          [col + (i % columns), row + Math.floor(i / columns)].join(),
+        ),
+      )
+      const cells = new Set(sheet.sprites.map(({ col, row }) => [col, row].join()))
+      expect(taken.length).toBeGreaterThan(100)
+      expect(new Set(taken).size).toBe(taken.length)
+      expect(taken.filter((one) => !cells.has(one))).toStrictEqual([])
+    })
+
     await it('may be tagged like something every object has', async () => {
       expect(pictureWords('constructor')).toBe('')
       expect(sharedWords([['constructor', 'toString', 'red-valueOf']])).toStrictEqual([

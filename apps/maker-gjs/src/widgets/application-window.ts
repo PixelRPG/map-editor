@@ -62,6 +62,7 @@ import {
   watchInput,
   finishTyping,
   wayOutOfDoor,
+  terrainLabel,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
@@ -129,7 +130,7 @@ import { countAllGames, loadAllGames } from '../services/all-games.ts'
 import { GameShelf } from '../services/game-shelf.ts'
 import { ProjectLifecycle } from '../services/project-lifecycle.ts'
 import { buildAtlasWorld, type LoadedProject, gameName, savedAtlasPlace } from '../services/project-loader.ts'
-import { floorCandidates } from '../services/project-store-maps.ts'
+import { floorCandidates, floorName } from '../services/project-store-maps.ts'
 import { ProjectStore, type ProjectStoreNotice } from '../services/project-store.ts'
 import { loadStarterPacks, loadTilesetPacks } from '../services/starter-pack-catalog.ts'
 import type { UiTierService } from '../services/ui-tier.service.ts'
@@ -183,6 +184,7 @@ import { presentMoreTilesDialog } from './tiles/more-tiles-dialog.ts'
 import { presentSpriteSetImport } from './tiles/tiles-dialogs.ts'
 import { pictureOptions } from '../services/picture-options.ts'
 import { pictureSizes } from '../services/picture-sizes.ts'
+import { spriteSetLabel } from '../services/figures.ts'
 
 // Force registration so the `$PixelRpgLibraryView` / `$PixelRpgGameView`
 // references in the blueprint resolve at parse time.
@@ -2495,11 +2497,12 @@ export class ApplicationWindow
       const paint = (id: number) => gdkSet.getSprite(id)?.createPaintable() ?? null
       const floors = floorCandidates(gdkSet.data).flatMap((spriteId) => {
         const paintable = paint(spriteId)
-        return paintable ? [{ spriteId, paintable }] : []
+        const name = floorName(gdkSet.data, spriteId)
+        return paintable ? [{ spriteId, name: name && terrainLabel(name), paintable }] : []
       })
       return {
         id: spriteSetId,
-        name: gdkSet.data.name || spriteSetId,
+        name: spriteSetLabel(spriteSetId, gdkSet.data),
         preview: floors[0]?.paintable ?? paint(gdkSet.data.sprites[0]?.id ?? 0),
         floors,
         ground: floorSpriteIdOf(gdkSet.data),
@@ -2527,7 +2530,7 @@ export class ApplicationWindow
         fullView: this._fullView,
         tilesets,
         selectedTilesetId,
-        starterOffers: loadTilesetPacks().map((e) => ({ id: e.pack.id, name: e.pack.name, preview: e.preview })),
+        starterOffers: loadTilesetPacks().map((e) => ({ id: e.pack.id, name: _(e.pack.name), preview: e.preview })),
         addStarterPack: async (packId) => {
           const entry = loadStarterPacks().find((e) => e.pack.id === packId)
           if (!entry) return null
@@ -3015,7 +3018,7 @@ export class ApplicationWindow
     }
     await this._scene_editor_view.showAddedTileset(project, mapId, spriteSetId)
     if (!offer) return
-    const name = project.resource.spriteSets.get(spriteSetId)?.data?.name || spriteSetId
+    const name = spriteSetLabel(spriteSetId, project.resource.spriteSets.get(spriteSetId)?.data)
     // Translators: %s is the name of a sheet of tiles that was just put on the open map.
     const words = _('“%s” is on this map now')
     this._showUndoToast(
@@ -3193,7 +3196,7 @@ export class ApplicationWindow
       case 'sound-copy-failed':
         return _('Could not copy the sound into the project')
       case 'sprite-set-save-failed':
-        return _('Could not save the sprite set')
+        return _('Could not save the pictures')
       case 'project-save-failed':
         return _('The game could not be saved. Is its folder still there?')
       case 'entity-save-failed':
@@ -3210,7 +3213,7 @@ export class ApplicationWindow
         // Translators: first the name of the other person, then of a picture that was deleted here.
         return this._ofFriend(_('%s is using “%s”, so it is back.'), notice.name)
       case 'sprite-set-imported':
-        return _('Imported sprite set “%s”').replace('%s', notice.name)
+        return _('Imported the pictures “%s”').replace('%s', notice.name)
     }
   }
 
@@ -3715,7 +3718,7 @@ export class ApplicationWindow
 
   /** {@link NewThingHost} — the sheet for its picture came along with a new thing. */
   reportPictureBrought(name: string, offer: UndoOffer): void {
-    // Translators: %s is the name of a set of pictures, such as "Roguelike".
+    // Translators: %s is the name of a set of pictures, such as "Landscape".
     const text = _('Its picture came along: %s').replace('%s', () => _(name))
     this._showWrappingUndoToast(text, offer)
   }

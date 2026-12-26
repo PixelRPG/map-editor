@@ -202,6 +202,7 @@ export class MapSidebar extends Adw.Bin {
   setFullView(fullView: boolean): void {
     if (this._fullView === fullView) return
     this._fullView = fullView
+    this._tile_size_row.set_visible(fullView)
     this._rebuild()
   }
 
@@ -298,7 +299,7 @@ export class MapSidebar extends Adw.Bin {
     const { cols, rows, things } = details.facts
     this._size_row.set_subtitle(cols > 0 && rows > 0 ? `${cols} × ${rows}` : '–')
     const px = tileSizeText(details.tileSize)
-    this._tile_size_row.set_subtitle(details.tileSize ? _('%s px').replace('%s', px) : px)
+    this._tile_size_row.set_subtitle(details.tileSize ? _('%s pixels').replace('%s', px) : px)
     this._things_row.set_subtitle(String(things))
     this._refreshMusicRow(details.id)
     this._refreshMoodRow(details.id)
@@ -373,6 +374,7 @@ export class MapSidebar extends Adw.Bin {
     const picker = moodPickerRow({
       map: () => (this._project && this._selectedId ? { resource: this._project, mapId: this._selectedId } : null),
       ofZone: false,
+      placeName: () => this._namedAs,
       onPick: (mood) => {
         if (this._selectedId) this.emit('map-mood-changed', this._selectedId, mood ?? '')
       },

@@ -250,7 +250,7 @@ lives one level deeper.
 contains.
 
 **What you do here**
-- Edit project metadata: **Name, Author, Version, Description, Default tile size**,
+- Edit project metadata: **Name, Author, Version, Description, Tile size**,
   and see the project file path.
 - Review **Appearances** (character animation sheets — dimensions, sprite count,
   usage) and **Tilesets** (image, tile count, usage), with **+** to add each.
