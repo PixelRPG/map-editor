@@ -5,6 +5,7 @@ import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { FlagRow, FlagUsageRow } from '../../services/game-flags.model.ts'
+import { linkNaming } from '../../services/link-row.ts'
 import { type KeptRow, KeptRows } from './kept-rows.ts'
 import { UsageRow } from './usage-row.ts'
 
@@ -50,7 +51,7 @@ export class FlagListRow implements KeptRow<FlagRow> {
     this._usages = new KeptRows(
       () => this._rename.get_parent() as Gtk.ListBox,
       (usage) => usage.key,
-      (usage) => new UsageRow(usage, usageWords, callbacks.onOpen),
+      (usage) => new UsageRow(usage, usageWords, (link) => callbacks.onOpen(linkNaming(link, this._row.id))),
     )
     this.show(row)
   }

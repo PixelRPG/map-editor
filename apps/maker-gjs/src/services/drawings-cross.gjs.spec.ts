@@ -103,6 +103,7 @@ class Person {
     this.control = new CastController(new Proxy({}, { get: () => () => 0 }) as CastView, this.store, {
       confirmEntityDelete() {},
       reportEntityDeleted() {},
+      reportRenamed() {},
       reportAnimationChange: (_change, _id, offer) => {
         this.undo = offer.undo
       },

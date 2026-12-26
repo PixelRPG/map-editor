@@ -43,7 +43,8 @@ export class TextFieldRow {
   readonly field: Gtk.TextView
   private readonly original: Gtk.Label
   private readonly note: Gtk.Label
-  private readonly undoSlot: Gtk.Stack
+  /** What can be done with the row: say that its words stay, or take them back. */
+  private readonly slot: Gtk.Stack
   private readonly input: ProjectField
   private composing = false
 
@@ -51,23 +52,49 @@ export class TextFieldRow {
     readonly row: TextRow,
     private readonly callbacks: TextFieldRowCallbacks,
   ) {
-    this.original = new Gtk.Label({ xalign: 0, hexpand: true, wrap: true, valign: Gtk.Align.END })
+    this.original = new Gtk.Label({
+      xalign: 0,
+      hexpand: true,
+      wrap: true,
+      // A name stands in line with the button beside it, a longer text right above its field.
+      valign: row.isName ? Gtk.Align.CENTER : Gtk.Align.END,
+    })
     this.original.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
 
-    const undo = new Gtk.Button({ iconName: 'edit-undo-symbolic', tooltipText: _('Undo'), cssClasses: ['flat'] })
+    const undo = new Gtk.Button({
+      iconName: 'edit-undo-symbolic',
+      tooltipText: _('Undo'),
+      cssClasses: ['flat'],
+      halign: Gtk.Align.END,
+    })
     signalsOf(undo).connect(undo, 'clicked', () => {
       this.commit()
       this.callbacks.undo()
       this.field.grab_focus()
     })
     // The empty page keeps the button's place, or the original would wrap anew when it comes and goes.
-    this.undoSlot = new Gtk.Stack({ valign: Gtk.Align.START })
-    this.undoSlot.add_named(new Gtk.Box(), 'none')
-    this.undoSlot.add_named(undo, 'undo')
+    this.slot = new Gtk.Stack({ valign: Gtk.Align.START })
+    this.slot.add_named(new Gtk.Box(), 'none')
+    this.slot.add_named(undo, 'undo')
+    if (row.isName) {
+      const keep = new Gtk.Button({
+        // Translators: a button beside a name, for one that is the same word in the other language.
+        label: _('Stays as it is'),
+        tooltipText: _('Ctrl+Enter'),
+        cssClasses: ['flat', 'text-keep'],
+      })
+      signalsOf(keep).connect(keep, 'clicked', () => {
+        const hadFocus = keep.has_focus
+        this.keep()
+        // The button is gone now, and the keyboard needs a place to go on from.
+        if (hadFocus) undo.grab_focus()
+      })
+      this.slot.add_named(keep, 'keep')
+    }
 
     const top = new Gtk.Box({ spacing: 6 })
     top.append(this.original)
-    top.append(this.undoSlot)
+    top.append(this.slot)
 
     this.field = new GrowingTextView({
       acceptsTab: false,
@@ -96,6 +123,13 @@ export class TextFieldRow {
     if (!this.row.isGone) this.input.commit()
   }
 
+  /** Take the words as they are for this language, too. What somebody typed instead counts more. */
+  private keep(): void {
+    const { row, field } = this
+    if (!row.isGone && !row.words && field.buffer.get_char_count() === 0) field.buffer.set_text(row.original, -1)
+    this.commit()
+  }
+
   private write(words: string): boolean {
     if (this.row.isGone) return false
     this.callbacks.write(words)
@@ -111,7 +145,8 @@ export class TextFieldRow {
     const { row } = this
     if (this.original.get_label() !== row.original) this.original.set_label(row.original)
     if (!row.isGone) this.input.show(row.words)
-    this.undoSlot.set_visible_child_name(row.canUndo ? 'undo' : 'none')
+    const canKeep = row.isName && !row.isGone && !row.words && row.original !== ''
+    this.slot.set_visible_child_name(row.canUndo ? 'undo' : canKeep ? 'keep' : 'none')
     this.note.set_visible(row.isGone)
     this.field.set_editable(!row.isGone)
     if (row.isGone) this.widget.add_css_class('gone')
@@ -141,7 +176,8 @@ export class TextFieldRow {
         }
         const wantsNewLine = (state & Gdk.ModifierType.SHIFT_MASK) !== 0
         if (!ENTER_KEYS.has(key) || wantsNewLine || this.composing) return false
-        this.commit()
+        if (state & Gdk.ModifierType.CONTROL_MASK) this.keep()
+        else this.commit()
         this.callbacks.next()
         return true
       },

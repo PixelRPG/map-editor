@@ -6,6 +6,7 @@
 import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
+import { BUILT_IN_GAME_SYSTEMS, type EntityTemplate } from '@pixelrpg/engine'
 import { noteInput, type SpriteSetImportResult } from '@pixelrpg/gjs'
 
 import { ENTITY_TEMPLATES, offeredTemplates } from '../../services/entity-templates.ts'
@@ -30,6 +31,20 @@ function pressCard(cell: Gtk.FlowBoxChild | null | undefined): void {
   if (card instanceof Gtk.Button) card.emit('clicked')
 }
 
+/** Open the row `title` of `page`: the rows of its list. */
+function listOf(page: Gtk.Widget, title: string): Adw.ActionRow[] {
+  const isRow = (w: Gtk.Widget): w is Adw.ActionRow => w instanceof Adw.ActionRow
+  find(page, (w): w is Adw.ActionRow => isRow(w) && w.title === title)?.activate()
+  const list = (page.get_root() as Adw.Window).get_visible_dialog()
+  const rows: Adw.ActionRow[] = []
+  const walk = (widget: Gtk.Widget) => {
+    if (isRow(widget)) rows.push(widget)
+    else for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  if (list) walk(list)
+  return rows
+}
+
 /** Press Enter on the first card, as the grid reports it; answer the title of the page that is then open. */
 export function enterOnFirstCard(): string | null {
   const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
@@ -47,11 +62,9 @@ export function enterOnFirstCard(): string | null {
 
 /** What the gate page offers in a project with a ticket and Tom's key. */
 export function gateOffers(): string[] {
-  const offered: string[] = []
+  let offered: string[] = []
   gateKey(undefined, (page) => {
-    const row = find(page, (widget): widget is Adw.ComboRow => widget instanceof Adw.ComboRow)
-    const model = row?.get_model()
-    for (let i = 0; i < (model?.get_n_items() ?? 0); i++) offered.push((model as Gtk.StringList).get_string(i) ?? '')
+    offered = listOf(page, 'What opens it?').map((row) => row.title)
   })
   return offered
 }
@@ -102,6 +115,71 @@ export function newItemCalled(name: string) {
   window.destroy()
   const { picture } = (answers ?? {}) as NewThingAnswers
   return picture ? `${picture.spriteSetId} ${picture.ids}` : null
+}
+
+/** The rows that show for a new weapon in a game with an axe, or without one, and what Create hands over. */
+export function newWeapon(name?: string) {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.present()
+  let answers: NewThingAnswers | null = null
+  const only = BUILT_IN_GAME_SYSTEMS['combat-action'].templates?.find(({ id }) => id === 'weapon') as EntityTemplate
+  const options: NewThingOptions = {
+    templates: [only],
+    existingNames: [],
+    items: [{ value: 'net', label: 'Net' }, ...(name ? [{ value: 'axe', label: name }] : [])],
+    weapons: ['axe'],
+    pictures: {},
+    pictureToCome: () => Gdk.Paintable.new_empty(16, 16),
+  }
+  presentNewThingDialog(window, options, (_id, given) => (answers = given), only)
+  const entry = find(window, (w): w is Adw.EntryRow => w instanceof Adw.EntryRow)
+  if (name) entry?.set_text(name)
+  const rows: string[] = []
+  const walk = (widget: Gtk.Widget) => {
+    if (widget instanceof Adw.PreferencesRow && widget.get_visible()) rows.push(widget.get_title())
+    else for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  walk(window)
+  const row = find(window, (w): w is Adw.ActionRow => w instanceof Adw.ActionRow && w.get_title() === 'Picture')
+  const note = row?.get_subtitle()
+  find(window, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'Create')?.emit('clicked')
+  window.destroy()
+  const { name: called, strength, itemId } = (answers ?? {}) as NewThingAnswers
+  return { rows, note, given: { name: called, strength, itemId } }
+}
+
+/** The pictures offered at once for a new item called `name`, by their words, and the one Create hands over after a click on the last. */
+export async function fewPictures(name: string): Promise<{ words: string[]; picked: string | null }> {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.present()
+  let answers: NewThingAnswers | null = null
+  const [only] = ENTITY_TEMPLATES.filter(({ id }) => id === 'item')
+  const sprites = [['fish'], ['coin'], ['wall'], ['fish']].map((tags, i) => ({ id: i + 1, col: i, row: 0, tags }))
+  const sheet = { data: { id: 'town', columns: 4, sprites }, getSprite: () => null }
+  const options: NewThingOptions = {
+    templates: [only],
+    existingNames: [],
+    items: [{ value: 'net', label: 'Net' }],
+    pictures: { spriteSets: [{ value: 'town', label: 'A set' }], pictureSheet: async () => sheet as never },
+    pictureForName: () => null,
+  }
+  presentNewThingDialog(window, options, (_id, given) => (answers = given), only)
+  for (let i = 0; i < 5; i += 1) await Promise.resolve()
+  find(window, (w): w is Adw.EntryRow => w instanceof Adw.EntryRow)?.set_text(name)
+  const cards: Gtk.Button[] = []
+  const walk = (widget: Gtk.Widget) => {
+    if (!widget.get_visible()) return
+    if (widget instanceof Gtk.FlowBoxChild && widget.get_child() instanceof Gtk.Button)
+      cards.push(widget.get_child() as Gtk.Button)
+    else for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  walk(window)
+  const words = cards.slice(0, 2).map((card) => card.get_tooltip_text() ?? '')
+  cards[1]?.emit('clicked')
+  find(window, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'Create')?.emit('clicked')
+  window.destroy()
+  const { picture } = (answers ?? {}) as NewThingAnswers
+  return { words, picked: picture ? `${picture.spriteSetId} ${picture.ids}` : null }
 }
 
 /** What the row of the picture says while `names` are typed one after the other in the same game, after a press with a `finger` or a mouse. */
@@ -233,8 +311,7 @@ export function newItemThing(item: number, typed?: string) {
   const page = pages?.get_visible_page()
   const name = page && find(page, (widget) => widget instanceof Adw.EntryRow)
   if (typed !== undefined) name?.set_text(typed)
-  const which = page && find(page, (widget) => widget instanceof Adw.ComboRow)
-  which?.set_selected(item)
+  if (page) listOf(page, 'Which item is it?')[item]?.activate()
   const create = page && find(page, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'Create')
   create?.emit('clicked')
   window.destroy()

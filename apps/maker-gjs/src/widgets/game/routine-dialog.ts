@@ -15,6 +15,7 @@ import { gettext as _ } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { RoutineRow, RoutineUsageRow } from '../../services/game-routines.model.ts'
+import { linkNaming } from '../../services/link-row.ts'
 import { actionListField } from './action-list-field.ts'
 import { usageTitle } from './usage-title.ts'
 
@@ -147,7 +148,7 @@ export function presentRoutineDialog(
     usageRows = current.usages.map((usage) =>
       usageRow(usage, mayLeave, (link) => {
         dialog.close()
-        callbacks.open(link)
+        callbacks.open(linkNaming(link, initial.id))
       }),
     )
     for (const row of usageRows) usedIn.add(row as Adw.ActionRow)
@@ -218,10 +219,7 @@ export function presentRoutineDialog(
       showUsages()
     },
     revealAction(place, then) {
-      whenShown(editor, () => {
-        editor.reveal(place)
-        then()
-      })
+      whenShown(editor, () => editor.reveal(place, then))
     },
   }
 }

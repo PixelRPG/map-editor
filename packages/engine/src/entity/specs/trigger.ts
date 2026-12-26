@@ -43,6 +43,8 @@ export const triggerSpec: ComponentSpec = {
     },
     { key: 'scriptId', label: N_('Script'), input: 'text' },
   ],
+  // The list of an enemy waits for its defeat, as that of the template does.
+  startsAs: (beside) => (beside.some(({ type }) => type === 'hostile') ? { on: 'defeated' } : {}),
   build: (data) => {
     const d = data as TriggerData
     return new TriggerComponent(d.on, d.once ?? false, d.scriptId)

@@ -49,6 +49,12 @@ export class ActionPagesDialog extends Adw.Dialog {
     else this._view.push(page)
   }
 
+  /** One level up, as Back goes: the page below, or out of the dialog. */
+  goUp(): void {
+    if (this._pages().length > 1) this._view.pop()
+    else this.close()
+  }
+
   /**
    * Drop every page whose path no longer leads anywhere — and everything
    * above it, since a page deeper than a removed block is inside it.

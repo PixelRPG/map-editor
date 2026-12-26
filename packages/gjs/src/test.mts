@@ -39,6 +39,7 @@ import textLanguageModelSuite from './widgets/editor/text-language.model.spec.js
 import undoWordsSuite from './widgets/editor/undo-words.spec.js'
 import textListModelSuite from './widgets/editor/text-list.model.spec.js'
 import depthGlyphGeometrySuite from './widgets/editor/depth-glyph.geometry.spec.js'
+import whatAnEditKeepsSuite from './widgets/editor/what-an-edit-keeps.spec.js'
 import doorTargetModelSuite from './widgets/editor/door-target.model.spec.js'
 import entityComponentsEditorModelSuite from './widgets/editor/entity-components-editor.model.spec.js'
 import conditionModelSuite from './widgets/editor/condition-model.spec.js'
@@ -53,6 +54,7 @@ import thingPickerModelSuite from './widgets/editor/thing-picker.model.spec.js'
 import personPickerModelSuite from './widgets/editor/person-picker.model.spec.js'
 import pictureForNameModelSuite from './widgets/editor/picture-for-name.model.spec.js'
 import doorLockModelSuite from './widgets/editor/door-lock.model.spec.js'
+import branchMovesModelSuite from './widgets/editor/branch-moves.model.spec.js'
 import otherWordsModelSuite from './widgets/editor/other-words.model.spec.js'
 import friendModelSuite from './widgets/editor/friend.model.spec.js'
 import moveRouteModelSuite from './widgets/editor/move-route.model.spec.js'
@@ -83,6 +85,7 @@ import eventTimesSuite from './widgets/engine/event-times.spec.js'
 import touchGestureSuite from './widgets/engine/touch-gesture.spec.js'
 import engineEventsSuite from './widgets/engine/engine-events.spec.js'
 import frameRestSuite from './widgets/engine/frame-rest.spec.js'
+import ownContextSuite from './widgets/engine/own-context.spec.js'
 import stillPictureSuite from './widgets/engine/still-picture.spec.js'
 import zoneListModelSuite from './widgets/editor/zone-list.model.spec.js'
 
@@ -106,6 +109,7 @@ run({
   textListModelSuite,
   textLanguageModelSuite,
   depthGlyphGeometrySuite,
+  whatAnEditKeepsSuite,
   doorTargetModelSuite,
   entityComponentsEditorModelSuite,
   conditionModelSuite,
@@ -126,6 +130,7 @@ run({
   personPickerModelSuite,
   pictureForNameModelSuite,
   doorLockModelSuite,
+  branchMovesModelSuite,
   otherWordsModelSuite,
   friendModelSuite,
   moveRouteModelSuite,
@@ -157,6 +162,7 @@ run({
   eventTimesSuite,
   touchGestureSuite,
   frameRestSuite,
+  ownContextSuite,
   stillPictureSuite,
   engineEventsSuite,
   zoneListModelSuite,

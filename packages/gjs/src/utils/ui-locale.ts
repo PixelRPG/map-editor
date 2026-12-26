@@ -6,12 +6,21 @@ import GLib from '@girs/glib-2.0'
  * on a tag it cannot read, which would take a whole page down.
  */
 export function uiLocale(names: readonly string[] = GLib.get_language_names()): string {
-  const name = names[0]?.split(/[.@]/)[0]
-  if (!name || name === 'C' || name === 'POSIX') return 'en'
+  return localeOf(names[0] ?? '') ?? 'en'
+}
+
+/** Every language the person reads, the best first, as a browser names them; none where the system names none. */
+export function deviceLocales(names: readonly string[] = GLib.get_language_names()): string[] {
+  return [...new Set(names.flatMap((name) => localeOf(name) ?? []))]
+}
+
+function localeOf(posix: string): string | null {
+  const name = posix.split(/[.@]/)[0]
+  if (!name || name === 'C' || name === 'POSIX') return null
   try {
-    return Intl.getCanonicalLocales(name.replaceAll('_', '-'))[0] ?? 'en'
+    return Intl.getCanonicalLocales(name.replaceAll('_', '-'))[0] ?? null
   } catch {
-    return 'en'
+    return null
   }
 }
 

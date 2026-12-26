@@ -13,6 +13,7 @@ import {
 } from '@pixelrpg/engine'
 import { gettext as _, ngettext } from 'gettext'
 
+import { quietTip } from '../../utils/quiet-tip.ts'
 import type { GdkSpriteSetResource } from '../../sprite/index.ts'
 import { discardChildren, signalsOf } from '../../utils/discard.ts'
 import {
@@ -454,6 +455,7 @@ export class ActionDirectionMatrix extends Adw.Bin {
       cssClasses: ['flat', 'circular', 'anim-matrix-action'],
       valign: Gtk.Align.CENTER,
     })
+    quietTip(button)
     button.insert_action_group('cell', group)
     // Buttons sit at a cell's or row's right edge: grow the menu leftwards so a phone window never clips it.
     button.get_popover()?.set_halign(Gtk.Align.END)

@@ -149,6 +149,17 @@ export default async () => {
     })
   })
 
+  await describe('the maps of a game', async () => {
+    await it('stand in the order of the project, also one that was deleted and is back', async () => {
+      await withDisk(files(), async () => {
+        const resource = await open()
+        resource.maps.delete('hills')
+        await resource.loadMap('hills')
+        expect([...resource.maps.keys()]).toStrictEqual(['hills', 'garden'])
+      })
+    })
+  })
+
   await describe('a game with a map that does not read', async () => {
     for (const id of ['hills', 'garden']) {
       await it(`opens the others and names it: ${id}`, async () => {

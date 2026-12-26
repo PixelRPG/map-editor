@@ -1,7 +1,6 @@
 import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import Gio from '@girs/gio-2.0'
-import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type {
@@ -170,6 +169,8 @@ export interface LanguageRow {
 }
 
 export interface GameViewCallbacks {
+  /** To what a row is about, on whatever page that is. */
+  goTo: (link: CheckupLink) => void
   setProjectField: (field: GameProjectField, value: string) => void
   /** Switch one game system on or off (`__project/systems.set` via the ProjectStore). */
   setGameSystemEnabled: (id: string, enabled: boolean) => void
@@ -178,6 +179,8 @@ export interface GameViewCallbacks {
   /** Give the hero what a fight needs; the window shows a toast with Undo. */
   giveHeroKit: () => void
   mendEnemies: () => void
+  /** Let the hero start those whose words and actions nothing starts; the window shows a toast with Undo. */
+  mendSilent: () => void
   /** Let the hero walk over the bridges of an older game; the window shows a toast with Undo. */
   mendOldBridges: () => void
   /** Give a picture to all who have none; the window shows a toast with Undo. */
@@ -216,7 +219,7 @@ export interface GameViewCallbacks {
   textsIn: (locale: string) => TextsPageModel
   /** The language a run speaks, here and on the options page of the game; `undefined` = the project default. */
   testLocale: () => string | undefined
-  setTestLocale: (locale: string | undefined) => void
+  setTestLocale: (locale: string) => void
   /** Remove one flag; the controller refuses a used one and tells the user why. */
   removeFlag: (flagId: string) => void
   /** Give a flag another name; whatever uses it goes by its id. */
@@ -732,6 +735,8 @@ export class GameView extends ResponsiveEditorView {
         return { title: _('Fix'), press: () => this._callbacks?.mendOldBridges() }
       case 'half-enemy':
         return { title: _('Fix'), press: () => this._callbacks?.mendEnemies() }
+      case 'silent':
+        return { title: _('Fix'), press: () => this._callbacks?.mendSilent() }
       case 'system-off':
         return {
           title: _('Turn on “%s”').replace('%s', () => _(fact.label)),
@@ -760,20 +765,9 @@ export class GameView extends ResponsiveEditorView {
     return null
   }
 
-  /** Activate a `win.*` deep link, marshalling the target the action declares. */
+  /** To the page, and the row of it, that a row here is about. */
   private _activateLink(link: CheckupLink): void {
-    const target = link.target
-    if (target === null) {
-      this.activate_action(link.action, null)
-      return
-    }
-    if (typeof target === 'string') {
-      this.activate_action(link.action, GLib.Variant.new_string(target))
-      return
-    }
-    // A tuple target is `win.focus-placement`'s `(ss)` — an action takes
-    // one parameter, so two ids travel as one tuple variant.
-    this.activate_action(link.action, GLib.Variant.new_tuple(target.map((id) => GLib.Variant.new_string(id))))
+    this._callbacks?.goTo(link)
   }
 
   // ────────────────────────────────────────────────────────────
@@ -834,6 +828,11 @@ export class GameView extends ResponsiveEditorView {
   showItemAction(form: ItemForm, place: ActionPlace, then: () => void): void {
     this.openSection('items')
     this._showItemForm(form)
+    this._itemDialog?.revealAction(place, then)
+  }
+
+  /** The action at `place` of the item whose form is open. */
+  revealItemAction(place: ActionPlace, then: () => void): void {
     this._itemDialog?.revealAction(place, then)
   }
 
@@ -1196,7 +1195,7 @@ export class GameView extends ResponsiveEditorView {
     this._textsPage?.close()
     const page = new TextsPage(callbacks.textsIn(code), language, {
       play: () => {
-        callbacks.setTestLocale(language.isDefault ? undefined : code)
+        callbacks.setTestLocale(code)
         this.activate_action('win.play-from-start', null)
       },
       makeDefault: () => this._changeLanguages(makeDefaultLanguage(this._currentLanguages(), code)),
@@ -1241,10 +1240,10 @@ export class GameView extends ResponsiveEditorView {
     const languages = this._model?.languages ?? []
     const picked = languages[this._test_language_row.get_selected()]
     if (!picked) return
-    // The default is "no choice": it follows the game if its default changes.
-    const locale = picked.isDefault ? undefined : picked.code
-    if (locale === this._callbacks?.testLocale()) return
-    this._callbacks?.setTestLocale(locale)
+    const locale = this._callbacks?.testLocale()
+    if (locale === undefined ? picked.isDefault : locale === picked.code) return
+    // Also the default by its name: without a choice the language of the device comes first.
+    this._callbacks?.setTestLocale(picked.code)
   }
 
   private readonly _creditRows = new KeptRows<CreditEntry>(
@@ -1280,8 +1279,8 @@ export class GameView extends ResponsiveEditorView {
       { title: entry ? _('Edit credit') : _('Add someone'), draft, saveLabel: entry ? _('Save') : _('Add') },
       (saved) => {
         const current = this._model?.credits ?? []
-        if (entry) callbacks.setCredits(replaceCredit(current, creditFromDraft(saved, entry.id), entry))
-        else callbacks.setCredits(addCredit(current, creditFromDraft(saved, newCreditId(current))))
+        if (entry) callbacks.setCredits(replaceCredit(current, creditFromDraft(saved, entry), entry))
+        else callbacks.setCredits(addCredit(current, creditFromDraft(saved, { id: newCreditId(current) })))
       },
       entry ? () => callbacks.removeCredit(entry.id) : null,
     )

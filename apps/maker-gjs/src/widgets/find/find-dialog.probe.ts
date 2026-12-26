@@ -4,6 +4,7 @@ import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
 import type { GameProjectData, MapData } from '@pixelrpg/engine'
+import { noteInput } from '@pixelrpg/gjs'
 
 import { GameIndex, placesOnMaps } from '../../services/find-in-game.model.ts'
 import { FindInGame } from './find-dialog.ts'
@@ -47,8 +48,9 @@ const rowsOf = (list: Gtk.ListBox): Adw.ActionRow[] => {
 }
 
 /** "Find" over a window, with a game a friend can change. */
-export function openFind(typed = '') {
+export function openFind(typed = '', { finger = false } = {}) {
   Adw.init()
+  noteInput(finger)
   const { index, takeOff } = game()
   const parent = new Gtk.Box()
   const window = new Adw.Window({ content: parent, defaultWidth: 360, defaultHeight: 640 })
@@ -88,6 +90,14 @@ export function openFind(typed = '') {
       entry.emit('search-changed')
     },
     enter: () => entry.emit('activate'),
+    /** The field gets the focus without a mark, as a tap on it does; what is marked then. */
+    tapField() {
+      const text = entry.get_delegate() as Gtk.Text
+      text.grab_focus_without_selecting()
+      settle()
+      const [isMarked, from, to] = entry.get_selection_bounds()
+      return isMarked ? entry.get_text().slice(from, to) : ''
+    },
     tap: (title: string) =>
       rowsOf(list)
         .find((row) => row.title === title)

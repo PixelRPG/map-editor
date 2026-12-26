@@ -40,6 +40,24 @@ export default async () => {
       ])
     })
 
+    await it('makes a weapon with a name, a picture to come and a strength', async () => {
+      expect(probe.newWeapon()).toStrictEqual({
+        rows: ['Name', 'Picture', 'Stronger attacks'],
+        note: 'Comes with it',
+        given: { name: 'Sword', strength: 1, itemId: '' },
+      })
+      // One of the game is as strong as it is.
+      expect(probe.newWeapon('Axe').rows).toStrictEqual(['Name', 'Which item is it?', 'Picture'])
+    })
+
+    await it('offers a few pictures at once, for a name that no picture has', async () => {
+      expect(await probe.fewPictures('Zorp')).toStrictEqual({
+        words: ['Fish fishes', 'Coins coin money gold'],
+        picked: 'town 2',
+      })
+      expect((await probe.fewPictures('Net')).words).toStrictEqual([])
+    })
+
     await it('asks what is in a new chest, or leaves it for later', async () => {
       expect(probe.newChest('Bell')).toBe('bell')
       expect(probe.newChest(null)).toBe('')

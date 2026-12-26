@@ -20,10 +20,13 @@
  */
 
 import type { ArrivalInWall } from './arrivals-in-walls.ts'
+import type { ItemNobodyGives } from './items-nobody-gives.ts'
+import type { LinkRow } from './link-row.ts'
 import type { LostTaskRef } from './lost-task-refs.ts'
 import type { GoldKeeper } from './gold-in-vain.ts'
 import type { EarlyEnemy } from './seen-at-the-start.ts'
 import type { HalfEnemies } from './half-enemies.ts'
+import type { Lacking } from './mend-library.ts'
 import { type SelfTeleport, selfTeleportRows } from './self-teleports.ts'
 import type { NeverHappens } from './never-happens.ts'
 import type { UnfinishedThing } from './unfinished-things.ts'
@@ -88,6 +91,10 @@ export type CheckupFact =
   | { readonly kind: 'half-enemy'; readonly name: string; readonly others: number }
   /** One that is such an enemy on its map only. */
   | { readonly kind: 'half-enemy-here'; readonly name: string; readonly mapName: string; readonly others: number }
+  /** Things of the library with words or actions nothing ever starts. */
+  | { readonly kind: 'silent'; readonly name: string; readonly others: number }
+  /** One that is like that on its map only. */
+  | { readonly kind: 'silent-here'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A shop or an inn wants gold in a game that has none. `others` do, too. */
   | { readonly kind: 'gold-in-vain'; readonly name: string; readonly mapName: string; readonly others: number }
   /** An enemy comes for the hero as the game begins. `others` do, too. */
@@ -111,7 +118,14 @@ export type CheckupFact =
       readonly refId: string
     }
   /** A task nothing in the game ever ticks off. */
-  | { readonly kind: 'task-never-done'; readonly title: string }
+  | { readonly kind: 'task-never-done'; readonly title: string; readonly itemNobodyGives?: string }
+  /** A lock, a question or a state waits for an item nobody gives. `others` wait for one, too. */
+  | {
+      readonly kind: 'item-nobody-gives'
+      readonly itemName: string
+      readonly asker: UsageOwnerRow
+      readonly others: number
+    }
   /** Something in a thing is still to be chosen. `others` things have that, too. */
   | { readonly kind: 'unfinished'; readonly name: string; readonly others: number }
   /** A list or a state asks about somebody who is gone. `others` do that, too. */
@@ -141,6 +155,8 @@ export type CheckupFact =
 export interface CheckupLink {
   readonly action: string
   readonly target: string | readonly [string, string] | null
+  /** The row of that page to land on. */
+  readonly row?: LinkRow
 }
 
 /** One row of the Checkup group. */
@@ -208,6 +224,8 @@ export interface GameCheckupInput {
   readonly oldBridges?: boolean
   /** Enemies nobody can beat (`halfEnemies`). */
   readonly halfEnemies?: HalfEnemies
+  /** Who has something to say or do, and never gets to it (`silentThings`). */
+  readonly silentThings?: Lacking
   /** Who wants gold nobody can get (`goldInVain`). */
   readonly goldInVain?: readonly GoldKeeper[]
   /** Enemies that see the hero on the first tile of the game (`seenAtTheStart`). */
@@ -218,6 +236,8 @@ export interface GameCheckupInput {
   readonly lostTaskRefs?: Iterable<LostTaskRef>
   /** Tasks nothing ever ticks off (`tasksNeverDone`). */
   readonly tasksNeverDone?: Iterable<TaskNeverDone>
+  /** Items that are asked for and that nobody gives (`itemsNobodyGives`). */
+  readonly itemsNobodyGives?: readonly ItemNobodyGives[]
   /** Maps with a floor and cells that show none (`countGroundHoles`), most of them zero. */
   readonly groundHoles?: Iterable<{ readonly mapId: string; readonly count: number }>
   /** The game's languages, each with its count of missing texts. */
@@ -361,6 +381,18 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     problems.push({ id: 'hard-to-read', fact: { kind: 'hard-to-read' }, severity: 'problem', link: null })
   }
 
+  const { names: silent = [], placed: silentHere = [] } = input.silentThings ?? {}
+  if (silent.length > 0) {
+    const fact = { kind: 'silent', name: silent[0], others: silent.length - 1 } as const
+    problems.push({ id: 'silent', fact, severity: 'problem', link: null })
+  }
+  if (silentHere.length > 0) {
+    const [{ mapId, placementId, name }, ...others] = silentHere
+    const fact = { kind: 'silent-here', name, mapName: names.get(mapId) ?? mapId, others: others.length } as const
+    const link = { action: 'win.focus-placement', target: [mapId, placementId], row: { kind: 'start' } } as const
+    problems.push({ id: 'silent-here', fact, severity: 'problem', link })
+  }
+
   if (input.heroCannotFight) {
     // A hint: the game runs, and a hero who only runs away can be meant.
     hints.push({ id: 'hero-cannot-fight', fact: { kind: 'hero-cannot-fight' }, severity: 'hint', link: null })
@@ -426,10 +458,10 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     })
   }
 
-  for (const { taskId, title } of input.tasksNeverDone ?? []) {
+  for (const { taskId, title, itemNobodyGives } of input.tasksNeverDone ?? []) {
     problems.push({
       id: `task-never-done:${taskId}`,
-      fact: { kind: 'task-never-done', title },
+      fact: { kind: 'task-never-done', title, ...(itemNobodyGives && { itemNobodyGives }) },
       severity: 'problem',
       link: { action: 'win.edit-task', target: taskId },
     })
@@ -443,6 +475,17 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
   if (unfinished) {
     const fact = { kind: 'unfinished', name: unfinished.name, others: others.length } as const
     hints.push({ id: 'unfinished', fact, severity: 'hint', link: unfinished.link })
+  }
+
+  // A hint: what waits for it need not be on the way to the end.
+  for (const { itemName, askers } of (input.itemsNobodyGives ?? []).slice(0, CHECKUP_MAX_ROWS_PER_KIND)) {
+    const [asker, ...others] = askers
+    hints.push({
+      id: `item-nobody-gives:${itemName}`,
+      fact: { kind: 'item-nobody-gives', itemName, asker, others: others.length },
+      severity: 'hint',
+      link: asker.link,
+    })
   }
 
   const [asker, ...otherAskers] = input.askForNobody ?? []

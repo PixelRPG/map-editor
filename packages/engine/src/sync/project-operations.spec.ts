@@ -473,11 +473,11 @@ export default async () => {
       expect(data.credits).toStrictEqual(once)
     })
 
-    await it('stores only the known fields — extra peer keys are not kept', async () => {
+    await it('keeps what a newer version of the app says about it', async () => {
       const data = projectData([])
-      applyCreditsSet(data, [{ ...credit, evil: 'x', __proto_x: 1 }])
-      expect(data.credits).toStrictEqual([credit])
-      expect(Object.keys(data.credits?.[0] ?? {}).sort()).toStrictEqual(['id', 'license', 'name', 'role', 'url'])
+      const newer = { ...credit, pronouns: 'they' }
+      applyCreditsSet(data, [newer])
+      expect(data.credits).toStrictEqual([newer] as typeof data.credits)
     })
 
     await it('an empty list clears the credits', async () => {
@@ -980,6 +980,14 @@ export default async () => {
       const empty = dataWithMaps([], 'nothing')
       applyMapCreate(empty, mapRef('first'))
       expect(empty.startup.initialMapId).toBe('first')
+    })
+
+    await it('applyMapCreate puts a map back before the first of those that followed it and are still there', async () => {
+      const data = dataWithMaps(['forest', 'beach'])
+      applyMapCreate(data, mapRef('cave'), ['gone', 'beach', 'forest'])
+      expect(data.maps.map((m) => m.id)).toStrictEqual(['forest', 'cave', 'beach'])
+      applyMapCreate(data, mapRef('hill'), ['gone'])
+      expect(data.maps.map((m) => m.id)).toStrictEqual(['forest', 'cave', 'beach', 'hill'])
     })
 
     await it('applyMapRename renames the reference and the loaded map', async () => {

@@ -67,6 +67,7 @@ function soundList(refOptions: ComponentRefOptions, kind: SoundKind, title: stri
     choices: () => soundsOf(refOptions, kind),
     emptyText: _('There are no sounds yet.'),
     add: soundMakers(refOptions, kind),
+    addFirst: true,
     choiceSuffix: (id) => {
       const preview = previewButton()
       signalsOf(preview).connect(preview, 'clicked', () => refOptions.previewSound?.(id))

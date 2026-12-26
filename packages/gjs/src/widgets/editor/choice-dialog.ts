@@ -61,6 +61,7 @@ export function presentChoiceDialog(parent: Gtk.Widget, options: ChoiceDialogOpt
     const prefs = new Adw.PreferencesGroup()
     for (const note of options.notes) prefs.add(new Adw.ActionRow({ title: note, sensitive: false }))
     page.add(prefs)
+    groups.push({ widget: prefs, rows: [], stays: true })
   }
 
   const view = new Adw.ToolbarView({ content: page })

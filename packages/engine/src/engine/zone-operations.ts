@@ -50,7 +50,7 @@ export class ZoneOperations {
     if (!zone) return false
     const index = this.map?.zones?.indexOf(zone) ?? 0
     const removed = { index, cells: structuredClone(zone.cells) }
-    this.execute(new EditZoneCommand({ zoneId, before: info(zone), after: null, removed }))
+    this.execute(new EditZoneCommand({ zoneId, before: allButCells(zone), after: null, removed }))
     return true
   }
 
@@ -61,6 +61,11 @@ export class ZoneOperations {
   private get map(): MapData | null {
     return this.activeScene()?.mapResource?.mapData ?? null
   }
+}
+
+/** All that would be gone with a zone beside its cells, also what a newer app wrote. */
+function allButCells({ id: _id, cells: _cells, ...others }: ZoneData): ZoneInfo {
+  return structuredClone(others)
 }
 
 /** What a zone says about itself, without a key for what it does not say. */

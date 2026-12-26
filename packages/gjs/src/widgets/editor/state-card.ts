@@ -21,6 +21,9 @@ export interface StateCardSignals extends Adw.PreferencesGroup.SignalSignatures 
   'condition-changed': (conditionJson: string) => void
 }
 
+/** What the row of the state `id` goes by, for `revealNamed`. */
+export const stateRowName = (id: string): string => `state-row-${id}`
+
 /**
  * One state of a thing as a card: the state's name, a "When …" sentence
  * that reads its condition back (the same summary source as the condition
@@ -64,6 +67,7 @@ export class StateCard extends Adw.PreferencesGroup {
     this._refOptions = refOptions
     this.set_header_suffix(this._badge)
     this._row.add_css_class('state-card-row')
+    this._row.set_name(stateRowName(stateId))
     if (condition !== undefined) {
       this._row.set_activatable(true)
       this._row.add_suffix(new Gtk.Image({ iconName: 'go-next-symbolic', valign: Gtk.Align.CENTER }))

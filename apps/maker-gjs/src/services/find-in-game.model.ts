@@ -15,7 +15,7 @@ import type { CheckupLink } from './game-checkup.model.ts'
 import { placesOf } from './placed-things.ts'
 import { type UsageOwnerRow, usageOwnerLookup } from './usage-owner.model.ts'
 
-export type FoundKind = 'thing' | 'map' | 'task' | 'item' | 'words'
+export type FoundKind = 'thing' | 'map' | 'setting' | 'task' | 'item' | 'words'
 
 /** One row of "Find". String-free; the dialog owns the words. */
 export interface FoundEntry {
@@ -33,6 +33,8 @@ export interface FoundEntry {
   readonly definition?: EntityDefinition
   readonly itemId?: string
   readonly isHero?: boolean
+  /** What a setting is at. */
+  readonly now?: string
   /** Whose words these are. */
   readonly owner?: UsageOwnerRow
   /** Where a tap goes, but for a thing on a map: see {@link linkOf}. */
@@ -47,6 +49,18 @@ export interface FindInput {
   readonly project: GameProjectData
   readonly maps: readonly MapData[]
   readonly characterIds: readonly string[]
+  readonly settings?: readonly FoundSetting[]
+}
+
+/** Something that is chosen for a map and that nobody would look for where it is. */
+export interface FoundSetting {
+  readonly id: string
+  readonly title: string
+  /** What is chosen now. */
+  readonly now: string
+  /** Everything somebody may type for it, with spaces between. */
+  readonly words: string
+  readonly link: CheckupLink
 }
 
 export interface FoundList {
@@ -56,9 +70,10 @@ export interface FoundList {
 }
 
 /** A thing by name stands above the words that speak of it. */
-const KIND_ORDER: Readonly<Record<FoundKind, number>> = { thing: 0, map: 1, task: 2, item: 3, words: 4 }
+const KIND_ORDER: Readonly<Record<FoundKind, number>> = { thing: 0, map: 1, setting: 2, task: 3, item: 4, words: 5 }
 
-const wordsOf = (text: LocalizedText | undefined): string[] =>
+/** What `text` says in each language. */
+export const wordsOf = (text: LocalizedText | undefined): string[] =>
   text === undefined ? [] : typeof text === 'string' ? [text] : Object.values(text)
 
 /** Names every row already has: they are no words somebody says. */
@@ -73,7 +88,13 @@ export class GameIndex {
   private readonly _entries: readonly Entry[]
 
   constructor(input: FindInput) {
-    this._entries = [...mapEntries(input), ...thingEntries(input), ...pageEntries(input), ...wordEntries(input)]
+    this._entries = [
+      ...mapEntries(input),
+      ...thingEntries(input),
+      ...settingEntries(input),
+      ...pageEntries(input),
+      ...wordEntries(input),
+    ]
   }
 
   /** What `typed` finds, the best one first. */
@@ -214,6 +235,20 @@ function thingEntries({ project, maps, characterIds }: FindInput): Entry[] {
   return entries
 }
 
+function settingEntries({ settings = [] }: FindInput): Entry[] {
+  return settings.map(({ id, title, now, words, link }) => ({
+    kind: 'setting',
+    key: `setting ${id}`,
+    title,
+    now,
+    mapId: null,
+    mapName: null,
+    placementIds: [],
+    link,
+    texts: [title, ...words.split(' ')].map(searchedText),
+  }))
+}
+
 function pageEntries({ project }: FindInput): Entry[] {
   const locale = effectiveLanguages(project.languages).default
   const none = { mapId: null, mapName: null, placementIds: [] }
@@ -253,8 +288,6 @@ function wordEntries({ project, maps, characterIds }: FindInput): Entry[] {
     const { owner: holder, placement, path } = place
     const mapId = placement?.mapId ?? null
     const owner = ownerOf({ mapId, placementId: placement?.placementId ?? null, owner: holder })
-    const link: CheckupLink | null =
-      holder.kind === 'item' ? { action: 'win.edit-item', target: holder.id } : owner.link
     return [
       {
         kind: 'words',
@@ -265,7 +298,7 @@ function wordEntries({ project, maps, characterIds }: FindInput): Entry[] {
         placementIds: [],
         owner,
         definition: holder.kind === 'thing' ? byId.get(holder.id) : undefined,
-        link,
+        link: owner.link && { ...owner.link, row: { kind: 'text', path, words: wordsOf(place.text) } },
         texts: wordsOf(place.text).map(searchedText),
       },
     ]

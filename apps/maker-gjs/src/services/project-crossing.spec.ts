@@ -1249,7 +1249,7 @@ export default async () => {
       const [opened] = host.store.credits()
       guest.store.setCredits([{ ...maya, license: 'CC0' }])
       host.receive()
-      const saved = creditFromDraft({ ...draftOfCredit(opened), name: 'Maya M.' }, opened.id)
+      const saved = creditFromDraft({ ...draftOfCredit(opened), name: 'Maya M.' }, opened)
       host.store.setCredits(replaceCredit(host.store.credits(), saved, opened))
       expect(host.data.credits).toStrictEqual([{ ...maya, name: 'Maya M.', license: 'CC0' }])
     })

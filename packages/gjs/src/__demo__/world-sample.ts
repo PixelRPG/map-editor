@@ -31,6 +31,8 @@ export interface SampleScene {
   /** Atlas-space coordinates of the card's top-left. */
   x: number
   y: number
+  /** Somebody put the card there, so the others go out of its way. */
+  placed?: boolean
   /** Mini-map tile size in CSS pixels. */
   tilePx: number
   npcs?: { x: number; y: number; cast: number }[]

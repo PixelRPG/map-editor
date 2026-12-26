@@ -430,7 +430,7 @@ in what is left, so `detent-changed` makes `SceneEditorView` call
 `Engine.setViewportInset({ bottom })`. The arithmetic is the pure
 `packages/engine/src/services/viewport-inset.ts`
 (`insetCameraTarget` lifts a focus point by `bottom / (2 · zoom)`),
-applied in `focusOnPlacement`. At Peek nothing is covered and at Full
+applied wherever `EditorCamera` aims. At Peek nothing is covered and at Full
 nothing is visible to aim at, so both return 0. The inset is **host
 state and never an operation**: a peer's sheet sits at its own detent,
 so pushing this onto the op-log would drag their camera around.
@@ -471,7 +471,10 @@ the app (other games, Full view, Preferences, Quit) are one submenu each, or the
 
 **The open map's music is an entry of its "⋯"**: "Music: none yet" or its
 name, and `win.map-music` opens the list. The World view's sidebar has the
-same choice; both go through `ProjectStore.setMapMusic`.
+same choice; both go through `ProjectStore.setMapMusic`. **Its mood is the
+next entry**, `win.map-mood`: the same list opens from the menu of a map in the
+World view, from Game › Rules and from "Find" ("night", "dark"), over whatever
+page one is on. Choosing a mood turns moods on.
 
 `pin-sidebar: true` is **load-bearing**: without it, libadwaita
 auto-resets `show-sidebar` to `false` as part of the
@@ -1103,6 +1106,13 @@ Rules:
    then takes the canvas out of the document and its container and ends its
    gestures with `releaseGestures`: a gesture whose handler uses the widget
    it sits on is a ring GJS cannot collect.
+6. **Call GL outside the canvas's own `render` only with its context
+   current.** GTK has a context of its own and one per canvas, and WebGL in
+   gjsify calls whichever is current. The garbage collector switches it in
+   the middle of our code when it takes a texture of a closed editor. What
+   an engine made after that was in the wrong context, and a new map stayed
+   blank for good. So the engine is built through `inOwnContext`
+   (`own-context.ts`), and each frame makes the context current first.
 
 If the underlying engine pause-on-hide really IS desired (e.g. for
 battery), use `notify::mapped` to call a custom `pause()` / `resume()`
@@ -1215,9 +1225,9 @@ Deep links are the other half of § 3.4: `win.open-object` /
 `win.focus-placement(mapId, placementId)` opens a map *with* a
 selection. Entering by link and pressing back must land where
 navigating by hand would, which is why those actions push real pages
-instead of swapping content, and why `focus-placement` parks the id in
-`_pendingPlacementFocus` and lets `SceneNavigator`'s `onEngineReady`
-drain it — a selection written while the scene is still loading lands
+instead of swapping content, and why the window's `_focusPlacement` waits for
+`SceneNavigator.open` to say the map is up — a selection written while
+the scene is still loading lands
 on the scene the load then replaces and vanishes silently.
 
 ---

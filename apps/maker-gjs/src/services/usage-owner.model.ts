@@ -47,7 +47,7 @@ export function usageOwnerLookup(input: UsageOwnersInput): (usage: UsagePlace) =
         ownerKind: kind,
         ownerName: item ? resolveText(item.name, locale, locale) : id,
         mapName: null,
-        link: { action: 'win.game-section', target: 'items' },
+        link: items.has(id) ? { action: 'win.edit-item', target: id } : { action: 'win.game-section', target: 'items' },
       }
     }
     if (kind === 'routine') {

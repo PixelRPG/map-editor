@@ -3,6 +3,7 @@ import type { Command } from '../commands/index.ts'
 import { MapCursorComponent } from '../components/index.ts'
 import type { MapScene } from '../scenes/map.scene.ts'
 import { flashTiles } from '../services/edit-flash.ts'
+import { markFound } from '../services/found-mark.ts'
 import { type CameraView, revealEdit } from '../services/history-reveal.ts'
 import { boundsOf, mapPixelRect, nearestInBounds } from '../services/map-bounds.ts'
 import { keepMapInReach } from '../services/map-in-reach.ts'
@@ -44,29 +45,26 @@ export class EditorCamera {
   ) {}
 
   /**
-   * Smoothly pan the camera so a placement becomes the viewport centre.
-   * The 400ms default reads as a clear "the editor moved me" cue without
-   * dragging when stepping through a list of objects.
-   *
-   * `false` when there is no active map, the id matches nothing, or
-   * Excalibur's `move()` rejects (e.g. the camera is following an actor).
+   * Lead somebody to a thing of the open map: it is marked for a moment, and the
+   * camera goes there if it is out of sight, with nothing beside the map that
+   * need not be seen. `false` when there is no such thing.
    */
-  async focusOn(placementId: string, durationMs = 400): Promise<boolean> {
+  goTo(placementId: string, reducedMotion: boolean, durationMs = 400): boolean {
     const scene = this.activeScene()
-    if (!scene) return false
-    const centre = placementTileCentre(scene.mapResource?.mapData, placementId)
-    if (!centre) return false
-    const target = insetCameraTarget(centre, this.inset, scene.camera.zoom)
-    if (durationMs <= 0) {
-      scene.camera.pos = new Vector(target.x, target.y)
-      return true
+    const mapData = scene?.mapResource.mapData
+    const centre = scene && placementTileCentre(mapData, placementId)
+    if (!scene || !mapData || !centre) return false
+    const { camera } = scene
+    const size = { width: mapData.tileWidth, height: mapData.tileHeight }
+    if (uncoverTarget(centre, size, this.view(scene))) {
+      const to = this.aimAt(centre)
+      const pos = new Vector(to.x, to.y)
+      if (reducedMotion) camera.pos = pos
+      // Rejected while the camera follows an actor; then it stays there.
+      else camera.move(pos, durationMs).catch(() => {})
     }
-    try {
-      await scene.camera.move(new Vector(target.x, target.y), durationMs)
-      return true
-    } catch {
-      return false
-    }
+    markFound(scene, placementId, reducedMotion)
+    return true
   }
 
   /**

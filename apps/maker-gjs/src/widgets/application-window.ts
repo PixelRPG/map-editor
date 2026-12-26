@@ -25,6 +25,7 @@ import {
   type LayerData,
   type LayerPlane,
   isMapMood,
+  type MapMood,
   isPieceStamp,
   type MapResource,
   resolvePlayerCharacter,
@@ -45,13 +46,15 @@ import {
   type ActionMapQuestion,
   type ActionPlace,
   type CollaboratorEntry,
-  type DoorSide,
   Engine,
   GdkSpriteSetResource,
   type MapAnswer,
   mapCaption,
   MapPreview,
   mapSelectionFacts,
+  type MoodPickerOptions,
+  moodName,
+  presentMoodPicker,
   presentMusicPicker,
   projectFieldAt,
   isWritingOver,
@@ -67,6 +70,10 @@ import {
   wayOutOfDoor,
   terrainLabel,
   chooseSoundFile,
+  revealNamed,
+  revealWords,
+  START_BUTTON_NAME,
+  stateRowName,
 } from '@pixelrpg/gjs'
 import { gettext as _, ngettext } from 'gettext'
 import { installWindowAccels } from '../actions/accels.ts'
@@ -146,6 +153,8 @@ import { chooseMapMood, turnMoodsOn } from '../services/mood-edit.ts'
 import { PlayFromStart } from '../services/play-from-start.ts'
 import { RunReturn } from '../services/run-return.ts'
 import { FindController, type FindOrigin, placeOf } from '../services/find-controller.ts'
+import type { CheckupLink } from '../services/game-checkup.model.ts'
+import { holderOf, stepOf } from '../services/link-row.ts'
 import type { GameSection } from '../services/game-section.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
 import { captureWidgetPng } from '../services/screenshot.ts'
@@ -159,7 +168,9 @@ import { TestRun } from '../services/test-run.ts'
 import { type PieceEdit, TilesController } from '../services/tiles-controller.ts'
 import type { ViewName } from '../services/view-mode-map.ts'
 import type { UnseenKind } from '../services/thing-pictures.ts'
-import { type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
+import { isWorthTaking, othersCalled, type Renamed, type RenameHost, takeAlong } from '../services/same-name.ts'
+import { stillCalled } from './same-name-words.ts'
+import { UndoLife, type UndoOffer, UndoToasts } from '../services/undo-toasts.ts'
 import { BroughtSystems } from '../services/brought-systems.ts'
 import { MapMessages } from '../services/map-messages.ts'
 import { ViewRouter } from '../services/view-router.ts'
@@ -364,7 +375,7 @@ function startOf(words: string): string {
  */
 export class ApplicationWindow
   extends Adw.ApplicationWindow
-  implements EntityDeleteHost, AnimationChangeHost, NewThingHost, FightingHost
+  implements EntityDeleteHost, AnimationChangeHost, NewThingHost, FightingHost, RenameHost
 {
   declare _welcome_view: WelcomeView
   declare _atlas_view: AtlasView
@@ -396,6 +407,7 @@ export class ApplicationWindow
   /** The toasts with an Undo in them, and the one rule for all of these. */
   private readonly _undoToasts = new UndoToasts<Adw.Toast>({
     page: () => this._openPage(),
+    thing: () => JSON.stringify([this._openPage(), this._library_view.activeItemId]),
     later: (ms, then) => {
       GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
         then()
@@ -418,13 +430,6 @@ export class ApplicationWindow
    * resumed) after any scene-editor exit + re-entry.
    */
   private _actions: StatefulWindowActions | null = null
-  /**
-   * A placement `win.focus-placement` must select once the engine for a
-   * freshly opened map exists. Opening a map hydrates asynchronously, so
-   * a selection written at activation time would land on no engine and
-   * vanish; `SceneNavigator`'s `onEngineReady` drains this.
-   */
-  private _pendingPlacementFocus: string | null = null
   /**
    * The in-flight `maps-changed` reaction — loading an added map's file
    * and re-deriving the atlas world. `_createMap` chains its "and now
@@ -607,7 +612,6 @@ export class ApplicationWindow
       else this._showToast(_('Map not found'))
     },
     leaveUnopenedMap: (scene) => {
-      this._pendingPlacementFocus = null
       // Lets go of the engine too: the next map gets a new one.
       this._router.setView('world')
       this._atlas_view.focusScene(scene.id)
@@ -633,17 +637,10 @@ export class ApplicationWindow
     onEngineReady: () => {
       this._syncEngineUiState()
       const sceneId = this._scenes.currentSceneId
-      // Before a parked focus below, which pans on from there.
       if (sceneId && this._loadedProject) this._places.show(this._loadedProject, sceneId)
       this._collabPresenceCtl.engineUp()
       const map = sceneId ? this._loadedProject?.resource.maps.get(sceneId)?.mapData : undefined
       this._missingPictures.mapOpened((map?.spriteSets ?? []).map(({ id }) => id))
-      // A `win.focus-placement` that had to open the map first parked
-      // its placement here, because the engine it needs comes up only
-      // now (`SceneNavigator._hydrate`).
-      const placementId = this._pendingPlacementFocus
-      this._pendingPlacementFocus = null
-      if (placementId) this._scene_editor_view.focusPlacement(placementId)
     },
     populateInspector: async (project, sceneId) => {
       const layerId = this._places.remembered(sceneId)?.layerId
@@ -1373,6 +1370,7 @@ export class ApplicationWindow
     for (const event of ['map-mood-changed', 'game-systems-changed'] as const) {
       this._projectStore.on(event, () => {
         this._atlas_view.refreshMood()
+        this._refreshMoodName()
         this._scene_editor_view.syncZoneDialog()
       })
     }
@@ -1405,6 +1403,7 @@ export class ApplicationWindow
     for (const view of [this._scene_editor_view, objectsView]) {
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
+    this._scene_editor_view.onRenamed = (renamed) => this.reportRenamed(renamed)
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
       this._projectStore.on(event, () => this._scene_editor_view.refreshRounds())
@@ -1628,6 +1627,7 @@ export class ApplicationWindow
     if (!project || !sceneId) return
     this._scene_editor_view.setMaps(this._places.ordered(this._scenes.scenes), sceneId, project.resource)
     this._refreshMusicName()
+    this._refreshMoodName()
   }
 
   /** Which music the open map has, for the menu over it. */
@@ -1647,6 +1647,37 @@ export class ApplicationWindow
     presentMusicPicker(this, this._projectStore.refOptions(), current, (soundId) =>
       this._chooseMapMusic(mapId, soundId),
     )
+  }
+
+  private _refreshMoodName(): void {
+    const mapId = this._scenes.currentSceneId
+    if (mapId) this._scene_editor_view.setMoodName(moodName(this._projectStore.mapMood(mapId)))
+  }
+
+  /** `win.map-mood`: over any page, because its pictures show the map. */
+  private _presentMapMood(id: string): void {
+    const project = this._loadedProject
+    const { currentView } = this._router
+    const here = currentView === 'map' ? this._scenes.currentSceneId : null
+    const chosen = currentView === 'world' ? this._selectedScene()?.id : null
+    const mapId = id || here || chosen || this._places.ordered(this._scenes.scenes)[0]?.id
+    const data = mapId ? project?.resource.maps.get(mapId)?.mapData : undefined
+    if (!project || !mapId || !data || this._isTestRunOn()) return
+    const options: MoodPickerOptions = {
+      map: () => ({ resource: project.resource, mapId }),
+      ofZone: false,
+      placeName: () => data.name,
+      onPick: (mood) => {
+        if (this._loadedProject === project) this._chooseMapMood(mapId, mood)
+      },
+    }
+    presentMoodPicker(this, options, this._projectStore.mapMood(mapId))
+  }
+
+  private _chooseMapMood(mapId: string, mood: MapMood | null): void {
+    const made = chooseMapMood(this._projectStore, mapId, mood)
+    if (made?.turnedOn) this.reportSystemTurnedOn(_('Mood'), made.offer)
+    else if (made) this._showUndoToast(_('Mood changed'), made.offer)
   }
 
   /** `win.map-size`: the open map in the editor, the chosen one on World. */
@@ -1820,9 +1851,7 @@ export class ApplicationWindow
       this._chooseMapMusic(id, soundId)
     })
     this.signals.connect(this._atlas_view, 'map-mood-changed', (_v: AtlasView, id: string, mood: string) => {
-      const made = chooseMapMood(this._projectStore, id, isMapMood(mood) ? mood : null)
-      if (made?.turnedOn) this.reportSystemTurnedOn(_('Mood'), made.offer)
-      else if (made) this._showUndoToast(_('Mood changed'), made.offer)
+      this._chooseMapMood(id, isMapMood(mood) ? mood : null)
     })
     this.signals.connect(this._atlas_view, 'map-renamed', (_v: AtlasView, id: string, name: string) => {
       this._projectStore.renameMap(id, name)
@@ -2484,6 +2513,7 @@ export class ApplicationWindow
       startHere: () => this._startMapHere(),
       presentMapMusic: () => this._presentMapMusic(),
       presentMapSize: () => this._presentMapSize(),
+      presentMapMood: (id) => this._presentMapMood(id),
       mapSidebarOwner: this._atlas_view.sidebarSplit,
       toggleSidebar: () => {
         const view = this._router.currentView
@@ -2977,26 +3007,92 @@ export class ApplicationWindow
   }
 
   /**
-   * `win.focus-placement(mapId, placementId)` — land on one object in
-   * one map (REDESIGN.md § 3.4).
-   *
-   * Always parked and drained through `onEngineReady`, never applied
-   * straight away, even when `mapId` is the map already on screen. A
-   * selection is session state on the ACTIVE SCENE, so one written while
-   * that scene is still loading lands on the scene the load is about to
-   * replace and disappears with it — no error, no warning, a deep link
-   * that selects nothing. Being the current map says nothing about being
-   * settled, and this action's callers are exactly the ones that arrive
-   * early: a `pixelrpg://` link during startup, an agent calling
-   * `focus_placement` straight after opening the project.
-   *
-   * `SceneNavigator.open` re-hydrates and re-fires `onEngineReady` even
-   * for the map already open, so the parked id costs one inspector
-   * repopulate and is drained in both cases.
+   * THE way to what a link is about, wherever somebody taps it: "Find", the
+   * Checkup, "Used in", the texts of a language. The page opens, and the row the
+   * link means is open, in sight, and has the focus.
    */
-  private _focusPlacement(mapId: string, placementId: string): void {
-    this._pendingPlacementFocus = placementId
-    this._scenes.open(mapId)
+  goTo(link: CheckupLink): void {
+    const { action, target, row } = link
+    if (action === 'win.focus-placement' && Array.isArray(target)) {
+      const [mapId, placementId] = target
+      this._focusPlacement(mapId, placementId, () => this._revealRow(link))
+      return
+    }
+    // The pages of a task and an item lie on the Game page, and do not lead there by themselves.
+    if (placeOf(link)?.view === 'game') this._router.setView('game')
+    this.activateAction('win', action.replace('win.', ''), target)
+    if (row) this._revealRow(link)
+  }
+
+  private _revealRow(link: CheckupLink): void {
+    const { row } = link
+    const store = this._projectStore
+    if (!row || !store.data) return
+    const { currentView } = this._router
+    const isStillHere = () => this._router.currentView === currentView
+    const showWords = () => {
+      if (row.kind !== 'text') return
+      revealWords(() => this.get_visible_dialog() ?? this._pageOf(currentView), row.words, isStillHere)
+    }
+    const step = stepOf(holderOf(link, store.data, store.mapDatas()), row)
+    if (step) this._revealStep(link, step, showWords)
+    else {
+      if (currentView === 'map') this._scene_editor_view.showSheetPage('selected')
+      const page = () => this._pageOf(currentView)
+      if (row.kind === 'state') revealNamed(page, stateRowName(row.state), isStillHere)
+      else if (row.kind === 'start') revealNamed(page, START_BUTTON_NAME, isStillHere)
+      else showWords()
+    }
+  }
+
+  /** Show the step at `place` of what `link` has just opened. */
+  private _revealStep({ action, target }: CheckupLink, place: ActionPlace, then: () => void): void {
+    const { castView, objectsView } = this._library_view
+    switch (action) {
+      case 'win.focus-placement':
+        this._scene_editor_view.revealAction(place, then)
+        return
+      case 'win.open-character':
+        castView.revealAction(place, then)
+        return
+      case 'win.open-object':
+        objectsView.revealAction(place, then)
+        return
+      case 'win.edit-routine':
+        this._game_view.showRoutineAction(String(target), place, then)
+        return
+      case 'win.edit-item':
+        this._game_view.revealItemAction(place, then)
+    }
+  }
+
+  private _pageOf(view: ViewName | null): Gtk.Widget | null {
+    switch (view) {
+      case 'map':
+        return this._scene_editor_view
+      case 'library':
+        return this._library_view
+      case 'game':
+        return this._game_view
+      default:
+        return null
+    }
+  }
+
+  /**
+   * `win.focus-placement(mapId, placementId)` — land on one thing on one map:
+   * chosen, marked, its page open, and nothing in the hand that would paint with
+   * the next tap (REDESIGN.md § 3.4). Only once the map is up, also for the one
+   * on screen: a selection is state of the ACTIVE SCENE, and one written while
+   * that scene is still loading goes with it.
+   */
+  private _focusPlacement(mapId: string, placementId: string, then: () => void = () => {}): void {
+    this._scenes.open(mapId, () => {
+      if (this._scenes.currentSceneId !== mapId || this._router.currentView !== 'map') return
+      this._actions?.tool.change_state(GLib.Variant.new_string('select'))
+      this._scene_editor_view.arriveAt(placementId)
+      then()
+    })
   }
 
   /** The first screen's list: what was opened last, and the way to all the others. */
@@ -3395,7 +3491,7 @@ export class ApplicationWindow
         this._liftToasts()
         return toast
       },
-      true,
+      UndoLife.Kept,
     )
   }
 
@@ -3483,11 +3579,7 @@ export class ApplicationWindow
     },
     selection: () => this._selection(),
     mapOrder: () => this._places.ordered(this._scenes.scenes).map(({ id }) => id),
-    activate: (link) => {
-      // The pages of a task and an item lie on the Game page, and do not lead there by themselves.
-      if (placeOf(link)?.view === 'game') this._router.setView('game')
-      this.activateAction('win', link.action.replace('win.', ''), link.target)
-    },
+    activate: (link) => this.goTo(link),
     goBack: (origin) => this._goBackTo(origin),
     offerBack: ({ id }) => {
       if (!id || this._library_view.inspectorCollapsed) return null
@@ -3561,6 +3653,30 @@ export class ApplicationWindow
     })
     this._addToast(toast)
     return toast
+  }
+
+  /** {@link RenameHost} — for a player it is one thing, so its other names are offered the new one. */
+  reportRenamed(renamed: Renamed): void {
+    this._dropSameName()
+    const store = this._projectStore
+    const others = othersCalled(store, renamed)
+    if (others.length === 0) return
+    const toast = this._offer(stillCalled(others, renamed.before), _('Rename there too'), () => {
+      // A friend may have renamed one of them meanwhile.
+      const offer = takeAlong(store, renamed, othersCalled(store, renamed))
+      if (offer) this._showUndoToast(_('It has the new name everywhere'), offer)
+    })
+    this._sameName = { toast, renamed }
+    toast.connect('dismissed', () => {
+      if (this._sameName?.toast === toast) this._sameName = null
+    })
+  }
+
+  private _sameName: { readonly toast: Adw.Toast; readonly renamed: Renamed } | null = null
+
+  private _dropSameName(): void {
+    this._sameName?.toast.dismiss()
+    this._sameName = null
   }
 
   /** The name of the map and what to do there are said together, not one after the other. */
@@ -3722,14 +3838,20 @@ export class ApplicationWindow
    * destructive flows in the redesign ask nothing first and answer
    * afterwards, so this toast IS the confirmation.
    */
-  private _showUndoToast(message: string, offer: UndoOffer, overlay?: Adw.ToastOverlay): Adw.Toast {
-    return this._undoToasts.offer(offer, (press) => {
+  private _showUndoToast(
+    message: string,
+    offer: UndoOffer,
+    overlay?: Adw.ToastOverlay,
+    life = UndoLife.Toast,
+  ): Adw.Toast {
+    const show = (press: () => void) => {
       const toast = new Adw.Toast({ title: message, buttonLabel: _('Undo'), useMarkup: false })
       this._wrapOnPhone(toast, message, 14)
       toast.connect('button-clicked', press)
       this._addToast(toast, overlay)
       return toast
-    })
+    }
+    return this._undoToasts.offer(offer, show, life)
   }
 
   /**
@@ -3793,6 +3915,8 @@ export class ApplicationWindow
   private _somethingChanged(): void {
     this._undoToasts.refresh()
     this._brought.refresh()
+    // Whoever was renamed may be gone, or have the old name again.
+    if (this._sameName && !isWorthTaking(this._projectStore, this._sameName.renamed)) this._dropSameName()
   }
 
   /** What an action switched on goes again with it. */
@@ -3892,6 +4016,11 @@ export class ApplicationWindow
     this._showWrappingUndoToast(_('Now your hero can beat them.'), offer)
   }
 
+  /** {@link GameHost} — the Checkup gave what was silent something that starts it: the button, or its defeat for an enemy. */
+  reportStarted(offer: UndoOffer): void {
+    this._showWrappingUndoToast(_('Now it happens in the game.'), offer)
+  }
+
   /** {@link GameHost} — the Checkup opened the bridges of an older game. */
   reportBridgesOpen(offer: UndoOffer): void {
     this._showWrappingUndoToast(_('Now your hero can walk over them.'), offer)
@@ -3983,8 +4112,8 @@ export class ApplicationWindow
   }
 
   /** {@link CreditRemoveHost} — "Test in": the same choice as the player's on the options page of the game. */
-  setTestLocale(locale: string | undefined): void {
-    this._playerOptions.set({ gameLanguage: locale ?? '' })
+  setTestLocale(locale: string): void {
+    this._playerOptions.set({ gameLanguage: locale })
   }
 
   /** {@link CreditRemoveHost} — a credit was removed; Undo writes the previous list back. */
@@ -4140,10 +4269,10 @@ export class ApplicationWindow
   /** {@link AnimationChangeHost}: Undo restores the pictures of the animation. */
   reportAnimationChange(change: AnimationChange, animationId: string, offer: UndoOffer): void {
     const words = { added: _('Added “%s”'), changed: _('Changed “%s”'), cleared: _('Cleared “%s”') }
-    this._showDeleted(
-      words[change].replace('%s', () => animationTitle(animationId)),
-      offer,
-    )
+    const message = words[change].replace('%s', () => animationTitle(animationId))
+    if (change === 'cleared') this._showDeleted(message, offer)
+    // What was changed is on the page and can be changed back there: this Undo needs no longer than others.
+    else this._showUndoToast(message, offer, undefined, UndoLife.Page)
   }
 
   /** Bump the engine camera zoom and mirror the new value into the OSD. */

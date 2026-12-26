@@ -8,6 +8,7 @@ import {
   type PlayerOptionValues,
   type TouchHand,
 } from '@pixelrpg/engine'
+import { deviceLocales } from '@pixelrpg/gjs/ui-locale'
 
 const KEYS = {
   volumeMaster: 'volume-master',
@@ -85,6 +86,8 @@ export class PlayerOptionsService extends GObject.Object implements PlayerOption
     )
   }
 
+  /** As in a browser: a test run begins in the language the finished game would. */
+  readonly deviceLanguages: readonly string[] = deviceLocales()
   private settings: Gio.Settings | null = null
   private readonly listeners = new Set<() => void>()
   private fallback: { -readonly [K in keyof PlayerOptionValues]: PlayerOptionValues[K] } = { ...PLAYER_OPTION_DEFAULTS }

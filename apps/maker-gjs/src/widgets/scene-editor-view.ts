@@ -34,6 +34,7 @@ import {
   PlaceObjectCommand,
   type HistoryStep,
   type GameProjectResource,
+  nameText,
   textLanguages,
   walksRound,
   zoneAt,
@@ -86,6 +87,7 @@ import {
   zoneRows,
 } from '@pixelrpg/gjs'
 import { type BrushMemory, storedBrushMemory } from '../services/recent-brushes-store.ts'
+import type { Renamed } from '../services/same-name.ts'
 import {
   blockBrushKey,
   isPieceKey,
@@ -268,6 +270,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   routineCreator: ((name: string) => string | null) | null = null
   /** Set by the window: where a teleport in a thing's list goes. */
   askOnMap: AskOnMap | null = null
+  /** Set by the window: a thing on the open map got another name. */
+  onRenamed: ((renamed: Renamed) => void) | null = null
   /** Set by the window: asks which item opens a door of the library. */
   askForLock: AskForLock | null = null
   /** What a new layer's id has to carry, so that it is not a friend's (`ProjectStore.idMark`). */
@@ -637,6 +641,10 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** The name of the open map's music, empty for none. */
   setMusicName(name: string): void {
     this._editor.setMusicName(name)
+  }
+
+  setMoodName(name: string): void {
+    this._editor.setMoodName(name)
   }
 
   /** Show the current zoom in the transient bottom-centre readout. */
@@ -1230,6 +1238,8 @@ export class SceneEditorView extends ResponsiveEditorView {
     const edited = before && project ? withChosenItemPicture(before, sent, { project, packs }) : sent
     const names = before && { before, base, own: placement.overrides }
     const overrides = placementOverridesFrom(base, names ? namedOnMap(edited, names, textLanguages(project)) : edited)
+    const own = placement.inline ?? placement.overrides
+    const ownName = own?.name ? nameText(own, textLanguages(project)) : null
     if (!this._engine?.excalibur?.setPlacementOverrides(placementId, overrides)) return false
     // The page shows the name and the kind; a committed rename has to
     // reach them, and the engine has already mutated the live map data.
@@ -1244,6 +1254,10 @@ export class SceneEditorView extends ResponsiveEditorView {
       this._rounds.thingsChanged()
     } else {
       this._syncSelectedObjectProps(placementId)
+    }
+    const mapId = this._mapData?.id
+    if (before && mapId && edited.name !== before.name) {
+      this.onRenamed?.({ holder: { kind: 'placement', mapId, id: placementId }, own: ownName, before: before.name })
     }
     return true
   }
@@ -1579,7 +1593,7 @@ export class SceneEditorView extends ResponsiveEditorView {
       hasChest: chests.size > 0,
     })
     if (!help) return
-    if (help.lookAt) void this._engine?.focusOnPlacement(help.lookAt)
+    if (help.lookAt) this._engine?.goToPlacement(help.lookAt)
     this._marks(store).point(help.mark)
   }
 
@@ -1603,16 +1617,19 @@ export class SceneEditorView extends ResponsiveEditorView {
   }
 
   /**
-   * Select one placement and move the camera onto it — what
-   * `win.focus-placement` lands on after opening the map (§ 3.4). Same
-   * steps as a canvas tap with the select tool.
+   * Lead somebody to a thing of the open map: it is chosen like after a tap on
+   * it, its page is the one shown, and it is marked. On a phone the page stays
+   * down, or it would lie over the thing (REDESIGN § 5.4).
    */
-  focusPlacement(placementId: string): void {
+  arriveAt(placementId: string): void {
+    // Before the page changes: the focus would go from a tile to the name of the thing.
+    this._engine?.grab_focus()
     this._engine?.setSelectedPlacements([placementId])
     this._syncSelectedObjectProps(placementId)
-    // Fire-and-forget: the engine resolves when the pan ends, or rejects
-    // when a later pick wins.
-    void this._engine?.focusOnPlacement(placementId)
+    // It may be scrolled down from the thing before.
+    this._pages.selected.showTop()
+    this.revealForSelection()
+    this._engine?.goToPlacement(placementId)
   }
 
   /**
@@ -1837,6 +1854,10 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** The project has other things to choose from: the lists of the Selected page follow. */
   refreshRefOptions(): void {
     this._pushRefOptions()
+    const placementId = this._selectedPlacementId()
+    const defId = this._mapData?.objectPlacements?.find(({ id }) => id === placementId)?.defId
+    const kind = this._refProject?.resource.data?.entityLibrary?.find(({ id }) => id === defId)
+    if (kind) this._pages.selected.kind = kind.name
   }
 
   /** A thing was placed, renamed or removed, here or by a peer. */

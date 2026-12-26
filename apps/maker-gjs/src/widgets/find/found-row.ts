@@ -19,6 +19,7 @@ export interface FoundPictures {
 
 const ICONS = {
   map: 'map-symbolic',
+  setting: 'weather-clear-night-symbolic',
   task: 'checkbox-checked-symbolic',
   item: 'package-x-generic-symbolic',
   words: 'chat-symbolic',
@@ -37,6 +38,8 @@ function subtitleOf(entry: FoundEntry): string {
   switch (entry.kind) {
     case 'map':
       return _('Map')
+    case 'setting':
+      return entry.now ?? ''
     case 'task':
       return _('Task')
     case 'item':
@@ -71,7 +74,7 @@ export class FoundRow implements KeptRow<FoundEntry> {
 
   show(entry: FoundEntry): void {
     this._entry = entry
-    this.widget.set_title(entry.kind === 'words' ? `“${entry.title}”` : entry.title)
+    this.widget.set_title(entry.kind === 'words' ? _('“%s”').replace('%s', () => entry.title) : entry.title)
     this.widget.set_subtitle(subtitleOf(entry))
     this._showPicture(entry)
   }

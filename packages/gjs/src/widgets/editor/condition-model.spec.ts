@@ -10,11 +10,13 @@ import {
   conditionSummary,
   defaultLeaf,
   firstQuestion,
+  freshLeaf,
   kindsFor,
   kindsForTask,
   leafForFlag,
   leafKindForFlag,
   leavesOf,
+  questionOf,
   removeLeaf,
   replaceLeaf,
   itemQty,
@@ -76,7 +78,7 @@ export default async () => {
       expect(changeConditionKind({ type: 'any', of: [leaf] }, 'counter', { flags: FLAGS })).toStrictEqual(leaf)
       expect(changeConditionKind(undefined, 'flag-is', { flags: FLAGS })).toStrictEqual({
         type: 'flag-is',
-        flag: 'coins',
+        flag: '',
         equals: true,
       })
       expect(changeConditionKind(leaf, 'has-item', { flags: FLAGS })).toStrictEqual({ type: 'has-item', itemId: '' })
@@ -96,12 +98,12 @@ export default async () => {
       ])
     })
 
-    await it('begins with what the game has: something to carry, then a task, then the rest', async () => {
+    await it('begins with a kind the game has something for, and never chooses for you', async () => {
       const [items, tasks] = [[{ value: 'fish' }], [{ value: 'visit' }]]
-      expect(firstQuestion({ flags: FLAGS, items, tasks })).toStrictEqual({ type: 'has-item', itemId: 'fish' })
-      expect(firstQuestion({ flags: FLAGS, items: [], tasks })).toStrictEqual({ type: 'task-done', taskId: 'visit' })
+      expect(firstQuestion({ flags: FLAGS, items, tasks })).toStrictEqual({ type: 'has-item', itemId: '' })
+      expect(firstQuestion({ flags: FLAGS, items: [], tasks })).toStrictEqual({ type: 'task-done', taskId: '' })
       expect(firstQuestion({ flags: FLAGS.filter(({ kind }) => kind === 'number') })).toStrictEqual(
-        defaultLeaf('counter', 'coins'),
+        defaultLeaf('counter'),
       )
       expect(firstQuestion({})).toStrictEqual(defaultLeaf('flag-is'))
       expect(kindsFor({ tasks }, CONDITION_KINDS)).toStrictEqual([
@@ -115,6 +117,25 @@ export default async () => {
         'any',
         'not',
       ])
+    })
+
+    await it('lets somebody ask only about the talk with themselves', async () => {
+      const ann = { mapId: 'm', mapName: 'Town', placementId: 'p', label: 'Ann', entityId: 'ann', talks: true }
+      const game = {
+        items: [{ value: 'fish' }],
+        placements: [ann, { ...ann, entityId: 'sign', talks: false }],
+      } as never
+      expect(questionOf('ann', game)).toStrictEqual({ type: 'talked-to', entityId: 'ann' })
+      expect(questionOf('sign', game)).toStrictEqual({ type: 'has-item', itemId: '' })
+    })
+
+    await it('takes the own flag of a task, and no other', async () => {
+      const game = { flags: FLAGS, ownFlag: 'key' }
+      expect(freshLeaf('flag-is', game)).toStrictEqual({ type: 'flag-is', flag: 'key', equals: true })
+      expect(freshLeaf('counter', game)).toStrictEqual(defaultLeaf('counter'))
+      expect(changeConditionKind({ type: 'has-item', itemId: 'fish' }, 'flag-is', game)).toStrictEqual(
+        defaultLeaf('flag-is', 'key'),
+      )
     })
 
     await it('asks about a task by what it says', async () => {

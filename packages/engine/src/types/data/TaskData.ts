@@ -1,6 +1,7 @@
 import { type Condition, isDraftCondition } from './Condition.ts'
 import { isLocalizedText, type LocalizedText } from './LocalizedText.ts'
 import { isStableId, markedId, stableIdFromName } from './stable-id.ts'
+import { validRecords } from './valid-records.ts'
 
 /**
  * One thing there is to do in the game. Whether it is open or done is never
@@ -63,19 +64,7 @@ function isTaskData(value: unknown): value is TaskData {
   return taskError(value) === null
 }
 
-/**
- * The entries of `list` that are valid, first occurrence of each id wins,
- * only the known fields copied: the same guard flags get, so a peer cannot
- * make the project unsaveable.
- */
+/** The valid entries of `list`, see {@link validRecords}. */
 export function sanitizeTasks(list: readonly unknown[]): TaskData[] {
-  const seen = new Set<string>()
-  const out: TaskData[] = []
-  for (const task of list) {
-    if (!isTaskData(task) || seen.has(task.id)) continue
-    seen.add(task.id)
-    const { id, title, note, showWhen, doneWhen } = task
-    out.push({ id, title, ...(note !== undefined && { note }), ...(showWhen !== undefined && { showWhen }), doneWhen })
-  }
-  return out
+  return validRecords(list, isTaskData)
 }

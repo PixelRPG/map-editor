@@ -5,6 +5,7 @@ import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import { gettext as _ } from 'gettext'
 import { signalsOf } from '../../utils/discard.ts'
+import { quietTip } from '../../utils/quiet-tip.ts'
 import { TARGET_PX } from './choice-picker-row.ts'
 
 /**
@@ -23,7 +24,18 @@ export interface RowMenuOptions {
   remove(): void
   /** Offers "Duplicate" where set. */
   duplicate?(): void
+  /** Where else the row can go: into another list beside it, or out of its own. */
+  readonly places?: readonly RowPlaces[]
 }
+
+/** Other lists a row can be put into, under one heading. */
+export interface RowPlaces {
+  readonly title?: string
+  readonly choices: readonly { readonly label: string; readonly enabled?: boolean; choose(): void }[]
+}
+
+/** An underscore in somebody's own words is no key of the menu. */
+const escapeMnemonic = (label: string): string => label.replaceAll('_', '__')
 
 export function rowMenu(options: RowMenuOptions): Gtk.MenuButton {
   const { index, length } = options
@@ -51,12 +63,21 @@ export function rowMenu(options: RowMenuOptions): Gtk.MenuButton {
   move.append(_('Move up'), 'row.move-up')
   move.append(_('Move down'), 'row.move-down')
   menu.append_section(null, move)
+  options.places?.forEach(({ title, choices }, i) => {
+    const section = Gio.Menu.new()
+    choices.forEach(({ label, enabled = true, choose }, j) => {
+      add(`place-${i}-${j}`, enabled, choose)
+      section.append(escapeMnemonic(label), `row.place-${i}-${j}`)
+    })
+    menu.append_section(title ?? null, section)
+  })
   const change = Gio.Menu.new()
   if (options.duplicate) change.append(_('Copy'), 'row.duplicate')
   change.append(options.removeLabel, 'row.remove')
   menu.append_section(null, change)
 
   button.set_menu_model(menu)
+  quietTip(button)
   button.insert_action_group('row', group)
   return button
 }

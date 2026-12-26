@@ -25,14 +25,14 @@ export const OBJECTS_CATEGORY = 'object'
 
 /**
  * Group order and headings for the categories the editor writes itself.
- * Plain things first: it is what the Things page is for, and the character
- * roles have a chip of their own. Any other key (a game system's, a
+ * People first: they are looked for most, and there are always more plain
+ * things than anybody wants to scroll past. Any other key (a game system's, a
  * migrated project's) comes after, alphabetically, capitalised.
  */
 const KNOWN_GROUPS: ReadonlyArray<readonly [key: string, label: string]> = [
-  [OBJECTS_CATEGORY, N_('Things')],
-  ['hero', N_('Heroes')],
   ['npc', N_('People')],
+  ['hero', N_('Heroes')],
+  [OBJECTS_CATEGORY, N_('Things')],
 ]
 
 /** The category an entity groups under. */

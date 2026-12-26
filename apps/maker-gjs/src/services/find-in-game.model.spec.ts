@@ -51,12 +51,32 @@ export default async () => {
       expect(titles(found)).toStrictEqual(['Tom @ Harbour', 'Tom @ Island', 'Old tombstone @ Harbour', 'Ask Tom.'])
     })
 
+    await it('finds where the light of a map is chosen, before the words that speak of it', async () => {
+      const link = { action: 'win.map-mood', target: 'island' }
+      const mood = { id: 'mood', title: 'Mood of “Island”', now: 'Full light', words: 'dark bridge night', link }
+      const index = new GameIndex({ ...game(), settings: [mood] })
+      for (const typed of ['night', 'dar', 'Mood']) {
+        const [found] = index.search(typed, 20).entries
+        expect([found?.title, found?.now, found?.link]).toStrictEqual(['Mood of “Island”', 'Full light', link])
+      }
+      expect(index.search('bridge', 20).entries.map(({ kind }) => kind)[0]).toBe('setting')
+      expect(index.browse(['island'], 20).entries.some(({ kind }) => kind === 'setting')).toBe(false)
+    })
+
     await it('finds who says something, in any language of the game', async () => {
       const index = new GameIndex(game())
       for (const typed of ['bridge broken', 'bruecke', 'Brücke']) {
         const found = index.search(typed, 20).entries.find(({ kind }) => kind === 'words')
         expect([found?.title, found?.owner?.ownerName]).toStrictEqual(['The bridge is broken.', 'Tom'])
-        expect(found?.link).toStrictEqual({ action: 'win.open-character', target: 'tom' })
+        expect(found?.link).toStrictEqual({
+          action: 'win.open-character',
+          target: 'tom',
+          row: {
+            kind: 'text',
+            path: ['components', 0, 'actions', 0, 'text'],
+            words: ['The bridge is broken.', 'Die Brücke ist kaputt.'],
+          },
+        })
       }
     })
 

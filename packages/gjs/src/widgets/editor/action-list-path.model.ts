@@ -192,6 +192,8 @@ export interface ActionListMember {
   refresh(isWhole: boolean): void
   /** A field was edited in another member: what a row says of the list behind it may be old. */
   fieldChanged?(): void
+  /** The action `id` came into another list: whoever shows that list brings it into sight. */
+  arrived?(id: string): void
 }
 
 /**
@@ -209,6 +211,8 @@ export class ActionListSession {
   thingSpeaker: LocalizedText | undefined
   /** A person says the words that name nobody; `null` for a thing, a routine and an item. */
   person: Named | null = null
+  /** What the component holds beside its list: fields of a newer app. */
+  others: Readonly<Record<string, unknown>> = {}
   private readonly _root: ActionData[] = []
   private readonly _members = new Set<ActionListMember>()
 
@@ -228,7 +232,7 @@ export class ActionListSession {
 
   /** The whole component as the host stores it. */
   value(): ComponentData {
-    return { type: 'actions', actions: this._root } as ComponentData
+    return { ...this.others, type: 'actions', actions: this._root } as ComponentData
   }
 
   /** The list at `path` and its place, or `undefined` when the path no longer leads anywhere. */
@@ -271,6 +275,11 @@ export class ActionListSession {
   /** Every member draws again — the project's options changed under all of them. */
   refreshAll(): void {
     for (const member of [...this._members]) member.refresh(true)
+  }
+
+  /** Bring the action `id` into sight, wherever its list is shown. */
+  announceArrival(id: string): void {
+    for (const member of [...this._members]) member.arrived?.(id)
   }
 
   join(member: ActionListMember): void {

@@ -154,6 +154,27 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
         subtitle: `${_('On the map “%s”.').replace('%s', () => fact.mapName)} ${how}`,
       }
     }
+    case 'silent':
+      return {
+        title:
+          fact.others === 0
+            ? _('“%s” says and does nothing in the game').replace('%s', () => fact.name)
+            : ngettext(
+                '“%s” and %d more say and do nothing in the game',
+                '“%s” and %d more say and do nothing in the game',
+                fact.others,
+              )
+                .replace('%d', String(fact.others))
+                .replace('%s', () => fact.name),
+        subtitle: _('There are words or actions, but nothing starts them.'),
+      }
+    case 'silent-here': {
+      const how = _('Press “Fix” on its page.')
+      return {
+        title: _('“%s” says and does nothing in the game').replace('%s', () => fact.name),
+        subtitle: `${_('On the map “%s”.').replace('%s', () => fact.mapName)} ${how}`,
+      }
+    }
     case 'seen-at-start': {
       const { name, mapName, others } = fact
       return {
@@ -236,8 +257,24 @@ export function checkupRowText(fact: CheckupFact): CheckupRowText {
       return {
         // Translators: a task is something there is to do in the game; %s is its title.
         title: _('Nobody can finish the task “%s”').replace('%s', () => fact.title),
-        subtitle: _('Nothing in the game ticks it off yet. Choose when it is done.'),
+        subtitle:
+          fact.itemNobodyGives === undefined
+            ? _('Nothing in the game ticks it off yet. Choose when it is done.')
+            : // Translators: %s is an item of the game, like a letter or a key.
+              _('It needs “%s”, and nobody in the game gives that.').replace('%s', () => fact.itemNobodyGives ?? ''),
       }
+    case 'item-nobody-gives': {
+      // Translators: the first %s is a person or a thing of the game, the second one an item, like a letter or a key.
+      const what = _('%s asks for “%s”. Let somebody give it, or put it on a map.')
+        .replace('%s', () => usageTitle(fact.asker))
+        .replace('%s', () => fact.itemName)
+      const more = ngettext('%d more place is like that.', '%d more places are like that.', fact.others)
+      return {
+        // Translators: %s is an item of the game, like a letter or a key.
+        title: _('Nobody gives “%s”').replace('%s', () => fact.itemName),
+        subtitle: fact.others > 0 ? `${what} ${more.replace('%d', String(fact.others))}` : what,
+      }
+    }
     case 'ground-holes': {
       const what = _('It is black there in the game. If you do not want that, paint over it.')
       const more = ngettext('%d more map is like that.', '%d more maps are like that.', fact.others)

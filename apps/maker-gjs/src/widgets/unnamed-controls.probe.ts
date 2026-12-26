@@ -76,6 +76,18 @@ export function unnamedControls(root: Gtk.Widget): string[] {
   return [...own, ...[...childrenOf(root)].flatMap(unnamedControls)]
 }
 
+/** The menu buttons on screen whose tip stays while their menu is open: it lies on the first entry ({@link quietTip}). */
+export function loudMenuButtons(root: Gtk.Widget): string[] {
+  if (!root.get_mapped()) return []
+  if (root instanceof Gtk.MenuButton && root.get_tooltip_text() && root.get_sensitive()) {
+    root.set_active(true)
+    const isLoud = root.active && root.get_has_tooltip()
+    root.set_active(false)
+    return isLoud ? [`${root.get_tooltip_text()}: its tip covers its own menu`] : []
+  }
+  return [...childrenOf(root)].flatMap(loudMenuButtons)
+}
+
 /** Whether GTK keeps the names here at all; without that everything would look nameless. */
 export function canReadNames(): boolean {
   const named = new Gtk.Button()

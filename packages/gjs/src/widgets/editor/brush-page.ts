@@ -312,6 +312,8 @@ export class BrushPage extends Adw.Bin {
 
   vfunc_map(): void {
     super.vfunc_map()
+    // After a test run, for one: everything stands at its top then.
+    this.showFirstFound()
     this._syncSheetHint()
     this._stopHints = onInputChanged(() => this._syncSheetHint())
     this._sheet.setWords((cell) => wordOf(this._openTileset, cell))
@@ -438,7 +440,7 @@ export class BrushPage extends Adw.Bin {
     const open = this._openTileset
     this._sheet.setPieces(open?.pictures?.pieces ?? [])
     this._found = word && open ? cellsIn(open, word) : new Set()
-    const terrains = word ? groundsCalled(this._terrains, word, pictureWords) : this._terrains
+    const terrains = word ? groundsCalled(this._terrains, word, pictureWords, open?.pictures) : this._terrains
     this._sheet.setFound(word ? this._found : null)
     this._finder.steps.set(word ? this._sheet.picturesIn(this._found) : null)
     this._setTerrainChips(terrains)
@@ -497,7 +499,7 @@ export class BrushPage extends Adw.Bin {
     }, TARGET_PX)
   }
 
-  /** The sheet is on show again: with a word in the field it begins at the first hit once more. */
+  /** The tiles are on show again: with a word in the field they begin at the first hit once more. */
   showFirstFound(): void {
     this._scrolledFor = ''
     const word = this._finder.word

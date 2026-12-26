@@ -155,6 +155,13 @@ export const SHORTCUT_SECTIONS: ReadonlyArray<ShortcutSection> = [
     ],
   },
   {
+    title: N_('Texts of a language'),
+    items: [
+      { keys: 'Return', title: N_('To the next text') },
+      { keys: '<Primary>Return', title: N_('These words stay as they are, on to the next text') },
+    ],
+  },
+  {
     title: N_('History'),
     items: [
       { action: 'win.undo', title: N_('Undo') },

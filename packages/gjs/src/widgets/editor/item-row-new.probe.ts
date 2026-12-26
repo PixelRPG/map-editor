@@ -10,6 +10,9 @@ import type { ComponentRefOptions } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
 import { itemPickerRow } from './item-picker-row.ts'
 
+/** After everything that is done ahead of a frame, and before GTK draws one. */
+const BEFORE_A_FRAME = Gdk.PRIORITY_REDRAW - 1
+
 function find<T extends Gtk.Widget>(widget: Gtk.Widget, match: (w: Gtk.Widget) => boolean): T | null {
   if (match(widget)) return widget as T
   for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
@@ -17,6 +20,13 @@ function find<T extends Gtk.Widget>(widget: Gtk.Widget, match: (w: Gtk.Widget) =
     if (hit) return hit
   }
   return null
+}
+
+function rowsIn(widget: Gtk.Widget): Adw.ActionRow[] {
+  if (widget instanceof Adw.ActionRow) return [widget]
+  const found: Adw.ActionRow[] = []
+  for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) found.push(...rowsIn(child))
+  return found
 }
 
 const settle = () =>
@@ -51,10 +61,15 @@ export function openItemThing() {
   })
   const window = new Adw.Window({ content: editor })
   window.present()
-  const row = () => find<Adw.ComboRow>(editor, (w) => w instanceof Adw.ComboRow && w.title === 'Item') as Adw.ComboRow
-  const words = () => {
-    const model = row().model as Gtk.StringList
-    return Array.from({ length: model.get_n_items() }, (_unused, i) => model.get_string(i) ?? '')
+  const row = () =>
+    find<Adw.ActionRow>(editor, (w) => w instanceof Adw.ActionRow && w.title === 'Item') as Adw.ActionRow
+  /** Open the list and tap "New…"; the dialog that asks is not drawn yet. */
+  const tapNew = async () => {
+    row().activate()
+    await settle()
+    const list = window.get_visible_dialog() as Adw.Dialog
+    find<Adw.ActionRow>(list, (w) => w instanceof Adw.ActionRow && w.title === 'New…')?.activate()
+    return window.get_visible_dialog() as Adw.AlertDialog
   }
   return {
     stored,
@@ -63,31 +78,33 @@ export function openItemThing() {
       const focus = window.get_focus()
       return focus !== null && (focus === row() || focus.is_ancestor(row()))
     },
-    shown: () => words()[row().selected],
-    /** Choose "New…" in the open list, as a person does, and see whether typing goes into the field. */
+    shown: () => row().subtitle,
+    /**
+     * Choose "New…" in the open list, as a person does, and see whether typing goes into
+     * the field before the next frame is drawn: on a slow computer that one takes long.
+     */
     async asksForName() {
-      row().activate()
-      await settle()
-      // What the row does itself for a tap in its list.
-      const list = find<Gtk.Popover>(row(), (w) => w instanceof Gtk.Popover && w.get_mapped())
-      list?.popdown()
-      row().set_selected(words().indexOf('New…'))
-      await settle()
-      await settle()
-      const dialog = window.get_visible_dialog() as Adw.AlertDialog
-      const isTyping = window.get_focus()?.is_ancestor(dialog.extraChild as Gtk.Widget) ?? false
+      const dialog = await tapNew()
+      const field = dialog.extraChild as Gtk.Widget
+      let isTyping: boolean | null = null
+      field.connect('map', () =>
+        GLib.idle_add(BEFORE_A_FRAME, () => {
+          isTyping = window.get_focus()?.is_ancestor(field) ?? false
+          return GLib.SOURCE_REMOVE
+        }),
+      )
+      for (let i = 0; i < 100 && isTyping === null; i++) await settle()
       dialog.force_close()
-      return { wasOpen: list !== null, isTyping }
+      return isTyping
     },
     async makeNew(name: string) {
-      row().set_selected(words().indexOf('New…'))
+      const dialog = await tapNew()
       await settle()
-      const dialog = window.get_visible_dialog() as Adw.AlertDialog
+      await settle()
       ;(dialog.extraChild as Gtk.Entry).set_text(name)
       dialog.emit('response', 'create')
       dialog.force_close()
-      await settle()
-      await settle()
+      for (let i = 0; i < 8; i += 1) await settle()
     },
     close: () => window.destroy(),
   }
@@ -97,7 +114,7 @@ export function openItemThing() {
 export async function itemPictures() {
   Adw.init()
   const drawn = new Map<unknown, string>()
-  const pictureSheet = async (set: string) => ({
+  const pictureSheet = (async (set: string) => ({
     getSprite: (id: number) => ({
       createPaintable: () => {
         const paintable = Gdk.Paintable.new_empty(16, 16)
@@ -105,31 +122,53 @@ export async function itemPictures() {
         return paintable
       },
     }),
-  })
+  })) as unknown as ComponentRefOptions['pictureSheet']
   const items = [
     { value: 'apple', label: 'Apple', picture: { spriteSetId: 'fruits', spriteId: 2 } },
     { value: 'rope', label: 'Rope' },
   ]
-  const row = itemPickerRow({ items, pictureSheet } as unknown as ComponentRefOptions, 'apple', 'Item', () => {})
-  const list = new Gtk.ListView({ model: new Gtk.NoSelection({ model: row.model }), factory: row.listFactory })
-  const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL })
-  box.append(row)
-  box.append(list)
-  const window = new Adw.Window({ content: box })
+  const row = itemPickerRow({ items, pictureSheet, createItem: () => null }, 'apple', 'Item', () => {})
+  const window = new Adw.Window({ content: new Adw.Bin({ child: row }) })
   window.present()
   await settle()
   const pictureIn = (widget: Gtk.Widget) =>
     drawn.get(find<Gtk.Image>(widget, (w) => w instanceof Gtk.Image)?.get_paintable()) ?? ''
-  const lines: string[] = []
-  for (let line = list.get_first_child(); line; line = line.get_next_sibling()) {
-    const label = find<Gtk.Label>(line, (w) => w instanceof Gtk.Label)?.label
-    const isChosen = line.get_first_child()?.get_last_child()?.opacity === 1
-    lines.push(`${label}: ${pictureIn(line)}${isChosen ? ' ✓' : ''}`)
-  }
   const first = pictureIn(row)
-  row.set_selected(2)
+  row.activate()
+  await settle()
+  const list = window.get_visible_dialog() as Adw.Dialog
+  const lines = rowsIn(list).map((line) => {
+    const tick = find<Gtk.Image>(line, (w) => w instanceof Gtk.Image && w.iconName === 'object-select-symbolic')
+    return `${line.title}: ${pictureIn(line)}${tick?.visible ? ' ✓' : ''}`
+  })
+  rowsIn(list)[2]?.activate()
   await settle()
   const next = pictureIn(row)
   window.destroy()
   return { first, next, list: lines }
+}
+
+/** The rows of a long list, before and after somebody typed "ro". */
+export async function searchItems() {
+  Adw.init()
+  const items = [...Array(20).keys()].map((n) => ({ value: `i${n}`, label: n === 17 ? 'Rope' : `Thing ${n}` }))
+  const picked: string[] = []
+  const row = itemPickerRow({ items, createItem: () => null }, '', 'Item', (id) => picked.push(id))
+  const window = new Adw.Window({ content: new Adw.Bin({ child: row }) })
+  window.present()
+  row.activate()
+  await settle()
+  const list = window.get_visible_dialog() as Adw.Dialog
+  const shown = () =>
+    rowsIn(list)
+      .filter((line) => line.visible)
+      .map((line) => line.title)
+  const all = shown().length
+  const entry = find<Gtk.SearchEntry>(list, (w) => w instanceof Gtk.SearchEntry)
+  entry?.set_text('ro')
+  await settle()
+  const found = shown()
+  entry?.emit('activate')
+  window.destroy()
+  return { all, found, picked }
 }

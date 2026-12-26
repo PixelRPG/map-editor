@@ -1,7 +1,7 @@
 import Adw from '@girs/adw-1'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 import type { ComponentSpecRegistry, EntityDefinition } from '@pixelrpg/engine'
 import { isCharacterEntity } from '@pixelrpg/engine'
 import {
@@ -11,7 +11,9 @@ import {
   type PeerMarker,
   discardChildren,
   finishTyping,
+  sayChosen,
   sayIfGone,
+  scrollIntoView,
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import type { AskOnMap } from '../services/action-asker.ts'
@@ -19,7 +21,7 @@ import type { AskForLock } from './objects/lock-dialog.ts'
 import { ENTITY_TEMPLATES, type OfferedTemplate, templatesForView } from '../services/entity-templates.ts'
 import { choicesFor, type OfferedChoices, withChoice } from '../services/behaviour-choice.ts'
 import { canBeCastMember } from '../services/entity-visuals.ts'
-import { loadFigures } from '../services/starter-pack-catalog.ts'
+import { loadFigures, loadPictureToCome } from '../services/starter-pack-catalog.ts'
 import { groupThingsByCategory } from '../services/thing-categories.ts'
 import {
   asksWhatIsInside,
@@ -30,6 +32,7 @@ import {
 import { presentOwnPicture } from './tiles/tiles-dialogs.ts'
 import type { ObjectDetailActions, ObjectDetailPane } from './objects/object-detail-pane.ts'
 import { buildObjectRow } from './objects/object-gallery.ts'
+import { ThingsSearch } from './objects/things-search.ts'
 import Template from './objects-view.blp'
 import { RowContextMenu } from './row-context-menu.ts'
 
@@ -74,6 +77,8 @@ export interface ObjectsViewSignals extends Adw.Bin.SignalSignatures {
 export class ObjectsView extends Adw.Bin {
   declare _list_stack: Gtk.Stack
   declare _objects_groups: Gtk.Box
+  declare _nothing_found: Gtk.Label
+  declare _search_place: Adw.Clamp
 
   /** The content half, joined by {@link attachDetail}. */
   private _detail: ObjectDetailPane | null = null
@@ -81,6 +86,7 @@ export class ObjectsView extends Adw.Bin {
   /** Whether the project's enemies are awake; see `_choicesOf`. */
   private _fights = true
   private _activeId: string | null = null
+  private readonly _rows = new Map<string, Adw.ActionRow>()
   /** The thing that was open went away under somebody; nothing is open until they pick. */
   private _takenId: string | null = null
   private _refOptions: ComponentRefOptions = {}
@@ -93,6 +99,7 @@ export class ObjectsView extends Adw.Bin {
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
   private _items: NewThingOptions['items'] = []
   private _freeKey: NewThingOptions['freeKey']
+  private _weapons: NewThingOptions['weapons']
   private _fullView = false
   /** The gallery's shared context menu, built on the first press. */
   private _rowContextMenu: RowContextMenu | null = null
@@ -106,7 +113,7 @@ export class ObjectsView extends Adw.Bin {
       {
         GTypeName: 'ObjectsView',
         Template,
-        InternalChildren: ['list_stack', 'objects_groups'],
+        InternalChildren: ['list_stack', 'nothing_found', 'objects_groups', 'search_place'],
         Properties: {
           'full-view': GObject.ParamSpec.boolean(
             'full-view',
@@ -163,6 +170,16 @@ export class ObjectsView extends Adw.Bin {
   declare connect: GObject.SignalMethods<this, ObjectsViewSignals>['connect']
   declare connect_after: GObject.SignalMethods<this, ObjectsViewSignals>['connect_after']
   declare emit: GObject.SignalMethods<this, ObjectsViewSignals>['emit']
+
+  private readonly _search = new ThingsSearch(
+    (id) => this.focusObject(id),
+    (isNothing) => this._nothing_found.set_visible(isNothing),
+  )
+
+  constructor() {
+    super()
+    this._search_place.set_child(this._search.entry)
+  }
 
   /**
    * Join the two halves of the gallery → detail pattern. Called ONCE
@@ -280,9 +297,10 @@ export class ObjectsView extends Adw.Bin {
   }
 
   /** The project's items and the key no gate asks for yet, for the question a new gate or a new thing to pick up asks. */
-  setItems(items: NewThingOptions['items'], freeKey: NewThingOptions['freeKey']): void {
+  setItems({ items, freeKey, weapons }: Pick<NewThingOptions, 'items' | 'freeKey' | 'weapons'>): void {
     this._items = items
     this._freeKey = freeKey
+    this._weapons = weapons
   }
 
   /** Replace the object list + rebuild the gallery, one group per category. `byPeer`: somebody else changed it. */
@@ -297,18 +315,25 @@ export class ObjectsView extends Adw.Bin {
     // Characters live on their own page; Things lists what a map holds.
     const things = objects.filter((o) => !isCharacterEntity(o))
     this._peerDots.clear()
-    for (const group of groupThingsByCategory(things)) {
+    this._rows.clear()
+    const groups = groupThingsByCategory(things).map((group) => {
       // msgid stays literal in `thing-categories.ts`; translated here.
       const widget = new Adw.PreferencesGroup({ title: _(group.label) })
-      for (const obj of group.things) {
-        const { row, peerDots } = buildObjectRow(obj, this._refOptions.pictureSheet, () => this.focusObject(obj.id))
-        this._rowMenu().attach(row, obj.id, () => this.focusObject(obj.id))
+      const lines = group.things.map((obj) => {
+        const { row, peerDots } = buildObjectRow(obj, this._refOptions.pictureSheet, () => this._open(obj.id))
+        this._rowMenu().attach(row, obj.id, () => this._open(obj.id))
         this._peerDots.set(obj.id, peerDots)
-        widget.add(row)
-      }
+        this._rows.set(obj.id, row)
+        return { id: obj.id, name: obj.name || obj.id, row }
+      })
+      // Not above: what a row calls would hold the group, and the group its rows, for ever.
+      for (const { row } of lines) widget.add(row)
       this._objects_groups.append(widget)
-    }
+      return { widget, lines }
+    })
+    this._search.setGroups(groups)
     this._applyPeers()
+    this._markActive()
     this._list_stack.set_visible_child_name(things.length > 0 ? 'list' : 'empty')
     // The vanish check runs against ALL objects, not just the things:
     // flipping the open thing into a character takes it out of the
@@ -317,7 +342,7 @@ export class ObjectsView extends Adw.Bin {
     // § 4.4: never a "No selection" pane — land on the first thing. Not where
     // the open one was taken from somebody: they would go on writing in another.
     // That one opens again when it comes back.
-    const shown = this._takenId ?? things[0]?.id
+    const shown = this._takenId ?? groups[0]?.lines[0].id
     if (!this._activeId && objects.some((o) => o.id === shown)) this._setActive(shown)
     this._refreshDetail()
   }
@@ -337,8 +362,15 @@ export class ObjectsView extends Adw.Bin {
     return this._rowContextMenu
   }
 
-  /** Select an object AND reveal its detail. No-op if unknown. */
+  /** Select an object AND reveal its detail, with its row in sight. No-op if unknown. */
   focusObject(id: string): void {
+    this._open(id)
+    this._search.reveal(id)
+    scrollIntoView(() => this._rows.get(id) ?? null)
+  }
+
+  /** The same for a row that was tapped: the list stays where it is. */
+  private _open(id: string): void {
     if (!this._objects.some((o) => o.id === id)) return
     this._setActive(id)
     this._populateDetail(id)
@@ -388,6 +420,16 @@ export class ObjectsView extends Adw.Bin {
     for (const [id, dots] of this._peerDots) dots.setPeers(this._peerMarkers.get(id) ?? [])
   }
 
+  /** The rows are in one list per group, and a list only knows a selection of its own. */
+  private _markActive(): void {
+    for (const [id, row] of this._rows) {
+      const isActive = id === this._activeId
+      if (isActive) row.set_state_flags(Gtk.StateFlags.SELECTED, false)
+      else row.unset_state_flags(Gtk.StateFlags.SELECTED)
+      sayChosen(row, isActive)
+    }
+  }
+
   private _setActive(id: string | null): void {
     // Words typed for the thing shown until now are stored for that one.
     if (id !== this._activeId && this._detail) finishTyping(this._detail)
@@ -395,6 +437,7 @@ export class ObjectsView extends Adw.Bin {
     const was = this._activeId
     this._activeId = id
     if (id !== null) this._takenId = null
+    this._markActive()
     if (had !== (id !== null)) this.notify('has-active')
     if (was !== id) this.notify('active-item-id')
   }
@@ -471,6 +514,8 @@ export class ObjectsView extends Adw.Bin {
         pictureForName: this.pictureForName,
         items: this._items,
         freeKey: this._freeKey,
+        weapons: this._weapons,
+        pictureToCome: loadPictureToCome,
         figuresOf: loadFigures,
         askOwnPicture: (parent, onChosen) => presentOwnPicture(parent, onChosen, this._refOptions?.pictureSizes),
       },

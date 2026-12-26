@@ -7,6 +7,7 @@ import { gettext as _, ngettext } from 'gettext'
 
 import type { CheckupLink } from '../../services/game-checkup.model.ts'
 import type { ItemRow, ItemUsageRow } from '../../services/game-items.model.ts'
+import { linkNaming } from '../../services/link-row.ts'
 import { type KeptRow, KeptRows } from './kept-rows.ts'
 import { UsageRow } from './usage-row.ts'
 
@@ -91,7 +92,7 @@ export class ItemListRow implements KeptRow<ItemWithIcon> {
     this._usages = new KeptRows(
       () => edit.get_parent() as Gtk.ListBox,
       (usage) => usage.key,
-      (usage) => new UsageRow(usage, usageWords, callbacks.onOpen),
+      (usage) => new UsageRow(usage, usageWords, (link) => callbacks.onOpen(linkNaming(link, this._row.id))),
     )
     this.show(item)
   }

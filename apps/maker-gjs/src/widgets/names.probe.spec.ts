@@ -18,7 +18,8 @@ export default async () => {
     })
 
     // Give the control a tooltip, a `labelled-by` or an accessible label, or
-    // write into `unnamed-controls.probe.ts` why it needs none.
+    // write into `unnamed-controls.probe.ts` why it needs none. A menu button
+    // that is told for its tip wants `quietTip`.
     await it('are there on every page', async () => {
       expect(await probe.unnamedOnPages()).toStrictEqual({})
     }, 30_000)

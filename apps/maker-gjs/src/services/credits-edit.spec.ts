@@ -35,13 +35,13 @@ export default async () => {
     })
 
     await it('trims and leaves empty optional fields out', async () => {
-      const entry = creditFromDraft({ name: ' Tiles ', role: 'art', license: ' ', url: '' }, 'x')
+      const entry = creditFromDraft({ name: ' Tiles ', role: 'art', license: ' ', url: '' }, { id: 'x' })
       expect(entry).toStrictEqual({ id: 'x', role: 'art', name: 'Tiles' })
     })
 
     await it('round-trips an entry through a draft', async () => {
-      expect(creditFromDraft(draftOfCredit(a), 'a')).toStrictEqual(a)
-      expect(creditFromDraft(draftOfCredit(b), 'b')).toStrictEqual(b)
+      expect(creditFromDraft(draftOfCredit(a), a)).toStrictEqual(a)
+      expect(creditFromDraft(draftOfCredit(b), b)).toStrictEqual(b)
     })
   })
 

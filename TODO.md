@@ -25,6 +25,7 @@ Conventions:
 - **What can still pull two shared games apart** — a tile painted from a sheet that has not finished loading on the other side. It is noticed (`MapCheck`) and said, not repaired; a repair would send the host's map again. The project record has a fingerprint too, without sounds, and with a sheet only once it was edited. *owner: engine + maker*
 - **The code of a shared game keeps strangers out, not an attacker in the same Wi-Fi** — the guest sends a hash of the code to whoever answers for it, tries are not limited, and somebody who once saw the game in the list knows its code after it is hidden. A password-authenticated exchange (PAKE) with a limit on tries would close all three; it changes the signalling line (`lan-signalling.ts`, `session-advertisement.ts`).
 - **The phone's Things header has no "+"** — the one piece of Phase 0 of [`REDESIGN.md`](docs/design/ui-redesign/REDESIGN.md) § 9 that is open (step 0.5). *owner: maker*
+- **The Things palette beside the map keeps its own order** — the Library's list of things has people first and a search from twelve rows on (`thing-categories.ts`, `things-search.ts`); the palette does not follow it yet. *owner: gjs*
 - **The typed names a `.blp` exports are read by nobody** (gjsify ADR 0088) — every `.blp` has a committed `.d.blp.ts` beside it, but our widgets still write the cast, the `InternalChildren` array and the `declare` by hand. Taking the generated `Children` instead means merging it into each class and pointing `check-widget-invariants.mjs` at it: a change of the widget base class. *owner: gjs + maker*
 - **Control plane: `HoverTile(x, y)`** — the engine half is `Engine.hoverTileAt`. Missing: the method in `control-iface.ts` with its kind (`mutating`) and spec row, the pause contract in `ai-collaborator.md`, the call in `ApplicationWindow` and a `hover_tile` tool in the mcp-bridge. An agent could then look at a fill before it does one. Not looked into: a synthetic tap with the eyedropper did not change `activeTile`. *owner: maker + mcp-bridge*
 - **Moving a picture of an animation by touch takes many taps** — a finger scrolls the strip and does not drag, so several places are several taps on Earlier / Later. Frame lanes, events and audio cues wait for the music/animation milestone. *owner: gjs + maker*
@@ -64,7 +65,8 @@ Conventions:
 - **Routines in the Game memory panel** — the panel does not list a thing’s own flag when only a routine that thing calls names it.
 - **Choose another file for a picture that did not load**: the toast and the Checkup offer "Try again" only. Replacing the file needs a decision for a picture with another grid, and for the copies the other people in a session hold.
 - **The search for a picture does not know an umlaut typed as "ue" or "u"**: `hasWord` in `picture-picker.model.ts` could use `utils/find-words.ts`, as "Find" and the list of games do. *owner: gjs*
-- **A new item made while filling a chest or a list** ("New item…", `promptNewItem`) is asked for its name only: it shows no picture, and does not say when no picture has that name. *owner: gjs*
+- **A new item made while filling a chest or a list** ("New item…", `promptNewItem`) is asked for its name only: it shows no picture, and does not say when no picture has that name. The few pictures "New thing" offers are missing there and in Game › Items, and "New…" on the page of an empty weapon makes a plain thing. *owner: gjs*
+- **`goldInVain` counts what stands on no map** — it reads the whole Library, so a shop stays unnamed when the only one who gives gold went with their map. `listsInGame` knows who is there. *owner: maker*
 
 ## Engine / runtime
 
@@ -156,6 +158,7 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
 
 ## Upstream (libadwaita and gjsify, file by hand)
 
+- **WebGL calls whichever GL context is current** — `@gjsify/webgl` should make the context of its own `Gtk.GLArea` current before each call; then `packages/gjs/src/widgets/engine/own-context.ts` can go. *owner: gjsify*
 - **`Adw.ToggleGroup` keeps the child of a removed toggle** — libadwaita 1.10: `group.add(new Adw.Toggle({ child }))`,
   `group.remove_all()`: `child` is never freed. `discardToggles` (`packages/gjs/src/utils/discard.ts`) takes the
   child out first. *owner: external*

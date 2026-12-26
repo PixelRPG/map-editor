@@ -60,6 +60,12 @@ button.text-owner {
   padding: 6px 8px;
 }
 
+/* Beside every name of the page, so it must not look like one more heading. */
+button.text-keep {
+  color: @accent_color;
+  font-weight: normal;
+}
+
 textview.text-field {
   padding: 9px 12px;
   border-radius: 9px;

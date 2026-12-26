@@ -24,6 +24,10 @@ export interface TextRow {
   /** Its words in the language of the page; `''` while there are none. */
   readonly words: string
   readonly owner: UsageOwnerRow
+  /** Where the text is written. */
+  readonly place: TextPlace
+  /** What something is called, or who speaks: often the same word in every language. */
+  readonly isName: boolean
   /** The text, or what holds it, was deleted since the list was made. */
   readonly isGone: boolean
   /** The words written here last can still be taken back. */
@@ -41,6 +45,7 @@ interface Row extends TextRow {
   original: string
   words: string
   owner: UsageOwnerRow
+  isName: boolean
   isGone: boolean
   canUndo: boolean
   written: Written | null
@@ -128,6 +133,7 @@ export class TextsPageModel {
         placementId: place.placement?.placementId ?? null,
         owner: place.owner,
       }),
+      isName: isProperName(place),
       isGone: false,
     })
     for (const row of this._rows) {
@@ -190,6 +196,13 @@ export class TextsPageModel {
 
 function hasWords(text: LocalizedText, languages: TextLanguages): boolean {
   return localesOfText(text, languages).some((code) => !!ownText(text, code, languages))
+}
+
+/** Whether `place` says what something or somebody is called. The title of a task is a sentence. */
+function isProperName({ owner, path, isName }: TextPlace): boolean {
+  return (
+    isName === true || path.at(-1) === 'speaker' || (owner.kind === 'item' && path.length === 1 && path[0] === 'name')
+  )
 }
 
 /** A game, a map, a figure, an item and a task are called by their name: in the first language it must not be empty. */

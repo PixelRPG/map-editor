@@ -15,6 +15,7 @@ export const innSpec: ComponentSpec = {
   type: 'inn',
   system: 'economy',
   editor: { label: N_('Inn'), icon: 'go-home-symbolic', markerColor: '#ffaa33', basic: true },
+  needs: [{ type: 'trigger', on: 'action-button' }],
   fields: [
     { key: 'price', label: N_('Price'), input: 'int', required: true, basic: true, default: 5, min: 0 },
     { key: 'line', label: N_('Greeting'), input: 'localized-text', basic: true },

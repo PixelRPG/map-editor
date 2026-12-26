@@ -64,6 +64,7 @@ import scrollToTopProbeSuite from './widgets/scroll-to-top.probe.spec.js'
 import tileWordsProbeSuite from './widgets/tile-words.probe.spec.js'
 import pieceMarkingProbeSuite from './widgets/tiles/piece-marking.probe.spec.js'
 import welcomeViewProbeSuite from './widgets/welcome-view.probe.spec.js'
+import goToProbeSuite from './widgets/go-to.probe.spec.js'
 import namesProbeSuite from './widgets/names.probe.spec.js'
 import keyboardPlaceProbeSuite from './widgets/keyboard-place.probe.spec.js'
 import windowShortcutsProbeSuite from './widgets/window-shortcuts.probe.spec.js'
@@ -71,9 +72,9 @@ import libraryPagesProbeSuite from './widgets/library-pages.probe.spec.js'
 import mapSidebarProbeSuite from './widgets/world/map-sidebar.probe.spec.js'
 
 // Each part is a process of its own on a screen of its own
-// (`scripts/run-display-tests.mjs`): `@gjsify/unit` kills a run after 120 s, and
-// on a busy machine all of them together take about that long. No suite may count
-// on what another one left behind. Move suites when one part gets much slower.
+// (`scripts/run-display-tests.mjs`): all of them in one take
+// minutes on a busy machine. No suite may count on what another one left behind.
+// Move suites when one part gets much slower.
 const PARTS = {
   window: {
     applicationSuite,
@@ -84,7 +85,7 @@ const PARTS = {
     windowShortcutsProbeSuite,
     keyboardPlaceProbeSuite,
   },
-  names: { namesProbeSuite },
+  names: { namesProbeSuite, goToProbeSuite },
   atRandom: { twoAtRandomSuite },
   together: {
     joinControllerSuite,

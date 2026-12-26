@@ -71,6 +71,7 @@ interface RigOptions {
   heroFacing?: Facing
   heroMaxHp?: number
   contactDamage?: number
+  hostileAttack?: number
   weaponDamage?: number
   reachTiles?: number
   /** What the hero holds, as the equipment system would hand it over. */
@@ -226,7 +227,9 @@ function makeSlime(scene: Scene, placement: ObjectPlacement, options: RigOptions
   slime.addComponent(new TileTransformComponent(placement.tileX, placement.tileY, placement.layerId))
   slime.addComponent(new PlacementIdComponent(placement.id))
   slime.addComponent(new MovementComponent(2))
-  slime.addComponent(buildStatsComponent({ type: 'stats', maxHp: options.hostileHp ?? 2 }))
+  slime.addComponent(
+    buildStatsComponent({ type: 'stats', maxHp: options.hostileHp ?? 2, attack: options.hostileAttack }),
+  )
   slime.addComponent(
     buildHostileComponent({
       type: 'hostile',
@@ -419,6 +422,12 @@ export default async () => {
       for (let frame = 0; frame < 10; frame += 1) tick()
       expect(hero.get(StatsRuntimeComponent)?.hp).toBe(2)
       expect(seen.filter((entry) => entry.startsWith('dmg:')).length).toBe(1)
+    })
+
+    await it('takes what its page says as "Touch damage", whatever "Attack" its stats have', async () => {
+      const { hero, tick } = rig({ hostileTile: { x: 2, y: 2 }, behaviour: 'stationary', hostileAttack: 5 })
+      tick()
+      expect(hero.get(StatsRuntimeComponent)?.hp).toBe(2)
     })
 
     await it('leaves a hero with no hurtbox alone', async () => {

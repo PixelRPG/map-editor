@@ -2,7 +2,7 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import GObject from '@girs/gobject-2.0'
-import type Gtk from '@girs/gtk-4.0'
+import Gtk from '@girs/gtk-4.0'
 import { type ComponentSpecRegistry, type EntityDefinition, renamedThing } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 import { SignalScope } from '../../utils/signal-scope.ts'
@@ -260,6 +260,17 @@ export class SelectedPage extends Adw.Bin {
     this._empty_page.set_description(GLib.markup_escape_text(description, -1))
   }
 
+  /** The name of what the shown thing is one of; it may be renamed while it is shown. */
+  set kind(name: string) {
+    this._kind_row.set_subtitle(name)
+  }
+
+  /** Begin with the name of the thing. At once: whoever leads to a row further down scrolls after that. */
+  showTop(): void {
+    const viewport = this.get_ancestor(Gtk.Viewport.$gtype) as Gtk.Viewport | null
+    viewport?.vadjustment?.set_value(0)
+  }
+
   /**
    * Show one placement, or the empty state for `null`. Driven by the
    * host from the engine's `PLACEMENT_SELECTED` event and after every
@@ -281,7 +292,7 @@ export class SelectedPage extends Adw.Bin {
     this.setPaintable(desc.paintable)
     if (isOther) this._name.reset(desc.definition.name)
     else this._name.show(desc.definition.name)
-    this._kind_row.set_subtitle(desc.kind)
+    this.kind = desc.kind
     this._position_row.set_subtitle(`(${desc.tileX}, ${desc.tileY}) · ${desc.layerName}`)
     this._door_row.set_visible(!!desc.doorTarget)
     this._door_row.set_subtitle(desc.doorTarget?.summary ?? '')

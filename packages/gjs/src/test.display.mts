@@ -53,6 +53,7 @@ import newActionFocusProbeSuite from './widgets/editor/new-action-focus.probe.sp
 import personPictureProbeSuite from './widgets/editor/person-picture.probe.spec.js'
 import picturePickerProbeSuite from './widgets/editor/picture-picker.probe.spec.js'
 import pictureWordsSuite from './widgets/editor/picture-words.gjs.spec.js'
+import thingKeepsAllProbeSuite from './widgets/editor/thing-keeps-all.probe.spec.js'
 import itemRowNewProbeSuite from './widgets/editor/item-row-new.probe.spec.js'
 import teleportRowProbeSuite from './widgets/editor/teleport-row.probe.spec.js'
 import thingsPaletteProbeSuite from './widgets/editor/things-palette.probe.spec.js'
@@ -64,15 +65,16 @@ import touchSeenSuite from './widgets/engine/touch-seen.spec.js'
 import discardProbeSuite from './utils/discard.probe.spec.js'
 import rowsLetGoProbeSuite from './utils/rows-let-go.probe.spec.js'
 import releaseGesturesProbeSuite from './utils/release-gestures.probe.spec.js'
+import revealWordsProbeSuite from './utils/reveal-words.probe.spec.js'
 import swipePastFieldsProbeSuite from './utils/swipe-past-fields.probe.spec.js'
 import inputKindSuite from './utils/input-kind.gjs.spec.js'
 import lastFolderSuite from './utils/last-folder.gjs.spec.js'
 import signalScopeSuite from './utils/signal-scope.spec.js'
 
 // Each part is a process of its own on a screen of its own
-// (`scripts/run-display-tests.mjs`): `@gjsify/unit` kills a run after 120 s, and
-// on a busy machine all of them together take about that long. No suite may count
-// on what another one left behind. Move suites when one part gets much slower.
+// (`scripts/run-display-tests.mjs`): all of them in one take
+// minutes on a busy machine. No suite may count on what another one left behind.
+// Move suites when one part gets much slower.
 const PARTS = {
   editor: {
     atlasCanvasProbeSuite,
@@ -105,6 +107,7 @@ const PARTS = {
     discardProbeSuite,
     rowsLetGoProbeSuite,
     releaseGesturesProbeSuite,
+    revealWordsProbeSuite,
     swipePastFieldsProbeSuite,
     coachMarksProbeSuite,
     componentRowsProbeSuite,
@@ -128,6 +131,7 @@ const PARTS = {
     moodPickerProbeSuite,
     newActionFocusProbeSuite,
     routineVisitProbeSuite,
+    thingKeepsAllProbeSuite,
     itemRowNewProbeSuite,
     teleportRowProbeSuite,
     triggerWhenProbeSuite,

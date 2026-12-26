@@ -13,7 +13,7 @@
     "build": "gjsify run build:barrels && gjsify run build:app",
     "check": "gjsify run build:barrels && tsc --noEmit",
     "start": "gjsify run org.pixelrpg.signalling-server",
-    "test": "gjsify test"
+    "test": "node ../../scripts/run-test.mjs"
   },
   "author": "Pascal Garber <pascal@artandcode.studio>",
   "license": "MIT",

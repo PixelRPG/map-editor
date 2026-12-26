@@ -636,9 +636,9 @@ export class Engine {
     this.session.walkPreview = preview
   }
 
-  /** See {@link EditorCamera.focusOn}. */
-  focusOnPlacement(placementId: string, durationMs = 400): Promise<boolean> {
-    return this.camera.focusOn(placementId, durationMs)
+  /** See {@link EditorCamera.goTo}. */
+  goToPlacement(placementId: string): boolean {
+    return this.camera.goTo(placementId, this._reducedMotion)
   }
 
   /** Point at the tiles of a sheet, see {@link EditorCamera.showTilesOf}. */
