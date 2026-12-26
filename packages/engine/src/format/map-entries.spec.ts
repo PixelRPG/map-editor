@@ -187,10 +187,10 @@ export default async () => {
     await it('writes a map into which a friend brought something newer', async () => {
       const { map } = opened({ objectPlacements: [thing('a')] })
       map.objectPlacements?.push(JUKEBOX as never)
-      map.layers.push(SKY as never)
+      map.layers.push(SKY as never, { ...SKY, id: 'far', sprites: 'AAEC' } as never)
       const text = MapFormat.serialize(map)
       expect(JSON.parse(text).objectPlacements[1].id).toBe('jukebox')
-      expect(opened(JSON.parse(text)).aside).toStrictEqual(['layers[1]', 'objectPlacements[1]'])
+      expect(opened(JSON.parse(text)).aside).toStrictEqual(['layers[1]', 'layers[2]', 'objectPlacements[1]'])
     })
   })
 }

@@ -1,4 +1,5 @@
 import type { MapData } from '../types'
+import { isLayerPlane } from '../types/data/LayerData'
 import { mapOriginError } from '../types/data/MapData'
 import {
   entryCheckOf,
@@ -172,7 +173,8 @@ export class MapFormat {
     })
 
     data.layers.forEach((layer, index) => {
-      // `null` where there is no layer: with those the entry checks deal.
+      // A layer that is put aside as a whole, or that a friend with a newer app brought in, takes its tiles along.
+      if (layer?.plane !== undefined && !isLayerPlane(layer.plane)) return
       const sprites: unknown = layer?.sprites
       if (sprites == null || (Array.isArray(sprites) && sprites.every(isTileOnMap))) return
       throw new MapValidationError(
