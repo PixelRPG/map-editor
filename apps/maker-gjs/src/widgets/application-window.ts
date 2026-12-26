@@ -163,6 +163,7 @@ import { SessionCoordinator } from '../services/session-coordinator.ts'
 import { type SessionSnapshot, toSessionSnapshot } from '../services/session-snapshot.ts'
 import { APP_FILES } from '../constants.ts'
 import { NEW_GAME_BRUSH_TILE } from '../services/templates.ts'
+import { GameNameQuestion } from '../services/game-name-question.ts'
 import { NameAsker } from '../services/name-asker.ts'
 import { TestRun } from '../services/test-run.ts'
 import { type PieceEdit, TilesController } from '../services/tiles-controller.ts'
@@ -935,6 +936,7 @@ export class ApplicationWindow
     // nowhere else.
     setAssistantPaused: (paused) => this._actions?.assistantPaused.change_state(GLib.Variant.new_boolean(paused)),
     askName: () => this._nameAsker.ask(this, this._collabIdentity),
+    gameShared: () => this._gameName.shared(),
     getIdentity: () => this._collabIdentity,
   })
   private readonly _missingPictures = new MissingPictures({
@@ -1238,6 +1240,7 @@ export class ApplicationWindow
       arrivalPicked: (request) => this._arrivals.arrivalPicked(request),
       setLayerFlag: (layerId, flag, value) => this._scene_editor_view.setLayerFlag(layerId, flag, value),
       refreshLayers: () => this._refreshLayers(),
+      endingReached: () => this._gameName.endReached(),
       friendsWorkKept: (work) => this._scene_editor_view.sayKept(this._keptText(work)),
       activeZoneChanged: () => this._scene_editor_view.refreshZones(),
       mapEdited: (mapId) => {
@@ -2430,6 +2433,7 @@ export class ApplicationWindow
           // First, so that the way back knows the page.
           this._playFromStart.runEnded()
           this._runReturn.ended()
+          this._gameName.runEnded()
         }
         this._broadcastPlace()
       },
@@ -3641,6 +3645,20 @@ export class ApplicationWindow
   /** Held while the in-game text box is open, flushed on `dialogue-closed`, dropped when the run stops. */
   private readonly _runToasts = new RunToastQueue((message) => this._showToast(message))
   private readonly _nameAsker = new NameAsker()
+  private readonly _gameName = new GameNameQuestion({
+    // Read late: the constructor sets `_coachMarks` after this.
+    isSeen: (id) => this._coachMarks.isSeen(id),
+    markSeen: (id) => this._coachMarks.markSeen(id),
+    game: () => {
+      const data = this._projectStore.data
+      return data ? { id: data.id, name: data.name } : null
+    },
+    newName: () => _('New game'),
+    offer: () => {
+      const toast = this._offer(_('Your game has no name of its own yet.'), _('Name it…'), () => void this._nameGame())
+      toast.set_timeout(10)
+    },
+  })
   private readonly _testRun = new TestRun(() => this._engineCtl.engine)
 
   private _showRunToast(message: string): void {
@@ -3675,6 +3693,18 @@ export class ApplicationWindow
     })
     this._addToast(toast)
     return toast
+  }
+
+  private async _nameGame(): Promise<void> {
+    const store = this._projectStore
+    const { data } = store
+    if (!data) return
+    const heading = _('What is your game called?')
+    const name = await promptRename(this, { heading, current: data.name, confirmLabel: _('Name it') })
+    if (name && store.data === data && store.renameProject(name)) {
+      this.gameRenamed()
+      this._gameCtl?.refresh()
+    }
   }
 
   /** {@link RenameHost} — for a player it is one thing, so its other names are offered the new one. */

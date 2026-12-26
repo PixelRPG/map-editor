@@ -3255,6 +3255,12 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
+msgid "Name it"
+msgstr ""
+
+msgid "Name it…"
+msgstr ""
+
 msgid "Name of the game"
 msgstr ""
 
@@ -4055,13 +4061,13 @@ msgstr ""
 msgid "Person · stands where you put them"
 msgstr ""
 
+msgid "Pet"
+msgstr ""
+
 msgid "Phone"
 msgstr ""
 
 msgid "Pick"
-msgstr ""
-
-msgid "Pet"
 msgstr ""
 
 msgid "Pick a character from the list to see its details."
@@ -4886,13 +4892,13 @@ msgstr ""
 msgid "Somebody else"
 msgstr ""
 
+msgid "Somebody else you can play."
+msgstr ""
+
 msgid "Somebody has built there since, so it stays."
 msgstr ""
 
 msgid "Somebody who is gone"
-msgstr ""
-
-msgid "Somebody else you can play."
 msgstr ""
 
 msgid "Something else"
@@ -6214,6 +6220,9 @@ msgstr ""
 msgid "What is written on it"
 msgstr ""
 
+msgid "What is your game called?"
+msgstr ""
+
 msgid "What it does"
 msgstr ""
 
@@ -6521,6 +6530,9 @@ msgstr ""
 msgid "You play this one"
 msgstr ""
 
+msgid "You play this one."
+msgstr ""
+
 #, javascript-format
 msgid "You see gaps on %s."
 msgstr ""
@@ -6530,9 +6542,6 @@ msgstr ""
 
 #, javascript-format
 msgid "You were on “%s”."
-msgid "You play this one."
-msgstr ""
-
 msgstr ""
 
 msgid "Your bridges and stairs are walls"
@@ -6560,6 +6569,9 @@ msgid "Your game has its own colour."
 msgstr ""
 
 msgid "Your game has its own picture for the boxes. If you pick another one, it takes its place."
+msgstr ""
+
+msgid "Your game has no name of its own yet."
 msgstr ""
 
 msgid "Your games are not the same any more"

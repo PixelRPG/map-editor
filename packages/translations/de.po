@@ -3255,6 +3255,12 @@ msgstr "Mein Klang %d"
 msgid "Name"
 msgstr "Name"
 
+msgid "Name it"
+msgstr "So heißt es"
+
+msgid "Name it…"
+msgstr "Namen geben …"
+
 msgid "Name of the game"
 msgstr "Name des Spiels"
 
@@ -4056,14 +4062,14 @@ msgstr "Person"
 msgid "Person · stands where you put them"
 msgstr "Person · steht, wo du sie hinstellst"
 
+msgid "Pet"
+msgstr "Haustier"
+
 msgid "Phone"
 msgstr "Handy"
 
 msgid "Pick"
 msgstr "Aufnehmen"
-
-msgid "Pet"
-msgstr "Haustier"
 
 msgid "Pick a character from the list to see its details."
 msgstr "Wähle eine Figur aus der Liste, um ihre Details zu sehen."
@@ -4887,14 +4893,14 @@ msgstr "Jemand kam nicht in dein Spiel. Versucht es noch einmal."
 msgid "Somebody else"
 msgstr "Jemand anderes"
 
+msgid "Somebody else you can play."
+msgstr "Noch jemand, den du spielen kannst."
+
 msgid "Somebody has built there since, so it stays."
 msgstr "Dort hat inzwischen jemand gebaut, darum bleibt es so."
 
 msgid "Somebody who is gone"
 msgstr "Jemand, den es nicht mehr gibt"
-
-msgid "Somebody else you can play."
-msgstr "Noch jemand, den du spielen kannst."
 
 msgid "Something else"
 msgstr "Etwas anderes"
@@ -6215,6 +6221,9 @@ msgstr "Was ist das?"
 msgid "What is written on it"
 msgstr "Was darauf steht"
 
+msgid "What is your game called?"
+msgstr "Wie heißt dein Spiel?"
+
 msgid "What it does"
 msgstr "Was es macht"
 
@@ -6522,6 +6531,9 @@ msgstr "Du bist gegangen. Eine Kopie des Spiels bleibt bei dir, auf der Startsei
 msgid "You play this one"
 msgstr "Du spielst diese Figur"
 
+msgid "You play this one."
+msgstr "Diese Figur spielst du selbst."
+
 #, javascript-format
 msgid "You see gaps on %s."
 msgstr "Lücken siehst du auf %s."
@@ -6531,9 +6543,6 @@ msgstr "Hier hast du allein weitergebaut"
 
 #, javascript-format
 msgid "You were on “%s”."
-msgid "You play this one."
-msgstr "Diese Figur spielst du selbst."
-
 msgstr "Du warst auf „%s“."
 
 msgid "Your bridges and stairs are walls"
@@ -6562,6 +6571,9 @@ msgstr "Dein Spiel hat eine eigene Farbe."
 
 msgid "Your game has its own picture for the boxes. If you pick another one, it takes its place."
 msgstr "Dein Spiel hat ein eigenes Bild für die Kästen. Such dir ein anderes aus, um es zu ersetzen."
+
+msgid "Your game has no name of its own yet."
+msgstr "Dein Spiel hat noch keinen eigenen Namen."
 
 msgid "Your games are not the same any more"
 msgstr "Eure Spiele sind nicht mehr gleich"

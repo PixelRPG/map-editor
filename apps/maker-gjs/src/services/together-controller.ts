@@ -42,6 +42,8 @@ export interface TogetherHost {
   getHostDisplayName(): string
   /** Ask what to call this person, the first time only. `false`: they went back. */
   askName(): Promise<boolean>
+  /** The game is open to friends now. */
+  gameShared(): void
   /** The local peer id — the roster carries everyone BUT us. */
   getSelfPeerId(): string
   /** Our colour as the others see it now. */
@@ -237,6 +239,7 @@ export class TogetherController {
         hostDisplayName: this.host.getHostDisplayName(),
         publishLocally: this.host.getIdentity().visibleNearby,
       })
+      this.host.gameShared()
     } catch (err) {
       console.warn('[TogetherController] sharing did not start:', err)
       this.host.showToast(_('Sharing did not start. Please try again.'))
