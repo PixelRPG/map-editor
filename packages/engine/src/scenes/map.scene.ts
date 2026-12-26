@@ -103,7 +103,7 @@ export interface MapSceneOptions {
   mapIds?: readonly string[]
   /** A thing of any map that was loaded: a friend may live on another one than this. */
   findPlacement?: FindPlacement
-  /** Where the doors of the other maps lead to on the map with this id. */
+  /** Where one comes in on the map with this id, the likeliest first (`waysInto`). */
   doorsInto?: (mapId: string) => readonly TileCoord[]
   /**
    * The key the local player's half of the save record is filed under

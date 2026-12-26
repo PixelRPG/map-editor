@@ -8,7 +8,7 @@ import type {
   MapResource,
 } from '@pixelrpg/engine'
 
-import { atOnce, type EndOutOfReach, whyNoEnd } from './can-be-finished.ts'
+import { atOnce, type EndOutOfReach, type NoEndYet, whyNoEnd } from './can-be-finished.ts'
 
 const WALL = 1
 const LAKE = 2
@@ -60,7 +60,7 @@ const THINGS: Record<string, Kind> = {
 function why(
   drawn: Record<string, string[]>,
   { things = {}, ...more }: { things?: Record<string, Kind> } & Partial<GameProjectData> = {},
-): EndOutOfReach | null {
+): EndOutOfReach | NoEndYet | null {
   const kinds = { ...THINGS, ...things }
   const entityLibrary = Object.entries(kinds).map(([id, kind]) => ({ id, name: id, ...kind }))
   const maps = Object.entries(drawn).map(([id, rows]) => {
@@ -91,8 +91,9 @@ function why(
 }
 
 /** The reason in a few words. */
-const short = (found: EndOutOfReach | null): string | null => {
+const short = (found: EndOutOfReach | NoEndYet | null): string | null => {
   if (!found) return null
+  if (found.why === 'none-yet') return found.shut ? `no end, and ${short(found.shut.waits)}` : 'no end'
   if (found.why === 'wall') return `wall ${found.place.placementId}${found.endMapId ? ` to ${found.endMapId}` : ''}`
   if (found.why === 'no-way') return `no way from ${found.lastMapId} to ${found.endMapId}`
   const { asker, giver, givenAt } = found
@@ -104,8 +105,32 @@ const flag = (id: string): Pick<GameProjectData, 'flags'> => ({
 
 export default async () => {
   await describe('the end of a game', async () => {
-    await it('is no question in a game without one, or with one that stands nowhere', async () => {
-      expect(why({ one: ['S.#.'] })).toBe(null)
+    await it('is not there yet in a game without one, or with one that stands nowhere', async () => {
+      expect(short(why({ one: ['S.#.'] }))).toBe('no end')
+      expect(short(why({ one: ['KSG..'] }))).toBe('no end')
+    })
+
+    await it('is not needed to find a gate that never opens', async () => {
+      const F: Kind = { components: [hand, does(when(hasKey, { type: 'set-flag', flag: 'open', value: true }))] }
+      const G: Kind = { components: [body, hand], states: opens({ flag: 'open' }) }
+      expect(short(why({ one: ['S.G..'] }, { things: { G }, ...flag('open') }))).toBe('no end, and one:G waits, nobody')
+      expect(short(why({ one: ['S.G.K'] }))).toBe('no end, and one:G waits, behind one:K')
+      expect(short(why({ one: ['S.G.#K'] }))).toBe('no end, and one:G waits, apart one:K')
+      expect(short(why({ one: ['KFSG.'] }, { things: { F, G }, ...flag('open') }))).toBe('no end')
+      // What nobody gives at all has a row of its own.
+      expect(short(why({ one: ['S.G..'] }))).toBe('no end')
+      // The plainest reason first: nobody opens H, and the key for G lies behind it.
+      const H: Kind = { components: [body, hand], states: opens({ flag: 'open' }) }
+      expect(short(why({ one: ['.G.S.H.K'] }, { things: { H }, ...flag('open') }))).toBe(
+        'no end, and one:H waits, nobody',
+      )
+      // Out of the hero's sight: nothing is said of what they never get to.
+      expect(short(why({ one: ['S.#.G'] }, { things: { G }, ...flag('open') }))).toBe('no end')
+      // The key comes from a part that is switched off, which has a row of its own.
+      const K: Kind = { components: [{ type: 'hostile', dropItemId: 'key' }] }
+      expect(
+        short(why({ one: ['KS.G.'] }, { things: { K }, gameSystems: { 'combat-action': { enabled: false } } })),
+      ).toBe('no end')
     })
 
     await it('is out of reach behind a wall, and in reach around it', async () => {
@@ -196,6 +221,41 @@ export default async () => {
       expect(short(why({ one: ['..SGFE'] }, { things: { F: K_FLAG, G }, ...flag('open') }))).toBe(
         'one:G waits, behind one:F',
       )
+    })
+
+    await it('opens one gate of a kind, and not every other with it', async () => {
+      const own = { flags: [{ id: 'open', name: 'Open', kind: 'yes-no', scope: 'thing', initial: false }, ...SWITCHES] }
+      // Two of the same gate: each has its own switch, and remembers by itself that it is open.
+      const gate = (waitsFor: string): Kind => ({
+        components: [body, hand, does(when({ flag: waitsFor }, { type: 'set-flag', flag: 'open', value: true }))],
+        states: opens({ flag: 'open' }),
+      })
+      const press = (id: string): Kind => ({ components: [hand, does({ type: 'set-flag', flag: id, value: true })] })
+      const things = { G: gate('one'), H: gate('two'), W: press('one'), V: press('two') }
+      const two = (row: string) => short(why({ one: [row] }, { things, ...own } as never))
+      expect(two('SWVG.H.E')).toBe(null)
+      expect(two('SWG.VH.E')).toBe(null)
+      expect(two('SW.G.H.E')).toBe('one:H waits, nobody')
+      expect(two('SV.G.H.E')).toBe('one:G waits, nobody')
+      expect(two('SW.G.HVE')).toBe('one:H waits, behind one:V')
+      // One switch for both, which is remembered once for all.
+      expect(short(why({ one: ['SW.G.H.E'] }, { things: { ...things, H: gate('one') }, ...own } as never))).toBe(null)
+    })
+
+    await it('knows what a thing remembers for itself in a scene it starts, and what an item remembers for all', async () => {
+      const flags = [{ id: 'open', name: 'Open', kind: 'yes-no', scope: 'thing', initial: false }]
+      const set: Step = { id: 'f', type: 'set-flag', flag: 'open', value: true }
+      const routines = [{ id: 'r', name: 'R', actions: [set] }]
+      const G: Kind = { components: [body, hand], states: opens({ flag: 'open' }) }
+      const calls: Kind = {
+        components: [body, hand, does({ type: 'call-routine', routineId: 'r' })],
+        states: G.states,
+      }
+      const more = { flags, routines }
+      expect(why({ one: ['SG.E'] }, { things: { G: calls }, ...more } as never)).toBe(null)
+      expect(short(why({ one: ['CSG.E'] }, { things: { G, C: calls }, ...more } as never))).toBe('one:G waits, nobody')
+      const items = [{ id: 'key', name: 'Key', kind: 'key', use: { actions: [set] } }]
+      expect(why({ one: ['KSG.E'] }, { things: { G }, ...more, items } as never)).toBe(null)
     })
 
     await it('waits for somebody who comes along, or who is there only after that', async () => {
@@ -306,4 +366,5 @@ export default async () => {
   })
 }
 
+const SWITCHES = ['one', 'two'].map((id) => ({ id, name: id, kind: 'yes-no', scope: 'game', initial: false }))
 const K_FLAG: Kind = { components: [hand, does({ type: 'set-flag', flag: 'open', value: true })] }

@@ -203,7 +203,9 @@ import roundDrawingSuite from './services/round-drawing.spec.js'
 import neverHappensSuite from './services/never-happens.spec.js'
 import systemsOffButUsedSuite from './services/systems-off-but-used.spec.js'
 import tasksEditSuite from './services/tasks-edit.spec.js'
+import mapsApartSuite from './services/maps-apart.spec.js'
 import itemsNobodyGivesSuite from './services/items-nobody-gives.spec.js'
+import tooFewKeysSuite from './services/too-few-keys.spec.js'
 import tasksNeverDoneSuite from './services/tasks-never-done.spec.js'
 import walkPlacesSuite from './services/walk-places.spec.js'
 import startsTooManySuite from './services/starts-too-many.spec.js'
@@ -431,6 +433,8 @@ const PARTS = {
     systemsOffButUsedSuite,
     tasksEditSuite,
     itemsNobodyGivesSuite,
+    mapsApartSuite,
+    tooFewKeysSuite,
     tasksNeverDoneSuite,
     walkPlacesSuite,
     startsTooManySuite,

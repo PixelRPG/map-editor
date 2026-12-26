@@ -76,6 +76,8 @@ export interface ReachWorld {
   readonly maps: ReadonlyMap<string, ReachMap>
   readonly things: readonly ReachThing[]
   readonly flags: readonly FlagData[]
+  /** The flags each thing remembers for itself. */
+  readonly ownFlags: ReadonlySet<string>
   /** Whether somebody in it has a part whose game system is off. */
   readonly hasPartsOff: boolean
   /** What it has at all. No tasks while they are switched off. */
@@ -92,8 +94,8 @@ const goesAbout = ({ type, behavior = 'still' }: ComponentData): boolean =>
   type === 'hostile' || (type === 'npc-route' && behavior !== 'still')
 
 /**
- * Reads the game once, a map at a time: `yield` hands over between two maps, so
- * that a large game does not hold up the window.
+ * Reads the game once, a map at a time and a large one in pieces: `yield` hands
+ * over in between, so that it does not hold up the window.
  *
  * `null` for a game about which nothing is certain: a map is not open, it has
  * no start, or it holds something this app does not know.
@@ -149,7 +151,7 @@ export function* readWorld(
   if (hero && !add(hero, { place: nowhere, tileX: 0, tileY: 0 })) return null
   for (const map of open.values()) {
     const data = map.mapData as MapData
-    maps.set(data.id, { id: data.id, data, walls: wallsOf(map, data, systems.has('swimming')) })
+    maps.set(data.id, { id: data.id, data, walls: yield* wallsOf(map, data, systems.has('swimming')) })
     for (const placement of data.objectPlacements ?? []) {
       const thing = resolvePlacementDefinition(placement, library)
       const place = { mapId: data.id, placementId: placement.id, owner: placementOwner(placement) }
@@ -169,24 +171,32 @@ export function* readWorld(
       [...maps.values()].map(({ data }) => data),
     ),
   }
-  return { project, startMapId, maps, things, flags: project.flags ?? [], hasPartsOff, known }
+  const flags = project.flags ?? []
+  const ownFlags = idsOf(flags.filter(({ scope }) => scope === 'thing'))
+  return { project, startMapId, maps, things, flags, ownFlags, hasPartsOff, known }
 }
 
 const idsOf = (records: readonly { id: string }[] = []) => new Set(records.map(({ id }) => id))
 
+/** How many cells of a map are read at once. */
+const CELLS_AT_ONCE = 3000
+
 /** The cells one cannot step on. One that is only partly blocked counts as free, and water one can swim in. */
-function wallsOf(map: MapResource, data: MapData, canSwim: boolean): Uint8Array {
-  const cells = []
-  for (let tileY = mapTop(data); tileY < mapBottom(data); tileY++) {
-    for (let tileX = mapLeft(data); tileX < mapRight(data); tileX++) cells.push({ tileX, tileY })
-  }
-  const blocked = blockedTiles(map, cells)
+function* wallsOf(map: MapResource, data: MapData, canSwim: boolean): Generator<void, Uint8Array> {
   const isLake = canSwim ? lakesOf(map, data) : () => false
   const walls = new Uint8Array(data.columns * data.rows)
-  for (const { tileX, tileY } of cells) {
-    if (blocked.get(tileKey(tileX, tileY)) !== 'whole') continue
-    if (isLake(tileX, tileY)) continue
-    walls[boundsIndex(data, tileX, tileY)] = 1
+  const rowsAtOnce = Math.max(1, Math.floor(CELLS_AT_ONCE / data.columns))
+  for (let top = mapTop(data); top < mapBottom(data); top += rowsAtOnce) {
+    if (top > mapTop(data)) yield
+    const cells = []
+    for (let tileY = top; tileY < Math.min(top + rowsAtOnce, mapBottom(data)); tileY++) {
+      for (let tileX = mapLeft(data); tileX < mapRight(data); tileX++) cells.push({ tileX, tileY })
+    }
+    const blocked = blockedTiles(map, cells)
+    for (const { tileX, tileY } of cells) {
+      if (blocked.get(tileKey(tileX, tileY)) !== 'whole' || isLake(tileX, tileY)) continue
+      walls[boundsIndex(data, tileX, tileY)] = 1
+    }
   }
   return walls
 }
