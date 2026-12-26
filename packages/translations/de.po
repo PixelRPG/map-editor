@@ -2274,6 +2274,9 @@ msgstr "Früher"
 msgid "Earth dirt ground cave"
 msgstr "Erde Boden Dreck Höhle"
 
+msgid "Easy"
+msgstr "Leicht"
+
 msgid "Edges"
 msgstr "Ränder"
 
@@ -2383,6 +2386,9 @@ msgstr "Projekt konnte nicht geladen werden"
 
 msgid "Fast"
 msgstr "Schnell"
+
+msgid "Fast, hits often and has many hearts."
+msgstr "Schnell, trifft oft und hat viele Herzen."
 
 msgid "Fence fences"
 msgstr "Zaun Zäune"
@@ -2777,6 +2783,9 @@ msgstr "Hand"
 msgid "Hand it over"
 msgstr "Abgeben"
 
+msgid "Hard"
+msgstr "Schwer"
+
 msgid "Has an item"
 msgstr "Hat einen Gegenstand"
 
@@ -2891,6 +2900,9 @@ msgstr "So viele Pixel ist eine Kachel einer neuen Karte breit und hoch."
 
 msgid "How much of each corner stays as you painted it"
 msgstr "So viel von jeder Ecke bleibt, wie du sie gemalt hast"
+
+msgid "How strong it is"
+msgstr "Wie stark es ist"
 
 msgid "How you appear to the people you build a game with"
 msgstr "Wie du für die Leute erscheinst, mit denen du ein Spiel baust"
@@ -5037,6 +5049,9 @@ msgstr "Schnell"
 msgid "Quick and close"
 msgstr "Schnell und nah"
 
+msgid "Quicker, and has one heart more."
+msgstr "Schneller und hat ein Herz mehr."
+
 msgid "Quit"
 msgstr "Beenden"
 
@@ -5522,6 +5537,9 @@ msgstr "Langsam"
 
 msgid "Slow but reaches further"
 msgstr "Langsam, aber weiter"
+
+msgid "Slow, and leaves your hero time between two hits. Good for a first fight."
+msgstr "Langsam und lässt deiner Spielfigur Zeit zwischen zwei Treffern. Gut für den ersten Kampf."
 
 msgid "Small"
 msgstr "Klein"
@@ -6460,6 +6478,9 @@ msgstr "Diese Tür führt jetzt nach „%s“"
 
 msgid "This door points at a map the project does not have."
 msgstr "Diese Tür zeigt auf eine Karte, die das Projekt nicht hat."
+
+msgid "This enemy has numbers of its own. Pick one to change them."
+msgstr "Dieser Gegner hat eigene Zahlen. Wähle eine Stärke, um sie zu ändern."
 
 msgid "This file does not work here"
 msgstr "Diese Datei geht hier nicht"

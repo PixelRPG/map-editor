@@ -1,4 +1,4 @@
-import { type UiViewport, uiScale } from '../utils/pixel-scale.ts'
+import { largeUiScale, type UiViewport, uiScale } from '../utils/pixel-scale.ts'
 import { PIXEL_LINE_HEIGHT } from './pixel-text.ts'
 import { SKIN_ICON_SIZE, type SkinIcon } from './skin-sheet.ts'
 import { type AdvanceFn, layoutText, measureText } from './text-layout.ts'
@@ -141,6 +141,26 @@ export function menuLayout(request: MenuLayoutRequest, words: MenuWords, advance
       rows.findIndex((row) => end(rows) - row.top <= size.height),
     ),
   }
+}
+
+/** A UI pixel of so many CSS pixels makes words that are easy to read: 22 of them high. */
+const EASY_TO_READ = 2
+
+/**
+ * {@link menuLayout} for a page that has the screen to itself: where its words
+ * would be small, larger as long as every row is still there and nothing that
+ * stood in one line needs two.
+ */
+export function roomyMenuLayout(request: MenuLayoutRequest, words: MenuWords, advance: AdvanceFn): MenuLayout {
+  const usual = menuLayout(request, words, advance)
+  if (usual.k / request.ratio >= EASY_TO_READ) return usual
+  const k = largeUiScale(request.viewport)
+  const large = menuLayout({ ...request, viewport: { ...request.viewport, k } }, words, advance)
+  return large.lastFirst === 0 && linesOf(large) === linesOf(usual) ? large : usual
+}
+
+function linesOf({ title, rows }: MenuLayout): number {
+  return title.length + rows.reduce((lines, row) => lines + menuRowLines(row).length, 0)
 }
 
 /** How many rows from `first` on are shown, each of them whole. */

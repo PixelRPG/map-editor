@@ -7,9 +7,11 @@ import {
   behaviourOf,
   choicesFor,
   ENEMY_CHOICES,
+  levelsFor,
   offersBehaviour,
   withBehaviour,
   withChoice,
+  withLevel,
 } from './behaviour-choice.ts'
 import { ENTITY_TEMPLATES } from './entity-templates.ts'
 
@@ -44,6 +46,18 @@ export default async () => {
       if (!npc || !chest) throw new Error('template gone')
       expect(choicesFor(npc)?.choices).toBe(BEHAVIOUR_CHOICES)
       expect(choicesFor(chest)).toBe(null)
+    })
+
+    await it('makes an enemy as strong as the word says, and nobody else', async () => {
+      const enemy = { components: [{ type: 'movement', tilesPerSec: 2 }, { type: 'hostile' }, { type: 'stats' }] }
+      expect(levelsFor(enemy)?.picked).toBe('normal')
+      const strong = withLevel(enemy, 'hard')
+      expect([levelsFor(strong)?.picked, levelsFor(strong)?.note]).toStrictEqual(['hard', undefined])
+      const own = { components: [{ type: 'hostile', attackEveryMs: 700 }] }
+      expect(levelsFor(own)?.picked).toBe('')
+      expect(levelsFor(own)?.note).toBe('This enemy has numbers of its own. Pick one to change them.')
+      expect(withLevel(enemy, 'no word')).toBe(enemy)
+      expect(levelsFor({ components: [{ type: 'dialogue' }] })).toBe(null)
     })
 
     await it('says that touching an enemy hurts, unless this one is set not to', async () => {

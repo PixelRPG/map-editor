@@ -130,6 +130,12 @@ template $PixelRpgObjectDetailPane : Adw.Bin {
                 visible: false;
               }
 
+              // Three words for numbers of the editor below (`levelsFor`).
+              $PixelRpgBehaviourChoiceGroup level_choice {
+                title: _("How strong it is");
+                visible: false;
+              }
+
               $PixelRpgEntityComponentsEditor editor {
                 full-view: bind template.full-view;
               }

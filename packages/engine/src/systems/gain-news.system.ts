@@ -5,6 +5,7 @@ import type { HudSlotValue } from '../components/hud-state.component.ts'
 import { RuntimeModeComponent } from '../components/runtime-mode.component.ts'
 import { gainWords } from '../services/gain-words.ts'
 import { setHudSlot } from '../services/hud-slot.ts'
+import { isInPlayView } from '../services/play-camera.ts'
 import { isPlayerBusy, NEWS_CALM_MS, NEWS_LINE_MS, NEWS_READ_MS } from '../services/player-busy.ts'
 import { effectiveLanguages, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
@@ -18,6 +19,9 @@ export const GAIN_SLOT = 'gains'
 /**
  * Says in one line at the top what the player got: a thing, gold, or gear that
  * went straight into use.
+ *
+ * It also says when a gate opened that is not in the picture: the player hears
+ * of it once the scene is over, and not if they have seen it by then.
  *
  * It tells what really came into the bag, so a full one says nothing. More of
  * what still waits or is on the screen adds up in one line, and several things
@@ -61,6 +65,7 @@ export class GainNewsSystem extends System {
       this.events.on(EngineEvent.GOLD_CHANGED, ({ playerId, amount }) => {
         if (playerId === this.localPlayerId && amount > 0) this.add(null, amount)
       }),
+      this.events.on(EngineEvent.WAY_OPENED, (at) => this.addWay(at)),
       // Heard before or after the thing itself, whichever system was first.
       this.events.on(EngineEvent.EQUIPMENT_CHANGED, ({ playerId, itemId, auto }) => {
         if (playerId === this.localPlayerId && itemId !== null && auto) this.add(itemId, 0, true)
@@ -84,6 +89,7 @@ export class GainNewsSystem extends System {
       if (news.shownMs >= NEWS_READ_MS) news.gains.shift()
       news.shownMs = 0
     }
+    this.forgetSeenWays(scene, news)
     const [gain, next] = news.gains
     const isShown = gain !== undefined && this.calmMs >= NEWS_CALM_MS
     setHudSlot(scene, GAIN_SLOT, isShown ? this.lineOf(gain) : null)
@@ -94,10 +100,23 @@ export class GainNewsSystem extends System {
     news.shownMs = 0
   }
 
+  private addWay(at: { readonly x: number; readonly y: number }): void {
+    const news = this.scene && SessionState.get(this.scene, GainNewsComponent)
+    const known = news?.gains.find(({ ways }) => ways)
+    if (known) known.ways?.push(at)
+    else news?.gains.push({ itemId: null, qty: 0, isInUse: false, ways: [at] })
+  }
+
+  /** Whoever saw one of the gates needs no word of it; a line that is being read stays. */
+  private forgetSeenWays(scene: Scene, { gains, shownMs }: GainNewsComponent): void {
+    const at = gains.findIndex(({ ways }) => ways?.some((way) => isInPlayView(scene, way)))
+    if (at > 0 || (at === 0 && shownMs === 0)) gains.splice(at, 1)
+  }
+
   private add(itemId: string | null, qty: number, isInUse = false): void {
     const news = this.scene && SessionState.get(this.scene, GainNewsComponent)
     if (!news) return
-    const known = news.gains.find((gain) => gain.itemId === itemId)
+    const known = news.gains.find((gain) => gain.itemId === itemId && !gain.ways)
     if (!known) {
       news.gains.push({ itemId, qty, isInUse })
       return
@@ -111,6 +130,6 @@ export class GainNewsSystem extends System {
   private lineOf(gain: Gain): HudSlotValue {
     const { default: fallback } = effectiveLanguages(this.languages)
     const text = resolveText(gainWords(gain, this.items, this.languages), this.locale ?? fallback, fallback)
-    return gain.itemId === null ? { icon: 'coin', text } : { text }
+    return gain.itemId === null && !gain.ways ? { icon: 'coin', text } : { text }
   }
 }

@@ -70,8 +70,7 @@ export default async () => {
     await it('has a hero with hearts who beats it', async () => {
       const game = await play(1)
       expect([game.hearts(), game.isThere()]).toStrictEqual([3, true])
-      game.hit()
-      expect(game.isThere()).toBe(true)
+      // It is an easy one: two hearts, and the first weapon takes both.
       game.hit()
       expect(game.isThere()).toBe(false)
     })
@@ -80,8 +79,7 @@ export default async () => {
       const game = await play(1)
       // Three seconds of doing nothing beside it.
       game.frame(188)
-      expect((game.hearts() ?? 0) >= 1).toBe(true)
-      game.hit()
+      expect((game.hearts() ?? 0) >= 2).toBe(true)
       game.hit()
       expect(game.isThere()).toBe(false)
       game.frame(400)

@@ -268,5 +268,23 @@ export default async () => {
       expect(page.stored.at(-1)?.components.find(({ type }) => type === 'hostile')?.behaviour).toBe('patrol')
       page.close()
     })
+
+    await it('says in one word how strong an enemy is, and nothing on anybody else', async () => {
+      const page = probe.openEnemy()
+      page.show('slime')
+      expect([page.level(), page.note()]).toStrictEqual(['normal', ''])
+      page.pick('easy')
+      expect(page.level()).toBe('easy')
+      expect(page.written()).toStrictEqual([
+        { type: 'movement', tilesPerSec: 1.5 },
+        { type: 'hostile', attackEveryMs: 5000 },
+        { type: 'stats', maxHp: 2, hp: 2 },
+      ])
+      page.edit('stats', { maxHp: 9 })
+      expect([page.level(), page.note() !== '']).toStrictEqual(['', true])
+      page.show('Pia')
+      expect(page.level()).toBe(null)
+      page.close()
+    })
   })
 }

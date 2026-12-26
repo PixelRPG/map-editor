@@ -340,7 +340,9 @@ declares `tasks`.
 - **`inventory` writes `gains`**, one line at the top about what came into the local player's bag or
   purse (`GainNewsSystem`): what really fitted, so a full bag says nothing. More of the same adds up,
   several things come one after the other (`GainNewsComponent`), and like the line about tasks it waits
-  while a text or a menu is up and goes through a door. The maker shows no message of its own for it.
+  while a text or a menu is up and goes through a door. A gate of this map that opens outside the picture
+  is told in the same line (`WAY_OPENED` from `StateSystem`): "Something opened somewhere", unless the
+  hero or a scene has seen it by the time the line can begin. The maker shows no message of its own for it.
 - **`economy` writes `gold`**, the local player's purse, whenever the save record changes. That covers
   a new game and a door as well as a purchase. Without `economy` there is no counter, even if actions
   give gold.
@@ -379,7 +381,7 @@ declares `tasks`.
 
 - **The first steps onto the tile the hero has just left** (`PLAYER_TILE_CHANGED.previous`), the second onto the one the first has left, and so on. Each has the hero's whole way before them (`trail`) and leaves the last `place` tiles of it to the others (`followHero`), so nobody depends on where the one in front is. A friend needs no way finder and meets no wall, and it cannot get stuck. It takes up to twice the hero's pace with tiles to catch up on, and cuts a loop short where the way passes by it again.
 - **It blocks nobody.** A hero who turns back changes places with whoever they step onto, who is the first in line from then on; the others wait where they are, so each keeps a tile of their own and the line comes out the other way round. On one tile the hero is drawn in front.
-- **Whatever moves the hero**, the friend goes after the tiles they were on: steering, a scene (also a skipped one), a push, a hero who gets up again. Thrown over more than a tile in one frame, the hero leaves no way between, and the friend is put on the next tile. Where nobody stepped (`PLAYER_ARRIVED`: a run begins, a door, a loaded save) all stand on the hero's tile and come into view one after the other.
+- **Whatever moves the hero**, the friend goes after the tiles they were on: steering, a scene (also a skipped one), a push, a hero who gets up again. Thrown over more than a tile in one frame, the hero leaves no way between, and the friend is put on the next tile. Where nobody stepped (`PLAYER_ARRIVED`: a run begins, a door, a loaded save) they stand around the hero, one step off (`roomBeside`): behind them first, then at their sides, never ahead, in a wall, on water or where a thing or somebody is. Whoever finds no room stands on the hero's tile and comes into view as the hero walks.
 - **Each has one body.** `CompanionSystem` builds it wherever the hero arrives, on its own map too, and the scene leaves its place at home empty (`ObjectSpawnSystem`). Its solid tile, trigger and list are therefore where it is, and a scene that names it by id finds it beside the hero. On another map a scene cannot name it, as with any thing of another map.
 - **A scene that walks the friend goes first.** The friend stays where the walk ends until the hero's next step, then goes back the way it came.
 - **It can be talked to** and runs the same list as at home; asked to come along again, nothing happens and the list goes on. What stands beside the hero is found before a friend, and so is what is on the same tile as one (`actionTargets`). Being stepped on starts nothing, and an `auto` list does not begin where it arrives.
@@ -448,9 +450,9 @@ touched by hand is theirs from then on.
 `stats` is not added, that one is for the swing of the hero; the field says so with `unusedBeside`, and an enemy shows no
 "Attack" row. Games made before keep the number in their file. An enemy with one hits less hard there than it did, never harder.
 
-The template enemy is made for a first fight: one heart of damage, two and a half seconds between two hits
-(the default of `attackEveryMs`) and no respawn ("Comes back", in Simple view). Three hearts so last five seconds for a hero who
-does nothing. Enemies take turns: after a touch nobody hurts the hero for the interval of the one that did (`CombatSessionComponent.safeUntilMs`),
+The template enemy is made for a first fight: "Easy" (`entity/enemy-level.ts`), one heart of damage, five seconds between two hits and no respawn ("Comes back", in Simple view). Three hearts so last ten seconds after the first touch for a hero who
+does nothing. **"How strong it is"** on the page of an enemy (Easy, Normal, Hard) sets the pace, the time between two hits and the hearts, and is
+not written down: whoever has the numbers of a level is on it, anybody else has numbers of their own. "Normal" is what an enemy without numbers has, so no older game changes. Enemies take turns: after a touch nobody hurts the hero for the interval of the one that did (`CombatSessionComponent.safeUntilMs`),
 so two beside the hero hurt no faster than one. The 1.5 seconds after a text are the same rule, and the longer of the two counts. `invulnerable` alone does not do that, its grace is over after 0.8 seconds. A chaser stops 0.65 tiles from the hero (`CHASE_STOP_TILES`): inside the contact
 distance, but still in front of the hero, where it is seen and where a swing reaches it. One that stands is a wall and
 holds the hero further off than that, so there it is enough to be against its tile (`isHeroAgainstTile`).

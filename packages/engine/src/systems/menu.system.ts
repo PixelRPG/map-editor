@@ -154,6 +154,8 @@ const EFFECTS: Readonly<Record<string, (context: MenuContext, row: string) => vo
 
 /** How long a new page hears no pointer: the second tap of a quick two was meant for the page before. */
 export const PAGE_SETTLE_MS = 350
+/** The same, and for keys as well, on a page nobody asked for: long enough to see it and stop hammering. */
+export const UNASKED_SETTLE_MS = 800
 
 /** What a press to the left (-1) or right (1) does on a row with a `value`, by page. */
 const STEPS: Readonly<Record<string, (context: MenuContext, row: string, by: -1 | 1) => void>> = {
@@ -191,7 +193,8 @@ const menus = new WeakMap<Scene, OpenMenu>()
  * does what the page says, left and right change the value of a row that has
  * one, and a row is picked by a press and release on it.
  * A page that has just appeared hears no finger or mouse button for
- * {@link PAGE_SETTLE_MS}; keys and controller go on. A page to be read
+ * {@link PAGE_SETTLE_MS}; keys and controller go on, except on a page that came
+ * by itself, which hears nothing for {@link UNASKED_SETTLE_MS}. A page to be read
  * ({@link MenuPage.onward}) is turned by a confirm or a tap anywhere. On a page longer than the
  * screen a finger, the wheel or the cursor moves the
  * rows. It hears the pointers itself: a tap of `PointerGestureSystem` would
@@ -275,6 +278,11 @@ export class MenuSystem extends System {
       cancelHeld: source?.cancelHeld ?? false,
     })
     const page = topMenuPage(menu.state)
+    if (this.clock() < menu.input.hearsKeysFrom) {
+      menu.input.sideWas = Math.sign(source?.menuX ?? 0)
+      showRows(menu)
+      return
+    }
     if (move !== 0) walkRows(scene, menu, move < 0 ? -1 : 1)
     showRows(menu)
     const side = Math.sign(source?.menuX ?? 0)
@@ -334,8 +342,11 @@ export class MenuSystem extends System {
     const source = SessionState.get(scene, InputSourceComponent)
     input.menuWas = Math.sign(source?.menuY ?? 0)
     input.sideWas = Math.sign(source?.menuX ?? 0)
-    input.hearsFrom = this.clock() + PAGE_SETTLE_MS
-    const menu: OpenMenu = { state, input, revision: state.revision, page: topMenuPage(state).id, drawn: null }
+    const top = topMenuPage(state)
+    const now = this.clock()
+    input.hearsFrom = now + (top.comesByItself ? UNASKED_SETTLE_MS : PAGE_SETTLE_MS)
+    if (top.comesByItself) input.hearsKeysFrom = now + UNASKED_SETTLE_MS
+    const menu: OpenMenu = { state, input, revision: state.revision, page: top.id, drawn: null }
     menus.set(scene, menu)
     SessionState.set(scene, input)
     this.refit(scene, menu)

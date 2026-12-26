@@ -43,7 +43,8 @@ export default async () => {
       const game = await threeFriends()
       expect(everybody(game)).toStrictEqual([ANN, BEN, CLEO])
       await game.go('cave', 0, 0)
-      expect(game.line()).toStrictEqual(['ann 0,0', 'ben 0,0', 'cleo 0,0'])
+      // In the corner is room for one, who is not in the way either.
+      expect(game.line()).toStrictEqual(['ann 0,1', 'ben 0,0', 'cleo 0,0'])
       // Out from behind the hero one by one.
       const lines = [
         ['ann 0,0', 'ben 0,0', 'cleo 0,0'],
@@ -58,6 +59,19 @@ export default async () => {
         expect(game.line()).toStrictEqual(lines[i])
       }
       expect(game.heroAt()).toStrictEqual([3, 2])
+    })
+
+    await it('stand around the hero behind a door, never in a wall, on a door or on somebody', async () => {
+      const game = await threeFriends({ thingsInCave: true })
+      await game.go('cave', 3, 3)
+      expect(game.line()).toStrictEqual(['ann 3,4', 'ben 3,3', 'cleo 3,3'])
+      // From there they walk in line as ever.
+      for (let i = 0; i < 3; i++) game.steer('right', 1)
+      game.rest()
+      expect([game.heroAt(), game.line()]).toStrictEqual([
+        [5, 3],
+        ['ann 4,3', 'ben 3,3', 'cleo 3,3'],
+      ])
     })
 
     await it('are never further behind than one more tile while the hero does not stop', async () => {
@@ -147,7 +161,7 @@ export default async () => {
       game.frame(3)
       expect([game.follows(), game.where('p-ben')]).toStrictEqual([[], [[4, 4]]])
       await game.load(file)
-      expect(game.line()).toStrictEqual(['ann 3,3', 'ben 3,3', 'cleo 3,3'])
+      expect(game.line()).toStrictEqual(['ann 2,3', 'ben 3,2', 'cleo 3,4'])
       // Each is in one place only.
       await game.go('room')
       expect(['p-ann', 'p-ben', 'p-cleo'].map((id) => game.where(id).length)).toStrictEqual([1, 1, 1])

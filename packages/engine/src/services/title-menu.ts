@@ -32,5 +32,5 @@ export function titlePage({ name, options, credits, quit, ...saves }: TitleMenuI
   if (options) rows.push({ id: OPTIONS_ROW, label: OPTION_WORDS.options })
   if (credits) rows.push({ id: CREDITS_ROW, label: MENU_WORDS.credits })
   if (quit) rows.push({ id: QUIT_ROW, label: MENU_WORDS.quit })
-  return { id: TITLE_PAGE, title: name, rows: offerRows(saves, rows), cursor: 0 }
+  return { id: TITLE_PAGE, title: name, rows: offerRows(saves, rows), cursor: 0, comesByItself: true }
 }

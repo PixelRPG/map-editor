@@ -1,14 +1,15 @@
 import type { Gain } from '../components/gain-news.component.ts'
 import type { ItemDefinition } from '../types/data/items.ts'
 import { type LocalizedText, listedLocales, type ProjectLanguages, resolveText } from '../types/data/LocalizedText.ts'
-import { goldGained, itemGained, nowInUse } from './menu-words.ts'
+import { goldGained, itemGained, nowInUse, WAY_OPENED } from './menu-words.ts'
 
 /** What the player got, in every language the game or its own words know: the name of a thing is part of the sentence. */
 export function gainWords(
-  { itemId, qty, isInUse }: Gain,
+  { itemId, qty, isInUse, ways }: Gain,
   items: readonly ItemDefinition[],
   languages?: ProjectLanguages,
 ): LocalizedText {
+  if (ways) return WAY_OPENED
   if (itemId === null) return goldGained(qty)
   const locales = listedLocales(languages)
   const [fallback] = locales
