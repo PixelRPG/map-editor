@@ -234,6 +234,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d item, under Game › Items"
+msgid_plural "%d items, under Game › Items"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d left"
 msgstr ""
 
@@ -851,9 +857,6 @@ msgid "A friend goes home"
 msgstr ""
 
 msgid "A ground brush paints a whole area. You draw where it goes, and the edges and corners pick themselves."
-msgstr ""
-
-msgid "A hidden spot that waits for your hero."
 msgstr ""
 
 msgid "A key"
@@ -2297,9 +2300,6 @@ msgstr ""
 msgid "Evening"
 msgstr ""
 
-msgid "Event"
-msgstr ""
-
 msgid "Every text has words in this language."
 msgstr ""
 
@@ -2782,9 +2782,6 @@ msgid "Hidden"
 msgstr ""
 
 msgid "Hidden door"
-msgstr ""
-
-msgid "Hidden spot"
 msgstr ""
 
 msgid "History"
@@ -3987,6 +3984,12 @@ msgid "Nobody on your maps can walk yet. Put a person on a map first."
 msgstr ""
 
 msgid "Nobody on your maps says anything yet. Give somebody a text first."
+msgstr ""
+
+msgid "Nobody sees it. Your hero steps on it and comes out somewhere else."
+msgstr ""
+
+msgid "Nobody sees it. Your hero steps on it and something happens: somebody speaks, a gate opens."
 msgstr ""
 
 msgid "Nobody walks through"
@@ -5493,9 +5496,6 @@ msgstr ""
 msgid "Something else opens it"
 msgstr ""
 
-msgid "Something happens when your hero walks here."
-msgstr ""
-
 msgid "Something in it is still to be chosen. The game skips that part."
 msgstr ""
 
@@ -5620,9 +5620,6 @@ msgstr ""
 msgid "Step by step"
 msgstr ""
 
-msgid "Step on it and your hero is somewhere else. Players do not see it."
-msgstr ""
-
 msgid "Step removed"
 msgstr ""
 
@@ -5685,6 +5682,10 @@ msgid "Stump tree wood"
 msgstr ""
 
 msgid "Surface"
+msgstr ""
+
+#. Not what it is but what it does: beside "Hidden door" a "spot" said nothing.
+msgid "Surprise"
 msgstr ""
 
 msgid "Swap picture"
@@ -7229,6 +7230,9 @@ msgstr ""
 msgid "Where should it go?"
 msgstr ""
 
+msgid "Where to?"
+msgstr ""
+
 msgid "Where you paint: below the hero, at the same height or above"
 msgstr ""
 
@@ -7588,6 +7592,11 @@ msgid "a forest"
 msgstr ""
 
 msgid "a village"
+msgstr ""
+
+#. Translators: where a question comes, in small words below it. %s is the answer before it, such as "Yes".
+#, javascript-format
+msgid "after “%s”"
 msgstr ""
 
 msgid "again times loop"

@@ -38,3 +38,13 @@ export function inOrder<T extends Named>(values: readonly T[], order: ListOrder,
   }
   return [...values]
 }
+
+/** `values` as `list` stands for this person, where it is shown again without its head. One shorter than `longFrom` stands as it was made, as below its head. */
+export function asChosen<T extends Named>(
+  values: readonly T[],
+  list: OrderedList,
+  memory: Pick<ListMemory, 'orderOf' | 'usedIn'>,
+  longFrom: number,
+): T[] {
+  return inOrder(values, values.length >= longFrom ? memory.orderOf(list) : ListOrder.Made, memory.usedIn(list))
+}

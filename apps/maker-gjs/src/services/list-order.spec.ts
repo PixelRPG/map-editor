@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@gjsify/unit'
 
-import { inOrder, ListOrder } from './list-order.ts'
+import { asChosen, inOrder, ListOrder } from './list-order.ts'
 
 const parts = [
   { id: 'a', name: 'Tower 10' },
@@ -27,6 +27,17 @@ export default async () => {
 
     await it('puts what was opened last first, and the rest as it was made', async () => {
       expect(ids(ListOrder.Used, ['d', 'gone', 'b'])).toBe('dbac')
+    })
+
+    await it('is the chosen one where a long list is shown again, and a short one stands as it was made', async () => {
+      const memory = (order: ListOrder) => ({ orderOf: () => order, usedIn: () => ['c'] })
+      const shown = (order: ListOrder, longFrom: number) =>
+        asChosen(parts, 'maps', memory(order), longFrom)
+          .map(({ id }) => id)
+          .join('')
+      const all = [ListOrder.Made, ListOrder.Name, ListOrder.Used]
+      expect(all.map((order) => shown(order, 4))).toStrictEqual(['abcd', 'bdca', 'cabd'])
+      expect(all.map((order) => shown(order, 5))).toStrictEqual(['abcd', 'abcd', 'abcd'])
     })
   })
 }

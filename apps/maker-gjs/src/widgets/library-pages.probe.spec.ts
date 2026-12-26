@@ -135,6 +135,24 @@ export default async () => {
       page.close()
     })
 
+    await it('says where the items are, for who looks for one among the things', async () => {
+      const page = probe.openManyThings(12, 'Old key')
+      expect(page.itemsLine()).toBe(null)
+      page.items('Golden key', 'Lamp', 'Bread')
+      expect(page.itemsLine()).toBe('3 items, under Game › Items')
+      page.look('key')
+      expect([page.listed(), page.itemsLine()]).toStrictEqual([['Old key'], '1 item, under Game › Items'])
+      page.look('lamp')
+      expect([page.listed(), page.saysNothing(), page.itemsLine()]).toStrictEqual([
+        [],
+        false,
+        '1 item, under Game › Items',
+      ])
+      page.look('dragon')
+      expect([page.saysNothing(), page.itemsLine()]).toStrictEqual([true, null])
+      page.close()
+    })
+
     await it('has the same search over the people, whatever kind of them is listed', async () => {
       const few = probe.openManyPeople(6)
       expect([few.hasSearch(), few.hasFilter()]).toStrictEqual([false, false])

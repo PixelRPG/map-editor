@@ -75,6 +75,28 @@ export default async () => {
       expect(questionChoices(undefined, maps)).toStrictEqual([])
     })
 
+    await it('are told apart where two questions have the same words: by the answer before them, or by a number', async () => {
+      const sure = (id: string) => ({ ...ask('Sure?'), id })
+      const first = ask('Go?')
+      const options = first.options.map((option, i) => ({ ...option, actions: [sure(`in${i}`)] }))
+      const nested = { ...first, options }
+      const game = {
+        ...project,
+        routines: [],
+        entityLibrary: [
+          { id: 'ann', name: 'Ann', components: list(nested) },
+          { id: 'bea', name: 'Bea', components: list(sure('one'), sure('two')) },
+        ],
+      } as unknown as GameProjectData
+      expect(questionChoices(game, []).map(({ label, detail, after }) => [label, detail, after])).toStrictEqual([
+        ['Go?', 'Ann', ''],
+        ['Sure?', 'Ann', 'Ja'],
+        ['Sure?', 'Ann', 'Nein'],
+        ['Sure?', 'Bea (1)', ''],
+        ['Sure?', 'Bea (2)', ''],
+      ])
+    })
+
     await it('are missed once they or their question are gone', async () => {
       const gone = askForGoneAnswers(input)
       expect(gone.map(({ ownerName }) => ownerName)).toStrictEqual(['gone', 'nobody'])

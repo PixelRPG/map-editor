@@ -2,6 +2,7 @@ import {
   type AskedBy,
   effectiveLanguages,
   type GameProjectData,
+  type LocalizedText,
   type MapData,
   placementById,
   projectQuestions,
@@ -15,18 +16,31 @@ import { taskChoices } from './project-store-entities.ts'
 
 type Project = Pick<GameProjectData, 'entityLibrary' | 'routines' | 'languages' | 'tasks'>
 
-/** Every question of the game by its words in the game's own language, with who asks it. */
+/** Every question of the game by its words in the game's own language, with who asks it and after which answer. */
 export function questionChoices(project: Project | undefined, maps: readonly MapData[]): QuestionChoice[] {
   if (!project) return []
   const { default: locale } = effectiveLanguages(project.languages)
-  return projectQuestions(project, maps).map(({ askedBy, ask }) => ({
+  const words = (text: LocalizedText) => resolveText(text, locale, locale).trim()
+  const choices = projectQuestions(project, maps).map(({ askedBy, ask, after }) => ({
     value: questionKey(askedBy, ask.id),
     askedBy,
     askId: ask.id,
-    label: resolveText(ask.prompt, locale, locale).trim(),
+    label: words(ask.prompt),
     detail: whoAsks(askedBy, project, maps),
-    answers: ask.options.map(({ id, label }) => ({ value: id, label: resolveText(label, locale, locale).trim() })),
+    after: after.map(words).filter(Boolean).join(' › '),
+    answers: ask.options.map(({ id, label }) => ({ value: id, label: words(label) })),
   }))
+  return numbered(choices)
+}
+
+/** Those that still look the same, one after another in one talk, are counted. */
+function numbered(choices: readonly QuestionChoice[]): QuestionChoice[] {
+  const lookOf = ({ label, detail, after }: QuestionChoice) => [label, detail, after].join('\n')
+  return choices.map((choice) => {
+    const alike = choices.filter((other) => lookOf(other) === lookOf(choice))
+    if (alike.length === 1) return choice
+    return { ...choice, detail: `${choice.detail} (${alike.indexOf(choice) + 1})` }
+  })
 }
 
 function whoAsks(askedBy: AskedBy, { entityLibrary = [], routines = [] }: Project, maps: readonly MapData[]): string {

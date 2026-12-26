@@ -112,20 +112,11 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
     id: 'teleport',
     label: N_('Hidden door'),
     icon: 'mail-forward-symbolic',
-    description: N_('Step on it and your hero is somewhere else. Players do not see it.'),
+    description: N_('Nobody sees it. Your hero steps on it and comes out somewhere else.'),
     components: [
       { type: 'trigger', on: 'walk-onto' },
       { type: 'teleport', targetMapId: '', targetTileX: 0, targetTileY: 0 },
     ],
-  },
-  {
-    id: 'event',
-    label: N_('Event'),
-    icon: 'preferences-system-symbolic',
-    description: N_('A hidden spot that waits for your hero.'),
-    components: [{ type: 'trigger', on: 'walk-onto' }],
-    // "Trigger" does the same, with a list of actions to fill.
-    fullViewOnly: true,
   },
   {
     id: CHEST_TEMPLATE_ID,
@@ -270,9 +261,10 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
   },
   {
     id: 'trigger',
-    label: N_('Hidden spot'),
+    // Not what it is but what it does: beside "Hidden door" a "spot" said nothing.
+    label: N_('Surprise'),
     icon: 'media-playback-start-symbolic',
-    description: N_('Something happens when your hero walks here.'),
+    description: N_('Nobody sees it. Your hero steps on it and something happens: somebody speaks, a gate opens.'),
     components: [
       { type: 'trigger', on: 'walk-onto' },
       { type: 'actions', actions: [] },
@@ -281,7 +273,7 @@ export const ENTITY_TEMPLATES: EntityTemplate[] = [
   {
     id: 'spawn-point',
     label: N_('Start'),
-    icon: 'go-home-symbolic',
+    icon: 'start-flag-symbolic',
     description: N_('Where your hero starts on a map.'),
     components: [{ type: 'spawn-point', spawnId: 'player' }],
   },

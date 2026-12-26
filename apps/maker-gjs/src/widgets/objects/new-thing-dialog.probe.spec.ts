@@ -111,6 +111,11 @@ export default async () => {
       expect(beside).toStrictEqual({ isAsked: true, figure: undefined, isOwn: true })
     })
 
+    await it('shows what a new door will look like, as it does for a person', async () => {
+      expect(probe.lookOfNew('door')).toStrictEqual({ picked: 'door', figure: undefined })
+      expect(probe.lookOfNew('trigger')).toStrictEqual({ picked: undefined, figure: undefined })
+    })
+
     await it('lets you go back from your own picture to a figure', async () => {
       const back = probe.newThingWithOwnPicture('npc', ['people-granny'], true)
       expect(back).toStrictEqual({ isAsked: true, figure: 'people-granny', isOwn: false })

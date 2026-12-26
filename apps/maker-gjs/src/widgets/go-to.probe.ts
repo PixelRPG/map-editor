@@ -48,6 +48,26 @@ async function openAtMap() {
   return { window, parts, act, goTo, close }
 }
 
+/** The maps behind the name of the open map on one map after the other, and what the project has. */
+export async function mapsBehindTheName() {
+  const { parts, act, close } = await openAtMap()
+  const view = parts._scene_editor_view as unknown as {
+    readonly _editor: {
+      readonly _mapSwitcher: { readonly maps: readonly { id: string }[]; readonly _currentId: string }
+    }
+  }
+  const project = parts._projectStore.data?.maps?.map(({ id }) => id) ?? []
+  const seen: { open: string; maps: string[] }[] = []
+  for (const id of project.toReversed()) {
+    act('open-scene-by-id', id)
+    await until(() => view._editor._mapSwitcher._currentId === id)
+    const { maps, _currentId: open } = view._editor._mapSwitcher
+    seen.push({ open, maps: maps.map((map) => map.id) })
+  }
+  close()
+  return { project, seen }
+}
+
 /** Go to the step of the thing `thingId` that names `id`: the title of the card with the focus, and whether one sees it. */
 export async function goToStepNaming(thingId: string, id: string) {
   const { window, act, goTo, close } = await openAtMap()

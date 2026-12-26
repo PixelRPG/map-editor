@@ -10,13 +10,14 @@ import {
   type PeerDots,
   type PeerMarker,
   discardChildren,
+  findAmong,
   finishTyping,
   sayChosen,
   sayIfGone,
   scrollIntoView,
   UntilShown,
 } from '@pixelrpg/gjs'
-import { gettext as _ } from 'gettext'
+import { gettext as _, ngettext } from 'gettext'
 import type { AskOnMap } from '../services/action-asker.ts'
 import type { AskForLock } from './objects/lock-dialog.ts'
 import { ENTITY_TEMPLATES, type OfferedTemplate, templatesForView } from '../services/entity-templates.ts'
@@ -85,6 +86,8 @@ export class ObjectsView extends Adw.Bin {
   declare _objects_groups: Gtk.Box
   declare _deleted_row: DeletedRow
   declare _nothing_found: Gtk.Label
+  declare _items_line: Gtk.Button
+  declare _items_words: Gtk.Label
   declare _search_place: Adw.Clamp
   declare _none_slot: Gtk.Box
 
@@ -105,6 +108,8 @@ export class ObjectsView extends Adw.Bin {
   askOnMap: AskOnMap | null = null
   /** Set by the window: asks which item opens a door of the library. */
   askForLock: AskForLock | null = null
+  /** Set by the window: opens the project's items, which are in the Game view. */
+  openItems: () => void = () => {}
   /** Set by the controller: the picture that fits the name of an item. */
   pictureForName: NewThingOptions['pictureForName']
   private _templates: readonly OfferedTemplate[] = ENTITY_TEMPLATES
@@ -125,7 +130,16 @@ export class ObjectsView extends Adw.Bin {
       {
         GTypeName: 'ObjectsView',
         Template,
-        InternalChildren: ['list_stack', 'deleted_row', 'nothing_found', 'objects_groups', 'search_place', 'none_slot'],
+        InternalChildren: [
+          'list_stack',
+          'deleted_row',
+          'nothing_found',
+          'objects_groups',
+          'items_line',
+          'items_words',
+          'search_place',
+          'none_slot',
+        ],
         Properties: {
           // True on a phone, where the detail pane is out of sight.
           'inspector-collapsed': GObject.ParamSpec.boolean(
@@ -195,7 +209,7 @@ export class ObjectsView extends Adw.Bin {
 
   private readonly _search = new LibrarySearch({
     open: (id) => this.focusObject(id),
-    shown: ({ isNothing }) => this._nothing_found.set_visible(isNothing),
+    shown: ({ typed, isNothing }) => this._sayItems(typed, isNothing),
   })
 
   /** The search and the order of the list; the window gives it its memory. */
@@ -205,6 +219,7 @@ export class ObjectsView extends Adw.Bin {
   constructor() {
     super()
     this._search_place.set_child(this.head)
+    this._items_line.connect('clicked', () => this.openItems())
   }
 
   /**
@@ -355,6 +370,17 @@ export class ObjectsView extends Adw.Bin {
     this._items = items
     this._switches = switches
     this._freeKey = freeKey
+    this._search.again()
+  }
+
+  /** Items are made in the Game view, but looked for here: say how many there are, or how many the word finds. */
+  private _sayItems(typed: string, isNothing: boolean): void {
+    const count = findAmong(this._items.map(({ label }) => label))(typed).length
+    this._items_line.set_visible(count > 0)
+    this._items_words.set_label(
+      ngettext('%d item, under Game › Items', '%d items, under Game › Items', count).replace('%d', String(count)),
+    )
+    this._nothing_found.set_visible(isNothing && count === 0)
   }
 
   /**

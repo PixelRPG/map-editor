@@ -1,9 +1,10 @@
 import { basePlacementDefinition } from '../entity/data-access.ts'
-import { type ActionData, rawBlockBodies } from '../types/data/ActionData.ts'
+import { type ActionData, rawNamedBodies } from '../types/data/ActionData.ts'
 import type { AskedBy } from '../types/data/Condition.ts'
 import type { ComponentData, EntityDefinition } from '../types/data/EntityDefinition.ts'
 import type { GameProjectData } from '../types/data/GameProjectData.ts'
 import type { MapData } from '../types/data/MapData.ts'
+import type { LocalizedText } from '../types/data/LocalizedText.ts'
 import type { ObjectPlacement } from '../types/data/ObjectPlacement.ts'
 import type { RoutineDefinition } from '../types/data/routines.ts'
 import { sameJsonValue } from '../utils/json-edit.ts'
@@ -14,6 +15,8 @@ type AskAction = Extract<ActionData, { type: 'ask' }>
 export interface Question {
   readonly askedBy: AskedBy
   readonly ask: AskAction
+  /** The answers that lead to it, the first one first; none for a question that comes by itself. */
+  readonly after: readonly LocalizedText[]
 }
 
 /** One list of steps somebody has, and the name its questions go by. */
@@ -22,13 +25,18 @@ interface AskingList {
   readonly actions: unknown
 }
 
+type FoundAsk = Pick<Question, 'ask' | 'after'>
+
 /** Every `ask` of a list, also those inside blocks. */
-function asksIn(actions: unknown): AskAction[] {
+function asksIn(actions: unknown, after: readonly LocalizedText[] = []): FoundAsk[] {
   if (!Array.isArray(actions)) return []
   return (actions as (ActionData | null)[]).flatMap((action) => {
     if (action === null || typeof action !== 'object') return []
-    const inside = rawBlockBodies(action).flatMap(asksIn)
-    return action.type === 'ask' && Array.isArray(action.options) ? [action, ...inside] : inside
+    const options = action.type === 'ask' && Array.isArray(action.options) ? action.options : null
+    const inside = rawNamedBodies(action).flatMap(({ list }, i) =>
+      asksIn(list, options ? [...after, options[i]?.label ?? ''] : after),
+    )
+    return options ? [{ ask: action as AskAction, after }, ...inside] : inside
   })
 }
 
@@ -81,8 +89,8 @@ function isSameQuestion(a: AskAction, b: AskAction): boolean {
 function questionsOf(lists: readonly AskingList[]): Question[] {
   const found: Question[] = []
   for (const { askedBy, actions } of lists) {
-    for (const ask of asksIn(actions)) {
-      if (!found.some((known) => isSameQuestion(known.ask, ask))) found.push({ askedBy, ask })
+    for (const { ask, after } of asksIn(actions)) {
+      if (!found.some((known) => isSameQuestion(known.ask, ask))) found.push({ askedBy, ask, after })
     }
   }
   return found

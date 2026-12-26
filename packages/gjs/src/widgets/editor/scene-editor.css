@@ -75,6 +75,14 @@
   padding: 1px;
 }
 
+/* A picture with its word below, as high as the row of the phone's bar. */
+.phone-bar button.captioned {
+  padding: 3px 4px;
+  min-width: 48px;
+  min-height: 0;
+  border-radius: 9px;
+}
+
 /*
  * The floating pills. Class markers, so the acceptance probes can
  * name what they measure — the geometry itself is Adwaita's

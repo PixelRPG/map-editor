@@ -7,6 +7,7 @@ import type { GameProjectResource } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import { quietTip } from '../../utils/quiet-tip.ts'
+import { scrollIntoView } from '../../utils/scroll-into-view.ts'
 import { MapPreview } from './map-preview'
 
 export interface SwitcherMap {
@@ -16,7 +17,8 @@ export interface SwitcherMap {
 
 /**
  * The name of the open map beside "‹". With more than one map it is a button
- * that lists them with their pictures, in the order given.
+ * that lists them with their pictures, in the order given. The open one is
+ * marked in its place, and in sight.
  */
 export class MapSwitcher extends Adw.Bin {
   private _maps: readonly SwitcherMap[] = []
@@ -112,6 +114,9 @@ export class MapSwitcher extends Adw.Bin {
       box.append(new Gtk.Image({ iconName: 'object-select-symbolic', opacity: map.id === this._currentId ? 1 : 0 }))
       this._list.append(new Gtk.ListBoxRow({ child: box }))
     }
+    const open = () => this._list.get_row_at_index(this._maps.findIndex(({ id }) => id === this._currentId))
+    open()?.grab_focus()
+    scrollIntoView(open)
   }
 
   private static _nameLabel(label = ''): Gtk.Label {

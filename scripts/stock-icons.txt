@@ -49,7 +49,6 @@ list-remove-symbolic
 mail-forward-symbolic
 mail-reply-sender-symbolic
 mail-unread-symbolic
-mark-location-symbolic
 media-playback-pause-symbolic
 media-playback-start-symbolic
 media-playback-stop-symbolic

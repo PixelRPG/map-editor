@@ -67,6 +67,7 @@ import {
   promptRename,
   readDoorTeleport,
   returnTo,
+  SEARCHABLE_FROM,
   SignalScope,
   soundDisplayName,
   type Tile,
@@ -148,7 +149,7 @@ import { GateKeyReminder } from '../services/gate-key-reminder.ts'
 import type { GateKey, NewThingHost } from '../services/objects-controller.ts'
 import { GameController } from '../services/game-controller.ts'
 import { isChipInTier, type LibraryChip, openingChip } from '../services/library-chip.ts'
-import type { ListMemory } from '../services/list-order.ts'
+import { asChosen, type ListMemory } from '../services/list-order.ts'
 import { storedListMemory } from '../services/list-order-store.ts'
 import { loadLibraryPage, saveLibraryPage } from '../services/library-page-store.ts'
 import { LiveRefresh } from '../services/live-refresh.ts'
@@ -1621,6 +1622,7 @@ export class ApplicationWindow
     for (const view of [this._scene_editor_view, castView, objectsView, this._game_view]) {
       view.askOnMap = (home, ask) => this._askOnMap(home, ask)
     }
+    objectsView.openItems = () => this.goTo({ action: 'win.game-section', target: 'items' })
     for (const view of [this._scene_editor_view, objectsView]) {
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
@@ -1876,7 +1878,9 @@ export class ApplicationWindow
     const project = this._loadedProject
     const sceneId = this._scenes.currentSceneId
     if (!project || !sceneId) return
-    this._scene_editor_view.setMaps(this._places.ordered(this._scenes.scenes), sceneId, project.resource)
+    // As the list of the World stands, not by last use as in the search: every map stays where one found it.
+    const maps = asChosen(this._scenes.scenes, 'maps', this._listMemory, SEARCHABLE_FROM)
+    this._scene_editor_view.setMaps(maps, sceneId, project.resource)
     this._refreshMusicName()
     this._refreshMoodName()
   }

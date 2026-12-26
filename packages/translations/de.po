@@ -233,6 +233,12 @@ msgstr[0] "%d Gegenstand wird nicht benutzt"
 msgstr[1] "%d Gegenstände werden nicht benutzt"
 
 #, javascript-format
+msgid "%d item, under Game › Items"
+msgid_plural "%d items, under Game › Items"
+msgstr[0] "%d Gegenstand, unter Spiel › Gegenstände"
+msgstr[1] "%d Gegenstände, unter Spiel › Gegenstände"
+
+#, javascript-format
 msgid "%d left"
 msgstr "%d nach links"
 
@@ -851,9 +857,6 @@ msgstr "Ein Freund geht nach Hause"
 
 msgid "A ground brush paints a whole area. You draw where it goes, and the edges and corners pick themselves."
 msgstr "Ein Boden-Pinsel malt eine ganze Fläche. Du zeichnest, wohin er soll, und Kanten und Ecken ergeben sich von selbst."
-
-msgid "A hidden spot that waits for your hero."
-msgstr "Eine unsichtbare Stelle, die auf deine Spielfigur wartet."
 
 msgid "A key"
 msgstr "Ein Schlüssel"
@@ -2296,9 +2299,6 @@ msgstr "Zone radieren"
 msgid "Evening"
 msgstr "Abend"
 
-msgid "Event"
-msgstr "Ereignis"
-
 msgid "Every text has words in this language."
 msgstr "Jeder Text hat Wörter in dieser Sprache."
 
@@ -2783,9 +2783,6 @@ msgstr "Ausgeblendet"
 
 msgid "Hidden door"
 msgstr "Versteckte Tür"
-
-msgid "Hidden spot"
-msgstr "Versteckte Stelle"
 
 msgid "History"
 msgstr "Verlauf"
@@ -3988,6 +3985,12 @@ msgstr "Auf deinen Karten kann noch niemand laufen. Setz zuerst eine Person auf 
 
 msgid "Nobody on your maps says anything yet. Give somebody a text first."
 msgstr "Auf deinen Karten sagt noch niemand etwas. Gib zuerst jemandem einen Text."
+
+msgid "Nobody sees it. Your hero steps on it and comes out somewhere else."
+msgstr "Niemand sieht sie. Deine Spielfigur tritt darauf und kommt woanders heraus."
+
+msgid "Nobody sees it. Your hero steps on it and something happens: somebody speaks, a gate opens."
+msgstr "Niemand sieht sie. Deine Spielfigur tritt darauf, und etwas passiert: Jemand spricht, ein Tor geht auf."
 
 msgid "Nobody walks through"
 msgstr "Niemand kommt hindurch"
@@ -5494,9 +5497,6 @@ msgstr "Etwas anderes"
 msgid "Something else opens it"
 msgstr "Etwas anderes öffnet es"
 
-msgid "Something happens when your hero walks here."
-msgstr "Etwas passiert, wenn deine Spielfigur hierhin läuft."
-
 msgid "Something in it is still to be chosen. The game skips that part."
 msgstr "Darin fehlt noch eine Auswahl. Das Spiel überspringt diesen Teil."
 
@@ -5621,9 +5621,6 @@ msgstr "Gleichmäßig"
 msgid "Step by step"
 msgstr "Schritt für Schritt"
 
-msgid "Step on it and your hero is somewhere else. Players do not see it."
-msgstr "Tritt darauf, und deine Spielfigur ist woanders. Spieler sehen es nicht."
-
 msgid "Step removed"
 msgstr "Schritt entfernt"
 
@@ -5687,6 +5684,10 @@ msgstr "Baumstumpf Stumpf Holz"
 
 msgid "Surface"
 msgstr "Oberfläche"
+
+#. Not what it is but what it does: beside "Hidden door" a "spot" said nothing.
+msgid "Surprise"
+msgstr "Überraschung"
 
 msgid "Swap picture"
 msgstr "Bild tauschen"
@@ -7230,6 +7231,9 @@ msgstr "Wo auf der Karte"
 msgid "Where should it go?"
 msgstr "Wo soll es hin?"
 
+msgid "Where to?"
+msgstr "Wohin?"
+
 msgid "Where you paint: below the hero, at the same height or above"
 msgstr "Wo du malst: unter der Spielfigur, auf ihrer Höhe oder darüber"
 
@@ -7590,6 +7594,11 @@ msgstr "ein Wald"
 
 msgid "a village"
 msgstr "ein Dorf"
+
+#. Translators: where a question comes, in small words below it. %s is the answer before it, such as "Yes".
+#, javascript-format
+msgid "after “%s”"
+msgstr "nach „%s“"
 
 msgid "again times loop"
 msgstr "nochmal mal Schleife"

@@ -23,5 +23,11 @@ export default async () => {
       const [short, long] = probe.widths(false).widths
       expect(short).toBeLessThan(long)
     })
+
+    await it('marks the open map in its place in the list, and shows it there', async () => {
+      const { names, marked, hasKeyboard } = await probe.openedList(30, 21)
+      expect(names).toStrictEqual(Array.from({ length: 30 }, (_none, i) => `Map ${i}`))
+      expect([marked, hasKeyboard]).toStrictEqual([[21], true])
+    })
   })
 }
