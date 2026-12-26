@@ -34,7 +34,8 @@ export function raiseLevel(live: StatsRuntimeComponent): void {
  *
  * `data` may come from a file. A value that makes no sense keeps the
  * hero's starting one, and one warning names every value left out. An
- * absent value is no fault.
+ * absent value is no fault: without `hp` the hero has rested and has all
+ * the hearts of today, those of levels and gear too.
  */
 export function restoredStats(authored: StatsComponent, data: unknown): StatsRuntimeComponent {
   const live = seededStats(authored)
@@ -55,7 +56,8 @@ export function restoredStats(authored: StatsComponent, data: unknown): StatsRun
     while (live.level < level) raiseLevel(live)
   }
   if (accept('exp', exp, 0, live.expToNext - 1)) live.exp = exp
-  if (accept('hp', hp, 1, live.maxHp)) live.hp = hp
+  if (saved && hp === undefined) live.hp = live.maxHp
+  else if (accept('hp', hp, 1, live.maxHp)) live.hp = hp
 
   if (ignored.length > 0) {
     Logger.getInstance().warn(`[stats] saved ${ignored.join(', ')} made no sense; the hero starts with their own`)

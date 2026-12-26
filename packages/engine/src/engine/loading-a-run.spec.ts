@@ -92,6 +92,40 @@ export default async () => {
   await describe('going on from a save', async () => {
     if (!DOM_AVAILABLE) return
 
+    await it('has all hearts after a save of a calm moment, those of levels and gear too', async () => {
+      const game = await play()
+      const { engine } = game
+      const armour = { id: 'armour', name: 'Armour', kind: 'gear', slot: 'body', modifiers: { maxHp: 3 } }
+      applyItemUpsert(game.data, armour as never)
+      const grown = game.data.entityLibrary?.find(({ id }) => id === 'h1')
+      // One who begins hurt, as an author may want it.
+      const components = grown?.components.map((one) => (one.type === 'stats' ? { ...one, hp: 2 } : one))
+      applyEntityUpsert(game.data, { ...grown, components } as EntityDefinition)
+      engine.setRuntimeMode(false)
+      await engine.loadMap('room')
+      engine.setRuntimeMode(true)
+      game.frame(3)
+      engine.setBagItem('local', 'armour', 1)
+      engine.events.emit(EngineEvent.EQUIP_REQUESTED, { itemId: 'armour' })
+      // Ten for the second level, fifteen more for the third.
+      engine.events.emit(EngineEvent.EXPERIENCE_GAINED, { entityId: game.heroes()[0].id, amount: 25 })
+      game.frame(2)
+      const hearts = () => {
+        const live = engine.getRuntimeSnapshot()?.hp
+        return [live?.hp, live?.maxHp]
+      }
+      game.hurt(1)
+      game.frame(2)
+      // Five of their own, three of the armour, two of the levels.
+      expect(hearts()[1]).toBe(10)
+      expect((hearts()[0] ?? 0) < 10).toBe(true)
+      engine.saveOnLeaving()
+      await settled()
+      expect(await engine.loadSave(await game.read('auto'), 'auto')).toBe(null)
+      game.frame(2)
+      expect(hearts()).toStrictEqual([10, 10])
+    })
+
     await it('has everything back: place, hearts, level, flags, bag, purse, gear, what is gone and the time', async () => {
       const game = await play([{ id: 'stone', tileX: 5, def: { id: 'rock', name: 'Rock', components: [] } }])
       const { engine } = game

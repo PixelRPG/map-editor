@@ -12,6 +12,7 @@ import {
   InputSourceComponent,
   SightComponent,
   TileTransformComponent,
+  TitleStateComponent,
 } from '../components/index.ts'
 import type { SaveFile } from '../format/save-file.ts'
 import { captureSnapshot } from '../services/save-snapshot.ts'
@@ -329,6 +330,14 @@ export default async () => {
       expect(await after(game, 40)).toBe(0)
       foe.get(TileTransformComponent)!.tileY += 1
       expect(await after(game, 40)).toBe(1)
+    })
+
+    await it('is not on the title page, where nobody has played yet', async () => {
+      const game = await play()
+      SessionState.set(game.scene(), new TitleStateComponent())
+      game.engine.saveOnLeaving()
+      await settled()
+      expect(game.answers).toStrictEqual([])
     })
 
     await it('saves at once for a player who leaves, once, also in a pause, but not in a text or after the end', async () => {

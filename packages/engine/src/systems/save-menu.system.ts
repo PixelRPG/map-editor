@@ -264,6 +264,7 @@ export class SaveMenuSystem extends System {
     }
     const [slot] = namedSlots([{ slotId, kind: 'ok', header }], this.host)
     cards.slots = cards.slots.map((known) => (known.slotId === slotId ? slot : known))
+    cards.busy.delete(slotId)
     cards.failures.delete(slotId)
     this.show()
     this.events.emit(EngineEvent.SAVE_SLOTS_READ, {})

@@ -384,10 +384,11 @@ it speaks the language of the run, and falls back to the string when that map is
 tabs. So what is saved while the page is hidden or goes (`pageLeaving`) is also put into `localStorage`, which answers at once, and goes into
 its slot on the next visit, if nothing later is there (`services/parting-save-store.ts`).
 
-**These saves have all hearts** (`rested`: the file has no `hp`, and a hero without any begins full). "Back to the
-last save" leads there after a defeat, and a save with the one heart that was left would lead into the same defeat
-again. So closing the page heals. That is meant: nobody is harmed by it, and the game is for children. A door and
-`save-game` keep the hearts as they are.
+**These saves have all hearts** (`rested`: the file has no `hp`, and `restoredStats` gives such a hero the
+maximum of today, with the hearts of their levels and gear). "Back to the last save" leads there after a
+defeat, and a save with the one heart that was left would lead into the same defeat again. So closing the
+page heals. That is meant: nobody is harmed by it, and the game is for children. A door and `save-game` keep
+the hearts as they are.
 
 **What a killed browser loses:** everything since the last of these saves. Nothing is said to a page that is killed,
 so up to five seconds after something got, and what was only walked or switched since.

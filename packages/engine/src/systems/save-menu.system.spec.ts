@@ -671,6 +671,14 @@ export default async () => {
       expect(g.card('1')[0]).toBe('Mill')
     })
 
+    await it('of the save the game made by itself frees the card it was busy with', async () => {
+      const g = await paused()
+      const busy = SessionState.get(g.scene(), SaveCardsComponent)?.busy
+      busy?.add('auto')
+      g.engine.events.emit(EngineEvent.SAVE_WRITTEN, { slotId: 'auto', savedAt: '', header: OLD })
+      expect(busy?.size).toBe(0)
+    })
+
     await it('of a write after the run leaves nothing behind for the next one', async () => {
       const g = await paused()
       await g.pick('save')

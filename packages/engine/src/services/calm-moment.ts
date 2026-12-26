@@ -6,6 +6,7 @@ import { GameSaveStateComponent } from '../components/game-save-state.component.
 import { SaveSessionComponent } from '../components/save-session.component.ts'
 import { SightComponent } from '../components/sight.component.ts'
 import { TileTransformComponent } from '../components/tile-transform.component.ts'
+import { TitleStateComponent } from '../components/title-state.component.ts'
 import type { MapResource } from '../resource/MapResource.ts'
 import type { TileCoord } from './actor-tile.ts'
 import { SessionState } from '../utils/session-state.ts'
@@ -25,9 +26,9 @@ const TOO_NEAR_TILES = 2
 export function isCalmMoment(scene: Scene, mapResource: MapResource, localPlayerId: string): boolean {
   const session = SessionState.get(scene, SaveSessionComponent)
   if (!session || session.leaving || session.autosaveDue) return false
-  if ([ControlLockComponent, DialogueStateComponent, AskStateComponent].some((held) => SessionState.get(scene, held))) {
-    return false
-  }
+  // On the title page nobody plays yet.
+  const holding = [TitleStateComponent, ControlLockComponent, DialogueStateComponent, AskStateComponent]
+  if (holding.some((held) => SessionState.get(scene, held))) return false
   // One of the lists may end the game, and "Continue" would lead into the same end again.
   if (hasStoryEnded(scene) || hasAutoListWaiting(scene) || heroRefusal(scene, localPlayerId)) return false
   // Where a load would put the hero.

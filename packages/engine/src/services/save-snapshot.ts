@@ -68,7 +68,7 @@ export function restoreSnapshot(
   })
 }
 
-/** Whoever goes on from `record` has all their hearts: a hero of whom none are written begins with them. */
+/** Whoever goes on from `record` has all their hearts: one of whom none are written gets them in `restoredStats`. */
 export function restHero(record: GameSaveRecord, localPlayerId: string): void {
   const components = record.players[localPlayerId]?.components
   const stats = components && asObject(components.stats)
