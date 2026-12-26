@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1'
 import type Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
+import type { BrushStops } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import { discard, discardChildren } from '../../utils/discard.ts'
@@ -25,6 +26,13 @@ export interface FinderPage {
 export interface ExampleWord {
   readonly word: string
   readonly paintable: Gdk.Paintable | null
+}
+
+const REACH: Readonly<Record<BrushStops, () => string>> = {
+  stops: () => _('Your hero cannot get through this.'),
+  some: () => _('Your hero cannot get through a part of this.'),
+  floor: () => _('Your hero walks over this.'),
+  above: () => _('Your hero walks below this.'),
 }
 
 const EXAMPLE_PX = 32
@@ -62,6 +70,9 @@ export class BrushFinder {
   private readonly _fieldRow = new Gtk.Box({ spacing: 6, visible: false })
   private readonly _examplesRow = new Gtk.Box({ visible: false })
   private readonly _tip = new Gtk.Label({ wrap: true, xalign: 0, visible: false, cssClasses: ['caption'] })
+  private readonly _reach = new Gtk.Box({ spacing: 6, visible: false })
+  private readonly _reachIcon = new Gtk.Image({ iconName: 'collision-wall-symbolic' })
+  private readonly _reachWords = new Gtk.Label({ wrap: true, xalign: 0, hexpand: true, cssClasses: ['caption'] })
   private _focusBefore: Gtk.Widget | null = null
 
   constructor(
@@ -87,6 +98,9 @@ export class BrushFinder {
     this.head.append(this._fieldRow)
     this.head.append(this._examplesRow)
     this.head.append(this._tip)
+    this._reach.append(this._reachIcon)
+    this._reach.append(this._reachWords)
+    this.head.append(this._reach)
 
     leave.connect('clicked', () => this.close())
     this.field.connect('search-changed', () => this._page.onChanged())
@@ -146,6 +160,14 @@ export class BrushFinder {
       new Gtk.Label({ label: _('This is in another tileset of the map:'), wrap: true, xalign: 0, marginTop: 6 }),
     )
     for (const tileset of missing.tilesets) this.answer.append(this._wayTo(tileset))
+  }
+
+  /** Say whether the hero gets past what is in the hand; `null` for nothing. A wall has the picture of "Walls". */
+  setReach(stops: BrushStops | null): void {
+    this._reach.set_visible(stops !== null)
+    if (!stops) return
+    this._reachIcon.set_visible(stops === 'stops' || stops === 'some')
+    this._reachWords.set_label(REACH[stops]())
   }
 
   /** What helps with what was found, below the field; `null` for nothing. */

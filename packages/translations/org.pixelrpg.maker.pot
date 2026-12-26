@@ -1902,7 +1902,7 @@ msgstr ""
 msgid "Earlier"
 msgstr ""
 
-msgid "Earth dirt ground"
+msgid "Earth dirt ground cave"
 msgstr ""
 
 msgid "Edges"
@@ -4528,7 +4528,7 @@ msgstr ""
 msgid "Right half blocks"
 msgstr ""
 
-msgid "Rock rocks stone mountain"
+msgid "Rock rocks stone stones mountain cave"
 msgstr ""
 
 msgid "Rocks, signs, things you walk around"
@@ -5039,7 +5039,8 @@ msgstr ""
 msgid "Stone"
 msgstr ""
 
-msgid "Stone rock paving"
+#. Not "rock": it is a floor, and who looks for a rock wants to be stopped by it.
+msgid "Stone stones paving"
 msgstr ""
 
 msgid "Stop"
@@ -5068,6 +5069,9 @@ msgid "Story"
 msgstr ""
 
 msgid "Stretch"
+msgstr ""
+
+msgid "Striped: nobody gets through here."
 msgstr ""
 
 msgid "Strolls about on its own."
@@ -6570,6 +6574,12 @@ msgstr ""
 msgid "Your hero cannot fight yet"
 msgstr ""
 
+msgid "Your hero cannot get through a part of this."
+msgstr ""
+
+msgid "Your hero cannot get through this."
+msgstr ""
+
 msgid "Your hero cannot walk on them, nor through an open door."
 msgstr ""
 
@@ -6600,7 +6610,13 @@ msgstr ""
 msgid "Your hero walks away from it"
 msgstr ""
 
+msgid "Your hero walks below this."
+msgstr ""
+
 msgid "Your hero walks onto it"
+msgstr ""
+
+msgid "Your hero walks over this."
 msgstr ""
 
 msgid "Your name"

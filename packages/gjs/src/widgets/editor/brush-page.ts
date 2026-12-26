@@ -3,7 +3,7 @@ import type Gdk from '@girs/gdk-4.0'
 import GObject from '@girs/gobject-2.0'
 import Gtk from '@girs/gtk-4.0'
 import Pango from '@girs/pango-1.0'
-import { LAYER_PLANES, type LayerPlane, type TileCollisionRef } from '@pixelrpg/engine'
+import { type BrushStops, LAYER_PLANES, type LayerPlane, type TileCollisionRef } from '@pixelrpg/engine'
 import { gettext as _ } from 'gettext'
 
 import { discardToggles } from '../../utils/discard.ts'
@@ -15,7 +15,7 @@ import { BrushFinder, type ExampleWord } from './brush-finder.ts'
 import { DepthGlyph } from './depth-glyph.ts'
 import { GLYPH_SIZES } from './depth-glyph.geometry.ts'
 import { cellsFound, groundsCalled, hasWord, meantOf, type PictureSetData, type Typed } from './picture-picker.model.ts'
-import { MOST_EXAMPLES, picturesToLookFor, pictureWords, wordOfTile } from './picture-words.ts'
+import { MOST_EXAMPLES, picturesToLookFor, pictureWords, WALL_TAGS, wordOfTile } from './picture-words.ts'
 import { TARGET_PX } from './searchable-choices.ts'
 import { TerrainThumbnail } from './terrain-thumbnail.ts'
 import { StarterPackShelf, type StarterPackCard } from './starter-pack-shelf.ts'
@@ -178,6 +178,8 @@ export class BrushPage extends Adw.Bin {
   declare _sheet_scroller: Gtk.ScrolledWindow
   declare _sheet_bar: Gtk.Scrollbar
   declare _sheet_hint: Gtk.Label
+  declare _walls_toggle: Gtk.ToggleButton
+  declare _walls_legend: Gtk.Label
   declare _sheet: TileSheet
   declare _empty_state: Adw.StatusPage
   declare _other_sheets: Gtk.Button
@@ -210,6 +212,7 @@ export class BrushPage extends Adw.Bin {
   private _wayBack: (() => void) | null = null
   /** Whether a sheet is loaded at all; the chip row cannot outlive it. */
   private _hasSheet = false
+  private _brushStops: BrushStops | null = null
   /** Whether the shelves have a card to show. */
   private _hasPacks = false
   private _signals = new SignalScope()
@@ -233,6 +236,8 @@ export class BrushPage extends Adw.Bin {
           'sheet_scroller',
           'sheet_bar',
           'sheet_hint',
+          'walls_toggle',
+          'walls_legend',
           'sheet',
           'empty_state',
           'other_sheets',
@@ -443,7 +448,8 @@ export class BrushPage extends Adw.Bin {
     const terrains = word ? groundsCalled(this._terrains, word, pictureWords, open?.pictures) : this._terrains
     this._sheet.setFound(word ? this._found : null)
     const isHouse = word !== null && !!open?.pictures && isHouseInParts(open.pictures, word)
-    this._finder.steps.set(word ? this._sheet.picturesIn(this._found, isHouse) : null)
+    const first = isHouse ? 'whole' : word && meansWall(word) ? 'walls' : null
+    this._finder.steps.set(word ? this._sheet.picturesIn(this._found, first) : null)
     this._setTerrainChips(terrains)
     this._finder.setTip(isHouse ? houseTip() : null)
     const isMissing = word !== null && this._hasSheet && this._found.size === 0 && terrains.length === 0
@@ -562,6 +568,7 @@ export class BrushPage extends Adw.Bin {
     this._mode_toggle.set_visible(!finding)
     this._tileset_row.set_visible(has && !finding)
     this._sheet_hint.set_visible(has && !finding)
+    this._finder.setReach(has && mode === 'tiles' ? this._brushStops : null)
     const showsSheet = has && !this._finder.answer.get_visible()
     this._sheet_bar.set_visible(showsSheet)
     this._sheet_scroller.set_visible(showsSheet)
@@ -652,6 +659,12 @@ export class BrushPage extends Adw.Bin {
    */
   setCollision(collision: ReadonlyMap<number, TileCollisionRef> | null): void {
     this._sheet.setCollision(collision)
+  }
+
+  /** Whether what is in the hand stops the hero, `null` when it lays no tile. */
+  setBrushStops(stops: BrushStops | null): void {
+    this._brushStops = stops
+    this._syncParts()
   }
 
   /** Ring the active tile on the sheet without re-emitting. */
@@ -854,6 +867,9 @@ function isHouseInParts(pictures: PictureSetData, word: Typed): boolean {
   const tags = new Set(pictures.sprites.flatMap((sprite) => sprite.tags ?? []))
   return !tags.has('house') && ['wall', 'roof'].every((tag) => tags.has(tag) && hasWord(pictureWords(tag), word, true))
 }
+
+/** Whether `word` is one for something that stands in the way: then a floor of the same name comes after it. */
+const meansWall = (word: Typed): boolean => WALL_TAGS.some((tag) => hasWord(pictureWords(tag), word, true))
 
 const houseTip = () =>
   // Translators: "Things" is the page beside "Tiles", and "Door" a thing on it.

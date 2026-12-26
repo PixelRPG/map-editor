@@ -183,6 +183,16 @@ template $PixelRpgBrushPage : Adw.Bin {
             styles ["caption", "dim-label"]
           }
 
+          // Stripes alone say nothing to somebody who sees them for the first time.
+          Gtk.Label walls_legend {
+            visible: bind walls_toggle.active;
+            label: _("Striped: nobody gets through here.");
+            halign: start;
+            wrap: true;
+            xalign: 0;
+            styles ["caption"]
+          }
+
           // Above the sheet: its foot is many screens further down.
           Gtk.Scrollbar sheet_bar {
             orientation: horizontal;

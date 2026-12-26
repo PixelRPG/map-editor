@@ -80,6 +80,36 @@ export default async () => {
       phone.close()
     })
 
+    await it('finds what stops the hero before a floor, and no floor for a rock', async () => {
+      const phone = probe.openPhone(probe.ROCKS)
+      phone.page.setCollision(new Map([5, 9].map((id) => [id, { solid: true }])))
+      phone.page.openFind()
+      phone.type('rock')
+      expect(phone.found()).toStrictEqual([5, 9])
+      expect(phone.chips()).toStrictEqual([])
+      phone.type('stone')
+      expect(phone.chips()).toStrictEqual(['stone'])
+      expect(phone.finder.steps.first).toBe(5)
+      expect(phone.found()?.length).toBe(3)
+      phone.close()
+    })
+
+    await it('says beside the tiles whether the hero gets past the brush, and what the stripes mean', async () => {
+      const phone = probe.openPhone()
+      expect(phone.reach()).toBeNull()
+      phone.page.setBrushStops('stops')
+      expect(phone.reach()).toStrictEqual(['Your hero cannot get through this.', true])
+      phone.page.openFind()
+      phone.page.setBrushStops('floor')
+      expect(phone.reach()).toStrictEqual(['Your hero walks over this.', false])
+      phone.page.mode = 'things'
+      expect(phone.reach()).toBeNull()
+      phone.page.mode = 'tiles'
+      expect(phone.legend(false)).toBeNull()
+      expect(phone.legend(true)).toContain('Striped')
+      phone.close()
+    })
+
     await it('keeps the word for the next time, and goes to the first tile again', async () => {
       const phone = probe.openPhone()
       phone.page.openFind()

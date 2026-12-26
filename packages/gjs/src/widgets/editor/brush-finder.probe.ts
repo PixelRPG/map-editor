@@ -122,6 +122,20 @@ export function openPhone(tilesets: TilesetChipDescriptor[] = TILESETS) {
       const tip = (finder as unknown as { _tip: Gtk.Label })._tip
       return tip.get_visible() ? tip.get_label() : null
     },
+    /** What the line below the field says about the brush in the hand, and whether it has the picture of a wall. */
+    reach: () => {
+      const { _reach, _reachIcon, _reachWords } = finder as unknown as {
+        _reach: Gtk.Box
+        _reachIcon: Gtk.Image
+        _reachWords: Gtk.Label
+      }
+      return _reach.get_visible() ? [_reachWords.get_label(), _reachIcon.get_visible()] : null
+    },
+    /** What the stripes over the walls mean, once "Walls" is on. */
+    legend(on: boolean) {
+      page._walls_toggle.set_active(on)
+      return page._walls_legend.get_visible() ? page._walls_legend.get_label() : null
+    },
     count: () => finder.steps.label.get_label(),
     /** Look at the top of the sheet of tiles, where the tree is not. */
     scrollAway() {
@@ -219,6 +233,16 @@ export const TALL_HOUSE: TilesetChipDescriptor[] = [
       sprites: [cell(2, 'house'), cell(9, 'house'), cell(32, 'house')],
       pieces: [{ col: 2, row: 0, columns: 1, rows: 2 }],
     },
+  },
+]
+
+/** A floor of stones above some rocks. */
+export const ROCKS: TilesetChipDescriptor[] = [
+  {
+    id: 'outside',
+    name: 'Outside',
+    pictures: { columns: SHEET.columns, sprites: [cell(2, 'stone'), cell(5, 'rock'), cell(9, 'rock')] },
+    grounds: [{ id: 'stone', name: 'Stone' }],
   },
 ]
 

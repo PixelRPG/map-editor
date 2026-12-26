@@ -147,6 +147,9 @@ import { spriteSetLabel } from '../services/figures.ts'
  * labels; this table is the maker's copy for the one place the label is
  * assembled with the layer name.
  */
+/** The tools that lay what is in the hand. */
+const LAYING_TOOLS: ReadonlySet<EditorTool> = new Set(['pencil', 'fill'])
+
 const TOOL_LABELS: Record<EditorTool, string> = {
   select: _('Select'),
   pencil: _('Paint'),
@@ -2079,6 +2082,7 @@ export class SceneEditorView extends ResponsiveEditorView {
   refreshTileCollision(spriteSetId: string, sprites: readonly SpriteDataSet[] | undefined): void {
     if (spriteSetId !== this._tilesetSpriteSetId) return
     this._pages.brush.setCollision(spriteSetCollisionRefs(sprites))
+    this._syncBrushLabel()
   }
 
   /** What the tiles of a sheet are called was changed; the search goes by it at once. */
@@ -2457,6 +2461,8 @@ export class SceneEditorView extends ResponsiveEditorView {
   /** "Paint · Ground" — what, and where it lands. */
   private _syncBrushLabel(): void {
     this._editor.brushLabel = `${TOOL_LABELS[this._activeTool] ?? this._activeTool} · ${this._brushTarget}`
+    const lays = !this._activeZone && LAYING_TOOLS.has(this._activeTool)
+    this._pages.brush.setBrushStops(lays ? (this._engine?.excalibur?.getBrushStops() ?? null) : null)
   }
 
   /**

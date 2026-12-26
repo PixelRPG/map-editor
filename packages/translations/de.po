@@ -1901,8 +1901,8 @@ msgstr "Jedes Mal"
 msgid "Earlier"
 msgstr "Früher"
 
-msgid "Earth dirt ground"
-msgstr "Erde Boden Dreck"
+msgid "Earth dirt ground cave"
+msgstr "Erde Boden Dreck Höhle"
 
 msgid "Edges"
 msgstr "Ränder"
@@ -4529,8 +4529,8 @@ msgstr "Rechts"
 msgid "Right half blocks"
 msgstr "Rechte Halbblöcke"
 
-msgid "Rock rocks stone mountain"
-msgstr "Fels Felsen Stein Steine Berg"
+msgid "Rock rocks stone stones mountain cave"
+msgstr "Fels Felsen Stein Steine Berg Höhle"
 
 msgid "Rocks, signs, things you walk around"
 msgstr "Felsen, Schilder, Dinge, um die man herumläuft"
@@ -5040,8 +5040,9 @@ msgstr "Danach fragt noch: %s."
 msgid "Stone"
 msgstr "Stein"
 
-msgid "Stone rock paving"
-msgstr "Stein Fels Steine Pflaster"
+#. Not "rock": it is a floor, and who looks for a rock wants to be stopped by it.
+msgid "Stone stones paving"
+msgstr "Stein Steine Pflaster"
 
 msgid "Stop"
 msgstr "Stopp"
@@ -5070,6 +5071,9 @@ msgstr "Geschichte"
 
 msgid "Stretch"
 msgstr "Strecken"
+
+msgid "Striped: nobody gets through here."
+msgstr "Gestreift: Hier kommt niemand durch."
 
 msgid "Strolls about on its own."
 msgstr "Spaziert von allein herum."
@@ -6571,6 +6575,12 @@ msgstr "Deine Spielfigur kann im Wasser schwimmen. Ändern kannst du das unter S
 msgid "Your hero cannot fight yet"
 msgstr "Deine Spielfigur kann noch nicht kämpfen"
 
+msgid "Your hero cannot get through a part of this."
+msgstr "Durch einen Teil davon kommt deine Spielfigur nicht."
+
+msgid "Your hero cannot get through this."
+msgstr "Hier kommt deine Spielfigur nicht durch."
+
 msgid "Your hero cannot walk on them, nor through an open door."
 msgstr "Deine Spielfigur kommt nicht darüber und auch nicht durch eine offene Tür."
 
@@ -6601,8 +6611,14 @@ msgstr "Deine Spielfigur nimmt nur einen davon. Lösche den anderen."
 msgid "Your hero walks away from it"
 msgstr "Deine Spielfigur geht davon weg"
 
+msgid "Your hero walks below this."
+msgstr "Darunter läuft deine Spielfigur durch."
+
 msgid "Your hero walks onto it"
 msgstr "Deine Spielfigur geht darauf"
+
+msgid "Your hero walks over this."
+msgstr "Darüber kann deine Spielfigur laufen."
 
 msgid "Your name"
 msgstr "Dein Name"
