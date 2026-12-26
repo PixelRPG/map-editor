@@ -16,7 +16,7 @@ Conventions:
 - **Trees laid before "one walks behind a tree" stay flat** — a map keeps the tiles it has, and a game keeps its own copy of the starter's sheet, whose pictures say nothing about what is above the hero. *Library › Graphics* moves the line of each picture by hand; what is laid already has to be painted again. An offer to do both for a whole game ("Walk behind all trees", one Undo) would need to know which tiles somebody put there on purpose. *owner: human decides, then engine + maker*
 - **The credits an author writes have one language** — `CreditEntry.name` is a plain string; only what the app brings along is translated (`credit-words.ts`). *owner: engine*
 - **Earlier days are for own games only** — a guest's copy of a shared game and a game opened from another folder have none (`EarlierDays` asks `isOwnGame`). Every join makes a new folder, so a guest would begin anew each time; the id of the host's game would have to find the days again. *owner: maker*
-- **Two people alone can end with different tiles** — nobody joins or leaves, so it is not the history a friend lacks: 3 of 2,408 random games. `random-games.mjs two 10445 --times 40` was red once; also seen with 11354 and 11780. *owner: engine* · *added: 2026-12-26*
+- **Two people can end with a thing that only one of them has** — seen once in 744 random games of `edges` and `two`, where both move the edges of a map and place things: `random-games.mjs edges 40024`, not red every time. Probably a thing whose placing was undone while the friend's cut was on its way with it. *owner: engine* · *added: 2026-12-26*
 - **What two people can still lose to each other in the project** — (a) The place of a map's card in the atlas is taken as it arrives. (b) A sound of some megabytes on a slow line that a guest brings in and leaves with in the same moment: the host waits 3 s for it, then the game names a file nobody there has, and says nothing. See `docs/concepts/collaboration-and-multiplayer.md` § Two people edit one record. *owner: engine + maker*
 - **What the keys do not reach yet** — `docs/concepts/editor-architecture.md`, "Without a mouse". Open: (a) the handles at the edge of the map take a pointer; "Size…" in the menu of the map does the same, (b) nobody who uses a screen reader every day has tried any of it. *owner: gjs + engine*
 - **The example game misses German names** — it lists `de`, so the page of a language and the checkup count the names of the game, its maps and its figures. A new game has one language and is not concerned. *owner: games*
@@ -35,6 +35,9 @@ Conventions:
 - **Library gallery gaps (REDESIGN § 4.4)** — (a) a phone shows one column of cards, not two with a floating "New …" button; (b) the 56 px compact rows of the design do not exist, the sidebar shows cards; (c) Characters and Things have no search field of their own, `Ctrl+F` knows them all; (d) on a phone the empty state of Things (diagram and the Door · Chest · Sign · Item tiles) is out of reach, because it lives in the detail half of the split view. Where an empty collection's page belongs is one question for all three chips. *owner: gjs + maker*
 - **The Game title card has no "Export…" (REDESIGN § 4.5)** — the button needs an export pipeline first: what a bundle contains, where it is written, which platforms it runs on. Also: the control plane cannot activate a row, so no driver reaches the pickers of the start map and the hero or the switch-off dialog of the rules; and "Show game folder" has the path of the project file as its subtitle. *owner: maker + engine*
 - **Two bits of § 4.4's character detail are not built** — (a) the big name is a label, not a field that appears on tap: the Basics group edits it already, and two editors for one field drift; worth it once the groups collapse. (b) The "⋯" of a character sits in the detail header and not beside "Place on map". *owner: maker*
+- **The list behind the map's name jumps** — `ApplicationWindow._refreshMapList` gives the maps last opened first, as the other lists do, so a small game has "Meadow" in another place each time. Wanted: the order of the project there, or only while there are few maps. *owner: human, why: a decision about all lists of maps*
+- **"All my games" has no "New game"** — with a project open one has to know "Close Project". *owner: maker, why: small, needs a place in `recent-projects-dialog.blp` and what happens to the open game*
+- **A door is drawn over the hero's head while its text is open** — `TalkFrontSystem` puts in front whoever speaks; a door has no face to show. *owner: engine, why: needs a rule for what counts as a speaker*
 - **"Blank" and "Event" have no child-facing name** — the one-line descriptions in the "New thing" grid are simple words now, the card titles are not. *owner: human + maker, why: needs the product voice decided for scripts and triggers*
 - **The tools lose their names while the side panel is open** (window of 1280 px): six names need some 300 px more than the bar has left. The name of the chosen tool stays, the others have a tooltip. *owner: maker, why: needs names below the signs, so another height of the bar*
 - **A layer row has no drag handle** — REDESIGN § 6.3 draws a `≡` beside the name; the whole row drags instead. At 360 px a row with three 44 px buttons has no room for a fourth target, so the row needs another layout first, probably a name on two lines. *owner: gjs*
@@ -46,7 +49,7 @@ Conventions:
   - **Escape ends the test run where a scene offers no skip** — in its first 1.5 s and on its last text, so a press meant for the scene throws the run away. An exported game pauses there; in the maker Escape is "back", which has to lead out by one press. Proposal: while a scene holds the hero, Escape passes over the rest of it (as Skip does) also before Skip is on screen and on the last text, and the next press stops the run. *owner: human decides, then maker*
   - **Things on a hidden layer are still solid and active in Play** (`kokiri-forest` has a sign, a shop and an inn there). *owner: engine*
   - **The control plane cannot author logic** — no method for components, actions, routines or flags. *owner: maker*
-- **Atlas camera follow-ups** — (a) World is centred on the map just left but not zoomed to it (REDESIGN § 3.4); choosing a zoom for somebody needs a rule the design does not give; (b) `zoomAroundPointer` drifts a few pixels at the extremes, because the padding is computed anew and a card never gets smaller than 64 px; (c) Fit and focus jump, they are not animated. *owner: gjs*
+- **Atlas camera follow-ups** — (a) World is centred on the map just left but not zoomed to it (REDESIGN § 3.4); choosing a zoom for somebody needs a rule the design does not give; (b) `zoomAroundPointer` drifts a few pixels at the extremes, because the padding is computed anew and a card gets no smaller than its floor (`cardFloorAt`); on a phone a world of 30 maps fits, but the cards make room for each other's names and leave their places; (c) Fit and focus jump, they are not animated. *owner: gjs*
 - **Excalibur upgrade check: region collision** — `PlaneTileMap` (P4, region-built solid-tile collision) overrides Excalibur's non-public `TileMap` internals (`_composite`, `_updateColliders`). On every Excalibur bump, confirm these still exist and behave the same; `collision-regions.spec.ts` and `collision-mode.spec.ts` must stay green. *owner: core*
 - **Collision follow-ups** — (a) "Show walls" draws a circle or a polygon as its bounding box (`wall-hatch.ts`), only the shape dialog shows the real outline; (b) the shape editor cannot select a shape: one is removed or drawn again, never moved. *owner: gjs + maker, why: (a) path rendering on each surface, (b) handles*
 - **The stops of a round can only be drawn on the map** — a person's behaviour is a choice of four ("What it does"), and a selected walking person shows its stops; in the inspector `waypoints` is still the JSON field of the Full view. *owner: maker + gjs*
@@ -180,18 +183,15 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
   run of the maker 1500 sounds of half a second made 190 MB of it; a game in the browser does not use it. One line before
   the pipeline is given up, `pipeline.get_bus().remove_watch()`, mended it in a trial (81 MB before, 84 after). The same
   function stops the pipeline in an idle of `PRIORITY_LOW`, which never comes while the main loop is always busy.
-  Not worked around here. *owner: gjsify*
+  Each sound also keeps two files open for ever, so an app with the usual limit of 1024 stands still for good after some
+  480 sounds. gjsify #2920 mends both; what is left here is the bump to the release that has it. *owner: gjsify*
 
 ## Cleanup / debt
 
-- **209 early returns in the logic specs leave tests out in silence** — `if (!DOM_AVAILABLE) return`,
-  `hasGLibPaths` and the like, for the Node leg; the GJS leg runs them. Inside an `it` the test then
-  even counts as passed. Say it with `it.skip`, as the display suites do.
-- **Nothing gates a `.blp` that compiles but cannot be instantiated** — `accessible-name:` on a
-  `Gtk.Button` passes the compiler, the build and every guard, then GTK rejects it and the whole
-  template is missing on screen (right is an `accessibility { label: …; }` block). Either
-  `scripts/smoke-open-map.mjs` fails on a `CRITICAL`, or a display test makes every template class
-  once. Until then: look for `CRITICAL` in the `app.log` of a screenshot run. *owner: tooling*
+- **A `.blp` that compiles but cannot be instantiated is only seen where the smoke check goes** —
+  `accessible-name:` on a `Gtk.Button` passes the compiler and GTK then drops the whole template.
+  `scripts/smoke-open-map.mjs` is red for it on the start page, the atlas and the editor. A dialog or
+  page it never opens needs a display test that makes every template class once. *owner: tooling*
 - **Nothing gates a signal that is emitted or connected but never declared** — TypeScript checks the
   typed map, not `registerClass({ Signals })`; the missing name throws inside a constructor that
   GtkBuilder calls, and the app ends before its first frame. A guard could hold `this.emit(…)` and
@@ -202,10 +202,6 @@ Found with 1.0.1, the newest release. The `dispose()` ones keep objects of an en
   is not defined`. So the refusal of a second `loadProject` at the same time has no unit test; the
   part people see is held by `engine-controller.spec.ts` and `scripts/smoke-open-map.mjs`. The node
   target would have to stub `document` or leave the bundle out. *owner: engine + tooling*
-- **A display part falls over without a display** — `editor` of the maker's `test.display.mts` ends with SIGSEGV where there is no display at all, instead of leaving its tests out (`run-display-tests.mjs --here` over SSH). Somewhere a spec builds an engine without asking `hasDisplay`. *owner: tooling* · *added: 2026-12-26*
-- **The smoke check only opens a map** — `scripts/smoke-open-map.mjs` is the one check in CI that
-  starts the app. Cheap to add: paint a tile and look at the map data, undo and redo, leave the
-  editor and come back. See `scripts/smoke/README.md`. *owner: tooling*
 - **Simple view, what the tier does not reach yet** ([`entity-and-appearance-model.md`](docs/concepts/entity-and-appearance-model.md) § Simple view and Full view) — (a) a friend's tier on their chip ("Mia · Simple view"), one optional field of `AwarenessPeerInfo`; (b) the menu of the Play button bound to `full-view` once it has more ways to play; (c) a guard that `visible: bind template.full-view` sits on a row, a button or a group of rows, never on a whole other page. *owner: maker + gjs*
 - **What an evening of work still leaves behind** — 24 minutes of random work (4,000 deeds of three people) left 38,000 objects and made an edit take 2.4 to 3 s; opening a game, visiting its pages and closing it left about 3 MB and 90 objects. Both were measured before the rows and the dialogs let go of theirs, and not again since. Known: the rows of the displays on Game › Look stay until the page is left.
 - **What still grows while one builds** — per turn, after a collection and a rest: a test run 0.4 MB and a map change

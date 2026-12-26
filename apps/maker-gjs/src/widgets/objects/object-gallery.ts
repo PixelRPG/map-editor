@@ -34,7 +34,12 @@ export function buildObjectRow(
   onActivate: () => void,
 ): ObjectRow {
   const isCharacter = isCharacterEntity(object)
-  const row = new Adw.ActionRow({ title: object.name || object.id, activatable: true })
+  const row = new Adw.ActionRow({
+    title: object.name || object.id,
+    activatable: true,
+    useMarkup: false,
+    subtitleLines: 1,
+  })
   const icon = isCharacter ? 'avatar-default-symbolic' : (object.editorData?.icon ?? 'view-grid-symbolic')
   const picture = pictureOf(object)
   row.add_prefix(picture ? itemPictureImage(picture, pictureSheet) : new Gtk.Image({ iconName: icon, pixelSize: 24 }))

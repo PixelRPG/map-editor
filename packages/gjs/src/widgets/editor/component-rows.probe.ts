@@ -13,8 +13,8 @@ import { PresenceGroup } from './presence-group.ts'
 const GERMAN: Record<string, string> = {
   'Stays put': 'Bleibt stehen',
   'Walks its round': 'Läuft seine Runde',
-  'Chases the player': 'Jagt deine Spielfigur',
-  'Follows the player': 'Folgt deiner Spielfigur',
+  'Chases the hero': 'Jagt deine Spielfigur',
+  'Follows the hero': 'Folgt deiner Spielfigur',
   Behaviour: 'Verhalten',
   'Initial facing': 'Blickrichtung am Anfang',
 }

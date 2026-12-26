@@ -14,6 +14,7 @@ import '@pixelrpg/engine/needs-test-home'
 import { run } from '@gjsify/unit'
 
 import findWordsSuite from './utils/find-words.spec.js'
+import hasDisplaySuite from './utils/has-display.gjs.spec.js'
 import placeholdersSuite from './utils/placeholders.spec.js'
 import uiLocaleSuite from './utils/ui-locale.spec.js'
 import addAnimationDialogModelSuite from './widgets/cast/add-animation-dialog.model.spec.js'
@@ -61,6 +62,8 @@ import lootModelSuite from './widgets/editor/loot.model.spec.js'
 import branchMovesModelSuite from './widgets/editor/branch-moves.model.spec.js'
 import questionOutlineModelSuite from './widgets/editor/question-outline.model.spec.js'
 import otherWordsModelSuite from './widgets/editor/other-words.model.spec.js'
+import talkBackModelSuite from './widgets/editor/talk-back.model.spec.js'
+import rosterChipGeometrySuite from './widgets/editor/roster-chip.geometry.spec.js'
 import talkModelSuite from './widgets/editor/talk.model.spec.js'
 import goAwayModelSuite from './widgets/editor/go-away.model.spec.js'
 import friendModelSuite from './widgets/editor/friend.model.spec.js'
@@ -99,6 +102,7 @@ import zoneListModelSuite from './widgets/editor/zone-list.model.spec.js'
 run({
   picturePickerModelSuite,
   findWordsSuite,
+  hasDisplaySuite,
   addAnimationDialogModelSuite,
   animationCellModelSuite,
   animationDraftSuite,
@@ -144,6 +148,8 @@ run({
   branchMovesModelSuite,
   questionOutlineModelSuite,
   otherWordsModelSuite,
+  talkBackModelSuite,
+  rosterChipGeometrySuite,
   talkModelSuite,
   goAwayModelSuite,
   friendModelSuite,

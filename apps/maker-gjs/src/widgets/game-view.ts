@@ -35,6 +35,7 @@ import type { CheckupLink, CheckupRow } from '../services/game-checkup.model.ts'
 import { type ShownRow, withSolved } from '../services/solved-rows.ts'
 import type { FlagRow } from '../services/game-flags.model.ts'
 import type { AskOnMap } from '../services/action-asker.ts'
+import { CoveringPageButtons } from './covering-page-buttons.ts'
 import { DeletedRow } from './deleted-row.ts'
 import { coverKey } from './game/cover-key.ts'
 import { openRoutineRow, type RoutineRow } from '../services/game-routines.model.ts'
@@ -389,6 +390,7 @@ export class GameView extends ResponsiveEditorView {
 
   private _section: GameSection = DEFAULT_GAME_SECTION
   private _headerEndCollapsed = true
+  private readonly _coveringButtons: CoveringPageButtons
 
   private readonly _titlePicture: TitlePictureRow
 
@@ -397,6 +399,7 @@ export class GameView extends ResponsiveEditorView {
     this._texts = this._textFields()
     calmNumberRow(this._tilesize_row)
     applyShellSidebarWidth(this._split)
+    this._coveringButtons = new CoveringPageButtons(this._content_header)
     // Plain connect, never disconnected: a host listening to its own
     // template children outlives nothing, and a drill-in must work
     // whether or not the view is mapped.
@@ -484,6 +487,7 @@ export class GameView extends ResponsiveEditorView {
     const from = this._headerEndCollapsed ? this._shell_header.header : this._content_header
     const to = collapsed ? this._shell_header.header : this._content_header
     this._headerEndCollapsed = collapsed
+    this._coveringButtons.setCovering(collapsed)
     from.remove(menu)
     from.remove(chip)
     to.pack_end(menu)

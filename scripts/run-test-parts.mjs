@@ -18,6 +18,7 @@ import { spawn } from 'node:child_process'
 import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { basename, join, relative, resolve } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
+import { claim } from './one-run.mjs'
 import { annotate, failureLines, ignoredTests, outOfTime, passedTests } from './test-output.mjs'
 import { packagesWithTests, RUN_LIMIT, readParts, runTasks } from './test-parts.mjs'
 
@@ -95,6 +96,7 @@ async function build(pkg, runtime) {
   return []
 }
 
+claim(packages.map(({ dir }) => join(dir, 'dist', 'test-bundles')))
 for (const { dir } of packages) {
   const logs = join(dir, 'dist', 'test-logs')
   mkdirSync(logs, { recursive: true })

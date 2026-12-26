@@ -47,7 +47,6 @@ function open(...animations: CharacterAnimation[]) {
     reportRenamed() {},
     reportPartRemoved() {},
     reportPictureFailed() {},
-    reportTalkTakenOut() {},
     reportAnimationChange(change, id, undo) {
       named.push(`${change} ${id}`)
       offer = undo

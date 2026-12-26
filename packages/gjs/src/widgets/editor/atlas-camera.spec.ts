@@ -5,6 +5,7 @@ import {
   ATLAS_ZOOM_MAX,
   ATLAS_ZOOM_MIN,
   CARD_MIN_SHORT_SIDE,
+  cardFloorAt,
   cardPixelSize,
   centeredScroll,
   clampAtlasZoom,
@@ -166,6 +167,16 @@ export default async () => {
         const drawn = drawnExtent(rects, zoom, CARD_MIN_SHORT_SIDE)
         expect(drawn.width <= 376).toBe(true)
         expect(drawn.height <= 376).toBe(true)
+      })
+
+      await it('fits a world of many small maps, whose cards shrink with it', async () => {
+        const rooms = Array.from({ length: 30 }, (_, i) => ({ ...room, x: (i % 6) * 60, y: Math.floor(i / 6) * 60 }))
+        const zoom = fitZoom({ w: 344, h: 500 }, rooms, 12, CARD_MIN_SHORT_SIDE)
+        const drawn = drawnExtent(rooms, zoom, cardFloorAt(zoom, CARD_MIN_SHORT_SIDE))
+        expect(drawn.width <= 320).toBe(true)
+        // Not below what one can still see and tap.
+        expect(cardFloorAt(ATLAS_ZOOM_MIN, CARD_MIN_SHORT_SIDE)).toBe(22)
+        expect(cardFloorAt(1, CARD_MIN_SHORT_SIDE)).toBe(CARD_MIN_SHORT_SIDE)
       })
 
       await it('never exceeds the zoom range', async () => {

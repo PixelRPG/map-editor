@@ -71,11 +71,11 @@ export abstract class TileCommand<P extends { layerId: string }> implements Comm
     bringLayersBack(scene, this)
     const contextOf = layerContexts(scene)
     const cells = this.edits(map).map(({ layerId = this.payload.layerId, tileX, tileY, before, after }) => {
-      const context = isOwn ? null : contextOf(layerId)
-      // Nothing is known of the ground of a cell that was cut off meanwhile, see `setMissingGround`.
+      const context = contextOf(layerId)
+      // Nothing is known of the ground on a layer that is gone, or of a cell that is cut off, see `setMissingGround`.
       const editor = context?.tileMap.getTile(tileX, tileY) ? context.editor : null
-      const now = editor ? getSpritesAt(editor, tileX, tileY, layerId).map(copyTileSprite) : undefined
-      return { layerId, tileX, tileY, sprites: after, ground: isOwn ? before : now }
+      const ground = isOwn ? before : editor && getSpritesAt(editor, tileX, tileY, layerId).map(copyTileSprite)
+      return { layerId, tileX, tileY, sprites: after, ground: (editor && ground) ?? undefined }
     })
     tileHistoryOf(map.mapData).record(editNameOf(this), cells, below)
     showTiles(scene, cells)

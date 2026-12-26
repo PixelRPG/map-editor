@@ -1,7 +1,7 @@
 /** `scripts/run-test-parts.mjs`, which runs this suite. It lives here because this package's suites have Node. */
 
 import { spawn } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import { describe, expect, it } from '@gjsify/unit'
@@ -73,9 +73,10 @@ function saidTo(
   const child = spawn('node', [runner, 'node', ...packages], {
     cwd: folder,
     env: { ...process.env, ...env, PATH: `${folder}${delimiter}${process.env.PATH}` },
-    stdio: ['ignore', 'pipe', 'inherit'],
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
   let said = ''
+  child.stderr?.on('data', (chunk) => (said += chunk))
   const listen = () => child.stdout?.on('data', (chunk) => (said += chunk))
   // A short run would be over before a timer.
   if (wait > 0) setTimeout(listen, wait)
@@ -121,6 +122,26 @@ export default async () => {
         expect(said).toContain('✔ slow: node only: 3 passed, 0 ignored')
         expect(said).toContain('::error title=red%3A node bundle::no such file: gone.ts')
         expect(said).toContain('✗ 1 of 3 parts failed')
+      })
+    })
+
+    await it('stops when another run is in the folder, and not when that one is long gone', async () => {
+      await inPackageWith(NOTING_GJSIFY, async (folder) => {
+        const lock = join(folder, 'dist', 'test-bundles', 'run.lock')
+        mkdirSync(join(folder, 'dist', 'test-bundles'), { recursive: true })
+        writeFileSync(lock, String(process.pid))
+        const second = await saidTo(0, folder)
+        expect(second.code).toBe(1)
+        expect(second.said).toContain(`Another test run (process ${process.pid}) is using`)
+        expect(readFileSync(lock, 'utf8')).toBe(String(process.pid))
+
+        const gone = spawn('node', ['-e', ''])
+        await new Promise((done) => gone.on('close', done))
+        writeFileSync(lock, String(gone.pid))
+        const next = await saidTo(0, folder)
+        expect(next.code).toBe(0)
+        expect(next.said).toContain('✔ node only: 3 passed, 0 ignored')
+        expect(existsSync(lock)).toBe(false)
       })
     })
   })

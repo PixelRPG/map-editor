@@ -21,9 +21,10 @@ import {
 
 import type { CheckupLink } from './game-checkup.model.ts'
 import { placesOf } from './placed-things.ts'
+import { isOwnSound } from './sound-bank-edit.ts'
 import { type UsageOwnerRow, usageOwnerLookup } from './usage-owner.model.ts'
 
-export type FoundKind = 'thing' | 'map' | 'setting' | 'task' | 'item' | 'words'
+export type FoundKind = 'thing' | 'map' | 'setting' | 'task' | 'item' | 'scene' | 'flag' | 'sound' | 'words'
 
 /** One row of "Find". String-free; the dialog owns the words. */
 export interface FoundEntry {
@@ -37,6 +38,8 @@ export interface FoundEntry {
   readonly mapName: string | null
   /** The ids of a thing on that map: a tree stands there many times and is one row. */
   readonly placementIds: readonly string[]
+  /** The map a door leads to, by name: fourteen doors are told apart by it. */
+  readonly leadsTo?: string
   /** What a thing looks like, or who says the words. */
   readonly definition?: EntityDefinition
   readonly itemId?: string
@@ -51,6 +54,8 @@ export interface FoundEntry {
 
 interface Entry extends FoundEntry {
   readonly texts: readonly SearchedText[]
+  /** What finds it too, below everything that is called so. */
+  readonly alsoTexts?: readonly SearchedText[]
 }
 
 export interface FindInput {
@@ -80,7 +85,17 @@ export interface FoundList {
 }
 
 /** A thing by name stands above the words that speak of it. */
-const KIND_ORDER: Readonly<Record<FoundKind, number>> = { thing: 0, map: 1, setting: 2, task: 3, item: 4, words: 5 }
+const KIND_ORDER: Readonly<Record<FoundKind, number>> = {
+  thing: 0,
+  map: 1,
+  setting: 2,
+  task: 3,
+  item: 4,
+  scene: 5,
+  flag: 6,
+  sound: 7,
+  words: 8,
+}
 
 /** What `text` says in each language. */
 export const wordsOf = (text: LocalizedText | undefined): string[] =>
@@ -92,6 +107,18 @@ const isNameOnly = ({ isName, owner, path }: TextPlace): boolean =>
   path.at(-1) === 'speaker' ||
   (path.length === 1 &&
     ((owner.kind === 'item' && path[0] === 'name') || (owner.kind === 'task' && path[0] === 'title')))
+
+interface Hit {
+  readonly entry: Entry
+  readonly match: WordMatch
+  readonly isAlso: boolean
+}
+
+const bestMatch = (texts: readonly SearchedText[], words: TypedWords): WordMatch | null =>
+  texts.reduce<WordMatch | null>((best, text) => {
+    const own = matchOf(text, words)
+    return own === null || (best !== null && best <= own) ? best : own
+  }, null)
 
 /** Everything in a game that can be looked for. Made once when "Find" opens and again when the game changes. */
 export class GameIndex {
@@ -122,7 +149,10 @@ export class GameIndex {
     const isWords = ({ kind }: FoundEntry) => Number(kind === 'words')
     hits.sort(
       (a, b) =>
-        isWords(a.entry) - isWords(b.entry) || a.match - b.match || KIND_ORDER[a.entry.kind] - KIND_ORDER[b.entry.kind],
+        isWords(a.entry) - isWords(b.entry) ||
+        Number(a.isAlso) - Number(b.isAlso) ||
+        a.match - b.match ||
+        KIND_ORDER[a.entry.kind] - KIND_ORDER[b.entry.kind],
     )
     return {
       entries: hits.slice(0, limit).map(({ entry }) => entry),
@@ -131,14 +161,12 @@ export class GameIndex {
     }
   }
 
-  private _hits(words: TypedWords): { entry: Entry; match: WordMatch }[] {
-    const hits: { entry: Entry; match: WordMatch }[] = []
+  private _hits(words: TypedWords): Hit[] {
+    const hits: Hit[] = []
     for (const entry of this._entries) {
-      const match = entry.texts.reduce<WordMatch | null>((best, text) => {
-        const own = matchOf(text, words)
-        return own === null || (best !== null && best <= own) ? best : own
-      }, null)
-      if (match !== null) hits.push({ entry, match })
+      const own = bestMatch(entry.texts, words)
+      const match = own ?? bestMatch(entry.alsoTexts ?? [], words)
+      if (match !== null) hits.push({ entry, match, isAlso: own === null })
     }
     return hits
   }
@@ -188,9 +216,19 @@ export function linkOf(
   return { action: 'win.focus-placement', target: [mapId, next] }
 }
 
+const mapTexts = ({ project }: Pick<FindInput, 'project'>, map: MapData): SearchedText[] => {
+  const names = project.maps?.find(({ id }) => id === map.id)?.names
+  return [mapNameOf(map), ...Object.values(names ?? {})].map(searchedText)
+}
+
+/** The id of the map a door leads to; `null` for all that is no door. */
+export function doorTargetOf({ components }: Pick<EntityDefinition, 'components'>): string | null {
+  const door = components?.find(({ type }) => type === 'teleport') as { targetMapId?: unknown } | undefined
+  return typeof door?.targetMapId === 'string' && door.targetMapId !== '' ? door.targetMapId : null
+}
+
 function mapEntries({ project, maps }: FindInput): Entry[] {
   return maps.map((map) => {
-    const names = project.maps?.find(({ id }) => id === map.id)?.names
     return {
       kind: 'map',
       key: `map ${map.id}`,
@@ -199,7 +237,7 @@ function mapEntries({ project, maps }: FindInput): Entry[] {
       mapName: mapNameOf(map),
       placementIds: [],
       link: { action: 'win.open-scene-by-id', target: map.id },
-      texts: [mapNameOf(map), ...Object.values(names ?? {})].map(searchedText),
+      texts: mapTexts({ project }, map),
     }
   })
 }
@@ -214,6 +252,11 @@ function thingEntries({ project, maps, characterIds }: FindInput): Entry[] {
   const textsOf = remembered(({ name, names }: EntityDefinition) =>
     [name, ...Object.values(names ?? {})].map(searchedText),
   )
+  const targets = new Map(maps.map((map) => [map.id, { name: mapNameOf(map), texts: mapTexts({ project }, map) }]))
+  const leadOf = (definition: EntityDefinition) => {
+    const target = targets.get(doorTargetOf(definition) ?? '')
+    return target && { leadsTo: target.name, alsoTexts: target.texts }
+  }
   const entries: Entry[] = []
   for (const map of maps) {
     const groups = new Map<string, { definition: EntityDefinition; ids: string[] }>()
@@ -224,7 +267,8 @@ function thingEntries({ project, maps, characterIds }: FindInput): Entry[] {
       const definition =
         defId && !overrides ? byId.get(defId) : (resolvePlacementDefinition(placement, library) ?? undefined)
       if (!definition) continue
-      const key = JSON.stringify([defId ?? placement.id, definition.name])
+      // One door of the library leads somewhere else each time it is placed.
+      const key = JSON.stringify([defId ?? placement.id, definition.name, doorTargetOf(definition)])
       const group = groups.get(key)
       if (group) group.ids.push(placement.id)
       else groups.set(key, { definition, ids: [placement.id] })
@@ -239,6 +283,7 @@ function thingEntries({ project, maps, characterIds }: FindInput): Entry[] {
         placementIds: ids,
         definition,
         link: null,
+        ...leadOf(definition),
         texts: textsOf(definition),
       })
     }
@@ -256,6 +301,7 @@ function thingEntries({ project, maps, characterIds }: FindInput): Entry[] {
       definition,
       isHero: definition.id === project.playerActorId,
       link: { action: isCharacter ? 'win.open-character' : 'win.open-object', target: definition.id },
+      ...leadOf(definition),
       texts: textsOf(definition),
     })
   }
@@ -300,7 +346,37 @@ function pageEntries({ project }: FindInput): Entry[] {
       texts: wordsOf(name).map(searchedText),
     }),
   )
-  return [...tasks, ...items]
+  const scenes = (project.routines ?? []).map(
+    ({ id, name }): Entry => ({
+      ...none,
+      kind: 'scene',
+      key: `scene ${id}`,
+      title: name || id,
+      link: { action: 'win.edit-routine', target: id },
+      texts: [searchedText(name)],
+    }),
+  )
+  const flags = (project.flags ?? []).map(
+    ({ id, name }): Entry => ({
+      ...none,
+      kind: 'flag',
+      key: `flag ${id}`,
+      title: name || id,
+      link: { action: 'win.game-section', target: 'flags', row: { kind: 'listed', id } },
+      texts: [searchedText(name)],
+    }),
+  )
+  const sounds = (project.sounds ?? []).filter(isOwnSound).map(
+    ({ id, name }): Entry => ({
+      ...none,
+      kind: 'sound',
+      key: `sound ${id}`,
+      title: resolveText(name, locale, locale) || id,
+      link: { action: 'win.game-section', target: 'sounds', row: { kind: 'listed', id } },
+      texts: wordsOf(name).map(searchedText),
+    }),
+  )
+  return [...tasks, ...items, ...scenes, ...flags, ...sounds]
 }
 
 /** What is said and written, from the same walk as the page of a language. */

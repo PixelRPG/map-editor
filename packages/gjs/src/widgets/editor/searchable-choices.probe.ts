@@ -12,6 +12,7 @@ import { pumpUntil } from './pixel-probe.ts'
 import { presentAddActionDialog } from './add-action-dialog.ts'
 import { type ChoiceListOptions, presentChoices } from './choice-picker-row.ts'
 import type { ComponentRefOptions } from './component-inspector.ts'
+import { flagPickerRow } from './flag-picker-row.ts'
 import { soundPickerRow } from './sound-picker-row.ts'
 
 function settle(): void {
@@ -46,6 +47,18 @@ export function openSounds(refOptions: ComponentRefOptions) {
   return openChooser(false, (_anchor, chosen, window) => {
     const { row } = soundPickerRow(refOptions, 'sfx', '', 'Sound', (id) => chosen.push(id))
     const list = new Gtk.ListBox()
+    list.append(row)
+    window.set_content(list)
+    row.emit('activated')
+    return window.get_visible_dialog() as Adw.Dialog
+  })
+}
+
+/** The list behind the row of what the game remembers. */
+export function openFlags(refOptions: ComponentRefOptions, current: string) {
+  return openChooser(false, (_anchor, chosen, window) => {
+    const list = new Gtk.ListBox()
+    const row = flagPickerRow(refOptions, current, undefined, (id) => chosen.push(id))
     list.append(row)
     window.set_content(list)
     row.emit('activated')

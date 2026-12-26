@@ -63,6 +63,7 @@ import {
   presentMusicPicker,
   projectFieldAt,
   isWritingOver,
+  keepOutOfFields,
   promptRename,
   readDoorTeleport,
   returnTo,
@@ -77,6 +78,7 @@ import {
   wayOutOfDoor,
   terrainLabel,
   chooseSoundFile,
+  openNamed,
   revealNamed,
   revealWords,
   START_BUTTON_NAME,
@@ -138,7 +140,6 @@ import {
   type EntityDeleteHost,
   type EntityUses,
   stepWithDeletion,
-  type TalkHost,
 } from '../services/entity-deletion.ts'
 import type { FightingChange, FightingHost } from '../services/hero-kit.ts'
 import { GateKeyReminder } from '../services/gate-key-reminder.ts'
@@ -187,7 +188,8 @@ import { RoomsMade } from '../services/rooms-made.ts'
 import { RunReturn } from '../services/run-return.ts'
 import { FindController, type FindOrigin, placeOf } from '../services/find-controller.ts'
 import type { CheckupLink } from '../services/game-checkup.model.ts'
-import { holderOf, stepOf } from '../services/link-row.ts'
+import { holderOf, listedRowName, stepOf } from '../services/link-row.ts'
+import { marksOf } from '../services/tell-apart.ts'
 import type { GameSection } from '../services/game-section.ts'
 import { SceneNavigator } from '../services/scene-navigator.ts'
 import { captureWidgetPng } from '../services/screenshot.ts'
@@ -425,7 +427,7 @@ function startOf(words: string): string {
  */
 export class ApplicationWindow
   extends Adw.ApplicationWindow
-  implements EntityDeleteHost, TalkHost, AnimationChangeHost, NewThingHost, FightingHost, RenameHost, PartRemovalHost
+  implements EntityDeleteHost, AnimationChangeHost, NewThingHost, FightingHost, RenameHost, PartRemovalHost
 {
   declare _welcome_view: WelcomeView
   declare _atlas_view: AtlasView
@@ -696,6 +698,7 @@ export class ApplicationWindow
       this._scene_editor_view.setScene(scene)
       this._broadcastPlace()
     },
+    sceneRenamed: (scene) => this._scene_editor_view.nameScene(scene),
     followScene: (scene) => {
       this._scene_editor_view.followScene(scene)
       this._broadcastPlace()
@@ -1340,6 +1343,7 @@ export class ApplicationWindow
     super({ application })
     quitOverDialogs(this, () => application.activate_action('quit', null))
     speakInDialogs(this, () => this._toasts.dialogChanged())
+    keepOutOfFields(this)
     this._projectStore.setAudioSettings(this._playerOptions)
     this._scene_editor_view.memoryWriter.playLocale = () => this._playLocale()
     this._installActions()
@@ -1594,6 +1598,10 @@ export class ApplicationWindow
         this._projectStore.on(event, () => group.refresh())
       }
     }
+    this._library_view.objectsView.marksOf = (things) => marksOf(things, this._projectStore.mapDatas())
+    for (const event of ['things-changed', 'maps-changed'] as const) {
+      this._projectStore.on(event, () => this._library_view.objectsView.refreshMarks())
+    }
     this._scene_editor_view.idMark = () => this._projectStore.idMark()
     this._atlas_view.soundOptions = soundOptions
     this._library_view.tilesView.pictureSizes = pictureSizes(this._projectStore)
@@ -1605,7 +1613,7 @@ export class ApplicationWindow
       view.askForLock = (...asked) => this._objectsCtl?.askForLock(this, ...asked)
     }
     this._scene_editor_view.onRenamed = (renamed) => this.reportRenamed(renamed)
-    this._scene_editor_view.offerUndo = (words, offer) => this.reportTalkTakenOut(words, offer)
+    this._scene_editor_view.offerUndo = (words, offer) => this._reportTalkTakenOut(words, offer)
     this._scene_editor_view.onThingShown = () => this._toasts.pageMoved()
     this._projectStore.onChoicesChanged(() => this._scene_editor_view.refreshRefOptions())
     for (const event of ['things-changed', 'entity-library-changed', 'maps-changed'] as const) {
@@ -3325,6 +3333,7 @@ export class ApplicationWindow
       else if (row.kind === 'presence') revealNamed(page, PRESENCE_ROW_NAME, isStillHere)
       else if (row.kind === 'start') revealNamed(page, START_BUTTON_NAME, isStillHere)
       else if (row.kind === 'words') revealNamed(page, FIRST_LINE_NAME, isStillHere)
+      else if (row.kind === 'listed') openNamed(page, listedRowName(row.id), isStillHere)
       else showWords()
     }
   }
@@ -4532,8 +4541,8 @@ export class ApplicationWindow
     )
   }
 
-  /** {@link TalkHost}: its Undo goes with the page of the thing, which it writes through. */
-  reportTalkTakenOut(words: string, offer: UndoOffer): void {
+  /** On a map the Undo of a talk goes with the page of the thing: the arrow has it after that. */
+  private _reportTalkTakenOut(words: string, offer: UndoOffer): void {
     this._toasts.showDeleted(words, offer, undefined, UndoLife.Page)
   }
 

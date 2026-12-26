@@ -107,7 +107,6 @@ class Person {
       reportRenamed() {},
       reportPartRemoved() {},
       reportPictureFailed() {},
-      reportTalkTakenOut() {},
       reportAnimationChange: (_change, _id, offer) => {
         this.undo = offer.undo
       },

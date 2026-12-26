@@ -32,7 +32,7 @@ export function marksOnDiscs(...playing: string[]): boolean[] {
   }, size)
   // The stack stands in the middle of the square.
   const top = (size - 24) / 2
-  return avatarSlots(FRIENDS.length).map((slot) => {
+  return avatarSlots(FRIENDS.map(({ peerId }) => playing.includes(peerId))).map((slot) => {
     const mark = playMark(slot)
     const middle = reader.at(Math.round(mark.x + mark.size / 2), Math.floor(top + mark.y + mark.size / 2))
     const edge = reader.at(Math.round(mark.x + mark.size / 2), Math.ceil(top + mark.y))

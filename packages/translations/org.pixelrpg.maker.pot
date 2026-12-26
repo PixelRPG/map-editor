@@ -289,6 +289,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, javascript-format
+msgid "%d more task that nobody can finish"
+msgid_plural "%d more tasks that nobody can finish"
+msgstr[0] ""
+msgstr[1] ""
+
+#, javascript-format
 msgid "%d more thing is like that."
 msgid_plural "%d more things are like that."
 msgstr[0] ""
@@ -793,7 +799,7 @@ msgstr ""
 msgid "A copy of the game stays with you, on the start page."
 msgstr ""
 
-msgid "A creature that chases the player and hurts on contact."
+msgid "A creature that chases the hero and hurts on contact."
 msgstr ""
 
 msgid "A door goes nowhere"
@@ -1556,7 +1562,7 @@ msgstr ""
 msgid "Charm"
 msgstr ""
 
-msgid "Chases the player"
+msgid "Chases the hero"
 msgstr ""
 
 msgid "Chases your hero"
@@ -1646,6 +1652,9 @@ msgid "Choose another sound there first. Then you can remove this one."
 msgstr ""
 
 msgid "Choose drawings"
+msgstr ""
+
+msgid "Choose for each when it is done."
 msgstr ""
 
 msgid "Choose one from your computer."
@@ -2403,7 +2412,7 @@ msgstr ""
 msgid "Following %s"
 msgstr ""
 
-msgid "Follows the player"
+msgid "Follows the hero"
 msgstr ""
 
 msgid "Food meal"
@@ -2586,6 +2595,11 @@ msgid "Goes on and off"
 msgstr ""
 
 msgid "Goes to"
+msgstr ""
+
+#. Translators: %s is the name of a map; for a door.
+#, javascript-format
+msgid "Goes to %s"
 msgstr ""
 
 #. No "›": the entry opens a dialog, and §5.5's chevron described a
@@ -3497,6 +3511,9 @@ msgstr ""
 msgid "More actions"
 msgstr ""
 
+msgid "More gates and doors use it up than your game has."
+msgstr ""
+
 msgid "More hearts"
 msgstr ""
 
@@ -3887,6 +3904,13 @@ msgstr ""
 msgid "Nobody else is here yet."
 msgstr ""
 
+#. Translators: about items of the game, like a letter or a key.
+#, javascript-format
+msgid "Nobody gives %d more item"
+msgid_plural "Nobody gives %d more items"
+msgstr[0] ""
+msgstr[1] ""
+
 #. Translators: %s is an item of the game, like a letter or a key.
 #, javascript-format
 msgid "Nobody gives “%s”"
@@ -4180,6 +4204,10 @@ msgstr ""
 
 #, javascript-format
 msgid "On %s. The hero cannot get out there. Choose again where it leads."
+msgstr ""
+
+#, javascript-format
+msgid "On %s. The hero stands in it until you walk out. Choose again where it leads."
 msgstr ""
 
 #, javascript-format
@@ -5332,6 +5360,9 @@ msgstr ""
 msgid "Somebody"
 msgstr ""
 
+msgid "Somebody asks for each of them. Let somebody give it, or put it on a map."
+msgstr ""
+
 msgid "Somebody changed these actions by hand. Change them above."
 msgstr ""
 
@@ -5869,6 +5900,12 @@ msgstr ""
 msgid "The game remembers"
 msgstr ""
 
+msgid "The game remembers it"
+msgstr ""
+
+msgid "The game remembers nothing yet."
+msgstr ""
+
 msgid "The game remembers nothing yet. As soon as it does, it stands here."
 msgstr ""
 
@@ -6092,6 +6129,12 @@ msgstr ""
 
 msgid "There are no things on the maps yet."
 msgstr ""
+
+#, javascript-format
+msgid "There are not enough of %d more item"
+msgid_plural "There are not enough of %d more items"
+msgstr[0] ""
+msgstr[1] ""
 
 #. Translators: %s is an item of the game, like a key.
 #, javascript-format
@@ -7217,6 +7260,9 @@ msgstr ""
 msgid "You left. A copy of the game stays with you, on the start page."
 msgstr ""
 
+msgid "You make them in Game › Tasks."
+msgstr ""
+
 msgid "You play this one"
 msgstr ""
 
@@ -7278,6 +7324,9 @@ msgid "Your game has no end yet"
 msgstr ""
 
 msgid "Your game has no name of its own yet."
+msgstr ""
+
+msgid "Your game has no tasks yet"
 msgstr ""
 
 msgid "Your games are not the same any more"

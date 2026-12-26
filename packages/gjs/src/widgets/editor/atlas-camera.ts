@@ -30,6 +30,17 @@ export const CARD_MIN_SHORT_SIDE = 64
 /** The same floor on phone widths, where touch targets need more room. */
 export const CARD_MIN_SHORT_SIDE_PHONE = 72
 
+/** From here down a card shrinks with the world, so that the places among many maps stay as they are. */
+const FLOOR_SHRINKS_BELOW = 0.5
+
+/** The least part of the floor that is left, however far one zooms out. */
+const FLOOR_LEFT = 0.35
+
+/** The shortest side a card is drawn at with `zoom`, for the `floor` of the form factor. */
+export function cardFloorAt(zoom: number, floor: number): number {
+  return Math.round(floor * Math.min(1, Math.max(FLOOR_LEFT, zoom / FLOOR_SHRINKS_BELOW)))
+}
+
 /** A point in surface space — the origin cards are laid out from. */
 export interface SurfaceOrigin {
   x: number
@@ -172,7 +183,7 @@ export function fitZoom(
   const availH = Math.max(1, view.h - margin * 2)
   let zoom = clampAtlasZoom(Math.min(availW / extent.width, availH / extent.height))
   for (let pass = 0; pass < FIT_REFINE_PASSES; pass += 1) {
-    const drawn = drawnExtent(worldRects, zoom, minShortSide)
+    const drawn = drawnExtent(worldRects, zoom, cardFloorAt(zoom, minShortSide))
     if (drawn.width <= availW && drawn.height <= availH) break
     const next = clampAtlasZoom(zoom * Math.min(1, availW / drawn.width, availH / drawn.height))
     // Clamped at the minimum zoom, or already exact: nothing left to
