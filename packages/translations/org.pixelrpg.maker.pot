@@ -700,6 +700,9 @@ msgstr ""
 msgid "A thing that was removed walks"
 msgstr ""
 
+msgid "A weapon, clothes or a lucky charm"
+msgstr ""
+
 msgid "A web address starts with http:// or https://"
 msgstr ""
 
@@ -987,6 +990,7 @@ msgstr ""
 
 #. The four numbers a child knows from any RPG are Simple view; the
 #. progression internals below stay Full view.
+#. An enemy hurts by its "Touch damage".
 msgid "Attack"
 msgstr ""
 
@@ -1547,6 +1551,10 @@ msgstr ""
 
 #, javascript-format
 msgid "Comes from %s"
+msgstr ""
+
+#. Translators: said of a picture that comes with a new thing, below the word "Picture".
+msgid "Comes with it"
 msgstr ""
 
 msgid "Compare"
@@ -4739,6 +4747,9 @@ msgstr ""
 msgid "Snow"
 msgstr ""
 
+msgid "So many hearts more with every hit"
+msgstr ""
+
 msgid "Some tiles are walls"
 msgstr ""
 
@@ -4977,7 +4988,11 @@ msgstr ""
 msgid "Switched off in Game › Rules"
 msgstr ""
 
-msgid "Swords, spears and tools"
+#. A name that a picture fits, not the word for all of them.
+msgid "Sword"
+msgstr ""
+
+msgid "Sword swords weapon blade dagger"
 msgstr ""
 
 msgid "Tab leads out of the game."
@@ -5995,6 +6010,9 @@ msgid "Waypoints"
 msgstr ""
 
 msgid "Weapon"
+msgstr ""
+
+msgid "Weapons like swords and spears, and tools"
 msgstr ""
 
 msgid "Wearing"

@@ -182,6 +182,55 @@ export default async () => {
     })
   })
 
+  await describe('new thing — a weapon', async () => {
+    const fighting = () => ({ ...newGame(), gameSystems: { 'combat-action': { enabled: true } } })
+    const swordPack = parseStarterPacks({
+      packs: [
+        {
+          id: 'sword',
+          name: 'Sword',
+          spriteSet: 'a/s.json',
+          license: 'CC0',
+          credit: { id: 's', role: 'art', name: 'Someone' },
+          pictures: { weapon: [0] },
+        },
+      ],
+    })
+
+    await it('is held in the hand and makes the hero stronger at once', async () => {
+      const data = { ...fighting(), spriteSets: newGame(['sword']).spriteSets }
+      createThing(makeStore(data).store, swordPack, 'weapon', plain, { name: 'Sword' })
+      const [{ id, ...item }] = data.items!
+      const icon = { spriteSetId: 'sword', spriteId: 0 }
+      expect(item).toStrictEqual({ name: 'Sword', kind: 'gear', slot: 'hand', modifiers: { attack: 1 }, icon })
+      const [thing] = data.entityLibrary!
+      expect(getComponentData(thing, 'item')?.itemId).toBe(id)
+      expect(getComponentData(thing, 'visual')).toStrictEqual({ type: 'visual', ...icon })
+    })
+
+    await it('is as strong as somebody says', async () => {
+      const data = fighting()
+      createThing(makeStore(data).store, packs, 'weapon', plain, { name: 'Axe', strength: 4 })
+      expect(data.items?.[0].modifiers).toStrictEqual({ attack: 4 })
+    })
+
+    await it('takes the weapon of that name, but nothing that cannot be held', async () => {
+      const gear = { id: 'axe', name: 'Axe', kind: 'gear' as const, slot: 'hand' as const }
+      const data = { ...fighting(), items: [gear, { id: 'stick', name: 'Stick', kind: 'thing' as const }] }
+      const { store } = makeStore(data)
+      createThing(store, packs, 'weapon', plain, { name: 'axe' })
+      expect(data.items.length).toBe(2)
+      const made = createThing(store, packs, 'weapon', plain, { name: 'Stick' })!
+      expect(data.items.map(({ name, kind }) => `${name} ${kind}`)).toStrictEqual([
+        'Axe gear',
+        'Stick thing',
+        'Stick gear',
+      ])
+      made.undo()
+      expect(data.items.length).toBe(2)
+    })
+  })
+
   await describe('new thing — a chest and what is inside', async () => {
     const given = (data: GameProjectData) =>
       (getComponentData(data.entityLibrary![0], 'actions') as unknown as { actions: { itemId?: string }[] }).actions[0]

@@ -32,6 +32,7 @@ import {
   createThing,
   freeKey,
   gateActions,
+  isWeapon,
   KEY_PICTURE,
   makeKey,
   makesKey,
@@ -158,10 +159,11 @@ export class ObjectsController {
     this.view.setComponentRegistry(this.store.componentRegistry())
     this.view.setTemplates(this._templates(this.store.data))
     const { items = [], languages, entityLibrary } = this.store.data
-    this.view.setItems(
-      itemChoices({ items, languages, entityLibrary }),
-      freeKey(this.store.data, this.store.mapDatas()),
-    )
+    this.view.setItems({
+      items: itemChoices({ items, languages, entityLibrary }),
+      freeKey: freeKey(this.store.data, this.store.mapDatas()),
+      weapons: items.filter(isWeapon).map(({ id }) => id),
+    })
     this.view.setObjects(this._objects(), byPeer)
   }
 

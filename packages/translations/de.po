@@ -699,6 +699,9 @@ msgstr "Ein entferntes Ding kommt mit"
 msgid "A thing that was removed walks"
 msgstr "Ein entferntes Ding geht"
 
+msgid "A weapon, clothes or a lucky charm"
+msgstr "Eine Waffe, Kleidung oder ein Glücksbringer"
+
 msgid "A web address starts with http:// or https://"
 msgstr "Eine Webadresse beginnt mit http:// oder https://"
 
@@ -986,6 +989,7 @@ msgstr "Name in der Weltansicht"
 
 #. The four numbers a child knows from any RPG are Simple view; the
 #. progression internals below stay Full view.
+#. An enemy hurts by its "Touch damage".
 msgid "Attack"
 msgstr "Angriff"
 
@@ -1547,6 +1551,10 @@ msgstr "Kommt wieder"
 #, javascript-format
 msgid "Comes from %s"
 msgstr "Kommt von %s"
+
+#. Translators: said of a picture that comes with a new thing, below the word "Picture".
+msgid "Comes with it"
+msgstr "Ist schon dabei"
 
 msgid "Compare"
 msgstr "Vergleich"
@@ -4740,6 +4748,9 @@ msgstr "Kleinere Kacheln"
 msgid "Snow"
 msgstr "Schnee"
 
+msgid "So many hearts more with every hit"
+msgstr "So viele Herzen mehr mit jedem Treffer"
+
 msgid "Some tiles are walls"
 msgstr "Manche Kacheln sind Wände"
 
@@ -4978,8 +4989,12 @@ msgstr "Dauer eines Schwungs (Millisekunden)"
 msgid "Switched off in Game › Rules"
 msgstr "Ausgeschaltet unter Spiel › Regeln"
 
-msgid "Swords, spears and tools"
-msgstr "Schwerter, Speere und Werkzeug"
+#. A name that a picture fits, not the word for all of them.
+msgid "Sword"
+msgstr "Schwert"
+
+msgid "Sword swords weapon blade dagger"
+msgstr "Schwert Schwerter Waffe Klinge Dolch"
 
 msgid "Tab leads out of the game."
 msgstr "Mit Tab kommst du aus dem Spiel heraus."
@@ -5997,6 +6012,9 @@ msgstr "Wegpunkte"
 
 msgid "Weapon"
 msgstr "Waffe"
+
+msgid "Weapons like swords and spears, and tools"
+msgstr "Waffen wie Schwerter und Speere, und Werkzeug"
 
 msgid "Wearing"
 msgstr "Das trägst du"

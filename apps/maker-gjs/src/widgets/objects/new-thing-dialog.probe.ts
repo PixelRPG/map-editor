@@ -6,6 +6,7 @@
 import Adw from '@girs/adw-1'
 import Gdk from '@girs/gdk-4.0'
 import Gtk from '@girs/gtk-4.0'
+import { BUILT_IN_GAME_SYSTEMS, type EntityTemplate } from '@pixelrpg/engine'
 import { noteInput, type SpriteSetImportResult } from '@pixelrpg/gjs'
 
 import { ENTITY_TEMPLATES, offeredTemplates } from '../../services/entity-templates.ts'
@@ -102,6 +103,37 @@ export function newItemCalled(name: string) {
   window.destroy()
   const { picture } = (answers ?? {}) as NewThingAnswers
   return picture ? `${picture.spriteSetId} ${picture.ids}` : null
+}
+
+/** The rows that show for a new weapon in a game with an axe, or without one, and what Create hands over. */
+export function newWeapon(name?: string) {
+  const window = new Adw.Window({ defaultWidth: 640, defaultHeight: 640 })
+  window.present()
+  let answers: NewThingAnswers | null = null
+  const only = BUILT_IN_GAME_SYSTEMS['combat-action'].templates?.find(({ id }) => id === 'weapon') as EntityTemplate
+  const options: NewThingOptions = {
+    templates: [only],
+    existingNames: [],
+    items: [{ value: 'net', label: 'Net' }, ...(name ? [{ value: 'axe', label: name }] : [])],
+    weapons: ['axe'],
+    pictures: {},
+    pictureToCome: () => Gdk.Paintable.new_empty(16, 16),
+  }
+  presentNewThingDialog(window, options, (_id, given) => (answers = given), only)
+  const entry = find(window, (w): w is Adw.EntryRow => w instanceof Adw.EntryRow)
+  if (name) entry?.set_text(name)
+  const rows: string[] = []
+  const walk = (widget: Gtk.Widget) => {
+    if (widget instanceof Adw.PreferencesRow && widget.get_visible()) rows.push(widget.get_title())
+    else for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) walk(child)
+  }
+  walk(window)
+  const row = find(window, (w): w is Adw.ActionRow => w instanceof Adw.ActionRow && w.get_title() === 'Picture')
+  const note = row?.get_subtitle()
+  find(window, (w): w is Gtk.Button => w instanceof Gtk.Button && w.get_label() === 'Create')?.emit('clicked')
+  window.destroy()
+  const { name: called, strength, itemId } = (answers ?? {}) as NewThingAnswers
+  return { rows, note, given: { name: called, strength, itemId } }
 }
 
 /** What the row of the picture says while `names` are typed one after the other in the same game, after a press with a `finger` or a mouse. */

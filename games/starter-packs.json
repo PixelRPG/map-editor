@@ -141,6 +141,23 @@
         "license": "CC0",
         "url": "https://github.com/PixelRPG/map-editor"
       }
+    },
+    {
+      "id": "sword",
+      "name": "Sword",
+      "spriteSet": "blank-starter/spritesets/sword.json",
+      "license": "CC0",
+      "companion": true,
+      "pictures": {
+        "weapon": [0]
+      },
+      "credit": {
+        "id": "sword",
+        "role": "art",
+        "name": "Sword, drawn for PixelRPG",
+        "license": "CC0",
+        "url": "https://github.com/PixelRPG/map-editor"
+      }
     }
   ]
 }

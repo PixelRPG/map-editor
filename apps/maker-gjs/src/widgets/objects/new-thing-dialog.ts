@@ -1,8 +1,11 @@
 import Adw from '@girs/adw-1'
+import type Gdk from '@girs/gdk-4.0'
 import GLib from '@girs/glib-2.0'
 import Gtk from '@girs/gtk-4.0'
+import { MODIFIER_LIMIT } from '@pixelrpg/engine'
 import {
   appendCard,
+  calmNumberRow,
   comboRow,
   type ComponentRefOptions,
   enterPressesBlue,
@@ -16,7 +19,13 @@ import {
 } from '@pixelrpg/gjs'
 import { gettext as _ } from 'gettext'
 import { CHEST_TEMPLATE_ID, LOCK_TEMPLATE_ID, type OfferedTemplate } from '../../services/entity-templates.ts'
-import { ITEM_TEMPLATE_ID, type NewThingChoices } from '../../services/new-thing.ts'
+import {
+  givesItem,
+  ITEM_TEMPLATE_ID,
+  NEW_WEAPON_STRENGTH,
+  type NewThingChoices,
+  WEAPON_TEMPLATE_ID,
+} from '../../services/new-thing.ts'
 import { choicesFor } from '../../services/behaviour-choice.ts'
 import { figureFor } from '../../services/figures.ts'
 import { nextThingName, resolveThingName } from '../../services/new-thing-draft.ts'
@@ -53,15 +62,19 @@ export interface NewThingOptions {
   /** Loads the sheet a template's picture is on. */
   readonly pictureSheet?: ComponentRefOptions['pictureSheet']
   /** The game's pictures, for whoever wants another one than the name suggests. */
-  readonly pictures?: Pick<ComponentRefOptions, 'pictureSheet' | 'searchedPictures' | 'spriteSets'>
+  readonly pictures?: Pick<ComponentRefOptions, 'appearances' | 'pictureSheet' | 'searchedPictures' | 'spriteSets'>
   /** The picture that fits a name, if there is one. */
   readonly pictureForName?: (name: string) => Picture | null
   /** Every item of the project: any of them may open a new gate, be given by a new thing to pick up or lie in a chest. */
   readonly items: readonly ItemChoice[]
+  /** The ids of those among them that are held in the hand: what a new weapon can give. */
+  readonly weapons?: readonly string[]
   /** The key among them that opens no gate yet. */
   readonly freeKey?: string
   /** What a new thing of a template can look like; nothing to choose for most. */
   readonly figuresOf?: (templateId: string) => readonly FigureCard[]
+  /** What a new thing of a template will look like where the game has no picture for it. */
+  readonly pictureToCome?: (templateId: string) => Gdk.Paintable | null
   /** The way to a picture of one's own, for everything that is to be seen. */
   readonly askOwnPicture?: AskOwnPicture
 }
@@ -251,14 +264,34 @@ function noPictureHasIt(entry: Gtk.Widget): string {
   })
 }
 
+/** How much a new weapon adds to every hit. */
+function strengthRow(): Adw.SpinRow {
+  return calmNumberRow(
+    new Adw.SpinRow({
+      title: _('Stronger attacks'),
+      subtitle: _('So many hearts more with every hit'),
+      adjustment: new Gtk.Adjustment({
+        lower: 1,
+        upper: MODIFIER_LIMIT,
+        stepIncrement: 1,
+        value: NEW_WEAPON_STRENGTH,
+      }),
+    }),
+  )
+}
+
 /** The last page: the name, opening on the suggestion for that template. */
 function namePage(
   template: OfferedTemplate,
-  { existingNames, freeKey = '', items, figuresOf, askOwnPicture, pictures, pictureForName }: NewThingOptions,
+  options: NewThingOptions,
   inside: Inside | undefined,
   onCreate: (answers: NewThingAnswers) => void,
 ): Adw.NavigationPage {
-  const suggestion = nextThingName(_(template.label), existingNames)
+  const { existingNames, freeKey = '', weapons = [], figuresOf, askOwnPicture, pictures, pictureForName } = options
+  const isWeapon = template.id === WEAPON_TEMPLATE_ID
+  const items = isWeapon ? options.items.filter(({ value }) => weapons.includes(value)) : options.items
+  // A name that a picture fits, not the word for all of them.
+  const suggestion = nextThingName(isWeapon ? _('Sword') : _(template.label), existingNames)
   const entry = new Adw.EntryRow({ title: _('Name'), text: suggestion })
   const group = new Adw.PreferencesGroup()
   group.add(entry)
@@ -280,7 +313,7 @@ function namePage(
   }
 
   // The item and the thing that gives it share a name, so one answer fills both.
-  if (template.id === ITEM_TEMPLATE_ID && items.length > 0) {
+  if (givesItem(template.id) && items.length > 0) {
     let filled = suggestion
     group.add(
       comboRow(_('Which item is it?'), [{ value: '', label: _('A new one') }, ...items], itemId, (value) => {
@@ -300,27 +333,35 @@ function namePage(
   const known = () => items.find(({ value, label }) => (itemId ? value === itemId : sameName(label)))
   const chosenPicture = () => picked ?? (known() ? null : (pictureForName?.(entry.get_text()) ?? null))
   const look =
-    template.id === ITEM_TEMPLATE_ID && pictures
+    givesItem(template.id) && pictures
       ? pictureRow({
           refOptions: () => pictures,
           setKey: 'spriteSetId',
           isCarried: true,
           fullView: false,
-          onPick: (pick) => {
-            picked = pick
-            figure?.dropOwnPicture()
-            showPicture()
-          },
+          onPick: (pick) => takePicture(pick),
         })
       : null
+  function takePicture(pick: Picture): void {
+    picked = pick
+    figure?.dropOwnPicture()
+    showPicture()
+  }
+  const strength = isWeapon ? strengthRow() : null
   function showPicture(): void {
     const own = chosenPicture() ?? known()?.picture
     // Said only of a name somebody typed: the one it opens with asks for nothing yet.
     const isUnknown = !own && !known() && ![suggestion, ''].includes(entry.get_text().trim())
     const note = isUnknown ? noPictureHasIt(entry) : undefined
-    look?.show({ type: 'visual', ...(own ?? template.picture) }, note)
+    const comes = (!own && !template.picture && options.pictureToCome?.(template.id)) || undefined
+    // Translators: said of a picture that comes with a new thing, below the word "Picture".
+    const comesNote = _('Comes with it')
+    look?.show({ type: 'visual', ...(own ?? template.picture) }, note ?? (comes && comesNote), comes)
+    // An item there is already has its strength.
+    strength?.set_visible(!known())
   }
   if (look) group.add(look.row)
+  if (strength) group.add(strength)
   entry.connect('changed', showPicture)
 
   // Asked right here, so a new person or enemy never starts out unexplained.
@@ -342,6 +383,7 @@ function namePage(
       name: resolveThingName(entry.get_text(), suggestion),
       behaviour: choice?.getBehaviour(),
       itemId,
+      ...(strength && { strength: Math.round(strength.get_value()) }),
       newItem: inside?.newItem,
       figure: figure?.getFigure(),
       ownPicture: figure?.getOwnPicture(),

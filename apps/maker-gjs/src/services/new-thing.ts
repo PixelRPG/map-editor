@@ -15,6 +15,7 @@ import {
   type FlagData,
   type GameProjectData,
   type GameSystemSpec,
+  gearSlot,
   type ItemDefinition,
   type MapData,
   N_,
@@ -72,6 +73,8 @@ export interface NewThingChoices {
    * What is in a new chest; without one the chest waits for it.
    */
   readonly itemId?: string
+  /** What a new weapon adds to every hit. */
+  readonly strength?: number
   /** The name of an item to make for a new chest. */
   readonly newItem?: string
   /** What that item looks like. */
@@ -165,6 +168,22 @@ export const KEY_PICTURE = 'key'
 /** The template of a thing to pick up. */
 export const ITEM_TEMPLATE_ID = 'item'
 
+/** The template of something to pick up that is held in the hand. */
+export const WEAPON_TEMPLATE_ID = 'weapon'
+
+/** What a new weapon adds to every hit. */
+export const NEW_WEAPON_STRENGTH = 1
+
+/** Whether a new `templateId` gives an item that is chosen or made along with it. */
+export function givesItem(templateId: string): boolean {
+  return templateId === ITEM_TEMPLATE_ID || templateId === WEAPON_TEMPLATE_ID
+}
+
+/** Whether `item` is something for the hand, and so what a weapon can give. */
+export function isWeapon(item: ItemDefinition): boolean {
+  return gearSlot(item) === 'hand'
+}
+
 /** Whether a new `templateId` gets a key of its own. */
 export function makesKey(templateId: string, choices?: NewThingChoices): boolean {
   return templateId === LOCK_TEMPLATE_ID && !choices?.itemId
@@ -256,21 +275,28 @@ function thatGives(thing: EntityDefinition, { id, icon }: ItemDefinition, keepsL
 /**
  * What a thing called `name` gives: the item that was chosen, the one that
  * already has that name, or a new one. Without this the thing had a name and
- * gave nothing until somebody found the second place to say what it is.
+ * gave nothing until somebody found the second place to say what it is. With a
+ * `strength` it is a weapon, and an item that only has the name is none.
  */
 function itemFor(
   store: NewThingStore,
   data: GameProjectData,
-  { name, itemId, picture }: { name: string; itemId?: string; picture: ThingPicture | null },
+  {
+    name,
+    itemId,
+    picture,
+    strength,
+  }: { name: string; itemId?: string; picture: ThingPicture | null; strength?: number },
 ): { item: ItemDefinition; isNew: boolean } | null {
   const same = (a: string) => a.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase()
   const items = store.items()
-  const known = items.find(({ id }) => id === itemId) ?? items.find((item) => namesOf(item).some(same))
+  const fits = (item: ItemDefinition) => strength === undefined || isWeapon(item)
+  const known = items.find(({ id }) => id === itemId) ?? items.find((item) => fits(item) && namesOf(item).some(same))
   if (known) return { item: known, isNew: false }
   const made = store.upsertItem({
     id: newItemId(items, name, store.idMark()),
     name: newText(name, textLanguages(data)),
-    kind: 'thing',
+    ...(strength === undefined ? { kind: 'thing' } : { kind: 'gear', slot: 'hand', modifiers: { attack: strength } }),
     ...(picture ? { icon: { spriteSetId: picture.spriteSetId, spriteId: picture.ids[0] } } : {}),
   })
   return made && { item: made.item, isNew: true }
@@ -289,7 +315,7 @@ export function createThing(
   packs: readonly StarterPack[],
   templateId: string,
   translate: (msgid: string) => string,
-  { name, behaviour, itemId, newItem, newItemPicture, figure, picture: own }: NewThingChoices = {},
+  { name, behaviour, itemId, strength, newItem, newItemPicture, figure, picture: own }: NewThingChoices = {},
 ): CreatedThing | null {
   const data = store.data
   if (!data) return null
@@ -310,12 +336,16 @@ export function createThing(
   const called = name ?? translate(template.label)
   const plain = seedThing(id, template, called, picture)
   const isChest = template.id === CHEST_TEMPLATE_ID
-  const gives =
-    template.id === ITEM_TEMPLATE_ID
-      ? itemFor(store, data, { name: called, itemId, picture })
-      : isChest && newItem
-        ? itemFor(store, data, { name: newItem, picture: newItemPicture ?? null })
-        : null
+  const gives = givesItem(template.id)
+    ? itemFor(store, data, {
+        name: called,
+        itemId,
+        picture,
+        ...(template.id === WEAPON_TEMPLATE_ID && { strength: strength ?? NEW_WEAPON_STRENGTH }),
+      })
+    : isChest && newItem
+      ? itemFor(store, data, { name: newItem, picture: newItemPicture ?? null })
+      : null
   const named = isChest || template.id === LOCK_TEMPLATE_ID ? gives?.item.id || itemId || key?.item.id : undefined
   const seeded = named ? withItem(plain, named) : gives ? thatGives(plain, gives.item, own !== undefined) : plain
   store.upsertEntity(behaviour ? withChoice(seeded, behaviour) : seeded, 'objects')

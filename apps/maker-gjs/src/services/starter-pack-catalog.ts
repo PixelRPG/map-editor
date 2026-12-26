@@ -55,17 +55,29 @@ export function loadStarterPacks(): readonly StarterPackEntry[] {
   return catalog
 }
 
+/** The picture a pack has for a new `templateId`; `null` for one that cannot be read. */
+function packPicture({ pack, descriptorPath, preview }: StarterPackEntry, templateId: string): Gdk.Paintable | null {
+  const sheet = readJson(descriptorPath) as SpriteSetData | null
+  const sprite = sheet?.sprites.find((cell) => cell.id === pack.pictures[templateId]?.[0])
+  if (!preview || !sheet || !sprite) return null
+  const { spriteWidth: width, spriteHeight: height } = sheet
+  const cell = GdkSprite.fromSubTexture(preview, sprite.col * width, sprite.row * height, width, height)
+  return cell.createPaintable({ keepAspectRatio: true })
+}
+
 /** The figures a new `templateId` can wear, each as it looks at you. One that cannot be read is left out. */
 export function loadFigures(templateId: string): { id: string; label: string; picture: Gdk.Paintable }[] {
   return FIGURES.flatMap(({ id, label }) => {
     const entry = loadStarterPacks().find(({ pack }) => pack.id === id && pack.pictures[templateId])
-    const sheet = entry && (readJson(entry.descriptorPath) as SpriteSetData | null)
-    const sprite = sheet?.sprites.find((cell) => cell.id === entry?.pack.pictures[templateId]?.[0])
-    if (!entry?.preview || !sheet || !sprite) return []
-    const { spriteWidth: width, spriteHeight: height } = sheet
-    const cell = GdkSprite.fromSubTexture(entry.preview, sprite.col * width, sprite.row * height, width, height)
-    return [{ id, label, picture: cell.createPaintable({ keepAspectRatio: true }) }]
+    const picture = entry && packPicture(entry, templateId)
+    return picture ? [{ id, label, picture }] : []
   })
+}
+
+/** The picture that comes along with a new `templateId` where the project has none for it. */
+export function loadPictureToCome(templateId: string): Gdk.Paintable | null {
+  const entry = loadStarterPacks().find(({ pack }) => pack.pictures[templateId])
+  return entry ? packPicture(entry, templateId) : null
 }
 
 /** The packs a shelf offers. */
