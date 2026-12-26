@@ -1,0 +1,132 @@
+import { describe, expect, it } from '@gjsify/unit'
+import type { EntityDefinition, GameProjectData, MapResource } from '@pixelrpg/engine'
+
+import { buildGameCheckup } from '../game-checkup.model.ts'
+import { atOnce } from './can-be-finished.ts'
+import { outOfReach } from './out-of-reach.ts'
+import { readWorld } from './reach-world.ts'
+
+const [WALL, LAKE] = [1, 2]
+const sheet = {
+  data: {
+    sprites: [
+      { id: WALL, solid: true },
+      { id: LAKE, solid: true, tileProperties: { walkable: true, surface: 'water', swimmable: true } },
+    ],
+  },
+}
+const [button, body] = [{ type: 'trigger', on: 'action-button' }, { type: 'collision' }]
+const words = { type: 'dialogue', text: 'Ahoy' }
+const npc = { editorData: { template: 'npc' } }
+type Kind = Omit<Partial<EntityDefinition>, 'components'> & { components: object[] }
+const KINDS: Record<string, Kind> = {
+  S: { components: [{ type: 'spawn-point' }] },
+  P: { ...npc, components: [body, button, words] },
+  // Sells something, or has nothing to say.
+  V: { ...npc, components: [body, button, { type: 'shop', entries: [] }] },
+  N: { ...npc, components: [body, button] },
+  W: { ...npc, components: [body, button, words, { type: 'npc-route', behavior: 'wander' }] },
+  C: { components: [body, button, words] },
+  G: {
+    components: [body, button],
+    states: [{ id: 'open', when: { flag: 'f' }, components: [{ type: 'collision', blocking: false }] }],
+  },
+}
+
+/** Maps drawn with letters: `#` wall, `~` water, `.` free, else the thing of that name; in small, it stands in a wall. */
+function find(rows: string[], more: object = {}, otherRows?: string[]): string {
+  const maps = [rows, ...(otherRows ? [otherRows] : [])].map((drawn, n) => {
+    const cells = drawn.flatMap((row, y) => [...row].map((letter, x) => ({ letter, x, y })))
+    const mapData = {
+      id: `map${n}`,
+      columns: drawn[0].length,
+      rows: drawn.length,
+      layers: [
+        {
+          id: 'l',
+          sprites: cells.flatMap(({ letter, x, y }) => {
+            const isWall = letter === '#' || (letter !== letter.toUpperCase() && letter.toUpperCase() in KINDS)
+            return isWall || letter === '~' ? [{ x, y, spriteSetId: 's', spriteId: isWall ? WALL : LAKE }] : []
+          }),
+        },
+      ],
+      objectPlacements: cells.flatMap(({ letter, x: tileX, y: tileY }) => {
+        const defId = letter.toUpperCase()
+        return defId in KINDS ? [{ id: `${defId}${tileX}${tileY}`, defId, layerId: 'l', tileX, tileY }] : []
+      }),
+    }
+    return { mapData, tileMaps: () => [], getSpriteSetResource: () => sheet } as unknown as MapResource
+  })
+  const project = {
+    startup: { initialMapId: 'map0' },
+    maps: maps.map(({ mapData }) => ({ id: mapData.id })),
+    entityLibrary: Object.entries(KINDS).map(([id, kind]) => ({ id, name: id, ...kind })),
+    flags: [{ id: 'f', name: 'f', kind: 'yes-no', scope: 'game', initial: false }],
+    ...more,
+  } as unknown as GameProjectData
+  const world = atOnce(readWorld({ project, maps }))
+  if (!world) throw new Error('the game cannot be read')
+  return atOnce(outOfReach(world))
+    .map(({ placementId }) => placementId)
+    .join()
+}
+
+export default async () => {
+  await describe('people nobody gets to', async () => {
+    await it('finds somebody in a lake or a wall, who talks or sells', async () => {
+      expect(find(['S....', '.~~~.', '.~P~.', '.~~~.'])).toBe('P22')
+      expect(find(['S....', '.###.', '.#v#.', '.###.'], { gameSystems: { economy: { enabled: true } } })).toBe('V22')
+      // The edge of the map is a wall.
+      expect(find(['S.#P', '..##'])).toBe('P30')
+    })
+
+    await it('leaves alone whom one can speak to from some tile, and be it over a corner', async () => {
+      expect(find(['S....', '.~~~.', '.~P~.', '.~~..'])).toBe('')
+      expect(find(['S....', '.p...'])).toBe('')
+    })
+
+    await it('counts water as a way for a hero who swims', async () => {
+      expect(find(['S....', '.~~~.', '.~P~.', '.~~~.'], { gameSystems: { swimming: { enabled: true } } })).toBe('')
+    })
+
+    await it('leaves alone who is spoken to over a counter, and who is behind a gate', async () => {
+      expect(find(['####', '#P##', '#c##', 'S...'])).toBe('')
+      expect(find(['####', '#P##', '#g##', 'S...'])).toBe('')
+    })
+
+    await it('leaves alone who has nothing for the hero, unless a task asks for a talk with them', async () => {
+      const rows = ['S....', '.###.', '.#N#.', '.###.']
+      expect(find(rows)).toBe('')
+      const tasks = [{ id: 't', title: 'T', doneWhen: { type: 'talked-to', entityId: 'N' } }]
+      expect(find(rows, { tasks })).toBe('N22')
+    })
+
+    await it('leaves alone who goes about, and who is no person', async () => {
+      expect(find(['S....', '.###.', '.#W#.', '.###.'])).toBe('')
+      expect(find(['S....', '.###.', '.#C#.', '.###.'])).toBe('')
+    })
+
+    await it('says nothing of a map nobody gets to, which has a row of its own', async () => {
+      expect(find(['S.'], {}, ['###', '#P#', '###'])).toBe('')
+    })
+
+    await it('is one hint that leads to each of them', async () => {
+      const place = (placementId: string) => ({ mapId: 'lake', placementId, name: placementId })
+      const rows = buildGameCheckup({
+        playerActorId: 'h',
+        startMapId: 'lake',
+        maps: [{ id: 'lake', name: 'Lake' }],
+        outOfReach: [place('Tom'), place('Eva')],
+      })
+      const link = (id: string) => ({ action: 'win.focus-placement', target: ['lake', id] })
+      expect(rows.length).toBe(1)
+      expect(rows[0]).toMatchObject({
+        id: 'out-of-reach',
+        fact: { kind: 'out-of-reach', name: 'Tom', mapName: 'Lake', others: 1 },
+        severity: 'hint',
+        link: link('Tom'),
+      })
+      expect(rows[0].places?.map((one) => one.link)).toStrictEqual([link('Tom'), link('Eva')])
+    })
+  })
+}

@@ -133,6 +133,8 @@ export type CheckupFact =
   | { readonly kind: 'empty-line'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A shop or an inn wants gold in a game that has none. `others` do, too. */
   | { readonly kind: 'gold-in-vain'; readonly name: string; readonly mapName: string; readonly others: number }
+  /** Water or walls on every tile around somebody who has something for the hero. `others` stand like that, too. */
+  | { readonly kind: 'out-of-reach'; readonly name: string; readonly mapName: string; readonly others: number }
   /** An enemy comes for the hero as the game begins. `others` do, too. */
   | { readonly kind: 'seen-at-start'; readonly name: string; readonly mapName: string; readonly others: number }
   /** A game system is off, and `firstUser` and `others` more in the project use it. `label` is a msgid. */
@@ -265,6 +267,8 @@ export interface GameCheckupInput {
   readonly noEnd?: EndFinding | null
   /** Who may be gone with something that is needed (`goneFinding`). */
   readonly goneTooEarly?: CheckupRow | null
+  /** People with walls or water on every tile around them (`outOfReach`). */
+  readonly outOfReach?: Lacking['placed']
   /** Gates and doors with walls in the hero's way (`walledIn`). */
   readonly walledIn?: readonly WalledIn[]
   /**
@@ -587,6 +591,14 @@ export function buildGameCheckup(input: GameCheckupInput = {}): CheckupRow[] {
     const fact = { kind: 'half-enemy-here', name, mapName: names.get(mapId) ?? mapId, others: others.length } as const
     const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
     hints.push({ id: 'half-enemy-here', fact, severity: 'hint', link, ...ifSeveral(placed.map(onMap)) })
+  }
+
+  const [shutIn, ...othersShutIn] = input.outOfReach ?? []
+  if (shutIn) {
+    const { mapId, placementId, name } = shutIn
+    const fact = { kind: 'out-of-reach', name, mapName: mapNameOf(mapId), others: othersShutIn.length } as const
+    const link = { action: 'win.focus-placement', target: [mapId, placementId] } as const
+    hints.push({ id: 'out-of-reach', fact, severity: 'hint', link, ...ifSeveral((input.outOfReach ?? []).map(onMap)) })
   }
 
   const [mute, ...otherMutes] = input.withoutWords ?? []
