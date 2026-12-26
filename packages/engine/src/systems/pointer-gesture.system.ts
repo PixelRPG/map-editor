@@ -148,7 +148,7 @@ export class PointerGestureSystem extends System {
           return
         }
         if (isRunPaused(scene)) return
-        if (isOnTouchControl(scene, event.screenPos.x, event.screenPos.y)) return
+        if (isOnTouchControl(scene, event.screenPos.x, event.screenPos.y, event.pointerType)) return
         session.pointerId = event.pointerId
         session.pressX = event.screenPos.x
         session.pressY = event.screenPos.y

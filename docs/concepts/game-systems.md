@@ -446,7 +446,9 @@ that waits behind another one gives up in the same way.
 
 **Beaten for good.** A hostile with `respawn: false` emits `THING_REMOVED` when it is defeated, like a
 pickup that was taken, so it is gone after a door and in a loaded save. One that comes back is written
-down nowhere, and does not come back while the hero stands on its tile. A drop lies on the last tile
+down nowhere. It comes back after five seconds at the earliest, and only where nobody has it before
+their nose (`isUnseenPlace`): off the screen, or, where the place never leaves the screen, five tiles
+from every hero. A drop lies on the last tile
 the enemy held.
 
 **Finding the attack.** While an enemy is within 4 tiles, `AttackHintSystem` writes the slot

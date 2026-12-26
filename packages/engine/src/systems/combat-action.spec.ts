@@ -600,13 +600,14 @@ export default async () => {
 
     await it('brings the hostile back from its placement when told to', async () => {
       if (!DOM_AVAILABLE) return
-      const { swing, tick, hostiles } = rig({ hostileHp: 1, respawn: true })
+      const { hero, swing, tick, hostiles } = rig({ hostileHp: 1, respawn: true })
       tick()
       swing()
-      tick()
-      expect(hostiles().length).toBe(0)
-      // Five seconds at 16 ms a frame, with margin.
+      // Five seconds at 16 ms a frame, with margin: not beside the hero who has just won.
       for (let frame = 0; frame < 330; frame += 1) tick()
+      expect(hostiles().length).toBe(0)
+      hero.pos.x += 6 * TILE
+      tick()
       expect(hostiles().length).toBe(1)
     })
 

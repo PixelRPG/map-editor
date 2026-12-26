@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Play the example game on the built page in real browsers, with real keys and
+ * Play the example game on the built page in real browsers, with real keys, a mouse,
  * fingers and a stand-in for a gamepad: `node scripts/play-in-browser.mjs [chrome] [firefox] [keys] [finger] [pad]`,
  * all of it when nothing is named. Fails on a step that does not happen, on any error in the
  * console and on any file asked for in vain. What was on screen then is in
@@ -107,7 +107,7 @@ async function until(page, what, is, ms = STEP_MS) {
   }
 }
 
-/** A player at the keyboard. */
+/** A player at the keyboard, with a mouse beside it. */
 function keyboard(page) {
   const press = async (code) => {
     await page.keyDown(code)
@@ -116,6 +116,12 @@ function keyboard(page) {
     await frames(page, 2)
   }
   return {
+    async point([x, y]) {
+      await page.mouseDown(x, y)
+      await frames(page, 2)
+      await page.mouseUp(x, y)
+      await frames(page, 2)
+    },
     steer: ([code]) => page.keyDown(code),
     stop: ([code]) => page.keyUp(code),
     act: () => press('Space'),
@@ -209,6 +215,10 @@ function finger(page) {
   let thumb = null
   const tapOn = async (...thing) => tap(await middleOf(page, ...thing))
   return {
+    async point(at) {
+      thumb ??= await middleOf(page, 'touch-stick-base')
+      await tap(at)
+    },
     async steer([, dx, dy]) {
       thumb ??= await middleOf(page, 'touch-stick-base')
       const [x, y] = thumb
@@ -331,6 +341,47 @@ async function talk(page, hands, x, y, what, is) {
 }
 
 /**
+ * Go to a thing and use it by pointing at it and at nothing else: as long as
+ * it is off the screen, at the ground on the way there.
+ */
+async function pointAt(page, hands, x, y, what, is) {
+  const end = Date.now() + WAY_MS
+  while (Date.now() < end) {
+    const { at, isThere } = await page.evaluate(`(() => {
+      const { currentScene, screen } = window.pixelrpg.excalibur
+      const { tileWidth, tileHeight } = currentScene.mapResource.mapData
+      const feet = ${FEET}
+      const place = (x, y) => {
+        const middle = currentScene.camera.pos.clone()
+        middle.x = x * tileWidth
+        middle.y = y * tileHeight
+        return screen.worldToPageCoordinates(middle)
+      }
+      // Off the edges and what the game has drawn at them.
+      const isFree = ({ x, y }) => x > 24 && x < innerWidth - 24 && y > 70 && y < innerHeight * 0.65
+      for (let share = 1; share > 0; share -= 0.05) {
+        const to = place(feet.x + (${x + 0.5} - feet.x) * share, feet.y + (${y + 0.5} - feet.y) * share)
+        if (isFree(to)) return { at: [to.x, to.y], isThere: share === 1 }
+      }
+      return { at: null }
+    })()`)
+    if (!at) break
+    await hands.point(at)
+    // The mark lies there for as long as the hero is on the way.
+    while (
+      await page.evaluate(`window.pixelrpg.excalibur.currentScene.actors.some(({ name }) => name === 'way-mark')`)
+    ) {
+      if (Date.now() > end) break
+      await wait(30)
+    }
+    await frames(page, 2)
+    if (isThere && (await look(page)).dialogueOpen) return until(page, what, is)
+  }
+  const { playerTile } = await look(page)
+  throw new Error(`Pointed at ${x}, ${y}, but at ${playerTile.x}, ${playerTile.y} not reached: ${what}`)
+}
+
+/**
  * Go through a door two rows above that tile, far enough not to stumble into
  * it. Whoever ends up beside it goes back and tries again.
  */
@@ -373,8 +424,7 @@ async function play(page, hands, picture) {
   await walkHint(page, true, 'at the start')
   await picture('walk-hint')
 
-  await goTo(page, hands, 71, 59)
-  await talk(page, hands, 71, 57, 'the words of the sign', ({ dialogue }) => dialogue?.text.startsWith('Welcome to'))
+  await pointAt(page, hands, 71, 57, 'the words of the sign', ({ dialogue }) => dialogue?.text.startsWith('Welcome to'))
   await picture('talk')
   // The text box hides the hint as well, so look when it is closed.
   await readOn(page, hands)
