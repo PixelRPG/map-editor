@@ -43,6 +43,7 @@ import whatAnEditKeepsSuite from './widgets/editor/what-an-edit-keeps.spec.js'
 import doorTargetModelSuite from './widgets/editor/door-target.model.spec.js'
 import entityComponentsEditorModelSuite from './widgets/editor/entity-components-editor.model.spec.js'
 import conditionModelSuite from './widgets/editor/condition-model.spec.js'
+import handOverModelSuite from './widgets/editor/hand-over.model.spec.js'
 import eventActionModelSuite from './widgets/editor/event-action-model.spec.js'
 import actionCrumbsModelSuite from './widgets/editor/action-crumbs.model.spec.js'
 import actionListPathModelSuite from './widgets/editor/action-list-path.model.spec.js'
@@ -112,6 +113,7 @@ run({
   doorTargetModelSuite,
   entityComponentsEditorModelSuite,
   conditionModelSuite,
+  handOverModelSuite,
   eventActionModelSuite,
   actionCrumbsModelSuite,
   actionListPathModelSuite,

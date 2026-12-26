@@ -2375,6 +2375,9 @@ msgstr "Boden-Pinsel"
 msgid "Hand"
 msgstr "Hand"
 
+msgid "Hand it over"
+msgstr "Abgeben"
+
 msgid "Has an item"
 msgstr "Hat einen Gegenstand"
 
@@ -2638,6 +2641,10 @@ msgstr "Dort ist es im Spiel schwarz. Wenn du das nicht willst, male darüber."
 
 msgid "It is defeated"
 msgstr "Wenn es besiegt ist"
+
+#. Translators: "Otherwise" is the second list of an "Only if" step.
+msgid "It is no longer in the bag then. The next time, “Otherwise” happens."
+msgstr "Dann ist es nicht mehr im Beutel. Beim nächsten Mal geschieht, was unter „Sonst“ steht."
 
 msgid "It is still missing when it happens."
 msgstr "Es fehlt noch, wann es passiert."

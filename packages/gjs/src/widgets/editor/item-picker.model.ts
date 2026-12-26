@@ -8,6 +8,8 @@ export interface ItemChoice {
   value: string
   label: string
   picture?: SpriteRef
+  /** It opens something and stays in the bag. */
+  isKey?: boolean
 }
 
 /** An item's name for display; an id the project lost reads `missing`, never the raw id. */
