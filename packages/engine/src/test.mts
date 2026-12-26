@@ -67,6 +67,7 @@ import creditsValidationSuite from './format/credits-validation.spec.js'
 import flagUsagesSuite from './format/flag-usages.spec.js'
 import arrivalsSuite from './format/arrivals.spec.js'
 import routineUsagesSuite from './format/routine-usages.spec.js'
+import migrateAnimationsSuite from './format/migrate-animations.spec.js'
 import migrateFlagsSuite from './format/migrate-flags.spec.js'
 import flagOperationsSuite from './sync/flag-operations.spec.js'
 import itemUsagesSuite from './format/item-usages.spec.js'
@@ -96,7 +97,6 @@ import mapMoodValidationSuite from './format/map-mood-validation.spec.js'
 import mapZonesValidationSuite from './format/map-zones-validation.spec.js'
 import gameSystemsCatalogueSuite from './game-systems/catalogue.spec.js'
 import firstStepsMarkSuite from './format/first-steps-mark.spec.js'
-import sampleLayersSuite from './format/sample-layers.spec.js'
 import gameSystemsRegistrySuite from './game-systems/registry.spec.js'
 import gameSystemUsesSuite from './game-systems/uses.spec.js'
 import boundsDerivationSuite from './resource/bounds-derivation.spec.js'
@@ -390,6 +390,7 @@ const PARTS = {
     gameSystemUsesSuite,
     actionsSpecSuite,
     entityPlacementGraphicSuite,
+    migrateAnimationsSuite,
     migrateFlagsSuite,
     projectRecordSuite,
     sendBacklogSuite,
