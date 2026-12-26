@@ -23,6 +23,7 @@ const mapResource = {
     objectPlacements: [{ id: 'p1', layerId: 'l1', tileX: 1, tileY: 1, inline: def }],
   },
   getSpriteSetResource: () => undefined,
+  getTileMapForPlane: () => undefined,
 } as unknown as MapResource
 
 export default async () => {

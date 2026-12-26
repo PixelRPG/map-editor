@@ -22,6 +22,7 @@ const layer: LayerData = { id: 'l1', name: 'L', visible: true, sprites: [] }
 const fakeMapResource = {
   mapData: { tileWidth: 16, tileHeight: 16, layers: [layer] },
   getSpriteSetResource: () => undefined,
+  getTileMapForPlane: () => undefined,
 } as unknown as MapResource
 const layersById = new Map([[layer.id, layer]])
 

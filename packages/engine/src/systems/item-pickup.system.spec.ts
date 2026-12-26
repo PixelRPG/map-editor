@@ -33,6 +33,7 @@ const mapResource = {
     objectPlacements: [{ id: 'pickup-1', layerId: 'l1', tileX: 1, tileY: 1, inline: def }],
   },
   getSpriteSetResource: () => undefined,
+  getTileMapForPlane: () => undefined,
 } as unknown as MapResource
 
 function rig(itemId = 'key', pickupSound?: string) {
