@@ -1,4 +1,4 @@
-/** A text that is longer than its row fades at the end; one that fits is left alone. Needs GTK and a display. */
+/** A text that is longer than its row shows a second one; one that fits is left alone. Needs GTK and a display. */
 
 import { describe, expect, it } from '@gjsify/unit'
 
@@ -9,14 +9,15 @@ export default async () => {
   await describe('a text longer than its row', async () => {
     const probe = isGjs ? await import('./text-row.probe.ts') : null
     if (!probe?.hasDisplay()) {
-      await it.skip('needs GJS + a display: it fades where the row ends')
+      await it.skip('needs GJS + a display: it goes on in a second row')
       return
     }
 
-    await it('fades where the row ends, and only there', async () => {
-      expect(probe.fades('Woof! Take my sword, the dragon waits.', 180)).toBe(true)
-      expect(probe.fades('Woof! Take my sword, the dragon waits.', 600)).toBe(false)
-      expect(probe.fades('Woof!', 180)).toBe(false)
+    await it('goes on in a second row, and only then takes room for it', async () => {
+      const line = 'Woof! Take my sword, the dragon waits.'
+      expect(probe.twoRows(line, 180)).toStrictEqual({ isInTwoRows: true, isHigher: true })
+      expect(probe.twoRows(line, 600)).toStrictEqual({ isInTwoRows: false, isHigher: false })
+      expect(probe.twoRows('Woof!', 180)).toStrictEqual({ isInTwoRows: false, isHigher: false })
     })
   })
 }
