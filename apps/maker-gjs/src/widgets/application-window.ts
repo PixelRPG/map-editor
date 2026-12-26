@@ -63,6 +63,7 @@ import {
   presentMusicPicker,
   projectFieldAt,
   isWritingOver,
+  keepOutOfFields,
   promptRename,
   readDoorTeleport,
   returnTo,
@@ -1332,6 +1333,7 @@ export class ApplicationWindow
     super({ application })
     quitOverDialogs(this, () => application.activate_action('quit', null))
     speakInDialogs(this, () => this._toasts.dialogChanged())
+    keepOutOfFields(this)
     this._projectStore.setAudioSettings(this._playerOptions)
     this._scene_editor_view.memoryWriter.playLocale = () => this._playLocale()
     this._installActions()

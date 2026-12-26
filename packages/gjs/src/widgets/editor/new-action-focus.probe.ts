@@ -13,9 +13,12 @@ import {
 } from '@pixelrpg/engine'
 import { until } from '@pixelrpg/engine/until'
 
+import { keepOutOfFields } from '../../utils/calm-focus.ts'
 import type { ComponentRefOptions, TalkTakenOut } from './component-inspector.ts'
 import { EntityComponentsEditor } from './entity-components-editor.ts'
+import { asPlainWords } from './other-words.model.ts'
 import { TalkGroup } from './talk-group.ts'
+import { talkOf, withoutCase } from './talk.model.ts'
 import { lookIntoCards, lookIntoMenus, openCardOf } from './open-cards.probe.ts'
 
 function find<T extends Gtk.Widget>(widget: Gtk.Widget, match: (w: Gtk.Widget) => boolean): T | null {
@@ -123,6 +126,8 @@ export function openThing(
   header.pack_start(new Gtk.Button({ label: 'In the header' }))
   view.add_top_bar(header)
   const window = new Adw.Window({ content: view, defaultWidth: 360, defaultHeight: 640 })
+  // As the window of the app does.
+  keepOutOfFields(window)
   window.present()
 
   const row = <T extends Gtk.Widget = Adw.PreferencesRow>(title: string) =>
@@ -179,6 +184,17 @@ export function openThing(
       const when = group && rowsIn(talksIn(group)[at])[0]
       if (when) find<Gtk.Button>(when, (w) => w instanceof Gtk.Button)?.emit('clicked')
       return this.answerWarning(answer)
+    },
+    /** The same, done by somebody else: the thing arrives without that talk. */
+    async friendTakesOut(at: number) {
+      const list = thing.components.find(({ type }) => type === 'actions')
+      const id = talkOf((list?.actions ?? []) as ActionData[])?.cases[at - 1]?.id ?? ''
+      const left = withoutCase((list?.actions ?? []) as ActionData[], id)?.actions ?? []
+      const plain = talkOf(left) ? null : asPlainWords(left)
+      const words = plain ? [{ type: 'dialogue', ...plain.words }] : [{ type: 'actions', actions: left }]
+      thing = { ...thing, components: words as ComponentData[] }
+      editor.setEntity(thing)
+      await settle()
     },
     /** What the open warning says, and answer it. */
     async answerWarning(answer?: 'confirm' | 'cancel') {
@@ -241,6 +257,19 @@ export function openThing(
     async focused(title: string | null): Promise<string | null> {
       await until(() => focused() === title)
       return focused()
+    },
+    /** Put the keyboard on the button "Say something else when…" of the talks, or on the bin of talk `at`. */
+    async rest(at: number | null) {
+      const group = find(editor, (w) => w instanceof TalkGroup)
+      const when = group && at !== null ? rowsIn(talksIn(group)[at])[0] : null
+      if (when) find<Gtk.Button>(when, (w) => w instanceof Gtk.Button)?.grab_focus()
+      else row('Say something else when…')?.grab_focus()
+      await settle()
+    },
+    /** What the next letter would go into, or `null` for none: the title of its row. */
+    async typesInto(): Promise<string | null> {
+      for (let i = 0; i < 4; i++) await settle()
+      return window.get_focus() instanceof Gtk.Text ? (focused() ?? 'another one') : null
     },
     async press(title: string) {
       row<Adw.ActionRow>(title)?.emit('activated')

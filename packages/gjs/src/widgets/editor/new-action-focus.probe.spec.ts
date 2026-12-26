@@ -397,6 +397,37 @@ export default async () => {
       return [{ type: 'actions', actions: [outer as unknown as ActionData, setFlag] }]
     }
 
+    const talk = (id: string, text: string) => {
+      const say = (said: string) => ({ id: `${id}-${said}`, type: 'show-text', text: said })
+      const condition = { type: 'has-item', itemId: 'bell' }
+      // biome-ignore lint/suspicious/noThenProperty: `then` is the authored JSON key of an `if` block
+      return { id, type: 'if', condition, then: [say(text)], otherwise: [say('Hello')] } as unknown as ActionData
+    }
+
+    await it('puts the keyboard into no field after a talk went or came back, whoever did it', async () => {
+      // Two talks and one: the group stays, or plain words take its place.
+      for (const [talks, at] of [
+        [gifted(), 1],
+        [gifted(), 2],
+        [[{ type: 'actions', actions: [talk('one', 'Oh')] }], 1],
+      ] as const) {
+        const thing = probe.openThing([...talks])
+        await thing.rest(at)
+        await thing.takeOut(at, 'confirm')
+        expect(await thing.typesInto()).toBe(null)
+        await thing.undo()
+        expect(await thing.typesInto()).toBe(null)
+        // A friend takes it out while the keyboard is on its bin.
+        await thing.rest(at)
+        await thing.friendTakesOut(at)
+        expect(await thing.typesInto()).toBe(null)
+        await thing.rest(null)
+        await thing.undo()
+        expect(await thing.typesInto()).toBe(null)
+        thing.close()
+      }
+    })
+
     await it('says before it goes what else happens with a talk', async () => {
       const thing = probe.openThing(gifted())
       expect(await thing.takeOut(1, 'cancel')).toContain('Your hero gets 1× Bell')
